@@ -3663,7 +3663,8 @@ fn accent<'s>(
             };
             // The lemma's accent where it is on the stem; else where the
             // cells accented before their ending have it most often
-            // (`колесо́`, `колёса`).
+            // (`колесо́`, `колёса`); else the lemma's accent itself when no
+            // cell is accented before its ending (Greek oxytone `-ός`).
             let lemma = shape.lemma_cell.and_then(form);
             let lemma_ending = pattern::ending_start(&par.lemma, &stems);
             let on_stem = lemma
@@ -3680,7 +3681,11 @@ fn accent<'s>(
                                 .or_default() += 1;
                         }
                     }
-                    votes.iter().max_by_key(|e| *e.1).map(|e| *e.0)
+                    votes.iter().max_by_key(|e| *e.1).map(|e| *e.0).or_else(|| {
+                        lemma
+                            .and_then(|f| Some((f.stress?, &f.letters)))
+                            .map(|(s, letters)| flexion::stress_position(orthography, letters, s))
+                    })
                 }
             };
             (p, cells, stem)
@@ -4727,6 +4732,19 @@ mod tests {
             let place = |cell| a.place(c.pattern, cell);
             place(0) == Some(Place::Ending) && place(2) == Some(Place::Stem) && c.vowel == Some(1)
         }));
+        // Words accented on the ending in every cell (zero stem-stressed votes,
+        // like Greek oxytone `-ός`) fall back to the lemma's accent position
+        // rather than dropping `vowel` to `None`.
+        let oxytone: Vec<String> = CONSONANTS
+            .iter()
+            .map(|c| format!("{c}олко' {c}олка' {c}олка' {c}олка'ми"))
+            .collect();
+        let (go, lex_o) = nouns(&oxytone);
+        regular_but_for_stress(&go, &lex_o, &[]);
+        let Some(ao) = &go.accent else {
+            panic!("no accent")
+        };
+        assert!(ao.classes.iter().any(|c| c.vowel == Some(0)));
     }
 
     #[test]
