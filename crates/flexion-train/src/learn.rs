@@ -163,14 +163,30 @@ pub fn learn<'s>(
                 .zip(b)
                 .any(|p| matches!(p, (Some(x), Some(y)) if x != y))
         };
-        let mut kept: HashMap<(String, u8), Vec<Stresses>> = HashMap::default();
+        let mut per_source: HashMap<(String, u8), Vec<Stresses>> = HashMap::default();
         for &l in &by_order {
-            let of = kept.entry((key(l), l.source)).or_default();
+            let of = per_source.entry((key(l), l.source)).or_default();
             let mine = stresses(l);
             if of.iter().all(|s| differ(s, &mine)) {
-                if !of.is_empty() {
-                    homographs.push(l);
-                }
+                of.push(mine);
+            }
+        }
+        let mut kept: HashMap<String, Vec<Stresses>> = HashMap::default();
+        for &l in &unique {
+            kept.entry(key(l)).or_default().push(stresses(l));
+        }
+        for &l in &by_order {
+            let k = key(l);
+            if per_source
+                .get(&(k.clone(), l.source))
+                .is_none_or(|v| v.len() < 2)
+            {
+                continue;
+            }
+            let of = kept.entry(k).or_default();
+            let mine = stresses(l);
+            if of.iter().all(|s| differ(s, &mine)) {
+                homographs.push(l);
                 of.push(mine);
             }
         }
@@ -468,19 +484,30 @@ pub fn learn<'s>(
             let laws = program.as_ref();
             // A homograph takes its first word's paradigm if the two are
             // spelled alike, else the one that builds the most of its forms.
-            let first: HashMap<&str, (&Word, u16)> = assigned
+            // Only homographs whose primary is in `words` enter `accent()`,
+            // so a secondary never stands in alone for an excluded primary.
+            let first: HashMap<&str, (&Word, u16)> = words
                 .iter()
-                .map(|&(w, p)| (w.key.as_str(), (w, p)))
+                .zip(assignment.iter().copied())
+                .map(|(w, p)| (w.key.as_str(), (w, p)))
                 .collect();
             let best = fit(&orthography, &paradigms, laws, &homographs, &evidence);
             let same = |a: &Word, b: &Word| {
-                let first = |fs: &Vec<Written>| fs.first().map(|f| f.letters.clone());
-                a.letters == b.letters && a.cells.iter().map(first).eq(b.cells.iter().map(first))
+                fn first(fs: &[Written]) -> Option<&str> {
+                    fs.first().map(|f| f.letters.as_str())
+                }
+                a.letters == b.letters
+                    && a.cells
+                        .iter()
+                        .map(|fs| first(fs))
+                        .eq(b.cells.iter().map(|fs| first(fs)))
             };
             let (mut all, mut of): (Vec<Word>, Vec<u16>) = (Vec::new(), Vec::new());
             for (h, best) in homographs.iter().zip(best) {
-                let mine = first.get(h.key.as_str());
-                let p = mine.filter(|(w, _)| same(w, h)).map(|&(_, p)| p).or(best);
+                let Some(&(w, p)) = first.get(h.key.as_str()) else {
+                    continue;
+                };
+                let p = if same(w, h) { Some(p) } else { best };
                 if let Some(p) = p {
                     all.push(h.clone());
                     of.push(p);
@@ -4574,11 +4601,8 @@ mod tests {
         assert_eq!(vote(&singular("zebra")), 0);
     }
 
-    /// Russian nouns written with stress (`'` after a vowel): nominative
-    /// and genitive singular, nominative and instrumental plural, each
-    /// noun's forms separated by spaces, and the grammar learned of them.
-    fn nouns(words: &[String]) -> (Grammar<'static, u16, u16, u8>, Vec<Lexeme>) {
-        let o = Orthography {
+    fn noun_orthography() -> Orthography<'static> {
+        Orthography {
             lowercase: true,
             vowels: "аеиоуыэюяё",
             stress_marks: "\u{301}",
@@ -4589,7 +4613,31 @@ mod tests {
             folded: &[('ё', 'е')],
             prosody: None,
             initial: "",
-        };
+        }
+    }
+
+    fn noun_shape(max_words: Option<usize>) -> Shape {
+        Shape {
+            parts: Vec::new(),
+            cells: 4,
+            lemma_cell: Some(0),
+            capitalized: false,
+            inherent: Vec::new(),
+            coordinates: vec![Vec::new(); 4],
+            max_words,
+            names: vec![String::new(); 4],
+            marks: None,
+            part: "noun".to_string(),
+            stated_length: "",
+            closed: false,
+        }
+    }
+
+    /// Russian nouns written with stress (`'` after a vowel): nominative
+    /// and genitive singular, nominative and instrumental plural, each
+    /// noun's forms separated by spaces, and the grammar learned of them.
+    fn nouns(words: &[String]) -> (Grammar<'static, u16, u16, u8>, Vec<Lexeme>) {
+        let o = noun_orthography();
         let lexemes: Vec<Lexeme> = (words.iter().enumerate())
             .map(|(order, w)| {
                 let cells: Vec<Vec<String>> = w.split(' ').map(|f| vec![stressed(f)]).collect();
@@ -4610,21 +4658,7 @@ mod tests {
                 }
             })
             .collect();
-        let shape = Shape {
-            parts: Vec::new(),
-            cells: 4,
-            lemma_cell: Some(0),
-            capitalized: false,
-            inherent: Vec::new(),
-            coordinates: vec![Vec::new(); 4],
-            max_words: None,
-            names: vec![String::new(); 4],
-            marks: None,
-            part: "noun".to_string(),
-            stated_length: "",
-            closed: false,
-        };
-        let g = learn(o, &shape, &lexemes, Settings::default()).grammar;
+        let g = learn(o, &noun_shape(None), &lexemes, Settings::default()).grammar;
         (g, lexemes)
     }
 
@@ -4753,5 +4787,91 @@ mod tests {
         }
         // Each homograph, marked, gives its own forms; neither is listed.
         regular_but_for_stress(&g, &lexemes, &["катар", "орган"]);
+
+        // Vowel-ending `Place::Stem` vs `Place::Ending` homographs (`ви́на`/`вина́`).
+        let mut a_words: Vec<String> = CONSONANTS
+            .iter()
+            .flat_map(|c| {
+                [
+                    format!("{c}ора' {c}оры' {c}о'ры {c}о'рами"),
+                    format!("{c}а'ла {c}а'лы {c}а'лы {c}а'лами"),
+                ]
+            })
+            .collect();
+        a_words
+            .extend(["ви'на ви'ны ви'ны ви'нами", "вина' вины' ви'ны ви'нами"].map(String::from));
+        let (ga, lex_a) = nouns(&a_words);
+        assert!(gives(&ga, "ви'на", 1, "ви'ны").iter().any(|&p| p > 0.999));
+        assert!(gives(&ga, "вина'", 1, "вины'").iter().any(|&p| p > 0.999));
+        let (x, y) = (
+            gives(&ga, "вина", 1, "ви'ны"),
+            gives(&ga, "вина", 1, "вины'"),
+        );
+        let total: f32 = x.iter().chain(&y).sum();
+        assert!((total - 1.0).abs() < 1e-4 && !x.is_empty() && !y.is_empty());
+        regular_but_for_stress(&ga, &lex_a, &["вина"]);
+    }
+
+    #[test]
+    fn homograph_sampling_and_multi_source_stay_clean() {
+        let mut raw = regulars();
+        let after = |c: &&str| format!("{c}иро'т {c}ирота' {c}ироты' {c}ирота'ми");
+        raw.extend(CONSONANTS.iter().take(4).map(after));
+        raw.extend([
+            "о'рган органа' органы' органа'ми".into(),
+            "орга'н орга'на орга'ны орга'нами".into(),
+        ]);
+        let orthography = noun_orthography();
+        let make = |order: usize, line: &str, source: u8, senses: u16| {
+            let forms: Vec<String> = line.split_whitespace().map(stressed).collect();
+            let key = orthography.key(&orthography.read(&forms[0]).letters);
+            Lexeme {
+                lemma: key.clone(),
+                full: forms[0].clone(),
+                key,
+                cells: forms.into_iter().map(|f| vec![f]).collect(),
+                inherent: Vec::new(),
+                senses,
+                vulgar: false,
+                order,
+                source,
+                editors: crate::extract::Editors::default(),
+                of: crate::extract::Of::Own,
+            }
+        };
+        // Case 1: max_words excludes primary `о'рган` (low senses); secondary
+        // must NOT enter accent() as an orphan.
+        let mut lexemes: Vec<Lexeme> = raw
+            .iter()
+            .enumerate()
+            .map(|(i, l)| make(i, l, 0, if l.starts_with("о'") { 1 } else { 10 }))
+            .collect();
+        let g = learn(
+            orthography,
+            &noun_shape(Some(CONSONANTS.len() + 4)),
+            &lexemes,
+            Settings::default(),
+        )
+        .grammar;
+        if let Some(a) = &g.accent {
+            assert!(a.class.listed("орган").next().is_none());
+        }
+        // Case 2: source 0 has primary `о'рган`, source 1 has `[орга'н, о'рган]`
+        // (reversed order); `орга'н` is learned once and `о'рган` is not duplicated.
+        lexemes.pop();
+        lexemes.push(make(0, "орга'н орга'на орга'ны орга'нами", 1, 5));
+        lexemes.push(make(1, "о'рган органа' органы' органа'ми", 1, 5));
+        let g = learn(
+            orthography,
+            &noun_shape(None),
+            &lexemes,
+            Settings::default(),
+        )
+        .grammar;
+        let a = g.accent.as_ref().expect("accent");
+        let classes: Vec<u16> = a.class.listed("орган").collect();
+        assert_eq!(classes.len(), 2, "{classes:?}");
+        assert!(gives(&g, "о'рган", 1, "органа'").iter().any(|&p| p > 0.999));
+        assert!(gives(&g, "орга'н", 1, "орга'на").iter().any(|&p| p > 0.999));
     }
 }

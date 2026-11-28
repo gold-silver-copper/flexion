@@ -124,13 +124,13 @@ impl Saved {
     }
 }
 
-/// A scored cell: right, compatible with stated length, and its letters
-/// right (both as right, in a run saved without them).
+/// A scored cell: right, compatible with stated length (right, in a run
+/// saved without it), and its letters right (`None` in a legacy 13-col run).
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Mark {
     right: bool,
     compatible: bool,
-    letters: bool,
+    letters: Option<bool>,
 }
 
 /// A scored word: its group, if saved (see [`groups`]), and per cell its
@@ -170,7 +170,7 @@ fn read(path: &Path) -> Result<Run, String> {
         let name = f.get(10).map(|n| (*n).to_string());
         let right = *right == "1";
         let compatible = f.get(12).map_or(right, |c| *c == "1");
-        let letters = f.get(13).map_or(right, |l| *l == "1");
+        let letters = f.get(13).map(|l| *l == "1");
         let mark = Mark {
             right,
             compatible,
@@ -241,14 +241,17 @@ pub fn compare(a: &Path, b: &Path, apart: Option<&str>) -> Result<(), String> {
                 .flat_map(|(_, cells)| cells)
                 .flat_map(|c| [c.0, c.1])
         };
-        // Second scores where a run has them: compatible with stated
-        // length; the letters, and the stress of the forms spelled right.
+        // Second scores where both runs record them: compatible with stated
+        // length; the letters, and `accent|letters` (paired strictly over
+        // cells spelled right in both runs).
         if marks().any(|m| m.right != m.compatible) {
             row("compatible", &all, &|m| Some(m.compatible));
         }
-        if marks().any(|m| m.right != m.letters) {
-            row("letters", &all, &|m| Some(m.letters));
-            row("accent|letters", &all, &|m| m.letters.then_some(m.right));
+        if marks().any(|m| m.letters.is_some_and(|l| l != m.right)) {
+            row("letters", &all, &|m| m.letters);
+            row("accent|letters", &all, &|m| {
+                m.letters.filter(|&l| l).map(|_| m.right)
+            });
         }
         if let Some(p) = apart {
             row(&format!("cells {p}"), &|_, a| a, right);
@@ -416,35 +419,54 @@ mod tests {
 
     #[test]
     fn outcomes_letters_column_backwards_compatible() -> Result<(), String> {
-        let dir = Scratch(std::env::temp_dir().join(format!("outcomes-{}", std::process::id())));
+        let base = std::env::var_os("CARGO_TARGET_TMPDIR")
+            .or_else(|| std::env::var_os("TMPDIR"))
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(std::env::temp_dir);
+        let dir = Scratch(base.join(format!("outcomes-compat-{}", std::process::id())));
         std::fs::create_dir_all(&dir.0).map_err(|e| e.to_string())?;
-        // Run a, saved before the letters column: its stress-only miss reads
-        // as letters wrong too. Run b, saved with it: right but for stress.
         let row = |cell: u8, right: u8, tail: &str| {
             format!(
                 "noun\tfull\tгород#1\t{cell}\t{right}\t1\t1\t1\t0\town/on\tc\t\t{right}{tail}\n"
             )
         };
+        // Legacy 13-col file (missing `letters`) vs 14-col file: `all` pairs
+        // both cells, while `letters` / `accent|letters` skip unmeasured rows
+        // rather than fabricating a spelling delta.
         let legacy = HEADER.replace("\tletters", "") + &row(0, 0, "") + &row(1, 1, "");
-        let now = format!("{HEADER}{}{}", row(0, 0, "\t1"), row(1, 1, "\t1"));
-        let (a, b) = (dir.0.join("a.tsv"), dir.0.join("b.tsv"));
-        std::fs::write(&a, legacy).map_err(|e| e.to_string())?;
-        std::fs::write(&b, now).map_err(|e| e.to_string())?;
+        let run_a = format!("{HEADER}{}{}", row(0, 0, "\t1"), row(1, 1, "\t1"));
+        let run_b = format!("{HEADER}{}{}", row(0, 1, "\t1"), row(1, 0, "\t0"));
+        let (p_old, p_a, p_b) = (
+            dir.0.join("old.tsv"),
+            dir.0.join("a.tsv"),
+            dir.0.join("b.tsv"),
+        );
+        std::fs::write(&p_old, legacy).map_err(|e| e.to_string())?;
+        std::fs::write(&p_a, run_a).map_err(|e| e.to_string())?;
+        std::fs::write(&p_b, run_b).map_err(|e| e.to_string())?;
         let key = ("noun".to_string(), "full".to_string());
-        let (ra, rb) = (read(&a)?, read(&b)?);
-        let (Some(wa), Some(wb)) = (ra.get(&key), rb.get(&key)) else {
+        let (r_old, r_a, r_b) = (read(&p_old)?, read(&p_a)?, read(&p_b)?);
+        let (Some(w_old), Some(w_a), Some(w_b)) = (r_old.get(&key), r_a.get(&key), r_b.get(&key))
+        else {
             return Err("runs not read".into());
         };
-        let words = both(wa, wb, None);
-        let sum = |pick: &Pick| {
-            let all = paired(&words, &|_, _| true, pick);
-            all.iter()
+        let sum = |words: &[(String, Vec<Both>)], pick: &Pick| {
+            paired(words, &|_, _| true, pick)
+                .iter()
                 .fold((0, 0, 0), |s, p| (s.0 + p.forms, s.1 + p.a, s.2 + p.b))
         };
-        assert_eq!(sum(&|m| Some(m.right)), (2, 1, 1));
-        assert_eq!(sum(&|m| Some(m.letters)), (2, 1, 2));
-        // The stress of the forms both runs spelled right: the one cell.
-        assert_eq!(sum(&|m| m.letters.then_some(m.right)), (1, 1, 1));
+        let old_vs_a = both(w_old, w_a, None);
+        assert_eq!(sum(&old_vs_a, &|m| Some(m.right)), (2, 1, 1));
+        assert_eq!(sum(&old_vs_a, &|m| m.letters), (0, 0, 0));
+        // Two 14-col runs: cell 0 is spelled right in both (a: stress wrong,
+        // b: right); cell 1 is spelled right only in a.
+        let a_vs_b = both(w_a, w_b, None);
+        assert_eq!(sum(&a_vs_b, &|m| Some(m.right)), (2, 1, 1));
+        assert_eq!(sum(&a_vs_b, &|m| m.letters), (2, 2, 1));
+        assert_eq!(
+            sum(&a_vs_b, &|m| m.letters.filter(|&l| l).map(|_| m.right)),
+            (1, 0, 1)
+        );
         Ok(())
     }
 }
