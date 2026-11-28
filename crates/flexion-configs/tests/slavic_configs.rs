@@ -75,6 +75,7 @@ const OCS_DUMP: &str = r#"{"word":"ⰳⱃⰰⰴⱏ","pos":"noun","lang_code":"cu
 {"word":"правити","pos":"verb","lang_code":"cu","forms":[{"form":"правлю","tags":["present","first-person","singular"],"source":"conjugation"},{"form":"прави","tags":["aorist","third-person","singular","l-participle"],"source":"conjugation"},{"form":"правишѧ","tags":["error-unrecognized-form","third-person","plural"],"source":"conjugation"},{"form":"правь","tags":["imperative","second-person","singular","error-unrecognized-form"],"source":"conjugation"},{"form":"правѧ","tags":["active","present"],"source":"conjugation"},{"form":"правьнъ","tags":["error-unrecognized-form","passive","past"],"source":"conjugation"},{"form":"правѧщии","tags":["long-form","nominative","masculine","singular","active","present"],"source":"declension"},{"form":"правилъ","tags":["l-participle","masculine","singular"],"source":"conjugation"}]}
 {"word":"сь","pos":"pron","lang_code":"cu","forms":[{"form":"сь","tags":["nominative","masculine","singular"],"source":"declension"},{"form":"сего","tags":["genitive","masculine","singular"],"source":"declension"},{"form":"мене","tags":["personal","genitive","singular"],"source":"declension"}]}
 {"word":"ѥдинъ","pos":"num","lang_code":"cu","forms":[{"form":"ѥдинъ jedinŭ","tags":["nominative","masculine","singular"],"source":"declension"},{"form":"ѥдиного jedinogo","tags":["genitive","masculine","singular"],"source":"declension"},{"form":"genitive","tags":["genitive","feminine","singular"],"source":"declension"}]}
+{"word":"пити","pos":"verb","lang_code":"cu","forms":[{"form":"no-table-tags","tags":["table-tags"],"source":"conjugation"},{"form":"l-self","tags":["inflection-template"],"source":"conjugation"},{"form":"питъ","tags":["supine"],"source":"conjugation"},{"form":"пьѭ","tags":["error-unrecognized-form","present","singular"],"source":"conjugation"},{"form":"пьѥши","tags":["error-unrecognized-form","present","singular"],"source":"conjugation"},{"form":"пьѥтъ","tags":["error-unrecognized-form","present","singular"],"source":"conjugation"},{"form":"пихъ","tags":["aorist","error-unrecognized-form","singular"],"source":"conjugation"},{"form":"пи","tags":["aorist","error-unrecognized-form","singular"],"source":"conjugation"},{"form":"-","tags":["error-unrecognized-form","imperative","singular"],"source":"conjugation"},{"form":"пьи","tags":["error-unrecognized-form","imperative","singular"],"source":"conjugation"},{"form":"плохо","tags":["error-unrecognized-form","imperfect","singular"],"source":"conjugation"},{"form":"grc-conj","tags":["inflection-template"],"source":"conjugation"},{"form":"пью","tags":["present","first-person","plural"],"source":"conjugation"}]}
 "#;
 
 /// Each repaired form and the one cell it fills (`part`, word, form, group,
@@ -97,6 +98,13 @@ const PLACED: &[(usize, &str, &str, &str, &str)] = &[
     (2, "правити", "правь", "", ""), // imperative unrecognized stays dropped,
     (2, "правити", "правьнъ", "", ""), // and no non-finite unrecognized one.
     (2, "правити", "правѧ", "verb_participle", "Active Present"), // 6. Participles.
+    (2, "пити", "питъ", "verb_supine", ""), // 7. l-self template + untagged persons:
+    (2, "пити", "пьѭ", "verb", "Present First Singular"),
+    (2, "пити", "пьѥши", "verb", "Present Second Singular"),
+    (2, "пити", "пьѥтъ", "verb", "Present Third Singular"),
+    (2, "пити", "пихъ", "verb", "Aorist First Singular"),
+    (2, "пити", "плохо", "", ""), // wrong row count stays dropped,
+    (2, "пити", "пью", "", ""),   // and 3-letter foreign template (grc-conj) stays dropped.
 ];
 
 #[test]
@@ -114,6 +122,23 @@ fn the_six_dump_repairs_put_each_form_in_its_own_cell_only() -> R<()> {
         let want: Vec<usize> = cell(&lang, part, group, values).into_iter().collect();
         assert_eq!(cells_of(l, form), want, "{w} {form}");
     }
+    // Syncretic 2sg/3sg rows in `l-self` tables populate BOTH second and third person.
+    let d = data.get(2).ok_or("verb")?;
+    let piti = d.lexemes.iter().find(|l| l.lemma == "пити").ok_or("пити")?;
+    assert_eq!(
+        cells_of(piti, "пи"),
+        [
+            cell(&lang, 2, "verb", "Aorist Second Singular").ok_or("aor 2sg")?,
+            cell(&lang, 2, "verb", "Aorist Third Singular").ok_or("aor 3sg")?,
+        ]
+    );
+    assert_eq!(
+        cells_of(piti, "пьи"),
+        [
+            cell(&lang, 2, "verb_imperative", "SecondSingular").ok_or("imp 2sg")?,
+            cell(&lang, 2, "verb_imperative", "ThirdSingular").ok_or("imp 3sg")?,
+        ]
+    );
     let romanized = lexemes().flat_map(|l| l.cells.iter().flatten());
     assert!(romanized.flat_map(|f| f.chars()).all(|c| !c.is_ascii()));
     Ok(())

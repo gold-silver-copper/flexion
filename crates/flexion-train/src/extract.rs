@@ -529,7 +529,7 @@ fn read_entry(
                 let ours = |t: &str| {
                     let language = t.split_once('-').is_none_or(|(code, _)| {
                         code == lang.wiktionary
-                            || code.len() > 3
+                            || !(2..=3).contains(&code.len())
                             || !code.chars().all(|c| c.is_ascii_lowercase())
                     });
                     let part_of = if part.templates.is_empty() {
