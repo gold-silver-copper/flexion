@@ -386,11 +386,25 @@ pub fn add_custom_source(
     source: &CustomSource,
     path: &Path,
 ) -> Result<usize, String> {
-    let index = lang
+    if data.len() != lang.parts.len() {
+        return Err(format!(
+            "{}: expected {} part buckets, got {}",
+            lang.name,
+            lang.parts.len(),
+            data.len()
+        ));
+    }
+    let mut matches = lang
         .sources
         .iter()
-        .position(|s| s.id == source.id)
-        .ok_or(format!("{}: no source {}", lang.name, source.id))?;
+        .enumerate()
+        .filter(|(_, s)| s.id == source.id);
+    let (index, registered) = matches
+        .next()
+        .ok_or_else(|| format!("{}: no source {}", lang.name, source.id))?;
+    if matches.next().is_some() {
+        return Err(format!("{}: duplicate source id {}", lang.name, source.id));
+    }
     let number = u8::try_from(lang.editions.len() + index + 1).map_err(|_| "too many sources")?;
     let cells = lang
         .parts
@@ -403,7 +417,7 @@ pub fn add_custom_source(
         .max()
         .unwrap_or(0);
     let mut read = vec![PosData::default(); lang.parts.len()];
-    let stats = (source.read)(path, &mut |entry| {
+    let stats = (registered.read)(path, &mut |entry| {
         order += 1;
         if !entry.lang_code.is_empty() && entry.lang_code != lang.wiktionary {
             return;
@@ -419,26 +433,28 @@ pub fn add_custom_source(
             }
         }
     })
-    .map_err(|e| format!("{}: {e}", source.id))?;
+    .map_err(|e| format!("{}: {e}", registered.id))?;
+    // Filter staged additions through `foreign` before committing so pre-existing
+    // entries are never deleted and `added` counts only surviving lexemes.
+    foreign(lang, orthography, &mut read)?;
     let mut added = 0;
     for (d, r) in data.iter_mut().zip(read) {
         let have: BTreeSet<String> = d.lexemes.iter().map(|l| l.key.clone()).collect();
         let kept: Vec<Lexeme> = r
             .lexemes
             .into_iter()
-            .filter(|l| source.merge == Merge::All || !have.contains(&l.key))
+            .filter(|l| registered.merge == Merge::All || !have.contains(&l.key))
             .collect();
         added += kept.len();
         d.lexemes.extend(kept);
     }
     eprintln!(
         "{}: read {} entries ({} unparsable), {added} lexemes added; lexemes now: {}",
-        source.id,
+        registered.id,
         stats.lines,
         stats.failures,
         summary(lang, data)
     );
-    foreign(lang, orthography, data)?;
     Ok(added)
 }
 
@@ -851,11 +867,26 @@ mod tests {
             })
             .into(),
         };
+        struct CleanDir(std::path::PathBuf);
+        impl Drop for CleanDir {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
         let dir = std::env::temp_dir().join(format!("flexion-custom-{}", std::process::id()));
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let _clean = CleanDir(dir.clone());
         let (main, more) = (dir.join("main"), dir.join("more"));
         std::fs::write(&main, "noun kot koty\nverb jeść jedzą").map_err(|e| e.to_string())?;
         std::fs::write(&more, "noun kot kocie\nnoun pies psy").map_err(|e| e.to_string())?;
+        // Mismatched `data.len()` must fail closed before calling the reader.
+        let mut wrong_len: Vec<PosData> = vec![];
+        if let Some(first) = lang.sources.first() {
+            assert!(
+                add_custom_source(&lang, &Orthography::default(), &mut wrong_len, first, &main)
+                    .is_err()
+            );
+        }
         let mut data = vec![PosData::default()];
         let mut add = |i: usize, path: &Path| {
             let added = match lang.sources.get(i) {
@@ -874,6 +905,35 @@ mod tests {
         // Every word: `kot` again, as one more homograph.
         assert_eq!(add(2, &more).0, Ok(2));
         assert!(add(0, &dir.join("missing")).0.is_err());
-        std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())
+        // Spoofed caller struct with registered `new` id but Merge::All must still use registered Merge::NewWords.
+        let spoof = CustomSource {
+            id: "new",
+            name: "spoof",
+            file: "",
+            license: "",
+            merge: Merge::All,
+            read,
+        };
+        assert_eq!(
+            add_custom_source(&lang, &Orthography::default(), &mut data, &spoof, &more),
+            Ok(0)
+        );
+        // Duplicate registered source id must fail closed.
+        let mut dup_lang = lang;
+        dup_lang.sources.push(CustomSource {
+            id: "a",
+            name: "dup",
+            file: "",
+            license: "",
+            merge: Merge::All,
+            read,
+        });
+        if let Some(first) = dup_lang.sources.first() {
+            assert!(
+                add_custom_source(&dup_lang, &Orthography::default(), &mut data, first, &main)
+                    .is_err()
+            );
+        }
+        Ok(())
     }
 }

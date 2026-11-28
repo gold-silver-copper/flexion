@@ -45,6 +45,9 @@ pub struct CustomSource {
     pub name: &'static str,
     pub file: &'static str,
     pub license: &'static str,
+    /// For [`CustomSource`], [`Merge::NewWords`] compares against all keys
+    /// already present in the target part of speech (unlike [`Edition`], which
+    /// compares against the main dump only).
     pub merge: Merge,
     /// Gives the source's entries as [`Hooks::adapt`] makes an edition's:
     /// table forms with the main dump's tags, `pos` a Kaikki part of

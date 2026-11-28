@@ -219,7 +219,7 @@ mod tests {
     fn cyrillic_extended_letters_are_read() {
         let script = Script::new(&Spelling {
             fold_case: true,
-            vowels: "аеиоуꙋᲂ",
+            vowels: "аеиоуꙋꙊᲂ",
             fold: vec![('ꙃ', 'ѕ'), ('ꙁ', 'з')],
             ..Spelling::default()
         });

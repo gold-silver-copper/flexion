@@ -129,15 +129,30 @@ impl Orthography<'_> {
     /// written: each word's accent is its own (the participle's on `-μέν-`,
     /// the auxiliary's), none a rule places.
     pub fn read(&self, word: &str) -> Written {
+        self.read_with(word, None)
+    }
+
+    /// [`Orthography::read`] `word` after `pre_fold` rewrites it, so that a
+    /// spelling of several letters (Old Church Slavonic `ꙋ` for `оу`) is
+    /// folded before its vowels are counted and its stress placed. Input is
+    /// NFC-composed and (when [`Self::lowercase`]) lowercased before
+    /// `pre_fold` runs, while [`Written::casing`] reflects the original input.
+    pub fn read_with(&self, word: &str, pre_fold: Option<&sound_law::Program<'_>>) -> Written {
         let composed = self.composed(word);
         let casing = casing(&composed);
         // Lowercased first, so that a capital's stress mark is read as the
-        // lowercase letter's (`Ἄδωνις`).
-        let word: &str = &if self.lowercase {
+        // lowercase letter's (`Ἄδωνις`) and lowercase pre-fold laws see
+        // capitals (`Ꙋ` → `ꙋ` → `оу`).
+        let lowered = if self.lowercase {
             composed.chars().map(lower).collect()
         } else {
             composed
         };
+        let folded = match pre_fold {
+            Some(program) => self.composed(&program.apply(&lowered)),
+            None => lowered,
+        };
+        let word: &str = &folded;
         if word.contains(' ') {
             let letters = word
                 .chars()
@@ -205,16 +220,6 @@ impl Orthography<'_> {
             letters,
             stress,
             casing,
-        }
-    }
-
-    /// [`Orthography::read`] `word` after `pre_fold` rewrites it, so that a
-    /// spelling of several letters (Old Church Slavonic `ꙋ` for `оу`) is
-    /// folded before its vowels are counted and its stress placed.
-    pub fn read_with(&self, word: &str, pre_fold: Option<&sound_law::Program<'_>>) -> Written {
-        match pre_fold {
-            Some(program) => self.read(&program.apply(word)),
-            None => self.read(word),
         }
     }
 
@@ -333,16 +338,27 @@ impl Recension<'_> {
     }
 
     /// The normalized forms a surface spelling may stand for: every distinct
-    /// expansion of an abbreviation, in order, else its one rewriting.
+    /// expansion of an abbreviation, in order, else its one rewriting. Input
+    /// is NFC-composed and (when [`Orthography::lowercase`]) lowercased before
+    /// abbreviation matching and `from_surface` rewriting.
     pub fn normalize(&self, surface: &str) -> Vec<String> {
+        let canonical = |s: &str| {
+            let c = self.orthography.composed(s);
+            if self.orthography.lowercase {
+                c.chars().map(lower).collect()
+            } else {
+                c
+            }
+        };
+        let key = canonical(surface);
         let mut out: Vec<String> = Vec::new();
-        for &(_, expansion) in self.abbreviations.iter().filter(|e| e.0 == surface) {
+        for &(_, expansion) in self.abbreviations.iter().filter(|e| canonical(e.0) == key) {
             if !out.iter().any(|o| o == expansion) {
                 out.push(expansion.to_string());
             }
         }
         if out.is_empty() {
-            out.push(self.from_surface.apply(surface));
+            out.push(self.from_surface.apply(&key));
         }
         out
     }
@@ -448,6 +464,13 @@ mod tests {
             assert_eq!(folded.stress, Some(Stress { vowel: 2, kind: 0 }));
             assert_ne!(OCS.read(w).stress, folded.stress);
         }
+        // Capitals and NFD input are composed and case-folded before pre_fold runs,
+        // while preserving original casing.
+        assert_eq!(OCS.read_with("Ꙋчи́ти", Some(&FOLD)), OCS.read("Оучи́ти"));
+        assert_eq!(OCS.read_with("Ꙋхо́", Some(&FOLD)), OCS.read("Оухо́"));
+        assert_eq!(OCS.read_with("СꙊХО́", Some(&FOLD)), OCS.read("СОУХО́"));
+        let nfd_law = crate::laws! { classes {} rules { izh: "ѷ" => "и"; } };
+        assert_eq!(OCS.read_with("ѵ\u{30F}", Some(&nfd_law)).letters, "и");
     }
 
     #[test]
@@ -465,6 +488,7 @@ mod tests {
             assert_eq!(r.read(&r.surface(x)).letters, OCS.read(x).letters);
         }
         assert_eq!(r.normalize("бг҃ъ"), ["богъ", "бгъ"]);
+        assert_eq!(r.normalize("Бг҃ъ"), ["богъ", "бгъ"]);
         assert_eq!(r.surface_for("доухъ", 3, "доухѣ"), "доуси");
         assert_eq!(r.surface_for("доухъ", 2, "доухоу"), r.surface("доухоу"));
         assert_eq!(r.surface_for("соухо", 3, "соухо"), "сꙋхо");

@@ -258,4 +258,105 @@ mod tests {
             "in no key and not the printer's: {missing:?}"
         );
     }
+
+    #[test]
+    fn custom_source_key_ignores_reader_pointer_and_hashes_metadata() -> Result<(), String> {
+        use crate::choose::Settings;
+        use crate::spec::{CustomSource, Hooks, Language, Merge, Spelling, TagPolicy};
+        struct NoHooks;
+        impl Hooks for NoHooks {}
+        fn r1(
+            _: &Path,
+            _: &mut dyn FnMut(crate::kaikki::Entry),
+        ) -> Result<crate::kaikki::Stats, String> {
+            Ok(crate::kaikki::Stats::default())
+        }
+        fn r2(
+            _: &Path,
+            _: &mut dyn FnMut(crate::kaikki::Entry),
+        ) -> Result<crate::kaikki::Stats, String> {
+            Ok(crate::kaikki::Stats::default())
+        }
+        let mk = |src: CustomSource| Language {
+            name: "t",
+            display: "",
+            wiktionary: "xx",
+            version: "",
+            description: "",
+            features: vec![],
+            parts: vec![],
+            spelling: Spelling::default(),
+            tags: TagPolicy::default(),
+            hooks: Box::new(NoHooks),
+            extra: None,
+            readme_intro: "",
+            nonce: vec![],
+            editions: vec![],
+            sources: vec![src],
+        };
+        let k1 = super::key(
+            &mk(CustomSource {
+                id: "a",
+                name: "b",
+                file: "f",
+                license: "MIT",
+                merge: Merge::NewWords,
+                read: r1,
+            }),
+            Settings::default(),
+            &[],
+        )?;
+        let k2 = super::key(
+            &mk(CustomSource {
+                id: "a",
+                name: "b",
+                file: "f",
+                license: "MIT",
+                merge: Merge::NewWords,
+                read: r2,
+            }),
+            Settings::default(),
+            &[],
+        )?;
+        assert_eq!(k1, k2);
+        let k_inj1 = super::key(
+            &mk(CustomSource {
+                id: "a\", name: \"b",
+                name: "c",
+                file: "f",
+                license: "MIT",
+                merge: Merge::NewWords,
+                read: r1,
+            }),
+            Settings::default(),
+            &[],
+        )?;
+        let k_inj2 = super::key(
+            &mk(CustomSource {
+                id: "a",
+                name: "b\", name: \"c",
+                file: "f",
+                license: "MIT",
+                merge: Merge::NewWords,
+                read: r1,
+            }),
+            Settings::default(),
+            &[],
+        )?;
+        assert_ne!(k_inj1, k_inj2);
+        let k_merge = super::key(
+            &mk(CustomSource {
+                id: "a",
+                name: "b",
+                file: "f",
+                license: "MIT",
+                merge: Merge::All,
+                read: r1,
+            }),
+            Settings::default(),
+            &[],
+        )?;
+        assert_ne!(k1, k_merge);
+        Ok(())
+    }
 }
