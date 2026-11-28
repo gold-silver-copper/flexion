@@ -288,6 +288,7 @@ pub fn language() -> Language {
             ("verb", "participle", "blicio"),
         ],
         editions: vec![],
+        sources: vec![],
     })
 }
 

@@ -313,6 +313,7 @@ pub fn language() -> Language {
             ("verb", "non_past", "budlanąć"),
         ],
         editions: vec![],
+        sources: vec![],
     })
 }
 
