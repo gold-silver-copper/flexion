@@ -9,6 +9,7 @@ mod paradigm;
 pub mod pattern;
 mod stems;
 mod stress;
+pub mod tagger;
 
 pub use analysis::{Analyses, Analysis, Index};
 pub use choice::{Choice, DISCOUNT, Reading, Rule, Side, Status, blend, by_ending, tolerates};
@@ -23,6 +24,10 @@ pub use paradigm::{Affix, DERIVED, Form, Paradigm, Relation, Space};
 pub use sound_law;
 #[doc(hidden)]
 pub use sound_law_macros::compiled as __compiled_laws;
+pub use tagger::{
+    ContextualTagger, Feats, MorphReading, Morphology, PosAnalyzer, RawReading, TagSource,
+    TaggedToken, TrainToken, Upos, feat_value, format_feats, parse_feats,
+};
 
 /// Sound laws in `sound_law`'s notation (the body
 /// [`sound_law::sound_laws!`] reads), compiled when the crate that writes

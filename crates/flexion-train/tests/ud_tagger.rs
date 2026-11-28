@@ -1,0 +1,443 @@
+//! Invariant and law tests for the Phase 3 CoNLL-U reader, `cell_ud_feats`,
+//! and Layer 5 `ContextualTagger` fused with Layer 2 `Morphology`.
+
+use flexion::{Known, Morphology, PosAnalyzer, TagSource, Upos, feat_value};
+use flexion_train::extract::{Editors, Lexeme, Of};
+use flexion_train::spec::{FormSource, Group, Hooks, Language, PartOfSpeech, Spelling, TagPolicy};
+use flexion_train::{choose, conllu, features, learn, script, ud};
+
+struct NoHooks;
+impl Hooks for NoHooks {}
+
+/// Minimal synthetic Slavic-like language with syncretic nouns (GenSg = NomPl
+/// in `-и`, LocSg = DatSg in `-ѣ`) and a regular verb paradigm, used to test
+/// Layer 2 + Layer 5 invariants cleanly without external dumps.
+fn mini_lang() -> Language {
+    Language {
+        name: "mini",
+        display: "Mini",
+        wiktionary: "xx",
+        version: "0.1.0",
+        description: "synthetic test language",
+        features: features! {
+            Case "case" {
+                Nominative "nom" ["nominative"],
+                Genitive "gen" ["genitive"],
+                Dative "dat" ["dative"],
+                Locative "loc" ["locative"],
+            }
+            Number "number" {
+                Singular "sg" ["singular"],
+                Plural "pl" ["plural"],
+            }
+            Person "person" {
+                First "1" ["first-person"],
+                Third "3" ["third-person"],
+            }
+        },
+        parts: vec![
+            PartOfSpeech {
+                name: "noun",
+                doc: "noun",
+                wiktionary: vec!["noun"],
+                templates: vec![],
+                forms: FormSource::All,
+                groups: vec![Group {
+                    name: "noun",
+                    doc: "noun",
+                    features: vec!["Case", "Number"],
+                    all: vec![],
+                    any: vec![],
+                    none: vec![],
+                    from_head: false,
+                }],
+                lemma: Some(("noun", vec!["Nominative", "Singular"])),
+                citation: vec![],
+                inherent: vec![],
+                capitalized: false,
+                lemmas_from: vec![],
+                max_words: None,
+                learns_from: None,
+            },
+            PartOfSpeech {
+                name: "verb",
+                doc: "verb",
+                wiktionary: vec!["verb"],
+                templates: vec![],
+                forms: FormSource::All,
+                groups: vec![Group {
+                    name: "present",
+                    doc: "present",
+                    features: vec!["Person", "Number"],
+                    all: vec!["indicative", "present"],
+                    any: vec![],
+                    none: vec![],
+                    from_head: false,
+                }],
+                lemma: None,
+                citation: vec![],
+                inherent: vec![],
+                capitalized: false,
+                lemmas_from: vec![],
+                max_words: None,
+                learns_from: None,
+            },
+        ],
+        spelling: Spelling {
+            fold_case: true,
+            vowels: "аеиоуѣ",
+            ..Spelling::default()
+        },
+        tags: TagPolicy::default(),
+        hooks: Box::new(NoHooks),
+        extra: None,
+        readme_intro: "",
+        nonce: vec![],
+        editions: vec![],
+        sources: vec![],
+    }
+}
+
+fn make_noun(order: usize, stem: &str) -> Lexeme {
+    let lemma = format!("{stem}а");
+    Lexeme {
+        key: lemma.clone(),
+        full: lemma.clone(),
+        lemma,
+        inherent: vec![],
+        cells: vec![
+            vec![format!("{stem}а")], // Nom Sg
+            vec![format!("{stem}и")], // Nom Pl (syncretic with Gen Sg!)
+            vec![format!("{stem}и")], // Gen Sg
+            vec![format!("{stem}ъ")], // Gen Pl
+            vec![format!("{stem}ѣ")], // Dat Sg (syncretic with Loc Sg!)
+            vec![format!("{stem}амъ")],
+            vec![format!("{stem}ѣ")], // Loc Sg
+            vec![format!("{stem}ахъ")],
+        ],
+        order,
+        senses: 1,
+        source: 0,
+        vulgar: false,
+        of: Of::Own,
+        editors: Editors::default(),
+    }
+}
+
+fn make_verb(order: usize, stem: &str) -> Lexeme {
+    let lemma = format!("{stem}ти");
+    Lexeme {
+        key: lemma.clone(),
+        full: lemma.clone(),
+        lemma,
+        inherent: vec![],
+        cells: vec![
+            vec![format!("{stem}ѫ")],
+            vec![format!("{stem}мъ")],
+            vec![format!("{stem}тъ")],
+            vec![format!("{stem}ѫтъ")],
+        ],
+        order,
+        senses: 1,
+        source: 0,
+        vulgar: false,
+        of: Of::Own,
+        editors: Editors::default(),
+    }
+}
+
+#[test]
+fn layer2_plus_layer5_soundness_determinism_and_oov_gain() -> Result<(), String> {
+    let lang = mini_lang();
+    let scr = script::Script::new(&lang.spelling);
+    let ortho = scr.orthography();
+    let settings = choose::Settings::default();
+
+    let noun_stems = [
+        "вод",
+        "жен",
+        "рѣк",
+        "голов",
+        "стран",
+        "рук",
+        "ног",
+        "зим",
+        "весн",
+        "гор",
+        "сил",
+        "вѣр",
+        "мѣр",
+        "дух",
+        "книг",
+        "звѣзд",
+        "трав",
+        "слѣз",
+        "пчел",
+        "рыб",
+    ];
+    let verb_stems = [
+        "нес",
+        "вед",
+        "пас",
+        "тряс",
+        "мет",
+        "плет",
+        "гнет",
+        "цвѣт",
+        "бред",
+        "клад",
+        "пад",
+        "крад",
+        "сѣд",
+        "мог",
+        "берег",
+        "пек",
+        "тек",
+        "рек",
+        "сек",
+        "влек",
+    ];
+    let nouns: Vec<Lexeme> = noun_stems
+        .iter()
+        .enumerate()
+        .map(|(i, s)| make_noun(i, s))
+        .collect();
+    let verbs: Vec<Lexeme> = verb_stems
+        .iter()
+        .enumerate()
+        .map(|(i, s)| make_verb(i, s))
+        .collect();
+
+    let n_shape = flexion_train::shape(&lang, &lang.parts[0])?;
+    let v_shape = flexion_train::shape(&lang, &lang.parts[1])?;
+    let n_learned = learn::learn(ortho, &n_shape, &nouns, settings);
+    let v_learned = learn::learn(ortho, &v_shape, &verbs, settings);
+
+    let n_feats = ud::cell_ud_feats(&lang, &lang.parts[0])?;
+    let v_feats = ud::cell_ud_feats(&lang, &lang.parts[1])?;
+    assert_eq!(n_feats.len(), n_learned.grammar.cells);
+    assert_eq!(v_feats.len(), v_learned.grammar.cells);
+    assert!(
+        v_feats
+            .iter()
+            .all(|f| feat_value(f, "VerbForm") == Some("Fin"))
+    );
+
+    let morph = Morphology::new(vec![
+        PosAnalyzer::new(Upos::Noun, &n_learned.grammar, n_feats),
+        PosAnalyzer::new(Upos::Verb, &v_learned.grammar, v_feats),
+    ]);
+
+    // UD training corpus: only first 6 stems seen; `въ` governs Loc, `отъ` governs Gen, `къ` governs Dat.
+    let mut train_text = String::new();
+    for (i, stem) in noun_stems.iter().take(6).enumerate() {
+        let v = verb_stems[i];
+        train_text.push_str(&format!(
+            "# sent_id = tr-{i}-loc\n\
+             1\tвъ\tвъ\tADP\t_\t_\t2\tcase\t_\t_\n\
+             2\t{stem}ѣ\t{stem}а\tNOUN\t_\tCase=Loc|Number=Sing\t3\tobl\t_\t_\n\
+             3\t{v}тъ\t{v}ти\tVERB\t_\tMood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin\t0\troot\t_\t_\n\n\
+             # sent_id = tr-{i}-dat\n\
+             1\tкъ\tкъ\tADP\t_\t_\t2\tcase\t_\t_\n\
+             2\t{stem}ѣ\t{stem}а\tNOUN\t_\tCase=Dat|Number=Sing\t3\tobl\t_\t_\n\
+             3\t{v}ѫ\t{v}ти\tVERB\t_\tMood=Ind|Number=Sing|Person=1|Tense=Pres|VerbForm=Fin\t0\troot\t_\t_\n\n\
+             # sent_id = tr-{i}-gen\n\
+             1\tотъ\tотъ\tADP\t_\t_\t2\tcase\t_\t_\n\
+             2\t{stem}и\t{stem}а\tNOUN\t_\tCase=Gen|Number=Sing\t3\tobl\t_\t_\n\
+             3\t{v}ѫтъ\t{v}ти\tVERB\t_\tMood=Ind|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin\t0\troot\t_\t_\n\n"
+        ));
+    }
+
+    // Eval corpus: unseen stems + completely novel stem `лун` not in Wiktionary either!
+    let mut eval_text = String::new();
+    let eval_nouns = ["сил", "вѣр", "мѣр", "книг", "трав", "рыб", "лун"];
+    let eval_verbs = ["пад", "крад", "мог", "пек", "тек", "рек", "влек"];
+    for (i, (n, v)) in eval_nouns.iter().zip(eval_verbs.iter()).enumerate() {
+        eval_text.push_str(&format!(
+            "# sent_id = ev-{i}-loc\n\
+             1\tвъ\tвъ\tADP\t_\t_\t2\tcase\t_\t_\n\
+             2\t{n}ѣ\t{n}а\tNOUN\t_\tCase=Loc|Number=Sing\t3\tobl\t_\t_\n\
+             3\t{v}тъ\t{v}ти\tVERB\t_\tMood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin\t0\troot\t_\t_\n\n\
+             # sent_id = ev-{i}-dat\n\
+             1\tкъ\tкъ\tADP\t_\t_\t2\tcase\t_\t_\n\
+             2\t{n}ѣ\t{n}а\tNOUN\t_\tCase=Dat|Number=Sing\t3\tobl\t_\t_\n\
+             3\t{v}ѫ\t{v}ти\tVERB\t_\tMood=Ind|Number=Sing|Person=1|Tense=Pres|VerbForm=Fin\t0\troot\t_\t_\n\n\
+             # sent_id = ev-{i}-gen\n\
+             1\tотъ\tотъ\tADP\t_\t_\t2\tcase\t_\t_\n\
+             2\t{n}и\t{n}а\tNOUN\t_\tCase=Gen|Number=Sing\t3\tobl\t_\t_\n\
+             3\t{v}ѫтъ\t{v}ти\tVERB\t_\tMood=Ind|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin\t0\troot\t_\t_\n\n"
+        ));
+    }
+
+    let train_sents = conllu::parse_str(&train_text)?;
+    let eval_sents = conllu::parse_str(&eval_text)?;
+    let tagger = ud::train_tagger(&train_sents);
+
+    // 1. Determinism & Soundness invariant: every `TagSource::Flexion` token
+    //    must regenerate its surface key when inflected forward at `cell`.
+    for sent in &eval_sents {
+        let surf: Vec<&str> = sent.tokens.iter().map(|t| t.form.as_str()).collect();
+        let a = tagger.tag(&surf, Some(&morph));
+        let b = tagger.tag(&surf, Some(&morph));
+        assert_eq!(a, b, "tagger must be strictly deterministic");
+        for tok in &a {
+            assert!((0.0..=1.0).contains(&tok.confidence));
+            if let TagSource::Flexion {
+                cell: Some(cell), ..
+            } = tok.source
+            {
+                let g = match tok.upos {
+                    Upos::Noun => &n_learned.grammar,
+                    Upos::Verb => &v_learned.grammar,
+                    _ => continue,
+                };
+                let cands = g.candidates(&tok.lemma, usize::from(cell), &Known::default());
+                let want_key = ortho.key(&ortho.read(&tok.surface).letters);
+                assert!(
+                    cands
+                        .iter()
+                        .any(|c| ortho.key(&ortho.read(&c.form).letters) == want_key),
+                    "soundness failed: {} cell {} did not generate {}",
+                    tok.lemma,
+                    cell,
+                    tok.surface
+                );
+            }
+        }
+    }
+
+    // 2. Preposition case-government disambiguates syncretic `-ѣ` (`въ лунѣ` = Loc vs `къ лунѣ` = Dat).
+    let loc_tagged = tagger.tag(&["въ", "лунѣ", "влектъ"], Some(&morph));
+    let dat_tagged = tagger.tag(&["къ", "лунѣ", "влекѫ"], Some(&morph));
+    assert_eq!(loc_tagged[1].lemma, "луна");
+    assert_eq!(feat_value(&loc_tagged[1].feats, "Case"), Some("Loc"));
+    assert_eq!(dat_tagged[1].lemma, "луна");
+    assert_eq!(feat_value(&dat_tagged[1].feats, "Case"), Some("Dat"));
+
+    // 3. Full evaluation: Layer 2 + Layer 5 achieves high OOV lemma accuracy & syncretism disambiguation.
+    let rep = ud::evaluate(&tagger, &eval_sents, Some(&morph), Some(&ortho));
+    assert!(
+        rep.open_oov_lemma_acc() >= 95.0,
+        "expected >=95% OOV open lemma accuracy, got {:.2}%",
+        rep.open_oov_lemma_acc()
+    );
+    assert!(
+        rep.syncretism_acc() >= 95.0,
+        "expected >=95% syncretism disambiguation accuracy, got {:.2}% ({}/{})",
+        rep.syncretism_acc(),
+        rep.syncretic_best_cell,
+        rep.syncretic_gold
+    );
+    Ok(())
+}
+
+#[test]
+fn attested_irregular_oov_and_recension_beat_ud_baseline() -> Result<(), String> {
+    let lang = mini_lang();
+    let scr = script::Script::new(&lang.spelling);
+    let ortho = scr.orthography();
+    let settings = choose::Settings::default();
+
+    // Include an irregular noun (`дьнь` -> LocSg `дьни`, GenSg `дьне`) alongside regular `-а` nouns.
+    let mut nouns: Vec<Lexeme> = ["вод", "жен", "рѣк", "голов", "стран", "рук", "ног", "зим"]
+        .iter()
+        .enumerate()
+        .map(|(i, s)| make_noun(i, s))
+        .collect();
+    nouns.push(Lexeme {
+        key: "дьнь".into(),
+        full: "дьнь".into(),
+        lemma: "дьнь".into(),
+        inherent: vec![],
+        cells: vec![
+            vec!["дьнь".into()],
+            vec!["дьни".into()],
+            vec!["дьне".into()],
+            vec!["дьнии".into()],
+            vec!["дьни".into()],
+            vec!["дьнемъ".into()],
+            vec!["дьни".into()],
+            vec!["дьньхъ".into()],
+        ],
+        order: 99,
+        senses: 10,
+        source: 0,
+        vulgar: false,
+        of: Of::Own,
+        editors: Editors::default(),
+    });
+    let n_shape = flexion_train::shape(&lang, &lang.parts[0])?;
+    let n_learned = learn::learn(ortho, &n_shape, &nouns, settings);
+    let n_feats = ud::cell_ud_feats(&lang, &lang.parts[0])?;
+    let known: Vec<String> = nouns.iter().map(|l| l.lemma.clone()).collect();
+
+    // Attach a recension folding Cyrillic Extended-B iota `ꙇ` -> `и` (as in PROIEL OCS).
+    const IOTA_FOLD: flexion::sound_law::Program<'static> = flexion::laws! {
+        classes {}
+        rules {
+            iota: "ꙇ" => "и";
+        }
+    };
+    const EMPTY_LAWS: flexion::sound_law::Program<'static> = flexion::laws! {
+        classes {}
+        rules {}
+    };
+    let rec = flexion::Recension {
+        name: "proiel-iota",
+        orthography: flexion::Orthography {
+            lowercase: true,
+            ..flexion::Orthography::default()
+        },
+        to_surface: EMPTY_LAWS,
+        from_surface: IOTA_FOLD,
+        abbreviations: &[],
+        overrides: &[],
+    };
+    let morph = Morphology::new(vec![
+        PosAnalyzer::new(Upos::Noun, &n_learned.grammar, n_feats).with_lemmas(known.iter()),
+    ])
+    .with_recension(rec);
+
+    // UD train only saw regular `-а` nouns (where `-и` -> `-а`).
+    let train_sents = conllu::parse_str(
+        "1\tвъ\tвъ\tADP\t_\t_\t2\tcase\t_\t_\n\
+         2\tводи\tвода\tNOUN\t_\tCase=Loc|Number=Sing\t0\troot\t_\t_\n\n\
+         1\tвъ\tвъ\tADP\t_\t_\t2\tcase\t_\t_\n\
+         2\tжени\tжена\tNOUN\t_\tCase=Loc|Number=Sing\t0\troot\t_\t_\n\n\
+         1\tвъ\tвъ\tADP\t_\t_\t2\tcase\t_\t_\n\
+         2\tрѣки\tрѣка\tNOUN\t_\tCase=Loc|Number=Sing\t0\troot\t_\t_\n",
+    )?;
+    let tagger = ud::train_tagger(&train_sents);
+
+    // OOV irregular token written with PROIEL iota: `ДЬНꙆ` -> `дьнь` (UD suffix rule wrongly guesses `дьнꙇ`/`дьна`).
+    let base = tagger.tag(&["въ", "ДЬНꙆ"], None);
+    let fused = tagger.tag(&["въ", "ДЬНꙆ"], Some(&morph));
+    assert_ne!(base[1].lemma, "дьнь");
+    assert_eq!(fused[1].lemma, "дьнь");
+    assert!(matches!(fused[1].source, TagSource::Flexion { .. }));
+    assert_eq!(feat_value(&fused[1].feats, "Case"), Some("Loc"));
+    Ok(())
+}
+
+#[test]
+fn conllu_reader_enforces_limit_and_reports_bad_upos_or_head() -> Result<(), String> {
+    let text = "\
+1\ta\ta\tNOUN\t_\t_\t0\troot\t_\t_
+
+1\tb\tb\tVERB\t_\t_\t0\troot\t_\t_";
+    let one = conllu::read_reader(std::io::Cursor::new(text.as_bytes()), Some(1))?;
+    assert_eq!(one.len(), 1);
+    assert_eq!(one[0].tokens[0].form, "a");
+
+    let all = conllu::parse_str(text)?;
+    assert_eq!(all.len(), 2);
+
+    let bad_upos =
+        conllu::parse_str("1\tx\tx\tNOTAPOS\t_\t_\t0\troot\t_\t_").expect_err("bad upos");
+    assert!(bad_upos.contains("UPOS"));
+
+    let bad_head =
+        conllu::parse_str("1\tx\tx\tNOUN\t_\t_\tnope\troot\t_\t_").expect_err("bad head");
+    assert!(bad_head.contains("HEAD"));
+    Ok(())
+}

@@ -89,6 +89,7 @@ pub mod bits;
 pub mod ceiling;
 pub mod cells;
 pub mod choose;
+pub mod conllu;
 pub mod eval;
 pub mod extract;
 pub mod kaikki;
@@ -109,6 +110,7 @@ pub mod spec;
 pub mod stage;
 pub mod stems;
 pub mod trace;
+pub mod ud;
 
 use spec::{Language, PartOfSpeech};
 use std::collections::BTreeSet;

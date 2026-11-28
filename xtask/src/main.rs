@@ -58,6 +58,7 @@ mod editors;
 mod gate;
 mod lanes;
 mod outcomes;
+mod ud;
 mod yardsticks;
 
 use flexion_train::extract::{self, Lexeme, PosData};
@@ -66,7 +67,7 @@ use flexion_train::{choose, eval, learn, measure, script};
 use std::path::PathBuf;
 use std::time::Instant;
 
-const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|sigmorphon|nonce|bench|inspect> <language> [--relearn] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [<file>]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
+const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|sigmorphon|nonce|bench|inspect|ud> <language> [--relearn] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [--limit N] [--recension synodal] [<file>]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
 
 fn main() {
     if let Err(e) = run() {
@@ -231,6 +232,38 @@ fn run() -> Result<(), String> {
             args.iter().any(|a| a == "--holdout").then_some(fold),
             args.iter().any(|a| a == "--parts"),
         ),
+        "ud" => {
+            let mut pos_args = Vec::new();
+            let mut i = 2;
+            while i < args.len() {
+                if let Some(a) = args.get(i) {
+                    if a.starts_with("--") {
+                        i += 2;
+                        continue;
+                    }
+                    pos_args.push(a.as_str());
+                }
+                i += 1;
+            }
+            let (Some(train), Some(eval)) = (pos_args.first(), pos_args.get(1)) else {
+                return Err("usage: cargo xtask ud <lang> <train.conllu> <eval.conllu> [--limit N] [--recension synodal]".into());
+            };
+            let limit = flag("--limit").map_or(Ok(None), |n| {
+                n.parse::<usize>().map(Some).map_err(|_| "bad --limit")
+            })?;
+            let recension = flag("--recension");
+            let errors = flag("--errors")
+                .map_or(Ok(0), |n| n.parse::<usize>().map_err(|_| "bad --errors"))?;
+            let data = load(&lang)?;
+            let options = ud::Options {
+                train: std::path::Path::new(train),
+                eval: std::path::Path::new(eval),
+                limit,
+                recension: recension.as_deref(),
+                errors,
+            };
+            ud::run(&lang, &data, &options)
+        }
         _ => Err(USAGE.into()),
     }
 }
