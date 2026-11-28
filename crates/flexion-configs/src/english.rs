@@ -153,6 +153,7 @@ pub fn language() -> Language {
             ("adverb", "adverb", "glorpily"),
         ],
         editions: vec![],
+        sources: vec![],
     })
 }
 

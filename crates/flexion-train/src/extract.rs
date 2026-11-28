@@ -4,7 +4,7 @@
 
 use crate::cells::Cells;
 use crate::kaikki::{self, Entry};
-use crate::spec::{FormSource, Language, PartOfSpeech};
+use crate::spec::{CustomSource, FormSource, Language, Merge, PartOfSpeech};
 use flexion::Orthography;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -33,7 +33,8 @@ pub struct Lexeme {
     #[serde(default)]
     pub senses: u16,
     /// Where the entry comes from: 0 for the main dump, `i + 1` for the
-    /// language's edition `i`.
+    /// language's edition `i`, then `editions + i + 1` for its custom
+    /// source `i`.
     #[serde(default)]
     pub source: u8,
     /// A sense of it is vulgar or offensive: not a word to name a paradigm
@@ -373,6 +374,74 @@ pub fn add_edition(
     foreign(lang, spelling, data)
 }
 
+/// Read `source`, one of the language's [`Language::sources`], from `path`
+/// into `data`, merging as it says; how many lexemes it added. Its reader
+/// gives entries already in the main dump's shape: each is read into every
+/// part of speech whose Kaikki parts of speech (or name) is its `pos`, with
+/// no template check or repair.
+pub fn add_custom_source(
+    lang: &Language,
+    orthography: &Orthography<'_>,
+    data: &mut [PosData],
+    source: &CustomSource,
+    path: &Path,
+) -> Result<usize, String> {
+    let index = lang
+        .sources
+        .iter()
+        .position(|s| s.id == source.id)
+        .ok_or(format!("{}: no source {}", lang.name, source.id))?;
+    let number = u8::try_from(lang.editions.len() + index + 1).map_err(|_| "too many sources")?;
+    let cells = lang
+        .parts
+        .iter()
+        .map(|p| Cells::new(lang, p))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut order = data
+        .iter()
+        .flat_map(|d| d.lexemes.iter().map(|l| l.order))
+        .max()
+        .unwrap_or(0);
+    let mut read = vec![PosData::default(); lang.parts.len()];
+    let stats = (source.read)(path, &mut |entry| {
+        order += 1;
+        if !entry.lang_code.is_empty() && entry.lang_code != lang.wiktionary {
+            return;
+        }
+        for ((part, c), sink) in lang.parts.iter().zip(&cells).zip(&mut read) {
+            if part.name != entry.pos && !part.wiktionary.contains(&entry.pos.as_str()) {
+                continue;
+            }
+            if let Some(mut l) = lexeme(lang, orthography, part, c, &entry, order, &mut sink.audit)
+            {
+                l.source = number;
+                sink.lexemes.push(l);
+            }
+        }
+    })
+    .map_err(|e| format!("{}: {e}", source.id))?;
+    let mut added = 0;
+    for (d, r) in data.iter_mut().zip(read) {
+        let have: BTreeSet<String> = d.lexemes.iter().map(|l| l.key.clone()).collect();
+        let kept: Vec<Lexeme> = r
+            .lexemes
+            .into_iter()
+            .filter(|l| source.merge == Merge::All || !have.contains(&l.key))
+            .collect();
+        added += kept.len();
+        d.lexemes.extend(kept);
+    }
+    eprintln!(
+        "{}: read {} entries ({} unparsable), {added} lexemes added; lexemes now: {}",
+        source.id,
+        stats.lines,
+        stats.failures,
+        summary(lang, data)
+    );
+    foreign(lang, orthography, data)?;
+    Ok(added)
+}
+
 /// Read a dump's entries into every part of speech, numbered on from
 /// `order`. `edition` is `(source, code)` for another edition's dump.
 fn read_dump(
@@ -706,4 +775,105 @@ fn form_of_cells(entry: &Entry, cells: &Cells) -> Vec<usize> {
         .iter()
         .flat_map(|s| cells.match_tags(&s.tags, &|_| true))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::spec::{Group, Hooks, Spelling, TagPolicy};
+
+    struct NoHooks;
+    impl Hooks for NoHooks {}
+
+    /// A fixture of `pos singular plural` lines.
+    fn read(path: &Path, f: &mut dyn FnMut(Entry)) -> Result<kaikki::Stats, String> {
+        let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        for w in text.lines().map(|l| l.split(' ').collect::<Vec<_>>()) {
+            let forms = [(w.get(1), "singular"), (w.get(2), "plural")]
+                .map(|(form, tag)| serde_json::json!({"form": form, "tags": [tag]}));
+            let entry = serde_json::json!({"word": w.get(1), "pos": w.first(), "forms": forms});
+            f(serde_json::from_value(entry).map_err(|e| e.to_string())?);
+        }
+        Ok(kaikki::Stats::default())
+    }
+
+    #[test]
+    fn a_custom_source_merges_as_it_says() -> Result<(), String> {
+        let lang = Language {
+            name: "test",
+            display: "",
+            wiktionary: "xx",
+            version: "",
+            description: "",
+            features: crate::features! { Number "" { Singular "sg" ["singular"], Plural "pl" ["plural"] } },
+            parts: vec![PartOfSpeech {
+                name: "noun",
+                doc: "",
+                wiktionary: vec!["noun"],
+                templates: vec!["xx-noun"],
+                forms: FormSource::Tables,
+                groups: vec![Group {
+                    name: "noun",
+                    doc: "",
+                    features: vec!["Number"],
+                    all: vec![],
+                    any: vec![],
+                    none: vec![],
+                    from_head: false,
+                }],
+                lemma: Some(("noun", vec!["Singular"])),
+                citation: vec![],
+                inherent: vec![],
+                capitalized: false,
+                lemmas_from: vec![],
+                max_words: None,
+                learns_from: None,
+            }],
+            spelling: Spelling::default(),
+            tags: TagPolicy::default(),
+            hooks: Box::new(NoHooks),
+            extra: None,
+            readme_intro: "",
+            nonce: vec![],
+            editions: vec![],
+            sources: [
+                (Merge::All, "a"),
+                (Merge::NewWords, "new"),
+                (Merge::All, "all"),
+            ]
+            .map(|(merge, id)| CustomSource {
+                id,
+                name: id,
+                file: "",
+                license: "",
+                merge,
+                read,
+            })
+            .into(),
+        };
+        let dir = std::env::temp_dir().join(format!("flexion-custom-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let (main, more) = (dir.join("main"), dir.join("more"));
+        std::fs::write(&main, "noun kot koty\nverb jeść jedzą").map_err(|e| e.to_string())?;
+        std::fs::write(&more, "noun kot kocie\nnoun pies psy").map_err(|e| e.to_string())?;
+        let mut data = vec![PosData::default()];
+        let mut add = |i: usize, path: &Path| {
+            let added = match lang.sources.get(i) {
+                Some(s) => add_custom_source(&lang, &Orthography::default(), &mut data, s, path),
+                None => Err("no source".into()),
+            };
+            let keys = data.iter().flat_map(|d| &d.lexemes);
+            (
+                added,
+                keys.map(|l| (l.key.clone(), l.source)).collect::<Vec<_>>(),
+            )
+        };
+        assert_eq!(add(0, &main), (Ok(1), vec![("kot".into(), 1)]));
+        // New words only: `kot` is had, `pies` is new.
+        assert_eq!(add(1, &more).1, [("kot".into(), 1), ("pies".into(), 2)]);
+        // Every word: `kot` again, as one more homograph.
+        assert_eq!(add(2, &more).0, Ok(2));
+        assert!(add(0, &dir.join("missing")).0.is_err());
+        std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())
+    }
 }

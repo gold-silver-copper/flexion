@@ -124,10 +124,11 @@ pub fn key(lang: &Language, settings: Settings, data: &[&Path]) -> Result<u64, S
         readme_intro: _,
         nonce: _,
         editions,
+        sources,
     } = lang;
     write!(
         hash,
-        "{name:?}{wiktionary:?}{features:?}{parts:?}{spelling:?}{tags:?}{editions:?}{settings:?}"
+        "{name:?}{wiktionary:?}{features:?}{parts:?}{spelling:?}{tags:?}{editions:?}{sources:?}{settings:?}"
     )
     .map_err(|e| e.to_string())?;
     for part in parts {

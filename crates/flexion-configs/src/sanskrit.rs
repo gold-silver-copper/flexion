@@ -261,6 +261,7 @@ pub fn language() -> Language {
             ("verb", "imperfect", "ग्लोर्पति"),
         ],
         editions: vec![],
+        sources: vec![],
     }))
 }
 
