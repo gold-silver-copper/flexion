@@ -88,6 +88,36 @@ impl Label for u16 {
     }
 }
 
+/// One part of speech's grammar, with its label types erased (object-safe).
+pub trait Inflect {
+    /// Number of cells in this part of speech.
+    fn cells(&self) -> usize;
+    /// Candidate forms for `lemma` in `cell`.
+    fn candidates(&self, lemma: &str, cell: usize, known: &Known<'_>) -> Vec<Candidate<'_>>;
+    /// Candidate forms for `lemma` across all cells.
+    fn table(&self, lemma: &str, known: &Known<'_>) -> Vec<Vec<Candidate<'_>>>;
+    /// Total dictionary words the grammar's paradigms were learned from.
+    fn words(&self) -> u32;
+}
+
+impl<P: Label, A: Label, F: Label> Inflect for Grammar<'_, P, A, F> {
+    fn cells(&self) -> usize {
+        self.cells
+    }
+    fn candidates(&self, lemma: &str, cell: usize, known: &Known<'_>) -> Vec<Candidate<'_>> {
+        Grammar::candidates(self, lemma, cell, known)
+    }
+    fn table(&self, lemma: &str, known: &Known<'_>) -> Vec<Vec<Candidate<'_>>> {
+        Grammar::table(self, lemma, known)
+    }
+    fn words(&self) -> u32 {
+        self.paradigms
+            .iter()
+            .map(|p| p.words)
+            .fold(0u32, u32::saturating_add)
+    }
+}
+
 /// One possible form, how likely it is, and why.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Candidate<'g> {
@@ -314,4 +344,83 @@ macro_rules! cell {
     ($place:ident) => {
         stringify!($place)
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::borrow::Cow::{Borrowed, Owned};
+
+    fn grammar(words: &[u32]) -> Grammar<'static, u8> {
+        let paradigm = |(i, &words): (usize, &u32)| Paradigm {
+            name: Owned(format!("p{i}")),
+            words,
+            lemma: Borrowed("~"),
+            parent: None,
+            inherent: Borrowed(&[]),
+            table: Owned(format!(
+                "~\t~{}\t",
+                "yie".get(i % 3..i % 3 + 1).unwrap_or("")
+            )),
+            stems: Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let counts: Vec<(u8, u32)> = (0..).zip(words.iter().copied()).collect();
+        Grammar {
+            orthography: Orthography::default(),
+            cells: 2,
+            lemma_cell: Some(0),
+            capitalized: false,
+            paradigms: Owned(words.iter().enumerate().map(paradigm).collect()),
+            paradigm: Choice {
+                side: Side::End,
+                rules: Owned(vec![Rule {
+                    ending: Borrowed(""),
+                    counts: Owned(counts),
+                    regular: true,
+                }]),
+                exceptions: Borrowed(&[]),
+            },
+            relations: Borrowed(&[]),
+            feature: None,
+            prefixes: None,
+            heads: Heads::default(),
+            compound: None,
+            kept: Borrowed(&[]),
+            accent: None,
+            laws: None,
+            spellings: Borrowed(&[]),
+            marks: None,
+            slots: Borrowed(&[]),
+            tables: Borrowed(&[]),
+            irregular: Irregular::default(),
+            smoothing: 1.0,
+            sharpness: 1.0,
+            trust: Trust::FULL,
+        }
+    }
+
+    #[test]
+    fn inflect_answers_as_the_grammar_does() {
+        let g = grammar(&[7, 3, 0]);
+        let d: &dyn Inflect = &g;
+        for forms in [&[][..], &[(1, "koti")][..]] {
+            let k = Known {
+                forms,
+                ..Known::default()
+            };
+            assert_eq!(d.cells(), g.cells);
+            for l in ["kot", "lis", ""] {
+                assert_eq!(d.table(l, &k), g.table(l, &k));
+                for c in 0..g.cells {
+                    assert_eq!(d.candidates(l, c, &k), g.candidates(l, c, &k));
+                }
+            }
+        }
+        assert!(!d.candidates("kot", 1, &Known::default()).is_empty());
+        assert_eq!(d.words(), g.paradigms.iter().map(|p| p.words).sum::<u32>());
+        assert_eq!((&grammar(&[]) as &dyn Inflect).words(), 0);
+        assert_eq!((&grammar(&[u32::MAX, 1]) as &dyn Inflect).words(), u32::MAX);
+    }
 }

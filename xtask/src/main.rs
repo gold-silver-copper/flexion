@@ -46,10 +46,16 @@
 //!   marked right or wrong (`--word a,b`; `--parts`: also typed in full with the
 //!   dictionary's principal parts given; `--holdout`: learned without the tenth
 //!   `try` scores), and a sample of irregular forms.
+//!
+//! And `cargo xtask gate`, with no language: format, clippy and the tests,
+//! as CI runs them (`-p <pkg>`: that package's clippy and tests); `--cost
+//! <all|a,b>`: each language crate's clean build, failing if one peaks at
+//! `--max-rss-mb` (1024) or more (see `gate`).
 
 mod audit;
 mod bench;
 mod editors;
+mod gate;
 mod lanes;
 mod outcomes;
 mod yardsticks;
@@ -60,7 +66,7 @@ use flexion_train::{choose, eval, learn, measure, script};
 use std::path::PathBuf;
 use std::time::Instant;
 
-const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|sigmorphon|nonce|bench|inspect> <language> [--relearn] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [<file>]; cargo xtask compare <a> <b> [--apart <text>]";
+const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|sigmorphon|nonce|bench|inspect> <language> [--relearn] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [<file>]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
 
 fn main() {
     if let Err(e) = run() {
@@ -71,6 +77,9 @@ fn main() {
 
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|c| c == "gate") {
+        return gate::run(args.get(1..).unwrap_or_default());
+    }
     let (Some(command), Some(name)) = (args.first(), args.get(1)) else {
         return Err(USAGE.into());
     };
