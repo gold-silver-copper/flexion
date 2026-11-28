@@ -794,3 +794,132 @@ fn a_word_typed_with_its_accent_before_its_head_keeps_it() {
         assert_eq!(first.status == Status::Listed, as_head, "{typed}");
     }
 }
+
+#[test]
+fn a_form_reads_back_as_the_words_that_give_it() {
+    let (mut read, mut asked, mut moved) = (0, 0, 0);
+    for lang in flexion_configs::all() {
+        let script = Script::new(&lang.spelling);
+        let data = data(&lang, &script);
+        for ((part, d), learned) in lang
+            .parts
+            .iter()
+            .zip(&data)
+            .zip(grammars(&lang, &script, &data))
+        {
+            let (g, o) = (&learned.grammar, &learned.grammar.orthography);
+            let (what, index) = (format!("{} {}", lang.name, part.name), g.index());
+            let key = |w: &str| o.key(&o.read(w).letters);
+            // Every form the grammar lists, as its word's, whatever the limit.
+            for line in g.irregular.table.lines() {
+                let mut entries = line.split('\t');
+                let word = entries.next().expect("a word");
+                while let (Some(c), Some(forms)) = (entries.next(), entries.next()) {
+                    let Ok(c) = c.parse::<u16>() else { continue };
+                    for form in forms
+                        .split('|')
+                        .filter(|f| key(f).chars().any(char::is_alphabetic))
+                    {
+                        let a = g.analyze(&index, form, 1);
+                        let listed = |r: &flexion::Analysis<'_>| {
+                            r.status == Status::Listed
+                                && key(&r.lemma) == word
+                                && r.cells.contains(&c)
+                        };
+                        assert!(
+                            a.readings.iter().any(listed),
+                            "{what}: {word} {c} {form}: {a:?}"
+                        );
+                    }
+                }
+            }
+            // A sample of the forms it gives by rule, of words neither written
+            // in parts, nor behind a prefix, nor inflected as a word they end
+            // in (`analyze` splits none).
+            let whole = |l: &&Lexeme| {
+                let prefixed = g.prefixes.as_ref().and_then(|p| p.split(&l.key));
+                let headed = g.head(&l.key, &o.read(&l.full).letters).is_some();
+                !l.full.contains([' ', '-']) && prefixed.is_none() && !headed
+            };
+            let words = firsts(&script, &d.lexemes).into_iter().filter(whole);
+            let forms: Vec<(&Lexeme, usize, &String)> = words
+                .flat_map(|l| {
+                    (l.cells.iter().enumerate()).filter_map(move |(c, f)| Some((l, c, f.first()?)))
+                })
+                .collect();
+            let (mut here, mut of_here) = (0, 0);
+            for &(l, cell, form) in forms.iter().step_by(forms.len() / 24 + 1) {
+                let top = g.candidates(&l.full, cell, &Known::default());
+                let top = top.first().filter(|t| t.status != Status::Listed);
+                if !top.is_some_and(|t| same_form(o, &t.form, form)) {
+                    continue;
+                }
+                let cell = u16::try_from(cell).expect("a cell");
+                let of = |a: &flexion::Analyses<'_>| {
+                    a.readings
+                        .iter()
+                        .any(|r| key(&r.lemma) == l.key && r.cells.contains(&cell))
+                };
+                // Every productive reading builds it, in the cells its paradigm
+                // writes a pattern for (`built_as` gives a derived cell's
+                // likeliest form only).
+                let a = g.analyze(&index, form, usize::MAX);
+                for r in a.readings.iter().filter(|r| r.paradigm.is_some()) {
+                    let p = usize::from(r.paradigm.expect("a paradigm"));
+                    let built = g.built_as(&r.lemma, p);
+                    for &c in &r.cells {
+                        let own = g.paradigms[p].pattern_in(&g.paradigms, g.space(), c.into());
+                        let gives = built[usize::from(c)].iter().any(|f| key(f) == key(form));
+                        assert!(own.is_none() || gives, "{what}: {form}: {r:?}");
+                    }
+                }
+                (here, of_here) = (here + usize::from(of(&a)), of_here + 1);
+                // Typed with its accent: no reading the letters alone don't
+                // have, the word's kept; typed with it elsewhere, sometimes
+                // not the word's.
+                let written = o.read(form);
+                let Some(stress) = written.stress.filter(|_| g.accent.is_some()) else {
+                    continue;
+                };
+                let bare = g.analyze(&index, &written.letters, usize::MAX);
+                for r in &a.readings {
+                    let same = bare
+                        .readings
+                        .iter()
+                        .filter(|b| (&b.lemma, b.paradigm) == (&r.lemma, r.paradigm));
+                    let cells: Vec<u16> = same.flat_map(|b| b.cells.clone()).collect();
+                    assert!(
+                        r.cells.iter().all(|c| cells.contains(c)),
+                        "{what}: {form}: {r:?}"
+                    );
+                }
+                assert!(of(&a) || !of(&bare), "{what}: {form}: {a:?}");
+                let vowels = o.vowel_count(&written.letters);
+                let other = (0..vowels)
+                    .find(|&v| v != usize::from(stress.vowel))
+                    .and_then(|v| u8::try_from(v).ok());
+                let elsewhere = other.map(|vowel| {
+                    o.write(
+                        &written.letters,
+                        Some(flexion::Stress { vowel, ..stress }),
+                        written.casing,
+                    )
+                });
+                moved += usize::from(
+                    of(&a) && elsewhere.is_some_and(|e| !of(&g.analyze(&index, &e, usize::MAX))),
+                );
+            }
+            // Half at least of each part of speech's, nineteen in twenty of all.
+            assert!(
+                here * 2 >= of_here,
+                "{what}: {here} of {of_here} forms read back"
+            );
+            (read, asked) = (read + here, asked + of_here);
+        }
+    }
+    assert!(read * 20 >= asked * 19, "{read} of {asked} forms read back");
+    assert!(
+        moved > 0,
+        "an accent typed elsewhere reads as no other word"
+    );
+}
