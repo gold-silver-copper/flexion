@@ -2,6 +2,8 @@
 //! knows about a language; adding a language means adding a module here.
 
 pub mod ancient_greek;
+pub mod bulgarian;
+pub mod czech;
 pub mod english;
 pub mod finnish;
 pub mod french;
@@ -15,6 +17,7 @@ pub mod russian;
 pub mod sanskrit;
 pub mod spanish;
 pub mod turkish;
+pub mod ukrainian;
 
 use flexion_train::spec::{Group, Language, PartOfSpeech};
 
@@ -201,6 +204,37 @@ pub(crate) fn tables(parts: &[Part], groups: &[GroupLine]) -> Vec<PartOfSpeech> 
         .collect()
 }
 
+/// `parts`, each reading only the tables of its `templates` (see
+/// [`PartOfSpeech::templates`]).
+pub(crate) fn templated(
+    mut parts: Vec<PartOfSpeech>,
+    templates: &[&[&'static str]],
+) -> Vec<PartOfSpeech> {
+    for (p, t) in parts.iter_mut().zip(templates) {
+        p.templates = t.to_vec();
+    }
+    parts
+}
+
+/// Tags of forms outside the standard language, dropped.
+pub(crate) const SOFT: [&str; 10] = [
+    "dated",
+    "poetic",
+    "colloquial",
+    "uncommon",
+    "nonstandard",
+    "rare",
+    "dialectal",
+    "literary",
+    "archaic",
+    "obsolete",
+];
+
+/// One word: no spaces (analytic forms and table notes are no forms).
+pub(crate) fn one_word(w: &str) -> bool {
+    !w.is_empty() && !w.chars().any(char::is_whitespace)
+}
+
 /// The languages whose crates are built and tested.
 pub fn all() -> Vec<Language> {
     vec![
@@ -220,10 +254,14 @@ pub fn all() -> Vec<Language> {
 }
 
 /// A configured language by crate name: one of [`all`], or a language
-/// configured before its generated crate is committed (Old Church Slavonic).
+/// configured before its generated crate is committed (Old Church Slavonic,
+/// Ukrainian, Czech, Bulgarian).
 pub fn by_name(name: &str) -> Option<Language> {
     match name {
         "old_church_slavonic" => Some(old_church_slavonic::language()),
+        "ukrainian" => Some(ukrainian::language()),
+        "czech" => Some(czech::language()),
+        "bulgarian" => Some(bulgarian::language()),
         _ => all().into_iter().find(|l| l.name == name),
     }
 }
