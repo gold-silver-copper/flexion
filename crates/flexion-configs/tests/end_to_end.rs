@@ -905,8 +905,9 @@ fn a_form_reads_back_as_the_words_that_give_it() {
                         written.casing,
                     )
                 });
-                moved +=
-                    usize::from(elsewhere.is_some_and(|e| !of(&g.analyze(&index, &e, usize::MAX))));
+                moved += usize::from(
+                    of(&a) && elsewhere.is_some_and(|e| !of(&g.analyze(&index, &e, usize::MAX))),
+                );
             }
             // Half at least of each part of speech's, nineteen in twenty of all.
             assert!(

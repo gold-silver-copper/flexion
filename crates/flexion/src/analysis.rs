@@ -32,10 +32,10 @@ pub struct Analysis<'g> {
     /// Every verified cell this `(lemma, paradigm)` produces for the surface
     /// form (sorted ascending, deduped).
     pub cells: Vec<u16>,
-    /// Calibrated within-POS probability in `(0.0, 1.0]`.
+    /// Normalized within-POS score in `(0.0, 1.0]`.
     pub probability: f32,
-    /// `Status::Listed` for `REVERSE` / listed hits; otherwise the paradigm
-    /// rule's status.
+    /// `Status::Listed` for forms listed in the index and for paradigms the
+    /// grammar lists the word under; otherwise the paradigm rule's status.
     pub status: Status,
     /// Ending-rule evidence when a rule chose the paradigm.
     pub evidence: Option<Evidence<'g>>,
@@ -44,18 +44,19 @@ pub struct Analysis<'g> {
 /// A form's readings, likeliest first.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Analyses<'g> {
-    /// Ranked analyses (all listed hits plus up to `limit` productive
-    /// readings), descending by probability.
+    /// Ranked analyses (every `Status::Listed` reading plus up to `limit`
+    /// others), descending by probability.
     pub readings: Vec<Analysis<'g>>,
     /// Probability mass omitted beyond `limit`.
     pub rest: f32,
 }
 
-/// Caller-held reverse & ending index built once from a `Grammar`.
+/// Caller-held reverse & ending index built once from a `Grammar`, read
+/// only with the `Grammar` that built it.
 #[derive(Debug, Clone)]
 pub struct Index<'g> {
-    /// The forms words list or build on listed stems: `(form's key, word's
-    /// key, cell)`, sorted.
+    /// The forms words' irregular lines give (listed, built on listed stems,
+    /// or told from those): `(form's key, word's key, cell)`, sorted.
     reverse: Vec<(String, &'g str, u16)>,
     /// Sorted by cell, then letters.
     endings: Vec<Ending>,
@@ -85,21 +86,12 @@ impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Grammar<'_, P, A, F> {
         let listed = || {
             let mut reverse = Vec::new();
             for line in self.irregular.table.lines() {
-                let mut parts = line.split('\t');
-                let Some(word) = parts.next() else { continue };
-                while let (Some(c), Some(entry)) = (parts.next(), parts.next()) {
-                    let forms: Vec<(u16, String)> = match c.parse::<u16>() {
-                        Ok(c) => pattern::variants(entry)
-                            .map(|f| (c, o.read(f).letters))
-                            .collect(),
-                        // Built on the stem it lists for the slot named `c`.
-                        Err(_) => (self.slots.iter().filter(|s| s.name == c))
-                            .flat_map(|s| s.cells.iter())
-                            .filter_map(|&c| Some((c, self.stem_built(line, c.into())?.0)))
-                            .flat_map(|(c, forms)| forms.into_iter().map(move |f| (c, f.0)))
-                            .collect(),
-                    };
-                    reverse.extend(forms.into_iter().map(|(c, f)| (o.key(&f), word, c)));
+                let Some(word) = line.split('\t').next() else {
+                    continue;
+                };
+                for c in (0..self.cells).filter_map(|c| u16::try_from(c).ok()) {
+                    let forms = self.line_forms(line, c.into());
+                    reverse.extend(forms.iter().map(|(f, _)| (o.key(&f.letters), word, c)));
                 }
             }
             reverse.sort_unstable();
@@ -194,6 +186,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// The readings of `surface` (see [`Analysis`]): every form `index`
     /// lists, and the `limit` likeliest of the others. Each one's cells give
     /// the form built forward, with its stress where it is typed with one.
+    /// `index` must be this grammar's ([`Grammar::index`]).
     pub fn analyze(&self, index: &Index<'_>, surface: &str, limit: usize) -> Analyses<'_> {
         let o = &self.orthography;
         let typed = o.read(surface);
@@ -203,13 +196,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             return Analyses::default();
         }
         let stress = typed.stress.filter(|_| self.accent.is_some());
-        // Whether a word's line gives the form in `cell`.
-        let gives = |line: &str, cell: usize| {
-            self.line_forms(line, cell).iter().any(|w| {
-                let typed = stress.is_none() || w.stress.is_none_or(|s| Some(s) == stress);
-                typed && o.key(&w.letters) == key
-            })
-        };
+        let all: Vec<usize> = (0..self.cells).collect();
         let mut words = Words::new();
         for &(_, word, cell) in listing(index, &key, None) {
             let paradigms = &mut words.entry(word.to_string()).or_default().1;
@@ -226,6 +213,29 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             // The readings the grammar builds the word's forms from.
             let mut readings = self.inflections(word, k, &Known::default());
             readings.truncate(READINGS);
+            let lemma = Written {
+                letters: word.to_string(),
+                ..Written::default()
+            };
+            // The likeliest reading's stresses, as `candidates` gives a
+            // listed word's forms built on its stems or told from its forms.
+            let lead = (stress.and(line))
+                .and(readings.first())
+                .map(|inf| (inf.reading.value, self.accent_classes(&lemma, inf, &all)));
+            // Whether forms its line gives `cell` give the typed form.
+            let gives = |forms: &[(Written, Option<usize>)], cell: usize| {
+                forms.iter().any(|(w, end)| {
+                    let placed = |s| match (end, &lead) {
+                        (None, _) => w.stress.is_none_or(|t| t == s),
+                        (Some(end), Some((value, classes))) => {
+                            let at = self.stresses(*value, classes, cell, &w.letters, *end);
+                            at.iter().any(|e| e.0 == Some(s) && e.1 > 0.0)
+                        }
+                        (Some(_), None) => false,
+                    };
+                    o.key(&w.letters) == key && stress.is_none_or(placed)
+                })
+            };
             let mut listed: Vec<u16> = Vec::new();
             for (&p, cells) in paradigms {
                 let mut cells: Vec<usize> = cells.iter().map(|&c| c.into()).collect();
@@ -233,10 +243,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 cells.dedup();
                 // A cell the word's line gives is the line's.
                 cells.retain(|&c| {
-                    let Some(l) = line.filter(|l| !self.line_forms(l, c).is_empty()) else {
+                    let forms = line.map(|l| self.line_forms(l, c)).unwrap_or_default();
+                    if forms.is_empty() {
                         return p.is_some();
-                    };
-                    listed.extend(u16::try_from(c).ok().filter(|_| gives(l, c)));
+                    }
+                    listed.extend(u16::try_from(c).ok().filter(|_| gives(&forms, c)));
                     false
                 });
                 let at = p.map(usize::from);
@@ -245,10 +256,6 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     .find(|i| Some(i.reading.value.index()) == at)
                 else {
                     continue;
-                };
-                let lemma = Written {
-                    letters: word.to_string(),
-                    ..Written::default()
                 };
                 let classes = stress
                     .map(|_| self.accent_classes(&lemma, inf, &cells))
@@ -260,9 +267,13 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 for c in cells {
                     let mut q = 0.0;
                     for (forms, r) in self.build(&inf.stems, k, &[], c, built) {
-                        let Some((f, end)) = forms.iter().find(|(f, _)| o.key(f) == key) else {
+                        // Any spelling, stressed as the first is (as built).
+                        let Some((f, end)) = forms.first() else {
                             continue;
                         };
+                        if !forms.iter().any(|(f, _)| o.key(f) == key) {
+                            continue;
+                        }
                         let placed = |s| {
                             let at = self.stresses(inf.reading.value, &classes, c, f, *end);
                             at.iter().filter(|e| e.0 == Some(s)).map(|e| e.1).sum()
@@ -480,8 +491,9 @@ fn ranked(mut found: Vec<Analysis<'_>>, limit: usize) -> Analyses<'_> {
     found.sort_by(order);
     let (mut kept, mut rest) = (0, 0.0);
     found.retain(|a| {
-        let keep = a.paradigm.is_none() || kept < limit;
-        kept += usize::from(keep && a.paradigm.is_some());
+        let listed = a.status == Status::Listed;
+        let keep = listed || kept < limit;
+        kept += usize::from(keep && !listed);
         rest += if keep { 0.0 } else { a.probability };
         keep
     });
@@ -494,13 +506,16 @@ fn ranked(mut found: Vec<Analysis<'_>>, limit: usize) -> Analyses<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Analyze, Heads, Irregular, Orthography, Paradigm, Relation, Trust, choice};
+    use crate::{
+        Analyze, Heads, Irregular, Known, Orthography, Paradigm, Relation, Stress, Trust, choice,
+    };
     use std::borrow::Cow::{Borrowed, Owned};
 
     /// Nouns like `река` (`~а`, its plural its genitive) and `стол` (`~`):
     /// nominative, nominative plural, genitive, an accusative that is the
     /// genitive, instrumental; `к+ы` is written `к+и`; `человек` and `люд`
-    /// list `люди`.
+    /// list `люди` (`человек` its genitive `людей` too, the accusative's as
+    /// well); `стол` is listed under its paradigm.
     fn grammar() -> Grammar<'static, u8> {
         let paradigm = |name: &'static str, lemma: &'static str, table: &'static str| Paradigm {
             name: Borrowed(name),
@@ -514,7 +529,7 @@ mod tests {
             affix: None,
         };
         let law = [sound_law::Rule::new("law0", "к+ы", "к+и")];
-        let listed = |w: &str| (w.to_string(), 1, "люди".to_string());
+        let listed = |w: &str, c, f: &str| (w.to_string(), c, f.to_string());
         Grammar {
             orthography: Orthography {
                 lowercase: true,
@@ -528,13 +543,15 @@ mod tests {
                 paradigm("река", "~а", "~а\t~ы\t~ы\t=\t~ой\t"),
                 paradigm("стол", "~", "~\t~ы\t~а\t=\t~ом\t"),
             ]),
-            paradigm: choice! { rules { "" => [1 60, 0 40], "а" => [0 50, 1 1] } listed {} },
+            paradigm: choice! {
+                rules { "" => [1 60, 0 40], "а" => [0 50, 1 1] } listed { 1 => ["#стол"] }
+            },
             relations: Owned(vec![Relation {
                 cell: 3,
                 from: Borrowed(&[2]),
                 changes: Borrowed(&[]),
                 change: None,
-                listed: false,
+                listed: true,
                 analogy: None,
             }]),
             feature: None,
@@ -548,10 +565,63 @@ mod tests {
             marks: None,
             slots: Borrowed(&[]),
             tables: Borrowed(&[]),
-            irregular: Irregular::new(&[listed("человек"), listed("люд")], &[]),
+            irregular: Irregular::new(
+                &[
+                    listed("человек", 1, "люди"),
+                    listed("человек", 2, "людей"),
+                    listed("люд", 1, "люди"),
+                ],
+                &[],
+            ),
             smoothing: 1.0,
             sharpness: 1.0,
             trust: Trust::FULL,
+        }
+    }
+
+    /// [`grammar`] accented: the nominative plural on the stem, the rest on
+    /// the ending; `человек` lists `лю́ди`, `ребенок` the plural stem `дет`.
+    fn accented() -> Grammar<'static, u8> {
+        let g = grammar();
+        let stem = |w: &str, s: &str| (w.into(), "pl".into(), s.into(), "люд".into());
+        Grammar {
+            orthography: Orthography {
+                vowels: "аеиоуыяю",
+                stress_marks: "\u{301}",
+                ..g.orthography
+            },
+            accent: Some(crate::Accent {
+                patterns: Owned(vec![crate::AccentPattern {
+                    name: Borrowed("a"),
+                    words: 1,
+                    parent: None,
+                    places: Borrowed("Ending\tStem\tEnding\tEnding\tEnding\t"),
+                }]),
+                classes: Owned(vec![crate::StressClass {
+                    name: Borrowed("a"),
+                    pattern: 0,
+                    vowel: Some(1),
+                    words: 1,
+                }]),
+                class: choice! { rules { "" => [0 1] } listed {} },
+                circumflex: Borrowed(&[]),
+                long_finals: Borrowed(&[]),
+            }),
+            slots: Owned(vec![crate::Slot {
+                name: Borrowed("pl"),
+                cells: Borrowed(&[1, 2]),
+            }]),
+            tables: Owned(vec![crate::EndingTable {
+                name: Borrowed("люд"),
+                words: 1,
+                slot: 0,
+                table: Borrowed("~и\t~ей\t"),
+            }]),
+            irregular: Irregular::new(
+                &[("человек".into(), 1, "лю́ди".into())],
+                &[stem("ребенок", "дет")],
+            ),
+            ..g
         }
     }
 
@@ -653,7 +723,7 @@ mod tests {
                 assert_eq!(a, analyze(&g, surface, limit), "{surface}");
                 let total: f32 = a.readings.iter().map(|r| r.probability).sum::<f32>() + a.rest;
                 assert!(
-                    a.readings.is_empty() || (total - 1.0).abs() < 1e-4,
+                    (a.readings.is_empty() && a.rest == 0.0) || (total - 1.0).abs() < 1e-4,
                     "{surface}: {total}"
                 );
                 assert!(
@@ -673,5 +743,64 @@ mod tests {
         for nothing in ["", "-", "\u{301}"] {
             assert_eq!(analyze(&g, nothing, 5), Analyses::default());
         }
+        // Every reading left out: all of it the rest.
+        let a = analyze(&g, "лампы", 0);
+        assert!(a.readings.is_empty() && (a.rest - 1.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn a_word_listed_under_its_paradigm_or_by_a_copied_form_is_read_whatever_the_limit() {
+        let g = grammar();
+        let a = analyze(&g, "столом", 0);
+        let table = a.readings.iter().find(|r| r.lemma == "стол");
+        assert!(
+            table.is_some_and(|r| r.status == Status::Listed && r.paradigm == Some(1)),
+            "{a:?}"
+        );
+        // The accusative is the genitive `человек` lists, as built forward.
+        assert_eq!(
+            g.candidates("человек", 3, &Known::default())[0].form,
+            "людей"
+        );
+        let a = analyze(&g, "людей", 0);
+        let listed = a.readings.iter().find(|r| r.lemma == "человек");
+        assert_eq!(listed.map(|r| r.cells.clone()), Some(vec![2, 3]), "{a:?}");
+    }
+
+    #[test]
+    fn a_typed_accent_reads_back_only_where_the_form_has_it() {
+        let g = accented();
+        let o = &g.orthography;
+        let of = |form: &str, lemma: &str, cell: u16| {
+            let a = analyze(&g, form, usize::MAX);
+            let mut of = a.readings.iter().filter(|r| r.cells.contains(&cell));
+            of.find(|r| r.lemma == lemma).map(|r| r.status)
+        };
+        // A listed form; forms built on a listed stem, and told from those;
+        // forms built by rule, one cell's accent another's not (`лампа`).
+        for (lemma, cell) in [
+            ("человек", 1),
+            ("ребенок", 1),
+            ("ребенок", 2),
+            ("ребенок", 3),
+            ("кот", 4),
+            ("лампа", 1),
+            ("лампа", 2),
+        ] {
+            let form = &g.candidates(lemma, cell.into(), &Known::default())[0].form;
+            let written = o.read(form);
+            let s = written.stress.map(|s| Stress {
+                vowel: 1 - s.vowel,
+                ..s
+            });
+            let elsewhere = o.write(&written.letters, Some(s.expect(form)), written.casing);
+            let listed = lemma != "кот" && lemma != "лампа";
+            let status = of(form, lemma, cell).map(|s| s == Status::Listed);
+            assert_eq!(status, Some(listed), "{form}");
+            assert_eq!(of(&elsewhere, lemma, cell), None, "{elsewhere}");
+        }
+        let both = |c: usize| g.candidates("лампа", c, &Known::default())[0].form.clone();
+        assert_ne!(both(1), both(2));
+        assert_eq!(of(&both(1), "лампа", 2), None);
     }
 }

@@ -504,15 +504,12 @@ pub struct Grammar<'a, P: Label, A: Label = u8, F: Label = u8> {
 /// A cell's forms, the usual first, each with where its ending starts.
 type Forms = Vec<(String, usize)>;
 
-/// A cell's forms built on a listed stem, the table's name, and the stem.
-pub(crate) type Stemmed<'l> = (Forms, &'l str, &'l str);
-
 /// A reading's paradigm and its forms of the cells built so far: its line's
 /// tables, each read once; per cell, its forms with where their endings
 /// start, by how likely; and the stems the forms the caller gives fix, per
 /// slot: `(slot, ending table, stem)`.
 pub(crate) struct Built<'g, 'a> {
-    pub(crate) tables: crate::paradigm::Tables<'g, 'a>,
+    tables: crate::paradigm::Tables<'g, 'a>,
     pub(crate) cells: std::collections::HashMap<usize, Vec<(Forms, f32)>>,
     fixed: Vec<(usize, String, String)>,
 }
@@ -1136,11 +1133,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
 
     /// What a word's irregular `line` gives `cell`, as [`Grammar::candidates`]
     /// answers it: its listed spellings (read, stress and all), else the forms
-    /// built on a stem it lists, else the form told from those.
-    pub(crate) fn line_forms(&self, line: &str, cell: usize) -> Vec<Written> {
+    /// built on a stem it lists, else the form told from those, each with
+    /// where its ending starts (to be stressed as `candidates` stresses it).
+    pub(crate) fn line_forms(&self, line: &str, cell: usize) -> Vec<(Written, Option<usize>)> {
         if let Some(forms) = u16::try_from(cell).ok().and_then(|c| spellings_in(line, c)) {
             return pattern::variants(forms)
-                .map(|f| self.orthography.read(f))
+                .map(|f| (self.orthography.read(f), None))
                 .collect();
         }
         let told = || {
@@ -1150,9 +1148,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 .collect()
         };
         let forms = self.stem_built(line, cell).map_or_else(told, |b| b.0);
-        let bare = |(letters, _)| Written {
-            letters,
-            ..Written::default()
+        let bare = |(letters, ending)| {
+            let letters = Written {
+                letters,
+                ..Written::default()
+            };
+            (letters, Some(ending))
         };
         forms.into_iter().map(bare).collect()
     }
@@ -1160,7 +1161,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// The forms (letters, each with where its ending starts) of `cell` for
     /// a word whose irregular `line` lists the stem of the cell's slot,
     /// built with the stem's ending table; the table's name, and the stem.
-    pub(crate) fn stem_built<'l>(&'l self, line: &'l str, cell: usize) -> Option<Stemmed<'l>> {
+    fn stem_built<'l>(&'l self, line: &'l str, cell: usize) -> Option<(Forms, &'l str, &'l str)> {
         let (s, slot) = self
             .slots
             .iter()
