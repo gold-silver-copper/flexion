@@ -106,11 +106,12 @@ impl Hooks for BulgarianHooks {
             return;
         }
         for f in entry.forms.iter_mut().filter(|f| f.source.is_some()) {
-            if !f
+            let norm = f
                 .form
-                .replace(['\u{301}', '\u{300}'], "")
-                .starts_with("по-")
-            {
+                .trim()
+                .to_lowercase()
+                .replace(['\u{301}', '\u{300}'], "");
+            if !norm.starts_with("по-") {
                 f.tags.retain(|t| t != "comparative");
             }
         }
@@ -118,6 +119,9 @@ impl Hooks for BulgarianHooks {
 
     /// Aspect from the conjugation table's heading (`imperfective transitive`).
     fn inherent_tags(&self, entry: &Entry) -> Vec<String> {
+        if entry.pos != "verb" {
+            return Vec::new();
+        }
         let heading = entry
             .forms
             .iter()

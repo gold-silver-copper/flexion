@@ -212,22 +212,25 @@ fn dumps() -> [(&'static str, Vec<String>); 3] {
         entry("uk", "verb", "послати", "", &[("uk-conj", T), ("послати", "infinitive perfective"), ("пошлю", "first-person future perfective singular"),
             ("impersonal: послано", "passive past perfective"), ("-", "first-person perfective present singular"),
             ("Past conjugation of бути + past tense", "error-unrecognized-form past perfect")]),
-        entry("uk", "verb", "родити", "", &[("uk-conj", T), ("родити", "infinitive"), ("роджу", "first-person future singular"), ("родитиму", "first-person singular")]),
+        entry("uk", "verb", "родити", "", &[("uk-conj", T), ("родити", "infinitive"), ("роджу", "first-person future singular"), ("родитиму", "first-person singular"),
+            ("матиму", "first-person future imperfective singular"), ("писав", "first-person masculine past singular")]),
     ];
     let cs = vec![
         entry("cs", "noun", "hrad", cs_noun, &[("cs-ndecl", T), ("hrad", "nominative singular"), ("hradu", "genitive singular"), ("zlw-ocs-ndecl", T), ("hradá", "genitive singular")]),
         entry("zlw-ocs", "noun", "hrad", "", &[("zlw-ocs-ndecl", T), ("hrad", "nominative singular"), ("hradá", "genitive singular")]),
         entry("cs", "noun", "dóm", "", &[("de-ndecl", T), ("dóm", "nominative singular"), ("dómu", "genitive singular")]),
+        entry("cs", "noun", "box", "", &[("inflection-box-top", T), ("box", "nominative singular"), ("boxu", "genitive singular")]),
         entry("cs", "adj", "bystrý", "", &[("cs-adecl", T), ("bystrý", "masculine nominative singular"), ("bystří", "animate masculine nominative plural"),
             ("bystré", "inanimate nominative"), ("bystré", "feminine nominative"), ("bystré", "accusative feminine plural"), ("bystra", "feminine short-form singular")]),
         entry("cs", "verb", "zout", cs_verb, &[("cs-conj-za-čít", T), ("zout", "infinitive"), ("zuji", "first-person indicative present singular"), ("The verb zout does not have present tense.", "")]),
+        entry("cs", "verb", "být", "", &[("inflection-box-top", T), ("být", "infinitive"), ("jsem", "first-person indicative present singular")]),
     ];
     let bg = vec![
         entry("bg", "noun", "град", "", &[("bg-ndecl", T), ("град", "indefinite singular"), ("градът", "definite singular subjective"), ("града", "definite objective singular"),
             ("гради", "count-form plural"), ("bg-ndecl-pre1945", T), ("градъ", "indefinite singular")]),
         entry("bg", "noun", "день", "", &[("bg-ndecl-pre1945", T), ("день", "indefinite singular"), ("деня", "definite singular")]),
-        entry("bg", "adj", "руски", "", &[("bg-adecl", T), ("ру́ски", "comparative indefinite masculine singular"), ("ру́ската", "comparative definite feminine singular")]),
-        entry("bg", "adj", "лис", "", &[("bg-adecl", T), ("лис", "indefinite masculine singular"), ("по́-ли́са", "comparative feminine indefinite singular")]),
+        entry("bg", "adj", "руски", "", &[("bg-adecl", T), ("ру́ски", "comparative indefinite masculine singular"), ("ру́ската", "comparative definite feminine singular"), ("поли́тичен", "comparative indefinite neuter singular")]),
+        entry("bg", "adj", "лис", "", &[("bg-adecl", T), ("лис", "indefinite masculine singular"), ("по́-ли́са", "comparative feminine indefinite singular"), (" По́-ли́со", "comparative neuter indefinite singular")]),
         entry("bg", "verb", "сера", "", &[("imperfective transitive", "table-tags"), ("bg-conj", T), ("сера", "first-person indicative present singular"),
             ("срах", "aorist first-person indicative singular"), ("бил съм", "first-person indicative masculine perfect present singular"), ("none", "dubitative past perfect present")]),
     ];
@@ -245,15 +248,19 @@ const SLAVIC: &[(&str, &str, &str, &str, &str, &str)] = &[
     ("ukrainian", "verb", "послати", "пошлю", "non_past", "First Singular"), // the perfective future,
     ("ukrainian", "verb", "послати", "impersonal: послано", "", ""), // a table's note goes,
     ("ukrainian", "verb", "родити", "роджу", "non_past", "First Singular"), // two aspects' non-past
-    ("ukrainian", "verb", "родити", "родитиму", "future", "First Singular"), // and future.
+    ("ukrainian", "verb", "родити", "родитиму", "future", "First Singular"), // and future,
+    ("ukrainian", "verb", "родити", "матиму", "future", "First Singular"), // imperfective future stays future,
+    ("ukrainian", "verb", "родити", "писав", "past", "Masculine"), // person-tagged past never enters future.
     ("czech", "noun", "hrad", "hradu", "noun", "Genitive Singular"),
     ("czech", "noun", "hrad", "hradá", "", ""), // Old Czech's table goes,
-    ("czech", "noun", "dóm", "", "", ""), // as does German's.
+    ("czech", "noun", "dóm", "", "", ""), // as does German's,
+    ("czech", "noun", "box", "", "", ""), // and inflection-box-top on a noun.
     ("czech", "adjective", "bystrý", "bystří", "adjective", "Nominative MasculineAnimate Plural"),
     ("czech", "adjective", "bystrý", "bystré", "adjective", "Nominative MasculineInanimate Plural|Nominative Feminine Plural|Accusative MasculineAnimate Plural|Accusative MasculineInanimate Plural|Accusative Feminine Plural"),
     ("czech", "adjective", "bystrý", "bystra", "", ""), // short forms go,
     ("czech", "verb", "zout", "zuji", "present", "First Singular"),
-    ("czech", "verb", "zout", "The verb zout does not have present tense.", "", ""), // as do notes.
+    ("czech", "verb", "zout", "The verb zout does not have present tense.", "", ""), // as do notes,
+    ("czech", "verb", "být", "jsem", "present", "First Singular"), // while irregular verbs use inflection-box-top.
     ("bulgarian", "noun", "град", "градът", "noun", "Definite Singular"),
     ("bulgarian", "noun", "град", "града", "noun", "Objective Singular"),
     ("bulgarian", "noun", "град", "гради", "count_form", ""),
@@ -261,7 +268,9 @@ const SLAVIC: &[(&str, &str, &str, &str, &str, &str)] = &[
     ("bulgarian", "noun", "день", "", "", ""),
     ("bulgarian", "adjective", "руски", "ру́ски", "adjective", "Masculine Indefinite"), // a positive tagged comparative,
     ("bulgarian", "adjective", "руски", "ру́ската", "adjective", "Feminine Definite"),
-    ("bulgarian", "adjective", "лис", "по́-ли́са", "comparative", "Feminine Indefinite"), // a comparative.
+    ("bulgarian", "adjective", "руски", "поли́тичен", "adjective", "Neuter Indefinite"), // leading `по` without hyphen stays positive,
+    ("bulgarian", "adjective", "лис", "по́-ли́са", "comparative", "Feminine Indefinite"), // a comparative,
+    ("bulgarian", "adjective", "лис", "по́-ли́со", "comparative", "Neuter Indefinite"), // even capitalized/trimmed.
     ("bulgarian", "verb", "сера", "срах", "aorist", "First Singular"),
     ("bulgarian", "verb", "сера", "бил съм", "", ""), // Phrases go.
 ];
@@ -288,9 +297,17 @@ fn ukrainian_czech_and_bulgarian_tables_fill_their_own_cells_only() -> R<()> {
                 continue;
             }
             let l = lexeme(p, w).ok_or(format!("{name} {w}"))?;
-            let mut want: Vec<usize> = (values.split('|'))
-                .filter_map(|v| cell(&lang, p, group, v))
-                .collect();
+            let mut want: Vec<usize> = if group.is_empty() {
+                Vec::new()
+            } else {
+                values
+                    .split('|')
+                    .map(|v| {
+                        cell(&lang, p, group, v)
+                            .ok_or_else(|| format!("unknown cell {name} {group} {v}"))
+                    })
+                    .collect::<R<Vec<_>>>()?
+            };
             want.sort();
             assert_eq!(cells_of(l, form), want, "{name} {w} {form}");
         }

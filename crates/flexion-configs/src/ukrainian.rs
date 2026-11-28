@@ -120,7 +120,7 @@ impl Hooks for UkrainianHooks {
             if has("future") && !has("imperfective") {
                 f.tags.retain(|t| t != "future");
                 f.tags.push("present".into());
-            } else if !has("future") && !has("present") {
+            } else if !has("future") && !has("present") && !has("past") && !has("conditional") {
                 f.tags.push("future".into());
             }
         }
