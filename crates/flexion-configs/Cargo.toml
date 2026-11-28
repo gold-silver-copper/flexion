@@ -10,11 +10,9 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+flexion = { workspace = true }
 flexion-train = { workspace = true }
 unicode-normalization = { workspace = true }
-
-[dev-dependencies]
-flexion = { workspace = true }
 
 [lints]
 workspace = true
