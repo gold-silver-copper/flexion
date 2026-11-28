@@ -6,8 +6,10 @@ pub mod english;
 pub mod finnish;
 pub mod french;
 pub mod german;
+pub mod interslavic;
 pub mod italian;
 pub mod latin;
+pub mod old_church_slavonic;
 pub mod polish;
 pub mod romance;
 pub mod russian;
@@ -15,7 +17,7 @@ pub mod sanskrit;
 pub mod spanish;
 pub mod turkish;
 
-use flexion_train::spec::{Language, PartOfSpeech};
+use flexion_train::spec::{Group, Language, PartOfSpeech};
 
 /// Adverbs in their degrees of comparison, from the head line (Latin
 /// `bene`, `melius`, `optimē`): the language's `Degree` feature, the
@@ -146,6 +148,60 @@ pub fn like(
     }
 }
 
+/// A part of speech read from inflection tables: `(name, doc, Kaikki's
+/// parts of speech, lemma, citation, inherent features)`, lists
+/// space-separated, a cell `group Value…` (empty: none).
+pub(crate) type Part = [&'static str; 6];
+
+/// A part's group: `(part, name, doc, spec)`, the spec its features
+/// (capitalized), the tags its forms carry, and `!` those they lack.
+pub(crate) type GroupLine = [&'static str; 4];
+
+/// The parts of speech `parts` and `groups` describe.
+pub(crate) fn tables(parts: &[Part], groups: &[GroupLine]) -> Vec<PartOfSpeech> {
+    let cell = |c: &'static str| {
+        let mut words = c.split_whitespace();
+        Some((words.next()?, words.collect()))
+    };
+    let group = |&[_, name, doc, spec]: &GroupLine| {
+        let words = spec.split_whitespace();
+        let (features, tags): (Vec<_>, _) = words.partition(|w| w.starts_with(char::is_uppercase));
+        let (none, all): (Vec<&str>, _) = tags.into_iter().partition(|t| t.starts_with('!'));
+        let none = none
+            .into_iter()
+            .map(|t| t.trim_start_matches('!'))
+            .collect();
+        Group {
+            name,
+            doc,
+            features,
+            all,
+            any: vec![],
+            none,
+            from_head: false,
+        }
+    };
+    (parts.iter())
+        .map(
+            |&[name, doc, wiktionary, lemma, citation, inherent]| PartOfSpeech {
+                name,
+                doc,
+                wiktionary: wiktionary.split_whitespace().collect(),
+                templates: vec![],
+                forms: flexion_train::spec::FormSource::Tables,
+                groups: groups.iter().filter(|g| g[0] == name).map(group).collect(),
+                lemma: cell(lemma),
+                citation: cell(citation).into_iter().collect(),
+                inherent: inherent.split_whitespace().collect(),
+                capitalized: false,
+                lemmas_from: vec![],
+                max_words: None,
+                learns_from: None,
+            },
+        )
+        .collect()
+}
+
 /// The languages whose crates are built and tested.
 pub fn all() -> Vec<Language> {
     vec![
@@ -164,7 +220,12 @@ pub fn all() -> Vec<Language> {
     ]
 }
 
-/// A configured language by crate name.
+/// A configured language by crate name: one of [`all`], or a language
+/// configured before its data is (Old Church Slavonic, Interslavic).
 pub fn by_name(name: &str) -> Option<Language> {
-    all().into_iter().find(|l| l.name == name)
+    match name {
+        "old_church_slavonic" => Some(old_church_slavonic::language()),
+        "interslavic" => Some(interslavic::language()),
+        _ => all().into_iter().find(|l| l.name == name),
+    }
 }
