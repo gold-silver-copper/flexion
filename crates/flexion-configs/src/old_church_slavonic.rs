@@ -102,6 +102,7 @@ const GROUPS: &[crate::GroupLine] = &[
     ["verb", "verb_imperative", "The imperative.", "PersonNumber imperative"],
     ["verb", "verb_participle", "A participle (declined as an adjective).", "Voice ParticipleTense participle"],
     ["verb", "verb_l_participle", "The resultative l-participle.", "Gender Number l-participle"],
+    ["verb", "verb_supine", "The supine (used with verbs of motion).", "supine"],
     ["pronoun", "pronoun", "A declined pronoun.", "PronounCase PronounGender Number"],
     ["numeral", "numeral", "A declined numeral.", "PronounCase PronounGender NumeralNumber"],
 ];
@@ -139,7 +140,7 @@ impl Hooks for OcsHooks {
         !lemma.chars().any(glagolitic)
     }
 
-    /// Kaikki's Old Church Slavonic tables need six repairs:
+    /// Kaikki's Old Church Slavonic tables need seven repairs:
     /// 1. Glagolitic forms duplicate the Cyrillic ones: dropped.
     /// 2. The participles' own declension tables (`long-form`, `short-form`
     ///    on a verb) don't say which participle they decline, and every
@@ -151,6 +152,10 @@ impl Hooks for OcsHooks {
     /// 5. Finite verb forms are tagged `l-participle` too, and the aorist
     ///    `error-unrecognized-form`: untagged, and tagged `aorist`.
     /// 6. Participle stems (`правѧ`, active present) lack `participle`.
+    /// 7. `l-self` verb tables leave finite/imperative persons as
+    ///    `error-unrecognized-form` in fixed person order (1/2/3, with 2/3
+    ///    syncretic in singular imperfect/aorist/imperative): restored when
+    ///    a table's `(tense, number)` group has the exact expected row count.
     fn repair(&self, pos: &str, entry: &mut Entry) {
         let (verb, adjective) = (pos == "verb", pos == "adjective");
         let has = |tags: &[String], t: &str| tags.iter().any(|x| x == t);
@@ -194,7 +199,70 @@ impl Hooks for OcsHooks {
                 f.tags.push("participle".into());
             }
         }
+        if verb {
+            repair_untagged_persons(&mut entry.forms);
+        }
     }
+}
+
+/// Restore person tags in `l-self` OCS verb tables where Wiktionary emits
+/// `error-unrecognized-form` in fixed 1st/2nd/3rd row order (and 1st, 2nd+3rd
+/// for singular imperfect, aorist, and imperative).
+fn repair_untagged_persons(forms: &mut Vec<flexion_train::kaikki::Form>) {
+    const TENSES: [&str; 4] = ["present", "imperfect", "aorist", "imperative"];
+    const NUMBERS: [&str; 3] = ["singular", "dual", "plural"];
+    const PERSONS: [&str; 3] = ["first-person", "second-person", "third-person"];
+
+    let mut groups: std::collections::BTreeMap<(usize, usize, usize), Vec<usize>> =
+        std::collections::BTreeMap::new();
+    let mut table = 0usize;
+    for (idx, f) in forms.iter().enumerate() {
+        if f.source.is_none() {
+            continue;
+        }
+        if f.tags.iter().any(|t| t == "table-tags") {
+            table += 1;
+            continue;
+        }
+        if !f.tags.iter().any(|t| t == "error-unrecognized-form")
+            || f.tags.iter().any(|t| t.ends_with("-person"))
+        {
+            continue;
+        }
+        let tense = TENSES.iter().position(|&x| f.tags.iter().any(|t| t == x));
+        let num = NUMBERS.iter().position(|&x| f.tags.iter().any(|t| t == x));
+        if let (Some(ti), Some(ni)) = (tense, num) {
+            groups.entry((table, ti, ni)).or_default().push(idx);
+        }
+    }
+    let mut extra = Vec::new();
+    for ((_, ti, ni), idxs) in groups {
+        // Imperfect (1), aorist (2), and imperative (3) merge 2sg/3sg into one row.
+        let syncretic_sg = ni == 0 && ti >= 1;
+        let expected = if syncretic_sg { 2 } else { 3 };
+        if idxs.len() != expected {
+            continue;
+        }
+        for (row, &idx) in idxs.iter().enumerate() {
+            let Some(person) = PERSONS.get(row) else {
+                continue;
+            };
+            let Some(f) = forms.get_mut(idx) else {
+                continue;
+            };
+            if let Some(t) = f.tags.iter_mut().find(|t| *t == "error-unrecognized-form") {
+                *t = (*person).into();
+            }
+            if syncretic_sg && row == 1 {
+                let mut third = f.clone();
+                if let Some(t) = third.tags.iter_mut().find(|t| *t == "second-person") {
+                    *t = "third-person".into();
+                }
+                extra.push(third);
+            }
+        }
+    }
+    forms.extend(extra);
 }
 
 /// Synodal Church Slavonic, as the Russian Church prints it (the Elizabeth
