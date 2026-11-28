@@ -89,18 +89,20 @@ impl Label for u16 {
 }
 
 /// One part of speech's grammar, with its label types erased (object-safe).
-pub trait Inflect {
+pub trait Inflect: Sync {
     /// Number of cells in this part of speech.
     fn cells(&self) -> usize;
-    /// Candidate forms for `lemma` in `cell`.
+    /// Candidate forms for `lemma` in `cell` (empty when `cell >= cells()`,
+    /// matching [`Grammar::candidates`]).
     fn candidates(&self, lemma: &str, cell: usize, known: &Known<'_>) -> Vec<Candidate<'_>>;
     /// Candidate forms for `lemma` across all cells.
     fn table(&self, lemma: &str, known: &Known<'_>) -> Vec<Vec<Candidate<'_>>>;
-    /// Total dictionary words the grammar's paradigms were learned from.
+    /// Total dictionary words the grammar's paradigms were learned from
+    /// (saturating at `u32::MAX`).
     fn words(&self) -> u32;
 }
 
-impl<P: Label, A: Label, F: Label> Inflect for Grammar<'_, P, A, F> {
+impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Inflect for Grammar<'_, P, A, F> {
     fn cells(&self) -> usize {
         self.cells
     }
@@ -419,8 +421,41 @@ mod tests {
             }
         }
         assert!(!d.candidates("kot", 1, &Known::default()).is_empty());
+        assert!(d.candidates("kot", d.cells(), &Known::default()).is_empty());
         assert_eq!(d.words(), g.paradigms.iter().map(|p| p.words).sum::<u32>());
         assert_eq!((&grammar(&[]) as &dyn Inflect).words(), 0);
         assert_eq!((&grammar(&[u32::MAX, 1]) as &dyn Inflect).words(), u32::MAX);
+        // Verify non-default label types coerce into the same `&dyn Inflect` slice.
+        let wide: Grammar<'static, u16, u16, u8> = Grammar {
+            orthography: Orthography::default(),
+            cells: 1,
+            lemma_cell: Some(0),
+            capitalized: false,
+            paradigms: Borrowed(&[]),
+            paradigm: Choice {
+                side: Side::End,
+                rules: Borrowed(&[]),
+                exceptions: Borrowed(&[]),
+            },
+            relations: Borrowed(&[]),
+            feature: None,
+            prefixes: None,
+            heads: Heads::default(),
+            compound: None,
+            kept: Borrowed(&[]),
+            accent: None,
+            laws: None,
+            spellings: Borrowed(&[]),
+            marks: None,
+            slots: Borrowed(&[]),
+            tables: Borrowed(&[]),
+            irregular: Irregular::default(),
+            smoothing: 1.0,
+            sharpness: 1.0,
+            trust: Trust::FULL,
+        };
+        let slice: [&dyn Inflect; 2] = [&g, &wide];
+        assert_eq!(slice.first().map(|x| x.cells()), Some(2));
+        assert_eq!(slice.get(1).map(|x| x.cells()), Some(1));
     }
 }

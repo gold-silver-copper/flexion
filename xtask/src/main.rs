@@ -49,8 +49,8 @@
 //!
 //! And `cargo xtask gate`, with no language: format, clippy and the tests,
 //! as CI runs them (`-p <pkg>`: that package's clippy and tests); `--cost
-//! <all|a,b>`: each language crate's clean build, failing if one peaks at
-//! `--max-rss-mb` (1024) or more (see `gate`).
+//! <all|a,b>`: each language crate's clean build (requires GNU `/usr/bin/time`),
+//! failing if one peaks at `--max-rss-mb` (1536) or more (see `gate`).
 
 mod audit;
 mod bench;
