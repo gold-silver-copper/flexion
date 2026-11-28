@@ -340,9 +340,11 @@ impl Recension<'_> {
     /// The normalized forms a surface spelling may stand for: every distinct
     /// expansion of an abbreviation, in order, else its one rewriting. Input
     /// is NFC-composed and (when [`Orthography::lowercase`]) lowercased before
-    /// abbreviation matching and `from_surface` rewriting.
+    /// abbreviation matching and `from_surface` rewriting; abbreviation
+    /// matching also ignores stress marks and [`Orthography::dropped`] marks
+    /// (keeping titla intact).
     pub fn normalize(&self, surface: &str) -> Vec<String> {
-        let canonical = |s: &str| {
+        let canonical = |s: &str| -> String {
             let c = self.orthography.composed(s);
             if self.orthography.lowercase {
                 c.chars().map(lower).collect()
@@ -350,9 +352,32 @@ impl Recension<'_> {
                 c
             }
         };
+        let abbrev_key = |s: &str| -> String {
+            canonical(s)
+                .chars()
+                .filter_map(|c| {
+                    if self.orthography.stress_marks.contains(c)
+                        || self.orthography.dropped.contains(c)
+                    {
+                        None
+                    } else if let Some(&(_, base, _)) =
+                        self.orthography.stressed.iter().find(|&&(p, _, _)| p == c)
+                    {
+                        Some(base)
+                    } else {
+                        Some(c)
+                    }
+                })
+                .collect()
+        };
         let key = canonical(surface);
+        let akey = abbrev_key(surface);
         let mut out: Vec<String> = Vec::new();
-        for &(_, expansion) in self.abbreviations.iter().filter(|e| canonical(e.0) == key) {
+        for &(_, expansion) in self
+            .abbreviations
+            .iter()
+            .filter(|e| abbrev_key(e.0) == akey)
+        {
             if !out.iter().any(|o| o == expansion) {
                 out.push(expansion.to_string());
             }

@@ -8,17 +8,27 @@ use flexion_train::choose::Settings;
 use flexion_train::extract::{self, Lexeme, PosData};
 use flexion_train::script::Script;
 use flexion_train::spec::Language;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 type R<T> = Result<T, String>;
 
-/// `read` of a scratch file holding `text`, removed after.
+struct Clean(PathBuf);
+impl Drop for Clean {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// `read` of a scratch file holding `text`, removed on drop.
 fn with_file<T>(name: &str, text: &str, read: impl FnOnce(&Path) -> R<T>) -> R<T> {
-    let path = std::env::temp_dir().join(format!("flexion-slavic-{}-{name}", std::process::id()));
+    let dir = std::env::var_os("CARGO_TARGET_TMPDIR")
+        .or_else(|| std::env::var_os("TMPDIR"))
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir);
+    let path = dir.join(format!("flexion-slavic-{}-{name}", std::process::id()));
     std::fs::write(&path, text).map_err(|e| e.to_string())?;
-    let out = read(&path);
-    std::fs::remove_file(&path).map_err(|e| e.to_string())?;
-    out
+    let _guard = Clean(path.clone());
+    read(&path)
 }
 
 /// The cells of `l` that have `form`.
@@ -64,7 +74,7 @@ fn old_church_slavonic_reads_cyrillic_extended_and_folds_uk_first() {
 const OCS_DUMP: &str = r#"{"word":"ⰳⱃⰰⰴⱏ","pos":"noun","lang_code":"cu","forms":[{"form":"ⰳⱃⰰⰴⰰ","tags":["genitive","singular"],"source":"declension"},{"form":"ⰳⱃⰰⰴⱏ","tags":["nominative","singular"],"source":"declension"},{"form":"града","tags":["genitive","singular"],"source":"declension"}]}
 {"word":"градъ","pos":"noun","lang_code":"cu","forms":[{"form":"градъ","tags":["nominative","singular"],"source":"declension"},{"form":"ⰳⱃⰰⰴⰰ","tags":["genitive","singular"],"source":"declension"},{"form":"града","tags":["genitive","singular"],"source":"declension"}]}
 {"word":"добръ","pos":"adj","lang_code":"cu","forms":[{"form":"t","tags":["table-tags"],"source":"declension"},{"form":"добръ","tags":["nominative","masculine","singular"],"source":"declension"},{"form":"t","tags":["table-tags"],"source":"declension"},{"form":"добрꙑи","tags":["nominative","masculine","singular"],"source":"declension"},{"form":"добра","tags":["genitive","masculine","singular","short-form"],"source":"declension"}]}
-{"word":"правити","pos":"verb","lang_code":"cu","forms":[{"form":"правлю","tags":["present","first-person","singular"],"source":"conjugation"},{"form":"прави","tags":["aorist","third-person","singular","l-participle"],"source":"conjugation"},{"form":"правишѧ","tags":["error-unrecognized-form","third-person","plural"],"source":"conjugation"},{"form":"правѧ","tags":["active","present"],"source":"conjugation"},{"form":"правьнъ","tags":["error-unrecognized-form","passive","past"],"source":"conjugation"},{"form":"правѧщии","tags":["long-form","nominative","masculine","singular","active","present"],"source":"declension"},{"form":"правилъ","tags":["l-participle","masculine","singular"],"source":"conjugation"}]}
+{"word":"правити","pos":"verb","lang_code":"cu","forms":[{"form":"правлю","tags":["present","first-person","singular"],"source":"conjugation"},{"form":"прави","tags":["aorist","third-person","singular","l-participle"],"source":"conjugation"},{"form":"правишѧ","tags":["error-unrecognized-form","third-person","plural"],"source":"conjugation"},{"form":"правь","tags":["imperative","second-person","singular","error-unrecognized-form"],"source":"conjugation"},{"form":"правѧ","tags":["active","present"],"source":"conjugation"},{"form":"правьнъ","tags":["error-unrecognized-form","passive","past"],"source":"conjugation"},{"form":"правѧщии","tags":["long-form","nominative","masculine","singular","active","present"],"source":"declension"},{"form":"правилъ","tags":["l-participle","masculine","singular"],"source":"conjugation"}]}
 {"word":"сь","pos":"pron","lang_code":"cu","forms":[{"form":"сь","tags":["nominative","masculine","singular"],"source":"declension"},{"form":"сего","tags":["genitive","masculine","singular"],"source":"declension"},{"form":"мене","tags":["personal","genitive","singular"],"source":"declension"}]}
 {"word":"ѥдинъ","pos":"num","lang_code":"cu","forms":[{"form":"ѥдинъ jedinŭ","tags":["nominative","masculine","singular"],"source":"declension"},{"form":"ѥдиного jedinogo","tags":["genitive","masculine","singular"],"source":"declension"},{"form":"genitive","tags":["genitive","feminine","singular"],"source":"declension"}]}
 "#;
@@ -86,7 +96,8 @@ const PLACED: &[(usize, &str, &str, &str, &str)] = &[
     (2, "правити", "прави", "verb", "Aorist Third Singular"), // 5. Finite forms,
     (2, "правити", "правишѧ", "verb", "Aorist Third Plural"),
     (2, "правити", "правилъ", "verb_l_participle", "Masculine Singular"),
-    (2, "правити", "правьнъ", "", ""), // but no non-finite unrecognized one.
+    (2, "правити", "правь", "", ""), // imperative unrecognized stays dropped,
+    (2, "правити", "правьнъ", "", ""), // and no non-finite unrecognized one.
     (2, "правити", "правѧ", "verb_participle", "Active Present"), // 6. Participles.
 ];
 
@@ -118,15 +129,21 @@ fn the_synodal_recension_round_trips_and_reads_its_marks_and_titla() {
         let back = r.normalize(&r.surface(w));
         assert!(back.contains(&w.to_string()), "{w}: {back:?}");
     }
-    assert_eq!(r.surface("оучение"), "ꙋченіе");
-    assert_eq!(r.surface("соуди"), "сᲂуди");
+    assert_eq!(r.surface("оучение"), "ᲂученіе");
+    assert_eq!(r.surface("соуди"), "сꙋди");
     let kind = |w: &str| r.read(w).stress.map(|s| s.kind);
     assert_eq!(kind("ра̑би"), Some(2));
     assert_eq!(kind("ра́би"), Some(0));
     assert_eq!(kind("рабѐ"), Some(1));
+    assert_eq!(r.read("мы̀").letters, "мꙑ");
+    assert_eq!(kind("мы̀"), Some(1));
+    assert_eq!(r.read("є҆сѝ"), r.read("еси\u{300}"));
+    assert_eq!(r.normalize("ѻнъ"), ["онъ"]);
     assert_eq!(r.normalize("бг҃ъ"), ["богъ"]);
     assert_eq!(r.normalize("Гс҃ь"), ["господь"]);
     assert_eq!(r.normalize("гл҃а"), ["глагола", "глава"]);
+    assert_eq!(r.normalize("гл҃а̀"), ["глагола", "глава"]);
+    assert_eq!(r.normalize("Гл\u{484}\u{483}а"), ["глагола", "глава"]);
     assert_eq!(r.normalize("Гл҃а"), r.normalize("гл\u{483}а"));
     let nom = ocs::NOMINATIVE_SINGULAR;
     assert_eq!(r.surface_for("камꙑ", nom, "камꙑ"), "ка́мень");
@@ -161,6 +178,16 @@ fn the_interslavic_dictionary_reads_safely_and_keeps_seeds_apart() -> R<()> {
     };
     assert!(read("id\tword\tpartOfSpeech\n1\tgrad\tm.inan.\n").is_err());
     assert!(read("id\tisv\tpartOfSpeech\n1\tgrad\t\n2\tdom\tm.inan.\n").is_err());
+    assert!(read("isv\tpartOfSpeech\taddition\npisati\tv.\n").is_err());
+    assert!(read("isv\tpartOfSpeech\n\t\t\ngrad\tm.inan.\n").is_err());
+    assert!(read("isv\tpartOfSpeech\tforms\ngrad\tm.inan.\tgenitive+singular:grada\n").is_err());
+    assert!(
+        read("isv\tpartOfSpeech\tforms\ngrad\tm.inan.\tnominative+singular=grad;bad\n").is_err()
+    );
+    assert_eq!(
+        read("\u{FEFF}partOfSpeech\tisv\r\nm.inan.\tgrad\r\n")?.len(),
+        1
+    );
     let entries = read(DICTIONARY)?;
     // Neither an unrecognized part of speech nor addition guesses a paradigm.
     let skipped = |w: &str| entries.iter().all(|e| e.word != w);

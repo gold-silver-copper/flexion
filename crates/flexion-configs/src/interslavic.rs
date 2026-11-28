@@ -106,15 +106,18 @@ pub fn official_dictionary() -> CustomSource {
 /// and `partOfSpeech` required, `addition` and `forms` read if there), then
 /// a word a row. A row's `forms` (`tag+tag=form;…`) are given as they are;
 /// without them, a regular word of a part of speech read here gets its
-/// paradigm as a seed (see the module's docs). A row whose part of speech or
-/// `addition` isn't one read here is skipped. A row without its word or
-/// part of speech is a failure; more than 0.1% of them is an error, since it
-/// means the export's schema changed.
+/// paradigm as a seed (see the module's docs) when `addition` is empty. A
+/// row whose part of speech isn't one read here (or whose `addition` is
+/// non-empty without explicit `forms`) is skipped. A row missing a declared
+/// column, lacking its word or part of speech, or carrying malformed `forms`
+/// is a failure; more than 0.1% of them is an error, since it means the
+/// export's schema changed.
 pub fn read_dictionary(path: &Path, emit: &mut dyn FnMut(Entry)) -> Result<Stats, String> {
     let file = std::fs::File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut lines = std::io::BufReader::new(file).lines();
     let header = lines.next().transpose().map_err(|e| e.to_string())?;
     let header = header.unwrap_or_default();
+    let header = header.trim_start_matches('\u{FEFF}');
     let columns: Vec<&str> = header.split('\t').map(str::trim).collect();
     let column = |name: &str| columns.iter().position(|c| *c == name);
     let (Some(isv), Some(pos)) = (column("isv"), column("partOfSpeech")) else {
@@ -124,50 +127,80 @@ pub fn read_dictionary(path: &Path, emit: &mut dyn FnMut(Entry)) -> Result<Stats
     let mut stats = Stats::default();
     for line in lines {
         let line = line.map_err(|e| format!("{}: {e}", path.display()))?;
-        if line.trim().is_empty() {
+        if line.trim_matches(['\r', '\n']).is_empty() {
             continue;
         }
         stats.lines += 1;
         let cells: Vec<&str> = line.split('\t').map(str::trim).collect();
-        let cell = |i: Option<usize>| i.and_then(|i| cells.get(i).copied()).unwrap_or("");
-        let (word, part) = (cell(Some(isv)), cell(Some(pos)));
+        let req = |i: Option<usize>| match i {
+            Some(idx) => cells.get(idx).copied().ok_or(()),
+            None => Ok(""),
+        };
+        let (Ok(word), Ok(part), Ok(add), Ok(listed)) =
+            (req(Some(isv)), req(Some(pos)), req(addition), req(forms))
+        else {
+            stats.failures += 1;
+            continue;
+        };
         if word.is_empty() || part.is_empty() {
             stats.failures += 1;
             continue;
         }
-        if let Some(entry) = entry(word, part, cell(addition), cell(forms)) {
-            emit(entry);
+        match entry(word, part, add, listed) {
+            Ok(Some(entry)) => emit(entry),
+            Ok(None) => {}
+            Err(()) => stats.failures += 1,
         }
     }
     let (n, of) = (stats.failures, stats.lines);
     if n * 1000 > of {
         return Err(format!(
-            "{}: {n} of {of} rows lack a word or part of speech",
+            "{}: {n} of {of} rows are malformed",
             path.display()
         ));
     }
     Ok(stats)
 }
 
-/// A row's entry: its listed forms, else its seed paradigm.
-fn entry(word: &str, part: &str, addition: &str, listed: &str) -> Option<Entry> {
+/// Parse a non-empty `forms` cell (`tag+tag=form;…`), rejecting malformed items.
+fn parse_forms(listed: &str) -> Result<Vec<Form>, ()> {
+    let mut out = Vec::new();
+    for item in listed.split(';') {
+        let item = item.trim();
+        let Some((tags, word)) = item.split_once('=') else {
+            return Err(());
+        };
+        let (tags, word) = (tags.trim(), word.trim());
+        if tags.is_empty() || word.is_empty() {
+            return Err(());
+        }
+        out.push(form(word, tags, Some(ATTESTED_SOURCE)));
+    }
+    if out.is_empty() { Err(()) } else { Ok(out) }
+}
+
+/// A row's entry: its listed forms, else its seed paradigm. Returns `Err(())`
+/// when a non-empty `forms` field is malformed.
+fn entry(word: &str, part: &str, addition: &str, listed: &str) -> Result<Option<Entry>, ()> {
     let word = word.to_lowercase();
-    let &[_, pos, gender, ..] = PARADIGMS.iter().find(|p| p[0] == part)?;
-    let listed = listed.split(';').filter_map(|f| f.split_once('='));
-    let mut forms: Vec<Form> = listed
-        .map(|(t, f)| form(f, t, Some(ATTESTED_SOURCE)))
-        .collect();
-    let seed = forms.is_empty();
-    if seed && (!addition.is_empty() || !word.chars().all(char::is_alphabetic)) {
-        return None;
-    }
-    if seed {
-        forms = paradigm(part, &word)?;
-    }
+    let Some(&[_, pos, gender, ..]) = PARADIGMS.iter().find(|p| p[0] == part) else {
+        return Ok(None);
+    };
+    let (mut forms, seed) = if listed.is_empty() {
+        if !addition.is_empty() || !word.chars().all(char::is_alphabetic) {
+            return Ok(None);
+        }
+        let Some(seed_forms) = paradigm(part, &word) else {
+            return Ok(None);
+        };
+        (seed_forms, true)
+    } else {
+        (parse_forms(listed)?, false)
+    };
     if !gender.is_empty() {
         forms.push(form(&word, &format!("canonical {gender}"), None));
     }
-    Some(Entry {
+    Ok(Some(Entry {
         word,
         pos: pos.to_string(),
         lang_code: "isv".to_string(),
@@ -181,7 +214,7 @@ fn entry(word: &str, part: &str, addition: &str, listed: &str) -> Option<Entry> 
         tags: vec![],
         categories: vec![],
         hyphenations: vec![],
-    })
+    }))
 }
 
 /// The dictionary's parts of speech read and their regular paradigms:

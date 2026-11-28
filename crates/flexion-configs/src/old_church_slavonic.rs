@@ -172,7 +172,10 @@ impl Hooks for OcsHooks {
             if !verb {
                 continue;
             }
-            if f.tags.iter().any(|t| t.ends_with("-person")) {
+            if f.tags.iter().any(|t| t.ends_with("-person"))
+                && !has(&f.tags, "imperative")
+                && !has(&f.tags, "participle")
+            {
                 f.tags.retain(|t| t != "l-participle");
                 if let Some(t) = f.tags.iter_mut().find(|t| *t == "error-unrecognized-form") {
                     *t = "aorist".into();
@@ -184,9 +187,6 @@ impl Hooks for OcsHooks {
                 f.tags.push("participle".into());
             }
         }
-        entry
-            .forms
-            .retain(|f| f.source.is_none() || !f.form.trim().is_empty());
     }
 }
 
@@ -203,7 +203,7 @@ pub fn synodal_recension() -> Recension<'static> {
         name: "synodal",
         orthography: Orthography {
             lowercase: true,
-            vowels: "аеиоуъьѣѧѫѩѭꙑѥїіѡꙋѹѵꙗюᲂя",
+            vowels: "аеиоуъьѣѧѫѩѭꙑѥїіѡꙋѹѵꙗюᲂыєѻ",
             stress_marks: "\u{301}\u{300}\u{311}",
             // NFC writes е and и with the varia as one letter.
             stressed: &[('ѐ', 'е', 1), ('ѝ', 'и', 1)],
@@ -214,14 +214,14 @@ pub fn synodal_recension() -> Recension<'static> {
         },
         to_surface: flexion::laws! {
             classes {
-                V = ["а", "е", "и", "о", "у", "ꙋ", "ѣ", "ѧ", "ѫ", "ꙑ", "ю", "ꙗ", "ѥ"];
+                V = ["а", "е", "и", "і", "ї", "о", "ѡ", "у", "ꙋ", "ѣ", "ѧ", "ѫ", "ѩ", "ѭ", "ꙑ", "ѵ", "ю", "ꙗ", "ѥ"];
             }
             rules {
-                // Decimal і before a vowel (`ꙗвлѥнїе`, `марїа`).
+                // Decimal і before a vowel (`ꙗвлѥніе`, `маріа`).
                 decimal_i: "и" => "і" / "" _ "{V}";
-                // Uk: one letter at a word's start, narrow о + у within it.
-                initial_uk: "оу" => "ꙋ" / "#" _ "";
-                medial_uk: "оу" => "ᲂу";
+                // Uk: narrow о + у at a word's start, monograph ꙋ within it.
+                initial_uk: "оу" => "ᲂу" / "#" _ "";
+                medial_uk: "оу" => "ꙋ";
             }
         },
         from_surface: flexion::laws! {
@@ -229,6 +229,7 @@ pub fn synodal_recension() -> Recension<'static> {
             rules {
                 uk_monograph: "ꙋ" => "оу"; uk_digraph: "ѹ" => "оу"; uk_narrow: "ᲂу" => "оу";
                 decimal_i: "і" => "и"; i_diaeresis: "ї" => "и"; omega: "ѡ" => "о";
+                yery: "ы" => "ꙑ"; wide_e: "є" => "е"; round_o: "ѻ" => "о";
                 dzelo: "ꙃ" => "ѕ"; zemlja: "ꙁ" => "з";
             }
         },
