@@ -1663,8 +1663,36 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             })
         };
         let mut classes = accent.class.read(&o.key(letters), self.smoothing, fits);
-        classes.truncate(KEEP * KEEP);
         let positions = stress::positions(o, letters);
+        // A stress homograph's listed classes (`о́рган`, `орга́н`): those whose
+        // stem vowel is the one written, if some are.
+        if let Some(at) = given_at
+            && classes.len() > 1
+            && classes.iter().all(|r| r.status == Status::Listed)
+        {
+            let written = |r: &Reading<'_, '_, A>| {
+                accent.class_of(r.value).is_some_and(|class| {
+                    let place = self.lemma_cell.and_then(|c| accent.place(class.pattern, c));
+                    place != Some(Place::Stem)
+                        || class.vowel.is_none_or(|v| {
+                            positions
+                                .checked_sub(1)
+                                .and_then(|last| last.checked_sub(usize::from(v)))
+                                == Some(at)
+                        })
+                })
+            };
+            let n = classes.iter().filter(|r| written(r)).count();
+            if n > 0 && n < classes.len() {
+                classes.retain(|r| written(r));
+                #[allow(clippy::cast_precision_loss)]
+                let p = 1.0 / n as f32;
+                for r in &mut classes {
+                    r.probability = p;
+                }
+            }
+        }
+        classes.truncate(KEEP * KEEP);
         classes
             .into_iter()
             .filter_map(|r| {
