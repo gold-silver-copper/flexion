@@ -1,11 +1,9 @@
-//! Old Church Slavonic, its Synodal recension, and Interslavic: configured
-//! before their dumps exist, checked on synthetic entries.
+//! Old Church Slavonic and its Synodal recension: checked offline on
+//! synthetic entries.
 
-use flexion::Known;
-use flexion_configs::{interslavic, old_church_slavonic as ocs};
+use flexion_configs::old_church_slavonic as ocs;
 use flexion_train::cells::Cells;
-use flexion_train::choose::Settings;
-use flexion_train::extract::{self, Lexeme, PosData};
+use flexion_train::extract::{self, Lexeme};
 use flexion_train::script::Script;
 use flexion_train::spec::Language;
 use std::path::{Path, PathBuf};
@@ -46,12 +44,10 @@ fn cell(lang: &Language, part: usize, group: &str, values: &str) -> Option<usize
 }
 
 #[test]
-fn both_configs_are_valid_addressable_and_outside_the_built_languages() -> R<()> {
-    for name in ["old_church_slavonic", "interslavic"] {
-        let lang = flexion_configs::by_name(name).ok_or(name)?;
-        lang.validate()?;
-        assert!(flexion_configs::all().iter().all(|l| l.name != name));
-    }
+fn old_church_slavonic_is_valid_addressable_and_outside_the_built_languages() -> R<()> {
+    let lang = flexion_configs::by_name("old_church_slavonic").ok_or("old_church_slavonic")?;
+    lang.validate()?;
+    assert!(flexion_configs::all().iter().all(|l| l.name != lang.name));
     assert_eq!(flexion_configs::all().len(), 12);
     let at = cell(&ocs::language(), 0, "noun", "Nominative Singular");
     assert_eq!(at, Some(usize::from(ocs::NOMINATIVE_SINGULAR)));
@@ -62,8 +58,10 @@ fn both_configs_are_valid_addressable_and_outside_the_built_languages() -> R<()>
 fn old_church_slavonic_reads_cyrillic_extended_and_folds_uk_first() {
     let script = Script::new(&ocs::language().spelling);
     let o = script.orthography();
-    assert!("ꙋѹѣѧѫꙑ".chars().all(|c| o.is_vowel(c)));
+    assert!("ꙋѹѣѧѫꙑꙇ".chars().all(|c| o.is_vowel(c)));
     assert_eq!(o.key("ꙁѣло ꙃꙋ"), "зѣло ѕꙋ");
+    assert_eq!(o.key(&o.read("ДЬНꙆ").letters), "дьни");
+    assert_eq!(o.key(&o.read("ОБꙆДѪЦѢ").letters), "обидѫцѣ");
     for w in ["ꙋчити", "ѹчити", "Ꙋчити"] {
         let read = o.read_with(w, Some(&ocs::PRE_FOLD));
         assert_eq!(read.letters, "оучити", "{w}");
@@ -150,98 +148,5 @@ fn the_synodal_recension_round_trips_and_reads_its_marks_and_titla() {
     let surface = r.surface("камене");
     assert_eq!(r.surface_for("камꙑ", nom + 1, "камене"), surface);
     assert_eq!(r.surface_for("доухъ", nom, "доухъ"), r.surface("доухъ"));
-}
-
-const DICTIONARY: &str = "id\tisv\taddition\tpartOfSpeech\tforms
-1\tgrad\t\tm.inan.\t
-2\tbrat\t\tm.anim.\t
-3\tžena\t\tf.\t
-4\tselo\t\tn.\t
-5\tdobry\t\tadj.\t
-6\tdělati\t\tv.\t
-7\tsestra\t\tf.\t
-8\tpisati\t(piše)\tv.\t
-9\tkrasny\t\tadj.\t
-10\tčitati\t\tv.\t
-11\tmesto\t\tn.\t
-12\tglup\t\tconj.\t
-13\tdom\t\tm.inan.\tnominative+singular=dom;genitive+singular=doma;nominative+plural=domy
-";
-
-#[test]
-fn the_interslavic_dictionary_reads_safely_and_keeps_seeds_apart() -> R<()> {
-    let read = |text: &str| -> R<Vec<flexion_train::kaikki::Entry>> {
-        with_file("isv.tsv", text, |p| {
-            let mut out = Vec::new();
-            interslavic::read_dictionary(p, &mut |e| out.push(e)).map(|_| out)
-        })
-    };
-    assert!(read("id\tword\tpartOfSpeech\n1\tgrad\tm.inan.\n").is_err());
-    assert!(read("id\tisv\tpartOfSpeech\n1\tgrad\t\n2\tdom\tm.inan.\n").is_err());
-    assert!(read("isv\tpartOfSpeech\taddition\npisati\tv.\n").is_err());
-    assert!(read("isv\tpartOfSpeech\n\t\t\ngrad\tm.inan.\n").is_err());
-    assert!(read("isv\tpartOfSpeech\tforms\ngrad\tm.inan.\tgenitive+singular:grada\n").is_err());
-    assert!(
-        read("isv\tpartOfSpeech\tforms\ngrad\tm.inan.\tnominative+singular=grad;bad\n").is_err()
-    );
-    assert_eq!(
-        read("\u{FEFF}partOfSpeech\tisv\r\nm.inan.\tgrad\r\n")?.len(),
-        1
-    );
-    let entries = read(DICTIONARY)?;
-    // Neither an unrecognized part of speech nor addition guesses a paradigm.
-    let skipped = |w: &str| entries.iter().all(|e| e.word != w);
-    assert!(skipped("pisati") && skipped("glup") && !skipped("grad"));
-    // Table forms only: the canonical form, a noun's gender, has none.
-    let sources = |w: &str| -> Vec<&str> {
-        let e = entries.iter().find(|e| e.word == w);
-        let forms = e.into_iter().flat_map(|e| &e.forms);
-        forms.filter_map(|f| f.source.as_deref()).collect()
-    };
-    assert_eq!(sources("dom"), [interslavic::ATTESTED_SOURCE; 3]);
-    assert_eq!(sources("grad"), [interslavic::SEED_SOURCE; 14]);
-    // Learned from the dictionary, the grammar gives each form and reads
-    // each back as its word's, and only as what its readings build.
-    let lang = interslavic::language();
-    let script = Script::new(&lang.spelling);
-    let o = script.orthography();
-    let mut data = vec![PosData::default(); lang.parts.len()];
-    let source = interslavic::official_dictionary();
-    with_file("isv-all.tsv", DICTIONARY, |p| {
-        extract::add_custom_source(&lang, &o, &mut data, &source, p)
-    })?;
-    let seed = |w: &str| data.iter().flat_map(|d| &d.lexemes).find(|l| l.key == w);
-    assert_eq!(seed("dom").map(interslavic::is_seed), Some(false));
-    assert_eq!(seed("grad").map(interslavic::is_seed), Some(true));
-    let key = |w: &str| o.key(&o.read(w).letters);
-    let mut checked = 0;
-    for (part, d) in lang.parts.iter().zip(&data) {
-        let shape = flexion_train::shape(&lang, part)?;
-        let learned = flexion_train::learn::learn(o, &shape, &d.lexemes, Settings::default());
-        let (g, index) = (&learned.grammar, learned.grammar.index());
-        for l in &d.lexemes {
-            for (c, forms) in l.cells.iter().enumerate() {
-                let Some(want) = forms.first() else { continue };
-                let best = g.best(&l.full, c, &Known::default());
-                assert_eq!(key(&best), key(want), "{} {c}", l.full);
-                let a = g.analyze(&index, want, usize::MAX);
-                let of = |r: &flexion::Analysis<'_>| {
-                    key(&r.lemma) == l.key && r.cells.iter().any(|&x| usize::from(x) == c)
-                };
-                assert!(a.readings.iter().any(of), "{want}: {a:?}");
-                for r in &a.readings {
-                    let Some(p) = r.paradigm else { continue };
-                    let built = g.built_as(&r.lemma, usize::from(p));
-                    for &x in &r.cells {
-                        let forms = built.get(usize::from(x)).into_iter().flatten();
-                        let gives = forms.into_iter().any(|f| key(f) == key(want));
-                        assert!(gives, "{want}: {r:?}");
-                    }
-                }
-                checked += 1;
-            }
-        }
-    }
-    assert!(checked > 100, "{checked}");
-    Ok(())
+    assert_eq!(r.normalize("ДЬНꙆ"), ["дьни"]);
 }

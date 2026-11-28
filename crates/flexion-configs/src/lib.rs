@@ -6,7 +6,6 @@ pub mod english;
 pub mod finnish;
 pub mod french;
 pub mod german;
-pub mod interslavic;
 pub mod italian;
 pub mod latin;
 pub mod old_church_slavonic;
@@ -221,11 +220,10 @@ pub fn all() -> Vec<Language> {
 }
 
 /// A configured language by crate name: one of [`all`], or a language
-/// configured before its data is (Old Church Slavonic, Interslavic).
+/// configured before its generated crate is committed (Old Church Slavonic).
 pub fn by_name(name: &str) -> Option<Language> {
     match name {
         "old_church_slavonic" => Some(old_church_slavonic::language()),
-        "interslavic" => Some(interslavic::language()),
         _ => all().into_iter().find(|l| l.name == name),
     }
 }

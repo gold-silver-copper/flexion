@@ -63,7 +63,7 @@ pub fn language() -> Language {
         parts: crate::tables(PARTS, GROUPS),
         spelling: Spelling {
             fold_case: true,
-            vowels: "аеиоуъьѣѧѫѩѭꙑѥїіѡꙋѹѵꙗю",
+            vowels: "аеиоуъьѣѧѫѩѭꙑѥїіѡꙋѹѵꙗюꙇ",
             // Palatalization hook, titlo, stress.
             strip_marks: "\u{484}\u{483}\u{301}",
             // Letters the manuscripts write interchangeably.
@@ -107,7 +107,14 @@ const GROUPS: &[crate::GroupLine] = &[
 ];
 
 /// Letters read as another, sorted by the first.
-const FOLDED: &[(char, char)] = &[('і', 'и'), ('ї', 'и'), ('ѡ', 'о'), ('ꙁ', 'з'), ('ꙃ', 'ѕ')];
+const FOLDED: &[(char, char)] = &[
+    ('і', 'и'),
+    ('ї', 'и'),
+    ('ѡ', 'о'),
+    ('ꙁ', 'з'),
+    ('ꙃ', 'ѕ'),
+    ('ꙇ', 'и'),
+];
 
 /// The spellings of `оу` in one letter, read as `оу` before a word's vowels
 /// are counted (see [`Orthography::read_with`]).
@@ -203,7 +210,7 @@ pub fn synodal_recension() -> Recension<'static> {
         name: "synodal",
         orthography: Orthography {
             lowercase: true,
-            vowels: "аеиоуъьѣѧѫѩѭꙑѥїіѡꙋѹѵꙗюᲂыєѻ",
+            vowels: "аеиоуъьѣѧѫѩѭꙑѥїіѡꙋѹѵꙗюᲂыєѻꙇ",
             stress_marks: "\u{301}\u{300}\u{311}",
             // NFC writes е and и with the varia as one letter.
             stressed: &[('ѐ', 'е', 1), ('ѝ', 'и', 1)],
@@ -230,7 +237,7 @@ pub fn synodal_recension() -> Recension<'static> {
                 uk_monograph: "ꙋ" => "оу"; uk_digraph: "ѹ" => "оу"; uk_narrow: "ᲂу" => "оу";
                 decimal_i: "і" => "и"; i_diaeresis: "ї" => "и"; omega: "ѡ" => "о";
                 yery: "ы" => "ꙑ"; wide_e: "є" => "е"; round_o: "ѻ" => "о";
-                dzelo: "ꙃ" => "ѕ"; zemlja: "ꙁ" => "з";
+                dzelo: "ꙃ" => "ѕ"; zemlja: "ꙁ" => "з"; iota: "ꙇ" => "и";
             }
         },
         abbreviations: SYNODAL_TITLA,
