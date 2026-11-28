@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 
+mod analysis;
 mod choice;
 mod grammar;
 mod orthography;
@@ -9,6 +10,7 @@ pub mod pattern;
 mod stems;
 mod stress;
 
+pub use analysis::{Analyses, Analysis, Index};
 pub use choice::{Choice, DISCOUNT, Reading, Rule, Side, Status, blend, by_ending, tolerates};
 #[doc(hidden)]
 pub use flexion_macros::listed as __listed;
@@ -117,6 +119,25 @@ impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Inflect for Grammar<'_, 
             .iter()
             .map(|p| p.words)
             .fold(0u32, u32::saturating_add)
+    }
+}
+
+/// One part of speech's grammar read backwards, its label types erased
+/// (object-safe): Layer 2 morphological analysis.
+pub trait Analyze: Inflect {
+    /// The index [`Analyze::analyze`] reads forms with (see
+    /// [`Grammar::index`]): build it once.
+    fn index(&self) -> Index<'_>;
+    /// The readings of `surface` (see [`Grammar::analyze`]).
+    fn analyze(&self, index: &Index<'_>, surface: &str, limit: usize) -> Analyses<'_>;
+}
+
+impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Analyze for Grammar<'_, P, A, F> {
+    fn index(&self) -> Index<'_> {
+        Grammar::index(self)
+    }
+    fn analyze(&self, index: &Index<'_>, surface: &str, limit: usize) -> Analyses<'_> {
+        Grammar::analyze(self, index, surface, limit)
     }
 }
 

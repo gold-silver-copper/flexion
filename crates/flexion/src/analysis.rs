@@ -1,0 +1,677 @@
+//! A form read back: the words, paradigms and cells that give it, found by
+//! the form's ending and kept only where building the cell forward, as its
+//! paradigm builds it, gives the form (analysis by synthesis).
+
+use crate::choice::Status;
+use crate::grammar::{Grammar, Known, READINGS};
+use crate::orthography::Written;
+use crate::paradigm::Tables;
+use crate::{Evidence, Label, pattern};
+use std::collections::BTreeMap;
+
+/// Among an ending's letters, any letter: a class letter (harmony's `A`).
+const ANY: char = '\0';
+
+/// How likely a word the grammar doesn't list is, against one it does.
+const UNLISTED: f32 = 0.1;
+
+/// How many forms a form is read back to through the relations, at most.
+const STEPS: usize = 128;
+
+/// One reading of a form: a word, and the cells of one of its paradigms
+/// (or its listed forms) that give the form.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Analysis<'g> {
+    /// The lemma as the grammar writes it.
+    pub lemma: String,
+    /// Paradigm index (`None` for listed-only irregular lines without a
+    /// paradigm reading).
+    pub paradigm: Option<u16>,
+    /// Paradigm name (`""` when `paradigm` is `None`).
+    pub name: &'g str,
+    /// Every verified cell this `(lemma, paradigm)` produces for the surface
+    /// form (sorted ascending, deduped).
+    pub cells: Vec<u16>,
+    /// Calibrated within-POS probability in `(0.0, 1.0]`.
+    pub probability: f32,
+    /// `Status::Listed` for `REVERSE` / listed hits; otherwise the paradigm
+    /// rule's status.
+    pub status: Status,
+    /// Ending-rule evidence when a rule chose the paradigm.
+    pub evidence: Option<Evidence<'g>>,
+}
+
+/// A form's readings, likeliest first.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Analyses<'g> {
+    /// Ranked analyses (all listed hits plus up to `limit` productive
+    /// readings), descending by probability.
+    pub readings: Vec<Analysis<'g>>,
+    /// Probability mass omitted beyond `limit`.
+    pub rest: f32,
+}
+
+/// Caller-held reverse & ending index built once from a `Grammar`.
+#[derive(Debug, Clone)]
+pub struct Index<'g> {
+    /// The forms words list or build on listed stems: `(form's key, word's
+    /// key, cell)`, sorted.
+    reverse: Vec<(String, &'g str, u16)>,
+    /// Sorted by cell, then letters.
+    endings: Vec<Ending>,
+}
+
+/// A cell's last letters (folded, backwards), and how a form ending so
+/// makes its word.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct Ending {
+    cell: u16,
+    letters: Vec<char>,
+    paradigm: u16,
+    /// `(pattern, ending)`: the form, these letters its ending before the
+    /// laws, bound to the pattern; `None`: told by the cell's relation.
+    bound: Option<(String, String)>,
+}
+
+/// The words a form may be of, by key: its letters, and per paradigm
+/// (`None`: its listed forms) the cells that may give it.
+type Words = BTreeMap<String, (String, BTreeMap<Option<u16>, Vec<u16>>)>;
+
+impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Grammar<'_, P, A, F> {
+    /// The index [`Grammar::analyze`] reads forms with, built once (the
+    /// listed forms on a thread of their own, where one can be had).
+    pub fn index(&self) -> Index<'_> {
+        let o = &self.orthography;
+        let listed = || {
+            let mut reverse = Vec::new();
+            for line in self.irregular.table.lines() {
+                let mut parts = line.split('\t');
+                let Some(word) = parts.next() else { continue };
+                while let (Some(c), Some(entry)) = (parts.next(), parts.next()) {
+                    let forms: Vec<(u16, String)> = match c.parse::<u16>() {
+                        Ok(c) => pattern::variants(entry)
+                            .map(|f| (c, o.read(f).letters))
+                            .collect(),
+                        // Built on the stem it lists for the slot named `c`.
+                        Err(_) => (self.slots.iter().filter(|s| s.name == c))
+                            .flat_map(|s| s.cells.iter())
+                            .filter_map(|&c| Some((c, self.stem_built(line, c.into())?.0)))
+                            .flat_map(|(c, forms)| forms.into_iter().map(move |f| (c, f.0)))
+                            .collect(),
+                    };
+                    reverse.extend(forms.into_iter().map(|(c, f)| (o.key(&f), word, c)));
+                }
+            }
+            reverse.sort_unstable();
+            reverse.dedup();
+            reverse
+        };
+        std::thread::scope(|s| {
+            let thread = std::thread::Builder::new().spawn_scoped(s, listed);
+            let endings = self.endings();
+            let reverse = thread.ok().and_then(|t| t.join().ok());
+            Index {
+                reverse: reverse.unwrap_or_else(listed),
+                endings,
+            }
+        })
+    }
+}
+
+impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
+    /// [`Index::endings`]: of the relations' changes, and of each paradigm's
+    /// cells, as its patterns write them and as the laws make them of its
+    /// own word (`рук+ы`, `руки`).
+    fn endings(&self) -> Vec<Ending> {
+        let o = &self.orthography;
+        let laws = self.laws.as_ref();
+        let class = |l: char| laws.is_some() && l.is_uppercase();
+        let fold = |l: char| if class(l) { ANY } else { o.fold(l) };
+        let backwards = |ending: &str| -> Vec<char> { ending.chars().rev().map(fold).collect() };
+        let mut out = Vec::new();
+        for r in self.relations.iter() {
+            let changing = Some(self.changing(r)).filter(|r| r.change.is_some());
+            for (_, new) in changing.iter().flat_map(|r| r.changes.iter()) {
+                let letters = backwards(ending(&new.replace(pattern::FRONT, "")));
+                out.push(Ending {
+                    cell: r.cell,
+                    letters,
+                    paradigm: 0,
+                    bound: None,
+                });
+            }
+        }
+        for (at, p) in (self.paradigms.iter().enumerate())
+            .filter_map(|(at, p)| Some((u16::try_from(at).ok()?, p)))
+        {
+            let name = o.read(&p.name).letters;
+            let stems = p.stems(o, &name);
+            let mut tables = Tables::new(p, &self.paradigms, self.space());
+            for c in (0..self.cells).filter_map(|c| u16::try_from(c).ok()) {
+                // Its own patterns, or, where it is another cell's form
+                // unchanged (an animate accusative, the genitive), that cell's.
+                let unchanged = self
+                    .relation(c.into())
+                    .filter(|r| self.changing(r).change.is_none());
+                let patterns: Vec<String> = match tables.pattern(c.into()) {
+                    Some(own) => vec![own.into_owned()],
+                    None => (unchanged.iter().flat_map(|r| r.from.iter()))
+                        .filter_map(|&s| Some(tables.pattern(s.into())?.into_owned()))
+                        .collect(),
+                };
+                for v in patterns.iter().flat_map(|p| pattern::variants(p)) {
+                    let bound = |letters, end: &str| Ending {
+                        cell: c,
+                        letters,
+                        paradigm: at,
+                        bound: Some((v.to_string(), end.to_string())),
+                    };
+                    out.push(bound(backwards(ending(v)), ending(v)));
+                    let (Some(laws), Some(stems)) = (laws, &stems) else {
+                        continue;
+                    };
+                    // Where the laws change it: its letters from there.
+                    let plain = pattern::fill(v, stems);
+                    let (form, _) = pattern::unmarked(&laws.apply(&pattern::fill_marked(v, stems)));
+                    let same = plain.chars().zip(form.chars());
+                    let common = same.take_while(|(a, b)| o.fold(*a) == o.fold(*b)).count();
+                    if common > 0 && plain != form {
+                        let tail = form.chars().count().saturating_sub(common);
+                        let letters = form.chars().rev().take(tail).map(|l| o.fold(l));
+                        out.push(bound(
+                            letters.collect(),
+                            &plain.chars().skip(common).collect::<String>(),
+                        ));
+                    }
+                }
+            }
+        }
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
+    /// The readings of `surface` (see [`Analysis`]): every form `index`
+    /// lists, and the `limit` likeliest of the others. Each one's cells give
+    /// the form built forward, with its stress where it is typed with one.
+    pub fn analyze(&self, index: &Index<'_>, surface: &str, limit: usize) -> Analyses<'_> {
+        let o = &self.orthography;
+        let typed = o.read(surface);
+        let key = o.key(&typed.letters);
+        // No letter, no form (`-`, a mark alone).
+        if !key.chars().any(char::is_alphabetic) {
+            return Analyses::default();
+        }
+        let stress = typed.stress.filter(|_| self.accent.is_some());
+        // Whether a word's line gives the form in `cell`.
+        let gives = |line: &str, cell: usize| {
+            self.line_forms(line, cell).iter().any(|w| {
+                let typed = stress.is_none() || w.stress.is_none_or(|s| Some(s) == stress);
+                typed && o.key(&w.letters) == key
+            })
+        };
+        let mut words = Words::new();
+        for &(_, word, cell) in listing(index, &key, None) {
+            let paradigms = &mut words.entry(word.to_string()).or_default().1;
+            paradigms.entry(None).or_default().push(cell);
+        }
+        self.propose(index, &typed.letters, &mut words);
+        let (mut found, mut tables) = (Vec::new(), BTreeMap::new());
+        for (k, (word, paradigms)) in &words {
+            let word = self
+                .spelling(k, k)
+                .unwrap_or(if word.is_empty() { k } else { word });
+            let line = self.irregular.line(k);
+            let weight = if self.lists(k) { 1.0 } else { UNLISTED };
+            // The readings the grammar builds the word's forms from.
+            let mut readings = self.inflections(word, k, &Known::default());
+            readings.truncate(READINGS);
+            let mut listed: Vec<u16> = Vec::new();
+            for (&p, cells) in paradigms {
+                let mut cells: Vec<usize> = cells.iter().map(|&c| c.into()).collect();
+                cells.sort_unstable();
+                cells.dedup();
+                // A cell the word's line gives is the line's.
+                cells.retain(|&c| {
+                    let Some(l) = line.filter(|l| !self.line_forms(l, c).is_empty()) else {
+                        return p.is_some();
+                    };
+                    listed.extend(u16::try_from(c).ok().filter(|_| gives(l, c)));
+                    false
+                });
+                let at = p.map(usize::from);
+                let Some(inf) = readings
+                    .iter()
+                    .find(|i| Some(i.reading.value.index()) == at)
+                else {
+                    continue;
+                };
+                let lemma = Written {
+                    letters: word.to_string(),
+                    ..Written::default()
+                };
+                let classes = stress
+                    .map(|_| self.accent_classes(&lemma, inf, &cells))
+                    .unwrap_or_default();
+                let built = tables.entry(p).or_insert_with(|| self.built(inf.paradigm));
+                built.cells.clear();
+                let (mut mass, mut verified) = (0.0, Vec::new());
+                // Each cell built forward: how likely it gives the form.
+                for c in cells {
+                    let mut q = 0.0;
+                    for (forms, r) in self.build(&inf.stems, k, &[], c, built) {
+                        let Some((f, end)) = forms.iter().find(|(f, _)| o.key(f) == key) else {
+                            continue;
+                        };
+                        let placed = |s| {
+                            let at = self.stresses(inf.reading.value, &classes, c, f, *end);
+                            at.iter().filter(|e| e.0 == Some(s)).map(|e| e.1).sum()
+                        };
+                        q += r * stress.map_or(1.0, placed);
+                    }
+                    if let (true, Ok(c)) = (q > 0.0, u16::try_from(c)) {
+                        mass += q;
+                        verified.push(c);
+                    }
+                }
+                #[allow(clippy::cast_precision_loss)]
+                let probability =
+                    weight * inf.reading.probability * mass / verified.len().max(1) as f32;
+                let evidence = inf.reading.rule.map(|r| Evidence {
+                    ending: r.ending.as_ref(),
+                    count: r.count(inf.reading.value),
+                    total: r.total(),
+                });
+                found.push(Analysis {
+                    lemma: word.to_string(),
+                    paradigm: p,
+                    name: inf.paradigm.name.as_ref(),
+                    cells: verified,
+                    probability,
+                    status: inf.reading.status,
+                    evidence,
+                });
+            }
+            listed.sort_unstable();
+            listed.dedup();
+            if !listed.is_empty() {
+                found.push(Analysis {
+                    lemma: word.to_string(),
+                    paradigm: None,
+                    name: "",
+                    cells: listed,
+                    probability: 1.0,
+                    status: Status::Listed,
+                    evidence: None,
+                });
+            }
+        }
+        ranked(found, limit)
+    }
+
+    /// The words, paradigms and cells the endings of `index` say may give
+    /// the form `letters`, added to `words`; and those of the forms a
+    /// relation tells it from, of the cells they come from, the nearest
+    /// first ([`STEPS`] such forms at most).
+    fn propose(&self, index: &Index<'_>, letters: &str, words: &mut Words) {
+        // Each form, the cell it is of (any, for `letters`), and the one it
+        // is said of; each form of a cell read once.
+        let mut queue = std::collections::VecDeque::from([(letters.to_string(), None, None)]);
+        let (mut read, mut queued) = (BTreeMap::new(), std::collections::BTreeSet::new());
+        while let Some((letters, of, says)) = queue.pop_front() {
+            let (of, says): (Option<u16>, Option<u16>) = (of, says);
+            let steps = read.len();
+            let entry = read.entry((letters.clone(), of));
+            let (found, told) = match entry {
+                std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
+                std::collections::btree_map::Entry::Vacant(_) if steps >= STEPS => continue,
+                std::collections::btree_map::Entry::Vacant(e) => {
+                    e.insert(self.read_back(index, &letters, of))
+                }
+            };
+            for (word, p, cell) in found.iter() {
+                let entry = words.entry(self.orthography.key(word)).or_default();
+                if p.is_some() || entry.0.is_empty() {
+                    entry.0.clone_from(word);
+                }
+                entry.1.entry(*p).or_default().push(says.unwrap_or(*cell));
+            }
+            for (cell, source, s) in told.iter() {
+                let next = (source.clone(), Some(*s), Some(says.unwrap_or(*cell)));
+                if queued.insert(next.clone()) {
+                    queue.push_back(next);
+                }
+            }
+        }
+    }
+
+    /// The words the endings of `index` bind the form `letters` (of cell
+    /// `of`, or any) to: `(word, paradigm, cell)`, `None` for a listed form;
+    /// and the forms the relations tell it from: `(cell, form, its cell)`.
+    #[allow(clippy::type_complexity)]
+    fn read_back(
+        &self,
+        index: &Index<'_>,
+        letters: &str,
+        of: Option<u16>,
+    ) -> (Vec<(String, Option<u16>, u16)>, Vec<(u16, String, u16)>) {
+        let o = &self.orthography;
+        let chars: Vec<char> = letters.chars().collect();
+        let key = o.key(letters);
+        let backwards: Vec<char> = key.chars().rev().collect();
+        let mut ends = Vec::new();
+        let cells = of.map_or(0..self.cells, |s| s.into()..usize::from(s) + 1);
+        for cell in cells.filter_map(|c| u16::try_from(c).ok()) {
+            let from = index.endings.partition_point(|e| e.cell < cell);
+            let to = index.endings.partition_point(|e| e.cell <= cell);
+            matching(
+                index.endings.get(from..to).unwrap_or_default(),
+                &backwards,
+                0,
+                &mut ends,
+            );
+        }
+        // A form a word lists, of the cell others are told from.
+        let listed = of.iter().flat_map(|&s| listing(index, &key, Some(s)));
+        let mut found: Vec<_> = listed.map(|e| (e.1.to_string(), None, e.2)).collect();
+        let mut told = Vec::new();
+        for e in ends {
+            let Some((v, end)) = &e.bound else {
+                let Some(r) = self.relation(e.cell.into()) else {
+                    continue;
+                };
+                // The forms its changes make `letters` of, as
+                // `Relation::sources` finds them, a class letter the laws
+                // write (`~I`) any letter.
+                let (changing, laws) = (self.changing(r), self.laws.as_ref());
+                let class = |a, b: char| a == b || (laws.is_some() && b.is_uppercase());
+                for (old, new) in changing.changes.iter() {
+                    let new = new.replace(pattern::FRONT, "");
+                    let Some(source) =
+                        pattern::bind_by(&new, letters, class).map(|p| pattern::fill(old, &p))
+                    else {
+                        continue;
+                    };
+                    if changing
+                        .told(&source, self.smoothing, laws)
+                        .is_some_and(|t| t.0 == letters)
+                    {
+                        told.extend(r.from.iter().map(|&s| (e.cell, source.clone(), s)));
+                    }
+                }
+                continue;
+            };
+            // The paradigm's lemma on the stems the pattern finds.
+            let word = (|| {
+                let n = chars.len().checked_sub(e.letters.len())?;
+                let form = chars.get(..n)?.iter().collect::<String>() + end;
+                let stems = pattern::bind_by(v, &form, |a, b| a == b || o.fold(a) == o.fold(b))?;
+                let lemma = self.paradigms.get(usize::from(e.paradigm))?.lemma.as_ref();
+                Some(pattern::fill(pattern::variants(lemma).next()?, &stems))
+            })();
+            found.extend(word.map(|w| (w, Some(e.paradigm), e.cell)));
+        }
+        (found, told)
+    }
+}
+
+/// The entries of `index` listing the form looked up as `key` (in `cell`).
+fn listing<'i, 'g>(
+    index: &'i Index<'g>,
+    key: &str,
+    cell: Option<u16>,
+) -> Vec<&'i (String, &'g str, u16)> {
+    let at = index.reverse.partition_point(|e| e.0.as_str() < key);
+    let hits = index.reverse.get(at..).unwrap_or_default().iter();
+    hits.take_while(|e| e.0 == key)
+        .filter(|e| cell.is_none_or(|c| c == e.2))
+        .collect()
+}
+
+/// A pattern's ending: what it writes after its last stem piece.
+fn ending(pattern: &str) -> &str {
+    let end = pattern.rsplit('~').next().unwrap_or(pattern);
+    end.trim_end_matches(pattern::ALTERNATES)
+}
+
+/// The endings of `endings` (sorted, beginning with `word`'s first `depth`
+/// letters) that `word` (backwards) begins with, added to `out`: a sorted
+/// list read as a trie.
+fn matching<'i>(endings: &'i [Ending], word: &[char], depth: usize, out: &mut Vec<&'i Ending>) {
+    let ended = endings.partition_point(|e| e.letters.len() <= depth);
+    let Some((done, longer)) = endings.split_at_checked(ended) else {
+        return;
+    };
+    out.extend(done);
+    let Some(&letter) = word.get(depth) else {
+        return;
+    };
+    let at = |l: char, or: bool| {
+        longer.partition_point(|e| {
+            e.letters
+                .get(depth)
+                .is_some_and(|&x| x < l || (or && x == l))
+        })
+    };
+    for want in [ANY, letter]
+        .into_iter()
+        .take(1 + usize::from(letter != ANY))
+    {
+        if let Some(those) = longer
+            .get(at(want, false)..at(want, true))
+            .filter(|t| !t.is_empty())
+        {
+            matching(those, word, depth + 1, out);
+        }
+    }
+}
+
+/// `found` made to sum to one, likeliest first: the listed readings and the
+/// `limit` likeliest others.
+fn ranked(mut found: Vec<Analysis<'_>>, limit: usize) -> Analyses<'_> {
+    found.retain(|a| a.probability > 0.0);
+    let total: f32 = found.iter().map(|a| a.probability).sum();
+    found.iter_mut().for_each(|a| a.probability /= total);
+    found.retain(|a| a.probability > 0.0 && a.probability.is_finite());
+    let order = |a: &Analysis<'_>, b: &Analysis<'_>| {
+        (b.probability.total_cmp(&a.probability))
+            .then_with(|| (&a.lemma, a.paradigm).cmp(&(&b.lemma, b.paradigm)))
+    };
+    found.sort_by(order);
+    let (mut kept, mut rest) = (0, 0.0);
+    found.retain(|a| {
+        let keep = a.paradigm.is_none() || kept < limit;
+        kept += usize::from(keep && a.paradigm.is_some());
+        rest += if keep { 0.0 } else { a.probability };
+        keep
+    });
+    Analyses {
+        readings: found,
+        rest,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Analyze, Heads, Irregular, Orthography, Paradigm, Relation, Trust, choice};
+    use std::borrow::Cow::{Borrowed, Owned};
+
+    /// Nouns like `река` (`~а`, its plural its genitive) and `стол` (`~`):
+    /// nominative, nominative plural, genitive, an accusative that is the
+    /// genitive, instrumental; `к+ы` is written `к+и`; `человек` and `люд`
+    /// list `люди`.
+    fn grammar() -> Grammar<'static, u8> {
+        let paradigm = |name: &'static str, lemma: &'static str, table: &'static str| Paradigm {
+            name: Borrowed(name),
+            words: 10,
+            lemma: Borrowed(lemma),
+            parent: None,
+            inherent: Borrowed(&[]),
+            table: Borrowed(table),
+            stems: Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let law = [sound_law::Rule::new("law0", "к+ы", "к+и")];
+        let listed = |w: &str| (w.to_string(), 1, "люди".to_string());
+        Grammar {
+            orthography: Orthography {
+                lowercase: true,
+                vowels: "аеиоуыя",
+                ..Orthography::default()
+            },
+            cells: 5,
+            lemma_cell: Some(0),
+            capitalized: false,
+            paradigms: Owned(vec![
+                paradigm("река", "~а", "~а\t~ы\t~ы\t=\t~ой\t"),
+                paradigm("стол", "~", "~\t~ы\t~а\t=\t~ом\t"),
+            ]),
+            paradigm: choice! { rules { "" => [1 60, 0 40], "а" => [0 50, 1 1] } listed {} },
+            relations: Owned(vec![Relation {
+                cell: 3,
+                from: Borrowed(&[2]),
+                changes: Borrowed(&[]),
+                change: None,
+                listed: false,
+                analogy: None,
+            }]),
+            feature: None,
+            prefixes: None,
+            heads: Heads::default(),
+            compound: None,
+            kept: Borrowed(&[]),
+            accent: None,
+            laws: sound_law::RuleSet::new(&[], &law).compile().ok(),
+            spellings: Borrowed(&[]),
+            marks: None,
+            slots: Borrowed(&[]),
+            tables: Borrowed(&[]),
+            irregular: Irregular::new(&[listed("человек"), listed("люд")], &[]),
+            smoothing: 1.0,
+            sharpness: 1.0,
+            trust: Trust::FULL,
+        }
+    }
+
+    /// `surface`'s readings, each productive one's cells checked to give it
+    /// built forward in its paradigm, and the readings found again alike,
+    /// through `&dyn Analyze` too.
+    fn analyze<'g>(g: &'g Grammar<'static, u8>, surface: &str, limit: usize) -> Analyses<'g> {
+        let (index, d) = (g.index(), g as &dyn Analyze);
+        let a = g.analyze(&index, surface, limit);
+        assert_eq!(a, d.analyze(&d.index(), surface, limit), "{surface}");
+        let key = |w: &str| g.orthography.key(&g.orthography.read(w).letters);
+        for r in a.readings.iter().filter(|r| r.paradigm.is_some()) {
+            let built = g.built_as(&r.lemma, r.paradigm.map_or(0, usize::from));
+            let gives = |c: &u16| {
+                built[usize::from(*c)]
+                    .iter()
+                    .any(|f| key(f) == key(surface))
+            };
+            assert!(r.cells.iter().all(gives), "{surface}: {r:?}");
+        }
+        a
+    }
+
+    #[test]
+    fn every_form_built_reads_back_as_its_word_and_cell() {
+        let g = grammar();
+        for (lemma, p) in [("рука", 0), ("река", 0), ("стол", 1), ("кот", 1)] {
+            for (c, forms) in g.built_as(lemma, p).iter().enumerate() {
+                let a = analyze(&g, &forms[0], 100);
+                let of = |r: &Analysis<'_>| r.lemma == lemma && r.paradigm == Some(p as u16);
+                assert!(
+                    a.readings
+                        .iter()
+                        .any(|r| of(r) && r.cells.contains(&(c as u16))),
+                    "{forms:?}"
+                );
+            }
+        }
+        // Through the law, `руки` is `рука`'s; `рукы` before it is nobody's.
+        let hand = |a: Analyses<'_>| {
+            a.readings
+                .into_iter()
+                .find(|r| r.lemma == "рука")
+                .map(|r| r.cells)
+        };
+        assert_eq!(hand(analyze(&g, "руки", 100)), Some(vec![1, 2, 3]));
+        assert_eq!(hand(analyze(&g, "рукы", 100)), None);
+    }
+
+    #[test]
+    fn syncretic_cells_are_one_reading_and_homographs_and_listings_are_others() {
+        let g = grammar();
+        let cells = |a: &Analyses<'_>, lemma, p| -> Vec<Vec<u16>> {
+            let of = a
+                .readings
+                .iter()
+                .filter(|r| r.lemma == lemma && r.paradigm == p);
+            of.map(|r| r.cells.clone()).collect()
+        };
+        let a = analyze(&g, "лампы", 100);
+        assert_eq!(cells(&a, "лампа", Some(0)), [vec![1, 2, 3]]);
+        assert_eq!(cells(&a, "ламп", Some(1)), [vec![1]]);
+        assert_eq!(cells(&a, "лампы", Some(1)), [vec![0]]);
+        // Every listing, whatever the limit.
+        for limit in [0, 1] {
+            let a = analyze(&g, "люди", limit);
+            assert_eq!(cells(&a, "человек", None), [vec![1]]);
+            assert_eq!(cells(&a, "люд", None), [vec![1]]);
+            assert!(
+                a.readings
+                    .iter()
+                    .all(|r| (r.status == Status::Listed) == r.paradigm.is_none())
+            );
+            assert_eq!(
+                a.readings.iter().filter(|r| r.paradigm.is_some()).count(),
+                limit
+            );
+            assert_eq!(a.rest > 0.0, limit == 0);
+        }
+    }
+
+    #[test]
+    fn readings_are_a_distribution_the_same_each_time_whatever_is_typed() {
+        let g = grammar();
+        for surface in [
+            "руки",
+            "лампы",
+            "люди",
+            "столом",
+            "ыыы",
+            "a b",
+            "ἵ",
+            "",
+            "-",
+            "\u{301}",
+        ] {
+            for limit in [0, 1, 2, 100] {
+                let a = analyze(&g, surface, limit);
+                assert_eq!(a, analyze(&g, surface, limit), "{surface}");
+                let total: f32 = a.readings.iter().map(|r| r.probability).sum::<f32>() + a.rest;
+                assert!(
+                    a.readings.is_empty() || (total - 1.0).abs() < 1e-4,
+                    "{surface}: {total}"
+                );
+                assert!(
+                    a.readings
+                        .windows(2)
+                        .all(|r| r[0].probability >= r[1].probability)
+                );
+                for r in &a.readings {
+                    assert!(
+                        r.probability > 0.0 && r.probability <= 1.0,
+                        "{surface}: {r:?}"
+                    );
+                    assert!(!r.cells.is_empty() && r.cells.windows(2).all(|c| c[0] < c[1]));
+                }
+            }
+        }
+        for nothing in ["", "-", "\u{301}"] {
+            assert_eq!(analyze(&g, nothing, 5), Analyses::default());
+        }
+    }
+}

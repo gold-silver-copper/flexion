@@ -272,7 +272,7 @@ impl Irregular<'_> {
 
     /// The word's line (a search through the whole table: a caller asking
     /// for several cells looks it up once).
-    fn line(&self, word: &str) -> Option<&str> {
+    pub(crate) fn line(&self, word: &str) -> Option<&str> {
         let table = self.table.as_ref();
         let (mut low, mut high) = (0, table.len());
         while low < high {
@@ -504,25 +504,28 @@ pub struct Grammar<'a, P: Label, A: Label = u8, F: Label = u8> {
 /// A cell's forms, the usual first, each with where its ending starts.
 type Forms = Vec<(String, usize)>;
 
+/// A cell's forms built on a listed stem, the table's name, and the stem.
+pub(crate) type Stemmed<'l> = (Forms, &'l str, &'l str);
+
 /// A reading's paradigm and its forms of the cells built so far: its line's
 /// tables, each read once; per cell, its forms with where their endings
 /// start, by how likely; and the stems the forms the caller gives fix, per
 /// slot: `(slot, ending table, stem)`.
-struct Built<'g, 'a> {
-    tables: crate::paradigm::Tables<'g, 'a>,
-    cells: std::collections::HashMap<usize, Vec<(Forms, f32)>>,
+pub(crate) struct Built<'g, 'a> {
+    pub(crate) tables: crate::paradigm::Tables<'g, 'a>,
+    pub(crate) cells: std::collections::HashMap<usize, Vec<(Forms, f32)>>,
     fixed: Vec<(usize, String, String)>,
 }
 
 /// An accent class a word may be of: how likely, its accent's place in
 /// each cell, and the position (see [`stress::position`]) its stem accents.
-type Class = (f32, Vec<Option<Place>>, usize);
+pub(crate) type Class = (f32, Vec<Option<Place>>, usize);
 
 /// One way of reading the word: a paradigm with the word's stems.
-struct Inflection<'g, 'a, 'w, P: Label> {
-    reading: Reading<'g, 'a, P>,
-    paradigm: &'g Paradigm<'a>,
-    stems: pattern::Stems<'w>,
+pub(crate) struct Inflection<'g, 'a, 'w, P: Label> {
+    pub(crate) reading: Reading<'g, 'a, P>,
+    pub(crate) paradigm: &'g Paradigm<'a>,
+    pub(crate) stems: pattern::Stems<'w>,
 }
 
 impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
@@ -812,13 +815,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let mut lists = Vec::with_capacity(cells.len());
         // Where a word's line lists a form, or a stem the cell is built on:
         // its letters.
-        let have = |c: usize| -> Option<String> {
-            let line = line?;
-            match listed_in(line, u16::try_from(c).ok()?) {
-                Some(form) => Some(self.orthography.read(form).letters),
-                None => self.stem_built(line, c)?.0.into_iter().next().map(|f| f.0),
-            }
-        };
+        let have = |c: usize| self.have(line?, c);
         // The stress of a listed word's letters `letters` of `cell` (its
         // ending starting at `ending`), by its likeliest reading.
         let lead = line
@@ -1119,12 +1116,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let Some(line) = self.irregular.line(key) else {
             return Vec::new();
         };
-        let have = |c: usize| -> Option<String> {
-            match listed_in(line, u16::try_from(c).ok()?) {
-                Some(form) => Some(self.orthography.read(form).letters),
-                None => self.stem_built(line, c)?.0.into_iter().next().map(|f| f.0),
-            }
-        };
+        let have = |c: usize| self.have(line, c);
         (0..self.cells)
             .filter(|&c| have(c).is_none())
             .filter_map(|c| {
@@ -1134,10 +1126,41 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             .collect()
     }
 
+    /// The letters a word's irregular `line` gives `cell` itself: its listed
+    /// form, else the usual one built on a stem it lists.
+    fn have(&self, line: &str, cell: usize) -> Option<String> {
+        let built = || Some(self.stem_built(line, cell)?.0.into_iter().next()?.0);
+        let listed = listed_in(line, u16::try_from(cell).ok()?);
+        listed.map_or_else(built, |f| Some(self.orthography.read(f).letters))
+    }
+
+    /// What a word's irregular `line` gives `cell`, as [`Grammar::candidates`]
+    /// answers it: its listed spellings (read, stress and all), else the forms
+    /// built on a stem it lists, else the form told from those.
+    pub(crate) fn line_forms(&self, line: &str, cell: usize) -> Vec<Written> {
+        if let Some(forms) = u16::try_from(cell).ok().and_then(|c| spellings_in(line, c)) {
+            return pattern::variants(forms)
+                .map(|f| self.orthography.read(f))
+                .collect();
+        }
+        let told = || {
+            let have = |c: usize| self.have(line, c);
+            self.told_from_listed(&have, cell, self.relations.len())
+                .into_iter()
+                .collect()
+        };
+        let forms = self.stem_built(line, cell).map_or_else(told, |b| b.0);
+        let bare = |(letters, _)| Written {
+            letters,
+            ..Written::default()
+        };
+        forms.into_iter().map(bare).collect()
+    }
+
     /// The forms (letters, each with where its ending starts) of `cell` for
     /// a word whose irregular `line` lists the stem of the cell's slot,
     /// built with the stem's ending table; the table's name, and the stem.
-    fn stem_built<'l>(&'l self, line: &'l str, cell: usize) -> Option<(Forms, &'l str, &'l str)> {
+    pub(crate) fn stem_built<'l>(&'l self, line: &'l str, cell: usize) -> Option<Stemmed<'l>> {
         let (s, slot) = self
             .slots
             .iter()
@@ -1162,7 +1185,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     }
 
     /// A reading of `paradigm`, nothing built yet.
-    fn built<'g>(&'g self, paradigm: &'g Paradigm<'a>) -> Built<'g, 'a> {
+    pub(crate) fn built<'g>(&'g self, paradigm: &'g Paradigm<'a>) -> Built<'g, 'a> {
         Built {
             tables: crate::paradigm::Tables::new(paradigm, &self.paradigms, self.space()),
             cells: std::collections::HashMap::new(),
@@ -1303,7 +1326,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// forms, the usual first, each with where its ending starts; for a cell
     /// the paradigm derives, those of the cell it comes from (by the word's
     /// feature, given or chosen), changed. `built`: the cells built so far.
-    fn build(
+    pub(crate) fn build(
         &self,
         stems: &[&str],
         key: &str,
@@ -1517,7 +1540,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// likeliest first, agreeing with the forms `known` gives; a paradigm
     /// whose words have other inherent feature values than it gives is less
     /// likely (by [`OTHER_VALUES`]).
-    fn inflections<'g, 'w>(
+    pub(crate) fn inflections<'g, 'w>(
         &'g self,
         letters: &'w str,
         key: &str,
@@ -1608,7 +1631,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
 
     /// The accent classes of the word `word` read as `inf`, by how likely:
     /// those whose pattern puts the lemma's accent where the caller wrote it.
-    fn accent_classes(
+    pub(crate) fn accent_classes(
         &self,
         word: &Written,
         inf: &Inflection<'_, 'a, '_, P>,
@@ -1680,7 +1703,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// `ending`) is stressed in a paradigm's accent `classes`, with
     /// probabilities. One unstressed reading when the language writes no
     /// stress.
-    fn stresses(
+    pub(crate) fn stresses(
         &self,
         paradigm: P,
         classes: &[Class],

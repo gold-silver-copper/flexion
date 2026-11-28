@@ -71,6 +71,7 @@ const SOURCE: &[(&str, &str)] = sources![
     "stage.rs",
     "stems.rs",
     "trace.rs",
+    "../../flexion/src/analysis.rs",
     "../../flexion/src/choice.rs",
     "../../flexion/src/grammar.rs",
     "../../flexion/src/lib.rs",
