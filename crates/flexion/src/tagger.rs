@@ -332,10 +332,16 @@ impl<'g, 'r> Morphology<'g, 'r> {
 
     /// Collect all Layer 2 readings across all analyzers for `surface`.
     pub fn analyze_all(&self, surface: &str) -> Vec<RawReading> {
+        self.analyze_some(surface, |_| true)
+    }
+
+    /// Collect the Layer 2 readings of `surface` from the analyzers whose
+    /// POS `keep` accepts.
+    pub fn analyze_some(&self, surface: &str, keep: impl Fn(Upos) -> bool) -> Vec<RawReading> {
         let forms = self.normalize(surface);
         let mut out = Vec::new();
         for norm in &forms {
-            for a in &self.analyzers {
+            for a in self.analyzers.iter().filter(|a| keep(a.upos)) {
                 for r in a.analyze(norm, self.limit) {
                     let cells_feats: Vec<(u16, Feats)> = r
                         .cells
@@ -373,6 +379,10 @@ pub struct RawReading {
     pub probability: f32,
     pub cells: Vec<(u16, Feats)>,
 }
+
+/// How likely (by suffix and shape alone) a POS must be for an OOV token
+/// before its Layer 2 analyzer reads the token ahead of decoding.
+const ASK: f64 = 0.01;
 
 /// One observed training token for [`ContextualTagger::train`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -774,12 +784,13 @@ impl ContextualTagger {
     }
 
     /// Posterior-like UPOS emission scores for one surface token, fused with
-    /// optional Layer 2 `readings`.
+    /// optional Layer 2 `readings` from the analyzers of the POS `asked` marks.
     fn emit_scores(
         &self,
         surface: &str,
         readings: &[RawReading],
         morph: Option<&Morphology<'_, '_>>,
+        asked: &[bool; Upos::COUNT],
     ) -> [f64; Upos::COUNT] {
         let lower = surface.to_lowercase();
         let shape = word_shape(surface);
@@ -883,6 +894,10 @@ impl ContextualTagger {
                             }
                             continue;
                         }
+                        // An analyzer that was not asked says nothing.
+                        if !asked.get(ui).copied().unwrap_or(false) {
+                            continue;
+                        }
                         if let Some(slot) = probs.get_mut(ui) {
                             match best_attested.get(ui).copied().flatten() {
                                 Some((Status::Listed, _)) => *slot = (*slot + 0.04) * 3.8,
@@ -921,19 +936,32 @@ impl ContextualTagger {
         }
 
         // Step 1: Layer 2 readings of OOV tokens (they shape the emissions)
-        // and per-token UPOS emissions. Seen tokens are analyzed lazily in
-        // Step 3, only when their decoded POS needs it.
+        // and per-token UPOS emissions. An OOV token is read only by the
+        // analyzers of the POS its suffix and shape make at least `ASK`
+        // likely; Step 3 reads it with its decoded POS's analyzer if that one
+        // was not asked, and reads seen tokens only when their decoded POS
+        // needs it.
         let analyzable = |surf: &str| !matches!(word_shape(surf), Shape::Punct | Shape::Digit);
         let mut all_readings: Vec<Vec<RawReading>> = Vec::with_capacity(n);
+        let mut asked: Vec<[bool; Upos::COUNT]> = Vec::with_capacity(n);
         let mut emissions: Vec<[f64; Upos::COUNT]> = Vec::with_capacity(n);
 
+        let ask_log = ASK.ln();
         for &surf in surfaces {
-            let readings = morph
-                .filter(|_| analyzable(surf) && !self.in_lexicon(surf))
-                .map(|m| m.analyze_all(surf))
-                .unwrap_or_default();
-            emissions.push(self.emit_scores(surf, &readings, morph));
+            let mut ask = [false; Upos::COUNT];
+            let readings = match morph {
+                Some(m) if analyzable(surf) && !self.in_lexicon(surf) => {
+                    let prior = self.emit_scores(surf, &[], None, &ask);
+                    for (slot, &p) in ask.iter_mut().zip(&prior) {
+                        *slot = p >= ask_log;
+                    }
+                    m.analyze_some(surf, |u| ask.get(u.index()).copied().unwrap_or(false))
+                }
+                _ => Vec::new(),
+            };
+            emissions.push(self.emit_scores(surf, &readings, morph, &ask));
             all_readings.push(readings);
+            asked.push(ask);
         }
 
         // Step 2: Second-order Viterbi decoding over `(prev_upos, cur_upos)`
@@ -1043,6 +1071,25 @@ impl ContextualTagger {
                 {
                     lazy = m.analyze_all(surface);
                     lazy.as_slice()
+                }
+                (Some(m), None) if analyzable(surface) => {
+                    let ask = asked.get(i).copied().unwrap_or([true; Upos::COUNT]);
+                    let unasked = |u: Upos| !ask.get(u.index()).copied().unwrap_or(true);
+                    // PROPN falls back to NOUN readings in `resolve_token`.
+                    let wanted = |u: Upos| u == upos || (upos == Upos::Propn && u == Upos::Noun);
+                    let read = |u: Upos| wanted(u) && unasked(u) && m.covers(u);
+                    let asked_now = all_readings.get(i).map_or(&[][..], Vec::as_slice);
+                    let extra = if read(upos) || read(Upos::Noun) {
+                        m.analyze_some(surface, read)
+                    } else {
+                        Vec::new()
+                    };
+                    if extra.is_empty() {
+                        asked_now
+                    } else {
+                        lazy = asked_now.iter().cloned().chain(extra).collect();
+                        lazy.as_slice()
+                    }
                 }
                 _ => all_readings.get(i).map_or(&[][..], Vec::as_slice),
             };
@@ -1304,20 +1351,22 @@ impl ContextualTagger {
         if let Some((morph_score, attested, best)) = morph_candidates.first()
             && (*attested || *morph_score >= ud_score)
         {
+            // The suffix guess decides which features the token has; Layer 2
+            // only supplies their values, and only values the treebank uses
+            // for this POS. So Layer 2 never adds a key the guess lacks (such
+            // as `Animacy` on most Russian adjectives), and a POS the treebank
+            // never tags gets no features.
             let valid = self.pos_valid_feats.get(&upos);
-            let mut feats: Feats = best
-                .feats
-                .iter()
-                .filter(|kv| valid.is_none_or(|v| v.contains(*kv)))
-                .cloned()
+            let mut feats: Feats = ud_feats
+                .into_iter()
+                .map(|(k, v)| {
+                    let layer2 = feat_value(&best.feats, &k).filter(|x| {
+                        valid.is_none_or(|ok| ok.contains(&(k.clone(), (*x).to_string())))
+                    });
+                    let v = layer2.map_or(v, str::to_string);
+                    (k, v)
+                })
                 .collect();
-            // Fill any non-inflected UD features (such as noun inherent Gender
-            // or Animacy) from suffix/POS backoff without overriding Layer 2.
-            for (k, v) in ud_feats {
-                if !feats.iter().any(|(ek, _)| ek == &k) {
-                    feats.push((k, v));
-                }
-            }
             feats.sort();
             feats.dedup();
             let lemma = if upos == Upos::Propn && matches!(word_shape(surface), Shape::InitCap) {
