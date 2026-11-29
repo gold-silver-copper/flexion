@@ -950,6 +950,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     count: r.count(inf.reading.value),
                     total: r.total(),
                 });
+                // The lemma cell of a word no paradigm fits is the word itself,
+                // spelled and cased as this grammar writes words.
                 if fitless && Some(cell) == self.lemma_cell {
                     add(
                         &mut out,
@@ -2096,7 +2098,7 @@ mod tests {
             table: Cow::Borrowed("~о\t~ее\t"),
             inherent: Cow::Borrowed(&[]),
         };
-        let g: Grammar<'_, u8, u8, u8> = Grammar {
+        let mut g: Grammar<'_, u8, u8, u8> = Grammar {
             orthography: Orthography {
                 lowercase: true,
                 vowels: "аеиоуыя",
@@ -2148,5 +2150,21 @@ mod tests {
         // A word that fits is as before.
         assert_eq!(first("ясно", 0).map(|c| c.0), Some("ясно".to_string()));
         assert_eq!(first("ясно", 1).map(|c| c.0), Some("яснее".to_string()));
+        // Each part of a word written in parts likewise: `так так`, not
+        // `так тако`.
+        assert_eq!(
+            first("так так", 0).map(|c| c.0),
+            Some("так так".to_string())
+        );
+        // Cased as the grammar writes its words, like its other cells.
+        g.capitalized = true;
+        let first = |w: &str, cell: usize| {
+            g.candidates(w, cell, &Known::default())
+                .into_iter()
+                .next()
+                .map(|c| c.form)
+        };
+        assert_eq!(first("так", 0), Some("Так".to_string()));
+        assert_eq!(first("так", 1), Some("Такее".to_string()));
     }
 }
