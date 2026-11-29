@@ -234,10 +234,10 @@ pub struct PosAnalyzer<'g> {
     /// writes the corpus's spelling, as its lexicon and suffix edits do.
     pub spellings: BTreeMap<String, (String, BTreeSet<String>)>,
     /// A corpus's lemma convention where it is not the dictionary's: endings
-    /// it drops or adds (`(strip, add)`, longest `strip` first; UD Turkish
-    /// writes a verb's stem, `tıka` for the dictionary's `tıkamak`). Applied
-    /// to a lemma whose key the corpus does not spell.
-    pub edits: Vec<(String, String)>,
+    /// it drops from the dictionary's lemmas (longest first; UD Turkish writes
+    /// a verb's stem, `tıka` for the dictionary's `tıkamak`). Applied to a
+    /// lemma whose key the corpus does not spell.
+    pub edits: Vec<String>,
 }
 
 impl<'g> PosAnalyzer<'g> {
@@ -258,10 +258,8 @@ impl<'g> PosAnalyzer<'g> {
     /// Spell lemmas as `lemmas` (a corpus's, one per token: how often counts)
     /// do: for each key, the commonest spelling, ties to the smallest. With a
     /// dictionary attached ([`PosAnalyzer::with_lemmas`] first), also learn
-    /// the corpus's lemma convention (see [`PosAnalyzer::edits`]): of the
-    /// corpus lemmas the dictionary lacks, the endings by which dictionary
-    /// lemmas extend them (`tıka` + `mak`), each kept that at least
-    /// [`EDIT_SHARE`]% of those lemmas, and [`EDIT_MIN`] of them, show.
+    /// the corpus's lemma convention (see [`PosAnalyzer::edits`] and
+    /// [`learn_edits`]).
     pub fn with_spellings<I, S>(mut self, lemmas: I) -> Self
     where
         I: IntoIterator<Item = S>,
@@ -297,9 +295,10 @@ impl<'g> PosAnalyzer<'g> {
         self
     }
 
-    /// `lemma` as the corpus of [`PosAnalyzer::with_spellings`] spells it:
-    /// as it is if the corpus lacks its key or spells it so, else the key's
-    /// commonest spelling (ties to the smallest).
+    /// `lemma` as the corpus of [`PosAnalyzer::with_spellings`] spells it: as
+    /// it is if the corpus spells it so; else the key's commonest spelling
+    /// (ties to the smallest); if the corpus lacks its key, with the first of
+    /// its [`PosAnalyzer::edits`] it ends in dropped, or else as it is.
     pub fn spell(&self, lemma: String) -> String {
         if self.spellings.is_empty() {
             return lemma;
@@ -307,7 +306,7 @@ impl<'g> PosAnalyzer<'g> {
         match self.spellings.get(&self.grammar.key(&lemma)) {
             Some((best, all)) if !all.contains(&lemma) => best.clone(),
             Some(_) => lemma,
-            None => edited(&lemma, &self.edits).unwrap_or(lemma),
+            None => dropped(&lemma, &self.edits).unwrap_or(lemma),
         }
     }
 
@@ -342,63 +341,73 @@ impl<'g> PosAnalyzer<'g> {
     }
 }
 
-/// How much of the corpus's undictionaried lemmas an ending must explain to
-/// be its convention (percent), and how many lemmas at least.
+/// How much of the corpus's lemmas the dictionary lacks an ending must
+/// explain to be its convention (percent), and how many at least.
 pub const EDIT_SHARE: usize = 20;
 /// See [`EDIT_SHARE`].
 pub const EDIT_MIN: usize = 3;
-/// The longest ending an edit strips or adds, in characters.
+/// How many times the corpus lemmas an ending explains must outnumber the
+/// corpus lemmas that keep it (end in it themselves).
+pub const EDIT_ODDS: usize = 4;
+/// The longest ending an edit drops, in characters.
 const EDIT_LEN: usize = 4;
 
-/// The endings (`(strip, add)`) by which dictionary lemmas `known` extend the
-/// corpus lemmas `corpus` (both lowercased) the dictionary lacks, each kept
-/// that [`EDIT_SHARE`]% and [`EDIT_MIN`] of those lemmas show; longest strip
-/// first.
-fn learn_edits(corpus: &BTreeSet<String>, known: &BTreeSet<String>) -> Vec<(String, String)> {
+/// The endings a corpus drops from dictionary lemmas, longest first. Of the
+/// corpus lemmas (`corpus`, lowercased) the dictionary (`known`, lowercased)
+/// lacks, those of two characters or more vote for each ending (one to
+/// [`EDIT_LEN`] characters) by which a dictionary lemma extends them (`tıka`
+/// for `tıkamak`: `mak`). An ending is kept when its votes are at least
+/// [`EDIT_SHARE`]% of those lemmas and [`EDIT_MIN`], and [`EDIT_ODDS`] times
+/// the corpus lemmas that end in it themselves: a corpus that writes `lens`,
+/// `bus` or `Wilson` keeps `-s` and `-son`, so `customs`/`custom` teach
+/// nothing.
+fn learn_edits(corpus: &BTreeSet<String>, known: &BTreeSet<String>) -> Vec<String> {
     let unknown: Vec<&String> = corpus.iter().filter(|c| !known.contains(*c)).collect();
-    let mut seen: BTreeMap<(String, String), usize> = BTreeMap::new();
-    for c in &unknown {
-        let mut here: BTreeSet<String> = BTreeSet::new();
+    let mut votes: BTreeMap<String, usize> = BTreeMap::new();
+    for c in unknown.iter().filter(|c| c.chars().count() >= 2) {
+        let mut here: BTreeSet<&str> = BTreeSet::new();
         for w in known
             .range((*c).clone()..)
             .take_while(|w| w.starts_with(c.as_str()))
         {
             let rest = w.get(c.len()..).unwrap_or_default();
-            let n = rest.chars().count();
-            if (1..=EDIT_LEN).contains(&n) {
-                here.insert(rest.to_string());
+            if (1..=EDIT_LEN).contains(&rest.chars().count()) {
+                here.insert(rest);
             }
         }
-        for strip in here {
-            *seen.entry((strip, String::new())).or_default() += 1;
+        for ending in here {
+            *votes.entry(ending.to_string()).or_default() += 1;
         }
     }
     let floor = (unknown.len() * EDIT_SHARE).div_ceil(100).max(EDIT_MIN);
-    let mut edits: Vec<(String, String)> = (seen.into_iter())
-        .filter(|(_, n)| *n >= floor)
-        .map(|(e, _)| e)
+    let mut edits: Vec<String> = (votes.into_iter())
+        .filter(|(ending, n)| {
+            let kept = corpus
+                .iter()
+                .filter(|c| c.ends_with(ending.as_str()))
+                .count();
+            *n >= floor && *n >= kept * EDIT_ODDS
+        })
+        .map(|(ending, _)| ending)
         .collect();
     edits.sort_by(|a, b| {
-        b.0.chars()
+        b.chars()
             .count()
-            .cmp(&a.0.chars().count())
+            .cmp(&a.chars().count())
             .then_with(|| a.cmp(b))
     });
     edits
 }
 
-/// `lemma` with the first of `edits` whose ending it has applied, if any
-/// leaves at least one letter.
-fn edited(lemma: &str, edits: &[(String, String)]) -> Option<String> {
-    let lower = lemma.to_lowercase();
-    edits.iter().find_map(|(strip, add)| {
-        let stem = lower.strip_suffix(strip.as_str())?;
-        // The lemma's own letters before the ending (its case kept, where
-        // lowercasing did not change its length).
-        let kept = lemma
-            .get(..stem.len())
-            .filter(|_| lemma.len() == lower.len())?;
-        (!stem.is_empty()).then(|| format!("{kept}{add}"))
+/// `lemma` with the first of `endings` it ends in (case aside) dropped, if
+/// that leaves at least one character; its own letters before the ending
+/// kept as they are.
+fn dropped(lemma: &str, endings: &[String]) -> Option<String> {
+    endings.iter().find_map(|ending| {
+        let n = ending.chars().count();
+        let at = lemma.char_indices().rev().nth(n.checked_sub(1)?)?.0;
+        let (stem, tail) = lemma.split_at_checked(at)?;
+        (!stem.is_empty() && tail.to_lowercase() == *ending).then(|| stem.to_string())
     })
 }
 
@@ -1704,9 +1713,12 @@ mod tests {
         assert!(a.iter().all(|t| (0.0..=1.0).contains(&t.confidence)));
     }
 
+    fn set(ws: &[&str]) -> BTreeSet<String> {
+        ws.iter().map(|w| w.to_string()).collect()
+    }
+
     #[test]
     fn a_corpus_lemma_convention_is_learned_from_how_dictionary_lemmas_extend_its_own() {
-        let set = |ws: &[&str]| -> BTreeSet<String> { ws.iter().map(|w| w.to_string()).collect() };
         // The corpus writes verb stems; the dictionary infinitives in -mak or
         // -mek. `ev` both have; `ka` meets `kale` once: noise.
         let corpus = set(&["tıka", "yıka", "kapa", "gel", "sev", "bil", "ev", "ka"]);
@@ -1714,20 +1726,42 @@ mod tests {
             "tıkamak", "yıkamak", "kapamak", "gelmek", "sevmek", "bilmek", "ev", "kale",
         ]);
         let edits = learn_edits(&corpus, &known);
-        assert_eq!(
-            edits,
-            vec![
-                ("mak".to_string(), String::new()),
-                ("mek".to_string(), String::new())
-            ]
-        );
-        assert_eq!(edited("tıkamak", &edits).as_deref(), Some("tıka"));
-        assert_eq!(edited("Gelmek", &edits).as_deref(), Some("Gel"));
+        assert_eq!(edits, vec!["mak".to_string(), "mek".to_string()]);
+        assert_eq!(dropped("tıkamak", &edits).as_deref(), Some("tıka"));
+        assert_eq!(dropped("Gelmek", &edits).as_deref(), Some("Gel"));
+        // An ending matched letter by letter: `İ` lowercases to two chars.
+        assert_eq!(dropped("İnmek", &edits).as_deref(), Some("İn"));
         // No ending of theirs, or nothing left: unchanged.
-        assert_eq!(edited("ev", &edits), None);
-        assert_eq!(edited("mak", &edits), None);
+        assert_eq!(dropped("ev", &edits), None);
+        assert_eq!(dropped("mak", &edits), None);
         // No dictionary: nothing learned.
         assert!(learn_edits(&corpus, &BTreeSet::new()).is_empty());
+    }
+
+    #[test]
+    fn an_ending_the_corpus_also_keeps_or_too_little_shows_is_no_convention() {
+        // `custom`/`customs`, ... vote for `-s`, but the corpus writes `lens`,
+        // `bus`, `news`, `gas`, `glass`: it keeps `-s`.
+        let corpus = set(&[
+            "custom", "manner", "good", "lens", "bus", "news", "gas", "glass",
+        ]);
+        let known = set(&[
+            "customs", "manners", "goods", "lens", "bus", "news", "gas", "glass",
+        ]);
+        assert!(learn_edits(&corpus, &known).is_empty());
+        // Names: `Jackson`, `Johnson`, `Dickson` beside a corpus that writes
+        // `Wilson` and `Nelson`, `Carson`, `Watson`, `Mason`.
+        let corpus = set(&[
+            "jack", "john", "dick", "wilson", "nelson", "carson", "watson", "mason",
+        ]);
+        let known = set(&[
+            "jackson", "johnson", "dickson", "wilson", "nelson", "carson", "watson",
+        ]);
+        assert!(learn_edits(&corpus, &known).is_empty());
+        // One-letter lemmas do not vote.
+        let corpus = set(&["a", "e", "o", "dost"]);
+        let known = set(&["at", "et", "ot", "dost", "kitabet"]);
+        assert!(learn_edits(&corpus, &known).is_empty());
     }
 
     #[test]
