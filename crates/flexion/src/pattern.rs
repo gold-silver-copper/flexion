@@ -49,8 +49,10 @@ pub fn bind_by<'w>(
         let n = prefix(word, pattern, same)?;
         return (n == word.len()).then(Vec::new);
     };
-    // The literals between the first and the last stem pieces, if any; the
-    // outer literals are matched first, since most words fail there.
+    // The literals between the first and the last stem pieces, if any,
+    // collected only once the outer literals match: a word failing on its
+    // first or last literal (most words, against most paradigms) allocates
+    // nothing.
     let (between, last) = after
         .rsplit_once('~')
         .map_or((None, after), |(m, l)| (Some(m), l));

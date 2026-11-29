@@ -254,33 +254,11 @@ pub fn blend<L: Label>(counts: &[(L, u32)], parent: &[(L, f64)], smoothing: f32)
     }
     let lean = (DISCOUNT * k + b) / denom;
     let mut out: Vec<(L, f64)> = parent.iter().map(|&(l, q)| (l, lean * q)).collect();
-    // Where each value first is in `out`, by its index (a linear scan per
-    // count made this quadratic in the number of values).
-    let size = (parent.iter().map(|e| e.0.index()))
-        .chain(counts.iter().map(|e| e.0.index()))
-        .max()
-        .map_or(0, |m| m + 1);
-    let mut at: Vec<Option<usize>> = vec![None; size];
-    for (i, &(l, _)) in out.iter().enumerate() {
-        if let Some(slot) = at.get_mut(l.index()) {
-            slot.get_or_insert(i);
-        }
-    }
     for &(l, c) in counts {
         let own = (f64::from(c) - DISCOUNT).max(0.0) / denom;
-        match at
-            .get(l.index())
-            .copied()
-            .flatten()
-            .and_then(|i| out.get_mut(i))
-        {
+        match out.iter_mut().find(|e| e.0 == l) {
             Some(e) => e.1 += own,
-            None => {
-                if let Some(slot) = at.get_mut(l.index()) {
-                    *slot = Some(out.len());
-                }
-                out.push((l, own));
-            }
+            None => out.push((l, own)),
         }
     }
     out
