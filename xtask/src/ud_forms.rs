@@ -182,6 +182,20 @@ fn unusual(loose: &BTreeMap<String, Loose>, feats: &[(String, String)]) -> Optio
     (!off.is_empty()).then(|| off.join("|"))
 }
 
+/// `lemma` without the characters a word is not written with: what is not a
+/// letter, a combining mark, a digit, a space, a hyphen or an apostrophe (UD
+/// Finnish marks a compound's parts with `#`: `kävely#reitti`).
+pub fn lemma_letters(lemma: &str) -> String {
+    lemma
+        .chars()
+        .filter(|&c| {
+            c.is_alphanumeric()
+                || unicode_normalization::char::is_combining_mark(c)
+                || matches!(c, ' ' | '-' | '\'' | '’')
+        })
+        .collect()
+}
+
 /// One part of speech's grammar, its cells' UD features, and the words the
 /// dictionary lists (by key, with the lemma as the dictionary writes it).
 struct Part<'g> {
@@ -302,6 +316,9 @@ pub fn run(lang: &Language, data: &[PosData], args: &Args<'_>) -> Result<(), Str
                 .or_default() += 1;
             continue;
         }
+        // A treebank's marks inside a lemma (UD Finnish `kävely#reitti`, a
+        // compound's parts) are not the word's letters.
+        let lemma = &lemma_letters(lemma);
         let lemma_key = key(lemma);
         let listed = part.listed.get(&lemma_key);
         // The word built: the dictionary's spelling of a listed lemma (every
@@ -615,6 +632,16 @@ mod tests {
         assert!(!t.add(&Built::default(), "дома"));
         assert!(!t.add(&hit, "домы"));
         assert_eq!((t.tokens, t.first, t.any), (3, 1, 2));
+    }
+
+    #[test]
+    fn a_lemma_keeps_only_what_words_are_written_with() {
+        assert_eq!(lemma_letters("kävely#reitti"), "kävelyreitti");
+        assert_eq!(lemma_letters("вода\u{301}"), "вода\u{301}");
+        assert_eq!(lemma_letters("aujourd'hui"), "aujourd'hui");
+        assert_eq!(lemma_letters("Ἰησοῦς"), "Ἰησοῦς");
+        assert_eq!(lemma_letters("jean-pierre"), "jean-pierre");
+        assert_eq!(lemma_letters("2010"), "2010");
     }
 
     #[test]
