@@ -21,6 +21,24 @@ pub struct Options<'a> {
 }
 
 pub fn run(lang: &Language, data: &[PosData], opt: &Options<'_>) -> Result<(), String> {
+    // Check the recension before any reading or learning.
+    let recension = match opt.recension {
+        None => None,
+        Some("synodal") if lang.name == "old_church_slavonic" => {
+            Some(flexion_configs::old_church_slavonic::synodal_recension())
+        }
+        Some("synodal") => {
+            return Err(format!(
+                "--recension synodal is Old Church Slavonic's, not {}'s",
+                lang.name
+            ));
+        }
+        Some(other) => {
+            return Err(format!(
+                "unknown --recension {other:?} (expected `synodal`)"
+            ));
+        }
+    };
     let t0 = Instant::now();
     let train_sents = conllu::read_file(opt.train, None)?;
     let eval_sents = conllu::read_file(opt.eval, opt.limit)?;
@@ -71,24 +89,8 @@ pub fn run(lang: &Language, data: &[PosData], opt: &Options<'_>) -> Result<(), S
             .push(PosAnalyzer::new(*upos, &l.grammar, feats.clone()).with_lemmas(known.iter()));
     }
     let mut morph = Morphology::new(analyzers);
-    if let Some(rec) = opt.recension {
-        match rec {
-            "synodal" if lang.name != "old_church_slavonic" => {
-                return Err(format!(
-                    "--recension synodal is Old Church Slavonic's, not {}'s",
-                    lang.name
-                ));
-            }
-            "synodal" => {
-                morph =
-                    morph.with_recension(flexion_configs::old_church_slavonic::synodal_recension());
-            }
-            other => {
-                return Err(format!(
-                    "unknown --recension {other:?} (expected `synodal`)"
-                ));
-            }
-        }
+    if let Some(rec) = recension {
+        morph = morph.with_recension(rec);
     }
     let idx_ms = t_idx.elapsed().as_secs_f64() * 1000.0;
 

@@ -237,7 +237,7 @@ fn run() -> Result<(), String> {
             let (mut paths, mut limit, mut recension, mut errors) = (Vec::new(), None, None, 0);
             let mut rest = args.iter().skip(2);
             while let Some(a) = rest.next() {
-                if !a.starts_with("--") {
+                if !a.starts_with('-') {
                     paths.push(a.as_str());
                     continue;
                 }

@@ -89,7 +89,7 @@ pub fn read_reader<R: BufRead>(reader: R, limit: Option<usize>) -> Result<Vec<Se
         let id_col = cols.first().copied().unwrap_or("");
         // Empty nodes (`1.1`) belong only to enhanced UD graphs.
         if let Some((a, b)) = id_col.split_once('.') {
-            if a.parse::<u32>().is_err() || b.parse::<u32>().map_or(true, |b| b == 0) {
+            if decimal(a).is_none() || decimal(b).is_none_or(|b| b == 0) {
                 return Err(format!("line {line_no}: bad empty node id {id_col:?}"));
             }
             continue;
@@ -97,7 +97,7 @@ pub fn read_reader<R: BufRead>(reader: R, limit: Option<usize>) -> Result<Vec<Se
 
         // Multiword token range (`1-2`), with `1 <= start < end`.
         if let Some((a, b)) = id_col.split_once('-') {
-            let (Ok(start), Ok(end)) = (a.parse::<u32>(), b.parse::<u32>()) else {
+            let (Some(start), Some(end)) = (decimal(a), decimal(b)) else {
                 return Err(format!("line {line_no}: bad MWT range {id_col:?}"));
             };
             if start == 0 || start >= end {
@@ -112,9 +112,7 @@ pub fn read_reader<R: BufRead>(reader: R, limit: Option<usize>) -> Result<Vec<Se
             continue;
         }
 
-        let id: u32 = id_col
-            .parse()
-            .ok()
+        let id: u32 = decimal(id_col)
             .filter(|&id| id >= 1)
             .ok_or_else(|| format!("line {line_no}: bad token id {id_col:?}"))?;
         let form = cols.get(1).copied().unwrap_or("").to_string();
@@ -159,6 +157,13 @@ pub fn read_reader<R: BufRead>(reader: R, limit: Option<usize>) -> Result<Vec<Se
     }
 
     Ok(sentences)
+}
+
+/// A CoNLL-U ID component: ASCII digits only (no sign, no blanks).
+fn decimal(s: &str) -> Option<u32> {
+    (!s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+        .then(|| s.parse().ok())
+        .flatten()
 }
 
 /// Read all CoNLL-U sentences from a file on disk.
@@ -239,7 +244,9 @@ mod tests {
         assert_eq!(s[0].text.as_deref(), Some("del libro"));
         assert_eq!(s[0].sent_id.as_deref(), Some("s1"));
         assert_eq!(s[0].tokens[0].lemma, None);
-        for bad in ["0-1", "2-2", "3-1", "0", "1.x", "1.0"] {
+        for bad in [
+            "0-1", "2-2", "3-1", "0", "1.x", "1.0", "+1", "1-+2", "1.+1", " 1",
+        ] {
             let line = format!("{bad}\ta\ta\tNOUN\t_\t_\t0\troot\t_\t_\n");
             assert!(parse_str(&line).is_err(), "{bad} accepted");
         }

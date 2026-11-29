@@ -363,7 +363,10 @@ pub fn evaluate(
 /// Syncretism disambiguation for one correctly lemmatized token: `None`
 /// unless Layer 2 emitted a cell and offered >= 2 distinct cells of the gold
 /// lemma `gold_l` sharing features with `gold`; otherwise whether the emitted
-/// cell has the most features in common with `gold` among those cells.
+/// reading (the best-ranked alternative of the emitted cell) has the most
+/// features in common with `gold` among those cells. Readings are compared on
+/// their own cell features, before projection and backoff fill-in, so every
+/// candidate is scored on the same terms.
 fn syncretic_hit(
     pred: &flexion::TaggedToken,
     gold: &BTreeSet<&(String, String)>,
@@ -386,8 +389,13 @@ fn syncretic_hit(
             *o = (*o).max(shared);
         }
     }
+    let emitted = pred
+        .alternatives
+        .iter()
+        .find(|a| a.cell == Some(*chosen) && norm_lemma(&a.lemma, orthography) == gold_l)
+        .map(|a| a.feats.iter().filter(|kv| gold.contains(kv)).count());
     let best = cells.values().copied().max().unwrap_or(0);
-    (cells.len() >= 2 && best > 0).then(|| cells.get(chosen) == Some(&best))
+    (cells.len() >= 2 && best > 0).then(|| emitted == Some(best))
 }
 
 #[cfg(test)]
@@ -442,5 +450,9 @@ mod tests {
         let mut many = vec![dat.clone(); 6];
         many.push(loc);
         assert_eq!(hit(&token(4, many)), Some(false));
+        // Credit goes to the emitted reading, not a later one of the same cell.
+        let loc_wrong = reading(6, "Case=Loc|Number=Plur");
+        let loc_right = reading(6, "Case=Loc|Number=Sing");
+        assert_eq!(hit(&token(6, vec![loc_wrong, loc_right, dat])), Some(false));
     }
 }
