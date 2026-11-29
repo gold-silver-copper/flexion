@@ -59,6 +59,7 @@ mod gate;
 mod lanes;
 mod outcomes;
 mod ud;
+mod ud_forms;
 mod yardsticks;
 
 use flexion_train::extract::{self, Lexeme, PosData};
@@ -67,7 +68,7 @@ use flexion_train::{choose, eval, learn, measure, script};
 use std::path::PathBuf;
 use std::time::Instant;
 
-const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|sigmorphon|nonce|bench|inspect|ud> <language> [--relearn] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [--limit N] [--recension synodal] [<file>]; cargo xtask ud <language> <train.conllu> <eval.conllu> [--limit N] [--recension synodal] [--errors N] [--out <prefix>]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
+const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|sigmorphon|nonce|bench|inspect|ud> <language> [--relearn] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [--limit N] [--recension synodal] [<file>]; cargo xtask ud <language> <train.conllu> <eval.conllu> [--limit N] [--recension synodal] [--errors N] [--out <prefix>]; cargo xtask ud-forms <language> <file.conllu>... [--out <file.tsv>]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
 
 fn main() {
     if let Err(e) = run() {
@@ -232,6 +233,11 @@ fn run() -> Result<(), String> {
             args.iter().any(|a| a == "--holdout").then_some(fold),
             args.iter().any(|a| a == "--parts"),
         ),
+        "ud-forms" => {
+            let options = ud_forms::parse_args(args.get(2..).unwrap_or_default())?;
+            let data = load(&lang)?;
+            ud_forms::run(&lang, &data, &options)
+        }
         "ud" => {
             let ud::Args {
                 train,
