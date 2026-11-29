@@ -698,10 +698,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             };
             inflections = self.inflections(&word.letters, &key, &none);
         }
-        // A word no paradigm's lemma fits (Greek `ἵ`, one letter): the
-        // commonest paradigm's forms, the word its one stem, unsure. Every
-        // word has every form.
-        if inflections.is_empty()
+        // A word no paradigm's lemma fits (Greek `ἵ`, one letter; Russian
+        // `так` among adverbs in `-о`): the commonest paradigm's forms, the
+        // word its one stem, unsure. Every word has every form; its lemma's
+        // own is the word.
+        let fitless = inflections.is_empty();
+        if fitless
             && let Some((value, paradigm)) = self
                 .paradigms
                 .iter()
@@ -948,6 +950,21 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     count: r.count(inf.reading.value),
                     total: r.total(),
                 });
+                if fitless && Some(cell) == self.lemma_cell {
+                    add(
+                        &mut out,
+                        Candidate {
+                            form: self.orthography.write(&word.letters, word.stress, casing),
+                            also: Vec::new(),
+                            probability: spelled * whole * inf.reading.probability,
+                            status: inf.reading.status,
+                            paradigm: inf.paradigm.name.as_ref(),
+                            evidence,
+                            stem: None,
+                        },
+                    );
+                    continue;
+                }
                 let forms = self.build(&inf.stems, &key, known.inherent, cell, built);
                 for (forms, p_cell) in forms {
                     let Some(((first, ending), also)) = forms.split_first() else {
@@ -2063,5 +2080,73 @@ mod tests {
                 .any(|(f, p)| o.read(f) == o.read(w) && (*p - 0.5).abs() < 1e-4)
         };
         assert!(has("α\u{301}βαβος") && has("αβα\u{301}βος"), "{forms:?}");
+    }
+
+    #[test]
+    fn a_word_no_paradigm_fits_is_guessed_but_its_lemma_cell_is_the_word() {
+        // Adverbs in `-о` only (`ясно`, `яснее`): `так` fits no paradigm.
+        let p = Paradigm {
+            name: Cow::Borrowed("ясно"),
+            words: 10,
+            stems: Cow::Borrowed(""),
+            lemma: Cow::Borrowed("~о"),
+            parent: None,
+            reads: None,
+            affix: None,
+            table: Cow::Borrowed("~о\t~ее\t"),
+            inherent: Cow::Borrowed(&[]),
+        };
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            orthography: Orthography {
+                lowercase: true,
+                vowels: "аеиоуыя",
+                ..Orthography::default()
+            },
+            cells: 2,
+            lemma_cell: Some(0),
+            capitalized: false,
+            paradigms: Cow::Borrowed(std::slice::from_ref(&p)),
+            paradigm: Choice {
+                side: Side::End,
+                rules: Cow::Owned(vec![crate::choice::Rule {
+                    ending: "".into(),
+                    counts: Cow::Owned(vec![(0, 10)]),
+                    regular: true,
+                }]),
+                exceptions: Cow::Borrowed(&[]),
+            },
+            relations: Cow::Borrowed(&[]),
+            feature: None,
+            prefixes: None,
+            heads: Heads::default(),
+            compound: None,
+            kept: Cow::Borrowed(&[]),
+            accent: None,
+            laws: None,
+            spellings: Cow::Borrowed(&[]),
+            marks: None,
+            slots: Cow::Borrowed(&[]),
+            tables: Cow::Borrowed(&[]),
+            irregular: Irregular::default(),
+            smoothing: 1.0,
+            sharpness: 1.0,
+            trust: Trust::FULL,
+        };
+        let first = |w: &str, cell: usize| {
+            g.candidates(w, cell, &Known::default())
+                .into_iter()
+                .next()
+                .map(|c| (c.form, c.status))
+        };
+        // The word no paradigm fits: its lemma cell gives it back, unsure;
+        // its other cells are still guessed.
+        assert_eq!(
+            first("так", 0),
+            Some(("так".to_string(), Status::Unsettled))
+        );
+        assert_eq!(first("так", 1).map(|c| c.0), Some("такее".to_string()));
+        // A word that fits is as before.
+        assert_eq!(first("ясно", 0).map(|c| c.0), Some("ясно".to_string()));
+        assert_eq!(first("ясно", 1).map(|c| c.0), Some("яснее".to_string()));
     }
 }
