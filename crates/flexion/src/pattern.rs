@@ -44,17 +44,23 @@ pub fn bind_by<'w>(
     same: impl Fn(char, char) -> bool + Copy,
 ) -> Option<Stems<'w>> {
     let pattern = pattern.strip_suffix(ALTERNATES).unwrap_or(pattern);
-    let literals: Vec<&str> = pattern.split('~').collect();
-    let (first, rest) = literals.split_first()?;
-    let Some((last, middle)) = rest.split_last() else {
+    let Some((first, after)) = pattern.split_once('~') else {
         // No stem piece: the pattern is the word itself.
-        let n = prefix(word, first, same)?;
+        let n = prefix(word, pattern, same)?;
         return (n == word.len()).then(Vec::new);
     };
+    // The literals between the first and the last stem pieces, if any,
+    // collected only once the outer literals match: a word failing on its
+    // first or last literal (most words, against most paradigms) allocates
+    // nothing.
+    let (between, last) = after
+        .rsplit_once('~')
+        .map_or((None, after), |(m, l)| (Some(m), l));
     let inner = word.get(prefix(word, first, same)?..)?;
     let inner = inner.get(..suffix(inner, last, same)?)?;
-    let mut stems = Vec::with_capacity(rest.len());
-    place(inner, middle, same, &mut stems)?;
+    let middle: Vec<&str> = between.map_or_else(Vec::new, |m| m.split('~').collect());
+    let mut stems = Vec::with_capacity(middle.len() + 1);
+    place(inner, &middle, same, &mut stems)?;
     // A copied letter must be the one its stem piece begins with.
     if pattern.contains(COPY) {
         let built = fill(pattern, &stems);
