@@ -96,8 +96,23 @@ const WIKT_TO_UD: &[(&str, (&str, &str))] = &[
     ("short-form", ("Variant", "Short")),
 ];
 
+/// The tags that make a cell possessive (the possessor's number may be one).
+const POSSESSIVE: &[&str] = &["possessive", "singular-possessive", "plural-possessive"];
+
+/// Tags read only in a possessive cell: how many things the possessed word
+/// is (its own number), and how many possessors.
+const IN_POSSESSIVE: &[(&str, (&str, &str))] = &[
+    ("possessed-single", ("Number", "Sing")),
+    ("possessed-many", ("Number", "Plur")),
+    ("singular-possessive", ("Number[psor]", "Sing")),
+    ("plural-possessive", ("Number[psor]", "Plur")),
+];
+
 /// Derive canonical sorted UD `FEATS` for every cell of `part` in `lang`
-/// directly from its Wiktionary tag specification.
+/// directly from its Wiktionary tag specification. A cell with a tag of
+/// [`POSSESSIVE`] is possessive; in it, a feature value with a person tag is
+/// the possessor's (its person and number are UD's `Person[psor]` and
+/// `Number[psor]`), and the tags of [`IN_POSSESSIVE`] are read.
 pub fn cell_ud_feats(lang: &Language, part: &PartOfSpeech) -> Result<Vec<Feats>, String> {
     let cells = Cells::new(lang, part)?;
     let mut out = Vec::with_capacity(cells.total);
@@ -110,16 +125,31 @@ pub fn cell_ud_feats(lang: &Language, part: &PartOfSpeech) -> Result<Vec<Feats>,
             .filter(|g| (g.offset..g.offset + g.len()).contains(&c))
         {
             group_name = g.group.name;
-            let mut tags: Vec<&str> = g.group.all.to_vec();
-            for (f, v) in g.features.iter().zip(g.values(c)) {
-                if let Some(val) = f.values.get(v) {
-                    tags.extend(val.all.iter().copied());
-                }
+            let values: Vec<&[&str]> = (g.features.iter().zip(g.values(c)))
+                .filter_map(|(f, v)| Some(f.values.get(v)?.all.as_slice()))
+                .collect();
+            let possessive = std::iter::once(g.group.all.as_slice())
+                .chain(values.iter().copied())
+                .flatten()
+                .any(|t| POSSESSIVE.contains(t));
+            // Each tag, and whether it is the possessor's.
+            let mut tags: Vec<(&str, bool)> = g.group.all.iter().map(|t| (*t, false)).collect();
+            let person = |t: &&str| (WIKT_TO_UD.iter()).any(|(w, (k, _))| w == t && *k == "Person");
+            for all in &values {
+                let possessor = possessive && all.iter().any(person);
+                tags.extend(all.iter().map(|t| (*t, possessor)));
             }
-            for tag in tags {
-                if let Some((_, (k, v))) = WIKT_TO_UD.iter().find(|(w, _)| *w == tag) {
-                    map.entry((*k).to_string())
-                        .or_insert_with(|| (*v).to_string());
+            for (tag, possessor) in tags {
+                let read = (WIKT_TO_UD.iter())
+                    .chain(IN_POSSESSIVE.iter().filter(|_| possessive))
+                    .find(|(w, _)| *w == tag);
+                if let Some((_, (k, v))) = read {
+                    let k = if possessor && matches!(*k, "Person" | "Number") {
+                        format!("{k}[psor]")
+                    } else {
+                        (*k).to_string()
+                    };
+                    map.entry(k).or_insert_with(|| (*v).to_string());
                 }
             }
         }
