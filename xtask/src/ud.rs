@@ -314,10 +314,10 @@ pub fn suffixed(prefix: &Path, suffix: &str) -> std::path::PathBuf {
 
 /// `sentences` as CoNLL-U with each word's lemma, UPOS and features those of
 /// `preds` (the same words, in order), everything else (ids, forms,
-/// multiword ranges and their forms and MISC, heads, relations, MISC,
+/// multiword ranges and their forms, FEATS and MISC, heads, relations, MISC,
 /// `# sent_id`, `# text`) the gold's. XPOS is left out; so are empty nodes,
-/// other comments, DEPS and a multiword range's FEATS, which the reader does
-/// not keep (the CoNLL 2018 scorer's word-level scores ignore them). An error
+/// other comments and DEPS, which the reader does not keep (the CoNLL 2018
+/// scorer's word-level scores ignore them). An error
 /// when a sentence's predictions are not one per word.
 pub fn write_conllu(
     sentences: &[conllu::Sentence],
@@ -359,10 +359,11 @@ pub fn write_conllu(
             for m in s.multiword.iter().filter(|m| m.start == t.id) {
                 let _ = writeln!(
                     out,
-                    "{}-{}\t{}\t_\t_\t_\t_\t_\t_\t_\t{}",
+                    "{}-{}\t{}\t_\t_\t_\t{}\t_\t_\t_\t{}",
                     m.start,
                     m.end,
                     m.form,
+                    blank(&m.feats),
                     blank(&m.misc)
                 );
             }
@@ -406,7 +407,7 @@ mod tests {
     fn written_predictions_carry_the_predicted_labels_on_the_gold_words() -> Result<(), String> {
         let gold = conllu::parse_str(
             "# sent_id = s1\n# text = во доме\n\
-             1-2\tво\t_\t_\t_\t_\t_\t_\t_\tSpaceAfter=No\n\
+             1-2\tво\t_\t_\t_\tTypo=Yes\t_\t_\t_\tSpaceAfter=No\n\
              1\tв\tв\tADP\t_\t_\t2\tcase\t_\t_\n\
              2\tо\tо\tADP\t_\t_\t3\tcase\t_\t_\n\
              3\tдоме\tдом\tNOUN\t_\tCase=Loc|Number=Sing\t0\troot\t_\tGloss=house\n\n",
@@ -460,7 +461,15 @@ mod tests {
         assert_eq!(labels, want);
         let mwt = |s: &[conllu::Sentence]| -> Vec<_> {
             (s.iter().flat_map(|s| &s.multiword))
-                .map(|m| (m.start, m.end, m.form.clone(), m.misc.clone()))
+                .map(|m| {
+                    (
+                        m.start,
+                        m.end,
+                        m.form.clone(),
+                        m.feats.clone(),
+                        m.misc.clone(),
+                    )
+                })
                 .collect()
         };
         assert_eq!(mwt(&back), mwt(&gold));
