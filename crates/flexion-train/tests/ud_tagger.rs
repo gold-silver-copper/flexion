@@ -456,6 +456,113 @@ fn a_seen_form_with_an_unseen_pos_still_gets_a_layer2_lemma() -> Result<(), Stri
 }
 
 #[test]
+fn layer2_supplies_feature_values_but_the_treebank_decides_which_features() -> Result<(), String> {
+    let lang = mini_lang();
+    let scr = script::Script::new(&lang.spelling);
+    let ortho = scr.orthography();
+    let nouns: Vec<Lexeme> = ["вод", "жен", "рѣк", "голов", "стран", "рук", "ног", "зим"]
+        .iter()
+        .enumerate()
+        .map(|(i, s)| make_noun(i, s))
+        .collect();
+    let shape = flexion_train::shape(&lang, &lang.parts[0])?;
+    let learned = learn::learn(ortho, &shape, &nouns, choose::Settings::default());
+    let feats = ud::cell_ud_feats(&lang, &lang.parts[0])?;
+    let known: Vec<String> = nouns.iter().map(|l| l.lemma.clone()).collect();
+    let morph = Morphology::new(vec![
+        PosAnalyzer::new(Upos::Noun, &learned.grammar, feats).with_lemmas(known.iter()),
+    ]);
+    let tag = |sents: &str| -> Result<flexion::TaggedToken, String> {
+        let tagger = ud::train_tagger(&conllu::parse_str(sents)?);
+        let got = tagger.tag(&["въ", "рукѣ"], Some(&morph));
+        let tok = got.get(1).cloned().ok_or("no token")?;
+        assert_eq!(tok.lemma, "рука", "{tok:?}");
+        assert!(matches!(tok.source, TagSource::Flexion { .. }), "{tok:?}");
+        Ok(tok)
+    };
+    let sent = |form: &str, lemma: &str, feats: &str| {
+        format!(
+            "1\tвъ\tвъ\tADP\t_\t_\t2\tcase\t_\t_\n2\t{form}\t{lemma}\tNOUN\t_\t{feats}\t0\troot\t_\t_\n\n"
+        )
+    };
+
+    // A treebank that writes `Number` on some nouns but not on its `-ѣ`
+    // ones (as Russian GSD writes `Animacy` on some adjectives only): the
+    // suffix guess for `рукѣ` has no `Number`, so Layer 2's (`рукѣ` is
+    // LocSg/DatSg) is left out, though `Number=Sing` is a value the treebank
+    // uses; the case is still Layer 2's.
+    let case_only = sent("водѣ", "вода", "Case=Loc")
+        + &sent("женѣ", "жена", "Case=Loc")
+        + &sent("вода", "вода", "Case=Nom|Number=Sing");
+    let tok = tag(&case_only)?;
+    assert_eq!(
+        tok.feats,
+        vec![("Case".to_string(), "Loc".to_string())],
+        "{tok:?}"
+    );
+
+    // A treebank whose `-ѣ` nouns are plural: the suffix guess says
+    // `Number=Plur`, but Layer 2 reads `рукѣ` as singular, and the treebank
+    // uses `Number=Sing`, so Layer 2's value wins.
+    let plural_ending = sent("водѣ", "вода", "Case=Loc|Number=Plur")
+        + &sent("женѣ", "жена", "Case=Loc|Number=Plur")
+        + &sent("вода", "вода", "Case=Nom|Number=Sing");
+    let tok = tag(&plural_ending)?;
+    assert_eq!(feat_value(&tok.feats, "Case"), Some("Loc"), "{tok:?}");
+    assert_eq!(feat_value(&tok.feats, "Number"), Some("Sing"), "{tok:?}");
+    assert_eq!(tok.feats.len(), 2, "{tok:?}");
+    Ok(())
+}
+
+#[test]
+fn an_oov_token_decoded_as_an_unlikely_pos_is_still_read_by_its_analyzer() -> Result<(), String> {
+    let lang = mini_lang();
+    let scr = script::Script::new(&lang.spelling);
+    let ortho = scr.orthography();
+    let nouns: Vec<Lexeme> = ["вод", "жен", "рѣк", "голов", "стран", "рук", "ног", "зим"]
+        .iter()
+        .enumerate()
+        .map(|(i, s)| make_noun(i, s))
+        .collect();
+    let shape = flexion_train::shape(&lang, &lang.parts[0])?;
+    let learned = learn::learn(ortho, &shape, &nouns, choose::Settings::default());
+    let feats = ud::cell_ud_feats(&lang, &lang.parts[0])?;
+    let known: Vec<String> = nouns.iter().map(|l| l.lemma.clone()).collect();
+    let morph = Morphology::new(vec![
+        PosAnalyzer::new(Upos::Noun, &learned.grammar, feats).with_lemmas(known.iter()),
+    ]);
+
+    // Words in `-ѣ` are verbs here, so by its ending alone `рукѣ` is hardly
+    // a noun and its noun analyzer is not asked before decoding; but after
+    // `въ` the decoder makes it a noun (verbs are rare overall, so `ADP ->
+    // VERB` is unlikely), and then that analyzer reads it.
+    let letters: Vec<char> = "бвгдзлмнпс".chars().collect();
+    let verbs: String = (0..200)
+        .map(|i| {
+            let stem: String = [i / 100, i / 10 % 10, i % 10]
+                .iter()
+                .filter_map(|&d| letters.get(d))
+                .collect();
+            format!("1\t{stem}ѣ\tпити\tVERB\t_\t_\t0\troot\t_\t_\n\n")
+        })
+        .collect();
+    let adp_noun = "1\tвъ\tвъ\tADP\t_\t_\t2\tcase\t_\t_\n\
+                    2\tвода\tвода\tNOUN\t_\tCase=Nom|Number=Sing\t0\troot\t_\t_\n\n";
+    let dots: String = (1..=100)
+        .map(|i| format!("{i}\t.\t.\tPUNCT\t_\t_\t0\troot\t_\t_\n"))
+        .collect::<String>()
+        + "\n";
+    let train = verbs + &adp_noun.repeat(400) + &dots.repeat(40);
+    let tagger = ud::train_tagger(&conllu::parse_str(&train)?);
+    let got = tagger.tag(&["въ", "рукѣ"], Some(&morph));
+    let tok = got.get(1).ok_or("no token")?;
+    assert_eq!(tok.upos, Upos::Noun, "{tok:?}");
+    assert_eq!(tok.lemma, "рука", "{tok:?}");
+    assert!(matches!(tok.source, TagSource::Flexion { .. }), "{tok:?}");
+    Ok(())
+}
+
+#[test]
 fn conllu_reader_enforces_limit_and_reports_bad_upos_or_head() -> Result<(), String> {
     let text = "\
 1\ta\ta\tNOUN\t_\t_\t0\troot\t_\t_
