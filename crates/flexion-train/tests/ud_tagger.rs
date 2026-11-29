@@ -643,6 +643,51 @@ fn possessive_tags_are_read_only_in_a_possessive_cell() -> Result<(), String> {
 }
 
 #[test]
+fn a_layer2_lemma_is_spelled_as_the_training_treebank_spells_its_key() -> Result<(), String> {
+    let lang = mini_lang();
+    let scr = script::Script::new(&lang.spelling);
+    let ortho = scr.orthography();
+    let nouns: Vec<Lexeme> = ["вод", "жен", "рѣк", "голов", "стран", "рук", "ног", "зим"]
+        .iter()
+        .enumerate()
+        .map(|(i, s)| make_noun(i, s))
+        .collect();
+    let shape = flexion_train::shape(&lang, &lang.parts[0])?;
+    let learned = learn::learn(ortho, &shape, &nouns, choose::Settings::default());
+    let feats = ud::cell_ud_feats(&lang, &lang.parts[0])?;
+    let known: Vec<String> = nouns.iter().map(|l| l.lemma.clone()).collect();
+    // The treebank writes the lemma `рука` as `РУКА` (its key is the same).
+    let train = conllu::parse_str(
+        "1\tвъ\tвъ\tADP\t_\t_\t2\tcase\t_\t_\n\
+         2\tводѣ\tвода\tNOUN\t_\tCase=Loc|Number=Sing\t0\troot\t_\t_\n\n\
+         1\tруки\tРУКА\tNOUN\t_\tCase=Gen|Number=Sing\t0\troot\t_\t_\n\n",
+    )?;
+    let tagger = ud::train_tagger(&train);
+    let lemma_with = |spelled: &[&str]| -> Result<String, String> {
+        let morph = Morphology::new(vec![
+            PosAnalyzer::new(Upos::Noun, &learned.grammar, feats.clone())
+                .with_lemmas(known.iter())
+                .with_spellings(spelled.iter()),
+        ]);
+        let got = tagger.tag(&["въ", "рукѣ"], Some(&morph));
+        let tok = got.get(1).ok_or("no token")?;
+        assert!(matches!(tok.source, TagSource::Flexion { .. }), "{tok:?}");
+        Ok(tok.lemma.clone())
+    };
+    assert_eq!(lemma_with(&["вода", "РУКА"])?, "РУКА");
+    // The commonest spelling of the key; ties to the smallest string.
+    assert_eq!(lemma_with(&["Рука", "РУКА", "РУКА"])?, "РУКА");
+    assert_eq!(lemma_with(&["Рука", "Рука", "РУКА"])?, "Рука");
+    assert_eq!(lemma_with(&["Рука", "РУКА"])?, "РУКА");
+    // A spelling the corpus has as the grammar writes it is kept.
+    assert_eq!(lemma_with(&["рука", "РУКА", "РУКА"])?, "рука");
+    // No spelling for its key: the grammar's own.
+    assert_eq!(lemma_with(&["вода"])?, "рука");
+    assert_eq!(lemma_with(&[])?, "рука");
+    Ok(())
+}
+
+#[test]
 fn conllu_reader_enforces_limit_and_reports_bad_upos_or_head() -> Result<(), String> {
     let text = "\
 1\ta\ta\tNOUN\t_\t_\t0\troot\t_\t_

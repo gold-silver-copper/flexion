@@ -147,8 +147,15 @@ pub fn run(lang: &Language, data: &[PosData], opt: &Options<'_>) -> Result<(), S
     let t_idx = Instant::now();
     let mut analyzers: Vec<PosAnalyzer<'_>> = Vec::with_capacity(learned.len());
     for (upos, l, feats, known) in &learned {
-        analyzers
-            .push(PosAnalyzer::new(*upos, &l.grammar, feats.clone()).with_lemmas(known.iter()));
+        // Lemmas spelled as the training treebank spells them.
+        let spelled = (train_sents.iter().flat_map(|s| &s.tokens))
+            .filter(|t| t.upos == *upos)
+            .filter_map(|t| t.lemma.as_deref());
+        analyzers.push(
+            PosAnalyzer::new(*upos, &l.grammar, feats.clone())
+                .with_lemmas(known.iter())
+                .with_spellings(spelled),
+        );
     }
     let mut morph = Morphology::new(analyzers);
     if let Some(rec) = opt.recension.clone() {

@@ -135,6 +135,12 @@ pub trait Analyze: Inflect {
     fn index(&self) -> Index<'_>;
     /// The readings of `surface` (see [`Grammar::analyze`]).
     fn analyze(&self, index: &Index<'_>, surface: &str, limit: usize) -> Analyses<'_>;
+    /// The key `word` is looked up by: its letters with the marks and case
+    /// the orthography folds left out (`вода́` and `вода` alike). By default
+    /// the word lowercased; a grammar gives its orthography's key.
+    fn key(&self, word: &str) -> String {
+        word.to_lowercase()
+    }
 }
 
 impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Analyze for Grammar<'_, P, A, F> {
@@ -143,6 +149,9 @@ impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Analyze for Grammar<'_, 
     }
     fn analyze(&self, index: &Index<'_>, surface: &str, limit: usize) -> Analyses<'_> {
         Grammar::analyze(self, index, surface, limit)
+    }
+    fn key(&self, word: &str) -> String {
+        self.orthography.key(&self.orthography.read(word).letters)
     }
 }
 
