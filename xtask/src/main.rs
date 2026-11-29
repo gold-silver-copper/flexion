@@ -67,7 +67,7 @@ use flexion_train::{choose, eval, learn, measure, script};
 use std::path::PathBuf;
 use std::time::Instant;
 
-const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|sigmorphon|nonce|bench|inspect|ud> <language> [--relearn] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [--limit N] [--recension synodal] [<file>]; cargo xtask ud <language> <train.conllu> <eval.conllu> [--limit N] [--recension synodal] [--errors N]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
+const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|sigmorphon|nonce|bench|inspect|ud> <language> [--relearn] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [--limit N] [--recension synodal] [<file>]; cargo xtask ud <language> <train.conllu> <eval.conllu> [--limit N] [--recension synodal] [--errors N] [--out <prefix>]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
 
 fn main() {
     if let Err(e) = run() {
@@ -239,6 +239,7 @@ fn run() -> Result<(), String> {
                 limit,
                 recension,
                 errors,
+                out,
             } = ud::parse_args(args.get(2..).unwrap_or_default())?;
             let recension = ud::recension(&lang, recension)?;
             let data = load(&lang)?;
@@ -248,6 +249,7 @@ fn run() -> Result<(), String> {
                 limit,
                 recension,
                 errors,
+                out: out.map(std::path::Path::new),
             };
             ud::run(&lang, &data, &options)
         }
