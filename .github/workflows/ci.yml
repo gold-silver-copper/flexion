@@ -47,17 +47,32 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       # A clean debug build of each generated crate, one at a time: wall time, peak
       # memory (the largest rustc) and .rlib size, in the log and the job summary. Code
-      # generation keeps these inside CI's 4 cores and 16 GB.
+      # generation keeps these inside CI's 4 cores and 16 GB, and each crate's
+      # peak under 1536 MB: one at or over it fails the job, once every crate
+      # is reported.
       - run: |
+          set -euo pipefail
           command -v /usr/bin/time || sudo apt-get install -y time
           cargo build -q -p flexion
           {
             echo "| crate | seconds | peak MB | rlib MB |"
             echo "|---|---:|---:|---:|"
           } >> "$GITHUB_STEP_SUMMARY"
-          for l in $(ls languages); do
+          failed=0
+          for dir in languages/*/; do
+            l=$(basename "$dir")
             /usr/bin/time -f "%e %M" -o time.txt cargo build -q -p "$l"
             read -r s kb < time.txt
-            rlib=$(find target/debug/deps -name "lib${l//-/_}-*.rlib" -printf "%s\n" | head -1)
+            if [[ ! "$kb" =~ ^[0-9]+$ ]] || [ "$kb" -le 0 ]; then
+              echo "error: invalid /usr/bin/time RSS for $l: '$kb'" >&2
+              failed=1
+              continue
+            fi
+            rlib=$(stat -c%s "target/debug/lib${l//-/_}.rlib")
             echo "| $l | $s | $((kb / 1024)) | $((rlib / 1048576)) |" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ $((kb / 1024)) -ge 1536 ]; then
+              echo "error: $l peaked at $((kb / 1024)) MB, the limit is under 1536 MB" >&2
+              failed=1
+            fi
           done
+          exit "$failed"

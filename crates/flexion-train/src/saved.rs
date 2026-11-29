@@ -51,6 +51,7 @@ const SOURCE: &[(&str, &str)] = sources![
     "ceiling.rs",
     "cells.rs",
     "choose.rs",
+    "conllu.rs",
     "eval.rs",
     "extract.rs",
     "kaikki.rs",
@@ -71,6 +72,8 @@ const SOURCE: &[(&str, &str)] = sources![
     "stage.rs",
     "stems.rs",
     "trace.rs",
+    "ud.rs",
+    "../../flexion/src/analysis.rs",
     "../../flexion/src/choice.rs",
     "../../flexion/src/grammar.rs",
     "../../flexion/src/lib.rs",
@@ -79,6 +82,7 @@ const SOURCE: &[(&str, &str)] = sources![
     "../../flexion/src/pattern.rs",
     "../../flexion/src/stems.rs",
     "../../flexion/src/stress.rs",
+    "../../flexion/src/tagger.rs",
     "../../sound-law/src/compile.rs",
     "../../sound-law/src/engine.rs",
     "../../sound-law/src/lib.rs",
@@ -123,10 +127,11 @@ pub fn key(lang: &Language, settings: Settings, data: &[&Path]) -> Result<u64, S
         readme_intro: _,
         nonce: _,
         editions,
+        sources,
     } = lang;
     write!(
         hash,
-        "{name:?}{wiktionary:?}{features:?}{parts:?}{spelling:?}{tags:?}{editions:?}{settings:?}"
+        "{name:?}{wiktionary:?}{features:?}{parts:?}{spelling:?}{tags:?}{editions:?}{sources:?}{settings:?}"
     )
     .map_err(|e| e.to_string())?;
     for part in parts {
@@ -255,5 +260,106 @@ mod tests {
             missing.is_empty(),
             "in no key and not the printer's: {missing:?}"
         );
+    }
+
+    #[test]
+    fn custom_source_key_ignores_reader_pointer_and_hashes_metadata() -> Result<(), String> {
+        use crate::choose::Settings;
+        use crate::spec::{CustomSource, Hooks, Language, Merge, Spelling, TagPolicy};
+        struct NoHooks;
+        impl Hooks for NoHooks {}
+        fn r1(
+            _: &Path,
+            _: &mut dyn FnMut(crate::kaikki::Entry),
+        ) -> Result<crate::kaikki::Stats, String> {
+            Ok(crate::kaikki::Stats::default())
+        }
+        fn r2(
+            _: &Path,
+            _: &mut dyn FnMut(crate::kaikki::Entry),
+        ) -> Result<crate::kaikki::Stats, String> {
+            Ok(crate::kaikki::Stats::default())
+        }
+        let mk = |src: CustomSource| Language {
+            name: "t",
+            display: "",
+            wiktionary: "xx",
+            version: "",
+            description: "",
+            features: vec![],
+            parts: vec![],
+            spelling: Spelling::default(),
+            tags: TagPolicy::default(),
+            hooks: Box::new(NoHooks),
+            extra: None,
+            readme_intro: "",
+            nonce: vec![],
+            editions: vec![],
+            sources: vec![src],
+        };
+        let k1 = super::key(
+            &mk(CustomSource {
+                id: "a",
+                name: "b",
+                file: "f",
+                license: "MIT",
+                merge: Merge::NewWords,
+                read: r1,
+            }),
+            Settings::default(),
+            &[],
+        )?;
+        let k2 = super::key(
+            &mk(CustomSource {
+                id: "a",
+                name: "b",
+                file: "f",
+                license: "MIT",
+                merge: Merge::NewWords,
+                read: r2,
+            }),
+            Settings::default(),
+            &[],
+        )?;
+        assert_eq!(k1, k2);
+        let k_inj1 = super::key(
+            &mk(CustomSource {
+                id: "a\", name: \"b",
+                name: "c",
+                file: "f",
+                license: "MIT",
+                merge: Merge::NewWords,
+                read: r1,
+            }),
+            Settings::default(),
+            &[],
+        )?;
+        let k_inj2 = super::key(
+            &mk(CustomSource {
+                id: "a",
+                name: "b\", name: \"c",
+                file: "f",
+                license: "MIT",
+                merge: Merge::NewWords,
+                read: r1,
+            }),
+            Settings::default(),
+            &[],
+        )?;
+        assert_ne!(k_inj1, k_inj2);
+        let k_merge = super::key(
+            &mk(CustomSource {
+                id: "a",
+                name: "b",
+                file: "f",
+                license: "MIT",
+                merge: Merge::All,
+                read: r1,
+            }),
+            Settings::default(),
+            &[],
+        )?;
+        assert_ne!(k1, k_merge);
+        Ok(())
     }
 }

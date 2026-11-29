@@ -272,7 +272,7 @@ impl Irregular<'_> {
 
     /// The word's line (a search through the whole table: a caller asking
     /// for several cells looks it up once).
-    fn line(&self, word: &str) -> Option<&str> {
+    pub(crate) fn line(&self, word: &str) -> Option<&str> {
         let table = self.table.as_ref();
         let (mut low, mut high) = (0, table.len());
         while low < high {
@@ -508,21 +508,21 @@ type Forms = Vec<(String, usize)>;
 /// tables, each read once; per cell, its forms with where their endings
 /// start, by how likely; and the stems the forms the caller gives fix, per
 /// slot: `(slot, ending table, stem)`.
-struct Built<'g, 'a> {
+pub(crate) struct Built<'g, 'a> {
     tables: crate::paradigm::Tables<'g, 'a>,
-    cells: std::collections::HashMap<usize, Vec<(Forms, f32)>>,
+    pub(crate) cells: std::collections::HashMap<usize, Vec<(Forms, f32)>>,
     fixed: Vec<(usize, String, String)>,
 }
 
 /// An accent class a word may be of: how likely, its accent's place in
 /// each cell, and the position (see [`stress::position`]) its stem accents.
-type Class = (f32, Vec<Option<Place>>, usize);
+pub(crate) type Class = (f32, Vec<Option<Place>>, usize);
 
 /// One way of reading the word: a paradigm with the word's stems.
-struct Inflection<'g, 'a, 'w, P: Label> {
-    reading: Reading<'g, 'a, P>,
-    paradigm: &'g Paradigm<'a>,
-    stems: pattern::Stems<'w>,
+pub(crate) struct Inflection<'g, 'a, 'w, P: Label> {
+    pub(crate) reading: Reading<'g, 'a, P>,
+    pub(crate) paradigm: &'g Paradigm<'a>,
+    pub(crate) stems: pattern::Stems<'w>,
 }
 
 impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
@@ -812,13 +812,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let mut lists = Vec::with_capacity(cells.len());
         // Where a word's line lists a form, or a stem the cell is built on:
         // its letters.
-        let have = |c: usize| -> Option<String> {
-            let line = line?;
-            match listed_in(line, u16::try_from(c).ok()?) {
-                Some(form) => Some(self.orthography.read(form).letters),
-                None => self.stem_built(line, c)?.0.into_iter().next().map(|f| f.0),
-            }
-        };
+        let have = |c: usize| self.have(line?, c);
         // The stress of a listed word's letters `letters` of `cell` (its
         // ending starting at `ending`), by its likeliest reading.
         let lead = line
@@ -1119,12 +1113,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let Some(line) = self.irregular.line(key) else {
             return Vec::new();
         };
-        let have = |c: usize| -> Option<String> {
-            match listed_in(line, u16::try_from(c).ok()?) {
-                Some(form) => Some(self.orthography.read(form).letters),
-                None => self.stem_built(line, c)?.0.into_iter().next().map(|f| f.0),
-            }
-        };
+        let have = |c: usize| self.have(line, c);
         (0..self.cells)
             .filter(|&c| have(c).is_none())
             .filter_map(|c| {
@@ -1132,6 +1121,41 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 Some((usize::from(relation.cell), source))
             })
             .collect()
+    }
+
+    /// The letters a word's irregular `line` gives `cell` itself: its listed
+    /// form, else the usual one built on a stem it lists.
+    fn have(&self, line: &str, cell: usize) -> Option<String> {
+        let built = || Some(self.stem_built(line, cell)?.0.into_iter().next()?.0);
+        let listed = listed_in(line, u16::try_from(cell).ok()?);
+        listed.map_or_else(built, |f| Some(self.orthography.read(f).letters))
+    }
+
+    /// What a word's irregular `line` gives `cell`, as [`Grammar::candidates`]
+    /// answers it: its listed spellings (read, stress and all), else the forms
+    /// built on a stem it lists, else the form told from those, each with
+    /// where its ending starts (to be stressed as `candidates` stresses it).
+    pub(crate) fn line_forms(&self, line: &str, cell: usize) -> Vec<(Written, Option<usize>)> {
+        if let Some(forms) = u16::try_from(cell).ok().and_then(|c| spellings_in(line, c)) {
+            return pattern::variants(forms)
+                .map(|f| (self.orthography.read(f), None))
+                .collect();
+        }
+        let told = || {
+            let have = |c: usize| self.have(line, c);
+            self.told_from_listed(&have, cell, self.relations.len())
+                .into_iter()
+                .collect()
+        };
+        let forms = self.stem_built(line, cell).map_or_else(told, |b| b.0);
+        let bare = |(letters, ending)| {
+            let letters = Written {
+                letters,
+                ..Written::default()
+            };
+            (letters, Some(ending))
+        };
+        forms.into_iter().map(bare).collect()
     }
 
     /// The forms (letters, each with where its ending starts) of `cell` for
@@ -1162,7 +1186,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     }
 
     /// A reading of `paradigm`, nothing built yet.
-    fn built<'g>(&'g self, paradigm: &'g Paradigm<'a>) -> Built<'g, 'a> {
+    pub(crate) fn built<'g>(&'g self, paradigm: &'g Paradigm<'a>) -> Built<'g, 'a> {
         Built {
             tables: crate::paradigm::Tables::new(paradigm, &self.paradigms, self.space()),
             cells: std::collections::HashMap::new(),
@@ -1303,7 +1327,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// forms, the usual first, each with where its ending starts; for a cell
     /// the paradigm derives, those of the cell it comes from (by the word's
     /// feature, given or chosen), changed. `built`: the cells built so far.
-    fn build(
+    pub(crate) fn build(
         &self,
         stems: &[&str],
         key: &str,
@@ -1517,7 +1541,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// likeliest first, agreeing with the forms `known` gives; a paradigm
     /// whose words have other inherent feature values than it gives is less
     /// likely (by [`OTHER_VALUES`]).
-    fn inflections<'g, 'w>(
+    pub(crate) fn inflections<'g, 'w>(
         &'g self,
         letters: &'w str,
         key: &str,
@@ -1608,7 +1632,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
 
     /// The accent classes of the word `word` read as `inf`, by how likely:
     /// those whose pattern puts the lemma's accent where the caller wrote it.
-    fn accent_classes(
+    pub(crate) fn accent_classes(
         &self,
         word: &Written,
         inf: &Inflection<'_, 'a, '_, P>,
@@ -1639,8 +1663,41 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             })
         };
         let mut classes = accent.class.read(&o.key(letters), self.smoothing, fits);
-        classes.truncate(KEEP * KEEP);
         let positions = stress::positions(o, letters);
+        let stored_of = |class: &crate::stress::StressClass<'_>| {
+            class
+                .vowel
+                .and_then(|v| positions.checked_sub(1)?.checked_sub(usize::from(v)))
+        };
+        let stem_matches = |class: &crate::stress::StressClass<'_>, g: crate::Stress| {
+            stored_of(class).is_some_and(|s| {
+                stress::place(o, letters, lemma_ending, lemma_finals, Place::Stem, s) == Some(g)
+            })
+        };
+        // A stress homograph's listed classes (`о́рган`, `орга́н`): those whose
+        // stored stem vowel projects to the accent written, if some do.
+        if let Some(g) = given
+            && classes.len() > 1
+            && classes.iter().all(|r| r.status == Status::Listed)
+        {
+            let written = |r: &Reading<'_, '_, A>| {
+                accent.class_of(r.value).is_some_and(|class| {
+                    let place = self.lemma_cell.and_then(|c| accent.place(class.pattern, c));
+                    place != Some(Place::Stem) || class.vowel.is_none() || stem_matches(class, g)
+                })
+            };
+            let n = classes.iter().filter(|r| written(r)).count();
+            if n > 0 && n < classes.len() {
+                classes.retain(|r| written(r));
+                let total: f32 = classes.iter().map(|r| r.probability).sum();
+                if total > 0.0 {
+                    for r in &mut classes {
+                        r.probability /= total;
+                    }
+                }
+            }
+        }
+        classes.truncate(KEEP * KEEP);
         classes
             .into_iter()
             .filter_map(|r| {
@@ -1662,14 +1719,20 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     .lemma_cell
                     .and_then(|c| places.get(c).copied().flatten())
                     == Some(Place::Stem);
-                // The stem's accented syllable: the one written, when the
-                // lemma's accent is on its stem; else the class's, from the
-                // lemma's end.
-                let stem = match given_at {
-                    Some(at) if on_stem => Some(at),
-                    _ => class
-                        .vowel
-                        .and_then(|v| positions.checked_sub(1)?.checked_sub(usize::from(v))),
+                // The stem's accented syllable: the class's stored one when a
+                // listed class projects to the written accent (preserving
+                // antepenult stress pulled rightward by a long final), else
+                // the one written when the lemma's accent is on its stem.
+                let stored = stored_of(class);
+                let stem = match (given, given_at) {
+                    (Some(g), Some(at)) if on_stem => {
+                        if r.status == Status::Listed && stem_matches(class, g) {
+                            stored
+                        } else {
+                            Some(at)
+                        }
+                    }
+                    _ => stored,
                 };
                 Some((r.probability, places, stem.unwrap_or(0)))
             })
@@ -1680,7 +1743,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// `ending`) is stressed in a paradigm's accent `classes`, with
     /// probabilities. One unstressed reading when the language writes no
     /// stress.
-    fn stresses(
+    pub(crate) fn stresses(
         &self,
         paradigm: P,
         classes: &[Class],
@@ -1883,5 +1946,122 @@ pub fn sharpen<'p>(probabilities: impl Iterator<Item = &'p mut f32>, power: f32)
         for p in &mut all {
             **p *= before / after;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::choice::Side;
+    use crate::stress::{AccentPattern, Prosody, StressClass};
+
+    #[test]
+    fn listed_stem_homographs_project_through_prosody() {
+        // Greek Law of Limitation: a long final `ω` pulls antepenult stem
+        // stress (`vowel: 2`) onto the penult, matching a penult class
+        // (`vowel: 1`) on the lemma `αβάβω`, while a short-final cell
+        // (`-ος`) keeps the two distinct (`άβαβος` vs `αβάβος`).
+        let o = Orthography {
+            lowercase: true,
+            vowels: "αεηιουω",
+            stress_marks: "\u{301}",
+            stressed: &[('ά', 'α', 0)],
+            implicit: "",
+            dropped: "",
+            mark_monosyllables: true,
+            folded: &[],
+            prosody: Some(Prosody {
+                diphthongs: &[],
+                hiatus: "",
+                long: "ηω",
+                short_finals: &[],
+                short_endings: &[],
+                acute: 0,
+                circumflex: 0,
+            }),
+            initial: "",
+        };
+        let p = Paradigm {
+            name: Cow::Borrowed("p"),
+            words: 10,
+            stems: Cow::Borrowed(""),
+            lemma: Cow::Borrowed("~ω"),
+            parent: None,
+            reads: None,
+            affix: None,
+            table: Cow::Borrowed("~ω\t~ος\t"),
+            inherent: Cow::Borrowed(&[]),
+        };
+        let accent = Accent {
+            patterns: Cow::Borrowed(&[AccentPattern {
+                name: Cow::Borrowed("stem"),
+                words: 10,
+                parent: None,
+                places: Cow::Borrowed("Stem\tStem\t"),
+            }]),
+            classes: Cow::Borrowed(&[
+                StressClass {
+                    name: Cow::Borrowed("ante"),
+                    pattern: 0,
+                    vowel: Some(2),
+                    words: 5,
+                },
+                StressClass {
+                    name: Cow::Borrowed("pen"),
+                    pattern: 0,
+                    vowel: Some(1),
+                    words: 5,
+                },
+            ]),
+            class: Choice {
+                side: Side::End,
+                rules: Cow::Borrowed(&[]),
+                exceptions: Cow::Borrowed(&[
+                    (Cow::Borrowed("αβαβω"), 0u8),
+                    (Cow::Borrowed("αβαβω"), 1u8),
+                ]),
+            },
+            circumflex: Cow::Borrowed(&[]),
+            long_finals: Cow::Borrowed(&[]),
+        };
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            orthography: o,
+            cells: 2,
+            lemma_cell: Some(0),
+            capitalized: false,
+            paradigms: Cow::Borrowed(&[p]),
+            paradigm: Choice {
+                side: Side::End,
+                rules: Cow::Borrowed(&[]),
+                exceptions: Cow::Borrowed(&[(Cow::Borrowed("#αβαβω"), 0u8)]),
+            },
+            relations: Cow::Borrowed(&[]),
+            feature: None,
+            prefixes: None,
+            heads: Heads::default(),
+            compound: None,
+            kept: Cow::Borrowed(&[]),
+            accent: Some(accent),
+            laws: None,
+            spellings: Cow::Borrowed(&[]),
+            marks: None,
+            slots: Cow::Borrowed(&[]),
+            tables: Cow::Borrowed(&[]),
+            irregular: Irregular::default(),
+            smoothing: 1.0,
+            sharpness: 1.0,
+            trust: Trust::FULL,
+        };
+        let forms: Vec<(String, f32)> = g
+            .candidates("αβα\u{301}βω", 1, &Known::default())
+            .into_iter()
+            .map(|c| (c.form, c.probability))
+            .collect();
+        let has = |w: &str| {
+            forms
+                .iter()
+                .any(|(f, p)| o.read(f) == o.read(w) && (*p - 0.5).abs() < 1e-4)
+        };
+        assert!(has("α\u{301}βαβος") && has("αβα\u{301}βος"), "{forms:?}");
     }
 }

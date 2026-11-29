@@ -144,9 +144,53 @@ pub fn learn<'s>(
     by_order.sort_by_key(|l| (l.source, l.order));
     let mut seen = crate::HashSet::default();
     let unique: Vec<&Lexeme> = by_order
-        .into_iter()
+        .iter()
+        .copied()
         .filter(|l| seen.insert(key(l)))
         .collect();
+    // Stress homographs (`за́мок`, `замо́к`): a later word of a key whose
+    // forms are stressed otherwise than every word kept of it. Their accent
+    // is learned; the key's first word gives the rest.
+    let mut homographs: Vec<&Lexeme> = Vec::new();
+    if !orthography.stress_marks.is_empty() {
+        type Stresses = Vec<Option<flexion::Stress>>;
+        let stresses = |l: &Lexeme| -> Stresses {
+            let first = |fs: &Vec<String>| orthography.read(fs.first()?).stress;
+            l.cells.iter().map(first).collect()
+        };
+        let differ = |a: &Stresses, b: &Stresses| {
+            a.iter()
+                .zip(b)
+                .any(|p| matches!(p, (Some(x), Some(y)) if x != y))
+        };
+        let mut per_source: HashMap<(String, u8), Vec<Stresses>> = HashMap::default();
+        for &l in &by_order {
+            let of = per_source.entry((key(l), l.source)).or_default();
+            let mine = stresses(l);
+            if of.iter().all(|s| differ(s, &mine)) {
+                of.push(mine);
+            }
+        }
+        let mut kept: HashMap<String, Vec<Stresses>> = HashMap::default();
+        for &l in &unique {
+            kept.entry(key(l)).or_default().push(stresses(l));
+        }
+        for &l in &by_order {
+            let k = key(l);
+            if per_source
+                .get(&(k.clone(), l.source))
+                .is_none_or(|v| v.len() < 2)
+            {
+                continue;
+            }
+            let of = kept.entry(k).or_default();
+            let mine = stresses(l);
+            if of.iter().all(|s| differ(s, &mine)) {
+                homographs.push(l);
+                of.push(mine);
+            }
+        }
+    }
     // The grammar's structure (its paradigms, relations and laws, learned
     // form by form) is learned from at most so many words, the commonest;
     // every word then takes a paradigm and lists what the grammar gets
@@ -172,28 +216,27 @@ pub fn learn<'s>(
         .filter_map(|i| unique.get(i).map(|&l| l.clone()))
         .collect();
     let letters = |l: &Lexeme| spelled(&orthography, shape.lemma_cell, l);
-    let everyone: Vec<Word> = every
-        .iter()
-        .map(|l| Word {
-            key: key(l),
-            letters: letters(l),
-            senses: l.senses,
-            vulgar: l.vulgar,
-            entry: true,
-            dictionaries: dictionaries
-                .get(&key(l))
-                .map_or(1, |s| u8::try_from(s.len()).unwrap_or(1)),
-            inherent: l.inherent.clone(),
-            cells: (0..shape.cells)
-                .map(|c| {
-                    l.cells
-                        .get(c)
-                        .map(|fs| fs.iter().map(|f| orthography.read(f)).collect())
-                        .unwrap_or_default()
-                })
-                .collect(),
-        })
-        .collect();
+    let to_word = |l: &Lexeme| Word {
+        key: key(l),
+        letters: letters(l),
+        senses: l.senses,
+        vulgar: l.vulgar,
+        entry: true,
+        dictionaries: dictionaries
+            .get(&key(l))
+            .map_or(1, |s| u8::try_from(s.len()).unwrap_or(1)),
+        inherent: l.inherent.clone(),
+        cells: (0..shape.cells)
+            .map(|c| {
+                l.cells
+                    .get(c)
+                    .map(|fs| fs.iter().map(|f| orthography.read(f)).collect())
+                    .unwrap_or_default()
+            })
+            .collect(),
+    };
+    let everyone: Vec<Word> = every.iter().map(to_word).collect();
+    let homographs: Vec<Word> = homographs.into_iter().map(to_word).collect();
     let (words, rest_words) = everyone.split_at(learned_from.min(everyone.len()));
     trace.mark("words");
     // Words written in parts that inflect each part, or their first only,
@@ -439,15 +482,48 @@ pub fn learn<'s>(
     let (accent, stress_labels) = (!orthography.stress_marks.is_empty())
         .then(|| {
             let laws = program.as_ref();
-            accent(
-                &orthography,
-                &words,
-                &assignment,
-                &paradigms,
-                laws,
-                shape,
-                settings,
-            )
+            // A homograph takes its first word's paradigm if the two are
+            // spelled alike, else the one that builds the most of its forms.
+            // Only homographs whose primary is in `words` enter `accent()`,
+            // so a secondary never stands in alone for an excluded primary.
+            let first: HashMap<&str, (&Word, u16)> = words
+                .iter()
+                .zip(assignment.iter().copied())
+                .map(|(w, p)| (w.key.as_str(), (w, p)))
+                .collect();
+            let best = fit(&orthography, &paradigms, laws, &homographs, &evidence);
+            let same = |a: &Word, b: &Word| {
+                fn first(fs: &[Written]) -> Option<&str> {
+                    fs.first().map(|f| f.letters.as_str())
+                }
+                a.letters == b.letters
+                    && a.cells
+                        .iter()
+                        .map(|fs| first(fs))
+                        .eq(b.cells.iter().map(|fs| first(fs)))
+            };
+            let (mut all, mut of): (Vec<Word>, Vec<u16>) = (Vec::new(), Vec::new());
+            for (h, best) in homographs.iter().zip(best) {
+                let Some(&(w, p)) = first.get(h.key.as_str()) else {
+                    continue;
+                };
+                let p = if same(w, h) { Some(p) } else { best };
+                if let Some(p) = p {
+                    all.push(h.clone());
+                    of.push(p);
+                }
+            }
+            let (all, of) = if all.is_empty() {
+                (
+                    Cow::Borrowed(words.as_slice()),
+                    Cow::Borrowed(assignment.as_slice()),
+                )
+            } else {
+                all.splice(0..0, words.iter().cloned());
+                of.splice(0..0, assignment.iter().copied());
+                (Cow::Owned(all), Cow::Owned(of))
+            };
+            accent(&orthography, &all, &of, &paradigms, laws, shape, settings)
         })
         .unzip();
     let stress_labels = stress_labels.unwrap_or_default();
@@ -633,31 +709,32 @@ pub fn learn<'s>(
         .map(|w| w.key.as_str())
         .collect();
     let made = |w: &Word| made.contains(w.key.as_str());
-    // A word the grammar gets wrong is listed in its choices: its paradigm,
-    // its stress pattern and stem vowel; a word made of others, or a
-    // compound, once those are. Forms still wrong are irregular.
+    // A word the grammar gets wrong is listed in its choices: its paradigm
+    // where its letters are wrong, its stress pattern and stem vowel; a
+    // word made of others, or a compound, once those are. Forms still wrong
+    // are irregular.
     for words_made in [false, true] {
-        let wrong: crate::HashSet<String> = irregular(
+        let rows = misbuilt(
             &grammar,
             &every,
             &everyone,
             |w| (made(w) || compound(w)) == words_made,
             shape.stated_length,
-        )
-        .into_iter()
-        .map(|(k, _, _)| k)
-        .collect();
+        );
+        let wrong: crate::HashSet<&str> = rows.iter().map(|r| r.0.as_str()).collect();
+        let spelled_wrong: crate::HashSet<&str> =
+            rows.iter().filter(|r| r.3).map(|r| r.0.as_str()).collect();
         for &(w, p) in &assigned {
-            if !wrong.contains(&w.key) {
+            if !wrong.contains(w.key.as_str()) {
                 continue;
             }
-            let anchored = Cow::Owned(anchored(&w.key));
-            grammar.paradigm.exceptions.to_mut().push((anchored, p));
-            if let (Some(a), Some(&class)) = (grammar.accent.as_mut(), stress_labels.get(&w.key)) {
-                a.class
-                    .exceptions
-                    .to_mut()
-                    .push((Cow::Owned(w.key.clone()), class));
+            if spelled_wrong.contains(w.key.as_str()) {
+                let anchored = Cow::Owned(anchored(&w.key));
+                grammar.paradigm.exceptions.to_mut().push((anchored, p));
+            }
+            if let (Some(a), Some(classes)) = (grammar.accent.as_mut(), stress_labels.get(&w.key)) {
+                let key = || Cow::Owned(w.key.clone());
+                (a.class.exceptions.to_mut()).extend(classes.iter().map(|&c| (key(), c)));
             }
         }
         tidy(&mut grammar.paradigm);
@@ -3555,7 +3632,7 @@ fn accent<'s>(
     laws: Option<&sound_law::Program<'_>>,
     shape: &Shape,
     settings: Settings,
-) -> (Accent<'s, u16>, HashMap<String, u16>) {
+) -> (Accent<'s, u16>, HashMap<String, Vec<u16>>) {
     // Per word: its paradigm; per cell, its accent, letters and where the
     // ending starts; and where its lemma accents its stem.
     type Fact = (flexion::Stress, String, usize);
@@ -3575,28 +3652,40 @@ fn accent<'s>(
                     Some((f.stress?, f.letters.clone(), ending))
                 })
                 .collect();
-            // The lemma's accent; else where the cells accented before their
-            // ending have it most often.
+            // The byte where a form's accented vowel is.
+            let at = |s: flexion::Stress, letters: &str| {
+                let mut vowels = letters
+                    .char_indices()
+                    .filter(|&(_, c)| orthography.is_vowel(c));
+                vowels
+                    .nth(usize::from(s.vowel))
+                    .map_or(letters.len(), |(i, _)| i)
+            };
+            // The lemma's accent where it is on the stem; else where the
+            // cells accented before their ending have it most often
+            // (`колесо́`, `колёса`); else the lemma's accent itself when no
+            // cell is accented before its ending (Greek oxytone `-ός`).
             let lemma = shape.lemma_cell.and_then(form);
-            let stem = match lemma.and_then(|f| Some((f.stress?, &f.letters))) {
+            let lemma_ending = pattern::ending_start(&par.lemma, &stems);
+            let on_stem = lemma
+                .and_then(|f| Some((f.stress?, &f.letters)))
+                .filter(|&(s, letters)| at(s, letters) < lemma_ending);
+            let stem = match on_stem {
                 Some((s, letters)) => Some(flexion::stress_position(orthography, letters, s)),
                 None => {
                     let mut votes: BTreeMap<usize, u32> = BTreeMap::new();
                     for (s, letters, ending) in cells.iter().flatten() {
-                        // The byte where the accented vowel is.
-                        let mut vowels = letters
-                            .char_indices()
-                            .filter(|&(_, c)| orthography.is_vowel(c));
-                        let at = vowels
-                            .nth(usize::from(s.vowel))
-                            .map_or(letters.len(), |(i, _)| i);
-                        if at < *ending {
+                        if at(*s, letters) < *ending {
                             *votes
                                 .entry(flexion::stress_position(orthography, letters, *s))
                                 .or_default() += 1;
                         }
                     }
-                    votes.iter().max_by_key(|e| *e.1).map(|e| *e.0)
+                    votes.iter().max_by_key(|e| *e.1).map(|e| *e.0).or_else(|| {
+                        lemma
+                            .and_then(|f| Some((f.stress?, &f.letters)))
+                            .map(|(s, letters)| flexion::stress_position(orthography, letters, s))
+                    })
                 }
             };
             (p, cells, stem)
@@ -3820,7 +3909,14 @@ fn accent<'s>(
         .zip(&class_id)
         .filter_map(|(w, c)| Some((w.key.clone(), (*c)?)))
         .collect();
-    let labels: HashMap<String, u16> = examples.iter().cloned().collect();
+    // A key's classes, a homograph's several (`choose::learn` lists them).
+    let mut labels: HashMap<String, Vec<u16>> = HashMap::default();
+    for (k, c) in &examples {
+        let of = labels.entry(k.clone()).or_default();
+        if !of.contains(c) {
+            of.push(*c);
+        }
+    }
     // A class whose stem syllable the word hasn't got can't be its.
     let class = choose::learn(&examples, settings.detail(), |word, c| {
         classes.get(usize::from(c)).is_some_and(|c| {
@@ -3963,7 +4059,8 @@ pub fn judge(grammar: &Grammar<'_, u16, u16, u8>, lexemes: &[Lexeme], parts: &[u
 }
 
 /// [`irregular`], each form with whether the grammar's letters are wrong
-/// (not only its stress).
+/// (not only its stress). A stress homograph typed plain (`замок`) may be
+/// either word: its letters are judged, not its stress.
 fn misbuilt(
     grammar: &Grammar<'_, u16, u16, u8>,
     lexemes: &[Lexeme],
@@ -3972,7 +4069,14 @@ fn misbuilt(
     stated: &str,
 ) -> Vec<(String, usize, String, bool)> {
     let orthography = &grammar.orthography;
+    let homograph = |key: &str| {
+        grammar.accent.as_ref().is_some_and(|a| {
+            let mut listed = a.class.listed(key);
+            listed.next().is_some_and(|c| listed.any(|d| d != c))
+        })
+    };
     let wrong = |l: &Lexeme, w: &Word| {
+        let either = homograph(&w.key);
         let unstated = crate::eval::TableLength::of(
             orthography,
             stated,
@@ -3995,12 +4099,13 @@ fn misbuilt(
             let mut right = true;
             let mut letters = false;
             let read = orthography.read(want);
-            for top in tops {
+            for (top, full) in tops.zip([true, false]) {
                 right &= top.is_some_and(|t| {
                     let got = orthography.read(t);
                     crate::eval::same_form(orthography, t, want)
                         || (got.stress == read.stress
                             && unstated.compatible(&read.letters, &got.letters))
+                        || (either && !full && got.letters == read.letters)
                 });
                 letters |= top.is_none_or(|t| orthography.read(t).letters != read.letters);
             }
@@ -4499,5 +4604,292 @@ mod tests {
         };
         assert_eq!(vote(&singular("monotheismus")), 1);
         assert_eq!(vote(&singular("zebra")), 0);
+    }
+
+    fn noun_orthography() -> Orthography<'static> {
+        Orthography {
+            lowercase: true,
+            vowels: "аеиоуыэюяё",
+            stress_marks: "\u{301}",
+            stressed: &[],
+            implicit: "ё",
+            dropped: "\u{300}",
+            mark_monosyllables: false,
+            folded: &[('ё', 'е')],
+            prosody: None,
+            initial: "",
+        }
+    }
+
+    fn noun_shape(max_words: Option<usize>) -> Shape {
+        Shape {
+            parts: Vec::new(),
+            cells: 4,
+            lemma_cell: Some(0),
+            capitalized: false,
+            inherent: Vec::new(),
+            coordinates: vec![Vec::new(); 4],
+            max_words,
+            names: vec![String::new(); 4],
+            marks: None,
+            part: "noun".to_string(),
+            stated_length: "",
+            closed: false,
+        }
+    }
+
+    /// Russian nouns written with stress (`'` after a vowel): nominative
+    /// and genitive singular, nominative and instrumental plural, each
+    /// noun's forms separated by spaces, and the grammar learned of them.
+    fn nouns(words: &[String]) -> (Grammar<'static, u16, u16, u8>, Vec<Lexeme>) {
+        let o = noun_orthography();
+        let lexemes: Vec<Lexeme> = (words.iter().enumerate())
+            .map(|(order, w)| {
+                let cells: Vec<Vec<String>> = w.split(' ').map(|f| vec![stressed(f)]).collect();
+                let full = cells[0][0].clone();
+                let key = o.key(&o.read(&full).letters);
+                Lexeme {
+                    lemma: key.clone(),
+                    full,
+                    key,
+                    cells,
+                    inherent: Vec::new(),
+                    order,
+                    senses: 1,
+                    source: 0,
+                    vulgar: false,
+                    editors: crate::extract::Editors::default(),
+                    of: crate::extract::Of::Own,
+                }
+            })
+            .collect();
+        let g = learn(o, &noun_shape(None), &lexemes, Settings::default()).grammar;
+        (g, lexemes)
+    }
+
+    fn stressed(form: &str) -> String {
+        form.replace('\'', "\u{301}")
+    }
+
+    /// The forms `typed` gives in `cell`, those of `want` among them.
+    fn gives(g: &Grammar<'_, u16, u16, u8>, typed: &str, cell: usize, want: &str) -> Vec<f32> {
+        let candidates = g.candidates(&stressed(typed), cell, &flexion::Known::default());
+        let same = |c: &&flexion::Candidate| {
+            crate::eval::same_form(&g.orthography, &c.form, &stressed(want))
+        };
+        candidates
+            .iter()
+            .filter(same)
+            .map(|c| c.probability)
+            .collect()
+    }
+
+    /// The dictionary's every form, the likeliest typed in full, and none
+    /// of `keys` listed for its paradigm.
+    fn regular_but_for_stress(g: &Grammar<'_, u16, u16, u8>, lexemes: &[Lexeme], keys: &[&str]) {
+        for l in lexemes {
+            for (cell, forms) in l.cells.iter().enumerate() {
+                let got = g.best(&l.full, cell, &flexion::Known::default());
+                assert!(
+                    crate::eval::same_form(&g.orthography, &got, &forms[0]),
+                    "{got}"
+                );
+            }
+        }
+        let listed = |k: &str| g.paradigm.exceptions.iter().any(|(w, _)| w.ends_with(k));
+        assert!(
+            keys.iter().all(|k| !listed(k)),
+            "{:?}",
+            g.paradigm.exceptions
+        );
+    }
+
+    const CONSONANTS: [&str; 8] = ["б", "в", "г", "д", "з", "л", "м", "н"];
+
+    /// Nouns stressed on the stem's first vowel throughout (`ба́рот`).
+    fn regulars() -> Vec<String> {
+        let regular = |c| format!("{c}а'рот {c}а'рота {c}а'роты {c}а'ротами");
+        CONSONANTS.iter().map(regular).collect()
+    }
+
+    #[test]
+    fn ending_stressed_lemma_retracts_stem_vowel() {
+        // `окно́`, `о́кна`: the lemma's accent is on its ending, the
+        // plural's on the stem's first vowel, not where the lemma has it.
+        let words: Vec<String> = (CONSONANTS.iter())
+            .flat_map(|c| {
+                let regular = format!("{c}а'рто {c}а'рта {c}а'рта {c}а'ртами");
+                [regular, format!("{c}олко' {c}олка' {c}о'лка {c}о'лками")]
+            })
+            .collect();
+        let (g, lexemes) = nouns(&words);
+        regular_but_for_stress(&g, &lexemes, &[]);
+        let Some(a) = &g.accent else {
+            panic!("no accent")
+        };
+        // The plural's vowel is the second from the lemma's end.
+        assert!(a.classes.iter().any(|c| {
+            let place = |cell| a.place(c.pattern, cell);
+            place(0) == Some(Place::Ending) && place(2) == Some(Place::Stem) && c.vowel == Some(1)
+        }));
+        // Words accented on the ending in every cell (zero stem-stressed votes,
+        // like Greek oxytone `-ός`) fall back to the lemma's accent position
+        // rather than dropping `vowel` to `None`.
+        let oxytone: Vec<String> = CONSONANTS
+            .iter()
+            .map(|c| format!("{c}олко' {c}олка' {c}олка' {c}олка'ми"))
+            .collect();
+        let (go, lex_o) = nouns(&oxytone);
+        regular_but_for_stress(&go, &lex_o, &[]);
+        let Some(ao) = &go.accent else {
+            panic!("no accent")
+        };
+        assert!(ao.classes.iter().any(|c| c.vowel == Some(0)));
+    }
+
+    #[test]
+    fn stress_only_errors_never_enter_paradigm_exceptions() {
+        // `бваро́т` stressed on another stem vowel; `дваро́т`, `дварота́` on
+        // the ending after its lemma, as too few words are to make a
+        // pattern of: their letters are the paradigm's, only their stress
+        // their own.
+        let mut words = regulars();
+        words.push("бваро'т бваро'та бваро'ты бваро'тами".into());
+        words.push("дваро'т дварота' двароты' дварота'ми".into());
+        let (g, lexemes) = nouns(&words);
+        regular_but_for_stress(&g, &lexemes, &["бварот", "дварот"]);
+        let Some(a) = &g.accent else {
+            panic!("no accent")
+        };
+        assert!(a.class.listed("бварот").next().is_some());
+    }
+
+    #[test]
+    fn stress_homographs_disambiguate_when_marked() {
+        // `ка́тар` stressed on its stem throughout, `ката́р`, `катара́` on the
+        // ending after its lemma; `о́рган`, `органа́` and `орга́н`, `орга́на`
+        // on different stem vowels.
+        let mut words = regulars();
+        let after = |c: &&str| format!("{c}иро'т {c}ирота' {c}ироты' {c}ирота'ми");
+        words.extend(CONSONANTS.iter().take(4).map(after));
+        words.extend(
+            [
+                "ка'тар ка'тара ка'тары ка'тарами",
+                "о'рган органа' органы' органа'ми",
+                "ката'р катара' катары' катара'ми",
+                "орга'н орга'на орга'ны орга'нами",
+            ]
+            .map(String::from),
+        );
+        let (g, lexemes) = nouns(&words);
+        let marked = [
+            ("ка'тар", "ка'тара"),
+            ("ката'р", "катара'"),
+            ("о'рган", "органа'"),
+            ("орга'н", "орга'на"),
+        ];
+        for (typed, want) in marked {
+            let p = gives(&g, typed, 1, want);
+            assert!(p.iter().any(|&p| p > 0.999), "{typed}");
+        }
+        for (typed, [x, y]) in [
+            ("катар", ["ка'тара", "катара'"]),
+            ("орган", ["органа'", "орга'на"]),
+        ] {
+            let (x, y) = (gives(&g, typed, 1, x), gives(&g, typed, 1, y));
+            let total: f32 = x.iter().chain(&y).sum();
+            assert!(
+                (total - 1.0).abs() < 1e-4 && !x.is_empty() && !y.is_empty(),
+                "{typed}"
+            );
+        }
+        // Each homograph, marked, gives its own forms; neither is listed.
+        regular_but_for_stress(&g, &lexemes, &["катар", "орган"]);
+
+        // Vowel-ending `Place::Stem` vs `Place::Ending` homographs (`ви́на`/`вина́`).
+        let mut a_words: Vec<String> = CONSONANTS
+            .iter()
+            .flat_map(|c| {
+                [
+                    format!("{c}ора' {c}оры' {c}о'ры {c}о'рами"),
+                    format!("{c}а'ла {c}а'лы {c}а'лы {c}а'лами"),
+                ]
+            })
+            .collect();
+        a_words
+            .extend(["ви'на ви'ны ви'ны ви'нами", "вина' вины' ви'ны ви'нами"].map(String::from));
+        let (ga, lex_a) = nouns(&a_words);
+        assert!(gives(&ga, "ви'на", 1, "ви'ны").iter().any(|&p| p > 0.999));
+        assert!(gives(&ga, "вина'", 1, "вины'").iter().any(|&p| p > 0.999));
+        let (x, y) = (
+            gives(&ga, "вина", 1, "ви'ны"),
+            gives(&ga, "вина", 1, "вины'"),
+        );
+        let total: f32 = x.iter().chain(&y).sum();
+        assert!((total - 1.0).abs() < 1e-4 && !x.is_empty() && !y.is_empty());
+        regular_but_for_stress(&ga, &lex_a, &["вина"]);
+    }
+
+    #[test]
+    fn homograph_sampling_and_multi_source_stay_clean() {
+        let mut raw = regulars();
+        let after = |c: &&str| format!("{c}иро'т {c}ирота' {c}ироты' {c}ирота'ми");
+        raw.extend(CONSONANTS.iter().take(4).map(after));
+        raw.extend([
+            "о'рган органа' органы' органа'ми".into(),
+            "орга'н орга'на орга'ны орга'нами".into(),
+        ]);
+        let orthography = noun_orthography();
+        let make = |order: usize, line: &str, source: u8, senses: u16| {
+            let forms: Vec<String> = line.split_whitespace().map(stressed).collect();
+            let key = orthography.key(&orthography.read(&forms[0]).letters);
+            Lexeme {
+                lemma: key.clone(),
+                full: forms[0].clone(),
+                key,
+                cells: forms.into_iter().map(|f| vec![f]).collect(),
+                inherent: Vec::new(),
+                senses,
+                vulgar: false,
+                order,
+                source,
+                editors: crate::extract::Editors::default(),
+                of: crate::extract::Of::Own,
+            }
+        };
+        // Case 1: max_words excludes primary `о'рган` (low senses); secondary
+        // must NOT enter accent() as an orphan.
+        let mut lexemes: Vec<Lexeme> = raw
+            .iter()
+            .enumerate()
+            .map(|(i, l)| make(i, l, 0, if l.starts_with("о'") { 1 } else { 10 }))
+            .collect();
+        let g = learn(
+            orthography,
+            &noun_shape(Some(CONSONANTS.len() + 4)),
+            &lexemes,
+            Settings::default(),
+        )
+        .grammar;
+        if let Some(a) = &g.accent {
+            assert!(a.class.listed("орган").next().is_none());
+        }
+        // Case 2: source 0 has primary `о'рган`, source 1 has `[орга'н, о'рган]`
+        // (reversed order); `орга'н` is learned once and `о'рган` is not duplicated.
+        lexemes.pop();
+        lexemes.push(make(0, "орга'н орга'на орга'ны орга'нами", 1, 5));
+        lexemes.push(make(1, "о'рган органа' органы' органа'ми", 1, 5));
+        let g = learn(
+            orthography,
+            &noun_shape(None),
+            &lexemes,
+            Settings::default(),
+        )
+        .grammar;
+        let a = g.accent.as_ref().expect("accent");
+        let classes: Vec<u16> = a.class.listed("орган").collect();
+        assert_eq!(classes.len(), 2, "{classes:?}");
+        assert!(gives(&g, "о'рган", 1, "органа'").iter().any(|&p| p > 0.999));
+        assert!(gives(&g, "орга'н", 1, "орга'на").iter().any(|&p| p > 0.999));
     }
 }

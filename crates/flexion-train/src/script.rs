@@ -39,14 +39,17 @@ pub struct Prosody {
     pub circumflex: u8,
 }
 
-/// The Unicode blocks the ten languages write in.
+/// The Unicode blocks the languages write in (Cyrillic Extended-B and -C
+/// for Old Church Slavonic's `ꙋ`, `ꙃ`, `ᲂ`).
 const BLOCKS: &[(u32, u32)] = &[
     (0x0041, 0x024F),
     (0x0370, 0x03FF),
     (0x0400, 0x052F),
     (0x0900, 0x097F),
+    (0x1C80, 0x1C8F),
     (0x1E00, 0x1EFF),
     (0x1F00, 0x1FFF),
+    (0xA640, 0xA69F),
 ];
 
 impl Script {
@@ -205,5 +208,25 @@ fn compose<'m>(base: char, marks: impl Iterator<Item = &'m char>) -> Option<char
     match (chars.next(), chars.next()) {
         (Some(c), None) => Some(c),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cyrillic_extended_letters_are_read() {
+        let script = Script::new(&Spelling {
+            fold_case: true,
+            vowels: "аеиоуꙋꙊᲂ",
+            fold: vec![('ꙃ', 'ѕ'), ('ꙁ', 'з')],
+            ..Spelling::default()
+        });
+        let o = script.orthography();
+        assert_eq!(o.key("ꙃело ꙁемла"), "ѕело земла");
+        // Vowels of Extended-B and -C are found, their capitals folded away.
+        assert!(o.is_vowel('ꙋ') && o.is_vowel('ᲂ') && !o.is_vowel('Ꙋ'));
+        assert_eq!(o.read("Ꙋмъ").letters, "ꙋмъ");
     }
 }

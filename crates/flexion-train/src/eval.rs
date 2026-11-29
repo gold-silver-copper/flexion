@@ -155,6 +155,18 @@ impl Score {
         ratio(self.right, self.forms)
     }
 
+    /// The share of forms whose top candidate's letters are right, its
+    /// stress aside.
+    pub fn letters_accuracy(&self) -> f64 {
+        ratio(self.letters, self.forms)
+    }
+
+    /// Of the forms whose top candidate's letters are right, the share
+    /// whose stress is right too.
+    pub fn accent_given_letters(&self) -> f64 {
+        ratio(self.right, self.letters)
+    }
+
     /// The share of forms whose top candidate is compatible with the length
     /// the dictionary states (see [`Outcome::compatible`]).
     pub fn compatible_accuracy(&self) -> f64 {
@@ -1210,5 +1222,32 @@ mod tests {
         // A spelling that doesn't mark length both ways states it bare.
         let latin = TableLength::of(&greek, "", ["rosa", "rosam"]);
         assert!(!latin.compatible("rosa", "rōsa"));
+    }
+
+    #[test]
+    fn score_letters_accuracy_and_accent_given_letters() {
+        // Right, a stress-only miss, letters wrong too: two of three forms
+        // spelled right, one of those two stressed right; the overall score
+        // the two together.
+        let s = |forms, right, letters| Score {
+            forms,
+            right,
+            letters,
+            ..Score::default()
+        };
+        let three = s(3, 1, 2);
+        let rates = [
+            three.accuracy(),
+            three.letters_accuracy(),
+            three.accent_given_letters(),
+        ];
+        let want = [1.0 / 3.0, 2.0 / 3.0, 0.5];
+        assert!(rates.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-12));
+        let product = three.letters_accuracy() * three.accent_given_letters();
+        assert!((three.accuracy() - product).abs() < 1e-12);
+        // Nothing scored, or no letters right: zero, never NaN.
+        for none in [s(0, 0, 0), s(1, 0, 0)] {
+            assert!(none.letters_accuracy() == 0.0 && none.accent_given_letters() == 0.0);
+        }
     }
 }

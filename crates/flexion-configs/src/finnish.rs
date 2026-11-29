@@ -231,6 +231,7 @@ pub fn language() -> Language {
             ("verb", "indicative", "kurpata"),
         ],
         editions: vec![],
+        sources: vec![],
     }))
 }
 

@@ -30,6 +30,43 @@ pub struct Language {
     /// Other Wiktionary editions to learn from, after the main dump (which is
     /// the English Wiktionary's). [`Hooks::adapt`] reads their entries.
     pub editions: Vec<Edition>,
+    /// Lexicons that aren't Kaikki dumps, read after the editions (see
+    /// [`crate::extract::add_custom_source`]).
+    pub sources: Vec<CustomSource>,
+}
+
+/// Streaming entry reader for a non-Kaikki source (CSV/TSV dictionary, TEI, etc.).
+pub type EntryReader =
+    fn(&std::path::Path, &mut dyn FnMut(Entry)) -> Result<crate::kaikki::Stats, String>;
+
+/// A non-Kaikki lexicon source attached to a language config.
+pub struct CustomSource {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub file: &'static str,
+    pub license: &'static str,
+    /// For [`CustomSource`], [`Merge::NewWords`] compares against all keys
+    /// already present in the target part of speech (unlike [`Edition`], which
+    /// compares against the main dump only).
+    pub merge: Merge,
+    /// Gives the source's entries as [`Hooks::adapt`] makes an edition's:
+    /// table forms with the main dump's tags, `pos` a Kaikki part of
+    /// speech (or the part's name).
+    pub read: EntryReader,
+}
+
+/// Everything but the reader, whose address differs run to run (the key
+/// [`crate::saved::key`] hashes this).
+impl std::fmt::Debug for CustomSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CustomSource")
+            .field("id", &self.id)
+            .field("name", &self.name)
+            .field("file", &self.file)
+            .field("license", &self.license)
+            .field("merge", &self.merge)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Another Wiktionary edition's entries for the language (the Russian

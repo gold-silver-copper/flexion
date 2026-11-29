@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 
+mod analysis;
 mod choice;
 mod grammar;
 mod orthography;
@@ -8,7 +9,9 @@ mod paradigm;
 pub mod pattern;
 mod stems;
 mod stress;
+pub mod tagger;
 
+pub use analysis::{Analyses, Analysis, Index};
 pub use choice::{Choice, DISCOUNT, Reading, Rule, Side, Status, blend, by_ending, tolerates};
 #[doc(hidden)]
 pub use flexion_macros::listed as __listed;
@@ -16,11 +19,15 @@ pub use grammar::{
     Compound, FRONT_LETTERS, Grammar, Heads, Irregular, Known, ListedStem, Marks, Placement,
     Prefix, Prefixes, READINGS, ROOT_LETTERS, Separation, Trust, WORD_END, restore, sharpen,
 };
-pub use orthography::{Casing, Orthography, Stress, Written, recase};
+pub use orthography::{Casing, Orthography, Recension, Stress, Written, recase};
 pub use paradigm::{Affix, DERIVED, Form, Paradigm, Relation, Space};
 pub use sound_law;
 #[doc(hidden)]
 pub use sound_law_macros::compiled as __compiled_laws;
+pub use tagger::{
+    ContextualTagger, Feats, MorphReading, Morphology, PosAnalyzer, RawReading, TagSource,
+    TaggedToken, TrainToken, Upos, feat_value, format_feats, parse_feats,
+};
 
 /// Sound laws in `sound_law`'s notation (the body
 /// [`sound_law::sound_laws!`] reads), compiled when the crate that writes
@@ -85,6 +92,57 @@ impl Label for u16 {
     }
     fn from_index(index: usize) -> Option<Self> {
         u16::try_from(index).ok()
+    }
+}
+
+/// One part of speech's grammar, with its label types erased (object-safe).
+pub trait Inflect: Sync {
+    /// Number of cells in this part of speech.
+    fn cells(&self) -> usize;
+    /// Candidate forms for `lemma` in `cell` (empty when `cell >= cells()`,
+    /// matching [`Grammar::candidates`]).
+    fn candidates(&self, lemma: &str, cell: usize, known: &Known<'_>) -> Vec<Candidate<'_>>;
+    /// Candidate forms for `lemma` across all cells.
+    fn table(&self, lemma: &str, known: &Known<'_>) -> Vec<Vec<Candidate<'_>>>;
+    /// Total dictionary words the grammar's paradigms were learned from
+    /// (saturating at `u32::MAX`).
+    fn words(&self) -> u32;
+}
+
+impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Inflect for Grammar<'_, P, A, F> {
+    fn cells(&self) -> usize {
+        self.cells
+    }
+    fn candidates(&self, lemma: &str, cell: usize, known: &Known<'_>) -> Vec<Candidate<'_>> {
+        Grammar::candidates(self, lemma, cell, known)
+    }
+    fn table(&self, lemma: &str, known: &Known<'_>) -> Vec<Vec<Candidate<'_>>> {
+        Grammar::table(self, lemma, known)
+    }
+    fn words(&self) -> u32 {
+        self.paradigms
+            .iter()
+            .map(|p| p.words)
+            .fold(0u32, u32::saturating_add)
+    }
+}
+
+/// One part of speech's grammar read backwards, its label types erased
+/// (object-safe): Layer 2 morphological analysis.
+pub trait Analyze: Inflect {
+    /// The index [`Analyze::analyze`] reads forms with (see
+    /// [`Grammar::index`]): build it once.
+    fn index(&self) -> Index<'_>;
+    /// The readings of `surface` (see [`Grammar::analyze`]).
+    fn analyze(&self, index: &Index<'_>, surface: &str, limit: usize) -> Analyses<'_>;
+}
+
+impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Analyze for Grammar<'_, P, A, F> {
+    fn index(&self) -> Index<'_> {
+        Grammar::index(self)
+    }
+    fn analyze(&self, index: &Index<'_>, surface: &str, limit: usize) -> Analyses<'_> {
+        Grammar::analyze(self, index, surface, limit)
     }
 }
 
@@ -314,4 +372,116 @@ macro_rules! cell {
     ($place:ident) => {
         stringify!($place)
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::borrow::Cow::{Borrowed, Owned};
+
+    fn grammar(words: &[u32]) -> Grammar<'static, u8> {
+        let paradigm = |(i, &words): (usize, &u32)| Paradigm {
+            name: Owned(format!("p{i}")),
+            words,
+            lemma: Borrowed("~"),
+            parent: None,
+            inherent: Borrowed(&[]),
+            table: Owned(format!(
+                "~\t~{}\t",
+                "yie".get(i % 3..i % 3 + 1).unwrap_or("")
+            )),
+            stems: Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let counts: Vec<(u8, u32)> = (0..).zip(words.iter().copied()).collect();
+        Grammar {
+            orthography: Orthography::default(),
+            cells: 2,
+            lemma_cell: Some(0),
+            capitalized: false,
+            paradigms: Owned(words.iter().enumerate().map(paradigm).collect()),
+            paradigm: Choice {
+                side: Side::End,
+                rules: Owned(vec![Rule {
+                    ending: Borrowed(""),
+                    counts: Owned(counts),
+                    regular: true,
+                }]),
+                exceptions: Borrowed(&[]),
+            },
+            relations: Borrowed(&[]),
+            feature: None,
+            prefixes: None,
+            heads: Heads::default(),
+            compound: None,
+            kept: Borrowed(&[]),
+            accent: None,
+            laws: None,
+            spellings: Borrowed(&[]),
+            marks: None,
+            slots: Borrowed(&[]),
+            tables: Borrowed(&[]),
+            irregular: Irregular::default(),
+            smoothing: 1.0,
+            sharpness: 1.0,
+            trust: Trust::FULL,
+        }
+    }
+
+    #[test]
+    fn inflect_answers_as_the_grammar_does() {
+        let g = grammar(&[7, 3, 0]);
+        let d: &dyn Inflect = &g;
+        for forms in [&[][..], &[(1, "koti")][..]] {
+            let k = Known {
+                forms,
+                ..Known::default()
+            };
+            assert_eq!(d.cells(), g.cells);
+            for l in ["kot", "lis", ""] {
+                assert_eq!(d.table(l, &k), g.table(l, &k));
+                for c in 0..g.cells {
+                    assert_eq!(d.candidates(l, c, &k), g.candidates(l, c, &k));
+                }
+            }
+        }
+        assert!(!d.candidates("kot", 1, &Known::default()).is_empty());
+        assert!(d.candidates("kot", d.cells(), &Known::default()).is_empty());
+        assert_eq!(d.words(), g.paradigms.iter().map(|p| p.words).sum::<u32>());
+        assert_eq!((&grammar(&[]) as &dyn Inflect).words(), 0);
+        assert_eq!((&grammar(&[u32::MAX, 1]) as &dyn Inflect).words(), u32::MAX);
+        // Verify non-default label types coerce into the same `&dyn Inflect` slice.
+        let wide: Grammar<'static, u16, u16, u8> = Grammar {
+            orthography: Orthography::default(),
+            cells: 1,
+            lemma_cell: Some(0),
+            capitalized: false,
+            paradigms: Borrowed(&[]),
+            paradigm: Choice {
+                side: Side::End,
+                rules: Borrowed(&[]),
+                exceptions: Borrowed(&[]),
+            },
+            relations: Borrowed(&[]),
+            feature: None,
+            prefixes: None,
+            heads: Heads::default(),
+            compound: None,
+            kept: Borrowed(&[]),
+            accent: None,
+            laws: None,
+            spellings: Borrowed(&[]),
+            marks: None,
+            slots: Borrowed(&[]),
+            tables: Borrowed(&[]),
+            irregular: Irregular::default(),
+            smoothing: 1.0,
+            sharpness: 1.0,
+            trust: Trust::FULL,
+        };
+        let slice: [&dyn Inflect; 2] = [&g, &wide];
+        assert_eq!(slice.first().map(|x| x.cells()), Some(2));
+        assert_eq!(slice.get(1).map(|x| x.cells()), Some(1));
+    }
 }

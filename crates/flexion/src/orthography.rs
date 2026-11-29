@@ -129,15 +129,30 @@ impl Orthography<'_> {
     /// written: each word's accent is its own (the participle's on `-μέν-`,
     /// the auxiliary's), none a rule places.
     pub fn read(&self, word: &str) -> Written {
+        self.read_with(word, None)
+    }
+
+    /// [`Orthography::read`] `word` after `pre_fold` rewrites it, so that a
+    /// spelling of several letters (Old Church Slavonic `ꙋ` for `оу`) is
+    /// folded before its vowels are counted and its stress placed. Input is
+    /// NFC-composed and (when [`Self::lowercase`]) lowercased before
+    /// `pre_fold` runs, while [`Written::casing`] reflects the original input.
+    pub fn read_with(&self, word: &str, pre_fold: Option<&sound_law::Program<'_>>) -> Written {
         let composed = self.composed(word);
         let casing = casing(&composed);
         // Lowercased first, so that a capital's stress mark is read as the
-        // lowercase letter's (`Ἄδωνις`).
-        let word: &str = &if self.lowercase {
+        // lowercase letter's (`Ἄδωνις`) and lowercase pre-fold laws see
+        // capitals (`Ꙋ` → `ꙋ` → `оу`).
+        let lowered = if self.lowercase {
             composed.chars().map(lower).collect()
         } else {
             composed
         };
+        let folded = match pre_fold {
+            Some(program) => self.composed(&program.apply(&lowered)),
+            None => lowered,
+        };
+        let word: &str = &folded;
         if word.contains(' ') {
             let letters = word
                 .chars()
@@ -288,6 +303,99 @@ impl Orthography<'_> {
     }
 }
 
+/// An orthographic and typographical recension over a shared core grammar
+/// (for example, Synodal Church Slavonic print over normalized OCS), with
+/// optional abbreviation expansions and lexical/inflectional overrides.
+#[derive(Debug, Clone)]
+pub struct Recension<'a> {
+    pub name: &'a str,
+    pub orthography: Orthography<'a>,
+    /// Rewrite normalized core forms into recension surface spelling.
+    pub to_surface: sound_law::Program<'a>,
+    /// Rewrite recension surface spelling back to normalized core spelling.
+    pub from_surface: sound_law::Program<'a>,
+    /// Surface abbreviation (e.g. titla) -> normalized expansion. Multiple
+    /// entries for the same surface key represent ambiguous expansions.
+    pub abbreviations: &'a [(&'a str, &'a str)],
+    /// Corpus-backed `(lemma_key, cell, surface_override)` overrides that
+    /// supersede `to_surface` for recension-specific inflections.
+    pub overrides: &'a [(&'a str, u16, &'a str)],
+}
+
+impl Recension<'_> {
+    /// A normalized core form in the recension's spelling.
+    pub fn surface(&self, normalized: &str) -> String {
+        self.to_surface.apply(normalized)
+    }
+
+    /// `lemma_key`'s form in `cell`, normalized `normalized`, in the
+    /// recension's spelling: its override if it has one.
+    pub fn surface_for(&self, lemma_key: &str, cell: u16, normalized: &str) -> String {
+        self.overrides
+            .iter()
+            .find(|&&(k, c, _)| k == lemma_key && c == cell)
+            .map_or_else(|| self.surface(normalized), |&(_, _, s)| s.to_string())
+    }
+
+    /// The normalized forms a surface spelling may stand for: every distinct
+    /// expansion of an abbreviation, in order, else its one rewriting. Input
+    /// is NFC-composed and (when [`Orthography::lowercase`]) lowercased before
+    /// abbreviation matching and `from_surface` rewriting; abbreviation
+    /// matching also ignores stress marks and [`Orthography::dropped`] marks
+    /// (keeping titla intact).
+    pub fn normalize(&self, surface: &str) -> Vec<String> {
+        let canonical = |s: &str| -> String {
+            let c = self.orthography.composed(s);
+            if self.orthography.lowercase {
+                c.chars().map(lower).collect()
+            } else {
+                c
+            }
+        };
+        let abbrev_key = |s: &str| -> String {
+            canonical(s)
+                .chars()
+                .filter_map(|c| {
+                    if self.orthography.stress_marks.contains(c)
+                        || self.orthography.dropped.contains(c)
+                    {
+                        None
+                    } else if let Some(&(_, base, _)) =
+                        self.orthography.stressed.iter().find(|&&(p, _, _)| p == c)
+                    {
+                        Some(base)
+                    } else {
+                        Some(c)
+                    }
+                })
+                .collect()
+        };
+        let key = canonical(surface);
+        let akey = abbrev_key(surface);
+        let mut out: Vec<String> = Vec::new();
+        for &(_, expansion) in self
+            .abbreviations
+            .iter()
+            .filter(|e| abbrev_key(e.0) == akey)
+        {
+            if !out.iter().any(|o| o == expansion) {
+                out.push(expansion.to_string());
+            }
+        }
+        if out.is_empty() {
+            out.push(self.from_surface.apply(&key));
+        }
+        out
+    }
+
+    /// Read a surface spelling as the core orthography reads its normalized
+    /// form.
+    pub fn read(&self, surface: &str) -> Written {
+        self.orthography
+            .read_with(surface, Some(&self.from_surface))
+    }
+}
+
 fn lower(c: char) -> char {
     let mut l = c.to_lowercase();
     match (l.next(), l.next()) {
@@ -360,6 +468,55 @@ mod tests {
         );
         // Typed with е, looked up as the word written with ё.
         assert_eq!(RUSSIAN.key("ёжик"), RUSSIAN.key("ежик"));
+    }
+
+    const OCS: Orthography<'static> = Orthography {
+        vowels: "аеиоуъь",
+        ..RUSSIAN
+    };
+
+    const FOLD: sound_law::Program<'static> =
+        crate::laws! { classes {} rules { uk: "ꙋ" => "оу"; uk2: "ѹ" => "оу"; } };
+
+    #[test]
+    fn a_pre_fold_of_several_letters_is_read_before_stress_is_placed() {
+        for w in ["Соба́ка", "ёжик", "сꙋхо́", "", "а б"] {
+            assert_eq!(RUSSIAN.read_with(w, None), RUSSIAN.read(w));
+        }
+        for w in ["сꙋхо́", "сѹхо́"] {
+            let folded = OCS.read_with(w, Some(&FOLD));
+            assert_eq!(folded, OCS.read("соухо́"));
+            assert_eq!(folded.stress, Some(Stress { vowel: 2, kind: 0 }));
+            assert_ne!(OCS.read(w).stress, folded.stress);
+        }
+        // Capitals and NFD input are composed and case-folded before pre_fold runs,
+        // while preserving original casing.
+        assert_eq!(OCS.read_with("Ꙋчи́ти", Some(&FOLD)), OCS.read("Оучи́ти"));
+        assert_eq!(OCS.read_with("Ꙋхо́", Some(&FOLD)), OCS.read("Оухо́"));
+        assert_eq!(OCS.read_with("СꙊХО́", Some(&FOLD)), OCS.read("СОУХО́"));
+        let nfd_law = crate::laws! { classes {} rules { izh: "ѷ" => "и"; } };
+        assert_eq!(OCS.read_with("ѵ\u{30F}", Some(&nfd_law)).letters, "и");
+    }
+
+    #[test]
+    fn a_recension_round_trips_and_expands_every_reading() {
+        let r = Recension {
+            name: "test",
+            orthography: OCS,
+            to_surface: crate::laws! { classes {} rules { uk: "оу" => "ꙋ"; } },
+            from_surface: FOLD,
+            abbreviations: &[("бг҃ъ", "богъ"), ("бг҃ъ", "бгъ"), ("бг҃ъ", "богъ")],
+            overrides: &[("доухъ", 3, "доуси")],
+        };
+        for x in ["доухъ", "соухо", "градъ"] {
+            assert!(r.normalize(&r.surface(x)).contains(&x.to_string()));
+            assert_eq!(r.read(&r.surface(x)).letters, OCS.read(x).letters);
+        }
+        assert_eq!(r.normalize("бг҃ъ"), ["богъ", "бгъ"]);
+        assert_eq!(r.normalize("Бг҃ъ"), ["богъ", "бгъ"]);
+        assert_eq!(r.surface_for("доухъ", 3, "доухѣ"), "доуси");
+        assert_eq!(r.surface_for("доухъ", 2, "доухоу"), r.surface("доухоу"));
+        assert_eq!(r.surface_for("соухо", 3, "соухо"), "сꙋхо");
     }
 
     #[test]

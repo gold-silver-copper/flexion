@@ -338,6 +338,7 @@ pub fn language() -> Language {
             ("verb", "aorist", "ἀπογλορπίζω"),
         ],
         editions: vec![],
+        sources: vec![],
     })
 }
 

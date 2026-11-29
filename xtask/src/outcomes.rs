@@ -64,9 +64,10 @@ pub struct Words<'a> {
 /// mode, word, cell, right (1/0), the right answer's place (1 first; `-`
 /// if no candidate), the first candidate's probability, the right
 /// answer's, its bits, the word's group, the cell's name, what went wrong
-/// if anything (see [`flexion_train::measure::Kind`]), and whether the
-/// first answer is compatible with the length the dictionary states (1/0;
-/// see [`flexion_train::eval::TableLength`])`, tab-separated.
+/// if anything (see [`flexion_train::measure::Kind`]), whether the first
+/// answer is compatible with the length the dictionary states (1/0; see
+/// [`flexion_train::eval::TableLength`]), and whether its letters are right,
+/// its stress aside (1/0)`, tab-separated.
 #[derive(Debug, Default)]
 pub struct Saved {
     text: String,
@@ -83,8 +84,7 @@ pub fn bytes_path(path: &Path) -> std::path::PathBuf {
     std::path::PathBuf::from(name)
 }
 
-const HEADER: &str =
-    "pos\tmode\tword\tcell\tright\trank\ttop\tprobability\tbits\tgroup\tname\terror\tcompatible\n";
+const HEADER: &str = "pos\tmode\tword\tcell\tright\trank\ttop\tprobability\tbits\tgroup\tname\terror\tcompatible\tletters\n";
 
 impl Saved {
     pub fn add(&mut self, pos: &str, mode: &str, words: &Words<'_>, outcomes: &[Outcome]) {
@@ -96,13 +96,14 @@ impl Saved {
             let error = o.error.map_or(String::new(), |e| e.to_string());
             let _ = writeln!(
                 self.text,
-                "{pos}\t{mode}\t{word}\t{}\t{}\t{rank}\t{:.4}\t{:.4}\t{:.3}\t{group}\t{name}\t{error}\t{}",
+                "{pos}\t{mode}\t{word}\t{}\t{}\t{rank}\t{:.4}\t{:.4}\t{:.3}\t{group}\t{name}\t{error}\t{}\t{}",
                 o.cell,
                 u8::from(o.right()),
                 o.top,
                 o.probability,
                 o.bits,
-                u8::from(o.compatible)
+                u8::from(o.compatible),
+                u8::from(o.letters)
             );
         }
     }
@@ -123,19 +124,26 @@ impl Saved {
     }
 }
 
-/// A scored word: its group, if saved (see [`groups`]), and per cell
-/// whether it is right and whether compatible with stated length (right,
-/// in a run saved without it), with the cell's name if saved.
+/// A scored cell: right, compatible with stated length (right, in a run
+/// saved without it), and its letters right (`None` in a legacy 13-col run).
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Mark {
+    right: bool,
+    compatible: bool,
+    letters: Option<bool>,
+}
+
+/// A scored word: its group, if saved (see [`groups`]), and per cell its
+/// mark, with the cell's name if saved.
 #[derive(Default)]
 struct Scored {
     group: Option<String>,
-    cells: BTreeMap<usize, (bool, bool, Option<String>)>,
+    cells: BTreeMap<usize, (Mark, Option<String>)>,
 }
 
-/// A cell both runs scored: right in the first and in the second, whether
-/// it is one of those `--apart` names, and compatible with stated length in
-/// the first and in the second.
-type Both = (bool, bool, bool, (bool, bool));
+/// A cell both runs scored: its mark in the first and in the second, and
+/// whether it is one of those `--apart` names.
+type Both = (Mark, Mark, bool);
 
 /// `(pos, mode)` → word → its scored cells.
 type Run = BTreeMap<(String, String), BTreeMap<String, Scored>>;
@@ -162,7 +170,13 @@ fn read(path: &Path) -> Result<Run, String> {
         let name = f.get(10).map(|n| (*n).to_string());
         let right = *right == "1";
         let compatible = f.get(12).map_or(right, |c| *c == "1");
-        scored.cells.insert(cell, (right, compatible, name));
+        let letters = f.get(13).map(|l| *l == "1");
+        let mark = Mark {
+            right,
+            compatible,
+            letters,
+        };
+        scored.cells.insert(cell, (mark, name));
     }
     Ok(run)
 }
@@ -194,45 +208,9 @@ pub fn compare(a: &Path, b: &Path, apart: Option<&str>) -> Result<(), String> {
         let Some(wb) = rb.get(key) else {
             continue;
         };
-        // The words both scored, each with its group and the cells both
-        // scored (the cells named `apart` marked).
-        let mut words: Vec<(String, Vec<Both>)> = Vec::new();
-        for (word, ca) in wa {
-            let Some(cb) = wb.get(word) else {
-                continue;
-            };
-            let group = cb.group.clone().or_else(|| ca.group.clone());
-            let cells: Vec<Both> = (ca.cells.iter())
-                .filter_map(|(cell, (x, cx, na))| {
-                    let (y, cy, nb) = cb.cells.get(cell)?;
-                    let name = nb.as_deref().or(na.as_deref()).unwrap_or("");
-                    Some((*x, *y, apart.is_some_and(|p| name.contains(p)), (*cx, *cy)))
-                })
-                .collect();
-            words.push((group.unwrap_or_else(|| "?".into()), cells));
-        }
-        let row = |label: &str, keep: &dyn Fn(&str, bool) -> bool, compatible: bool| {
-            let paired: Vec<Paired> = (words.iter())
-                .map(|(g, cells)| {
-                    let mine = cells.iter().filter(|c| keep(g, c.2));
-                    mine.fold(
-                        Paired {
-                            forms: 0,
-                            a: 0,
-                            b: 0,
-                        },
-                        |p, &(x, y, _, (cx, cy))| {
-                            let (x, y) = if compatible { (cx, cy) } else { (x, y) };
-                            Paired {
-                                forms: p.forms + 1,
-                                a: p.a + usize::from(x),
-                                b: p.b + usize::from(y),
-                            }
-                        },
-                    )
-                })
-                .filter(|p| p.forms > 0)
-                .collect();
+        let words = both(wa, wb, apart);
+        let row = |label: &str, keep: &dyn Fn(&str, bool) -> bool, pick: &Pick| {
+            let paired = paired(&words, keep, pick);
             if paired.is_empty() {
                 return;
             }
@@ -254,28 +232,91 @@ pub fn compare(a: &Path, b: &Path, apart: Option<&str>) -> Result<(), String> {
                 c.p
             );
         };
-        row("all", &|_, _| true, false);
-        // A second score where a run has one: compatible with stated length.
-        if words
-            .iter()
-            .flat_map(|(_, cells)| cells)
-            .any(|&(x, y, _, (cx, cy))| x != cx || y != cy)
-        {
-            row("compatible", &|_, _| true, true);
+        let all = |_: &str, _: bool| true;
+        let right: &Pick = &|m| Some(m.right);
+        row("all", &all, right);
+        let marks = || {
+            words
+                .iter()
+                .flat_map(|(_, cells)| cells)
+                .flat_map(|c| [c.0, c.1])
+        };
+        // Second scores where both runs record them: compatible with stated
+        // length; the letters, and `accent|letters` (paired strictly over
+        // cells spelled right in both runs).
+        if marks().any(|m| m.right != m.compatible) {
+            row("compatible", &all, &|m| Some(m.compatible));
+        }
+        if marks().any(|m| m.letters.is_some_and(|l| l != m.right)) {
+            row("letters", &all, &|m| m.letters);
+            row("accent|letters", &all, &|m| {
+                m.letters.filter(|&l| l).map(|_| m.right)
+            });
         }
         if let Some(p) = apart {
-            row(&format!("cells {p}"), &|_, a| a, false);
-            row("other cells", &|_, a| !a, false);
+            row(&format!("cells {p}"), &|_, a| a, right);
+            row("other cells", &|_, a| !a, right);
         }
         let groups: std::collections::BTreeSet<&str> =
             words.iter().map(|(g, _)| g.as_str()).collect();
         if groups.len() > 1 {
             for group in groups {
-                row(group, &|g, _| g == group, false);
+                row(group, &|g, _| g == group, right);
             }
         }
     }
     Ok(())
+}
+
+/// The words both runs scored, each with its group and the cells both
+/// scored (the cells named `apart` marked).
+fn both(
+    wa: &BTreeMap<String, Scored>,
+    wb: &BTreeMap<String, Scored>,
+    apart: Option<&str>,
+) -> Vec<(String, Vec<Both>)> {
+    let mut words: Vec<(String, Vec<Both>)> = Vec::new();
+    for (word, ca) in wa {
+        let Some(cb) = wb.get(word) else {
+            continue;
+        };
+        let group = cb.group.clone().or_else(|| ca.group.clone());
+        let cells: Vec<Both> = (ca.cells.iter())
+            .filter_map(|(cell, (x, na))| {
+                let (y, nb) = cb.cells.get(cell)?;
+                let name = nb.as_deref().or(na.as_deref()).unwrap_or("");
+                Some((*x, *y, apart.is_some_and(|p| name.contains(p))))
+            })
+            .collect();
+        words.push((group.unwrap_or_else(|| "?".into()), cells));
+    }
+    words
+}
+
+/// What a row scores of a cell's mark, if anything (`accent|letters`: only
+/// the forms spelled right).
+type Pick = dyn Fn(Mark) -> Option<bool>;
+
+/// Per word (of `words`, with its group and cells), the cells `keep` keeps
+/// (by group and whether `--apart` names it) that `pick` scores in both
+/// runs, paired; words with none left out.
+fn paired(
+    words: &[(String, Vec<Both>)],
+    keep: &dyn Fn(&str, bool) -> bool,
+    pick: &Pick,
+) -> Vec<Paired> {
+    (words.iter())
+        .map(|(g, cells)| {
+            let mine = cells.iter().filter(|c| keep(g, c.2));
+            let both = mine.filter_map(|&(x, y, _)| Some((pick(x)?, pick(y)?)));
+            both.fold(Paired::default(), |p, (x, y)| Paired {
+                forms: p.forms + 1,
+                a: p.a + usize::from(x),
+                b: p.b + usize::from(y),
+            })
+        })
+        .filter(|p| p.forms > 0)
+        .collect()
 }
 
 /// Two sweeps (`cargo xtask sweep`): every language both have, compared as
@@ -360,5 +401,72 @@ fn compare_bytes(a: &Path, b: &Path) {
         #[allow(clippy::cast_possible_wrap)]
         let d = y as i64 - x as i64;
         println!("{pos:<10} {:<16} {x:>10} {y:>10} {d:>+9}", "(all)");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A scratch directory, removed when dropped.
+    struct Scratch(std::path::PathBuf);
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn outcomes_letters_column_backwards_compatible() -> Result<(), String> {
+        let base = std::env::var_os("CARGO_TARGET_TMPDIR")
+            .or_else(|| std::env::var_os("TMPDIR"))
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(std::env::temp_dir);
+        let dir = Scratch(base.join(format!("outcomes-compat-{}", std::process::id())));
+        std::fs::create_dir_all(&dir.0).map_err(|e| e.to_string())?;
+        let row = |cell: u8, right: u8, tail: &str| {
+            format!(
+                "noun\tfull\tгород#1\t{cell}\t{right}\t1\t1\t1\t0\town/on\tc\t\t{right}{tail}\n"
+            )
+        };
+        // Legacy 13-col file (missing `letters`) vs 14-col file: `all` pairs
+        // both cells, while `letters` / `accent|letters` skip unmeasured rows
+        // rather than fabricating a spelling delta.
+        let legacy = HEADER.replace("\tletters", "") + &row(0, 0, "") + &row(1, 1, "");
+        let run_a = format!("{HEADER}{}{}", row(0, 0, "\t1"), row(1, 1, "\t1"));
+        let run_b = format!("{HEADER}{}{}", row(0, 1, "\t1"), row(1, 0, "\t0"));
+        let (p_old, p_a, p_b) = (
+            dir.0.join("old.tsv"),
+            dir.0.join("a.tsv"),
+            dir.0.join("b.tsv"),
+        );
+        std::fs::write(&p_old, legacy).map_err(|e| e.to_string())?;
+        std::fs::write(&p_a, run_a).map_err(|e| e.to_string())?;
+        std::fs::write(&p_b, run_b).map_err(|e| e.to_string())?;
+        let key = ("noun".to_string(), "full".to_string());
+        let (r_old, r_a, r_b) = (read(&p_old)?, read(&p_a)?, read(&p_b)?);
+        let (Some(w_old), Some(w_a), Some(w_b)) = (r_old.get(&key), r_a.get(&key), r_b.get(&key))
+        else {
+            return Err("runs not read".into());
+        };
+        let sum = |words: &[(String, Vec<Both>)], pick: &Pick| {
+            paired(words, &|_, _| true, pick)
+                .iter()
+                .fold((0, 0, 0), |s, p| (s.0 + p.forms, s.1 + p.a, s.2 + p.b))
+        };
+        let old_vs_a = both(w_old, w_a, None);
+        assert_eq!(sum(&old_vs_a, &|m| Some(m.right)), (2, 1, 1));
+        assert_eq!(sum(&old_vs_a, &|m| m.letters), (0, 0, 0));
+        // Two 14-col runs: cell 0 is spelled right in both (a: stress wrong,
+        // b: right); cell 1 is spelled right only in a.
+        let a_vs_b = both(w_a, w_b, None);
+        assert_eq!(sum(&a_vs_b, &|m| Some(m.right)), (2, 1, 1));
+        assert_eq!(sum(&a_vs_b, &|m| m.letters), (2, 2, 1));
+        assert_eq!(
+            sum(&a_vs_b, &|m| m.letters.filter(|&l| l).map(|_| m.right)),
+            (1, 0, 1)
+        );
+        Ok(())
     }
 }
