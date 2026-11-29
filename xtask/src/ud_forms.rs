@@ -17,10 +17,15 @@ use flexion_train::{choose, learn, script};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-/// The share of lemmas (seen at least twice) with one value of a feature
-/// that makes it lexical: 90, since homographs (`Венера` the planet and the
-/// goddess) give some lemmas two.
+/// The share (percent) of lemmas seen at least twice that must each keep one
+/// state of a feature for it to be lexical: 90, since homographs (`Венера`
+/// the planet and the goddess) give some lemmas two.
 const LEXICAL: usize = 90;
+
+/// The share (percent) of those lemmas the second commonest kept state must
+/// have: a feature nearly every lemma keeps in one default state (`Degree`
+/// at `Pos`, `Abbr` not written) is not lexical but a usual state.
+const MINOR: usize = 5;
 
 const USAGE: &str = "usage: cargo xtask ud-forms <lang> <file.conllu>... [--out <file.tsv>]";
 
@@ -96,46 +101,69 @@ pub enum Loose {
 }
 
 /// [`Loose`] for each feature in `tokens` (`(lemma, feats)` of one POS) that
-/// no cell in `cells` names: lexical when at least 95% of the lemmas seen
-/// with it at least twice ([`LEXICAL`] percent) have one value of it.
+/// no cell in `cells` names. A feature's state on a token is its value or
+/// its absence. It is lexical when at least [`LEXICAL`]% of the lemmas seen
+/// at least twice keep one state, and the second commonest kept state is at
+/// least [`MINOR`]% of those (different lemmas keep different states: a
+/// noun's `Gender`); otherwise its usual state is the commonest on tokens.
 pub fn loose_features<'t>(
     cells: &[Feats],
     tokens: impl Iterator<Item = (&'t str, &'t Feats)> + Clone,
 ) -> BTreeMap<String, Loose> {
     let named: BTreeSet<&str> = cells.iter().flatten().map(|(k, _)| k.as_str()).collect();
-    let mut values: BTreeMap<&str, BTreeMap<&str, (usize, BTreeSet<&str>)>> = BTreeMap::new();
-    let mut total = 0usize;
-    for (lemma, feats) in tokens.clone() {
-        total += 1;
-        for (k, v) in feats.iter().filter(|(k, _)| !named.contains(k.as_str())) {
-            let e = values.entry(k).or_default().entry(lemma).or_default();
+    let keys: BTreeSet<&str> = (tokens.clone())
+        .flat_map(|(_, f)| f.iter().map(|(k, _)| k.as_str()))
+        .filter(|k| !named.contains(k))
+        .collect();
+    let mut out = BTreeMap::new();
+    for k in keys {
+        let mut by_lemma: BTreeMap<&str, (usize, BTreeSet<Option<&str>>)> = BTreeMap::new();
+        let mut states: BTreeMap<Option<&str>, usize> = BTreeMap::new();
+        for (lemma, feats) in tokens.clone() {
+            let v = feat_value(feats, k);
+            let e = by_lemma.entry(lemma).or_default();
             e.0 += 1;
             e.1.insert(v);
+            *states.entry(v).or_default() += 1;
         }
-    }
-    let mut out = BTreeMap::new();
-    for (k, by_lemma) in values {
-        let seen: Vec<_> = by_lemma.values().filter(|(n, _)| *n >= 2).collect();
-        let single = seen.iter().filter(|(_, vs)| vs.len() == 1).count();
-        if !seen.is_empty() && single * 100 >= seen.len() * LEXICAL {
+        let seen = by_lemma.values().filter(|(n, _)| *n >= 2).count();
+        let mut kept: BTreeMap<Option<&str>, usize> = BTreeMap::new();
+        for (_, vs) in by_lemma.values().filter(|(n, vs)| *n >= 2 && vs.len() == 1) {
+            if let Some(&v) = vs.first() {
+                *kept.entry(v).or_default() += 1;
+            }
+        }
+        let fixed: usize = kept.values().sum();
+        let mut sizes: Vec<usize> = kept.values().copied().collect();
+        sizes.sort_unstable_by(|a, b| b.cmp(a));
+        let second = sizes.get(1).copied().unwrap_or(0);
+        if seen > 0 && fixed * 100 >= seen * LEXICAL && second * 100 >= fixed * MINOR {
             out.insert(k.to_string(), Loose::Lexical);
             continue;
         }
-        let mut states: BTreeMap<Option<&str>, usize> = BTreeMap::new();
-        let mut with = 0usize;
-        for (_, feats) in tokens.clone() {
-            if let Some(v) = feat_value(feats, k) {
-                *states.entry(Some(v)).or_default() += 1;
-                with += 1;
-            }
-        }
-        states.insert(None, total - with);
         let usual = (states.into_iter())
             .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.0.cmp(&a.0)))
             .and_then(|s| s.0.map(str::to_string));
         out.insert(k.to_string(), Loose::Usual(usual));
     }
     out
+}
+
+/// Why a token with `form` and `feats` is set aside rather than compared: a
+/// form with no letters, an abbreviation (more than one character, ending in
+/// `.`), or the first feature in `loose` it writes otherwise than usual.
+pub fn set_aside(
+    form: &str,
+    loose: &BTreeMap<String, Loose>,
+    feats: &[(String, String)],
+) -> Option<String> {
+    if !form.chars().any(char::is_alphabetic) {
+        return Some("no letters".to_string());
+    }
+    if form.chars().count() > 1 && form.ends_with('.') {
+        return Some("abbreviation".to_string());
+    }
+    unusual(loose, feats)
 }
 
 /// Why a token is not compared: the first feature, in `loose`, that it
@@ -199,11 +227,6 @@ pub fn run(lang: &Language, data: &[PosData], args: &Args<'_>) -> Result<(), Str
         }
         let g = learn::learn(o, &shape, &d.lexemes, settings);
         let cells = ud::cell_ud_feats(lang, part)?;
-        if std::env::var_os("UDF_CELLS").is_some() {
-            for (i, c) in cells.iter().enumerate() {
-                eprintln!("CELL {} {i} {}", part.name, format_feats(c));
-            }
-        } // DIAG
         let mut listed = BTreeMap::new();
         for l in &d.lexemes {
             listed
@@ -216,6 +239,7 @@ pub fn run(lang: &Language, data: &[PosData], args: &Args<'_>) -> Result<(), Str
     let mut parts: BTreeMap<Upos, Part<'_>> = BTreeMap::new();
     for (upos, g, cells, listed) in &learned {
         if parts.contains_key(upos) {
+            println!("(a second grammar for {} is not checked)", upos.as_str());
             continue;
         }
         let of_pos = (all.iter())
@@ -235,25 +259,23 @@ pub fn run(lang: &Language, data: &[PosData], args: &Args<'_>) -> Result<(), Str
     let key = |w: &str| o.key(&o.read(w).letters);
     let mut tally: BTreeMap<(Upos, bool), Tally> = BTreeMap::new();
     let mut unmapped: BTreeMap<(Upos, String), usize> = BTreeMap::new();
-    let mut set_aside: BTreeMap<(Upos, String), usize> = BTreeMap::new();
+    let mut aside_by: BTreeMap<(Upos, String), usize> = BTreeMap::new();
     let mut wrong: BTreeMap<(Upos, bool, String, String, String, String), usize> = BTreeMap::new();
     let mut built: BTreeMap<(Upos, String, Vec<usize>), Built> = BTreeMap::new();
-    let (mut tokens, mut skipped) = (0usize, 0usize);
+    let mut nothing: BTreeMap<(Upos, bool), usize> = BTreeMap::new();
+    let (mut tokens, mut no_lemma, mut no_grammar) = (0usize, 0usize, 0usize);
     for t in &all {
         tokens += 1;
-        let (Some(lemma), Some(part)) = (&t.lemma, parts.get(&t.upos)) else {
-            skipped += 1;
+        let Some(part) = parts.get(&t.upos) else {
+            no_grammar += 1;
             continue;
         };
-        let why = if !t.form.chars().any(char::is_alphabetic) {
-            Some("no letters".to_string())
-        } else if t.form.chars().count() > 1 && t.form.ends_with('.') {
-            Some("abbreviation".to_string())
-        } else {
-            unusual(&part.loose, &t.feats)
+        let Some(lemma) = &t.lemma else {
+            no_lemma += 1;
+            continue;
         };
-        if let Some(why) = why {
-            *set_aside.entry((t.upos, why)).or_default() += 1;
+        if let Some(why) = set_aside(&t.form, &part.loose, &t.feats) {
+            *aside_by.entry((t.upos, why)).or_default() += 1;
             continue;
         }
         let cells = matching_cells(&part.cells, &t.feats);
@@ -265,19 +287,21 @@ pub fn run(lang: &Language, data: &[PosData], args: &Args<'_>) -> Result<(), Str
         }
         let lemma_key = key(lemma);
         let listed = part.listed.get(&lemma_key);
+        // The word built: the dictionary's spelling of a listed lemma (every
+        // mark written), else the treebank's.
+        let (word, known) = match listed {
+            Some(full) => (
+                full.as_str(),
+                Known {
+                    full: true,
+                    ..Known::default()
+                },
+            ),
+            None => (lemma.as_str(), Known::default()),
+        };
         let b = built
-            .entry((t.upos, lemma_key.clone(), cells.clone()))
+            .entry((t.upos, word.to_string(), cells.clone()))
             .or_insert_with(|| {
-                let (word, known) = match listed {
-                    Some(full) => (
-                        full.as_str(),
-                        Known {
-                            full: true,
-                            ..Known::default()
-                        },
-                    ),
-                    None => (lemma.as_str(), Known::default()),
-                };
                 let mut b = Built::default();
                 let mut shown = Vec::new();
                 for &c in &cells {
@@ -300,6 +324,10 @@ pub fn run(lang: &Language, data: &[PosData], args: &Args<'_>) -> Result<(), Str
                 b
             })
             .clone();
+        if b.first.is_empty() {
+            *nothing.entry((t.upos, listed.is_some())).or_default() += 1;
+            continue;
+        }
         let form = key(&t.form);
         let e = tally.entry((t.upos, listed.is_some())).or_default();
         e.tokens += 1;
@@ -322,9 +350,10 @@ pub fn run(lang: &Language, data: &[PosData], args: &Args<'_>) -> Result<(), Str
 
     let checked: usize = tally.values().map(|t| t.tokens).sum();
     let unmapped_n: usize = unmapped.values().sum();
-    let aside_n: usize = set_aside.values().sum();
+    let aside_n: usize = aside_by.values().sum();
+    let nothing_n: usize = nothing.values().sum();
     println!(
-        "UD form audit — {} ({} sentences, {tokens} tokens; {checked} checked, {aside_n} set aside, {unmapped_n} in no cell, {skipped} with no lemma or no grammar for their POS)",
+        "UD form audit — {} ({} sentences, {tokens} tokens; {checked} checked, {aside_n} set aside, {unmapped_n} in no cell, {nothing_n} the grammar built nothing for, {no_lemma} with no lemma, {no_grammar} of a POS with no grammar)",
         lang.display,
         sentences.len(),
     );
@@ -344,10 +373,12 @@ pub fn run(lang: &Language, data: &[PosData], args: &Args<'_>) -> Result<(), Str
             pct(t.any)
         );
     }
-    let mut aside: Vec<_> = set_aside.iter().collect();
+    let mut aside: Vec<_> = aside_by.iter().collect();
     aside.sort_by(|a, b| b.1.cmp(a.1).then_with(|| a.0.cmp(b.0)));
-    println!("\nSet aside: a feature the cells never name, not in its usual state (top 12):");
-    for ((upos, why), n) in aside.iter().take(12) {
+    println!(
+        "\nSet aside (no letters, abbreviation, or a feature no cell names not in its usual state):"
+    );
+    for ((upos, why), n) in &aside {
         println!("  {n:>6}  {} {why}", upos.as_str());
     }
     for (upos, part) in &parts {
@@ -365,9 +396,16 @@ pub fn run(lang: &Language, data: &[PosData], args: &Args<'_>) -> Result<(), Str
     }
     let mut by_count: Vec<_> = unmapped.iter().collect();
     by_count.sort_by(|a, b| b.1.cmp(a.1).then_with(|| a.0.cmp(b.0)));
-    println!("\nIn no cell (top 12):");
-    for ((upos, feats), n) in by_count.iter().take(12) {
+    println!("\nIn no cell:");
+    for ((upos, feats), n) in &by_count {
         println!("  {n:>6}  {} {feats}", upos.as_str());
+    }
+    if !nothing.is_empty() {
+        println!("\nThe grammar built nothing:");
+        for ((upos, listed), n) in &nothing {
+            let which = if *listed { "listed" } else { "unlisted" };
+            println!("  {n:>6}  {} {which}", upos.as_str());
+        }
     }
     let mut rows: Vec<_> = wrong.iter().collect();
     rows.sort_by(|a, b| b.1.cmp(a.1).then_with(|| a.0.cmp(b.0)));
@@ -444,38 +482,105 @@ mod tests {
         );
     }
 
-    #[test]
-    fn features_no_cell_names_are_lexical_or_compared_only_in_their_usual_state() {
+    /// `n` lemmas `{stem}{i}`, each seen twice with `feats(i)` both times.
+    fn kept(stem: &str, n: usize, feats: impl Fn(usize) -> &'static str) -> Vec<(String, Feats)> {
+        (0..n)
+            .flat_map(|i| std::iter::repeat_n((format!("{stem}{i}"), parse_feats(feats(i))), 2))
+            .collect()
+    }
+
+    fn loose_of(toks: &[(String, Feats)]) -> BTreeMap<String, Loose> {
         let cells: Vec<Feats> = ["Case=Nom", "Case=Gen"]
             .iter()
             .map(|f| parse_feats(f))
             .collect();
-        let toks: Vec<(&str, Feats)> = [
-            ("дом", "Case=Nom|Gender=Masc|Degree=Pos"),
-            ("дом", "Case=Gen|Gender=Masc|Degree=Pos"),
-            ("вода", "Case=Nom|Gender=Fem|Degree=Pos"),
-            ("вода", "Case=Gen|Gender=Fem|Degree=Cmp"),
-            ("вода", "Case=Gen|Gender=Fem|Degree=Pos"),
-        ]
-        .iter()
-        .map(|(l, f)| (*l, parse_feats(f)))
-        .collect();
-        let loose = loose_features(&cells, toks.iter().map(|(l, f)| (*l, f)));
-        assert_eq!(loose.get("Gender"), Some(&Loose::Lexical));
+        loose_features(&cells, toks.iter().map(|(l, f)| (l.as_str(), f)))
+    }
+
+    #[test]
+    fn a_feature_is_lexical_when_lemmas_keep_different_states_of_it() {
+        // Gender: each lemma keeps one, and lemmas keep different ones.
+        let gender = kept("n", 20, |i| {
+            if i < 12 {
+                "Case=Nom|Gender=Masc"
+            } else {
+                "Case=Nom|Gender=Fem"
+            }
+        });
+        assert_eq!(loose_of(&gender).get("Gender"), Some(&Loose::Lexical));
+        assert_eq!(loose_of(&gender).get("Case"), None);
+
+        // Degree: nearly every lemma keeps `Pos`, one also has `Cmp`. That is
+        // a usual state, not a lexical feature, so comparatives are set aside.
+        let mut degree = kept("a", 19, |_| "Case=Nom|Degree=Pos");
+        degree.extend([
+            ("b".to_string(), parse_feats("Case=Nom|Degree=Pos")),
+            ("b".to_string(), parse_feats("Case=Gen|Degree=Cmp")),
+        ]);
+        let loose = loose_of(&degree);
         assert_eq!(loose.get("Degree"), Some(&Loose::Usual(Some("Pos".into()))));
-        assert_eq!(loose.get("Case"), None);
         assert_eq!(
             unusual(&loose, &parse_feats("Case=Gen|Degree=Cmp")).as_deref(),
             Some("Degree=Cmp")
         );
+        assert_eq!(unusual(&loose, &parse_feats("Case=Gen|Degree=Pos")), None);
+
+        // Abbr: one lemma of thirty keeps `Yes`, the rest keep it unwritten.
+        let abbr = kept("w", 30, |i| {
+            if i == 0 {
+                "Abbr=Yes|Case=Nom"
+            } else {
+                "Case=Nom"
+            }
+        });
+        let loose = loose_of(&abbr);
+        assert_eq!(loose.get("Abbr"), Some(&Loose::Usual(None)));
         assert_eq!(
-            unusual(&loose, &parse_feats("Case=Gen|Degree=Pos|Gender=Fem")),
-            None
+            unusual(&loose, &parse_feats("Abbr=Yes|Case=Nom")).as_deref(),
+            Some("Abbr=Yes")
+        );
+    }
+
+    #[test]
+    fn lexical_needs_ninety_percent_of_lemmas_to_keep_one_state() {
+        // Ten lemmas seen twice: `k` of them mix `X=A` and `X=B`, the rest
+        // keep `A` or `B`.
+        let mixed = |k: usize| {
+            let mut toks = kept("m", 10 - k, |i| {
+                if i % 2 == 0 {
+                    "Case=Nom|X=A"
+                } else {
+                    "Case=Nom|X=B"
+                }
+            });
+            for i in 0..k {
+                toks.push((format!("x{i}"), parse_feats("Case=Nom|X=A")));
+                toks.push((format!("x{i}"), parse_feats("Case=Nom|X=B")));
+            }
+            loose_of(&toks).get("X").cloned()
+        };
+        assert_eq!(mixed(1), Some(Loose::Lexical));
+        assert!(matches!(mixed(2), Some(Loose::Usual(_))));
+    }
+
+    #[test]
+    fn letterless_forms_and_abbreviations_are_set_aside_first() {
+        let loose = BTreeMap::from([("Degree".to_string(), Loose::Usual(Some("Pos".into())))]);
+        let pos = parse_feats("Degree=Pos");
+        assert_eq!(
+            set_aside("2010", &loose, &pos).as_deref(),
+            Some("no letters")
         );
         assert_eq!(
-            unusual(&loose, &parse_feats("Case=Gen")).as_deref(),
-            Some("Degree=(none)")
+            set_aside("млн.", &loose, &parse_feats("Degree=Cmp")).as_deref(),
+            Some("abbreviation")
         );
+        assert_eq!(
+            set_aside("лучше", &loose, &parse_feats("Degree=Cmp")).as_deref(),
+            Some("Degree=Cmp")
+        );
+        assert_eq!(set_aside("я", &loose, &pos), None);
+        assert_eq!(set_aside(".", &loose, &pos).as_deref(), Some("no letters"));
     }
 
     #[test]
