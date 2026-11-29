@@ -784,12 +784,13 @@ impl ContextualTagger {
     }
 
     /// Posterior-like UPOS emission scores for one surface token, fused with
-    /// optional Layer 2 `readings`.
+    /// optional Layer 2 `readings` from the analyzers of the POS `asked` marks.
     fn emit_scores(
         &self,
         surface: &str,
         readings: &[RawReading],
         morph: Option<&Morphology<'_, '_>>,
+        asked: &[bool; Upos::COUNT],
     ) -> [f64; Upos::COUNT] {
         let lower = surface.to_lowercase();
         let shape = word_shape(surface);
@@ -893,6 +894,10 @@ impl ContextualTagger {
                             }
                             continue;
                         }
+                        // An analyzer that was not asked says nothing.
+                        if !asked.get(ui).copied().unwrap_or(false) {
+                            continue;
+                        }
                         if let Some(slot) = probs.get_mut(ui) {
                             match best_attested.get(ui).copied().flatten() {
                                 Some((Status::Listed, _)) => *slot = (*slot + 0.04) * 3.8,
@@ -941,19 +946,20 @@ impl ContextualTagger {
         let mut asked: Vec<[bool; Upos::COUNT]> = Vec::with_capacity(n);
         let mut emissions: Vec<[f64; Upos::COUNT]> = Vec::with_capacity(n);
 
+        let ask_log = ASK.ln();
         for &surf in surfaces {
             let mut ask = [false; Upos::COUNT];
             let readings = match morph {
                 Some(m) if analyzable(surf) && !self.in_lexicon(surf) => {
-                    let prior = self.emit_scores(surf, &[], None);
+                    let prior = self.emit_scores(surf, &[], None, &ask);
                     for (slot, &p) in ask.iter_mut().zip(&prior) {
-                        *slot = p >= ASK.ln();
+                        *slot = p >= ask_log;
                     }
                     m.analyze_some(surf, |u| ask.get(u.index()).copied().unwrap_or(false))
                 }
                 _ => Vec::new(),
             };
-            emissions.push(self.emit_scores(surf, &readings, morph));
+            emissions.push(self.emit_scores(surf, &readings, morph, &ask));
             all_readings.push(readings);
             asked.push(ask);
         }
@@ -1071,8 +1077,13 @@ impl ContextualTagger {
                     let unasked = |u: Upos| !ask.get(u.index()).copied().unwrap_or(true);
                     // PROPN falls back to NOUN readings in `resolve_token`.
                     let wanted = |u: Upos| u == upos || (upos == Upos::Propn && u == Upos::Noun);
+                    let read = |u: Upos| wanted(u) && unasked(u) && m.covers(u);
                     let asked_now = all_readings.get(i).map_or(&[][..], Vec::as_slice);
-                    let extra = m.analyze_some(surface, |u| wanted(u) && unasked(u));
+                    let extra = if read(upos) || read(Upos::Noun) {
+                        m.analyze_some(surface, read)
+                    } else {
+                        Vec::new()
+                    };
                     if extra.is_empty() {
                         asked_now
                     } else {
@@ -1340,12 +1351,13 @@ impl ContextualTagger {
         if let Some((morph_score, attested, best)) = morph_candidates.first()
             && (*attested || *morph_score >= ud_score)
         {
-            // The treebank's own guess decides which features the token has;
-            // Layer 2 only supplies their values, and only values the
-            // treebank uses for this POS. So Layer 2 never adds a key the
-            // treebank leaves out (such as `Animacy` on Russian adjectives).
+            // The suffix guess decides which features the token has; Layer 2
+            // only supplies their values, and only values the treebank uses
+            // for this POS. So Layer 2 never adds a key the guess lacks (such
+            // as `Animacy` on most Russian adjectives), and a POS the treebank
+            // never tags gets no features.
             let valid = self.pos_valid_feats.get(&upos);
-            let feats: Feats = ud_feats
+            let mut feats: Feats = ud_feats
                 .into_iter()
                 .map(|(k, v)| {
                     let layer2 = feat_value(&best.feats, &k).filter(|x| {
@@ -1355,6 +1367,8 @@ impl ContextualTagger {
                     (k, v)
                 })
                 .collect();
+            feats.sort();
+            feats.dedup();
             let lemma = if upos == Upos::Propn && matches!(word_shape(surface), Shape::InitCap) {
                 capitalize_first(&best.lemma)
             } else {

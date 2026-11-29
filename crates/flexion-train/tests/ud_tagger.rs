@@ -1,7 +1,9 @@
 //! Invariant and law tests for the Phase 3 CoNLL-U reader, `cell_ud_feats`,
 //! and Layer 5 `ContextualTagger` fused with Layer 2 `Morphology`.
 
-use flexion::{Known, Morphology, PosAnalyzer, TagSource, Upos, feat_value};
+use flexion::{
+    ContextualTagger, Known, Morphology, PosAnalyzer, TagSource, TrainToken, Upos, feat_value,
+};
 use flexion_train::extract::{Editors, Lexeme, Of};
 use flexion_train::spec::{FormSource, Group, Hooks, Language, PartOfSpeech, Spelling, TagPolicy};
 use flexion_train::{choose, conllu, features, learn, script, ud};
@@ -511,6 +513,40 @@ fn layer2_supplies_feature_values_but_the_treebank_decides_which_features() -> R
     assert_eq!(feat_value(&tok.feats, "Case"), Some("Loc"), "{tok:?}");
     assert_eq!(feat_value(&tok.feats, "Number"), Some("Sing"), "{tok:?}");
     assert_eq!(tok.feats.len(), 2, "{tok:?}");
+
+    // Training bundles given unsorted and with a key twice: the output is
+    // still canonical (sorted, no pair twice).
+    let pair = |k: &str, v: &str| (k.to_string(), v.to_string());
+    let messy = [
+        pair("Number", "Plur"),
+        pair("Case", "Loc"),
+        pair("Number", "Sing"),
+    ];
+    let nom = [pair("Case", "Nom"), pair("Number", "Sing")];
+    let token = |form, lemma, upos, feats| TrainToken {
+        form,
+        lemma: Some(lemma),
+        upos,
+        feats,
+    };
+    let sents: Vec<Vec<TrainToken<'_>>> = ["водѣ", "женѣ"]
+        .into_iter()
+        .map(|form| {
+            vec![
+                token("въ", "въ", Upos::Adp, &[]),
+                token(form, "вода", Upos::Noun, &messy),
+            ]
+        })
+        .chain([vec![token("вода", "вода", Upos::Noun, &nom)]])
+        .collect();
+    let got = ContextualTagger::train(&sents).tag(&["въ", "рукѣ"], Some(&morph));
+    let tok = got.get(1).ok_or("no token")?;
+    assert!(matches!(tok.source, TagSource::Flexion { .. }), "{tok:?}");
+    assert_eq!(
+        tok.feats,
+        vec![pair("Case", "Loc"), pair("Number", "Sing")],
+        "{tok:?}"
+    );
     Ok(())
 }
 
@@ -535,7 +571,9 @@ fn an_oov_token_decoded_as_an_unlikely_pos_is_still_read_by_its_analyzer() -> Re
     // Words in `-ѣ` are verbs here, so by its ending alone `рукѣ` is hardly
     // a noun and its noun analyzer is not asked before decoding; but after
     // `въ` the decoder makes it a noun (verbs are rare overall, so `ADP ->
-    // VERB` is unlikely), and then that analyzer reads it.
+    // VERB` is unlikely), and then that analyzer reads it. The counts put
+    // the noun prior near 0.6%, under `ASK` (1%) in `tagger.rs`: if `ASK`
+    // changes, re-check that removing the after-decoding read fails this.
     let letters: Vec<char> = "бвгдзлмнпс".chars().collect();
     let verbs: String = (0..200)
         .map(|i| {
