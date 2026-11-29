@@ -15,6 +15,8 @@ pub struct Multiword {
     pub start: u32,
     pub end: u32,
     pub form: String,
+    /// The range's FEATS column as written (`Typo=Yes`; `_` for none).
+    pub feats: String,
     pub misc: String,
 }
 
@@ -107,6 +109,7 @@ pub fn read_reader<R: BufRead>(reader: R, limit: Option<usize>) -> Result<Vec<Se
                 start,
                 end,
                 form: cols.get(1).copied().unwrap_or("").to_string(),
+                feats: cols.get(5).copied().unwrap_or("_").to_string(),
                 misc: cols.get(9).copied().unwrap_or("").to_string(),
             });
             continue;
