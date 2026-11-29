@@ -227,6 +227,10 @@ pub struct PosAnalyzer<'g> {
     /// Layer 5 to distinguish attested regular lexemes from speculative OOV
     /// stem hypotheses.
     pub known_lemmas: BTreeSet<String>,
+    /// How a corpus spells lemmas, by their key (see [`Analyze::key`]): a
+    /// reading's lemma is written so (`ἀγγέλλω` for the grammar's
+    /// `ἀγγελλω`), each key its commonest spelling.
+    pub spellings: BTreeMap<String, String>,
 }
 
 impl<'g> PosAnalyzer<'g> {
@@ -239,7 +243,47 @@ impl<'g> PosAnalyzer<'g> {
             index,
             cell_feats,
             known_lemmas: BTreeSet::new(),
+            spellings: BTreeMap::new(),
         }
+    }
+
+    /// Spell lemmas as `lemmas` (a corpus's, one per token: how often counts)
+    /// do: for each key, the commonest spelling, ties to the smallest.
+    pub fn with_spellings<I, S>(mut self, lemmas: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<str>,
+    {
+        let mut counts: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
+        for l in lemmas {
+            let l = l.as_ref();
+            *counts
+                .entry(self.grammar.key(l))
+                .or_default()
+                .entry(l.to_string())
+                .or_default() += 1;
+        }
+        self.spellings = counts
+            .into_iter()
+            .filter_map(|(k, spellings)| {
+                let best = (spellings.into_iter())
+                    .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.0.cmp(&a.0)))?;
+                Some((k, best.0))
+            })
+            .collect();
+        self
+    }
+
+    /// `lemma` as the corpus of [`PosAnalyzer::with_spellings`] spells it, if
+    /// it has its key; else as it is.
+    pub fn spell(&self, lemma: String) -> String {
+        if self.spellings.is_empty() {
+            return lemma;
+        }
+        self.spellings
+            .get(&self.grammar.key(&lemma))
+            .cloned()
+            .unwrap_or(lemma)
     }
 
     /// Attach a dictionary lemma inventory (lowercased) for this POS.
@@ -351,7 +395,7 @@ impl<'g, 'r> Morphology<'g, 'r> {
                     let attested = r.status == Status::Listed || a.has_lemma(&r.lemma);
                     out.push(RawReading {
                         upos: a.upos,
-                        lemma: r.lemma,
+                        lemma: a.spell(r.lemma),
                         paradigm: (!r.name.is_empty()).then(|| r.name.to_string()),
                         status: r.status,
                         attested,
