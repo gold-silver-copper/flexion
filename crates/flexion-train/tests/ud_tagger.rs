@@ -601,6 +601,48 @@ fn an_oov_token_decoded_as_an_unlikely_pos_is_still_read_by_its_analyzer() -> Re
 }
 
 #[test]
+fn possessive_tags_are_read_only_in_a_possessive_cell() -> Result<(), String> {
+    let mut lang = mini_lang();
+    lang.features = features! {
+        Possessed "x" {
+            Many "many" ["possessed-many"],
+        }
+        Possessor "x" {
+            First "1pl" ["first-person", "plural-possessive"],
+        }
+    };
+    let group = |name: &'static str, features: Vec<&'static str>| Group {
+        name,
+        doc: "x",
+        features,
+        all: vec![],
+        any: vec![],
+        none: vec![],
+        from_head: false,
+    };
+    lang.parts.truncate(1);
+    if let Some(noun) = lang.parts.first_mut() {
+        noun.groups = vec![
+            // Not possessive: `possessed-many` says nothing.
+            group("noun", vec!["Possessed"]),
+            // Possessive by its possessor's tag.
+            group("possessive", vec!["Possessed", "Possessor"]),
+        ];
+        noun.lemma = None;
+    }
+    let part = lang.parts.first().ok_or("no part")?;
+    let cells = ud::cell_ud_feats(&lang, part)?;
+    assert_eq!(cells.len(), 2, "{cells:?}");
+    assert_eq!(cells.first().map(Vec::len), Some(0), "{cells:?}");
+    let mine = cells.get(1).ok_or("no cell")?;
+    assert_eq!(feat_value(mine, "Number"), Some("Plur"), "{mine:?}");
+    assert_eq!(feat_value(mine, "Number[psor]"), Some("Plur"), "{mine:?}");
+    assert_eq!(feat_value(mine, "Person[psor]"), Some("1"), "{mine:?}");
+    assert_eq!(feat_value(mine, "Person"), None, "{mine:?}");
+    Ok(())
+}
+
+#[test]
 fn conllu_reader_enforces_limit_and_reports_bad_upos_or_head() -> Result<(), String> {
     let text = "\
 1\ta\ta\tNOUN\t_\t_\t0\troot\t_\t_

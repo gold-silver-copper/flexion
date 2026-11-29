@@ -44,3 +44,37 @@ fn a_possessive_cells_person_and_number_are_the_possessors() -> Result<(), Strin
     assert!(mine("Sing") && mine("Plur"), "{possessed:?}");
     Ok(())
 }
+
+#[test]
+fn every_finnish_possessor_is_written_as_the_possessors() -> Result<(), String> {
+    let fi = flexion_configs::finnish::language();
+    for part in ["noun", "verb"] {
+        let pos = fi.parts.iter().find(|p| p.name == part).ok_or("no part")?;
+        let cells = ud::cell_ud_feats(&fi, pos)?;
+        let possessed: Vec<_> = cells
+            .iter()
+            .filter(|c| feat_value(c, "Person[psor]").is_some())
+            .collect();
+        // All three persons: `talossani`, `talossasi`, `talossaan`.
+        for person in ["1", "2", "3"] {
+            assert!(
+                possessed
+                    .iter()
+                    .any(|c| feat_value(c, "Person[psor]") == Some(person)),
+                "{part}: no possessor {person}: {possessed:?}"
+            );
+        }
+        for c in &possessed {
+            // A possessor is never also the word's own person.
+            assert_eq!(feat_value(c, "Person"), None, "{part}: {c:?}");
+            // The first and second persons' number is the possessors'; the
+            // third person's suffix has none.
+            let number = feat_value(c, "Number[psor]");
+            match feat_value(c, "Person[psor]") {
+                Some("3") => assert_eq!(number, None, "{part}: {c:?}"),
+                _ => assert!(number.is_some(), "{part}: {c:?}"),
+            }
+        }
+    }
+    Ok(())
+}
