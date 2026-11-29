@@ -182,16 +182,20 @@ fn unusual(loose: &BTreeMap<String, Loose>, feats: &[(String, String)]) -> Optio
     (!off.is_empty()).then(|| off.join("|"))
 }
 
-/// `lemma` without the characters a word is not written with: what is not a
-/// letter, a combining mark, a digit, a space, a hyphen or an apostrophe (UD
-/// Finnish marks a compound's parts with `#`: `kävely#reitti`).
-pub fn lemma_letters(lemma: &str) -> String {
+/// `lemma` without the marks a treebank puts in it: a character that is not
+/// alphanumeric (letters and numbers, `is_alphanumeric`), a combining mark, a
+/// space, a hyphen or an apostrophe is dropped unless the token's own `form`
+/// is written with it. UD Finnish marks a compound's parts with `#`
+/// (`kävely#reitti`), which no form has; `Mr.`, `3,000` and Catalan
+/// `col·legi` keep theirs.
+pub fn lemma_letters(lemma: &str, form: &str) -> String {
     lemma
         .chars()
         .filter(|&c| {
             c.is_alphanumeric()
                 || unicode_normalization::char::is_combining_mark(c)
                 || matches!(c, ' ' | '-' | '\'' | '’')
+                || form.contains(c)
         })
         .collect()
 }
@@ -318,7 +322,11 @@ pub fn run(lang: &Language, data: &[PosData], args: &Args<'_>) -> Result<(), Str
         }
         // A treebank's marks inside a lemma (UD Finnish `kävely#reitti`, a
         // compound's parts) are not the word's letters.
-        let lemma = &lemma_letters(lemma);
+        let lemma = &lemma_letters(lemma, &t.form);
+        if lemma.is_empty() {
+            no_lemma += 1;
+            continue;
+        }
         let lemma_key = key(lemma);
         let listed = part.listed.get(&lemma_key);
         // The word built: the dictionary's spelling of a listed lemma (every
@@ -635,13 +643,24 @@ mod tests {
     }
 
     #[test]
-    fn a_lemma_keeps_only_what_words_are_written_with() {
-        assert_eq!(lemma_letters("kävely#reitti"), "kävelyreitti");
-        assert_eq!(lemma_letters("вода\u{301}"), "вода\u{301}");
-        assert_eq!(lemma_letters("aujourd'hui"), "aujourd'hui");
-        assert_eq!(lemma_letters("Ἰησοῦς"), "Ἰησοῦς");
-        assert_eq!(lemma_letters("jean-pierre"), "jean-pierre");
-        assert_eq!(lemma_letters("2010"), "2010");
+    fn a_lemma_drops_only_the_marks_its_form_is_not_written_with() {
+        // UD Finnish compound marks: no form has them.
+        assert_eq!(
+            lemma_letters("kävely#reitti", "kävelyreitillä"),
+            "kävelyreitti"
+        );
+        // What the form is written with stays, letter or not.
+        assert_eq!(lemma_letters("Mr.", "Mr."), "Mr.");
+        assert_eq!(lemma_letters("3,000", "3,000"), "3,000");
+        assert_eq!(lemma_letters("col·legi", "col·legis"), "col·legi");
+        // Letters, numbers, combining marks, spaces, hyphens, apostrophes stay.
+        assert_eq!(lemma_letters("вода\u{301}", "воды"), "вода\u{301}");
+        assert_eq!(lemma_letters("λο\u{301}γος", "λόγου"), "λο\u{301}γος");
+        assert_eq!(lemma_letters("aujourd'hui", "aujourd'hui"), "aujourd'hui");
+        assert_eq!(lemma_letters("jean-pierre", "jean-pierre"), "jean-pierre");
+        assert_eq!(lemma_letters("2010", "2010"), "2010");
+        // Nothing left: the caller counts it as no lemma.
+        assert_eq!(lemma_letters("#", "x"), "");
     }
 
     #[test]
