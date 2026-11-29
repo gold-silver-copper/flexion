@@ -103,8 +103,9 @@ pub enum Loose {
 /// [`Loose`] for each feature in `tokens` (`(lemma, feats)` of one POS) that
 /// no cell in `cells` names. A feature's state on a token is its value or
 /// its absence. It is lexical when at least [`LEXICAL`]% of the lemmas seen
-/// at least twice keep one state, and the second commonest kept state is at
-/// least [`MINOR`]% of those (different lemmas keep different states: a
+/// at least twice keep one state, and the second commonest kept state is
+/// kept by at least [`MINOR`]% of the lemmas that keep one (different
+/// lemmas keep different states: a
 /// noun's `Gender`); otherwise its usual state is the commonest on tokens.
 pub fn loose_features<'t>(
     cells: &[Feats],
@@ -151,7 +152,7 @@ pub fn loose_features<'t>(
 
 /// Why a token with `form` and `feats` is set aside rather than compared: a
 /// form with no letters, an abbreviation (more than one character, ending in
-/// `.`), or the first feature in `loose` it writes otherwise than usual.
+/// `.`), or the features in `loose` it writes otherwise than usual.
 pub fn set_aside(
     form: &str,
     loose: &BTreeMap<String, Loose>,
@@ -166,16 +167,19 @@ pub fn set_aside(
     unusual(loose, feats)
 }
 
-/// Why a token is not compared: the first feature, in `loose`, that it
-/// writes otherwise than the usual state.
+/// Why a token is not compared: every feature in `loose` it writes
+/// otherwise than usual (`Animacy=Inan|Variant=Short`), none if none.
 fn unusual(loose: &BTreeMap<String, Loose>, feats: &[(String, String)]) -> Option<String> {
-    loose.iter().find_map(|(k, l)| match l {
-        Loose::Lexical => None,
-        Loose::Usual(usual) => {
-            let v = feat_value(feats, k);
-            (v != usual.as_deref()).then(|| format!("{k}={}", v.unwrap_or("(none)")))
-        }
-    })
+    let off: Vec<String> = (loose.iter())
+        .filter_map(|(k, l)| match l {
+            Loose::Lexical => None,
+            Loose::Usual(usual) => {
+                let v = feat_value(feats, k);
+                (v != usual.as_deref()).then(|| format!("{k}={}", v.unwrap_or("(none)")))
+            }
+        })
+        .collect();
+    (!off.is_empty()).then(|| off.join("|"))
 }
 
 /// One part of speech's grammar, its cells' UD features, and the words the
@@ -201,6 +205,19 @@ struct Tally {
     tokens: usize,
     first: usize,
     any: usize,
+}
+
+impl Tally {
+    /// Count a token whose text form is `form` against what was `built`:
+    /// a hit when its first reading gives the form (or any candidate does,
+    /// for `any`); building nothing is a miss. Whether it was a hit.
+    fn add(&mut self, built: &Built, form: &str) -> bool {
+        let first = built.first.iter().any(|f| f == form);
+        self.tokens += 1;
+        self.first += usize::from(first);
+        self.any += usize::from(built.any.iter().any(|f| f == form));
+        first
+    }
 }
 
 pub fn run(lang: &Language, data: &[PosData], args: &Args<'_>) -> Result<(), String> {
@@ -320,21 +337,22 @@ pub fn run(lang: &Language, data: &[PosData], args: &Args<'_>) -> Result<(), Str
                             .map(|f| key(f)),
                     );
                 }
-                b.shown = shown.join("/");
+                b.shown = if shown.is_empty() {
+                    "(nothing)".to_string()
+                } else {
+                    shown.join("/")
+                };
                 b
             })
             .clone();
-        if b.first.is_empty() {
-            *nothing.entry((t.upos, listed.is_some())).or_default() += 1;
-            continue;
-        }
         let form = key(&t.form);
         let e = tally.entry((t.upos, listed.is_some())).or_default();
-        e.tokens += 1;
-        let first = b.first.contains(&form);
-        e.first += usize::from(first);
-        e.any += usize::from(b.any.contains(&form));
-        if !first {
+        // Building nothing is a miss like building the wrong form; it is
+        // also counted apart.
+        if b.first.is_empty() {
+            *nothing.entry((t.upos, listed.is_some())).or_default() += 1;
+        }
+        if !e.add(&b, &form) {
             *wrong
                 .entry((
                     t.upos,
@@ -353,7 +371,7 @@ pub fn run(lang: &Language, data: &[PosData], args: &Args<'_>) -> Result<(), Str
     let aside_n: usize = aside_by.values().sum();
     let nothing_n: usize = nothing.values().sum();
     println!(
-        "UD form audit — {} ({} sentences, {tokens} tokens; {checked} checked, {aside_n} set aside, {unmapped_n} in no cell, {nothing_n} the grammar built nothing for, {no_lemma} with no lemma, {no_grammar} of a POS with no grammar)",
+        "UD form audit — {} ({} sentences, {tokens} tokens; {checked} checked, {aside_n} set aside, {unmapped_n} in no cell, {nothing_n} of them the grammar built nothing for, {no_lemma} with no lemma, {no_grammar} of a POS with no grammar)",
         lang.display,
         sentences.len(),
     );
@@ -401,7 +419,9 @@ pub fn run(lang: &Language, data: &[PosData], args: &Args<'_>) -> Result<(), Str
         println!("  {n:>6}  {} {feats}", upos.as_str());
     }
     if !nothing.is_empty() {
-        println!("\nThe grammar built nothing:");
+        println!(
+            "\nThe grammar built nothing (misses, included above; grammar_form `(nothing)` in the TSV):"
+        );
         for ((upos, listed), n) in &nothing {
             let which = if *listed { "listed" } else { "unlisted" };
             println!("  {n:>6}  {} {which}", upos.as_str());
@@ -581,6 +601,20 @@ mod tests {
         );
         assert_eq!(set_aside("я", &loose, &pos), None);
         assert_eq!(set_aside(".", &loose, &pos).as_deref(), Some("no letters"));
+    }
+
+    #[test]
+    fn building_nothing_is_a_miss_in_the_denominator() {
+        let mut t = Tally::default();
+        let hit = Built {
+            first: vec!["дома".into()],
+            any: vec!["дома".into(), "домы".into()],
+            shown: "дома".into(),
+        };
+        assert!(t.add(&hit, "дома"));
+        assert!(!t.add(&Built::default(), "дома"));
+        assert!(!t.add(&hit, "домы"));
+        assert_eq!((t.tokens, t.first, t.any), (3, 1, 2));
     }
 
     #[test]
