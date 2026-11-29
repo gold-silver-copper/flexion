@@ -227,10 +227,12 @@ pub struct PosAnalyzer<'g> {
     /// Layer 5 to distinguish attested regular lexemes from speculative OOV
     /// stem hypotheses.
     pub known_lemmas: BTreeSet<String>,
-    /// How a corpus spells lemmas, by their key (see [`Analyze::key`]): a
-    /// reading's lemma is written so (`ἀγγέλλω` for the grammar's
-    /// `ἀγγελλω`), each key its commonest spelling.
-    pub spellings: BTreeMap<String, String>,
+    /// How a corpus spells lemmas, by their key (see [`Analyze::key`]): its
+    /// commonest spelling of the key, and every spelling it has. A reading's
+    /// lemma is written so (`ἀγγέλλω` for the grammar's `ἀγγελλω`) unless the
+    /// corpus spells it as the grammar does; the tagger then scores and
+    /// writes the corpus's spelling, as its lexicon and suffix edits do.
+    pub spellings: BTreeMap<String, (String, BTreeSet<String>)>,
 }
 
 impl<'g> PosAnalyzer<'g> {
@@ -257,8 +259,13 @@ impl<'g> PosAnalyzer<'g> {
         let mut counts: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
         for l in lemmas {
             let l = l.as_ref();
+            let key = self.grammar.key(l);
+            // A lemma with no letters the orthography keeps says nothing.
+            if key.is_empty() {
+                continue;
+            }
             *counts
-                .entry(self.grammar.key(l))
+                .entry(key)
                 .or_default()
                 .entry(l.to_string())
                 .or_default() += 1;
@@ -266,24 +273,26 @@ impl<'g> PosAnalyzer<'g> {
         self.spellings = counts
             .into_iter()
             .filter_map(|(k, spellings)| {
-                let best = (spellings.into_iter())
-                    .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.0.cmp(&a.0)))?;
-                Some((k, best.0))
+                let best = (spellings.iter())
+                    .max_by(|a, b| a.1.cmp(b.1).then_with(|| b.0.cmp(a.0)))
+                    .map(|b| b.0.clone())?;
+                Some((k, (best, spellings.into_keys().collect())))
             })
             .collect();
         self
     }
 
-    /// `lemma` as the corpus of [`PosAnalyzer::with_spellings`] spells it, if
-    /// it has its key; else as it is.
+    /// `lemma` as the corpus of [`PosAnalyzer::with_spellings`] spells it:
+    /// as it is if the corpus lacks its key or spells it so, else the key's
+    /// commonest spelling (ties to the smallest).
     pub fn spell(&self, lemma: String) -> String {
         if self.spellings.is_empty() {
             return lemma;
         }
-        self.spellings
-            .get(&self.grammar.key(&lemma))
-            .cloned()
-            .unwrap_or(lemma)
+        match self.spellings.get(&self.grammar.key(&lemma)) {
+            Some((best, all)) if !all.contains(&lemma) => best.clone(),
+            _ => lemma,
+        }
     }
 
     /// Attach a dictionary lemma inventory (lowercased) for this POS.

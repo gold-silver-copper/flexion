@@ -675,6 +675,12 @@ fn a_layer2_lemma_is_spelled_as_the_training_treebank_spells_its_key() -> Result
         Ok(tok.lemma.clone())
     };
     assert_eq!(lemma_with(&["вода", "РУКА"])?, "РУКА");
+    // The commonest spelling of the key; ties to the smallest string.
+    assert_eq!(lemma_with(&["Рука", "РУКА", "РУКА"])?, "РУКА");
+    assert_eq!(lemma_with(&["Рука", "Рука", "РУКА"])?, "Рука");
+    assert_eq!(lemma_with(&["Рука", "РУКА"])?, "РУКА");
+    // A spelling the corpus has as the grammar writes it is kept.
+    assert_eq!(lemma_with(&["рука", "РУКА", "РУКА"])?, "рука");
     // No spelling for its key: the grammar's own.
     assert_eq!(lemma_with(&["вода"])?, "рука");
     assert_eq!(lemma_with(&[])?, "рука");
