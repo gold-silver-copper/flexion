@@ -1,4 +1,4 @@
-//! `cargo xtask ud <lang> <train.conllu> <eval.conllu> [--limit N] [--recension synodal]`:
+//! `cargo xtask ud <lang> <train.conllu> <eval.conllu> [--limit N] [--recension synodal] [--errors N] [--out <prefix>]`:
 //! train a Layer 5 contextual tagger on `<train.conllu>`, fuse it with
 //! `<lang>`'s compiled Layer 2 `flexion` analyzers, and run a side-by-side
 //! ablation (`UD-only baseline` vs `flexion L2+L5`) on `<eval.conllu>`.
@@ -18,9 +18,12 @@ pub struct Options<'a> {
     pub limit: Option<usize>,
     pub recension: Option<flexion::Recension<'static>>,
     pub errors: usize,
+    /// Write the baseline's and the fused tagger's predictions on the
+    /// evaluation sentences to `<out>.base.conllu` and `<out>.fused.conllu`.
+    pub out: Option<&'a Path>,
 }
 
-const USAGE: &str = "usage: cargo xtask ud <lang> <train.conllu> <eval.conllu> [--limit N] [--recension synodal] [--errors N]";
+const USAGE: &str = "usage: cargo xtask ud <lang> <train.conllu> <eval.conllu> [--limit N] [--recension synodal] [--errors N] [--out <prefix>]";
 
 /// The arguments of `ud` after `<lang>`.
 #[derive(Debug, PartialEq, Eq)]
@@ -30,19 +33,21 @@ pub struct Args<'a> {
     pub limit: Option<usize>,
     pub recension: Option<&'a str>,
     pub errors: usize,
+    pub out: Option<&'a str>,
 }
 
 /// Read `<train> <eval>` and the `ud` flags; anything starting with `-` is
 /// a flag, every flag takes a value, and a value never starts with `-`.
 pub fn parse_args(args: &[String]) -> Result<Args<'_>, String> {
-    let (mut paths, mut limit, mut recension, mut errors) = (Vec::new(), None, None, 0);
+    let (mut paths, mut limit, mut recension, mut errors, mut out) =
+        (Vec::new(), None, None, 0, None);
     let mut rest = args.iter();
     while let Some(a) = rest.next() {
         if !a.starts_with('-') {
             paths.push(a.as_str());
             continue;
         }
-        if !matches!(a.as_str(), "--limit" | "--errors" | "--recension") {
+        if !matches!(a.as_str(), "--limit" | "--errors" | "--recension" | "--out") {
             return Err(format!("unknown flag {a}; {USAGE}"));
         }
         let value = rest
@@ -57,6 +62,7 @@ pub fn parse_args(args: &[String]) -> Result<Args<'_>, String> {
         match a.as_str() {
             "--limit" => limit = Some(count()?),
             "--errors" => errors = count()?,
+            "--out" => out = Some(value.as_str()),
             _ => recension = Some(value.as_str()),
         }
     }
@@ -69,6 +75,7 @@ pub fn parse_args(args: &[String]) -> Result<Args<'_>, String> {
         limit,
         recension,
         errors,
+        out,
     })
 }
 
@@ -227,6 +234,21 @@ pub fn run(lang: &Language, data: &[PosData], opt: &Options<'_>) -> Result<(), S
         fused.elapsed_ms
     );
 
+    if let Some(out) = opt.out {
+        for (name, m) in [("base", None), ("fused", Some(&morph))] {
+            let preds: Vec<Vec<flexion::TaggedToken>> = (eval_sents.iter())
+                .map(|s| {
+                    let surf: Vec<&str> = s.tokens.iter().map(|t| t.form.as_str()).collect();
+                    tagger.tag(&surf, m)
+                })
+                .collect();
+            let path = suffixed(out, &format!(".{name}.conllu"));
+            std::fs::write(&path, write_conllu(&eval_sents, &preds)?)
+                .map_err(|e| format!("{}: {e}", path.display()))?;
+            eprintln!("wrote {}", path.display());
+        }
+    }
+
     if opt.errors > 0 {
         println!(
             "\nSample OOV open-class lemma mismatches (up to {}):",
@@ -282,6 +304,87 @@ pub fn run(lang: &Language, data: &[PosData], opt: &Options<'_>) -> Result<(), S
     Ok(())
 }
 
+/// `prefix` with `suffix` appended to its last component (`run.v1` and
+/// `.base.conllu` give `run.v1.base.conllu`; no extension is replaced).
+pub fn suffixed(prefix: &Path, suffix: &str) -> std::path::PathBuf {
+    let mut name = prefix.as_os_str().to_owned();
+    name.push(suffix);
+    name.into()
+}
+
+/// `sentences` as CoNLL-U with each word's lemma, UPOS and features those of
+/// `preds` (the same words, in order), everything else (ids, forms,
+/// multiword ranges and their forms, FEATS and MISC, heads, relations, MISC,
+/// `# sent_id`, `# text`) the gold's. XPOS is left out; so are empty nodes,
+/// other comments and DEPS, which the reader does not keep (the CoNLL 2018
+/// scorer's word-level scores ignore them). An error
+/// when a sentence's predictions are not one per word.
+pub fn write_conllu(
+    sentences: &[conllu::Sentence],
+    preds: &[Vec<flexion::TaggedToken>],
+) -> Result<String, String> {
+    use std::fmt::Write as _;
+    if sentences.len() != preds.len() {
+        return Err(format!(
+            "{} sentences but predictions for {}",
+            sentences.len(),
+            preds.len()
+        ));
+    }
+    let blank = |s: &str| {
+        if s.is_empty() {
+            "_".to_string()
+        } else {
+            s.to_string()
+        }
+    };
+    let mut out = String::new();
+    for (i, (s, p)) in sentences.iter().zip(preds).enumerate() {
+        if s.tokens.len() != p.len() {
+            return Err(format!(
+                "sentence {} ({}): {} words but {} predictions",
+                i + 1,
+                s.sent_id.as_deref().unwrap_or("no sent_id"),
+                s.tokens.len(),
+                p.len()
+            ));
+        }
+        if let Some(id) = &s.sent_id {
+            let _ = writeln!(out, "# sent_id = {id}");
+        }
+        if let Some(text) = &s.text {
+            let _ = writeln!(out, "# text = {text}");
+        }
+        for (t, pred) in s.tokens.iter().zip(p) {
+            for m in s.multiword.iter().filter(|m| m.start == t.id) {
+                let _ = writeln!(
+                    out,
+                    "{}-{}\t{}\t_\t_\t_\t{}\t_\t_\t_\t{}",
+                    m.start,
+                    m.end,
+                    m.form,
+                    blank(&m.feats),
+                    blank(&m.misc)
+                );
+            }
+            let head = t.head.map_or_else(|| "_".to_string(), |h| h.to_string());
+            let _ = writeln!(
+                out,
+                "{}\t{}\t{}\t{}\t_\t{}\t{head}\t{}\t_\t{}",
+                t.id,
+                t.form,
+                blank(&pred.lemma),
+                pred.upos.as_str(),
+                flexion::format_feats(&pred.feats),
+                blank(&t.deprel),
+                blank(&t.misc),
+            );
+        }
+        out.push('\n');
+    }
+    Ok(out)
+}
+
 fn row(label: &str, base: f64, fused: f64) {
     let delta = fused - base;
     println!(
@@ -301,6 +404,101 @@ mod tests {
     }
 
     #[test]
+    fn written_predictions_carry_the_predicted_labels_on_the_gold_words() -> Result<(), String> {
+        let gold = conllu::parse_str(
+            "# sent_id = s1\n# text = во доме\n\
+             1-2\tво\t_\t_\t_\tTypo=Yes\t_\t_\t_\tSpaceAfter=No\n\
+             1\tв\tв\tADP\t_\t_\t2\tcase\t_\t_\n\
+             2\tо\tо\tADP\t_\t_\t3\tcase\t_\t_\n\
+             3\tдоме\tдом\tNOUN\t_\tCase=Loc|Number=Sing\t0\troot\t_\tGloss=house\n\n",
+        )?;
+        // Predictions that differ from gold in every predicted field.
+        let pred = |i: usize, t: &conllu::Token| flexion::TaggedToken {
+            surface: t.form.clone(),
+            upos: flexion::Upos::X,
+            lemma: format!("p{i}"),
+            feats: flexion::parse_feats("Foreign=Yes"),
+            confidence: 1.0,
+            source: flexion::TagSource::Lexicon,
+            alternatives: Vec::new(),
+        };
+        let preds: Vec<Vec<flexion::TaggedToken>> = (gold.iter())
+            .map(|s| {
+                s.tokens
+                    .iter()
+                    .enumerate()
+                    .map(|(i, t)| pred(i, t))
+                    .collect()
+            })
+            .collect();
+        let back = conllu::parse_str(&write_conllu(&gold, &preds)?)?;
+        let syntax = |s: &[conllu::Sentence]| -> Vec<_> {
+            (s.iter().flat_map(|s| &s.tokens))
+                .map(|t| {
+                    (
+                        t.id,
+                        t.form.clone(),
+                        t.head,
+                        t.deprel.clone(),
+                        t.misc.clone(),
+                    )
+                })
+                .collect()
+        };
+        assert_eq!(syntax(&back), syntax(&gold));
+        let labels: Vec<_> = (back.iter().flat_map(|s| &s.tokens))
+            .map(|t| (t.lemma.clone(), t.upos, flexion::format_feats(&t.feats)))
+            .collect();
+        let want: Vec<_> = (preds.iter().flatten())
+            .map(|p| {
+                (
+                    Some(p.lemma.clone()),
+                    p.upos,
+                    flexion::format_feats(&p.feats),
+                )
+            })
+            .collect();
+        assert_eq!(labels, want);
+        let mwt = |s: &[conllu::Sentence]| -> Vec<_> {
+            (s.iter().flat_map(|s| &s.multiword))
+                .map(|m| {
+                    (
+                        m.start,
+                        m.end,
+                        m.form.clone(),
+                        m.feats.clone(),
+                        m.misc.clone(),
+                    )
+                })
+                .collect()
+        };
+        assert_eq!(mwt(&back), mwt(&gold));
+        let ids = |s: &[conllu::Sentence]| -> Vec<_> {
+            s.iter()
+                .map(|s| (s.sent_id.clone(), s.text.clone()))
+                .collect()
+        };
+        assert_eq!(ids(&back), ids(&gold));
+
+        // One prediction short is an error, not a shorter sentence.
+        let mut short = preds.clone();
+        if let Some(s) = short.first_mut() {
+            s.pop();
+        }
+        assert!(write_conllu(&gold, &short).is_err());
+        assert!(write_conllu(&gold, &[]).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn out_files_append_to_the_prefix() {
+        let p = |s: &str| suffixed(Path::new(s), ".base.conllu");
+        assert_eq!(p("runs/bg.v1"), Path::new("runs/bg.v1.base.conllu"));
+        assert_eq!(p("runs/bg"), Path::new("runs/bg.base.conllu"));
+        assert_ne!(p("runs/bg.v1"), p("runs/bg.v2"));
+    }
+
+    #[test]
     fn ud_args_take_two_paths_and_valued_known_flags_only() {
         assert_eq!(
             parse("a b --limit 3 --recension synodal --errors 2"),
@@ -310,9 +508,14 @@ mod tests {
                 limit: Some(3),
                 recension: Some("synodal"),
                 errors: 2,
+                out: None,
             })
         );
         assert_eq!(parse("--limit 0 a b").map(|a| a.limit), Ok(Some(0)));
+        assert_eq!(
+            parse("a b --out runs/bg.v1").map(|a| a.out),
+            Ok(Some("runs/bg.v1"))
+        );
         for bad in [
             "a",
             "a b c",
@@ -324,6 +527,8 @@ mod tests {
             "a b --bogus 1",
             "a b --recension -x",
             "a --limit b c",
+            "a b --out",
+            "a b --out -x",
         ] {
             assert!(parse(bad).is_err(), "{bad:?} accepted");
         }
