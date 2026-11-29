@@ -233,33 +233,14 @@ fn run() -> Result<(), String> {
             args.iter().any(|a| a == "--parts"),
         ),
         "ud" => {
-            const UD_USAGE: &str = "usage: cargo xtask ud <lang> <train.conllu> <eval.conllu> [--limit N] [--recension synodal] [--errors N]";
-            let (mut paths, mut limit, mut recension, mut errors) = (Vec::new(), None, None, 0);
-            let mut rest = args.iter().skip(2);
-            while let Some(a) = rest.next() {
-                if !a.starts_with('-') {
-                    paths.push(a.as_str());
-                    continue;
-                }
-                let value = rest
-                    .next()
-                    .filter(|v| !v.starts_with("--"))
-                    .ok_or_else(|| format!("{a} needs a value; {UD_USAGE}"))?;
-                let count = || {
-                    value
-                        .parse::<usize>()
-                        .map_err(|_| format!("bad {a} {value:?}"))
-                };
-                match a.as_str() {
-                    "--limit" => limit = Some(count()?),
-                    "--errors" => errors = count()?,
-                    "--recension" => recension = Some(value.as_str()),
-                    _ => return Err(format!("unknown flag {a}; {UD_USAGE}")),
-                }
-            }
-            let [train, eval] = paths.as_slice() else {
-                return Err(UD_USAGE.into());
-            };
+            let ud::Args {
+                train,
+                eval,
+                limit,
+                recension,
+                errors,
+            } = ud::parse_args(args.get(2..).unwrap_or_default())?;
+            let recension = ud::recension(&lang, recension)?;
             let data = load(&lang)?;
             let options = ud::Options {
                 train: std::path::Path::new(train),
