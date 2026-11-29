@@ -157,7 +157,7 @@ pub fn train_tagger(sentences: &[Sentence]) -> ContextualTagger {
                 .iter()
                 .map(|t| TrainToken {
                     form: t.form.as_str(),
-                    lemma: t.lemma.as_str(),
+                    lemma: t.lemma.as_deref(),
                     upos: t.upos,
                     feats: t.feats.as_slice(),
                 })
@@ -177,6 +177,10 @@ pub struct UdReport {
     pub open_oov_tokens: usize,
     pub upos_correct: usize,
     pub oov_upos_correct: usize,
+    /// Lemma denominators: tokens whose gold lemma is given (not `_`).
+    pub lemma_tokens: usize,
+    pub open_lemma_tokens: usize,
+    pub open_oov_lemma_tokens: usize,
     pub lemma_correct: usize,
     pub open_lemma_correct: usize,
     pub open_oov_lemma_correct: usize,
@@ -217,13 +221,13 @@ impl UdReport {
         Self::pct(self.oov_upos_correct, self.oov_tokens)
     }
     pub fn lemma_acc(&self) -> f64 {
-        Self::pct(self.lemma_correct, self.tokens)
+        Self::pct(self.lemma_correct, self.lemma_tokens)
     }
     pub fn open_lemma_acc(&self) -> f64 {
-        Self::pct(self.open_lemma_correct, self.open_tokens)
+        Self::pct(self.open_lemma_correct, self.open_lemma_tokens)
     }
     pub fn open_oov_lemma_acc(&self) -> f64 {
-        Self::pct(self.open_oov_lemma_correct, self.open_oov_tokens)
+        Self::pct(self.open_oov_lemma_correct, self.open_oov_lemma_tokens)
     }
     pub fn feats_f1(&self) -> f64 {
         Self::f1(self.feats_tp, self.feats_pred, self.feats_gold)
@@ -298,9 +302,20 @@ pub fn evaluate(
                 }
             }
 
-            let gold_l = norm_lemma(&gold.lemma, orthography);
-            let pred_l = norm_lemma(&pred.lemma, orthography);
-            let lemma_ok = gold_l == pred_l;
+            // Tokens without a gold lemma are left out of every lemma score.
+            let gold_l = gold.lemma.as_deref().map(|l| norm_lemma(l, orthography));
+            if gold_l.is_some() {
+                r.lemma_tokens += 1;
+                if open {
+                    r.open_lemma_tokens += 1;
+                    if oov {
+                        r.open_oov_lemma_tokens += 1;
+                    }
+                }
+            }
+            let lemma_ok = gold_l
+                .as_ref()
+                .is_some_and(|g| *g == norm_lemma(&pred.lemma, orthography));
             if lemma_ok {
                 r.lemma_correct += 1;
                 if open {
@@ -331,36 +346,101 @@ pub fn evaluate(
                 r.feats_exact += 1;
             }
 
-            // Syncretism disambiguation metric: when Layer 2 returned >= 2
-            // distinct cells for the chosen reading's lemma and `lemma_ok`,
-            // check whether the chosen cell achieved the maximum feature overlap
-            // with `gold.feats` among those cells.
-            if lemma_ok && let TagSource::Flexion { cell: Some(_), .. } = &pred.source {
-                let same_lemma: Vec<&flexion::MorphReading> = pred
-                    .alternatives
-                    .iter()
-                    .filter(|a| norm_lemma(&a.lemma, orthography) == gold_l && a.cell.is_some())
-                    .collect();
-                if same_lemma.len() >= 2 && !gold_set.is_empty() {
-                    let best_possible = same_lemma
-                        .iter()
-                        .map(|a| a.feats.iter().filter(|kv| gold_set.contains(kv)).count())
-                        .max()
-                        .unwrap_or(0);
-                    let chosen_overlap = pred.alternatives.first().map_or(0, |a| {
-                        a.feats.iter().filter(|kv| gold_set.contains(kv)).count()
-                    });
-                    if best_possible > 0 {
-                        r.syncretic_gold += 1;
-                        if chosen_overlap == best_possible {
-                            r.syncretic_best_cell += 1;
-                        }
-                    }
-                }
+            if lemma_ok
+                && let Some(gold_l) = &gold_l
+                && let Some(hit) = syncretic_hit(pred, &gold_set, gold_l, orthography)
+            {
+                r.syncretic_gold += 1;
+                r.syncretic_best_cell += usize::from(hit);
             }
         }
     }
 
     r.elapsed_ms = start.elapsed().as_secs_f64() * 1000.0;
     r
+}
+
+/// Syncretism disambiguation for one correctly lemmatized token: `None`
+/// unless Layer 2 emitted a cell and offered >= 2 distinct cells of the gold
+/// lemma `gold_l` sharing features with `gold`; otherwise whether the emitted
+/// cell has the most features in common with `gold` among those cells.
+fn syncretic_hit(
+    pred: &flexion::TaggedToken,
+    gold: &BTreeSet<&(String, String)>,
+    gold_l: &str,
+    orthography: Option<&Orthography<'_>>,
+) -> Option<bool> {
+    let TagSource::Flexion {
+        cell: Some(chosen), ..
+    } = &pred.source
+    else {
+        return None;
+    };
+    let mut cells: BTreeMap<u16, usize> = BTreeMap::new();
+    for a in &pred.alternatives {
+        if let Some(c) = a.cell
+            && norm_lemma(&a.lemma, orthography) == gold_l
+        {
+            let shared = a.feats.iter().filter(|kv| gold.contains(kv)).count();
+            let o = cells.entry(c).or_insert(0);
+            *o = (*o).max(shared);
+        }
+    }
+    let best = cells.values().copied().max().unwrap_or(0);
+    (cells.len() >= 2 && best > 0).then(|| cells.get(chosen) == Some(&best))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use flexion::{MorphReading, Status, TaggedToken, parse_feats};
+
+    fn reading(cell: u16, feats: &str) -> MorphReading {
+        MorphReading {
+            lemma: "луна".into(),
+            upos: Upos::Noun,
+            feats: parse_feats(feats),
+            paradigm: None,
+            status: Some(Status::Regular),
+            cell: Some(cell),
+            probability: 0.5,
+        }
+    }
+
+    fn token(chosen: u16, alternatives: Vec<MorphReading>) -> TaggedToken {
+        TaggedToken {
+            surface: "лунѣ".into(),
+            upos: Upos::Noun,
+            lemma: "луна".into(),
+            feats: Vec::new(),
+            confidence: 1.0,
+            source: TagSource::Flexion {
+                paradigm: String::new(),
+                status: Status::Regular,
+                cell: Some(chosen),
+            },
+            alternatives,
+        }
+    }
+
+    #[test]
+    fn syncretism_counts_distinct_cells_and_scores_the_emitted_one() {
+        let gold_feats = parse_feats("Case=Loc|Number=Sing");
+        let gold: BTreeSet<&(String, String)> = gold_feats.iter().collect();
+        let (dat, loc) = (
+            reading(4, "Case=Dat|Number=Sing"),
+            reading(6, "Case=Loc|Number=Sing"),
+        );
+        let hit = |t: &TaggedToken| syncretic_hit(t, &gold, "луна", None);
+
+        // One cell read twice is not syncretism.
+        assert_eq!(hit(&token(4, vec![dat.clone(), dat.clone()])), None);
+        // The emitted cell decides, wherever it ranks among the alternatives.
+        assert_eq!(hit(&token(6, vec![dat.clone(), loc.clone()])), Some(true));
+        assert_eq!(hit(&token(4, vec![loc.clone(), dat.clone()])), Some(false));
+        // A better cell ranked past any display cut still counts.
+        let mut many = vec![dat.clone(); 6];
+        many.push(loc);
+        assert_eq!(hit(&token(4, many)), Some(false));
+    }
 }

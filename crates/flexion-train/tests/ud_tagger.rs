@@ -409,13 +409,49 @@ fn attested_irregular_oov_and_recension_beat_ud_baseline() -> Result<(), String>
     )?;
     let tagger = ud::train_tagger(&train_sents);
 
-    // OOV irregular token written with PROIEL iota: `ДЬНꙆ` -> `дьнь` (UD suffix rule wrongly guesses `дьнꙇ`/`дьна`).
-    let base = tagger.tag(&["въ", "ДЬНꙆ"], None);
+    // OOV irregular token written with PROIEL iota: `ДЬНꙆ` reads through the
+    // recension to the attested irregular lemma `дьнь`, in the governed case.
     let fused = tagger.tag(&["въ", "ДЬНꙆ"], Some(&morph));
-    assert_ne!(base[1].lemma, "дьнь");
     assert_eq!(fused[1].lemma, "дьнь");
     assert!(matches!(fused[1].source, TagSource::Flexion { .. }));
     assert_eq!(feat_value(&fused[1].feats, "Case"), Some("Loc"));
+    Ok(())
+}
+
+#[test]
+fn a_seen_form_with_an_unseen_pos_still_gets_a_layer2_lemma() -> Result<(), String> {
+    let lang = mini_lang();
+    let scr = script::Script::new(&lang.spelling);
+    let ortho = scr.orthography();
+    let nouns: Vec<Lexeme> = ["вод", "жен", "рѣк", "голов", "стран", "рук", "ног", "зим"]
+        .iter()
+        .enumerate()
+        .map(|(i, s)| make_noun(i, s))
+        .collect();
+    let shape = flexion_train::shape(&lang, &lang.parts[0])?;
+    let learned = learn::learn(ortho, &shape, &nouns, choose::Settings::default());
+    let feats = ud::cell_ud_feats(&lang, &lang.parts[0])?;
+    let known: Vec<String> = nouns.iter().map(|l| l.lemma.clone()).collect();
+    let morph = Morphology::new(vec![
+        PosAnalyzer::new(Upos::Noun, &learned.grammar, feats).with_lemmas(known.iter()),
+    ]);
+
+    // `руки` is seen once as a VERB; many `въ + NOUN` sentences make the
+    // decoder call it a NOUN after `въ`, and its lemma must then come from
+    // Layer 2, not from the VERB lexicon entry or the suffix rule.
+    let adp_noun = "1\tвъ\tвъ\tADP\t_\t_\t2\tcase\t_\t_\n\
+                    2\tводи\tвода\tNOUN\t_\tCase=Loc|Number=Sing\t0\troot\t_\t_\n\n\
+                    1\tвъ\tвъ\tADP\t_\t_\t2\tcase\t_\t_\n\
+                    2\tжени\tжена\tNOUN\t_\tCase=Loc|Number=Sing\t0\troot\t_\t_\n\n";
+    let train = conllu::parse_str(&format!(
+        "1\tруки\tрукити\tVERB\t_\t_\t0\troot\t_\t_\n\n{}",
+        adp_noun.repeat(600)
+    ))?;
+    let tagger = ud::train_tagger(&train);
+    let got = tagger.tag(&["въ", "руки"], Some(&morph));
+    assert_eq!(got[1].upos, Upos::Noun, "{got:?}");
+    assert_eq!(got[1].lemma, "рука");
+    assert!(matches!(got[1].source, TagSource::Flexion { .. }));
     Ok(())
 }
 

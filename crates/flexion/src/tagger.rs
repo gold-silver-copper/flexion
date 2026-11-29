@@ -211,6 +211,8 @@ pub struct TaggedToken {
     pub feats: Feats,
     pub confidence: f32,
     pub source: TagSource,
+    /// Every Layer 2 `(lemma, cell)` reading considered for this token, best
+    /// first (empty when no analyzer read it).
     pub alternatives: Vec<MorphReading>,
 }
 
@@ -357,8 +359,8 @@ impl<'g, 'r> Morphology<'g, 'r> {
     }
 }
 
-/// Internal per-analyzer reading keeping all syncretic cells intact for
-/// contextual disambiguation.
+/// One Layer 2 reading from [`Morphology::analyze_all`], keeping all
+/// syncretic cells intact for contextual disambiguation.
 #[derive(Debug, Clone)]
 pub struct RawReading {
     pub upos: Upos,
@@ -376,7 +378,8 @@ pub struct RawReading {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrainToken<'a> {
     pub form: &'a str,
-    pub lemma: &'a str,
+    /// `None` when the treebank leaves the lemma unspecified (`_`).
+    pub lemma: Option<&'a str>,
     pub upos: Upos,
     pub feats: &'a [(String, String)],
 }
@@ -432,7 +435,7 @@ fn word_shape(s: &str) -> Shape {
     Shape::Lower
 }
 
-/// Suffix of at most `len` trailing characters from `lower`.
+/// The last `len` characters of `lower`, or `None` when it is shorter.
 fn suffix_chars(lower: &str, len: usize) -> Option<String> {
     let count = lower.chars().count();
     if count < len {
@@ -470,7 +473,6 @@ const CONTEXT_KEYS: &[&str] = &["Case", "Number", "Gender", "Person", "Tense", "
 
 const BOS: usize = Upos::COUNT;
 const MAX_SUFFIX: usize = 6;
-const BEAM_UPOS: usize = 5;
 
 type FeatPairCounts = BTreeMap<(String, String), u32>;
 
@@ -503,6 +505,8 @@ pub struct ContextualTagger {
     /// Observed `(Key, Val)` pairs per `Upos` in the UD training treebank, used
     /// to project Layer 2 features onto the target treebank's annotation schema.
     pos_valid_feats: BTreeMap<Upos, BTreeSet<(String, String)>>,
+    /// `log_trans` for every `(prev2, prev1, cur)`, filled once after training.
+    trans: Vec<f64>,
 }
 
 impl ContextualTagger {
@@ -528,6 +532,7 @@ impl ContextualTagger {
             adj_feat: BTreeMap::new(),
             prev_pos_feat: BTreeMap::new(),
             pos_valid_feats: BTreeMap::new(),
+            trans: Vec::new(),
         };
 
         for sent in sentences {
@@ -571,11 +576,13 @@ impl ContextualTagger {
                     .or_default()
                     .entry(u)
                     .or_insert(0) += 1;
-                *lex.lemmas
-                    .entry(u)
-                    .or_default()
-                    .entry(tok.lemma.to_string())
-                    .or_insert(0) += 1;
+                if let Some(lemma) = tok.lemma {
+                    *lex.lemmas
+                        .entry(u)
+                        .or_default()
+                        .entry(lemma.to_string())
+                        .or_insert(0) += 1;
+                }
                 *lex.feats
                     .entry(u)
                     .or_default()
@@ -589,14 +596,13 @@ impl ContextualTagger {
                     .or_default()
                     .entry(feats_vec.clone())
                     .or_insert(0) += 1;
-                if !tok.feats.is_empty() {
-                    let valid = t.pos_valid_feats.entry(u).or_default();
-                    for kv in tok.feats {
-                        valid.insert(kv.clone());
-                    }
-                }
+                // Seen with `FEATS = _` only is `Some(empty)`, unlike an unseen POS.
+                let valid = t.pos_valid_feats.entry(u).or_default();
+                valid.extend(tok.feats.iter().cloned());
 
-                let edit = suffix_edit(&lower, &tok.lemma.to_lowercase());
+                let edit = tok
+                    .lemma
+                    .and_then(|l| suffix_edit(&lower, &l.to_lowercase()));
                 for len in 1..=MAX_SUFFIX {
                     if let Some(sfx) = suffix_chars(&lower, len) {
                         *t.suffix_pos
@@ -694,7 +700,20 @@ impl ContextualTagger {
             }
         }
 
+        t.trans = (0..=Upos::COUNT)
+            .flat_map(|p2| (0..=Upos::COUNT).map(move |p1| (p2, p1)))
+            .flat_map(|(p2, p1)| (0..Upos::COUNT).map(move |c| (p2, p1, c)))
+            .map(|(p2, p1, c)| t.log_trans(p2, p1, c))
+            .collect();
         t
+    }
+
+    /// Cached `log P(cur | prev2, prev1)`.
+    fn trans(&self, prev2: usize, prev1: usize, cur: usize) -> f64 {
+        self.trans
+            .get((prev2 * (Upos::COUNT + 1) + prev1) * Upos::COUNT + cur)
+            .copied()
+            .unwrap_or(-20.0)
     }
 
     /// Number of unique lowercased forms in the training lexicon.
@@ -824,8 +843,9 @@ impl ContextualTagger {
             }
             probs = cur;
 
-            // Fuse Layer 2 flexion analyses on OOV tokens using attested
-            // (Listed or known-lexicon) hits strongly and speculative hits gently.
+            // Fuse Layer 2 flexion analyses on OOV tokens: only attested
+            // (Listed or known-lexicon) hits move the POS distribution;
+            // speculative readings are left to lemma resolution.
             if let Some(m) = morph
                 && !readings.is_empty()
                 && !matches!(shape, Shape::Punct | Shape::Digit)
@@ -900,77 +920,78 @@ impl ContextualTagger {
             return Vec::new();
         }
 
-        // Step 1: Collect Layer 2 readings (if attached) and per-token UPOS emissions.
+        // Step 1: Layer 2 readings of OOV tokens (they shape the emissions)
+        // and per-token UPOS emissions. Seen tokens are analyzed lazily in
+        // Step 3, only when their decoded POS needs it.
+        let analyzable = |surf: &str| !matches!(word_shape(surf), Shape::Punct | Shape::Digit);
         let mut all_readings: Vec<Vec<RawReading>> = Vec::with_capacity(n);
         let mut emissions: Vec<[f64; Upos::COUNT]> = Vec::with_capacity(n);
-        let mut beam_tags: Vec<Vec<usize>> = Vec::with_capacity(n);
 
         for &surf in surfaces {
-            let lower = surf.to_lowercase();
-            // Skip Layer 2 analysis on unambiguous closed/seen tokens to keep
-            // throughput high while still analyzing every OOV or lexically
-            // ambiguous word.
-            let needs_morph = match self.lexicon.get(&lower) {
-                None => true,
-                Some(lex) => lex.lemmas.values().any(|m| m.len() > 1),
-            };
             let readings = morph
-                .filter(|_| needs_morph && !matches!(word_shape(surf), Shape::Punct | Shape::Digit))
+                .filter(|_| analyzable(surf) && !self.in_lexicon(surf))
                 .map(|m| m.analyze_all(surf))
                 .unwrap_or_default();
-            let emit = self.emit_scores(surf, &readings, morph);
-            let mut order: Vec<(usize, f64)> = emit.iter().copied().enumerate().collect();
-            order.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-            order.truncate(BEAM_UPOS);
-            beam_tags.push(order.into_iter().map(|(i, _)| i).collect());
-            emissions.push(emit);
+            emissions.push(self.emit_scores(surf, &readings, morph));
             all_readings.push(readings);
         }
 
-        // Step 2: Second-order Viterbi decoding over `(prev_upos, cur_upos)`.
-        // dp_cur maps `(prev_tag, cur_tag) -> best_score`.
-        let mut dp: BTreeMap<(usize, usize), f64> = BTreeMap::new();
-        let mut back: Vec<BTreeMap<(usize, usize), usize>> = Vec::with_capacity(n);
+        // Step 2: Second-order Viterbi decoding over `(prev_upos, cur_upos)`
+        // across all tags (no beam, so a transition-favoured tag is never
+        // pruned on emission alone). `dp[prev][cur]` is the best score of a
+        // path ending `prev, cur` (`prev == BOS` at the first token), and
+        // `back[i][prev][cur]` the tag before `prev` on that path.
+        type Lattice<T> = [[T; Upos::COUNT]; Upos::COUNT + 1];
+        let unreached: Lattice<f64> = [[f64::NEG_INFINITY; Upos::COUNT]; Upos::COUNT + 1];
+        let mut dp = unreached;
+        let mut back: Vec<Lattice<usize>> = Vec::with_capacity(n);
 
-        if let (Some(first_beam), Some(first_emit)) = (beam_tags.first(), emissions.first()) {
-            let mut bp = BTreeMap::new();
-            for &cur in first_beam {
-                let score =
-                    self.log_trans(BOS, BOS, cur) + first_emit.get(cur).copied().unwrap_or(-20.0);
-                dp.insert((BOS, cur), score);
-                bp.insert((BOS, cur), BOS);
+        if let (Some(first_emit), Some(row)) = (emissions.first(), dp.get_mut(BOS)) {
+            for (cur, slot) in row.iter_mut().enumerate() {
+                *slot = self.trans(BOS, BOS, cur) + first_emit.get(cur).copied().unwrap_or(-20.0);
             }
-            back.push(bp);
+            back.push([[BOS; Upos::COUNT]; Upos::COUNT + 1]);
         }
 
-        for i in 1..n {
-            let mut next_dp: BTreeMap<(usize, usize), f64> = BTreeMap::new();
-            let mut bp: BTreeMap<(usize, usize), usize> = BTreeMap::new();
-            let cur_beam = beam_tags.get(i).map_or(&[][..], Vec::as_slice);
-            let cur_emit = emissions.get(i);
-
-            for &cur in cur_beam {
-                let em = cur_emit.and_then(|e| e.get(cur).copied()).unwrap_or(-20.0);
-                for (&(prev2, prev1), &prev_score) in &dp {
-                    let cand = prev_score + self.log_trans(prev2, prev1, cur) + em;
-                    let key = (prev1, cur);
-                    let better = next_dp.get(&key).is_none_or(|&old| cand > old);
-                    if better {
-                        next_dp.insert(key, cand);
-                        bp.insert(key, prev2);
+        for emit in emissions.iter().skip(1) {
+            let mut next = unreached;
+            let mut bp = [[BOS; Upos::COUNT]; Upos::COUNT + 1];
+            for (prev2, row) in dp.iter().enumerate() {
+                for (prev1, &prev_score) in row.iter().enumerate() {
+                    if !prev_score.is_finite() {
+                        continue;
+                    }
+                    let (Some(next_row), Some(bp_row)) = (next.get_mut(prev1), bp.get_mut(prev1))
+                    else {
+                        continue;
+                    };
+                    for (cur, (slot, from)) in
+                        next_row.iter_mut().zip(bp_row.iter_mut()).enumerate()
+                    {
+                        let em = emit.get(cur).copied().unwrap_or(-20.0);
+                        let cand = prev_score + self.trans(prev2, prev1, cur) + em;
+                        if cand > *slot {
+                            *slot = cand;
+                            *from = prev2;
+                        }
                     }
                 }
             }
-            dp = next_dp;
+            dp = next;
             back.push(bp);
         }
 
-        // Backtrack best UPOS path and compute simple softmax confidence at each position.
+        // Backtrack the best UPOS path (ties go to the smallest `(prev, cur)`).
         let mut chosen_idx = vec![Upos::X.index(); n];
-        let best_end = dp
-            .iter()
-            .map(|(&(p1, cur), &sc)| ((p1, cur), sc + self.log_eos(cur)))
-            .max_by(|a, b| a.1.total_cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+        let mut best_end: Option<((usize, usize), f64)> = None;
+        for (p1, row) in dp.iter().enumerate() {
+            for (cur, &sc) in row.iter().enumerate() {
+                let total = sc + self.log_eos(cur);
+                if sc.is_finite() && best_end.is_none_or(|(_, b)| total > b) {
+                    best_end = Some(((p1, cur), total));
+                }
+            }
+        }
 
         if let Some(((mut prev1, mut cur), _)) = best_end {
             for i in (0..n).rev() {
@@ -980,7 +1001,9 @@ impl ContextualTagger {
                 if i > 0 {
                     let prev2 = back
                         .get(i)
-                        .and_then(|m| m.get(&(prev1, cur)).copied())
+                        .and_then(|m| m.get(prev1))
+                        .and_then(|r| r.get(cur))
+                        .copied()
                         .unwrap_or(BOS);
                     cur = prev1;
                     prev1 = prev2;
@@ -1011,7 +1034,18 @@ impl ContextualTagger {
 
             let prev_tok = i.checked_sub(1).and_then(|p| out.get(p));
             let active_adp = self.nearest_adp(i, surfaces, &upos_seq);
-            let readings = all_readings.get(i).map_or(&[][..], Vec::as_slice);
+            // A seen form whose decoded POS has no single training lemma
+            // (unseen for that POS, or lexically ambiguous) is analyzed now.
+            let lazy: Vec<RawReading>;
+            let readings = match (morph, self.lexicon.get(&surface.to_lowercase())) {
+                (Some(m), Some(lex))
+                    if analyzable(surface) && lex.lemmas.get(&upos).is_none_or(|l| l.len() > 1) =>
+                {
+                    lazy = m.analyze_all(surface);
+                    lazy.as_slice()
+                }
+                _ => all_readings.get(i).map_or(&[][..], Vec::as_slice),
+            };
 
             let (lemma, feats, source, alternatives) =
                 self.resolve_token(surface, upos, prev_tok, active_adp, readings);
@@ -1156,17 +1190,12 @@ impl ContextualTagger {
         // suffix-edit likelihood, suffix-feature match, and contextual agreement.
         let mut morph_candidates: Vec<(f64, bool, MorphReading)> = Vec::new();
         for r in &matching {
-            let attested_bonus = if r.status == Status::Listed {
-                4.2
-            } else if r.attested {
-                3.4
-            } else {
-                match r.status {
-                    Status::Regular => 0.25,
-                    Status::Unsettled => -0.6,
-                    Status::Unattested => -1.2,
-                    Status::Listed => 4.2,
-                }
+            let attested_bonus = match r.status {
+                Status::Listed => 4.2,
+                _ if r.attested => 3.4,
+                Status::Regular => 0.25,
+                Status::Unsettled => -0.6,
+                Status::Unattested => -1.2,
             };
             let edit_ll = self.log_edit_prob(&lower, &r.lemma, upos);
             let edit_weight = if r.attested { 0.45 } else { 1.0 };
@@ -1214,11 +1243,8 @@ impl ContextualTagger {
                 .then_with(|| a.2.cell.cmp(&b.2.cell))
         });
 
-        let alternatives: Vec<MorphReading> = morph_candidates
-            .iter()
-            .take(5)
-            .map(|(_, _, m)| m.clone())
-            .collect();
+        let alternatives: Vec<MorphReading> =
+            morph_candidates.iter().map(|(_, _, m)| m.clone()).collect();
 
         // Case A: `(lower, upos)` was seen in UD training lexicon.
         if let Some(lex) = self.lexicon.get(&lower)
@@ -1226,29 +1252,23 @@ impl ContextualTagger {
             && !lemma_map.is_empty()
         {
             let lemma_tot: f64 = lemma_map.values().copied().sum::<u32>().max(1) as f64;
+            let attested: BTreeSet<String> = matching
+                .iter()
+                .filter(|r| r.attested)
+                .map(|r| r.lemma.to_lowercase())
+                .collect();
+            let boost = |l: &str| {
+                if attested.contains(&l.to_lowercase()) {
+                    0.25
+                } else {
+                    0.0
+                }
+            };
             let best_lemma = lemma_map
                 .iter()
                 .max_by(|(la, ca), (lb, cb)| {
-                    let fa = if matching.iter().any(|r| {
-                        r.attested
-                            && (r.lemma.eq_ignore_ascii_case(la)
-                                || r.lemma.to_lowercase() == la.to_lowercase())
-                    }) {
-                        0.25
-                    } else {
-                        0.0
-                    };
-                    let fb = if matching.iter().any(|r| {
-                        r.attested
-                            && (r.lemma.eq_ignore_ascii_case(lb)
-                                || r.lemma.to_lowercase() == lb.to_lowercase())
-                    }) {
-                        0.25
-                    } else {
-                        0.0
-                    };
-                    let sa = (**ca as f64 / lemma_tot).ln() + fa;
-                    let sb = (**cb as f64 / lemma_tot).ln() + fb;
+                    let sa = (**ca as f64 / lemma_tot).ln() + boost(la);
+                    let sb = (**cb as f64 / lemma_tot).ln() + boost(lb);
                     sa.total_cmp(&sb).then_with(|| lb.cmp(la))
                 })
                 .map_or_else(|| lower.clone(), |(l, _)| l.clone());
@@ -1478,19 +1498,19 @@ mod tests {
         let sent = vec![
             TrainToken {
                 form: "в",
-                lemma: "в",
+                lemma: Some("в"),
                 upos: Upos::Adp,
                 feats: &[],
             },
             TrainToken {
                 form: "доме",
-                lemma: "дом",
+                lemma: Some("дом"),
                 upos: Upos::Noun,
                 feats: &f_loc,
             },
             TrainToken {
                 form: "стол",
-                lemma: "стол",
+                lemma: Some("стол"),
                 upos: Upos::Noun,
                 feats: &f_nom,
             },
@@ -1504,5 +1524,24 @@ mod tests {
         assert_eq!(a[1].upos, Upos::Noun);
         assert_eq!(a[1].lemma, "дом");
         assert!(a.iter().all(|t| (0.0..=1.0).contains(&t.confidence)));
+    }
+
+    #[test]
+    fn decoding_keeps_every_tag_and_survives_empty_training() {
+        // An unseen shape ties every emission, so only transitions can pick
+        // the one trained tag: no emission-only pruning may drop it.
+        let foo = TrainToken {
+            form: "foo",
+            lemma: None,
+            upos: Upos::X,
+            feats: &[],
+        };
+        let tagger = ContextualTagger::train(&[vec![foo]]);
+        assert_eq!(tagger.tag(&["BAR"], None)[0].upos, Upos::X);
+
+        let empty = ContextualTagger::train(&[]);
+        let got = empty.tag(&["a", "b"], None);
+        assert_eq!(got.len(), 2);
+        assert_eq!(got, empty.tag(&["a", "b"], None));
     }
 }

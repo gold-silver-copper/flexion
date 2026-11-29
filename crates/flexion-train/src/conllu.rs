@@ -23,7 +23,8 @@ pub struct Multiword {
 pub struct Token {
     pub id: u32,
     pub form: String,
-    pub lemma: String,
+    /// `None` when the treebank leaves the lemma unspecified (`_`).
+    pub lemma: Option<String>,
     pub upos: Upos,
     pub xpos: String,
     pub feats: Feats,
@@ -46,13 +47,16 @@ pub struct Sentence {
 pub fn read_reader<R: BufRead>(reader: R, limit: Option<usize>) -> Result<Vec<Sentence>, String> {
     let mut sentences = Vec::new();
     let mut cur = Sentence::default();
+    if limit == Some(0) {
+        return Ok(sentences);
+    }
 
     for (idx, line) in reader.lines().enumerate() {
         let line_no = idx + 1;
         let line = line.map_err(|e| format!("line {line_no}: {e}"))?;
         let trimmed = line.trim_end_matches(['\r', '\n']);
 
-        if trimmed.is_empty() {
+        if trimmed.trim().is_empty() {
             if !cur.tokens.is_empty() {
                 sentences.push(std::mem::take(&mut cur));
                 if limit.is_some_and(|n| sentences.len() >= n) {
@@ -65,15 +69,11 @@ pub fn read_reader<R: BufRead>(reader: R, limit: Option<usize>) -> Result<Vec<Se
         }
 
         if let Some(comment) = trimmed.strip_prefix('#') {
-            let comment = comment.trim();
-            if let Some(id) = comment.strip_prefix("sent_id")
-                && let Some((_, val)) = id.split_once('=')
-            {
-                cur.sent_id = Some(val.trim().to_string());
-            } else if let Some(text) = comment.strip_prefix("text")
-                && let Some((_, val)) = text.split_once('=')
-            {
-                cur.text = Some(val.trim().to_string());
+            // Exact keys only: `# text_en = …` must not overwrite `# text`.
+            match comment.split_once('=').map(|(k, v)| (k.trim(), v.trim())) {
+                Some(("sent_id", v)) => cur.sent_id = Some(v.to_string()),
+                Some(("text", v)) => cur.text = Some(v.to_string()),
+                _ => {}
             }
             continue;
         }
@@ -88,18 +88,21 @@ pub fn read_reader<R: BufRead>(reader: R, limit: Option<usize>) -> Result<Vec<Se
 
         let id_col = cols.first().copied().unwrap_or("");
         // Empty nodes (`1.1`) belong only to enhanced UD graphs.
-        if id_col.contains('.') {
+        if let Some((a, b)) = id_col.split_once('.') {
+            if a.parse::<u32>().is_err() || b.parse::<u32>().map_or(true, |b| b == 0) {
+                return Err(format!("line {line_no}: bad empty node id {id_col:?}"));
+            }
             continue;
         }
 
-        // Multiword token range (`1-2`).
+        // Multiword token range (`1-2`), with `1 <= start < end`.
         if let Some((a, b)) = id_col.split_once('-') {
-            let start: u32 = a
-                .parse()
-                .map_err(|_| format!("line {line_no}: bad MWT start id {id_col:?}"))?;
-            let end: u32 = b
-                .parse()
-                .map_err(|_| format!("line {line_no}: bad MWT end id {id_col:?}"))?;
+            let (Ok(start), Ok(end)) = (a.parse::<u32>(), b.parse::<u32>()) else {
+                return Err(format!("line {line_no}: bad MWT range {id_col:?}"));
+            };
+            if start == 0 || start >= end {
+                return Err(format!("line {line_no}: bad MWT range {id_col:?}"));
+            }
             cur.multiword.push(Multiword {
                 start,
                 end,
@@ -111,14 +114,15 @@ pub fn read_reader<R: BufRead>(reader: R, limit: Option<usize>) -> Result<Vec<Se
 
         let id: u32 = id_col
             .parse()
-            .map_err(|_| format!("line {line_no}: bad token id {id_col:?}"))?;
+            .ok()
+            .filter(|&id| id >= 1)
+            .ok_or_else(|| format!("line {line_no}: bad token id {id_col:?}"))?;
         let form = cols.get(1).copied().unwrap_or("").to_string();
-        let lemma_col = cols.get(2).copied().unwrap_or("_");
-        let lemma = if lemma_col == "_" {
-            form.clone()
-        } else {
-            lemma_col.to_string()
-        };
+        let lemma = cols
+            .get(2)
+            .copied()
+            .filter(|&l| l != "_")
+            .map(str::to_string);
         let upos_col = cols.get(3).copied().unwrap_or("_");
         let upos = Upos::parse(upos_col)
             .ok_or_else(|| format!("line {line_no}: unknown UPOS {upos_col:?}"))?;
@@ -192,7 +196,7 @@ mod tests {
         assert_eq!(s.multiword[0].start, 1);
         assert_eq!(s.multiword[0].end, 2);
         assert_eq!(s.tokens.len(), 3);
-        assert_eq!(s.tokens[2].lemma, "libro");
+        assert_eq!(s.tokens[2].lemma.as_deref(), Some("libro"));
         assert_eq!(s.tokens[2].upos, Upos::Noun);
         assert_eq!(
             s.tokens[2].feats,
@@ -206,7 +210,39 @@ mod tests {
 
     #[test]
     fn malformed_column_count_reports_line_error() {
-        let err = parse_str("1\tbroken\tNOUN\n").expect_err("must fail");
-        assert!(err.contains("line 1"));
+        // Nine otherwise valid columns: only the column count is wrong.
+        let err = parse_str("1\ta\ta\tNOUN\t_\t_\t0\troot\t_\n").expect_err("must fail");
+        assert!(err.contains("line 1") && err.contains("10 tab-separated columns"));
+    }
+
+    #[test]
+    fn limit_counts_blank_terminated_sentences_exactly() -> Result<(), String> {
+        let three = "1\ta\ta\tNOUN\t_\t_\t0\troot\t_\t_\n\n".repeat(3);
+        let read = |n| read_reader(std::io::Cursor::new(three.as_bytes()), n).map(|s| s.len());
+        assert_eq!(read(Some(0))?, 0);
+        assert_eq!(read(Some(2))?, 2);
+        assert_eq!(read(None)?, 3);
+        // Reading stops at the limit: a malformed line after it is never seen.
+        let tail = format!("{three}broken\n");
+        let got = read_reader(std::io::Cursor::new(tail.as_bytes()), Some(3))?;
+        assert_eq!(got.len(), 3);
+        Ok(())
+    }
+
+    #[test]
+    fn metadata_keys_ids_and_missing_lemmas_are_read_exactly() -> Result<(), String> {
+        let s = parse_str(
+            "# text = del libro\n# text_en = of the book\n# sent_id_orig = x\n# sent_id = s1\n\
+             1\tde\t_\tADP\t_\t_\t0\troot\t_\t_\n \t\n",
+        )?;
+        assert_eq!(s.len(), 1);
+        assert_eq!(s[0].text.as_deref(), Some("del libro"));
+        assert_eq!(s[0].sent_id.as_deref(), Some("s1"));
+        assert_eq!(s[0].tokens[0].lemma, None);
+        for bad in ["0-1", "2-2", "3-1", "0", "1.x", "1.0"] {
+            let line = format!("{bad}\ta\ta\tNOUN\t_\t_\t0\troot\t_\t_\n");
+            assert!(parse_str(&line).is_err(), "{bad} accepted");
+        }
+        Ok(())
     }
 }

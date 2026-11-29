@@ -73,6 +73,12 @@ pub fn run(lang: &Language, data: &[PosData], opt: &Options<'_>) -> Result<(), S
     let mut morph = Morphology::new(analyzers);
     if let Some(rec) = opt.recension {
         match rec {
+            "synodal" if lang.name != "old_church_slavonic" => {
+                return Err(format!(
+                    "--recension synodal is Old Church Slavonic's, not {}'s",
+                    lang.name
+                ));
+            }
             "synodal" => {
                 morph =
                     morph.with_recension(flexion_configs::old_church_slavonic::synodal_recension());
@@ -175,8 +181,11 @@ pub fn run(lang: &Language, data: &[PosData], opt: &Options<'_>) -> Result<(), S
             let base_p = tagger.tag(&surf, None);
             let fused_p = tagger.tag(&surf, Some(&morph));
             for ((g, b), f) in sent.tokens.iter().zip(&base_p).zip(&fused_p) {
-                if !tagger.in_lexicon(&g.form) && g.upos.is_open_inflecting() {
-                    let gk = orthography.key(&orthography.read(&g.lemma).letters);
+                if let Some(gold_lemma) = &g.lemma
+                    && !tagger.in_lexicon(&g.form)
+                    && g.upos.is_open_inflecting()
+                {
+                    let gk = orthography.key(&orthography.read(gold_lemma).letters);
                     let fk = orthography.key(&orthography.read(&f.lemma).letters);
                     if gk != fk {
                         let alts: Vec<String> = f
@@ -196,7 +205,7 @@ pub fn run(lang: &Language, data: &[PosData], opt: &Options<'_>) -> Result<(), S
                         println!(
                             "  form={:<18} gold={:<16}[{}] base={:<16} pred={:<16}[{:?}] alts=[{}]",
                             g.form,
-                            g.lemma,
+                            gold_lemma,
                             g.upos,
                             b.lemma,
                             f.lemma,
