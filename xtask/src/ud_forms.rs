@@ -13,7 +13,7 @@ use flexion_train::conllu;
 use flexion_train::extract::PosData;
 use flexion_train::spec::Language;
 use flexion_train::ud;
-use flexion_train::{choose, learn, script};
+use flexion_train::{choose, script};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -256,11 +256,7 @@ pub fn run(lang: &Language, data: &[PosData], args: &Args<'_>) -> Result<(), Str
         if d.lexemes.is_empty() {
             continue;
         }
-        let mut shape = flexion_train::shape(lang, part)?;
-        if let Some(m) = &marks {
-            shape.marks = Some(m.of(part.name));
-        }
-        let g = learn::learn(o, &shape, &d.lexemes, settings);
+        let g = flexion_train::learn_part(lang, part, data, o, marks.as_ref(), |_| true, settings)?;
         let cells = ud::cell_ud_feats(lang, part)?;
         let mut listed = BTreeMap::new();
         for l in &d.lexemes {

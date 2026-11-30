@@ -39,17 +39,26 @@ pub fn files(
         let cells = Cells::new(lang, part.spec)?;
         out.extend(grammar_files(lang, part.spec, part.learned, &cells));
     }
-    let mut grammar: Vec<String> = out
+    out.push((
+        "README.md".to_string(),
+        readme(lang, report, &grammar_names(&out)),
+    ));
+    Ok(out)
+}
+
+/// The names of the grammar files among a crate's `files` (see [`files`]),
+/// as [`readme`] lays them out.
+pub fn grammar_names(files: &[(String, String)]) -> Vec<String> {
+    let mut grammar: Vec<String> = files
         .iter()
         .filter_map(|(path, _)| Some(path.strip_prefix("src/")?.split_once('/')?.1.to_string()))
         .collect();
-    if out.iter().any(|(path, _)| path == "src/marks.rs") {
+    if files.iter().any(|(path, _)| path == "src/marks.rs") {
         grammar.push("marks.rs".to_string());
     }
     grammar.sort();
     grammar.dedup();
-    out.push(("README.md".to_string(), readme(lang, report, &grammar)));
-    Ok(out)
+    grammar
 }
 
 /// The language's marks model: one for every part of speech (see

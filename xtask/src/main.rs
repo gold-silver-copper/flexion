@@ -888,24 +888,28 @@ fn try_tenth(
                 a.class.exceptions.len(),
             );
         }
+        let scored = |input| {
+            eval::outcomes(
+                g,
+                &g.orthography,
+                stated,
+                &test,
+                input,
+                &learned.seen,
+                |c| !is_held(c),
+            )
+        };
+        let headword = scored(eval::Input::Headword);
         if test.is_empty() {
             println!("  no held-out words: no score (–)");
         } else {
             // The floor learns from the same words as the grammar, every edition's.
             let main: Vec<&Lexeme> = train.iter().collect();
-            let out = eval::outcomes(
-                g,
-                &g.orthography,
-                stated,
-                &test,
-                eval::Input::Headword,
-                &learned.seen,
-                |c| !is_held(c),
-            );
-            let s = eval::Score::of(&out);
+            let out = &headword;
+            let s = eval::Score::of(out);
             let pct = |(f, r): (usize, usize)| 100.0 * r as f64 / f.max(1) as f64;
             let floored = eval::floor(&g.orthography, stated, &main, &test, g.lemma_cell);
-            let (floor, floor_unseen) = eval::floor_shares(&out, &floored);
+            let (floor, floor_unseen) = eval::floor_shares(out, &floored);
             println!(
                 "  floor {:.2}% (unseen cells {:.2}%); seen cells {:.2}% ({}), unseen cells {:.2}% ({})",
                 100.0 * floor,
@@ -915,7 +919,7 @@ fn try_tenth(
                 pct(s.unseen),
                 s.unseen.0
             );
-            let c = measure::compare(&eval::against_floor(&out, &floored, |_| true, false));
+            let c = measure::compare(&eval::against_floor(out, &floored, |_| true, false));
             println!(
                 "  against the floor (letters, same forms): {:+.2} ({:+.2} … {:+.2}), {} words better, {} worse, sign p {:.2e}",
                 100.0 * (c.b - c.a),
@@ -927,7 +931,7 @@ fn try_tenth(
             );
             if !stated.is_empty() {
                 // A second score, never more right forms: see `eval::TableLength`.
-                let c = measure::compare(&eval::against_floor(&out, &floored, |_| true, true));
+                let c = measure::compare(&eval::against_floor(out, &floored, |_| true, true));
                 println!(
                     "  compatible with stated length (a second score; top-1 stays the score): top-1 {:.2}% (strictly {:.2}%), floor {:.2}% (strictly {:.2}%); against the floor {:+.2} ({:+.2} … {:+.2}), {} words better, {} worse, sign p {:.2e}",
                     100.0 * s.compatible_accuracy(),
@@ -969,10 +973,10 @@ fn try_tenth(
                     100.0 * c.high
                 );
             }
-            floor_cells(&out, &floored, &names);
-            let (lo, hi) = measure::interval(&eval::by_word(&out));
-            let (on, rest) = flexion_train::pipeline::strata(&train, g, &test, &out);
-            let phrases = eval::Score::of(&eval::phrases(&out, &test));
+            floor_cells(out, &floored, &names);
+            let (lo, hi) = measure::interval(&eval::by_word(out));
+            let (on, rest) = flexion_train::pipeline::strata(&train, g, &test, out);
+            let phrases = eval::Score::of(&eval::phrases(out, &test));
             if phrases.forms > 0 {
                 println!(
                     "  phrases (the dictionary writes with a space): top-1 {:.2}% of {} forms",
@@ -986,7 +990,7 @@ fn try_tenth(
                 100.0 * lo,
                 100.0 * hi,
                 100.0 * s.any_accuracy(),
-                100.0 * eval::ceiling(&g.orthography, &test, &out),
+                100.0 * eval::ceiling(&g.orthography, &test, out),
                 pct(s.lemma),
                 s.lemma.0,
                 100.0 * on.accuracy(),
@@ -1024,16 +1028,15 @@ fn try_tenth(
             cells: &names,
         };
         for input in inputs {
-            let out = eval::outcomes(
-                g,
-                &g.orthography,
-                stated,
-                &test,
-                input,
-                &learned.seen,
-                |c| !is_held(c),
-            );
-            let s = eval::Score::of(&out);
+            let fresh;
+            let out = match input {
+                eval::Input::Headword => &headword,
+                _ => {
+                    fresh = scored(input);
+                    &fresh
+                }
+            };
+            let s = eval::Score::of(out);
             if s.words == 0 {
                 continue;
             }
@@ -1049,7 +1052,7 @@ fn try_tenth(
             }
             println!("    errors: {}", s.census());
             if blocks.len() > 1 {
-                let (mean, scores) = eval::by_block(&out, &blocks);
+                let (mean, scores) = eval::by_block(out, &blocks);
                 let named: Vec<(String, eval::Score)> = cells
                     .groups
                     .iter()
@@ -1069,7 +1072,7 @@ fn try_tenth(
                 .map(|&(n, r, p)| format!("{:.2}→{:.2} ({n})", p / n as f64, r as f64 / n as f64))
                 .collect();
             println!("    stated → right: {}", bins.join(", "));
-            saved.add(part.name, &outcomes::mode(input), &saving, &out);
+            saved.add(part.name, &outcomes::mode(input), &saving, out);
         }
         if !held.is_empty() {
             let out = eval::outcomes(
@@ -1179,8 +1182,9 @@ fn try_tenth(
                 for (cell, fs) in l.cells.iter().enumerate() {
                     let Some(want) = fs.first() else { continue };
                     let c = g.candidates(typed, cell, &known);
+                    // No candidate at all is the worst error.
                     if c.first()
-                        .is_some_and(|c| !eval::same_form(&g.orthography, &c.form, want))
+                        .is_none_or(|c| !eval::same_form(&g.orthography, &c.form, want))
                     {
                         let top: Vec<String> = c.iter().take(2).map(ToString::to_string).collect();
                         println!(
@@ -1822,18 +1826,18 @@ fn inspect(
         lang.parts.get(pi).ok_or("part")?,
         data.get(pi).ok_or("data")?,
     );
-    let mut shape = flexion_train::shape(lang, part)?;
     let kept = |l: &Lexeme| holdout.is_none_or(|fold| eval::bucket(&l.key) != fold);
     let settings = choose::Settings::default();
-    shape.marks = flexion_train::marks(lang, &script.orthography(), &data, kept, settings)?
-        .map(|m| m.of(part.name));
-    let lexemes: Vec<Lexeme> = d.lexemes.iter().filter(|l| kept(l)).cloned().collect();
-    let learned = learn::learn(
+    let marks = flexion_train::marks(lang, &script.orthography(), &data, kept, settings)?;
+    let learned = flexion_train::learn_part(
+        lang,
+        part,
+        &data,
         script.orthography(),
-        &shape,
-        &lexemes,
-        choose::Settings::default(),
-    );
+        marks.as_ref(),
+        kept,
+        settings,
+    )?;
     let g = &learned.grammar;
     if let Some(words) = word {
         for word in words.split(',') {
@@ -1875,7 +1879,9 @@ fn inspect(
             println!(
                 "paradigm readings: {:?}",
                 g.paradigm
-                    .read(&key, 2.0, |_| true)
+                    .read(&format!("{}{key}", flexion::WORD_END), g.smoothing, |_| {
+                        true
+                    })
                     .iter()
                     .take(3)
                     .map(|r| (
@@ -1887,7 +1893,7 @@ fn inspect(
                     .collect::<Vec<_>>()
             );
             if let Some(a) = &g.accent {
-                for r in a.class.read(&key, 2.0, |_| true).iter().take(4) {
+                for r in a.class.read(&key, g.smoothing, |_| true).iter().take(4) {
                     let class = a.class_of(r.value);
                     let places: String = class
                         .and_then(|c| a.pattern_of(c))
@@ -2115,7 +2121,7 @@ fn build(lang: &Language, relearn: bool) -> Result<(), String> {
         .map(|(spec, learned)| flexion_train::print::Part { spec, learned })
         .collect();
     // The code's size, per part of speech, goes into the report too.
-    let files = flexion_train::print::files(lang, &script, &parts, &report)?;
+    let mut files = flexion_train::print::files(lang, &script, &parts, &report)?;
     let mut sizes = String::from("\n\n| | lines of grammar | bytes |\n|---|---:|---:|\n");
     for part in &lang.parts {
         let dir = format!("src/{}/", part.name);
@@ -2125,9 +2131,12 @@ fn build(lang: &Language, relearn: bool) -> Result<(), String> {
         });
         sizes.push_str(&format!("| {} | {lines} | {bytes} |\n", part.name));
     }
-    let report = format!("{}{sizes}", report.trim_end());
-    let files =
-        flexion_train::print::files(lang, &script, &parts, &format!("{}\n", report.trim_end()))?;
+    let report = format!("{}{}\n", report.trim_end(), sizes.trim_end());
+    let readme =
+        flexion_train::print::readme(lang, &report, &flexion_train::print::grammar_names(&files));
+    if let Some(file) = files.iter_mut().find(|(path, _)| path == "README.md") {
+        file.1 = readme;
+    }
     // Formatted apart, then written into the crate where its bytes differ.
     let stage = saved.join("stage").join(lang.name);
     flexion_train::print::write(&stage, &files)?;
