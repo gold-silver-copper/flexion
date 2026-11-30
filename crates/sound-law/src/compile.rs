@@ -151,6 +151,7 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
             rule.name(),
             "target",
         )?;
+        let declared = captures.len();
         let right = parse_pattern(
             rule.right_context(),
             &classes,
@@ -158,6 +159,13 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
             rule.name(),
             "right context",
         )?;
+        // Alternatives are matched as one `Either`, which keeps no capture.
+        if !rule.or_right_contexts().is_empty() && captures.len() != declared {
+            return Err(CompileError::in_rule(
+                rule.name(),
+                "a right context with alternatives cannot declare captures",
+            ));
+        }
         let mut or_right = Vec::with_capacity(rule.or_right_contexts().len());
         for source in rule.or_right_contexts() {
             let mut theirs = captures.clone();
