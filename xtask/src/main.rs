@@ -65,6 +65,7 @@ mod yardsticks;
 use flexion_train::extract::{self, Lexeme, PosData};
 use flexion_train::spec::Language;
 use flexion_train::{choose, eval, learn, measure, script};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -85,20 +86,22 @@ fn run() -> Result<(), String> {
     let (Some(command), Some(name)) = (args.first(), args.get(1)) else {
         return Err(USAGE.into());
     };
-    let flag = |f: &str| {
-        args.windows(2)
-            .find(|w| w.first().is_some_and(|x| x == f))
-            .and_then(|w| w.get(1))
-            .cloned()
+    // `ud` and `ud-forms` read their own flags.
+    let parsed = if matches!(command.as_str(), "ud" | "ud-forms") {
+        Flags::default()
+    } else {
+        Flags::parse(args.get(2..).unwrap_or_default())?
     };
+    let flag = |f: &str| parsed.values.get(f).cloned();
+    let switch = |f: &str| parsed.switches.contains(f);
     if command == "compare" {
-        let b = args.get(2).ok_or(USAGE)?;
+        let b = parsed.rest.first().ok_or(USAGE)?;
         return outcomes::compare(name.as_ref(), b.as_ref(), flag("--apart").as_deref());
     }
     // Experiments skip the sound-law stage where its input is a run's
     // before (see `flexion_train::stage`); builds and the READMEs' tenth
     // never.
-    if matches!(command.as_str(), "try" | "sweep") && !args.iter().any(|a| a == "--final") {
+    if matches!(command.as_str(), "try" | "sweep") && !switch("--final") {
         flexion_train::stage::keep_in(workspace().join("target").join("stage-cache"));
     }
     let lanes = flag("--lanes").map_or(Ok(1), |n| {
@@ -111,9 +114,9 @@ fn run() -> Result<(), String> {
     if command == "sweep" {
         let run = Sweep {
             dir: name.into(),
-            last: args.iter().any(|a| a == "--final"),
-            diagnose: args.iter().any(|a| a == "--diagnose"),
-            pool: args.iter().any(|a| a == "--pool"),
+            last: switch("--final"),
+            diagnose: switch("--diagnose"),
+            pool: switch("--pool"),
         };
         if let Some(one) = flag("--one") {
             let lang = flexion_configs::by_name(&one).ok_or(format!("no language {one}"))?;
@@ -121,10 +124,17 @@ fn run() -> Result<(), String> {
         }
         let only = flag("--only");
         let only: Option<Vec<&str>> = only.as_deref().map(|o| o.split(',').collect());
+        if let Some(n) = only
+            .iter()
+            .flatten()
+            .find(|n| flexion_configs::by_name(n).is_none())
+        {
+            return Err(format!("no language {n}"));
+        }
         return sweep(&run, only.as_deref(), lanes, wrap.as_deref());
     }
     if command == "build" {
-        let relearn = args.iter().any(|a| a == "--relearn");
+        let relearn = switch("--relearn");
         let langs: Vec<Language> = if name == "all" {
             flexion_configs::all()
         } else {
@@ -146,19 +156,18 @@ fn run() -> Result<(), String> {
                 .ok_or(format!("bad {f}"))
         })
     };
-    let last = args.iter().any(|a| a == "--final");
+    let last = switch("--final");
     let fold = flag("--fold").map_or(Ok(if last { eval::TEST } else { eval::DEVELOP }), |f| {
-        f.parse::<u64>().map_err(|_| "bad --fold")
-    })? % 10;
+        f.parse::<u64>()
+            .ok()
+            .filter(|&f| f < 10)
+            .ok_or("bad --fold (a tenth: 0 to 9)")
+    })?;
     if fold == eval::TEST && !last {
         return Err("tenth 0 is the READMEs' test tenth: score it with --final".into());
     }
     match command.as_str() {
-        "extract" => extract_dumps(
-            &lang,
-            flag("--to").map(PathBuf::from),
-            args.iter().any(|a| a == "--editors"),
-        ),
+        "extract" => extract_dumps(&lang, flag("--to").map(PathBuf::from), switch("--editors")),
         "readme" => readme(&lang),
         "try" => {
             let mut settings = choose::Settings::default();
@@ -178,16 +187,16 @@ fn run() -> Result<(), String> {
                 settings,
                 errors: flag("--errors")
                     .map_or(Ok(0), |e| e.parse::<usize>().map_err(|_| "bad --errors"))?,
-                quick: args.iter().any(|a| a == "--quick"),
+                quick: switch("--quick"),
                 fold,
-                given: args.iter().any(|a| a == "--given"),
+                given: switch("--given"),
                 save: flag("--save").map(PathBuf::from),
                 hold: flag("--hold-cells"),
                 share: percent("--train-share", 100)?,
                 thin: percent("--drop-cells", 0)?,
-                diagnose: args.iter().any(|a| a == "--diagnose"),
-                pool: args.iter().any(|a| a == "--pool"),
-                main_only: args.iter().any(|a| a == "--without-editions"),
+                diagnose: switch("--diagnose"),
+                pool: switch("--pool"),
+                main_only: switch("--without-editions"),
                 again: false,
             };
             try_language(&lang, flag("--pos").as_deref(), &options)
@@ -205,11 +214,7 @@ fn run() -> Result<(), String> {
             audit::run(&lang, &data, &options)
         }
         "sigmorphon" | "nonce" => {
-            let file = args
-                .iter()
-                .skip(2)
-                .find(|a| !a.starts_with("--"))
-                .ok_or(USAGE)?;
+            let file = parsed.rest.first().ok_or(USAGE)?;
             let data = load(&lang)?;
             if command == "nonce" {
                 yardsticks::nonce(&lang, &data, file.as_ref())
@@ -230,8 +235,8 @@ fn run() -> Result<(), String> {
             &lang,
             flag("--pos").as_deref().unwrap_or("noun"),
             flag("--word").as_deref(),
-            args.iter().any(|a| a == "--holdout").then_some(fold),
-            args.iter().any(|a| a == "--parts"),
+            switch("--holdout").then_some(fold),
+            switch("--parts"),
         ),
         "ud-forms" => {
             let options = ud_forms::parse_args(args.get(2..).unwrap_or_default())?;
@@ -260,6 +265,79 @@ fn run() -> Result<(), String> {
             ud::run(&lang, &data, &options)
         }
         _ => Err(USAGE.into()),
+    }
+}
+
+/// The flags after a command and its first argument: those taking a value
+/// (each once), the switches, and the rest (further arguments). A flag no
+/// command knows, or one missing its value, is an error.
+#[derive(Debug, Default, PartialEq)]
+struct Flags {
+    values: BTreeMap<String, String>,
+    switches: BTreeSet<String>,
+    rest: Vec<String>,
+}
+
+/// Flags that take a value.
+const VALUED: &[&str] = &[
+    "--apart",
+    "--cells",
+    "--drop-cells",
+    "--dump",
+    "--errors",
+    "--fold",
+    "--hold-cells",
+    "--lanes",
+    "--letter-bits",
+    "--min-gain",
+    "--n",
+    "--one",
+    "--only",
+    "--pos",
+    "--rule-bits",
+    "--save",
+    "--smoothing",
+    "--to",
+    "--train-share",
+    "--word",
+    "--wrap",
+];
+
+/// Flags that don't.
+const SWITCHES: &[&str] = &[
+    "--diagnose",
+    "--editors",
+    "--final",
+    "--given",
+    "--holdout",
+    "--parts",
+    "--pool",
+    "--quick",
+    "--relearn",
+    "--without-editions",
+];
+
+impl Flags {
+    fn parse(args: &[String]) -> Result<Flags, String> {
+        let mut out = Flags::default();
+        let mut args = args.iter();
+        while let Some(a) = args.next() {
+            if !a.starts_with("--") {
+                out.rest.push(a.clone());
+            } else if SWITCHES.contains(&a.as_str()) {
+                out.switches.insert(a.clone());
+            } else if VALUED.contains(&a.as_str()) {
+                let value = (args.next())
+                    .filter(|v| !v.starts_with("--"))
+                    .ok_or(format!("{a} needs a value"))?;
+                if out.values.insert(a.clone(), value.clone()).is_some() {
+                    return Err(format!("{a} given twice"));
+                }
+            } else {
+                return Err(format!("unknown flag {a}; {USAGE}"));
+            }
+        }
+        Ok(out)
     }
 }
 
@@ -2206,5 +2284,31 @@ fn place_letter(p: flexion::Place) -> char {
         flexion::Place::Recessive => 'r',
         flexion::Place::Last => 'L',
         flexion::Place::NextToLast => 'N',
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Flags;
+
+    #[test]
+    fn flags_are_known_and_each_takes_its_value() {
+        let parse = |s: &str| {
+            let args: Vec<String> = s.split_whitespace().map(String::from).collect();
+            Flags::parse(&args)
+        };
+        let f = parse("file.tsv --pos noun --quick --fold 3");
+        assert_eq!(
+            f.as_ref().map(|f| f.rest.clone()),
+            Ok(vec!["file.tsv".to_string()])
+        );
+        let pos = f.as_ref().ok().and_then(|f| f.values.get("--pos"));
+        assert_eq!(pos.map(String::as_str), Some("noun"));
+        assert!(f.as_ref().is_ok_and(|f| f.switches.contains("--quick")));
+        // A flag never swallows the next one, a typo isn't ignored, and a
+        // value isn't given twice.
+        for bad in ["--pos --quick", "--qucik", "--pos", "--fold 1 --fold 2"] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
     }
 }
