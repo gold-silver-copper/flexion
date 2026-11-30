@@ -10,6 +10,7 @@ use flexion::Paradigm;
 use std::fmt::{Debug, Write as _};
 use std::path::PathBuf;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 static DIR: OnceLock<PathBuf> = OnceLock::new();
 
@@ -70,7 +71,11 @@ pub(crate) fn load(key: u64) -> Option<Results> {
     serde_json::from_reader(GzDecoder::new(file)).ok()
 }
 
-/// Keep the results under `key`.
+/// Numbers each save of this process, so that no two writers share a file.
+static WRITER: AtomicU64 = AtomicU64::new(0);
+
+/// Keep the results under `key`: written to a file of this save's own, then
+/// renamed into place, so that a reader never sees one half written.
 pub(crate) fn save(
     key: u64,
     laws: &[Law],
@@ -81,9 +86,10 @@ pub(crate) fn save(
     let Some(path) = path(key) else {
         return;
     };
-    let partial = path.with_extension("partial");
+    let writer = WRITER.fetch_add(1, Ordering::Relaxed);
+    let partial = path.with_extension(format!("partial-{}-{writer}", std::process::id()));
     let written = std::fs::create_dir_all(path.parent().unwrap_or(&path))
-        .and_then(|()| std::fs::File::create(&partial))
+        .and_then(|()| std::fs::File::create_new(&partial))
         .map_err(|e| e.to_string())
         .and_then(|file| {
             let mut gz = GzEncoder::new(file, Compression::fast());
@@ -91,7 +97,7 @@ pub(crate) fn save(
                 .map_err(|e| e.to_string())?;
             gz.finish().map_err(|e| e.to_string())
         });
-    if written.is_ok() {
-        let _ = std::fs::rename(&partial, &path);
+    if written.is_err() || std::fs::rename(&partial, &path).is_err() {
+        let _ = std::fs::remove_file(&partial);
     }
 }
