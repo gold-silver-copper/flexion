@@ -72,7 +72,6 @@ pub fn language() -> Language {
             ("verb", "non_past", "будлати"),
         ],
         editions: vec![],
-        sources: vec![],
     })
 }
 

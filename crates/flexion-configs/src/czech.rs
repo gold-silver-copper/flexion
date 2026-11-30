@@ -72,7 +72,6 @@ pub fn language() -> Language {
         readme_intro: "Czech, as written.\n",
         nonce: vec![("noun", "noun", "kuzdra"), ("verb", "present", "glokovat")],
         editions: vec![],
-        sources: vec![],
     })
 }
 
