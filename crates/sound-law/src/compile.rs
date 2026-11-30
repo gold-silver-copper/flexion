@@ -418,6 +418,11 @@ fn parse_pattern(
                 let mut placeholder = String::new();
                 loop {
                     match chars.next() {
+                        // Kept escaped, for the placeholder's own parser.
+                        Some('\\') => {
+                            placeholder.push('\\');
+                            placeholder.extend(chars.next());
+                        }
                         Some('}') => break,
                         Some('{') => {
                             return Err(pattern_error(
@@ -694,6 +699,19 @@ fn resolve_class_operand(
     }
 }
 
+/// `source`'s characters a backslash doesn't escape (an escape is given as
+/// its backslash), with their places.
+fn unescaped(source: &str) -> impl Iterator<Item = (usize, char)> + '_ {
+    let mut chars = source.char_indices();
+    std::iter::from_fn(move || {
+        let (at, ch) = chars.next()?;
+        if ch == '\\' {
+            chars.next();
+        }
+        Some((at, ch))
+    })
+}
+
 fn split_class_term<'a>(
     source: &'a str,
     rule: &str,
@@ -703,7 +721,7 @@ fn split_class_term<'a>(
     let mut operators = Vec::new();
     let mut start = 0;
     let mut in_inline = false;
-    for (index, ch) in source.char_indices() {
+    for (index, ch) in unescaped(source) {
         match ch {
             '[' => in_inline = true,
             ']' => in_inline = false,
@@ -735,7 +753,7 @@ fn split_top_level<'a>(
     let mut parts = Vec::new();
     let mut start = 0;
     let mut in_inline = false;
-    for (index, ch) in source.char_indices() {
+    for (index, ch) in unescaped(source) {
         match ch {
             '[' if in_inline => {
                 return Err(pattern_error(
