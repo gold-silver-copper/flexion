@@ -165,18 +165,22 @@ impl Relation<'_> {
         smoothing: f32,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Vec<(String, usize, f32)> {
-        let start = |p: &str| p.split('~').next().map_or(0, str::len);
-        let fitting = |c: u16| {
-            self.changes
-                .get(usize::from(c))
-                .filter(|(old, _)| pattern::bind(old, form).is_some())
-                .map(|(old, _)| start(old))
-        };
+        // Each change that fits the form: how much of its start it says.
+        let fitting: Vec<Option<usize>> = (self.changes.iter())
+            .map(|(old, _)| {
+                pattern::bind(old, form)?;
+                Some(old.split('~').next().map_or(0, str::len))
+            })
+            .collect();
         // Of the changes fitting the form, those saying most of its start.
-        let longest = (0..self.changes.len())
-            .filter_map(|c| fitting(u16::try_from(c).ok()?))
-            .max();
-        let fits = |c: u16| fitting(c).is_some() && fitting(c) == longest;
+        let longest = fitting.iter().flatten().max().copied();
+        let fits = |c: u16| {
+            fitting
+                .get(usize::from(c))
+                .copied()
+                .flatten()
+                .is_some_and(|s| Some(s) == longest)
+        };
         let readings = self
             .change
             .iter()
@@ -357,8 +361,10 @@ fn form(entry: &str) -> Option<Form<'_>> {
     }
 }
 
-/// `pattern`'s forms (see [`Paradigm::built`]).
-fn filled(
+/// The forms `pattern` (alternatives after `|`) builds on `stems`, the usual
+/// first, each with where its ending starts, through `laws` (see
+/// [`pattern::fill_marked`]).
+pub(crate) fn filled(
     pattern: &str,
     laws: Option<&sound_law::Program<'_>>,
     stems: &[&str],
@@ -470,7 +476,7 @@ impl<'s, 'a> Tables<'s, 'a> {
     }
 
     /// [`Paradigm::pattern_in`] of `cell`.
-    pub fn pattern(&mut self, cell: usize) -> Option<Cow<'s, str>> {
+    pub(crate) fn pattern(&mut self, cell: usize) -> Option<Cow<'s, str>> {
         if self.asked < FEW {
             self.asked += 1;
             return self.paradigm.pattern_in(self.family, self.space, cell);

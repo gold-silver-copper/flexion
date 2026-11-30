@@ -236,25 +236,21 @@ impl Prosody<'_> {
         let mut open: Option<char> = None;
         let mut short_final = false;
         let mut vowel: u8 = 0;
+        let among = |list: &[&str], (a, b): (char, char)| list.iter().any(|d| d.chars().eq([a, b]));
         for (at, c) in letters.char_indices() {
             if !orthography.is_vowel(c) {
                 open = None;
                 short_final = false;
                 continue;
             }
-            let pair: Option<String> =
-                open.map(|p| [orthography.fold(p), orthography.fold(c)].iter().collect());
-            let closes = !self.hiatus.contains(c)
-                && pair
-                    .as_deref()
-                    .is_some_and(|p| self.diphthongs.contains(&p));
+            let pair = open.map(|p| (orthography.fold(p), orthography.fold(c)));
+            let closes =
+                !self.hiatus.contains(c) && pair.is_some_and(|p| among(self.diphthongs, p));
             match out.last_mut() {
                 Some(last) if closes => {
                     last.vowel = vowel;
                     last.long = true;
-                    short_final = pair
-                        .as_deref()
-                        .is_some_and(|p| self.short_finals.contains(&p));
+                    short_final = pair.is_some_and(|p| among(self.short_finals, p));
                     open = None;
                 }
                 _ => {

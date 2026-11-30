@@ -65,24 +65,8 @@ impl EndingTable<'_> {
         laws: Option<&sound_law::Program<'_>>,
     ) -> Vec<(String, usize)> {
         self.pattern(position)
-            .map_or_else(Vec::new, |p| build(p, stem, laws))
+            .map_or_else(Vec::new, |p| crate::paradigm::filled(p, laws, &[stem]))
     }
-}
-
-/// The forms `pattern` (with one stem piece; alternatives after `|`) builds
-/// on `stem`, the usual first, each with where its ending starts, through
-/// `laws` (see [`pattern::fill_marked`]).
-pub fn build(
-    pattern: &str,
-    stem: &str,
-    laws: Option<&sound_law::Program<'_>>,
-) -> Vec<(String, usize)> {
-    pattern::variants(pattern)
-        .map(|v| match laws {
-            None => (pattern::fill(v, &[stem]), pattern::ending_start(v, &[stem])),
-            Some(laws) => pattern::unmarked(&laws.apply(&pattern::fill_marked(v, &[stem]))),
-        })
-        .collect()
 }
 
 /// `pattern` (with one stem piece; alternatives after `|`) with `stem` (a
@@ -107,7 +91,7 @@ pub fn stem_of(
     laws: Option<&sound_law::Program<'_>>,
 ) -> Option<String> {
     let builds = |stem: &str| {
-        build(pattern, stem, laws)
+        crate::paradigm::filled(pattern, laws, &[stem])
             .first()
             .is_some_and(|(f, _)| f == form)
     };
