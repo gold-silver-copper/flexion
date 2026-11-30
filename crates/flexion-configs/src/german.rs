@@ -295,7 +295,6 @@ pub fn language() -> Language {
             dump: "Deutsch",
             merge: Merge::All,
         }],
-        sources: vec![],
     }))
 }
 

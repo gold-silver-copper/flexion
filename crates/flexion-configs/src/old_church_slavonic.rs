@@ -80,7 +80,6 @@ pub fn language() -> Language {
         readme_intro: "Cyrillic, as Wiktionary normalizes it. Input may leave out the palatalization hook (҄), titlo and stress marks; і/ї match и, ѡ matches о, and ꙋ/ѹ match оу.\n",
         nonce: vec![("noun", "noun", "глорпъ"), ("verb", "verb", "глорпати")],
         editions: vec![],
-        sources: vec![],
     }
 }
 

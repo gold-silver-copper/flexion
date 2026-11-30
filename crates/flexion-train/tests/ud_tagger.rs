@@ -96,7 +96,6 @@ fn mini_lang() -> Language {
         readme_intro: "",
         nonce: vec![],
         editions: vec![],
-        sources: vec![],
     }
 }
 

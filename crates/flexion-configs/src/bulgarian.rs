@@ -62,7 +62,6 @@ pub fn language() -> Language {
         readme_intro: "Cyrillic. Input may leave out the stress marks.\n",
         nonce: vec![("noun", "noun", "глокост"), ("verb", "aorist", "будлам")],
         editions: vec![],
-        sources: vec![],
     }
 }
 

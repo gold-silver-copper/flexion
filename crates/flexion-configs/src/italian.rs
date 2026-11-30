@@ -302,7 +302,6 @@ pub fn language() -> Language {
             ("verb", "verb", "riglorpare"),
         ],
         editions: vec![],
-        sources: vec![],
     }
 }
 

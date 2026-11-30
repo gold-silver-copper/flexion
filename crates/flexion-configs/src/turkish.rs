@@ -154,7 +154,6 @@ pub fn language() -> Language {
             ("verb", "finite", "zerpemek"),
         ],
         editions: vec![],
-        sources: vec![],
     })))
 }
 

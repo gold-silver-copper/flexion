@@ -294,7 +294,6 @@ pub fn language() -> Language {
             dump: "Русский",
             merge: Merge::All,
         }],
-        sources: vec![],
     })
 }
 
