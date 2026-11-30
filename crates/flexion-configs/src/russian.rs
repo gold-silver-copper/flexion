@@ -86,14 +86,14 @@ pub fn language() -> Language {
                 ],
                 forms: FormSource::Tables,
                 groups: vec![
-                    group(
+                    Group::new(
                         "noun",
                         "A noun in a case and number.",
                         &["Case", "Number"],
                         &[],
                         &[],
                     ),
-                    group(
+                    Group::new(
                         "noun_second_case",
                         "The second genitive or second locative singular. A noun without one gives its genitive or prepositional singular.",
                         &["SecondCase"],
@@ -104,10 +104,7 @@ pub fn language() -> Language {
                 lemma: Some(("noun", vec!["Nominative", "Singular"])),
                 citation: vec![("noun", vec!["Genitive", "Singular"])],
                 inherent: vec!["Gender", "Animacy"],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "adjective",
@@ -116,14 +113,14 @@ pub fn language() -> Language {
                 templates: vec!["ru-decl-adj", "ru-decl-adj-irreg"],
                 forms: FormSource::Tables,
                 groups: vec![
-                    group(
+                    Group::new(
                         "adjective",
                         "The long (attributive) form.",
                         &["Case", "Agreement", "Animacy"],
                         &[],
                         &["short-form", "comparative", "superlative"],
                     ),
-                    group(
+                    Group::new(
                         "short_adjective",
                         "The short (predicative) form.",
                         &["Agreement"],
@@ -133,12 +130,9 @@ pub fn language() -> Language {
                 ],
                 lemma: Some(("adjective", vec!["Nominative", "Masculine", "Inanimate"])),
                 citation: vec![],
-                inherent: vec![],
-                capitalized: false,
                 // A participle is a verb's form too, stressed as the verb is.
                 lemmas_from: vec![("verb", "participle")],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "verb",
@@ -147,7 +141,7 @@ pub fn language() -> Language {
                 templates: vec!["ru-conj"],
                 forms: FormSource::Tables,
                 groups: vec![
-                    group("infinitive", "The infinitive.", &[], &["infinitive"], &[]),
+                    Group::new("infinitive", "The infinitive.", &[], &["infinitive"], &[]),
                     Group {
                         name: "non_past",
                         doc: "The non-past: present tense for imperfective verbs, future for perfective ones. (The imperfective future is `буду` + infinitive and is not a form of the verb.)",
@@ -157,28 +151,28 @@ pub fn language() -> Language {
                         none: vec!["participle", "adverbial", "imperative"],
                         from_head: false,
                     },
-                    group(
+                    Group::new(
                         "past",
                         "The past tense.",
                         &["Agreement"],
                         &["past"],
                         &["participle", "adverbial"],
                     ),
-                    group(
+                    Group::new(
                         "imperative",
                         "The imperative.",
                         &["Number"],
                         &["imperative"],
                         &[],
                     ),
-                    group(
+                    Group::new(
                         "participle",
                         "A participle's citation form (masculine nominative singular); decline it with `adjective`.",
                         &["Participle"],
                         &["participle"],
                         &["adverbial"],
                     ),
-                    group(
+                    Group::new(
                         "gerund",
                         "A gerund (adverbial participle).",
                         &["Tense"],
@@ -192,10 +186,7 @@ pub fn language() -> Language {
                     ("non_past", vec!["Second", "Singular"]),
                 ],
                 inherent: vec!["Aspect"],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "pronoun",
@@ -203,7 +194,7 @@ pub fn language() -> Language {
                 wiktionary: vec!["pron", "det"],
                 templates: vec!["ru-decl-adj", "ru-decl-adj-irreg"],
                 forms: FormSource::Tables,
-                groups: vec![group(
+                groups: vec![Group::new(
                     "pronoun",
                     "A declined pronoun or determiner.",
                     &["Case", "Agreement", "Animacy"],
@@ -212,11 +203,7 @@ pub fn language() -> Language {
                 )],
                 lemma: Some(("pronoun", vec!["Nominative", "Masculine", "Inanimate"])),
                 citation: vec![],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "numeral",
@@ -230,7 +217,7 @@ pub fn language() -> Language {
                     "ru-decl-adj-irreg",
                 ],
                 forms: FormSource::Tables,
-                groups: vec![group(
+                groups: vec![Group::new(
                     "numeral",
                     "A declined numeral.",
                     &["Case", "Agreement", "Animacy"],
@@ -239,11 +226,7 @@ pub fn language() -> Language {
                 )],
                 lemma: Some(("numeral", vec!["Nominative", "Masculine", "Inanimate"])),
                 citation: vec![],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             crate::adverb(),
         ],
@@ -295,24 +278,6 @@ pub fn language() -> Language {
             merge: Merge::All,
         }],
     })
-}
-
-fn group(
-    name: &'static str,
-    doc: &'static str,
-    features: &[&'static str],
-    all: &[&'static str],
-    none: &[&'static str],
-) -> Group {
-    Group {
-        name,
-        doc,
-        features: features.to_vec(),
-        all: all.to_vec(),
-        any: vec![],
-        none: none.to_vec(),
-        from_head: false,
-    }
 }
 
 struct RussianHooks;

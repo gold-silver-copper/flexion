@@ -29,10 +29,10 @@
 //! `buon`, `San`), which depend on how the noun begins and which Wiktionary
 //! lists only for `bello`, in a table it can't read (see [`table_to_head`]).
 
-use crate::romance::{self, group};
+use crate::romance;
 use flexion_train::features;
 use flexion_train::kaikki::Entry;
-use flexion_train::spec::{FormSource, Hooks, Language, PartOfSpeech, Spelling, TagPolicy};
+use flexion_train::spec::{FormSource, Group, Hooks, Language, PartOfSpeech, Spelling, TagPolicy};
 
 /// Real but nonstandard forms: never trained on.
 const SOFT: &[&str] = &[
@@ -135,7 +135,7 @@ pub fn language() -> Language {
                 wiktionary: vec!["noun"],
                 templates: vec![],
                 forms: FormSource::All,
-                groups: vec![group(
+                groups: vec![Group::new(
                     "noun",
                     "A noun in the given number.",
                     &["Number"],
@@ -145,10 +145,7 @@ pub fn language() -> Language {
                 lemma: Some(("noun", vec!["Singular"])),
                 citation: vec![],
                 inherent: vec!["NounGender"],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "adjective",
@@ -157,14 +154,14 @@ pub fn language() -> Language {
                 templates: vec![],
                 forms: FormSource::All,
                 groups: vec![
-                    group(
+                    Group::new(
                         "adjective",
                         "An adjective agreeing in gender and number.",
                         &["Gender", "Number"],
                         &[],
                         &["superlative", "before-noun"],
                     ),
-                    group(
+                    Group::new(
                         "superlative",
                         "The absolute superlative in `-issimo` (`bellissimo`), masculine singular.",
                         &[],
@@ -177,11 +174,7 @@ pub fn language() -> Language {
                     ("adjective", vec!["Feminine", "Singular"]),
                     ("adjective", vec!["Masculine", "Plural"]),
                 ],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "verb",
@@ -190,30 +183,30 @@ pub fn language() -> Language {
                 templates: vec!["it-conj*"],
                 forms: FormSource::Tables,
                 groups: vec![
-                    group(
+                    Group::new(
                         "verb",
                         "A finite form. A reflexive verb's form comes without its pronoun (`lavarsi` → `lavo`, as in `mi lavo`).",
                         &["Tense", "Person", "Number"],
                         &[],
                         &["imperative", "participle", "infinitive", "gerund"],
                     ),
-                    group(
+                    Group::new(
                         "imperative",
                         "The affirmative imperative (`prendi`, `prenda`, `prendiamo`, `prendete`, `prendano`).",
                         &["Addressee"],
                         &["imperative"],
                         &["negative"],
                     ),
-                    group(
+                    Group::new(
                         "negative_imperative",
                         "The negative imperative, written after `non` (`non prendere`).",
                         &["Addressee"],
                         &["imperative", "negative"],
                         &[],
                     ),
-                    group("infinitive", "The infinitive.", &[], &["infinitive"], &[]),
-                    group("gerund", "The gerund (`prendendo`).", &[], &["gerund"], &[]),
-                    group(
+                    Group::new("infinitive", "The infinitive.", &[], &["infinitive"], &[]),
+                    Group::new("gerund", "The gerund (`prendendo`).", &[], &["gerund"], &[]),
+                    Group::new(
                         "participle",
                         "A participle (the past participle in the masculine singular; [`agreeing_participle`] makes it agree).",
                         &["Participle"],
@@ -228,10 +221,7 @@ pub fn language() -> Language {
                     ("participle", vec!["Past"]),
                 ],
                 inherent: vec!["Auxiliary"],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "participle",
@@ -239,7 +229,7 @@ pub fn language() -> Language {
                 wiktionary: vec!["verb"],
                 templates: vec![],
                 forms: FormSource::All,
-                groups: vec![group(
+                groups: vec![Group::new(
                     "past_participle",
                     "A past participle (given in the masculine singular: `preso`) agreeing in gender and number (`prese`).",
                     &["Gender", "Number"],
@@ -248,11 +238,7 @@ pub fn language() -> Language {
                 )],
                 lemma: Some(("past_participle", vec!["Masculine", "Singular"])),
                 citation: vec![],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "determiner",
@@ -260,7 +246,7 @@ pub fn language() -> Language {
                 wiktionary: vec!["det", "num", "article"],
                 templates: vec![],
                 forms: FormSource::All,
-                groups: vec![group(
+                groups: vec![Group::new(
                     "determiner",
                     "A determiner or numeral agreeing in gender and number.",
                     &["Gender", "Number"],
@@ -269,11 +255,7 @@ pub fn language() -> Language {
                 )],
                 lemma: Some(("determiner", vec!["Masculine", "Singular"])),
                 citation: vec![],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             crate::adverb(),
         ],

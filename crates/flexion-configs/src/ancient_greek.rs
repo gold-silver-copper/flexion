@@ -76,7 +76,7 @@ pub fn language() -> Language {
                 wiktionary: vec!["noun"],
                 templates: vec!["grc-decl"],
                 forms: FormSource::Tables,
-                groups: vec![group(
+                groups: vec![Group::new(
                     "noun",
                     "A noun in a case and number.",
                     &["Case", "Number"],
@@ -86,10 +86,7 @@ pub fn language() -> Language {
                 lemma: Some(("noun", vec!["Nominative", "Singular"])),
                 citation: vec![("noun", vec!["Genitive", "Singular"])],
                 inherent: vec!["Gender"],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "adjective",
@@ -98,28 +95,28 @@ pub fn language() -> Language {
                 templates: vec!["grc-adecl"],
                 forms: FormSource::Tables,
                 groups: vec![
-                    group(
+                    Group::new(
                         "adjective",
                         "An adjective agreeing in case, gender and number.",
                         &["Case", "Gender", "Number"],
                         &[],
                         &["adverbial", "comparative", "superlative"],
                     ),
-                    group(
+                    Group::new(
                         "comparative",
                         "The comparative (masculine nominative singular).",
                         &[],
                         &["comparative"],
                         &[],
                     ),
-                    group(
+                    Group::new(
                         "superlative",
                         "The superlative (masculine nominative singular).",
                         &[],
                         &["superlative"],
                         &[],
                     ),
-                    group(
+                    Group::new(
                         "adverb",
                         "The adverb made from the adjective (`ἀγαθῶς`).",
                         &[],
@@ -132,12 +129,9 @@ pub fn language() -> Language {
                     ("adjective", vec!["Nominative", "Feminine", "Singular"]),
                     ("adjective", vec!["Nominative", "Neuter", "Singular"]),
                 ],
-                inherent: vec![],
-                capitalized: false,
                 // A participle is a verb's form too, written in full there.
                 lemmas_from: vec![("verb", "participle")],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "verb",
@@ -153,7 +147,7 @@ pub fn language() -> Language {
                         &["present"],
                         &[],
                     ),
-                    group(
+                    Group::new(
                         "imperfect",
                         "The imperfect (indicative only).",
                         &["Voice", "Person", "Number"],
@@ -185,7 +179,7 @@ pub fn language() -> Language {
                         &["perfect"],
                         &["future", "pluperfect"],
                     ),
-                    group(
+                    Group::new(
                         "pluperfect",
                         "The pluperfect (indicative only).",
                         &["Voice", "Person", "Number"],
@@ -198,14 +192,14 @@ pub fn language() -> Language {
                         &["future", "perfect"],
                         &[],
                     ),
-                    group(
+                    Group::new(
                         "infinitive",
                         "An infinitive.",
                         &["Tense", "Voice"],
                         &["infinitive"],
                         &[],
                     ),
-                    group(
+                    Group::new(
                         "participle",
                         "A participle's citation form (masculine nominative singular); decline it with `adjective`.",
                         &["Tense", "Voice"],
@@ -221,11 +215,7 @@ pub fn language() -> Language {
                     ("perfect", vec!["Indicative", "Middle", "First", "Singular"]),
                     ("aorist", vec!["Indicative", "Passive", "First", "Singular"]),
                 ],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "pronoun",
@@ -233,7 +223,7 @@ pub fn language() -> Language {
                 wiktionary: vec!["pron", "det", "article"],
                 templates: vec!["grc-adecl", "grc-decl"],
                 forms: FormSource::Tables,
-                groups: vec![group(
+                groups: vec![Group::new(
                     "pronoun",
                     "A declined pronoun, determiner or article.",
                     &["Case", "Gender", "Number"],
@@ -242,11 +232,7 @@ pub fn language() -> Language {
                 )],
                 lemma: Some(("pronoun", vec!["Nominative", "Masculine", "Singular"])),
                 citation: vec![],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "numeral",
@@ -254,7 +240,7 @@ pub fn language() -> Language {
                 wiktionary: vec!["num"],
                 templates: vec!["grc-adecl", "grc-decl"],
                 forms: FormSource::Tables,
-                groups: vec![group(
+                groups: vec![Group::new(
                     "numeral",
                     "A declined numeral.",
                     &["Case", "Gender", "Number"],
@@ -263,11 +249,7 @@ pub fn language() -> Language {
                 )],
                 lemma: Some(("numeral", vec!["Nominative", "Masculine", "Singular"])),
                 citation: vec![],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
         ],
         spelling: Spelling {
@@ -339,24 +321,6 @@ pub fn language() -> Language {
         ],
         editions: vec![],
     })
-}
-
-fn group(
-    name: &'static str,
-    doc: &'static str,
-    features: &[&'static str],
-    all: &[&'static str],
-    none: &[&'static str],
-) -> Group {
-    Group {
-        name,
-        doc,
-        features: features.to_vec(),
-        all: all.to_vec(),
-        any: vec![],
-        none: none.to_vec(),
-        from_head: false,
-    }
 }
 
 /// A finite tense: mood, voice, person and number. Optional: a verb may lack
