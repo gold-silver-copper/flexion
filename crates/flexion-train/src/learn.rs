@@ -2348,8 +2348,14 @@ fn paradigms<'s>(
         for (i, (lemma, _)) in signatures.iter().enumerate().filter(|e| keep(e.0)) {
             by_lemma.entry(lemma.as_str()).or_default().push(i);
         }
+        // Each ending's patterns in the order they were found (by their first
+        // signature), not the hash map's: a tie goes to the first.
+        let mut found: Vec<(usize, &str)> = (by_lemma.iter())
+            .filter_map(|(&lp, s)| Some((*s.first()?, lp)))
+            .collect();
+        found.sort_unstable();
         let mut by_last: HashMap<&str, Vec<&str>> = HashMap::default();
-        for &lp in by_lemma.keys() {
+        for (_, lp) in found {
             by_last
                 .entry(lp.rsplit('~').next().unwrap_or(""))
                 .or_default()

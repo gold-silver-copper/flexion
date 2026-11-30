@@ -61,7 +61,9 @@ fn cues(e: &Example<'_>, without: Option<Cue>) -> Vec<usize> {
     let mut out = Vec::new();
     let mut add = |cue: Cue, name: String| {
         if without != Some(cue) {
-            out.push(usize::try_from(crate::eval::hash(&name)).unwrap_or(0) % DIMENSIONS);
+            // Reduced before narrowing: a `usize` may be 32 bits.
+            let bucket = crate::eval::hash(&name) % DIMENSIONS as u64;
+            out.push(usize::try_from(bucket).unwrap_or(0));
         }
     };
     for k in 1..=ENDING.min(n) {
