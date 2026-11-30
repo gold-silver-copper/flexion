@@ -289,7 +289,7 @@ pub fn foreign(
 
 /// Read edition `index` of the language (see [`Language::editions`]) from its
 /// dump into `data`, which holds the main dump's lexemes, merging as the
-/// edition says.
+/// edition says. No lexeme already in `data` is dropped.
 pub fn add_edition(
     lang: &Language,
     spelling: &Orthography<'_>,
@@ -309,7 +309,10 @@ pub fn add_edition(
         .flat_map(|d| d.lexemes.iter().map(|l| l.order))
         .max()
         .unwrap_or(0);
-    let (read, stats) = read_dump(lang, spelling, dump, order, Some((source, edition.code)))?;
+    let (mut read, stats) = read_dump(lang, spelling, dump, order, Some((source, edition.code)))?;
+    // Another word's tables are judged among the edition's entries alone:
+    // what the main dump kept stays.
+    foreign(lang, spelling, &mut read)?;
     // How the edition agrees with the main dump on the words both have:
     // of the cells both fill, how many have its first form among the main
     // dump's, exactly and in letters (stress and length marks aside).
@@ -371,7 +374,7 @@ pub fn add_edition(
         summary(lang, data),
         report.join("\n")
     );
-    foreign(lang, spelling, data)
+    Ok(())
 }
 
 /// Read a dump's entries into every part of speech, numbered on from
