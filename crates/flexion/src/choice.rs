@@ -94,15 +94,21 @@ impl<L: Label> std::fmt::Display for Reading<'_, '_, L> {
             self.probability * 100.0,
             self.status
         )?;
-        if let Some(r) = self.rule {
-            let evidence = crate::Evidence {
-                ending: &r.ending,
-                count: r.count(self.value),
-                total: r.total(),
-            };
+        if let Some(evidence) = self.evidence() {
             write!(f, ": {evidence}")?;
         }
         Ok(())
+    }
+}
+
+impl<'g, L: Label> Reading<'g, '_, L> {
+    /// What the rule that decided saw (none for a listed word).
+    pub fn evidence(&self) -> Option<crate::Evidence<'g>> {
+        self.rule.map(|r| crate::Evidence {
+            ending: r.ending.as_ref(),
+            count: r.count(self.value),
+            total: r.total(),
+        })
     }
 }
 

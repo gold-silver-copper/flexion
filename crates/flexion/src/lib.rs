@@ -405,10 +405,6 @@ mod tests {
         };
         let counts: Vec<(u8, u32)> = (0..).zip(words.iter().copied()).collect();
         Grammar {
-            orthography: Orthography::default(),
-            cells: 2,
-            lemma_cell: Some(0),
-            capitalized: false,
             paradigms: Owned(words.iter().enumerate().map(paradigm).collect()),
             paradigm: Choice {
                 side: Side::End,
@@ -419,22 +415,7 @@ mod tests {
                 }]),
                 exceptions: Borrowed(&[]),
             },
-            relations: Borrowed(&[]),
-            feature: None,
-            prefixes: None,
-            heads: Heads::default(),
-            compound: None,
-            kept: Borrowed(&[]),
-            accent: None,
-            laws: None,
-            spellings: Borrowed(&[]),
-            marks: None,
-            slots: Borrowed(&[]),
-            tables: Borrowed(&[]),
-            irregular: Irregular::default(),
-            smoothing: 1.0,
-            sharpness: 1.0,
-            trust: Trust::FULL,
+            ..Grammar::bare(2)
         }
     }
 
@@ -461,34 +442,7 @@ mod tests {
         assert_eq!((&grammar(&[]) as &dyn Inflect).words(), 0);
         assert_eq!((&grammar(&[u32::MAX, 1]) as &dyn Inflect).words(), u32::MAX);
         // Verify non-default label types coerce into the same `&dyn Inflect` slice.
-        let wide: Grammar<'static, u16, u16, u8> = Grammar {
-            orthography: Orthography::default(),
-            cells: 1,
-            lemma_cell: Some(0),
-            capitalized: false,
-            paradigms: Borrowed(&[]),
-            paradigm: Choice {
-                side: Side::End,
-                rules: Borrowed(&[]),
-                exceptions: Borrowed(&[]),
-            },
-            relations: Borrowed(&[]),
-            feature: None,
-            prefixes: None,
-            heads: Heads::default(),
-            compound: None,
-            kept: Borrowed(&[]),
-            accent: None,
-            laws: None,
-            spellings: Borrowed(&[]),
-            marks: None,
-            slots: Borrowed(&[]),
-            tables: Borrowed(&[]),
-            irregular: Irregular::default(),
-            smoothing: 1.0,
-            sharpness: 1.0,
-            trust: Trust::FULL,
-        };
+        let wide: Grammar<'static, u16, u16, u8> = Grammar::bare(1);
         let slice: [&dyn Inflect; 2] = [&g, &wide];
         assert_eq!(slice.first().map(|x| x.cells()), Some(2));
         assert_eq!(slice.get(1).map(|x| x.cells()), Some(1));

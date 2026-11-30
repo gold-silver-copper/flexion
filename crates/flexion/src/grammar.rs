@@ -8,7 +8,7 @@ use crate::paradigm::{Paradigm, Relation};
 use crate::pattern;
 use crate::stems::{EndingTable, Slot};
 use crate::stress::{self, Accent, Place};
-use crate::{Candidate, Evidence, Label};
+use crate::{Candidate, Label};
 use std::borrow::Cow;
 
 /// How [`Grammar::marks`] writes a word's ends.
@@ -250,19 +250,11 @@ impl Irregular<'_> {
 
     /// Every line's entries: `(cell, form)` and `(slot, stem with table)`.
     fn entries(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.table.lines().flat_map(|l| {
-            let mut parts = l.split('\t').skip(1);
-            std::iter::from_fn(move || Some((parts.next()?, parts.next()?)))
-        })
+        self.table.lines().flat_map(pairs)
     }
 
     pub fn is_empty(&self) -> bool {
         self.table.is_empty()
-    }
-
-    /// The form of `cell` for the word looked up as `word`, if listed.
-    pub fn get(&self, word: &str, cell: u16) -> Option<&str> {
-        listed_in(self.line(word)?, cell)
     }
 
     /// Whether the word looked up as `word` has listed forms.
@@ -301,14 +293,16 @@ impl Irregular<'_> {
 
 /// The stem a word's line of the irregular table lists for the slot named
 /// `slot`, and its ending table's name.
-fn stem_in<'l>(line: &'l str, slot: &str) -> Option<(&'l str, &'l str)> {
+/// A line of the irregular table's `(cell or slot, entry)` pairs, after its
+/// word.
+fn pairs(line: &str) -> impl Iterator<Item = (&str, &str)> {
     let mut parts = line.split('\t').skip(1);
-    while let (Some(s), Some(entry)) = (parts.next(), parts.next()) {
-        if s == slot {
-            return crate::stems::listed_stem(entry);
-        }
-    }
-    None
+    std::iter::from_fn(move || Some((parts.next()?, parts.next()?)))
+}
+
+fn stem_in<'l>(line: &'l str, slot: &str) -> Option<(&'l str, &'l str)> {
+    let (_, entry) = pairs(line).find(|&(s, _)| s == slot)?;
+    crate::stems::listed_stem(entry)
 }
 
 /// The form of `cell` in a word's line of the irregular table, if listed.
@@ -319,13 +313,7 @@ fn listed_in(line: &str, cell: u16) -> Option<&str> {
 /// The forms `line` lists of `cell`, as the dictionary spells them: the
 /// usual one first, others after `|` (Italian `i|gli`).
 fn spellings_in(line: &str, cell: u16) -> Option<&str> {
-    let mut parts = line.split('\t').skip(1);
-    while let (Some(c), Some(f)) = (parts.next(), parts.next()) {
-        if c.parse::<u16>().ok() == Some(cell) {
-            return Some(f);
-        }
-    }
-    None
+    pairs(line).find_map(|(c, f)| (c.parse::<u16>().ok() == Some(cell)).then_some(f))
 }
 
 /// What the caller knows about a word besides its lemma: forms of it, such
@@ -945,11 +933,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             // A cell few or no words of the dictionary have is told by analogy.
             let unattested = self.relation(cell).is_some_and(|r| r.analogy.is_some());
             for (inf, classes, built) in &mut readings {
-                let evidence = inf.reading.rule.map(|r| Evidence {
-                    ending: r.ending.as_ref(),
-                    count: r.count(inf.reading.value),
-                    total: r.total(),
-                });
+                let evidence = inf.reading.evidence();
                 // The lemma cell of a word no paradigm fits is the word itself,
                 // spelled and cased as this grammar writes words.
                 if fitless && Some(cell) == self.lemma_cell {
@@ -1369,7 +1353,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             .and_then(|(s, position)| {
                 let (_, table, stem) = built.fixed.iter().find(|f| f.0 == s)?;
                 let p = table.split('\t').nth(position).filter(|p| !p.is_empty())?;
-                Some(crate::stems::build(p, stem, self.laws.as_ref()))
+                Some(crate::paradigm::filled(p, self.laws.as_ref(), &[stem]))
             });
         let forms = on_given.unwrap_or_else(|| built.tables.built(self.laws.as_ref(), cell, stems));
         if !forms.is_empty() {
@@ -1529,22 +1513,14 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         {
             return None;
         }
-        let n = key.chars().count();
-        let at = (FRONT_LETTERS..n).find(|&i| {
-            key.char_indices()
-                .nth(i)
-                .and_then(|(b, _)| key.get(b..))
-                .is_some_and(|head| {
+        let (at, _) =
+            (key.char_indices().enumerate().skip(FRONT_LETTERS)).find(|(_, (b, _))| {
+                key.get(*b..).is_some_and(|head| {
                     self.heads.names(head) || (self.heads.inflects(head) && self.lists(head))
                 })
-        })?;
+            })?;
         let (b, _) = letters.char_indices().nth(at)?;
         Some(letters.split_at(b))
-    }
-
-    /// The listed form of `cell` for the word looked up as `key`, if any.
-    pub fn irregular_form(&self, key: &str, cell: usize) -> Option<&str> {
-        self.irregular.get(key, u16::try_from(cell).ok()?)
     }
 
     /// The likeliest form of `cell` for `lemma` (the lemma itself when the
@@ -1589,10 +1565,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             let Some(stems) = p.stems(&self.orthography, letters) else {
                 return false;
             };
+            // One memo for the paradigm, every given form built through it.
+            let mut built = self.built(p);
             given.iter().all(|(cell, form)| {
                 lines(*cell, form)
                     || self
-                        .build(&stems, key, inherent, *cell, &mut self.built(p))
+                        .build(&stems, key, inherent, *cell, &mut built)
                         .iter()
                         .any(|(forms, _)| forms.iter().any(|(built, _)| built == form))
             })
@@ -1918,8 +1896,6 @@ fn top(mut lists: Vec<Vec<Candidate<'_>>>) -> Vec<Vec<Candidate<'_>>> {
     lists
 }
 
-/// Raise probabilities to `power` and make them sum to what they summed to
-/// before.
 /// How much of its probability an answer of each status keeps, fitted on
 /// held-out words: the rest is "none of these" (a cell's answers may sum to
 /// less than one, where answers of that kind are often wrong). A listed form
@@ -1951,6 +1927,8 @@ impl Trust {
     }
 }
 
+/// Raise probabilities to `power` and make them sum to what they summed to
+/// before.
 pub fn sharpen<'p>(probabilities: impl Iterator<Item = &'p mut f32>, power: f32) {
     if (power - 1.0).abs() < f32::EPSILON {
         return;
@@ -1964,6 +1942,41 @@ pub fn sharpen<'p>(probabilities: impl Iterator<Item = &'p mut f32>, power: f32)
     if after > 0.0 {
         for p in &mut all {
             **p *= before / after;
+        }
+    }
+}
+
+/// A grammar of `cells` cells with nothing in it, for tests to fill in.
+#[cfg(test)]
+impl<P: Label, A: Label, F: Label> Grammar<'_, P, A, F> {
+    pub(crate) fn bare(cells: usize) -> Self {
+        Grammar {
+            orthography: Orthography::default(),
+            cells,
+            lemma_cell: Some(0),
+            capitalized: false,
+            paradigms: Cow::Borrowed(&[]),
+            paradigm: Choice {
+                side: crate::choice::Side::End,
+                rules: Cow::Borrowed(&[]),
+                exceptions: Cow::Borrowed(&[]),
+            },
+            relations: Cow::Borrowed(&[]),
+            feature: None,
+            prefixes: None,
+            heads: Heads::default(),
+            compound: None,
+            kept: Cow::Borrowed(&[]),
+            accent: None,
+            laws: None,
+            spellings: Cow::Borrowed(&[]),
+            marks: None,
+            slots: Cow::Borrowed(&[]),
+            tables: Cow::Borrowed(&[]),
+            irregular: Irregular::default(),
+            smoothing: 1.0,
+            sharpness: 1.0,
+            trust: Trust::FULL,
         }
     }
 }
@@ -2045,31 +2058,14 @@ mod tests {
         };
         let g: Grammar<'_, u8, u8, u8> = Grammar {
             orthography: o,
-            cells: 2,
-            lemma_cell: Some(0),
-            capitalized: false,
             paradigms: Cow::Borrowed(&[p]),
             paradigm: Choice {
                 side: Side::End,
                 rules: Cow::Borrowed(&[]),
                 exceptions: Cow::Borrowed(&[(Cow::Borrowed("#αβαβω"), 0u8)]),
             },
-            relations: Cow::Borrowed(&[]),
-            feature: None,
-            prefixes: None,
-            heads: Heads::default(),
-            compound: None,
-            kept: Cow::Borrowed(&[]),
             accent: Some(accent),
-            laws: None,
-            spellings: Cow::Borrowed(&[]),
-            marks: None,
-            slots: Cow::Borrowed(&[]),
-            tables: Cow::Borrowed(&[]),
-            irregular: Irregular::default(),
-            smoothing: 1.0,
-            sharpness: 1.0,
-            trust: Trust::FULL,
+            ..Grammar::bare(2)
         };
         let forms: Vec<(String, f32)> = g
             .candidates("αβα\u{301}βω", 1, &Known::default())
@@ -2104,9 +2100,6 @@ mod tests {
                 vowels: "аеиоуыя",
                 ..Orthography::default()
             },
-            cells: 2,
-            lemma_cell: Some(0),
-            capitalized: false,
             paradigms: Cow::Borrowed(std::slice::from_ref(&p)),
             paradigm: Choice {
                 side: Side::End,
@@ -2117,22 +2110,7 @@ mod tests {
                 }]),
                 exceptions: Cow::Borrowed(&[]),
             },
-            relations: Cow::Borrowed(&[]),
-            feature: None,
-            prefixes: None,
-            heads: Heads::default(),
-            compound: None,
-            kept: Cow::Borrowed(&[]),
-            accent: None,
-            laws: None,
-            spellings: Cow::Borrowed(&[]),
-            marks: None,
-            slots: Cow::Borrowed(&[]),
-            tables: Cow::Borrowed(&[]),
-            irregular: Irregular::default(),
-            smoothing: 1.0,
-            sharpness: 1.0,
-            trust: Trust::FULL,
+            ..Grammar::bare(2)
         };
         let first = |w: &str, cell: usize| {
             g.candidates(w, cell, &Known::default())

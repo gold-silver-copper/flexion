@@ -288,11 +288,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 #[allow(clippy::cast_precision_loss)]
                 let probability =
                     weight * inf.reading.probability * mass / verified.len().max(1) as f32;
-                let evidence = inf.reading.rule.map(|r| Evidence {
-                    ending: r.ending.as_ref(),
-                    count: r.count(inf.reading.value),
-                    total: r.total(),
-                });
+                let evidence = inf.reading.evidence();
                 found.push(Analysis {
                     lemma: word.to_string(),
                     paradigm: p,
@@ -506,9 +502,7 @@ fn ranked(mut found: Vec<Analysis<'_>>, limit: usize) -> Analyses<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        Analyze, Heads, Irregular, Known, Orthography, Paradigm, Relation, Stress, Trust, choice,
-    };
+    use crate::{Analyze, Irregular, Known, Orthography, Paradigm, Relation, Stress, choice};
     use std::borrow::Cow::{Borrowed, Owned};
 
     /// Nouns like `река` (`~а`, its plural its genitive) and `стол` (`~`):
@@ -536,9 +530,6 @@ mod tests {
                 vowels: "аеиоуыя",
                 ..Orthography::default()
             },
-            cells: 5,
-            lemma_cell: Some(0),
-            capitalized: false,
             paradigms: Owned(vec![
                 paradigm("река", "~а", "~а\t~ы\t~ы\t=\t~ой\t"),
                 paradigm("стол", "~", "~\t~ы\t~а\t=\t~ом\t"),
@@ -554,17 +545,7 @@ mod tests {
                 listed: true,
                 analogy: None,
             }]),
-            feature: None,
-            prefixes: None,
-            heads: Heads::default(),
-            compound: None,
-            kept: Borrowed(&[]),
-            accent: None,
             laws: sound_law::RuleSet::new(&[], &law).compile().ok(),
-            spellings: Borrowed(&[]),
-            marks: None,
-            slots: Borrowed(&[]),
-            tables: Borrowed(&[]),
             irregular: Irregular::new(
                 &[
                     listed("человек", 1, "люди"),
@@ -573,9 +554,7 @@ mod tests {
                 ],
                 &[],
             ),
-            smoothing: 1.0,
-            sharpness: 1.0,
-            trust: Trust::FULL,
+            ..Grammar::bare(5)
         }
     }
 
