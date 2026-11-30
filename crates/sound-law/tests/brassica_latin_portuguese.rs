@@ -55,7 +55,7 @@ const EXAMPLE_FORMS: &[(&str, &str)] = &[
 #[test]
 fn complete_latin_to_portuguese_example() {
     let program = LATIN_TO_PORTUGUESE.compile().unwrap();
-    assert_eq!(program.rule_count(), 14);
+    assert_eq!(program.rules().len(), 14);
     for (latin, portuguese) in EXAMPLE_FORMS {
         assert_eq!(program.apply(latin), *portuguese, "source form {latin}");
     }

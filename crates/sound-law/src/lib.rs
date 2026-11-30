@@ -103,9 +103,7 @@ mod rust;
 use std::fmt;
 
 pub use compile::{Agreement, Atom, CompiledRule, Matcher, Pattern, Quantifier, ReplacementPart};
-pub use engine::{
-    IterationError, MatchLimitError, Program, ProgramCompositionError, RuleRangeError, TraceStep,
-};
+pub use engine::Program;
 
 /// What a program written by [`Program::to_rust`] names: `use
 /// sound_law::compiled::*;` before it. `B` is [`Cow::Borrowed`](std::borrow::Cow).
