@@ -472,3 +472,20 @@ fn a_right_context_with_alternatives_cannot_capture() {
         Ok("ee".to_string())
     );
 }
+
+#[test]
+fn escaped_brackets_and_braces_are_literal_alternatives() {
+    for (pattern, input, want) in [
+        (r"{[\]]}", "a]b", "a_b"),
+        (r"{[\[]}", "a[b", "a_b"),
+        (r"{[\}]}", "a}b", "a_b"),
+        (r"{[\]|x]}", "x]", "__"),
+    ] {
+        let rules = [Rule::new("r", pattern, "_")];
+        assert_eq!(
+            RuleSet::new(&[], &rules).apply(input),
+            Ok(want.to_string()),
+            "{pattern}"
+        );
+    }
+}
