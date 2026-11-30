@@ -86,7 +86,7 @@ pub fn language() -> Language {
                 wiktionary: vec!["noun", "pron"],
                 templates: vec!["pl-decl-noun*"],
                 forms: FormSource::Tables,
-                groups: vec![group(
+                groups: vec![Group::new(
                     "noun",
                     "A noun in a case and number.",
                     &["Case", "Number"],
@@ -96,10 +96,7 @@ pub fn language() -> Language {
                 lemma: Some(("noun", vec!["Nominative", "Singular"])),
                 citation: vec![("noun", vec!["Genitive", "Singular"])],
                 inherent: vec!["Gender"],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "adjective",
@@ -108,14 +105,14 @@ pub fn language() -> Language {
                 templates: vec!["pl-adecl"],
                 forms: FormSource::Tables,
                 groups: vec![
-                    group(
+                    Group::new(
                         "adjective",
                         "An adjective agreeing in case, gender or virility, and animacy.",
                         &["AdjectiveCase", "Agreement", "Animacy"],
                         &[],
                         &["short-form"],
                     ),
-                    group(
+                    Group::new(
                         "comparative",
                         "The comparative (masculine nominative singular).",
                         &[],
@@ -123,7 +120,7 @@ pub fn language() -> Language {
                         &[],
                     )
                     .from_head(),
-                    group(
+                    Group::new(
                         "superlative",
                         "The superlative (masculine nominative singular).",
                         &[],
@@ -134,11 +131,7 @@ pub fn language() -> Language {
                 ],
                 lemma: Some(("adjective", vec!["Nominative", "Masculine", "Inanimate"])),
                 citation: vec![],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "verb",
@@ -147,7 +140,7 @@ pub fn language() -> Language {
                 templates: vec!["l", "l-self"],
                 forms: FormSource::Tables,
                 groups: vec![
-                    group("infinitive", "The infinitive.", &[], &["infinitive"], &[]),
+                    Group::new("infinitive", "The infinitive.", &[], &["infinitive"], &[]),
                     Group {
                         name: "non_past",
                         doc: "The non-past: present for imperfective verbs, future for perfective ones (the imperfective future `będę czytać` is a phrase).",
@@ -168,49 +161,49 @@ pub fn language() -> Language {
                         ],
                         from_head: false,
                     },
-                    group(
+                    Group::new(
                         "past",
                         "The past tense.",
                         &["Person", "Agreement"],
                         &["past"],
                         &["impersonal", "conditional"],
                     ),
-                    group(
+                    Group::new(
                         "conditional",
                         "The conditional.",
                         &["Person", "Agreement"],
                         &["conditional"],
                         &["impersonal"],
                     ),
-                    group(
+                    Group::new(
                         "imperative",
                         "The imperative (one-word forms; the first person singular and the third persons are `niech` + present, a phrase).",
                         &["Person", "Number"],
                         &["imperative"],
                         &[],
                     ),
-                    group(
+                    Group::new(
                         "impersonal",
                         "The impersonal past (`czytano`).",
                         &[],
                         &["impersonal", "past"],
                         &["conditional"],
                     ),
-                    group(
+                    Group::new(
                         "participle",
                         "An adjectival participle's citation form; decline it with `adjective`.",
                         &["Participle"],
                         &["adjectival", "participle", "masculine", "singular"],
                         &[],
                     ),
-                    group(
+                    Group::new(
                         "adverbial_participle",
                         "An adverbial participle.",
                         &["AdverbialParticiple"],
                         &["participle"],
                         &["masculine", "feminine", "neuter", "virile", "nonvirile"],
                     ),
-                    group(
+                    Group::new(
                         "verbal_noun",
                         "The verbal noun (`czytanie`).",
                         &[],
@@ -224,10 +217,7 @@ pub fn language() -> Language {
                     ("non_past", vec!["Second", "Singular"]),
                 ],
                 inherent: vec!["Aspect"],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "pronoun",
@@ -235,7 +225,7 @@ pub fn language() -> Language {
                 wiktionary: vec!["pron", "det"],
                 templates: vec!["pl-adecl"],
                 forms: FormSource::Tables,
-                groups: vec![group(
+                groups: vec![Group::new(
                     "pronoun",
                     "A declined pronoun or determiner.",
                     &["AdjectiveCase", "Agreement", "Animacy"],
@@ -244,11 +234,7 @@ pub fn language() -> Language {
                 )],
                 lemma: Some(("pronoun", vec!["Nominative", "Masculine", "Inanimate"])),
                 citation: vec![],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "numeral",
@@ -256,7 +242,7 @@ pub fn language() -> Language {
                 wiktionary: vec!["num"],
                 templates: vec!["pl-adecl", "l-self", "pl-decl-noun*"],
                 forms: FormSource::Tables,
-                groups: vec![group(
+                groups: vec![Group::new(
                     "numeral",
                     "A declined numeral.",
                     &["AdjectiveCase", "Agreement", "Animacy"],
@@ -265,11 +251,7 @@ pub fn language() -> Language {
                 )],
                 lemma: Some(("numeral", vec!["Nominative", "Masculine", "Inanimate"])),
                 citation: vec![],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             crate::adverb(),
         ],
@@ -314,24 +296,6 @@ pub fn language() -> Language {
         ],
         editions: vec![],
     })
-}
-
-fn group(
-    name: &'static str,
-    doc: &'static str,
-    features: &[&'static str],
-    all: &[&'static str],
-    none: &[&'static str],
-) -> Group {
-    Group {
-        name,
-        doc,
-        features: features.to_vec(),
-        all: all.to_vec(),
-        any: vec![],
-        none: none.to_vec(),
-        from_head: false,
-    }
 }
 
 struct PolishHooks;

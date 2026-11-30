@@ -195,10 +195,7 @@ pub(crate) fn tables(parts: &[Part], groups: &[GroupLine]) -> Vec<PartOfSpeech> 
                 lemma: cell(lemma),
                 citation: cell(citation).into_iter().collect(),
                 inherent: inherent.split_whitespace().collect(),
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
         )
         .collect()

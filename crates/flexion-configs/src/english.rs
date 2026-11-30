@@ -41,11 +41,7 @@ pub fn language() -> Language {
                 groups: vec![group("noun", "A noun in the given number.", &["Number"])],
                 lemma: Some(("noun", vec!["Singular"])),
                 citation: vec![("noun", vec!["Plural"])],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "verb",
@@ -56,11 +52,7 @@ pub fn language() -> Language {
                 groups: vec![group("verb", "A verb form.", &["VerbForm"])],
                 lemma: Some(("verb", vec!["Infinitive"])),
                 citation: vec![("verb", vec!["Past"]), ("verb", vec!["PastParticiple"])],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "adjective",
@@ -78,11 +70,7 @@ pub fn language() -> Language {
                     ("adjective", vec!["Comparative"]),
                     ("adjective", vec!["Superlative"]),
                 ],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "adverb",
@@ -100,11 +88,7 @@ pub fn language() -> Language {
                     ("adverb", vec!["Comparative"]),
                     ("adverb", vec!["Superlative"]),
                 ],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
         ],
         spelling: Spelling {

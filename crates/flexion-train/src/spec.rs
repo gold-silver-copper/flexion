@@ -89,17 +89,20 @@ pub struct Value {
 }
 
 /// Where an entry's forms come from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum FormSource {
     /// Every form in the entry (English: head-template forms).
     All,
     /// Only inflection-table forms (`source` set), when the entry has a table.
+    #[default]
     Tables,
 }
 
 /// A part of speech: the Wiktionary parts of speech it reads and the cell
-/// groups it generates.
-#[derive(Debug, Clone)]
+/// groups it generates. Configs write what differs from [`Default`] (no
+/// inherent features, lowercase, no lemmas from other parts, no word cap,
+/// learning from its own words only); `forms` is always written.
+#[derive(Debug, Clone, Default)]
 pub struct PartOfSpeech {
     pub name: &'static str,
     pub doc: &'static str,
@@ -173,6 +176,26 @@ pub struct Group {
 }
 
 impl Group {
+    /// A group of the forms with every tag of `all` and none of `none`, its
+    /// cells by `features`.
+    pub fn new(
+        name: &'static str,
+        doc: &'static str,
+        features: &[&'static str],
+        all: &[&'static str],
+        none: &[&'static str],
+    ) -> Group {
+        Group {
+            name,
+            doc,
+            features: features.to_vec(),
+            all: all.to_vec(),
+            any: vec![],
+            none: none.to_vec(),
+            from_head: false,
+        }
+    }
+
     /// Mark the group as read from the head line (see [`Group::from_head`]).
     pub fn from_head(mut self) -> Self {
         self.from_head = true;

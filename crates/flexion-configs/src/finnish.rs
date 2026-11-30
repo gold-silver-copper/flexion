@@ -128,7 +128,7 @@ pub fn language() -> Language {
                 templates: vec!["fi-decl*"],
                 forms: FormSource::Tables,
                 groups: vec![
-                    group(
+                    Group::new(
                         "noun",
                         "A noun in a case and number.",
                         &["Case", "Number"],
@@ -154,11 +154,8 @@ pub fn language() -> Language {
                     ("noun", vec!["Partitive", "Plural"]),
                     ("noun", vec!["Illative", "Singular"]),
                 ],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
                 max_words: Some(6_000),
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "adjective",
@@ -167,14 +164,14 @@ pub fn language() -> Language {
                 templates: vec!["fi-decl*"],
                 forms: FormSource::Tables,
                 groups: vec![
-                    group(
+                    Group::new(
                         "adjective",
                         "An adjective in a case and number.",
                         &["Case", "Number"],
                         &[],
                         &PLAIN_NONE,
                     ),
-                    group(
+                    Group::new(
                         "comparative",
                         "The comparative (nominative singular).",
                         &[],
@@ -182,7 +179,7 @@ pub fn language() -> Language {
                         &[],
                     )
                     .from_head(),
-                    group(
+                    Group::new(
                         "superlative",
                         "The superlative (nominative singular).",
                         &[],
@@ -193,11 +190,7 @@ pub fn language() -> Language {
                 ],
                 lemma: Some(("adjective", vec!["Nominative", "Singular"])),
                 citation: vec![],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             verb(),
             crate::adverb(),
@@ -296,33 +289,16 @@ const PLAIN_NONE: [&str; 4] = [
     "accusative",
 ];
 
-fn group(
-    name: &'static str,
-    doc: &'static str,
-    features: &[&'static str],
-    all: &[&'static str],
-    none: &[&'static str],
-) -> Group {
-    Group {
-        name,
-        doc,
-        features: features.to_vec(),
-        all: all.to_vec(),
-        any: vec![],
-        none: none.to_vec(),
-        from_head: false,
-    }
-}
-
 /// Verbs, from the conjugation tables (see [`FinnishHooks::repair`]). The
 /// lemma is the first infinitive (`tulla`); the dictionary's principal
 /// parts, the present and the past (`tulen`, `tuli`) and the past
 /// participles (`tullut`, `tultu`), whose stems the rest are built on.
 fn verb() -> PartOfSpeech {
     let finite = |name, doc, features: &[&'static str], all: &[&'static str]| {
-        group(name, doc, features, all, &[])
+        Group::new(name, doc, features, all, &[])
     };
-    let nonfinite = |name, doc, features: &[&'static str]| group(name, doc, features, &[name], &[]);
+    let nonfinite =
+        |name, doc, features: &[&'static str]| Group::new(name, doc, features, &[name], &[]);
     PartOfSpeech {
         name: "verb",
         doc: "Verbs. The lemma is the first infinitive (`tulla`).",

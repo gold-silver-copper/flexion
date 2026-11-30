@@ -9,7 +9,6 @@
 //! implicit: `(invariable)`, and adjectives with one form for both genders.
 
 use flexion_train::kaikki::{Entry, Form};
-use flexion_train::spec::Group;
 
 /// Tags that name an inflected form.
 const GRAMMAR: &[&str] = &[
@@ -206,25 +205,6 @@ pub fn agrees(entry: &Entry) -> bool {
             && ((has(f, "feminine") && !has(f, "masculine"))
                 || (has(f, "masculine") && has(f, "plural")))
     })
-}
-
-/// A cell group with no `any` tags.
-pub fn group(
-    name: &'static str,
-    doc: &'static str,
-    features: &[&'static str],
-    all: &[&'static str],
-    none: &[&'static str],
-) -> Group {
-    Group {
-        name,
-        doc,
-        features: features.to_vec(),
-        all: all.to_vec(),
-        any: vec![],
-        none: none.to_vec(),
-        from_head: false,
-    }
 }
 
 /// A verb table form written with separate pronouns (`me quejo`, `si lava`,

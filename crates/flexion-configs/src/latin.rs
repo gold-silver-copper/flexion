@@ -92,8 +92,8 @@ pub fn language() -> Language {
                 templates: vec!["la-ndecl"],
                 forms: FormSource::Tables,
                 groups: vec![
-                    group("noun", "A noun in a case and number.", &["Case", "Number"], &[], &["locative"]),
-                    group(
+                    Group::new("noun", "A noun in a case and number.", &["Case", "Number"], &[], &["locative"]),
+                    Group::new(
                         "noun_locative",
                         "The locative (`Rōmae`, `domī`).",
                         &["Number"],
@@ -104,10 +104,7 @@ pub fn language() -> Language {
                 lemma: Some(("noun", vec!["Nominative", "Singular"])),
                 citation: vec![("noun", vec!["Genitive", "Singular"])],
                 inherent: vec!["Gender"],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "adjective",
@@ -116,8 +113,8 @@ pub fn language() -> Language {
                 templates: vec!["la-adecl"],
                 forms: FormSource::Tables,
                 groups: vec![
-                    group("adjective", "An adjective agreeing in case, gender and number.", &["Case", "Gender", "Number"], &[], &[]),
-                    group(
+                    Group::new("adjective", "An adjective agreeing in case, gender and number.", &["Case", "Gender", "Number"], &[], &[]),
+                    Group::new(
                         "comparative",
                         "The comparative (masculine nominative singular; it declines as a third-declension adjective).",
                         &[],
@@ -125,7 +122,7 @@ pub fn language() -> Language {
                         &[],
                     )
                     .from_head(),
-                    group(
+                    Group::new(
                         "superlative",
                         "The superlative (masculine nominative singular).",
                         &[],
@@ -139,12 +136,9 @@ pub fn language() -> Language {
                     ("adjective", vec!["Nominative", "Feminine", "Singular"]),
                     ("adjective", vec!["Nominative", "Neuter", "Singular"]),
                 ],
-                inherent: vec![],
-                capitalized: false,
                 // A participle is a verb's form too, written in full there.
                 lemmas_from: vec![("verb", "participle")],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "verb",
@@ -153,50 +147,50 @@ pub fn language() -> Language {
                 templates: vec!["la-conj"],
                 forms: FormSource::Tables,
                 groups: vec![
-                    group(
+                    Group::new(
                         "indicative",
                         "An indicative.",
                         &["Voice", "Tense", "Person", "Number"],
                         &["indicative"],
                         &["participle", "infinitive", "imperative", "gerund", "supine", "potential"],
                     ),
-                    group(
+                    Group::new(
                         "subjunctive",
                         "A subjunctive.",
                         &["Voice", "SubjunctiveTense", "Person", "Number"],
                         &["subjunctive"],
                         &["participle", "infinitive", "imperative", "gerund", "supine", "potential"],
                     ),
-                    group(
+                    Group::new(
                         "present_imperative",
                         "A present imperative (the second person only).",
                         &["Voice", "Number"],
                         &["imperative", "present", "second-person"],
                         &["future"],
                     ),
-                    group(
+                    Group::new(
                         "future_imperative",
                         "A future imperative.",
                         &["Voice", "ImperativePerson", "Number"],
                         &["imperative", "future"],
                         &[],
                     ),
-                    group(
+                    Group::new(
                         "infinitive",
                         "An infinitive (the perfect passive and the futures are phrases: `amātum esse`, `amātūrum esse`, `amātum īrī`).",
                         &["Voice", "InfinitiveTense"],
                         &["infinitive"],
                         &["potential"],
                     ),
-                    group(
+                    Group::new(
                         "participle",
                         "A participle's citation form; decline it with `adjective`. The future passive participle is the gerundive.",
                         &["Participle"],
                         &["participle"],
                         &["potential"],
                     ),
-                    group("gerund", "The gerund (genitive, dative, accusative, ablative).", &["Case"], &["gerund"], &[]),
-                    group("supine", "The supine (accusative and ablative).", &["Case"], &["supine"], &[]),
+                    Group::new("gerund", "The gerund (genitive, dative, accusative, ablative).", &["Case"], &["gerund"], &[]),
+                    Group::new("supine", "The supine (accusative and ablative).", &["Case"], &["supine"], &[]),
                 ],
                 lemma: Some(("indicative", vec!["Active", "Present", "First", "Singular"])),
                 citation: vec![
@@ -204,11 +198,7 @@ pub fn language() -> Language {
                     ("indicative", vec!["Active", "Perfect", "First", "Singular"]),
                     ("supine", vec!["Accusative"]),
                 ],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "pronoun",
@@ -216,14 +206,10 @@ pub fn language() -> Language {
                 wiktionary: vec!["pron", "det"],
                 templates: vec!["la-adecl", "la-ndecl"],
                 forms: FormSource::Tables,
-                groups: vec![group("pronoun", "A declined pronoun or determiner.", &["Case", "Gender", "Number"], &[], &[])],
+                groups: vec![Group::new("pronoun", "A declined pronoun or determiner.", &["Case", "Gender", "Number"], &[], &[])],
                 lemma: Some(("pronoun", vec!["Nominative", "Masculine", "Singular"])),
                 citation: vec![],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "numeral",
@@ -231,14 +217,10 @@ pub fn language() -> Language {
                 wiktionary: vec!["num"],
                 templates: vec!["la-adecl", "la-ndecl"],
                 forms: FormSource::Tables,
-                groups: vec![group("numeral", "A declined numeral.", &["Case", "Gender", "Number"], &[], &[])],
+                groups: vec![Group::new("numeral", "A declined numeral.", &["Case", "Gender", "Number"], &[], &[])],
                 lemma: Some(("numeral", vec!["Nominative", "Masculine", "Singular"])),
                 citation: vec![],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             crate::adverb(),
         ],
@@ -289,24 +271,6 @@ pub fn language() -> Language {
         ],
         editions: vec![],
     })
-}
-
-fn group(
-    name: &'static str,
-    doc: &'static str,
-    features: &[&'static str],
-    all: &[&'static str],
-    none: &[&'static str],
-) -> Group {
-    Group {
-        name,
-        doc,
-        features: features.to_vec(),
-        all: all.to_vec(),
-        any: vec![],
-        none: none.to_vec(),
-        from_head: false,
-    }
 }
 
 struct LatinHooks;

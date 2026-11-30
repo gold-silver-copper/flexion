@@ -82,7 +82,7 @@ pub fn language() -> Language {
                 wiktionary: vec!["noun"],
                 templates: vec!["de-ndecl"],
                 forms: FormSource::Tables,
-                groups: vec![group(
+                groups: vec![Group::new(
                     "noun",
                     "A noun in a case and number.",
                     &["Case", "Number"],
@@ -96,9 +96,7 @@ pub fn language() -> Language {
                 ],
                 inherent: vec!["Gender"],
                 capitalized: true,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "adjective",
@@ -107,28 +105,28 @@ pub fn language() -> Language {
                 templates: vec!["de-adecl"],
                 forms: FormSource::Tables,
                 groups: vec![
-                    group(
+                    Group::new(
                         "adjective",
                         "An adjective before a noun: its declension (which article, if any, comes before it), case and agreement.",
                         &["Declension", "Case", "Agreement"],
                         &[],
                         &["comparative", "superlative", "predicative"],
                     ),
-                    group(
+                    Group::new(
                         "comparative",
                         "The comparative before a noun (`ein schönerer Tag`).",
                         &["Declension", "Case", "Agreement"],
                         &["comparative"],
                         &["predicative"],
                     ),
-                    group(
+                    Group::new(
                         "superlative",
                         "The superlative before a noun (`der schönste Tag`).",
                         &["Declension", "Case", "Agreement"],
                         &["superlative"],
                         &["predicative"],
                     ),
-                    group(
+                    Group::new(
                         "predicative",
                         "The form after a verb (`er ist schön`, `schöner`, `am schönsten`).",
                         &["Degree"],
@@ -141,11 +139,7 @@ pub fn language() -> Language {
                     ("predicative", vec!["Comparative"]),
                     ("predicative", vec!["Superlative"]),
                 ],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "verb",
@@ -154,7 +148,7 @@ pub fn language() -> Language {
                 templates: vec!["de-conj"],
                 forms: FormSource::Tables,
                 groups: vec![
-                    group(
+                    Group::new(
                         "verb",
                         "A finite form, as in a main clause (`er fängt an`).",
                         &["Tense", "Person", "Number"],
@@ -166,35 +160,35 @@ pub fn language() -> Language {
                             "infinitive",
                         ],
                     ),
-                    group(
+                    Group::new(
                         "subordinate",
                         "A finite form as in a subordinate clause (`dass er anfängt`): the same as [`verb`] except for separable verbs.",
                         &["Tense", "Person", "Number"],
                         &["subordinate-clause"],
                         &["imperative", "participle", "infinitive"],
                     ),
-                    group(
+                    Group::new(
                         "imperative",
                         "The imperative (second person).",
                         &["Number"],
                         &["imperative", "second-person"],
                         &[],
                     ),
-                    group(
+                    Group::new(
                         "infinitive",
                         "The infinitive.",
                         &[],
                         &["infinitive"],
                         &["infinitive-zu"],
                     ),
-                    group(
+                    Group::new(
                         "zu_infinitive",
                         "The one-word infinitive with `zu` of a separable verb (`anzufangen`).",
                         &[],
                         &["infinitive", "infinitive-zu"],
                         &[],
                     ),
-                    group(
+                    Group::new(
                         "participle",
                         "A participle.",
                         &["Participle"],
@@ -209,10 +203,7 @@ pub fn language() -> Language {
                     ("participle", vec!["Past"]),
                 ],
                 inherent: vec!["Auxiliary"],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
             PartOfSpeech {
                 name: "determiner",
@@ -220,7 +211,7 @@ pub fn language() -> Language {
                 wiktionary: vec!["article", "det", "pron"],
                 templates: vec!["g"],
                 forms: FormSource::Tables,
-                groups: vec![group(
+                groups: vec![Group::new(
                     "determiner",
                     "A declined article, determiner or pronoun.",
                     &["Case", "Agreement"],
@@ -229,11 +220,7 @@ pub fn language() -> Language {
                 )],
                 lemma: Some(("determiner", vec!["Nominative", "Masculine"])),
                 citation: vec![],
-                inherent: vec![],
-                capitalized: false,
-                lemmas_from: vec![],
-                max_words: None,
-                learns_from: None,
+                ..PartOfSpeech::default()
             },
         ],
         spelling: Spelling {
@@ -309,24 +296,6 @@ fn numerals(lang: Language) -> Language {
         &["num"],
         &[],
     )
-}
-
-fn group(
-    name: &'static str,
-    doc: &'static str,
-    features: &[&'static str],
-    all: &[&'static str],
-    none: &[&'static str],
-) -> Group {
-    Group {
-        name,
-        doc,
-        features: features.to_vec(),
-        all: all.to_vec(),
-        any: vec![],
-        none: none.to_vec(),
-        from_head: false,
-    }
 }
 
 struct GermanHooks;
