@@ -302,19 +302,25 @@ pub fn build<'s>(
             Input::Headword,
             &shipped.seen,
         );
-        let small = small(part, test.len()).then(|| {
+        let small = if small(part, test.len()) {
+            // Like the grammar, the marks model must not have seen a word it
+            // is asked: none of them teaches it.
+            let asked: crate::HashSet<&str> = own.iter().map(|l| l.key.as_str()).collect();
+            let unasked = marks(&|l| !asked.contains(l.key.as_str()))?;
             let shape = learn::Shape {
-                marks: all_marks.as_ref().map(|m| m.of(part.name)),
+                marks: unasked.as_ref().map(|m| m.of(part.name)),
                 ..shape.clone()
             };
             let (outcomes, by_tenth) =
                 left_out(orthography, stated, &shape, &every, &own, settings);
-            Small {
+            Some(Small {
                 closed: part.closed(),
                 left_out: Score::of(&outcomes),
                 by_tenth,
-            }
-        });
+            })
+        } else {
+            None
+        };
         let (all, filled, _) = eval::completion(&shipped.grammar, &own);
         let complete = (all, filled);
         #[allow(clippy::cast_precision_loss)]

@@ -1113,10 +1113,19 @@ fn try_tenth(
                 eval::Input::Headword,
                 &all.seen,
             );
+            // Like the grammar, the marks model must not have seen a word it
+            // is asked: none of them teaches it.
+            let asked: std::collections::HashSet<&str> =
+                own.iter().map(|l| l.key.as_str()).collect();
+            let unasked = learn::Shape {
+                marks: marks(&|l| trained(l) && !asked.contains(l.key.as_str()))?
+                    .map(|m| m.of(part.name)),
+                ..shape.clone()
+            };
             let (left, by_tenth) = flexion_train::pipeline::left_out(
                 script.orthography(),
                 stated,
-                &shape,
+                &unasked,
                 &every,
                 &own,
                 settings,
