@@ -457,3 +457,18 @@ fn look_ahead_matches_where_nothing_of_a_class_follows() {
     assert_eq!(program.apply("ножо\u{301}м"), "ножо\u{301}м");
     assert_eq!(program.apply("шо"), "ше");
 }
+
+#[test]
+fn a_right_context_with_alternatives_cannot_capture() {
+    // Alternatives are matched as one: a capture in the first would be lost.
+    let classes = [Class::new("V", &["e"])];
+    let rules = [Rule::new("r", "a", "{x}")
+        .in_context("", "{x:V}")
+        .or_before(&["b"])];
+    assert!(RuleSet::new(&classes, &rules).compile().is_err());
+    let rules = [Rule::new("r", "a", "{x}").in_context("", "{x:V}")];
+    assert_eq!(
+        RuleSet::new(&classes, &rules).apply("ae"),
+        Ok("ee".to_string())
+    );
+}

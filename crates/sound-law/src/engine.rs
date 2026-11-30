@@ -465,7 +465,10 @@ fn longest(pattern: &Pattern) -> Option<usize> {
             Matcher::Class(members) => members.iter().map(|m| m.len()).max().unwrap_or(0),
             Matcher::NotClass(_) | Matcher::Any => char::MAX.len_utf8(),
             Matcher::WordBoundary | Matcher::NotAhead(_) => 0,
-            Matcher::Either(patterns) => patterns.iter().map(longest).max()??,
+            // Unbounded if any branch is.
+            Matcher::Either(patterns) => patterns
+                .iter()
+                .try_fold(0, |most, p| Some(most.max(longest(p)?)))?,
             Matcher::Backreference(_) => return None,
         };
         Some(n + most)
@@ -670,4 +673,54 @@ fn boundaries(
     range: RangeInclusive<usize>,
 ) -> impl DoubleEndedIterator<Item = usize> + '_ {
     range.filter(|&index| input.is_char_boundary(index))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::longest;
+    use crate::compile::{Atom, Matcher, Pattern, Quantifier};
+    use std::borrow::Cow::Borrowed;
+
+    fn pattern(atoms: &'static [Atom<'static>]) -> Pattern<'static> {
+        Pattern {
+            atoms: Borrowed(atoms),
+            anchored_at_start: false,
+            anchored_at_end: false,
+        }
+    }
+
+    #[test]
+    fn an_alternative_with_an_unbounded_branch_is_unbounded() {
+        const STAR: Atom<'static> = Atom {
+            matcher: Matcher::Literal(Borrowed("c")),
+            quantifier: Quantifier::ZeroOrMore,
+            capture: None,
+        };
+        const A: Atom<'static> = Atom {
+            matcher: Matcher::Literal(Borrowed("a")),
+            quantifier: Quantifier::One,
+            capture: None,
+        };
+        let either = |branches: Vec<Pattern<'static>>| Pattern {
+            atoms: std::borrow::Cow::Owned(vec![Atom {
+                matcher: Matcher::Either(std::borrow::Cow::Owned(branches)),
+                quantifier: Quantifier::One,
+                capture: None,
+            }]),
+            anchored_at_start: false,
+            anchored_at_end: false,
+        };
+        assert_eq!(
+            longest(&either(vec![pattern(&[STAR]), pattern(&[A])])),
+            None
+        );
+        assert_eq!(
+            longest(&either(vec![pattern(&[A]), pattern(&[STAR])])),
+            None
+        );
+        assert_eq!(
+            longest(&either(vec![pattern(&[A]), pattern(&[A, A])])),
+            Some(2)
+        );
+    }
 }
