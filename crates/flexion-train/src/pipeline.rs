@@ -196,29 +196,31 @@ pub fn build<'s>(
             .filter(|l| eval::bucket(&l.key) != eval::TEST)
             .cloned()
             .collect();
-        let fit: Vec<Lexeme> = train
-            .iter()
-            .filter(|l| eval::bucket(&l.key) != eval::DEV)
-            .cloned()
-            .collect();
         let dev: Vec<&Lexeme> = train
             .iter()
             .filter(|l| eval::bucket(&l.key) == eval::DEV && l.source == 0)
             .collect();
-        let learned = |lexemes: &[Lexeme], marks: &Option<crate::marks::LanguageMarks>| {
-            let shape = learn::Shape {
-                marks: marks.as_ref().map(|m| m.of(part.name)),
-                ..shape.clone()
-            };
-            learn::learn(orthography, &shape, lexemes, settings)
+        let learned = |marks: &Option<crate::marks::LanguageMarks>,
+                       keep: &dyn Fn(&Lexeme) -> bool| {
+            crate::learn_part(
+                lang,
+                part,
+                data,
+                orthography,
+                marks.as_ref(),
+                keep,
+                settings,
+            )
         };
         // The sharpness, fitted on the dev tenth with a grammar that hasn't
         // seen it.
-        let fitted = learned(&fit, &fit_marks);
+        let fitted = learned(&fit_marks, &|l| {
+            bucket(l) != eval::TEST && bucket(l) != eval::DEV
+        })?;
         let at = std::time::Instant::now();
         let (sharpness, trust) = eval::fit_sharpness(&fitted.grammar, &orthography, &dev);
         let sharpening = at.elapsed().as_secs_f64();
-        let mut scored = learned(&train, &train_marks);
+        let mut scored = learned(&train_marks, &|l| bucket(l) != eval::TEST)?;
         scored.grammar.sharpness = sharpness;
         scored.grammar.trust = trust;
         let g = &scored.grammar;
@@ -262,7 +264,7 @@ pub fn build<'s>(
         let ceiling = eval::ceiling(&orthography, &test, &outcomes);
         let (on_training, new_root) = strata(&train, g, &test, &outcomes);
         let scoring = at.elapsed().as_secs_f64() - sharpening - scored.trace.total().0;
-        let mut shipped = learned(&every, &all_marks);
+        let mut shipped = learned(&all_marks, &|_| true)?;
         shipped.grammar.sharpness = sharpness;
         shipped.grammar.trust = trust;
         let by_entry = [Of::Own, Of::Form, Of::Spelling].map(|of| {

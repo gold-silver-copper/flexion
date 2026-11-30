@@ -129,11 +129,15 @@ pub fn run(lang: &Language, data: &[PosData], opt: &Options<'_>) -> Result<(), S
         if d.lexemes.is_empty() {
             continue;
         }
-        let mut shape = flexion_train::shape(lang, part)?;
-        if let Some(ref lm) = lang_marks {
-            shape.marks = Some(lm.of(part.name));
-        }
-        let g = learn::learn(orthography, &shape, &d.lexemes, settings);
+        let g = flexion_train::learn_part(
+            lang,
+            part,
+            data,
+            orthography,
+            lang_marks.as_ref(),
+            |_| true,
+            settings,
+        )?;
         let cell_feats = ud::cell_ud_feats(lang, part)?;
         let known: Vec<String> = d
             .lexemes

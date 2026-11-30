@@ -6,7 +6,7 @@ use flexion_train::eval;
 use flexion_train::extract::{Lexeme, PosData};
 use flexion_train::measure::{self, Kind};
 use flexion_train::spec::Language;
-use flexion_train::{choose, learn, script};
+use flexion_train::{choose, script};
 use std::collections::BTreeMap;
 
 /// Cells scored by at least this many forms count for `weak`.
@@ -44,33 +44,24 @@ pub fn run(lang: &Language, data: &[PosData], o: &Options<'_>) -> Result<(), Str
         .find(|(p, _)| p.name == o.pos)
         .ok_or("no such part of speech")?;
     let names = crate::cell_names(lang, part)?;
-    let mut shape = flexion_train::shape(lang, part)?;
     let script = script::Script::new(&lang.spelling);
-    shape.marks = flexion_train::marks(
-        lang,
-        &script.orthography(),
-        data,
-        |l: &Lexeme| eval::bucket(&l.key) != o.fold,
-        choose::Settings::default(),
-    )?
-    .map(|m| m.of(part.name));
-    let train: Vec<Lexeme> = d
-        .lexemes
-        .iter()
-        .filter(|l| eval::bucket(&l.key) != o.fold)
-        .cloned()
-        .collect();
+    let settings = choose::Settings::default();
+    let trained = |l: &Lexeme| eval::bucket(&l.key) != o.fold;
+    let marks = flexion_train::marks(lang, &script.orthography(), data, trained, settings)?;
     let test: Vec<&Lexeme> = d
         .lexemes
         .iter()
         .filter(|l| eval::bucket(&l.key) == o.fold && l.source == 0)
         .collect();
-    let learned = learn::learn(
+    let learned = flexion_train::learn_part(
+        lang,
+        part,
+        data,
         script.orthography(),
-        &shape,
-        &train,
-        choose::Settings::default(),
-    );
+        marks.as_ref(),
+        trained,
+        settings,
+    )?;
     let g = &learned.grammar;
     let orth = &g.orthography;
     let words: BTreeMap<&str, u32> = g
@@ -84,7 +75,7 @@ pub fn run(lang: &Language, data: &[PosData], o: &Options<'_>) -> Result<(), Str
     let mut wrong: Vec<Wrong> = Vec::new();
     for l in &test {
         let table = g.table(&l.lemma, &flexion::Known::default());
-        let lemma = shape
+        let lemma = g
             .lemma_cell
             .and_then(|c| l.cells.get(c))
             .and_then(|f| f.first())
@@ -93,7 +84,7 @@ pub fn run(lang: &Language, data: &[PosData], o: &Options<'_>) -> Result<(), Str
             .cells
             .iter()
             .enumerate()
-            .filter(|&(c, _)| Some(c) != shape.lemma_cell)
+            .filter(|&(c, _)| Some(c) != g.lemma_cell)
             .filter_map(|(_, f)| f.first().cloned())
             .collect();
         let stem = measure::word_stem(lemma, &firsts);
@@ -150,7 +141,10 @@ pub fn run(lang: &Language, data: &[PosData], o: &Options<'_>) -> Result<(), Str
             cells.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
             cells.into_iter().take(WEAK_CELLS).map(|(_, c)| c).collect()
         }
-        Some(spec) => crate::held_cells(spec, &names, &train, shape.lemma_cell)?,
+        Some(spec) => {
+            let train: Vec<Lexeme> = d.lexemes.iter().filter(|l| trained(l)).cloned().collect();
+            crate::held_cells(spec, &names, &train, g.lemma_cell)?
+        }
     };
     let mut sample: Vec<&Wrong> = wrong.iter().filter(|w| chosen.contains(&w.cell)).collect();
     let all = sample.len();

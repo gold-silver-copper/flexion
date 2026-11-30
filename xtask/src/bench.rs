@@ -6,7 +6,7 @@
 
 use flexion_train::extract::{Lexeme, PosData};
 use flexion_train::spec::Language;
-use flexion_train::{choose, eval, learn, script};
+use flexion_train::{choose, eval, script};
 use std::fmt::Write as _;
 use std::time::Instant;
 
@@ -22,32 +22,23 @@ pub fn run(
     dump: Option<&str>,
 ) -> Result<(), String> {
     let script = script::Script::new(&lang.spelling);
+    let settings = choose::Settings::default();
+    let trained = |l: &Lexeme| eval::bucket(&l.key) != eval::TEST;
+    let marks = flexion_train::marks(lang, &script.orthography(), data, trained, settings)?;
     let mut out = String::new();
     for (part, d) in lang.parts.iter().zip(data) {
         if pos.is_some_and(|p| p != part.name) {
             continue;
         }
-        let mut shape = flexion_train::shape(lang, part)?;
-        shape.marks = flexion_train::marks(
+        let learned = flexion_train::learn_part(
             lang,
-            &script.orthography(),
+            part,
             data,
-            |l: &Lexeme| eval::bucket(&l.key) != eval::TEST,
-            choose::Settings::default(),
-        )?
-        .map(|m| m.of(part.name));
-        let train: Vec<Lexeme> = d
-            .lexemes
-            .iter()
-            .filter(|l| eval::bucket(&l.key) != eval::TEST)
-            .cloned()
-            .collect();
-        let learned = learn::learn(
             script.orthography(),
-            &shape,
-            &train,
-            choose::Settings::default(),
-        );
+            marks.as_ref(),
+            trained,
+            settings,
+        )?;
         let g = &learned.grammar;
         let group = |held: bool| -> Vec<&str> {
             d.lexemes

@@ -222,6 +222,33 @@ pub fn teachers<'d>(
         .collect()
 }
 
+/// `part`'s grammar learned from the words `keep` takes, its own and those
+/// of the part it learns from (see [`teachers`]), with `marks`, the
+/// language's marks model (see [`marks`]) learned from the same words. With
+/// every word kept, the grammar `build` ships, but for its fitted sharpness.
+pub fn learn_part<'s>(
+    lang: &Language,
+    part: &PartOfSpeech,
+    data: &[extract::PosData],
+    orthography: flexion::Orthography<'s>,
+    marks: Option<&marks::LanguageMarks>,
+    keep: impl Fn(&extract::Lexeme) -> bool,
+    settings: choose::Settings,
+) -> Result<learn::Learned<'s>, String> {
+    let own = (lang.parts.iter().zip(data))
+        .find(|(p, _)| p.name == part.name)
+        .map_or(&[][..], |(_, d)| d.lexemes.as_slice());
+    let words: Vec<extract::Lexeme> = (own.iter().filter(|l| keep(l)))
+        .chain(teachers(lang, part, data, &keep))
+        .cloned()
+        .collect();
+    let shape = learn::Shape {
+        marks: marks.map(|m| m.of(part.name)),
+        ..shape(lang, part)?
+    };
+    Ok(learn::learn(orthography, &shape, &words, settings))
+}
+
 /// The cells of a part of speech's principal parts after its lemma.
 pub fn parts(lang: &Language, part: &PartOfSpeech) -> Result<Vec<usize>, String> {
     let cells = cells::Cells::new(lang, part)?;
