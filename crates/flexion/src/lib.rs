@@ -7,6 +7,7 @@ mod grammar;
 mod orthography;
 mod paradigm;
 pub mod pattern;
+pub mod rules;
 mod stems;
 mod stress;
 pub mod tagger;

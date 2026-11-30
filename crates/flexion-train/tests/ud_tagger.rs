@@ -2,7 +2,7 @@
 //! and Layer 5 `ContextualTagger` fused with Layer 2 `Morphology`.
 
 use flexion::{
-    ContextualTagger, Known, Morphology, PosAnalyzer, TagSource, TrainToken, Upos, feat_value,
+    ContextualTagger, Known, Morphology, PosAnalyzer, TagSource, TrainToken, Upos, feat_value, rule,
 };
 use flexion_train::extract::{Editors, Lexeme, Of};
 use flexion_train::spec::{FormSource, Group, Hooks, Language, PartOfSpeech, Spelling, TagPolicy};
@@ -273,7 +273,7 @@ fn layer2_plus_layer5_soundness_determinism_and_oov_gain() -> Result<(), String>
 
     let train_sents = conllu::parse_str(&train_text)?;
     let eval_sents = conllu::parse_str(&eval_text)?;
-    let tagger = ud::train_tagger(&train_sents);
+    let tagger = ud::train_tagger(&train_sents, Some(&morph));
 
     // 1. Determinism & Soundness invariant: every `TagSource::Flexion` token
     //    must regenerate its surface key when inflected forward at `cell`.
@@ -409,7 +409,7 @@ fn attested_irregular_oov_and_recension_beat_ud_baseline() -> Result<(), String>
          1\tвъ\tвъ\tADP\t_\t_\t2\tcase\t_\t_\n\
          2\tрѣки\tрѣка\tNOUN\t_\tCase=Loc|Number=Sing\t0\troot\t_\t_\n",
     )?;
-    let tagger = ud::train_tagger(&train_sents);
+    let tagger = ud::train_tagger(&train_sents, Some(&morph));
 
     // OOV irregular token written with PROIEL iota: `ДЬНꙆ` reads through the
     // recension to the attested irregular lemma `дьнь`, in the governed case.
@@ -438,9 +438,9 @@ fn a_seen_form_with_an_unseen_pos_still_gets_a_layer2_lemma() -> Result<(), Stri
         PosAnalyzer::new(Upos::Noun, &learned.grammar, feats).with_lemmas(known.iter()),
     ]);
 
-    // `руки` is seen once as a VERB; many `въ + NOUN` sentences make the
-    // decoder call it a NOUN after `въ`, and its lemma must then come from
-    // Layer 2, not from the VERB lexicon entry or the suffix rule.
+    // `руки` is seen once as a VERB, so it may also take its ending's tags
+    // (NOUN); a rule makes it a NOUN after `въ`, and its lemma must then
+    // come from Layer 2, not from the VERB lexicon entry or the suffix rule.
     let adp_noun = "1\tвъ\tвъ\tADP\t_\t_\t2\tcase\t_\t_\n\
                     2\tводи\tвода\tNOUN\t_\tCase=Loc|Number=Sing\t0\troot\t_\t_\n\n\
                     1\tвъ\tвъ\tADP\t_\t_\t2\tcase\t_\t_\n\
@@ -449,7 +449,8 @@ fn a_seen_form_with_an_unseen_pos_still_gets_a_layer2_lemma() -> Result<(), Stri
         "1\tруки\tрукити\tVERB\t_\t_\t0\troot\t_\t_\n\n{}",
         adp_noun.repeat(600)
     ))?;
-    let tagger = ud::train_tagger(&train);
+    let tagger = ud::train_tagger(&train, Some(&morph))
+        .with_rules(vec![rule!(Verb => Noun if word(-1, "въ"); 0, 0)]);
     let got = tagger.tag(&["въ", "руки"], Some(&morph));
     assert_eq!(got[1].upos, Upos::Noun, "{got:?}");
     assert_eq!(got[1].lemma, "рука");
@@ -475,7 +476,7 @@ fn layer2_supplies_feature_values_but_the_treebank_decides_which_features() -> R
         PosAnalyzer::new(Upos::Noun, &learned.grammar, feats).with_lemmas(known.iter()),
     ]);
     let tag = |sents: &str| -> Result<flexion::TaggedToken, String> {
-        let tagger = ud::train_tagger(&conllu::parse_str(sents)?);
+        let tagger = ud::train_tagger(&conllu::parse_str(sents)?, Some(&morph));
         let got = tagger.tag(&["въ", "рукѣ"], Some(&morph));
         let tok = got.get(1).cloned().ok_or("no token")?;
         assert_eq!(tok.lemma, "рука", "{tok:?}");
@@ -503,15 +504,16 @@ fn layer2_supplies_feature_values_but_the_treebank_decides_which_features() -> R
         "{tok:?}"
     );
 
-    // A treebank whose `-ѣ` nouns are plural: the suffix guess says
-    // `Number=Plur`, but Layer 2 reads `рукѣ` as singular, and the treebank
-    // uses `Number=Sing`, so Layer 2's value wins.
+    // A treebank whose `-ѣ` nouns are plural, where Layer 2 reads them as
+    // singular: training sees Layer 2 contradict the treebank on `Number`
+    // (its words seen once are read), so the tagger follows the treebank
+    // there, and still takes Layer 2's case, which the treebank bears out.
     let plural_ending = sent("водѣ", "вода", "Case=Loc|Number=Plur")
         + &sent("женѣ", "жена", "Case=Loc|Number=Plur")
         + &sent("вода", "вода", "Case=Nom|Number=Sing");
     let tok = tag(&plural_ending)?;
     assert_eq!(feat_value(&tok.feats, "Case"), Some("Loc"), "{tok:?}");
-    assert_eq!(feat_value(&tok.feats, "Number"), Some("Sing"), "{tok:?}");
+    assert_eq!(feat_value(&tok.feats, "Number"), Some("Plur"), "{tok:?}");
     assert_eq!(tok.feats.len(), 2, "{tok:?}");
 
     // Training bundles given unsorted and with a key twice: the output is
@@ -539,14 +541,14 @@ fn layer2_supplies_feature_values_but_the_treebank_decides_which_features() -> R
         })
         .chain([vec![token("вода", "вода", Upos::Noun, &nom)]])
         .collect();
-    let got = ContextualTagger::train(&sents).tag(&["въ", "рукѣ"], Some(&morph));
+    let got = ContextualTagger::train(&sents, Some(&morph)).tag(&["въ", "рукѣ"], Some(&morph));
     let tok = got.get(1).ok_or("no token")?;
     assert!(matches!(tok.source, TagSource::Flexion { .. }), "{tok:?}");
-    assert_eq!(
-        tok.feats,
-        vec![pair("Case", "Loc"), pair("Number", "Sing")],
-        "{tok:?}"
-    );
+    assert_eq!(feat_value(&tok.feats, "Case"), Some("Loc"), "{tok:?}");
+    let mut canonical = tok.feats.clone();
+    canonical.sort();
+    canonical.dedup();
+    assert_eq!(tok.feats, canonical, "{tok:?}");
     Ok(())
 }
 
@@ -568,12 +570,9 @@ fn an_oov_token_decoded_as_an_unlikely_pos_is_still_read_by_its_analyzer() -> Re
         PosAnalyzer::new(Upos::Noun, &learned.grammar, feats).with_lemmas(known.iter()),
     ]);
 
-    // Words in `-ѣ` are verbs here, so by its ending alone `рукѣ` is hardly
-    // a noun and its noun analyzer is not asked before decoding; but after
-    // `въ` the decoder makes it a noun (verbs are rare overall, so `ADP ->
-    // VERB` is unlikely), and then that analyzer reads it. The counts put
-    // the noun prior near 0.6%, under `ASK` (1%) in `tagger.rs`: if `ASK`
-    // changes, re-check that removing the after-decoding read fails this.
+    // Words in `-ѣ` are verbs here, so `рукѣ` starts as a verb; a rule makes
+    // it a noun after `въ` (a NOUN tag is a candidate by the word's shape),
+    // and then its noun analyzer reads it for the lemma.
     let letters: Vec<char> = "бвгдзлмнпс".chars().collect();
     let verbs: String = (0..200)
         .map(|i| {
@@ -591,7 +590,8 @@ fn an_oov_token_decoded_as_an_unlikely_pos_is_still_read_by_its_analyzer() -> Re
         .collect::<String>()
         + "\n";
     let train = verbs + &adp_noun.repeat(400) + &dots.repeat(40);
-    let tagger = ud::train_tagger(&conllu::parse_str(&train)?);
+    let tagger = ud::train_tagger(&conllu::parse_str(&train)?, Some(&morph))
+        .with_rules(vec![rule!(Verb => Noun if word(-1, "въ"); 0, 0)]);
     let got = tagger.tag(&["въ", "рукѣ"], Some(&morph));
     let tok = got.get(1).ok_or("no token")?;
     assert_eq!(tok.upos, Upos::Noun, "{tok:?}");
@@ -662,7 +662,7 @@ fn a_layer2_lemma_is_spelled_as_the_training_treebank_spells_its_key() -> Result
          2\tводѣ\tвода\tNOUN\t_\tCase=Loc|Number=Sing\t0\troot\t_\t_\n\n\
          1\tруки\tРУКА\tNOUN\t_\tCase=Gen|Number=Sing\t0\troot\t_\t_\n\n",
     )?;
-    let tagger = ud::train_tagger(&train);
+    let tagger = ud::train_tagger(&train, None);
     let lemma_with = |spelled: &[&str]| -> Result<String, String> {
         let morph = Morphology::new(vec![
             PosAnalyzer::new(Upos::Noun, &learned.grammar, feats.clone())

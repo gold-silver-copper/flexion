@@ -178,8 +178,12 @@ pub fn cell_ud_feats(lang: &Language, part: &PartOfSpeech) -> Result<Vec<Feats>,
     Ok(out)
 }
 
-/// Train a Layer 5 [`ContextualTagger`] from parsed CoNLL-U sentences.
-pub fn train_tagger(sentences: &[Sentence]) -> ContextualTagger {
+/// Train a Layer 5 [`ContextualTagger`] from parsed CoNLL-U sentences, with
+/// the Layer 2 `morph` it will tag with (see [`ContextualTagger::train`]).
+pub fn train_tagger(
+    sentences: &[Sentence],
+    morph: Option<&Morphology<'_, '_>>,
+) -> ContextualTagger {
     let batch: Vec<Vec<TrainToken<'_>>> = sentences
         .iter()
         .map(|s| {
@@ -194,7 +198,7 @@ pub fn train_tagger(sentences: &[Sentence]) -> ContextualTagger {
                 .collect()
         })
         .collect();
-    ContextualTagger::train(&batch)
+    ContextualTagger::train(&batch, morph)
 }
 
 /// Evaluation report over a UD CoNLL-U split.

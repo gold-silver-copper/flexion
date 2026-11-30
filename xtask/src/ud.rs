@@ -19,7 +19,9 @@ pub struct Options<'a> {
     pub recension: Option<flexion::Recension<'static>>,
     pub errors: usize,
     /// Write the baseline's and the fused tagger's predictions on the
-    /// evaluation sentences to `<out>.base.conllu` and `<out>.fused.conllu`.
+    /// evaluation sentences to `<out>.base.conllu` and `<out>.fused.conllu`,
+    /// and their rules as Rust to `<out>.base.rules.rs` and
+    /// `<out>.fused.rules.rs`.
     pub out: Option<&'a Path>,
 }
 
@@ -164,11 +166,14 @@ pub fn run(lang: &Language, data: &[PosData], opt: &Options<'_>) -> Result<(), S
     let idx_ms = t_idx.elapsed().as_secs_f64() * 1000.0;
 
     let t_tag = Instant::now();
-    let tagger = ud::train_tagger(&train_sents);
+    // The baseline learns without Layer 2; the fused tagger learns how far to
+    // trust it.
+    let tagger = ud::train_tagger(&train_sents, None);
+    let fused_tagger = ud::train_tagger(&train_sents, Some(&morph));
     let train_ms = t_tag.elapsed().as_secs_f64() * 1000.0;
 
     let base = ud::evaluate(&tagger, &eval_sents, None, Some(&orthography));
-    let fused = ud::evaluate(&tagger, &eval_sents, Some(&morph), Some(&orthography));
+    let fused = ud::evaluate(&fused_tagger, &eval_sents, Some(&morph), Some(&orthography));
 
     println!(
         "UD Layer 5 Ablation — {} ({} train sents, {} eval sents, {} eval tokens, {} OOV ({:.1}%), {} open OOV)",
@@ -181,12 +186,14 @@ pub fn run(lang: &Language, data: &[PosData], opt: &Options<'_>) -> Result<(), S
         fused.open_oov_tokens,
     );
     println!(
-        "  setup: learn {:.2}s ({} POS), index {:.1}ms, tagger train {:.1}ms (lexicon {} forms)",
+        "  setup: learn {:.2}s ({} POS), index {:.1}ms, tagger train {:.1}ms (lexicon {} forms, rules {} base / {} fused)",
         learn_secs,
         learned.len(),
         idx_ms,
         train_ms,
-        tagger.lexicon_size()
+        tagger.lexicon_size(),
+        tagger.rules().len(),
+        fused_tagger.rules().len()
     );
     println!();
     println!(
@@ -242,15 +249,23 @@ pub fn run(lang: &Language, data: &[PosData], opt: &Options<'_>) -> Result<(), S
     );
 
     if let Some(out) = opt.out {
-        for (name, m) in [("base", None), ("fused", Some(&morph))] {
+        for (name, t, m) in [
+            ("base", &tagger, None),
+            ("fused", &fused_tagger, Some(&morph)),
+        ] {
             let preds: Vec<Vec<flexion::TaggedToken>> = (eval_sents.iter())
                 .map(|s| {
                     let surf: Vec<&str> = s.tokens.iter().map(|t| t.form.as_str()).collect();
-                    tagger.tag(&surf, m)
+                    t.tag(&surf, m)
                 })
                 .collect();
             let path = suffixed(out, &format!(".{name}.conllu"));
             std::fs::write(&path, write_conllu(&eval_sents, &preds)?)
+                .map_err(|e| format!("{}: {e}", path.display()))?;
+            eprintln!("wrote {}", path.display());
+            let path = suffixed(out, &format!(".{name}.rules.rs"));
+            let about = format!("{} ({name})", opt.train.display());
+            std::fs::write(&path, flexion::rules::program(t.rules(), &about))
                 .map_err(|e| format!("{}: {e}", path.display()))?;
             eprintln!("wrote {}", path.display());
         }
@@ -265,7 +280,7 @@ pub fn run(lang: &Language, data: &[PosData], opt: &Options<'_>) -> Result<(), S
         for sent in &eval_sents {
             let surf: Vec<&str> = sent.tokens.iter().map(|t| t.form.as_str()).collect();
             let base_p = tagger.tag(&surf, None);
-            let fused_p = tagger.tag(&surf, Some(&morph));
+            let fused_p = fused_tagger.tag(&surf, Some(&morph));
             for ((g, b), f) in sent.tokens.iter().zip(&base_p).zip(&fused_p) {
                 if let Some(gold_lemma) = &g.lemma
                     && !tagger.in_lexicon(&g.form)
