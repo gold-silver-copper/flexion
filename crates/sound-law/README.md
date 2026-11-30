@@ -237,20 +237,10 @@ vowel is unstressed", at the word's end too.
 - `Program::to_rust` and `Program::from_rules` write a compiled program as Rust
   and run it from a `static`; `Program::rules` lists its compiled rules.
 - `Program::apply` runs the ordered program once.
-- `Program::then` composes validated programs while rejecting duplicate rule
-  identities.
-- `Program::apply_range`, `apply_named_range`, `apply_through`, and `apply_from`
-  execute a checked rule subset for staged debugging or partial derivations.
-- `Program::apply_with_limit` applies a deterministic budget to matcher search
-  states, returning the responsible rule and limit if it is exhausted.
-- `Program::apply_with_trace` returns changed intermediate forms and rule names.
-- `Program::apply_until_stable` repeats the whole program with a pass limit and
-  explicit cycle detection.
 
 Each left/target/right pattern is limited to 256 atoms at compilation, bounding
-recursive matcher depth. `apply_with_limit` is recommended for declarations or
-inputs received from an untrusted source; ordinary `apply` has no search-work
-limit.
+recursive matcher depth. Matching has no search-work limit: do not run
+declarations from an untrusted source.
 
 For an empty target, the engine tests each Unicode-scalar boundary in the
 original form once. Contexts and captures see that unchanged form, and newly
@@ -277,10 +267,9 @@ inserted result.
 - A rule has one positive and at most one excluded environment. Multiple
   environments can often be factored into class/inline alternatives, but there
   is no environment-list syntax.
-- `apply_with_limit` is opt-in; ordinary `apply`, traces, partial runs, and
-  fixed-point execution do not impose a matcher work budget.
+- A program runs whole and once: there are no traces, partial runs,
+  composition or fixed-point runs.
 - The crate compiles Rust declarations and pattern strings. It does not parse
   Brassica, Lexurgy, or corpus-specific program formats.
 
-See `UPSTREAM_CONFORMANCE.md` for exact tested subsets and `CORPUS_TOOLS.md` for
-optional pinned-checkout metrics.
+See `UPSTREAM_CONFORMANCE.md` for exact tested subsets.

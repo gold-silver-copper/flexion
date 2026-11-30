@@ -37,16 +37,15 @@ Implemented engine subsets include ordered simultaneous rules, deletion,
 zero-width insertion, capture/reordering, greedy quantified class captures,
 backreferences, inline literal alternatives, finite class-set operations, form
 and word boundaries, negated classes, positive and excluded environments,
-correspondence maps, global/once selection, left-to-right and right-to-left
-overlap selection, partial runs, program composition, traces, deterministic
-matcher work limits, and bounded fixed-point execution.
+correspondence maps, global/once selection, and left-to-right and
+right-to-left overlap selection.
 
 ## Brassica inventory
 
 | Upstream path/category | Status | Local coverage or precise gap |
 |---|---|---|
 | `test/Spec.hs`: output golden driver | unsupported | A complete run requires translating `changes.bsc`, including syntax and modes below. The local table harness covers the shared engine subset only. |
-| `test/Spec.hs`: log golden driver | implemented-with-original-test | `Program::apply_with_trace` covers changed rule/form traces; Brassica's complete log formatting and parser diagnostics are not applicable. |
+| `test/Spec.hs`: log golden driver | unsupported | Traces were removed: a program runs whole and once. |
 | `test/DocTests.hs` | not-applicable | Exercises Brassica documentation and command/parser behavior, not the Rust API. Semantic examples are inventoried separately. |
 | `test/changes.bsc`: literal/category replacement | implemented-with-original-test | Classes, literals, ordered rules, and mapped captures are covered in `conformance.rs` and `sound_laws.rs`. |
 | `test/changes.bsc`: corresponding category alternatives | implemented-with-original-test | Named `maps` plus `{capture\|MAP}` preserve declared pairings and reject incomplete coverage. |
@@ -80,23 +79,23 @@ inputs, expected forms, and declarations are not fixtures in this repository.
 | `TestMultiWord.kt` | implemented-with-original-test | Rules can target whitespace-delimited word edges while preserving separators. Rich phrase boundaries and configurable cross-word policies are absent. |
 | `TestNegation.kt` | implemented-with-original-test | Negated classes and one excluded environment are covered; arbitrary logical negation/nested structures are missing. |
 | `TestOperators.kt` | implemented-with-original-test | Finite class union, intersection, difference, and correspondence maps are covered. Nested/feature-aware and general transforming operators are absent. |
-| `TestPartialRuns.kt` | implemented-with-original-test | Checked indexed and named inclusive ranges plus `apply_through`/`apply_from` support partial derivations. Lexurgy's block-selection syntax is not reproduced. |
+| `TestPartialRuns.kt` | unsupported | Partial runs were removed: a program runs whole and once. |
 | `TestPropagation.kt` | unsupported | Needs feature-bearing segments and an explicit directional propagation/harmony model. |
 | `TestRealExamples.kt` | data-insufficient | End-to-end examples depend heavily on Lexurgy-only features and cannot be copied under the repository license. |
-| `TestRepeaters.kt` | implemented-with-original-test | Atom `?/*/+` and whole-program bounded fixed-point repetition are covered; grouped repeaters and per-rule fixed points are missing. |
+| `TestRepeaters.kt` | implemented-with-original-test | Atom `?/*/+` repetition is covered; grouped repeaters and fixed points are missing. |
 | `TestReusable.kt` | unsupported | Classes and maps are reusable declarations, but reusable pattern/rule fragments with parameters are absent. |
-| `TestRobustness.kt` | implemented-with-original-test | Invalid identifiers/classes/captures/maps, escaping, Unicode, cycles, nullable quantified atoms, compile-time pattern-depth bounds, and deterministic matcher work limits are tested. |
+| `TestRobustness.kt` | implemented-with-original-test | Invalid identifiers/classes/captures/maps, escaping, Unicode, cycles, nullable quantified atoms, and compile-time pattern-depth bounds are covered. |
 | `TestRomanization.kt` | unsupported | Pre/post romanization stages and intermediate output sets are not modeled; ordinary ordered rules can only emulate simple fixed pipelines. |
-| `TestRuleNames.kt` | equivalent-existing | Rule names are compile-time unique ASCII identifiers and stable trace identities. Arbitrary display names are intentionally not accepted. |
+| `TestRuleNames.kt` | equivalent-existing | Rule names are compile-time unique ASCII identifiers and stable identities. Arbitrary display names are intentionally not accepted. |
 | `TestRules.kt` | implemented-with-original-test | Ordered sequential rules, simultaneous matches, insertion/deletion, identity, overlap selection, and finite paired maps are covered. Compound branching mappings are absent. |
 | `TestSequencedRule.kt` | equivalent-existing | Declaration order is execution order and later rules see earlier output. Named subsequences remain unsupported. |
-| `TestSoundChanger.kt` | implemented-with-original-test | Reusable compiled programs apply to arbitrary UTF-8 strings with traces and bounded iteration. Lexical metadata/result collections are absent. |
-| `TestSoundChangerCombinations.kt` | implemented-with-original-test | `Program::then` composes independently compiled programs in order and rejects duplicate stable names. Filtered lexicon/result-set combinations are absent. |
+| `TestSoundChanger.kt` | implemented-with-original-test | Reusable compiled programs apply to arbitrary UTF-8 strings. Lexical metadata/result collections are absent. |
+| `TestSoundChangerCombinations.kt` | unsupported | Program composition was removed; one `RuleSet` holds every rule in order. |
 | `TestSyllabifier.kt` | unsupported | No syllable parser or onset/nucleus/coda model. |
 | `TestSyllables.kt` | unsupported | No syllable matcher, stress assignment, or syllable-local boundary semantics. |
 | `TestSymbolMatcherAndEmitter.kt` | implemented-with-original-test | Declared multi-scalar symbols, longest-first matching, captures, reordering, and finite mapped emission are covered. Feature emitters are absent. |
-| `TestTimeout.kt` | implemented-with-original-test | `apply_with_limit` uses deterministic matcher-state work units and identifies the responsible rule; fixed-point execution separately has pass/cycle guards. Ordinary `apply` remains intentionally unbounded. |
-| `TestTracing.kt` | implemented-with-original-test | Changed intermediate forms and stable rule names are returned. Source spans and unchanged-rule events are not exposed. |
+| `TestTimeout.kt` | unsupported | The matcher work limit was removed; patterns are bounded to 256 atoms at compilation. |
+| `TestTracing.kt` | unsupported | Traces were removed: a program runs whole and once. |
 | `TestVariables.kt` | unsupported | Captures and correspondence maps cover local equality/pairing; general declaration variables and parameterized reusable expressions are absent. |
 | `TestWhitespace.kt` | not-applicable | Rust macro whitespace is handled by Rust. Literal whitespace in patterns is significant; there is no separate textual program parser. |
 

@@ -1,7 +1,5 @@
 use std::borrow::Cow;
-use std::collections::{HashMap, HashSet};
-use std::fmt;
-use std::ops::{Range, RangeInclusive};
+use std::ops::RangeInclusive;
 
 use crate::compile::{Atom, CompiledRule, Matcher, Pattern, Quantifier, ReplacementPart};
 use crate::{Application, Direction};
@@ -69,392 +67,21 @@ impl<'a> Program<'a> {
         &self.rules
     }
 
-    /// The number of ordered rules in this program.
-    pub fn rule_count(&self) -> usize {
-        self.rules.len()
-    }
-
-    /// Iterate over stable rule names in declaration order.
-    pub fn rule_names(&self) -> impl ExactSizeIterator<Item = &str> {
-        self.rules.iter().map(|rule| rule.name.as_ref())
-    }
-
-    /// Compose two compiled programs, applying `self` before `next`.
-    ///
-    /// Stable rule names must remain unique so traces and named ranges are
-    /// unambiguous.
-    pub fn then(&self, next: &Program<'a>) -> Result<Program<'a>, ProgramCompositionError> {
-        let mut names: HashSet<&str> = self.rule_names().collect();
-        if let Some(duplicate) = next.rule_names().find(|name| !names.insert(name)) {
-            return Err(ProgramCompositionError {
-                duplicate_rule: duplicate.to_owned(),
-            });
-        }
-        let mut rules = Vec::with_capacity(self.rules.len() + next.rules.len());
-        rules.extend(self.rules.iter().cloned());
-        rules.extend(next.rules.iter().cloned());
-        Ok(Program::new(rules))
-    }
-
     /// Apply every rule once, in declaration order.
     pub fn apply(&self, input: &str) -> String {
         apply_rules(&self.rules, input)
     }
-
-    /// Apply every rule with a deterministic limit on matcher search work.
-    ///
-    /// One work unit is charged for each recursive pattern state and repeated
-    /// matcher state examined. This is an algorithmic guard, not wall-clock
-    /// timing, so a given program and input fail reproducibly.
-    pub fn apply_with_limit(
-        &self,
-        input: &str,
-        max_steps: usize,
-    ) -> Result<String, MatchLimitError> {
-        let mut budget = WorkBudget::limited(max_steps);
-        apply_rules_with_budget(&self.rules, input, &mut budget)
-    }
-
-    /// Apply an end-exclusive range of rules by declaration index.
-    pub fn apply_range(&self, input: &str, range: Range<usize>) -> Result<String, RuleRangeError> {
-        if range.start > range.end || range.end > self.rules.len() {
-            return Err(RuleRangeError::OutOfBounds {
-                start: range.start,
-                end: range.end,
-                rule_count: self.rules.len(),
-            });
-        }
-        Ok(apply_rules(
-            self.rules.get(range).unwrap_or_default(),
-            input,
-        ))
-    }
-
-    /// Apply the inclusive range from `first` through `last` by rule name.
-    pub fn apply_named_range(
-        &self,
-        input: &str,
-        first: &str,
-        last: &str,
-    ) -> Result<String, RuleRangeError> {
-        let start = self.rule_index(first)?;
-        let end = self.rule_index(last)?;
-        if start > end {
-            return Err(RuleRangeError::Reversed {
-                first: first.to_owned(),
-                last: last.to_owned(),
-            });
-        }
-        Ok(apply_rules(
-            self.rules.get(start..=end).unwrap_or_default(),
-            input,
-        ))
-    }
-
-    /// Apply rules from the beginning through `last`, inclusively.
-    pub fn apply_through(&self, input: &str, last: &str) -> Result<String, RuleRangeError> {
-        let end = self.rule_index(last)?;
-        Ok(apply_rules(
-            self.rules.get(..=end).unwrap_or_default(),
-            input,
-        ))
-    }
-
-    /// Apply rules from `first` through the end of the program.
-    pub fn apply_from(&self, input: &str, first: &str) -> Result<String, RuleRangeError> {
-        let start = self.rule_index(first)?;
-        Ok(apply_rules(
-            self.rules.get(start..).unwrap_or_default(),
-            input,
-        ))
-    }
-
-    /// Apply every rule while recording only the rules that changed the word.
-    pub fn apply_with_trace(&self, input: &str) -> (String, Vec<TraceStep>) {
-        let mut word = input.to_owned();
-        let mut trace = Vec::new();
-        let mut budget = WorkBudget::unlimited();
-        let mut search = Search::new(&mut budget);
-
-        for rule in self.rules.iter() {
-            if let Some(next) = apply_rule(rule, &word, &mut search)
-                && next != word
-            {
-                trace.push(TraceStep {
-                    rule: rule.name.to_string(),
-                    before: word,
-                    after: next.clone(),
-                });
-                word = next;
-            }
-        }
-
-        (word, trace)
-    }
-
-    /// Reapply the complete ordered program until it stops changing the word.
-    ///
-    /// Cycles are detected, and `max_passes` is a hard guard against programs
-    /// that keep producing novel forms forever.
-    pub fn apply_until_stable(
-        &self,
-        input: &str,
-        max_passes: usize,
-    ) -> Result<String, IterationError> {
-        let mut seen = HashMap::new();
-        let mut word = input.to_owned();
-        seen.insert(word.clone(), 0usize);
-
-        for pass in 1..=max_passes {
-            let next = self.apply(&word);
-            if next == word {
-                return Ok(word);
-            }
-            if let Some(first_seen) = seen.insert(next.clone(), pass) {
-                return Err(IterationError::Cycle {
-                    form: next,
-                    first_seen,
-                    repeated_at: pass,
-                });
-            }
-            word = next;
-        }
-
-        Err(IterationError::Limit {
-            max_passes,
-            last_form: word,
-        })
-    }
-
-    fn rule_index(&self, name: &str) -> Result<usize, RuleRangeError> {
-        self.rules
-            .iter()
-            .position(|rule| rule.name == name)
-            .ok_or_else(|| RuleRangeError::UnknownRule(name.to_owned()))
-    }
 }
 
 fn apply_rules(rules: &[CompiledRule], input: &str) -> String {
-    let mut budget = WorkBudget::unlimited();
-    // An unlimited budget is never exhausted; the input unchanged otherwise.
-    apply_rules_with_budget(rules, input, &mut budget).unwrap_or_else(|_| input.to_owned())
-}
-
-fn apply_rules_with_budget(
-    rules: &[CompiledRule],
-    input: &str,
-    budget: &mut WorkBudget,
-) -> Result<String, MatchLimitError> {
     let mut word = input.to_owned();
-    let mut search = Search::new(budget);
+    let mut search = Search::new();
     for rule in rules {
         if let Some(next) = apply_rule(rule, &word, &mut search) {
             word = next;
         }
-        if search.budget.exhausted {
-            return Err(MatchLimitError {
-                max_steps: search.budget.max_steps,
-                rule: rule.name.to_string(),
-            });
-        }
     }
-    Ok(word)
-}
-
-/// One changed intermediate form from [`Program::apply_with_trace`].
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TraceStep {
-    /// The declarative rule name.
-    pub rule: String,
-    /// The word immediately before this rule.
-    pub before: String,
-    /// The word immediately after this rule.
-    pub after: String,
-}
-
-/// Failure to reach a fixed point in [`Program::apply_until_stable`].
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum IterationError {
-    /// A form already seen during this run appeared again.
-    Cycle {
-        /// The repeated form.
-        form: String,
-        /// The zero-based pass where the form first appeared.
-        first_seen: usize,
-        /// The pass where it appeared again.
-        repeated_at: usize,
-    },
-    /// The program was still changing after the requested number of passes.
-    Limit {
-        /// The configured pass limit.
-        max_passes: usize,
-        /// The last form produced before stopping.
-        last_form: String,
-    },
-}
-
-impl fmt::Display for IterationError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Cycle {
-                form,
-                first_seen,
-                repeated_at,
-            } => write!(
-                f,
-                "sound-law iteration cycled on `{form}` (passes {first_seen} and {repeated_at})"
-            ),
-            Self::Limit {
-                max_passes,
-                last_form,
-            } => write!(
-                f,
-                "sound-law iteration did not stabilize in {max_passes} passes; last form was `{last_form}`"
-            ),
-        }
-    }
-}
-
-impl std::error::Error for IterationError {}
-
-/// An invalid index or name passed to a partial-execution API.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum RuleRangeError {
-    /// No compiled rule has this name.
-    UnknownRule(String),
-    /// The named first rule occurs after the named last rule.
-    Reversed {
-        /// Requested first rule.
-        first: String,
-        /// Requested last rule.
-        last: String,
-    },
-    /// An index range was reversed or extended beyond the program.
-    OutOfBounds {
-        /// Inclusive start index.
-        start: usize,
-        /// Exclusive end index.
-        end: usize,
-        /// Number of compiled rules.
-        rule_count: usize,
-    },
-}
-
-impl fmt::Display for RuleRangeError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::UnknownRule(rule) => write!(f, "unknown sound-law rule `{rule}`"),
-            Self::Reversed { first, last } => write!(
-                f,
-                "sound-law rule range is reversed: `{first}` occurs after `{last}`"
-            ),
-            Self::OutOfBounds {
-                start,
-                end,
-                rule_count,
-            } => write!(
-                f,
-                "sound-law rule range {start}..{end} is invalid for {rule_count} rules"
-            ),
-        }
-    }
-}
-
-impl std::error::Error for RuleRangeError {}
-
-/// Two compiled programs cannot be composed without ambiguous rule names.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ProgramCompositionError {
-    duplicate_rule: String,
-}
-
-impl ProgramCompositionError {
-    /// The rule name present in both programs.
-    pub fn duplicate_rule(&self) -> &str {
-        &self.duplicate_rule
-    }
-}
-
-impl fmt::Display for ProgramCompositionError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "cannot compose sound-law programs with duplicate rule `{}`",
-            self.duplicate_rule
-        )
-    }
-}
-
-impl std::error::Error for ProgramCompositionError {}
-
-/// Matcher search exceeded the caller's deterministic work budget.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MatchLimitError {
-    max_steps: usize,
-    rule: String,
-}
-
-impl MatchLimitError {
-    /// The configured maximum number of matcher work units.
-    pub fn max_steps(&self) -> usize {
-        self.max_steps
-    }
-
-    /// The rule being evaluated when the budget was exhausted.
-    pub fn rule(&self) -> &str {
-        &self.rule
-    }
-}
-
-impl fmt::Display for MatchLimitError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "sound law `{}` exceeded its matcher work limit of {} steps",
-            self.rule, self.max_steps
-        )
-    }
-}
-
-impl std::error::Error for MatchLimitError {}
-
-#[derive(Debug)]
-struct WorkBudget {
-    remaining: Option<usize>,
-    max_steps: usize,
-    exhausted: bool,
-}
-
-impl WorkBudget {
-    fn unlimited() -> Self {
-        Self {
-            remaining: None,
-            max_steps: usize::MAX,
-            exhausted: false,
-        }
-    }
-
-    fn limited(max_steps: usize) -> Self {
-        Self {
-            remaining: Some(max_steps),
-            max_steps,
-            exhausted: false,
-        }
-    }
-
-    fn spend(&mut self) -> bool {
-        match self.remaining {
-            None => true,
-            Some(0) => {
-                self.exhausted = true;
-                false
-            }
-            Some(remaining) => {
-                self.remaining = Some(remaining - 1);
-                true
-            }
-        }
-    }
+    word
 }
 
 #[derive(Clone, Copy)]
@@ -469,28 +96,26 @@ struct FoundMatch {
     captures: Vec<Option<Span>>,
 }
 
-/// What a search changes as it goes: the captures so far, the ends the
-/// atoms being matched have yet to try (a stack, one run per atom), and the
-/// budget. One serves every rule of a program, so matching allocates nothing
-/// once it has grown.
-struct Search<'b> {
+/// What a search changes as it goes: the captures so far, and the ends the
+/// atoms being matched have yet to try (a stack, one run per atom). One
+/// serves every rule of a program, so matching allocates nothing once it
+/// has grown.
+struct Search {
     captures: Vec<Option<Span>>,
     ends: Vec<usize>,
-    budget: &'b mut WorkBudget,
 }
 
-impl<'b> Search<'b> {
-    fn new(budget: &'b mut WorkBudget) -> Self {
+impl Search {
+    fn new() -> Self {
         Self {
             captures: Vec::new(),
             ends: Vec::new(),
-            budget,
         }
     }
 }
 
 /// What follows a match up to a position; `true` ends the search.
-type Next<'k> = dyn FnMut(&mut Search<'_>, usize) -> bool + 'k;
+type Next<'k> = dyn FnMut(&mut Search, usize) -> bool + 'k;
 
 /// The word after one rule, or `None` where the rule doesn't match: a rule
 /// costs nothing on a word without its required literals (in flexion, a
@@ -536,7 +161,7 @@ fn apply_iterative(rule: &CompiledRule, input: &str, s: &mut Search) -> Option<S
     let rtl = rule.direction == Direction::RightToLeft;
     // Where the next match may start (left to right) or must end by.
     let mut at = if rtl { word.len() } else { 0 };
-    while !s.budget.exhausted {
+    loop {
         let found = if insertion {
             insertion_captures(rule, &word, at, s).map(|captures| FoundMatch {
                 start: at,
@@ -590,9 +215,6 @@ fn apply_insertion_rule(rule: &CompiledRule, input: &str, s: &mut Search) -> Opt
         boundaries.reverse();
     }
     for boundary in boundaries {
-        if s.budget.exhausted {
-            break;
-        }
         if let Some(captures) = insertion_captures(rule, input, boundary, s) {
             insertions.push((boundary, captures));
             if rule.application == Application::Once {
@@ -686,7 +308,7 @@ fn find_next_match(
     s: &mut Search,
 ) -> Option<FoundMatch> {
     for start in boundaries(input, search_from..=input.len()) {
-        if s.budget.exhausted || (rule.target.anchored_at_start && start != 0) {
+        if rule.target.anchored_at_start && start != 0 {
             break;
         }
         if let Some(found) = match_at(rule, input, start, None, s) {
@@ -703,9 +325,6 @@ fn find_previous_match(
     s: &mut Search,
 ) -> Option<FoundMatch> {
     for start in boundaries(input, 0..=through).rev() {
-        if s.budget.exhausted {
-            break;
-        }
         if let Some(found) = match_at(rule, input, start, Some(through), s) {
             return Some(found);
         }
@@ -867,9 +486,6 @@ fn atoms(
     s: &mut Search,
     next: &mut Next,
 ) -> bool {
-    if !s.budget.spend() {
-        return false;
-    }
     let Some(atom) = pattern.atoms.get(index) else {
         return (!pattern.anchored_at_end || at == input.len()) && next(s, at);
     };
@@ -927,7 +543,7 @@ fn push_ends(atom: &Atom, input: &str, at: usize, s: &mut Search) {
     // one, never back.
     let check = !many || matches!(atom.matcher, Matcher::Class(_));
     let (mut position, mut expanded) = (at, base);
-    while s.budget.spend() {
+    loop {
         for end in unit_ends(&atom.matcher, input, position, &s.captures) {
             // Quantified matchers must make progress. A one-shot empty
             // backreference remains valid, but cannot make `*` loop forever.

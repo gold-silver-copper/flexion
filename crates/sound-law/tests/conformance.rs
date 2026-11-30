@@ -316,16 +316,3 @@ fn shared_subset_cases() {
         );
     }
 }
-
-#[test]
-fn trace_case_records_stable_rule_identity_and_intermediates() {
-    let program = ORDERED.compile().unwrap();
-    let (form, trace) = program.apply_with_trace("a");
-    assert_eq!(form, "b");
-    assert_eq!(trace.len(), 2);
-    assert_eq!(trace[0].rule, "fortify");
-    assert_eq!(trace[0].before, "a");
-    assert_eq!(trace[0].after, "p");
-    assert_eq!(trace[1].rule, "voice");
-    assert_eq!(trace[1].after, "b");
-}
