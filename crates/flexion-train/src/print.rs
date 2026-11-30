@@ -128,11 +128,26 @@ fn marks_file(marks: &flexion::Marks<'_>) -> String {
 
 /// Write the crate into `dir`: each file whose bytes differ from what is
 /// there (the rest are left as they are, their times too), and nothing else
-/// in its `src/`. Gives how many files it wrote.
+/// in its `src/`. Gives how many files it wrote. A link where a file goes, or
+/// as `src/`, is an error: nothing is written through one.
 pub fn write(dir: &Path, files: &[(String, String)]) -> Result<usize, String> {
+    let link = |p: &Path| std::fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_symlink());
+    let src = dir.join("src");
+    if link(&src) {
+        return Err(format!(
+            "{}: a link; nothing is written through one",
+            src.display()
+        ));
+    }
     let mut written = 0;
     for (path, text) in files {
         let path = dir.join(path);
+        if link(&path) {
+            return Err(format!(
+                "{}: a link; nothing is written through one",
+                path.display()
+            ));
+        }
         if std::fs::read(&path).is_ok_and(|old| old == text.as_bytes()) {
             continue;
         }
@@ -144,19 +159,22 @@ pub fn write(dir: &Path, files: &[(String, String)]) -> Result<usize, String> {
     }
     let keep: std::collections::HashSet<std::path::PathBuf> =
         files.iter().map(|(path, _)| dir.join(path)).collect();
-    prune(&dir.join("src"), &keep)?;
+    prune(&src, &keep)?;
     Ok(written)
 }
 
 /// Remove what under `dir` isn't in `keep`, and the directories that leaves
-/// empty.
+/// empty. A link is removed, never followed.
 fn prune(dir: &Path, keep: &std::collections::HashSet<std::path::PathBuf>) -> Result<(), String> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Ok(());
+    let at = |e: std::io::Error| format!("{}: {e}", dir.display());
+    let entries = match std::fs::read_dir(dir) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        entries => entries.map_err(at)?,
     };
-    for entry in entries.flatten() {
+    for entry in entries {
+        let entry = entry.map_err(at)?;
         let path = entry.path();
-        if path.is_dir() {
+        if entry.file_type().map_err(at)?.is_dir() {
             prune(&path, keep)?;
             if std::fs::read_dir(&path).is_ok_and(|mut d| d.next().is_none()) {
                 std::fs::remove_dir(&path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -2010,4 +2028,63 @@ Attribution: Wiktionary contributors, <https://en.wiktionary.org/>{attribution}.
 The rest of this crate's source code is licensed under MIT OR Apache-2.0.
 "
     )
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::write;
+    use std::os::unix::fs::symlink;
+    use std::path::{Path, PathBuf};
+
+    fn io<T>(r: std::io::Result<T>) -> Result<T, String> {
+        r.map_err(|e| e.to_string())
+    }
+
+    /// A fresh directory of this test's own, with `crate/` and `notes/`
+    /// (holding `keep.txt`) in it.
+    fn scratch(name: &str) -> Result<PathBuf, String> {
+        let dir = std::env::temp_dir().join(format!("flexion-print-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        io(std::fs::create_dir_all(dir.join("crate")))?;
+        io(std::fs::create_dir_all(dir.join("notes")))?;
+        io(std::fs::write(dir.join("notes/keep.txt"), "mine"))?;
+        Ok(dir)
+    }
+
+    fn lib() -> [(String, String); 1] {
+        [("src/lib.rs".to_string(), "pub fn x() {}\n".to_string())]
+    }
+
+    fn kept(dir: &Path) -> bool {
+        std::fs::read_to_string(dir.join("notes/keep.txt")).is_ok_and(|t| t == "mine")
+    }
+
+    #[test]
+    fn pruning_removes_a_stale_link_but_not_what_it_points_to() -> Result<(), String> {
+        let dir = scratch("prune")?;
+        let src = dir.join("crate/src");
+        io(std::fs::create_dir_all(&src))?;
+        io(std::fs::write(src.join("old.rs"), "stale"))?;
+        io(symlink(dir.join("notes"), src.join("obsolete")))?;
+
+        assert_eq!(write(&dir.join("crate"), &lib()), Ok(1));
+        assert!(kept(&dir));
+        assert!(std::fs::symlink_metadata(src.join("obsolete")).is_err());
+        assert!(!src.join("old.rs").exists());
+        assert!(src.join("lib.rs").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+        Ok(())
+    }
+
+    #[test]
+    fn a_linked_src_is_never_written_through() -> Result<(), String> {
+        let dir = scratch("linked-src")?;
+        io(symlink(dir.join("notes"), dir.join("crate/src")))?;
+
+        assert!(write(&dir.join("crate"), &lib()).is_err());
+        assert!(kept(&dir));
+        assert!(!dir.join("notes/lib.rs").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+        Ok(())
+    }
 }
