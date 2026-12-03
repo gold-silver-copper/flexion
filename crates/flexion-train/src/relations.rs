@@ -52,7 +52,8 @@ pub fn learn<'s>(
     // half of the words, the commonest of them tried on the other half; of
     // equal counts, the source telling more words' forms as they are.
     let score = |s: usize, c: usize| -> (usize, usize) {
-        let pairs: Vec<(&[char], (String, String))> = (letters.iter())
+        let pairs: Vec<(&[char], (String, String))> = letters
+            .iter()
             .filter_map(|w| Some((w.get(s)?.as_deref()?, w.get(c)?.as_deref()?)))
             .map(|(a, b)| (a, change_letters(a, b)))
             .collect();
@@ -118,6 +119,8 @@ pub fn learn<'s>(
             }
         }
     }
+    // The edges are learned from `forms`.
+    drop(letters);
     // Each edge's changes, and the rules on the source's ending choosing one.
     let copies = same.iter().enumerate().filter_map(|(c, s)| {
         Some(copy(
@@ -586,7 +589,8 @@ fn change_letters(a: &[char], b: &[char]) -> (String, String) {
         .max_by_key(|&(n, j, k)| (n, std::cmp::Reverse(j + k)))
         .unwrap_or((0, 0, 0));
     let around = |w: &[char], at: usize| -> String {
-        let mut out = String::with_capacity(w.len() * 4 + 1);
+        // A letter is at most four bytes; the shared run isn't written.
+        let mut out = String::with_capacity(w.len().saturating_sub(n) * 4 + 1);
         out.extend(w.iter().take(at));
         out.push('~');
         out.extend(w.iter().skip(at + n));
