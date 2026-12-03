@@ -138,26 +138,32 @@ fn marks_file(marks: &flexion::Marks<'_>) -> String {
 /// Write the crate into `dir`: each file whose bytes differ from what is
 /// there (the rest are left as they are, their times too), and nothing else
 /// in its `src/`. Gives how many files it wrote. A link anywhere on the way
-/// to a file (`src/`, a part's directory, the file) is an error, found before
-/// anything is written: nothing is written through one.
+/// to a file (`src/`, a part's directory, the file) is an error, looked for
+/// before anything is written and again before each file: nothing is written
+/// through one.
 pub fn write(dir: &Path, files: &[(String, String)]) -> Result<usize, String> {
-    let link = |p: &Path| std::fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_symlink());
-    for path in std::iter::once("src").chain(files.iter().map(|(path, _)| path.as_str())) {
+    let unlinked = |path: &str| -> Result<(), String> {
         let mut at = dir.to_path_buf();
         for part in Path::new(path).components() {
             at.push(part);
-            if link(&at) {
+            if std::fs::symlink_metadata(&at).is_ok_and(|m| m.file_type().is_symlink()) {
                 return Err(format!(
                     "{}: a link; nothing is written through one",
                     at.display()
                 ));
             }
         }
+        Ok(())
+    };
+    unlinked("src")?;
+    for (path, _) in files {
+        unlinked(path)?;
     }
     let src = dir.join("src");
     let mut written = 0;
-    for (path, text) in files {
-        let path = dir.join(path);
+    for (rel, text) in files {
+        unlinked(rel)?;
+        let path = dir.join(rel);
         if std::fs::read(&path).is_ok_and(|old| old == text.as_bytes()) {
             continue;
         }
@@ -2058,7 +2064,9 @@ mod tests {
         io(std::fs::create_dir_all(dir.join("crate")))?;
         io(std::fs::create_dir_all(dir.join("notes")))?;
         io(std::fs::write(dir.join("notes/keep.txt"), "mine"))?;
-        Ok(dir)
+        // Absolute, so that a link made to `notes` resolves wherever the
+        // link is.
+        io(dir.canonicalize())
     }
 
     fn lib() -> [(String, String); 1] {
@@ -2098,6 +2106,7 @@ mod tests {
                 io(std::fs::create_dir_all(parent))?;
             }
             io(symlink(dir.join("notes"), dir.join(link)))?;
+            assert!(dir.join(link).join("keep.txt").exists(), "{name}");
             let files = [(file.to_string(), "pub fn x() {}\n".to_string())];
 
             assert!(write(&dir.join("crate"), &files).is_err(), "{name}");
