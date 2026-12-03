@@ -307,9 +307,13 @@ fn find_next_match(
     search_from: usize,
     s: &mut Search,
 ) -> Option<FoundMatch> {
+    let firsts = first_letters(&rule.target);
     for start in boundaries(input, search_from..=input.len()) {
         if rule.target.anchored_at_start && start != 0 {
             break;
+        }
+        if !may_begin(firsts.as_deref(), input, start) {
+            continue;
         }
         if let Some(found) = match_at(rule, input, start, None, s) {
             return Some(found);
@@ -324,7 +328,11 @@ fn find_previous_match(
     through: usize,
     s: &mut Search,
 ) -> Option<FoundMatch> {
+    let firsts = first_letters(&rule.target);
     for start in boundaries(input, 0..=through).rev() {
+        if !may_begin(firsts.as_deref(), input, start) {
+            continue;
+        }
         if let Some(found) = match_at(rule, input, start, Some(through), s) {
             return Some(found);
         }
@@ -369,6 +377,33 @@ fn match_at(
     found
 }
 
+/// The letters a match of `target` must start with, when its first atom
+/// must match and is a literal or a class of non-empty members: a cheaper
+/// test than [`may_start`], run at every position, that rejects no more
+/// than it does.
+fn first_letters(target: &Pattern) -> Option<Vec<char>> {
+    let atom = target.atoms.first()?;
+    if !matches!(atom.quantifier, Quantifier::One | Quantifier::OneOrMore) {
+        return None;
+    }
+    match &atom.matcher {
+        Matcher::Literal(literal) => literal.chars().next().map(|c| vec![c]),
+        Matcher::Class(members) => members.iter().map(|m| m.chars().next()).collect(),
+        _ => None,
+    }
+}
+
+/// Whether a match may begin at `at`: its first letter is one of `firsts`
+/// (any, without them).
+fn may_begin(firsts: Option<&[char]>, input: &str, at: usize) -> bool {
+    firsts.is_none_or(|firsts| {
+        input
+            .get(at..)
+            .and_then(|rest| rest.chars().next())
+            .is_some_and(|c| firsts.contains(&c))
+    })
+}
+
 /// Whether a pattern's first atom, if it must match, matches at `at`
 /// (whatever has been captured): a match can't start where it doesn't.
 fn may_start(pattern: &Pattern, input: &str, at: usize) -> bool {
@@ -401,6 +436,9 @@ fn is_excluded(
 /// Matches of a left context ending at `end`, those starting leftmost
 /// first.
 fn left(context: &Pattern, input: &str, end: usize, s: &mut Search, next: &mut Next) -> bool {
+    if nearest_on_tier(context, input, end, s, next) {
+        return true;
+    }
     let first = if context.atoms.is_empty() {
         end
     } else {
@@ -412,6 +450,61 @@ fn left(context: &Pattern, input: &str, end: usize, s: &mut Search, next: &mut N
                 at == end && next(s, at)
             })
     })
+}
+
+/// A left context that is a letter of a tier, or none, and then letters off
+/// it (`{t:V?}{g:!V*}`, the tier's letters single characters): the one match
+/// the search below finds first, taken directly: the tier's last letter
+/// before `end` (or none, at the form's start) and the letters after it.
+/// Whether `next` took it; if not, the search runs as for any context.
+fn nearest_on_tier(
+    context: &Pattern,
+    input: &str,
+    end: usize,
+    s: &mut Search,
+    next: &mut Next,
+) -> bool {
+    let [letter, gap] = context.atoms.as_ref() else {
+        return false;
+    };
+    let (Matcher::Class(on), Matcher::NotClass(off)) = (&letter.matcher, &gap.matcher) else {
+        return false;
+    };
+    let single = |m: &Cow<str>| m.chars().count() == 1;
+    if context.anchored_at_start
+        || context.anchored_at_end
+        || letter.quantifier != Quantifier::Optional
+        || gap.quantifier != Quantifier::ZeroOrMore
+        || on != off
+        || !on.iter().all(single)
+    {
+        return false;
+    }
+    let Some(before) = input.get(..end) else {
+        return false;
+    };
+    let on_tier = |c: char| on.iter().any(|m| m.starts_with(c));
+    let (start, after) = match before.char_indices().rev().find(|&(_, c)| on_tier(c)) {
+        Some((at, c)) => (at, at + c.len_utf8()),
+        None => (0, 0),
+    };
+    let spans = [
+        (letter.capture, Span { start, end: after }),
+        (gap.capture, Span { start: after, end }),
+    ];
+    let mut previous = [None, None];
+    for ((capture, span), old) in spans.iter().zip(previous.iter_mut()) {
+        if let Some(slot) = capture.and_then(|c| s.captures.get_mut(c)) {
+            *old = Some(slot.replace(*span));
+        }
+    }
+    let found = next(s, end);
+    for ((capture, _), old) in spans.iter().zip(previous) {
+        if let Some((slot, old)) = capture.and_then(|c| s.captures.get_mut(c)).zip(old) {
+            *slot = old;
+        }
+    }
+    found
 }
 
 /// Where a match of a left context ending at `end` can start, at the
