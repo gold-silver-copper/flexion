@@ -91,38 +91,29 @@ impl Orthography<'_> {
     /// letter is one character. Not a mark reading drops (Latin `ō̆`, its
     /// length unsure, is `ō`, not `ŏ`).
     fn composed(&self, word: &str) -> String {
-        // Already composed, with no mark to join (stress marks and dropped
-        // marks never are): nothing to do.
         let joinable = |m: char| {
             unicode_normalization::char::is_combining_mark(m)
                 && !self.stress_marks.contains(m)
                 && !self.dropped.contains(m)
         };
-        if word.is_ascii()
-            || (unicode_normalization::is_nfc_quick(word.chars())
-                == unicode_normalization::IsNormalized::Yes
-                && !word.chars().any(joinable))
+        // Nothing to join: no letter folds (so none is ever replaced), or the
+        // word is composed with no mark that could join.
+        if self.folded.is_empty()
+            || (unicode_normalization::is_nfc(word) && !word.chars().any(joinable))
         {
-            return word.to_string();
+            return nfc(word);
         }
         let mut out = String::with_capacity(word.len());
         let mut chars = word.nfc().peekable();
         while let Some(c) = chars.next() {
-            let joined = chars
-                .peek()
-                .filter(|&&m| {
-                    unicode_normalization::char::is_combining_mark(m)
-                        && !self.stress_marks.contains(m)
-                        && !self.dropped.contains(m)
-                })
-                .and_then(|&m| {
-                    let plain = self.fold(c);
-                    let mut one = [plain, m].into_iter().nfc();
-                    match (plain != c, one.next(), one.next()) {
-                        (true, Some(x), None) => Some(x),
-                        _ => None,
-                    }
-                });
+            let joined = chars.peek().filter(|&&m| joinable(m)).and_then(|&m| {
+                let plain = self.fold(c);
+                let mut one = [plain, m].into_iter().nfc();
+                match (plain != c, one.next(), one.next()) {
+                    (true, Some(x), None) => Some(x),
+                    _ => None,
+                }
+            });
             if joined.is_some() {
                 chars.next();
             }
@@ -157,22 +148,21 @@ impl Orthography<'_> {
         // Lowercased first, so that a capital's stress mark is read as the
         // lowercase letter's (`Ἄδωνις`) and lowercase pre-fold laws see
         // capitals (`Ꙋ` → `ꙋ` → `оу`).
-        let lowered = if self.lowercase && !composed.chars().all(unchanged_by_lower) {
+        let lowered = if self.lowercase && !composed.chars().all(|c| lower(c) == c) {
             composed.chars().map(lower).collect()
         } else {
             composed
         };
-        // Lowercase already, unless a law wrote capitals.
-        let (folded, lowercase) = match pre_fold {
-            Some(program) => (self.composed(&program.apply(&lowered)), self.lowercase),
-            None => (lowered, false),
+        let folded = match pre_fold {
+            Some(program) => self.composed(&program.apply(&lowered)),
+            None => lowered,
         };
         let word: &str = &folded;
         if word.contains(' ') {
             let letters = word
                 .chars()
                 .filter(|&c| !self.dropped.contains(c))
-                .map(|c| if lowercase { lower(c) } else { c })
+                .map(|c| if self.lowercase { lower(c) } else { c })
                 .collect();
             return Written {
                 letters,
@@ -212,7 +202,7 @@ impl Orthography<'_> {
                 Some((plain, kind)) => (plain, main.then_some(kind)),
                 None => (c, None),
             };
-            let c = if lowercase { lower(c) } else { c };
+            let c = if self.lowercase { lower(c) } else { c };
             letters.push(c);
             if self.is_vowel(c) {
                 if let Some(kind) = kind {
@@ -267,6 +257,13 @@ impl Orthography<'_> {
             !self.stress_marks.is_empty()
                 && (self.mark_monosyllables || self.vowel_count(letters) > 1)
         });
+        // No mark to write: the letters as they are, recased.
+        if marked.is_none() {
+            return match casing {
+                Casing::Lower => self.initial_only(letters),
+                _ => self.initial_only(&recase(letters, casing)),
+            };
+        }
         let mut vowel: u8 = 0;
         for c in letters.chars() {
             let is_vowel = self.is_vowel(c);
@@ -422,17 +419,10 @@ fn lower(c: char) -> char {
 /// `word` in Unicode's composed form (NFC), copied as it is when it is so
 /// already.
 fn nfc(word: &str) -> String {
-    if unicode_normalization::is_nfc_quick(word.chars()) == unicode_normalization::IsNormalized::Yes
-    {
+    if unicode_normalization::is_nfc(word) {
         return word.to_string();
     }
     word.nfc().collect()
-}
-
-/// Whether [`lower`] leaves `c` as it is, cheaply: a lowercase letter, or
-/// no letter (no case).
-fn unchanged_by_lower(c: char) -> bool {
-    c.is_ascii_lowercase() || !c.is_alphabetic() || c.is_lowercase()
 }
 
 fn casing(word: &str) -> Casing {
@@ -500,6 +490,24 @@ mod tests {
         );
         // Typed with е, looked up as the word written with ё.
         assert_eq!(RUSSIAN.key("ёжик"), RUSSIAN.key("ежик"));
+    }
+
+    #[test]
+    fn every_cased_letter_is_read_lowercase() {
+        // A symbol with case (a circled letter), alone and in a phrase.
+        assert_eq!(RUSSIAN.read("Ⓐ").letters, "ⓐ");
+        assert_eq!(RUSSIAN.read("Ⓐ Ⓑ").letters, "ⓐ ⓑ");
+        // A stressed letter whose table names a capital as its plain letter.
+        let capital = Orthography {
+            vowels: "a",
+            stressed: &[('á', 'A', 0)],
+            implicit: "",
+            folded: &[],
+            ..RUSSIAN
+        };
+        let w = capital.read("bá");
+        assert_eq!(w.letters, "ba");
+        assert_eq!(w.stress, Some(Stress { vowel: 0, kind: 0 }));
     }
 
     const OCS: Orthography<'static> = Orthography {
