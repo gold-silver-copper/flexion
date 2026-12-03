@@ -137,26 +137,27 @@ fn marks_file(marks: &flexion::Marks<'_>) -> String {
 
 /// Write the crate into `dir`: each file whose bytes differ from what is
 /// there (the rest are left as they are, their times too), and nothing else
-/// in its `src/`. Gives how many files it wrote. A link where a file goes, or
-/// as `src/`, is an error: nothing is written through one.
+/// in its `src/`. Gives how many files it wrote. A link anywhere on the way
+/// to a file (`src/`, a part's directory, the file) is an error, found before
+/// anything is written: nothing is written through one.
 pub fn write(dir: &Path, files: &[(String, String)]) -> Result<usize, String> {
     let link = |p: &Path| std::fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_symlink());
-    let src = dir.join("src");
-    if link(&src) {
-        return Err(format!(
-            "{}: a link; nothing is written through one",
-            src.display()
-        ));
+    for path in std::iter::once("src").chain(files.iter().map(|(path, _)| path.as_str())) {
+        let mut at = dir.to_path_buf();
+        for part in Path::new(path).components() {
+            at.push(part);
+            if link(&at) {
+                return Err(format!(
+                    "{}: a link; nothing is written through one",
+                    at.display()
+                ));
+            }
+        }
     }
+    let src = dir.join("src");
     let mut written = 0;
     for (path, text) in files {
         let path = dir.join(path);
-        if link(&path) {
-            return Err(format!(
-                "{}: a link; nothing is written through one",
-                path.display()
-            ));
-        }
         if std::fs::read(&path).is_ok_and(|old| old == text.as_bytes()) {
             continue;
         }
@@ -2086,14 +2087,25 @@ mod tests {
     }
 
     #[test]
-    fn a_linked_src_is_never_written_through() -> Result<(), String> {
-        let dir = scratch("linked-src")?;
-        io(symlink(dir.join("notes"), dir.join("crate/src")))?;
+    fn a_link_on_the_way_is_never_written_through() -> Result<(), String> {
+        // `src/` a link, or a part's directory under a real `src/`.
+        for (name, link, file) in [
+            ("linked-src", "crate/src", "src/lib.rs"),
+            ("linked-part", "crate/src/noun", "src/noun/lib.rs"),
+        ] {
+            let dir = scratch(name)?;
+            if let Some(parent) = dir.join(link).parent() {
+                io(std::fs::create_dir_all(parent))?;
+            }
+            io(symlink(dir.join("notes"), dir.join(link)))?;
+            let files = [(file.to_string(), "pub fn x() {}\n".to_string())];
 
-        assert!(write(&dir.join("crate"), &lib()).is_err());
-        assert!(kept(&dir));
-        assert!(!dir.join("notes/lib.rs").exists());
-        let _ = std::fs::remove_dir_all(&dir);
+            assert!(write(&dir.join("crate"), &files).is_err(), "{name}");
+            assert!(kept(&dir), "{name}");
+            assert!(!dir.join("notes/lib.rs").exists(), "{name}");
+            assert!(std::fs::symlink_metadata(dir.join(link)).is_ok(), "{name}");
+            let _ = std::fs::remove_dir_all(&dir);
+        }
         Ok(())
     }
 }
