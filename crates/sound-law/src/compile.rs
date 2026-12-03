@@ -151,7 +151,11 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
             rule.name(),
             "target",
         )?;
-        let declared = captures.len();
+        // Alternatives are matched as one `Either`, which keeps no capture:
+        // with them, the replacement reads only what was captured before the
+        // right context (a capture may still serve a backreference in its
+        // own alternative).
+        let before_right = (!rule.or_right_contexts().is_empty()).then(|| captures.clone());
         let right = parse_pattern(
             rule.right_context(),
             &classes,
@@ -159,13 +163,6 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
             rule.name(),
             "right context",
         )?;
-        // Alternatives are matched as one `Either`, which keeps no capture.
-        if !rule.or_right_contexts().is_empty() && captures.len() != declared {
-            return Err(CompileError::in_rule(
-                rule.name(),
-                "a right context with alternatives cannot declare captures",
-            ));
-        }
         let mut or_right = Vec::with_capacity(rule.or_right_contexts().len());
         for source in rule.or_right_contexts() {
             let mut theirs = captures.clone();
@@ -183,7 +180,20 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
                 ));
             }
         }
-        let replacement = parse_replacement(rule.replacement(), &captures, &maps, rule.name())?;
+        let replacement = match &before_right {
+            None => parse_replacement(rule.replacement(), &captures, &maps, rule.name())?,
+            Some(readable) => parse_replacement(rule.replacement(), readable, &maps, rule.name())
+                .map_err(|e| {
+                    if parse_replacement(rule.replacement(), &captures, &maps, rule.name()).is_ok() {
+                        CompileError::in_rule(
+                            rule.name(),
+                            "the replacement reads a capture of a right context with alternatives, which keeps none",
+                        )
+                    } else {
+                        e
+                    }
+                })?,
+        };
 
         let (excluded_left, excluded_right) = match (
             rule.excluded_left_context(),

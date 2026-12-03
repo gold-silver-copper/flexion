@@ -459,13 +459,24 @@ fn look_ahead_matches_where_nothing_of_a_class_follows() {
 }
 
 #[test]
-fn a_right_context_with_alternatives_cannot_capture() {
-    // Alternatives are matched as one: a capture in the first would be lost.
+fn a_right_context_with_alternatives_keeps_no_capture_for_the_replacement() {
+    // Alternatives are matched as one: a capture the replacement reads would
+    // be lost.
     let classes = [Class::new("V", &["e"])];
     let rules = [Rule::new("r", "a", "{x}")
         .in_context("", "{x:V}")
         .or_before(&["b"])];
     assert!(RuleSet::new(&classes, &rules).compile().is_err());
+    // One read inside its own alternative is kept there.
+    let rules = [Rule::new("r", "a", "x")
+        .in_context("", "{v:V}{=v}")
+        .or_before(&["b"])];
+    for (input, output) in [("aee", "xee"), ("ae", "ae"), ("ab", "xb")] {
+        assert_eq!(
+            RuleSet::new(&classes, &rules).apply(input),
+            Ok(output.to_string())
+        );
+    }
     let rules = [Rule::new("r", "a", "{x}").in_context("", "{x:V}")];
     assert_eq!(
         RuleSet::new(&classes, &rules).apply("ae"),
