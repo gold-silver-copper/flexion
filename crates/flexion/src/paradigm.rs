@@ -165,8 +165,10 @@ impl Relation<'_> {
         smoothing: f32,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Vec<(String, usize, f32)> {
-        // Each change that fits the form: how much of its start it says.
+        // Each change a reading can name (a `u16`) that fits the form: how
+        // much of its start it says.
         let fitting: Vec<Option<usize>> = (self.changes.iter())
+            .take(usize::from(u16::MAX) + 1)
             .map(|(old, _)| {
                 pattern::bind(old, form)?;
                 Some(old.split('~').next().map_or(0, str::len))
