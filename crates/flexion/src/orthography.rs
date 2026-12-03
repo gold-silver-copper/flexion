@@ -91,24 +91,29 @@ impl Orthography<'_> {
     /// letter is one character. Not a mark reading drops (Latin `ō̆`, its
     /// length unsure, is `ō`, not `ŏ`).
     fn composed(&self, word: &str) -> String {
+        let joinable = |m: char| {
+            unicode_normalization::char::is_combining_mark(m)
+                && !self.stress_marks.contains(m)
+                && !self.dropped.contains(m)
+        };
+        // Nothing to join: no letter folds (so none is ever replaced), or the
+        // word is composed with no mark that could join.
+        if self.folded.is_empty()
+            || (unicode_normalization::is_nfc(word) && !word.chars().any(joinable))
+        {
+            return nfc(word);
+        }
         let mut out = String::with_capacity(word.len());
         let mut chars = word.nfc().peekable();
         while let Some(c) = chars.next() {
-            let joined = chars
-                .peek()
-                .filter(|&&m| {
-                    unicode_normalization::char::is_combining_mark(m)
-                        && !self.stress_marks.contains(m)
-                        && !self.dropped.contains(m)
-                })
-                .and_then(|&m| {
-                    let plain = self.fold(c);
-                    let mut one = [plain, m].into_iter().nfc();
-                    match (plain != c, one.next(), one.next()) {
-                        (true, Some(x), None) => Some(x),
-                        _ => None,
-                    }
-                });
+            let joined = chars.peek().filter(|&&m| joinable(m)).and_then(|&m| {
+                let plain = self.fold(c);
+                let mut one = [plain, m].into_iter().nfc();
+                match (plain != c, one.next(), one.next()) {
+                    (true, Some(x), None) => Some(x),
+                    _ => None,
+                }
+            });
             if joined.is_some() {
                 chars.next();
             }
@@ -143,7 +148,7 @@ impl Orthography<'_> {
         // Lowercased first, so that a capital's stress mark is read as the
         // lowercase letter's (`Ἄδωνις`) and lowercase pre-fold laws see
         // capitals (`Ꙋ` → `ꙋ` → `оу`).
-        let lowered = if self.lowercase {
+        let lowered = if self.lowercase && !composed.chars().all(|c| lower(c) == c) {
             composed.chars().map(lower).collect()
         } else {
             composed
@@ -252,6 +257,13 @@ impl Orthography<'_> {
             !self.stress_marks.is_empty()
                 && (self.mark_monosyllables || self.vowel_count(letters) > 1)
         });
+        // No mark to write: the letters as they are, recased.
+        if marked.is_none() {
+            return match casing {
+                Casing::Lower => self.initial_only(letters),
+                _ => self.initial_only(&recase(letters, casing)),
+            };
+        }
         let mut vowel: u8 = 0;
         for c in letters.chars() {
             let is_vowel = self.is_vowel(c);
@@ -280,7 +292,7 @@ impl Orthography<'_> {
     /// consonant of it.
     pub fn initial_only(&self, word: &str) -> String {
         if self.initial.is_empty() || !word.nfd().any(|c| self.initial.contains(c)) {
-            return word.nfc().collect();
+            return nfc(word);
         }
         let (mut letters, mut consonant) = (0, false);
         let mut out = String::with_capacity(word.len());
@@ -404,11 +416,21 @@ fn lower(c: char) -> char {
     }
 }
 
+/// `word` in Unicode's composed form (NFC), copied as it is when it is so
+/// already.
+fn nfc(word: &str) -> String {
+    if unicode_normalization::is_nfc(word) {
+        return word.to_string();
+    }
+    word.nfc().collect()
+}
+
 fn casing(word: &str) -> Casing {
-    let letters: Vec<char> = word.chars().filter(|c| c.is_alphabetic()).collect();
-    match letters.split_first() {
-        Some((first, rest)) if first.is_uppercase() => {
-            if !rest.is_empty() && rest.iter().all(|c| c.is_uppercase()) {
+    let mut letters = word.chars().filter(|c| c.is_alphabetic());
+    match letters.next() {
+        Some(first) if first.is_uppercase() => {
+            let mut rest = letters.peekable();
+            if rest.peek().is_some() && rest.all(char::is_uppercase) {
                 Casing::Upper
             } else {
                 Casing::Title
@@ -468,6 +490,24 @@ mod tests {
         );
         // Typed with е, looked up as the word written with ё.
         assert_eq!(RUSSIAN.key("ёжик"), RUSSIAN.key("ежик"));
+    }
+
+    #[test]
+    fn every_cased_letter_is_read_lowercase() {
+        // A symbol with case (a circled letter), alone and in a phrase.
+        assert_eq!(RUSSIAN.read("Ⓐ").letters, "ⓐ");
+        assert_eq!(RUSSIAN.read("Ⓐ Ⓑ").letters, "ⓐ ⓑ");
+        // A stressed letter whose table names a capital as its plain letter.
+        let capital = Orthography {
+            vowels: "a",
+            stressed: &[('á', 'A', 0)],
+            implicit: "",
+            folded: &[],
+            ..RUSSIAN
+        };
+        let w = capital.read("bá");
+        assert_eq!(w.letters, "ba");
+        assert_eq!(w.stress, Some(Stress { vowel: 0, kind: 0 }));
     }
 
     const OCS: Orthography<'static> = Orthography {
