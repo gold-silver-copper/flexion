@@ -88,15 +88,17 @@ pub(crate) fn save(
     };
     let writer = WRITER.fetch_add(1, Ordering::Relaxed);
     let partial = path.with_extension(format!("partial-{}-{writer}", std::process::id()));
-    let written = std::fs::create_dir_all(path.parent().unwrap_or(&path))
+    // Not this writer's file to clean up if it couldn't make it (another
+    // process's, of the same id in another PID namespace).
+    let Ok(file) = std::fs::create_dir_all(path.parent().unwrap_or(&path))
         .and_then(|()| std::fs::File::create_new(&partial))
+    else {
+        return;
+    };
+    let mut gz = GzEncoder::new(file, Compression::fast());
+    let written = serde_json::to_writer(&mut gz, &(laws, program, paradigms, assignment))
         .map_err(|e| e.to_string())
-        .and_then(|file| {
-            let mut gz = GzEncoder::new(file, Compression::fast());
-            serde_json::to_writer(&mut gz, &(laws, program, paradigms, assignment))
-                .map_err(|e| e.to_string())?;
-            gz.finish().map_err(|e| e.to_string())
-        });
+        .and_then(|()| gz.finish().map_err(|e| e.to_string()));
     if written.is_err() || std::fs::rename(&partial, &path).is_err() {
         let _ = std::fs::remove_file(&partial);
     }
