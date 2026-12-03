@@ -477,6 +477,18 @@ fn a_right_context_with_alternatives_keeps_no_capture_for_the_replacement() {
             Ok(output.to_string())
         );
     }
+    // Nowhere else: not in another alternative, nor in an exclusion.
+    for rules in [
+        [Rule::new("r", "a", "x")
+            .in_context("", "{v:V}c")
+            .or_before(&["{=v}"])],
+        [Rule::new("r", "a", "x")
+            .in_context("", "{v:V}{=v}")
+            .or_before(&["b"])
+            .unless_context("", "{=v}e")],
+    ] {
+        assert!(RuleSet::new(&classes, &rules).compile().is_err());
+    }
     let rules = [Rule::new("r", "a", "{x}").in_context("", "{x:V}")];
     assert_eq!(
         RuleSet::new(&classes, &rules).apply("ae"),
