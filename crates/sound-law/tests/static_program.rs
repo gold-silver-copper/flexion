@@ -112,3 +112,69 @@ fn to_rust_names_every_rule_in_order() {
     assert!(voice < drop);
     assert!(rust.starts_with("&[CompiledRule {"));
 }
+
+/// A direct tier match restores its captures as the general search does,
+/// last first: two atoms of an excluded tier context on one capture leave
+/// it as it was for the next candidate (built with `Program::from_rules`,
+/// which allows the shared index).
+#[test]
+fn a_tier_context_restores_a_shared_capture() {
+    use std::borrow::Cow::Borrowed as B;
+    const fn pattern<'a>(atoms: &'a [Atom<'a>]) -> Pattern<'a> {
+        Pattern {
+            atoms: B(atoms),
+            anchored_at_start: false,
+            anchored_at_end: false,
+        }
+    }
+    let e = [Atom {
+        matcher: Matcher::Literal(B("E")),
+        quantifier: Quantifier::One,
+        capture: None,
+    }];
+    let back = [Atom {
+        matcher: Matcher::Backreference(0),
+        quantifier: Quantifier::One,
+        capture: None,
+    }];
+    let branches = [pattern(&e), pattern(&back)];
+    let target = [Atom {
+        matcher: Matcher::Either(B(&branches)),
+        quantifier: Quantifier::One,
+        capture: None,
+    }];
+    let tier = [B("a")];
+    let excluded_left = [
+        Atom {
+            matcher: Matcher::Class(B(&tier)),
+            quantifier: Quantifier::Optional,
+            capture: Some(0),
+        },
+        Atom {
+            matcher: Matcher::NotClass(B(&tier)),
+            quantifier: Quantifier::ZeroOrMore,
+            capture: Some(0),
+        },
+    ];
+    let excluded_right = [Atom {
+        matcher: Matcher::Literal(B("!")),
+        quantifier: Quantifier::One,
+        capture: None,
+    }];
+    let replacement = [ReplacementPart::Literal(B("X"))];
+    let rules = [CompiledRule {
+        name: B("r"),
+        left: pattern(&[]),
+        target: pattern(&target),
+        right: pattern(&[]),
+        excluded_left: Some(pattern(&excluded_left)),
+        excluded_right: Some(pattern(&excluded_right)),
+        replacement: B(&replacement),
+        capture_count: 1,
+        direction: Direction::LeftToRight,
+        application: Application::Once,
+        required: B(&[]),
+    }];
+    // The `E` is excluded; the final `a` refers back to nothing.
+    assert_eq!(Program::from_rules(&rules).apply("aE!a"), "aE!a");
+}
