@@ -139,8 +139,8 @@ fn marks_file(marks: &flexion::Marks<'_>) -> String {
 /// there (the rest are left as they are, their times too), and nothing else
 /// in its `src/`. Gives how many files it wrote. A link anywhere on the way
 /// to a file (`src/`, a part's directory, the file) is an error, looked for
-/// before anything is written and again before each file: nothing is written
-/// through one.
+/// before anything is written and again before each file (not proof against
+/// a link made between that look and the write).
 pub fn write(dir: &Path, files: &[(String, String)]) -> Result<usize, String> {
     let unlinked = |path: &str| -> Result<(), String> {
         let mut at = dir.to_path_buf();

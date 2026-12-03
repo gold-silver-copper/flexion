@@ -156,7 +156,11 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
         // follows (the other alternatives, the replacement, the exclusions)
         // reads only what was captured before.
         let alternatives = !rule.or_right_contexts().is_empty();
-        let mut first = captures.clone();
+        let mut first = if alternatives {
+            captures.clone()
+        } else {
+            HashMap::new()
+        };
         let right = parse_pattern(
             rule.right_context(),
             &classes,
