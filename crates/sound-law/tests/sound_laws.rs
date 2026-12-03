@@ -1,4 +1,4 @@
-use sound_law::{Class, Rule, RuleSet, sound_laws};
+use sound_law::{Class, Map, Rule, RuleSet, sound_laws};
 
 const RUTHENIAN_SEAM: RuleSet<'static> = sound_laws! {
     classes {
@@ -511,4 +511,27 @@ fn escaped_brackets_and_braces_are_literal_alternatives() {
             "{pattern}"
         );
     }
+}
+
+#[test]
+fn harmony_reads_the_nearest_tier_letter_as_written_or_none() {
+    let classes: [Class; 0] = [];
+    let maps = [Map::keyed(
+        "m",
+        &[
+            ("E", "a", "a"),
+            ("E", "e", "e"),
+            ("E", " ", "e"),
+            ("E", "", "e"),
+        ],
+    )];
+    let rules = [Rule::new("h", "{x:[E]}", "{x|m[t]}")
+        .in_context("{t:[ |a|e]?}{g:![ |a|e]*}", "")
+        .iterative()];
+    let set = RuleSet::new_with_maps(&classes, &maps, &rules);
+    // None before the first `E`; the second reads what the first became.
+    assert_eq!(set.apply("kEtEk"), Ok("ketek".to_string()));
+    assert_eq!(set.apply("aktEkE"), Ok("aktaka".to_string()));
+    // A space is on the tier: a word of a phrase starts afresh.
+    assert_eq!(set.apply("ak tE"), Ok("ak te".to_string()));
 }
