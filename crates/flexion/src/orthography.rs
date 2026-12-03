@@ -91,6 +91,20 @@ impl Orthography<'_> {
     /// letter is one character. Not a mark reading drops (Latin `ō̆`, its
     /// length unsure, is `ō`, not `ŏ`).
     fn composed(&self, word: &str) -> String {
+        // Already composed, with no mark to join (stress marks and dropped
+        // marks never are): nothing to do.
+        let joinable = |m: char| {
+            unicode_normalization::char::is_combining_mark(m)
+                && !self.stress_marks.contains(m)
+                && !self.dropped.contains(m)
+        };
+        if word.is_ascii()
+            || (unicode_normalization::is_nfc_quick(word.chars())
+                == unicode_normalization::IsNormalized::Yes
+                && !word.chars().any(joinable))
+        {
+            return word.to_string();
+        }
         let mut out = String::with_capacity(word.len());
         let mut chars = word.nfc().peekable();
         while let Some(c) = chars.next() {
@@ -143,21 +157,22 @@ impl Orthography<'_> {
         // Lowercased first, so that a capital's stress mark is read as the
         // lowercase letter's (`Ἄδωνις`) and lowercase pre-fold laws see
         // capitals (`Ꙋ` → `ꙋ` → `оу`).
-        let lowered = if self.lowercase {
+        let lowered = if self.lowercase && !composed.chars().all(unchanged_by_lower) {
             composed.chars().map(lower).collect()
         } else {
             composed
         };
-        let folded = match pre_fold {
-            Some(program) => self.composed(&program.apply(&lowered)),
-            None => lowered,
+        // Lowercase already, unless a law wrote capitals.
+        let (folded, lowercase) = match pre_fold {
+            Some(program) => (self.composed(&program.apply(&lowered)), self.lowercase),
+            None => (lowered, false),
         };
         let word: &str = &folded;
         if word.contains(' ') {
             let letters = word
                 .chars()
                 .filter(|&c| !self.dropped.contains(c))
-                .map(|c| if self.lowercase { lower(c) } else { c })
+                .map(|c| if lowercase { lower(c) } else { c })
                 .collect();
             return Written {
                 letters,
@@ -197,7 +212,7 @@ impl Orthography<'_> {
                 Some((plain, kind)) => (plain, main.then_some(kind)),
                 None => (c, None),
             };
-            let c = if self.lowercase { lower(c) } else { c };
+            let c = if lowercase { lower(c) } else { c };
             letters.push(c);
             if self.is_vowel(c) {
                 if let Some(kind) = kind {
@@ -280,7 +295,7 @@ impl Orthography<'_> {
     /// consonant of it.
     pub fn initial_only(&self, word: &str) -> String {
         if self.initial.is_empty() || !word.nfd().any(|c| self.initial.contains(c)) {
-            return word.nfc().collect();
+            return nfc(word);
         }
         let (mut letters, mut consonant) = (0, false);
         let mut out = String::with_capacity(word.len());
@@ -404,11 +419,28 @@ fn lower(c: char) -> char {
     }
 }
 
+/// `word` in Unicode's composed form (NFC), copied as it is when it is so
+/// already.
+fn nfc(word: &str) -> String {
+    if unicode_normalization::is_nfc_quick(word.chars()) == unicode_normalization::IsNormalized::Yes
+    {
+        return word.to_string();
+    }
+    word.nfc().collect()
+}
+
+/// Whether [`lower`] leaves `c` as it is, cheaply: a lowercase letter, or
+/// no letter (no case).
+fn unchanged_by_lower(c: char) -> bool {
+    c.is_ascii_lowercase() || !c.is_alphabetic() || c.is_lowercase()
+}
+
 fn casing(word: &str) -> Casing {
-    let letters: Vec<char> = word.chars().filter(|c| c.is_alphabetic()).collect();
-    match letters.split_first() {
-        Some((first, rest)) if first.is_uppercase() => {
-            if !rest.is_empty() && rest.iter().all(|c| c.is_uppercase()) {
+    let mut letters = word.chars().filter(|c| c.is_alphabetic());
+    match letters.next() {
+        Some(first) if first.is_uppercase() => {
+            let mut rest = letters.peekable();
+            if rest.peek().is_some() && rest.all(char::is_uppercase) {
                 Casing::Upper
             } else {
                 Casing::Title
