@@ -208,7 +208,7 @@ pub fn extract(
     for (part, d) in lang.parts.iter().zip(&out) {
         eprintln!("{}", d.audit.report(part.name));
     }
-    foreign(lang, spelling, &mut out)?;
+    foreign(lang, spelling, &mut out, &[])?;
     Ok(out)
 }
 
@@ -231,15 +231,18 @@ const FOREIGN: f64 = 0.02;
 /// lemma's cell has the headword's letters, whatever marks either writes
 /// (Polish `zaklepywać` with `zaklepywywać`'s table; not Latin `homo` with
 /// `homō̆`, its length unsure). Where they are fewer than [`FOREIGN`] of a part
-/// of speech's entries they are noise and go; else a convention, and they
-/// stay. Each one is printed either way.
-pub fn foreign(
+/// of speech's entries (`data`'s and those `alongside` it together) they are
+/// noise and `data`'s go; else a convention, and they stay. Each of `data`'s
+/// is printed either way.
+fn foreign(
     lang: &Language,
     spelling: &Orthography<'_>,
     data: &mut [PosData],
+    alongside: &[PosData],
 ) -> Result<(), String> {
     let key = |s: &str| letters_of(spelling, s);
-    for (part, d) in lang.parts.iter().zip(data.iter_mut()) {
+    for (i, (part, d)) in lang.parts.iter().zip(data.iter_mut()).enumerate() {
+        let with = alongside.get(i).map_or(&[][..], |a| a.lexemes.as_slice());
         let Some(lemma_cell) = crate::shape(lang, part)?.lemma_cell else {
             continue;
         };
@@ -264,14 +267,16 @@ pub fn foreign(
         if flagged.is_empty() {
             continue;
         }
+        let all = flagged.len() + with.iter().filter(|l| foreign(l)).count();
+        let entries = d.lexemes.len() + with.len();
         #[allow(clippy::cast_precision_loss)]
-        let share = flagged.len() as f64 / d.lexemes.len().max(1) as f64;
+        let share = all as f64 / entries.max(1) as f64;
         let dropped = share < FOREIGN;
         eprintln!(
             "  {}: {} of {} entries have another word's table ({:.2}%): {}; {}",
             part.name,
-            flagged.len(),
-            d.lexemes.len(),
+            all,
+            entries,
             100.0 * share,
             if dropped {
                 "dropped"
@@ -310,9 +315,10 @@ pub fn add_edition(
         .max()
         .unwrap_or(0);
     let (mut read, stats) = read_dump(lang, spelling, dump, order, Some((source, edition.code)))?;
-    // Another word's tables are judged among the edition's entries alone:
-    // what the main dump kept stays.
-    foreign(lang, spelling, &mut read)?;
+    // Another word's tables are judged among the main dump's entries and the
+    // edition's together, and only the edition's go: what the main dump kept
+    // stays.
+    foreign(lang, spelling, &mut read, data)?;
     // How the edition agrees with the main dump on the words both have:
     // of the cells both fill, how many have its first form among the main
     // dump's, exactly and in letters (stress and length marks aside).

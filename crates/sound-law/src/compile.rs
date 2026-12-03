@@ -151,21 +151,27 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
             rule.name(),
             "target",
         )?;
-        let declared = captures.len();
+        // Alternatives are matched as one `Either`, which keeps no capture:
+        // with them, a capture of the first is read only inside it, and what
+        // follows (the other alternatives, the replacement, the exclusions)
+        // reads only what was captured before.
+        let alternatives = !rule.or_right_contexts().is_empty();
+        let mut first = if alternatives {
+            captures.clone()
+        } else {
+            HashMap::new()
+        };
         let right = parse_pattern(
             rule.right_context(),
             &classes,
-            &mut captures,
+            if alternatives {
+                &mut first
+            } else {
+                &mut captures
+            },
             rule.name(),
             "right context",
         )?;
-        // Alternatives are matched as one `Either`, which keeps no capture.
-        if !rule.or_right_contexts().is_empty() && captures.len() != declared {
-            return Err(CompileError::in_rule(
-                rule.name(),
-                "a right context with alternatives cannot declare captures",
-            ));
-        }
         let mut or_right = Vec::with_capacity(rule.or_right_contexts().len());
         for source in rule.or_right_contexts() {
             let mut theirs = captures.clone();
@@ -183,7 +189,19 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
                 ));
             }
         }
-        let replacement = parse_replacement(rule.replacement(), &captures, &maps, rule.name())?;
+        let replacement = parse_replacement(rule.replacement(), &captures, &maps, rule.name())
+            .map_err(|e| {
+                if alternatives
+                    && parse_replacement(rule.replacement(), &first, &maps, rule.name()).is_ok()
+                {
+                    CompileError::in_rule(
+                        rule.name(),
+                        "the replacement reads a capture of a right context with alternatives, which keeps none",
+                    )
+                } else {
+                    e
+                }
+            })?;
 
         let (excluded_left, excluded_right) = match (
             rule.excluded_left_context(),
@@ -261,7 +279,8 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
             excluded_left,
             excluded_right,
             replacement: replacement.into(),
-            capture_count: captures.len(),
+            // The first alternative's own captures too (numbered after the rest).
+            capture_count: captures.len().max(first.len()),
             direction: rule.direction(),
             application: rule.application(),
         });

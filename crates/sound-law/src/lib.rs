@@ -65,8 +65,7 @@
 //! Rules apply globally and left-to-right by default, to the result of the
 //! preceding rule. `[rtl]` changes overlap selection and `[once]` selects only
 //! the first directional match. Matches made by one rule are simultaneous: its
-//! own output is not reconsidered until another pass is explicitly requested
-//! with [`Program::apply_until_stable`], unless the rule is `[iterative]`:
+//! own output is not reconsidered, unless the rule is `[iterative]`:
 //! then each match is written before the next is sought, and the context
 //! behind it reads what the rule wrote (harmony through stacked suffixes):
 //!
