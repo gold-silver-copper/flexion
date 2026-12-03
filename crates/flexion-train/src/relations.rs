@@ -119,7 +119,8 @@ pub fn learn<'s>(
             }
         }
     }
-    // The edges are learned from `forms`.
+    // `letters` is only for scoring: free it before the edges are learned
+    // from `forms`.
     drop(letters);
     // Each edge's changes, and the rules on the source's ending choosing one.
     let copies = same.iter().enumerate().filter_map(|(c, s)| {
