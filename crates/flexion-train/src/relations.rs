@@ -23,6 +23,10 @@ pub type Classes = [(char, Vec<char>)];
 /// The most ways one ending is written in class letters, tried.
 const SPELLINGS: usize = 32;
 
+/// A form's last two letters, the last first: the ending a source's change
+/// is chosen on when cells are scored.
+type End = [Option<char>; 2];
+
 /// Per cell but the root, the relation telling it from another cell's form.
 /// `forms`: per word, per cell, its usual form's letters. With `laws` (the
 /// grammar's, and their class letters), a change is said through them, as
@@ -38,22 +42,33 @@ pub fn learn<'s>(
     let mut sample: Vec<&Vec<Option<&str>>> = forms.iter().collect();
     sample.sort_by_key(|f| std::cmp::Reverse(f.iter().flatten().count()));
     sample.truncate(SAMPLE);
+    // Their forms' letters, read once: every pair of cells is scored on them.
+    let letters: Vec<Vec<Option<Vec<char>>>> = sample
+        .iter()
+        .map(|f| f.iter().map(|a| a.map(|a| a.chars().collect())).collect())
+        .collect();
     // How well cell `s`'s form tells cell `c`'s, on words it wasn't read
     // from: the changes after each source's last two letters read off one
     // half of the words, the commonest of them tried on the other half; of
     // equal counts, the source telling more words' forms as they are.
     let score = |s: usize, c: usize| -> (usize, usize) {
-        let pairs = changes(sample.iter().copied(), s, c);
-        let end = |a: &str| -> String { a.chars().rev().take(2).collect() };
-        let mut counts: HashMap<(String, &(String, String)), usize> = HashMap::default();
+        let pairs: Vec<(&[char], (String, String))> = (letters.iter())
+            .filter_map(|w| Some((w.get(s)?.as_deref()?, w.get(c)?.as_deref()?)))
+            .map(|(a, b)| (a, change_letters(a, b)))
+            .collect();
+        let end = |a: &[char]| -> End {
+            let mut back = a.iter().rev().copied();
+            [back.next(), back.next()]
+        };
+        let mut counts: HashMap<(End, &(String, String)), usize> = HashMap::default();
         let mut overall: HashMap<&(String, String), usize> = HashMap::default();
         for (a, ch) in pairs.iter().step_by(2) {
             *counts.entry((end(a), ch)).or_default() += 1;
             *overall.entry(ch).or_default() += 1;
         }
-        let mut best: HashMap<String, (usize, &(String, String))> = HashMap::default();
+        let mut best: HashMap<End, (usize, &(String, String))> = HashMap::default();
         for ((e, ch), n) in &counts {
-            let b = best.entry(e.clone()).or_insert((0, ch));
+            let b = best.entry(*e).or_insert((0, ch));
             if (*n, std::cmp::Reverse(*ch)) > (b.0, std::cmp::Reverse(b.1)) {
                 *b = (*n, ch);
             }
@@ -538,17 +553,25 @@ fn spellings(ending: &str, classes: &Classes) -> Vec<String> {
 /// either (`("~ī", "~istī")` for `amāvī`, `amāvistī`; `("~", "ἐ~")` for the
 /// augment, `λύομεν`, `ἐλύομεν`).
 fn change(a: &str, b: &str) -> (String, String) {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    change_letters(&a, &b)
+}
+
+/// [`change`] of `a` and `b` read into letters.
+fn change_letters(a: &[char], b: &[char]) -> (String, String) {
     // A form that is the other written twice (Turkish `gele gele` of
     // `gele`): `~` into `~ ~`.
     if let Some(sep) = b
         .strip_prefix(a)
         .and_then(|rest| rest.strip_suffix(a))
-        .filter(|sep| matches!(*sep, " " | "-"))
+        .and_then(|sep| match sep {
+            [sep @ (' ' | '-')] => Some(*sep),
+            _ => None,
+        })
         .filter(|_| !a.is_empty())
     {
         return ("~".to_string(), format!("~{sep}~"));
     }
-    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
     let shared = |j: usize, k: usize| {
         a.iter()
             .skip(j)
@@ -563,14 +586,16 @@ fn change(a: &str, b: &str) -> (String, String) {
         .max_by_key(|&(n, j, k)| (n, std::cmp::Reverse(j + k)))
         .unwrap_or((0, 0, 0));
     let around = |w: &[char], at: usize| -> String {
-        let head: String = w.iter().take(at).collect();
-        let tail: String = w.iter().skip(at + n).collect();
-        format!("{head}~{tail}")
+        let mut out = String::with_capacity(w.len() * 4 + 1);
+        out.extend(w.iter().take(at));
+        out.push('~');
+        out.extend(w.iter().skip(at + n));
+        out
     };
     if n == 0 {
-        return (around(&a, a.len()), around(&b, b.len()));
+        return (around(a, a.len()), around(b, b.len()));
     }
-    (around(&a, j), around(&b, k))
+    (around(a, j), around(b, k))
 }
 
 /// The cells in the order their relations can be followed: each after the
