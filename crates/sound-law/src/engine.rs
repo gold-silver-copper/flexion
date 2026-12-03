@@ -161,6 +161,7 @@ fn apply_iterative(rule: &CompiledRule, input: &str, s: &mut Search) -> Option<S
     let rtl = rule.direction == Direction::RightToLeft;
     // Where the next match may start (left to right) or must end by.
     let mut at = if rtl { word.len() } else { 0 };
+    let firsts = first_letters(&rule.target);
     loop {
         let found = if insertion {
             insertion_captures(rule, &word, at, s).map(|captures| FoundMatch {
@@ -169,9 +170,9 @@ fn apply_iterative(rule: &CompiledRule, input: &str, s: &mut Search) -> Option<S
                 captures,
             })
         } else if rtl {
-            find_previous_match(rule, &word, at, s)
+            find_previous_match(rule, &word, at, firsts.as_deref(), s)
         } else {
-            find_next_match(rule, &word, at, s)
+            find_next_match(rule, &word, at, firsts.as_deref(), s)
         };
         match found {
             Some(found) => {
@@ -275,10 +276,11 @@ fn insertion_captures(
 
 fn select_matches(rule: &CompiledRule, input: &str, s: &mut Search) -> Vec<FoundMatch> {
     let mut selected = Vec::new();
+    let firsts = first_letters(&rule.target);
     match rule.direction {
         Direction::LeftToRight => {
             let mut cursor = 0;
-            while let Some(found) = find_next_match(rule, input, cursor, s) {
+            while let Some(found) = find_next_match(rule, input, cursor, firsts.as_deref(), s) {
                 cursor = found.end;
                 selected.push(found);
                 if rule.application == Application::Once {
@@ -288,7 +290,7 @@ fn select_matches(rule: &CompiledRule, input: &str, s: &mut Search) -> Vec<Found
         }
         Direction::RightToLeft => {
             let mut edge = input.len();
-            while let Some(found) = find_previous_match(rule, input, edge, s) {
+            while let Some(found) = find_previous_match(rule, input, edge, firsts.as_deref(), s) {
                 edge = found.start;
                 selected.push(found);
                 if rule.application == Application::Once {
@@ -305,14 +307,14 @@ fn find_next_match(
     rule: &CompiledRule,
     input: &str,
     search_from: usize,
+    firsts: Option<&[char]>,
     s: &mut Search,
 ) -> Option<FoundMatch> {
-    let firsts = first_letters(&rule.target);
     for start in boundaries(input, search_from..=input.len()) {
         if rule.target.anchored_at_start && start != 0 {
             break;
         }
-        if !may_begin(firsts.as_deref(), input, start) {
+        if !may_begin(firsts, input, start) {
             continue;
         }
         if let Some(found) = match_at(rule, input, start, None, s) {
@@ -326,11 +328,11 @@ fn find_previous_match(
     rule: &CompiledRule,
     input: &str,
     through: usize,
+    firsts: Option<&[char]>,
     s: &mut Search,
 ) -> Option<FoundMatch> {
-    let firsts = first_letters(&rule.target);
     for start in boundaries(input, 0..=through).rev() {
-        if !may_begin(firsts.as_deref(), input, start) {
+        if !may_begin(firsts, input, start) {
             continue;
         }
         if let Some(found) = match_at(rule, input, start, Some(through), s) {
@@ -453,7 +455,8 @@ fn left(context: &Pattern, input: &str, end: usize, s: &mut Search, next: &mut N
 }
 
 /// A left context that is a letter of a tier, or none, and then letters off
-/// it (`{t:V?}{g:!V*}`, the tier's letters single characters): the one match
+/// it (`{t:V?}{g:!V*}`: the letter optional, both atoms on one list of
+/// single characters, a narrower shape than [`earliest`] takes): the one match
 /// the search below finds first, taken directly: the tier's last letter
 /// before `end` (or none, at the form's start) and the letters after it.
 /// Whether `next` took it; if not, the search runs as for any context.
@@ -499,7 +502,9 @@ fn nearest_on_tier(
         }
     }
     let found = next(s, end);
-    for ((capture, _), old) in spans.iter().zip(previous) {
+    // Restored last first, as the general search unwinds them (two atoms
+    // may share a capture).
+    for ((capture, _), old) in spans.iter().zip(previous).rev() {
         if let Some((slot, old)) = capture.and_then(|c| s.captures.get_mut(c)).zip(old) {
             *slot = old;
         }
