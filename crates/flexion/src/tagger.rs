@@ -1844,10 +1844,11 @@ mod tests {
         };
         let mut analyzer = PosAnalyzer::new(Upos::Noun, &g, vec![Vec::new(); 2]);
         for limit in [0, 1, 2, 1] {
-            let want = g.analyze(&analyzer.index, "cats", limit).readings;
+            let want = g.analyze(&g.index(), "cats", limit).readings;
             let got = analyzer.analyze("cats", limit);
             assert_eq!(got, want, "limit={limit}");
         }
+        assert!(!analyzer.analyze("cats", 1).is_empty());
         // Replacing grammar and index must never serve stale cached readings.
         let empty: Grammar<'static, u8> = Grammar::bare(2);
         analyzer.grammar = &empty;

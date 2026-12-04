@@ -13,6 +13,9 @@ use std::sync::Mutex;
 /// Maximum cached surface keys held by one [`Index`].
 const ANALYZE_CACHE_LIMIT: usize = 4096;
 
+/// Maximum byte length of a surface string cached in [`Index`].
+const ANALYZE_CACHE_MAX_BYTES: usize = 256;
+
 /// Among an ending's letters, any letter: a class letter (harmony's `A`).
 const ANY: char = '\0';
 
@@ -312,7 +315,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             };
         }
         let out = self.analyze_uncached(index, surface, limit);
-        if let Ok(mut cache) = index.cache.lock()
+        if surface.len() <= ANALYZE_CACHE_MAX_BYTES
+            && let Ok(mut cache) = index.cache.lock()
             && (cache.contains_key(surface) || cache.len() < ANALYZE_CACHE_LIMIT)
         {
             let cached: Vec<CachedReading> = out
@@ -1013,13 +1017,12 @@ mod tests {
 
     #[test]
     fn index_caps_cell_allocation_and_handles_out_of_range_relation_sources() {
-        // An empty grammar with `usize::MAX` cells must not over-allocate.
-        let huge: Grammar<'static, u8> = Grammar::bare(usize::MAX);
-        let idx = huge.index();
-        assert!(huge.analyze(&idx, "cat", 4).readings.is_empty());
+        // An empty grammar and a 1-paradigm grammar with `usize::MAX` cells
+        // must both cap allocations and root traversal to representable cells.
+        let huge_empty: Grammar<'static, u8> = Grammar::bare(usize::MAX);
+        let idx = huge_empty.index();
+        assert!(huge_empty.analyze(&idx, "cat", 4).readings.is_empty());
 
-        // Relation source cell >= self.cells: both reverse lookup (`read_back`)
-        // and forward verification (`build_ref`) must still find `cat` in cell 1.
         let p = |table: &'static str| Paradigm {
             name: Borrowed("p"),
             words: 10,
@@ -1031,6 +1034,18 @@ mod tests {
             reads: None,
             affix: None,
         };
+        let huge_one: Grammar<'static, u8> = Grammar {
+            paradigms: Owned(vec![p("~\t~s")]),
+            ..Grammar::bare(usize::MAX)
+        };
+        let idx = huge_one.index();
+        assert!(
+            huge_one
+                .analyze(&idx, "cats", 4)
+                .readings
+                .iter()
+                .any(|r| r.lemma == "cat" && r.cells == vec![1])
+        );
         let chained: Grammar<'static, u8> = Grammar {
             paradigms: Owned(vec![p("~\t=")]),
             relations: Owned(vec![
@@ -1085,12 +1100,31 @@ mod tests {
     }
 
     #[test]
-    fn index_cache_bounds_entries_across_distinct_limits() {
+    fn index_cache_bounds_entries_and_preserves_evidence() {
         let g = grammar();
         let idx = g.index();
-        for limit in 0..=ANALYZE_CACHE_LIMIT {
+        // Rule-decided word: cache hit reconstructs identical `Evidence`.
+        let first = g.analyze(&idx, "реки", 4);
+        let second = g.analyze(&idx, "реки", 4);
+        assert_eq!(first, second);
+        assert!(first.readings.iter().any(|r| r.evidence.is_some()));
+
+        // Oversized surface is analyzed but never retained in the cache.
+        let long = "а".repeat(ANALYZE_CACHE_MAX_BYTES + 1);
+        let _ = g.analyze(&idx, &long, 4);
+        assert!(!idx.cache.lock().expect("lock").contains_key(&long));
+
+        // Distinct limits on one surface replace rather than growing the map.
+        for limit in 0..=8 {
             let _ = g.analyze(&idx, "-", limit);
         }
-        assert_eq!(idx.cache.lock().expect("lock").len(), 1);
+        assert!(idx.cache.lock().expect("lock").contains_key("-"));
+
+        // Distinct surfaces are capped at ANALYZE_CACHE_LIMIT.
+        for i in 0..=ANALYZE_CACHE_LIMIT {
+            let s = format!("-{i}");
+            let _ = g.analyze(&idx, &s, 4);
+        }
+        assert_eq!(idx.cache.lock().expect("lock").len(), ANALYZE_CACHE_LIMIT);
     }
 }
