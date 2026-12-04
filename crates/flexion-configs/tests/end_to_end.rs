@@ -493,17 +493,18 @@ fn the_same_entries_print_the_same_crate_whatever_order_the_hash_maps_take() {
     // The trainer's hash maps are filled in another order under another
     // seed: nothing it writes may depend on that order.
     let print = |lang: &Language, seed| {
-        flexion_train::reseed(seed);
-        let script = Script::new(&lang.spelling);
-        let data = data(lang, &script);
-        let learned = grammars(lang, &script, &data);
-        let parts: Vec<flexion_train::print::Part<'_, '_>> = lang
-            .parts
-            .iter()
-            .zip(&learned)
-            .map(|(spec, learned)| flexion_train::print::Part { spec, learned })
-            .collect();
-        flexion_train::print::files(lang, &script, &parts, "").expect("printed")
+        flexion_train::with_seed(seed, || {
+            let script = Script::new(&lang.spelling);
+            let data = data(lang, &script);
+            let learned = grammars(lang, &script, &data);
+            let parts: Vec<flexion_train::print::Part<'_, '_>> = lang
+                .parts
+                .iter()
+                .zip(&learned)
+                .map(|(spec, learned)| flexion_train::print::Part { spec, learned })
+                .collect();
+            flexion_train::print::files(lang, &script, &parts, "").expect("printed")
+        })
     };
     for lang in [
         flexion_configs::russian::language(),
@@ -511,10 +512,21 @@ fn the_same_entries_print_the_same_crate_whatever_order_the_hash_maps_take() {
     ] {
         let a = print(&lang, 0xcbf2_9ce4_8422_2325);
         let b = print(&lang, 0x9e37_79b9_7f4a_7c15);
-        for ((path, x), (_, y)) in a.iter().zip(&b) {
+        assert_eq!(
+            a.len(),
+            b.len(),
+            "{}: file count differs under another hash seed",
+            lang.name
+        );
+        for ((path_a, x), (path_b, y)) in a.iter().zip(&b) {
+            assert_eq!(
+                path_a, path_b,
+                "{}: file path differs under another hash seed",
+                lang.name
+            );
             assert!(
                 x == y,
-                "{}: {path} differs under another hash seed",
+                "{}: {path_a} differs under another hash seed",
                 lang.name
             );
         }
