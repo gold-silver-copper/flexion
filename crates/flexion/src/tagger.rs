@@ -8,8 +8,9 @@ use crate::Analyze;
 use crate::analysis::{Analysis, Index};
 use crate::choice::Status;
 use crate::orthography::Recension;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
+use std::sync::Mutex;
 
 /// Universal Dependencies v2 part-of-speech tag (17 closed UPOS tags).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -216,6 +217,12 @@ pub struct TaggedToken {
     pub alternatives: Vec<MorphReading>,
 }
 
+/// Maximum cached surface keys held by one [`PosAnalyzer`].
+const ANALYZE_CACHE_LIMIT: usize = 4096;
+
+/// Cached `(surface -> [(limit, readings)])` map for [`PosAnalyzer`].
+type AnalyzeCache<'g> = HashMap<String, Vec<(usize, Vec<Analysis<'g>>)>>;
+
 /// One part-of-speech Layer 2 morphological analyzer paired with its prebuilt
 /// [`Index`] and per-cell UD feature labels.
 pub struct PosAnalyzer<'g> {
@@ -238,6 +245,9 @@ pub struct PosAnalyzer<'g> {
     /// a verb's stem, `tıka` for the dictionary's `tıkamak`). Applied to a
     /// lemma whose key the corpus does not spell.
     pub edits: Vec<String>,
+    /// Bounded cache of pure `grammar.analyze(&self.index, surface, limit)`
+    /// readings, keyed by exact `(surface, limit)`.
+    cache: Mutex<AnalyzeCache<'g>>,
 }
 
 impl<'g> PosAnalyzer<'g> {
@@ -252,6 +262,7 @@ impl<'g> PosAnalyzer<'g> {
             known_lemmas: BTreeSet::new(),
             spellings: BTreeMap::new(),
             edits: Vec::new(),
+            cache: Mutex::new(HashMap::new()),
         }
     }
 
@@ -330,7 +341,24 @@ impl<'g> PosAnalyzer<'g> {
 
     /// Analyze a normalized surface form with this POS grammar.
     pub fn analyze(&self, surface: &str, limit: usize) -> Vec<Analysis<'_>> {
-        self.grammar.analyze(&self.index, surface, limit).readings
+        // Poisoned mutex falls through to uncached analysis rather than panicking.
+        if let Ok(cache) = self.cache.lock()
+            && let Some(entries) = cache.get(surface)
+            && let Some((_, hit)) = entries.iter().find(|(l, _)| *l == limit)
+        {
+            return hit.clone();
+        }
+        let readings = self.grammar.analyze(&self.index, surface, limit).readings;
+        if let Ok(mut cache) = self.cache.lock() {
+            if let Some(entries) = cache.get_mut(surface) {
+                if !entries.iter().any(|(l, _)| *l == limit) {
+                    entries.push((limit, readings.clone()));
+                }
+            } else if cache.len() < ANALYZE_CACHE_LIMIT {
+                cache.insert(surface.to_string(), vec![(limit, readings.clone())]);
+            }
+        }
+        readings
     }
 
     /// UD features mapped to `cell`, or empty if unmapped.
@@ -1819,5 +1847,34 @@ mod tests {
         let got = empty.tag(&["a", "b"], None);
         assert_eq!(got.len(), 2);
         assert_eq!(got, empty.tag(&["a", "b"], None));
+    }
+
+    #[test]
+    fn pos_analyzer_cache_respects_limit_and_matches_uncached() {
+        use crate::grammar::Grammar;
+        use crate::paradigm::Paradigm;
+        use std::borrow::Cow::Borrowed;
+
+        let paradigm = |name: &'static str, words: u32| Paradigm {
+            name: Borrowed(name),
+            words,
+            lemma: Borrowed("~"),
+            parent: None,
+            inherent: Borrowed(&[]),
+            table: Borrowed("~\t~s"),
+            stems: Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let g: Grammar<'static, u8> = Grammar {
+            paradigms: std::borrow::Cow::Owned(vec![paradigm("p0", 10), paradigm("p1", 5)]),
+            ..Grammar::bare(2)
+        };
+        let analyzer = PosAnalyzer::new(Upos::Noun, &g, vec![Vec::new(); 2]);
+        for limit in [0, 1, 2, 1] {
+            let want = g.analyze(&analyzer.index, "cats", limit).readings;
+            let got = analyzer.analyze("cats", limit);
+            assert_eq!(got, want, "limit={limit}");
+        }
     }
 }

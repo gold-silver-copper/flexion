@@ -230,12 +230,18 @@ fn build(pattern: &str, stems: &[&str], marked: bool) -> String {
 /// A form built marked (see [`fill_marked`]) as a word: its marks taken
 /// out, and where its ending starts.
 pub fn unmarked(built: &str) -> (String, usize) {
-    let word: String = built
-        .chars()
-        .filter(|&c| c != COPIED && c != FRONT && c != ALTERNATES && c != CHANGED)
-        .collect();
-    let ending = word.find(BOUNDARY).unwrap_or(0);
-    (word.replace(BOUNDARY, ""), ending)
+    let mut out = String::with_capacity(built.len());
+    let mut ending = None;
+    for c in built.chars() {
+        if c == BOUNDARY {
+            if ending.is_none() {
+                ending = Some(out.len());
+            }
+        } else if c != COPIED && c != FRONT && c != ALTERNATES && c != CHANGED {
+            out.push(c);
+        }
+    }
+    (out, ending.unwrap_or(0))
 }
 
 /// Where the ending starts in a form `pattern` builds: the byte after the
