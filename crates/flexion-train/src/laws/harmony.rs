@@ -83,6 +83,83 @@ fn units(seen: &[Seen<'_>], tier: &BTreeSet<char>, adjacent: bool) -> Units {
     by
 }
 
+/// A pool's places read once for the many tiers [`fit`] tries: per word and
+/// letter there (a group: only the letter is kept, the word is where one
+/// group ends), each distinct run of the letters before it, nearest first
+/// and each once (as indices into `letters`), which is all a place's
+/// reading on any tier depends on.
+struct Places<'l> {
+    letters: &'l [char],
+    groups: Vec<(char, Vec<Vec<usize>>)>,
+}
+
+impl<'l> Places<'l> {
+    /// `seen` read on `letters` (every letter before a place among them).
+    fn new(seen: &[Seen<'_>], letters: &'l [char]) -> Places<'l> {
+        let index = |c: char| letters.binary_search(&c).ok();
+        let mut rows: Vec<(usize, char, Vec<usize>)> = seen
+            .iter()
+            .map(|(before, at, w)| {
+                let mut run: Vec<usize> = Vec::new();
+                for i in before.chars().rev().filter_map(index) {
+                    if !run.contains(&i) {
+                        run.push(i);
+                    }
+                }
+                (*w, *at, run)
+            })
+            .collect();
+        rows.sort_unstable();
+        rows.dedup();
+        let mut groups: Vec<(usize, char, Vec<Vec<usize>>)> = Vec::new();
+        for (w, at, run) in rows {
+            match groups.last_mut() {
+                Some((gw, gat, runs)) if (*gw, *gat) == (w, at) => runs.push(run),
+                _ => groups.push((w, at, vec![run])),
+            }
+        }
+        Places {
+            letters,
+            groups: groups.into_iter().map(|(_, at, runs)| (at, runs)).collect(),
+        }
+    }
+
+    /// [`units`] of the places these were read from.
+    fn units(&self, tier: &BTreeSet<char>, adjacent: bool) -> Units {
+        let on: Vec<bool> = self.letters.iter().map(|c| tier.contains(c)).collect();
+        // Every index is one of `letters`': the `false` is never taken.
+        let in_tier = |i: &usize| on.get(*i).copied().unwrap_or(false);
+        // Each tier letter (and none, last) a word's letter is seen after,
+        // once.
+        let none = self.letters.len();
+        let mut marked = vec![false; none + 1];
+        let mut touched: Vec<usize> = Vec::new();
+        let mut by = Units::new();
+        for (at, runs) in &self.groups {
+            for run in runs {
+                let t = if adjacent {
+                    run.first().filter(|i| in_tier(i))
+                } else {
+                    run.iter().find(|i| in_tier(i))
+                };
+                let k = t.map_or(none, |&i| i);
+                if let Some(m) = marked.get_mut(k).filter(|m| !**m) {
+                    *m = true;
+                    touched.push(k);
+                }
+            }
+            for k in touched.drain(..) {
+                if let Some(m) = marked.get_mut(k) {
+                    *m = false;
+                }
+                let t = self.letters.get(k).copied();
+                *by.entry(t).or_default().entry(*at).or_default() += 1;
+            }
+        }
+        by
+    }
+}
+
 /// The value seen most often after each tier letter (and none); where no
 /// word has none, the value seen most often of all.
 fn values(by: &Units) -> Option<BTreeMap<Option<char>, char>> {
@@ -873,7 +950,13 @@ pub(super) fn tolerated(n: u32, exceptions: u32) -> bool {
 /// Whether `pool`'s class is, on `tier`, the tier letter it reads itself
 /// (of two tier letters at least).
 fn copies(pool: &Pool<'_>, tier: &BTreeSet<char>, adjacent: bool) -> bool {
-    values(&units(&pool.learned, tier, adjacent)).is_some_and(|map| {
+    copied(&units(&pool.learned, tier, adjacent))
+}
+
+/// Whether, on what places show (see [`Units`]), a class is the tier
+/// letter it reads (of two tier letters at least).
+fn copied(by: &Units) -> bool {
+    values(by).is_some_and(|map| {
         let mut tiered = map.iter().filter_map(|(t, v)| Some(((*t)?, *v)));
         tiered.clone().count() > 1 && tiered.all(|(t, v)| t == v)
     })
@@ -900,6 +983,24 @@ fn copies(pool: &Pool<'_>, tier: &BTreeSet<char>, adjacent: bool) -> bool {
 /// before and only read so.)
 fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<char>, bool)> {
     let vowels = pools.iter().all(|p| p.letters.iter().all(|&c| vowel(c)));
+    // Every pool's places, read once for the many tiers tried below. The
+    // held-out words' letters too: their places are read on this alphabet.
+    let alphabet: Vec<char> = pools
+        .iter()
+        .flat_map(|p| p.learned.iter().chain(&p.held))
+        .flat_map(|s| s.0.chars())
+        .collect::<BTreeSet<char>>()
+        .into_iter()
+        .collect();
+    let places: Vec<(Places<'_>, Places<'_>)> = pools
+        .iter()
+        .map(|p| {
+            (
+                Places::new(&p.learned, &alphabet),
+                Places::new(&p.held, &alphabet),
+            )
+        })
+        .collect();
     // Whether one law on `tier` (read just before where `adjacent`) decides
     // every class within the tolerance, learned and held out, writing at
     // least two of each one's letters: after two tier letters, or after one
@@ -907,8 +1008,8 @@ fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<ch
     // `-ssA`: `a` after a back vowel, `ä` after none; not German verbs' `E`,
     // `e` after any vowel and `ä` only in `tun`).
     let decides = |tier: &BTreeSet<char>, adjacent: bool| {
-        pools.iter().all(|pool| {
-            let by = units(&pool.learned, tier, adjacent);
+        pools.iter().zip(&places).all(|(pool, (learned, held))| {
+            let by = learned.units(tier, adjacent);
             let Some(map) = values(&by) else {
                 return false;
             };
@@ -917,14 +1018,14 @@ fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<ch
                 .iter()
                 .filter_map(|(t, v)| (t.is_some() || none as usize >= MIN_WORDS).then_some(v))
                 .collect();
-            let fits = |seen: &[Seen<'_>]| {
-                let (n, wrong) = judged(&units(seen, tier, adjacent), &map);
+            let fits = |by: &Units| {
+                let (n, wrong) = judged(by, &map);
                 n > 0 && tolerated(n, wrong)
             };
             outputs.len() > 1
                 && outputs.iter().all(|c| pool.letters.contains(c))
-                && fits(&pool.learned)
-                && fits(&pool.held)
+                && fits(&by)
+                && fits(&held.units(tier, adjacent))
         })
     };
     let consonants = pools.iter().all(|p| p.letters.iter().all(|&c| !vowel(c)));
@@ -938,9 +1039,9 @@ fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<ch
         .filter(|&c| !vowels || vowel(c) || !c.is_alphabetic())
         .collect();
     let after = |tier: &BTreeSet<char>| -> Vec<Units> {
-        pools
+        places
             .iter()
-            .map(|p| units(&p.learned, tier, false))
+            .map(|(learned, _)| learned.units(tier, false))
             .collect()
     };
     // The letter whose value after it is least decided: of those not
@@ -968,7 +1069,9 @@ fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<ch
     // illative `-Vn`, `taloon`, `kylään`, `maahan`) is a law however near
     // that letter is (no law at the stem's edge states it once), and copies
     // each of its letters, those few words show too.
-    let copy = pools.iter().all(|p| copies(p, &tier, false));
+    let copy = places
+        .iter()
+        .all(|(learned, _)| copied(&learned.units(&tier, false)));
     // A copy is a law of its own: no other class's letters are its tier.
     if copy && pools.len() > 1 {
         return None;
@@ -1030,11 +1133,11 @@ fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<ch
     // show them deciding (the commonest first).
     if vowels && !copy {
         let held = |tier: &BTreeSet<char>| -> u32 {
-            pools
+            places
                 .iter()
-                .filter_map(|p| {
-                    let map = values(&units(&p.learned, tier, false))?;
-                    Some(judged(&units(&p.held, tier, false), &map).1)
+                .filter_map(|(learned, held)| {
+                    let map = values(&learned.units(tier, false))?;
+                    Some(judged(&held.units(tier, false), &map).1)
                 })
                 .sum()
         };
@@ -1310,6 +1413,26 @@ mod tests {
         let map = values(&units(&all, &tier, adjacent)).expect("values");
         for v in vowels {
             assert_eq!(map.get(&Some(v)), Some(&v), "{map:?}");
+        }
+    }
+
+    #[test]
+    fn places_read_as_units_do_on_any_alphabet() {
+        // More letters than a `u16` counts: the last one is still read.
+        let letters: Vec<char> = (0..=0x0010_FFFF_u32)
+            .filter_map(char::from_u32)
+            .take(65_537)
+            .collect();
+        let words: Vec<String> = letters.iter().map(char::to_string).collect();
+        let seen: Vec<Seen<'_>> = words
+            .iter()
+            .enumerate()
+            .map(|(w, b)| (b.as_str(), 'a', w))
+            .collect();
+        let places = Places::new(&seen, &letters);
+        let rare: BTreeSet<char> = letters.last().copied().into_iter().collect();
+        for adjacent in [false, true] {
+            assert_eq!(places.units(&rare, adjacent), units(&seen, &rare, adjacent));
         }
     }
 }
