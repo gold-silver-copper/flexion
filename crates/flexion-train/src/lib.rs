@@ -22,7 +22,8 @@ thread_local! {
 
 /// See [`HashMap`]: snapshots this thread's seed when constructed via
 /// [`Default`] so an existing map's hashes never shift if [`with_seed`] runs
-/// later or on another thread. [`Fixed::new`] always starts at [`OFFSET`].
+/// later or on another thread. [`Fixed::new`] always starts at FNV-1a's
+/// offset basis.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Fixed(u64);
 
@@ -377,9 +378,10 @@ mod tests {
             for (i, k) in ["a", "b", "c", "d", "e"].into_iter().enumerate() {
                 assert_eq!(outer.get(k), Some(&(i as u32)));
             }
-            // A fresh default map inside `with_seed` captures `alt`.
+            // A fresh default map inside `with_seed` captures `alt` and hashes from it.
             let mut m: HashMap<&str, u32> = HashMap::default();
             assert_eq!(m.hasher(), &Fixed(alt));
+            assert_eq!(m.hasher().build_hasher().0, alt);
             assert_ne!(m.hasher(), &Fixed::new());
             m.insert("k", 7);
             // A plain thread spawned while `with_seed` is active keeps `OFFSET`.
