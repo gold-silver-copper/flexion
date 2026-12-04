@@ -7,7 +7,11 @@ use crate::grammar::{Grammar, READINGS};
 use crate::orthography::Written;
 use crate::paradigm::Tables;
 use crate::{Evidence, Label, pattern};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Mutex;
+
+/// Maximum cached surface keys held by one [`Index`].
+const ANALYZE_CACHE_LIMIT: usize = 4096;
 
 /// Among an ending's letters, any letter: a class letter (harmony's `A`).
 const ANY: char = '\0';
@@ -51,9 +55,23 @@ pub struct Analyses<'g> {
     pub rest: f32,
 }
 
+/// Owned snapshot of one [`Analysis`] stored in [`Index::cache`].
+#[derive(Debug, Clone)]
+struct CachedReading {
+    lemma: String,
+    paradigm: Option<u16>,
+    cells: Vec<u16>,
+    probability: f32,
+    status: Status,
+    evidence: Option<(String, u32, u32)>,
+}
+
+/// Cached `(surface -> (limit, readings, rest))` map held by one [`Index`].
+type AnalyzeCache = HashMap<String, (usize, Vec<CachedReading>, f32)>;
+
 /// Caller-held reverse & ending index built once from a `Grammar`, read
 /// only with the `Grammar` that built it.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct Index<'g> {
     /// The forms words' irregular lines give (listed, built on listed stems,
     /// or told from those): `(form's key, word's key, cell)`, sorted.
@@ -73,6 +91,25 @@ pub struct Index<'g> {
     lemma_group: Vec<usize>,
     /// Number of distinct lemma-pattern groups in `lemma_group`.
     lemma_groups: usize,
+    /// Bounded cache of pure `Grammar::analyze(index, surface, limit)` results,
+    /// keeping the most recent `limit` per surface (at most
+    /// [`ANALYZE_CACHE_LIMIT`] surfaces).
+    cache: Mutex<AnalyzeCache>,
+}
+
+impl Clone for Index<'_> {
+    fn clone(&self) -> Self {
+        Self {
+            reverse: self.reverse.clone(),
+            endings: self.endings.clone(),
+            cell_ranges: self.cell_ranges.clone(),
+            paradigm_blends: self.paradigm_blends.clone(),
+            patterns: self.patterns.clone(),
+            lemma_group: self.lemma_group.clone(),
+            lemma_groups: self.lemma_groups,
+            cache: Mutex::new(HashMap::new()),
+        }
+    }
 }
 
 /// A cell's last letters (folded, backwards), and how a form ending so
@@ -96,13 +133,14 @@ impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Grammar<'_, P, A, F> {
     /// listed forms on a thread of their own, where one can be had).
     pub fn index(&self) -> Index<'_> {
         let o = &self.orthography;
+        let indexed_cells = self.cells.min(usize::from(u16::MAX) + 1);
         let listed = || {
             let mut reverse = Vec::new();
             for line in self.irregular.table.lines() {
                 let Some(word) = line.split('\t').next() else {
                     continue;
                 };
-                for c in (0..self.cells).filter_map(|c| u16::try_from(c).ok()) {
+                for c in (0..indexed_cells).filter_map(|c| u16::try_from(c).ok()) {
                     let forms = self.line_forms(line, c.into());
                     reverse.extend(forms.iter().map(|(f, _)| (o.key(&f.letters), word, c)));
                 }
@@ -113,16 +151,20 @@ impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Grammar<'_, P, A, F> {
         };
         std::thread::scope(|s| {
             let thread = std::thread::Builder::new().spawn_scoped(s, listed);
-            let (endings, patterns) = self.endings();
-            let cell_ranges = (0..self.cells)
-                .map(|c| match u16::try_from(c) {
-                    Ok(cell) => (
-                        endings.partition_point(|e| e.cell < cell),
-                        endings.partition_point(|e| e.cell <= cell),
-                    ),
-                    Err(_) => (0, 0),
-                })
-                .collect();
+            let (endings, patterns) = self.endings(indexed_cells);
+            let cell_ranges = if endings.is_empty() {
+                Vec::new()
+            } else {
+                (0..indexed_cells)
+                    .map(|c| match u16::try_from(c) {
+                        Ok(cell) => (
+                            endings.partition_point(|e| e.cell < cell),
+                            endings.partition_point(|e| e.cell <= cell),
+                        ),
+                        Err(_) => (0, 0),
+                    })
+                    .collect()
+            };
             let paradigm_blends = self.paradigm.precompute_blends(self.smoothing);
             let mut group_ids: BTreeMap<&str, usize> = BTreeMap::new();
             let mut lemma_group = Vec::with_capacity(self.paradigms.len());
@@ -141,6 +183,7 @@ impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Grammar<'_, P, A, F> {
                 patterns,
                 lemma_group,
                 lemma_groups,
+                cache: Mutex::new(HashMap::new()),
             }
         })
     }
@@ -150,14 +193,18 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// [`Index::endings`] and [`Index::patterns`]: of the relations' changes,
     /// and of each paradigm's cells, as its patterns write them and as the
     /// laws make them of its own word (`рук+ы`, `руки`).
-    fn endings(&self) -> (Vec<Ending>, Vec<Vec<Option<String>>>) {
+    fn endings(&self, indexed_cells: usize) -> (Vec<Ending>, Vec<Vec<Option<String>>>) {
         let o = &self.orthography;
         let laws = self.laws.as_ref();
         let class = |l: char| laws.is_some() && l.is_uppercase();
         let fold = |l: char| if class(l) { ANY } else { o.fold(l) };
         let backwards = |ending: &str| -> Vec<char> { ending.chars().rev().map(fold).collect() };
         let mut out = Vec::new();
-        let mut all_patterns = vec![vec![None; self.cells]; self.paradigms.len()];
+        let mut all_patterns = if self.paradigms.is_empty() {
+            Vec::new()
+        } else {
+            vec![vec![None; indexed_cells]; self.paradigms.len()]
+        };
         for r in self.relations.iter() {
             let changing = Some(self.changing(r)).filter(|r| r.change.is_some());
             for (_, new) in changing.iter().flat_map(|r| r.changes.iter()) {
@@ -177,7 +224,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             let stems = p.stems(o, &name);
             let mut tables = Tables::new(p, &self.paradigms, self.space());
             let mut own_patterns = all_patterns.get_mut(usize::from(at));
-            for c in (0..self.cells).filter_map(|c| u16::try_from(c).ok()) {
+            for c in (0..indexed_cells).filter_map(|c| u16::try_from(c).ok()) {
                 // Its own patterns, or, where it is another cell's form
                 // unchanged (an animate accusative, the genitive), that cell's.
                 let unchanged = self
@@ -233,6 +280,62 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// the form built forward, with its stress where it is typed with one.
     /// `index` must be this grammar's ([`Grammar::index`]).
     pub fn analyze(&self, index: &Index<'_>, surface: &str, limit: usize) -> Analyses<'_> {
+        // Poisoned mutex falls through to uncached analysis rather than panicking.
+        if let Ok(cache) = index.cache.lock()
+            && let Some((cached_limit, readings, rest)) = cache.get(surface)
+            && *cached_limit == limit
+        {
+            let readings = readings
+                .iter()
+                .map(|r| Analysis {
+                    lemma: r.lemma.clone(),
+                    paradigm: r.paradigm,
+                    name: r
+                        .paradigm
+                        .and_then(|p| self.paradigms.get(usize::from(p)))
+                        .map_or("", |p| p.name.as_ref()),
+                    cells: r.cells.clone(),
+                    probability: r.probability,
+                    status: r.status,
+                    evidence: r.evidence.as_ref().and_then(|(ending, count, total)| {
+                        Some(Evidence {
+                            ending: self.paradigm.rule_ending(ending)?,
+                            count: *count,
+                            total: *total,
+                        })
+                    }),
+                })
+                .collect();
+            return Analyses {
+                readings,
+                rest: *rest,
+            };
+        }
+        let out = self.analyze_uncached(index, surface, limit);
+        if let Ok(mut cache) = index.cache.lock()
+            && (cache.contains_key(surface) || cache.len() < ANALYZE_CACHE_LIMIT)
+        {
+            let cached: Vec<CachedReading> = out
+                .readings
+                .iter()
+                .map(|r| CachedReading {
+                    lemma: r.lemma.clone(),
+                    paradigm: r.paradigm,
+                    cells: r.cells.clone(),
+                    probability: r.probability,
+                    status: r.status,
+                    evidence: r
+                        .evidence
+                        .as_ref()
+                        .map(|e| (e.ending.to_string(), e.count, e.total)),
+                })
+                .collect();
+            cache.insert(surface.to_string(), (limit, cached, out.rest));
+        }
+        out
+    }
+
+    fn analyze_uncached(&self, index: &Index<'_>, surface: &str, limit: usize) -> Analyses<'_> {
         let o = &self.orthography;
         let typed = o.read(surface);
         let key = o.key(&typed.letters);
@@ -360,8 +463,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     continue;
                 }
                 #[allow(clippy::cast_precision_loss)]
-                let probability =
-                    weight * inf.reading.probability * mass / verified.len().max(1) as f32;
+                let probability = weight * inf.reading.probability * mass / verified.len() as f32;
                 let evidence = inf.reading.evidence();
                 found.push(Analysis {
                     lemma: word.to_string(),
@@ -419,19 +521,18 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             return;
         }
         // Each form, the cell it is of (any, for `letters`), and the one it
-        // is said of; each form of a cell read once.
+        // is said of; each form of a cell read once (the root counts as 1).
         let mut queue = std::collections::VecDeque::new();
         let (mut read, mut queued) = (BTreeMap::new(), std::collections::BTreeSet::new());
-        for (cell, source, s) in &told {
-            let next = (source.clone(), Some(*s), Some(*cell));
+        for (cell, source, s) in told {
+            let next = (source, Some(s), Some(cell));
             if queued.insert(next.clone()) {
                 queue.push_back(next);
             }
         }
-        read.insert((letters.to_string(), None), (found, told));
         while let Some((letters, of, says)) = queue.pop_front() {
             let (of, says): (Option<u16>, Option<u16>) = (of, says);
-            let steps = read.len();
+            let steps = 1 + read.len();
             let entry = read.entry((letters.clone(), of));
             let (found, told) = match entry {
                 std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
@@ -467,18 +568,28 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let key = o.key(letters);
         let backwards: Vec<char> = key.chars().rev().collect();
         let mut ends = Vec::new();
-        let cells = of.map_or(0..self.cells, |s| s.into()..usize::from(s) + 1);
-        for cell in cells {
-            let Some(&(from, to)) = index.cell_ranges.get(cell) else {
-                continue;
-            };
-            if from < to {
-                matching(
-                    index.endings.get(from..to).unwrap_or_default(),
-                    &backwards,
-                    0,
-                    &mut ends,
-                );
+        if !index.endings.is_empty() {
+            let max_cells = self.cells.min(usize::from(u16::MAX) + 1);
+            let cells = of.map_or(0..max_cells, |s| s.into()..usize::from(s) + 1);
+            for cell in cells {
+                let (from, to) = match index.cell_ranges.get(cell).copied() {
+                    Some(range) => range,
+                    None => match u16::try_from(cell) {
+                        Ok(c) => (
+                            index.endings.partition_point(|e| e.cell < c),
+                            index.endings.partition_point(|e| e.cell <= c),
+                        ),
+                        Err(_) => continue,
+                    },
+                };
+                if from < to {
+                    matching(
+                        index.endings.get(from..to).unwrap_or_default(),
+                        &backwards,
+                        0,
+                        &mut ends,
+                    );
+                }
             }
         }
         // A form a word lists, of the cell others are told from.
@@ -898,5 +1009,88 @@ mod tests {
         let both = |c: usize| g.candidates("лампа", c, &Known::default())[0].form.clone();
         assert_ne!(both(1), both(2));
         assert_eq!(of(&both(1), "лампа", 2), None);
+    }
+
+    #[test]
+    fn index_caps_cell_allocation_and_handles_out_of_range_relation_sources() {
+        // An empty grammar with `usize::MAX` cells must not over-allocate.
+        let huge: Grammar<'static, u8> = Grammar::bare(usize::MAX);
+        let idx = huge.index();
+        assert!(huge.analyze(&idx, "cat", 4).readings.is_empty());
+
+        // Relation source cell >= self.cells: both reverse lookup (`read_back`)
+        // and forward verification (`build_ref`) must still find `cat` in cell 1.
+        let p = |table: &'static str| Paradigm {
+            name: Borrowed("p"),
+            words: 10,
+            lemma: Borrowed("~"),
+            parent: None,
+            inherent: Borrowed(&[]),
+            table: Borrowed(table),
+            stems: Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let chained: Grammar<'static, u8> = Grammar {
+            paradigms: Owned(vec![p("~\t=")]),
+            relations: Owned(vec![
+                Relation {
+                    cell: 1,
+                    from: Borrowed(&[2]),
+                    changes: Borrowed(&[(Borrowed("~s"), Borrowed("~ed"))]),
+                    change: Some(choice! { rules { "" => [0 10] } listed {} }),
+                    listed: true,
+                    analogy: None,
+                },
+                Relation {
+                    cell: 2,
+                    from: Borrowed(&[0]),
+                    changes: Borrowed(&[(Borrowed("~"), Borrowed("~s"))]),
+                    change: Some(choice! { rules { "" => [0 10] } listed {} }),
+                    listed: true,
+                    analogy: None,
+                },
+            ]),
+            ..Grammar::bare(2)
+        };
+        let idx = chained.index();
+        let got = chained.analyze(&idx, "cated", 4);
+        assert!(
+            got.readings
+                .iter()
+                .any(|r| r.lemma == "cat" && r.paradigm == Some(0) && r.cells == vec![1]),
+            "chained out-of-range relation missed: {got:?}"
+        );
+
+        let unchanged: Grammar<'static, u8> = Grammar {
+            paradigms: Owned(vec![p("~\t=\t~s")]),
+            relations: Owned(vec![Relation {
+                cell: 1,
+                from: Borrowed(&[2]),
+                changes: Borrowed(&[]),
+                change: None,
+                listed: true,
+                analogy: None,
+            }]),
+            ..Grammar::bare(2)
+        };
+        let idx = unchanged.index();
+        let got = unchanged.analyze(&idx, "cats", 4);
+        assert!(
+            got.readings
+                .iter()
+                .any(|r| r.lemma == "cat" && r.paradigm == Some(0) && r.cells == vec![1]),
+            "unchanged out-of-range relation missed: {got:?}"
+        );
+    }
+
+    #[test]
+    fn index_cache_bounds_entries_across_distinct_limits() {
+        let g = grammar();
+        let idx = g.index();
+        for limit in 0..=ANALYZE_CACHE_LIMIT {
+            let _ = g.analyze(&idx, "-", limit);
+        }
+        assert_eq!(idx.cache.lock().expect("lock").len(), 1);
     }
 }

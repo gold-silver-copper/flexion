@@ -1392,13 +1392,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 let p = table.split('\t').nth(position).filter(|p| !p.is_empty())?;
                 Some(crate::paradigm::filled(p, self.laws.as_ref(), &[stem]))
             });
-        let forms = on_given.unwrap_or_else(|| match built.patterns {
-            Some(patterns) => patterns
-                .get(cell)
-                .and_then(Option::as_deref)
-                .map_or_else(Vec::new, |p| {
-                    crate::paradigm::filled(p, self.laws.as_ref(), stems)
-                }),
+        let forms = on_given.unwrap_or_else(|| match built.patterns.and_then(|ps| ps.get(cell)) {
+            Some(Some(p)) => crate::paradigm::filled(p, self.laws.as_ref(), stems),
+            Some(None) => Vec::new(),
             None => built.tables.built(self.laws.as_ref(), cell, stems),
         });
         if !forms.is_empty() {
@@ -1589,12 +1585,14 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         lemma_groups: usize,
         limit: usize,
     ) -> Vec<Inflection<'g, 'a, 'w, P>> {
-        let group_ok = std::cell::RefCell::new(vec![0u8; lemma_groups]);
+        let group_ok: Vec<std::cell::Cell<u8>> =
+            (0..lemma_groups).map(|_| std::cell::Cell::new(0)).collect();
         let agrees = |idx: usize, p: &Paradigm<'a>| {
-            if let Some(&g) = lemma_group.get(idx) {
-                if let Some(&cached) = group_ok.borrow().get(g)
-                    && cached != 0
-                {
+            if let Some(&g) = lemma_group.get(idx)
+                && let Some(slot) = group_ok.get(g)
+            {
+                let cached = slot.get();
+                if cached != 0 {
                     return cached == 2;
                 }
                 let ok = if p.lemma.as_ref() == "~" {
@@ -1602,13 +1600,10 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 } else {
                     p.stems(&self.orthography, letters).is_some()
                 };
-                if let Some(slot) = group_ok.borrow_mut().get_mut(g) {
-                    *slot = 1 + u8::from(ok);
-                }
-                ok
-            } else {
-                p.stems(&self.orthography, letters).is_some()
+                slot.set(1 + u8::from(ok));
+                return ok;
             }
+            p.stems(&self.orthography, letters).is_some()
         };
         let fits = |p: P| {
             let idx = p.index();
@@ -1639,7 +1634,6 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 .collect();
             readings.sort_by(|a, b| b.probability.total_cmp(&a.probability));
         }
-        readings.sort_by(|a, b| b.probability.total_cmp(&a.probability));
         readings
             .into_iter()
             .filter_map(|reading| {

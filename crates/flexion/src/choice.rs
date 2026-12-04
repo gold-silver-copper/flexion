@@ -150,35 +150,97 @@ impl<'a, L: Label> Choice<'a, L> {
             .map(|&(_, l)| l)
     }
 
+    /// The rules matching `word`, least specific first.
+    fn chain(&self, word: &str) -> Vec<&Rule<'a, L>> {
+        let cuts = word.char_indices().map(|(i, _)| i).chain([word.len()]);
+        let mut chain: Vec<&Rule<'a, L>> = cuts
+            .filter_map(|i| {
+                let at = match self.side {
+                    Side::End => {
+                        let affix = word.get(i..)?;
+                        self.rules.binary_search_by(|r| by_ending(&r.ending, affix))
+                    }
+                    Side::Start => {
+                        let affix = word.get(..i)?;
+                        self.rules
+                            .binary_search_by(|r| r.ending.as_ref().cmp(affix))
+                    }
+                };
+                self.rules.get(at.ok()?)
+            })
+            .collect();
+        if self.side == Side::End {
+            chain.reverse();
+        }
+        chain
+    }
+
+    /// Normalize a blended distribution for `decisive` after `fits`, sorted
+    /// likeliest first (ties by label index).
+    fn finish<'c>(
+        decisive: &'c Rule<'a, L>,
+        mut dist: Vec<(L, f64)>,
+        fits: impl Fn(L) -> bool,
+    ) -> Vec<Reading<'c, 'a, L>> {
+        dist.retain(|&(l, p)| p > 0.0 && fits(l));
+        let mass: f64 = dist.iter().map(|&(_, p)| p).sum();
+        if mass <= 0.0 {
+            return Vec::new();
+        }
+        let status = if decisive.regular {
+            Status::Regular
+        } else {
+            Status::Unsettled
+        };
+        let mut out: Vec<Reading<'c, 'a, L>> = dist
+            .into_iter()
+            .map(|(value, p)| Reading {
+                value,
+                #[allow(clippy::cast_possible_truncation)]
+                probability: (p / mass) as f32,
+                status,
+                rule: Some(decisive),
+            })
+            .collect();
+        out.sort_by(|a, b| {
+            b.probability
+                .total_cmp(&a.probability)
+                .then_with(|| a.value.index().cmp(&b.value.index()))
+        });
+        out
+    }
+
+    /// Look up a rule's stored ending slice by text (for reconstructing
+    /// [`crate::Evidence`] from a cached analysis reading).
+    pub(crate) fn rule_ending(&self, ending: &str) -> Option<&str> {
+        let idx = match self.side {
+            Side::End => self
+                .rules
+                .binary_search_by(|r| by_ending(&r.ending, ending))
+                .ok(),
+            Side::Start => self
+                .rules
+                .binary_search_by(|r| r.ending.as_ref().cmp(ending))
+                .ok(),
+        };
+        idx.and_then(|i| self.rules.get(i))
+            .map(|r| r.ending.as_ref())
+            .or_else(|| {
+                self.rules
+                    .iter()
+                    .find(|r| r.ending.as_ref() == ending)
+                    .map(|r| r.ending.as_ref())
+            })
+    }
+
     /// Precompute the unfiltered blended distribution for each rule in
     /// `self.rules`, in the exact order [`Choice::read`] produces them.
     pub(crate) fn precompute_blends(&self, smoothing: f32) -> Vec<Vec<(usize, f64)>> {
         self.rules
             .iter()
             .map(|rule| {
-                let word = rule.ending.as_ref();
-                let cuts = word.char_indices().map(|(i, _)| i).chain([word.len()]);
-                let mut chain: Vec<&Rule<'a, L>> = cuts
-                    .filter_map(|i| {
-                        let at = match self.side {
-                            Side::End => {
-                                let affix = word.get(i..)?;
-                                self.rules.binary_search_by(|r| by_ending(&r.ending, affix))
-                            }
-                            Side::Start => {
-                                let affix = word.get(..i)?;
-                                self.rules
-                                    .binary_search_by(|r| r.ending.as_ref().cmp(affix))
-                            }
-                        };
-                        self.rules.get(at.ok()?)
-                    })
-                    .collect();
-                if self.side == Side::End {
-                    chain.reverse();
-                }
                 let mut dist: Vec<(L, f64)> = Vec::new();
-                for r in &chain {
+                for r in self.chain(rule.ending.as_ref()) {
                     dist = blend(&r.counts, &dist, smoothing);
                 }
                 dist.into_iter().map(|(l, p)| (l.index(), p)).collect()
@@ -239,40 +301,15 @@ impl<'a, L: Label> Choice<'a, L> {
         let (Some(decisive), Some(pre)) = (self.rules.get(idx), blends.get(idx)) else {
             return Vec::new();
         };
-        let mut dist: Vec<(L, f64)> = Vec::new();
-        for &(i, p) in pre {
-            if p > 0.0
-                && let Some(l) = L::from_index(i)
-                && fits(l)
-            {
-                dist.push((l, p));
-            }
-        }
-        let mass: f64 = dist.iter().map(|&(_, p)| p).sum();
-        if mass <= 0.0 {
-            return Vec::new();
-        }
-        let status = if decisive.regular {
-            Status::Regular
-        } else {
-            Status::Unsettled
-        };
-        let mut out: Vec<Reading<'_, 'a, L>> = dist
-            .into_iter()
-            .map(|(value, p)| Reading {
-                value,
-                #[allow(clippy::cast_possible_truncation)]
-                probability: (p / mass) as f32,
-                status,
-                rule: Some(decisive),
+        let dist: Vec<(L, f64)> = pre
+            .iter()
+            .filter_map(|&(i, p)| {
+                (p > 0.0)
+                    .then_some(p)
+                    .and_then(|p| Some((L::from_index(i)?, p)))
             })
             .collect();
-        out.sort_by(|a, b| {
-            b.probability
-                .total_cmp(&a.probability)
-                .then_with(|| a.value.index().cmp(&b.value.index()))
-        });
-        out
+        Self::finish(decisive, dist, fits)
     }
 
     /// What `word` is, most likely first: the listed values if the
@@ -300,28 +337,7 @@ impl<'a, L: Label> Choice<'a, L> {
                 })
                 .collect();
         }
-        // The rules whose ending (or beginning) the word has, least specific
-        // first.
-        let cuts = word.char_indices().map(|(i, _)| i).chain([word.len()]);
-        let mut chain: Vec<&Rule<'a, L>> = cuts
-            .filter_map(|i| {
-                let at = match self.side {
-                    Side::End => {
-                        let affix = word.get(i..)?;
-                        self.rules.binary_search_by(|r| by_ending(&r.ending, affix))
-                    }
-                    Side::Start => {
-                        let affix = word.get(..i)?;
-                        self.rules
-                            .binary_search_by(|r| r.ending.as_ref().cmp(affix))
-                    }
-                };
-                self.rules.get(at.ok()?)
-            })
-            .collect();
-        if self.side == Side::End {
-            chain.reverse();
-        }
+        let chain = self.chain(word);
         let Some(&decisive) = chain.last() else {
             return Vec::new();
         };
@@ -330,32 +346,7 @@ impl<'a, L: Label> Choice<'a, L> {
         for rule in &chain {
             dist = blend(&rule.counts, &dist, smoothing);
         }
-        dist.retain(|&(l, p)| p > 0.0 && fits(l));
-        let mass: f64 = dist.iter().map(|&(_, p)| p).sum();
-        if mass <= 0.0 {
-            return Vec::new();
-        }
-        let status = if decisive.regular {
-            Status::Regular
-        } else {
-            Status::Unsettled
-        };
-        let mut out: Vec<Reading<'_, 'a, L>> = dist
-            .into_iter()
-            .map(|(value, p)| Reading {
-                value,
-                #[allow(clippy::cast_possible_truncation)]
-                probability: (p / mass) as f32,
-                status,
-                rule: Some(decisive),
-            })
-            .collect();
-        out.sort_by(|a, b| {
-            b.probability
-                .total_cmp(&a.probability)
-                .then_with(|| a.value.index().cmp(&b.value.index()))
-        });
-        out
+        Self::finish(decisive, dist, fits)
     }
 }
 
