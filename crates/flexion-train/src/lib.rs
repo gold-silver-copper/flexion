@@ -20,11 +20,19 @@ thread_local! {
     static SEED: Cell<u64> = const { Cell::new(OFFSET) };
 }
 
-/// See [`HashMap`]: snapshots this thread's seed when constructed so an
-/// existing map's hashes never shift if [`with_seed`] runs later or on
-/// another thread.
-#[derive(Debug, Clone, Copy)]
+/// See [`HashMap`]: snapshots this thread's seed when constructed via
+/// [`Default`] so an existing map's hashes never shift if [`with_seed`] runs
+/// later or on another thread. [`Fixed::new`] always starts at [`OFFSET`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Fixed(u64);
+
+impl Fixed {
+    /// A builder starting from FNV-1a's offset basis, regardless of any
+    /// active [`with_seed`] scope.
+    pub const fn new() -> Fixed {
+        Fixed(OFFSET)
+    }
+}
 
 impl Default for Fixed {
     fn default() -> Fixed {
@@ -363,24 +371,43 @@ mod tests {
             outer.insert(k, i as u32);
         }
         let alt = 0x9e37_79b9_7f4a_7c15;
-        with_seed(alt, || {
+        let inner_seed = alt ^ 0xff;
+        let inner = with_seed(alt, || {
             // Existing map keeps its original seed.
             for (i, k) in ["a", "b", "c", "d", "e"].into_iter().enumerate() {
                 assert_eq!(outer.get(k), Some(&(i as u32)));
             }
-            // Worker threads spawned by `par::map` inherit the seed.
-            let seeds = crate::par::map(&[0, 1, 2, 3], |_| current_seed());
-            assert_eq!(seeds, vec![alt; 4]);
+            // A fresh default map inside `with_seed` captures `alt`.
+            let mut m: HashMap<&str, u32> = HashMap::default();
+            assert_eq!(m.hasher(), &Fixed(alt));
+            assert_ne!(m.hasher(), &Fixed::new());
+            m.insert("k", 7);
+            // A plain thread spawned while `with_seed` is active keeps `OFFSET`.
+            let plain = std::thread::spawn(|| *HashMap::<&str, u32>::default().hasher())
+                .join()
+                .expect("plain thread");
+            assert_eq!(plain, Fixed::new());
+            // Worker threads spawned by `par::map` inherit `alt`.
+            let workers =
+                crate::par::map(&[0, 1, 2, 3], |_| *HashMap::<u8, u8>::default().hasher());
+            assert_eq!(workers, vec![Fixed(alt); 4]);
+            // Nested `with_seed` restores the outer seed on both return and unwind.
+            with_seed(inner_seed, || {
+                assert_eq!(HashMap::<u8, u8>::default().hasher(), &Fixed(inner_seed));
+            });
+            assert_eq!(current_seed(), alt);
+            assert!(
+                std::panic::catch_unwind(|| {
+                    with_seed(inner_seed, || panic!("unwind"));
+                })
+                .is_err()
+            );
+            assert_eq!(current_seed(), alt);
+            m
         });
         assert_eq!(current_seed(), OFFSET);
-
-        // Unwinding restores the previous seed.
-        assert!(
-            std::panic::catch_unwind(|| {
-                with_seed(alt, || panic!("unwind"));
-            })
-            .is_err()
-        );
-        assert_eq!(current_seed(), OFFSET);
+        // The map built under `alt` still resolves its keys after return.
+        assert_eq!(inner.hasher(), &Fixed(alt));
+        assert_eq!(inner.get("k"), Some(&7));
     }
 }
