@@ -493,17 +493,18 @@ fn the_same_entries_print_the_same_crate_whatever_order_the_hash_maps_take() {
     // The trainer's hash maps are filled in another order under another
     // seed: nothing it writes may depend on that order.
     let print = |lang: &Language, seed| {
-        flexion_train::reseed(seed);
-        let script = Script::new(&lang.spelling);
-        let data = data(lang, &script);
-        let learned = grammars(lang, &script, &data);
-        let parts: Vec<flexion_train::print::Part<'_, '_>> = lang
-            .parts
-            .iter()
-            .zip(&learned)
-            .map(|(spec, learned)| flexion_train::print::Part { spec, learned })
-            .collect();
-        flexion_train::print::files(lang, &script, &parts, "").expect("printed")
+        flexion_train::with_seed(seed, || {
+            let script = Script::new(&lang.spelling);
+            let data = data(lang, &script);
+            let learned = grammars(lang, &script, &data);
+            let parts: Vec<flexion_train::print::Part<'_, '_>> = lang
+                .parts
+                .iter()
+                .zip(&learned)
+                .map(|(spec, learned)| flexion_train::print::Part { spec, learned })
+                .collect();
+            flexion_train::print::files(lang, &script, &parts, "").expect("printed")
+        })
     };
     for lang in [
         flexion_configs::russian::language(),

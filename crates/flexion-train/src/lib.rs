@@ -1,28 +1,53 @@
 //! Learn a language's inflection grammar from Wiktionary (Kaikki dumps), and
 //! write it as a Rust crate.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::cell::Cell;
+use std::hash::BuildHasher;
 
 /// Hash maps and sets with a fixed hasher of this crate's own ([`Fnv`]): no
 /// toolchain changes it, and nothing the trainer writes may depend on the
-/// order it fills them in (a test reseeds it and prints the same crate).
+/// order it fills them in (a test runs under another seed via [`with_seed`]
+/// and prints the same crate).
 pub type HashMap<K, V> = std::collections::HashMap<K, V, Fixed>;
 pub type HashSet<K> = std::collections::HashSet<K, Fixed>;
-/// See [`HashMap`].
-pub type Fixed = std::hash::BuildHasherDefault<Fnv>;
 
-/// FNV-1a over the bytes hashed, from [`SEED`], its result mixed (Murmur3's
-/// finalizer) so that every bit of it counts.
+/// FNV-1a's 64-bit offset basis.
+const OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
+
+thread_local! {
+    /// Where new [`Fixed`] hashers on this thread start: [`OFFSET`], unless
+    /// [`with_seed`] overrides it for the duration of a call.
+    static SEED: Cell<u64> = const { Cell::new(OFFSET) };
+}
+
+/// See [`HashMap`]: snapshots this thread's seed when constructed so an
+/// existing map's hashes never shift if [`with_seed`] runs later or on
+/// another thread.
+#[derive(Debug, Clone, Copy)]
+pub struct Fixed(u64);
+
+impl Default for Fixed {
+    fn default() -> Fixed {
+        Fixed(current_seed())
+    }
+}
+
+impl BuildHasher for Fixed {
+    type Hasher = Fnv;
+
+    fn build_hasher(&self) -> Fnv {
+        Fnv(self.0)
+    }
+}
+
+/// FNV-1a over the bytes hashed, its result mixed (Murmur3's finalizer) so
+/// that every bit of it counts.
 #[derive(Debug, Clone, Copy)]
 pub struct Fnv(u64);
 
-/// Where every [`Fnv`] starts: FNV's offset basis, unless a test reseeds it
-/// (see [`reseed`]).
-static SEED: AtomicU64 = AtomicU64::new(0xcbf2_9ce4_8422_2325);
-
 impl Default for Fnv {
     fn default() -> Fnv {
-        Fnv(SEED.load(Ordering::Relaxed))
+        Fnv(OFFSET)
     }
 }
 
@@ -44,21 +69,34 @@ impl std::hash::Hasher for Fnv {
     }
 }
 
-/// Start every [`Fnv`] made from now on from `seed`: for the test that the
-/// trainer's output doesn't depend on the order its hash maps are filled
-/// in. Nothing else calls it.
+pub(crate) fn current_seed() -> u64 {
+    SEED.with(Cell::get)
+}
+
+/// Run `f` with every [`HashMap`] and [`HashSet`] made on this thread (and on
+/// [`crate::par::map`] worker threads it spawns) starting from `seed`: for the
+/// test that the trainer's output doesn't depend on the order its hash maps
+/// are filled in. Restores the previous seed on return or unwind.
 #[doc(hidden)]
-pub fn reseed(seed: u64) {
-    SEED.store(seed, Ordering::Relaxed);
+pub fn with_seed<R>(seed: u64, f: impl FnOnce() -> R) -> R {
+    struct Restore(u64);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            SEED.with(|s| s.set(self.0));
+        }
+    }
+    let previous = SEED.with(|s| s.replace(seed));
+    let _guard = Restore(previous);
+    f()
 }
 
 /// The hash a cache is kept under, written to as text or bytes: [`Fnv`] from FNV's
-/// own offset basis, whatever a test reseeded.
+/// own offset basis, whatever a test seeded.
 pub(crate) struct Hashing(Fnv);
 
 impl Hashing {
     pub(crate) fn new() -> Hashing {
-        Hashing(Fnv(0xcbf2_9ce4_8422_2325))
+        Hashing(Fnv(OFFSET))
     }
 
     pub(crate) fn finish(&self) -> u64 {
@@ -312,4 +350,37 @@ pub fn shape(lang: &Language, part: &PartOfSpeech) -> Result<learn::Shape, Strin
             .map(|f| lang.feature(f).map_or(0, |f| f.values.len()))
             .collect(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn with_seed_is_scoped_and_never_corrupts_live_maps() {
+        let mut outer: HashMap<&str, u32> = HashMap::default();
+        for (i, k) in ["a", "b", "c", "d", "e"].into_iter().enumerate() {
+            outer.insert(k, i as u32);
+        }
+        let alt = 0x9e37_79b9_7f4a_7c15;
+        with_seed(alt, || {
+            // Existing map keeps its original seed.
+            for (i, k) in ["a", "b", "c", "d", "e"].into_iter().enumerate() {
+                assert_eq!(outer.get(k), Some(&(i as u32)));
+            }
+            // Worker threads spawned by `par::map` inherit the seed.
+            let seeds = crate::par::map(&[0, 1, 2, 3], |_| current_seed());
+            assert_eq!(seeds, vec![alt; 4]);
+        });
+        assert_eq!(current_seed(), OFFSET);
+
+        // Unwinding restores the previous seed.
+        assert!(
+            std::panic::catch_unwind(|| {
+                with_seed(alt, || panic!("unwind"));
+            })
+            .is_err()
+        );
+        assert_eq!(current_seed(), OFFSET);
+    }
 }
