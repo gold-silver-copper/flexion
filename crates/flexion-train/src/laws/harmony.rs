@@ -84,27 +84,23 @@ fn units(seen: &[Seen<'_>], tier: &BTreeSet<char>, adjacent: bool) -> Units {
 }
 
 /// A pool's places read once for the many tiers [`fit`] tries: per word and
-/// letter there, each distinct run of the letters before it, nearest first
-/// and each once (as places in `letters`), which is all a place's reading
-/// on any tier depends on.
+/// letter there (a group: only the letter is kept, the word is where one
+/// group ends), each distinct run of the letters before it, nearest first
+/// and each once (as indices into `letters`), which is all a place's
+/// reading on any tier depends on.
 struct Places<'l> {
     letters: &'l [char],
-    groups: Vec<(char, Vec<Vec<u16>>)>,
+    groups: Vec<(char, Vec<Vec<usize>>)>,
 }
 
 impl<'l> Places<'l> {
     /// `seen` read on `letters` (every letter before a place among them).
     fn new(seen: &[Seen<'_>], letters: &'l [char]) -> Places<'l> {
-        let index = |c: char| {
-            letters
-                .binary_search(&c)
-                .ok()
-                .and_then(|i| u16::try_from(i).ok())
-        };
-        let mut rows: Vec<(usize, char, Vec<u16>)> = seen
+        let index = |c: char| letters.binary_search(&c).ok();
+        let mut rows: Vec<(usize, char, Vec<usize>)> = seen
             .iter()
             .map(|(before, at, w)| {
-                let mut run: Vec<u16> = Vec::new();
+                let mut run: Vec<usize> = Vec::new();
                 for i in before.chars().rev().filter_map(index) {
                     if !run.contains(&i) {
                         run.push(i);
@@ -115,7 +111,7 @@ impl<'l> Places<'l> {
             .collect();
         rows.sort_unstable();
         rows.dedup();
-        let mut groups: Vec<(usize, char, Vec<Vec<u16>>)> = Vec::new();
+        let mut groups: Vec<(usize, char, Vec<Vec<usize>>)> = Vec::new();
         for (w, at, run) in rows {
             match groups.last_mut() {
                 Some((gw, gat, runs)) if (*gw, *gat) == (w, at) => runs.push(run),
@@ -131,7 +127,8 @@ impl<'l> Places<'l> {
     /// [`units`] of the places these were read from.
     fn units(&self, tier: &BTreeSet<char>, adjacent: bool) -> Units {
         let on: Vec<bool> = self.letters.iter().map(|c| tier.contains(c)).collect();
-        let on = |i: &u16| on.get(usize::from(*i)).copied().unwrap_or(false);
+        // Every index is one of `letters`': the `false` is never taken.
+        let in_tier = |i: &usize| on.get(*i).copied().unwrap_or(false);
         // Each tier letter (and none, last) a word's letter is seen after,
         // once.
         let none = self.letters.len();
@@ -141,11 +138,11 @@ impl<'l> Places<'l> {
         for (at, runs) in &self.groups {
             for run in runs {
                 let t = if adjacent {
-                    run.first().filter(|i| on(i))
+                    run.first().filter(|i| in_tier(i))
                 } else {
-                    run.iter().find(|i| on(i))
+                    run.iter().find(|i| in_tier(i))
                 };
-                let k = t.map_or(none, |&i| usize::from(i));
+                let k = t.map_or(none, |&i| i);
                 if let Some(m) = marked.get_mut(k).filter(|m| !**m) {
                     *m = true;
                     touched.push(k);
@@ -986,7 +983,8 @@ fn copied(by: &Units) -> bool {
 /// before and only read so.)
 fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<char>, bool)> {
     let vowels = pools.iter().all(|p| p.letters.iter().all(|&c| vowel(c)));
-    // Every pool's places, read once for the many tiers tried below.
+    // Every pool's places, read once for the many tiers tried below. The
+    // held-out words' letters too: their places are read on this alphabet.
     let alphabet: Vec<char> = pools
         .iter()
         .flat_map(|p| p.learned.iter().chain(&p.held))
@@ -1020,14 +1018,14 @@ fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<ch
                 .iter()
                 .filter_map(|(t, v)| (t.is_some() || none as usize >= MIN_WORDS).then_some(v))
                 .collect();
-            let fits = |seen: &Places<'_>| {
-                let (n, wrong) = judged(&seen.units(tier, adjacent), &map);
+            let fits = |by: &Units| {
+                let (n, wrong) = judged(by, &map);
                 n > 0 && tolerated(n, wrong)
             };
             outputs.len() > 1
                 && outputs.iter().all(|c| pool.letters.contains(c))
-                && fits(learned)
-                && fits(held)
+                && fits(&by)
+                && fits(&held.units(tier, adjacent))
         })
     };
     let consonants = pools.iter().all(|p| p.letters.iter().all(|&c| !vowel(c)));
@@ -1415,6 +1413,26 @@ mod tests {
         let map = values(&units(&all, &tier, adjacent)).expect("values");
         for v in vowels {
             assert_eq!(map.get(&Some(v)), Some(&v), "{map:?}");
+        }
+    }
+
+    #[test]
+    fn places_read_as_units_do_on_any_alphabet() {
+        // More letters than a `u16` counts: the last one is still read.
+        let letters: Vec<char> = (0..=0x0010_FFFF_u32)
+            .filter_map(char::from_u32)
+            .take(65_537)
+            .collect();
+        let words: Vec<String> = letters.iter().map(char::to_string).collect();
+        let seen: Vec<Seen<'_>> = words
+            .iter()
+            .enumerate()
+            .map(|(w, b)| (b.as_str(), 'a', w))
+            .collect();
+        let places = Places::new(&seen, &letters);
+        let rare: BTreeSet<char> = letters.last().copied().into_iter().collect();
+        for adjacent in [false, true] {
+            assert_eq!(places.units(&rare, adjacent), units(&seen, &rare, adjacent));
         }
     }
 }
