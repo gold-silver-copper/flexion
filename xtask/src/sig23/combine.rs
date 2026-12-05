@@ -44,17 +44,43 @@ fn takes_w(counts: &Counts<'_>, part: &str, bundle: &str, mapped: bool) -> bool 
     w > b
 }
 
-/// W' on the `held` rows: W learned from `data` without the `scored` and
-/// held-out lemmas, mapped from the `kept` rows; and `data` without them.
-fn w_prime(
+/// Held-out rows, and the answers of B' and W' on them.
+type HeldOut<'r> = (Vec<&'r Row>, Vec<Option<String>>, wiktionary::Answers);
+
+/// The held-out rows of `train`, with the answers of B' (learned on the
+/// kept rows) and W' (learned without the `scored` and held-out lemmas,
+/// mapped from the kept rows).
+fn held_out<'r>(
     lang: &Language,
+    orthography: Orthography<'_>,
     data: Vec<PosData>,
+    train: &'r [Row],
     scored: &[Query<'_>],
-    kept: &[&Row],
-    held: &[Query<'_>],
-) -> Result<wiktionary::Answers, String> {
-    let drop = (scored.iter().chain(held)).map(|q| q.0);
-    wiktionary::run(lang, data, kept, held, drop)
+) -> Result<HeldOut<'r>, String> {
+    let script = script::Script::new(&lang.spelling);
+    let (kept, held) = split(&script.orthography(), train);
+    let (nh, nt) = (held.len(), train.len());
+    println!("  C held out {nh} of {nt} training rows (FNV-1a of the W key, 0 mod 5)");
+    let held_in: Vec<Query> = (held.iter())
+        .map(|r| (&*r.lemma, &r.bundle, &*r.raw))
+        .collect();
+    let b_held = answer_b(&learn_all(orthography, &kept)?, &held_in);
+    let drop = (scored.iter().chain(&held_in)).map(|q| q.0);
+    let w_held = wiktionary::run(lang, data, &kept, &held_in, drop)?;
+    Ok((held, b_held, w_held))
+}
+
+/// Per bundle of the `held` rows, how many B' (`b`) and W' (`w`) got right.
+fn tally<'r>(held: &[&'r Row], b: &[Option<String>], w: &[Option<Option<String>>]) -> Counts<'r> {
+    let mut counts = Counts::new();
+    for ((r, bh), wh) in held.iter().zip(b).zip(w) {
+        let n = (counts.entry(&*r.bundle.part).or_default())
+            .entry(&*r.bundle.canonical)
+            .or_default();
+        n.0 += usize::from(right(bh.as_deref(), &r.form));
+        n.1 += usize::from(right(wh.as_ref().and_then(Option::as_deref), &r.form));
+    }
+    counts
 }
 
 /// C's answer per row of `inputs`, from B's `b` and W's `w` (`None` where
@@ -68,23 +94,8 @@ pub(super) fn run(
     b: &[Option<String>],
     w: &[Option<Option<String>>],
 ) -> Result<Vec<Option<String>>, String> {
-    let script = script::Script::new(&lang.spelling);
-    let (kept, held) = split(&script.orthography(), train);
-    let (nh, nt) = (held.len(), train.len());
-    println!("  C held out {nh} of {nt} training rows (FNV-1a of the W key, 0 mod 5)");
-    let held_in: Vec<Query> = (held.iter())
-        .map(|r| (&*r.lemma, &r.bundle, &*r.raw))
-        .collect();
-    let b_held = answer_b(&learn_all(orthography, &kept)?, &held_in);
-    let (w_held, _) = w_prime(lang, data, inputs, &kept, &held_in)?;
-    let mut counts = Counts::new();
-    for ((r, bh), wh) in held.iter().zip(&b_held).zip(&w_held) {
-        let n = (counts.entry(&r.bundle.part).or_default())
-            .entry(&r.bundle.canonical)
-            .or_default();
-        n.0 += usize::from(right(bh.as_deref(), &r.form));
-        n.1 += usize::from(right(wh.as_ref().and_then(Option::as_deref), &r.form));
-    }
+    let (held, b_held, (w_held, _)) = held_out(lang, orthography, data, train, inputs)?;
+    let counts = tally(&held, &b_held, &w_held);
     // The choice per row, and per part the bundles to W and to B.
     let mut chosen: BTreeMap<&str, (BTreeSet<&str>, BTreeSet<&str>)> = BTreeMap::new();
     let c = (inputs.iter().zip(b).zip(w))
@@ -109,7 +120,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_bundle_takes_w_only_where_w_maps_it_and_did_strictly_better() {
+    fn a_bundle_takes_w_only_where_w_maps_it_and_did_strictly_better() -> Result<(), String> {
         let table = |rows: &[(&'static str, &'static str, (usize, usize))]| {
             let mut c = Counts::new();
             for &(p, b, n) in rows {
@@ -138,24 +149,36 @@ mod tests {
         assert!(!at("N", "unseen", false));
         assert!(!at("ADJ", "unseen", true), "ADJ ties 3 to 3");
         assert!(!at("ADV", "unseen", true));
+        // A row only W' got right counts for W'.
+        let r = Row {
+            lemma: "l".into(),
+            bundle: super::super::bundle("N;SG").map_err(|e| e.to_string())?,
+            raw: "N;SG".into(),
+            form: "f".into(),
+        };
+        let n = tally(&[&r], &[Some("g".into())], &[Some(Some("f".into()))]);
+        assert_eq!(n.get("N").and_then(|n| n.get("N;SG")), Some(&(0, 1)));
+        Ok(())
     }
 
     #[test]
-    fn the_split_is_by_key_deterministic_and_disjoint_and_w_prime_sees_only_kept()
+    fn the_split_is_by_key_deterministic_and_disjoint_and_b_w_prime_see_only_kept()
     -> Result<(), String> {
         let latin = flexion_configs::by_name("latin").ok_or("no latin")?;
         let s = script::Script::new(&latin.spelling);
         let o = s.orthography();
-        let row = |lemma: String| -> Result<Row, String> {
+        let row = |lemma: String, raw: &str| -> Result<Row, String> {
             Ok(Row {
-                form: lemma.clone(),
+                form: "zzz".into(),
                 lemma,
-                bundle: super::super::bundle("N;SG").map_err(|e| e.to_string())?,
-                raw: "N;SG".into(),
+                bundle: super::super::bundle(raw).map_err(|e| e.to_string())?,
+                raw: raw.into(),
             })
         };
         let names = (0..400).flat_map(|i| [format!("lemma{i}x"), format!("Lemma{i}x")]);
-        let train = names.map(row).collect::<Result<Vec<_>, _>>()?;
+        let mut train = names
+            .map(|l| row(l, "N;SG"))
+            .collect::<Result<Vec<_>, _>>()?;
         let (kept, held) = split(&o, &train);
         let lemmas = |rs: &[&Row]| -> Vec<String> { rs.iter().map(|r| r.lemma.clone()).collect() };
         let (k2, h2) = split(&o, &train);
@@ -173,13 +196,15 @@ mod tests {
         };
         assert!(keys(&kept).is_disjoint(&keys(&held)));
         assert_eq!(keys(&held).len() * 2, held.len());
-        // W' learns from neither scored nor held-out lexemes; with no cell
-        // matching, nothing maps and nothing is learned.
+        // B' and W' learn from kept rows only, W' from neither scored nor
+        // held-out lexemes: a held-out verb row is unknown to both, and N
+        // maps from the kept rows.
         let key = |l: &str| wiktionary::key_of(&o, l);
+        let kept_keys: BTreeSet<_> = kept.iter().map(|r| key(&r.lemma)).collect();
+        let verb = row(held[0].lemma.clone(), "V;PRS")?;
+        let nh = held.len();
+        train.push(verb);
         let scored: [Query; 1] = [("scoredx", &train[0].bundle, "N;SG")];
-        let held_in: Vec<Query> = (held.iter())
-            .map(|r| (&*r.lemma, &r.bundle, "N;SG"))
-            .collect();
         let all: BTreeSet<_> = (train.iter().map(|r| &*r.lemma))
             .chain(["scoredx"])
             .map(key)
@@ -193,12 +218,15 @@ mod tests {
         data[noun].lexemes = (all.iter())
             .map(|k| wiktionary::tests::lex(k, &["zzz"], flexion_train::extract::Of::Own))
             .collect();
-        let (answers, data) = w_prime(&latin, data, &scored, &kept, &held_in)?;
+        let (held, b, (w, data)) = held_out(&latin, o, data, &train, &scored)?;
         let left: BTreeSet<_> = (data.iter().flat_map(|p| &p.lexemes))
             .map(|l| l.key.clone())
             .collect();
-        assert_eq!(left, kept.iter().map(|r| key(&r.lemma)).collect());
-        assert!(answers.iter().all(Option::is_none));
+        assert_eq!(left, kept_keys);
+        assert_eq!((held.len(), b.len()), (nh + 1, nh + 1));
+        assert_eq!(b.last(), Some(&None), "B' learned no verb");
+        let mapped: Vec<bool> = w.iter().map(Option::is_some).collect();
+        assert_eq!(mapped, [vec![true; nh], vec![false]].concat());
         Ok(())
     }
 }
