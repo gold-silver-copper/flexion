@@ -137,10 +137,10 @@ fn render(nodes: &[Node]) -> String {
 /// A bundle read: the part of speech it is learned with (`V` for `V.PTCP`
 /// too), its canonical tree and that tree written out.
 #[derive(Debug, PartialEq)]
-struct Bundle {
-    part: String,
+pub(crate) struct Bundle {
+    pub(crate) part: String,
     tree: Vec<Node>,
-    canonical: String,
+    pub(crate) canonical: String,
 }
 
 fn bundle(s: &str) -> Result<Bundle, Malformed> {
@@ -210,11 +210,11 @@ fn features(tree: &[Node]) -> Vec<(String, String)> {
 }
 
 /// A row of a task file: lemma, bundle read, bundle as written, form.
-struct Row {
-    lemma: String,
-    bundle: Bundle,
+pub(crate) struct Row {
+    pub(crate) lemma: String,
+    pub(crate) bundle: Bundle,
     raw: String,
-    form: String,
+    pub(crate) form: String,
 }
 
 fn read_rows(path: &Path) -> Result<Vec<Row>, String> {
@@ -290,12 +290,14 @@ struct Learned<'s> {
 
 /// `cargo xtask sig23 <code>`: train on `train` (default
 /// `~/.cache/flexion/sigmorphon2023/<code>.trn`), score on `dev` (default
-/// `<code>.dev` there), the rows' answers written to `out` if given.
+/// `<code>.dev` there), the rows' answers written to `out` if given. With
+/// `wiktionary`, also score system W from the Wiktionary cache.
 pub fn run(
     code: &str,
     train: Option<PathBuf>,
     dev: Option<PathBuf>,
     out: Option<PathBuf>,
+    wiktionary: bool,
 ) -> Result<(), String> {
     let started = Instant::now();
     let name = config(code).ok_or(format!("no SIGMORPHON 2023 language {code}"))?;
@@ -373,6 +375,10 @@ pub fn run(
         }));
     }
 
+    let w = wiktionary
+        .then(|| super::sig23_wikt::run(&lang, &parts, &inputs))
+        .transpose()?;
+
     // The score, the gold joined by row.
     let (ta, tb) = (Tally::of(&a, &golds), Tally::of(&b, &golds));
     let seen = a.iter().filter(|a| a.is_some()).count();
@@ -390,24 +396,61 @@ pub fn run(
     fn column(x: &Option<String>) -> &str {
         x.as_deref().unwrap_or("")
     }
-    let rows = || inputs.iter().zip(&golds).zip(&a).zip(&b);
-    let mut errors: BTreeMap<&str, (usize, &str, &str)> = BTreeMap::new();
-    for ((((_, _, raw), gold), _), b) in rows() {
-        if !right(b.as_deref(), gold) {
-            errors.entry(raw).or_insert((0, gold, column(b))).0 += 1;
+    let report = |label: &str, ans: &[Option<String>]| {
+        let mut errors: BTreeMap<&str, (usize, &str, &str)> = BTreeMap::new();
+        for (((_, _, raw), gold), a) in inputs.iter().zip(&golds).zip(ans) {
+            if !right(a.as_deref(), gold) {
+                errors.entry(raw).or_insert((0, gold, column(a))).0 += 1;
+            }
         }
-    }
-    let mut commonest: Vec<_> = errors.into_iter().collect();
-    commonest.sort_by(|x, y| y.1.0.cmp(&x.1.0).then(x.0.cmp(y.0)));
-    for (raw, (n, gold, ours)) in commonest.iter().take(5) {
-        println!("  B wrong x{n}: {raw}, e.g. gold {gold}, ours \"{ours}\"");
+        let mut top: Vec<_> = errors.into_iter().collect();
+        top.sort_by(|x, y| y.1.0.cmp(&x.1.0).then(x.0.cmp(y.0)));
+        for (raw, (n, gold, ours)) in top.iter().take(5) {
+            println!("  {label} wrong x{n}: {raw}, e.g. gold {gold}, ours \"{ours}\"");
+        }
+    };
+    report("B", &b);
+    if let Some((w_ans, w_map)) = &w {
+        let tw = Tally::of(w_ans, &golds);
+        let cov = w_map.iter().filter(|&&m| m).count();
+        let ws = w_ans.iter().filter(|a| a.is_none()).count();
+        let low = |s: &str| nfc(s).to_lowercase();
+        let cm = w_ans
+            .iter()
+            .zip(&golds)
+            .filter(|(a, g)| {
+                !right(a.as_deref(), g) && a.as_deref().is_some_and(|s| low(s) == low(g))
+            })
+            .count();
+        let (r, p, n) = (tw.right, tw.percent(), tw.rows);
+        let cp = 100.0 * cov as f64 / n.max(1) as f64;
+        println!(
+            "  W {r} ({p:.1}%) | coverage {cov}/{n} ({cp:.1}%) | W no answer {ws} | case misses {cm}"
+        );
+        let mut unmapped: BTreeMap<&str, usize> = BTreeMap::new();
+        for ((_, _, raw), &m) in inputs.iter().zip(w_map) {
+            if !m {
+                *unmapped.entry(raw).or_default() += 1;
+            }
+        }
+        let mut top: Vec<_> = unmapped.into_iter().collect();
+        top.sort_by(|x, y| y.1.cmp(&x.1).then(x.0.cmp(y.0)));
+        for (raw, n) in top.iter().take(5) {
+            println!("  W unmapped x{n}: {raw}");
+        }
+        report("W", w_ans);
     }
     if let Some(out) = out {
         // Row is zero-based.
-        let mut tsv = String::from("row\tbundle\tgold\tA\tB\n");
-        for (i, ((((_, _, raw), gold), a), b)) in rows().enumerate() {
+        let extra = if w.is_some() { "\tW" } else { "" };
+        let mut tsv = format!("row\tbundle\tgold\tA\tB{extra}\n");
+        let rows = inputs.iter().zip(&golds).zip(&a).zip(&b);
+        for (i, ((((_, _, raw), gold), a), b)) in rows.enumerate() {
             let (a, b) = (column(a), column(b));
-            tsv.push_str(&format!("{i}\t{raw}\t{gold}\t{a}\t{b}\n"));
+            let wc = w.as_ref().map_or(String::new(), |(w, _)| {
+                format!("\t{}", w.get(i).map_or("", column))
+            });
+            tsv.push_str(&format!("{i}\t{raw}\t{gold}\t{a}\t{b}{wc}\n"));
         }
         std::fs::write(&out, tsv).map_err(|e| format!("{}: {e}", out.display()))?;
     }
