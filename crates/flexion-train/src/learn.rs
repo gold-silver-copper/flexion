@@ -2564,9 +2564,9 @@ fn paradigms<'s>(
 /// A lemma pattern and the usual pattern of each observed cell.
 type Signature = (String, Vec<Option<String>>);
 
-/// Disputed-import bar (`1/2`): importing a cell pattern that has any rival in
-/// the lemma group requires the pair's split shared cells to match at most half
-/// of the group words observing any of those cells.
+/// Minority-import bar (`1/2`): importing a pattern held by at most half of the
+/// cell's observers needs split shared cells matching at most half of words
+/// observing all of them; majority imports (`> 1/2`) merge without evidence.
 const MERGE_HALF: usize = 2;
 
 /// Merge compatible partial signatures of the same lemma pattern (`{A,B} + {B,C}
@@ -2674,7 +2674,7 @@ fn merge_partial(
             }
             split.clear();
             let (mut shared, mut lo_only, mut hi_only) = (0usize, false, false);
-            let (mut any_rival, mut single) = (false, (1usize, 1usize));
+            let (mut minority, mut single) = (false, (1usize, 1usize));
             for (c, ((pa, pb), (tot, map))) in clo.0.iter().zip(&chi.0).zip(&stats).enumerate() {
                 let real = |p: &str| shape.lemma_cell != Some(c) && p != DERIVED;
                 match (*pa, *pb) {
@@ -2691,7 +2691,7 @@ fn merge_partial(
                         lo_only |= pa.is_some();
                         hi_only |= pb.is_some();
                         if let Some(&cnt) = map.get(p) {
-                            any_rival |= cnt < *tot;
+                            minority |= MERGE_HALF * cnt <= *tot;
                         }
                     }
                     _ => {} // Both empty, equal lemma/`DERIVED`, or non-real contribution.
@@ -2706,27 +2706,24 @@ fn merge_partial(
                 _ => joint.get(split.as_slice()).copied().unwrap_or_else(|| {
                     let (mut compat, mut obs) = (0, 0);
                     for &s in group {
-                        if let (Some((_, cs)), Some(&w)) = (orig.get(s), weights.get(s)) {
-                            let (mut saw, mut ok) = (false, true);
-                            for &(c, pat) in &split {
-                                if let Some(p) = cs
-                                    .get(c)
+                        if let (Some((_, cs)), Some(&w)) = (orig.get(s), weights.get(s))
+                            && let Some(ok) = split.iter().try_fold(true, |ok, &(c, pat)| {
+                                cs.get(c)
                                     .and_then(Option::as_deref)
                                     .filter(|&p| p != DERIVED)
-                                {
-                                    saw = true;
-                                    ok &= p == pat;
-                                }
-                            }
-                            obs += usize::from(saw) * w;
-                            compat += usize::from(saw && ok) * w;
+                                    .map(|p| ok && p == pat)
+                            })
+                        {
+                            obs += w;
+                            compat += usize::from(ok) * w;
                         }
                     }
-                    joint.insert(split.clone(), (compat, obs));
-                    (compat, obs)
+                    let res = if obs == 0 { (1, 1) } else { (compat, obs) };
+                    joint.insert(split.clone(), res);
+                    res
                 }),
             };
-            if any_rival && MERGE_HALF * compat > obs {
+            if minority && MERGE_HALF * compat > obs {
                 return None;
             }
             let share = (compat as u128 * 1_000_000) / obs.max(1) as u128;
@@ -5194,6 +5191,8 @@ mod tests {
             merge_partial(&ws, &an, &sh, &mut sigs, &mut own);
             sigs.len()
         };
+        // Majority imports (> 1/2) merge without evidence (small-2v1, sol/astra/grok-majority,
+        // opus-stray); minority/tied (<= 1/2) use all-observed joint share (astra-mixed-pop: 2/5).
         for (name, spec, want) in [
             ("contradiction", "1:~a ~o ~i ~e _;1:~a ~o ~z _ ~u", 2),
             ("lemma-only", "1:~a ~ab _ _;1:~a _ _ ~ad", 2),
@@ -5203,32 +5202,42 @@ mod tests {
                 "1:~a ~o ~i _;1:~a ~o _ ~u;1:~a ~o ~e _;1:~a ~o _ ~a",
                 4,
             ),
-            ("small-2v1", "2:~a ~o ~i _;2:~a ~o _ ~u;1:~a ~o ~e ~a", 3),
+            ("small-2v1", "2:~a ~o ~i _;2:~a ~o _ ~u;1:~a ~o ~e ~a", 2),
             (
                 "correlated",
                 "3:~a ~o ~e ~i _;4:~a ~o ~e _ ~u;3:~a ~x ~y ~z ~w",
                 3,
             ),
-            ("sol-majority", "2:~a ~o ~i _;2:~a ~o _ ~u;1:~a ~x ~e ~a", 3),
+            ("sol-majority", "2:~a ~o ~i _;2:~a ~o _ ~u;1:~a ~x ~e ~a", 2),
             (
                 "opus-stray",
                 "2:~a ~o ~i _;2:~a ~o _ ~u;1:~a ~o ~e ~a;1:~a ~q _ _",
-                4,
+                3,
             ),
             (
                 "astra-majority",
                 "2:~a ~s ~x _;2:~a ~s _ ~y;1:~a ~t ~z ~w",
+                2,
+            ),
+            (
+                "grok-majority",
+                "3:~a ~s ~t ~p _;3:~a ~s ~t _ ~q;1:~a ~s ~t ~P ~Q;1:~a ~S ~T ~p ~q",
                 3,
             ),
             (
                 "astra-mixed-pop",
                 "1:~a ~s ~t ~x _;1:~a ~s ~t _ ~y;3:~a ~v ~u ~z _;10:~a _ ~t _ ~w",
-                4,
+                3,
             ),
             (
                 "joint-half",
                 "1:~a ~o ~e ~i _;1:~a ~o ~e _ ~u;1:~a ~x ~e ~z ~w;1:~a ~o ~y ~z ~w",
                 3,
+            ),
+            (
+                "grok-joint",
+                "5:~a ~s ~t ~x _;5:~a ~s ~t _ ~y;6:~a ~s ~T ~z ~w;6:~a ~S ~t ~z ~w;2:~a ~S ~T ~z ~w",
+                4,
             ),
             ("variant", "1:~a ~ab ~ac|~az _;1:~a _ ~ac ~ad", 2),
         ] {
