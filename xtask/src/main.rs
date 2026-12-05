@@ -58,8 +58,6 @@ mod editors;
 mod gate;
 mod lanes;
 mod outcomes;
-mod ud;
-mod ud_forms;
 mod yardsticks;
 
 use flexion_train::extract::{self, Lexeme, PosData};
@@ -69,7 +67,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::Instant;
 
-const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|sigmorphon|nonce|bench|inspect|ud> <language> [--relearn] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [--limit N] [--recension synodal] [<file>]; cargo xtask ud <language> <train.conllu> <eval.conllu> [--limit N] [--recension synodal] [--errors N] [--out <prefix>]; cargo xtask ud-forms <language> <file.conllu>... [--out <file.tsv>]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
+const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|sigmorphon|nonce|bench|inspect> <language> [--relearn] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [<file>]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
 
 fn main() {
     if let Err(e) = run() {
@@ -86,12 +84,7 @@ fn run() -> Result<(), String> {
     let (Some(command), Some(name)) = (args.first(), args.get(1)) else {
         return Err(USAGE.into());
     };
-    // `ud` and `ud-forms` read their own flags.
-    let parsed = if matches!(command.as_str(), "ud" | "ud-forms") {
-        Flags::default()
-    } else {
-        Flags::parse(args.get(2..).unwrap_or_default())?
-    };
+    let parsed = Flags::parse(args.get(2..).unwrap_or_default())?;
     let flag = |f: &str| parsed.values.get(f).cloned();
     let switch = |f: &str| parsed.switches.contains(f);
     if command == "compare" {
@@ -238,32 +231,6 @@ fn run() -> Result<(), String> {
             switch("--holdout").then_some(fold),
             switch("--parts"),
         ),
-        "ud-forms" => {
-            let options = ud_forms::parse_args(args.get(2..).unwrap_or_default())?;
-            let data = load(&lang)?;
-            ud_forms::run(&lang, &data, &options)
-        }
-        "ud" => {
-            let ud::Args {
-                train,
-                eval,
-                limit,
-                recension,
-                errors,
-                out,
-            } = ud::parse_args(args.get(2..).unwrap_or_default())?;
-            let recension = ud::recension(&lang, recension)?;
-            let data = load(&lang)?;
-            let options = ud::Options {
-                train: std::path::Path::new(train),
-                eval: std::path::Path::new(eval),
-                limit,
-                recension,
-                errors,
-                out: out.map(std::path::Path::new),
-            };
-            ud::run(&lang, &data, &options)
-        }
         _ => Err(USAGE.into()),
     }
 }
