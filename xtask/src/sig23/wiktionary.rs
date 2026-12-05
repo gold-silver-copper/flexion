@@ -270,7 +270,8 @@ mod tests {
         let scored = ["Walk", "ca\u{304}nt", "drop"];
         let mut data = vec![PosData::default(); latin.parts.len()];
         data[ni].lexemes = vec![
-            lex("drop", &["drop", "xebditus"], Of::Own),
+            // `babditus` conflicts with `bābditus`, so pre-retain `drop` abstains on `babd`.
+            lex("drop", &["drop", "xebditus", "babditus"], Of::Own),
             lex("keep", &["keep", "xebditus"], Of::Own),
             lex("xebditus", &["xebditus", "bābditus"], Of::Form),
             lex("other", &["other", "bābdita"], Of::Own),
