@@ -148,6 +148,9 @@ fn run() -> Result<(), String> {
         };
     }
     if command == "sig23" {
+        if let Some(stray) = parsed.rest.first() {
+            return Err(format!("sig23: unexpected argument {stray}"));
+        }
         let path = |f: &str| flag(f).map(PathBuf::from);
         return sig23::run(name, path("--train"), path("--dev"), path("--out"));
     }

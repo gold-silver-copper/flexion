@@ -52,6 +52,8 @@ struct Node {
 enum Malformed {
     Unbalanced,
     EmptyFeature,
+    /// A feature with whitespace inside (`SG PL`).
+    Space,
     /// Its top level names no part of speech, or two.
     Part,
 }
@@ -61,6 +63,7 @@ impl fmt::Display for Malformed {
         f.write_str(match self {
             Malformed::Unbalanced => "unbalanced parentheses",
             Malformed::EmptyFeature => "an empty feature",
+            Malformed::Space => "a feature with whitespace",
             Malformed::Part => "not one part of speech",
         })
     }
@@ -105,11 +108,14 @@ fn parse_node(s: &str) -> Result<Node, Malformed> {
         None => (s, Vec::new()),
         Some((head, rest)) => {
             let inner = rest.strip_suffix(')').ok_or(Malformed::Unbalanced)?;
-            (head, parse_level(inner)?)
+            (head.trim(), parse_level(inner)?)
         }
     };
     if head.is_empty() {
         return Err(Malformed::EmptyFeature);
+    }
+    if head.contains(char::is_whitespace) {
+        return Err(Malformed::Space);
     }
     Ok(Node {
         head: head.to_string(),
@@ -140,7 +146,7 @@ struct Bundle {
 fn bundle(s: &str) -> Result<Bundle, Malformed> {
     let tree = parse_level(s)?;
     let parts: BTreeSet<&str> = (tree.iter())
-        .filter(|n| n.args.is_empty() && dimension(&n.head) == "Part")
+        .filter(|n| n.args.is_empty() && PARTS.contains(&n.head.as_str()))
         .map(|n| n.head.split_once('.').map_or(n.head.as_str(), |(p, _)| p))
         .collect();
     let [part] = parts.into_iter().collect::<Vec<_>>()[..] else {
@@ -154,11 +160,15 @@ fn bundle(s: &str) -> Result<Bundle, Malformed> {
     })
 }
 
+/// The parts of speech a bundle may name (the verb's dotted subtypes learned
+/// as `V`).
+const PARTS: [&str; 7] = ["N", "V", "ADJ", "V.PTCP", "V.CVB", "V.MSDR", "ADV"];
+
 /// The UniMorph dimension a value belongs to (Sylak-Glassman 2016); a value
 /// not listed is a dimension of its own.
 fn dimension(value: &str) -> &str {
     match value {
-        "N" | "V" | "ADJ" | "V.PTCP" | "V.CVB" | "V.MSDR" | "ADV" => "Part",
+        v if PARTS.contains(&v) => "Part",
         "0" | "1" | "2" | "3" | "4" | "5" => "Person",
         "SG" | "PL" | "DU" => "Number",
         "MASC" | "FEM" | "NEUT" => "Gender",
@@ -212,7 +222,6 @@ fn read_rows(path: &Path) -> Result<Vec<Row>, String> {
     let at = |i: usize| format!("{}:{}", path.display(), i + 1);
     text.lines()
         .enumerate()
-        .filter(|(_, l)| !l.is_empty())
         .map(|(i, line)| {
             let [lemma, raw, form] = line
                 .split('\t')
@@ -254,6 +263,13 @@ impl Tally {
     }
 }
 
+/// A file's identity, the same through any symbolic or hard link.
+fn identity(path: &Path) -> Result<(u64, u64), String> {
+    use std::os::unix::fs::MetadataExt;
+    let m = std::fs::metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok((m.dev(), m.ino()))
+}
+
 fn right(answer: Option<&str>, gold: &str) -> bool {
     answer.is_some_and(|a| nfc(a) == nfc(gold))
 }
@@ -278,13 +294,29 @@ pub fn run(
     let name = config(code).ok_or(format!("no SIGMORPHON 2023 language {code}"))?;
     let lang = flexion_configs::by_name(name).ok_or(format!("no language {name}"))?;
     let data = super::home().join(".cache/flexion/sigmorphon2023");
-    let train = read_rows(&train.unwrap_or_else(|| data.join(format!("{code}.trn"))))?;
+    let train = train.unwrap_or_else(|| data.join(format!("{code}.trn")));
+    let dev = dev.unwrap_or_else(|| data.join(format!("{code}.dev")));
+    // Training on the scored file, or writing over an input, is refused.
+    let (ti, di) = (identity(&train)?, identity(&dev)?);
+    if ti == di {
+        return Err(format!(
+            "--train {} and --dev {} are one file",
+            train.display(),
+            dev.display()
+        ));
+    }
+    if let Some(out) = &out
+        && (out.try_exists()).map_err(|e| format!("{}: {e}", out.display()))?
+        && [ti, di].contains(&identity(out)?)
+    {
+        return Err(format!("--out {} is an input", out.display()));
+    }
+    let train = read_rows(&train)?;
     // The predictors' input and the scorer's gold, apart.
-    let (inputs, golds): (Vec<(String, Bundle, String)>, Vec<String>) =
-        read_rows(&dev.unwrap_or_else(|| data.join(format!("{code}.dev"))))?
-            .into_iter()
-            .map(|r| ((r.lemma, r.bundle, r.raw), r.form))
-            .unzip();
+    let (inputs, golds): (Vec<(String, Bundle, String)>, Vec<String>) = read_rows(&dev)?
+        .into_iter()
+        .map(|r| ((r.lemma, r.bundle, r.raw), r.form))
+        .unzip();
 
     // The language's spelling, without case folding: the task scores case
     // exactly, and capitals are letters.
@@ -294,16 +326,14 @@ pub fn run(
     let orthography = script.orthography();
 
     let mut parts: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
-    let mut pairs: BTreeMap<(&str, &str), Vec<(&str, &str)>> = BTreeMap::new();
+    // A cell's canonical tree names its part of speech too.
+    let mut pairs: BTreeMap<&str, Vec<(&str, &str)>> = BTreeMap::new();
     for r in &train {
         parts.entry(&r.bundle.part).or_default().push(r);
-        pairs
-            .entry((&r.bundle.part, &r.bundle.canonical))
-            .or_default()
-            .push((&r.lemma, &r.form));
+        (pairs.entry(&r.bundle.canonical).or_default()).push((&r.lemma, &r.form));
     }
     // System A: a baseline per cell.
-    let baselines: BTreeMap<(&str, &str), Baseline> = pairs
+    let baselines: BTreeMap<&str, Baseline> = pairs
         .into_iter()
         .map(|(cell, pairs)| (cell, Baseline::learn(pairs)))
         .collect();
@@ -323,11 +353,11 @@ pub fn run(
     let mut tables: BTreeMap<(&str, &str), Vec<Option<String>>> = BTreeMap::new();
     let (mut a, mut b) = (Vec::new(), Vec::new());
     for (lemma, bundle, _) in &inputs {
-        let cell = (bundle.part.as_str(), bundle.canonical.as_str());
-        a.push(baselines.get(&cell).map(|base| base.inflect(lemma)));
-        b.push(learned.get(cell.0).and_then(|l| {
-            let at = *l.cells.get(cell.1)?;
-            let table = tables.entry((cell.0, lemma.as_str())).or_insert_with(|| {
+        let part = bundle.part.as_str();
+        a.push((baselines.get(bundle.canonical.as_str())).map(|base| base.inflect(lemma)));
+        b.push(learned.get(part).and_then(|l| {
+            let at = *l.cells.get(&bundle.canonical)?;
+            let table = tables.entry((part, lemma.as_str())).or_insert_with(|| {
                 (l.grammar.table(lemma, &known).into_iter())
                     .map(|c| c.first().map(|c| c.form.clone()))
                     .collect()
@@ -338,9 +368,7 @@ pub fn run(
 
     // The score, the gold joined by row.
     let (ta, tb) = (Tally::of(&a, &golds), Tally::of(&b, &golds));
-    let seen = (inputs.iter())
-        .filter(|(_, bundle, _)| baselines.contains_key(&(&bundle.part, &bundle.canonical)))
-        .count();
+    let seen = a.iter().filter(|a| a.is_some()).count();
     let silent = b.iter().filter(|b| b.is_none()).count();
     println!(
         "  rows {} | A {} ({:.1}%) | B {} ({:.1}%) | seen {seen} unseen {} | B no answer {silent}",
@@ -352,19 +380,15 @@ pub fn run(
         tb.rows - seen,
     );
     // An empty column is no answer.
-    let column = |x: &Option<String>| x.clone().unwrap_or_default();
-    let mut errors: BTreeMap<&str, (usize, &str, String)> = BTreeMap::new();
-    let mut tsv = String::from("row\tbundle\tgold\tA\tB\n");
-    for (i, ((((_, _, raw), gold), a), b)) in inputs.iter().zip(&golds).zip(&a).zip(&b).enumerate()
-    {
+    fn column(x: &Option<String>) -> &str {
+        x.as_deref().unwrap_or("")
+    }
+    let rows = || inputs.iter().zip(&golds).zip(&a).zip(&b);
+    let mut errors: BTreeMap<&str, (usize, &str, &str)> = BTreeMap::new();
+    for ((((_, _, raw), gold), _), b) in rows() {
         if !right(b.as_deref(), gold) {
             errors.entry(raw).or_insert((0, gold, column(b))).0 += 1;
         }
-        tsv.push_str(&format!(
-            "{i}\t{raw}\t{gold}\t{}\t{}\n",
-            column(a),
-            column(b)
-        ));
     }
     let mut commonest: Vec<_> = errors.into_iter().collect();
     commonest.sort_by(|x, y| y.1.0.cmp(&x.1.0).then(x.0.cmp(y.0)));
@@ -372,6 +396,12 @@ pub fn run(
         println!("  B wrong x{n}: {raw}, e.g. gold {gold}, ours \"{ours}\"");
     }
     if let Some(out) = out {
+        // Row is zero-based.
+        let mut tsv = String::from("row\tbundle\tgold\tA\tB\n");
+        for (i, ((((_, _, raw), gold), a), b)) in rows().enumerate() {
+            let (a, b) = (column(a), column(b));
+            tsv.push_str(&format!("{i}\t{raw}\t{gold}\t{a}\t{b}\n"));
+        }
         std::fs::write(&out, tsv).map_err(|e| format!("{}: {e}", out.display()))?;
     }
     println!("  in {:.1}s", started.elapsed().as_secs_f64());
@@ -415,11 +445,11 @@ fn learn_part<'s>(
     let key = |w: &str| orthography.key(&orthography.read(w).letters);
     let mut best: Option<(usize, usize)> = None;
     for c in 0..trees.len() {
-        let firsts = tables
-            .iter()
-            .filter_map(|(l, t)| Some((l, t.get(c)?.first()?)));
-        let (has, equal) = firsts.fold((0, 0), |(has, equal), (l, f)| {
-            (has + 1, equal + usize::from(key(f) == key(l)))
+        let slots =
+            (tables.iter()).filter_map(|(l, t)| Some((l, t.get(c).filter(|s| !s.is_empty())?)));
+        let (has, equal) = slots.fold((0, 0), |(has, equal), (l, s)| {
+            let any = s.iter().any(|f| key(f) == key(l));
+            (has + 1, equal + usize::from(any))
         });
         if equal * 2 > has && best.is_none_or(|(_, n)| equal > n) {
             best = Some((c, equal));
@@ -470,12 +500,12 @@ fn learn_part<'s>(
         })
         .collect::<Result<Vec<_>, _>>()?;
     let lexemes: Vec<Lexeme> = (order.iter().enumerate())
-        .filter_map(|(i, &lemma)| {
-            Some(Lexeme {
+        .map(|(i, &lemma)| {
+            Ok(Lexeme {
                 lemma: lemma.to_string(),
                 full: lemma.to_string(),
                 key: key(lemma),
-                cells: tables.get(lemma)?.clone(),
+                cells: (tables.remove(lemma)).ok_or(format!("{part}: no table for {lemma}"))?,
                 inherent: Vec::new(),
                 order: i,
                 senses: 1,
@@ -485,7 +515,7 @@ fn learn_part<'s>(
                 editors: Editors::default(),
             })
         })
-        .collect();
+        .collect::<Result<_, String>>()?;
     println!(
         "  {part}: {} lexemes, {} cells, lemma cell {}{}",
         lexemes.len(),
@@ -532,19 +562,49 @@ mod tests {
         // The canonical form reads back as itself.
         let (_, written) = canonical("N;ABL(SG;PSS(3,PL))").unwrap();
         assert_eq!(canonical(&written).map(|c| c.1), Ok(written));
+        assert_eq!(
+            canonical("N;ABL(SG;PSS(PL,3))"),
+            canonical("N;ABL(PSS(3;PL);SG)")
+        );
+        // Several heads of one part are that part; a head is trimmed.
+        assert_eq!(canonical("V;V.PTCP;PRS").map(|c| c.0), Ok("V".into()));
+        assert_eq!(canonical("N;ACC (SG)"), canonical("N;ACC(SG)"));
         assert_eq!(bundle("N;ACC(PL"), Err(Malformed::Unbalanced));
         assert_eq!(bundle("N;;PL"), Err(Malformed::EmptyFeature));
+        assert_eq!(bundle("N;ACC()"), Err(Malformed::EmptyFeature));
+        assert_eq!(bundle("N;ACC(SG PL)"), Err(Malformed::Space));
         assert_eq!(bundle("N;V;PL"), Err(Malformed::Part));
+        assert_eq!(bundle("ACC(PL)"), Err(Malformed::Part));
+        assert_eq!(bundle("Part;SG"), Err(Malformed::Part));
     }
 
     #[test]
     fn every_row_counts_and_no_answer_is_wrong() {
-        let golds = ["é", "b", "c"].map(String::from);
-        // A decomposed `é` is right after NFC; a missing answer is wrong.
+        let golds = ["é", "", "c"].map(String::from);
+        // A decomposed `é` is right after NFC; a missing answer is wrong,
+        // even against an empty gold.
         let answers = [Some("e\u{301}".to_string()), None, Some("x".to_string())];
         let tally = Tally::of(&answers, &golds);
         assert_eq!(tally, Tally { right: 1, rows: 3 });
         // Fewer answers than rows: the rows without one are wrong.
-        assert_eq!(Tally::of(&answers[..1], &golds).rows, 3);
+        assert_eq!(
+            Tally::of(&answers[..1], &golds),
+            Tally { right: 1, rows: 3 }
+        );
+    }
+
+    #[test]
+    fn a_malformed_row_is_an_error_naming_its_line() {
+        let path = std::env::temp_dir().join(format!("sig23-rows-{}", std::process::id()));
+        let read = |text: &str| {
+            std::fs::write(&path, text).map_err(|e| e.to_string())?;
+            read_rows(&path).map(|rows| rows.len())
+        };
+        assert_eq!(read("go\tV;PST\twent\n"), Ok(1));
+        let at = format!("{}:2", path.display());
+        for text in ["a\tN;SG\ta\n\nb\tN;SG\tb\n", "a\tN;SG\ta\nb\tN;ACC()\tb\n"] {
+            assert!(read(text).is_err_and(|e| e.starts_with(&at)), "{text:?}");
+        }
+        std::fs::remove_file(&path).unwrap();
     }
 }
