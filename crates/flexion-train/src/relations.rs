@@ -559,7 +559,7 @@ fn spellings(ending: &str, classes: &Classes) -> Vec<String> {
 /// augment, `λύομεν`, `ἐλύομεν`).
 fn change(a: &str, b: &str) -> (String, String) {
     let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
-    change_letters(&a, &b)
+    change_slices(&a, &b).into_strings()
 }
 
 /// Borrowed representation of a change `(old, new)` from [`change_slices`],
@@ -662,12 +662,7 @@ impl Ord for Change<'_> {
     }
 }
 
-/// [`change`] of `a` and `b` read into letters.
-fn change_letters(a: &[char], b: &[char]) -> (String, String) {
-    change_slices(a, b).into_strings()
-}
-
-/// Zero-allocation [`change_letters`] over letter slices.
+/// Zero-allocation change over letter slices.
 fn change_slices<'a>(a: &'a [char], b: &'a [char]) -> Change<'a> {
     // A form that is the other written twice (Turkish `gele gele` of
     // `gele`): `~` into `~ ~`.
@@ -682,8 +677,8 @@ fn change_slices<'a>(a: &'a [char], b: &'a [char]) -> Change<'a> {
     {
         return Change::Double(sep);
     }
-    // The longest run; of equally long, the one beginning earliest (ties
-    // preserve `Iterator::max_by_key`'s last-wins order on `(j, k)`).
+    // The longest run; of equally long, smallest `j + k`; on an exact tie,
+    // the last `(j, k)` pair visited (matching `Iterator::max_by_key`).
     let (mut best_n, mut best_j, mut best_k) = (0usize, 0usize, 0usize);
     let mut best_sum = usize::MAX;
     for j in 0..=EDGE {
@@ -887,11 +882,18 @@ mod tests {
 
     #[test]
     fn change_slices_matches_string_order_and_equality() {
+        use std::hash::BuildHasher;
+
+        // Exact tie on `(run length, j + k) = (1, 1)` keeps the last `(j, k)` visited.
+        assert_eq!(change("ab", "ba"), ("a~".to_string(), "~a".to_string()));
+
         let pairs = [
             ("amāvī", "amāvistī"),
             ("λύομεν", "ἐλύομεν"),
             ("gele", "gele gele"),
+            ("gele", "gele ~"),
             ("gele", "gele-gele"),
+            ("a", "a-~"),
             ("ev", "ev"),
             ("abc", "xyz"),
             ("a", ""),
@@ -903,11 +905,15 @@ mod tests {
             .collect();
         let slices: Vec<Change<'_>> = chars.iter().map(|(a, b)| change_slices(a, b)).collect();
         let strings: Vec<(String, String)> = slices.iter().map(|c| c.into_strings()).collect();
+        let hasher = crate::Fixed::new();
         for i in 0..slices.len() {
             assert_eq!(slices[i].is_same(), strings[i].0 == strings[i].1);
             for j in 0..slices.len() {
                 assert_eq!(slices[i] == slices[j], strings[i] == strings[j]);
                 assert_eq!(slices[i].cmp(&slices[j]), strings[i].cmp(&strings[j]));
+                if slices[i] == slices[j] {
+                    assert_eq!(hasher.hash_one(slices[i]), hasher.hash_one(slices[j]));
+                }
             }
         }
     }
