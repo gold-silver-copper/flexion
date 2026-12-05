@@ -40,12 +40,18 @@
 //!   `build`'s);
 //! - `audit`: a sample of wrong answers with their kind (`--cells
 //!   weak|<cells>`, `--n 200`);
-//! - `sigmorphon <file>`: score on a SIGMORPHON 2023 file;
 //! - `nonce <file>`: English verbs against Albright & Hayes's nonce verbs;
 //! - `inspect`: a word's readings and its table as `try` scores it, each cell
 //!   marked right or wrong (`--word a,b`; `--parts`: also typed in full with the
 //!   dictionary's principal parts given; `--holdout`: learned without the tenth
 //!   `try` scores), and a sample of irregular forms.
+//!
+//! And `cargo xtask sig23 <code>` (`deu`, `eng`, `fin`, `fra`, `grc`, `ita`,
+//! `rus`, `san`, `spa`, `tur`): SIGMORPHON 2023 Part 1, learned from the
+//! task's training file alone and scored as the official metric does, beside
+//! the 2017 affix baseline (`--train <file>`, `--dev <file>`: default
+//! `~/.cache/flexion/sigmorphon2023/<code>.trn`, `.dev`; `--out <file.tsv>`:
+//! each row's answers; see `sig23`).
 //!
 //! And `cargo xtask gate`, with no language: format, clippy and the tests,
 //! as CI runs them (`-p <pkg>`: that package's clippy and tests); `--cost
@@ -58,6 +64,7 @@ mod editors;
 mod gate;
 mod lanes;
 mod outcomes;
+mod sig23;
 mod yardsticks;
 
 use flexion_train::extract::{self, Lexeme, PosData};
@@ -67,7 +74,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::Instant;
 
-const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|sigmorphon|nonce|bench|inspect> <language> [--relearn] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [<file>]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
+const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|nonce|bench|inspect> <language> [--relearn] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [<file>]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] (default: ~/.cache/flexion/sigmorphon2023/<code>.trn and <code>.dev); cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
 
 fn main() {
     if let Err(e) = run() {
@@ -140,6 +147,13 @@ fn run() -> Result<(), String> {
             _ => build_all(&langs, relearn, lanes, wrap.as_deref()),
         };
     }
+    if command == "sig23" {
+        if let Some(stray) = parsed.rest.first() {
+            return Err(format!("sig23: unexpected argument {stray}"));
+        }
+        let path = |f: &str| flag(f).map(PathBuf::from);
+        return sig23::run(name, path("--train"), path("--dev"), path("--out"));
+    }
     let lang = flexion_configs::by_name(name).ok_or(format!("no language {name}"))?;
     let percent = |f: &str, default: u8| {
         flag(f).map_or(Ok(default), |v| {
@@ -206,14 +220,10 @@ fn run() -> Result<(), String> {
             };
             audit::run(&lang, &data, &options)
         }
-        "sigmorphon" | "nonce" => {
+        "nonce" => {
             let file = parsed.rest.first().ok_or(USAGE)?;
             let data = load(&lang)?;
-            if command == "nonce" {
-                yardsticks::nonce(&lang, &data, file.as_ref())
-            } else {
-                yardsticks::sigmorphon(&lang, &data, file.as_ref())
-            }
+            yardsticks::nonce(&lang, &data, file.as_ref())
         }
         "bench" => {
             let data = load(&lang)?;
@@ -249,6 +259,7 @@ struct Flags {
 const VALUED: &[&str] = &[
     "--apart",
     "--cells",
+    "--dev",
     "--drop-cells",
     "--dump",
     "--errors",
@@ -260,11 +271,13 @@ const VALUED: &[&str] = &[
     "--n",
     "--one",
     "--only",
+    "--out",
     "--pos",
     "--rule-bits",
     "--save",
     "--smoothing",
     "--to",
+    "--train",
     "--train-share",
     "--word",
     "--wrap",
