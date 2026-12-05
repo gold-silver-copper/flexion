@@ -83,9 +83,9 @@ const PL_AS_SG: [u16; 2] = [0, 0];
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `hopewell`: 39,422 words.
+    /// Like `hopewell`: 39,669 words.
     Hopewell,
-    /// Like `douglas`: 3,030 words.
+    /// Like `douglas`: 3,053 words.
     Douglas,
     /// Like `miles`: 39 words.
     Miles,
@@ -121,12 +121,12 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 5] = [
-    // Hopewell: 39,422 words (december, april, june, september, october, november).
-    declension!("hopewell", 39422, "~";
+    // Hopewell: 39,669 words (december, april, june, september, october, november).
+    declension!("hopewell", 39669, "~";
     proper_noun: "~", "~s";
     ),
-    // Douglas: 3,030 words (english, haus, french, spanish, wales, welsh). Like Hopewell, except in 1 cell: proper_noun pl.
-    declension!("douglas", 3030, "~", like Hopewell;
+    // Douglas: 3,053 words (english, haus, french, spanish, wales, welsh). Like Hopewell, except in 1 cell: proper_noun pl.
+    declension!("douglas", 3053, "~", like Hopewell;
     proper_noun: _, "~es";
     ),
     // Miles: 39 words (mercedes, miles, krebs, johns, rus, guinness). Like Hopewell.

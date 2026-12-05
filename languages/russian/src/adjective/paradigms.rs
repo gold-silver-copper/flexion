@@ -177,19 +177,19 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `сведущий`: 24,417 words.
+    /// Like `сведущий`: 24,421 words.
     Сведущий,
-    /// Like `уместный`: 10,805 words.
+    /// Like `уместный`: 10,915 words.
     Уместный,
-    /// Like `устарелый`: 9,357 words.
+    /// Like `устарелый`: 9,401 words.
     Устарелый,
-    /// Like `пылкий`: 8,007 words.
+    /// Like `пылкий`: 8,057 words.
     Пылкий,
-    /// Like `снижающийся`: 5,127 words.
+    /// Like `снижающийся`: 5,130 words.
     Снижающийся,
-    /// Like `подверженный`: 3,768 words.
+    /// Like `подверженный`: 3,772 words.
     Подверженный,
-    /// Like `вольный`: 2,508 words.
+    /// Like `вольный`: 2,510 words.
     Вольный,
     /// Like `казнённый`: 994 words.
     Казнённый,
@@ -197,9 +197,9 @@ pub enum Declension {
     Прямой,
     /// Like `непринуждённый`: 489 words.
     Непринуждённый,
-    /// Like `показной`: 433 words.
+    /// Like `показной`: 434 words.
     Показной,
-    /// Like `тайный`: 353 words.
+    /// Like `тайный`: 355 words.
     Тайный,
     /// Like `лисий`: 224 words.
     Лисий,
@@ -213,7 +213,7 @@ pub enum Declension {
     Бойкий,
     /// Like `куцый`: 19 words.
     Куцый,
-    /// Like `дядин`: 14 words.
+    /// Like `дядин`: 15 words.
     Дядин,
     /// Like `синий`: 13 words.
     Синий,
@@ -326,8 +326,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
-    // Сведущий: 24,417 words (деревообрабатывающий, близорукий, великий, будущий, лесообрабатывающий, настоящий).
-    declension!("сведущий", 24417, "~ий";
+    // Сведущий: 24,421 words (деревообрабатывающий, близорукий, великий, будущий, лесообрабатывающий, настоящий).
+    declension!("сведущий", 24421, "~ий";
     nom_m: _, "~ий";
     nom_f: "~ая", _;
     nom_n: "~ее", _;
@@ -344,8 +344,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
     prep_m: "~ем", _;
     short_adjective: "~", "~а", "~е", "~и";
     ),
-    // Уместный: 10,805 words (славный, крохотный, деревянный, древесный, лесоводственный, электронный).
-    declension!("уместный", 10805, "~~ый";
+    // Уместный: 10,915 words (славный, крохотный, деревянный, древесный, лесоводственный, электронный).
+    declension!("уместный", 10915, "~~ый";
     nom_m: _, "~~ый";
     nom_f: "~~ая", _;
     nom_n: "~~ое", _;
@@ -362,8 +362,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
     prep_m: "~~ом", _;
     short_adjective: "~е~", "~~а", "~~о", "~~ы";
     ),
-    // Устарелый: 9,357 words (браный, слабый, ласковый, деревянистый, лесистый, лесотундровый). Like Сведущий, except in 15 cells: nom_m inan, nom_n anim, nom_pl anim, gen_m anim, gen_f anim, gen_pl anim, ….
-    declension!("устарелый", 9357, "~ый", like Сведущий;
+    // Устарелый: 9,401 words (браный, слабый, ласковый, деревянистый, лесистый, лесотундровый). Like Сведущий, except in 15 cells: nom_m inan, nom_n anim, nom_pl anim, gen_m anim, gen_f anim, gen_pl anim, ….
+    declension!("устарелый", 9401, "~ый", like Сведущий;
     nom_m: _, "~ый";
     nom_n: "~ое", _;
     nom_pl: "~ые", _;
@@ -378,8 +378,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
     prep_m: "~ом", _;
     short_adjective: _, _, "~о", "~ы";
     ),
-    // Пылкий: 8,007 words (русский, тайский, жалкий, лесоводческий, лесохимический, лесотехнический). Like Уместный, except in 10 cells: nom_m inan, nom_pl anim, gen_pl anim, dat_pl anim, acc_m inan, ins_f anim, ….
-    declension!("пылкий", 8007, "~~ий", like Уместный;
+    // Пылкий: 8,057 words (русский, тайский, жалкий, лесоводческий, лесохимический, лесотехнический). Like Уместный, except in 10 cells: nom_m inan, nom_pl anim, gen_pl anim, dat_pl anim, acc_m inan, ins_f anim, ….
+    declension!("пылкий", 8057, "~~ий", like Уместный;
     nom_m: _, "~~ий";
     nom_pl: "~~ие", _;
     gen_pl: "~~их", _;
@@ -389,12 +389,12 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
     ins_pl: "~~ими", _;
     short_adjective: "~о~", _, _, "~~и";
     ),
-    // Снижающийся: 5,127 words (снижающийся, невзрывающийся, неразорвавшийся, учащийся, трудящийся, полуразвалившийся). Like Сведущий with `~` after each pattern, except in 4 cells: short_adjective m, short_adjective f, short_adjective n, short_adjective pl.
-    declension!("снижающийся", 5127, "~ий~", like Сведущий with "~";
+    // Снижающийся: 5,130 words (снижающийся, невзрывающийся, неразорвавшийся, учащийся, трудящийся, полуразвалившийся). Like Сведущий with `~` after each pattern, except in 4 cells: short_adjective m, short_adjective f, short_adjective n, short_adjective pl.
+    declension!("снижающийся", 5130, "~ий~", like Сведущий with "~";
     short_adjective: derived, derived, derived, derived;
     ),
-    // Подверженный: 3,768 words (использованный, количественный, ученный, неприготовленный, непривязанный, неупакованный). Like Устарелый, except in 15 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, gen_m anim, gen_f anim, ….
-    declension!("подверженный", 3768, "~ный", like Устарелый;
+    // Подверженный: 3,772 words (использованный, количественный, ученный, неприготовленный, непривязанный, неупакованный). Like Устарелый, except in 15 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, gen_m anim, gen_f anim, ….
+    declension!("подверженный", 3772, "~ный", like Устарелый;
     nom_m: _, "~ный";
     nom_f: "~ная", _;
     nom_n: "~ное", _;
@@ -410,8 +410,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
     ins_pl: "~ными", _;
     prep_m: "~ном", _;
     ),
-    // Вольный: 2,508 words (лесопильный, недельный, лесозаготовительный, примирительный, древесноугольный, дровокольный). Like Уместный, except in 18 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, gen_m anim, gen_f anim, ….
-    declension!("вольный", 2508, "~ь~ый", like Уместный;
+    // Вольный: 2,510 words (лесопильный, недельный, лесозаготовительный, примирительный, древесноугольный, дровокольный). Like Уместный, except in 18 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, gen_m anim, gen_f anim, ….
+    declension!("вольный", 2510, "~ь~ый", like Уместный;
     nom_m: _, "~ь~ый";
     nom_f: "~ь~ая", _;
     nom_n: "~ь~ое", _;
@@ -455,14 +455,14 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
     declension!("непринуждённый", 489, "~ный", like Подверженный;
     short_adjective: _, "~на", "~но", "~ны";
     ),
-    // Показной: 433 words (лесной, лесостепной, дровяной, губной, стальной, нефтяной). Like Уместный, except in 4 cells: nom_m inan, acc_m inan, ins_f anim, ins_f inan.
-    declension!("показной", 433, "~~ой", like Уместный;
+    // Показной: 434 words (лесной, лесостепной, дровяной, губной, стальной, нефтяной). Like Уместный, except in 4 cells: nom_m inan, acc_m inan, ins_f anim, ins_f inan.
+    declension!("показной", 434, "~~ой", like Уместный;
     nom_m: _, "~~ой";
     acc_m: _, "~~ой";
     ins_f: derived, derived;
     ),
-    // Тайный: 353 words (покойный, аварийный, спокойный, семейный, случайный, партийный). Like Уместный, except in 18 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, gen_m anim, gen_f anim, ….
-    declension!("тайный", 353, "~й~ый", like Уместный;
+    // Тайный: 355 words (покойный, аварийный, спокойный, семейный, случайный, партийный). Like Уместный, except in 18 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, gen_m anim, gen_f anim, ….
+    declension!("тайный", 355, "~й~ый", like Уместный;
     nom_m: _, "~й~ый";
     nom_f: "~й~ая", _;
     nom_n: "~й~ое", _;
@@ -547,8 +547,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
     ins_pl: "~ыми", _;
     short_adjective: _, _, _, "~ы";
     ),
-    // Дядин: 14 words (мамин, женин, никитин, дядин, бабушкин, папин). Like Иродов, except in 2 cells: gen_m anim, dat_m anim.
-    declension!("дядин", 14, "~", like Иродов;
+    // Дядин: 15 words (мамин, женин, никитин, дядин, бабушкин, папин). Like Иродов, except in 2 cells: gen_m anim, dat_m anim.
+    declension!("дядин", 15, "~", like Иродов;
     gen_m: "~ого", _;
     dat_m: "~ому", _;
     ),

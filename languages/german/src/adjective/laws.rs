@@ -18,13 +18,13 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
     rules {
         // e+e → e+: 265 words (orange, safe, lose, woke), 0 forms wrong.
         law0: "e+e" => "e+";
-        // [s|nt|ft|ht|st|kt|u|zt|mt|bt|ß|ut|it|id|at|ei|dt|sk|x|z|md|pt]+s → +es: 941 words (bourgeois, mies, lass, divers), 49 forms wrong.
-        law1: "{x:[s|nt|ft|ht|st|kt|u|zt|mt|bt|ß|ut|it|id|at|ei|dt|sk|x|z|md|pt]}+s" => "{x}+es";
+        // [s|nt|ft|ht|st|kt|u|zt|mt|bt|ß|ut|it|id|at|ei|dt|x|md|sk|z|pt]+s → +es: 950 words (bourgeois, mies, lass, divers), 49 forms wrong.
+        law1: "{x:[s|nt|ft|ht|st|kt|u|zt|mt|bt|ß|ut|it|id|at|ei|dt|x|md|sk|z|pt]}+s" => "{x}+es";
         // äh+s → ä+chs after a vowel earlier in the stem: 6 words (körpernah, zeitnah, citynah, äquatornah), 2 forms wrong.
         law2: "äh+s" => "ä+chs" / "{[a|e|i|o|u|y|ä|ö|ü]}{![a|e|i|o|u|y|ä|ö|ü]*}" _ "";
         // w+s → w+es: 6 words (new, blaw, blauw, trew), 0 forms wrong.
         law3: "w+s" => "w+es";
-        // lt+s → lt+es after [a|h|i|l|o|u|ä|‹]: 20 words (kalt, alt, gewillt, okkult), 0 forms wrong.
+        // lt+s → lt+es after [a|h|i|l|o|u|ä|‹]: 22 words (kalt, alt, gewillt, überholt), 0 forms wrong.
         law4: "lt+s" => "lt+es" / "{[a|h|i|l|o|u|ä|‹]}" _ "";
     }
 };

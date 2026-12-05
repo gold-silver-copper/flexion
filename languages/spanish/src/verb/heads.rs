@@ -9,7 +9,7 @@ use std::borrow::Cow;
 /// 3 words.
 pub(super) static NOT: &[Cow<'static, str>] = flexion::words!["pensarse", "sentarse", "tentarse",];
 
-/// 9 words.
+/// 8 words.
 pub(super) static HEADS: &[Cow<'static, str>] = flexion::words![
-    "aguarse", "alentar", "alzarse", "cernir", "fregar", "negar", "segar", "tender", "untarse",
+    "aguarse", "alentar", "alzarse", "fregar", "negar", "segar", "tender", "untarse",
 ];

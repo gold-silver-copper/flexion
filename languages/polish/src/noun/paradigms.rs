@@ -117,31 +117,31 @@ macro_rules! feature {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `babka`: 4,172 words.
+    /// Like `babka`: 4,176 words.
     Babka,
-    /// Like `obraz`: 3,335 words.
+    /// Like `obraz`: 3,337 words.
     Obraz,
-    /// Like `założenie`: 2,756 words.
+    /// Like `założenie`: 2,763 words.
     Założenie,
     /// Like `linia`: 2,422 words.
     Linia,
-    /// Like `forma`: 2,387 words.
+    /// Like `forma`: 2,393 words.
     Forma,
-    /// Like `powietrze`: 1,703 words.
+    /// Like `powietrze`: 1,705 words.
     Powietrze,
-    /// Like `sieć`: 1,504 words.
+    /// Like `sieć`: 1,506 words.
     Sieć,
-    /// Like `różnica`: 1,111 words.
+    /// Like `różnica`: 1,112 words.
     Różnica,
-    /// Like `grunt`: 1,071 words.
+    /// Like `grunt`: 1,070 words.
     Grunt,
-    /// Like `język`: 849 words.
+    /// Like `język`: 848 words.
     Język,
-    /// Like `ciąg`: 820 words.
+    /// Like `ciąg`: 821 words.
     Ciąg,
-    /// Like `gospodarz`: 796 words.
+    /// Like `gospodarz`: 799 words.
     Gospodarz,
-    /// Like `chłopak`: 747 words.
+    /// Like `chłopak`: 748 words.
     Chłopak,
     /// Like `drzewo`: 711 words.
     Drzewo,
@@ -149,31 +149,31 @@ pub enum Declension {
     Bębenek,
     /// Like `baran`: 545 words.
     Baran,
-    /// Like `życie`: 530 words.
+    /// Like `życie`: 531 words.
     Życie,
     /// Like `figura`: 516 words.
     Figura,
-    /// Like `wilk`: 447 words.
+    /// Like `wilk`: 448 words.
     Wilk,
     /// Like `telefonista`: 436 words.
     Telefonista,
     /// Like `dyrektor`: 393 words.
     Dyrektor,
-    /// Like `klucz`: 305 words.
+    /// Like `klucz`: 306 words.
     Klucz,
-    /// Like `baranek`: 304 words.
+    /// Like `baranek`: 303 words.
     Baranek,
     /// Like `ekonom`: 278 words.
     Ekonom,
-    /// Like `sztuka`: 273 words.
+    /// Like `sztuka`: 274 words.
     Sztuka,
-    /// Like `agent`: 265 words.
+    /// Like `agent`: 266 words.
     Agent,
     /// Like `panel`: 260 words.
     Panel,
     /// Like `jabłko`: 241 words.
     Jabłko,
-    /// Like `pazur`: 239 words.
+    /// Like `pazur`: 240 words.
     Pazur,
     /// Like `nos`: 230 words.
     Nos,
@@ -189,10 +189,10 @@ pub enum Declension {
     Garniec,
     /// Like `papież`: 163 words.
     Papież,
-    /// Like `woźny`: 148 words.
-    Woźny,
-    /// Like `patron`: 148 words.
+    /// Like `patron`: 149 words.
     Patron,
+    /// Like `radny`: 148 words.
+    Radny,
     /// Like `stara`: 147 words.
     Stara,
     /// Like `rodzaj`: 146 words.
@@ -201,7 +201,7 @@ pub enum Declension {
     Chrystusowiec,
     /// Like `braha`: 132 words.
     Braha,
-    /// Like `gorzowianin`: 126 words.
+    /// Like `gorzowianin`: 127 words.
     Gorzowianin,
     /// Like `neofita`: 121 words.
     Neofita,
@@ -209,7 +209,7 @@ pub enum Declension {
     Gardło,
     /// Like `świadek`: 109 words.
     Świadek,
-    /// Like `ksieni`: 100 words.
+    /// Like `ksieni`: 101 words.
     Ksieni,
     /// Like `funt`: 99 words.
     Funt,
@@ -219,17 +219,17 @@ pub enum Declension {
     Jaźwiec,
     /// Like `odrost`: 94 words.
     Odrost,
-    /// Like `gody`: 93 words.
-    Gody,
     /// Like `głowa`: 93 words.
     Głowa,
     /// Like `teatr`: 92 words.
     Teatr,
+    /// Like `gody`: 91 words.
+    Gody,
+    /// Like `animusz`: 89 words.
+    Animusz,
     /// Like `wybór`: 89 words.
     Wybór,
-    /// Like `animusz`: 88 words.
-    Animusz,
-    /// Like `blizna`: 88 words.
+    /// Like `blizna`: 89 words.
     Blizna,
     /// Like `kąt`: 84 words.
     Kąt,
@@ -239,10 +239,10 @@ pub enum Declension {
     Pytel,
     /// Like `bożę`: 71 words.
     Bożę,
+    /// Like `posłaniec`: 67 words.
+    Posłaniec,
     /// Like `jaszczur`: 66 words.
     Jaszczur,
-    /// Like `posłaniec`: 66 words.
-    Posłaniec,
     /// Like `aerya`: 64 words.
     Aerya,
     /// Like `powód`: 59 words.
@@ -253,10 +253,10 @@ pub enum Declension {
     Koniec,
     /// Like `piec`: 56 words.
     Piec,
-    /// Like `sanki`: 51 words.
-    Sanki,
     /// Like `przestrzeń`: 50 words.
     Przestrzeń,
+    /// Like `sanki`: 50 words.
+    Sanki,
     /// Like `obóz`: 49 words.
     Obóz,
     /// Like `grzebień`: 49 words.
@@ -273,14 +273,14 @@ pub enum Declension {
     Król,
     /// Like `postać`: 39 words.
     Postać,
+    /// Like `baszta`: 38 words.
+    Baszta,
     /// Like `wojna`: 38 words.
     Wojna,
     /// Like `pokój`: 38 words.
     Pokój,
     /// Like `peryferie`: 38 words.
     Peryferie,
-    /// Like `baszta`: 37 words.
-    Baszta,
     /// Like `nadzieja`: 37 words.
     Nadzieja,
     /// Like `jeleń`: 37 words.
@@ -323,8 +323,8 @@ pub enum Declension {
     Lis,
     /// Like `serce`: 22 words.
     Serce,
-    /// Like `szaber`: 22 words.
-    Szaber,
+    /// Like `wicher`: 22 words.
+    Wicher,
     /// Like `zrąb`: 22 words.
     Zrąb,
     /// Like `mołojec`: 21 words.
@@ -399,6 +399,8 @@ pub enum Declension {
     Studio,
     /// Like `chorąży`: 12 words.
     Chorąży,
+    /// Like `bańka`: 12 words.
+    Bańka,
     /// Like `usta`: 12 words.
     Usta,
     /// Like `kiła`: 11 words.
@@ -407,8 +409,6 @@ pub enum Declension {
     Nożyce,
     /// Like `nieumarły`: 11 words.
     Nieumarły,
-    /// Like `bańka`: 11 words.
-    Bańka,
     /// Like `krąg`: 11 words.
     Krąg,
     /// Like `live`: 10 words.
@@ -764,8 +764,8 @@ impl Declension {
         Declension::Studium,
         Declension::Garniec,
         Declension::Papież,
-        Declension::Woźny,
         Declension::Patron,
+        Declension::Radny,
         Declension::Stara,
         Declension::Rodzaj,
         Declension::Chrystusowiec,
@@ -779,25 +779,25 @@ impl Declension {
         Declension::Moc,
         Declension::Jaźwiec,
         Declension::Odrost,
-        Declension::Gody,
         Declension::Głowa,
         Declension::Teatr,
-        Declension::Wybór,
+        Declension::Gody,
         Declension::Animusz,
+        Declension::Wybór,
         Declension::Blizna,
         Declension::Kąt,
         Declension::Strateg,
         Declension::Pytel,
         Declension::Bożę,
-        Declension::Jaszczur,
         Declension::Posłaniec,
+        Declension::Jaszczur,
         Declension::Aerya,
         Declension::Powód,
         Declension::Dudy,
         Declension::Koniec,
         Declension::Piec,
-        Declension::Sanki,
         Declension::Przestrzeń,
+        Declension::Sanki,
         Declension::Obóz,
         Declension::Grzebień,
         Declension::Stosunki,
@@ -806,10 +806,10 @@ impl Declension {
         Declension::Ruski,
         Declension::Król,
         Declension::Postać,
+        Declension::Baszta,
         Declension::Wojna,
         Declension::Pokój,
         Declension::Peryferie,
-        Declension::Baszta,
         Declension::Nadzieja,
         Declension::Jeleń,
         Declension::Konik,
@@ -831,7 +831,7 @@ impl Declension {
         Declension::Czerwoniec,
         Declension::Lis,
         Declension::Serce,
-        Declension::Szaber,
+        Declension::Wicher,
         Declension::Zrąb,
         Declension::Mołojec,
         Declension::Generał,
@@ -869,11 +869,11 @@ impl Declension {
         Declension::Bóbr,
         Declension::Studio,
         Declension::Chorąży,
+        Declension::Bańka,
         Declension::Usta,
         Declension::Kiła,
         Declension::Nożyce,
         Declension::Nieumarły,
-        Declension::Bańka,
         Declension::Krąg,
         Declension::Live,
         Declension::Żółw,
@@ -1049,8 +1049,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
-    // Babka: 4,172 words (matka, dziewczynka, mrówka, kaczka, matematyka, dziwka).
-    declension!("babka", 4172, "~ka", [gender: Feminine];
+    // Babka: 4,176 words (matka, dziewczynka, mrówka, kaczka, matematyka, dziwka).
+    declension!("babka", 4176, "~ka", [gender: Feminine];
     stem lemma: "~k- like babka";
     nom: _, "~ki";
     gen_: "~ki", "~ek";
@@ -1059,14 +1059,14 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     loc: "~ce", "~kach";
     voc: "~ko", _;
     ),
-    // Obraz: 3,335 words (gratis, barter, swap, abandon, abdomen, on).
-    declension!("obraz", 3335, "~", [gender: MasculineInanimate];
+    // Obraz: 3,337 words (gratis, barter, swap, abandon, abdomen, on).
+    declension!("obraz", 3337, "~", [gender: MasculineInanimate];
     stem lemma: "~- like obraz";
     stem gen_sg: "~- like obraz";
     voc: _, derived;
     ),
-    // Założenie: 2,756 words (mulczowanie, wykształcenie, śniadanie, widzenie, życzenie, skrzyżowanie).
-    declension!("założenie", 2756, "~nie", [gender: Neuter];
+    // Założenie: 2,763 words (mulczowanie, wykształcenie, śniadanie, widzenie, życzenie, skrzyżowanie).
+    declension!("założenie", 2763, "~nie", [gender: Neuter];
     stem lemma: "~nie- like obraz";
     nom: _, "~nia";
     gen_: "~nia", "~ń";
@@ -1085,54 +1085,54 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     loc: "~i", "~ach";
     voc: "~o", _;
     ),
-    // Forma: 2,387 words (henna, tuba, zebra, lama, pupa, salsa). Like Linia, except in 5 cells: nom pl, gen_ sg, gen_ pl, dat sg, loc sg.
-    declension!("forma", 2387, "~a", [gender: Feminine], like Linia;
+    // Forma: 2,393 words (henna, tuba, zebra, lama, pupa, salsa). Like Linia, except in 5 cells: nom pl, gen_ sg, gen_ pl, dat sg, loc sg.
+    declension!("forma", 2393, "~a", [gender: Feminine], like Linia;
     nom: _, "~y";
     gen_: "~y", "~";
     dat: "~ie", _;
     loc: "~ie", _;
     ),
-    // Powietrze: 1,703 words (image, college, cache, quiche, upgrade, freestyle). Like Klucz with `` after each pattern (`e` after ~), except in 3 cells: nom pl, dat sg, voc sg.
-    declension!("powietrze", 1703, "~e", [gender: Neuter], like Klucz with "", "e" after "~";
+    // Powietrze: 1,705 words (image, college, cache, quiche, upgrade, freestyle). Like Klucz with `` after each pattern (`e` after ~), except in 3 cells: nom pl, dat sg, voc sg.
+    declension!("powietrze", 1705, "~e", [gender: Neuter], like Klucz with "", "e" after "~";
     nom: _, "~a";
     dat: "~u", _;
     voc: "~e", _;
     ),
-    // Sieć: 1,504 words (długość, miłość, wysokość, kość, przyjemność, żółć).
-    declension!("sieć", 1504, "~ć", [gender: Feminine];
+    // Sieć: 1,506 words (długość, miłość, wysokość, kość, przyjemność, żółć).
+    declension!("sieć", 1506, "~ć", [gender: Feminine];
     stem lemma: "~ć- like obraz";
     stem gen_sg: "~ci- like sieć";
     voc: _, derived;
     ),
-    // Różnica: 1,111 words (pizza, cebula, wieża, pula, cola, tarantula). Like Forma, except in 3 cells: nom pl, dat sg, loc sg.
-    declension!("różnica", 1111, "~a", [gender: Feminine], like Forma;
+    // Różnica: 1,112 words (pizza, cebula, wieża, pula, cola, tarantula). Like Forma, except in 3 cells: nom pl, dat sg, loc sg.
+    declension!("różnica", 1112, "~a", [gender: Feminine], like Forma;
     nom: _, "~e";
     dat: "~y", _;
     loc: "~y", _;
     ),
-    // Grunt: 1,071 words (abort, planet, bit, mandat, port, market).
-    declension!("grunt", 1071, "~t", [gender: MasculineInanimate];
+    // Grunt: 1,070 words (abort, planet, bit, mandat, port, market).
+    declension!("grunt", 1070, "~t", [gender: MasculineInanimate];
     stem lemma: "~t- like obraz";
     stem gen_sg: "~- like grunt";
     voc: _, derived;
     ),
-    // Język: 849 words (słownik, musik, bug, nick, wok, pik). Like Obraz, except in 1 cell: voc pl.
-    declension!("język", 849, "~", [gender: MasculineInanimate], like Obraz;
+    // Język: 848 words (słownik, musik, bug, nick, wok, pik). Like Obraz, except in 1 cell: voc pl.
+    declension!("język", 848, "~", [gender: MasculineInanimate], like Obraz;
     stem gen_sg: "~- like język";
     voc: _, derived;
     ),
-    // Ciąg: 820 words (bank, meeting, gag, balik, barak, talk). Like Język, except in 1 cell: gen_ sg.
-    declension!("ciąg", 820, "~", [gender: MasculineInanimate], like Język;
+    // Ciąg: 821 words (bank, meeting, gag, balik, barak, talk). Like Język, except in 1 cell: gen_ sg.
+    declension!("ciąg", 821, "~", [gender: MasculineInanimate], like Język;
     gen_: "~u", _;
     ),
-    // Gospodarz: 796 words (nauczyciel, baseball, softball, idol, troll, quetzal). Like Język, except in 1 cell: voc pl.
-    declension!("gospodarz", 796, "~", like Język;
+    // Gospodarz: 799 words (nauczyciel, baseball, softball, idol, troll, quetzal). Like Język, except in 1 cell: voc pl.
+    declension!("gospodarz", 799, "~", like Język;
     stem lemma: "~- like gospodarz";
     stem gen_sg: "~- like gospodarz";
     voc: _, derived;
     ),
-    // Chłopak: 747 words (chłopak, rock, uzbek, stoik, alkoholik, beatnik).
-    declension!("chłopak", 747, "~k", [gender: MasculinePersonal];
+    // Chłopak: 748 words (chłopak, rock, uzbek, stoik, alkoholik, beatnik).
+    declension!("chłopak", 748, "~k", [gender: MasculinePersonal];
     stem lemma: "~k- like gospodarz";
     nom: _, "~cy";
     gen_: "~ka", "~ków";
@@ -1159,8 +1159,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     stem lemma: "~- like gospodarz";
     gen_: "~a", _;
     ),
-    // Życie: 530 words (zdjęcie, nadużycie, wyjście, życie, picie, kopnięcie).
-    declension!("życie", 530, "~cie", [gender: Neuter];
+    // Życie: 531 words (zdjęcie, nadużycie, wyjście, życie, picie, kopnięcie).
+    declension!("życie", 531, "~cie", [gender: Neuter];
     stem lemma: "~cie- like obraz";
     nom: _, "~cia";
     gen_: "~cia", "~ć";
@@ -1174,8 +1174,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     dat: "~ze", _;
     loc: "~ze", _;
     ),
-    // Wilk: 447 words (drink, fag, york, wack, blog, frank). Like Język.
-    declension!("wilk", 447, "~", like Język;
+    // Wilk: 448 words (drink, fag, york, wack, blog, frank). Like Język.
+    declension!("wilk", 448, "~", like Język;
     stem lemma: "~- like gospodarz";
     ),
     // Telefonista: 436 words (telefonista, barista, homoseksualista, organista, pianista, turysta). Like Neofita with `ˇ` after each pattern.
@@ -1187,24 +1187,24 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     loc: "~ze", _;
     voc: "~ze", _;
     ),
-    // Klucz: 305 words (bel, oral, real, mail, label, anal). Like Gospodarz, except in 1 cell: acc sg.
-    declension!("klucz", 305, "~", [gender: MasculineInanimate], like Gospodarz;
+    // Klucz: 306 words (bel, oral, real, mail, label, anal). Like Gospodarz, except in 1 cell: acc sg.
+    declension!("klucz", 306, "~", [gender: MasculineInanimate], like Gospodarz;
     acc: "~", _;
     ),
-    // Baranek: 304 words (berek, turek, fenek, kotek, głupek, kanarek). Like Bębenek, except in 1 cell: acc sg.
-    declension!("baranek", 304, "~e~", like Bębenek;
+    // Baranek: 303 words (berek, turek, fenek, kotek, głupek, kanarek). Like Bębenek, except in 1 cell: acc sg.
+    declension!("baranek", 303, "~e~", like Bębenek;
     acc: "~~a", _;
     ),
     // Ekonom: 278 words (businessman, down, shogun, mason, cherub, fan). Like Baran, except in 1 cell: nom pl.
     declension!("ekonom", 278, "~", [gender: MasculinePersonal], like Baran;
     nom: _, "~i";
     ),
-    // Sztuka: 273 words (galaktyka, fizyka, suka, deka, luka, logika). Like Babka, except in 1 cell: gen_ pl.
-    declension!("sztuka", 273, "~ka", [gender: Feminine], like Babka;
+    // Sztuka: 274 words (galaktyka, fizyka, suka, deka, luka, logika). Like Babka, except in 1 cell: gen_ pl.
+    declension!("sztuka", 274, "~ka", [gender: Feminine], like Babka;
     gen_: _, "~k";
     ),
-    // Agent: 265 words (pedant, adherent, facet, got, pilot, protestant). Like Grunt, except in 2 cells: nom pl, gen_ sg.
-    declension!("agent", 265, "~t", [gender: MasculinePersonal], like Grunt;
+    // Agent: 266 words (pedant, adherent, facet, got, pilot, protestant). Like Grunt, except in 2 cells: nom pl, gen_ sg.
+    declension!("agent", 266, "~t", [gender: MasculinePersonal], like Grunt;
     stem lemma: "~t- like gospodarz";
     nom: _, "~ci";
     gen_: "~ta", _;
@@ -1221,8 +1221,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     dat: "~~u", _;
     voc: "~~o", _;
     ),
-    // Pazur: 239 words (absorber, router, laser, gender, ar, generator). Like Dyrektor, except in 2 cells: acc sg, voc pl.
-    declension!("pazur", 239, "~", [gender: MasculineInanimate], like Dyrektor;
+    // Pazur: 240 words (absorber, router, laser, gender, ar, generator). Like Dyrektor, except in 2 cells: acc sg, voc pl.
+    declension!("pazur", 240, "~", [gender: MasculineInanimate], like Dyrektor;
     stem gen_sg: "~- like pazur";
     acc: "~", _;
     voc: _, derived;
@@ -1266,15 +1266,15 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     stem gen_sg: "~- like garniec";
     voc: _, derived;
     ),
-    // Woźny: 148 words (czarny, srebrny, szczepowy, młody, zły, gruby).
-    declension!("woźny", 148, "~y", [gender: MasculinePersonal];
-    stem lemma: "~- like woźny";
-    stem gen_sg: "~- like woźny";
+    // Patron: 149 words (car, boss, rom, baron, earl, chan). Like Baran, except in 1 cell: voc pl.
+    declension!("patron", 149, "~", [gender: MasculinePersonal], like Baran;
+    stem gen_sg: "~- like patron";
     voc: _, derived;
     ),
-    // Patron: 148 words (car, boss, rom, baron, earl, chan). Like Baran, except in 1 cell: voc pl.
-    declension!("patron", 148, "~", [gender: MasculinePersonal], like Baran;
-    stem gen_sg: "~- like patron";
+    // Radny: 148 words (czarny, srebrny, szczepowy, młody, zły, gruby).
+    declension!("radny", 148, "~y", [gender: MasculinePersonal];
+    stem lemma: "~- like radny";
+    stem gen_sg: "~- like radny";
     voc: _, derived;
     ),
     // Stara: 147 words (rzeczpospolita, stara, narzeczona, stała, badana, pochodna).
@@ -1304,8 +1304,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     loc: "~sze", "~hach";
     voc: "~ho", _;
     ),
-    // Gorzowianin: 126 words (rosjanin, kosowianin, germanin, muzułmanin, rzymianin, wegetarianin).
-    declension!("gorzowianin", 126, "~in", [gender: MasculinePersonal];
+    // Gorzowianin: 127 words (rosjanin, kosowianin, germanin, muzułmanin, rzymianin, wegetarianin).
+    declension!("gorzowianin", 127, "~in", [gender: MasculinePersonal];
     stem lemma: "~in- like gospodarz";
     nom: _, "~ie";
     gen_: "~ina", "~";
@@ -1336,8 +1336,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     declension!("świadek", 109, "~e~", [gender: MasculinePersonal], like Baranek;
     nom: _, "~~owie";
     ),
-    // Ksieni: 100 words (sprzedawczyni, dawczyni, bogini, dozorczyni, morderczyni, zdrajczyni).
-    declension!("ksieni", 100, "~ni", [gender: Feminine];
+    // Ksieni: 101 words (sprzedawczyni, dawczyni, bogini, dozorczyni, morderczyni, zdrajczyni).
+    declension!("ksieni", 101, "~ni", [gender: Feminine];
     nom: "~ni", "~nie";
     gen_: "~ni", "~ń";
     dat: "~ni", "~niom";
@@ -1365,16 +1365,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     // Odrost: 94 words (abdest, most, list, test, manifest, zeitgeist). Like Grunt with `ˇ` after each pattern.
     declension!("odrost", 94, "~tˇ", [gender: MasculineInanimate], like Grunt with "ˇ";
     ),
-    // Gody: 93 words (my, ony, derby, wy, alimenty, szachy). Like Obraz, except in 7 cells: nom sg, gen_ sg, dat sg, acc sg, ins sg, loc sg, ….
-    declension!("gody", 93, "~y", like Obraz;
-    nom: "~y", _;
-    gen_: derived, _;
-    dat: derived, _;
-    acc: derived, _;
-    ins: derived, _;
-    loc: derived, _;
-    voc: derived, _;
-    ),
     // Głowa: 93 words (krowa, siostra, woda, koza, brzoza, środa).
     declension!("głowa", 93, "~o~a", [gender: Feminine];
     stem lemma: "~o~- like babka";
@@ -1390,18 +1380,28 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     stem gen_sg: "~- like teatr";
     voc: _, derived;
     ),
+    // Gody: 91 words (my, ony, derby, wy, alimenty, szachy). Like Obraz, except in 7 cells: nom sg, gen_ sg, dat sg, acc sg, ins sg, loc sg, ….
+    declension!("gody", 91, "~y", like Obraz;
+    nom: "~y", _;
+    gen_: derived, _;
+    dat: derived, _;
+    acc: derived, _;
+    ins: derived, _;
+    loc: derived, _;
+    voc: derived, _;
+    ),
+    // Animusz: 89 words (jidysz, lesz, mulcz, deszcz, busz, sojusz). Like Klucz, except in 1 cell: gen_ sg.
+    declension!("animusz", 89, "~", [gender: MasculineInanimate], like Klucz;
+    gen_: "~u", _;
+    ),
     // Wybór: 89 words (mór, sól, wieczór, bór, lód, roztwór).
     declension!("wybór", 89, "~ó~", [gender: MasculineInanimate];
     stem lemma: "~ó~- like obraz";
     stem gen_sg: "~o~- like teatr";
     voc: _, derived;
     ),
-    // Animusz: 88 words (jidysz, lesz, mulcz, deszcz, busz, sojusz). Like Klucz, except in 1 cell: gen_ sg.
-    declension!("animusz", 88, "~", [gender: MasculineInanimate], like Klucz;
-    gen_: "~u", _;
-    ),
-    // Blizna: 88 words (mężczyzna, trucizna, polszczyzna, płaszczyzna, staropolszczyzna, babizna).
-    declension!("blizna", 88, "~z~a", [gender: Feminine];
+    // Blizna: 89 words (mężczyzna, trucizna, polszczyzna, płaszczyzna, staropolszczyzna, babizna).
+    declension!("blizna", 89, "~z~a", [gender: Feminine];
     stem lemma: "~z~- like babka";
     nom: _, "~z~y";
     gen_: "~z~y", "~z~";
@@ -1440,16 +1440,16 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     loc: "~ęciu", "~ętach";
     voc: "~ę", _;
     ),
-    // Jaszczur: 66 words (brach, moch, duch, karaluch, gach, pech). Like Dyrektor, except in 1 cell: nom pl.
-    declension!("jaszczur", 66, "~", like Dyrektor;
-    nom: _, "~y";
-    ),
-    // Posłaniec: 66 words (goniec, mieszkaniec, posłaniec, wybraniec, japoniec, skazaniec).
-    declension!("posłaniec", 66, "~nie~", [gender: MasculinePersonal];
+    // Posłaniec: 67 words (goniec, mieszkaniec, posłaniec, wybraniec, japoniec, skazaniec).
+    declension!("posłaniec", 67, "~nie~", [gender: MasculinePersonal];
     stem gen_sg: "~ń~- like chłopiec";
     nom: "~nie~", _;
     acc: "~ń~a", _;
     voc: _, derived;
+    ),
+    // Jaszczur: 66 words (brach, moch, duch, karaluch, gach, pech). Like Dyrektor, except in 1 cell: nom pl.
+    declension!("jaszczur", 66, "~", like Dyrektor;
+    nom: _, "~y";
     ),
     // Aerya: 64 words (quenya, partya, historya, abjuracya, abdykacya, ablucya). Like Linia, except in 1 cell: gen_ pl.
     declension!("aerya", 64, "~a", [gender: Feminine], like Linia;
@@ -1476,18 +1476,18 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     stem gen_sg: "~- like garniec";
     voc: _, derived;
     ),
-    // Sanki: 51 words (oni, nożyczki, sanki, spodenki, rzutki, kąpielówki).
-    declension!("sanki", 51, "~~i", [gender: Feminine];
+    // Przestrzeń: 50 words (broń, jesień, zieleń, otchłań, czerń, czerwień). Like Ksieni, except in 1 cell: gen_ pl.
+    declension!("przestrzeń", 50, "~ń", [gender: Feminine], like Ksieni;
+    stem lemma: "~ń- like obraz";
+    gen_: _, "~ni";
+    ),
+    // Sanki: 50 words (oni, nożyczki, sanki, spodenki, rzutki, kąpielówki).
+    declension!("sanki", 50, "~~i", [gender: Feminine];
     nom: "~~i", "~~i";
     gen_: _, "~e~";
     dat: _, "~~om";
     ins: _, "~~ami";
     loc: _, "~~ach";
-    ),
-    // Przestrzeń: 50 words (broń, jesień, zieleń, otchłań, czerń, czerwień). Like Ksieni, except in 1 cell: gen_ pl.
-    declension!("przestrzeń", 50, "~ń", [gender: Feminine], like Ksieni;
-    stem lemma: "~ń- like obraz";
-    gen_: _, "~ni";
     ),
     // Obóz: 49 words (obóz, cudzysłów, sposób, źródłosłów, wąwóz, bób). Like Wybór, except in 1 cell: voc pl.
     declension!("obóz", 49, "~ó~", [gender: MasculineInanimate], like Wybór;
@@ -1507,8 +1507,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     declension!("preliminaria", 44, "~a", [gender: Neuter], like Gody;
     nom: "~a", "~a";
     ),
-    // Złe: 43 words (dobre, dane, złe, wolne, bykowe, wychodne). Like Woźny, except in 2 cells: nom pl, voc sg.
-    declension!("złe", 43, "~e", [gender: Neuter], like Woźny;
+    // Złe: 43 words (dobre, dane, złe, wolne, bykowe, wychodne). Like Radny, except in 2 cells: nom pl, voc sg.
+    declension!("złe", 43, "~e", [gender: Neuter], like Radny;
     stem lemma: "~e- like obraz";
     nom: _, "~e";
     voc: "~e", _;
@@ -1533,6 +1533,11 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     stem gen_sg: "~ci- like przestrzeń";
     voc: _, derived;
     ),
+    // Baszta: 38 words (magenta, remonta, kita, pinta, junta, pita). Like Neofita, except in 2 cells: nom pl, gen_ pl.
+    declension!("baszta", 38, "~ta", [gender: Feminine], like Neofita;
+    nom: _, "~ty";
+    gen_: _, "~t";
+    ),
     // Wojna: 38 words (kurwa, sarna, pochwa, bitwa, podeszwa, wojna). Like Jabłko, except in 5 cells: nom pl, gen_ sg, dat sg, ins sg, loc sg.
     declension!("wojna", 38, "~~a", [gender: Feminine], like Jabłko;
     stem lemma: "~~- like babka";
@@ -1552,11 +1557,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     declension!("peryferie", 38, "~e", like Gody;
     nom: "~e", "~e";
     gen_: _, "~i";
-    ),
-    // Baszta: 37 words (magenta, remonta, kita, pinta, junta, pita). Like Neofita, except in 2 cells: nom pl, gen_ pl.
-    declension!("baszta", 37, "~ta", [gender: Feminine], like Neofita;
-    nom: _, "~ty";
-    gen_: _, "~t";
     ),
     // Nadzieja: 37 words (rakija, onomatopeja, boja, almeja, nadzieja, leja).
     declension!("nadzieja", 37, "~ja", [gender: Feminine];
@@ -1667,8 +1667,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     declension!("serce", 22, "~e", [gender: Neuter], like Powietrze;
     gen_: _, "~";
     ),
-    // Szaber: 22 words (koper, sen, ester, alabaster, ocet, kaliber). Like Kufer, except in 1 cell: voc pl.
-    declension!("szaber", 22, "~e~", [gender: MasculineInanimate], like Kufer;
+    // Wicher: 22 words (koper, sen, ester, alabaster, ocet, kaliber). Like Kufer, except in 1 cell: voc pl.
+    declension!("wicher", 22, "~e~", [gender: MasculineInanimate], like Kufer;
     stem gen_sg: "~~- like teatr";
     voc: _, derived;
     ),
@@ -1732,8 +1732,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     declension!("hycel", 18, "~e~", like Palec;
     acc: "~~a", _;
     ),
-    // Luty: 16 words (prosty, dobry, luty, wewnętrzny, czwarty, piąty). Like Woźny, except in 2 cells: nom pl, acc sg.
-    declension!("luty", 16, "~y", [gender: MasculineInanimate], like Woźny;
+    // Luty: 16 words (prosty, dobry, luty, wewnętrzny, czwarty, piąty). Like Radny, except in 2 cells: nom pl, acc sg.
+    declension!("luty", 16, "~y", [gender: MasculineInanimate], like Radny;
     nom: _, "~e";
     acc: "~y", _;
     ),
@@ -1751,7 +1751,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     ),
     // Oskarżony: 15 words (narzeczony, szalony, uczony, wtajemniczony, oskarżony, przełożony).
     declension!("oskarżony", 15, "~o~y", [gender: MasculinePersonal];
-    stem lemma: "~o~- like woźny";
+    stem lemma: "~o~- like radny";
     nom: _, "~e~i";
     gen_: "~o~ego", "~o~ych";
     dat: "~o~emu", "~o~ym";
@@ -1775,8 +1775,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     loc: "~odze", "~ogach";
     voc: "~ogo", _;
     ),
-    // Rozgrywający: 14 words (przewodniczący, służący, potrzebujący, wierzący, początkujący, wiceprzewodniczący). Like Woźny, except in 1 cell: nom pl.
-    declension!("rozgrywający", 14, "~y", [gender: MasculinePersonal], like Woźny;
+    // Rozgrywający: 14 words (przewodniczący, służący, potrzebujący, wierzący, początkujący, wiceprzewodniczący). Like Radny, except in 1 cell: nom pl.
+    declension!("rozgrywający", 14, "~y", [gender: MasculinePersonal], like Radny;
     nom: _, "~y";
     ),
     // Kupiec: 14 words (cudzoziemiec, skąpiec, krawiec, filmowiec, portowiec, kupiec). Like Chrystusowiec, except in 1 cell: voc sg.
@@ -1789,8 +1789,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     stem gen_sg: "~w~- like przestrzeń";
     voc: _, derived;
     ),
-    // Mały: 14 words (złoty, zielony, mały, gniady, strzemienny, schabowy). Like Woźny, except in 2 cells: nom pl, acc pl.
-    declension!("mały", 14, "~y", like Woźny;
+    // Mały: 14 words (złoty, zielony, mały, gniady, strzemienny, schabowy). Like Radny, except in 2 cells: nom pl, acc pl.
+    declension!("mały", 14, "~y", like Radny;
     nom: _, "~e";
     acc: _, "~e";
     ),
@@ -1876,9 +1876,19 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     dat: "~u", _;
     voc: "~o", _;
     ),
-    // Chorąży: 12 words (motorniczy, krojczy, łowczy, leśniczy, podchorąży, chorąży). Like Woźny, except in 1 cell: nom pl.
-    declension!("chorąży", 12, "~y", [gender: MasculinePersonal], like Woźny;
+    // Chorąży: 12 words (motorniczy, krojczy, łowczy, leśniczy, podchorąży, chorąży). Like Radny, except in 1 cell: nom pl.
+    declension!("chorąży", 12, "~y", [gender: MasculinePersonal], like Radny;
     nom: _, "~owie";
+    ),
+    // Bańka: 12 words (bańka, mańka, opieńka, córeńka, babuleńka, rybeńka).
+    declension!("bańka", 12, "~ńka", [gender: Feminine];
+    stem lemma: "~ńk- like babka";
+    nom: _, "~ńki";
+    gen_: "~ńki", "~niek";
+    dat: "~ńce", "~ńkom";
+    ins: "~ńką", "~ńkami";
+    loc: "~ńce", "~ńkach";
+    voc: "~ńko", _;
     ),
     // Usta: 12 words (lata, usta, niebiosa, wrota, akta, żniwa). Like Preliminaria, except in 1 cell: voc pl.
     declension!("usta", 12, "~a", [gender: Neuter], like Preliminaria;
@@ -1899,23 +1909,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     ),
     // Nieumarły: 11 words (nieumarły, były, biegły, zmarły, umarły, ocalały).
     declension!("nieumarły", 11, "~ły", [gender: MasculinePersonal];
-    stem lemma: "~ł- like woźny";
+    stem lemma: "~ł- like radny";
     nom: _, "~li";
     gen_: "~łego", "~łych";
     dat: "~łemu", "~łym";
     ins: "~łym", "~łymi";
     loc: "~łym", "~łych";
     voc: "~ły", _;
-    ),
-    // Bańka: 11 words (bańka, mańka, opieńka, córeńka, babuleńka, rybeńka).
-    declension!("bańka", 11, "~ńka", [gender: Feminine];
-    stem lemma: "~ńk- like babka";
-    nom: _, "~ńki";
-    gen_: "~ńki", "~niek";
-    dat: "~ńce", "~ńkom";
-    ins: "~ńką", "~ńkami";
-    loc: "~ńce", "~ńkach";
-    voc: "~ńko", _;
     ),
     // Krąg: 11 words (gołąb, jastrząb, krąg, okrąg, widnokrąg, ląg). Like Zrąb, except in 4 cells: nom pl, ins sg, loc sg, voc sg.
     declension!("krąg", 11, "~ą~", like Zrąb;
@@ -1993,7 +1993,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     ),
     // Wąsaty: 9 words (święty, trędowaty, ciapaty, nieżonaty, wąsaty, piegowaty).
     declension!("wąsaty", 9, "~ty", [gender: MasculinePersonal];
-    stem lemma: "~t- like woźny";
+    stem lemma: "~t- like radny";
     nom: _, "~ci";
     gen_: "~tego", "~tych";
     dat: "~temu", "~tym";
@@ -2155,8 +2155,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     declension!("kapo", 6, "~o", [gender: MasculinePersonal], like Patron with "", "o" after "~";
     voc: "~o", _;
     ),
-    // Szew: 6 words (bez, len, półwysep, szew, najem, pozew). Like Szaber, except in 1 cell: voc pl.
-    declension!("szew", 6, "~e~", [gender: MasculineInanimate], like Szaber;
+    // Szew: 6 words (bez, len, półwysep, szew, najem, pozew). Like Wicher, except in 1 cell: voc pl.
+    declension!("szew", 6, "~e~", [gender: MasculineInanimate], like Wicher;
     stem gen_sg: "~~- like obraz";
     voc: _, derived;
     ),
@@ -2164,8 +2164,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     declension!("wzorzec", 6, "~ze~", [gender: MasculineInanimate], like Garniec;
     stem lemma: "~ze~- like obraz";
     ),
-    // Lagier: 6 words (cukier, bunkier, łagier, ugier, lukier, lagier). Like Szaber.
-    declension!("lagier", 6, "~ie~", [gender: MasculineInanimate], like Szaber;
+    // Lagier: 6 words (cukier, bunkier, łagier, ugier, lukier, lagier). Like Wicher.
+    declension!("lagier", 6, "~ie~", [gender: MasculineInanimate], like Wicher;
     stem lemma: "~ie~- like obraz";
     ),
     // Piekło: 6 words (piekło, szkło, śmigło, sprzęgło, ponikło, cięgło). Like Gardło, except in 1 cell: gen_ pl.
@@ -2222,8 +2222,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     declension!("gnat", 5, "~t", like Funt;
     acc: _, "~ty";
     ),
-    // Stary: 5 words (bury, stary, czarnoskóry, wikary, czerwonoskóry). Like Woźny, except in 1 cell: nom pl.
-    declension!("stary", 5, "~y", [gender: MasculinePersonal], like Woźny;
+    // Stary: 5 words (bury, stary, czarnoskóry, wikary, czerwonoskóry). Like Radny, except in 1 cell: nom pl.
+    declension!("stary", 5, "~y", [gender: MasculinePersonal], like Radny;
     nom: _, "~zy";
     ),
     // Jaśniepani: 5 words (pani, jaśniepani, acani, acpani, asani). Like Ksieni, except in 2 cells: acc sg, voc sg.
@@ -2383,7 +2383,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     ),
     // Pieszy: 4 words (pieszy, starszy, tutejszy, podczaszy).
     declension!("pieszy", 4, "~zy", [gender: MasculinePersonal];
-    stem lemma: "~z- like woźny";
+    stem lemma: "~z- like radny";
     nom: _, "~i";
     gen_: "~zego", "~zych";
     dat: "~zemu", "~zym";
@@ -2523,8 +2523,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 303] = [
     declension!("akonto", 3, "~to", [gender: Neuter], like Błoto;
     gen_: _, "~et";
     ),
-    // Krzesany: 3 words (czerwony, spalony, krzesany). Like Woźny, except in 1 cell: nom pl.
-    declension!("krzesany", 3, "~y", like Woźny;
+    // Krzesany: 3 words (czerwony, spalony, krzesany). Like Radny, except in 1 cell: nom pl.
+    declension!("krzesany", 3, "~y", like Radny;
     nom: _, "~e";
     ),
     // Brzdąc: 3 words (truposz, brzdąc, raciądz). Like Papież, except in 1 cell: voc pl.

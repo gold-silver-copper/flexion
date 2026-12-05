@@ -26,17 +26,17 @@ pub(super) static SLOTS: [Slot<'static>; 2] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 4] = [
-    // lemma like слава: 659 words.
+    // lemma like слава: 660 words.
     EndingTable {
         name: Cow::Borrowed("слава"),
-        words: 659,
+        words: 660,
         slot: 0,
         table: Cow::Borrowed(concat!("~а\t", "~у\t", "\t",)),
     },
-    // gen_sg like рокпорт: 1,364 words.
+    // gen_sg like рокпорт: 1,371 words.
     EndingTable {
         name: Cow::Borrowed("рокпорт"),
-        words: 1364,
+        words: 1371,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ы\t",

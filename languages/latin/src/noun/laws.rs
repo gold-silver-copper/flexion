@@ -19,13 +19,13 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law0 = [("s", "d") => "s", ("s", "e") => "¦", ("s", "g") => "s", ("s", "l") => "s", ("s", "m") => "s", ("s", "n") => "s", ("s", "p") => "¦", ("s", "ā") => "¦", ("s", "ē") => "¦", ("s", "ō") => "¦", ("s", "ū") => "¦", ("us", "d") => "e¦", ("us", "e") => "us", ("us", "g") => "us", ("us", "l") => "e¦", ("us", "m") => "e¦", ("us", "n") => "e¦", ("us", "p") => "us", ("us", "ā") => "us", ("us", "ē") => "us", ("us", "ō") => "us", ("us", "ū") => "us", ("ō", "d") => "i¦", ("ō", "e") => "ō", ("ō", "g") => "i¦", ("ō", "l") => "ō", ("ō", "m") => "ō", ("ō", "n") => "ō", ("ō", "p") => "ō", ("ō", "ā") => "ō", ("ō", "ē") => "ō", ("ō", "ō") => "ō", ("ō", "ū") => "ō"];
     }
     rules {
-        // s → ∅ after [e|p|ā|ē|ō|ū]; ō → i after [d|g]; us → e after [d|l|m|n] in alternating stems (ˇ), before +[e|i|n|r|t|u|ē]: 862 words (ōs, genus, onus, cōs), 0 forms wrong.
+        // s → ∅ after [e|p|ā|ē|ō|ū]; ō → i after [d|g]; us → e after [d|l|m|n] in alternating stems (ˇ), before +[e|i|n|r|t|u|ē]: 863 words (ōs, genus, onus, cōs), 0 forms wrong.
         law0: "{x:[s|us|ō]}" => "{x|law0[l]}" / "{l:[d|e|g|l|m|n|p|ā|ē|ō|ū]}" _ "+{[e|i|n|r|t|u|ē]}{![ˇ]*}ˇ$";
         // s+t → +t: 7 words (erysipelas, mārs, rinoceros, quirīs), 0 forms wrong.
         law1: "s+t" => "+t";
-        // x+e → +ce: 328 words (bōx, lynx, hallux, generātrīx), 18 forms wrong.
+        // x+e → +ce: 329 words (bōx, lynx, hallux, generātrīx), 18 forms wrong.
         law2: "x+e" => "+ce";
-        // x+ē → +cē: 326 words (bōx, lynx, hallux, generātrīx), 36 forms wrong.
+        // x+ē → +cē: 327 words (bōx, lynx, hallux, generātrīx), 36 forms wrong.
         law3: "x+ē" => "+cē";
         // i+i → i+: 15 words (axis, anguis, orexis, unguis), 0 forms wrong.
         law4: "i+i" => "i+";

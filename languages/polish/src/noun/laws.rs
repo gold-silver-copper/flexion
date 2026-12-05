@@ -16,11 +16,11 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // [k|l]+y → +i: 418 words (orka, mokka, siarka, szermierka), 0 forms wrong.
+        // [k|l]+y → +i: 421 words (orka, mokka, siarka, szermierka), 0 forms wrong.
         law0: "{x:[k|l]}+y" => "{x}+i";
         // k+z → +c: 15 words (mokka, krzemionka, krowianka, czerwonka), 0 forms wrong.
         law1: "k+z" => "+c";
-        // [r|c]+i → +z: 1,060 words (barter, zero, spacer, war), 17 forms wrong.
+        // [r|c]+i → +z: 1,062 words (barter, zero, spacer, war), 17 forms wrong.
         law2: "{x:[r|c]}+i" => "{x}+z";
         // d+i → d+zi: 651 words (pseudo, standard, absurd, keyboard), 0 forms wrong.
         law3: "d+i" => "d+zi";
@@ -36,7 +36,7 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law8: "g+y" => "g+i";
         // t+z → +ci: 351 words (arietta, kobieta, herbata, rata), 0 forms wrong.
         law9: "t+z" => "+ci";
-        // ł+i → +l: 232 words (muskuł, muł, pedał, brokuł), 0 forms wrong.
+        // ł+i → +l: 233 words (muskuł, muł, pedał, brokuł), 0 forms wrong.
         law10: "ł+i" => "+l";
         // h+i → h+: 35 words (echo, parch, rancho, ucho), 0 forms wrong.
         law11: "h+i" => "h+";

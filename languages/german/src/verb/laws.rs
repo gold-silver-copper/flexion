@@ -18,7 +18,7 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
     rules {
         // [s|z|ß|x]+s → +: 321 words (pflanzen, aasen, pissen, boxen), 26 forms wrong.
         law0: "{x:[s|z|ß|x]}+s" => "{x}+";
-        // [t|d]+t → +et: 356 words (listen, bitten, rotten, arbeiten), 256 forms wrong.
+        // [t|d]+t → +et: 357 words (listen, bitten, rotten, arbeiten), 256 forms wrong.
         law1: "{x:[t|d]}+t" => "{x}+et";
         // d+s → d+es: 98 words (landen, baden, laden, reden), 2 forms wrong.
         law2: "d+s" => "d+es";

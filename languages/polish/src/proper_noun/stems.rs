@@ -30,24 +30,24 @@ pub(super) static SLOTS: [Slot<'static>; 3] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 24] = [
-    // lemma like zachariasz: 7,837 words.
+    // lemma like zachariasz: 7,836 words.
     EndingTable {
         name: Cow::Borrowed("zachariasz"),
-        words: 7837,
+        words: 7836,
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~a\t",)),
     },
-    // lemma like dąbrowa: 2,677 words.
+    // lemma like dąbrowa: 2,678 words.
     EndingTable {
         name: Cow::Borrowed("dąbrowa"),
-        words: 2677,
+        words: 2678,
         slot: 0,
         table: Cow::Borrowed(concat!("~a\t", "~ę\t",)),
     },
-    // lemma like birmingham: 1,085 words.
+    // lemma like birmingham: 1,087 words.
     EndingTable {
         name: Cow::Borrowed("birmingham"),
-        words: 1085,
+        words: 1087,
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~\t",)),
     },
@@ -72,17 +72,17 @@ pub(super) static TABLES: [EndingTable<'static>; 24] = [
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~go\t",)),
     },
-    // pl like zachariasz: 15,481 words.
+    // pl like zachariasz: 15,484 words.
     EndingTable {
         name: Cow::Borrowed("zachariasz"),
-        words: 15481,
+        words: 15484,
         slot: 1,
         table: Cow::Borrowed(concat!("~\t", "~\t",)),
     },
-    // gen_sg like zachariasz: 7,634 words.
+    // gen_sg like zachariasz: 7,635 words.
     EndingTable {
         name: Cow::Borrowed("zachariasz"),
-        words: 7634,
+        words: 7635,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~a\t~ów\t",
@@ -93,10 +93,10 @@ pub(super) static TABLES: [EndingTable<'static>; 24] = [
             "~u\t",
         )),
     },
-    // gen_sg like dąbrowa: 1,627 words.
+    // gen_sg like dąbrowa: 1,628 words.
     EndingTable {
         name: Cow::Borrowed("dąbrowa"),
-        words: 1627,
+        words: 1628,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~y\t~ów\t",
@@ -135,10 +135,10 @@ pub(super) static TABLES: [EndingTable<'static>; 24] = [
             "~ie\t",
         )),
     },
-    // gen_sg like lipowiec: 381 words.
+    // gen_sg like lipowiec: 382 words.
     EndingTable {
         name: Cow::Borrowed("lipowiec"),
-        words: 381,
+        words: 382,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~a\t~ów\t",
@@ -149,10 +149,10 @@ pub(super) static TABLES: [EndingTable<'static>; 24] = [
             "~ze\t",
         )),
     },
-    // gen_sg like birmingham: 301 words.
+    // gen_sg like birmingham: 302 words.
     EndingTable {
         name: Cow::Borrowed("birmingham"),
-        words: 301,
+        words: 302,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~u\t~ów\t",
@@ -177,10 +177,10 @@ pub(super) static TABLES: [EndingTable<'static>; 24] = [
             "~cie\t",
         )),
     },
-    // gen_sg like aleksandrów: 215 words.
+    // gen_sg like aleksandrów: 216 words.
     EndingTable {
         name: Cow::Borrowed("aleksandrów"),
-        words: 215,
+        words: 216,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~a\t~ów\t",

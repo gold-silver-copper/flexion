@@ -24,15 +24,15 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law12 = [("g", "n") => "k¦", ("n", "n") => "t¦"];
     }
     rules {
-        // A → a after a, o, u, å; ä after y, ä, ö, none (the nearest of a, o, u, y, ä, å, ö before it, as written): 7,796 words (israel, bangladesh, bahrain, burundi), 1,033 forms wrong.
+        // A → a after a, o, u, å; ä after y, ä, ö, none (the nearest of a, o, u, y, ä, å, ö before it, as written): 7,814 words (israel, bangladesh, bahrain, burundi), 1,078 forms wrong.
         law0[iterative]: "{x:[A]}" => "{x|law0[t]}" / "{t:[a|o|u|y|ä|å|ö]?}{g:![a|o|u|y|ä|å|ö]*}" _ "";
         // I → i after -, c, i, none; e after p, ä (the nearest of -, c, i, p, ä before it, as written): 730 words (israel, bangladesh, bahrain, bhutan), 731 forms wrong.
         law1[iterative]: "{x:[I]}" => "{x|law1[t]}" / "{t:[-|c|i|p|ä]?}{g:![-|c|i|p|ä]*}" _ "";
-        // V → that letter; o after none (the nearest of a, e, i, o, u, y, ä, å, ö before it, as written): 8,985 words (israel, latvia, algeria, tunisia), 0 forms wrong.
+        // V → that letter; o after none (the nearest of a, e, i, o, u, y, ä, å, ö before it, as written): 9,007 words (israel, latvia, algeria, tunisia), 0 forms wrong.
         law2[iterative]: "{x:[V]}" => "{x|law2[t]}" / "{t:[a|e|i|o|u|y|ä|å|ö]?}{g:![a|e|i|o|u|y|ä|å|ö]*}" _ "";
         // E → that letter; a after none (the nearest of a, e, i, m, ä before it, as written): 166 words (susi, krapu, kuopio, tapio), 10 forms wrong.
         law3[iterative]: "{x:[E]}" => "{x|law3[t]}" / "{t:[a|e|i|m|ä]?}{g:![a|e|i|m|ä]*}" _ "";
-        // k → ∅ after [k|l|o|ä]; t → d after [e|h|i|o|u]; t → n after n; p → ∅ after p; k → g after n; t → r after r; p → m after m; p → v after [a|r]; t → l after l in alternating stems (ˇ), before +[a|i|ä][k|l|t], +[a|i|ä]n$, +[a|i|ä]s.., +ei.$, +ei.[^a|e|i|o|u|y|ä|å|ö], +e[k|l|t], +en$, +es.., +o.[d|k|l|s|t], +o.n$, +ö.[d|h|k|l|s|t], i+[k|l|t], i+s.., [o|u|ö]+i.$, [o|u|ö]+i.[^a|e|i|o|u|y|ä|å|ö], [o|u|ö]+[k|l|t], [o|u|ö]+n$, [o|u|ö]+s..: 1,149 words (helsinki, ahti, ahto, lähi-itä), 94 forms wrong.
+        // k → ∅ after [k|l|o|ä]; t → d after [e|h|i|o|u]; t → n after n; p → ∅ after p; k → g after n; t → r after r; p → m after m; p → v after [a|r]; t → l after l in alternating stems (ˇ), before +[a|i|ä][k|l|t], +[a|i|ä]n$, +[a|i|ä]s.., +ei.$, +ei.[^a|e|i|o|u|y|ä|å|ö], +e[k|l|t], +en$, +es.., +o.[d|k|l|s|t], +o.n$, +ö.[d|h|k|l|s|t], i+[k|l|t], i+s.., [o|u|ö]+i.$, [o|u|ö]+i.[^a|e|i|o|u|y|ä|å|ö], [o|u|ö]+[k|l|t], [o|u|ö]+n$, [o|u|ö]+s..: 1,155 words (helsinki, ahti, ahto, lähi-itä), 94 forms wrong.
         law4: "{x:[k|p|t]}" => "{x|law4[l]}" / "{l:[a|e|h|i|k|l|m|n|o|p|r|u|ä]}" _ "+{[a|i|ä]}{[k|l|t]}{![ˇ]*}ˇ$" | "+{[a|i|ä]}{[n]}ˇ$" | "+{[a|i|ä]}{[s]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹]}{![ˇ]*}ˇ$" | "+{[e]}{[i]}{![+|ˇ|¦|°|‹]}ˇ$" | "+{[e]}{[i]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹|a|e|i|o|u|y|ä|å|ö]}{![ˇ]*}ˇ$" | "+{[e]}{[k|l|t]}{![ˇ]*}ˇ$" | "+{[e]}{[n]}ˇ$" | "+{[e]}{[s]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹]}{![ˇ]*}ˇ$" | "+{[o]}{![+|ˇ|¦|°|‹]}{[d|k|l|s|t]}{![ˇ]*}ˇ$" | "+{[o]}{![+|ˇ|¦|°|‹]}{[n]}ˇ$" | "+{[ö]}{![+|ˇ|¦|°|‹]}{[d|h|k|l|s|t]}{![ˇ]*}ˇ$" | "{[i]}+{[k|l|t]}{![ˇ]*}ˇ$" | "{[i]}+{[s]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹]}{![ˇ]*}ˇ$" | "{[o|u|ö]}+{[i]}{![+|ˇ|¦|°|‹]}ˇ$" | "{[o|u|ö]}+{[i]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹|a|e|i|o|u|y|ä|å|ö]}{![ˇ]*}ˇ$" | "{[o|u|ö]}+{[k|l|t]}{![ˇ]*}ˇ$" | "{[o|u|ö]}+{[n]}ˇ$" | "{[o|u|ö]}+{[s]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹]}{![ˇ]*}ˇ$";
         // [n|r|t|l|k|d|s|m|v|g|h|š|x|f|c|b|ž|j]+ks → +iks: 8 words (nepal, paul, pjongjang, palander), 0 forms wrong.
         law5: "{x:[n|r|t|l|k|d|s|m|v|g|h|š|x|f|c|b|ž|j]}+ks" => "{x}+iks";
@@ -42,7 +42,7 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law7: "{x:[n|r|t|l|k|d|s|m|v|g|h|š|x|f|c|b|ž]}+nn" => "{x}+inn";
         // [n|r|t|l|k|d|s|m|v|g|h|š|x|f|c|b|ž]+ns → +ins: 8 words (nepal, paul, pjongjang, palander), 0 forms wrong.
         law8: "{x:[n|r|t|l|k|d|s|m|v|g|h|š|x|f|c|b|ž]}+ns" => "{x}+ins";
-        // t → ∅ after t in alternating stems (ˇ), before +[a|i][k|l|t], +[a|i]n$, +[a|i]s.., +e.[^a|e|i|o|u|y|ä|å|ö]$, +e.[^a|e|i|o|u|y|ä|å|ö][^a|e|i|o|u|y|ä|å|ö], +o.[d|k|l|s|t], +o.n$, +ä[k|l|t], +äs.., .+i.$, .+i.[^a|e|i|o|u|y|ä|å|ö], .+[k|l|t], .+n$, .+s..: 180 words (raamattu, kettu, otto, korintti), 0 forms wrong.
+        // t → ∅ after t in alternating stems (ˇ), before +[a|i][k|l|t], +[a|i]n$, +[a|i]s.., +e.[^a|e|i|o|u|y|ä|å|ö]$, +e.[^a|e|i|o|u|y|ä|å|ö][^a|e|i|o|u|y|ä|å|ö], +o.[d|k|l|s|t], +o.n$, +ä[k|l|t], +äs.., .+i.$, .+i.[^a|e|i|o|u|y|ä|å|ö], .+[k|l|t], .+n$, .+s..: 181 words (raamattu, kettu, otto, korintti), 0 forms wrong.
         law9: "t" => "¦" / "{[t]}" _ "+{[a|i]}{[k|l|t]}{![ˇ]*}ˇ$" | "+{[a|i]}{[n]}ˇ$" | "+{[a|i]}{[s]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹]}{![ˇ]*}ˇ$" | "+{[e]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹|a|e|i|o|u|y|ä|å|ö]}ˇ$" | "+{[e]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹|a|e|i|o|u|y|ä|å|ö]}{![+|ˇ|¦|°|‹|a|e|i|o|u|y|ä|å|ö]}{![ˇ]*}ˇ$" | "+{[o]}{![+|ˇ|¦|°|‹]}{[d|k|l|s|t]}{![ˇ]*}ˇ$" | "+{[o]}{![+|ˇ|¦|°|‹]}{[n]}ˇ$" | "+{[ä]}{[k|l|t]}{![ˇ]*}ˇ$" | "+{[ä]}{[s]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹]}{![ˇ]*}ˇ$" | "{![+|ˇ|¦|°|‹]}+{[i]}{![+|ˇ|¦|°|‹]}ˇ$" | "{![+|ˇ|¦|°|‹]}+{[i]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹|a|e|i|o|u|y|ä|å|ö]}{![ˇ]*}ˇ$" | "{![+|ˇ|¦|°|‹]}+{[k|l|t]}{![ˇ]*}ˇ$" | "{![+|ˇ|¦|°|‹]}+{[n]}ˇ$" | "{![+|ˇ|¦|°|‹]}+{[s]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹]}{![ˇ]*}ˇ$";
         // em+t → e+nt: 17 words (hyväntoivonniemi, rovaniemi, kirkkoniemi, pelkosenniemi), 0 forms wrong.
         law10: "em+t" => "e+nt";

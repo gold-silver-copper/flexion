@@ -21,17 +21,17 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law2 = [("A", "o") => "o", ("A", "u") => "a", ("A", "") => "a"];
     }
     rules {
-        // E → e after  , e, i, none; a after a, o, u, ı (the nearest of  , a, e, i, o, u, ı before it, as written): 2,368 words (ekmek, oynamak, silmek, ezberlemek), 2,548 forms wrong.
+        // E → e after  , e, i, none; a after a, o, u, ı (the nearest of  , a, e, i, o, u, ı before it, as written): 2,376 words (ekmek, oynamak, silmek, ezberlemek), 2,548 forms wrong.
         law0[iterative]: "{x:[E]}" => "{x|law0[t]}" / "{t:[ |a|e|i|o|u|ı]?}{g:![ |a|e|i|o|u|ı]*}" _ "";
-        // I → i after  , e, i, none; ı after a, ı; u after o, u; ü after ö, ü (the nearest of  , a, e, i, o, u, ö, ü, ı before it, as written): 2,368 words (ekmek, oynamak, silmek, ezberlemek), 24 forms wrong.
+        // I → i after  , e, i, none; ı after a, ı; u after o, u; ü after ö, ü (the nearest of  , a, e, i, o, u, ö, ü, ı before it, as written): 2,376 words (ekmek, oynamak, silmek, ezberlemek), 24 forms wrong.
         law1[iterative]: "{x:[I]}" => "{x|law1[t]}" / "{t:[ |a|e|i|o|u|ö|ü|ı]?}{g:![ |a|e|i|o|u|ö|ü|ı]*}" _ "";
-        // A → o after o; a after u, none (the nearest of o, u before it, as written): 56 words (pişman olmak, tıraş olmak, ıslık çalmak, kış uykusuna yatmak), 0 forms wrong.
+        // A → o after o; a after u, none (the nearest of o, u before it, as written): 57 words (pişman olmak, tıraş olmak, ıslık çalmak, kış uykusuna yatmak), 0 forms wrong.
         law2[iterative]: "{x:[A]}" => "{x|law2[t]}" / "{t:[o|u]?}{g:![o|u]*}" _ "";
-        // [ş|t|k|p|ç|s]+d → +t: 470 words (ekmek, bitmek, vazgeçmek, yapışmak), 0 forms wrong.
+        // [ş|t|k|p|ç|s]+d → +t: 471 words (ekmek, bitmek, vazgeçmek, yapışmak), 0 forms wrong.
         law3: "{x:[ş|t|k|p|ç|s]}+d" => "{x}+t";
         // [r|l|y|ğ|z|n|v|ı]+tı → +dı: 29 words (yazmak, kaymak, anmak, saymak), 0 forms wrong.
         law4: "{x:[r|l|y|ğ|z|n|v|ı]}+tı" => "{x}+dı";
-        // [y|r|ğ|n|m|l|z|v|u]+tu → +du: 34 words (kurmak, donmak, sormak, duymak), 0 forms wrong.
+        // [y|r|ğ|n|m|l|z|v|u]+tu → +du: 36 words (kurmak, donmak, sormak, duymak), 0 forms wrong.
         law5: "{x:[y|r|ğ|n|m|l|z|v|u]}+tu" => "{x}+du";
         // [s|ç|ğ]+ır → +ar: 18 words (basmak, asmak, kısmak, tırsmak), 0 forms wrong.
         law6: "{x:[s|ç|ğ]}+ır" => "{x}+ar";

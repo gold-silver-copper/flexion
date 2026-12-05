@@ -105,19 +105,19 @@ const F_AS_M: [u16; 6] = [0, 1, 0, 1, 4, 5];
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `duro`: 14,430 words.
+    /// Like `duro`: 14,477 words.
     Duro,
-    /// Like `natural`: 6,580 words.
+    /// Like `natural`: 6,601 words.
     Natural,
-    /// Like `simple`: 1,142 words.
+    /// Like `simple`: 1,143 words.
     Simple,
     /// Like `entrador`: 983 words.
     Entrador,
-    /// Like `santiagués`: 552 words.
+    /// Like `santiagués`: 553 words.
     Santiagués,
-    /// Like `tuanis`: 492 words.
+    /// Like `tuanis`: 494 words.
     Tuanis,
-    /// Like `piola`: 126 words.
+    /// Like `piola`: 127 words.
     Piola,
     /// Like `rapaz`: 61 words.
     Rapaz,
@@ -173,20 +173,20 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 15] = [
-    // Duro: 14,430 words (chiapaneco, perro, centavo, derecho, monetario, paceño).
-    declension!("duro", 14430, "~o";
+    // Duro: 14,477 words (chiapaneco, perro, centavo, derecho, monetario, paceño).
+    declension!("duro", 14477, "~o";
     m: "~o", "~os";
     f: "~a", "~as";
     superlative: "~ísimo";
     ),
-    // Natural: 6,580 words (deal, abactinal, abaxial, abdominal, aboral, accidental).
-    declension!("natural", 6580, "~";
+    // Natural: 6,601 words (deal, abactinal, abaxial, abdominal, aboral, accidental).
+    declension!("natural", 6601, "~";
     stem lemma: "~- like natural";
     stem adjective_pl: "~es- like natural";
     superlative: "~ísimo";
     ),
-    // Simple: 1,142 words (abominable, abrogable, acceptable, viable, vegetable, habitable).
-    declension!("simple", 1142, "~~";
+    // Simple: 1,143 words (abominable, abrogable, acceptable, viable, vegetable, habitable).
+    declension!("simple", 1143, "~~";
     stem lemma: "~~- like natural";
     stem adjective_pl: "~~es- like natural";
     superlative: "~d~ísimo";
@@ -196,14 +196,14 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 15] = [
     m: "~", "~es";
     superlative: derived;
     ),
-    // Santiagués: 552 words (chingón, catalán, japonés, luxemburgués, inglés, francés). Like Entrador with `ˇ` after each pattern.
-    declension!("santiagués", 552, "~ˇ", like Entrador with "ˇ";
+    // Santiagués: 553 words (chingón, catalán, japonés, luxemburgués, inglés, francés). Like Entrador with `ˇ` after each pattern.
+    declension!("santiagués", 553, "~ˇ", like Entrador with "ˇ";
     ),
-    // Tuanis: 492 words (gratis, acid, tao, bio, beige, magenta). Like Natural.
-    declension!("tuanis", 492, "~", like Natural as PL_AS_SG;
+    // Tuanis: 494 words (gratis, acid, tao, bio, beige, magenta). Like Natural.
+    declension!("tuanis", 494, "~", like Natural as PL_AS_SG;
     ),
-    // Piola: 126 words (touch, fit, heavy, teen, gourmet, pop). Like Natural, except in 1 cell: superlative.
-    declension!("piola", 126, "~", like Natural;
+    // Piola: 127 words (touch, fit, heavy, teen, gourmet, pop). Like Natural, except in 1 cell: superlative.
+    declension!("piola", 127, "~", like Natural;
     stem adjective_pl: "~s- like natural";
     superlative: "~lísimo";
     ),

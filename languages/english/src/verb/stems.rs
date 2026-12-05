@@ -28,24 +28,24 @@ pub(super) static SLOTS: [Slot<'static>; 3] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 7] = [
-    // lemma like settle: 18,063 words.
+    // lemma like settle: 18,160 words.
     EndingTable {
         name: Cow::Borrowed("settle"),
-        words: 18063,
+        words: 18160,
         slot: 0,
         table: Cow::Borrowed("~\t~s\t"),
     },
-    // lemma like pass: 2,095 words.
+    // lemma like pass: 2,096 words.
     EndingTable {
         name: Cow::Borrowed("pass"),
-        words: 2095,
+        words: 2096,
         slot: 0,
         table: Cow::Borrowed("~\t~es\t"),
     },
-    // past like settle: 37,551 words.
+    // past like settle: 37,707 words.
     EndingTable {
         name: Cow::Borrowed("settle"),
-        words: 37551,
+        words: 37707,
         slot: 1,
         table: Cow::Borrowed("~\t~\t"),
     },

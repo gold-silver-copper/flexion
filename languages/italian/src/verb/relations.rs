@@ -16,12 +16,12 @@ use flexion::{Relation, relation};
 pub(super) static RELATIONS: [Relation<'static>; 55] = [
     // PRES_1_SG, from PRES_3_SG.
     relation!(PRES_1_SG, [PRES_3_SG], [("du~e", "d~go"), ("ti~e", "t~go"), ("~", "~ccio"), ("~", "~do"), ("~a", "~o"), ("~e", "~cio"), ("~e", "~ggo"), ("~e", "~go"), ("~e", "~io"), ("~e", "~o"), ("~glie", "~lgo"), ("~gne", "~ngo"), ("~iene", "~engo"), ("~re", "~io"), ("~uole", "~oglio"), ("~uole", "~olgo"), ("~uò", "~osso"), ("~à", "~accio"), ("~à", "~o"), ("~à", "~ò")], rules {
-        "" => [4 9258, 9 2062, 7 76, 12 50, 17 31, 10 23, 6 21, 5 15, 8 13, 13 11, 11 10, 19 7, 14 6, 2 4, 0 2, 1 2, 3 2, 15 2, 16 2, 18 2],
-        "a" => [4 9258, 2 4, 3 2],
+        "" => [4 9265, 9 2064, 7 76, 12 50, 17 31, 10 23, 6 21, 5 15, 8 13, 13 11, 11 10, 19 7, 14 6, 2 4, 0 2, 1 2, 3 2, 15 2, 16 2, 18 2],
+        "a" => [4 9265, 2 4, 3 2],
         "fa" => [4 106, 2 4],
         "sfa" => [2 2],
         "va" => [4 147, 3 2],
-        "e" => [9 2062, 7 76, 12 50, 10 23, 6 21, 5 15, 8 13, 13 11, 11 10, 14 6, 0 2, 1 2, 15 2],
+        "e" => [9 2064, 7 76, 12 50, 10 23, 6 21, 5 15, 8 13, 13 11, 11 10, 14 6, 0 2, 1 2, 15 2],
         "ae" => [6 21],
         "ce" => [9 1074, 5 15, 8 11],
         "ace" => [5 15],
@@ -48,8 +48,8 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "are" => [13 7],
         "ore" => [13 4],
         "rre" => [9 19],
-        "te" => [9 173],
-        "ve" => [9 78],
+        "te" => [9 174],
+        "ve" => [9 79],
         "à" => [17 31, 19 7, 18 2],
         "dà" => [18 2, 19 1],
         "fà" => [17 31],
@@ -62,33 +62,42 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         2 => [
             "fa", "sfa",
         ],
+        3 => [
+            "va",
+        ],
+        4 => [
+            "va",
+        ],
         8 => [
             "empe",
         ],
         15 => [
             "sduole",
         ],
+        19 => [
+            "arivà",
+        ],
     }, true, None),
     // PRES_1_PL, from PRES_3_SG.
     relation!(PRES_1_PL, [PRES_3_SG], [("du~e", "d~iamo"), ("mu~e", "m~iamo"), ("si~e", "s~iamo"), ("su~a", "s~iamo"), ("ti~e", "t~iamo"), ("~", "~bbiamo"), ("~", "~cciamo"), ("~", "~mo"), ("~", "~ppiamo"), ("~a", "~hiamo"), ("~a", "~iamo"), ("~e", "~amo"), ("~e", "~ciamo"), ("~e", "~iamo"), ("~iede", "~ediamo"), ("~iene", "~eniamo"), ("~re", "~iamo"), ("~sce", "~amo"), ("~uoca", "~ochiamo"), ("~uola", "~oliamo"), ("~uole", "~ogliamo"), ("~uole", "~oliamo"), ("~uona", "~oniamo"), ("~uora", "~oriamo"), ("~uore", "~oriamo"), ("~uò", "~ossiamo"), ("~à", "~acciamo"), ("~à", "~appiamo"), ("~à", "~iamo")], rules {
-        "" => [10 6507, 7 1630, 13 1198, 9 1107, 17 957, 15 50, 11 33, 26 31, 12 14, 20 6, 14 5, 28 5, 6 4, 18 4, 27 3, 0 2, 1 2, 2 2, 3 2, 4 2, 5 2, 8 2, 16 2, 19 2, 21 2, 22 2, 23 2, 24 2, 25 2],
-        "a" => [10 6507, 7 1625, 9 1107, 6 4, 18 4, 3 2, 5 2, 8 2, 19 2, 22 2, 23 2],
+        "" => [10 6513, 7 1631, 13 1200, 9 1107, 17 957, 15 50, 11 33, 26 31, 12 14, 20 6, 14 5, 28 5, 6 4, 18 4, 27 3, 0 2, 1 2, 2 2, 3 2, 4 2, 5 2, 8 2, 16 2, 19 2, 21 2, 22 2, 23 2, 24 2, 25 2],
+        "a" => [10 6513, 7 1626, 9 1107, 6 4, 18 4, 3 2, 5 2, 8 2, 19 2, 22 2, 23 2],
         "ba" => [10 96],
         "ca" => [9 861, 18 4, 7 1],
         "ica" => [9 427],
         "oca" => [9 32, 18 4],
-        "da" => [10 348],
+        "da" => [10 349],
         "ea" => [10 36],
         "fa" => [10 106, 6 4],
         "sfa" => [6 2],
         "ga" => [9 246],
         "ia" => [7 1623],
-        "la" => [10 915, 19 2, 3 1],
+        "la" => [10 915, 19 2, 3 1, 7 1],
         "uola" => [10 4, 19 2, 3 1],
         "ma" => [10 269],
         "na" => [10 972, 22 2, 3 1],
         "uona" => [10 3, 22 2, 3 1],
-        "pa" => [10 211],
+        "pa" => [10 212],
         "ra" => [10 831, 23 2],
         "uora" => [10 4, 23 2],
         "sa" => [10 292, 8 2],
@@ -96,8 +105,8 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "ua" => [10 76],
         "va" => [10 146],
         "xa" => [10 8],
-        "za" => [10 1025],
-        "e" => [13 1198, 17 957, 15 50, 11 33, 12 14, 20 6, 7 5, 14 5, 0 2, 1 2, 2 2, 4 2, 16 2, 21 2, 24 2],
+        "za" => [10 1029],
+        "e" => [13 1200, 17 957, 15 50, 11 33, 12 14, 20 6, 7 5, 14 5, 0 2, 1 2, 2 2, 4 2, 16 2, 21 2, 24 2],
         "ae" => [13 21],
         "be" => [13 8],
         "ce" => [17 957, 13 125, 12 14, 7 2],
@@ -131,9 +140,9 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "re" => [13 44, 1 2, 16 2, 24 2],
         "ore" => [1 2, 24 2],
         "se" => [13 6],
-        "te" => [13 173],
+        "te" => [13 174],
         "ue" => [13 19],
-        "ve" => [13 77],
+        "ve" => [13 78],
         "à" => [26 31, 28 5, 27 3],
         "dà" => [28 3],
         "fà" => [26 31],
@@ -142,11 +151,11 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
     } listed {}, false, None),
     // PRES_2_SG, from PRES_3_SG.
     relation!(PRES_2_SG, [PRES_3_SG], [("~", "~i"), ("~a", "~"), ("~a", "~hi"), ("~a", "~i"), ("~e", "~"), ("~e", "~i"), ("~le", "~i"), ("~à", "~ai"), ("~ò", "~oi")], rules {
-        "" => [3 6547, 5 2256, 1 1591, 2 1113, 7 41, 4 33, 0 15, 6 5, 8 2],
-        "a" => [3 6547, 1 1591, 2 1113, 0 14],
+        "" => [3 6554, 5 2258, 1 1591, 2 1113, 7 41, 4 33, 0 15, 6 5, 8 2],
+        "a" => [3 6554, 1 1591, 2 1113, 0 14],
         "ba" => [3 96],
         "ca" => [2 867],
-        "da" => [3 348],
+        "da" => [3 349],
         "ea" => [3 36],
         "fa" => [3 106, 0 4],
         "sfa" => [0 2],
@@ -160,18 +169,18 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "glia" => [1 223],
         "spia" => [3 2],
         "via" => [3 14, 1 12],
-        "la" => [3 918],
+        "la" => [3 919],
         "ma" => [3 269],
         "na" => [3 975],
-        "pa" => [3 211],
+        "pa" => [3 212],
         "ra" => [3 833],
         "sa" => [3 292, 0 2],
         "ta" => [3 1171, 0 2],
         "ua" => [3 76],
         "va" => [3 146, 0 3],
         "xa" => [3 8],
-        "za" => [3 1025],
-        "e" => [5 2256, 4 33, 6 5],
+        "za" => [3 1029],
+        "e" => [5 2258, 4 33, 6 5],
         "ce" => [5 1101],
         "de" => [5 323],
         "ge" => [5 244],
@@ -179,7 +188,7 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "le" => [5 35, 6 5],
         "ole" => [5 6, 6 5],
         "ne" => [5 139],
-        "te" => [5 173],
+        "te" => [5 174],
         "à" => [7 41],
         "ò" => [8 2],
     } listed {
@@ -191,7 +200,7 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
     relation!(PRES_2_PL, [INFINITIVE], [], none, true, None),
     // PRES_3_SG, from GERUND.
     relation!(PRES_3_SG, [GERUND], [("s~ndo", "su~"), ("u~ndo", "o~"), ("~acendo", "~à"), ("~acendosi", "~à"), ("~ando", "~à"), ("~andosi", "~à"), ("~apendo", "~à"), ("~cendo", "~"), ("~cendosi", "~"), ("~edendo", "~iede"), ("~endo", "~gge"), ("~endo", "~isce"), ("~endo", "~sce"), ("~endosi", "~isce"), ("~endosi", "~sce"), ("~enendo", "~iene"), ("~enendosi", "~iene"), ("~ndo", "~"), ("~ndosi", "~"), ("~ocando", "~uoca"), ("~olando", "~uola"), ("~olendo", "~uole"), ("~onando", "~uona"), ("~otendo", "~uò")], rules {
-        "" => [17 8466, 18 2034, 11 734, 13 216, 15 37, 2 19, 3 14, 16 10, 9 5, 10 5, 12 5, 0 3, 4 3, 6 3, 1 2, 5 2, 7 2, 8 2, 14 2, 19 2, 20 2, 21 2, 22 2, 23 2],
+        "" => [17 8475, 18 2034, 11 734, 13 216, 15 37, 2 19, 3 14, 16 10, 9 5, 10 5, 12 5, 0 3, 4 3, 6 3, 1 2, 5 2, 7 2, 8 2, 14 2, 19 2, 20 2, 21 2, 22 2, 23 2],
         "i" => [18 2034, 13 216, 3 14, 16 10, 5 2, 8 2, 14 2],
         "andosi" => [18 1740, 5 2],
         "endosi" => [18 294, 13 216, 3 14, 16 10, 8 2, 14 2],
@@ -207,10 +216,10 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "rendosi" => [13 44, 18 7],
         "vendosi" => [18 18, 13 1],
         "zendosi" => [13 8],
-        "o" => [17 8466, 11 734, 15 37, 2 19, 9 5, 10 5, 12 5, 0 3, 4 3, 6 3, 1 2, 7 2, 19 2, 20 2, 21 2, 22 2, 23 2],
-        "ando" => [17 7509, 4 3, 0 2, 19 2, 20 2, 22 2],
+        "o" => [17 8475, 11 734, 15 37, 2 19, 9 5, 10 5, 12 5, 0 3, 4 3, 6 3, 1 2, 7 2, 19 2, 20 2, 21 2, 22 2, 23 2],
+        "ando" => [17 7516, 4 3, 0 2, 19 2, 20 2, 22 2],
         "ocando" => [17 26, 19 2],
-        "endo" => [17 957, 11 734, 15 37, 2 19, 9 5, 10 5, 12 5, 6 3, 1 2, 7 2, 21 2, 23 2, 0 1],
+        "endo" => [17 959, 11 734, 15 37, 2 19, 9 5, 10 5, 12 5, 6 3, 1 2, 7 2, 21 2, 23 2, 0 1],
         "aendo" => [17 12, 10 5, 11 1],
         "bendo" => [11 20, 17 7],
         "cendo" => [17 107, 11 24, 2 19, 7 2],
@@ -258,7 +267,7 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "correndo" => [17 17],
         "sendo" => [11 31, 17 5],
         "tessendo" => [17 5],
-        "tendo" => [17 126, 11 99, 23 2],
+        "tendo" => [17 127, 11 99, 23 2],
         "otendo" => [17 5, 23 2],
         "sistendo" => [17 13],
         "ttendo" => [17 68, 11 24],
@@ -267,7 +276,7 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "uttendo" => [11 6],
         "uendo" => [11 50, 17 13],
         "guendo" => [17 12, 11 4],
-        "vendo" => [17 59, 11 6],
+        "vendo" => [17 60, 11 6],
         "zendo" => [11 22],
     } listed {
         12 => [
@@ -279,14 +288,14 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
     }, true, None),
     // PRES_3_PL, from PRES_3_SG.
     relation!(PRES_3_PL, [PRES_3_SG], [("du~e", "d~gono"), ("ti~e", "t~gono"), ("~", "~nno"), ("~", "~no"), ("~a", "~eno"), ("~e", "~ciono"), ("~e", "~ggono"), ("~e", "~gono"), ("~e", "~iono"), ("~e", "~ono"), ("~glie", "~lgono"), ("~gne", "~ngono"), ("~ia", "~eno"), ("~iene", "~engono"), ("~re", "~iono"), ("~uole", "~ogliono"), ("~uole", "~olgono"), ("~uò", "~ossono"), ("~à", "~anno")], rules {
-        "" => [3 9254, 9 2062, 7 75, 13 50, 18 43, 10 23, 6 21, 2 14, 5 14, 8 13, 14 11, 11 10, 15 6, 0 2, 1 2, 4 2, 12 2, 16 2, 17 2],
-        "a" => [3 9250, 2 14, 4 2, 12 2],
+        "" => [3 9260, 9 2064, 7 75, 13 50, 18 43, 10 23, 6 21, 2 14, 5 14, 8 13, 14 11, 11 10, 15 6, 4 3, 0 2, 1 2, 12 2, 16 2, 17 2],
+        "a" => [3 9256, 2 14, 4 3, 12 2],
         "fa" => [3 106, 2 4],
         "sfa" => [2 2],
         "ha" => [3 3, 2 2],
         "cia" => [3 363, 12 2],
         "va" => [3 146, 2 3],
-        "e" => [9 2062, 7 75, 13 50, 10 23, 6 21, 5 14, 8 13, 14 11, 11 10, 15 6, 3 4, 0 2, 1 2, 16 2],
+        "e" => [9 2064, 7 75, 13 50, 10 23, 6 21, 5 14, 8 13, 14 11, 11 10, 15 6, 3 4, 0 2, 1 2, 16 2],
         "ae" => [6 21],
         "ce" => [9 1076, 5 14, 8 11],
         "ace" => [5 14],
@@ -313,8 +322,8 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "are" => [14 7],
         "ore" => [14 4],
         "rre" => [9 19],
-        "te" => [9 173],
-        "ve" => [9 78],
+        "te" => [9 174],
+        "ve" => [9 79],
         "à" => [18 43],
         "ò" => [17 2],
     } listed {
@@ -323,9 +332,6 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         ],
         2 => [
             "fa", "ha", "sa", "sfa", "sta", "va",
-        ],
-        4 => [
-            "nota",
         ],
         8 => [
             "empe",
@@ -340,28 +346,28 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
     // IMPF_1_SG, from PRES_2_PL.
     relation!(IMPF_1_SG, [PRES_2_PL], [], none, false, None),
     // IMPF_1_PL, from IMPF_1_SG.
-    relation!(IMPF_1_PL, [IMPF_1_SG], [("~o", "~amo"), ("~vo", "~mio")], rules {
-        "" => [0 11600, 1 12],
-        "gnevo" => [0 12, 1 2],
-        "ienivo" => [1 2],
+    relation!(IMPF_1_PL, [IMPF_1_SG], [("~o", "~amo"), ("~o", "~imo"), ("~vo", "~mio")], rules {
+        "" => [0 11608, 2 12, 1 2],
+        "gnevo" => [0 12, 2 2],
+        "ienivo" => [2 2],
     } listed {}, true, None),
     // IMPF_2_SG, from IMPF_1_SG.
     relation!(IMPF_2_SG, [IMPF_1_SG], [("~o", "~i")], rules {
-        "" => [0 11614],
+        "" => [0 11623],
     } listed {}, true, None),
     // IMPF_2_PL, from IMPF_1_SG.
-    relation!(IMPF_2_PL, [IMPF_1_SG], [("~o", "~ate"), ("~o", "~io")], rules {
-        "" => [0 11600, 1 12],
+    relation!(IMPF_2_PL, [IMPF_1_SG], [("~o", "~ate"), ("~o", "~io"), ("~o", "~ivo")], rules {
+        "" => [0 11608, 1 12, 2 2],
         "gnevo" => [0 12, 1 2],
         "ienivo" => [1 2],
     } listed {}, true, None),
     // IMPF_3_SG, from IMPF_1_SG.
     relation!(IMPF_3_SG, [IMPF_1_SG], [("~o", "~a")], rules {
-        "" => [0 11614],
+        "" => [0 11623],
     } listed {}, true, None),
     // IMPF_3_PL, from IMPF_1_SG.
     relation!(IMPF_3_PL, [IMPF_1_SG], [("~o", "~ano"), ("~o", "~eno")], rules {
-        "" => [0 11601, 1 13],
+        "" => [0 11609, 1 14],
         "gnevo" => [0 12, 1 2],
         "ienivo" => [1 2],
     } listed {}, true, None),
@@ -369,22 +375,22 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
     relation!(PAST_1_SG, [PRES_3_SG], [], none, false, None),
     // PAST_1_PL, from PAST_2_SG.
     relation!(PAST_1_PL, [PAST_2_SG], [("~", "~mo"), ("~sti", "~mmo")], rules {
-        "" => [1 11561, 0 14],
-        "si" => [0 12],
-        "ti" => [1 11561, 0 2],
+        "" => [1 11569, 0 15],
+        "si" => [0 13],
+        "ti" => [1 11569, 0 2],
     } listed {}, true, None),
     // PAST_2_SG, from IMPF_1_SG.
     relation!(PAST_2_SG, [IMPF_1_SG], [], none, false, None),
     // PAST_2_PL, from PAST_2_SG.
     relation!(PAST_2_PL, [PAST_2_SG], [("~", "~vo"), ("~i", "~e")], rules {
-        "" => [1 11562, 0 15],
-        "si" => [0 13],
-        "ti" => [1 11562, 0 2],
+        "" => [1 11570, 0 16],
+        "si" => [0 14],
+        "ti" => [1 11570, 0 2],
     } listed {}, true, None),
     // PAST_3_SG, from PAST_1_SG.
     relation!(PAST_3_SG, [PAST_1_SG], [("~ai", "~o"), ("~ai", "~ò"), ("~ei", "~é"), ("~i", "~"), ("~i", "~e"), ("~ii", "~ì")], rules {
-        "" => [1 9236, 4 1198, 5 1060, 2 55, 0 22, 3 8],
-        "ai" => [1 9236, 0 22],
+        "" => [1 9243, 4 1199, 5 1060, 2 56, 0 22, 3 8],
+        "ai" => [1 9243, 0 22],
         "eai" => [1 32, 0 5],
         "iai" => [1 1608, 0 16],
         "aiai" => [1 18, 0 5],
@@ -394,7 +400,7 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "bi" => [4 24],
         "ci" => [4 40],
         "di" => [4 30],
-        "ei" => [2 55],
+        "ei" => [2 56],
         "ii" => [5 1060, 3 7],
         "li" => [4 5],
         "ni" => [4 55],
@@ -402,7 +408,7 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "si" => [4 897],
         "ti" => [4 95],
         "ui" => [4 18, 3 1],
-        "vi" => [4 17],
+        "vi" => [4 18],
     } listed {
         3 => [
             "fui",
@@ -410,12 +416,12 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
     }, true, None),
     // PAST_3_PL, from PAST_1_SG.
     relation!(PAST_3_PL, [PAST_1_SG], [("~ai", "~orno"), ("~i", "~eno"), ("~i", "~ero"), ("~i", "~rono")], rules {
-        "" => [3 10376, 2 1189, 1 8, 0 5],
-        "ai" => [3 9253, 0 5],
+        "" => [3 10383, 2 1190, 1 8, 0 6],
+        "ai" => [3 9259, 0 6],
         "bi" => [2 24],
         "ci" => [2 40],
         "di" => [2 28, 1 2],
-        "ei" => [3 55],
+        "ei" => [3 56],
         "ii" => [3 1067],
         "li" => [2 5],
         "ni" => [2 53, 1 2],
@@ -426,21 +432,24 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "ensi" => [2 7, 1 2],
         "ti" => [2 95],
         "ui" => [2 18, 3 1],
-        "vi" => [2 17],
+        "vi" => [2 18],
     } listed {
+        1 => [
+            "agnedi", "arignedi", "intravinni", "vinni",
+        ],
         3 => [
             "fui",
         ],
     }, true, None),
     // FUT_1_SG, from PRES_3_SG.
     relation!(FUT_1_SG, [PRES_3_SG], [("mu~e", "m~irò"), ("su~a", "s~erò"), ("~", "~prò"), ("~", "~rraio"), ("~", "~rò"), ("~a", "~erò"), ("~a", "~herò"), ("~ce", "~rrò"), ("~ce", "~rò"), ("~e", "~irò"), ("~e", "~rrò"), ("~e", "~rò"), ("~gge", "~rrò"), ("~glie", "~rrò"), ("~ia", "~erò"), ("~iene", "~errò"), ("~le", "~rrò"), ("~ne", "~rrò"), ("~sce", "~rò"), ("~uoca", "~ocherò"), ("~uola", "~olerò"), ("~uole", "~orrò"), ("~uona", "~onerò"), ("~uora", "~orerò"), ("~uore", "~orirò"), ("~uò", "~otrò"), ("~ve", "~rrò"), ("~à", "~aprò"), ("~à", "~arò")], rules {
-        "" => [5 7364, 6 1108, 4 962, 18 958, 14 763, 9 96, 17 65, 15 53, 28 36, 7 35, 11 34, 8 21, 10 21, 21 9, 16 8, 26 8, 12 5, 19 4, 13 3, 27 3, 0 2, 1 2, 2 2, 3 2, 20 2, 22 2, 23 2, 24 2, 25 2],
-        "a" => [5 7364, 6 1108, 14 763, 4 8, 19 4, 1 2, 2 2, 20 2, 22 2, 23 2],
+        "" => [5 7370, 6 1108, 4 964, 18 958, 14 763, 9 96, 17 65, 15 53, 28 36, 7 35, 11 34, 8 21, 10 21, 21 9, 26 9, 16 8, 12 5, 19 4, 13 3, 27 3, 0 2, 1 2, 2 2, 3 2, 20 2, 22 2, 23 2, 24 2, 25 2],
+        "a" => [5 7370, 6 1108, 14 763, 4 9, 19 4, 1 2, 2 2, 20 2, 22 2, 23 2],
         "ba" => [5 96],
         "ca" => [6 862, 19 4],
         "ica" => [6 427],
         "oca" => [6 32, 19 4],
-        "da" => [5 348],
+        "da" => [5 349],
         "ea" => [5 36],
         "fa" => [5 106, 4 4],
         "sfa" => [4 2],
@@ -464,12 +473,12 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "uia" => [5 11],
         "via" => [5 26],
         "zia" => [5 90],
-        "la" => [5 915, 20 2, 1 1],
+        "la" => [5 915, 20 2, 1 1, 4 1],
         "uola" => [5 4, 20 2, 1 1],
         "ma" => [5 269],
         "na" => [5 972, 22 2, 1 1],
         "uona" => [5 3, 22 2, 1 1],
-        "pa" => [5 211],
+        "pa" => [5 212],
         "ra" => [5 831, 23 2],
         "uora" => [5 4, 23 2],
         "sa" => [5 292, 2 2],
@@ -477,8 +486,8 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "sta" => [5 135, 4 3],
         "ua" => [5 76],
         "va" => [5 146],
-        "za" => [5 1025],
-        "e" => [18 958, 4 954, 9 96, 17 65, 15 53, 7 35, 11 34, 8 21, 10 21, 21 9, 16 8, 26 8, 12 5, 13 3, 0 2, 24 2, 3 1],
+        "za" => [5 1029],
+        "e" => [18 958, 4 955, 9 96, 17 65, 15 53, 7 35, 11 34, 8 21, 10 21, 21 9, 26 9, 16 8, 12 5, 13 3, 0 2, 24 2, 3 1],
         "ae" => [10 21],
         "be" => [4 4, 9 4],
         "ce" => [18 958, 4 76, 7 35, 8 21, 9 5, 3 1],
@@ -526,20 +535,20 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "pre" => [9 7],
         "rre" => [4 19],
         "se" => [4 6],
-        "te" => [4 130, 9 43],
-        "nte" => [9 14],
+        "te" => [4 131, 9 43],
+        "nte" => [9 14, 4 1],
         "rte" => [9 18, 4 5],
         "este" => [9 11],
-        "iste" => [4 14],
         "tte" => [4 96],
         "ue" => [9 10, 4 9],
         "egue" => [9 10],
         "ngue" => [4 8],
-        "ve" => [4 62, 26 8, 11 4, 9 3],
-        "eve" => [26 8, 4 3],
+        "ve" => [4 62, 26 9, 11 4, 9 3],
+        "eve" => [26 9, 4 3],
         "ive" => [4 25, 11 4],
         "vive" => [11 4],
         "lve" => [4 19],
+        "ove" => [4 14],
         "rve" => [9 3, 4 1],
         "à" => [28 36, 27 3],
         "fà" => [28 31],
@@ -548,63 +557,75 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
     } listed {}, false, None),
     // FUT_1_PL, from FUT_1_SG.
     relation!(FUT_1_PL, [FUT_1_SG], [("~aio", "~emo"), ("~ò", "~emo")], rules {
-        "" => [1 11606, 0 2],
+        "" => [1 11615, 0 2],
         "o" => [0 2],
-        "ò" => [1 11606],
+        "ò" => [1 11615],
     } listed {}, true, None),
     // FUT_2_SG, from FUT_1_PL.
     relation!(FUT_2_SG, [FUT_1_PL], [("~emo", "~ai")], rules {
-        "" => [0 11608],
+        "" => [0 11617],
     } listed {}, true, None),
     // FUT_2_PL, from FUT_1_PL.
     relation!(FUT_2_PL, [FUT_1_PL], [("~mo", "~te")], rules {
-        "" => [0 11608],
+        "" => [0 11617],
     } listed {}, true, None),
     // FUT_3_SG, from FUT_1_SG.
     relation!(FUT_3_SG, [FUT_1_SG], [("~ò", "~à")], rules {
-        "" => [0 11606],
-    } listed {}, false, None),
+        "" => [0 11615],
+    } listed {}, true, None),
     // FUT_3_PL, from FUT_1_SG.
     relation!(FUT_3_PL, [FUT_1_SG], [("~ò", "~anno"), ("~ò", "~orno")], rules {
-        "" => [0 11602, 1 4],
+        "" => [0 11611, 1 4],
     } listed {}, false, None),
     // COND_1_SG, from FUT_1_SG.
-    relation!(COND_1_SG, [FUT_1_SG], [("~ò", "~ebbi"), ("~ò", "~ei")], rules {
-        "" => [1 11591, 0 11],
-    } listed {}, true, None),
+    relation!(COND_1_SG, [FUT_1_SG], [("~ò", "~ebbi"), ("~ò", "~ei"), ("~ò", "~ia")], rules {
+        "" => [1 11599, 0 11, 2 2],
+        "arò" => [1 44, 2 2],
+    } listed {}, false, None),
     // COND_1_PL, from FUT_1_SG.
-    relation!(COND_1_PL, [FUT_1_SG], [("~ò", "~emmo"), ("~ò", "~essimo")], rules {
-        "" => [0 11591, 1 11],
-    } listed {}, true, None),
+    relation!(COND_1_PL, [FUT_1_SG], [("~ò", "~emmo"), ("~ò", "~essimo"), ("~ò", "~iamo")], rules {
+        "" => [0 11599, 1 11, 2 2],
+        "arò" => [0 44, 2 2],
+    } listed {}, false, None),
     // COND_2_SG, from FUT_1_SG.
     relation!(COND_2_SG, [FUT_1_SG], [("~ò", "~essi"), ("~ò", "~esti")], rules {
-        "" => [1 11591, 0 11],
-    } listed {}, false, None),
+        "" => [1 11599, 0 12],
+    } listed {
+        0 => [
+            "annerò", "infrocerò", "noterò", "ramaccerò", "vierò",
+        ],
+    }, true, None),
     // COND_2_PL, from FUT_1_SG.
-    relation!(COND_2_PL, [FUT_1_SG], [("~ò", "~essivo"), ("~ò", "~este")], rules {
-        "" => [1 11591, 0 12],
+    relation!(COND_2_PL, [FUT_1_SG], [("~ò", "~essivo"), ("~ò", "~este"), ("~ò", "~iavo")], rules {
+        "" => [1 11599, 0 12, 2 2],
+        "arò" => [1 44, 2 2],
         "vierò" => [1 26, 0 2],
-    } listed {}, true, None),
+    } listed {}, false, None),
     // COND_3_SG, from COND_1_SG.
     relation!(COND_3_SG, [COND_1_SG], [("~", "~"), ("~i", "~bbe"), ("~i", "~e")], rules {
-        "" => [1 11592, 2 12, 0 3],
-        "a" => [0 3],
-        "i" => [1 11592, 2 12],
+        "" => [1 11600, 2 12, 0 4],
+        "a" => [0 4],
+        "i" => [1 11600, 2 12],
         "bi" => [2 12],
-        "ei" => [1 11592],
+        "ei" => [1 11600],
     } listed {}, true, None),
     // COND_3_PL, from FUT_1_SG.
-    relation!(COND_3_PL, [FUT_1_SG], [("~ò", "~ebbeno"), ("~ò", "~ebbero")], rules {
-        "" => [1 11591, 0 12],
+    relation!(COND_3_PL, [FUT_1_SG], [("~ò", "~ebbeno"), ("~ò", "~ebbero"), ("~ò", "~ieno")], rules {
+        "" => [1 11599, 0 12, 2 2],
+        "arò" => [1 44, 2 2],
         "vierò" => [1 26, 0 2],
-    } listed {}, true, None),
+    } listed {
+        0 => [
+            "annerò", "infrocerò", "intravierò", "noterò", "ramaccerò", "vierò",
+        ],
+    }, true, None),
     // SUBJ_1_SG, from PRES_3_SG.
     relation!(SUBJ_1_SG, [PRES_3_SG], [("du~e", "d~ga"), ("ti~e", "t~ga"), ("~", "~bbia"), ("~", "~ccia"), ("~", "~da"), ("~", "~ppia"), ("~a", "~"), ("~a", "~hi"), ("~a", "~i"), ("~a", "~ia"), ("~e", "~a"), ("~e", "~cia"), ("~e", "~ga"), ("~e", "~gga"), ("~e", "~i"), ("~e", "~ia"), ("~glie", "~lga"), ("~gne", "~nga"), ("~iene", "~enga"), ("~re", "~ia"), ("~uole", "~oglia"), ("~uole", "~olga"), ("~uò", "~ossa"), ("~à", "~accia"), ("~à", "~appia"), ("~à", "~ia")], rules {
-        "" => [8 6546, 10 2050, 6 1591, 7 1113, 12 75, 18 50, 23 31, 16 23, 13 21, 11 15, 15 13, 19 11, 17 10, 20 6, 25 5, 3 4, 14 4, 9 3, 24 3, 0 2, 1 2, 2 2, 4 2, 5 2, 21 2, 22 2],
-        "a" => [8 6546, 6 1591, 7 1113, 3 4, 9 3, 2 2, 4 2, 5 2],
+        "" => [8 6553, 10 2052, 6 1591, 7 1113, 12 75, 18 50, 23 31, 16 23, 13 21, 11 15, 15 13, 19 11, 17 10, 20 6, 25 5, 3 4, 14 4, 9 3, 24 3, 0 2, 1 2, 2 2, 4 2, 5 2, 21 2, 22 2],
+        "a" => [8 6553, 6 1591, 7 1113, 3 4, 9 3, 2 2, 4 2, 5 2],
         "ba" => [8 96],
         "ca" => [7 867],
-        "da" => [8 348],
+        "da" => [8 349],
         "ea" => [8 36],
         "fa" => [8 106, 3 4],
         "sfa" => [3 2],
@@ -617,10 +638,10 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "glia" => [6 223],
         "spia" => [8 2],
         "via" => [8 14, 6 12],
-        "la" => [8 918],
+        "la" => [8 919],
         "ma" => [8 269],
         "na" => [8 975],
-        "pa" => [8 211],
+        "pa" => [8 212],
         "ra" => [8 833],
         "sa" => [8 292, 5 2],
         "ta" => [8 1170, 9 3],
@@ -628,8 +649,8 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "ua" => [8 76],
         "va" => [8 146, 4 2],
         "xa" => [8 8],
-        "za" => [8 1025],
-        "e" => [10 2050, 12 75, 18 50, 16 23, 13 21, 11 15, 15 13, 19 11, 17 10, 20 6, 14 4, 0 2, 1 2, 21 2],
+        "za" => [8 1029],
+        "e" => [10 2052, 12 75, 18 50, 16 23, 13 21, 11 15, 15 13, 19 11, 17 10, 20 6, 14 4, 0 2, 1 2, 21 2],
         "ae" => [13 21],
         "ce" => [10 1071, 11 15, 15 11],
         "ace" => [11 15],
@@ -656,8 +677,8 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "are" => [19 7],
         "ore" => [19 4],
         "rre" => [10 19],
-        "te" => [10 173],
-        "ve" => [10 77],
+        "te" => [10 174],
+        "ve" => [10 78],
         "à" => [23 31, 25 5, 24 3],
         "dà" => [25 3],
         "fà" => [23 31],
@@ -670,13 +691,13 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
     relation!(SUBJ_2_SG, [SUBJ_1_SG], [], none, true, None),
     // SUBJ_2_PL, from PRES_1_PL.
     relation!(SUBJ_2_PL, [PRES_1_PL], [("~mo", "~te")], rules {
-        "" => [0 11602],
+        "" => [0 11611],
     } listed {}, false, None),
     // SUBJ_3_SG, from SUBJ_1_SG.
     relation!(SUBJ_3_SG, [SUBJ_1_SG], [], none, true, None),
     // SUBJ_3_PL, from SUBJ_1_SG.
     relation!(SUBJ_3_PL, [SUBJ_1_SG], [("~", "~no")], rules {
-        "" => [0 11599],
+        "" => [0 11608],
     } listed {}, true, None),
     // SUBJ_IMPF_1_SG, from PAST_2_SG.
     relation!(SUBJ_IMPF_1_SG, [PAST_2_SG], [], none, false, None),
@@ -692,9 +713,10 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
     relation!(SUBJ_IMPF_3_PL, [PAST_2_SG], [], none, false, None),
     // IMPERATIVE_TU, from PRES_3_SG.
     relation!(IMPERATIVE_TU, [PRES_3_SG], [("~", "~"), ("~", "~i"), ("~", "~ti"), ("~", "~tti"), ("~ce", "~'"), ("~e", "~"), ("~e", "~i"), ("~e", "~iti"), ("~e", "~ti"), ("~uole", "~ogli"), ("~à", "~ai"), ("~à", "~appi"), ("~à", "~atti")], rules {
-        "" => [0 7514, 2 1741, 6 1726, 7 516, 10 23, 5 22, 12 14, 8 11, 1 6, 9 4, 3 3, 11 3, 4 2],
-        "a" => [0 7509, 2 1741, 1 6, 3 3],
+        "" => [0 7521, 2 1741, 6 1728, 7 516, 10 23, 5 22, 12 14, 8 11, 1 6, 9 4, 3 3, 11 3, 4 2],
+        "a" => [0 7516, 2 1741, 1 6, 3 3],
         "mba" => [0 20],
+        "ca" => [0 679, 2 188],
         "fa" => [0 89, 2 17, 1 2, 3 2],
         "afa" => [0 23],
         "gia" => [0 364, 2 35],
@@ -702,8 +724,8 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "ra" => [0 649, 2 184],
         "tta" => [0 297, 2 41],
         "va" => [0 105, 2 41, 1 2],
-        "za" => [0 890, 2 135],
-        "e" => [6 1726, 7 516, 5 22, 8 11, 0 4, 9 4, 4 2],
+        "za" => [0 894, 2 135],
+        "e" => [6 1728, 7 516, 5 22, 8 11, 0 4, 9 4, 4 2],
         "ce" => [6 848, 7 250, 4 2],
         "ice" => [6 14, 7 5, 4 2],
         "ge" => [6 190, 7 54],
@@ -711,7 +733,7 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "le" => [6 28, 7 5, 9 4],
         "ole" => [9 4, 6 2, 7 2],
         "gne" => [6 11, 0 2, 7 1],
-        "te" => [6 126, 7 47],
+        "te" => [6 127, 7 47],
         "à" => [10 23, 12 14, 11 3],
         "fà" => [10 19, 12 12],
         "sà" => [11 3],
@@ -748,10 +770,10 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
     relation!(IMPERATIVE_LEI, [SUBJ_1_SG], [], none, true, None),
     // IMPERATIVE_NOI, from SUBJ_2_PL.
     relation!(IMPERATIVE_NOI, [SUBJ_2_PL], [("~te", "~mo"), ("~te", "~moci")], rules {
-        "" => [0 9309, 1 2290],
+        "" => [0 9318, 1 2290],
         "giate" => [0 568, 1 89],
         "elliate" => [0 186, 1 21],
-        "ziate" => [0 981, 1 164],
+        "ziate" => [0 985, 1 164],
     } listed {}, false, None),
     // IMPERATIVE_VOI, from INFINITIVE.
     relation!(IMPERATIVE_VOI, [INFINITIVE], [], none, false, None),
@@ -783,9 +805,9 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
     relation!(NEGATIVE_IMPERATIVE_LORO, [SUBJ_3_PL], [], none, true, None),
     // GERUND, from IMPERATIVE_VOI.
     relation!(GERUND, [IMPERATIVE_VOI], [("~bbiate", "~vendo"), ("~gliate", "~lendo"), ("~ite", "~endo"), ("~itevi", "~endosi"), ("~piate", "~endo"), ("~te", "~cendo"), ("~te", "~endo"), ("~te", "~ndo"), ("~tevi", "~cendosi"), ("~tevi", "~endosi"), ("~tevi", "~ndosi")], rules {
-        "" => [7 8410, 10 2017, 2 845, 3 245, 5 39, 8 22, 6 9, 9 5, 1 4, 4 4, 0 2],
-        "e" => [7 8410, 2 845, 5 39, 6 9, 1 4, 4 4, 0 2],
-        "ate" => [7 7524, 5 24, 1 4, 4 4, 0 2],
+        "" => [7 8419, 10 2017, 2 845, 3 245, 5 39, 8 22, 6 9, 9 5, 1 4, 4 4, 0 2],
+        "e" => [7 8419, 2 845, 5 39, 6 9, 1 4, 4 4, 0 2],
+        "ate" => [7 7531, 5 24, 1 4, 4 4, 0 2],
         "fate" => [7 89, 5 24],
         "efate" => [5 13],
         "ffate" => [7 48, 5 2],
@@ -796,8 +818,8 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "piate" => [7 31, 4 4],
         "sappiate" => [4 4],
         "tate" => [7 952],
-        "zate" => [7 890],
-        "ete" => [7 886],
+        "zate" => [7 894],
+        "ete" => [7 888],
         "ite" => [2 845, 5 15, 6 9],
         "dite" => [2 112, 5 15],
         "idite" => [2 48],
@@ -824,13 +846,13 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
     }, true, None),
     // PARTICIPLE_PRES, from GERUND.
     relation!(PARTICIPLE_PRES, [GERUND], [("~do", "~te"), ("~dosi", "~tesi"), ("~endo", "~iente"), ("~endo", "~vente"), ("~endosi", "~ientesi"), ("~ependo", "~ipiente"), ("~rendo", "~erente"), ("~tendo", "~ziente")], rules {
-        "" => [0 9259, 1 2274, 2 42, 4 8, 7 5, 3 2, 5 2, 6 2],
+        "" => [0 9268, 1 2274, 2 42, 4 8, 7 5, 3 2, 5 2, 6 2],
         "i" => [1 2274, 4 8],
         "andosi" => [1 1745],
         "endosi" => [1 529, 4 8],
-        "o" => [0 9259, 2 42, 7 5, 3 2, 5 2, 6 2],
-        "ando" => [0 7535],
-        "endo" => [0 1724, 2 42, 7 5, 3 2, 5 2, 6 2],
+        "o" => [0 9268, 2 42, 7 5, 3 2, 5 2, 6 2],
+        "ando" => [0 7542],
+        "endo" => [0 1726, 2 42, 7 5, 3 2, 5 2, 6 2],
         "cendo" => [0 155],
         "gredendo" => [2 3, 0 1],
         "gendo" => [0 202],
@@ -842,8 +864,8 @@ pub(super) static RELATIONS: [Relation<'static>; 55] = [
         "ependo" => [0 2, 5 2],
         "arendo" => [0 15, 3 2],
         "frendo" => [6 2],
-        "tendo" => [0 218, 7 5],
-        "ntendo" => [0 19, 7 5],
+        "tendo" => [0 219, 7 5],
+        "ntendo" => [0 20, 7 5],
         "sentendo" => [7 5],
     } listed {}, true, None),
     // PARTICIPLE_PAST, from IMPERATIVE_TU.

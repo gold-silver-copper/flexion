@@ -48,10 +48,10 @@ pub(super) static SLOTS: [Slot<'static>; 3] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 34] = [
-    // non_past_1_sg like играть: 16,848 words.
+    // non_past_1_sg like играть: 16,849 words.
     EndingTable {
         name: Cow::Borrowed("играть"),
-        words: 16848,
+        words: 16849,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ю\t~ем\t",
@@ -76,10 +76,10 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "\t",
         )),
     },
-    // non_past_1_sg like рвануть: 661 words.
+    // non_past_1_sg like рвануть: 657 words.
     EndingTable {
         name: Cow::Borrowed("рвануть"),
-        words: 661,
+        words: 657,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~у\t~ём\t",
@@ -104,10 +104,10 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "~а\t",
         )),
     },
-    // non_past_1_sg like перевернуть: 395 words.
+    // non_past_1_sg like перевернуть: 398 words.
     EndingTable {
         name: Cow::Borrowed("перевернуть"),
-        words: 395,
+        words: 398,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~у\t~ём\t",
@@ -314,10 +314,10 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "\t",
         )),
     },
-    // non_past_1_sg like сберечь: 15 words.
+    // non_past_1_sg like сберечь: 16 words.
     EndingTable {
         name: Cow::Borrowed("сберечь"),
-        words: 15,
+        words: 16,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~гу\t~жём\t",
@@ -356,10 +356,10 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "\t",
         )),
     },
-    // past like играть: 16,542 words.
+    // past like играть: 16,575 words.
     EndingTable {
         name: Cow::Borrowed("играть"),
-        words: 16542,
+        words: 16575,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~л\t~ла\t~ло\t~ли\t",

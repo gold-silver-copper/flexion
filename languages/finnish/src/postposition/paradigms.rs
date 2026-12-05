@@ -85,9 +85,9 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `uhalla`: 26 words.
+    /// Like `uhalla`: 31 words.
     Uhalla,
-    /// Like `lävitse`: 5 words.
+    /// Like `lävitse`: 9 words.
     Lävitse,
     /// Like `perään`: 3 words.
     Perään,
@@ -126,12 +126,12 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 6] = [
-    // Uhalla: 26 words (kanssa, myötä, kautta, mielestä, takia, puolesta).
-    declension!("uhalla", 26, "~";
-    postposition: "~", _, _, "~mme", _, "~Vn|~nsV";
+    // Uhalla: 31 words (kanssa, myötä, kautta, mielestä, takia, puolesta).
+    declension!("uhalla", 31, "~";
+    postposition: "~", "~ni", "~si", "~mme", _, "~Vn|~nsV";
     ),
-    // Lävitse: 5 words (lävitse, vierelle, tilalle, rinnalle, sivuitse). Like Uhalla, except in 1 cell: postposition _3.
-    declension!("lävitse", 5, "~", like Uhalla;
+    // Lävitse: 9 words (lävitse, vierelle, tilalle, rinnalle, sivuitse, etupuolitse). Like Uhalla, except in 1 cell: postposition _3.
+    declension!("lävitse", 9, "~", like Uhalla;
     postposition: _, _, _, _, _, "~Vn|~nsa";
     ),
     // Perään: 3 words (jälkeen, viereen, perään). Like Uhalla with `` after each pattern (`n` after ~), except in 1 cell: postposition _3.
@@ -142,9 +142,9 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 6] = [
     declension!("mukaan", 3, "~n", like Uhalla with "", "n" after "~";
     postposition: _, _, _, _, _, "~nsa";
     ),
-    // Vuoksi: 3 words (vuoksi, lisäksi, hyväksi). Like Uhalla, except in 3 cells: postposition plain, postposition _1pl, postposition _3.
-    declension!("vuoksi", 3, "~i", like Uhalla;
-    postposition: "~i", _, _, "~emme", _, "~eVn|~ensä";
+    // Vuoksi: 3 words (vuoksi, lisäksi, hyväksi).
+    declension!("vuoksi", 3, "~i";
+    postposition: "~i", "~eni", "~esi", "~emme", _, "~eVn|~ensä";
     ),
     // Kaikkineen: 1 words (kaikkineen). Like Uhalla with `` after each pattern (`en` after ~), except in 1 cell: postposition _3.
     declension!("kaikkineen", 1, "~en", like Uhalla with "", "en" after "~";

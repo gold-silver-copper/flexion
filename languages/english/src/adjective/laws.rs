@@ -16,9 +16,9 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // y+e → +ie: 1,861 words (craggy, country, early, baby), 30 forms wrong.
+        // y+e → +ie: 1,866 words (craggy, country, early, baby), 30 forms wrong.
         law0: "y+e" => "+ie";
-        // e+e → e+: 251 words (free, minute, able, abstruse), 0 forms wrong.
+        // e+e → e+: 252 words (free, minute, able, abstruse), 0 forms wrong.
         law1: "e+e" => "e+";
         // e+i → +i: 120 words (smiley, horsey, dykey, limey), 4 forms wrong.
         law2: "e+i" => "+i";

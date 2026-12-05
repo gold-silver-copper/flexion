@@ -9,14 +9,14 @@ use flexion::Placement::*;
 use flexion::{Prefix, Prefixes, Separation};
 use std::borrow::Cow;
 
-/// 152 prefixes and 446 words that go against most with theirs.
+/// 152 prefixes and 447 words that go against most with theirs.
 pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
     prefixes: Cow::Borrowed(&[
         Prefix {
             letters: Cow::Borrowed("ab"),
-            separable: 388,
+            separable: 389,
             inseparable: 15,
-            words: 407,
+            words: 408,
         },
         Prefix {
             letters: Cow::Borrowed("ad"),
@@ -75,8 +75,8 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         Prefix {
             letters: Cow::Borrowed("be"),
             separable: 0,
-            inseparable: 420,
-            words: 463,
+            inseparable: 421,
+            words: 464,
         },
         Prefix {
             letters: Cow::Borrowed("bei"),
@@ -225,8 +225,8 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         Prefix {
             letters: Cow::Borrowed("ent"),
             separable: 0,
-            inseparable: 184,
-            words: 191,
+            inseparable: 185,
+            words: 192,
         },
         Prefix {
             letters: Cow::Borrowed("entgegen"),
@@ -243,8 +243,8 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         Prefix {
             letters: Cow::Borrowed("er"),
             separable: 0,
-            inseparable: 233,
-            words: 242,
+            inseparable: 234,
+            words: 243,
         },
         Prefix {
             letters: Cow::Borrowed("fehl"),
@@ -542,15 +542,15 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         },
         Prefix {
             letters: Cow::Borrowed("leer"),
-            separable: 3,
+            separable: 4,
             inseparable: 0,
-            words: 3,
+            words: 4,
         },
         Prefix {
             letters: Cow::Borrowed("los"),
-            separable: 27,
+            separable: 28,
             inseparable: 0,
-            words: 27,
+            words: 28,
         },
         Prefix {
             letters: Cow::Borrowed("miss"),
@@ -656,9 +656,9 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         },
         Prefix {
             letters: Cow::Borrowed("runter"),
-            separable: 19,
+            separable: 20,
             inseparable: 0,
-            words: 19,
+            words: 20,
         },
         Prefix {
             letters: Cow::Borrowed("rüber"),
@@ -904,7 +904,7 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
             letters: Cow::Borrowed("über"),
             separable: 20,
             inseparable: 115,
-            words: 140,
+            words: 141,
         },
         Prefix {
             letters: Cow::Borrowed("überein"),
@@ -1358,6 +1358,7 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         (Cow::Borrowed("überbeugen"), Separation::Separable),
         (Cow::Borrowed("überbleiben"), Separation::Separable),
         (Cow::Borrowed("überdecken"), Separation::Separable),
+        (Cow::Borrowed("überessen"), Separation::Neither),
         (Cow::Borrowed("übergeben"), Separation::Neither),
         (Cow::Borrowed("übergießen"), Separation::Separable),
         (Cow::Borrowed("übergreifen"), Separation::Separable),

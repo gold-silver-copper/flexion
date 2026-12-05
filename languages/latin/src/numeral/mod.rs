@@ -88,7 +88,7 @@ pub static GRAMMAR: Grammar<'static, Declension> = Grammar {
     smoothing: 2.0,
     sharpness: 1.5,
     trust: flexion::Trust {
-        regular: 0.98076534,
+        regular: 0.98065025,
         unsettled: 1.0,
         unattested: 1.0,
     },

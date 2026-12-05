@@ -6,12 +6,12 @@
 use flexion::Choice;
 use flexion::Compound::{self, *};
 
-/// 6 rules and 13 listed first parts.
+/// 6 rules and 14 listed first parts.
 pub(super) const COMPOUND: Choice<'static, Compound> = flexion::choice! {
     rules {
-        "" => [Last 104, Each 16],
+        "" => [Last 103, Each 17],
+        "re-" => [Last 3, Each 3],
         "i-" => [Last 7],
-        "o-" => [Last 25, Each 9],
         "co-" => [Last 7],
         "mo-" => [Each 4],
         "t-" => [Last 10],
@@ -21,8 +21,8 @@ pub(super) const COMPOUND: Choice<'static, Compound> = flexion::choice! {
             "stato-",
         ],
         Each => [
-            "anno-", "cacciatore-", "casa-", "divano-", "freno-", "madre-", "marxista-", "nave-",
-            "ragazza-", "rocca-", "spazio-", "stato-",
+            "anno-", "cacciatore-", "casa-", "divano-", "freno-", "imperatore-", "madre-",
+            "marxista-", "nave-", "ragazza-", "rocca-", "spazio-", "stato-",
         ],
     }
 };

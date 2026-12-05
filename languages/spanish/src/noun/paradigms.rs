@@ -94,25 +94,25 @@ const PL_AS_SG: [u16; 2] = [0, 0];
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `medio`: 46,325 words.
+    /// Like `medio`: 46,494 words.
     Medio,
-    /// Like `flor`: 6,068 words.
+    /// Like `flor`: 6,075 words.
     Flor,
-    /// Like `lastón`: 4,740 words.
+    /// Like `lastón`: 4,746 words.
     Lastón,
-    /// Like `análisis`: 1,704 words.
+    /// Like `análisis`: 1,706 words.
     Análisis,
     /// Like `almacén`: 339 words.
     Almacén,
     /// Like `comodín`: 337 words.
     Comodín,
-    /// Like `matriz`: 288 words.
+    /// Like `matriz`: 290 words.
     Matriz,
-    /// Like `bacán`: 273 words.
+    /// Like `bacán`: 274 words.
     Bacán,
     /// Like `canon`: 46 words.
     Canon,
-    /// Like `betún`: 38 words.
+    /// Like `betún`: 39 words.
     Betún,
     /// Like `desorden`: 27 words.
     Desorden,
@@ -180,20 +180,20 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 21] = [
-    // Medio: 46,325 words (pie, swap, deal, abada, abate, quiz).
-    declension!("medio", 46325, "~";
+    // Medio: 46,494 words (pie, swap, deal, abada, abate, quiz).
+    declension!("medio", 46494, "~";
     noun: "~", "~s";
     ),
-    // Flor: 6,068 words (abdominal, abductor, aboriginal, raptor, accidental, plural). Like Medio, except in 1 cell: noun pl.
-    declension!("flor", 6068, "~", like Medio;
+    // Flor: 6,075 words (abdominal, abductor, aboriginal, raptor, accidental, plural). Like Medio, except in 1 cell: noun pl.
+    declension!("flor", 6075, "~", like Medio;
     noun: _, "~es";
     ),
-    // Lastón: 4,740 words (barón, varón, chingón, corazón, millón, pronunciación).
-    declension!("lastón", 4740, "~ó~";
+    // Lastón: 4,746 words (barón, varón, chingón, corazón, millón, pronunciación).
+    declension!("lastón", 4746, "~ó~";
     noun: "~ó~", "~o~es";
     ),
-    // Análisis: 1,704 words (fa, gnosis, ime, menos, sms, paraguas). Like Medio.
-    declension!("análisis", 1704, "~", like Medio as PL_AS_SG;
+    // Análisis: 1,706 words (fa, gnosis, ime, menos, sms, paraguas). Like Medio.
+    declension!("análisis", 1706, "~", like Medio as PL_AS_SG;
     ),
     // Almacén: 339 words (japonés, luxemburgués, inglés, francés, ugandés, javanés).
     declension!("almacén", 339, "~é~", [noun_gender: Masculine];
@@ -203,20 +203,20 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 21] = [
     declension!("comodín", 337, "~í~", [noun_gender: Masculine];
     noun: "~í~", "~i~Es";
     ),
-    // Matriz: 288 words (pez, voz, juez, luz, diez, vez).
-    declension!("matriz", 288, "~z";
+    // Matriz: 290 words (pez, voz, juez, luz, diez, vez).
+    declension!("matriz", 290, "~z";
     noun: "~z", "~ces";
     ),
-    // Bacán: 273 words (tulipán, catalán, zaguán, restorán, carácter, guardián).
-    declension!("bacán", 273, "~á~", [noun_gender: Masculine];
+    // Bacán: 274 words (tulipán, catalán, zaguán, restorán, carácter, guardián).
+    declension!("bacán", 274, "~á~", [noun_gender: Masculine];
     noun: "~á~", "~a~es";
     ),
     // Canon: 46 words (baden, canon, taxon, gravamen, brahman, nasion).
     declension!("canon", 46, "~a~";
     noun: "~a~", "~á~es";
     ),
-    // Betún: 38 words (autobús, microbús, común, atún, runrún, betún).
-    declension!("betún", 38, "~ú~";
+    // Betún: 39 words (autobús, microbús, común, atún, runrún, betún).
+    declension!("betún", 39, "~ú~";
     noun: "~ú~", "~u~es";
     ),
     // Desorden: 27 words (abdomen, colon, poison, token, loden, joven).

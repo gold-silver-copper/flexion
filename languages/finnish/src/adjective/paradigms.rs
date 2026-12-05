@@ -149,25 +149,25 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `tasainen`: 8,501 words.
+    /// Like `tasainen`: 8,513 words.
     Tasainen,
-    /// Like `kansainvälinen`: 2,919 words.
+    /// Like `kansainvälinen`: 2,921 words.
     Kansainvälinen,
-    /// Like `laiton`: 976 words.
+    /// Like `laiton`: 979 words.
     Laiton,
-    /// Like `matala`: 809 words.
+    /// Like `matala`: 810 words.
     Matala,
-    /// Like `kummempi`: 479 words.
+    /// Like `kummempi`: 482 words.
     Kummempi,
     /// Like `arin`: 459 words.
     Arin,
     /// Like `terävä`: 414 words.
     Terävä,
-    /// Like `varattu`: 340 words.
+    /// Like `varattu`: 342 words.
     Varattu,
     /// Like `rikas`: 276 words.
     Rikas,
-    /// Like `huono`: 234 words.
+    /// Like `huono`: 235 words.
     Huono,
     /// Like `oikea`: 178 words.
     Oikea,
@@ -175,7 +175,7 @@ pub enum Declension {
     Pehmeä,
     /// Like `sammunut`: 162 words.
     Sammunut,
-    /// Like `paljas`: 147 words.
+    /// Like `paljas`: 146 words.
     Paljas,
     /// Like `abstrakti`: 144 words.
     Abstrakti,
@@ -385,15 +385,15 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 71] = [
-    // Tasainen: 8,501 words (suomalainen, valkoinen, punainen, keltainen, graafinen, iloinen).
-    declension!("tasainen", 8501, "~nen";
+    // Tasainen: 8,513 words (suomalainen, valkoinen, punainen, keltainen, graafinen, iloinen).
+    declension!("tasainen", 8513, "~nen";
     stem adjective_nom_pl: "~s- like tasainen";
     stem adjective_pl: "~s- like tasainen";
     nom: "~nen", _;
     superlative: derived;
     ),
-    // Kansainvälinen: 2,919 words (sininen, ensimmäinen, yksinäinen, täydellinen, öinen, alkuperäinen). Like Tasainen, except in 14 cells: par sg, par pl, ine sg, ine pl, ela sg, ela pl, ….
-    declension!("kansainvälinen", 2919, "~nen", like Tasainen;
+    // Kansainvälinen: 2,921 words (sininen, ensimmäinen, yksinäinen, täydellinen, öinen, alkuperäinen). Like Tasainen, except in 14 cells: par sg, par pl, ine sg, ine pl, ela sg, ela pl, ….
+    declension!("kansainvälinen", 2921, "~nen", like Tasainen;
     par: "~stä", "~siä";
     ine: "~sessä", "~sissä";
     ela: "~sestä", "~sistä";
@@ -402,8 +402,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 71] = [
     ess: "~senä", "~sinä";
     abe: "~settä", "~sittä";
     ),
-    // Laiton: 976 words (peloton, kuolematon, ääretön, suunnaton, nimetön, uskomaton).
-    declension!("laiton", 976, "~~n";
+    // Laiton: 979 words (peloton, kuolematon, ääretön, suunnaton, nimetön, uskomaton).
+    declension!("laiton", 979, "~~n";
     stem adjective_pl: "~t~mi- like laiton";
     nom: "~~n", "~t~mAt";
     gen_: "~t~mAn", _;
@@ -420,15 +420,15 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 71] = [
     ins: _, "~t~min";
     comparative: "~t~mAmpi";
     ),
-    // Matala: 809 words (painava, lihava, matala, avara, kamala, ankara).
-    declension!("matala", 809, "~a";
+    // Matala: 810 words (painava, lihava, matala, avara, kamala, ankara).
+    declension!("matala", 810, "~a";
     stem adjective_nom_pl: "~- like matala";
     stem adjective_pl: "~i- like laiton";
     nom: "~a", _;
     superlative: derived;
     ),
-    // Kummempi: 479 words (vanhempi, vasempi, rannempi, enempi, helpompi, alempi).
-    declension!("kummempi", 479, "~pi";
+    // Kummempi: 482 words (vanhempi, vasempi, rannempi, enempi, helpompi, alempi).
+    declension!("kummempi", 482, "~pi";
     stem adjective_nom_pl: "~- like kummempi";
     stem adjective_pl: "~pi- like laiton";
     nom: "~pi", _;
@@ -457,8 +457,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 71] = [
     abe: "~ättA", _;
     comparative: "~ämpi";
     ),
-    // Varattu: 340 words (halal, rutto, matta, poppa, loppu, haram). Like Huono with `ˇ` after each pattern.
-    declension!("varattu", 340, "~ˇ", like Huono with "ˇ";
+    // Varattu: 342 words (halal, rutto, matta, poppa, loppu, haram). Like Huono with `ˇ` after each pattern.
+    declension!("varattu", 342, "~ˇ", like Huono with "ˇ";
     ),
     // Rikas: 276 words (sees, voimakas, rikas, tehokas, kirkas, mehukas).
     declension!("rikas", 276, "~~s";
@@ -478,8 +478,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 71] = [
     ins: _, "~k~in";
     comparative: "~k~Ampi";
     ),
-    // Huono: 234 words (beige, indigo, iso, paksu, huono, vino).
-    declension!("huono", 234, "~";
+    // Huono: 235 words (beige, indigo, iso, paksu, huono, vino).
+    declension!("huono", 235, "~";
     stem adjective_nom_pl: "~- like huono";
     stem adjective_pl: "~- like huono";
     nom: "~", _;
@@ -508,8 +508,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 71] = [
     nom: "~ut", _;
     superlative: derived;
     ),
-    // Paljas: 147 words (raskas, sairas, viisas, vanhurskas, kuolemansairas, kohtelias). Like Oikea, except in 15 cells: nom sg, nom pl, gen_ sg, par sg, ine sg, ela sg, ….
-    declension!("paljas", 147, "~s", like Oikea;
+    // Paljas: 146 words (raskas, sairas, viisas, vanhurskas, kuolemansairas, kohtelias). Like Oikea, except in 15 cells: nom sg, nom pl, gen_ sg, par sg, ine sg, ela sg, ….
+    declension!("paljas", 146, "~s", like Oikea;
     nom: "~s", "~At";
     gen_: "~An", _;
     par: "~stA", _;

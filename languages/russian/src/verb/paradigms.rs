@@ -126,11 +126,11 @@ macro_rules! feature {
 /// Every conjugation learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Conjugation {
-    /// Like `играть`: 11,627 words.
+    /// Like `играть`: 11,626 words.
     Играть,
     /// Like `набираться`: 8,286 words.
     Набираться,
-    /// Like `вибрировать`: 3,827 words.
+    /// Like `вибрировать`: 3,829 words.
     Вибрировать,
     /// Like `стыковаться`: 2,210 words.
     Стыковаться,
@@ -182,12 +182,12 @@ pub enum Conjugation {
     Залипнуть,
     /// Like `сносить`: 186 words.
     Сносить,
+    /// Like `стучать`: 184 words.
+    Стучать,
     /// Like `отметить`: 164 words.
     Отметить,
     /// Like `распуститься`: 164 words.
     Распуститься,
-    /// Like `стучать`: 152 words.
-    Стучать,
     /// Like `носиться`: 138 words.
     Носиться,
     /// Like `забросить`: 127 words.
@@ -228,10 +228,10 @@ pub enum Conjugation {
     Перевернуть,
     /// Like `подкинуть`: 88 words.
     Подкинуть,
+    /// Like `наладить`: 84 words.
+    Наладить,
     /// Like `открыть`: 83 words.
     Открыть,
-    /// Like `наладить`: 83 words.
-    Наладить,
     /// Like `выразиться`: 81 words.
     Выразиться,
     /// Like `стать`: 81 words.
@@ -322,8 +322,6 @@ pub enum Conjugation {
     Сбиться,
     /// Like `обволочь`: 39 words.
     Обволочь,
-    /// Like `трещать`: 37 words.
-    Трещать,
     /// Like `обратиться`: 37 words.
     Обратиться,
     /// Like `загореться`: 36 words.
@@ -452,6 +450,8 @@ pub enum Conjugation {
     Разобрать,
     /// Like `заволочься`: 16 words.
     Заволочься,
+    /// Like `сберечь`: 16 words.
+    Сберечь,
     /// Like `насесть`: 15 words.
     Насесть,
     /// Like `смеяться`: 15 words.
@@ -460,8 +460,6 @@ pub enum Conjugation {
     Помять,
     /// Like `гнить`: 15 words.
     Гнить,
-    /// Like `сберечь`: 15 words.
-    Сберечь,
     /// Like `зачесть`: 15 words.
     Зачесть,
     /// Like `стелить`: 15 words.
@@ -548,8 +546,8 @@ pub enum Conjugation {
     Беречься,
     /// Like `вырвать`: 10 words.
     Вырвать,
-    /// Like `плескать`: 10 words.
-    Плескать,
+    /// Like `расплескать`: 10 words.
+    Расплескать,
     /// Like `забыться`: 10 words.
     Забыться,
     /// Like `нестись`: 10 words.
@@ -712,6 +710,8 @@ pub enum Conjugation {
     Изобрести,
     /// Like `поколебать`: 5 words.
     Поколебать,
+    /// Like `пролежать`: 5 words.
+    Пролежать,
     /// Like `принять`: 4 words.
     Принять,
     /// Like `выпереть`: 4 words.
@@ -724,8 +724,6 @@ pub enum Conjugation {
     Выдвинуть,
     /// Like `внимать`: 4 words.
     Внимать,
-    /// Like `бечь`: 4 words.
-    Бечь,
     /// Like `улечься`: 4 words.
     Улечься,
     /// Like `вынестись`: 4 words.
@@ -798,6 +796,8 @@ pub enum Conjugation {
     Выпечься,
     /// Like `выместись`: 3 words.
     Выместись,
+    /// Like `убечь`: 3 words.
+    Убечь,
     /// Like `испиться`: 3 words.
     Испиться,
     /// Like `позаводить`: 3 words.
@@ -841,9 +841,9 @@ impl Conjugation {
         Conjugation::Тянуться,
         Conjugation::Залипнуть,
         Conjugation::Сносить,
+        Conjugation::Стучать,
         Conjugation::Отметить,
         Conjugation::Распуститься,
-        Conjugation::Стучать,
         Conjugation::Носиться,
         Conjugation::Забросить,
         Conjugation::Встретиться,
@@ -864,8 +864,8 @@ impl Conjugation {
         Conjugation::Зарядить,
         Conjugation::Перевернуть,
         Conjugation::Подкинуть,
-        Conjugation::Открыть,
         Conjugation::Наладить,
+        Conjugation::Открыть,
         Conjugation::Выразиться,
         Conjugation::Стать,
         Conjugation::Отдавать,
@@ -911,7 +911,6 @@ impl Conjugation {
         Conjugation::Выписать,
         Conjugation::Сбиться,
         Conjugation::Обволочь,
-        Conjugation::Трещать,
         Conjugation::Обратиться,
         Conjugation::Загореться,
         Conjugation::Отпустить,
@@ -976,11 +975,11 @@ impl Conjugation {
         Conjugation::Трепать,
         Conjugation::Разобрать,
         Conjugation::Заволочься,
+        Conjugation::Сберечь,
         Conjugation::Насесть,
         Conjugation::Смеяться,
         Conjugation::Помять,
         Conjugation::Гнить,
-        Conjugation::Сберечь,
         Conjugation::Зачесть,
         Conjugation::Стелить,
         Conjugation::Видеть,
@@ -1024,7 +1023,7 @@ impl Conjugation {
         Conjugation::Назвать,
         Conjugation::Беречься,
         Conjugation::Вырвать,
-        Conjugation::Плескать,
+        Conjugation::Расплескать,
         Conjugation::Забыться,
         Conjugation::Нестись,
         Conjugation::Гнаться,
@@ -1106,13 +1105,13 @@ impl Conjugation {
         Conjugation::Выползти,
         Conjugation::Изобрести,
         Conjugation::Поколебать,
+        Conjugation::Пролежать,
         Conjugation::Принять,
         Conjugation::Выпереть,
         Conjugation::Высечь,
         Conjugation::Напрячь,
         Conjugation::Выдвинуть,
         Conjugation::Внимать,
-        Conjugation::Бечь,
         Conjugation::Улечься,
         Conjugation::Вынестись,
         Conjugation::Истереть,
@@ -1149,6 +1148,7 @@ impl Conjugation {
         Conjugation::Взбресть,
         Conjugation::Выпечься,
         Conjugation::Выместись,
+        Conjugation::Убечь,
         Conjugation::Испиться,
         Conjugation::Позаводить,
         Conjugation::Закодить,
@@ -1172,8 +1172,8 @@ impl flexion::Label for Conjugation {
 }
 
 pub(super) static CONJUGATIONS: [Paradigm<'static>; 341] = [
-    // Играть: 11,627 words (знать, играть, презирать, делать, уступать, скучать).
-    conjugation!("играть", 11627, "~ть";
+    // Играть: 11,626 words (знать, играть, презирать, делать, уступать, скучать).
+    conjugation!("играть", 11626, "~ть";
     stem non_past_1_sg: "~- like играть";
     stem past: "~- like играть";
     infinitive: "~ть";
@@ -1183,8 +1183,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 341] = [
     participle: _, _, derived, derived;
     gerund: _, "~вши~ь";
     ),
-    // Вибрировать: 3,827 words (мульчировать, координировать, использовать, чувствовать, почувствовать, целовать).
-    conjugation!("вибрировать", 3827, "~овать";
+    // Вибрировать: 3,829 words (мульчировать, координировать, использовать, чувствовать, почувствовать, целовать).
+    conjugation!("вибрировать", 3829, "~овать";
     stem non_past_1_sg: "~у- like играть";
     stem past: "~ова- like играть";
     infinitive: "~овать";
@@ -1339,6 +1339,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 341] = [
     participle: "~сящий", "~сивший", "~симый", "~шенный";
     gerund: "~ся", "~сив|~сивши";
     ),
+    // Стучать: 184 words (держать, кричать, жужжать, мычать, принадлежать, лежать).
+    conjugation!("стучать", 184, "~ать";
+    stem non_past_1_sg: "~- like стучать";
+    stem past: "~а- like играть";
+    infinitive: "~ать";
+    ),
     // Отметить: 164 words (ответить, встретить, заметить, утратить, тратить, похитить). Like Хватить, except in 2 cells: imperative sg, imperative pl.
     conjugation!("отметить", 164, "~тить", like Хватить;
     imperative: "~ть", "~тьте";
@@ -1353,12 +1359,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 341] = [
     imperative: "~~тись", "~~титесь";
     participle: "~~тящийся", _, _, _;
     gerund: "~~тясь", _;
-    ),
-    // Стучать: 152 words (держать, кричать, жужжать, мычать, лежать, подержать).
-    conjugation!("стучать", 152, "~ать";
-    stem non_past_1_sg: "~- like стучать";
-    stem past: "~а- like играть";
-    infinitive: "~ать";
     ),
     // Носиться: 138 words (соотноситься, согласиться, относиться, напроситься, произноситься, доноситься).
     conjugation!("носиться", 138, "~~иться";
@@ -1475,15 +1475,15 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 341] = [
     stem non_past_1_sg: "~- like подкинуть";
     participle: derived, _, _, _;
     ),
+    // Наладить: 84 words (гладить, погладить, лихорадить, бредить, ладить, наладить). Like Разводить, except in 2 cells: imperative sg, imperative pl.
+    conjugation!("наладить", 84, "~дить", like Разводить;
+    imperative: "~дь", "~дьте";
+    ),
     // Открыть: 83 words (открыть, изныть, мыть, помыть, закрыть, рыть).
     conjugation!("открыть", 83, "~ыть";
     stem non_past_1_sg: "~о- like играть";
     stem past: "~ы- like раздуть";
     infinitive: "~ыть";
-    ),
-    // Наладить: 83 words (гладить, погладить, лихорадить, бредить, ладить, наладить). Like Разводить, except in 2 cells: imperative sg, imperative pl.
-    conjugation!("наладить", 83, "~дить", like Разводить;
-    imperative: "~дь", "~дьте";
     ),
     // Выразиться: 81 words (сразиться, возиться, выразиться, выгрузиться, отразиться, грузиться). Like Вывозить with `~ь` after each pattern (`~я` after й, л, м, т, ь), except in 3 cells: participle pres_pass, participle past_pass, gerund past.
     conjugation!("выразиться", 81, "~зить~я", like Вывозить with "~ь", "~я" after "йлмть";
@@ -1776,14 +1776,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 341] = [
     participle: "~кущий", "~кший", _, "~чённый";
     gerund: _, "~кши";
     ),
-    // Трещать: 37 words (принадлежать, бренчать, дребезжать, трещать, верещать, подлежать).
-    conjugation!("трещать", 37, "~е~ать";
-    stem non_past_1_sg: "~е~- like стучать";
-    infinitive: "~е~ать";
-    past: "~е~ал", "~е~ала", "~е~ало", "~е~али";
-    participle: _, "~е~авший", _, "~ё~анный";
-    gerund: _, "~е~ав";
-    ),
     // Обратиться: 37 words (превратиться, обратиться, прекратиться, возвратиться, смутиться, возмутиться). Like Защитить with `~ь` after each pattern (`~я` after й, л, м, т, ь), except in 3 cells: participle pres_pass, participle past_pass, gerund past.
     conjugation!("обратиться", 37, "~тить~я", [aspect: Perfective], like Защитить with "~ь", "~я" after "йлмть";
     participle: _, _, derived, derived;
@@ -1833,7 +1825,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 341] = [
     participle: _, "~ётший", _, "~етённый";
     gerund: _, "~етя|~ётши";
     ),
-    // Резаться: 32 words (врезаться, резаться, мазаться, нарезаться, размазаться, измазаться). Like Оказать with `~я` after each pattern (`~ь` after а, е, и, о, у), except in 4 cells: imperative sg, imperative pl, participle past_pass, gerund past.
+    // Резаться: 32 words (врезаться, резаться, мазаться, зарезаться, нарезаться, размазаться). Like Оказать with `~я` after each pattern (`~ь` after а, е, и, о, у), except in 4 cells: imperative sg, imperative pl, participle past_pass, gerund past.
     conjugation!("резаться", 32, "~зать~я", like Оказать with "~я", "~ь" after "аеиоу";
     imperative: "~жь~я", "~жьте~ь";
     participle: _, _, _, derived;
@@ -2187,6 +2179,14 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 341] = [
     conjugation!("заволочься", 16, "~чь~я", like Обволочь with "~ь", "~я" after "йкмть";
     participle: _, _, _, derived;
     ),
+    // Сберечь: 16 words (беречь, стеречь, предостеречь, приберечь, сберечь, бечь).
+    conjugation!("сберечь", 16, "~ечь";
+    stem non_past_1_sg: "~е- like сберечь";
+    infinitive: "~ечь";
+    past: "~ёг", "~егла", "~егло", "~егли";
+    participle: _, "~ёгший", _, "~ежённый";
+    gerund: _, "~ёгши";
+    ),
     // Насесть: 15 words (сесть, засесть, присесть, осесть, подсесть, пересесть).
     conjugation!("насесть", 15, "~есть", [aspect: Perfective];
     stem non_past_1_sg: "~яд- like подкинуть";
@@ -2211,14 +2211,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 341] = [
     non_past_3: "~ёт", _;
     participle: derived, _, derived, derived;
     gerund: derived, _;
-    ),
-    // Сберечь: 15 words (беречь, стеречь, предостеречь, приберечь, сберечь, уберечь).
-    conjugation!("сберечь", 15, "~ечь";
-    stem non_past_1_sg: "~е- like сберечь";
-    infinitive: "~ечь";
-    past: "~ёг", "~егла", "~егло", "~егли";
-    participle: _, "~ёгший", _, "~ежённый";
-    gerund: _, "~ёгши";
     ),
     // Зачесть: 15 words (прочесть, честь, предпочесть, вычесть, учесть, почесть).
     conjugation!("зачесть", 15, "~есть";
@@ -2490,8 +2482,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 341] = [
     participle: derived, _, _, _;
     gerund: derived, _;
     ),
-    // Плескать: 10 words (плескать, рукоплескать, расплескать, зарукоплескать, наплескать, оплескать).
-    conjugation!("плескать", 10, "~ескать";
+    // Расплескать: 10 words (плескать, рукоплескать, расплескать, зарукоплескать, наплескать, оплескать).
+    conjugation!("расплескать", 10, "~ескать";
     stem non_past_1_sg: "~е- like обыскать";
     infinitive: "~ескать";
     past: "~ескал", "~ескала", "~ескало", "~ескали";
@@ -2780,8 +2772,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 341] = [
     conjugation!("разъехаться", 6, "~хать~я", like Поехать with "~я", "~ь" after "аеиоу";
     gerund: _, "~хавши~ь";
     ),
-    // Хлестать: 6 words (хлестать, нахлестать, похлестать, расхлестать, схлестать, захлестать). Like Плескать, except in 9 cells: infinitive, past m, past f, past n, past pl, participle past_act, ….
-    conjugation!("хлестать", 6, "~естать", like Плескать;
+    // Хлестать: 6 words (хлестать, нахлестать, похлестать, расхлестать, схлестать, захлестать). Like Расплескать, except in 9 cells: infinitive, past m, past f, past n, past pl, participle past_act, ….
+    conjugation!("хлестать", 6, "~естать", like Расплескать;
     infinitive: "~естать";
     past: "~естал", "~естала", "~естало", "~естали";
     participle: _, "~еставший", derived, "~ёстанный";
@@ -2966,6 +2958,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 341] = [
     conjugation!("поколебать", 5, "~ать", like Щипать;
     participle: _, _, "~лемый", "~ленный";
     ),
+    // Пролежать: 5 words (пролежать, возлежать, отлежать, облежать, противолежать). Like Взъебать.
+    conjugation!("пролежать", 5, "~е~ать", like Взъебать;
+    stem non_past_1_sg: "~е~- like стучать";
+    ),
     // Принять: 4 words (принять, воспринять, предпринять, напринять).
     conjugation!("принять", 4, "~нять", [aspect: Perfective];
     stem non_past_1_sg: "~м- like заглохнуть";
@@ -3006,11 +3002,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 341] = [
     imperative: "~е~ли|~е~ли|~и~ай", "~е~лите|~е~лите|~и~айте";
     participle: "~е~лющий|~и~ающий", "~и~авший", "~е~лемый|~и~аемый", "~е~ленный";
     gerund: "~е~ля|~е~ля|~и~ая", "~и~ав|~и~авши";
-    ),
-    // Бечь: 4 words (бечь, убечь, избечь, побечь). Like Сберечь, except in 2 cells: participle pres_pass, participle past_pass.
-    conjugation!("бечь", 4, "~ечь", like Сберечь;
-    stem non_past_1_sg: "~ег- like рвануть";
-    participle: _, _, derived, derived;
     ),
     // Улечься: 4 words (улечься, поулечься, разлечься, приулечься). Like Лечь with `ся` after each pattern (`сь` after а, е, и, о, у).
     conjugation!("улечься", 4, "~ечься", [aspect: Perfective], like Лечь with "ся", "сь" after "аеиоу";
@@ -3219,6 +3210,11 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 341] = [
     non_past_3: "~тет~я", _;
     past: "~л~я", _, _, _;
     participle: _, "~тший~я", _, _;
+    ),
+    // Убечь: 3 words (убечь, избечь, побечь). Like Сберечь, except in 3 cells: participle pres_act, participle pres_pass, participle past_pass.
+    conjugation!("убечь", 3, "~ечь", [aspect: Perfective], like Сберечь;
+    stem non_past_1_sg: "~ег- like перевернуть";
+    participle: derived, _, derived, derived;
     ),
     // Испиться: 3 words (распиться, расшиться, испиться). Like Испить with `~я` after each pattern (`~ь` after а, е, и, о, ю), except in 2 cells: participle past_pass, gerund past.
     conjugation!("испиться", 3, "~с~ить~я", [aspect: Perfective], like Испить with "~я", "~ь" after "аеиою";

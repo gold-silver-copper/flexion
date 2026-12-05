@@ -20,9 +20,9 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law1 = [("D", "a") => "d", ("D", "e") => "d", ("D", "f") => "t", ("D", "i") => "d", ("D", "k") => "t", ("D", "n") => "d", ("D", "o") => "d", ("D", "p") => "t", ("D", "r") => "d", ("D", "s") => "t", ("D", "t") => "t", ("D", "u") => "d", ("D", "y") => "d", ("D", "ç") => "t", ("D", "ı") => "d", ("D", "ş") => "t", ("D", "") => "d"];
     }
     rules {
-        // I → ı after a, â, ı, none; i after e, i; u after o, u; ü after ö, ü; A → a after a, o, u, â, ı, none; e after e, i, ö, ü (the nearest of a, e, i, o, u, â, ö, ü, ı before it, as written): 1,423 words (angola, burundi, laos, nepal), 39 forms wrong.
+        // I → ı after a, â, ı, none; i after e, i; u after o, u; ü after ö, ü; A → a after a, o, u, â, ı, none; e after e, i, ö, ü (the nearest of a, e, i, o, u, â, ö, ü, ı before it, as written): 1,425 words (angola, burundi, laos, nepal), 39 forms wrong.
         law0[iterative]: "{x:[I|A]}" => "{x|law0[t]}" / "{t:[a|e|i|o|u|â|ö|ü|ı]?}{g:![a|e|i|o|u|â|ö|ü|ı]*}" _ "";
-        // D → d after a, e, i, n, o, r, u, y, ı, none; t after f, k, p, s, t, ç, ş (the nearest of a, e, f, i, k, n, o, p, r, s, t, u, y, ç, ı, ş before it, as written): 988 words (angola, burundi, laos, nepal), 22 forms wrong.
+        // D → d after a, e, i, n, o, r, u, y, ı, none; t after f, k, p, s, t, ç, ş (the nearest of a, e, f, i, k, n, o, p, r, s, t, u, y, ç, ı, ş before it, as written): 989 words (angola, burundi, laos, nepal), 22 forms wrong.
         law1[iterative]: "{x:[D]}" => "{x|law1[t]}" / "{t:[a|e|f|i|k|n|o|p|r|s|t|u|y|ç|ı|ş]?}{g:![a|e|f|i|k|n|o|p|r|s|t|u|y|ç|ı|ş]*}" _ "";
         // [k|ş|t|s|h]+d → +t: 6 words (kürt, sistemik lupus eritematozus, kerkük, mesih), 0 forms wrong.
         law2: "{x:[k|ş|t|s|h]}+d" => "{x}+t";

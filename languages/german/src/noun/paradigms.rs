@@ -1,6 +1,6 @@
 //! The declensions, commonest first, each named after a word that follows it.
 //!
-//! A pattern is the form with `~` where the stem goes (`~r`, `grüner`: the stem and `r`). A stem in two pieces (`~a~`, `einsatz`) has
+//! A pattern is the form with `~` where the stem goes (`~r`, `blauer`: the stem and `r`). A stem in two pieces (`~a~`, `einsatz`) has
 //! letters between them that other forms may drop or change.
 //! Alternatives are separated by `|`, the usual one first. A `ˇ` ends
 //! the patterns of a declension whose stems alternate: the laws in `laws.rs`
@@ -105,143 +105,143 @@ macro_rules! feature {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `platte`: 46,533 words.
+    /// Like `platte`: 47,005 words.
     Platte,
-    /// Like `lager`: 25,318 words.
+    /// Like `lager`: 25,545 words.
     Lager,
-    /// Like `tag`: 16,443 words.
+    /// Like `tag`: 16,652 words.
     Tag,
-    /// Like `minderung`: 9,645 words.
+    /// Like `minderung`: 9,699 words.
     Minderung,
-    /// Like `revier`: 8,513 words.
+    /// Like `revier`: 8,592 words.
     Revier,
-    /// Like `kanon`: 5,847 words.
+    /// Like `kanon`: 5,908 words.
     Kanon,
-    /// Like `einsatz`: 4,886 words.
+    /// Like `einsatz`: 4,974 words.
     Einsatz,
-    /// Like `pilot`: 2,159 words.
+    /// Like `pilot`: 2,177 words.
     Pilot,
-    /// Like `fuchs`: 1,966 words.
+    /// Like `fuchs`: 2,004 words.
     Fuchs,
-    /// Like `band`: 1,770 words.
+    /// Like `band`: 1,797 words.
     Band,
-    /// Like `hausgenosse`: 1,310 words.
+    /// Like `hausgenosse`: 1,323 words.
     Hausgenosse,
-    /// Like `action`: 1,281 words.
+    /// Like `action`: 1,298 words.
     Action,
-    /// Like `bild`: 1,160 words.
+    /// Like `bild`: 1,181 words.
     Bild,
-    /// Like `scham`: 1,078 words.
+    /// Like `scham`: 1,089 words.
     Scham,
-    /// Like `langohr`: 1,043 words.
+    /// Like `langohr`: 1,049 words.
     Langohr,
-    /// Like `korb`: 996 words.
+    /// Like `korb`: 1,014 words.
     Korb,
-    /// Like `grüner`: 974 words.
-    Grüner,
-    /// Like `leuchtkraft`: 902 words.
+    /// Like `blauer`: 991 words.
+    Blauer,
+    /// Like `leuchtkraft`: 910 words.
     Leuchtkraft,
-    /// Like `impressum`: 747 words.
+    /// Like `impressum`: 749 words.
     Impressum,
-    /// Like `leben`: 708 words.
+    /// Like `leben`: 711 words.
     Leben,
-    /// Like `chauvinismus`: 694 words.
+    /// Like `chauvinismus`: 700 words.
     Chauvinismus,
-    /// Like `loch`: 593 words.
+    /// Like `loch`: 605 words.
     Loch,
-    /// Like `wurm`: 560 words.
+    /// Like `wurm`: 565 words.
     Wurm,
-    /// Like `kasten`: 520 words.
+    /// Like `kasten`: 521 words.
     Kasten,
-    /// Like `linke`: 495 words.
+    /// Like `linke`: 505 words.
     Linke,
-    /// Like `vakuum`: 485 words.
+    /// Like `vakuum`: 487 words.
     Vakuum,
-    /// Like `anhang`: 449 words.
+    /// Like `anhang`: 447 words.
     Anhang,
-    /// Like `kunst`: 438 words.
+    /// Like `kunst`: 442 words.
     Kunst,
-    /// Like `zerwürfnis`: 434 words.
+    /// Like `zerwürfnis`: 440 words.
     Zerwürfnis,
-    /// Like `ohr`: 407 words.
+    /// Like `ohr`: 411 words.
     Ohr,
-    /// Like `lava`: 398 words.
+    /// Like `lava`: 404 words.
     Lava,
-    /// Like `auge`: 359 words.
+    /// Like `auge`: 362 words.
     Auge,
-    /// Like `mantel`: 309 words.
-    Mantel,
+    /// Like `hammer`: 314 words.
+    Hammer,
     /// Like `klimax`: 214 words.
     Klimax,
-    /// Like `zirkus`: 209 words.
+    /// Like `zirkus`: 212 words.
     Zirkus,
-    /// Like `name`: 203 words.
+    /// Like `name`: 205 words.
     Name,
-    /// Like `boden`: 174 words.
+    /// Like `boden`: 179 words.
     Boden,
-    /// Like `rammbock`: 150 words.
+    /// Like `rammbock`: 149 words.
     Rammbock,
-    /// Like `guß`: 142 words.
+    /// Like `guß`: 148 words.
     Guß,
-    /// Like `anus`: 141 words.
+    /// Like `anus`: 142 words.
     Anus,
-    /// Like `amaryllis`: 141 words.
+    /// Like `amaryllis`: 142 words.
     Amaryllis,
-    /// Like `schwung`: 140 words.
+    /// Like `schwung`: 136 words.
     Schwung,
-    /// Like `spielmaterial`: 128 words.
+    /// Like `spielmaterial`: 129 words.
     Spielmaterial,
     /// Like `visum`: 125 words.
     Visum,
     /// Like `thema`: 118 words.
     Thema,
-    /// Like `reichtum`: 113 words.
+    /// Like `reichtum`: 116 words.
     Reichtum,
+    /// Like `ganzes`: 111 words.
+    Ganzes,
     /// Like `pyxis`: 111 words.
     Pyxis,
-    /// Like `inneres`: 109 words.
-    Inneres,
+    /// Like `spital`: 109 words.
+    Spital,
+    /// Like `bau`: 109 words.
+    Bau,
     /// Like `start`: 107 words.
     Start,
-    /// Like `bau`: 107 words.
-    Bau,
-    /// Like `spital`: 105 words.
-    Spital,
     /// Like `geschlecht`: 99 words.
     Geschlecht,
-    /// Like `vogel`: 91 words.
+    /// Like `vogel`: 93 words.
     Vogel,
     /// Like `haß`: 90 words.
     Haß,
     /// Like `konto`: 86 words.
     Konto,
-    /// Like `billett`: 78 words.
+    /// Like `billett`: 77 words.
     Billett,
     /// Like `großmutter`: 53 words.
     Großmutter,
+    /// Like `zentrum`: 52 words.
+    Zentrum,
     /// Like `ohrloch`: 51 words.
     Ohrloch,
-    /// Like `zentrum`: 50 words.
-    Zentrum,
     /// Like `saal`: 49 words.
     Saal,
-    /// Like `hündin`: 46 words.
+    /// Like `hündin`: 47 words.
     Hündin,
-    /// Like `stadion`: 46 words.
+    /// Like `stadion`: 47 words.
     Stadion,
-    /// Like `causa`: 46 words.
+    /// Like `causa`: 47 words.
     Causa,
     /// Like `power`: 45 words.
     Power,
     /// Like `platt`: 40 words.
     Platt,
+    /// Like `herr`: 38 words.
+    Herr,
     /// Like `lemma`: 38 words.
     Lemma,
-    /// Like `herr`: 37 words.
-    Herr,
-    /// Like `tempo`: 36 words.
+    /// Like `tempo`: 37 words.
     Tempo,
-    /// Like `mythos`: 28 words.
+    /// Like `mythos`: 29 words.
     Mythos,
     /// Like `vorbau`: 27 words.
     Vorbau,
@@ -257,6 +257,8 @@ pub enum Declension {
     Aetosaurus,
     /// Like `not`: 20 words.
     Not,
+    /// Like `eiersandwich`: 20 words.
+    Eiersandwich,
     /// Like `owrag`: 20 words.
     Owrag,
     /// Like `eis`: 20 words.
@@ -271,13 +273,11 @@ pub enum Declension {
     Präsens,
     /// Like `rindvieh`: 18 words.
     Rindvieh,
-    /// Like `eiersandwich`: 18 words.
-    Eiersandwich,
+    /// Like `indiz`: 18 words.
+    Indiz,
     /// Like `gravis`: 18 words.
     Gravis,
-    /// Like `indiz`: 17 words.
-    Indiz,
-    /// Like `miss`: 17 words.
+    /// Like `miss`: 16 words.
     Miss,
     /// Like `polio`: 15 words.
     Polio,
@@ -299,8 +299,6 @@ pub enum Declension {
     Großbetrieb,
     /// Like `vitiligo`: 11 words.
     Vitiligo,
-    /// Like `seeklima`: 11 words.
-    Seeklima,
     /// Like `herz`: 10 words.
     Herz,
     /// Like `matrix`: 10 words.
@@ -311,6 +309,8 @@ pub enum Declension {
     Lexikon,
     /// Like `gravamen`: 9 words.
     Gravamen,
+    /// Like `seeklima`: 9 words.
+    Seeklima,
     /// Like `druckbuchstabe`: 8 words.
     Druckbuchstabe,
     /// Like `numerale`: 8 words.
@@ -365,8 +365,12 @@ pub enum Declension {
     Glottis,
     /// Like `schoos`: 5 words.
     Schoos,
+    /// Like `pharynx`: 5 words.
+    Pharynx,
     /// Like `graduale`: 5 words.
     Graduale,
+    /// Like `bettcouch`: 5 words.
+    Bettcouch,
     /// Like `kaktus`: 5 words.
     Kaktus,
     /// Like `basis`: 4 words.
@@ -385,8 +389,6 @@ pub enum Declension {
     Erhaltungszustand,
     /// Like `kipppunkt`: 4 words.
     Kipppunkt,
-    /// Like `pharynx`: 4 words.
-    Pharynx,
     /// Like `freie`: 4 words.
     Freie,
     /// Like `slash`: 4 words.
@@ -419,17 +421,17 @@ pub enum Declension {
     Soma,
     /// Like `schängelche`: 3 words.
     Schängelche,
-    /// Like `bettcouch`: 3 words.
-    Bettcouch,
     /// Like `kalfaterer`: 3 words.
     Kalfaterer,
     /// Like `narrenattribut`: 3 words.
     Narrenattribut,
+    /// Like `sinto`: 1 words.
+    Sinto,
 }
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 160] = [
+    pub const ALL: [Declension; 161] = [
         Declension::Platte,
         Declension::Lager,
         Declension::Tag,
@@ -446,7 +448,7 @@ impl Declension {
         Declension::Scham,
         Declension::Langohr,
         Declension::Korb,
-        Declension::Grüner,
+        Declension::Blauer,
         Declension::Leuchtkraft,
         Declension::Impressum,
         Declension::Leben,
@@ -462,7 +464,7 @@ impl Declension {
         Declension::Ohr,
         Declension::Lava,
         Declension::Auge,
-        Declension::Mantel,
+        Declension::Hammer,
         Declension::Klimax,
         Declension::Zirkus,
         Declension::Name,
@@ -476,27 +478,27 @@ impl Declension {
         Declension::Visum,
         Declension::Thema,
         Declension::Reichtum,
+        Declension::Ganzes,
         Declension::Pyxis,
-        Declension::Inneres,
-        Declension::Start,
-        Declension::Bau,
         Declension::Spital,
+        Declension::Bau,
+        Declension::Start,
         Declension::Geschlecht,
         Declension::Vogel,
         Declension::Haß,
         Declension::Konto,
         Declension::Billett,
         Declension::Großmutter,
-        Declension::Ohrloch,
         Declension::Zentrum,
+        Declension::Ohrloch,
         Declension::Saal,
         Declension::Hündin,
         Declension::Stadion,
         Declension::Causa,
         Declension::Power,
         Declension::Platt,
-        Declension::Lemma,
         Declension::Herr,
+        Declension::Lemma,
         Declension::Tempo,
         Declension::Mythos,
         Declension::Vorbau,
@@ -506,6 +508,7 @@ impl Declension {
         Declension::Quinquagesima,
         Declension::Aetosaurus,
         Declension::Not,
+        Declension::Eiersandwich,
         Declension::Owrag,
         Declension::Eis,
         Declension::Stimulans,
@@ -513,9 +516,8 @@ impl Declension {
         Declension::Landsmann,
         Declension::Präsens,
         Declension::Rindvieh,
-        Declension::Eiersandwich,
-        Declension::Gravis,
         Declension::Indiz,
+        Declension::Gravis,
         Declension::Miss,
         Declension::Polio,
         Declension::Schloß,
@@ -527,12 +529,12 @@ impl Declension {
         Declension::Genitale,
         Declension::Großbetrieb,
         Declension::Vitiligo,
-        Declension::Seeklima,
         Declension::Herz,
         Declension::Matrix,
         Declension::Modus,
         Declension::Lexikon,
         Declension::Gravamen,
+        Declension::Seeklima,
         Declension::Druckbuchstabe,
         Declension::Numerale,
         Declension::Ciabatta,
@@ -560,7 +562,9 @@ impl Declension {
         Declension::Korpus,
         Declension::Glottis,
         Declension::Schoos,
+        Declension::Pharynx,
         Declension::Graduale,
+        Declension::Bettcouch,
         Declension::Kaktus,
         Declension::Basis,
         Declension::Rom,
@@ -570,7 +574,6 @@ impl Declension {
         Declension::Dinucleotid,
         Declension::Erhaltungszustand,
         Declension::Kipppunkt,
-        Declension::Pharynx,
         Declension::Freie,
         Declension::Slash,
         Declension::Emissionsverb,
@@ -587,9 +590,9 @@ impl Declension {
         Declension::Tory,
         Declension::Soma,
         Declension::Schängelche,
-        Declension::Bettcouch,
         Declension::Kalfaterer,
         Declension::Narrenattribut,
+        Declension::Sinto,
     ];
 
     /// Its table.
@@ -607,184 +610,184 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 160] = [
-    // Platte: 46,533 words (eu, uhr, aids, schadenfreude, pr, bestellung).
-    declension!("platte", 46533, "~", [gender: Feminine];
+pub(super) static DECLENSIONS: [Paradigm<'static>; 161] = [
+    // Platte: 47,005 words (eu, uhr, schadenfreude, pr, bestellung, kugelschnecke).
+    declension!("platte", 47005, "~", [gender: Feminine];
     stem sg: "~- like platte";
     stem pl: "~n- like platte";
     gen_: _, derived;
     dat: derived, _;
     acc: derived, derived;
     ),
-    // Lager: 25,318 words (september, november, dezember, taiwaner, possessivpronomen, papierflieger). Like Platte, except in 3 cells: nom pl, dat sg, acc sg.
-    declension!("lager", 25318, "~", like Platte;
+    // Lager: 25,545 words (september, november, dezember, taiwaner, possessivpronomen, papierflieger). Like Platte, except in 3 cells: nom pl, dat sg, acc sg.
+    declension!("lager", 25545, "~", like Platte;
     stem sg: "~- like lager";
     nom: _, "~";
     dat: derived, _;
     acc: derived, _;
     ),
-    // Tag: 16,443 words (samstag, parlament, fisch, schaf, nilpferd, flusspferd). Like Platte, except in 3 cells: gen_ pl, acc sg, acc pl.
-    declension!("tag", 16443, "~", like Platte;
+    // Tag: 16,652 words (samstag, parlament, fisch, schaf, nilpferd, flusspferd). Like Platte, except in 3 cells: gen_ pl, acc sg, acc pl.
+    declension!("tag", 16652, "~", like Platte;
     stem sg: "~- like tag";
     stem pl: "~e- like lager";
     gen_: _, derived;
     acc: derived, derived;
     ),
-    // Minderung: 9,645 words (wv, vl, ärztin, freundin, as-dur, h-dur). Like Platte, except in 2 cells: gen_ pl, acc pl.
-    declension!("minderung", 9645, "~", like Platte;
+    // Minderung: 9,699 words (wv, vl, ärztin, freundin, as-dur, h-dur). Like Platte, except in 2 cells: gen_ pl, acc pl.
+    declension!("minderung", 9699, "~", like Platte;
     stem pl: "~en- like platte";
     gen_: _, derived;
     acc: _, derived;
     ),
-    // Revier: 8,513 words (german, muslim, sonnabend, honig, milan, schicksal). Like Lager, except in 2 cells: gen_ pl, acc pl.
-    declension!("revier", 8513, "~", like Lager;
+    // Revier: 8,592 words (german, muslim, sonnabend, honig, milan, schicksal). Like Lager, except in 2 cells: gen_ pl, acc pl.
+    declension!("revier", 8592, "~", like Lager;
     stem pl: "~e- like lager";
     gen_: _, derived;
     acc: _, derived;
     ),
-    // Kanon: 5,847 words (ram, am, ufo, mg, pb, moslem). Like Lager, except in 2 cells: gen_ pl, acc pl.
-    declension!("kanon", 5847, "~", like Lager;
+    // Kanon: 5,908 words (ram, am, ufo, mg, pb, moslem). Like Lager, except in 2 cells: gen_ pl, acc pl.
+    declension!("kanon", 5908, "~", like Lager;
     stem pl: "~s- like platte";
     gen_: _, derived;
     acc: _, derived;
     ),
-    // Einsatz: 4,886 words (schneeball, zahn, zahnarzt, raum, schatz, zusammenklang).
-    declension!("einsatz", 4886, "~a~", [gender: Masculine];
+    // Einsatz: 4,974 words (schneeball, zahn, zahnarzt, raum, schatz, zusammenklang).
+    declension!("einsatz", 4974, "~a~", [gender: Masculine];
     stem sg: "~a~- like tag";
     stem pl: "~ä~e- like lager";
     gen_: _, derived;
     acc: derived, derived;
     ),
-    // Pilot: 2,159 words (christ, präsident, narr, magyar, buddhist, gigant). Like Minderung.
-    declension!("pilot", 2159, "~", [gender: Masculine], like Minderung;
+    // Pilot: 2,177 words (christ, präsident, narr, magyar, buddhist, gigant). Like Minderung.
+    declension!("pilot", 2177, "~", [gender: Masculine], like Minderung;
     stem sg: "~- like pilot";
     ),
-    // Fuchs: 1,966 words (ehebruch, fuchs, zug, aufzug, turm, fuß).
-    declension!("fuchs", 1966, "~u~", [gender: Masculine];
+    // Fuchs: 2,004 words (ehebruch, fuchs, zug, aufzug, turm, fuß).
+    declension!("fuchs", 2004, "~u~", [gender: Masculine];
     stem sg: "~u~- like tag";
     stem pl: "~ü~e- like lager";
     gen_: _, derived;
     acc: derived, derived;
     ),
-    // Band: 1,770 words (haus, schiebedach, kraut, glücksrad, wald, blatt). Like Einsatz, except in 2 cells: gen_ pl, acc pl.
-    declension!("band", 1770, "~a~", like Einsatz;
+    // Band: 1,797 words (haus, schiebedach, kraut, glücksrad, wald, blatt). Like Einsatz, except in 2 cells: gen_ pl, acc pl.
+    declension!("band", 1797, "~a~", like Einsatz;
     stem pl: "~ä~er- like lager";
     gen_: _, derived;
     acc: _, derived;
     ),
-    // Hausgenosse: 1,310 words (japanese, chinese, vietnamese, nepalese, togolese, hesse). Like Platte.
-    declension!("hausgenosse", 1310, "~", [gender: Masculine], like Platte;
+    // Hausgenosse: 1,323 words (japanese, chinese, vietnamese, nepalese, togolese, hesse). Like Platte.
+    declension!("hausgenosse", 1323, "~", [gender: Masculine], like Platte;
     stem sg: "~- like hausgenosse";
     ),
-    // Action: 1,281 words (led, dvd, aborigine, prosecco, jodhpur, armut). Like Kanon, except in 1 cell: gen_ sg.
-    declension!("action", 1281, "~", like Kanon;
+    // Action: 1,298 words (led, dvd, aborigine, prosecco, jodhpur, armut). Like Kanon, except in 1 cell: gen_ sg.
+    declension!("action", 1298, "~", like Kanon;
     gen_: "~", _;
     ),
-    // Bild: 1,160 words (zeitgeist, geist, licht, schwert, bild, brett). Like Tag, except in 2 cells: gen_ pl, acc pl.
-    declension!("bild", 1160, "~", like Tag;
+    // Bild: 1,181 words (zeitgeist, geist, licht, schwert, bild, brett). Like Tag, except in 2 cells: gen_ pl, acc pl.
+    declension!("bild", 1181, "~", like Tag;
     stem pl: "~er- like lager";
     gen_: _, derived;
     acc: _, derived;
     ),
-    // Scham: 1,078 words (a, f, y, o, x, se). Like Platte, except in 2 cells: gen_ pl, acc pl.
-    declension!("scham", 1078, "~", like Platte;
+    // Scham: 1,089 words (a, f, y, o, aids, x). Like Platte, except in 2 cells: gen_ pl, acc pl.
+    declension!("scham", 1089, "~", like Platte;
     stem pl: "~- like platte";
     gen_: _, derived;
     acc: _, derived;
     ),
-    // Langohr: 1,043 words (actinium, administrator, aggressor, agitator, alligator, aluminium). Like Minderung, except in 2 cells: dat sg, acc sg.
-    declension!("langohr", 1043, "~", like Minderung;
+    // Langohr: 1,049 words (actinium, administrator, aggressor, agitator, alligator, aluminium). Like Minderung, except in 2 cells: dat sg, acc sg.
+    declension!("langohr", 1049, "~", like Minderung;
     stem sg: "~- like lager";
     dat: derived, _;
     acc: derived, _;
     ),
-    // Korb: 996 words (warenkorb, kopf, dummkopf, block, bock, borg).
-    declension!("korb", 996, "~o~", [gender: Masculine];
+    // Korb: 1,014 words (warenkorb, kopf, dummkopf, block, bock, borg).
+    declension!("korb", 1014, "~o~", [gender: Masculine];
     stem sg: "~o~- like tag";
     stem pl: "~ö~e- like lager";
     gen_: _, derived;
     acc: derived, derived;
     ),
-    // Grüner: 974 words (homosexueller, deutscher, windischer, süßer, federweißer, lieber). Like Hausgenosse, except in 4 cells: nom sg, nom pl, gen_ pl, dat sg.
-    declension!("grüner", 974, "~r", [gender: Masculine], like Hausgenosse;
+    // Blauer: 991 words (homosexueller, deutscher, windischer, süßer, federweißer, lieber). Like Hausgenosse, except in 4 cells: nom sg, nom pl, gen_ pl, dat sg.
+    declension!("blauer", 991, "~r", [gender: Masculine], like Hausgenosse;
     nom: "~r", "~";
     gen_: _, "~r";
     dat: "~m", _;
     ),
-    // Leuchtkraft: 902 words (maus, stadt, nacht, sau, panzerfaust, bank). Like Quinquagesima with `~` after each pattern (`~e` after ä), except in 1 cell: dat pl.
-    declension!("leuchtkraft", 902, "~a~", [gender: Feminine], like Quinquagesima with "~", "~e" after "ä";
+    // Leuchtkraft: 910 words (maus, stadt, nacht, sau, panzerfaust, bank). Like Quinquagesima with `~` after each pattern (`~e` after ä), except in 1 cell: dat pl.
+    declension!("leuchtkraft", 910, "~a~", [gender: Feminine], like Quinquagesima with "~", "~e" after "ä";
     dat: _, "~ä~en";
     ),
-    // Impressum: 747 words (impressum, elysium, album, americium, aquarium, atrium). Like Revier with `ˇ` after each pattern (`nˇ` after e).
-    declension!("impressum", 747, "~ˇ", [gender: Neuter], like Revier with "ˇ", "nˇ" after "e";
+    // Impressum: 749 words (impressum, elysium, album, americium, aquarium, atrium). Like Revier with `ˇ` after each pattern (`nˇ` after e).
+    declension!("impressum", 749, "~ˇ", [gender: Neuter], like Revier with "ˇ", "nˇ" after "e";
     ),
-    // Leben: 708 words (wermut, eskimo, ampere, anime, axolotl, blau). Like Lager, except in 1 cell: dat pl.
-    declension!("leben", 708, "~", like Lager;
+    // Leben: 711 words (wermut, eskimo, ampere, anime, axolotl, blau). Like Lager, except in 1 cell: dat pl.
+    declension!("leben", 711, "~", like Lager;
     dat: _, "~";
     ),
-    // Chauvinismus: 694 words (kapitalismus, analphabetismus, chiasmus, humus, virus, marxismus). Like Minderung with `` after each pattern (`us` after ~).
-    declension!("chauvinismus", 694, "~us", [gender: Masculine], like Minderung with "", "us" after "~";
+    // Chauvinismus: 700 words (kapitalismus, analphabetismus, chiasmus, humus, virus, marxismus). Like Minderung with `` after each pattern (`us` after ~).
+    declension!("chauvinismus", 700, "~us", [gender: Masculine], like Minderung with "", "us" after "~";
     ),
-    // Loch: 593 words (vorhängeschloss, zorn, horn, loch, wort, herrenvolk). Like Korb, except in 2 cells: gen_ pl, acc pl.
-    declension!("loch", 593, "~o~", like Korb;
+    // Loch: 605 words (vorhängeschloss, zorn, horn, loch, wort, herrenvolk). Like Korb, except in 2 cells: gen_ pl, acc pl.
+    declension!("loch", 605, "~o~", like Korb;
     stem pl: "~ö~er- like lager";
     gen_: _, derived;
     acc: _, derived;
     ),
-    // Wurm: 560 words (buch, übersetzungswörterbuch, wörterbuch, wurm, gut, knoblauch). Like Fuchs, except in 2 cells: gen_ pl, acc pl.
-    declension!("wurm", 560, "~u~", like Fuchs;
+    // Wurm: 565 words (buch, übersetzungswörterbuch, wörterbuch, wurm, gut, knoblauch). Like Fuchs, except in 2 cells: gen_ pl, acc pl.
+    declension!("wurm", 565, "~u~", like Fuchs;
     stem pl: "~ü~er- like lager";
     gen_: _, derived;
     acc: _, derived;
     ),
-    // Kasten: 520 words (garten, baden, laden, kindergarten, schaden, flughafen). Like Leuchtkraft, except in 4 cells: gen_ pl, dat sg, acc sg, acc pl.
-    declension!("kasten", 520, "~a~", like Leuchtkraft;
+    // Kasten: 521 words (garten, baden, laden, kindergarten, schaden, flughafen). Like Leuchtkraft, except in 4 cells: gen_ pl, dat sg, acc sg, acc pl.
+    declension!("kasten", 521, "~a~", like Leuchtkraft;
     stem sg: "~a~- like lager";
     stem pl: "~ä~- like platte";
     gen_: _, derived;
     dat: derived, _;
     acc: derived, derived;
     ),
-    // Linke: 495 words (arme, deutsche, homosexuelle, variable, obdachlose, alte). Like Lager, except in 3 cells: gen_ sg, gen_ pl, dat sg.
-    declension!("linke", 495, "~", [gender: Feminine], like Lager;
+    // Linke: 505 words (arme, deutsche, homosexuelle, variable, obdachlose, alte). Like Lager, except in 3 cells: gen_ sg, gen_ pl, dat sg.
+    declension!("linke", 505, "~", [gender: Feminine], like Lager;
     gen_: "~r", "~r";
     dat: "~r", _;
     ),
-    // Vakuum: 485 words (vakuum, lexikon, laudanum, macron, maximum, minimum). Like Rom with `ˇ` after each pattern.
-    declension!("vakuum", 485, "~ˇ", [gender: Neuter], like Rom with "ˇ";
+    // Vakuum: 487 words (vakuum, lexikon, laudanum, macron, maximum, minimum). Like Rom with `ˇ` after each pattern.
+    declension!("vakuum", 487, "~ˇ", [gender: Neuter], like Rom with "ˇ";
     ),
-    // Anhang: 449 words (gaul, zugzwang, geschäftsablauf, waffenstillstand, eckzahn, stuhlgang). Like Quinquagesima with `~` after each pattern (`~e` after ä), except in 2 cells: gen_ sg, dat pl.
-    declension!("anhang", 449, "~a~", [gender: Masculine], like Quinquagesima with "~", "~e" after "ä";
+    // Anhang: 447 words (gaul, zugzwang, geschäftsablauf, waffenstillstand, eckzahn, stuhlgang). Like Quinquagesima with `~` after each pattern (`~e` after ä), except in 2 cells: gen_ sg, dat pl.
+    declension!("anhang", 447, "~a~", [gender: Masculine], like Quinquagesima with "~", "~e" after "ä";
     gen_: "~a~s", _;
     dat: _, "~ä~en";
     ),
-    // Kunst: 438 words (kuh, sehnsucht, frucht, erdnuss, bratwurst, luft). Like Platte with `u~` after each pattern, except in 2 cells: nom pl, dat pl.
-    declension!("kunst", 438, "~u~", [gender: Feminine], like Platte with "u~";
+    // Kunst: 442 words (kuh, sehnsucht, frucht, erdnuss, bratwurst, luft). Like Platte with `u~` after each pattern, except in 2 cells: nom pl, dat pl.
+    declension!("kunst", 442, "~u~", [gender: Feminine], like Platte with "u~";
     nom: _, "~ü~e";
     dat: _, "~ü~en";
     ),
-    // Zerwürfnis: 434 words (verhältnis, as, autobus, omnibus, bus, bambus). Like Platte, except in 4 cells: gen_ sg, gen_ pl, dat sg, acc pl.
-    declension!("zerwürfnis", 434, "~", like Platte;
+    // Zerwürfnis: 440 words (verhältnis, as, autobus, omnibus, bus, bambus). Like Platte, except in 4 cells: gen_ sg, gen_ pl, dat sg, acc pl.
+    declension!("zerwürfnis", 440, "~", like Platte;
     stem pl: "~se- like lager";
     gen_: "~ses", derived;
     dat: "~|~se", _;
     acc: _, derived;
     ),
-    // Ohr: 407 words (weltschmerz, schmerz, aug, ohr, gör, insekt). Like Tag, except in 1 cell: nom pl.
-    declension!("ohr", 407, "~", like Tag;
+    // Ohr: 411 words (weltschmerz, schmerz, aug, ohr, gör, insekt). Like Tag, except in 1 cell: nom pl.
+    declension!("ohr", 411, "~", like Tag;
     nom: _, "~en";
     ),
-    // Lava: 398 words (lyssa, tara, agenda, algebra, ambrosia, aura). Like Minderung with `` after each pattern (`a` after ~).
-    declension!("lava", 398, "~a", [gender: Feminine], like Minderung with "", "a" after "~";
+    // Lava: 404 words (lyssa, tara, agenda, algebra, ambrosia, aura). Like Minderung with `` after each pattern (`a` after ~).
+    declension!("lava", 404, "~a", [gender: Feminine], like Minderung with "", "a" after "~";
     ),
-    // Auge: 359 words (auge, jade, jul, karaoke, satyr, see). Like Platte, except in 2 cells: dat sg, acc sg.
-    declension!("auge", 359, "~", like Platte;
+    // Auge: 362 words (auge, jade, jul, karaoke, satyr, see). Like Platte, except in 2 cells: dat sg, acc sg.
+    declension!("auge", 362, "~", like Platte;
     stem sg: "~- like lager";
     dat: derived, _;
     acc: derived, _;
     ),
-    // Mantel: 309 words (vater, hammer, nagel, erdapfel, handel, schnabel). Like Quinquagesima with `~` after each pattern (`~n` after ä), except in 2 cells: nom pl, gen_ sg.
-    declension!("mantel", 309, "~a~", like Quinquagesima with "~", "~n" after "ä";
+    // Hammer: 314 words (vater, hammer, nagel, erdapfel, handel, schnabel). Like Quinquagesima with `~` after each pattern (`~n` after ä), except in 2 cells: nom pl, gen_ sg.
+    declension!("hammer", 314, "~a~", like Quinquagesima with "~", "~n" after "ä";
     nom: _, "~ä~";
     gen_: "~a~s", _;
     ),
@@ -792,51 +795,51 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 160] = [
     declension!("klimax", 214, "~", like Minderung;
     nom: _, "~e";
     ),
-    // Zirkus: 209 words (exodus, mercedes, abakus, albatros, bonus, circus). Like Platte, except in 2 cells: gen_ pl, acc pl.
-    declension!("zirkus", 209, "~", like Platte;
+    // Zirkus: 212 words (exodus, mercedes, abakus, albatros, bonus, circus). Like Platte, except in 2 cells: gen_ pl, acc pl.
+    declension!("zirkus", 212, "~", like Platte;
     stem pl: "~se- like lager";
     gen_: _, derived;
     acc: _, derived;
     ),
-    // Name: 203 words (eigenname, familienname, name, kurzname, buchstabe, funke). Like Hausgenosse, except in 1 cell: gen_ sg.
-    declension!("name", 203, "~", [gender: Masculine], like Hausgenosse;
+    // Name: 205 words (eigenname, familienname, name, kurzname, buchstabe, funke). Like Hausgenosse, except in 1 cell: gen_ sg.
+    declension!("name", 205, "~", [gender: Masculine], like Hausgenosse;
     gen_: "~ns", _;
     ),
-    // Boden: 174 words (boden, fußboden, bogen, backofen, teppichboden, dachboden). Like Korb, except in 4 cells: gen_ pl, dat sg, acc sg, acc pl.
-    declension!("boden", 174, "~o~", [gender: Masculine], like Korb;
+    // Boden: 179 words (boden, fußboden, bogen, backofen, teppichboden, dachboden). Like Korb, except in 4 cells: gen_ pl, dat sg, acc sg, acc pl.
+    declension!("boden", 179, "~o~", [gender: Masculine], like Korb;
     stem sg: "~o~- like lager";
     stem pl: "~ö~- like platte";
     gen_: _, derived;
     dat: derived, _;
     acc: derived, derived;
     ),
-    // Rammbock: 150 words (tenor, bahnhof, erzbischof, herzog, koch, floh). Like Korb, except in 2 cells: dat sg, acc sg.
-    declension!("rammbock", 150, "~o~", like Korb;
+    // Rammbock: 149 words (tenor, bahnhof, erzbischof, herzog, koch, floh). Like Korb, except in 2 cells: dat sg, acc sg.
+    declension!("rammbock", 149, "~o~", like Korb;
     stem sg: "~o~- like lager";
     dat: derived, _;
     acc: derived, _;
     ),
-    // Guß: 142 words (kuß, schluß, guß, fluß, genuß, abfluß).
-    declension!("guß", 142, "~uß", [gender: Masculine];
+    // Guß: 148 words (kuß, schluß, guß, fluß, genuß, abfluß).
+    declension!("guß", 148, "~uß", [gender: Masculine];
     stem sg: "~u- like guß";
     stem pl: "~üsse- like lager";
     gen_: _, derived;
     acc: derived, derived;
     ),
-    // Anus: 141 words (anus, hippocampus, incubus, phallus, radius, stimulus). Like Owrag with `ˇ` after each pattern.
-    declension!("anus", 141, "~ˇ", like Owrag with "ˇ";
+    // Anus: 142 words (anus, hippocampus, incubus, phallus, radius, stimulus). Like Owrag with `ˇ` after each pattern.
+    declension!("anus", 142, "~ˇ", like Owrag with "ˇ";
     ),
-    // Amaryllis: 141 words (amaryllis, analysis, basis, galaxis, genesis, praxis). Like Platte with `ˇ` after each pattern.
-    declension!("amaryllis", 141, "~ˇ", like Platte with "ˇ";
+    // Amaryllis: 142 words (amaryllis, analysis, basis, galaxis, genesis, praxis). Like Platte with `ˇ` after each pattern.
+    declension!("amaryllis", 142, "~ˇ", like Platte with "ˇ";
     ),
-    // Schwung: 140 words (schwung, seehund, fahrstuhl, einspruch, leuchtturm, sonderzug). Like Kunst, except in 2 cells: dat sg, acc sg.
-    declension!("schwung", 140, "~u~", [gender: Masculine], like Kunst;
+    // Schwung: 136 words (schwung, seehund, fahrstuhl, einspruch, leuchtturm, sonderzug). Like Kunst, except in 2 cells: dat sg, acc sg.
+    declension!("schwung", 136, "~u~", [gender: Masculine], like Kunst;
     stem sg: "~u~- like lager";
     dat: derived, _;
     acc: derived, _;
     ),
-    // Spielmaterial: 128 words (material, filmmaterial, reptil, myzel, kapital, spielmaterial). Like Lager, except in 2 cells: gen_ pl, acc pl.
-    declension!("spielmaterial", 128, "~", like Lager;
+    // Spielmaterial: 129 words (material, filmmaterial, reptil, myzel, kapital, spielmaterial). Like Lager, except in 2 cells: gen_ pl, acc pl.
+    declension!("spielmaterial", 129, "~", like Lager;
     stem pl: "~ien- like platte";
     gen_: _, derived;
     acc: _, derived;
@@ -849,10 +852,15 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 160] = [
     declension!("thema", 118, "~a", [gender: Neuter], like Minderung with "", "a" after "~";
     gen_: "~as", _;
     ),
-    // Reichtum: 113 words (coulomb, bruder, gefahrgut, reichtum, stiefbruder, priapswurm). Like Wurm, except in 2 cells: dat sg, acc sg.
-    declension!("reichtum", 113, "~u~", like Wurm;
+    // Reichtum: 116 words (coulomb, bruder, gefahrgut, reichtum, stiefbruder, priapswurm). Like Wurm, except in 2 cells: dat sg, acc sg.
+    declension!("reichtum", 116, "~u~", like Wurm;
     stem sg: "~u~- like lager";
     dat: derived, _;
+    acc: derived, _;
+    ),
+    // Ganzes: 111 words (adlerjunges, schwanenjunges, junges, neugeborenes, vielfaches, immaterielles). Like Blauer, except in 2 cells: nom sg, acc sg.
+    declension!("ganzes", 111, "~s", [gender: Neuter], like Blauer;
+    nom: "~s", _;
     acc: derived, _;
     ),
     // Pyxis: 111 words (epiglottis, pyxis, apsis, tonsillitis, appendizitis, sinusitis). Like Platte with `s` after each pattern, except in 2 cells: nom pl, dat pl.
@@ -860,27 +868,22 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 160] = [
     nom: _, "~den";
     dat: _, "~den";
     ),
-    // Inneres: 109 words (adlerjunges, schwanenjunges, junges, neugeborenes, vielfaches, immaterielles). Like Grüner, except in 2 cells: nom sg, acc sg.
-    declension!("inneres", 109, "~s", [gender: Neuter], like Grüner;
-    nom: "~s", _;
-    acc: derived, _;
+    // Spital: 109 words (fahrrad, sauerkraut, geschmack, schwimmbad, unkraut, goalmann). Like Quinquagesima with `~` after each pattern (`~er` after ä), except in 2 cells: gen_ sg, dat pl.
+    declension!("spital", 109, "~a~", like Quinquagesima with "~", "~er" after "ä";
+    gen_: "~a~s", _;
+    dat: _, "~ä~ern";
     ),
-    // Start: 107 words (start, blankett, projektstart, sprachtest, kartoffelomelett, eignungstest). Like Platte, except in 4 cells: nom pl, gen_ sg, gen_ pl, dat pl.
-    declension!("start", 107, "~", like Platte;
-    nom: _, "~s|~e";
-    gen_: "~es|~s", "~e|~s";
-    dat: _, "~s|~en";
-    ),
-    // Bau: 107 words (bau, aufbau, ackerbau, automobilbau, weinbau, rückbau). Like Platte, except in 3 cells: gen_ sg, gen_ pl, acc pl.
-    declension!("bau", 107, "~", [gender: Masculine], like Platte;
+    // Bau: 109 words (bau, aufbau, ackerbau, automobilbau, weinbau, rückbau). Like Platte, except in 3 cells: gen_ sg, gen_ pl, acc pl.
+    declension!("bau", 109, "~", [gender: Masculine], like Platte;
     stem pl: "~ten- like platte";
     gen_: "~es|~s", derived;
     acc: _, derived;
     ),
-    // Spital: 105 words (fahrrad, sauerkraut, geschmack, schwimmbad, unkraut, goalmann). Like Quinquagesima with `~` after each pattern (`~er` after ä), except in 2 cells: gen_ sg, dat pl.
-    declension!("spital", 105, "~a~", like Quinquagesima with "~", "~er" after "ä";
-    gen_: "~a~s", _;
-    dat: _, "~ä~ern";
+    // Start: 107 words (start, blankett, projektstart, sprachtest, kartoffelomelett, eignungstest). Like Bau, except in 3 cells: nom pl, gen_ pl, dat pl.
+    declension!("start", 107, "~", like Bau;
+    nom: _, "~s|~e";
+    gen_: _, "~e|~s";
+    dat: _, "~s|~en";
     ),
     // Geschlecht: 99 words (regiment, ski, geschlecht, schalenwild, schild, abblendlicht). Like Lager, except in 2 cells: gen_ pl, acc pl.
     declension!("geschlecht", 99, "~", like Lager;
@@ -888,8 +891,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 160] = [
     gen_: _, derived;
     acc: _, derived;
     ),
-    // Vogel: 91 words (vogel, watvogel, greifvogel, kloster, kanarienvogel, eisvogel). Like Boden, except in 2 cells: gen_ pl, acc pl.
-    declension!("vogel", 91, "~o~", like Boden;
+    // Vogel: 93 words (vogel, watvogel, greifvogel, kloster, kanarienvogel, eisvogel). Like Boden, except in 2 cells: gen_ pl, acc pl.
+    declension!("vogel", 93, "~o~", like Boden;
     stem pl: "~ö~- like lager";
     gen_: _, derived;
     acc: _, derived;
@@ -901,8 +904,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 160] = [
     declension!("konto", 86, "~o", like Minderung with "", "o" after "~";
     gen_: "~os", _;
     ),
-    // Billett: 78 words (billet, deck, toast, wohl, hungerstreik, börsencrash). Like Tag, except in 2 cells: gen_ pl, acc pl.
-    declension!("billett", 78, "~", like Tag;
+    // Billett: 77 words (billet, deck, toast, wohl, hungerstreik, börsencrash). Like Tag, except in 2 cells: gen_ pl, acc pl.
+    declension!("billett", 77, "~", like Tag;
     stem pl: "~s- like platte";
     gen_: _, derived;
     acc: _, derived;
@@ -912,33 +915,33 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 160] = [
     nom: _, "~ü~";
     dat: _, "~ü~n";
     ),
+    // Zentrum: 52 words (mausoleum, museum, serum, freilichtmuseum, lyzeum, carboneum). Like Minderung with `` after each pattern (`um` after ~), except in 1 cell: gen_ sg.
+    declension!("zentrum", 52, "~um", [gender: Neuter], like Minderung with "", "um" after "~";
+    gen_: "~ums", _;
+    ),
     // Ohrloch: 51 words (sommerloch, nebelhorn, herrgott, fachwort, affenarschloch, gebirgsdorf). Like Loch, except in 2 cells: dat sg, acc sg.
     declension!("ohrloch", 51, "~o~", like Loch;
     stem sg: "~o~- like lager";
     dat: derived, _;
     acc: derived, _;
     ),
-    // Zentrum: 50 words (mausoleum, museum, serum, freilichtmuseum, lyzeum, carboneum). Like Minderung with `` after each pattern (`um` after ~), except in 1 cell: gen_ sg.
-    declension!("zentrum", 50, "~um", [gender: Neuter], like Minderung with "", "um" after "~";
-    gen_: "~ums", _;
-    ),
     // Saal: 49 words (saal, prunksaal, operationssaal, hörsaal, wartesaal, kursaal). Like Einsatz, except in 1 cell: acc sg.
     declension!("saal", 49, "~aa~", [gender: Masculine], like Einsatz;
     stem sg: "~aa~- like tag";
     acc: derived, _;
     ),
-    // Hündin: 46 words (notfallmedizin, adrenodoxin, humanmedizin, sportmedizin, gerichtsmedizin, ernährungsmedizin). Like Platte, except in 2 cells: gen_ pl, acc pl.
-    declension!("hündin", 46, "~", like Platte;
+    // Hündin: 47 words (notfallmedizin, adrenodoxin, humanmedizin, sportmedizin, gerichtsmedizin, ernährungsmedizin). Like Platte, except in 2 cells: gen_ pl, acc pl.
+    declension!("hündin", 47, "~", like Platte;
     stem pl: "~nen- like platte";
     gen_: _, derived;
     acc: _, derived;
     ),
-    // Stadion: 46 words (ganglion, skioptikon, stadion, olympiastadion, idiotikon, distichon). Like Causa with `~` after each pattern (`o~` after ~), except in 1 cell: gen_ sg.
-    declension!("stadion", 46, "~o~", [gender: Neuter], like Causa with "~", "o~" after "~";
+    // Stadion: 47 words (ganglion, skioptikon, stadion, olympiastadion, idiotikon, distichon). Like Causa with `~` after each pattern (`o~` after ~), except in 1 cell: gen_ sg.
+    declension!("stadion", 47, "~o~", [gender: Neuter], like Causa with "~", "o~" after "~";
     gen_: "~o~s", _;
     ),
-    // Causa: 46 words (amygdala, retina, supernova, interferon-gamma, causa, rosazea). Like Klimax, except in 1 cell: dat pl.
-    declension!("causa", 46, "~", [gender: Feminine], like Klimax;
+    // Causa: 47 words (amygdala, retina, supernova, interferon-gamma, causa, rosazea). Like Klimax, except in 1 cell: dat pl.
+    declension!("causa", 47, "~", [gender: Feminine], like Klimax;
     dat: _, "~e";
     ),
     // Power: 45 words (e, ave, michel, randale, power, gesamtmasse). Like Platte, except in 1 cell: nom pl.
@@ -948,23 +951,23 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 160] = [
     // Platt: 40 words (werkstatt, autoreparaturwerkstatt, statt, platt, zinngießerwerkstatt, walstatt). Like Quinquagesima with `~` after each pattern (`~en` after ä).
     declension!("platt", 40, "~a~", [gender: Feminine], like Quinquagesima with "~", "~en" after "ä";
     ),
+    // Herr: 38 words (herr, lehnsherr, kriegsherr, feldherr, freiherr, schirmherr). Like Minderung, except in 3 cells: gen_ sg, dat sg, acc sg.
+    declension!("herr", 38, "~", [gender: Masculine], like Minderung;
+    gen_: "~n|~en", _;
+    dat: "~n|~en", _;
+    acc: "~n|~en", _;
+    ),
     // Lemma: 38 words (schema, trauma, klima, lemma, weltklima, analemma). Like Lager, except in 2 cells: gen_ pl, acc pl.
     declension!("lemma", 38, "~", [gender: Neuter], like Lager;
     stem pl: "~ta- like platte";
     gen_: _, derived;
     acc: _, derived;
     ),
-    // Herr: 37 words (herr, lehnsherr, kriegsherr, feldherr, freiherr, schirmherr). Like Minderung, except in 3 cells: gen_ sg, dat sg, acc sg.
-    declension!("herr", 37, "~", [gender: Masculine], like Minderung;
-    gen_: "~n|~en", _;
-    dat: "~n|~en", _;
-    acc: "~n|~en", _;
+    // Tempo: 37 words (tempo, limoncello, paparazzo, scherzo, peperoncino, intermezzo). Like Marend with `ˇ` after each pattern.
+    declension!("tempo", 37, "~ˇ", like Marend with "ˇ";
     ),
-    // Tempo: 36 words (tempo, limoncello, paparazzo, scherzo, peperoncino, intermezzo). Like Marend with `ˇ` after each pattern.
-    declension!("tempo", 36, "~ˇ", like Marend with "ˇ";
-    ),
-    // Mythos: 28 words (mythos, kosmos, epos, amphiprostylos, pathos, nationalepos). Like Minderung with `` after each pattern (`os` after ~).
-    declension!("mythos", 28, "~os", like Minderung with "", "os" after "~";
+    // Mythos: 29 words (mythos, kosmos, epos, amphiprostylos, pathos, nationalepos). Like Minderung with `` after each pattern (`os` after ~).
+    declension!("mythos", 29, "~os", like Minderung with "", "os" after "~";
     ),
     // Vorbau: 27 words (mastodon, altbau, vorbau, landbau, pfahlbau, plattenbau). Like Bau, except in 2 cells: dat sg, acc sg.
     declension!("vorbau", 27, "~", like Bau;
@@ -1002,6 +1005,12 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 160] = [
     nom: _, "~ö~e";
     dat: _, "~ö~en";
     ),
+    // Eiersandwich: 20 words (putensandwich, schinkensandwich, salamisandwich, wurstsandwich, steaksandwich, erdnussbuttersandwich). Like Platte, except in 4 cells: nom pl, gen_ sg, gen_ pl, dat pl.
+    declension!("eiersandwich", 20, "~", [gender: Neuter], like Platte;
+    nom: _, "~s|~es|~e";
+    gen_: "~es|~|~s", "~es|~e|~s";
+    dat: _, "~s|~es|~en";
+    ),
     // Owrag: 20 words (gondoliere, guerrigliero, monsignore, okeanos, panettone, uranos). Like Platte, except in 2 cells: gen_ pl, acc pl.
     declension!("owrag", 20, "~", like Platte;
     stem pl: "~i- like platte";
@@ -1038,23 +1047,17 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 160] = [
     gen_: "~~es", derived;
     acc: _, derived;
     ),
-    // Eiersandwich: 18 words (putensandwich, schinkensandwich, salamisandwich, wurstsandwich, steaksandwich, erdnussbuttersandwich). Like Platte, except in 4 cells: nom pl, gen_ sg, gen_ pl, dat pl.
-    declension!("eiersandwich", 18, "~", [gender: Neuter], like Platte;
-    nom: _, "~s|~es|~e";
-    gen_: "~es|~|~s", "~es|~e|~s";
-    dat: _, "~s|~es|~en";
-    ),
-    // Gravis: 18 words (gravis, tenuis, myiasis, acidosis, classis, amanuensis). Like Causa with `i~` after each pattern (`~` after e).
-    declension!("gravis", 18, "~i~", like Causa with "i~", "~" after "e";
-    ),
-    // Indiz: 17 words (mineral, adverb, fossil, indiz, privileg, gründungsprivileg). Like Tag, except in 2 cells: gen_ pl, acc pl.
-    declension!("indiz", 17, "~", [gender: Neuter], like Tag;
+    // Indiz: 18 words (mineral, adverb, fossil, indiz, privileg, gründungsprivileg). Like Tag, except in 2 cells: gen_ pl, acc pl.
+    declension!("indiz", 18, "~", [gender: Neuter], like Tag;
     stem pl: "~ien- like platte";
     gen_: _, derived;
     acc: _, derived;
     ),
-    // Miss: 17 words (kautsch, ranch, smartwatch, inbox, bugfix, bitch). Like Platte, except in 2 cells: gen_ pl, acc pl.
-    declension!("miss", 17, "~", like Platte;
+    // Gravis: 18 words (gravis, tenuis, myiasis, acidosis, classis, amanuensis). Like Causa with `i~` after each pattern (`~` after e).
+    declension!("gravis", 18, "~i~", like Causa with "i~", "~" after "e";
+    ),
+    // Miss: 16 words (kautsch, ranch, smartwatch, inbox, bugfix, bitch). Like Platte, except in 2 cells: gen_ pl, acc pl.
+    declension!("miss", 16, "~", like Platte;
     stem pl: "~es- like platte";
     gen_: _, derived;
     acc: _, derived;
@@ -1110,10 +1113,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 160] = [
     // Vitiligo: 11 words (vitiligo, vertigo, kendo, subordo, infraordo, goshindo). Like Owrag with `nes` after each pattern (`o` after ~).
     declension!("vitiligo", 11, "~o", like Owrag with "nes", "o" after "~";
     ),
-    // Seeklima: 11 words (tropenklima, weinklima, rebenklima, eisklima, trockenklima, kontinentalklima). Like Vorbau, except in 1 cell: nom pl.
-    declension!("seeklima", 11, "~", [gender: Neuter], like Vorbau;
-    nom: _, "~te";
-    ),
     // Herz: 10 words (herz, schwesterherz, sportlerherz, sportherz, athletenherz, spenderherz). Like Minderung, except in 2 cells: gen_ sg, dat sg.
     declension!("herz", 10, "~", [gender: Neuter], like Minderung;
     gen_: "~ens", _;
@@ -1134,6 +1133,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 160] = [
     // Gravamen: 9 words (wasservolumen, wurzelnomen, notexamen, gravamen, lungenvolumen, juraexamen). Like Owrag with `~a` after each pattern (`e~` after ~), except in 1 cell: gen_ sg.
     declension!("gravamen", 9, "~e~", [gender: Neuter], like Owrag with "~a", "e~" after "~";
     gen_: "~e~s", _;
+    ),
+    // Seeklima: 9 words (tropenklima, rebenklima, eisklima, trockenklima, kontinentalklima, seeklima). Like Vorbau, except in 1 cell: nom pl.
+    declension!("seeklima", 9, "~", [gender: Neuter], like Vorbau;
+    nom: _, "~te";
     ),
     // Druckbuchstabe: 8 words (kleinbuchstabe, haufe, druckbuchstabe, großdruckbuchstabe, kursivbuchstabe, doppelbuchstabe). Like Platte, except in 1 cell: gen_ sg.
     declension!("druckbuchstabe", 8, "~", [gender: Masculine], like Platte;
@@ -1263,8 +1266,19 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 160] = [
     stem sg: "~oo~- like eis";
     acc: derived, _;
     ),
+    // Pharynx: 5 words (pharynx, quinkunx, larynx, phorminx, salpinx). Like Platte with `x` after each pattern, except in 2 cells: nom pl, dat pl.
+    declension!("pharynx", 5, "~x", like Platte with "x";
+    nom: _, "~gen";
+    dat: _, "~gen";
+    ),
     // Graduale: 5 words (pontifikale, graduale, internationale, zeremoniale, rationale). Like Owrag with `~` after each pattern (`~n` after i).
     declension!("graduale", 5, "~~", like Owrag with "~", "~n" after "i";
+    ),
+    // Bettcouch: 5 words (bettcouch, anch, couchpotato, viehranch, pferderanch). Like Platte, except in 3 cells: nom pl, gen_ pl, dat pl.
+    declension!("bettcouch", 5, "~", like Platte;
+    nom: _, "~s|~es";
+    gen_: _, "~es|~s";
+    dat: _, "~s|~es";
     ),
     // Kaktus: 5 words (kaktus, duktus, olfaktus, feigenkaktus, blattkaktus). Like Chauvinismus, except in 3 cells: nom pl, gen_ sg, dat pl.
     declension!("kaktus", 5, "~us", [gender: Masculine], like Chauvinismus;
@@ -1313,20 +1327,15 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 160] = [
     declension!("kipppunkt", 4, "~", [gender: Masculine], like Tag;
     gen_: "~e|~es", _;
     ),
-    // Pharynx: 4 words (pharynx, quinkunx, larynx, phorminx). Like Platte with `x` after each pattern, except in 2 cells: nom pl, dat pl.
-    declension!("pharynx", 4, "~x", like Platte with "x";
-    nom: _, "~gen";
-    dat: _, "~gen";
-    ),
     // Freie: 4 words (freie, harmonische, aranese, sinnesphysiologe). Like Hausgenosse, except in 1 cell: acc sg.
     declension!("freie", 4, "~", like Hausgenosse;
     acc: derived, _;
     ),
-    // Slash: 4 words (slash, spielekanon, fächerkanon, wertekanon). Like Lager, except in 3 cells: nom pl, gen_ pl, dat pl.
-    declension!("slash", 4, "~", [gender: Masculine], like Lager;
-    nom: _, "~s|~es";
-    gen_: _, "~es|~s";
-    dat: _, "~s|~es";
+    // Slash: 4 words (slash, spielekanon, fächerkanon, wertekanon). Like Bettcouch, except in 2 cells: dat sg, acc sg.
+    declension!("slash", 4, "~", [gender: Masculine], like Bettcouch;
+    stem sg: "~- like lager";
+    dat: derived, _;
+    acc: derived, _;
     ),
     // Emissionsverb: 4 words (emissionsverb, visegrád-staat, eu-staat, gus-staat). Like Ohr, except in 1 cell: dat sg.
     declension!("emissionsverb", 4, "~", like Ohr;
@@ -1385,10 +1394,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 160] = [
     gen_: _, derived;
     acc: _, derived;
     ),
-    // Bettcouch: 3 words (bettcouch, couchpotato, viehranch). Like Slash, except in 1 cell: gen_ sg.
-    declension!("bettcouch", 3, "~", like Slash;
-    gen_: "~", _;
-    ),
     // Kalfaterer: 3 words (sicherheitsroboter, kalfaterer, kampfroboter). Like Lager, except in 1 cell: acc sg.
     declension!("kalfaterer", 3, "~", [gender: Masculine], like Lager;
     acc: "~n", _;
@@ -1397,5 +1402,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 160] = [
     declension!("narrenattribut", 3, "~", like Tag;
     dat: derived, _;
     acc: _, "~";
+    ),
+    // Sinto: 1 words (stracchino). Like Owrag with `` after each pattern (`o` after ~).
+    declension!("sinto", 1, "~o", like Owrag with "", "o" after "~";
     ),
 ];

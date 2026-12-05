@@ -7,13 +7,12 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 44 stems, 154 forms.
+/// 44 stems, 156 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"acheruns	gen_sg	acherunt- like hērōdēs
-adam	1	ādae	5	ādīs
+adam	1	ādae	3	ādārum	5	ādīs
 adonis	10	adōni
-aegilops	gen_sg	aegilōp- like nephelēis
 alazon	gen_sg	alāzon- like nephelēis
 alcides	6	alcīdēm
 ali	2	alis	6	alim
@@ -37,7 +36,7 @@ bathys	6	bathym
 beelzebul	gen_sg	beelzebūl- like hērōdēs
 belisarius	10	belisārie
 bruchion	2	brūchīī
-caius	1	cāī	3	cāiōrum	5	cāīs	7	cāiōs
+caius	1	cāī	5	cāīs
 caphereus	4	caphēreī	6	caphērea	8	caphēreī
 carthago	12	carthāgine
 cephenes	7	cēphēnes
@@ -47,11 +46,11 @@ chaos	6	chaos	10	chaos
 charieis	gen_sg	charient- like nephelēis
 charmides	2	charmidāī	4	charmidae	8	charmidē
 chios	10	chie
-chium	2	chīī
+chium	2	chīī	5	chīīs
 chius	10	chie
 ciceromastix	gen_sg	ciceromastīg- like hērōdēs
-clio	2	clīūs
-clysma	6	clysma
+clides	gen_sg	clid- like hērōdēs
+clio	0	clīō	6	clīō
 cocles	gen_sg	coclit- like hērōdēs
 conopium	2	conōpīī
 constans	gen_sg	cōnstant- like hērōdēs
@@ -70,8 +69,9 @@ dolopes	7	dolopēm
 eliezer	gen_sg	eliezēr- like hērōdēs
 esaias	0	ēsāïās	6	ēsāïān
 fagutal	2	fāgūtālis
-fata	3	fātārum	5	fātābus	7	fātās
+fata	5	fātābus
 fides	2	fideī	8	fidē
+goethius	10	goethie
 gorgo	gen_sg	gorgon- like hērōdēs
 guenedota	2	guenedote	4	guenedotae	8	guenedotā	12	guenedotae
 hales	gen_sg	halēt- like hērōdēs
@@ -86,7 +86,7 @@ idomeneus	6	īdomenēa
 iehova	8	iehōvā
 iesus	2	jēsū	6	jēsūm
 intercrus	2	intercrūris
-io	2	īūs
+io	0	īō	6	īō
 iolaus	0	ïolāus	6	ïolāum
 ios	10	ie
 iphigenia	6	īphigenīan
@@ -124,9 +124,11 @@ peleus	gen_sg	pēle- like nephelēis
 pericles	10	periclē
 polycrates	10	polycrates
 pompeius	10	pompei
+portucale	2	portucalis
 procopius	10	procopie
 putiphar	gen_sg	pūtīphār- like hērōdēs
 quintilis	8	quīntīlī
+racinius	10	racīnie
 rages	0	rages	2	ragis	4	ragī	12	ragī
 sancus	4	sancō
 sardis	1	sardīs	3	sardium	7	sardīs
@@ -136,7 +138,7 @@ selleis	gen_sg	sellēent- like nephelēis
 septembrius	10	septembrie
 shakespearius	10	shakespeārie
 simois	gen_sg	simoent- like hērōdēs
-soloe	5	solīs
+soloe	3	solōrum	5	solīs
 soracte	8	sōractī
 stadieus	4	stadiī	6	stadieā
 styx	gen_sg	styg- like nephelēis
@@ -151,7 +153,6 @@ ugo	gen_sg	ugon- like hērōdēs
 vedius	2	vēdīī
 venus	gen_sg	vener- like hērōdēs
 vesperies	6	vesperiem	8	vesperie
-zeugma	6	zeugma
 zeus	gen_sg	di- like nephelēis	8	die
 zorobabel	gen_sg	zorobabēl- like hērōdēs
 "#,

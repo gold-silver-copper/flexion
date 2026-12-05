@@ -62,7 +62,7 @@ macro_rules! view {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `ясно`: 167 words.
+    /// Like `ясно`: 169 words.
     Ясно,
     /// Like `легко`: 8 words.
     Легко,
@@ -100,8 +100,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 5] = [
-    // Ясно: 167 words (хорошо, быстро, скоро, интересно, право, круто).
-    declension!("ясно", 167, "~о";
+    // Ясно: 169 words (хорошо, быстро, скоро, интересно, право, круто).
+    declension!("ясно", 169, "~о";
     adverb: "~о", "~ее|по~ее|~ей|по~ей", _;
     ),
     // Легко: 8 words (жарко, громко, крепко, легко, мягко, резко).

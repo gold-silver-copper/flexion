@@ -1305,17 +1305,17 @@ macro_rules! view {
 /// Every conjugation learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Conjugation {
-    /// Like `ayırmak`: 736 words.
+    /// Like `ayırmak`: 738 words.
     Ayırmak,
-    /// Like `vermek`: 483 words.
+    /// Like `vermek`: 484 words.
     Vermek,
-    /// Like `patlamak`: 266 words.
+    /// Like `patlamak`: 267 words.
     Patlamak,
     /// Like `takip etmek`: 186 words.
     Takipetmek,
-    /// Like `beslemek`: 149 words.
+    /// Like `beslemek`: 150 words.
     Beslemek,
-    /// Like `açmak`: 124 words.
+    /// Like `açmak`: 126 words.
     Açmak,
     /// Like `silmek`: 107 words.
     Silmek,
@@ -1335,7 +1335,7 @@ pub enum Conjugation {
     Yürümek,
     /// Like `aşk yapmak`: 15 words.
     Aşkyapmak,
-    /// Like `tekme atmak`: 12 words.
+    /// Like `tekme atmak`: 13 words.
     Tekmeatmak,
     /// Like `imana gelmek`: 12 words.
     Imanagelmek,
@@ -1433,8 +1433,8 @@ impl flexion::Label for Conjugation {
 }
 
 pub(super) static CONJUGATIONS: [Paradigm<'static>; 35] = [
-    // Ayırmak: 736 words (kazanmak, cezalandırmak, yapışmak, azaltmak, bırakmak, boşalmak).
-    conjugation!("ayırmak", 736, "~mak";
+    // Ayırmak: 738 words (kazanmak, cezalandırmak, yapışmak, azaltmak, bırakmak, boşalmak).
+    conjugation!("ayırmak", 738, "~mak";
     stem converb_neg_plain_doubled: "~maya ~maya- like ayırmak";
     stem converb_neg_abil_doubled: "~amaya ~amaya- like ayırmak";
     pos_plain_aor__: "~IrIm", "~IrsIn", "~Ir", _, "~IrsInIz", "~IrlEr";
@@ -1549,16 +1549,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 35] = [
     converb_pos_abil: "~EbilIrken", "~Ebilince", "~Ebilip", "~Ebileli", "~Ebilesiye", "~Ebildikçe", "~Ebilerek", "~abile ~abile", _;
     converb_neg_abil: "~EmEzken", "~EmEyIncE", "~EmEyIp", "~EmEyElI", "~EmEyEsIyE", "~EmEdIkçE", "~EmEyErEk", _, "~EmEzcEsInE";
     ),
-    // Vermek: 483 words (çizmek, direnmek, tüketmek, bilmek, vermek, gelmek). Like Ayırmak, except in 3 cells: infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("vermek", 483, "~mek", like Ayırmak;
+    // Vermek: 484 words (çizmek, direnmek, tüketmek, bilmek, vermek, gelmek). Like Ayırmak, except in 3 cells: infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("vermek", 484, "~mek", like Ayırmak;
     stem converb_neg_plain_doubled: "~meye ~meye- like ayırmak";
     stem converb_neg_abil_doubled: "~emeye ~emeye- like ayırmak";
     infinitive_pos: "~mek", _;
     converb_pos_plain: _, _, _, _, _, _, _, "~e ~e", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~ebile ~ebile", _;
     ),
-    // Patlamak: 266 words (oynamak, ağlamak, zorlamak, sağlamak, atlamak, kapamak).
-    conjugation!("patlamak", 266, "~amak";
+    // Patlamak: 267 words (oynamak, ağlamak, zorlamak, sağlamak, atlamak, kapamak).
+    conjugation!("patlamak", 267, "~amak";
     stem converb_neg_plain_doubled: "~amaya ~amaya- like ayırmak";
     stem converb_neg_abil_doubled: "~ayamaya ~ayamaya- like ayırmak";
     pos_plain_aor__: "~ErIm", "~ErsIn", "~Er", _, "~ErsInIz", "~ErlEr";
@@ -1687,16 +1687,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 35] = [
     relative_pos_abil_acak: derived, _, _, _, _, _;
     relative_neg_abil_acak: derived, _, _, _, _, _;
     ),
-    // Beslemek: 149 words (ezberlemek, gülümsemek, titremek, ertelemek, istemek, bellemek). Like Patlamak, except in 3 cells: infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("beslemek", 149, "~emek", like Patlamak;
+    // Beslemek: 150 words (ezberlemek, gülümsemek, titremek, ertelemek, istemek, bellemek). Like Patlamak, except in 3 cells: infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("beslemek", 150, "~emek", like Patlamak;
     stem converb_neg_plain_doubled: "~emeye ~emeye- like ayırmak";
     stem converb_neg_abil_doubled: "~eyemeye ~eyemeye- like ayırmak";
     infinitive_pos: "~emek", _;
     converb_pos_plain: _, _, _, _, _, _, _, "~eye ~eye", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~eyebile ~eyebile", _;
     ),
-    // Açmak: 124 words (batmak, koşmak, atmak, yazmak, kurmak, yakmak). Like Ayırmak, except in 26 cells: pos_plain_aor__ _1sg, pos_plain_aor__ _2sg, pos_plain_aor__ _3sg, pos_plain_aor__ _2pl, pos_plain_aor__ _3pl, pos_plain_aor_evid _1sg, ….
-    conjugation!("açmak", 124, "~mak", like Ayırmak;
+    // Açmak: 126 words (batmak, koşmak, atmak, yazmak, kurmak, yakmak). Like Ayırmak, except in 26 cells: pos_plain_aor__ _1sg, pos_plain_aor__ _2sg, pos_plain_aor__ _3sg, pos_plain_aor__ _2pl, pos_plain_aor__ _3pl, pos_plain_aor_evid _1sg, ….
+    conjugation!("açmak", 126, "~mak", like Ayırmak;
     pos_plain_aor__: "~ErIm", "~ErsIn", "~Er", _, "~ErsInIz", "~ErlEr";
     pos_plain_aor_evid: "~ErmIşIm", "~ErmIşsIn", "~ErmIş", "~ErmIşIz", "~ErmIşsInIz", "~ErlErmIş";
     pos_plain_aor_past: "~ErdIm", "~ErdIn", "~ErdI", "~ErdIk", "~ErdInIz", "~ErlErdI";
@@ -1884,8 +1884,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 35] = [
     converb_pos_plain: _, _, _, _, _, _, _, "~E yapE", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~Ebile yapEbile", _;
     ),
-    // Tekmeatmak: 12 words (havlu atmak, hava atmak, aşık atmak, kazık atmak, göz atmak, tekme atmak). Like Açmak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("tekme atmak", 12, "~mak", like Açmak;
+    // Tekmeatmak: 13 words (havlu atmak, hava atmak, aşık atmak, feyk atmak, kazık atmak, göz atmak). Like Açmak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("tekme atmak", 13, "~mak", like Açmak;
     stem converb_neg_plain_doubled: "~mEyE atmEyE- like ayırmak";
     stem converb_neg_abil_doubled: "~EmEyE atEmEyE- like ayırmak";
     converb_pos_plain: _, _, _, _, _, _, _, "~E atE", _;

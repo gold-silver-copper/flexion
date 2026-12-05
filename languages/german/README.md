@@ -66,11 +66,11 @@ reason (the rule and its counts).
 
 | | words | paradigms | sound laws | rules | listed words | irregular forms | listed by relations |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| noun | 143818 | 160 | 49 | 8110 | 14034 | 275 | 0 |
+| noun | 145307 | 161 | 47 | 8165 | 14116 | 280 | 0 |
 | numeral | 18 | 1 | 1 | 1 | 0 | 0 | 0 |
-| proper_noun | 2863 | 16 | 1 | 240 | 368 | 11 | 0 |
-| adjective | 14839 | 22 | 5 | 446 | 179 | 16 | 0 |
-| verb | 9316 | 68 | 4 | 248 | 725 | 4485 | 75 |
+| proper_noun | 2865 | 16 | 1 | 242 | 367 | 11 | 0 |
+| adjective | 14863 | 22 | 5 | 451 | 179 | 14 | 0 |
+| verb | 9328 | 67 | 4 | 249 | 725 | 4481 | 73 |
 | determiner | 36 | 3 | 0 | 6 | 8 | 39 | 1 |
 
 *Words*: the dictionary's words the grammar is learned from. *Sound laws*: changes
@@ -120,11 +120,11 @@ with no held-out words has no other score (–).
 
 | | held-out words | forms | top-1 | top-3 | among the candidates | every cell right | calibration error | log loss | lemma in full | principal parts given | 1 / 2 / 3 forms given | features given | seen cells | unseen cells | floor (unseen) | against the floor | any listed form | homograph ceiling | on a training word / new root | lemma spelling | own / form-of / alt-of | phrases | irregular lines |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| noun | 6323 | 40053 | **93.75%** (93.3–94.2) | 98.78% | 98.90% | 87.06% | 0.008 | 0.756 | 93.75% | 99.80% | 98.03 / 98.42 / 99.10 | 94.23% | 93.75% (40053) |  | 94.77% (0.00%) | -1.02 (-1.33…-0.73) | 94.53% | 99.69% | 96.86% / 90.00% |  | 93.57% (5249) / 98.90% (730) / 87.87% (344) |  | 0.49% |
+| noun | 6340 | 40172 | **93.74%** (93.3–94.2) | 98.76% | 98.87% | 86.99% | 0.008 | 0.776 | 93.74% | 99.79% | 97.98 / 98.38 / 99.09 | 94.25% | 93.74% (40172) |  | 94.79% (0.00%) | -1.04 (-1.36…-0.75) | 94.52% | 99.69% | 96.89% / 89.94% |  | 93.55% (5260) / 98.91% (735) / 88.05% (345) |  | 0.49% |
 | numeral | 2 | 14 | **reproduced 126 of 126**; a new word 100.00% (18 words) | 100.00% | 100.00% | 100.00% | 0.000 | 0.000 | 100.00% |  | 100.00 / 100.00 / 100.00 | 100.00% | 100.00% (14) |  | 100.00% (0.00%) | +0.00 (+0.00…+0.00) | 100.00% | 100.00% | 0.00% / 100.00% |  | 100.00% (2) / – / – |  | 0.00% |
-| proper_noun | 309 | 1263 | **91.13%** (88.1–93.9) | 98.97% | 99.29% | 86.73% | 0.020 | 0.701 | 91.13% | 99.77% | 97.90 / 97.67 / 98.52 | 91.13% | 91.13% (1263) |  | 90.66% (0.00%) | +0.48 (-1.86…+2.78) | 92.72% | 99.21% | 100.00% / 90.64% |  | 90.98% (296) / 100.00% (1) / 95.00% (12) |  | 0.28% |
-| adjective | 1487 | 125177 | **98.90%** (98.4–99.4) | 99.80% | 99.84% | 98.59% | 0.003 | 0.124 | 98.90% | 99.88% | 99.48 / 99.48 / 99.47 |  | 98.90% (125177) |  | 99.02% (0.00%) | -0.12 (-0.59…+0.35) | 99.18% | 100.00% | 98.86% / 98.92% |  | 98.85% (1410) / 100.00% (28) / 100.00% (49) | 96.90% (548) | 0.07% |
-| verb | 970 | 50575 | **95.21%** (94.2–96.1) | 98.32% | 98.50% | 85.67% | 0.011 | 0.970 | 95.21% | 96.02% | 95.57 / 95.62 / 95.66 | 95.32% | 95.21% (50575) |  | 73.16% (0.00%) | +22.05 (+20.30…+23.83) | 95.31% | 99.25% | 95.91% / 94.43% |  | 95.04% (936) / – / 99.83% (34) | 91.76% (9057) | 5.07% |
+| proper_noun | 309 | 1263 | **91.13%** (88.1–93.9) | 98.97% | 99.29% | 86.73% | 0.020 | 0.702 | 91.13% | 99.77% | 97.90 / 97.67 / 98.52 | 91.13% | 91.13% (1263) |  | 90.66% (0.00%) | +0.48 (-1.86…+2.78) | 92.72% | 99.21% | 100.00% / 90.64% |  | 90.98% (296) / 100.00% (1) / 95.00% (12) |  | 0.28% |
+| adjective | 1493 | 126836 | **98.88%** (98.4–99.4) | 99.80% | 99.84% | 98.53% | 0.003 | 0.127 | 98.88% | 99.81% | 99.45 / 99.44 / 99.44 |  | 98.88% (126836) |  | 98.97% (0.00%) | -0.09 (-0.56…+0.39) | 99.19% | 100.00% | 98.87% / 98.88% |  | 98.83% (1416) / 100.00% (28) / 100.00% (49) | 96.80% (562) | 0.05% |
+| verb | 971 | 50628 | **95.06%** (94.1–96.0) | 98.20% | 98.38% | 85.38% | 0.013 | 1.024 | 95.06% | 95.87% | 95.43 / 95.48 / 95.51 | 95.17% | 95.06% (50628) |  | 73.12% (0.00%) | +21.94 (+20.30…+23.70) | 95.17% | 99.26% | 95.82% / 94.23% |  | 94.89% (937) / – / 99.83% (34) | 91.52% (9083) | 5.10% |
 | determiner | 3 | 45 | **reproduced 532 of 532**; a new word 82.52% (36 words) | 73.33% | 73.33% | 33.33% | 0.598 | 16.615 | 40.00% |  | 69.05 / 69.23 / 69.44 |  | 40.00% (45) |  | 40.00% (0.00%) | +0.00 (+0.00…+0.00) | 40.00% | 100.00% | 0.00% / 40.00% |  | 40.00% (3) / – / – |  | 13.89% |
 
 ## Where the errors are
@@ -144,17 +144,17 @@ share with a form.
 
 | | wrong forms | class | marks | accent | stem | ending | variant | homograph | gap | by block | reproduced | complete |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| noun | 2503 | 67% | 0% | 0% | 4% | 12% | 12% | 4% | 0% | 93.75% | 100.00% | 100.00% |
+| noun | 2513 | 67% | 0% | 0% | 4% | 12% | 12% | 4% | 0% | 93.74% | 100.00% | 100.00% |
 | numeral | 0 | – | – | – | – | – | – | – | – | – | 100.00% | 100.00% |
 | proper_noun | 112 | 71% | 0% | 0% | 0% | 7% | 18% | 4% | 0% | 91.13% | 100.00% | 100.00% |
-| adjective | 1372 | 64% | 0% | 0% | 0% | 11% | 25% | 0% | 0% | 98.24% | 100.00% | 100.00% |
-| verb | 2423 | 57% | 0% | 0% | 19% | 7% | 2% | 15% | 0% | 94.24% | 100.00% | 100.00% |
+| adjective | 1421 | 62% | 0% | 0% | 0% | 10% | 28% | 0% | 0% | 98.22% | 100.00% | 100.00% |
+| verb | 2499 | 55% | 0% | 0% | 19% | 9% | 2% | 15% | 0% | 94.09% | 100.00% | 100.00% |
 | determiner | 27 | 56% | 0% | 0% | 22% | 22% | 0% | 0% | 0% | 40.00% | 100.00% | 100.00% |
 
 *By block*, each group of cells' top-1 and held-out forms:
 
-- adjective: adjective 99.79% (71376), comparative 98.54% (26352), superlative 96.90% (26352), predicative 97.72% (1097)
-- verb: verb 92.65% (23184), subordinate 97.99% (23184), imperative 94.00% (1916), zu_infinitive 92.31% (351), participle 94.23% (1940)
+- adjective: adjective 99.79% (71664), comparative 98.58% (27024), superlative 96.80% (27024), predicative 97.69% (1124)
+- verb: verb 92.50% (23208), subordinate 97.84% (23208), imperative 94.00% (1918), zu_infinitive 92.05% (352), participle 94.08% (1942)
 
 ## The shipped grammar and the scored one
 
@@ -164,25 +164,25 @@ a law one has and the other doesn't is listed below the table.
 
 | | sound laws, shipped / scored | the same laws | irregular forms, shipped / scored |
 |---|---:|---:|---:|
-| noun | 49 / 47 | 30 | 275 / 270 |
+| noun | 47 / 48 | 32 | 280 / 273 |
 | numeral | 1 / 1 | 1 | 0 / 0 |
 | proper_noun | 1 / 1 | 0 | 11 / 11 |
-| adjective | 5 / 4 | 2 | 16 / 26 |
-| verb | 4 / 4 | 3 | 4485 / 7181 |
+| adjective | 5 / 4 | 2 | 14 / 26 |
+| verb | 4 / 4 | 3 | 4481 / 7329 |
 | determiner | 0 / 0 | 0 | 39 / 34 |
 
-- noun: only the shipped grammar's: `um → ∅ after [b|c|d|e|g|i|k|l|m|n|r|s|t|u|v|ä]; us → ∅ after [b|c|d|e|g|i|k|l|m|n|p|r|s|t]; o → ∅ after [d|i|k|l|n|p|t|z]; is → ∅ after [l|s|x] in alternating stems (ˇ), before +[a|e|i|o|u|y|ä|ö|ü]$, +[a|e|i|o|u|y|ä|ö|ü]n`, `[hr|al|hl|ll|an]+n → +en`, `y+n → y+s`, `u+n → u+en`, `p+n → p+s`, `[x|hn|ür]+n → +en`, `on → ∅ after [h|i|k|l|n|o|r|t|x]; s → ∅ after [e|o]; ß → ss after [a|e|i|o]; s → ti after n; k → z after i in alternating stems (ˇ), before +[a|e|i|o|u|y|ä|ö|ü]$`, `[é|mi]+e → +s`, `ki+en → ki+s`, `[ok|fi]+en → +s`, `ok+e → ok+s`, `[w|fi|fa|ka|bi]+e → +s`, `[wn|bi]+en → +s`, `wn+n → wn+s`, `[wn|ü|ga|gn]+e → +s`, `[ü|gn|ku]+en → +s`, `[ic|ou|ru]+en → +s`, `[ja|wa|ic|ku|ou|ru|ba|hu]+e → +s`, `hu+en → hu+s`. Only the scored grammar's: `um → ∅ after [b|d|e|g|i|k|l|m|n|r|s|t|u|v|ä]; us → ∅ after [b|c|d|e|g|i|k|l|m|n|p|r|s|t]; o → ∅ after [d|i|k|l|n|t]; is → ∅ after [l|s|x] in alternating stems (ˇ), before +[a|e|i|o|u|y|ä|ö|ü]$, +[a|e|i|o|u|y|ä|ö|ü]n`, `o+en → o+s`, `[hr|hl]+n → +en`, `[y|p]+n → +s`, `[u|x|hn|ür]+n → +en`, `on → ∅ after [h|i|k|l|n|r|t|x]; s → ∅ after [e|o]; ß → ss after [a|e|i|o]; s → ti after n; k → z after i in alternating stems (ˇ), before +[a|e|i|o|u|y|ä|ö|ü]$`, `é+e → é+s`, `[ki|fi]+en → +s`, `ok+en → ok+s`, `fi+e → fi+s`, `[ok|w|fa|bi|gn|ka]+e → +s`, `bi+en → bi+s`, `[gn|wn|ü]+en → +s`, `[ü|ga]+e → +s`, `[ic|ku]+en → +s`, `[ja|wa|ic|wn|ku|ou|ru|xi]+e → +s`, `[ou|ru]+en → +s`.
+- noun: only the shipped grammar's: `um → ∅ after [b|c|d|e|g|i|k|l|m|n|r|s|t|u|v|ä]; us → ∅ after [b|c|d|e|g|i|k|l|m|n|p|r|s|t]; o → ∅ after [d|i|k|l|n|p|t|z]; is → ∅ after [l|s|x] in alternating stems (ˇ), before +[a|e|i|o|u|y|ä|ö|ü]$, +[a|e|i|o|u|y|ä|ö|ü]n`, `[hr|al|hl|ll|an]+n → +en`, `on → ∅ after [h|i|k|l|n|o|r|t|x]; s → ∅ after [e|o]; ß → ss after [a|e|i|o]; s → ti after n; k → z after i in alternating stems (ˇ), before +[a|e|i|o|u|y|ä|ö|ü]$`, `[é|mi]+e → +s`, `ki+en → ki+s`, `[ok|fi]+en → +s`, `[fi|ok]+e → +s`, `[w|fa|ka|wn|bi]+e → +s`, `[wn|bi]+en → +s`, `wn+n → wn+s`, `[ü|gn|ku]+en → +s`, `[ü|ga|gn]+e → +s`, `[ic|ru|ou]+en → +s`, `[ja|wa|ic|ku|ru|ou|ba|hu]+e → +s`, `hu+en → hu+s`. Only the scored grammar's: `um → ∅ after [b|d|e|g|i|k|l|m|n|r|s|t|u|v|ä]; us → ∅ after [b|c|d|e|g|i|k|l|m|n|p|r|s|t]; o → ∅ after [d|i|k|l|n|t]; is → ∅ after [l|s|x] in alternating stems (ˇ), before +[a|e|i|o|u|y|ä|ö|ü]$, +[a|e|i|o|u|y|ä|ö|ü]n`, `o+en → o+s`, `[hr|hl]+n → +en`, `on → ∅ after [h|i|k|l|n|r|t|x]; s → ∅ after [e|o]; ß → ss after [a|e|i|o]; s → ti after n; k → z after i in alternating stems (ˇ), before +[a|e|i|o|u|y|ä|ö|ü]$`, `é+e → é+s`, `[ki|fi]+en → +s`, `ok+en → ok+s`, `fi+e → fi+s`, `[ok|w|fa|bi|gn|ka]+e → +s`, `bi+en → bi+s`, `[gn|wn|ü]+en → +s`, `[ü|ga]+e → +s`, `[ic|ku]+en → +s`, `[ja|wa|wn|ic|ku|ou|ru|xi]+e → +s`, `[ou|ru]+en → +s`, `ar+n → ar+s`.
 - proper_noun: only the shipped grammar's: `[z|ls|ns|rs|ß|os]+s → +`. Only the scored grammar's: `[z|ls|ns|rs|os|ß]+s → +`.
-- adjective: only the shipped grammar's: `[s|nt|ft|ht|st|kt|u|zt|mt|bt|ß|ut|it|id|at|ei|dt|sk|x|z|md|pt]+s → +es`, `äh+s → ä+chs after a vowel earlier in the stem`, `lt+s → lt+es after [a|h|i|l|o|u|ä|‹]`. Only the scored grammar's: `[s|nt|ft|ht|st|kt|u|zt|bt|mt|ß|ut|it|at|id|ei|dt|sk|x|z|md|pt]+s → +es`, `äh+es → ä+chs`.
+- adjective: only the shipped grammar's: `[s|nt|ft|ht|st|kt|u|zt|mt|bt|ß|ut|it|id|at|ei|dt|x|md|sk|z|pt]+s → +es`, `äh+s → ä+chs after a vowel earlier in the stem`, `lt+s → lt+es after [a|h|i|l|o|u|ä|‹]`. Only the scored grammar's: `[s|nt|ft|ht|st|kt|u|zt|bt|mt|ß|ut|it|at|ei|id|dt|sk|x|md|z|pt]+s → +es`, `äh+es → ä+chs`.
 - verb: only the shipped grammar's: `[h|i]+f → +`. Only the scored grammar's: `it+ → it+t after r`.
 
 | | lines of grammar | bytes |
 |---|---:|---:|
-| noun | 13530 | 733757 |
+| noun | 13608 | 737222 |
 | numeral | 378 | 12994 |
-| proper_noun | 883 | 37613 |
-| adjective | 2239 | 101762 |
-| verb | 4826 | 296548 |
+| proper_noun | 885 | 37695 |
+| adjective | 2304 | 106032 |
+| verb | 4801 | 297894 |
 | determiner | 423 | 14999 |
 
 ## Data and license

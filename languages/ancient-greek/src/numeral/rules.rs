@@ -7,7 +7,7 @@
 use super::paradigms::Declension::{self, *};
 use flexion::Choice;
 
-/// 4 rules and 5 listed words.
+/// 4 rules and 2 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
         "" => [Χῑλῐοι 11, Τεσσᾰρες 3, Δῠο 1, Τρεις 1, Δεκᾰτεσσᾰρες 1, Εἱς 1, Δευτερος 1],
@@ -19,17 +19,8 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         Τεσσᾰρες => [
             "#πισυρεσ",
         ],
-        Δῠο => [
-            "#δυο",
-        ],
-        Τρεις => [
-            "#τρεισ",
-        ],
         Δεκᾰτεσσᾰρες => [
             "#δεκατεσσαρεσ",
-        ],
-        Εἱς => [
-            "#εισ",
         ],
     }
 };

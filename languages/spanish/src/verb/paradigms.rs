@@ -233,25 +233,25 @@ macro_rules! affix {
 /// Every conjugation learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Conjugation {
-    /// Like `echar`: 9,689 words.
+    /// Like `echar`: 9,717 words.
     Echar,
-    /// Like `realizar`: 1,200 words.
+    /// Like `realizar`: 1,211 words.
     Realizar,
-    /// Like `incautarse`: 723 words.
+    /// Like `incautarse`: 724 words.
     Incautarse,
     /// Like `acomodarse`: 589 words.
     Acomodarse,
-    /// Like `quejarse`: 565 words.
+    /// Like `quejarse`: 568 words.
     Quejarse,
     /// Like `rilarse`: 548 words.
     Rilarse,
-    /// Like `atipujarse`: 398 words.
+    /// Like `atipujarse`: 399 words.
     Atipujarse,
     /// Like `regodearse`: 360 words.
     Regodearse,
     /// Like `conocer`: 330 words.
     Conocer,
-    /// Like `curtir`: 328 words.
+    /// Like `curtir`: 324 words.
     Curtir,
     /// Like `sacar`: 251 words.
     Sacar,
@@ -259,7 +259,7 @@ pub enum Conjugation {
     Fosilizarse,
     /// Like `autoabastecerse`: 175 words.
     Autoabastecerse,
-    /// Like `meter`: 145 words.
+    /// Like `meter`: 146 words.
     Meter,
     /// Like `osificarse`: 134 words.
     Osificarse,
@@ -275,15 +275,15 @@ pub enum Conjugation {
     Sonar,
     /// Like `atravesarse`: 70 words.
     Atravesarse,
-    /// Like `sentir`: 56 words.
+    /// Like `sentir`: 57 words.
     Sentir,
-    /// Like `situar`: 56 words.
+    /// Like `situar`: 57 words.
     Situar,
     /// Like `desencontrarse`: 54 words.
     Desencontrarse,
     /// Like `musirse`: 54 words.
     Musirse,
-    /// Like `dirigir`: 46 words.
+    /// Like `dirigir`: 47 words.
     Dirigir,
     /// Like `volar`: 40 words.
     Volar,
@@ -377,12 +377,12 @@ pub enum Conjugation {
     Escabullirse,
     /// Like `apanucarse`: 11 words.
     Apanucarse,
-    /// Like `lucir`: 11 words.
-    Lucir,
     /// Like `suscribirse`: 10 words.
     Suscribirse,
     /// Like `retraerse`: 10 words.
     Retraerse,
+    /// Like `lucir`: 10 words.
+    Lucir,
     /// Like `enamoriscarse`: 9 words.
     Enamoriscarse,
     /// Like `apuñuscarse`: 9 words.
@@ -455,6 +455,8 @@ pub enum Conjugation {
     Afligirse,
     /// Like `reconocerse`: 5 words.
     Reconocerse,
+    /// Like `cernir`: 5 words.
+    Cernir,
     /// Like `teñirse`: 5 words.
     Teñirse,
     /// Like `trocarse`: 5 words.
@@ -555,7 +557,7 @@ pub enum Conjugation {
 
 impl Conjugation {
     /// Every conjugation, in order.
-    pub const ALL: [Conjugation; 159] = [
+    pub const ALL: [Conjugation; 160] = [
         Conjugation::Echar,
         Conjugation::Realizar,
         Conjugation::Incautarse,
@@ -628,9 +630,9 @@ impl Conjugation {
         Conjugation::Moler,
         Conjugation::Escabullirse,
         Conjugation::Apanucarse,
-        Conjugation::Lucir,
         Conjugation::Suscribirse,
         Conjugation::Retraerse,
+        Conjugation::Lucir,
         Conjugation::Enamoriscarse,
         Conjugation::Apuñuscarse,
         Conjugation::Abrir,
@@ -667,6 +669,7 @@ impl Conjugation {
         Conjugation::Delinquir,
         Conjugation::Afligirse,
         Conjugation::Reconocerse,
+        Conjugation::Cernir,
         Conjugation::Teñirse,
         Conjugation::Trocarse,
         Conjugation::Revestirse,
@@ -732,9 +735,9 @@ impl flexion::Label for Conjugation {
     }
 }
 
-pub(super) static CONJUGATIONS: [Paradigm<'static>; 159] = [
-    // Echar: 9,689 words (estar, amar, generar, crear, dar, abandonar).
-    conjugation!("echar", 9689, "~ar";
+pub(super) static CONJUGATIONS: [Paradigm<'static>; 160] = [
+    // Echar: 9,717 words (estar, amar, generar, crear, dar, abandonar).
+    conjugation!("echar", 9717, "~ar";
     stem verb_pres_1_sg: "~- like echar";
     stem lemma: "~- like echar";
     stem verb_pret_1_sg: "~- like echar";
@@ -746,8 +749,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 159] = [
     gerund: "~ando";
     participle_m: "~ado", _;
     ),
-    // Realizar: 1,200 words (profundizar, utilizar, realzar, avergonzar, lanzar, alcanzar). Like Echar, except in 9 cells: impf_3 sg, subj_3 sg, negative_imperative tu, negative_imperative usted, negative_imperative nosotros, negative_imperative vosotros, ….
-    conjugation!("realizar", 1200, "~zar", like Echar;
+    // Realizar: 1,211 words (profundizar, utilizar, realzar, avergonzar, lanzar, alcanzar). Like Echar, except in 9 cells: impf_3 sg, subj_3 sg, negative_imperative tu, negative_imperative usted, negative_imperative nosotros, negative_imperative vosotros, ….
+    conjugation!("realizar", 1211, "~zar", like Echar;
     stem verb_pres_1_sg: "~- like realizar";
     stem lemma: "~z- like echar";
     stem verb_pret_1_sg: "~- like realizar";
@@ -759,8 +762,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 159] = [
     gerund: "~zando";
     participle_m: "~zado", _;
     ),
-    // Incautarse: 723 words (llamarse, jambarse, amoratarse, infartarse, autoengañarse, ahorcajarse).
-    conjugation!("incautarse", 723, "~a~arse";
+    // Incautarse: 724 words (llamarse, jambarse, amoratarse, infartarse, autoengañarse, ahorcajarse).
+    conjugation!("incautarse", 724, "~a~arse";
     stem lemma: "~a~- like incautarse";
     stem verb_pret_1_sg: "~a~- like echar";
     stem verb: "~a~ar- like echar";
@@ -793,8 +796,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 159] = [
     gerund: "~o~ándose";
     participle_m: "~o~ado", _;
     ),
-    // Quejarse: 565 words (quejarse, querellarse, despertarse, pegarse, autocremarse, afiebrarse). Like Incautarse, except in 13 cells: pres_1 sg, pres_2 sg, impf_3 sg, subj_1 sg, subj_2 sg, subj_3 pl, ….
-    conjugation!("quejarse", 565, "~e~arse", like Incautarse;
+    // Quejarse: 568 words (quejarse, querellarse, despertarse, pegarse, autocremarse, afiebrarse). Like Incautarse, except in 13 cells: pres_1 sg, pres_2 sg, impf_3 sg, subj_1 sg, subj_2 sg, subj_3 pl, ….
+    conjugation!("quejarse", 568, "~e~arse", like Incautarse;
     stem lemma: "~e~- like incautarse";
     stem verb_pret_1_sg: "~e~- like echar";
     stem verb: "~e~ar- like echar";
@@ -827,8 +830,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 159] = [
     gerund: "~i~ándose";
     participle_m: "~i~ado", _;
     ),
-    // Atipujarse: 398 words (acalenturarse, emputarse, confabularse, autoinculparse, enfurruñarse, despreocuparse). Like Incautarse, except in 13 cells: pres_1 sg, pres_2 sg, impf_3 sg, subj_1 sg, subj_2 sg, subj_3 pl, ….
-    conjugation!("atipujarse", 398, "~u~arse", like Incautarse;
+    // Atipujarse: 399 words (acalenturarse, emputarse, confabularse, autoinculparse, enfurruñarse, despreocuparse). Like Incautarse, except in 13 cells: pres_1 sg, pres_2 sg, impf_3 sg, subj_1 sg, subj_2 sg, subj_3 pl, ….
+    conjugation!("atipujarse", 399, "~u~arse", like Incautarse;
     stem lemma: "~u~- like incautarse";
     stem verb_pret_1_sg: "~u~- like echar";
     stem verb: "~u~ar- like echar";
@@ -878,8 +881,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 159] = [
     gerund: "~~iendo";
     participle_m: "~~ido", _;
     ),
-    // Curtir: 328 words (partir, polir, abolir, cumplir, finir, vivir). Like Echar, except in 9 cells: impf_3 sg, subj_3 sg, negative_imperative tu, negative_imperative usted, negative_imperative nosotros, negative_imperative vosotros, ….
-    conjugation!("curtir", 328, "~ir", like Echar;
+    // Curtir: 324 words (partir, polir, abolir, cumplir, finir, vivir). Like Echar, except in 9 cells: impf_3 sg, subj_3 sg, negative_imperative tu, negative_imperative usted, negative_imperative nosotros, negative_imperative vosotros, ….
+    conjugation!("curtir", 324, "~ir", like Echar;
     stem verb_pres_1_sg: "~- like curtir";
     stem lemma: "~- like curtir";
     stem verb_pret_1_sg: "~- like conocer";
@@ -938,8 +941,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 159] = [
     gerund: "~e~iéndose";
     participle_m: "~e~ido", _;
     ),
-    // Meter: 145 words (absconder, absorber, her, meter, acceder, beber). Like Curtir, except in 1 cell: impf_3 sg.
-    conjugation!("meter", 145, "~er", like Curtir;
+    // Meter: 146 words (absconder, absorber, her, meter, acceder, beber). Like Curtir, except in 1 cell: impf_3 sg.
+    conjugation!("meter", 146, "~er", like Curtir;
     stem lemma: "~- like conocer";
     stem verb: "~er- like echar";
     impf_3: derived, _;
@@ -1016,8 +1019,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 159] = [
     subj_3: _, "~ie~en";
     imperative: "~ié~ate", "~ié~ese", _, _, "~ié~ense";
     ),
-    // Sentir: 56 words (mentir, sentir, zaherir, herir, advertir, sugerir). Like Autoabastecerse, except in 14 cells: impf_3 sg, pret_3 sg, pret_3 pl, subj_3 sg, subj_impf_1 pl, subj_impf_3 sg, ….
-    conjugation!("sentir", 56, "~e~ir", like Autoabastecerse;
+    // Sentir: 57 words (mentir, sentir, zaherir, herir, advertir, sugerir). Like Autoabastecerse, except in 14 cells: impf_3 sg, pret_3 sg, pret_3 pl, subj_3 sg, subj_impf_1 pl, subj_impf_3 sg, ….
+    conjugation!("sentir", 57, "~e~ir", like Autoabastecerse;
     stem verb_pres_1_sg: "~ie~- like curtir";
     stem lemma: "~e~- like curtir";
     stem verb: "~e~ir- like echar";
@@ -1032,8 +1035,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 159] = [
     negative_imperative: derived, derived, derived, derived, derived;
     gerund: "~i~iendo";
     ),
-    // Situar: 56 words (puntuar, continuar, efectuar, actuar, situar, menstruar). Like Echar, except in 9 cells: impf_3 sg, subj_3 sg, negative_imperative tu, negative_imperative usted, negative_imperative nosotros, negative_imperative vosotros, ….
-    conjugation!("situar", 56, "~uar", like Echar;
+    // Situar: 57 words (puntuar, continuar, efectuar, actuar, situar, menstruar). Like Echar, except in 9 cells: impf_3 sg, subj_3 sg, negative_imperative tu, negative_imperative usted, negative_imperative nosotros, negative_imperative vosotros, ….
+    conjugation!("situar", 57, "~uar", like Echar;
     stem verb_pres_1_sg: "~ú- like echar";
     stem lemma: "~u- like echar";
     stem verb_pret_1_sg: "~u- like echar";
@@ -1070,8 +1073,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 159] = [
     gerund: "~u~iéndose";
     participle_m: "~u~ido", _;
     ),
-    // Dirigir: 46 words (urgir, mugir, exigir, fingir, agir, dirigir). Like Echar, except in 9 cells: impf_3 sg, subj_3 sg, negative_imperative tu, negative_imperative usted, negative_imperative nosotros, negative_imperative vosotros, ….
-    conjugation!("dirigir", 46, "~gir", like Echar;
+    // Dirigir: 47 words (urgir, mugir, exigir, fingir, agir, dirigir). Like Echar, except in 9 cells: impf_3 sg, subj_3 sg, negative_imperative tu, negative_imperative usted, negative_imperative nosotros, negative_imperative vosotros, ….
+    conjugation!("dirigir", 47, "~gir", like Echar;
     stem verb_pres_1_sg: "~- like dirigir";
     stem lemma: "~g- like curtir";
     stem verb_pret_1_sg: "~g- like conocer";
@@ -1663,12 +1666,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 159] = [
     gerund: "~ucándose";
     participle_m: "~ucado", _;
     ),
-    // Lucir: 11 words (lucir, relucir, balbucir, deslucir, enlucir, hendir). Like Conocer, except in 1 cell: impf_3 sg.
-    conjugation!("lucir", 11, "~~ir", like Conocer;
-    stem lemma: "~~- like curtir";
-    stem verb: "~~ir- like echar";
-    impf_3: derived, _;
-    ),
     // Suscribirse: 10 words (autodescribirse, escribirse, adscribirse, inscribirse, subscribirse, suscribirse). Like Echar, except in 12 cells: pres_1 sg, pres_2 sg, impf_3 sg, subj_1 sg, subj_2 sg, subj_3 pl, ….
     conjugation!("suscribirse", 10, "~ibirse", like Echar;
     stem lemma: "~ib- like musirse";
@@ -1702,6 +1699,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 159] = [
     negative_imperative: _, _, derived, derived, _;
     gerund: "~ayéndose";
     participle_m: "~aído", _;
+    ),
+    // Lucir: 10 words (lucir, relucir, balbucir, deslucir, enlucir, traslucir). Like Conocer, except in 1 cell: impf_3 sg.
+    conjugation!("lucir", 10, "~~ir", like Conocer;
+    stem lemma: "~~- like curtir";
+    stem verb: "~~ir- like echar";
+    impf_3: derived, _;
     ),
     // Enamoriscarse: 9 words (enamoriscarse, ciscarse, ariscarse, enriscarse, apriscarse, arriscarse). Like Incautarse, except in 13 cells: pres_1 sg, pres_2 sg, impf_3 sg, subj_1 sg, subj_2 sg, subj_3 pl, ….
     conjugation!("enamoriscarse", 9, "~i~carse", like Incautarse;
@@ -1926,11 +1929,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 159] = [
     imperative: "~e~te", "~é~gase", "~e~gámonos", "~e~íos", "~é~ganse";
     gerund: "~i~iéndose";
     ),
-    // Aterirse: 7 words (aterirse, empedernirse, arrecirse, hespirse, denegrirse, sumergirse). Like Entremeterse, except in 1 cell: impf_3 sg.
-    conjugation!("aterirse", 7, "~e~irse", like Entremeterse;
-    stem lemma: "~e~- like musirse";
-    stem verb: "~e~ir- like echar";
-    impf_3: derived, _;
+    // Aterirse: 7 words (aterirse, empedernirse, arrecirse, hespirse, denegrirse, sumergirse). Like Cernir with `` after each pattern (`se` after r), except in 12 cells: pres_1 sg, pres_2 sg, subj_1 sg, subj_2 sg, subj_3 pl, vos imp, ….
+    conjugation!("aterirse", 7, "~e~irse", like Cernir with "", "se" after "r";
+    pres_1: "~e~o", _;
+    pres_2: "~e~es", _;
+    subj_1: "~e~a", _;
+    subj_2: "~e~as", _;
+    subj_3: _, "~e~an";
+    vos: _, _, "~e~ite";
+    imperative: "~é~ete", "~é~ase", "~e~ámonos", "~e~íos", "~é~anse";
+    gerund: "~e~iéndose";
     ),
     // Jetiarse: 7 words (mamoniarse, patrasiarse, friquiarse, paniquiarse, jetiarse, penquiarse). Like Meliar with `` after each pattern (`se` after r), except in 7 cells: vos imp, imperative tu, imperative usted, imperative nosotros, imperative vosotros, imperative ustedes, ….
     conjugation!("jetiarse", 7, "~iarse", like Meliar with "", "se" after "r";
@@ -2114,6 +2122,13 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 159] = [
     subj_3: _, "~oz~an";
     imperative: _, "~óz~ase", _, _, "~óz~anse";
     negative_imperative: _, _, derived, derived, _;
+    ),
+    // Cernir: 5 words (concernir, discernir, cernir, hendir, interserir). Like Sentir, except in 3 cells: negative_imperative nosotros, negative_imperative vosotros, gerund.
+    conjugation!("cernir", 5, "~e~ir", like Sentir;
+    stem verb_pret_1_sg: "~e~- like conocer";
+    stem verb_subj_1_pl: "~e~- like conocer";
+    negative_imperative: _, _, derived, derived, _;
+    gerund: "~e~iendo";
     ),
     // Teñirse: 5 words (teñirse, ceñirse, desceñirse, desteñirse, estreñirse). Like Ceñir with `` after each pattern (`se` after r), except in 7 cells: vos imp, imperative tu, imperative usted, imperative nosotros, imperative vosotros, imperative ustedes, ….
     conjugation!("teñirse", 5, "~eñirse", like Ceñir with "", "se" after "r";

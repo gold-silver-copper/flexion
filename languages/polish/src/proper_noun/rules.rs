@@ -7,12 +7,12 @@
 use super::paradigms::Declension::{self, *};
 use flexion::Choice;
 
-/// 633 rules and 1,500 listed words.
+/// 634 rules and 1,502 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
-        "" => [Zachariasz 6620, Dąbrowa 1589, Zełenski 1212, Melchizedek 508, Grabowiecka 488, Pegaz 466, Goń 439, Wituś 339, Filadelfia 314, Żubr 296, Birmingham 294, Wit 290, Polana 245, Lipowiec 203, Boniec 153, Juda 139, Grodzisk 124, Aleksandrów 120, Góra 118, Natolin 92, Bać 86, Bagno 68, Rak 66, Lipiny 61, Racławice 60, Jabłonka 60, Buk 55, Liverpool 52, Horacy 44, Idec 41, Głów 38, Depo 38, Róg 36, Guzy 36, Łabędź 35, Września 33, Mól 33, Tatary 32, Oleśnica 32, Dąbie 31, Kamień 30, Piór 28, Kryszna 27, Drost 26, Leja 25, Kościuszko 23, Bolko 23, Tosia 22, Biskaja 21, Grodzisko 19, Stoczek 19, Annopol 18, Świętokrzyskie 18, Anula 18, Wąż 17, Wola 17, Pcim 16, Wsół 15, Wesoła 15, Malec 15, Magda 14, Ostrowiec 14, Naaman 14, Obed 11, Powązki 11, Głód 11, Noe 10, Apacz 10, Wyszogród 10, Tola 10, Knefel 10, Piaseczno 10, Liberec 9, Ania 9, Lewi 8, Bugiel 8, Pompeje 7, Stasiek 7, Cpn 7, Koziec 7, Zwierzyniec 7, Aśka 7, Błonie 7, Japet 7, Szerlok 6, Luter 6, Triest 6, Grójec 6, Bydgoszcz 6, Śnieżka 5, Rudy 5, Myślibórz 5, Ali 5, Indie 5, Tadeusz 5, Stambuł 5, Woźniki 5, Biniek 5, Stary 5, Wywrót 5, Jacuś 5, Kokot 5, Gąsiorów 5, Lipnica 5, Fiszer 4, Prypeć 4, Józia 4, Witek 4, Nykiel 4, Kieś 4, Borki 4, Szaweł 4, Drozd 4, Borek 4, Becia 4, Estera 4, Maryja 4, Landau 3, Iwo 3, Węgry 3, Ariel 3, Idzi 3, Puchacze 3, Bysiec 3, Jawor 3, Azor 3, Wlazło 3, Jagiełło 3, Kiec 3, Prl 3, Natalli 3, Dauha 3, Cło 3, Iruś 3, Bbwr 3, Guzda 3, Świder 3],
-        "a" => [Dąbrowa 1589, Grabowiecka 488, Filadelfia 314, Polana 245, Juda 139, Góra 118, Jabłonka 60, Września 33, Oleśnica 32, Kryszna 27, Leja 25, Tosia 22, Biskaja 21, Anula 18, Wola 17, Wesoła 15, Magda 14, Tola 10, Ania 9, Aśka 7, Śnieżka 5, Lipnica 5, Józia 4, Becia 4, Estera 4, Maryja 4, Dauha 3, Guzda 3, Zachariasz 2, Lewi 2],
-        "ba" => [Dąbrowa 129, Polana 2] regular,
+        "" => [Zachariasz 6621, Dąbrowa 1590, Zełenski 1212, Melchizedek 508, Grabowiecka 488, Pegaz 466, Goń 439, Wituś 339, Filadelfia 314, Birmingham 295, Żubr 294, Wit 290, Polana 245, Lipowiec 203, Boniec 153, Juda 139, Grodzisk 124, Aleksandrów 120, Góra 118, Natolin 93, Bać 86, Bagno 68, Rak 66, Lipiny 61, Racławice 60, Jabłonka 60, Buk 55, Liverpool 52, Horacy 44, Idec 41, Głów 38, Depo 38, Róg 36, Guzy 36, Łabędź 35, Września 33, Mól 33, Tatary 32, Oleśnica 32, Dąbie 31, Kamień 30, Piór 28, Kryszna 27, Drost 26, Leja 25, Kościuszko 23, Bolko 23, Tosia 22, Biskaja 21, Grodzisko 19, Stoczek 19, Annopol 18, Świętokrzyskie 18, Anula 18, Wąż 17, Wola 17, Pcim 16, Malec 16, Wsół 15, Wesoła 15, Magda 14, Ostrowiec 14, Naaman 14, Obed 11, Powązki 11, Głód 11, Noe 10, Apacz 10, Wyszogród 10, Tola 10, Knefel 10, Piaseczno 10, Liberec 9, Ania 9, Lewi 8, Bugiel 8, Pompeje 7, Stasiek 7, Cpn 7, Koziec 7, Zwierzyniec 7, Aśka 7, Błonie 7, Japet 7, Szerlok 6, Aleksander 6, Triest 6, Grójec 6, Bydgoszcz 6, Śnieżka 5, Rudy 5, Myślibórz 5, Ali 5, Indie 5, Tadeusz 5, Stambuł 5, Woźniki 5, Biniek 5, Stary 5, Wywrót 5, Jacuś 5, Kokot 5, Gąsiorów 5, Lipnica 5, Fiszer 4, Prypeć 4, Józia 4, Witek 4, Nykiel 4, Kieś 4, Borki 4, Szaweł 4, Drozd 4, Borek 4, Becia 4, Estera 4, Maryja 4, Landau 3, Iwo 3, Węgry 3, Ariel 3, Idzi 3, Puchacze 3, Bysiec 3, Jawor 3, Azor 3, Wlazło 3, Jagiełło 3, Kiec 3, Prl 3, Natalli 3, Dauha 3, Cło 3, Iruś 3, Bbwr 3, Guzda 3, Świder 3],
+        "a" => [Dąbrowa 1590, Grabowiecka 488, Filadelfia 314, Polana 245, Juda 139, Góra 118, Jabłonka 60, Września 33, Oleśnica 32, Kryszna 27, Leja 25, Tosia 22, Biskaja 21, Anula 18, Wola 17, Wesoła 15, Magda 14, Tola 10, Ania 9, Aśka 7, Śnieżka 5, Lipnica 5, Józia 4, Becia 4, Estera 4, Maryja 4, Dauha 3, Guzda 3, Zachariasz 2, Lewi 2],
+        "ba" => [Dąbrowa 130, Polana 2] regular,
         "ca" => [Góra 53, Oleśnica 12, Lipnica 3, Polana 1] regular,
         "eca" => [Oleśnica 3] regular,
         "ica" => [Góra 45, Lipnica 3, Polana 1] regular,
@@ -338,8 +338,8 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "oj" => [Zachariasz 9] regular,
         "uj" => [Zachariasz 13] regular,
         "ój" => [Mól 20, Zachariasz 1, Myślibórz 1] regular,
-        "k" => [Zachariasz 1361, Melchizedek 436, Grodzisk 75, Buk 37, Stoczek 19, Stasiek 7, Szerlok 6, Biniek 5, Knefel 4, Witek 4, Borek 4, Idec 1, Prl 1],
-        "ak" => [Zachariasz 617, Grodzisk 3, Szerlok 2, Buk 1] regular,
+        "k" => [Zachariasz 1362, Melchizedek 436, Grodzisk 75, Buk 37, Stoczek 19, Stasiek 7, Szerlok 6, Biniek 5, Knefel 4, Witek 4, Borek 4, Idec 1, Prl 1],
+        "ak" => [Zachariasz 618, Grodzisk 3, Szerlok 2, Buk 1] regular,
         "iak" => [Zachariasz 249] regular,
         "czak" => [Zachariasz 188] regular,
         "ck" => [Grodzisk 13, Zachariasz 1, Buk 1] regular,
@@ -488,13 +488,14 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "zło" => [Wlazło 3] regular,
         "łło" => [Jagiełło 3] regular,
         "p" => [Zachariasz 41, Birmingham 3, Cpn 1] regular,
-        "r" => [Żubr 296, Birmingham 44, Piór 28, Luter 6, Fiszer 4, Jawor 3, Bbwr 3, Świder 3, Gąsiorów 2, Głów 1, Malec 1, Kokot 1, Azor 1],
-        "ar" => [Żubr 29, Birmingham 11] regular,
+        "r" => [Żubr 294, Birmingham 44, Piór 28, Aleksander 6, Fiszer 4, Jawor 3, Bbwr 3, Świder 3, Malec 2, Gąsiorów 2, Głów 1, Kokot 1, Azor 1],
+        "ar" => [Żubr 28, Birmingham 11] regular,
         "iar" => [Żubr 5] regular,
         "tar" => [Birmingham 4, Żubr 1] regular,
-        "er" => [Żubr 79, Birmingham 6, Luter 6, Świder 3, Fiszer 2, Malec 1, Kokot 1, Jawor 1] regular,
+        "zar" => [Żubr 4] regular,
+        "er" => [Żubr 78, Birmingham 6, Aleksander 6, Świder 3, Malec 2, Fiszer 2, Kokot 1, Jawor 1] regular,
         "ler" => [Żubr 11] regular,
-        "ster" => [Luter 2, Żubr 1, Birmingham 1] regular,
+        "ster" => [Aleksander 2, Birmingham 1, Żubr 1] regular,
         "ir" => [Birmingham 10, Żubr 8, Bbwr 1] regular,
         "omir" => [Żubr 3] regular,
         "or" => [Żubr 133, Birmingham 7, Fiszer 2, Jawor 1, Azor 1] regular,
@@ -509,7 +510,7 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "yr" => [Birmingham 2] regular,
         "ór" => [Piór 28, Głów 1, Gąsiorów 1],
         "iór" => [Piór 11],
-        "s" => [Zachariasz 495, Birmingham 24, Naaman 4, Natolin 2, Cpn 2, Głów 1, Azor 1, Prl 1],
+        "s" => [Zachariasz 495, Birmingham 24, Naaman 4, Natolin 3, Cpn 2, Głów 1, Azor 1, Prl 1],
         "bas" => [Zachariasz 18],
         "gas" => [Zachariasz 16] regular,
         "jas" => [Zachariasz 16] regular,
@@ -518,7 +519,7 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "dos" => [Birmingham 2, Zachariasz 1] regular,
         "kus" => [Zachariasz 22],
         "rus" => [Zachariasz 18] regular,
-        "t" => [Wit 290, Birmingham 47, Drost 26, Japet 6, Triest 6, Wywrót 5, Kokot 3, Zachariasz 2],
+        "t" => [Wit 290, Birmingham 48, Drost 26, Japet 6, Triest 6, Wywrót 5, Kokot 3, Zachariasz 2],
         "at" => [Wit 54, Birmingham 9, Japet 1] regular,
         "iat" => [Wit 7] regular,
         "wat" => [Wit 7] regular,
@@ -694,10 +695,6 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
             "#adela", "#almería", "#andzia", "#aniela", "#bozia", "#jola", "#mariola", "#nadzieja",
             "#nekla", "#rózia", "#sardynia", "#syrynia", "#tekla", "#wandzia",
         ],
-        Żubr => [
-            "#fajfer", "#niemir", "#rajtar", "#szekspir", "#sędzimir", "#tchir", "#wicher",
-            "#zefir",
-        ],
         Birmingham => [
             "#abakan", "#abidżan", "#aden", "#adżman", "#afar", "#akerman", "#akwizgran", "#albion",
             "#algier", "#altair", "#amur", "#anafielas", "#anschluss", "#anszlus", "#aszkelon",
@@ -706,7 +703,7 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
             "#benewent", "#benin", "#bosfor", "#bołgrad", "#budapeszt", "#bukareszt", "#cejlon",
             "#centrolew", "#cypr", "#czad", "#czarnolas", "#dakar", "#delfinat", "#dniepr",
             "#dniestr", "#don", "#dorpat", "#düsseldorf", "#eden", "#efez", "#egipt", "#ekskalibur",
-            "#ekwador", "#epir", "#eufrat", "#excalibur", "#exodus", "#gabon", "#ganges",
+            "#ekwador", "#epir", "#erfurt", "#eufrat", "#excalibur", "#exodus", "#gabon", "#ganges",
             "#giewont", "#gilead", "#gniew", "#golfsztrom", "#gołdap", "#grunwald", "#halloween",
             "#hamas", "#hanower", "#hebron", "#hermon", "#hogwart", "#honduras", "#hołodomor",
             "#indus", "#iran", "#izmir", "#jemen", "#jukon", "#kadyks", "#kair", "#kaliningrad",
@@ -732,6 +729,9 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
             "#vermont", "#watykan", "#wehrmacht", "#weimar", "#wiedeń", "#wientian", "#wimbledon",
             "#wodzisław", "#wyszehrad", "#youtube", "#zanzibar", "#łódź", "#śrem", "#świteź",
             "#żmudź", "#żółkiew",
+        ],
+        Żubr => [
+            "#fajfer", "#niemir", "#rajtar", "#szekspir", "#sędzimir", "#tchir", "#zefir",
         ],
         Polana => [
             "#ada", "#adelajda", "#aga", "#agata", "#akra", "#aleksandra", "#alfreda", "#amanda",
@@ -777,9 +777,9 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
             "#kętrzyn", "#lewin", "#lubin", "#lubowidz", "#murom", "#niegocin", "#nur-sułtan",
             "#radzymin", "#raszyn", "#ryn", "#rypin", "#rzepin", "#sandomierz", "#sarow",
             "#segedyn", "#sieradz", "#siewierz", "#skalbmierz", "#sulęcin", "#swarzędz",
-            "#szczebrzeszyn", "#szczecin", "#tallinn", "#tambow", "#tros", "#tuszyn", "#ursus",
-            "#wieprz", "#wolsztyn", "#wołomin", "#zgierz", "#łabiszyn", "#świdwin", "#świebodzin",
-            "#żegocin", "#żnin", "#żoliborz", "#żuromin", "#żytomierz",
+            "#szczebrzeszyn", "#szczecin", "#tallinn", "#tambow", "#tetris", "#tros", "#tuszyn",
+            "#ursus", "#wieprz", "#wolsztyn", "#wołomin", "#zgierz", "#łabiszyn", "#świdwin",
+            "#świebodzin", "#żegocin", "#żnin", "#żoliborz", "#żuromin", "#żytomierz",
         ],
         Bać => [
             "#brześć", "#ryć", "#zamość",
@@ -923,6 +923,11 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
             "#bytom", "#inowrocław", "#jarząb", "#korab", "#pasym", "#przecław", "#radom",
             "#strzegom", "#torzym", "#wolbrom", "#wrocław", "#zagrzeb", "#zakroczym",
         ],
+        Malec => [
+            "#grojec", "#grygierzec", "#kawalec", "#kowalec", "#krogulec", "#malec", "#michalec",
+            "#michulec", "#niger", "#padalec", "#pawelec", "#siewielec", "#skalec", "#smalec",
+            "#wicher", "#wujec",
+        ],
         Wsół => [
             "#kikół", "#postół",
         ],
@@ -930,11 +935,6 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
             "#biała", "#biesokowa", "#bobowa", "#dubna", "#fiszerowa", "#grudna", "#górna",
             "#iłowa", "#kargowa", "#kolbuszowa", "#limanowa", "#szczęsna", "#wesoła", "#wolna",
             "#łęczna",
-        ],
-        Malec => [
-            "#grojec", "#grygierzec", "#kawalec", "#kowalec", "#krogulec", "#malec", "#michalec",
-            "#michulec", "#niger", "#padalec", "#pawelec", "#siewielec", "#skalec", "#smalec",
-            "#wujec",
         ],
         Magda => [
             "#henryka",
@@ -1006,7 +1006,7 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         Szerlok => [
             "#błaszak", "#głombik", "#krawczuk", "#krzyżak", "#ludwik", "#szerlok",
         ],
-        Luter => [
+        Aleksander => [
             "#aleksander", "#chaber", "#kacper", "#luter", "#sylwester", "#zoroaster",
         ],
         Triest => [

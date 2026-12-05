@@ -16,7 +16,7 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // [z|ls|ns|rs|ß|os]+s → +: 138 words (vaduz, mainz, schmalz, metz), 0 forms wrong.
+        // [z|ls|ns|rs|ß|os]+s → +: 139 words (vaduz, mainz, schmalz, metz), 0 forms wrong.
         law0: "{x:[z|ls|ns|rs|ß|os]}+s" => "{x}+";
     }
 };
