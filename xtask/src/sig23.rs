@@ -7,7 +7,11 @@
 //! systems on the same data: A, the 2017 affix baseline per cell; B, the
 //! flexion learner on the training rows grouped into partial tables. A cell
 //! is a distinct canonical feature tree within a part of speech; a bundle no
-//! training row has is unseen, and neither system answers it.
+//! training row has is unseen, and neither system answers it. With
+//! `--wiktionary`, a third: W, the language's Wiktionary grammar (see
+//! [`wiktionary`]).
+
+mod wiktionary;
 
 use flexion_train::baseline::Baseline;
 use flexion_train::extract::{Editors, Lexeme, Of};
@@ -290,12 +294,14 @@ struct Learned<'s> {
 
 /// `cargo xtask sig23 <code>`: train on `train` (default
 /// `~/.cache/flexion/sigmorphon2023/<code>.trn`), score on `dev` (default
-/// `<code>.dev` there), the rows' answers written to `out` if given.
+/// `<code>.dev` there), the rows' answers written to `out` if given. With
+/// `wiktionary`, also score system W from the Wiktionary cache.
 pub fn run(
     code: &str,
     train: Option<PathBuf>,
     dev: Option<PathBuf>,
     out: Option<PathBuf>,
+    wiktionary: bool,
 ) -> Result<(), String> {
     let started = Instant::now();
     let name = config(code).ok_or(format!("no SIGMORPHON 2023 language {code}"))?;
@@ -314,9 +320,18 @@ pub fn run(
     }
     if let Some(out) = &out
         && (out.try_exists()).map_err(|e| format!("{}: {e}", out.display()))?
-        && [ti, di].contains(&identity(out)?)
     {
-        return Err(format!("--out {} is an input", out.display()));
+        let mut protected = vec![ti, di];
+        if wiktionary {
+            for p in [super::cache(&lang), super::editors_file(&lang)] {
+                if (p.try_exists()).map_err(|e| format!("{}: {e}", p.display()))? {
+                    protected.push(identity(&p)?);
+                }
+            }
+        }
+        if protected.contains(&identity(out)?) {
+            return Err(format!("--out {} is an input", out.display()));
+        }
     }
     let train = read_rows(&train)?;
     // The predictors' input and the scorer's gold, apart.
@@ -390,24 +405,45 @@ pub fn run(
     fn column(x: &Option<String>) -> &str {
         x.as_deref().unwrap_or("")
     }
-    let rows = || inputs.iter().zip(&golds).zip(&a).zip(&b);
-    let mut errors: BTreeMap<&str, (usize, &str, &str)> = BTreeMap::new();
-    for ((((_, _, raw), gold), _), b) in rows() {
-        if !right(b.as_deref(), gold) {
-            errors.entry(raw).or_insert((0, gold, column(b))).0 += 1;
+    let report = |label: &str, ans: &[Option<String>]| {
+        let mut errors: BTreeMap<&str, (usize, &str, &str)> = BTreeMap::new();
+        for (((_, _, raw), gold), a) in inputs.iter().zip(&golds).zip(ans) {
+            if !right(a.as_deref(), gold) {
+                errors.entry(raw).or_insert((0, gold, column(a))).0 += 1;
+            }
         }
-    }
-    let mut commonest: Vec<_> = errors.into_iter().collect();
-    commonest.sort_by(|x, y| y.1.0.cmp(&x.1.0).then(x.0.cmp(y.0)));
-    for (raw, (n, gold, ours)) in commonest.iter().take(5) {
-        println!("  B wrong x{n}: {raw}, e.g. gold {gold}, ours \"{ours}\"");
+        let mut top: Vec<_> = errors.into_iter().collect();
+        top.sort_by(|x, y| y.1.0.cmp(&x.1.0).then(x.0.cmp(y.0)));
+        for (raw, (n, gold, ours)) in top.iter().take(5) {
+            println!("  {label} wrong x{n}: {raw}, e.g. gold {gold}, ours \"{ours}\"");
+        }
+    };
+    report("B", &b);
+    let w = wiktionary
+        .then(|| wiktionary::run(&lang, &train, &inputs))
+        .transpose()?;
+    if let Some(w_ans) = &w {
+        let (tw, low) = (Tally::of(w_ans, &golds), |s: &str| nfc(s).to_lowercase());
+        let ws = w_ans.iter().filter(|a| a.is_none()).count();
+        let miss = |a: Option<&str>, g: &str| !right(a, g) && a.is_some_and(|s| low(s) == low(g));
+        let cm = (w_ans.iter().zip(&golds))
+            .filter(|(a, g)| miss(a.as_deref(), g))
+            .count();
+        let (r, p) = (tw.right, tw.percent());
+        println!("  W {r} ({p:.1}%) | W no answer {ws} | case misses {cm}");
+        report("W", w_ans);
     }
     if let Some(out) = out {
         // Row is zero-based.
-        let mut tsv = String::from("row\tbundle\tgold\tA\tB\n");
-        for (i, ((((_, _, raw), gold), a), b)) in rows().enumerate() {
+        let extra = if w.is_some() { "\tW" } else { "" };
+        let mut tsv = format!("row\tbundle\tgold\tA\tB{extra}\n");
+        let rows = inputs.iter().zip(&golds).zip(&a).zip(&b);
+        for (i, ((((_, _, raw), gold), a), b)) in rows.enumerate() {
             let (a, b) = (column(a), column(b));
-            tsv.push_str(&format!("{i}\t{raw}\t{gold}\t{a}\t{b}\n"));
+            let wc = w.as_ref().map_or(String::new(), |w| {
+                format!("\t{}", w.get(i).map_or("", column))
+            });
+            tsv.push_str(&format!("{i}\t{raw}\t{gold}\t{a}\t{b}{wc}\n"));
         }
         std::fs::write(&out, tsv).map_err(|e| format!("{}: {e}", out.display()))?;
     }
