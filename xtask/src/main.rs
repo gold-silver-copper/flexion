@@ -94,6 +94,9 @@ fn run() -> Result<(), String> {
     let parsed = Flags::parse(args.get(2..).unwrap_or_default())?;
     let flag = |f: &str| parsed.values.get(f).cloned();
     let switch = |f: &str| parsed.switches.contains(f);
+    if switch("--wiktionary") && command != "sig23" {
+        return Err("--wiktionary is only for sig23".into());
+    }
     if command == "compare" {
         let b = parsed.rest.first().ok_or(USAGE)?;
         return outcomes::compare(name.as_ref(), b.as_ref(), flag("--apart").as_deref());

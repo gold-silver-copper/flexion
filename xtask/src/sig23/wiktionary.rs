@@ -60,10 +60,9 @@ fn pick(rs: &[BTreeMap<usize, bool>]) -> Option<Choice> {
 }
 
 /// Vote `bundle -> Choice` from `.trn` `(lemma, bundle, form)` rows over
-/// retained `lexemes`, dropping any row whose lemma key is in `scored`.
+/// retained `lexemes`.
 fn choose_cells<'a>(
     o: &Orthography<'_>,
-    scored: &BTreeSet<String>,
     rows: impl IntoIterator<Item = (&'a str, &'a str, &'a str)>,
     lexemes: &[Lexeme],
 ) -> BTreeMap<String, Choice> {
@@ -74,7 +73,7 @@ fn choose_cells<'a>(
     let mut voted: BTreeMap<&str, Vec<BTreeMap<usize, bool>>> = BTreeMap::new();
     for (lemma, bundle, form) in rows {
         let lk = key_of(o, lemma);
-        if let Some(ms) = by_key.get(lk.as_str()).filter(|_| !scored.contains(&lk)) {
+        if let Some(ms) = by_key.get(lk.as_str()) {
             let (ef, fk, mut hit) = (nfc(form), key_of(o, form), BTreeMap::new());
             for (c, fs) in ms.iter().flat_map(|l| l.cells.iter().enumerate()) {
                 let ex = fs.iter().any(|f| nfc(f) == ef);
@@ -100,24 +99,26 @@ fn prepare<'l, 'a>(
     o: &Orthography<'_>,
     mut data: Vec<PosData>,
     train: impl IntoIterator<Item = (&'a str, &'a str, &'a str, &'a str)>,
-    scored: &BTreeSet<String>,
+    scored_lemmas: impl IntoIterator<Item = &'a str>,
     st: choose::Settings,
 ) -> Result<Prepared<'l, 'a>, String> {
+    let scored: BTreeSet<String> = scored_lemmas.into_iter().map(|l| key_of(o, l)).collect();
     let (mut before, mut after, mut dropped, mut per) = (0, 0, 0, Vec::with_capacity(data.len()));
     for (i, pos) in data.iter_mut().enumerate() {
         let b = pos.lexemes.len();
+        let d = pos
+            .lexemes
+            .iter()
+            .filter(|l| scored.contains(&l.key))
+            .count();
         pos.lexemes.retain(|l| !scored.contains(&l.key));
         let a = pos.lexemes.len();
-        let d = b.checked_sub(a).ok_or("W holdout: count mismatch")?;
-        if pos.lexemes.iter().any(|l| scored.contains(&l.key)) {
-            return Err("W holdout: retained data contains a scored key".into());
+        if b.checked_sub(a) != Some(d) || pos.lexemes.iter().any(|l| scored.contains(&l.key)) {
+            return Err("W holdout: retained data check failed".into());
         }
         (before, after, dropped) = (before + b, after + a, dropped + d);
         let p = lang.parts.get(i).map_or("?", |p| p.name);
         per.push(format!("{p} {b}->{a} (-{d})"));
-    }
-    if before.checked_sub(after) != Some(dropped) {
-        return Err("W holdout: drop totals failed to reconcile".into());
     }
     let (nk, pp) = (scored.len(), per.join(", "));
     println!("  W holdout: {nk} scored keys, {before}->{after} lexemes (dropped {dropped}): {pp}");
@@ -127,24 +128,29 @@ fn prepare<'l, 'a>(
     }
     let mut mapped = Vec::new();
     for (up, rows) in by_part {
-        let name = "N:noun V:verb ADJ:adjective ADV:adverb"
-            .split(' ')
-            .find_map(|p| p.strip_prefix(up)?.strip_prefix(':'))
-            .unwrap_or("");
+        let name = match up {
+            "N" => "noun",
+            "V" => "verb",
+            "ADJ" => "adjective",
+            "ADV" => "adverb",
+            _ => "",
+        };
         let Some((part, pos)) = lang.parts.iter().zip(&data).find(|(p, _)| p.name == name) else {
             println!("  W {up}: not in config (unmapped)");
             continue;
         };
-        let choices = choose_cells(o, scored, rows.iter().copied(), &pos.lexemes);
+        let choices = choose_cells(o, rows.iter().copied(), &pos.lexemes);
         let na = rows.iter().map(|r| r.1).collect::<BTreeSet<_>>().len();
         let nw = choices.values().filter(|c| c.narrow()).count();
         let (nm, pn) = (choices.len(), part.name);
         println!("  W {up} -> {pn}: {nm}/{na} mapped ({nw} narrow)");
-        let names = flexion_train::shape(lang, part)?.names;
-        let cn = |c: usize| names.get(c).map_or("?", String::as_str);
-        for (b, c) in choices.iter().filter(|(_, c)| c.narrow()) {
-            let (r, (w, l), v, w1) = (c.runner.map_or("", cn), c.apart, c.votes, cn(c.cell));
-            println!("    narrow: {b} -> {w1} ({v} votes; vs {r} apart {w}:{l})");
+        if nw > 0 {
+            let names = flexion_train::shape(lang, part)?.names;
+            let cn = |c: usize| names.get(c).map_or("?", String::as_str);
+            for (b, c) in choices.iter().filter(|(_, c)| c.narrow()) {
+                let (r, (w, l), v, w1) = (c.runner.map_or("", cn), c.apart, c.votes, cn(c.cell));
+                println!("    narrow: {b} -> {w1} ({v} votes; vs {r} apart {w}:{l})");
+            }
         }
         if !choices.is_empty() {
             mapped.push((up, part, choices));
@@ -163,45 +169,44 @@ pub(super) fn run(
     train: &[Row],
     inputs: &[(String, Bundle, String)],
 ) -> Result<Vec<Option<String>>, String> {
-    let data = super::super::load(lang)?;
     let script = script::Script::new(&lang.spelling);
     let (o, st) = (script.orthography(), choose::Settings::default());
-    let scored: BTreeSet<_> = inputs.iter().map(|(l, _, _)| key_of(&o, l)).collect();
     let tr = train
         .iter()
         .map(|r| (&*r.bundle.part, &*r.lemma, &*r.bundle.canonical, &*r.form));
-    let (data, mapped_parts, marks) = prepare(lang, &o, data, tr, &scored, st)?;
+    let scored = inputs.iter().map(|(l, _, _)| l.as_str());
+    let (data, mapped_parts, marks) = prepare(lang, &o, crate::load(lang)?, tr, scored, st)?;
     let (known, mref) = (flexion::Known::default(), marks.as_ref());
-    let (mut answers, mut mapped) = (vec![None; inputs.len()], vec![false; inputs.len()]);
+    let mut answers: Vec<Option<Option<String>>> = vec![None; inputs.len()];
     for (up, part, ch) in mapped_parts {
-        let used = inputs
-            .iter()
-            .any(|x| x.1.part == up && ch.contains_key(&x.1.canonical));
-        if used {
+        let mut rows: Vec<_> = (inputs.iter().zip(&mut answers))
+            .filter_map(|((l, b, _), s)| {
+                (b.part == up)
+                    .then(|| ch.get(&b.canonical))
+                    .flatten()
+                    .map(|c| (&**l, c.cell, s))
+            })
+            .collect();
+        if !rows.is_empty() {
             let g = flexion_train::learn_part(lang, part, &data, o, mref, |_| true, st)?.grammar;
             let mut cache: BTreeMap<&str, Vec<Vec<flexion::Candidate<'_>>>> = BTreeMap::new();
-            for (i, (lemma, b, _)) in inputs.iter().enumerate() {
-                if let Some(c) = ch.get(&b.canonical).filter(|_| b.part == up) {
-                    let t = cache.entry(lemma).or_insert_with(|| g.table(lemma, &known));
-                    let f = t.get(c.cell).and_then(|v| v.first());
-                    if let (Some(a), Some(m)) = (answers.get_mut(i), mapped.get_mut(i)) {
-                        (*a, *m) = (f.map(|x| x.form.clone()), true);
-                    }
-                }
+            for (l, cell, slot) in &mut rows {
+                let t = cache.entry(*l).or_insert_with(|| g.table(l, &known));
+                **slot = Some(t.get(*cell).and_then(|v| v.first()).map(|x| x.form.clone()));
             }
         }
     }
     let mut un: BTreeMap<&str, usize> = BTreeMap::new();
-    for ((_, _, raw), _) in inputs.iter().zip(&mapped).filter(|x| !*x.1) {
+    for ((_, _, raw), _) in inputs.iter().zip(&answers).filter(|(_, a)| a.is_none()) {
         *un.entry(raw).or_default() += 1;
     }
     let mut top: Vec<_> = un.into_iter().collect();
     top.sort_by_key(|&(b, n)| (Reverse(n), b));
     top.truncate(8);
     let u: Vec<_> = top.iter().map(|(b, n)| format!("{b} {n}")).collect();
-    let (cov, u) = (mapped.iter().filter(|&&m| m).count(), u.join(", "));
+    let (cov, u) = (answers.iter().flatten().count(), u.join(", "));
     println!("  W coverage {cov}/{} rows; unmapped: {u}", inputs.len());
-    Ok(answers)
+    Ok(answers.into_iter().map(Option::flatten).collect())
 }
 
 #[cfg(test)]
@@ -246,7 +251,7 @@ mod tests {
             let mut p = r.split(',');
             Some((p.next()?, p.next()?, p.next()?))
         });
-        let map = choose_cells(&s.orthography(), &BTreeSet::new(), rows, &ls);
+        let map = choose_cells(&s.orthography(), rows, &ls);
         let at = |b: &str| map.get(b).map(|c| (c.cell, c.narrow()));
         let pst = map.get("PST").map(|c| (c.votes, c.apart));
         assert_eq!((at("PST"), pst), (Some((1, false)), Some((4, (3, 0)))));
@@ -262,9 +267,7 @@ mod tests {
         let o = s.orthography();
         let p = |n| latin.parts.iter().position(|p| p.name == n);
         let (ni, vi) = (p("noun").ok_or("n")?, p("verb").ok_or("v")?);
-        let scored: BTreeSet<_> = ["Walk", "ca\u{304}nt", "drop"]
-            .map(|w| key_of(&o, w))
-            .into();
+        let scored = ["Walk", "ca\u{304}nt", "drop"];
         let mut data = vec![PosData::default(); latin.parts.len()];
         data[ni].lexemes = vec![
             lex("drop", &["drop", "xebditus"], Of::Own),
@@ -284,10 +287,11 @@ mod tests {
             ("N", "baba", "N;NOM;SG", "baba"),
         ];
         let st = choose::Settings::default();
-        let (data, mapped, marks) = prepare(&latin, &o, data, tr, &scored, st)?;
-        let kept = data.iter().flat_map(|d| &d.lexemes);
-        assert!(!kept.clone().any(|l| scored.contains(&l.key)));
-        assert!(data[vi].lexemes.iter().any(|l| l.key == "talk"));
+        let (data, mapped, marks) = prepare(&latin, &o, data, tr, scored, st)?;
+        let keys =
+            |i: usize| -> Vec<&str> { data[i].lexemes.iter().map(|l| l.key.as_str()).collect() };
+        assert_eq!(keys(vi), ["talk"]);
+        assert_eq!(keys(ni), ["keep", "xebditus", "other", "musa", "baba"]);
         assert!(!mapped.iter().any(|(up, _, _)| *up == "V"));
         let roots = marks.map(|m| m.marks.roots).unwrap_or_default();
         assert!(roots.iter().any(|(r, c)| r == "babd" && *c == 'ā'));

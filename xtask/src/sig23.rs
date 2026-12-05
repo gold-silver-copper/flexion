@@ -320,9 +320,18 @@ pub fn run(
     }
     if let Some(out) = &out
         && (out.try_exists()).map_err(|e| format!("{}: {e}", out.display()))?
-        && [ti, di].contains(&identity(out)?)
     {
-        return Err(format!("--out {} is an input", out.display()));
+        let mut protected = vec![ti, di];
+        if wiktionary {
+            for p in [super::cache(&lang), super::editors_file(&lang)] {
+                if (p.try_exists()).map_err(|e| format!("{}: {e}", p.display()))? {
+                    protected.push(identity(&p)?);
+                }
+            }
+        }
+        if protected.contains(&identity(out)?) {
+            return Err(format!("--out {} is an input", out.display()));
+        }
     }
     let train = read_rows(&train)?;
     // The predictors' input and the scorer's gold, apart.
@@ -379,10 +388,6 @@ pub fn run(
         }));
     }
 
-    let w = wiktionary
-        .then(|| wiktionary::run(&lang, &train, &inputs))
-        .transpose()?;
-
     // The score, the gold joined by row.
     let (ta, tb) = (Tally::of(&a, &golds), Tally::of(&b, &golds));
     let seen = a.iter().filter(|a| a.is_some()).count();
@@ -414,13 +419,14 @@ pub fn run(
         }
     };
     report("B", &b);
+    let w = wiktionary
+        .then(|| wiktionary::run(&lang, &train, &inputs))
+        .transpose()?;
     if let Some(w_ans) = &w {
         let (tw, low) = (Tally::of(w_ans, &golds), |s: &str| nfc(s).to_lowercase());
         let ws = w_ans.iter().filter(|a| a.is_none()).count();
         let miss = |a: Option<&str>, g: &str| !right(a, g) && a.is_some_and(|s| low(s) == low(g));
-        let cm = w_ans
-            .iter()
-            .zip(&golds)
+        let cm = (w_ans.iter().zip(&golds))
             .filter(|(a, g)| miss(a.as_deref(), g))
             .count();
         let (r, p) = (tw.right, tw.percent());
