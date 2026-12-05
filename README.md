@@ -643,11 +643,11 @@ on words the grammar was learned from and on held-out words:
 | finnish | 2.1 | 5 | 84 | 16 / 16 µs | – |
 | turkish | 0.9 | 3 | 56 | 8 / 9 µs | – |
 
-The crates are 14.56 MB of source (15.97 before PR #21): 11.83 MB for the parts of speech
+The crates are 14.56 MB of source (15.97 before PR #21): 11.88 MB for the parts of speech
 they had before PR #19 and 2.68 MB for its new ones, most of them Finnish verbs and names
 (Turkish verbs are 0.55 MB, 1.62 before their vowel law read only vowels). Ancient Greek's
-verbs, 489 cells each, are most of its size: their paradigms (0.6 MB, 284 conjugations)
-and their irregular forms (0.9 MB: 25,869 forms no paradigm and listed stem give, 27,750
+verbs, 489 cells each, are most of its size: their paradigms (0.6 MB, 278 conjugations)
+and their irregular forms (0.9 MB: 26,036 forms no paradigm and listed stem give, 27,750
 before PR #21). Nothing is computed
 before the first answer, and the same entries always give the same crate, byte for byte.
 
