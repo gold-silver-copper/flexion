@@ -145,11 +145,11 @@ struct Bundle {
 
 fn bundle(s: &str) -> Result<Bundle, Malformed> {
     let tree = parse_level(s)?;
-    let parts: BTreeSet<&str> = (tree.iter())
+    let mut parts: BTreeSet<&str> = (tree.iter())
         .filter(|n| n.args.is_empty() && PARTS.contains(&n.head.as_str()))
         .map(|n| n.head.split_once('.').map_or(n.head.as_str(), |(p, _)| p))
         .collect();
-    let [part] = parts.into_iter().collect::<Vec<_>>()[..] else {
+    let (1, Some(part)) = (parts.len(), parts.pop_first()) else {
         return Err(Malformed::Part);
     };
     let part = part.to_string();
@@ -264,10 +264,17 @@ impl Tally {
 }
 
 /// A file's identity, the same through any symbolic or hard link.
+#[cfg(unix)]
 fn identity(path: &Path) -> Result<(u64, u64), String> {
     use std::os::unix::fs::MetadataExt;
     let m = std::fs::metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
     Ok((m.dev(), m.ino()))
+}
+
+/// A file's identity elsewhere: its canonical path, which misses hard links.
+#[cfg(not(unix))]
+fn identity(path: &Path) -> Result<PathBuf, String> {
+    std::fs::canonicalize(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 fn right(answer: Option<&str>, gold: &str) -> bool {
@@ -560,12 +567,12 @@ mod tests {
             canonical("V;NOM(2,PL);ACC(1,SG)")
         );
         // The canonical form reads back as itself.
-        let (_, written) = canonical("N;ABL(SG;PSS(3,PL))").unwrap();
-        assert_eq!(canonical(&written).map(|c| c.1), Ok(written));
+        let written = "ABL(PSS(3;PL);SG);N";
         assert_eq!(
             canonical("N;ABL(SG;PSS(PL,3))"),
-            canonical("N;ABL(PSS(3;PL);SG)")
+            Ok(("N".into(), written.into()))
         );
+        assert_eq!(canonical(written).map(|c| c.1), Ok(written.into()));
         // Several heads of one part are that part; a head is trimmed.
         assert_eq!(canonical("V;V.PTCP;PRS").map(|c| c.0), Ok("V".into()));
         assert_eq!(canonical("N;ACC (SG)"), canonical("N;ACC(SG)"));
@@ -597,14 +604,20 @@ mod tests {
     fn a_malformed_row_is_an_error_naming_its_line() {
         let path = std::env::temp_dir().join(format!("sig23-rows-{}", std::process::id()));
         let read = |text: &str| {
-            std::fs::write(&path, text).map_err(|e| e.to_string())?;
-            read_rows(&path).map(|rows| rows.len())
+            let mut file = (std::fs::OpenOptions::new().write(true).create_new(true))
+                .open(&path)
+                .map_err(|e| e.to_string())?;
+            let written = std::io::Write::write_all(&mut file, text.as_bytes());
+            let rows = written
+                .map_err(|e| e.to_string())
+                .and_then(|()| read_rows(&path));
+            std::fs::remove_file(&path).map_err(|e| e.to_string())?;
+            rows.map(|rows| rows.len())
         };
         assert_eq!(read("go\tV;PST\twent\n"), Ok(1));
         let at = format!("{}:2", path.display());
         for text in ["a\tN;SG\ta\n\nb\tN;SG\tb\n", "a\tN;SG\ta\nb\tN;ACC()\tb\n"] {
             assert!(read(text).is_err_and(|e| e.starts_with(&at)), "{text:?}");
         }
-        std::fs::remove_file(&path).unwrap();
     }
 }
