@@ -178,10 +178,10 @@ pub(super) static SLOTS: [Slot<'static>; 3] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 7] = [
-    // lemma like veraltet: 14,678 words.
+    // lemma like veraltet: 14,703 words.
     EndingTable {
         name: Cow::Borrowed("veraltet"),
-        words: 14678,
+        words: 14703,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "\t~e\t\t~e\t",
@@ -220,31 +220,10 @@ pub(super) static TABLES: [EndingTable<'static>; 7] = [
             "~\t",
         )),
     },
-    // lemma like oberer: 8 words.
-    EndingTable {
-        name: Cow::Borrowed("oberer"),
-        words: 8,
-        slot: 0,
-        table: Cow::Borrowed(concat!(
-            "\t~\t\t~\t",
-            "\t~r\t~n\t~r\t",
-            "\t~r\t~m\t~n\t",
-            "~n\t~\t~s\t~\t",
-            "~\t~\t~\t~n\t",
-            "~n\t~n\t~n\t~n\t",
-            "~n\t~n\t~n\t~n\t",
-            "~n\t~\t~\t~n\t",
-            "~r\t~\t~s\t~n\t",
-            "~n\t~n\t~n\t~n\t",
-            "~n\t~n\t~n\t~n\t",
-            "~n\t~\t~s\t~n\t",
-            "~r\t",
-        )),
-    },
-    // predicative_comp like veraltet: 14,822 words.
+    // predicative_comp like veraltet: 14,846 words.
     EndingTable {
         name: Cow::Borrowed("veraltet"),
-        words: 14822,
+        words: 14846,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~er\t\t\t~e\t",
@@ -283,13 +262,13 @@ pub(super) static TABLES: [EndingTable<'static>; 7] = [
             "ä~\t",
         )),
     },
-    // predicative_sup like veraltet: 14,822 words.
+    // predicative_sup like veraltet: 14,854 words.
     EndingTable {
         name: Cow::Borrowed("veraltet"),
-        words: 14822,
+        words: 14854,
         slot: 2,
         table: Cow::Borrowed(concat!(
-            "\t\t\t~\t",
+            "~r\t\t\t~\t",
             "\t~r\t~n\t~r\t",
             "\t~r\t~m\t~n\t",
             "~n\t~\t~s\t~\t",
@@ -301,7 +280,7 @@ pub(super) static TABLES: [EndingTable<'static>; 7] = [
             "~n\t~n\t~n\t~n\t",
             "~n\t~n\t~n\t~n\t",
             "~n\t~\t~s\t~n\t",
-            "am ~n\t",
+            "\t",
         )),
     },
     // predicative_sup like arg: 3 words.
@@ -310,7 +289,7 @@ pub(super) static TABLES: [EndingTable<'static>; 7] = [
         words: 3,
         slot: 2,
         table: Cow::Borrowed(concat!(
-            "\t\t\tä~\t",
+            "ä~r\t\t\tä~\t",
             "\tä~r\tä~n\tä~r\t",
             "\tä~r\tä~m\tä~n\t",
             "ä~n\tä~\tä~s\tä~\t",
@@ -322,7 +301,28 @@ pub(super) static TABLES: [EndingTable<'static>; 7] = [
             "ä~n\tä~n\tä~n\tä~n\t",
             "ä~n\tä~n\tä~n\tä~n\t",
             "ä~n\tä~\tä~s\tä~n\t",
-            "am ä~n\t",
+            "\t",
+        )),
+    },
+    // predicative_sup like gutbesucht: 3 words.
+    EndingTable {
+        name: Cow::Borrowed("gutbesucht"),
+        words: 3,
+        slot: 2,
+        table: Cow::Borrowed(concat!(
+            "best~er\t\t\tbest~e\t",
+            "\tbest~er\tbest~en\tbest~er\t",
+            "\tbest~er\tbest~em\tbest~en\t",
+            "best~en\tbest~e\tbest~es\tbest~e\t",
+            "best~e\tbest~e\tbest~e\tbest~en\t",
+            "best~en\tbest~en\tbest~en\tbest~en\t",
+            "best~en\tbest~en\tbest~en\tbest~en\t",
+            "best~en\tbest~e\tbest~e\tbest~en\t",
+            "best~er\tbest~e\tbest~es\tbest~en\t",
+            "best~en\tbest~en\tbest~en\tbest~en\t",
+            "best~en\tbest~en\tbest~en\tbest~en\t",
+            "best~en\tbest~e\tbest~es\tbest~en\t",
+            "am besten ~\t",
         )),
     },
 ];

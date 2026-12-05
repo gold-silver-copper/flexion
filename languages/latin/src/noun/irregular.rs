@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 82 stems, 224 forms.
+/// 80 stems, 222 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abaddir	gen_sg	abaddīr- like ratiō
@@ -23,6 +23,7 @@ alcohol	gen_sg	alcohōl- like vās	6	alcohol
 amazon	1	amāzones
 anagignoscomena	3	anagignōscomenōn
 anas	gen_sg	anit- like ratiō
+antiheros	6	antihērōa	7	antihērōas
 apodixis	4	apodīxī	8	apodīxī
 apsis	gen_sg	apsīd- like ratiō
 arabs	11	arabes
@@ -32,8 +33,6 @@ arixus	10	arixe
 atriplex	gen_sg	ātriplic- like vās	6	ātriplex
 auceps	gen_sg	aucup- like ratiō
 axis	4	axī
-balneolum	1	balneolae	3	balneolārum
-balneum	1	balneae	3	balneārum
 basileus	10	basileu
 bos	gen_sg	bov- like ratiō	3	boum	5	bōbus	9	bōbus
 buxus	10	buxe
@@ -103,7 +102,6 @@ lentigo	gen_sg	lentigin- like ratiō
 lepus	gen_sg	lepor- like ratiō
 lexis	1	lexēs
 libanochrus	0	libanochrūs
-limo	gen_sg	līmōn- like ratiō	lemma	līmon- like lingua
 litotes	gen_sg	lītotēt- like aegis
 lucuns	gen_sg	lucunt- like ratiō
 mas	gen_sg	mar- like fīnis

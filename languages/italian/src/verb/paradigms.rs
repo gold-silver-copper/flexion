@@ -204,7 +204,7 @@ macro_rules! feature {
 /// Every conjugation learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Conjugation {
-    /// Like `girare`: 7,014 words.
+    /// Like `girare`: 7,019 words.
     Girare,
     /// Like `tapparsi`: 1,599 words.
     Tapparsi,
@@ -244,10 +244,10 @@ pub enum Conjugation {
     Spargere,
     /// Like `convenire`: 24 words.
     Convenire,
+    /// Like `battere`: 23 words.
+    Battere,
     /// Like `torcere`: 23 words.
     Torcere,
-    /// Like `battere`: 22 words.
-    Battere,
     /// Like `dipartirsi`: 22 words.
     Dipartirsi,
     /// Like `condurre`: 21 words.
@@ -272,10 +272,10 @@ pub enum Conjugation {
     Trascorrere,
     /// Like `assistere`: 16 words.
     Assistere,
-    /// Like `noiare`: 15 words.
-    Noiare,
     /// Like `disdire`: 14 words.
     Disdire,
+    /// Like `noiare`: 14 words.
+    Noiare,
     /// Like `sciogliere`: 13 words.
     Sciogliere,
     /// Like `mettersi`: 13 words.
@@ -328,6 +328,8 @@ pub enum Conjugation {
     Sciogliersi,
     /// Like `scriversi`: 7 words.
     Scriversi,
+    /// Like `bere`: 7 words.
+    Bere,
     /// Like `volere`: 7 words.
     Volere,
     /// Like `stringere`: 6 words.
@@ -340,10 +342,10 @@ pub enum Conjugation {
     Disdirsi,
     /// Like `espellere`: 6 words.
     Espellere,
-    /// Like `bere`: 6 words.
-    Bere,
     /// Like `immergersi`: 6 words.
     Immergersi,
+    /// Like `golare`: 6 words.
+    Golare,
     /// Like `dirigere`: 6 words.
     Dirigere,
     /// Like `divellere`: 6 words.
@@ -430,8 +432,6 @@ pub enum Conjugation {
     Addarsi,
     /// Like `cherere`: 3 words.
     Cherere,
-    /// Like `infrociare`: 3 words.
-    Infrociare,
     /// Like `nfocare`: 3 words.
     Nfocare,
     /// Like `scuotere`: 3 words.
@@ -461,8 +461,8 @@ impl Conjugation {
         Conjugation::Scrivere,
         Conjugation::Spargere,
         Conjugation::Convenire,
-        Conjugation::Torcere,
         Conjugation::Battere,
+        Conjugation::Torcere,
         Conjugation::Dipartirsi,
         Conjugation::Condurre,
         Conjugation::Contraffare,
@@ -475,8 +475,8 @@ impl Conjugation {
         Conjugation::Assuefarsi,
         Conjugation::Trascorrere,
         Conjugation::Assistere,
-        Conjugation::Noiare,
         Conjugation::Disdire,
+        Conjugation::Noiare,
         Conjugation::Sciogliere,
         Conjugation::Mettersi,
         Conjugation::Tacere,
@@ -503,14 +503,15 @@ impl Conjugation {
         Conjugation::Flettersi,
         Conjugation::Sciogliersi,
         Conjugation::Scriversi,
+        Conjugation::Bere,
         Conjugation::Volere,
         Conjugation::Stringere,
         Conjugation::Sedere,
         Conjugation::Fruire,
         Conjugation::Disdirsi,
         Conjugation::Espellere,
-        Conjugation::Bere,
         Conjugation::Immergersi,
+        Conjugation::Golare,
         Conjugation::Dirigere,
         Conjugation::Divellere,
         Conjugation::Apparire,
@@ -554,7 +555,6 @@ impl Conjugation {
         Conjugation::Convenirsi,
         Conjugation::Addarsi,
         Conjugation::Cherere,
-        Conjugation::Infrociare,
         Conjugation::Nfocare,
         Conjugation::Scuotere,
     ];
@@ -575,8 +575,8 @@ impl flexion::Label for Conjugation {
 }
 
 pub(super) static CONJUGATIONS: [Paradigm<'static>; 116] = [
-    // Girare: 7,014 words (accusare, accreditare, vulnerare, lavare, nuotare, odiare).
-    conjugation!("girare", 7014, "~are", [auxiliary: Avere];
+    // Girare: 7,019 words (accusare, accreditare, vulnerare, lavare, nuotare, odiare).
+    conjugation!("girare", 7019, "~are", [auxiliary: Avere];
     stem verb_pres_1_sg: "~- like girare";
     stem lemma: "~- like girare";
     stem verb_impf_1_sg: "~a- like girare";
@@ -835,15 +835,21 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 116] = [
     stem verb_pres_1_pl: "~~ni- like incattivire";
     stem lemma: "~~- like convenire";
     stem verb_impf_1_sg: "~~n- like incattivire";
-    stem verb_past_1_sg: "~~n- like convenire";
     pres_1: "~~ngo", _;
     pres_2: "~i~ni", _;
     pres_3: "~i~ne", "~~ngono";
+    past_1: "~~nni", _;
+    past_3: "~~nne", "~~nnero";
     subj_1: "~~nga", derived;
     subj_impf_2: derived, derived;
     imperative: "~i~ni", _, _, _, "~~ngano";
     negative_imperative: _, _, derived, derived, "~~ngano";
-    participle: "~~niente", _;
+    participle: "~~niente", "~~nuto";
+    ),
+    // Battere: 23 words (battere, fottere, abbattere, vertere, combattere, competere). Like Gemere, except in 3 cells: past_1 sg, past_3 sg, past_3 pl.
+    conjugation!("battere", 23, "~ere", [auxiliary: Avere], like Gemere;
+    past_1: "~ei", _;
+    past_3: "~é", "~erono";
     ),
     // Torcere: 23 words (vincere, dicere, benedicere, convincere, torcere, attorcere).
     conjugation!("torcere", 23, "~cere", [auxiliary: Avere];
@@ -859,11 +865,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 116] = [
     imperative: _, derived, _, _, _;
     negative_imperative: _, derived, derived, derived, _;
     participle: "~cente", _;
-    ),
-    // Battere: 22 words (battere, fottere, abbattere, vertere, combattere, competere). Like Gemere, except in 3 cells: past_1 sg, past_3 sg, past_3 pl.
-    conjugation!("battere", 22, "~ere", [auxiliary: Avere], like Gemere;
-    past_1: "~ei", _;
-    past_3: "~é", "~erono";
     ),
     // Dipartirsi: 22 words (vestirsi, nutrirsi, divertirsi, sentirsi, servirsi, convertirsi). Like Capirsi, except in 4 cells: subj_2 sg, subj_3 sg, imperative lei, negative_imperative lei.
     conjugation!("dipartirsi", 22, "~irsi", [auxiliary: Essere], like Capirsi;
@@ -919,10 +920,11 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 116] = [
     negative_imperative: _, derived, _, _, _;
     participle: "~ndentesi", _;
     ),
-    // Cadere: 19 words (cadere, avere, potere, parere, convergere, accadere). Like Gemere.
+    // Cadere: 19 words (cadere, avere, potere, parere, convergere, accadere). Like Gemere, except in 3 cells: past_1 sg, past_3 sg, past_3 pl.
     conjugation!("cadere", 19, "~ere", like Gemere;
     stem lemma: "~- like cadere";
-    stem verb_past_1_sg: "~- like cadere";
+    past_1: "~di", _;
+    past_3: "~de", "~dero";
     ),
     // Tenere: 19 words (tenere, contenere, appartenere, mantenere, ottenere, trattenere). Like Convenire, except in 9 cells: pres_2 pl, subj_1 pl, subj_impf_2 sg, subj_impf_2 pl, negative_imperative tu, negative_imperative noi, ….
     conjugation!("tenere", 19, "~~nere", like Convenire;
@@ -994,15 +996,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 116] = [
     conjugation!("assistere", 16, "~ere", like Gemere;
     participle: _, "~ito";
     ),
-    // Noiare: 15 words (sciare, spiare, sdraiare, sviare, spaiare, piare). Like Girare, except in 8 cells: pres_2 sg, past_3 sg, subj_1 sg, subj_1 pl, imperative loro, negative_imperative noi, ….
-    conjugation!("noiare", 15, "~are", like Girare;
-    stem verb_pres_1_pl: "~a- like noiare";
-    pres_2: "~", _;
-    past_3: "~o", _;
-    subj_1: "~", derived;
-    imperative: _, _, _, _, "~no";
-    negative_imperative: _, _, derived, derived, "~no";
-    ),
     // Disdire: 14 words (dire, benedire, interdire, predire, maledire, contraddire). Like Incattivire, except in 9 cells: pres_1 pl, subj_2 sg, subj_3 sg, subj_impf_2 sg, subj_impf_2 pl, imperative lei, ….
     conjugation!("disdire", 14, "~ire", [auxiliary: Avere], like Incattivire;
     stem verb_pres_1_sg: "~ic- like incattivire";
@@ -1015,6 +1008,15 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 116] = [
     imperative: _, derived, "~iciamo", _, _;
     negative_imperative: _, derived, _, _, _;
     participle: "~icente", _;
+    ),
+    // Noiare: 14 words (sciare, spiare, sdraiare, sviare, spaiare, piare). Like Girare, except in 8 cells: pres_2 sg, past_3 sg, subj_1 sg, subj_1 pl, imperative loro, negative_imperative noi, ….
+    conjugation!("noiare", 14, "~are", like Girare;
+    stem verb_pres_1_pl: "~a- like noiare";
+    pres_2: "~", _;
+    past_3: "~o", _;
+    subj_1: "~", derived;
+    imperative: _, _, _, _, "~no";
+    negative_imperative: _, _, derived, derived, "~no";
     ),
     // Sciogliere: 13 words (sciogliere, cogliere, scegliere, togliere, accogliere, raccogliere).
     conjugation!("sciogliere", 13, "~g~iere", [auxiliary: Avere];
@@ -1331,6 +1333,19 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 116] = [
     negative_imperative: _, derived, _, _, _;
     participle: "~ventesi", "~ttosi";
     ),
+    // Bere: 7 words (bere, ire, indirigere, strabere, trabere, licere). Like Scrivere, except in 15 cells: past_1 sg, past_3 sg, past_3 pl, fut_1 sg, fut_1 pl, fut_3 pl, ….
+    conjugation!("bere", 7, "~re", like Scrivere;
+    past_1: "~vvi|~vetti", _;
+    past_3: "~vve|~vette", "~vvero|~vettero";
+    fut_1: "~rrò", "~rremo";
+    fut_3: _, "~rranno";
+    cond_1: "~rrei", "~rremmo";
+    cond_2: "~rresti", "~rreste";
+    cond_3: "~rrebbe", "~rrebbero";
+    negative_imperative: "~re", _, _, _, _;
+    infinitive: "~re";
+    participle: _, "~vuto";
+    ),
     // Volere: 7 words (volere, disvolere, stravolere, svolere, solere, malvolere).
     conjugation!("volere", 7, "~~lere", [auxiliary: Avere];
     stem verb_pres_1_pl: "~~glia- like noiare";
@@ -1419,22 +1434,27 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 116] = [
     negative_imperative: _, derived, derived, derived, _;
     participle: "~e~lente", _;
     ),
-    // Bere: 6 words (bere, ire, indirigere, strabere, trabere, licere). Like Scrivere, except in 15 cells: past_1 sg, past_3 sg, past_3 pl, fut_1 sg, fut_1 pl, fut_3 pl, ….
-    conjugation!("bere", 6, "~re", like Scrivere;
-    past_1: "~vvi|~vetti", _;
-    past_3: "~vve|~vette", "~vvero|~vettero";
-    fut_1: "~rrò", "~rremo";
-    fut_3: _, "~rranno";
-    cond_1: "~rrei", "~rremmo";
-    cond_2: "~rresti", "~rreste";
-    cond_3: "~rrebbe", "~rrebbero";
-    negative_imperative: "~re", _, _, _, _;
-    infinitive: "~re";
-    participle: _, "~vuto";
-    ),
     // Immergersi: 6 words (immergersi, crocifiggersi, spargersi, reimmergersi, prefiggersi, cospargersi). Like Tingersi.
     conjugation!("immergersi", 6, "~gersi", [auxiliary: Essere], like Tingersi;
     stem verb_past_1_sg: "~s- like perdersi";
+    ),
+    // Golare: 6 words (notare, annare, golare, infrociare, arissomigliare, ramacciare). Like Girare, except in 18 cells: fut_1 sg, fut_1 pl, fut_3 pl, cond_1 sg, cond_1 pl, cond_2 sg, ….
+    conjugation!("golare", 6, "~are", like Girare;
+    stem verb_pres_1_sg: "~- like annare";
+    stem verb_pres_1_pl: "~a- like noiare";
+    stem verb_impf_1_sg: "~a- like annare";
+    stem verb_past_1_sg: "~- like annare";
+    fut_1: "~arò", "~aremo";
+    fut_3: _, "~aranno";
+    cond_1: "~aria", "~ariamo";
+    cond_2: "~aressi", "~ariavo";
+    cond_3: "~aria", "~arieno";
+    subj_1: _, derived;
+    subj_2: derived, _;
+    subj_3: derived, _;
+    subj_impf_2: derived, derived;
+    imperative: _, derived, _, _, _;
+    negative_imperative: _, derived, derived, derived, _;
     ),
     // Dirigere: 6 words (prediligere, dirigere, diligere, erigere, vigere, negligere).
     conjugation!("dirigere", 6, "~igere", [auxiliary: Avere];
@@ -1621,8 +1641,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 116] = [
     infinitive: "~edersi";
     participle: "~edentesi|~eggentesi", "~istosi";
     ),
-    // Coprirsi: 4 words (aprirsi, offrirsi, coprirsi, scoprirsi). Like Aprire, except in 8 cells: subj_1 pl, subj_2 sg, subj_3 sg, imperative lei, negative_imperative lei, gerund, ….
-    conjugation!("coprirsi", 4, "~~irsi", [auxiliary: Essere], like Aprire;
+    // Coprirsi: 4 words (aprirsi, offrirsi, coprirsi, scoprirsi). Like Consentire, except in 8 cells: subj_1 pl, subj_2 sg, subj_3 sg, imperative lei, negative_imperative lei, gerund, ….
+    conjugation!("coprirsi", 4, "~~irsi", [auxiliary: Essere], like Consentire;
     stem verb_pres_1_sg: "~~- like capirsi";
     stem verb_pres_1_pl: "~~i- like capirsi";
     stem lemma: "~~i- like capirsi";
@@ -1861,21 +1881,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 116] = [
     // Cherere: 3 words (comburere, cherere, chierere). Like Trascorrere.
     conjugation!("cherere", 3, "~rere", [auxiliary: Avere], like Trascorrere;
     stem verb_past_1_sg: "~s- like disporre";
-    ),
-    // Infrociare: 3 words (infrociare, arissomigliare, ramacciare).
-    conjugation!("infrociare", 3, "~iare";
-    stem verb_pres_1_sg: "~- like infrociare";
-    stem verb_pres_1_pl: "~ia- like noiare";
-    stem lemma: "~- like infrociare";
-    stem verb_impf_1_sg: "~ia- like infrociare";
-    stem verb_past_1_sg: "~i- like infrociare";
-    subj_1: _, derived;
-    subj_2: derived, _;
-    subj_3: derived, _;
-    subj_impf_2: derived, derived;
-    imperative: _, derived, _, _, _;
-    negative_imperative: _, derived, derived, derived, _;
-    participle: "~iante", _;
     ),
     // Nfocare: 3 words (infocare, affocare, nfocare). Like Giocare with `ˇ` after each pattern.
     conjugation!("nfocare", 3, "~areˇ", [auxiliary: Avere], like Giocare with "ˇ";

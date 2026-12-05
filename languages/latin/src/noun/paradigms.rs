@@ -116,21 +116,21 @@ macro_rules! feature {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `lingua`: 3,396 words.
+    /// Like `lingua`: 3,414 words.
     Lingua,
-    /// Like `iugum`: 2,610 words.
+    /// Like `iugum`: 2,621 words.
     Iugum,
-    /// Like `ratiō`: 2,318 words.
+    /// Like `ratiō`: 2,325 words.
     Ratiō,
-    /// Like `bannus`: 2,207 words.
+    /// Like `bannus`: 2,214 words.
     Bannus,
-    /// Like `amor`: 903 words.
+    /// Like `amor`: 906 words.
     Amor,
-    /// Like `cōs`: 618 words.
+    /// Like `cōs`: 620 words.
     Cōs,
-    /// Like `manus`: 510 words.
+    /// Like `manus`: 517 words.
     Manus,
-    /// Like `lūx`: 347 words.
+    /// Like `lūx`: 348 words.
     Lūx,
     /// Like `fīnis`: 228 words.
     Fīnis,
@@ -146,23 +146,23 @@ pub enum Declension {
     Lēmma,
     /// Like `logos`: 146 words.
     Logos,
-    /// Like `arma`: 116 words.
+    /// Like `arma`: 117 words.
     Arma,
     /// Like `commūne`: 111 words.
     Commūne,
-    /// Like `arrhenocoetēs`: 104 words.
+    /// Like `arrhenocoetēs`: 106 words.
     Arrhenocoetēs,
+    /// Like `aloē`: 88 words.
+    Aloē,
     /// Like `dēliciae`: 88 words.
     Dēliciae,
-    /// Like `aloē`: 87 words.
-    Aloē,
     /// Like `aciēs`: 82 words.
     Aciēs,
     /// Like `synthesis`: 74 words.
     Synthesis,
     /// Like `apex`: 72 words.
     Apex,
-    /// Like `puer`: 68 words.
+    /// Like `puer`: 69 words.
     Puer,
     /// Like `mōlēs`: 66 words.
     Mōlēs,
@@ -174,7 +174,7 @@ pub enum Declension {
     Hospitālia,
     /// Like `marmor`: 41 words.
     Marmor,
-    /// Like `trēsvirī`: 39 words.
+    /// Like `trēsvirī`: 40 words.
     Trēsvirī,
     /// Like `tribūnal`: 34 words.
     Tribūnal,
@@ -190,22 +190,22 @@ pub enum Declension {
     Lēns,
     /// Like `corpus`: 22 words.
     Corpus,
-    /// Like `auctōritās`: 21 words.
-    Auctōritās,
+    /// Like `pars`: 22 words.
+    Pars,
     /// Like `elephāns`: 21 words.
     Elephāns,
-    /// Like `pars`: 21 words.
-    Pars,
+    /// Like `auctōritās`: 20 words.
+    Auctōritās,
     /// Like `genius`: 19 words.
     Genius,
     /// Like `canōn`: 19 words.
     Canōn,
-    /// Like `ops`: 16 words.
-    Ops,
     /// Like `familiāris`: 16 words.
     Familiāris,
     /// Like `pecten`: 16 words.
     Pecten,
+    /// Like `ops`: 16 words.
+    Ops,
     /// Like `aegis`: 15 words.
     Aegis,
     /// Like `māter`: 15 words.
@@ -288,10 +288,14 @@ pub enum Declension {
     Rēte,
     /// Like `pepō`: 3 words.
     Pepō,
+    /// Like `epulum`: 3 words.
+    Epulum,
     /// Like `iambus`: 2 words.
     Iambus,
     /// Like `onomatopoeia`: 1 words.
     Onomatopoeia,
+    /// Like `coitio`: 1 words.
+    Coitio,
     /// Like `coefficiens`: 1 words.
     Coefficiens,
     /// Like `coercitio`: 1 words.
@@ -310,7 +314,7 @@ pub enum Declension {
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 95] = [
+    pub const ALL: [Declension; 97] = [
         Declension::Lingua,
         Declension::Iugum,
         Declension::Ratiō,
@@ -329,8 +333,8 @@ impl Declension {
         Declension::Arma,
         Declension::Commūne,
         Declension::Arrhenocoetēs,
-        Declension::Dēliciae,
         Declension::Aloē,
+        Declension::Dēliciae,
         Declension::Aciēs,
         Declension::Synthesis,
         Declension::Apex,
@@ -348,14 +352,14 @@ impl Declension {
         Declension::Lēx,
         Declension::Lēns,
         Declension::Corpus,
-        Declension::Auctōritās,
-        Declension::Elephāns,
         Declension::Pars,
+        Declension::Elephāns,
+        Declension::Auctōritās,
         Declension::Genius,
         Declension::Canōn,
-        Declension::Ops,
         Declension::Familiāris,
         Declension::Pecten,
+        Declension::Ops,
         Declension::Aegis,
         Declension::Māter,
         Declension::Tripūs,
@@ -397,8 +401,10 @@ impl Declension {
         Declension::Aethēr,
         Declension::Rēte,
         Declension::Pepō,
+        Declension::Epulum,
         Declension::Iambus,
         Declension::Onomatopoeia,
+        Declension::Coitio,
         Declension::Coefficiens,
         Declension::Coercitio,
         Declension::Tetraedrum,
@@ -423,9 +429,9 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 95] = [
-    // Lingua: 3,396 words (encyclopaedīa, aquila, fābella, abscissa, acicula, guerra).
-    declension!("lingua", 3396, "~a";
+pub(super) static DECLENSIONS: [Paradigm<'static>; 97] = [
+    // Lingua: 3,414 words (encyclopaedīa, aquila, fābella, abscissa, acicula, guerra).
+    declension!("lingua", 3414, "~a";
     stem lemma: "~a- like lingua";
     nom: _, "~ae";
     gen_: "~ae", "~ārum";
@@ -434,42 +440,42 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 95] = [
     abl: "~ā", _;
     noun_locative: "~ae", _;
     ),
-    // Iugum: 2,610 words (abomāsum, mīllennium, absinthium, dictiōnārium, crēdendum, darmstadtium).
-    declension!("iugum", 2610, "~um", [gender: Neuter];
+    // Iugum: 2,621 words (abomāsum, mīllennium, absinthium, dictiōnārium, crēdendum, darmstadtium).
+    declension!("iugum", 2621, "~um", [gender: Neuter];
     stem lemma: "~um- like lingua";
     stem gen_sg: "~- like iugum";
     abl: _, derived;
     voc: _, derived;
     ),
-    // Ratiō: 2,318 words (eurō, sōl, martyr, abaliēnātiō, abdicātiō, ēr).
-    declension!("ratiō", 2318, "~";
+    // Ratiō: 2,325 words (eurō, sōl, martyr, abaliēnātiō, abdicātiō, ēr).
+    declension!("ratiō", 2325, "~";
     stem lemma: "~- like lingua";
     stem gen_sg: "~n- like ratiō";
     abl: _, derived;
     voc: _, derived;
     ),
-    // Bannus: 2,207 words (thēsaurus, abaculus, abacus, acanthus, stylus, citrus). Like Iugum, except in 4 cells: nom sg, nom pl, acc pl, voc sg.
-    declension!("bannus", 2207, "~us", [gender: Masculine], like Iugum;
+    // Bannus: 2,214 words (thēsaurus, abaculus, abacus, acanthus, stylus, citrus). Like Iugum, except in 4 cells: nom sg, nom pl, acc pl, voc sg.
+    declension!("bannus", 2214, "~us", [gender: Masculine], like Iugum;
     nom: "~us", "~ī";
     acc: _, "~ōs";
     voc: "~e", _;
     ),
-    // Amor: 903 words (abāctor, abbreviātor, abductor, abnegātor, raptor, acceptor).
-    declension!("amor", 903, "~o~", [gender: Masculine];
+    // Amor: 906 words (abāctor, abbreviātor, abductor, abnegātor, raptor, acceptor).
+    declension!("amor", 906, "~o~", [gender: Masculine];
     stem lemma: "~o~- like lingua";
     stem gen_sg: "~ō~- like ratiō";
     abl: _, derived;
     voc: _, derived;
     ),
-    // Cōs: 618 words (cōs, abbās, servitūs, kadamitās, dōs, acerbitās).
-    declension!("cōs", 618, "~ˇ";
+    // Cōs: 620 words (cōs, abbās, servitūs, kadamitās, dōs, acerbitās).
+    declension!("cōs", 620, "~ˇ";
     stem lemma: "~ˇ- like lingua";
     stem gen_sg: "~t- like cōs";
     abl: _, derived;
     voc: _, derived;
     ),
-    // Manus: 510 words (cōnsēnsus, apparātus, senātus, foetus, nexus, afflātus).
-    declension!("manus", 510, "~us", [gender: Masculine];
+    // Manus: 517 words (cōnsēnsus, apparātus, senātus, foetus, nexus, afflātus).
+    declension!("manus", 517, "~us", [gender: Masculine];
     stem lemma: "~us- like lingua";
     nom: _, "~ūs";
     gen_: "~ūs", "~uum";
@@ -478,8 +484,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 95] = [
     abl: "~ū", _;
     noun_locative: "~ī", _;
     ),
-    // Lūx: 347 words (bōx, lynx, hallux, generātrīx, mātrīx, lūx).
-    declension!("lūx", 347, "~x";
+    // Lūx: 348 words (bōx, lynx, hallux, generātrīx, mātrīx, lūx).
+    declension!("lūx", 348, "~x";
     stem lemma: "~x- like lingua";
     stem gen_sg: "~c- like ratiō";
     abl: _, derived;
@@ -530,8 +536,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 95] = [
     acc: "~on", _;
     noun_locative: derived, _;
     ),
-    // Arma: 116 words (arma, sata, cētera, comitia, anaesthēsia, futūra). Like Lingua, except in 3 cells: nom pl, gen_ pl, acc pl.
-    declension!("arma", 116, "~a", [gender: Neuter], like Lingua;
+    // Arma: 117 words (arma, sata, cētera, comitia, anaesthēsia, futūra). Like Lingua, except in 3 cells: nom pl, gen_ pl, acc pl.
+    declension!("arma", 117, "~a", [gender: Neuter], like Lingua;
     nom: _, "~a";
     gen_: _, "~ōrum";
     acc: _, "~a";
@@ -544,13 +550,18 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 95] = [
     voc: _, derived;
     noun_locative: derived, _;
     ),
-    // Arrhenocoetēs: 104 words (comētēs, peltastēs, dynastēs, sophistēs, diabētēs, pyrītēs). Like Lingua, except in 5 cells: nom sg, acc sg, abl sg, voc sg, noun_locative sg.
-    declension!("arrhenocoetēs", 104, "~ēs", [gender: Masculine], like Lingua;
+    // Arrhenocoetēs: 106 words (comētēs, peltastēs, dynastēs, sophistēs, diabētēs, pyrītēs). Like Lingua, except in 5 cells: nom sg, acc sg, abl sg, voc sg, noun_locative sg.
+    declension!("arrhenocoetēs", 106, "~ēs", [gender: Masculine], like Lingua;
     nom: "~ēs", _;
     acc: "~ēn", _;
     abl: "~ē", _;
     voc: "~ē", _;
     noun_locative: derived, _;
+    ),
+    // Aloē: 88 words (apostrophē, hyperbolē, palē, actē, alcē, argyranchē). Like Arrhenocoetēs, except in 2 cells: nom sg, gen_ sg.
+    declension!("aloē", 88, "~ē", [gender: Feminine], like Arrhenocoetēs;
+    nom: "~ē", _;
+    gen_: "~ēs", _;
     ),
     // Dēliciae: 88 words (hippotoxotae, epulae, exuviae, tenebrae, quadrīgae, dīvitiae). Like Arrhenocoetēs, except in 6 cells: nom sg, gen_ sg, dat sg, acc sg, abl sg, voc sg.
     declension!("dēliciae", 88, "~ae", like Arrhenocoetēs;
@@ -560,11 +571,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 95] = [
     acc: derived, _;
     abl: derived, _;
     voc: derived, _;
-    ),
-    // Aloē: 87 words (apostrophē, hyperbolē, palē, actē, alcē, argyranchē). Like Arrhenocoetēs, except in 2 cells: nom sg, gen_ sg.
-    declension!("aloē", 87, "~ē", [gender: Feminine], like Arrhenocoetēs;
-    nom: "~ē", _;
-    gen_: "~ēs", _;
     ),
     // Aciēs: 82 words (diēs, speciēs, seriēs, merīdiēs, rēs, rabiēs).
     declension!("aciēs", 82, "~ēs", [gender: Feminine];
@@ -592,8 +598,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 95] = [
     abl: _, derived;
     voc: _, derived;
     ),
-    // Puer: 68 words (puer, vir, līber, tridentiger, armiger, triumvir). Like Bannus, except in 1 cell: noun_locative sg.
-    declension!("puer", 68, "~", [gender: Masculine], like Bannus;
+    // Puer: 69 words (puer, vir, līber, tridentiger, armiger, triumvir). Like Bannus, except in 1 cell: noun_locative sg.
+    declension!("puer", 69, "~", [gender: Masculine], like Bannus;
     stem lemma: "~- like lingua";
     noun_locative: derived, _;
     ),
@@ -631,8 +637,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 95] = [
     abl: _, derived;
     voc: _, derived;
     ),
-    // Trēsvirī: 39 words (geminī, līberī, canachēnī, morbillī, hastātī, beātī). Like Dēliciae, except in 3 cells: nom sg, abl pl, voc pl.
-    declension!("trēsvirī", 39, "~ī", like Dēliciae;
+    // Trēsvirī: 40 words (geminī, līberī, canachēnī, morbillī, hastātī, beātī). Like Dēliciae, except in 3 cells: nom sg, abl pl, voc pl.
+    declension!("trēsvirī", 40, "~ī", [gender: Masculine], like Dēliciae;
     stem gen_sg: "~- like trēsvirī";
     nom: "~ī", _;
     abl: _, derived;
@@ -686,21 +692,20 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 95] = [
     voc: _, derived;
     noun_locative: _, derived;
     ),
-    // Auctōritās: 21 words (cyclōps, thrīps, aetās, ops, arabs, daps). Like Lēmma with `` after each pattern (`s` after ~), except in 3 cells: nom pl, acc sg, acc pl.
-    declension!("auctōritās", 21, "~s", like Lēmma with "", "s" after "~";
-    nom: _, "~tēs";
-    acc: "~tem", "~tēs";
-    ),
-    // Elephāns: 21 words (elephāns, quadrāns, parēns, continēns, benevolēns, ōrāns). Like Pars with `ˇ` after each pattern, except in 2 cells: gen_ pl, acc pl.
-    declension!("elephāns", 21, "~sˇ", [gender: Masculine], like Pars with "ˇ";
-    gen_: _, "~tumˇ";
-    acc: _, "~tēsˇ";
-    ),
-    // Pars: 21 words (ars, urbs, grȳps, līs, mors, pars). Like Auctōritās, except in 2 cells: abl pl, voc pl.
-    declension!("pars", 21, "~s", like Auctōritās;
+    // Pars: 22 words (ars, urbs, grȳps, līs, mors, pars). Like Lēmma, except in 2 cells: abl pl, voc pl.
+    declension!("pars", 22, "~s", like Lēmma;
+    stem lemma: "~s- like lingua";
     stem gen_sg: "~t- like mōlēs";
     abl: _, derived;
     voc: _, derived;
+    ),
+    // Elephāns: 21 words (elephāns, quadrāns, parēns, continēns, benevolēns, ōrāns). Like Auctōritās with `ˇ` after each pattern.
+    declension!("elephāns", 21, "~sˇ", [gender: Masculine], like Auctōritās with "ˇ";
+    ),
+    // Auctōritās: 20 words (cyclōps, thrīps, aetās, ops, arabs, daps). Like Lēmma with `` after each pattern (`s` after ~), except in 3 cells: nom pl, acc sg, acc pl.
+    declension!("auctōritās", 20, "~s", like Lēmma with "", "s" after "~";
+    nom: _, "~tēs";
+    acc: "~tem", "~tēs";
     ),
     // Genius: 19 words (fīlius, mercurius, genius, lanius, lūcius, obituārius).
     declension!("genius", 19, "~ius", [gender: Masculine];
@@ -718,11 +723,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 95] = [
     abl: _, derived;
     voc: _, derived;
     ),
-    // Ops: 16 words (axis, hiems, hērōs, orexis, syntaxis, rīxis). Like Marmor with `` after each pattern (`s` after ~), except in 3 cells: nom pl, acc sg, acc pl.
-    declension!("ops", 16, "~s", like Marmor with "", "s" after "~";
-    nom: _, "~ēs";
-    acc: "~em", "~ēs";
-    ),
     // Familiāris: 16 words (ignis, aedīlis, bīlis, gentīlis, canālis, familiāris). Like Fīnis, except in 2 cells: abl sg, noun_locative sg.
     declension!("familiāris", 16, "~is", like Fīnis;
     abl: "~ī", _;
@@ -733,6 +733,11 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 95] = [
     stem gen_sg: "~i~- like ratiō";
     abl: _, derived;
     voc: _, derived;
+    ),
+    // Ops: 16 words (axis, hiems, hērōs, orexis, syntaxis, rīxis). Like Marmor with `` after each pattern (`s` after ~), except in 3 cells: nom pl, acc sg, acc pl.
+    declension!("ops", 16, "~s", like Marmor with "", "s" after "~";
+    nom: _, "~ēs";
+    acc: "~em", "~ēs";
     ),
     // Aegis: 15 words (aegis, chlamys, āclys, persis, lampas, bāris). Like Lapis, except in 3 cells: abl pl, voc sg, voc pl.
     declension!("aegis", 15, "~s", like Lapis;
@@ -983,6 +988,12 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 95] = [
     abl: _, derived;
     voc: _, derived;
     ),
+    // Epulum: 3 words (balneum, epulum, balneolum). Like Puer with `` after each pattern (`um` after ~), except in 3 cells: nom pl, gen_ pl, acc pl.
+    declension!("epulum", 3, "~um", [gender: Neuter], like Puer with "", "um" after "~";
+    nom: _, "~ae";
+    gen_: _, "~ārum";
+    acc: _, "~ās";
+    ),
     // Iambus: 2 words (iambus, iambicus).
     declension!("iambus", 2, "i~us";
     nom: "ï~us", "ï~ī";
@@ -1000,6 +1011,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 95] = [
     dat: "~ïae", "~ïīs";
     acc: "~ïam", "~ïās";
     abl: "~ïā", _;
+    ),
+    // Coitio: 1 words (coitio).
+    declension!("coitio", 1, "~i~o";
+    stem lemma: "~ï~ō- like lingua";
+    stem gen_sg: "~ï~ōn- like ratiō";
+    abl: _, derived;
+    voc: _, derived;
     ),
     // Coefficiens: 1 words (coefficiens).
     declension!("coefficiens", 1, "~e~e~s";

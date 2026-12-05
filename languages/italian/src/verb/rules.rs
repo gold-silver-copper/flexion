@@ -7,12 +7,12 @@
 use super::paradigms::Conjugation::{self, *};
 use flexion::Choice;
 
-/// 462 rules and 393 listed words.
+/// 461 rules and 397 listed words.
 pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
     rules {
-        "" => [Girare 7014, Tapparsi 1599, Incattivire 725, Giocare 484, Capirsi 215, Imboscarsi 139, Volgere 111, Ardere 103, Gemere 90, Scendere 60, Partire 49, Immettere 48, Disporre 45, Perdersi 37, Tingersi 33, Reggere 28, Compiersi 28, Scrivere 28, Spargere 27, Convenire 24, Torcere 23, Battere 22, Dipartirsi 22, Condurre 21, Contraffare 21, Prendersi 20, Cadere 19, Tenere 19, Esaurire 19, Crescere 18, Imporsi 18, Assuefarsi 18, Trascorrere 17, Assistere 16, Noiare 15, Disdire 14, Sciogliere 13, Mettersi 13, Tacere 12, Contrarre 12, Imprimere 12, Reggersi 12, Vendersi 11, Spegnere 11, Connettere 10, Presumere 10, Trattenersi 10, Prodursi 10, Rompere 9, Contrarsi 9, Valere 9, Aprire 9, Vedere 8, Vincersi 8, Solare 8, Muovere 8, Consentire 8, Decuocere 7, Corrispondere 7, Flettersi 7, Sciogliersi 7, Scriversi 7, Volere 7, Stringere 6, Sedere 6, Fruire 6, Disdirsi 6, Espellere 6, Bere 6, Immergersi 6, Dirigere 6, Divellere 6, Apparire 5, Estinguere 5, Escutere 5, Travedere 5, Sottostare 5, Dolersi 5, Evolversi 4, Ducere 4, Chiedere 4, Creare 4, Retrocedere 4, Muoversi 4, Scindere 4, Presapere 4, Nascondersi 4, Vedersi 4, Coprirsi 4, Piacersi 4, Imprimersi 4, Esaurirsi 4, Traggere 4, Bearsi 4, Torre 4, Redigere 4, Assolvere 3, Adempiere 3, Empire 3, Morire 3, Vivere 3, Godere 3, Cucire 3, Disfare 3, Conoscersi 3, Rompersi 3, Provvedere 3, Stringersi 3, Estinguersi 3, Imbevere 3, Convenirsi 3, Addarsi 3, Cherere 3, Infrociare 3, Nfocare 3, Scuotere 3],
-        "e" => [Girare 7014, Incattivire 725, Giocare 484, Volgere 111, Ardere 103, Gemere 90, Scendere 60, Partire 49, Immettere 48, Disporre 45, Reggere 28, Scrivere 28, Spargere 27, Convenire 24, Torcere 23, Battere 22, Condurre 21, Contraffare 21, Cadere 19, Tenere 19, Esaurire 19, Crescere 18, Trascorrere 17, Assistere 16, Noiare 15, Disdire 14, Sciogliere 13, Tacere 12, Contrarre 12, Imprimere 12, Spegnere 11, Connettere 10, Presumere 10, Rompere 9, Valere 9, Aprire 9, Vedere 8, Solare 8, Muovere 8, Consentire 8, Decuocere 7, Corrispondere 7, Volere 7, Stringere 6, Sedere 6, Fruire 6, Espellere 6, Bere 6, Dirigere 6, Divellere 6, Apparire 5, Estinguere 5, Escutere 5, Travedere 5, Sottostare 5, Ducere 4, Chiedere 4, Creare 4, Retrocedere 4, Scindere 4, Presapere 4, Traggere 4, Torre 4, Redigere 4, Assolvere 3, Adempiere 3, Empire 3, Morire 3, Vivere 3, Godere 3, Cucire 3, Disfare 3, Provvedere 3, Imbevere 3, Cherere 3, Infrociare 3, Nfocare 3, Scuotere 3],
-        "are" => [Girare 7014, Giocare 484, Contraffare 21, Noiare 15, Solare 8, Sottostare 5, Creare 4, Disfare 3, Infrociare 3, Nfocare 3] regular,
+        "" => [Girare 7019, Tapparsi 1599, Incattivire 725, Giocare 484, Capirsi 215, Imboscarsi 139, Volgere 111, Ardere 103, Gemere 90, Scendere 60, Partire 49, Immettere 48, Disporre 45, Perdersi 37, Tingersi 33, Reggere 28, Compiersi 28, Scrivere 28, Spargere 27, Convenire 24, Battere 23, Torcere 23, Dipartirsi 22, Condurre 21, Contraffare 21, Prendersi 20, Cadere 19, Tenere 19, Esaurire 19, Crescere 18, Imporsi 18, Assuefarsi 18, Trascorrere 17, Assistere 16, Disdire 14, Noiare 14, Sciogliere 13, Mettersi 13, Tacere 12, Contrarre 12, Imprimere 12, Reggersi 12, Vendersi 11, Spegnere 11, Connettere 10, Presumere 10, Trattenersi 10, Prodursi 10, Rompere 9, Contrarsi 9, Valere 9, Aprire 9, Vedere 8, Vincersi 8, Solare 8, Muovere 8, Consentire 8, Decuocere 7, Corrispondere 7, Flettersi 7, Sciogliersi 7, Scriversi 7, Bere 7, Volere 7, Stringere 6, Sedere 6, Fruire 6, Disdirsi 6, Espellere 6, Immergersi 6, Golare 6, Dirigere 6, Divellere 6, Apparire 5, Estinguere 5, Escutere 5, Travedere 5, Sottostare 5, Dolersi 5, Evolversi 4, Ducere 4, Chiedere 4, Creare 4, Retrocedere 4, Muoversi 4, Scindere 4, Presapere 4, Nascondersi 4, Vedersi 4, Coprirsi 4, Piacersi 4, Imprimersi 4, Esaurirsi 4, Traggere 4, Bearsi 4, Torre 4, Redigere 4, Assolvere 3, Adempiere 3, Empire 3, Morire 3, Vivere 3, Godere 3, Cucire 3, Disfare 3, Conoscersi 3, Rompersi 3, Provvedere 3, Stringersi 3, Estinguersi 3, Imbevere 3, Convenirsi 3, Addarsi 3, Cherere 3, Nfocare 3, Scuotere 3],
+        "e" => [Girare 7019, Incattivire 725, Giocare 484, Volgere 111, Ardere 103, Gemere 90, Scendere 60, Partire 49, Immettere 48, Disporre 45, Reggere 28, Scrivere 28, Spargere 27, Convenire 24, Battere 23, Torcere 23, Condurre 21, Contraffare 21, Cadere 19, Tenere 19, Esaurire 19, Crescere 18, Trascorrere 17, Assistere 16, Disdire 14, Noiare 14, Sciogliere 13, Tacere 12, Contrarre 12, Imprimere 12, Spegnere 11, Connettere 10, Presumere 10, Rompere 9, Valere 9, Aprire 9, Vedere 8, Solare 8, Muovere 8, Consentire 8, Decuocere 7, Corrispondere 7, Bere 7, Volere 7, Stringere 6, Sedere 6, Fruire 6, Espellere 6, Golare 6, Dirigere 6, Divellere 6, Apparire 5, Estinguere 5, Escutere 5, Travedere 5, Sottostare 5, Ducere 4, Chiedere 4, Creare 4, Retrocedere 4, Scindere 4, Presapere 4, Traggere 4, Torre 4, Redigere 4, Assolvere 3, Adempiere 3, Empire 3, Morire 3, Vivere 3, Godere 3, Cucire 3, Disfare 3, Provvedere 3, Imbevere 3, Cherere 3, Nfocare 3, Scuotere 3],
+        "are" => [Girare 7019, Giocare 484, Contraffare 21, Noiare 14, Solare 8, Golare 6, Sottostare 5, Creare 4, Disfare 3, Nfocare 3] regular,
         "bare" => [Girare 82] regular,
         "care" => [Girare 352, Giocare 326, Nfocare 3] regular,
         "acare" => [Giocare 22] regular,
@@ -29,7 +29,7 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         "arcare" => [Giocare 18] regular,
         "scare" => [Giocare 40] regular,
         "ucare" => [Giocare 14] regular,
-        "dare" => [Girare 271, Noiare 1, Sottostare 1] regular,
+        "dare" => [Girare 272, Noiare 1, Sottostare 1] regular,
         "eare" => [Girare 26, Creare 3] regular,
         "neare" => [Girare 10] regular,
         "fare" => [Girare 90, Contraffare 21, Disfare 3] regular,
@@ -50,25 +50,25 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         "ogare" => [Girare 31] regular,
         "rgare" => [Giocare 19] regular,
         "ugare" => [Giocare 14] regular,
-        "iare" => [Girare 1321, Noiare 13, Infrociare 3] regular,
+        "iare" => [Girare 1321, Noiare 13, Golare 3] regular,
         "aiare" => [Girare 15, Noiare 4] regular,
         "giare" => [Girare 364] regular,
         "hiare" => [Girare 168] regular,
         "agliare" => [Girare 67] regular,
         "oiare" => [Girare 11, Noiare 4] regular,
         "ziare" => [Girare 69] regular,
-        "lare" => [Girare 765, Solare 3] regular,
+        "lare" => [Girare 765, Solare 3, Golare 1] regular,
         "llare" => [Girare 285] regular,
         "mare" => [Girare 218] regular,
-        "nare" => [Girare 797, Solare 3, Noiare 1] regular,
+        "nare" => [Girare 797, Solare 3, Golare 1] regular,
         "inare" => [Girare 264] regular,
         "onare" => [Girare 221, Solare 3] regular,
         "ionare" => [Girare 106] regular,
         "sonare" => [Girare 2, Solare 2] regular,
-        "pare" => [Girare 168] regular,
+        "pare" => [Girare 169] regular,
         "rare" => [Girare 650, Solare 1] regular,
         "sare" => [Girare 233] regular,
-        "tare" => [Girare 948, Sottostare 4, Solare 1] regular,
+        "tare" => [Girare 947, Sottostare 4, Solare 1, Golare 1] regular,
         "ntare" => [Girare 175] regular,
         "stare" => [Girare 105, Sottostare 4] regular,
         "estare" => [Girare 44] regular,
@@ -76,11 +76,10 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         "quare" => [Girare 13] regular,
         "tuare" => [Girare 14] regular,
         "vare" => [Girare 106] regular,
-        "zare" => [Girare 890] regular,
-        "ere" => [Volgere 111, Ardere 103, Gemere 90, Scendere 60, Immettere 48, Reggere 28, Scrivere 28, Spargere 27, Torcere 23, Battere 22, Cadere 19, Tenere 19, Crescere 18, Trascorrere 17, Assistere 16, Sciogliere 13, Tacere 12, Imprimere 12, Spegnere 11, Connettere 10, Presumere 10, Rompere 9, Valere 9, Vedere 8, Muovere 8, Decuocere 7, Corrispondere 7, Volere 7, Stringere 6, Sedere 6, Espellere 6, Dirigere 6, Divellere 6, Bere 5, Estinguere 5, Escutere 5, Travedere 5, Ducere 4, Chiedere 4, Retrocedere 4, Scindere 4, Presapere 4, Traggere 4, Redigere 4, Assolvere 3, Adempiere 3, Vivere 3, Godere 3, Provvedere 3, Imbevere 3, Cherere 3, Scuotere 3],
-        "bere" => [Gemere 4, Bere 3, Assistere 1],
-        "abere" => [Bere 2],
-        "mbere" => [Gemere 3],
+        "zare" => [Girare 894] regular,
+        "ere" => [Volgere 111, Ardere 103, Gemere 90, Scendere 60, Immettere 48, Reggere 28, Scrivere 28, Spargere 27, Battere 23, Torcere 23, Cadere 19, Tenere 19, Crescere 18, Trascorrere 17, Assistere 16, Sciogliere 13, Tacere 12, Imprimere 12, Spegnere 11, Connettere 10, Presumere 10, Rompere 9, Valere 9, Vedere 8, Muovere 8, Decuocere 7, Corrispondere 7, Volere 7, Bere 6, Stringere 6, Sedere 6, Espellere 6, Dirigere 6, Divellere 6, Estinguere 5, Escutere 5, Travedere 5, Ducere 4, Chiedere 4, Retrocedere 4, Scindere 4, Presapere 4, Traggere 4, Redigere 4, Assolvere 3, Adempiere 3, Vivere 3, Godere 3, Provvedere 3, Imbevere 3, Cherere 3, Scuotere 3],
+        "bere" => [Gemere 4, Bere 4, Assistere 1],
+        "ombere" => [Gemere 3],
         "cere" => [Torcere 23, Crescere 18, Tacere 12, Gemere 8, Decuocere 7, Ducere 4, Bere 1] regular,
         "acere" => [Tacere 11] regular,
         "iacere" => [Tacere 9] regular,
@@ -209,7 +208,7 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         "rrere" => [Trascorrere 17] regular,
         "orrere" => [Trascorrere 17] regular,
         "sere" => [Gemere 5, Battere 2],
-        "tere" => [Immettere 48, Battere 16, Assistere 13, Connettere 10, Escutere 5, Scuotere 3, Gemere 2, Cadere 2],
+        "tere" => [Immettere 48, Battere 17, Assistere 13, Connettere 10, Escutere 5, Scuotere 3, Gemere 2, Cadere 2],
         "etere" => [Battere 4],
         "otere" => [Scuotere 3, Cadere 2, Escutere 2],
         "cotere" => [Escutere 2],
@@ -477,8 +476,8 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         Girare => [
             "#alchimiare", "#andare", "#avviare", "#chicchiriare", "#desiare", "#deviare",
             "#disiare", "#disviare", "#elogiare", "#espiare", "#forviare", "#fuorviare",
-            "#impeciare", "#inviare", "#litaniare", "#malandare", "#manicare", "#notare",
-            "#obbliare", "#obliare", "#pazziare", "#ravviare", "#razziare",
+            "#impeciare", "#inviare", "#litaniare", "#malandare", "#manicare", "#obbliare",
+            "#obliare", "#pazziare", "#ravviare", "#razziare",
         ],
         Tapparsi => [
             "#avviarsi", "#disviarsi", "#inmiarsi", "#inviarsi", "#obliarsi", "#ravviarsi",
@@ -541,11 +540,11 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         Spargere => [
             "#affiggere", "#crocifiggere", "#crucifiggere", "#infiggere", "#suffiggere",
         ],
-        Torcere => [
-            "#benedicere", "#dicere",
-        ],
         Battere => [
             "#asciolvere", "#pretessere", "#sciolvere", "#scontessere", "#svegliere", "#vergere",
+        ],
+        Torcere => [
+            "#benedicere", "#dicere",
         ],
         Dipartirsi => [
             "#assorbirsi", "#consentirsi", "#cucirsi", "#dipartirsi", "#empirsi", "#nutrirsi",
@@ -576,14 +575,13 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         Assistere => [
             "#assorbere", "#cernere", "#plaudere",
         ],
-        Noiare => [
-            "#annare", "#arindare", "#noiare", "#piare", "#sciare", "#scoiare", "#scuoiare",
-            "#sdraiare", "#sghiaiare", "#soiare", "#spaiare", "#spiare", "#striare", "#sviare",
-            "#vaiare",
-        ],
         Disdire => [
             "#addire", "#contraddire", "#contradire", "#dire", "#disdire", "#indire", "#interdire",
             "#maladire", "#predire", "#sdire",
+        ],
+        Noiare => [
+            "#arindare", "#noiare", "#piare", "#sciare", "#scoiare", "#scuoiare", "#sdraiare",
+            "#sghiaiare", "#soiare", "#spaiare", "#spiare", "#striare", "#sviare", "#vaiare",
         ],
         Tacere => [
             "#iacere", "#recere",
@@ -615,6 +613,9 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         Scriversi => [
             "#evolversi", "#viversi",
         ],
+        Bere => [
+            "#bere", "#imbere", "#indirigere", "#ire", "#licere", "#strabere", "#trabere",
+        ],
         Volere => [
             "#solere",
         ],
@@ -624,12 +625,12 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         Disdirsi => [
             "#dirsi", "#disdirsi", "#maledirsi",
         ],
-        Bere => [
-            "#bere", "#indirigere", "#ire", "#licere",
-        ],
         Immergersi => [
             "#cospargersi", "#crocifiggersi", "#immergersi", "#prefiggersi", "#reimmergersi",
             "#spargersi",
+        ],
+        Golare => [
+            "#annare", "#arissomigliare", "#golare", "#infrociare", "#notare", "#ramacciare",
         ],
         Divellere => [
             "#convellere", "#disvellere", "#divellere", "#eccellere", "#svellere", "#vellere",
@@ -693,9 +694,6 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         ],
         Cherere => [
             "#cherere", "#chierere", "#comburere",
-        ],
-        Infrociare => [
-            "#arissomigliare", "#infrociare", "#ramacciare",
         ],
         Nfocare => [
             "#nfocare",

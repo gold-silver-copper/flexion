@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 591 stems, 147 forms.
+/// 594 stems, 152 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"aast	pl	äster- like lager
@@ -156,10 +156,14 @@ chilbi	pl	chilbenen- like platte
 cholin	pl	choline- like lager
 chromeisenstein	pl	chromeisensteine- like lager
 citrin	pl	citrine- like lager
+clown	5	clowns
 coelestin	pl	coelestine- like lager
 commenthurey	pl	commenthureyen- like platte
 comthurey	pl	comthureyen- like platte
 couchpotato	3	couchpotatoes
+count-down	5	count-downs
+countdown	5	countdowns
+crackdown	5	crackdowns
 curcuma	pl	curkumen- like platte
 cyclodextrin	pl	cyclodextrine- like lager
 cystein	pl	cysteine- like lager
@@ -177,7 +181,6 @@ dattelwein	pl	dattelweine- like lager
 deckstein	pl	decksteine- like lager
 delfin	pl	delfine- like lager
 delphin	pl	delphine- like lager
-design	5	designs
 dexiosis	pl	dexioseis- like platte
 dextrin	pl	dextrine- like lager
 dibenzodioxin	pl	dibenzodioxine- like lager
@@ -189,6 +192,7 @@ doktrin	pl	doktrinen- like platte
 dolomitstein	pl	dolomitsteine- like lager
 dominostein	pl	dominosteine- like lager
 doppel-t-stein	5	doppel-t-steinen
+down	5	downs
 drahtziehstein	pl	drahtziehsteine- like lager
 dualis	pl	duale- like lager
 döneken	2	döneken
@@ -299,10 +303,10 @@ hirsewein	pl	hirseweine- like lager
 hoatzin	pl	hoatzine- like lager
 hochglanzmagazin	pl	hochglanzmagazine- like lager
 hohlblockstein	pl	hohlblocksteine- like lager
+homotoxin	pl	homotoxine- like lager
 hondsschwanz	2	hondsschwanzes
 hook	2	hookes
 hornstein	pl	hornsteine- like lager
-hottehü	5	hottehüs
 hrywnja	pl	hrywni- like platte
 hungerstein	pl	hungersteine- like lager
 hydroxychinolin	pl	hydroxychinoline- like lager
@@ -316,6 +320,7 @@ inquilin	pl	inquilinen- like platte	sg	inquiline- like hausgenosse	0	inquilin
 intrusivgestein	pl	intrusivgesteine- like lager
 inuk	pl	inuit- like platte
 iodthyronin	pl	iodthyronine- like lager
+jahrzwanzigt	6	jahrzwanzigten	7	jahrzwanzigten
 jalebi	pl	jalebis- like platte
 jasmin	pl	jasmine- like lager
 kadaverin	pl	kadaverine- like lager
@@ -371,6 +376,7 @@ leucin	pl	leucine- like lager
 lichterstein	pl	lichtersteine- like lager
 lignin	pl	lignine- like lager
 lindenhain	pl	lindenhaine- like lager
+lockdown	5	lockdowns
 logion	2	logion
 lokalaugenschein	pl	lokalaugenscheine- like lager
 lästerstein	pl	lästersteine- like lager
@@ -404,7 +410,6 @@ meilenstein	pl	meilensteine- like lager
 melanin	pl	melanine- like lager
 melanopsin	pl	melanopsine- like lager
 meningitis	pl	meningitden- like platte
-menü	5	menüs
 merlin	pl	merline- like lager
 messalina	pl	messalinen- like platte
 metallothionein	pl	metallothioneine- like lager
@@ -430,6 +435,7 @@ musselin	pl	musseline- like lager
 muttergestein	pl	muttergesteine- like lager
 muzin	pl	muzine- like lager
 mykotoxin	pl	mykotoxine- like lager
+myriameterstein	pl	myriametersteine- like lager
 mühlstein	pl	mühlsteine- like lager
 münzwardein	pl	münzwardeine- like lager
 naturstein	pl	natursteine- like lager
@@ -468,7 +474,6 @@ pankreas	pl	pankreaten- like platte
 panz	2	panz
 pappelhain	pl	pappelhaine- like lager
 paraffin	pl	paraffine- like lager
-parvenü	5	parvenüs
 pechölstein	pl	pechölsteine- like lager
 pein	pl	peinen- like platte
 pektin	pl	pektine- like lager
@@ -631,6 +636,7 @@ tonstein	pl	tonsteine- like lager
 topfstein	pl	topfsteine- like lager
 topotaxis	pl	topotaxien- like platte
 totenraststein	pl	totenraststeine- like lager
+touchdown	5	touchdowns
 trabbi	5	trabbis
 trabi	5	trabis
 trampolin	pl	trampoline- like lager
@@ -671,6 +677,7 @@ vo	pl	voen- like platte
 votivstein	pl	votivsteine- like lager
 vulkangestein	pl	vulkangesteine- like lager
 völva	pl	völvur- like platte
+wacholderhain	pl	wacholderhaine- like lager
 wackerstein	pl	wackersteine- like lager
 wahlprüfstein	pl	wahlprüfsteine- like lager
 walnusshain	pl	walnusshaine- like lager

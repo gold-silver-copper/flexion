@@ -691,8 +691,8 @@ macro_rules! like {
 
 /// The accent patterns, commonest first.
 pub static PATTERNS: [AccentPattern<'static>; 32] = [
-    // 0, `ἐχω`: 1,188 words.
-    pattern!("ἐχω", 1188;
+    // 0, `ἐχω`: 1,002 words.
+    pattern!("ἐχω", 1002;
     ind_act_1: Stem, Stem, Stem;
     ind_act_2: Stem, Stem, Stem;
     ind_act_3: Stem, Stem, Stem;
@@ -711,9 +711,9 @@ pub static PATTERNS: [AccentPattern<'static>; 32] = [
     subj_pass_1: Stem, Stem, Recessive;
     subj_pass_2: Stem, Stem, Stem;
     subj_pass_3: Stem, Stem, Stem;
-    opt_act_1: Stem, Stem, Stem;
-    opt_act_2: Stem, Stem, Stem;
-    opt_act_3: Stem, Recessive, Stem;
+    opt_act_1: Recessive, Stem, Stem;
+    opt_act_2: Recessive, Stem, Stem;
+    opt_act_3: Recessive, Recessive, Stem;
     opt_mid_1: Recessive, Stem, Recessive;
     opt_mid_2: Stem, Stem, Stem;
     opt_mid_3: Stem, Recessive, Stem;
@@ -735,18 +735,18 @@ pub static PATTERNS: [AccentPattern<'static>; 32] = [
     imperfect_pass_1: Recessive, Stem, Recessive;
     imperfect_pass_2: Stem, Stem, Stem;
     imperfect_pass_3: Stem, Recessive, Stem;
-    future_ind_act_1: Recessive, Stem, Stem;
-    future_ind_act_2: Recessive, Stem, Stem;
-    future_ind_act_3: Recessive, Stem, Stem;
+    future_ind_act_1: Recessive, Stem, Recessive;
+    future_ind_act_2: Recessive, Recessive, Recessive;
+    future_ind_act_3: Recessive, Recessive, Recessive;
     future_ind_mid_1: Recessive, Stem, Recessive;
     future_ind_mid_2: Recessive, Recessive, Recessive;
     future_ind_mid_3: Recessive, Recessive, Recessive;
     future_ind_pass_1: Recessive, Stem, Recessive;
     future_ind_pass_2: Recessive, Recessive, Recessive;
     future_ind_pass_3: Recessive, Recessive, Recessive;
-    future_opt_act_1: Recessive, Stem, Stem;
-    future_opt_act_2: Recessive, Stem, Stem;
-    future_opt_act_3: Recessive, Recessive, Stem;
+    future_opt_act_1: Recessive, Stem, Recessive;
+    future_opt_act_2: Recessive, Recessive, Recessive;
+    future_opt_act_3: Recessive, Recessive, Recessive;
     future_opt_mid_1: Recessive, Stem, Recessive;
     future_opt_mid_2: Recessive, Recessive, Recessive;
     future_opt_mid_3: Recessive, Recessive, Recessive;
@@ -857,8 +857,8 @@ pub static PATTERNS: [AccentPattern<'static>; 32] = [
     participle_perf: Last, NextToLast, NextToLast;
     participle_futp: Stem, Stem, Stem;
     ),
-    // 1, `ποιεω`: 304 words. Like 0 (`ἐχω`), except in 13 cells.
-    pattern!("ποιεω", 304, like 0;
+    // 1, `ποιεω`: 292 words. Like 0 (`ἐχω`), except in 13 cells.
+    pattern!("ποιεω", 292, like 0;
     imperfect_act_1: _, _, Ending;
     imperfect_act_2: _, Ending, Ending;
     imperfect_mid_2: Ending, Ending, Ending;
@@ -866,8 +866,41 @@ pub static PATTERNS: [AccentPattern<'static>; 32] = [
     imperfect_pass_2: Ending, Ending, Ending;
     imperfect_pass_3: Ending, _, Ending;
     ),
-    // 2, `καθιζω`: 176 words. Like 0 (`ἐχω`), except in 27 cells.
-    pattern!("καθιζω", 176, like 0;
+    // 2, `ἀξῐοω`: 254 words. Like 1 (`ποιεω`), except in 70 cells.
+    pattern!("ἀξῐοω", 254, like 1;
+    ind_act_1: Ending, _, Ending;
+    ind_act_2: Ending, Ending, Ending;
+    ind_act_3: Ending, Ending, Ending;
+    ind_mid_1: Ending, _, _;
+    ind_mid_2: Ending, Ending, Ending;
+    ind_mid_3: Ending, Ending, Ending;
+    ind_pass_1: Ending, _, _;
+    ind_pass_2: Ending, Ending, Ending;
+    ind_pass_3: Ending, Ending, Ending;
+    subj_act_1: Ending, _, Ending;
+    subj_act_2: Ending, Ending, Ending;
+    subj_act_3: Ending, Ending, Ending;
+    subj_mid_1: Ending, _, _;
+    subj_mid_2: Ending, Ending, Ending;
+    subj_mid_3: Ending, Ending, Ending;
+    subj_pass_1: Ending, _, _;
+    subj_pass_2: Ending, Ending, Ending;
+    subj_pass_3: Ending, Ending, Ending;
+    opt_act_1: _, _, Ending;
+    opt_act_2: _, Ending, Ending;
+    opt_act_3: _, _, Ending;
+    opt_mid_2: Ending, Ending, Ending;
+    opt_mid_3: Ending, _, Ending;
+    opt_pass_2: Ending, Ending, Ending;
+    opt_pass_3: Ending, _, Ending;
+    present_imperative_act_2: _, Ending, Ending;
+    present_imperative_mid_2: Ending, Ending, Ending;
+    present_imperative_pass_2: Ending, Ending, Ending;
+    infinitive_pres: Ending, Ending, Ending;
+    participle_pres: Ending, _, _;
+    ),
+    // 3, `καθιζω`: 174 words. Like 0 (`ἐχω`), except in 27 cells.
+    pattern!("καθιζω", 174, like 0;
     future_ind_act_1: Ending, _, Ending;
     future_ind_act_2: Ending, Ending, Ending;
     future_ind_act_3: Ending, Ending, Ending;
@@ -882,8 +915,8 @@ pub static PATTERNS: [AccentPattern<'static>; 32] = [
     infinitive_fut: Ending, Ending, _;
     participle_fut: Ending, _, _;
     ),
-    // 3, `ὁρῐζω`: 85 words. Like 0 (`ἐχω`), except in 27 cells.
-    pattern!("ὁρῐζω", 85, like 0;
+    // 4, `ὁρῐζω`: 79 words. Like 0 (`ἐχω`), except in 27 cells.
+    pattern!("ὁρῐζω", 79, like 0;
     future_ind_act_1: Last, _, NextToLast;
     future_ind_act_2: Last, NextToLast, NextToLast;
     future_ind_act_3: Last, NextToLast, NextToLast;
@@ -898,32 +931,14 @@ pub static PATTERNS: [AccentPattern<'static>; 32] = [
     infinitive_fut: Last, NextToLast, _;
     participle_fut: Last, _, _;
     ),
-    // 4, `προσερχομαι`: 36 words. Like 1 (`ποιεω`), except in 49 cells.
-    pattern!("προσερχομαι", 36, like 1;
-    ind_mid_1: Ending, _, _;
-    ind_mid_2: Ending, Ending, Ending;
-    ind_mid_3: Ending, Ending, Ending;
-    ind_pass_1: Ending, _, _;
-    ind_pass_2: Ending, Ending, Ending;
-    ind_pass_3: Ending, Ending, Ending;
-    subj_mid_1: Ending, _, _;
-    subj_mid_2: Ending, Ending, Ending;
-    subj_mid_3: Ending, Ending, Ending;
-    subj_pass_1: Ending, _, _;
-    subj_pass_2: Ending, Ending, Ending;
-    subj_pass_3: Ending, Ending, Ending;
-    opt_mid_2: Ending, Ending, Ending;
-    opt_mid_3: Ending, _, Ending;
-    opt_pass_2: Ending, Ending, Ending;
-    opt_pass_3: Ending, _, Ending;
-    present_imperative_mid_2: Ending, Ending, Ending;
-    present_imperative_pass_2: Ending, Ending, Ending;
-    imperfect_act_1: _, _, Stem;
-    imperfect_act_2: _, Stem, Stem;
-    infinitive_pres: _, Ending, Ending;
+    // 5, `ἀνᾰγω`: 48 words. Like 0 (`ἐχω`), except in 4 cells.
+    pattern!("ἀνᾰγω", 48, like 0;
+    aorist_imperative_mid_2: Last, _, _;
+    infinitive_aor: Last, NextToLast, _;
+    participle_aor: Last, _, _;
     ),
-    // 5, `ἀνῐστημῐ`: 31 words. Like 0 (`ἐχω`), except in 29 cells.
-    pattern!("ἀνῐστημῐ", 31, like 0;
+    // 6, `ἀνῐστημῐ`: 30 words. Like 0 (`ἐχω`), except in 29 cells.
+    pattern!("ἀνῐστημῐ", 30, like 0;
     ind_act_3: _, _, Ending;
     subj_act_1: Ending, _, Ending;
     subj_act_2: Ending, Ending, Ending;
@@ -940,21 +955,126 @@ pub static PATTERNS: [AccentPattern<'static>; 32] = [
     infinitive_pres: NextToLast, _, _;
     participle_pres: Ending, _, _;
     ),
-    // 6, `ζωννῡμῐ`: 23 words. Like 0 (`ἐχω`), except in 2 cells.
+    // 7, `ζωννῡμῐ`: 23 words. Like 0 (`ἐχω`), except in 2 cells.
     pattern!("ζωννῡμῐ", 23, like 0;
     infinitive_pres: NextToLast, _, _;
     participle_pres: Ending, _, _;
     ),
-    // 7, `τῐθημῐ`: 20 words. Like 5 (`ἀνῐστημῐ`), except in 11 cells.
-    pattern!("τῐθημῐ", 20, like 5;
+    // 8, `τῐθημῐ`: 22 words. Like 6 (`ἀνῐστημῐ`), except in 11 cells.
+    pattern!("τῐθημῐ", 22, like 6;
     ind_act_3: _, _, Stem;
     opt_mid_2: Ending, Ending, Ending;
     opt_mid_3: Ending, _, Ending;
     opt_pass_2: Ending, Ending, Ending;
     opt_pass_3: Ending, _, Ending;
     ),
-    // 8, `χεω`: 18 words. Like 0 (`ἐχω`), except in 11 cells.
-    pattern!("χεω", 18, like 0;
+    // 9, `προσᾰγω`: 19 words. Like 0 (`ἐχω`), except in 6 cells.
+    pattern!("προσᾰγω", 19, like 0;
+    aorist_ind_act_1: NextToLast, _, _;
+    aorist_ind_act_2: NextToLast, _, _;
+    aorist_ind_act_3: NextToLast, _, NextToLast;
+    infinitive_aor: Last, _, _;
+    participle_aor: Last, _, _;
+    ),
+    // 10, `ἀναιρεω`: 17 words. Like 9 (`προσᾰγω`), except in 85 cells.
+    pattern!("ἀναιρεω", 17, like 9;
+    ind_act_1: Last, _, NextToLast;
+    ind_act_2: Last, NextToLast, NextToLast;
+    ind_act_3: Last, NextToLast, NextToLast;
+    ind_mid_1: NextToLast, _, _;
+    ind_mid_2: Last, NextToLast, NextToLast;
+    ind_mid_3: NextToLast, NextToLast, NextToLast;
+    ind_pass_1: NextToLast, _, _;
+    ind_pass_2: Last, NextToLast, NextToLast;
+    ind_pass_3: NextToLast, NextToLast, NextToLast;
+    subj_act_1: Last, _, NextToLast;
+    subj_act_2: Last, NextToLast, NextToLast;
+    subj_act_3: Last, NextToLast, NextToLast;
+    subj_mid_1: NextToLast, _, _;
+    subj_mid_2: Last, NextToLast, NextToLast;
+    subj_mid_3: NextToLast, NextToLast, NextToLast;
+    subj_pass_1: NextToLast, _, _;
+    subj_pass_2: Last, NextToLast, NextToLast;
+    subj_pass_3: NextToLast, NextToLast, NextToLast;
+    opt_act_1: _, _, NextToLast;
+    opt_act_2: _, NextToLast, NextToLast;
+    opt_act_3: _, _, NextToLast;
+    opt_mid_2: NextToLast, NextToLast, NextToLast;
+    opt_mid_3: NextToLast, _, NextToLast;
+    opt_pass_2: NextToLast, NextToLast, NextToLast;
+    opt_pass_3: NextToLast, _, NextToLast;
+    present_imperative_act_2: _, NextToLast, NextToLast;
+    present_imperative_mid_2: Last, NextToLast, NextToLast;
+    present_imperative_pass_2: Last, NextToLast, NextToLast;
+    imperfect_act_1: _, _, NextToLast;
+    imperfect_act_2: _, NextToLast, NextToLast;
+    imperfect_mid_2: Last, NextToLast, NextToLast;
+    imperfect_mid_3: NextToLast, _, NextToLast;
+    imperfect_pass_2: Last, NextToLast, NextToLast;
+    imperfect_pass_3: NextToLast, _, NextToLast;
+    aorist_imperative_mid_2: Last, _, _;
+    infinitive_pres: Last, NextToLast, NextToLast;
+    infinitive_aor: _, NextToLast, _;
+    participle_pres: Last, _, _;
+    ),
+    // 11, `ἀφῑημῐ`: 13 words. Like 9 (`προσᾰγω`), except in 6 cells.
+    pattern!("ἀφῑημῐ", 13, like 9;
+    imperfect_act_1: NextToLast, _, _;
+    imperfect_act_2: NextToLast, _, _;
+    imperfect_act_3: NextToLast, _, NextToLast;
+    aorist_imperative_mid_2: Last, _, _;
+    infinitive_aor: _, NextToLast, _;
+    ),
+    // 12, `φευγω`: 12 words. Like 0 (`ἐχω`), except in 2 cells.
+    pattern!("φευγω", 12, like 0;
+    infinitive_aor: Ending, _, _;
+    participle_aor: Ending, _, _;
+    ),
+    // 13, `ἐνῑημῐ`: 11 words. Like 7 (`ζωννῡμῐ`), except in 1 cell.
+    pattern!("ἐνῑημῐ", 11, like 7;
+    participle_pres: Last, _, _;
+    ),
+    // 14, `ἀρᾰρῐσκω`: 10 words. Like 2 (`ἀξῐοω`), except in 29 cells.
+    pattern!("ἀρᾰρῐσκω", 10, like 2;
+    ind_act_1: Stem, _, _;
+    ind_act_2: Stem, _, _;
+    ind_act_3: Stem, _, _;
+    ind_mid_2: Stem, _, _;
+    ind_pass_2: Stem, _, _;
+    subj_act_1: Stem, _, _;
+    subj_act_2: Stem, _, _;
+    subj_act_3: Stem, _, _;
+    subj_mid_2: Stem, _, _;
+    subj_pass_2: Stem, _, _;
+    present_imperative_mid_2: Stem, _, _;
+    present_imperative_pass_2: Stem, _, _;
+    imperfect_act_1: _, _, Stem;
+    imperfect_act_2: _, Stem, Stem;
+    imperfect_mid_2: Stem, Stem, Stem;
+    imperfect_mid_3: Stem, _, Stem;
+    imperfect_pass_2: Stem, Stem, Stem;
+    imperfect_pass_3: Stem, _, Stem;
+    infinitive_pres: Stem, _, _;
+    infinitive_aor: _, Recessive, _;
+    participle_pres: Stem, _, _;
+    participle_aor: Recessive, _, _;
+    ),
+    // 15, `μῐμνησκω`: 8 words. Like 0 (`ἐχω`), except in 5 cells.
+    pattern!("μῐμνησκω", 8, like 0;
+    aorist_subj_pass_1: Stem, _, _;
+    aorist_subj_pass_2: Stem, _, _;
+    aorist_subj_pass_3: Stem, _, _;
+    infinitive_aor: _, Recessive, _;
+    participle_aor: Recessive, _, _;
+    ),
+    // 16, `εἰδον`: 8 words. Like 9 (`προσᾰγω`), except in 3 cells.
+    pattern!("εἰδον", 8, like 9;
+    aorist_imperative_act_2: Last, _, _;
+    aorist_imperative_mid_2: Last, _, _;
+    infinitive_aor: _, NextToLast, _;
+    ),
+    // 17, `ἐνδεω`: 7 words. Like 0 (`ἐχω`), except in 11 cells.
+    pattern!("ἐνδεω", 7, like 0;
     imperfect_act_1: _, _, NextToLast;
     imperfect_act_2: _, NextToLast, NextToLast;
     imperfect_mid_2: _, NextToLast, NextToLast;
@@ -962,37 +1082,8 @@ pub static PATTERNS: [AccentPattern<'static>; 32] = [
     imperfect_pass_2: _, NextToLast, NextToLast;
     imperfect_pass_3: NextToLast, _, NextToLast;
     ),
-    // 9, `ἐξαιρεω`: 16 words. Like 0 (`ἐχω`), except in 2 cells.
-    pattern!("ἐξαιρεω", 16, like 0;
-    aorist_imperative_mid_2: Stem, _, _;
-    infinitive_aor: Stem, _, _;
-    ),
-    // 10, `πᾰρερχομαι`: 16 words. Like 0 (`ἐχω`), except in 6 cells.
-    pattern!("πᾰρερχομαι", 16, like 0;
-    aorist_ind_act_1: NextToLast, _, _;
-    aorist_ind_act_2: NextToLast, _, _;
-    aorist_ind_act_3: NextToLast, _, NextToLast;
-    infinitive_aor: Last, _, _;
-    participle_aor: Last, _, _;
-    ),
-    // 11, `στειχω`: 15 words. Like 0 (`ἐχω`), except in 4 cells.
-    pattern!("στειχω", 15, like 0;
-    aorist_imperative_mid_2: Last, _, _;
-    infinitive_aor: Ending, Ending, _;
-    participle_aor: Ending, _, _;
-    ),
-    // 12, `ὑπᾰγω`: 13 words. Like 11 (`στειχω`), except in 3 cells.
-    pattern!("ὑπᾰγω", 13, like 11;
-    infinitive_aor: Last, NextToLast, _;
-    participle_aor: Last, _, _;
-    ),
-    // 13, `πᾰσχω`: 12 words. Like 0 (`ἐχω`), except in 2 cells.
-    pattern!("πᾰσχω", 12, like 0;
-    infinitive_aor: Ending, _, _;
-    participle_aor: Ending, _, _;
-    ),
-    // 14, `πᾰρεχω`: 12 words. Like 12 (`ὑπᾰγω`), except in 8 cells.
-    pattern!("πᾰρεχω", 12, like 12;
+    // 18, `ὑπᾰρχω`: 7 words. Like 0 (`ἐχω`), except in 8 cells.
+    pattern!("ὑπᾰρχω", 7, like 0;
     imperfect_act_1: Stem, _, _;
     imperfect_act_2: Stem, _, _;
     imperfect_act_3: Stem, _, Stem;
@@ -1000,44 +1091,24 @@ pub static PATTERNS: [AccentPattern<'static>; 32] = [
     aorist_ind_act_2: Stem, _, _;
     aorist_ind_act_3: Stem, _, Stem;
     ),
-    // 15, `ἀφῑημῐ`: 11 words. Like 0 (`ἐχω`), except in 12 cells.
-    pattern!("ἀφῑημῐ", 11, like 0;
-    aorist_subj_act_1: Stem, _, Stem;
-    aorist_subj_act_2: Stem, Stem, Stem;
-    aorist_subj_act_3: Stem, Stem, Stem;
-    aorist_opt_act_1: _, _, Stem;
-    aorist_opt_act_2: _, Stem, Stem;
-    aorist_opt_act_3: _, _, Stem;
+    // 19, `ἐπῐκᾰλεω`: 7 words. Like 2 (`ἀξῐοω`), except in 27 cells.
+    pattern!("ἐπῐκᾰλεω", 7, like 2;
+    future_ind_act_1: Ending, _, Ending;
+    future_ind_act_2: Ending, Ending, Ending;
+    future_ind_act_3: Ending, Ending, Ending;
+    future_ind_mid_1: Ending, _, _;
+    future_ind_mid_2: Ending, Ending, Ending;
+    future_ind_mid_3: Ending, Ending, Ending;
+    future_opt_act_1: _, _, Ending;
+    future_opt_act_2: _, Ending, Ending;
+    future_opt_act_3: _, _, Ending;
+    future_opt_mid_2: Ending, Ending, Ending;
+    future_opt_mid_3: Ending, _, Ending;
+    infinitive_fut: Ending, Ending, _;
+    participle_fut: Ending, _, _;
     ),
-    // 16, `ἐπῐλᾰμβᾰνω`: 9 words. Like 0 (`ἐχω`), except in 11 cells.
-    pattern!("ἐπῐλᾰμβᾰνω", 9, like 0;
-    future_ind_act_1: _, _, Recessive;
-    future_ind_act_2: _, Recessive, Recessive;
-    future_ind_act_3: _, Recessive, Recessive;
-    future_opt_act_1: _, _, Recessive;
-    future_opt_act_2: _, Recessive, Recessive;
-    future_opt_act_3: _, _, Recessive;
-    infinitive_aor: _, Recessive, _;
-    participle_aor: Recessive, _, _;
-    ),
-    // 17, `ἀναιρεω`: 8 words. Like 10 (`πᾰρερχομαι`), except in 3 cells.
-    pattern!("ἀναιρεω", 8, like 10;
-    aorist_imperative_mid_2: Stem, _, _;
-    infinitive_aor: Stem, _, _;
-    participle_aor: Stem, _, _;
-    ),
-    // 18, `ἐνῑημῐ`: 8 words. Like 6 (`ζωννῡμῐ`), except in 1 cell.
-    pattern!("ἐνῑημῐ", 8, like 6;
-    participle_pres: Last, _, _;
-    ),
-    // 19, `ὑπᾰρχω`: 8 words. Like 14 (`πᾰρεχω`), except in 4 cells.
-    pattern!("ὑπᾰρχω", 8, like 14;
-    aorist_imperative_mid_2: Recessive, _, _;
-    infinitive_aor: NextToLast, Stem, _;
-    participle_aor: Stem, _, _;
-    ),
-    // 20, `ἀπειπον`: 8 words. Like 3 (`ὁρῐζω`), except in 8 cells.
-    pattern!("ἀπειπον", 8, like 3;
+    // 20, `ἀπειπον`: 6 words. Like 4 (`ὁρῐζω`), except in 8 cells.
+    pattern!("ἀπειπον", 6, like 4;
     aorist_ind_act_1: NextToLast, _, _;
     aorist_ind_act_2: NextToLast, _, _;
     aorist_ind_act_3: NextToLast, _, NextToLast;
@@ -1045,51 +1116,54 @@ pub static PATTERNS: [AccentPattern<'static>; 32] = [
     infinitive_aor: Last, NextToLast, _;
     participle_aor: Last, _, _;
     ),
-    // 21, `εἰδον`: 7 words. Like 10 (`πᾰρερχομαι`), except in 3 cells.
-    pattern!("εἰδον", 7, like 10;
-    aorist_imperative_act_2: Last, _, _;
-    aorist_imperative_mid_2: Last, _, _;
-    infinitive_aor: _, NextToLast, _;
+    // 21, `μετειμι`: 6 words. Like 13 (`ἐνῑημῐ`), except in 5 cells.
+    pattern!("μετειμι", 6, like 13;
+    imperfect_act_1: NextToLast, _, Ending;
+    imperfect_act_2: _, Ending, Ending;
+    imperfect_act_3: _, _, NextToLast;
     ),
-    // 22, `ὠνεομαι`: 5 words. Like 0 (`ἐχω`), except in 1 cell.
-    pattern!("ὠνεομαι", 5, like 0;
-    infinitive_aor: _, Recessive, _;
+    // 22, `προωθεω`: 6 words. Like 2 (`ἀξῐοω`), except in 13 cells.
+    pattern!("προωθεω", 6, like 2;
+    imperfect_act_1: _, _, NextToLast;
+    imperfect_act_2: _, NextToLast, NextToLast;
+    imperfect_mid_2: Stem, NextToLast, NextToLast;
+    imperfect_mid_3: NextToLast, _, NextToLast;
+    imperfect_pass_2: Stem, NextToLast, NextToLast;
+    imperfect_pass_3: NextToLast, _, NextToLast;
     ),
-    // 23, `δῐᾰφερω`: 5 words. Like 16 (`ἐπῐλᾰμβᾰνω`), except in 2 cells.
-    pattern!("δῐᾰφερω", 5, like 16;
-    infinitive_aor: _, Stem, _;
-    participle_aor: Stem, _, _;
+    // 23, `κᾰτᾰβαινω`: 5 words. Like 0 (`ἐχω`), except in 12 cells.
+    pattern!("κᾰτᾰβαινω", 5, like 0;
+    aorist_subj_act_1: Stem, _, Stem;
+    aorist_subj_act_2: Stem, Stem, Stem;
+    aorist_subj_act_3: Stem, Stem, Stem;
+    aorist_opt_act_1: _, _, Stem;
+    aorist_opt_act_2: _, Stem, Stem;
+    aorist_opt_act_3: _, _, Stem;
     ),
-    // 24, `προβαλλω`: 4 words. Like 2 (`καθιζω`), except in 4 cells.
-    pattern!("προβαλλω", 4, like 2;
-    aorist_imperative_mid_2: Last, _, _;
+    // 24, `χεω`: 5 words. Like 17 (`ἐνδεω`), except in 4 cells.
+    pattern!("χεω", 5, like 17;
+    present_imperative_act_2: Stem, _, _;
+    imperfect_act_1: _, _, Stem;
+    imperfect_mid_3: _, _, Stem;
+    imperfect_pass_3: _, _, Stem;
+    ),
+    // 25, `προβαλλω`: 4 words. Like 3 (`καθιζω`), except in 4 cells.
+    pattern!("προβαλλω", 4, like 3;
+    aorist_imperative_mid_2: Ending, _, _;
     infinitive_aor: Ending, Ending, _;
     participle_aor: Ending, _, _;
     ),
-    // 25, `λᾰμβᾰνω`: 4 words. Like 9 (`ἐξαιρεω`), except in 4 cells.
-    pattern!("λᾰμβᾰνω", 4, like 9;
-    aorist_subj_pass_1: Stem, _, _;
-    aorist_subj_pass_2: Stem, _, _;
-    aorist_subj_pass_3: Stem, _, _;
+    // 26, `λᾰμβᾰνω`: 4 words. Like 15 (`μῐμνησκω`), except in 5 cells.
+    pattern!("λᾰμβᾰνω", 4, like 15;
     aorist_imperative_act_2: Stem, _, _;
+    aorist_imperative_mid_2: Stem, _, _;
+    infinitive_aor: Stem, Stem, _;
+    participle_aor: Stem, _, _;
     ),
-    // 26, `ὀμνῡμῐ`: 4 words. Like 2 (`καθιζω`), except in 2 cells.
-    pattern!("ὀμνῡμῐ", 4, like 2;
+    // 27, `ὀμνῡμῐ`: 4 words. Like 3 (`καθιζω`), except in 2 cells.
+    pattern!("ὀμνῡμῐ", 4, like 3;
     infinitive_pres: NextToLast, _, _;
     participle_pres: Ending, _, _;
-    ),
-    // 27, `τελεω`: 4 words. Like 1 (`ποιεω`), except in 18 cells.
-    pattern!("τελεω", 4, like 1;
-    future_ind_act_1: Stem, _, _;
-    future_ind_act_2: Stem, _, _;
-    future_ind_act_3: Stem, _, _;
-    future_ind_mid_1: Stem, _, _;
-    future_ind_mid_2: Stem, Stem, Stem;
-    future_ind_mid_3: Stem, Stem, Stem;
-    future_opt_mid_2: Stem, Stem, Stem;
-    future_opt_mid_3: Stem, _, Stem;
-    infinitive_fut: Stem, Stem, _;
-    participle_fut: Stem, _, _;
     ),
     // 28, `προϊσχω`: 3 words. Like 0 (`ἐχω`), except in 4 cells.
     pattern!("προϊσχω", 3, like 0;
@@ -1097,234 +1171,256 @@ pub static PATTERNS: [AccentPattern<'static>; 32] = [
     imperfect_act_2: Stem, _, _;
     imperfect_act_3: Stem, _, Stem;
     ),
-    // 29, `δᾰμαζω`: 2 words. Like 27 (`τελεω`), except in 13 cells.
-    pattern!("δᾰμαζω", 2, like 27;
+    // 29, `ἐνδῠω`: 2 words. Like 22 (`προωθεω`), except in 11 cells.
+    pattern!("ἐνδῠω", 2, like 22;
     imperfect_act_1: _, _, Stem;
     imperfect_act_2: _, Stem, Stem;
-    imperfect_mid_2: Stem, Stem, Stem;
+    imperfect_mid_2: _, Stem, Stem;
     imperfect_mid_3: Stem, _, Stem;
-    imperfect_pass_2: Stem, Stem, Stem;
+    imperfect_pass_2: _, Stem, Stem;
     imperfect_pass_3: Stem, _, Stem;
     ),
-    // 30, `περθω`: 2 words. Like 0 (`ἐχω`), except in 2 cells.
-    pattern!("περθω", 2, like 0;
-    aorist_imperative_mid_2: Last, _, _;
-    infinitive_aor: _, Ending, _;
+    // 30, `δᾰμαζω`: 2 words. Like 0 (`ἐχω`), except in 27 cells.
+    pattern!("δᾰμαζω", 2, like 0;
+    future_ind_act_1: Stem, _, Stem;
+    future_ind_act_2: Stem, Stem, Stem;
+    future_ind_act_3: Stem, Stem, Stem;
+    future_ind_mid_1: Stem, _, _;
+    future_ind_mid_2: Stem, Stem, Stem;
+    future_ind_mid_3: Stem, Stem, Stem;
+    future_opt_act_1: _, _, Stem;
+    future_opt_act_2: _, Stem, Stem;
+    future_opt_act_3: _, _, Stem;
+    future_opt_mid_2: Stem, Stem, Stem;
+    future_opt_mid_3: Stem, _, Stem;
+    infinitive_fut: Stem, Stem, _;
+    participle_fut: Stem, _, _;
     ),
-    // 31, `ἀμῠσσω`: 2 words. Like 16 (`ἐπῐλᾰμβᾰνω`), except in 3 cells.
-    pattern!("ἀμῠσσω", 2, like 16;
-    aorist_subj_pass_1: Stem, _, _;
-    aorist_subj_pass_2: Stem, _, _;
-    aorist_subj_pass_3: Stem, _, _;
+    // 31, `περθω`: 1 words. Like 0 (`ἐχω`), except in 2 cells.
+    pattern!("περθω", 1, like 0;
+    aorist_imperative_mid_2: Ending, _, _;
+    infinitive_aor: _, Ending, _;
     ),
 ];
 
 /// Every accent class: a pattern and the stem's accented syllable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AccentClass {
-    /// Pattern `ἐχω`, the stem accented on its next-to-last: 1,033 words.
+    /// Pattern `ἐχω`, the stem accented on its next-to-last: 819 words.
     Ἐχω,
-    /// Pattern `ποιεω`, the stem accented on its next-to-last: 283 words.
+    /// Pattern `ποιεω`, the stem accented on its next-to-last: 276 words.
     Ποιεω,
-    /// Pattern `καθιζω`, the stem accented on its next-to-last: 165 words.
+    /// Pattern `ἀξῐοω`, the stem accented on its syllable 3 from the end: 216 words.
+    Ἀξῐοω,
+    /// Pattern `ἐχω`, the stem accented on its syllable 3 from the end: 173 words.
+    Σῠνᾰγω,
+    /// Pattern `καθιζω`, the stem accented on its next-to-last: 164 words.
     Καθιζω,
-    /// Pattern `ἐχω`, the stem accented on its syllable 3 from the end: 140 words.
-    Οἰομαι,
-    /// Pattern `ὁρῐζω`, the stem accented on its next-to-last: 74 words.
+    /// Pattern `ὁρῐζω`, the stem accented on its next-to-last: 55 words.
     Ὁρῐζω,
     /// Pattern `ἀνῐστημῐ`, the stem accented on its syllable 3 from the end: 30 words.
     Ἀνῐστημῐ,
+    /// Pattern `ὁρῐζω`, the stem accented on its syllable 3 from the end: 24 words.
+    Ἀνατρεχω,
+    /// Pattern `ἀνᾰγω`, the stem accented on its syllable 3 from the end: 23 words.
+    Ἀνᾰγω,
+    /// Pattern `ἀνᾰγω`, the stem accented on its next-to-last: 22 words.
+    Στειχω,
     /// Pattern `ζωννῡμῐ`, the stem accented on its syllable 3 from the end: 22 words.
     Ζωννῡμῐ,
-    /// Pattern `τῐθημῐ`, the stem accented on its syllable 3 from the end: 20 words.
+    /// Pattern `τῐθημῐ`, the stem accented on its syllable 3 from the end: 22 words.
     Τῐθημῐ,
-    /// Pattern `προσερχομαι`, the stem accented on its syllable 4 from the end: 18 words.
-    Ἡγεομαι,
-    /// Pattern `ποιεω`, the stem accented on its syllable 3 from the end: 17 words.
-    Χρᾰομαι,
-    /// Pattern `προσερχομαι`, never on the stem: 17 words.
+    /// Pattern `ἀξῐοω`, never on the stem: 18 words.
     Προσερχομαι,
-    /// Pattern `ἐξαιρεω`, the stem accented on its next-to-last: 16 words.
-    Ἐξαιρεω,
-    /// Pattern `χεω`, the stem accented on its next-to-last: 15 words.
-    Χεω,
-    /// Pattern `πᾰρεχω`, the stem accented on its next-to-last: 12 words.
-    Πᾰρεχω,
-    /// Pattern `πᾰρερχομαι`, the stem accented on its syllable 4 from the end: 11 words.
+    /// Pattern `ἀξῐοω`, the stem accented on its syllable 4 from the end: 15 words.
+    Ἡγεομαι,
+    /// Pattern `ποιεω`, the stem accented on its syllable 3 from the end: 13 words.
+    Χρᾰομαι,
+    /// Pattern `προσᾰγω`, the stem accented on its syllable 4 from the end: 13 words.
     Πᾰρερχομαι,
-    /// Pattern `ὑπᾰγω`, the stem accented on its next-to-last: 11 words.
-    Ὑπᾰγω,
-    /// Pattern `ἐχω`, the stem accented on the lemma's last syllable: 10 words.
-    Δει,
     /// Pattern `καθιζω`, the stem accented on its syllable 3 from the end: 10 words.
     Λογῐζομαι,
-    /// Pattern `ὁρῐζω`, the stem accented on its syllable 3 from the end: 9 words.
-    Ὑποκοριζομαι,
-    /// Pattern `στειχω`, the stem accented on its next-to-last: 8 words.
-    Στειχω,
-    /// Pattern `ἐνῑημῐ`, the stem accented on its syllable 3 from the end: 8 words.
-    Ἐνῑημῐ,
-    /// Pattern `ἀφῑημῐ`, the stem accented on its syllable 3 from the end: 7 words.
-    Ἀφῑημῐ,
-    /// Pattern `ἐπῐλᾰμβᾰνω`, the stem accented on its next-to-last: 7 words.
-    Ἐπῐλᾰμβᾰνω,
-    /// Pattern `ἀναιρεω`, the stem accented on its next-to-last: 7 words.
+    /// Pattern `ἀναιρεω`, the stem accented on its syllable 4 from the end: 10 words.
     Ἀναιρεω,
-    /// Pattern `στειχω`, the stem accented on its syllable 3 from the end: 6 words.
-    Ἀρνυμαι,
-    /// Pattern `πᾰσχω`, the stem accented on its next-to-last: 6 words.
-    Πᾰσχω,
-    /// Pattern `ὑπᾰρχω`, the stem accented on its next-to-last: 6 words.
-    Ὑπᾰρχω,
+    /// Pattern `ἐνῑημῐ`, the stem accented on its syllable 3 from the end: 10 words.
+    Ῥηγνῡμῐ,
+    /// Pattern `ἀφῑημῐ`, the stem accented on its syllable 3 from the end: 9 words.
+    Πᾰρεχω,
+    /// Pattern `φευγω`, the stem accented on its syllable 3 from the end: 7 words.
+    Ἀνᾰβλᾰστᾰνω,
+    /// Pattern `ἀρᾰρῐσκω`, the stem accented on the lemma's last syllable: 7 words.
+    Γῡροω,
+    /// Pattern `μῐμνησκω`, the stem accented on its next-to-last: 7 words.
+    Μῐμνησκω,
+    /// Pattern `μετειμι`, the stem accented on its syllable 3 from the end: 6 words.
+    Μετειμι,
     /// Pattern `ἐχω`, the stem accented on its syllable 4 from the end: 5 words.
     Θεᾰομαι,
-    /// Pattern `πᾰσχω`, the stem accented on its syllable 3 from the end: 5 words.
-    Ἐπορον,
-    /// Pattern `δῐᾰφερω`, the stem accented on its next-to-last: 5 words.
-    Δῐᾰφερω,
-    /// Pattern `πᾰρερχομαι`, the stem accented on its next-to-last: 4 words.
+    /// Pattern `ἀναιρεω`, the stem accented on its syllable 3 from the end: 5 words.
+    Περῐοραω,
+    /// Pattern `φευγω`, the stem accented on its next-to-last: 5 words.
+    Φευγω,
+    /// Pattern `ἐνδεω`, the stem accented on its next-to-last: 5 words.
+    Ἐνδεω,
+    /// Pattern `ὑπᾰρχω`, the stem accented on its next-to-last: 5 words.
+    Ὑπᾰρχω,
+    /// Pattern `χεω`, the stem accented on its next-to-last: 5 words.
+    Χεω,
+    /// Pattern `ἐχω`, the stem accented on the lemma's last syllable: 4 words.
+    Δει,
+    /// Pattern `ἀξῐοω`, the stem accented on its next-to-last: 4 words.
+    Εἰμῐ,
+    /// Pattern `προσᾰγω`, the stem accented on its next-to-last: 4 words.
     Ἐξευρῐσκω,
-    /// Pattern `ἀφῑημῐ`, the stem accented on its next-to-last: 4 words.
-    Κᾰτᾰβαινω,
-    /// Pattern `ἀπειπον`, the stem accented on its next-to-last: 4 words.
-    Ἀντιλεγω,
-    /// Pattern `ἀπειπον`, the stem accented on its syllable 3 from the end: 4 words.
-    Ἀπειπον,
+    /// Pattern `ἀφῑημῐ`, the stem accented on its syllable 4 from the end: 4 words.
+    Ἀφῑημῐ,
     /// Pattern `εἰδον`, the stem accented on its next-to-last: 4 words.
     Εἰδον,
+    /// Pattern `ἐπῐκᾰλεω`, the stem accented on its syllable 3 from the end: 4 words.
+    Ἐπῐκᾰλεω,
+    /// Pattern `ἀπειπον`, the stem accented on its syllable 3 from the end: 4 words.
+    Ἀπειπον,
+    /// Pattern `προωθεω`, the stem accented on its syllable 3 from the end: 4 words.
+    Προωθεω,
     /// Pattern `προβαλλω`, the stem accented on its next-to-last: 4 words.
     Προβαλλω,
     /// Pattern `λᾰμβᾰνω`, the stem accented on its next-to-last: 4 words.
     Λᾰμβᾰνω,
     /// Pattern `ὀμνῡμῐ`, the stem accented on its syllable 3 from the end: 4 words.
     Ὀμνῡμῐ,
-    /// Pattern `τελεω`, the stem accented on its next-to-last: 4 words.
-    Τελεω,
+    /// Pattern `ἀνᾰγω`, the stem accented on its syllable 4 from the end: 3 words.
+    Ἀνιημῐ,
     /// Pattern `εἰδον`, never on the stem: 3 words.
     Προειπον,
-    /// Pattern `ὠνεομαι`, the stem accented on its next-to-last: 3 words.
-    Ἐπισκοπεω,
+    /// Pattern `ἐπῐκᾰλεω`, the stem accented on its next-to-last: 3 words.
+    Τελεω,
+    /// Pattern `κᾰτᾰβαινω`, the stem accented on its next-to-last: 3 words.
+    Κᾰτᾰβαινω,
     /// Pattern `προϊσχω`, the stem accented on its next-to-last: 3 words.
     Προϊσχω,
-    /// Pattern `ποιεω`, the stem accented on the lemma's last syllable: 2 words.
-    Ὠχρῐω,
-    /// Pattern `ὁρῐζω`, the stem accented on its syllable 4 from the end: 2 words.
-    Ἀγωνιζομαι,
+    /// Pattern `προσᾰγω`, the stem accented on its syllable 3 from the end: 2 words.
+    Προσᾰγω,
+    /// Pattern `ἀρᾰρῐσκω`, the stem accented on its syllable 3 from the end: 2 words.
+    Ἀρᾰρῐσκω,
     /// Pattern `ὑπᾰρχω`, the stem accented on its syllable 3 from the end: 2 words.
     Ἐπορνῡμῐ,
-    /// Pattern `ὠνεομαι`, the stem accented on its syllable 3 from the end: 2 words.
-    Ὠνεομαι,
+    /// Pattern `ἀπειπον`, the stem accented on its next-to-last: 2 words.
+    Ἀντιλεγω,
+    /// Pattern `κᾰτᾰβαινω`, the stem accented on its syllable 3 from the end: 2 words.
+    Κᾰθῑημῐ,
+    /// Pattern `ἐνδῠω`, the stem accented on the lemma's last syllable: 2 words.
+    Ἐνδῠω,
     /// Pattern `δᾰμαζω`, the stem accented on its next-to-last: 2 words.
     Δᾰμαζω,
-    /// Pattern `περθω`, the stem accented on its next-to-last: 2 words.
-    Περθω,
-    /// Pattern `ἀμῠσσω`, the stem accented on its next-to-last: 2 words.
-    Ἀμῠσσω,
+    /// Pattern `ἐχω`, never on the stem: 1 words.
+    Περνημῐ,
     /// Pattern `ποιεω`, never on the stem: 1 words.
     Ἀλαομαι,
+    /// Pattern `ποιεω`, the stem accented on the lemma's last syllable: 1 words.
+    Ζω,
     /// Pattern `ποιεω`, the stem accented on its syllable 4 from the end: 1 words.
     Μωμᾰομαι,
-    /// Pattern `καθιζω`, never on the stem: 1 words.
-    Περνημῐ,
-    /// Pattern `προσερχομαι`, the stem accented on the lemma's last syllable: 1 words.
-    Φημῐ,
-    /// Pattern `ἀνῐστημῐ`, never on the stem: 1 words.
-    Χρη,
+    /// Pattern `ἀξῐοω`, the stem accented on the lemma's last syllable: 1 words.
+    Ῥαινω,
     /// Pattern `ζωννῡμῐ`, the stem accented on its next-to-last: 1 words.
     Κῐω,
-    /// Pattern `χεω`, the stem accented on the lemma's last syllable: 1 words.
-    Μειδᾰω,
-    /// Pattern `χεω`, the stem accented on its syllable 3 from the end: 1 words.
-    Δεξῐοομαι,
-    /// Pattern `χεω`, the stem accented on its syllable 5 from the end: 1 words.
+    /// Pattern `ἀναιρεω`, the stem accented on its next-to-last: 1 words.
+    Διπλοω,
+    /// Pattern `ἀναιρεω`, the stem accented on its syllable 5 from the end: 1 words.
     Ἐξικνεομαι,
-    /// Pattern `πᾰρερχομαι`, the stem accented on its syllable 3 from the end: 1 words.
-    Ἐξῑημῐ,
-    /// Pattern `στειχω`, the stem accented on its syllable 4 from the end: 1 words.
-    Αἰσθᾰνομαι,
-    /// Pattern `ὑπᾰγω`, the stem accented on its syllable 3 from the end: 1 words.
-    Ἀνειρομαι,
-    /// Pattern `ὑπᾰγω`, the stem accented on its syllable 4 from the end: 1 words.
-    Ἀνερχομαι,
-    /// Pattern `πᾰσχω`, the stem accented on its syllable 4 from the end: 1 words.
-    Ἀνιημῐ,
-    /// Pattern `ἐπῐλᾰμβᾰνω`, the stem accented on the lemma's last syllable: 1 words.
+    /// Pattern `ἐνῑημῐ`, the stem accented on its syllable 4 from the end: 1 words.
+    Ἐνῑημῐ,
+    /// Pattern `ἀρᾰρῐσκω`, never on the stem: 1 words.
+    Ὠχρῐω,
+    /// Pattern `μῐμνησκω`, the stem accented on its syllable 3 from the end: 1 words.
+    Ἐπιμιμνησκομαι,
+    /// Pattern `εἰδον`, the stem accented on its syllable 3 from the end: 1 words.
+    Ἀπολᾰμβᾰνω,
+    /// Pattern `ἐνδεω`, the stem accented on the lemma's last syllable: 1 words.
+    Μειδᾰω,
+    /// Pattern `ἐνδεω`, the stem accented on its syllable 3 from the end: 1 words.
+    Δεξῐοομαι,
+    /// Pattern `προωθεω`, the stem accented on its next-to-last: 1 words.
     Δρᾱω,
-    /// Pattern `ἐπῐλᾰμβᾰνω`, the stem accented on its syllable 3 from the end: 1 words.
-    Ἀρᾰρῐσκω,
-    /// Pattern `ἀναιρεω`, the stem accented on its syllable 3 from the end: 1 words.
-    Ἐφῑημῐ,
+    /// Pattern `προωθεω`, the stem accented on its syllable 4 from the end: 1 words.
+    Μῡκᾰομαι,
+    /// Pattern `περθω`, the stem accented on its next-to-last: 1 words.
+    Περθω,
 }
 
 impl AccentClass {
     /// Every class, in order.
-    pub const ALL: [AccentClass; 66] = [
+    pub const ALL: [AccentClass; 70] = [
         AccentClass::Ἐχω,
         AccentClass::Ποιεω,
+        AccentClass::Ἀξῐοω,
+        AccentClass::Σῠνᾰγω,
         AccentClass::Καθιζω,
-        AccentClass::Οἰομαι,
         AccentClass::Ὁρῐζω,
         AccentClass::Ἀνῐστημῐ,
+        AccentClass::Ἀνατρεχω,
+        AccentClass::Ἀνᾰγω,
+        AccentClass::Στειχω,
         AccentClass::Ζωννῡμῐ,
         AccentClass::Τῐθημῐ,
+        AccentClass::Προσερχομαι,
         AccentClass::Ἡγεομαι,
         AccentClass::Χρᾰομαι,
-        AccentClass::Προσερχομαι,
-        AccentClass::Ἐξαιρεω,
-        AccentClass::Χεω,
-        AccentClass::Πᾰρεχω,
         AccentClass::Πᾰρερχομαι,
-        AccentClass::Ὑπᾰγω,
-        AccentClass::Δει,
         AccentClass::Λογῐζομαι,
-        AccentClass::Ὑποκοριζομαι,
-        AccentClass::Στειχω,
-        AccentClass::Ἐνῑημῐ,
-        AccentClass::Ἀφῑημῐ,
-        AccentClass::Ἐπῐλᾰμβᾰνω,
         AccentClass::Ἀναιρεω,
-        AccentClass::Ἀρνυμαι,
-        AccentClass::Πᾰσχω,
-        AccentClass::Ὑπᾰρχω,
+        AccentClass::Ῥηγνῡμῐ,
+        AccentClass::Πᾰρεχω,
+        AccentClass::Ἀνᾰβλᾰστᾰνω,
+        AccentClass::Γῡροω,
+        AccentClass::Μῐμνησκω,
+        AccentClass::Μετειμι,
         AccentClass::Θεᾰομαι,
-        AccentClass::Ἐπορον,
-        AccentClass::Δῐᾰφερω,
+        AccentClass::Περῐοραω,
+        AccentClass::Φευγω,
+        AccentClass::Ἐνδεω,
+        AccentClass::Ὑπᾰρχω,
+        AccentClass::Χεω,
+        AccentClass::Δει,
+        AccentClass::Εἰμῐ,
         AccentClass::Ἐξευρῐσκω,
-        AccentClass::Κᾰτᾰβαινω,
-        AccentClass::Ἀντιλεγω,
-        AccentClass::Ἀπειπον,
+        AccentClass::Ἀφῑημῐ,
         AccentClass::Εἰδον,
+        AccentClass::Ἐπῐκᾰλεω,
+        AccentClass::Ἀπειπον,
+        AccentClass::Προωθεω,
         AccentClass::Προβαλλω,
         AccentClass::Λᾰμβᾰνω,
         AccentClass::Ὀμνῡμῐ,
-        AccentClass::Τελεω,
+        AccentClass::Ἀνιημῐ,
         AccentClass::Προειπον,
-        AccentClass::Ἐπισκοπεω,
+        AccentClass::Τελεω,
+        AccentClass::Κᾰτᾰβαινω,
         AccentClass::Προϊσχω,
-        AccentClass::Ὠχρῐω,
-        AccentClass::Ἀγωνιζομαι,
+        AccentClass::Προσᾰγω,
+        AccentClass::Ἀρᾰρῐσκω,
         AccentClass::Ἐπορνῡμῐ,
-        AccentClass::Ὠνεομαι,
+        AccentClass::Ἀντιλεγω,
+        AccentClass::Κᾰθῑημῐ,
+        AccentClass::Ἐνδῠω,
         AccentClass::Δᾰμαζω,
-        AccentClass::Περθω,
-        AccentClass::Ἀμῠσσω,
-        AccentClass::Ἀλαομαι,
-        AccentClass::Μωμᾰομαι,
         AccentClass::Περνημῐ,
-        AccentClass::Φημῐ,
-        AccentClass::Χρη,
+        AccentClass::Ἀλαομαι,
+        AccentClass::Ζω,
+        AccentClass::Μωμᾰομαι,
+        AccentClass::Ῥαινω,
         AccentClass::Κῐω,
+        AccentClass::Διπλοω,
+        AccentClass::Ἐξικνεομαι,
+        AccentClass::Ἐνῑημῐ,
+        AccentClass::Ὠχρῐω,
+        AccentClass::Ἐπιμιμνησκομαι,
+        AccentClass::Ἀπολᾰμβᾰνω,
         AccentClass::Μειδᾰω,
         AccentClass::Δεξῐοομαι,
-        AccentClass::Ἐξικνεομαι,
-        AccentClass::Ἐξῑημῐ,
-        AccentClass::Αἰσθᾰνομαι,
-        AccentClass::Ἀνειρομαι,
-        AccentClass::Ἀνερχομαι,
-        AccentClass::Ἀνιημῐ,
         AccentClass::Δρᾱω,
-        AccentClass::Ἀρᾰρῐσκω,
-        AccentClass::Ἐφῑημῐ,
+        AccentClass::Μῡκᾰομαι,
+        AccentClass::Περθω,
     ];
 }
 
@@ -1338,167 +1434,149 @@ impl flexion::Label for AccentClass {
 }
 
 /// The classes' patterns and stem syllables.
-pub static CLASSES: [StressClass<'static>; 66] = [
+pub static CLASSES: [StressClass<'static>; 70] = [
     StressClass {
         name: Cow::Borrowed("ἐχω"),
         pattern: 0, // ἐχω
         vowel: Some(1),
-        words: 1033,
+        words: 819,
     },
     StressClass {
         name: Cow::Borrowed("ποιεω"),
         pattern: 1, // ποιεω
         vowel: Some(1),
-        words: 283,
+        words: 276,
+    },
+    StressClass {
+        name: Cow::Borrowed("ἀξῐοω"),
+        pattern: 2, // ἀξῐοω
+        vowel: Some(2),
+        words: 216,
+    },
+    StressClass {
+        name: Cow::Borrowed("σῠνᾰγω"),
+        pattern: 0, // ἐχω
+        vowel: Some(2),
+        words: 173,
     },
     StressClass {
         name: Cow::Borrowed("καθιζω"),
-        pattern: 2, // καθιζω
+        pattern: 3, // καθιζω
         vowel: Some(1),
-        words: 165,
-    },
-    StressClass {
-        name: Cow::Borrowed("οἰομαι"),
-        pattern: 0, // ἐχω
-        vowel: Some(2),
-        words: 140,
+        words: 164,
     },
     StressClass {
         name: Cow::Borrowed("ὁρῐζω"),
-        pattern: 3, // ὁρῐζω
+        pattern: 4, // ὁρῐζω
         vowel: Some(1),
-        words: 74,
+        words: 55,
     },
     StressClass {
         name: Cow::Borrowed("ἀνῐστημῐ"),
-        pattern: 5, // ἀνῐστημῐ
+        pattern: 6, // ἀνῐστημῐ
         vowel: Some(2),
         words: 30,
     },
     StressClass {
+        name: Cow::Borrowed("ἀνατρεχω"),
+        pattern: 4, // ὁρῐζω
+        vowel: Some(2),
+        words: 24,
+    },
+    StressClass {
+        name: Cow::Borrowed("ἀνᾰγω"),
+        pattern: 5, // ἀνᾰγω
+        vowel: Some(2),
+        words: 23,
+    },
+    StressClass {
+        name: Cow::Borrowed("στειχω"),
+        pattern: 5, // ἀνᾰγω
+        vowel: Some(1),
+        words: 22,
+    },
+    StressClass {
         name: Cow::Borrowed("ζωννῡμῐ"),
-        pattern: 6, // ζωννῡμῐ
+        pattern: 7, // ζωννῡμῐ
         vowel: Some(2),
         words: 22,
     },
     StressClass {
         name: Cow::Borrowed("τῐθημῐ"),
-        pattern: 7, // τῐθημῐ
+        pattern: 8, // τῐθημῐ
         vowel: Some(2),
-        words: 20,
+        words: 22,
+    },
+    StressClass {
+        name: Cow::Borrowed("προσερχομαι"),
+        pattern: 2, // ἀξῐοω
+        vowel: None,
+        words: 18,
     },
     StressClass {
         name: Cow::Borrowed("ἡγεομαι"),
-        pattern: 4, // προσερχομαι
+        pattern: 2, // ἀξῐοω
         vowel: Some(3),
-        words: 18,
+        words: 15,
     },
     StressClass {
         name: Cow::Borrowed("χρᾰομαι"),
         pattern: 1, // ποιεω
         vowel: Some(2),
-        words: 17,
-    },
-    StressClass {
-        name: Cow::Borrowed("προσερχομαι"),
-        pattern: 4, // προσερχομαι
-        vowel: None,
-        words: 17,
-    },
-    StressClass {
-        name: Cow::Borrowed("ἐξαιρεω"),
-        pattern: 9, // ἐξαιρεω
-        vowel: Some(1),
-        words: 16,
-    },
-    StressClass {
-        name: Cow::Borrowed("χεω"),
-        pattern: 8, // χεω
-        vowel: Some(1),
-        words: 15,
-    },
-    StressClass {
-        name: Cow::Borrowed("πᾰρεχω"),
-        pattern: 14, // πᾰρεχω
-        vowel: Some(1),
-        words: 12,
+        words: 13,
     },
     StressClass {
         name: Cow::Borrowed("πᾰρερχομαι"),
-        pattern: 10, // πᾰρερχομαι
+        pattern: 9, // προσᾰγω
         vowel: Some(3),
-        words: 11,
-    },
-    StressClass {
-        name: Cow::Borrowed("ὑπᾰγω"),
-        pattern: 12, // ὑπᾰγω
-        vowel: Some(1),
-        words: 11,
-    },
-    StressClass {
-        name: Cow::Borrowed("δει"),
-        pattern: 0, // ἐχω
-        vowel: Some(0),
-        words: 10,
+        words: 13,
     },
     StressClass {
         name: Cow::Borrowed("λογῐζομαι"),
-        pattern: 2, // καθιζω
+        pattern: 3, // καθιζω
         vowel: Some(2),
         words: 10,
     },
     StressClass {
-        name: Cow::Borrowed("ὑποκοριζομαι"),
-        pattern: 3, // ὁρῐζω
+        name: Cow::Borrowed("ἀναιρεω"),
+        pattern: 10, // ἀναιρεω
+        vowel: Some(3),
+        words: 10,
+    },
+    StressClass {
+        name: Cow::Borrowed("ῥηγνῡμῐ"),
+        pattern: 13, // ἐνῑημῐ
+        vowel: Some(2),
+        words: 10,
+    },
+    StressClass {
+        name: Cow::Borrowed("πᾰρεχω"),
+        pattern: 11, // ἀφῑημῐ
         vowel: Some(2),
         words: 9,
     },
     StressClass {
-        name: Cow::Borrowed("στειχω"),
-        pattern: 11, // στειχω
-        vowel: Some(1),
-        words: 8,
-    },
-    StressClass {
-        name: Cow::Borrowed("ἐνῑημῐ"),
-        pattern: 18, // ἐνῑημῐ
-        vowel: Some(2),
-        words: 8,
-    },
-    StressClass {
-        name: Cow::Borrowed("ἀφῑημῐ"),
-        pattern: 15, // ἀφῑημῐ
+        name: Cow::Borrowed("ἀνᾰβλᾰστᾰνω"),
+        pattern: 12, // φευγω
         vowel: Some(2),
         words: 7,
     },
     StressClass {
-        name: Cow::Borrowed("ἐπῐλᾰμβᾰνω"),
-        pattern: 16, // ἐπῐλᾰμβᾰνω
+        name: Cow::Borrowed("γῡροω"),
+        pattern: 14, // ἀρᾰρῐσκω
+        vowel: Some(0),
+        words: 7,
+    },
+    StressClass {
+        name: Cow::Borrowed("μῐμνησκω"),
+        pattern: 15, // μῐμνησκω
         vowel: Some(1),
         words: 7,
     },
     StressClass {
-        name: Cow::Borrowed("ἀναιρεω"),
-        pattern: 17, // ἀναιρεω
-        vowel: Some(1),
-        words: 7,
-    },
-    StressClass {
-        name: Cow::Borrowed("ἀρνυμαι"),
-        pattern: 11, // στειχω
+        name: Cow::Borrowed("μετειμι"),
+        pattern: 21, // μετειμι
         vowel: Some(2),
-        words: 6,
-    },
-    StressClass {
-        name: Cow::Borrowed("πᾰσχω"),
-        pattern: 13, // πᾰσχω
-        vowel: Some(1),
-        words: 6,
-    },
-    StressClass {
-        name: Cow::Borrowed("ὑπᾰρχω"),
-        pattern: 19, // ὑπᾰρχω
-        vowel: Some(1),
         words: 6,
     },
     StressClass {
@@ -1508,33 +1586,69 @@ pub static CLASSES: [StressClass<'static>; 66] = [
         words: 5,
     },
     StressClass {
-        name: Cow::Borrowed("ἐπορον"),
-        pattern: 13, // πᾰσχω
+        name: Cow::Borrowed("περῐοραω"),
+        pattern: 10, // ἀναιρεω
         vowel: Some(2),
         words: 5,
     },
     StressClass {
-        name: Cow::Borrowed("δῐᾰφερω"),
-        pattern: 23, // δῐᾰφερω
+        name: Cow::Borrowed("φευγω"),
+        pattern: 12, // φευγω
         vowel: Some(1),
         words: 5,
     },
     StressClass {
+        name: Cow::Borrowed("ἐνδεω"),
+        pattern: 17, // ἐνδεω
+        vowel: Some(1),
+        words: 5,
+    },
+    StressClass {
+        name: Cow::Borrowed("ὑπᾰρχω"),
+        pattern: 18, // ὑπᾰρχω
+        vowel: Some(1),
+        words: 5,
+    },
+    StressClass {
+        name: Cow::Borrowed("χεω"),
+        pattern: 24, // χεω
+        vowel: Some(1),
+        words: 5,
+    },
+    StressClass {
+        name: Cow::Borrowed("δει"),
+        pattern: 0, // ἐχω
+        vowel: Some(0),
+        words: 4,
+    },
+    StressClass {
+        name: Cow::Borrowed("εἰμῐ"),
+        pattern: 2, // ἀξῐοω
+        vowel: Some(1),
+        words: 4,
+    },
+    StressClass {
         name: Cow::Borrowed("ἐξευρῐσκω"),
-        pattern: 10, // πᾰρερχομαι
+        pattern: 9, // προσᾰγω
         vowel: Some(1),
         words: 4,
     },
     StressClass {
-        name: Cow::Borrowed("κᾰτᾰβαινω"),
-        pattern: 15, // ἀφῑημῐ
+        name: Cow::Borrowed("ἀφῑημῐ"),
+        pattern: 11, // ἀφῑημῐ
+        vowel: Some(3),
+        words: 4,
+    },
+    StressClass {
+        name: Cow::Borrowed("εἰδον"),
+        pattern: 16, // εἰδον
         vowel: Some(1),
         words: 4,
     },
     StressClass {
-        name: Cow::Borrowed("ἀντιλεγω"),
-        pattern: 20, // ἀπειπον
-        vowel: Some(1),
+        name: Cow::Borrowed("ἐπῐκᾰλεω"),
+        pattern: 19, // ἐπῐκᾰλεω
+        vowel: Some(2),
         words: 4,
     },
     StressClass {
@@ -1544,44 +1658,50 @@ pub static CLASSES: [StressClass<'static>; 66] = [
         words: 4,
     },
     StressClass {
-        name: Cow::Borrowed("εἰδον"),
-        pattern: 21, // εἰδον
-        vowel: Some(1),
+        name: Cow::Borrowed("προωθεω"),
+        pattern: 22, // προωθεω
+        vowel: Some(2),
         words: 4,
     },
     StressClass {
         name: Cow::Borrowed("προβαλλω"),
-        pattern: 24, // προβαλλω
+        pattern: 25, // προβαλλω
         vowel: Some(1),
         words: 4,
     },
     StressClass {
         name: Cow::Borrowed("λᾰμβᾰνω"),
-        pattern: 25, // λᾰμβᾰνω
+        pattern: 26, // λᾰμβᾰνω
         vowel: Some(1),
         words: 4,
     },
     StressClass {
         name: Cow::Borrowed("ὀμνῡμῐ"),
-        pattern: 26, // ὀμνῡμῐ
+        pattern: 27, // ὀμνῡμῐ
         vowel: Some(2),
         words: 4,
     },
     StressClass {
-        name: Cow::Borrowed("τελεω"),
-        pattern: 27, // τελεω
-        vowel: Some(1),
-        words: 4,
+        name: Cow::Borrowed("ἀνιημῐ"),
+        pattern: 5, // ἀνᾰγω
+        vowel: Some(3),
+        words: 3,
     },
     StressClass {
         name: Cow::Borrowed("προειπον"),
-        pattern: 21, // εἰδον
+        pattern: 16, // εἰδον
         vowel: None,
         words: 3,
     },
     StressClass {
-        name: Cow::Borrowed("ἐπισκοπεω"),
-        pattern: 22, // ὠνεομαι
+        name: Cow::Borrowed("τελεω"),
+        pattern: 19, // ἐπῐκᾰλεω
+        vowel: Some(1),
+        words: 3,
+    },
+    StressClass {
+        name: Cow::Borrowed("κᾰτᾰβαινω"),
+        pattern: 23, // κᾰτᾰβαινω
         vowel: Some(1),
         words: 3,
     },
@@ -1592,51 +1712,63 @@ pub static CLASSES: [StressClass<'static>; 66] = [
         words: 3,
     },
     StressClass {
-        name: Cow::Borrowed("ὠχρῐω"),
-        pattern: 1, // ποιεω
-        vowel: Some(0),
+        name: Cow::Borrowed("προσᾰγω"),
+        pattern: 9, // προσᾰγω
+        vowel: Some(2),
         words: 2,
     },
     StressClass {
-        name: Cow::Borrowed("ἀγωνιζομαι"),
-        pattern: 3, // ὁρῐζω
-        vowel: Some(3),
+        name: Cow::Borrowed("ἀρᾰρῐσκω"),
+        pattern: 14, // ἀρᾰρῐσκω
+        vowel: Some(2),
         words: 2,
     },
     StressClass {
         name: Cow::Borrowed("ἐπορνῡμῐ"),
-        pattern: 19, // ὑπᾰρχω
+        pattern: 18, // ὑπᾰρχω
         vowel: Some(2),
         words: 2,
     },
     StressClass {
-        name: Cow::Borrowed("ὠνεομαι"),
-        pattern: 22, // ὠνεομαι
+        name: Cow::Borrowed("ἀντιλεγω"),
+        pattern: 20, // ἀπειπον
+        vowel: Some(1),
+        words: 2,
+    },
+    StressClass {
+        name: Cow::Borrowed("κᾰθῑημῐ"),
+        pattern: 23, // κᾰτᾰβαινω
         vowel: Some(2),
+        words: 2,
+    },
+    StressClass {
+        name: Cow::Borrowed("ἐνδῠω"),
+        pattern: 29, // ἐνδῠω
+        vowel: Some(0),
         words: 2,
     },
     StressClass {
         name: Cow::Borrowed("δᾰμαζω"),
-        pattern: 29, // δᾰμαζω
+        pattern: 30, // δᾰμαζω
         vowel: Some(1),
         words: 2,
     },
     StressClass {
-        name: Cow::Borrowed("περθω"),
-        pattern: 30, // περθω
-        vowel: Some(1),
-        words: 2,
-    },
-    StressClass {
-        name: Cow::Borrowed("ἀμῠσσω"),
-        pattern: 31, // ἀμῠσσω
-        vowel: Some(1),
-        words: 2,
+        name: Cow::Borrowed("περνημῐ"),
+        pattern: 0, // ἐχω
+        vowel: None,
+        words: 1,
     },
     StressClass {
         name: Cow::Borrowed("ἀλαομαι"),
         pattern: 1, // ποιεω
         vowel: None,
+        words: 1,
+    },
+    StressClass {
+        name: Cow::Borrowed("ζω"),
+        pattern: 1, // ποιεω
+        vowel: Some(0),
         words: 1,
     },
     StressClass {
@@ -1646,300 +1778,290 @@ pub static CLASSES: [StressClass<'static>; 66] = [
         words: 1,
     },
     StressClass {
-        name: Cow::Borrowed("περνημῐ"),
-        pattern: 2, // καθιζω
-        vowel: None,
-        words: 1,
-    },
-    StressClass {
-        name: Cow::Borrowed("φημῐ"),
-        pattern: 4, // προσερχομαι
+        name: Cow::Borrowed("ῥαινω"),
+        pattern: 2, // ἀξῐοω
         vowel: Some(0),
         words: 1,
     },
     StressClass {
-        name: Cow::Borrowed("χρη"),
-        pattern: 5, // ἀνῐστημῐ
-        vowel: None,
-        words: 1,
-    },
-    StressClass {
         name: Cow::Borrowed("κῐω"),
-        pattern: 6, // ζωννῡμῐ
+        pattern: 7, // ζωννῡμῐ
         vowel: Some(1),
         words: 1,
     },
     StressClass {
+        name: Cow::Borrowed("διπλοω"),
+        pattern: 10, // ἀναιρεω
+        vowel: Some(1),
+        words: 1,
+    },
+    StressClass {
+        name: Cow::Borrowed("ἐξικνεομαι"),
+        pattern: 10, // ἀναιρεω
+        vowel: Some(4),
+        words: 1,
+    },
+    StressClass {
+        name: Cow::Borrowed("ἐνῑημῐ"),
+        pattern: 13, // ἐνῑημῐ
+        vowel: Some(3),
+        words: 1,
+    },
+    StressClass {
+        name: Cow::Borrowed("ὠχρῐω"),
+        pattern: 14, // ἀρᾰρῐσκω
+        vowel: None,
+        words: 1,
+    },
+    StressClass {
+        name: Cow::Borrowed("ἐπιμιμνησκομαι"),
+        pattern: 15, // μῐμνησκω
+        vowel: Some(2),
+        words: 1,
+    },
+    StressClass {
+        name: Cow::Borrowed("ἀπολᾰμβᾰνω"),
+        pattern: 16, // εἰδον
+        vowel: Some(2),
+        words: 1,
+    },
+    StressClass {
         name: Cow::Borrowed("μειδᾰω"),
-        pattern: 8, // χεω
+        pattern: 17, // ἐνδεω
         vowel: Some(0),
         words: 1,
     },
     StressClass {
         name: Cow::Borrowed("δεξῐοομαι"),
-        pattern: 8, // χεω
+        pattern: 17, // ἐνδεω
         vowel: Some(2),
-        words: 1,
-    },
-    StressClass {
-        name: Cow::Borrowed("ἐξικνεομαι"),
-        pattern: 8, // χεω
-        vowel: Some(4),
-        words: 1,
-    },
-    StressClass {
-        name: Cow::Borrowed("ἐξῑημῐ"),
-        pattern: 10, // πᾰρερχομαι
-        vowel: Some(2),
-        words: 1,
-    },
-    StressClass {
-        name: Cow::Borrowed("αἰσθᾰνομαι"),
-        pattern: 11, // στειχω
-        vowel: Some(3),
-        words: 1,
-    },
-    StressClass {
-        name: Cow::Borrowed("ἀνειρομαι"),
-        pattern: 12, // ὑπᾰγω
-        vowel: Some(2),
-        words: 1,
-    },
-    StressClass {
-        name: Cow::Borrowed("ἀνερχομαι"),
-        pattern: 12, // ὑπᾰγω
-        vowel: Some(3),
-        words: 1,
-    },
-    StressClass {
-        name: Cow::Borrowed("ἀνιημῐ"),
-        pattern: 13, // πᾰσχω
-        vowel: Some(3),
         words: 1,
     },
     StressClass {
         name: Cow::Borrowed("δρᾱω"),
-        pattern: 16, // ἐπῐλᾰμβᾰνω
-        vowel: Some(0),
+        pattern: 22, // προωθεω
+        vowel: Some(1),
         words: 1,
     },
     StressClass {
-        name: Cow::Borrowed("ἀρᾰρῐσκω"),
-        pattern: 16, // ἐπῐλᾰμβᾰνω
-        vowel: Some(2),
+        name: Cow::Borrowed("μῡκᾰομαι"),
+        pattern: 22, // προωθεω
+        vowel: Some(3),
         words: 1,
     },
     StressClass {
-        name: Cow::Borrowed("ἐφῑημῐ"),
-        pattern: 17, // ἀναιρεω
-        vowel: Some(2),
+        name: Cow::Borrowed("περθω"),
+        pattern: 31, // περθω
+        vowel: Some(1),
         words: 1,
     },
 ];
 
 use AccentClass::*;
 
-/// Which class a word is of: 64 rules and 1,264 listed words.
+/// Which class a word is of: 65 rules and 1,280 listed words.
 pub const CLASS: Choice<'static, AccentClass> = flexion::choice! {
     rules {
-        "" => [Ἐχω 1033, Ποιεω 283, Καθιζω 165, Οἰομαι 140, Ὁρῐζω 74, Ἀνῐστημῐ 30, Ζωννῡμῐ 22, Τῐθημῐ 20, Ἡγεομαι 18, Χρᾰομαι 17, Προσερχομαι 17, Ἐξαιρεω 16, Χεω 15, Πᾰρεχω 12, Πᾰρερχομαι 11, Ὑπᾰγω 11, Δει 10, Λογῐζομαι 10, Ὑποκοριζομαι 9, Στειχω 8, Ἐνῑημῐ 8, Ἀφῑημῐ 7, Ἐπῐλᾰμβᾰνω 7, Ἀναιρεω 7, Ἀρνυμαι 6, Πᾰσχω 6, Ὑπᾰρχω 6, Θεᾰομαι 5, Ἐπορον 5, Δῐᾰφερω 5, Ἐξευρῐσκω 4, Κᾰτᾰβαινω 4, Ἀντιλεγω 4, Ἀπειπον 4, Εἰδον 4, Προβαλλω 4, Λᾰμβᾰνω 4, Ὀμνῡμῐ 4, Τελεω 4, Προειπον 3, Ἐπισκοπεω 3, Προϊσχω 3, Ὠχρῐω 2, Ἀγωνιζομαι 2, Ἐπορνῡμῐ 2, Ὠνεομαι 2, Δᾰμαζω 2, Περθω 2, Ἀμῠσσω 2, Ἀλαομαι 1, Μωμᾰομαι 1, Περνημῐ 1, Φημῐ 1, Χρη 1, Κῐω 1, Μειδᾰω 1, Δεξῐοομαι 1, Ἐξικνεομαι 1, Ἐξῑημῐ 1, Αἰσθᾰνομαι 1, Ἀνειρομαι 1, Ἀνερχομαι 1, Ἀνιημῐ 1, Δρᾱω 1, Ἀρᾰρῐσκω 1, Ἐφῑημῐ 1],
-        "α" => [Ἐνῑημῐ 2, Ἐχω 1, Θεᾰομαι 1],
-        "ε" => [Οἰομαι 5],
-        "ι" => [Οἰομαι 111, Ἀνῐστημῐ 30, Ζωννῡμῐ 22, Τῐθημῐ 20, Ἡγεομαι 18, Χρᾰομαι 16, Προσερχομαι 16, Πᾰρερχομαι 11, Λογῐζομαι 10, Ὑποκοριζομαι 9, Ἐχω 8, Ἀφῑημῐ 7, Ἐνῑημῐ 6, Ἀρνυμαι 6, Ὀμνῡμῐ 4, Δει 3, Θεᾰομαι 3, Ἐπορον 2, Ἀγωνιζομαι 2, Ἐπορνῡμῐ 2, Ὠνεομαι 2, Ποιεω 1, Ἐξαιρεω 1, Ἀλαομαι 1, Μωμᾰομαι 1, Περνημῐ 1, Φημῐ 1, Δεξῐοομαι 1, Ἐξικνεομαι 1, Ἐξῑημῐ 1, Αἰσθᾰνομαι 1, Ἀνειρομαι 1, Ἀνερχομαι 1, Ἀνιημῐ 1, Ἐφῑημῐ 1],
-        "αι" => [Οἰομαι 104, Ἡγεομαι 18, Προσερχομαι 16, Χρᾰομαι 12, Πᾰρερχομαι 11, Λογῐζομαι 10, Ὑποκοριζομαι 8, Ἀνῐστημῐ 6, Ἀρνυμαι 6, Ἐχω 5, Τῐθημῐ 5, Θεᾰομαι 3, Ἐπορον 2, Ἀγωνιζομαι 2, Ὠνεομαι 2, Ἐξαιρεω 1, Ἀφῑημῐ 1, Ἀλαομαι 1, Μωμᾰομαι 1, Δεξῐοομαι 1, Ἐξικνεομαι 1, Αἰσθᾰνομαι 1, Ἀνειρομαι 1, Ἀνερχομαι 1],
-        "αμαι" => [Ἀνῐστημῐ 6, Οἰομαι 1],
-        "ιμαι" => [Τῐθημῐ 4, Ἐχω 1, Οἰομαι 1],
-        "δομαι" => [Οἰομαι 10],
-        "εομαι" => [Ἡγεομαι 12, Προσερχομαι 6, Χρᾰομαι 5, Οἰομαι 3, Ὠνεομαι 1, Ἐξικνεομαι 1],
-        "ζομαι" => [Οἰομαι 20, Λογῐζομαι 5, Ἀρνυμαι 2, Ἀγωνιζομαι 2, Ὑποκοριζομαι 1],
-        "λομαι" => [Οἰομαι 4, Ὑποκοριζομαι 3],
-        "ινομαι" => [Οἰομαι 5, Ὑποκοριζομαι 3],
-        "οομαι" => [Προσερχομαι 4, Οἰομαι 3, Χρᾰομαι 3, Δεξῐοομαι 1],
-        "ερομαι" => [Ἀρνυμαι 3, Οἰομαι 1],
-        "χομαι" => [Πᾰρερχομαι 11, Οἰομαι 9, Προσερχομαι 2, Λογῐζομαι 2, Ἐπορον 1, Ἀνερχομαι 1],
-        "μι" => [Ἀνῐστημῐ 24, Ζωννῡμῐ 22, Τῐθημῐ 15, Ἐνῑημῐ 6, Ἀφῑημῐ 6, Οἰομαι 5, Χρᾰομαι 4, Ὀμνῡμῐ 4, Δει 2, Ἐπορνῡμῐ 2, Ποιεω 1, Ὑποκοριζομαι 1, Περνημῐ 1, Φημῐ 1, Ἐξῑημῐ 1, Ἀνιημῐ 1, Ἐφῑημῐ 1],
-        "ημι" => [Ἀνῐστημῐ 24, Τῐθημῐ 10, Ἀφῑημῐ 6, Ποιεω 1, Ζωννῡμῐ 1, Δει 1, Ἐνῑημῐ 1, Περνημῐ 1, Φημῐ 1, Ἐξῑημῐ 1, Ἀνιημῐ 1, Ἐφῑημῐ 1],
+        "" => [Ἐχω 819, Ποιεω 276, Ἀξῐοω 216, Σῠνᾰγω 173, Καθιζω 164, Ὁρῐζω 55, Ἀνῐστημῐ 30, Ἀνατρεχω 24, Ἀνᾰγω 23, Στειχω 22, Ζωννῡμῐ 22, Τῐθημῐ 22, Προσερχομαι 18, Ἡγεομαι 15, Χρᾰομαι 13, Πᾰρερχομαι 13, Λογῐζομαι 10, Ἀναιρεω 10, Ῥηγνῡμῐ 10, Πᾰρεχω 9, Ἀνᾰβλᾰστᾰνω 7, Γῡροω 7, Μῐμνησκω 7, Μετειμι 6, Θεᾰομαι 5, Περῐοραω 5, Φευγω 5, Ἐνδεω 5, Ὑπᾰρχω 5, Χεω 5, Δει 4, Εἰμῐ 4, Ἐξευρῐσκω 4, Ἀφῑημῐ 4, Εἰδον 4, Ἐπῐκᾰλεω 4, Ἀπειπον 4, Προωθεω 4, Προβαλλω 4, Λᾰμβᾰνω 4, Ὀμνῡμῐ 4, Ἀνιημῐ 3, Προειπον 3, Τελεω 3, Κᾰτᾰβαινω 3, Προϊσχω 3, Προσᾰγω 2, Ἀρᾰρῐσκω 2, Ἐπορνῡμῐ 2, Ἀντιλεγω 2, Κᾰθῑημῐ 2, Ἐνδῠω 2, Δᾰμαζω 2, Περνημῐ 1, Ἀλαομαι 1, Ζω 1, Μωμᾰομαι 1, Ῥαινω 1, Κῐω 1, Διπλοω 1, Ἐξικνεομαι 1, Ἐνῑημῐ 1, Ὠχρῐω 1, Ἐπιμιμνησκομαι 1, Ἀπολᾰμβᾰνω 1, Μειδᾰω 1, Δεξῐοομαι 1, Δρᾱω 1, Μῡκᾰομαι 1, Περθω 1],
+        "α" => [Ῥηγνῡμῐ 2, Ἐχω 1, Θεᾰομαι 1],
+        "ε" => [Σῠνᾰγω 5],
+        "ι" => [Σῠνᾰγω 116, Ἀνῐστημῐ 30, Ζωννῡμῐ 22, Τῐθημῐ 22, Προσερχομαι 16, Ἡγεομαι 15, Πᾰρερχομαι 13, Χρᾰομαι 12, Ἐχω 10, Λογῐζομαι 10, Ἀνατρεχω 8, Ῥηγνῡμῐ 8, Ἀνᾰγω 7, Μετειμι 6, Ἀφῑημῐ 4, Ὀμνῡμῐ 4, Θεᾰομαι 3, Ἀνιημῐ 3, Ἀναιρεω 2, Ἀνᾰβλᾰστᾰνω 2, Εἰμῐ 2, Ἐπορνῡμῐ 2, Κᾰθῑημῐ 2, Ἀξῐοω 1, Στειχω 1, Δει 1, Προσᾰγω 1, Ἀρᾰρῐσκω 1, Περνημῐ 1, Ἀλαομαι 1, Μωμᾰομαι 1, Ἐξικνεομαι 1, Ἐνῑημῐ 1, Ἐπιμιμνησκομαι 1, Δεξῐοομαι 1, Μῡκᾰομαι 1],
+        "αι" => [Σῠνᾰγω 109, Προσερχομαι 16, Ἡγεομαι 15, Χρᾰομαι 12, Πᾰρερχομαι 11, Λογῐζομαι 10, Ἀνατρεχω 7, Ἀνᾰγω 7, Ἀνῐστημῐ 6, Ἐχω 5, Τῐθημῐ 5, Θεᾰομαι 3, Ἀναιρεω 2, Ἀνᾰβλᾰστᾰνω 2, Ἀνιημῐ 2, Στειχω 1, Ἀρᾰρῐσκω 1, Κᾰθῑημῐ 1, Ἀλαομαι 1, Μωμᾰομαι 1, Ἐξικνεομαι 1, Ἐπιμιμνησκομαι 1, Δεξῐοομαι 1, Μῡκᾰομαι 1],
+        "αμαι" => [Ἀνῐστημῐ 6, Σῠνᾰγω 1],
+        "ιμαι" => [Τῐθημῐ 4, Ἐχω 1, Σῠνᾰγω 1],
+        "δομαι" => [Σῠνᾰγω 10],
+        "εομαι" => [Ἡγεομαι 10, Προσερχομαι 6, Χρᾰομαι 5, Σῠνᾰγω 3, Ἀναιρεω 2, Ἀρᾰρῐσκω 1, Ἐξικνεομαι 1],
+        "ζομαι" => [Σῠνᾰγω 23, Λογῐζομαι 5, Ἀνᾰγω 2],
+        "λομαι" => [Σῠνᾰγω 4, Ἀνατρεχω 3],
+        "ινομαι" => [Σῠνᾰγω 5, Ἀνατρεχω 3],
+        "οομαι" => [Προσερχομαι 4, Σῠνᾰγω 3, Χρᾰομαι 3, Δεξῐοομαι 1],
+        "ρομαι" => [Ἀνᾰγω 4, Σῠνᾰγω 3, Λογῐζομαι 2, Ἀνατρεχω 1],
+        "χομαι" => [Πᾰρερχομαι 11, Σῠνᾰγω 9, Προσερχομαι 2, Λογῐζομαι 2, Ἀνᾰβλᾰστᾰνω 1, Ἀνιημῐ 1],
+        "μι" => [Ἀνῐστημῐ 24, Ζωννῡμῐ 22, Τῐθημῐ 17, Ῥηγνῡμῐ 8, Μετειμι 6, Σῠνᾰγω 5, Ἀφῑημῐ 4, Ὀμνῡμῐ 4, Ἐχω 2, Πᾰρερχομαι 2, Εἰμῐ 2, Ἐπορνῡμῐ 2, Ἀξῐοω 1, Ἀνατρεχω 1, Ἀνιημῐ 1, Προσᾰγω 1, Κᾰθῑημῐ 1, Περνημῐ 1, Ἐνῑημῐ 1],
+        "ημι" => [Ἀνῐστημῐ 24, Τῐθημῐ 10, Ἀφῑημῐ 4, Πᾰρερχομαι 2, Ἐχω 1, Ἀξῐοω 1, Ζωννῡμῐ 1, Εἰμῐ 1, Ἀνιημῐ 1, Προσᾰγω 1, Κᾰθῑημῐ 1, Περνημῐ 1, Ἐνῑημῐ 1],
         "θημι" => [Τῐθημῐ 9],
         "τημι" => [Ἀνῐστημῐ 19, Ζωννῡμῐ 1],
-        "ιμι" => [Τῐθημῐ 5, Χρᾰομαι 4, Ἐνῑημῐ 3, Οἰομαι 1, Δει 1],
-        "υμι" => [Ζωννῡμῐ 21, Ὀμνῡμῐ 4, Ἐνῑημῐ 2, Ἐπορνῡμῐ 2, Οἰομαι 1, Ὑποκοριζομαι 1],
-        "ωμι" => [Οἰομαι 3],
+        "ιμι" => [Τῐθημῐ 7, Ῥηγνῡμῐ 6, Μετειμι 6, Ἐχω 1, Σῠνᾰγω 1, Εἰμῐ 1],
+        "υμι" => [Ζωννῡμῐ 21, Ὀμνῡμῐ 4, Ῥηγνῡμῐ 2, Ἐπορνῡμῐ 2, Σῠνᾰγω 1, Ἀνατρεχω 1],
+        "ωμι" => [Σῠνᾰγω 3],
         "οι" => [Ἐχω 2],
-        "ν" => [Οἰομαι 16, Ἀπειπον 4, Ἐπορον 3, Εἰδον 3, Προειπον 3, Πᾰσχω 2, Στειχω 1],
+        "ν" => [Σῠνᾰγω 16, Ἀπειπον 4, Ἀνᾰβλᾰστᾰνω 3, Εἰδον 3, Προειπον 3, Φευγω 2, Στειχω 1],
         "πον" => [Ἀπειπον 4, Προειπον 3, Εἰδον 1],
-        "ω" => [Ἐχω 1020, Ποιεω 282, Καθιζω 165, Ὁρῐζω 74, Ἐξαιρεω 15, Χεω 15, Πᾰρεχω 12, Ὑπᾰγω 11, Δει 7, Στειχω 7, Ἐπῐλᾰμβᾰνω 7, Ἀναιρεω 7, Οἰομαι 6, Ὑπᾰρχω 6, Δῐᾰφερω 5, Πᾰσχω 4, Ἐξευρῐσκω 4, Κᾰτᾰβαινω 4, Ἀντιλεγω 4, Προβαλλω 4, Λᾰμβᾰνω 4, Τελεω 4, Ἐπισκοπεω 3, Προϊσχω 3, Ὠχρῐω 2, Δᾰμαζω 2, Περθω 2, Ἀμῠσσω 2, Χρᾰομαι 1, Προσερχομαι 1, Εἰδον 1, Κῐω 1, Μειδᾰω 1, Δρᾱω 1, Ἀρᾰρῐσκω 1],
-        "αω" => [Ἐχω 59, Ποιεω 58, Ἀναιρεω 2, Λᾰμβᾰνω 2, Οἰομαι 1, Χρᾰομαι 1, Ἐξαιρεω 1, Χεω 1, Ἐξευρῐσκω 1, Ἐπισκοπεω 1, Μειδᾰω 1, Δρᾱω 1],
-        "οραω" => [Ἀναιρεω 2, Λᾰμβᾰνω 2, Ἐξαιρεω 1, Χεω 1, Ἐξευρῐσκω 1, Ἐπισκοπεω 1],
+        "ω" => [Ἐχω 804, Ποιεω 276, Ἀξῐοω 215, Καθιζω 164, Ὁρῐζω 55, Σῠνᾰγω 34, Στειχω 20, Ἀνατρεχω 16, Ἀνᾰγω 16, Πᾰρεχω 9, Ἀναιρεω 8, Γῡροω 7, Μῐμνησκω 7, Περῐοραω 5, Ἐνδεω 5, Ὑπᾰρχω 5, Χεω 5, Ἐξευρῐσκω 4, Ἐπῐκᾰλεω 4, Προωθεω 4, Προβαλλω 4, Λᾰμβᾰνω 4, Φευγω 3, Δει 3, Τελεω 3, Κᾰτᾰβαινω 3, Προϊσχω 3, Ἀνᾰβλᾰστᾰνω 2, Εἰμῐ 2, Ἀντιλεγω 2, Ἐνδῠω 2, Δᾰμαζω 2, Προσερχομαι 1, Χρᾰομαι 1, Εἰδον 1, Προσᾰγω 1, Ἀρᾰρῐσκω 1, Ζω 1, Ῥαινω 1, Κῐω 1, Διπλοω 1, Ὠχρῐω 1, Ἀπολᾰμβᾰνω 1, Μειδᾰω 1, Δρᾱω 1, Περθω 1],
+        "αω" => [Ποιεω 57, Ἀξῐοω 35, Ἐχω 26, Περῐοραω 4, Προωθεω 2, Λᾰμβᾰνω 2, Σῠνᾰγω 1, Χρᾰομαι 1, Ἐξευρῐσκω 1, Μειδᾰω 1, Δρᾱω 1],
+        "οραω" => [Περῐοραω 4, Λᾰμβᾰνω 2, Ἀξῐοω 1, Ἐξευρῐσκω 1],
         "βω" => [Ἐχω 11],
-        "γω" => [Ἐχω 32, Ὑπᾰγω 8, Πᾰρεχω 3, Στειχω 1, Ἀναιρεω 1, Πᾰσχω 1, Ἐξευρῐσκω 1, Ἀντιλεγω 1],
-        "αγω" => [Ὑπᾰγω 7, Πᾰρεχω 3, Ἐχω 2, Ἀναιρεω 1],
-        "δω" => [Ἐχω 19, Ἐπῐλᾰμβᾰνω 1],
-        "εω" => [Ἐχω 177, Ποιεω 171, Χεω 12, Καθιζω 5, Τελεω 4, Ὁρῐζω 3, Ἀναιρεω 3, Ἐξαιρεω 2, Ἀντιλεγω 2, Ἐπισκοπεω 2, Οἰομαι 1],
-        "γεω" => [Ποιεω 27, Ἐχω 13],
-        "ικεω" => [Ἐχω 11, Ποιεω 1],
-        "πεω" => [Ποιεω 5, Ἐχω 2, Χεω 2, Ἐπισκοπεω 2],
-        "ιρεω" => [Ἐχω 3, Ἀναιρεω 3, Ὁρῐζω 2, Ἐξαιρεω 2, Ἀντιλεγω 1],
-        "τεω" => [Ἐχω 24, Ποιεω 13],
-        "ζω" => [Ἐχω 150, Καθιζω 115, Ὁρῐζω 8, Δει 2, Ὠχρῐω 1, Δᾰμαζω 1],
-        "αζω" => [Ἐχω 94, Ὁρῐζω 4, Δει 1, Δᾰμαζω 1],
-        "ιζω" => [Καθιζω 114, Ἐχω 39, Ὁρῐζω 3],
+        "γω" => [Ἐχω 30, Ἀνᾰγω 8, Στειχω 4, Σῠνᾰγω 2, Καθιζω 1, Φευγω 1, Ἐξευρῐσκω 1, Προσᾰγω 1, Ἀντιλεγω 1],
+        "αγω" => [Ἀνᾰγω 8, Σῠνᾰγω 2, Στειχω 2, Προσᾰγω 1],
+        "δω" => [Ἐχω 19, Μῐμνησκω 1],
+        "εω" => [Ποιεω 167, Ἀξῐοω 152, Ἐχω 38, Ἀναιρεω 8, Χεω 5, Γῡροω 4, Ἐνδεω 4, Ἐπῐκᾰλεω 4, Τελεω 3, Καθιζω 2, Προωθεω 2, Σῠνᾰγω 1, Ὁρῐζω 1, Ἀνᾰγω 1, Περῐοραω 1],
+        "γεω" => [Ποιεω 27, Ἀξῐοω 13, Ἐχω 1],
+        "νδεω" => [Ἐνδεω 2, Ποιεω 1],
+        "λεω" => [Ἀξῐοω 21, Ποιεω 8, Ἐχω 6, Ἐπῐκᾰλεω 4, Χεω 1, Τελεω 1],
+        "ρεω" => [Ποιεω 30, Ἀξῐοω 9, Ἐχω 8, Ἀναιρεω 8, Ὁρῐζω 1, Ἀνᾰγω 1, Γῡροω 1, Τελεω 1],
+        "ιρεω" => [Ἀναιρεω 8, Ἐχω 2, Ἀνᾰγω 1],
+        "τεω" => [Ἀξῐοω 22, Ποιεω 13, Ἐχω 2],
+        "ζω" => [Ἐχω 151, Καθιζω 115, Ὁρῐζω 9, Εἰμῐ 2, Δᾰμαζω 1, Ζω 1],
+        "αζω" => [Ἐχω 93, Ὁρῐζω 5, Εἰμῐ 1, Δᾰμαζω 1],
+        "ιζω" => [Καθιζω 114, Ἐχω 41, Ὁρῐζω 3],
         "υζω" => [Ἐχω 8],
-        "ειω" => [Ἐχω 9],
-        "κω" => [Ἐχω 38, Ὁρῐζω 6, Ἐπῐλᾰμβᾰνω 5, Ὑπᾰρχω 3, Ἐξευρῐσκω 2, Δει 1, Λᾰμβᾰνω 1, Προϊσχω 1, Ἀρᾰρῐσκω 1],
+        "θω" => [Ἐχω 20, Σῠνᾰγω 1, Στειχω 1, Περθω 1],
+        "ιω" => [Ἐχω 28, Καθιζω 1, Ὁρῐζω 1, Κῐω 1, Ὠχρῐω 1],
+        "κω" => [Ἐχω 39, Ὁρῐζω 6, Μῐμνησκω 4, Ὑπᾰρχω 3, Ἐξευρῐσκω 2, Δει 1, Λᾰμβᾰνω 1, Προϊσχω 1, Ἀρᾰρῐσκω 1],
         "ηκω" => [Ἐχω 6, Ὑπᾰρχω 3],
         "λω" => [Ἐχω 22, Καθιζω 12, Προβαλλω 4],
         "βαλλω" => [Προβαλλω 4],
         "ελλω" => [Καθιζω 8, Ἐχω 3],
-        "νω" => [Ἐχω 58, Ὁρῐζω 51, Καθιζω 15, Ἐξαιρεω 12, Κᾰτᾰβαινω 4, Ὑπᾰγω 2, Δει 1, Ἐπῐλᾰμβᾰνω 1, Ἀναιρεω 1, Δῐᾰφερω 1, Λᾰμβᾰνω 1, Δᾰμαζω 1],
-        "ανω" => [Ἐχω 22, Ἐξαιρεω 12, Ὑπᾰγω 1, Ἐπῐλᾰμβᾰνω 1, Ἀναιρεω 1, Δῐᾰφερω 1, Λᾰμβᾰνω 1],
-        "ινω" => [Ὁρῐζω 28, Ἐχω 20, Καθιζω 8, Κᾰτᾰβαινω 4, Δει 1],
-        "βαινω" => [Κᾰτᾰβαινω 4, Ἐχω 3],
-        "οω" => [Ποιεω 53, Ἐχω 43, Χεω 2, Οἰομαι 1, Προσερχομαι 1, Δει 1],
+        "νω" => [Ἐχω 48, Ὁρῐζω 34, Καθιζω 16, Ἀνατρεχω 14, Σῠνᾰγω 12, Στειχω 7, Ἀνᾰγω 6, Κᾰτᾰβαινω 3, Ἀνᾰβλᾰστᾰνω 2, Δει 1, Λᾰμβᾰνω 1, Δᾰμαζω 1, Ῥαινω 1, Ἀπολᾰμβᾰνω 1],
+        "ανω" => [Ἐχω 23, Ἀνᾰγω 6, Στειχω 6, Σῠνᾰγω 1, Ἀνᾰβλᾰστᾰνω 1, Λᾰμβᾰνω 1, Ἀπολᾰμβᾰνω 1],
+        "βαινω" => [Κᾰτᾰβαινω 3, Ἐχω 2, Σῠνᾰγω 1, Ἀνᾰβλᾰστᾰνω 1],
+        "οω" => [Ποιεω 52, Ἀξῐοω 28, Ἐχω 15, Γῡροω 3, Σῠνᾰγω 1, Προσερχομαι 1, Ἐνδεω 1, Διπλοω 1],
         "τοω" => [Ποιεω 6],
-        "πω" => [Ἐχω 22, Στειχω 3, Εἰδον 1, Προϊσχω 1],
+        "πω" => [Ἐχω 21, Στειχω 3, Εἰδον 1, Προϊσχω 1, Ἐνδῠω 1],
         "ιπω" => [Στειχω 3, Ἐχω 1],
-        "ρω" => [Ἐχω 28, Καθιζω 15, Δῐᾰφερω 4, Ὁρῐζω 1],
-        "ερω" => [Ἐχω 9, Δῐᾰφερω 4, Καθιζω 1],
-        "σω" => [Ἐχω 55, Ἀμῠσσω 2, Στειχω 1, Περθω 1],
-        "τω" => [Ἐχω 57, Καθιζω 1, Οἰομαι 1, Ὁρῐζω 1, Ὑπᾰγω 1, Ὑπᾰρχω 1],
-        "υω" => [Ἐχω 157, Οἰομαι 1, Πᾰσχω 1, Ἀντιλεγω 1],
+        "ρω" => [Ἐχω 28, Καθιζω 15, Σῠνᾰγω 4, Ὁρῐζω 2],
+        "ερω" => [Ἐχω 9, Σῠνᾰγω 4, Καθιζω 1],
+        "σω" => [Ἐχω 55, Στειχω 2, Μῐμνησκω 2],
+        "τω" => [Ἐχω 54, Σῠνᾰγω 4, Καθιζω 1, Ὁρῐζω 1, Στειχω 1, Πᾰρεχω 1],
+        "υω" => [Ἐχω 154, Σῠνᾰγω 7, Φευγω 1, Ἀντιλεγω 1, Ἐνδῠω 1],
+        "λυω" => [Ἐχω 6, Σῠνᾰγω 5, Φευγω 1],
         "φω" => [Ἐχω 17],
-        "χω" => [Ἐχω 20, Πᾰρεχω 9, Ὁρῐζω 3, Πᾰσχω 2, Ὑπᾰρχω 2, Στειχω 1, Προϊσχω 1],
-        "εχω" => [Πᾰρεχω 9, Ἐχω 3, Ὁρῐζω 3, Πᾰσχω 1],
+        "χω" => [Ἐχω 19, Πᾰρεχω 8, Ἀνατρεχω 2, Στειχω 2, Ὑπᾰρχω 2, Σῠνᾰγω 1, Ὁρῐζω 1, Ἀνᾰγω 1, Φευγω 1, Προϊσχω 1],
     }
     listed {
         Ἐχω => [
-            "αγαλλιαω", "αγκυλοω", "αγνευω", "αγνοεω", "αγραυλεω", "αγρεω", "αδηλοω", "αδικεω",
-            "αδω", "αειδω", "αειρω", "αεξω", "αθανατιζω", "αιρεω", "αισσω", "αισχοω", "αισχρουργεω",
-            "αιτιζω", "αιχμαζω", "αιχμαλοω", "ακοντιζω", "ακουω", "ακριβοω", "αλγεω", "αλειφω",
-            "αλεξω", "αλεω", "αλιευω", "αλιζω", "αλινω", "αλλοιοω", "αλλοτριοω", "αλφανω",
-            "αμαυροω", "αμειβω", "αμφικαλυπτω", "αναβοαω", "αναγκαζω", "αναισσω", "ανακαλεω",
-            "αναλισκω", "αναψυχω", "ανδανω", "ανοιγω", "ανορουω", "ανταναλυω", "αντεπιβουλευω",
-            "αντεπιπλεω", "αντεραω", "αντιαω", "ανυω", "αξιοω", "απαγχοναω", "απαγχονεω", "απαγχω",
-            "απακριβοω", "απανταω", "απαξιοω", "απαρεσκω", "απελευθεροω", "απεραω", "απλοω",
-            "αποδυω", "αποθραυω", "αποκαλυπτω", "απολυτροω", "απορεω", "απτω", "αργεω", "αρδω",
-            "αρεσκω", "αριθμεω", "αρκεω", "αρμοζω", "αροω", "αρπαζω", "αρρητουργεω", "αρχω", "ασαω",
-            "αστραπτω", "ατιταλλω", "αυξανω", "αυω", "αφραινω", "αφυπνιζω", "βαινω", "βαμβαινω",
-            "βαπτιζω", "βασταζω", "βιβαζω", "βλαπτω", "βλαστανω", "βλεμεαινω", "βλεπω", "βλιττω",
-            "βλυζω", "βρασσω", "βρεχω", "βρυαζω", "βρυκω", "βρυχω", "γαμιζω", "γανυμαι", "γηρασκω",
+            "αγνευω", "αγρεω", "αδω", "αειδω", "αειρω", "αεξω", "αθανατιζω", "αθροιζω", "αισσω",
+            "αιτιζω", "αιχμαζω", "ακοντιζω", "ακουω", "αλειφω", "αλεξω", "αλιευω", "αλιζω",
+            "αλφανω", "αμειβω", "αμφικαλυπτω", "αναβοαω", "αναγκαζω", "αναισσω", "αναλισκω",
+            "αναχριω", "αναψυχω", "ανδανω", "ανοιγω", "ανορουω", "αντεπιβουλευω", "αντεπιπλεω",
+            "ανυω", "απαγχω", "απακριβοω", "απαρεσκω", "αποδυω", "αποθραυω", "αποκαλυπτω",
+            "απολυτροω", "απτω", "αρδω", "αρεσκω", "αριθμεω", "αρμοζω", "αροω", "αρπαζω", "αρχω",
+            "αστραπτω", "ατιταλλω", "αυξανω", "αυω", "αφυπνιζω", "βαπτιζω", "βασταζω", "βδεω",
+            "βιβαζω", "βινεω", "βινητιαω", "βλαπτω", "βλαστανω", "βλεπω", "βλιττω", "βλυζω",
+            "βρασσω", "βρεχω", "βρυαζω", "βρυκω", "βρυχω", "γαμιζω", "γαναω", "γανυμαι", "γηρασκω",
             "γιγνομαι", "γλυφω", "γναμπτω", "γοαω", "γραω", "γρυλιζω", "δαιζω", "δαρθανω",
             "δειγματιζω", "δειδω", "δεμω", "δηιοω", "δηοω", "διαβαινω", "διαιταω", "διαλεγω",
-            "διαμηνυω", "διαπερθω", "διαρκεω", "διαρπαζω", "διασκευαζω", "διασωζω", "διαχεω",
-            "διδασκω", "διδρασκω", "δικαζω", "δοξαζω", "δραπετευω", "δυπτω", "δυω", "εαω",
-            "εγκαταλεγω", "εθελω", "εικαζω", "εικω", "ειλω", "εισακουω", "εκγαμιζω", "εκδιωκω",
-            "εκδυω", "εκκρυπτω", "εκλεγω", "εκφερω", "ελασσοω", "ελαυνω", "ελαω", "ελεγχω", "ελεεω",
-            "ελελιζω", "ελευθεροω", "ελκυω", "ελκω", "ελπω", "εμεω", "εμπαιζω", "εναριζω", "ενδυω",
-            "εντυγχανω", "ενυπνιαζω", "εξαγρεω", "εξαναλυω", "εξαρπαζω", "εξαρταω", "εξαρτυω",
-            "εξασθενεω", "εξεραω", "εξεστι", "εξεταζω", "εξισοω", "εξομολογεω", "εξυπνιζω",
-            "εορταζω", "επαινεω", "επαισσω", "επαλθαινω", "επαναλυω", "επαναχωρεω", "επαπολυω",
-            "επαρχω", "επειγω", "επενδυνω", "επευφημεω", "επιγιγνωσκω", "επιληθω", "επιμειδαω",
-            "επιτρεχω", "επιχειρεω", "επονομαζω", "επουλοω", "εραω", "ερδω", "ερεεινω", "ερειδω",
-            "ερειπω", "ερεσσω", "ερευθω", "ερεφω", "ερημοω", "ερπω", "ερρω", "ερυθραινω", "ερυκω",
-            "ερυω", "ερωταω", "εσθιω", "ετεροζυγεω", "ευδω", "ευθενεω", "ευλογεω", "ευναω",
-            "εφανδανω", "εφελκω", "εφορμαω", "εφορμεω", "εχθω", "εχω", "εψω", "ηβαω", "ηδυνω",
-            "ηθολογεω", "ηλοω", "ηχεω", "θαλλω", "θαπτω", "θιγγανω", "θναισκω", "θοαζω", "θρασσω",
-            "θραυω", "θυω", "θωαδδω", "θωαζω", "θωεω", "ιαινω", "ιδροω", "ιζω", "ικω", "ιναω",
-            "ινεω", "ιουδαιζω", "ισοθεοω", "ισορροπεω", "ιχθυολογεω", "καθευδω", "καθημαι",
-            "καθιζανω", "καιω", "κακοω", "καλεω", "καλυπτω", "καμπτω", "καπτω", "καταβοαω",
-            "καταδιωκω", "καταδυω", "καταλεγω", "καταναγκαζω", "καταπαιδεραστεω", "καταπετροω",
-            "καταργεω", "κατασκηνοω", "καταστρεφω", "καταφρονεω", "κατειργω", "κατεπειγω",
-            "κατερυω", "κατηγορεω", "κατισχυω", "κατοικεω", "κεαζω", "κειμαι", "κελλω", "κευθω",
-            "κηδω", "κλαζω", "κλειδοω", "κλεπτω", "κναπτω", "κνιζω", "κολοβοω", "κονιω", "κορυσσω",
-            "κραζω", "κρατευω", "κρητιζω", "κρωζω", "κτιζω", "κυλινδω", "λαγαιω", "λαγχανω", "λαθω",
-            "λαικαζω", "λαιφασσω", "λαμπω", "λαπτω", "λασκω", "λατρειω", "λαφυσσω", "λαχαινω",
-            "λεγω", "λιζω", "λιμαινω", "λιμναζω", "λουω", "λυζω", "λυπεω", "λυω", "μανθανω",
-            "μαρμαιρω", "μαστιζω", "μειλισσω", "μελλω", "μελπω", "μελω", "μενω", "μεταλαγχανω",
-            "μηδιζω", "μυκτηριζω", "μωλεω", "ναιω", "νασσω", "νεκραγωγεω", "νηστευω", "νιζω",
-            "νοσοκομεω", "νουθετεω", "ξεω", "ξυγκινδυνευω", "ξυμφερω", "ξυναγω", "ξυναδικεω",
-            "ξυσκοταζω", "ξυσσωζω", "ξυστρατευω", "οδηγεω", "οικειοω", "οιμωζω", "ολισθανω",
-            "ομοιοω", "ομολογεω", "ονομαζω", "ορεγω", "ορθοω", "ορμαινω", "ορμαω", "ορυσσω",
-            "ουταω", "οφειλω", "οφελλω", "οχεω", "παγιδευω", "παιζω", "παλλω", "παραινεω",
-            "παραλαμβανω", "παρατυγχανω", "παρεκτρεπω", "πατασσω", "πειθω", "πειρω", "πεκω",
-            "πεπνυμαι", "περιθαλπω", "περικλειω", "περιφερω", "πεσσω", "πιεζω", "πλαζω", "πλεκω",
-            "πληθω", "πλησσω", "πλωω", "πνιγω", "ποθεω", "πραδδω", "πρασσω", "πραττω", "πρηθω",
-            "προετοιμαζω", "προμηνυω", "προοφειλω", "προσαυδαω", "προσφερω", "προυφειλω", "πτησσω",
-            "πτισσω", "πτοεω", "πτυσσω", "πτυω", "πυρραζω", "πωλεω", "ραπτω", "ρεζω", "ρεμβω",
-            "ρεπω", "ριπταζω", "ριπτω", "ρωμαιζω", "σαβαζω", "σαινω", "σαιρω", "σαμαινω", "σαοω",
-            "σαττω", "σευω", "σηθω", "σηκοω", "σημειοω", "σηπω", "σιζω", "σκανδαλιζω", "σκαπτω",
-            "σκηπτω", "σκιαζω", "σκυδμαινω", "σκυλευω", "σκυλλω", "σμηχω", "σοεω", "σπενδω",
-            "σπερχω", "σπευδω", "σπιζω", "στασιαζω", "σταυροω", "στεινω", "στεργω", "στεφω",
-            "στιγματιζω", "στιζω", "στιλβω", "στραβιζω", "στρεφω", "συγκινδυνευω", "συγκρυπτω",
-            "συμβουλευω", "συμφερω", "συναγω", "συναδικεω", "συναναστρεφω", "συναπτω", "συναρπαζω",
-            "συνθραυω", "συντειχιζω", "συντυγχανω", "σφιγγω", "σφυζω", "σχαζω", "σχεδιαζω", "σχιζω",
-            "ταρχυω", "τελειοω", "τευχω", "τηκω", "τινασσω", "τινω", "τρεφω", "τριαζω", "τριβω",
+            "διαμηνυω", "διαπερθω", "διαρκεω", "διαρπαζω", "διασκευαζω", "διασωζω", "διαφερω",
+            "διαφορεω", "διαχεω", "διδασκω", "διδρασκω", "δικαζω", "διοδευω", "δοκιμαζω", "δοξαζω",
+            "δραπετευω", "δυπτω", "δυω", "εαω", "εγκαταλεγω", "εδω", "εθελω", "εικαζω", "εικω",
+            "ειλω", "ειμι", "ειρω", "εισακουω", "εκγαμιζω", "εκδιωκω", "εκδυω", "εκκρυπτω",
+            "εκλεγω", "εκφερω", "ελαυνω", "ελαω", "ελεγχω", "ελεεω", "ελελιζω", "ελκυω", "ελκω",
+            "ελπω", "εμεω", "εμπαιζω", "εναριζω", "εντυγχανω", "ενυπνιαζω", "εξαγρεω", "εξαρπαζω",
+            "εξαρταω", "εξαρτυω", "εξασθενεω", "εξεστι", "εξεταζω", "εξυπνιζω", "εορταζω",
+            "επαισσω", "επαπολυω", "επαρχω", "επειγω", "επενδυνω", "επιγιγνωσκω", "επικατοικεω",
+            "επιληθω", "επιφερω", "επιχειρεω", "επονομαζω", "ερδω", "ερειδω", "ερειπω", "ερεσσω",
+            "ερευθω", "ερεφω", "ερπω", "ερρω", "ερυθραινω", "ερυκω", "ερυω", "εσθιω", "ευδω",
+            "εφανδανω", "εφελκω", "εχθω", "εχω", "εψω", "ζωοποιεω", "ηβαω", "ηδυνω", "θαλλω",
+            "θαπτω", "θαρρεω", "θιγγανω", "θναισκω", "θοαζω", "θρασσω", "θραυω", "θυω", "θωαδδω",
+            "θωαζω", "θωαω", "θωεω", "ιζω", "ικω", "ιναω", "ιουδαιζω", "ισοθεοω", "ιχαναω",
+            "ιχθυαω", "καθευδω", "καθημαι", "καθιζανω", "καιω", "κακοω", "καλεω", "καλυπτω",
+            "καμμυω", "καμπτω", "καπτω", "καταβοαω", "καταδιωκω", "καταδυω", "κατακλαω", "καταλεγω",
+            "καταμυω", "καταναγκαζω", "καταπαιδεραστεω", "καταργεω", "κατασκηνοω", "καταστρεφω",
+            "καταφρονεω", "κατειργω", "κατεπειγω", "κατερυω", "κατηγορεω", "κατισχυω", "κατοικεω",
+            "κεαζω", "κειμαι", "κελλω", "κευθω", "κηδω", "κλαζω", "κλειδοω", "κλεπτω", "κναπτω",
+            "κνιζω", "κονιω", "κοπιαω", "κορυσσω", "κραζω", "κρατευω", "κρητιζω", "κρωζω", "κτιζω",
+            "κυλινδω", "λαγαιω", "λαγχανω", "λαθω", "λαικαζω", "λαιφασσω", "λαμπω", "λανθανω",
+            "λαπτω", "λασκω", "λατρειω", "λαφυσσω", "λαχαινω", "λεγω", "λιζω", "λιμαινω", "λιμναζω",
+            "λουω", "λυζω", "λυπεω", "λυω", "μανθανω", "μαρμαιρω", "μαστιζω", "μεθυσκω", "μειλισσω",
+            "μελεταω", "μελλω", "μελπω", "μελω", "μενω", "μετακαλεω", "μεταλαγχανω", "μεταφερω",
+            "μηδιζω", "μηχανορραφεω", "μυκτηριζω", "μωλεω", "ναιω", "νασσω", "νηστευω", "νιζω",
+            "νοσοκομεω", "νουθετεω", "ξεω", "ξυγκινδυνευω", "ξυμφερω", "ξυσκοταζω", "ξυσσωζω",
+            "ξυστρατευω", "οδευω", "οικειοω", "οιμωζω", "ολισθανω", "ομοιοω", "ονομαζω", "ορεγω",
+            "ορυσσω", "οφειλω", "οφελλω", "παγιδευω", "παιζω", "παλλω", "παραλαμβανω",
+            "παρατυγχανω", "πατασσω", "πεδαω", "πειθω", "πειρω", "πεκω", "πεπνυμαι", "περιθαλπω",
+            "περικλειω", "πεσσω", "πιεζω", "πλαζω", "πλασσω", "πλεκω", "πληθω", "πλησσω", "πλωω",
+            "πνιγω", "ποθεω", "πραδδω", "πρασσω", "πραττω", "πρηθω", "προετοιμαζω", "προμηνυω",
+            "προοφειλω", "προσαυδαω", "προυφειλω", "πτησσω", "πτισσω", "πτοεω", "πτυσσω", "πτυω",
+            "πυρραζω", "πωλεω", "ραπτω", "ρεζω", "ρεμβω", "ρεπω", "ριπταζω", "ριπτω", "ρωμαιζω",
+            "σαβαζω", "σαιρω", "σαμαινω", "σαττω", "σευω", "σηθω", "σηκοω", "σημειοω", "σηπω",
+            "σιζω", "σκανδαλιζω", "σκαπτω", "σκηπτω", "σκυλευω", "σκυλλω", "σμηχω", "σπενδω",
+            "σπερχω", "σπιζω", "σταζω", "σταθμαω", "στασιαζω", "στεργω", "στεφω", "στιγματιζω",
+            "στιζω", "στιλβω", "στραβιζω", "στρεφω", "στρωματιζω", "συγκινδυνευω", "συγκρυπτω",
+            "συμβουλευω", "συμφερω", "συναναστρεφω", "συναπτω", "συναρπαζω", "συνθραυω",
+            "συντειχιζω", "συντυγχανω", "σφιγγω", "σφυζω", "σχαζω", "σχεδιαζω", "σχιζω", "ταρβεω",
+            "ταρχυω", "τευχω", "τηκω", "τινασσω", "τινω", "τρεφω", "τρεω", "τριαζω", "τριβω",
             "τριζω", "τρυγαω", "τρυφαω", "τυγχανω", "τυμβευω", "τυπτω", "τυφω", "υπακουω",
-            "υπεκφευγω", "υπεραττικιζω", "υπερνικαω", "υπνοω", "υψοω", "υω", "φαινω", "φανεροω",
-            "φαρω", "φερβω", "φερω", "φθανω", "φοινικιζω", "φρασσω", "φρισσω", "φυλασσω", "φυω",
-            "χαινω", "χαιρω", "χαλαω", "χανδανω", "χαοω", "χατιζω", "χολοω", "χρησιμευω", "ψεγω",
-            "ψυχω",
+            "υπεκφευγω", "υπεραττικιζω", "υπονοεω", "υποφερω", "υω", "φαινω", "φαρω", "φαω",
+            "φερβω", "φερω", "φημι", "φθανω", "φλεω", "φοινικιζω", "φρασσω", "φρισσω", "φυλασσω",
+            "φυω", "χαιρω", "χαλαω", "χανδανω", "χαοω", "χατιζω", "χολοω", "χρησιμευω", "ψεγω",
+            "ψηλαφαω", "ψυχω",
         ],
         Ποιεω => [
-            "απωθεω", "βιοω", "βλασφημεω", "βοαω", "βοηθεω", "γελαω", "γενειαω", "γενναω", "γηθεω",
-            "γυμνοω", "δαμναω", "δαπαναω", "δειπνεω", "δεω", "διακονεω", "δινεω", "διψαω",
-            "δογματογραφεω", "δογματοποιεω", "δοκεω", "δολοφονεω", "δομεω", "δονεω", "δουπεω",
-            "δυστυχεω", "δωρεω", "εγκαλεω", "εκκαλεω", "εκλυτροω", "εκχεω", "εμπιμπρημι", "ζητεω",
-            "ζωγραφεω", "ζωγρεω", "ζωογονεω", "θαρσεω", "θεοπροπεω", "θεωρεω", "θηραω", "θλαω",
-            "θυμιαω", "κακκαω", "κακοπαθεω", "καναχεω", "κελαδεω", "κεντεω", "κερτομεω",
-            "κεφαλοτομεω", "κηλεω", "κινεω", "κλαω", "κλεω", "κληρονομεω", "κλονεω", "κναω", "κοεω",
-            "κοιμαω", "κοινωνεω", "κοιρανεω", "κολλαω", "κολυμβαω", "κομαω", "κομπεω", "κομπολακεω",
-            "κοσμεω", "κουροτροφεω", "κρατεω", "κρεμαω", "κρετεω", "κροτεω", "κτυπεω", "κυβερναω",
-            "κυεω", "κυκαω", "κυνεω", "λαβρηγορεω", "λαγοθηρεω", "λαλεω", "λαμπαδαρχεω",
-            "λαμπαδηφορεω", "λαμπαδοδρομεω", "λαμπαδουχεω", "λαρκοφορεω", "λευκογραφεω", "ληκαω",
-            "ληκεω", "λικμαω", "λιμοκτονεω", "λινοστατεω", "λιπαρεω", "λογοθετεω", "λογομαχεω",
-            "λογχοβολεω", "λοιδορεω", "λοιπογραφεω", "λουτιαω", "λουτροφορεω", "λοχαω", "λυσιτελεω",
-            "λωγαω", "μαδαω", "μακρηγορεω", "μαρτυρεω", "μαστιχαω", "μειδιαω", "μελεταω",
-            "μεριμναω", "μετρεω", "μηχαναω", "μισεω", "μοσχοποιεω", "μοχθεω", "μυεω", "μυζαω",
-            "ναυκληρεω", "ναυμαχεω", "ναω", "νεαω", "νεικεω", "νεμεσαω", "νικαω", "νοεω", "νοσεω",
-            "νοστεω", "νωμαω", "ξυμπολεμεω", "ξυνναυμαχεω", "ξυρεω", "ουρεω", "παιδεραστεω",
-            "παρηγορεω", "πασχητιαω", "παταγεω", "πατεω", "πατροκτονεω", "πεζοπορεω", "πειναω",
-            "πειραω", "πενθεω", "περαω", "πηδαω", "πιδαω", "πιλεω", "πλαναω", "πλεονεκτεω",
-            "πληροφορεω", "ποεω", "ποιεω", "πολεμεω", "πολιορκεω", "πολιοφυλακεω", "πονεω",
-            "πορθεω", "προσκαλεω", "προσκυνεω", "προτερεω", "ραφανιδοω", "ρεω", "ριγεω", "ροφεω",
-            "σιγαω", "σιδηροφορεω", "σιωπαω", "σκιρταω", "σκοπεω", "σκυλοδεψεω", "σμαραγεω", "σμαω",
-            "σοβεω", "σπαω", "στενοχωρεω", "συμμαχεω", "συμπολεμεω", "συνδεω", "συνναυμαχεω",
-            "σχαω", "σωφρονεω", "ταλαιπωρεω", "τειχοφυλακεω", "τελεοδρομεω", "τελευταω",
-            "τερατοτοκεω", "τηρεω", "τιμαω", "τιμωρεω", "τολμαω", "τοποθετεω", "τραγωδεω", "τρομεω",
-            "τρυπαω", "τρωγλοδυτεω", "τυραννεω", "τυραννοκτονεω", "φθονεω", "φιλεω", "φιλομαθεω",
-            "φιλοσοφεω", "φλυαρεω", "φοβεω", "φοιταω", "φορεω", "φρονεω", "φρουρεω", "φυσαω",
-            "φωνεω", "φωνομαχεω", "χαριτοω", "χοω", "χραω", "χωρεω", "ψαω", "ωθεω",
+            "βιοω", "βοαω", "βολεω", "γηθεω", "γυμνοω", "δεω", "διακονεω", "διψαω", "δουπεω",
+            "εκλυτροω", "εκχεω", "ζητεω", "ζωογονεω", "θυμιαω", "καναχεω", "κεντεω", "κηλεω",
+            "κινεω", "κλαω", "κναω", "κομαω", "κοσμεω", "κρατεω", "κρετεω", "κροτεω", "κτυπεω",
+            "λαλεω", "λαρκοφορεω", "λινοστατεω", "λογοθετεω", "λογχοβολεω", "λυσιτελεω", "μειδιαω",
+            "μηχαναω", "μισεω", "μοσχοποιεω", "ναω", "νεαω", "νεικεω", "νεω", "νοστεω",
+            "ξυνναυμαχεω", "ουρεω", "παιδεραστεω", "παταγεω", "πατεω", "πειναω", "πιλεω",
+            "πλεονεκτεω", "πονεω", "ρεω", "ριγεω", "σμαραγεω", "σμαω", "σπαω", "συμμαχεω", "συνδεω",
+            "συνναυμαχεω", "τελεοδρομεω", "τελευταω", "τοποθετεω", "τραγωδεω", "τρωγλοδυτεω",
+            "φιλεω", "φορεω", "χαριτοω", "χοω",
+        ],
+        Ἀξῐοω => [
+            "αγαθοποιεω", "αγαλλιαω", "αγαπαω", "αγκυλοω", "αγνοεω", "αγορανομεω", "αγραυλεω",
+            "αγρυπνεω", "αδελφοκτονεω", "αδηλοω", "αδημονεω", "αδικεω", "αθυμεω", "αινεω", "αισχοω",
+            "αισχρουργεω", "αιχμαλοω", "ακηδεω", "ακολουθεω", "ακοναω", "ακριβοω", "ακριτομυθεω",
+            "αλγεω", "αλεω", "αλθεω", "αλισγεω", "αλλοιοω", "αλλοτριοω", "αμαυροω", "αμαω",
+            "αμορβεω", "ανακαλεω", "ανθεω", "ανοικοδομεω", "ανταω", "αντεραω", "αντιαω", "αξιοω",
+            "αοσσεω", "απαγχοναω", "απαγχονεω", "απαξιοω", "απαταω", "απειθεω", "απελευθεροω",
+            "απεραω", "απλοω", "απορεω", "απωθεω", "αργεω", "αρκεω", "αρρητοποιεω", "αρρητουργεω",
+            "αρταω", "ασαω", "ασθενεω", "ασκεω", "ασχαλαω", "ατεχνεω", "ατυχεω", "αυδαω",
+            "γεωμετρεω", "γλαγαω", "γλωττοδεψεω", "γλωττοποιεω", "διασκοπεω", "διοικεω",
+            "διοικοδομεω", "δοκεω", "εγκαλεω", "ειλεω", "εκκαλεω", "ελασσοω", "ελευθεροω",
+            "εμπιμπρημι", "εμπολαω", "ενοικεω", "ενοχλεω", "εξακολουθεω", "εξεραω", "εξισοω",
+            "εξομολογεω", "επαινεω", "επαλθεω", "επαναχωρεω", "επερωταω", "επευφημεω", "επισκοπεω",
+            "επουλοω", "εραω", "ερευναω", "ερημοω", "ερωταω", "εστιαω", "ετεροζυγεω", "ευδοκεω",
+            "ευθενεω", "ευθηνεω", "ευλογεω", "ευμενεω", "ευναω", "ευτυχεω", "εφοραω", "εφορμαω",
+            "εφορμεω", "ηθεω", "ηθολογεω", "ηλοω", "ηρεμεω", "ηχεω", "ιδροω", "ινεω", "ισορροπεω",
+            "ιστορεω", "ιχθυολογεω", "καταπετροω", "κατηχεω", "κατοικοδομεω", "κατοικονομεω",
+            "κατοικοφθορεω", "κολοβοω", "κομεω", "κορεω", "κραδαω", "κυβισταω", "μεγαλογραφεω",
+            "μικρογραφεω", "μοναρχεω", "νεκραγωγεω", "ξενοκτονεω", "ξυναδικεω", "ξυνοικοδομεω",
+            "οδηγεω", "οιδεω", "οικεω", "οικοδομεω", "οικονομεω", "οικοφθορεω", "οκνεω",
+            "ολιγαρχεω", "ολιγοψυχεω", "ομιλεω", "ομολογεω", "οπταω", "οργαω", "ορθοω", "ορμαω",
+            "ορμεω", "ορρωδεω", "ορυζοτροφεω", "ουταω", "οχεω", "οχλεω", "οψωνεω", "πανηγυριαρχεω",
+            "παραινεω", "παροικεω", "προκαλεω", "προσοικεω", "σαοω", "σκιαω", "σοεω", "σπαταλαω",
+            "σταυροω", "συναδικεω", "συνοικεω", "συνοικοδομεω", "τειχομαχεω", "τελειοω", "τηταω",
+            "τραπεω", "υμνεω", "υπαναχωρεω", "υπερνικαω", "υπνοω", "υστερεω", "υψοω", "φανεροω",
+            "φιλοδικεω", "χραισμεω", "ψιλογραφεω", "ψιλοποιεω", "ωθεω",
+        ],
+        Σῠνᾰγω => [
+            "ααω", "αγωνιζομαι", "αιδομαι", "αινισσομαι", "αιτιαομαι", "αλινω", "αλυω", "αναινομαι",
+            "αναπτω", "ανταγωνιζομαι", "ανταναλυω", "ανταποδιδωμι", "απαλθαινομαι", "απαμειβομαι",
+            "απευχομαι", "αποπερδομαι", "ασπαζομαι", "αφραινω", "αχθομαι", "βαμβαινω", "βλεμεαινω",
+            "γεγενησθω", "δειλομαι", "δερκομαι", "διακειμαι", "διαπυνθανομαι", "διδωμι", "δυναμαι",
+            "ειλυω", "εναντιοομαι", "εξαναλυω", "εξεργαζομαι", "επαλθαινω", "επαναλυω",
+            "επιλαμβανω", "επιμελεομαι", "επισευω", "επισκεπτομαι", "επισυναπτω", "επιτρεχω",
+            "εποιχομαι", "επομαι", "εποτρυνω", "εργαζομαι", "ερευγομαι", "ερχομαι", "ευθυνω",
+            "ευχομαι", "ηδομαι", "ιθυνω", "ιλασκομαι", "καθαπτω", "καινυμαι", "καλλυνω",
+            "καταχραομαι", "κατεργαζομαι", "κατοικειοομαι", "κταομαι", "ληζομαι", "λιαζομαι",
+            "λισσομαι", "μαντευομαι", "μαστιγοω", "μειρομαι", "μεμφομαι", "μηδομαι", "νισσομαι",
+            "ξυναγω", "ξυνεργαζομαι", "οδυσσομαι", "οιομαι", "οιχομαι", "ολλυμι", "ομαδεω", "ομνυω",
+            "ορμαινω", "οσφραινομαι", "παραδιδωμι", "παραιτεομαι", "περδομαι", "περιφερω",
+            "πετομαι", "πλισσομαι", "προσφερω", "προφερω", "πυνθανομαι", "σεβομαι", "σκεπτομαι",
+            "σκυδμαινω", "στοχαζομαι", "συναγω", "συνεργαζομαι", "τεθνηκετω", "τεθνηκοιη",
+            "τεθνηκοιησ", "τεθνηκοιμι", "τερσομαι", "υπερφερω", "υπισχνεομαι", "υποκοριζομαι",
+            "φθεγγομαι", "χαζομαι",
         ],
         Καθιζω => [
             "αγγελλω", "αγειρω", "αγνιζω", "αθροιζω", "αναποδιζω", "ανεγειρω", "ανταιρω",
-            "αντεγειρω", "απαγχονιζω", "αρχαιζω", "αττικιζω", "αφοριζω", "δερω", "διαιρω",
-            "διευθυνω", "εγειρω", "ελληνιζω", "ελπιζω", "εξαιρω", "εξαφανιζω", "επαιρω", "επικαλεω",
+            "αντεγειρω", "απαγχονιζω", "αρχαιζω", "αττικιζω", "αφοριζω", "βραχυνω", "δερω",
+            "διαιρω", "διευθυνω", "εγειρω", "ελληνιζω", "ελπιζω", "εξαιρω", "εξαφανιζω", "επαιρω",
             "επιφαινω", "ερεθιζω", "ευαγγελιζω", "ευρυνω", "ιαλλω", "καθαιρω", "καθιζω", "καπνιζω",
-            "καταικιζω", "καταιρω", "κατακαλεω", "κατευθυνω", "κειρω", "κλαιω", "κλινω", "κρατυνω",
-            "κρινω", "κτεινω", "κυπτω", "μακαριζω", "μεριζω", "νεμω", "νεω", "ξηραινω", "ξυμμενω",
-            "ξυνοικιζω", "οικιζω", "ομφυνω", "οπλιζω", "παρακαλεω", "περιτειχιζω", "πνεω", "ποδιζω",
-            "ποιμαινω", "πραυνω", "προοριζω", "ραντιζω", "ραπιζω", "ρυπαινω", "σκελλω", "σολοικιζω",
-            "σπειρω", "στελλω", "στηριζω", "συγχρονιζω", "συναλιζω", "συνοικιζω", "συρω", "σφαλλω",
-            "τιλλω", "υποστηριζω", "φθειρω", "φροντιζω", "χεζω", "χλιαινω", "ψαλλω",
-        ],
-        Οἰομαι => [
-            "ααω", "αιδομαι", "αιτιαομαι", "αναινομαι", "ανταποδιδωμι", "απαλθαινομαι",
-            "απαμειβομαι", "απευχομαι", "αποπερδομαι", "ασπαζομαι", "αχθομαι", "γεγενησθω",
-            "δειλομαι", "δερκομαι", "διακειμαι", "διαπυνθανομαι", "διδωμι", "δυναμαι",
-            "εναντιοομαι", "εξεργαζομαι", "επιμελεομαι", "επισευω", "εποιχομαι", "επομαι",
-            "εργαζομαι", "ερευγομαι", "ερχομαι", "ευχομαι", "ηδομαι", "ιλασκομαι", "καινυμαι",
-            "καταχραομαι", "κατεργαζομαι", "κατοικειοομαι", "κελομαι", "κταομαι", "λεχομαι",
-            "ληζομαι", "λιαζομαι", "λισσομαι", "μαντευομαι", "μαστιγοω", "μειρομαι", "μεμφομαι",
-            "μηδομαι", "νισσομαι", "ξυνεργαζομαι", "οδυσσομαι", "οιομαι", "οιχομαι", "ολλυμι",
-            "ομαδεω", "οσφραινομαι", "παραδιδωμι", "παραιτεομαι", "περδομαι", "πετομαι",
-            "πλισσομαι", "πυνθανομαι", "σεβομαι", "σκεπτομαι", "στερομαι", "στοχαζομαι",
-            "συνεργαζομαι", "τεθνηκετω", "τεθνηκοιη", "τεθνηκοιησ", "τεθνηκοιμι", "τερσομαι",
-            "υπισχνεομαι", "φθεγγομαι", "χαζομαι",
+            "καταικιζω", "καταιρω", "κατευθυνω", "κειρω", "κλαιω", "κλινω", "κρατυνω", "κρινω",
+            "κτεινω", "κυπτω", "λεγω", "μακαριζω", "μεριζω", "νεμω", "νεω", "ξηραινω", "ξυμμενω",
+            "ξυνοικιζω", "οικιζω", "ομφυνω", "οπλιζω", "περιτειχιζω", "πνεω", "ποδιζω", "ποιμαινω",
+            "πραυνω", "προοριζω", "ραντιζω", "ραπιζω", "ρυπαινω", "σκελλω", "σολοικιζω", "σπειρω",
+            "στελλω", "στηριζω", "συγχρονιζω", "συναλιζω", "συνοικιζω", "συρω", "σφαλλω", "τιλλω",
+            "υποστηριζω", "φθειρω", "χεζω", "χλιαινω", "ψαλλω",
         ],
         Ὁρῐζω => [
-            "αγοραζω", "αιρω", "αισχυνω", "αλθαινω", "αμαλδυνω", "αμβλυνω", "αμυνω", "ανατρεχω",
-            "βαθυνω", "βαρυνω", "βλωσκω", "βραδυνω", "βραχυνω", "γιγνωσκω", "εκρεω", "εκτεινω",
-            "εξοτρυνω", "επαμυνω", "επισκευαζω", "εριδαινω", "ετοιμαζω", "ευφραινω", "θεινω",
-            "θνησκω", "θρωσκω", "καινω", "καμνω", "καταθνησκω", "κατατρεχω", "κερδαινω", "κραινω",
-            "κυμαινω", "λεπτυνω", "λευκαινω", "μαραινω", "μελαινω", "μηκυνω", "μηνιω", "μιαινω",
-            "μολυνω", "μωραινω", "ξαινω", "ξυναιρεω", "ονομαινω", "οξυνω", "οριζω", "παροξυνω",
-            "παροτρυνω", "παχυνω", "πελαζω", "περαινω", "περιτρεχω", "πημαινω", "πιαινω", "πινω",
-            "πιπτω", "πλατυνω", "πληθυνω", "πλυνω", "πορσυνω", "ραινω", "ροδιζω", "σημαινω",
-            "συναιρεω", "σωζω", "τεινω", "τεμνω", "τετραινω", "υγιαινω", "υδραινω", "υφαινω",
-            "χαλεπαινω", "χαριζω", "χασκω",
+            "αγοραζω", "αιρω", "βαθυνω", "βαρυνω", "βλωσκω", "βραδυνω", "γιγνωσκω", "ειρω", "εκρεω",
+            "εκτεινω", "επαμυνω", "επισκευαζω", "εριδαινω", "ετοιμαζω", "θεινω", "θνησκω", "θρωσκω",
+            "καινω", "καμνω", "καταθνησκω", "κερδαινω", "κραινω", "κυμαινω", "λεπτυνω", "λευκαινω",
+            "μαραινω", "μελαινω", "μηκυνω", "μηνιω", "μιαινω", "μολυνω", "μωραινω", "ξαινω",
+            "οριζω", "παχυνω", "πελαζω", "περαινω", "περιτρεχω", "πημαινω", "πιαινω", "πινω",
+            "πιπτω", "πλατυνω", "πληθυνω", "πλυνω", "πορσυνω", "ροδιζω", "σημαινω", "σκιαζω",
+            "σωζω", "τεινω", "τεμνω", "χαλεπαινω", "χαριζω", "χασκω",
         ],
         Ἀνῐστημῐ => [
             "αγαμαι", "αμφιστημι", "ανθιστημι", "ανιστημι", "απανιστημι", "εγκαθιστημι", "ενιστημι",
@@ -1947,109 +2069,120 @@ pub const CLASS: Choice<'static, AccentClass> = flexion::choice! {
             "ξυνιστημι", "ονινημι", "περιιστημι", "πιμπλημι", "πιμπρημι", "προιστημι", "συνιστημι",
             "υφιστημι",
         ],
+        Ἀνατρεχω => [
+            "αισχυνω", "αλθαινω", "αλλομαι", "αμβλυνω", "αμυνω", "ανατρεχω", "ανταποκρινομαι",
+            "εξοτρυνω", "ευφραινω", "εφαλλομαι", "κατατρεχω", "μαινομαι", "μεθαλλομαι", "ονομαινω",
+            "οξυνω", "παροξυνω", "παροτρυνω", "σκεδαννυμι", "τεκμαιρομαι", "τεκταινομαι",
+            "τετραινω", "υγιαινω", "υδραινω", "υφαινω",
+        ],
+        Ἀνᾰγω => [
+            "αιρεω", "αμαρτανω", "αναγω", "ανειρομαι", "ανεχω", "ανταναγω", "αρνυμαι", "αφαμαρτανω",
+            "εζομαι", "εξερομαι", "επαγω", "επερομαι", "ερομαι", "καθεζομαι", "καταγω",
+            "ξυλλαμβανω", "παραγω", "προλαμβανω", "προσλαμβανω", "υπολαμβανω",
+        ],
+        Στειχω => [
+            "αγω", "αναλαμβανω", "δακνω", "διαλειπω", "εεργω", "εισαγω", "ελλειπω", "επαναλαμβανω",
+            "θωρησσω", "καταλαμβανω", "κεκαδον", "λειπω", "ληθω", "μεταλαμβανω", "οιδανω", "πασχω",
+            "προκαταλαμβανω", "στειχω", "ταρασσω", "τικτω", "τρωγω", "υπογιγνομαι",
+        ],
         Ζωννῡμῐ => [
-            "ανοιγνυμι", "δεικνυμι", "διιστημι", "εμπηγνυμι", "εννυμι", "ζωννυμι", "κεραννυμι",
-            "κορεννυμι", "κρεμαννυμι", "μιγνυμι", "ορνυμι", "πεταννυμι", "πηγνυμι", "προσμειγνυμι",
-            "σβεννυμι", "στρωννυμι",
+            "ανοιγνυμι", "δεικνυμι", "διιστημι", "εμπηγνυμι", "εννυμι", "κεραννυμι", "κορεννυμι",
+            "κρεμαννυμι", "μιγνυμι", "ορνυμι", "πεταννυμι", "πηγνυμι", "προσμειγνυμι", "σβεννυμι",
+            "στρωννυμι",
         ],
         Τῐθημῐ => [
-            "διατιθημι", "εκτιθημι", "ενειμι", "επειμι", "επεντιθημι", "ιημι", "κατατιθημι",
-            "μετειμι", "παρατιθημι", "παρειμι", "συνειμι", "τιθημι", "υπεκτιθεμαι",
-        ],
-        Ἡγεομαι => [
-            "αιδεομαι", "ακροαομαι", "απαρνεομαι", "αραομαι", "αφικνεομαι", "δατεομαι",
-            "ευνομεομαι", "ησσαομαι", "ιαομαι", "ικνεομαι", "μασαομαι", "μυκαομαι", "πατεομαι",
-        ],
-        Χρᾰομαι => [
-            "απαυραω", "απειμι", "δηλεομαι", "δημοκρατεομαι", "διηγεομαι", "εξειμι", "επεξειμι",
-            "λαχνοομαι", "λουτροομαι", "μηχαναομαι", "μιμεομαι", "μωκαομαι", "περιειμι",
-            "πλουτοκρατεομαι", "τεχναομαι", "χειροομαι", "χραομαι",
+            "απειμι", "διατιθημι", "εκτιθημι", "ενειμι", "επειμι", "επεντιθημι", "ιημι",
+            "κατακειμαι", "κατατιθημι", "μετειμι", "ξυγκειμαι", "παρατιθημι", "παρειμι", "προειμι",
+            "προκειμαι", "συγκειμαι", "συνειμι", "τιθημι", "υπεκτιθεμαι",
         ],
         Προσερχομαι => [
             "αλεομαι", "αμηχανοποιεομαι", "απιχθυοομαι", "διπλασιοομαι", "επεξηγεομαι",
             "ευλαβεομαι", "κατερχομαι", "μηκαομαι", "μναομαι", "νεομαι", "ξυνεπομαι", "οικειοομαι",
-            "προσερχομαι", "στραγγαλοομαι", "συνεπομαι", "χαλαροω",
+            "προσερχομαι", "στραγγαλοομαι", "συνεπομαι", "χαλαροω", "χρη",
         ],
-        Ἐξαιρεω => [
-            "αμαρτανω", "αναβλαστανω", "αναλαμβανω", "αφαμαρτανω", "εξαιρεω", "επαναλαμβανω",
-            "καταλαμβανω", "μεταλαμβανω", "ξυλλαμβανω", "προκαταλαμβανω", "προλαμβανω", "προοραω",
-            "προσλαμβανω", "υπογιγνομαι", "υπολαμβανω", "υφαιρεω",
+        Ἡγεομαι => [
+            "αιδεομαι", "ακροαομαι", "απαρνεομαι", "αραομαι", "δατεομαι", "ευνομεομαι", "ησσαομαι",
+            "ιαομαι", "μασαομαι", "πατεομαι",
         ],
-        Χεω => [
-            "ενδεω", "ζεω", "θεω", "καλλιγραφεω", "κοινοω", "λακωνομανεω", "περιοραω", "περισκοπεω",
-            "πλεω", "ποδοκτυπεω", "προσχωρεω", "προωθεω", "πυροω", "φυλακεω", "χεω",
-        ],
-        Πᾰρεχω => [
-            "αναγω", "ανεχω", "ανταναγω", "αντεχω", "απεχω", "επαγω", "επεχω", "παρεχω", "περιεχω",
-            "προσεχω",
+        Χρᾰομαι => [
+            "απαυραω", "δηλεομαι", "δημοκρατεομαι", "διηγεομαι", "λαχνοομαι", "λουτροομαι",
+            "μηχαναομαι", "μιμεομαι", "μωκαομαι", "πλουτοκρατεομαι", "τεχναομαι", "χειροομαι",
+            "χραομαι",
         ],
         Πᾰρερχομαι => [
-            "απερχομαι", "διερχομαι", "εισερχομαι", "εξερχομαι", "επεξερχομαι", "επερχομαι",
-            "μετερχομαι", "ξυνερχομαι", "παρερχομαι", "προερχομαι", "συνερχομαι",
-        ],
-        Ὑπᾰγω => [
-            "αγω", "δακνω", "εεργω", "εισαγω", "καταγω", "οιδανω", "παραγω", "τικτω",
-        ],
-        Δει => [
-            "αναζω", "αποζω", "γινωσκω", "δει", "δηω", "διπλοω", "ειμι", "ημι", "πυρσαινω",
-            "τελεθω",
+            "απερχομαι", "διερχομαι", "εισερχομαι", "εξερχομαι", "επανιημι", "επεξερχομαι",
+            "επερχομαι", "εφιημι", "μετερχομαι", "ξυνερχομαι", "παρερχομαι", "προερχομαι",
+            "συνερχομαι",
         ],
         Λογῐζομαι => [
             "αναχρονιζομαι", "απεχθανομαι", "δεχομαι", "διαγωνιζομαι", "λογιζομαι", "οδυρομαι",
             "ολοφυρομαι", "συμμαχομαι", "υπολογιζομαι", "χαριζομαι",
         ],
-        Ὑποκοριζομαι => [
-            "αλλομαι", "ανταποκρινομαι", "εφαλλομαι", "μαινομαι", "μεθαλλομαι", "σκεδαννυμι",
-            "τεκμαιρομαι", "τεκταινομαι", "υποκοριζομαι",
-        ],
-        Στειχω => [
-            "διαλειπω", "ελλειπω", "κεκαδον", "λειπω", "ληθω", "στειχω", "ταρασσω", "τρωγω",
-        ],
-        Ἐνῑημῐ => [
-            "ενιημι", "κατειμι", "ξυνοιδα", "ξυρρηγνυμι", "προειμι", "προοιδα", "προσειμι",
-            "ρηγνυμι",
-        ],
-        Ἀφῑημῐ => [
-            "αλισκομαι", "αφιημι", "επανιημι", "καθιημι", "ξυνιημι", "προιημι", "συνιημι",
-        ],
-        Ἐπῐλᾰμβᾰνω => [
-            "αμερδω", "βιβρωσκω", "επιλαμβανω", "μεθυσκω", "μιμνησκω", "πιπρασκω", "τιτρωσκω",
-        ],
         Ἀναιρεω => [
-            "αναιρεω", "απολαμβανω", "αφαιρεω", "διαιρεω", "εισοραω", "καθοραω", "προσαγω",
+            "αναιρεω", "αφαιρεω", "αφικνεομαι", "διαιρεω", "εξαιρεω", "ικνεομαι", "καθαιρεω",
+            "ξυναιρεω", "συναιρεω", "υφαιρεω",
         ],
-        Ἀρνυμαι => [
-            "αρνυμαι", "εζομαι", "εξερομαι", "επερομαι", "ερομαι", "καθεζομαι",
+        Ῥηγνῡμῐ => [
+            "κατειμι", "ξυνοιδα", "ξυρρηγνυμι", "παρειμι", "περιειμι", "προειμι", "προοιδα",
+            "προσειμι", "ρηγνυμι", "συνειμι",
         ],
-        Πᾰσχω => [
-            "δικειν", "κλυω", "μετεκιαθον", "πασχω", "τρεχω", "φευγω",
+        Πᾰρεχω => [
+            "αντεχω", "απεχω", "εξαπτω", "επεχω", "κατεχω", "μετεχω", "παρεχω", "περιεχω",
+            "προσεχω",
         ],
-        Ὑπᾰρχω => [
-            "ανηκω", "εξαπτω", "εξαρχω", "εφηκω", "προσηκω", "υπαρχω",
+        Ἀνᾰβλᾰστᾰνω => [
+            "αναβλαστανω", "εισαναβαινω", "επανερχομαι", "επεφνον", "επορον", "εφαγον", "πταρνυμαι",
+        ],
+        Γῡροω => [
+            "γυροω", "καλλιγραφεω", "λακωνομανεω", "προσχωρεω", "πυροω", "ραφανιδοω", "ροφεω",
+        ],
+        Μῐμνησκω => [
+            "αμερδω", "αμυσσω", "αφυσσω", "βιβρωσκω", "μιμνησκω", "πιπρασκω", "τιτρωσκω",
+        ],
+        Μετειμι => [
+            "απειμι", "εξειμι", "επειμι", "επεξειμι", "μετειμι", "περιειμι",
         ],
         Θεᾰομαι => [
             "αντιπαρατασσομαι", "γεγενημεθα", "γεγενησο", "διασευομαι", "θεαομαι",
         ],
-        Ἐπορον => [
-            "επανερχομαι", "επεφνον", "επορον", "εφαγον", "πταρνυμαι",
+        Περῐοραω => [
+            "εισοραω", "καθοραω", "περιοραω", "προοραω", "προσφωνεω",
         ],
-        Δῐᾰφερω => [
-            "διαφερω", "επιφερω", "λανθανω", "μεταφερω", "υποφερω",
+        Φευγω => [
+            "δικειν", "κλυω", "μετεκιαθον", "τρεχω", "φευγω",
+        ],
+        Ἐνδεω => [
+            "ενδεω", "κοινοω", "ποδοκτυπεω", "φυλακεω",
+        ],
+        Ὑπᾰρχω => [
+            "ανηκω", "εξαρχω", "εφηκω", "προσηκω", "υπαρχω",
+        ],
+        Χεω => [
+            "δεω", "ζεω", "θεω", "πλεω", "χεω",
+        ],
+        Δει => [
+            "γινωσκω", "δει", "δηω", "πυρσαινω",
+        ],
+        Εἰμῐ => [
+            "αναζω", "αποζω", "ειμι", "ημι",
         ],
         Ἐξευρῐσκω => [
             "απολεγω", "ενοραω", "εξευρισκω", "εφευρισκω",
         ],
-        Κᾰτᾰβαινω => [
-            "εισαναβαινω", "επεκβαινω", "καταβαινω", "παραβαινω",
+        Ἀφῑημῐ => [
+            "αφιημι", "ξυνιημι", "προιημι", "συνιημι",
         ],
-        Ἀντιλεγω => [
-            "αντιλεγω", "καθαιρεω", "προσαγορευω", "προσφωνεω",
+        Εἰδον => [
+            "ειδον", "ειπον", "εφεπω", "ηλθον",
+        ],
+        Ἐπῐκᾰλεω => [
+            "επικαλεω", "κατακαλεω", "παρακαλεω", "συγκαλεω",
         ],
         Ἀπειπον => [
             "απειπον", "εξειπον", "υπειπον",
         ],
-        Εἰδον => [
-            "ειδον", "ειπον", "εφεπω", "ηλθον",
+        Προωθεω => [
+            "απανταω", "επιμειδαω", "περισκοπεω", "προωθεω",
         ],
         Προβαλλω => [
             "βαλλω", "διαβαλλω", "εμβαλλω",
@@ -2060,56 +2193,77 @@ pub const CLASS: Choice<'static, AccentClass> = flexion::choice! {
         Ὀμνῡμῐ => [
             "ξυνομνυμι", "ομνυμι", "στορνυμι", "συνομνυμι",
         ],
-        Τελεω => [
-            "γαμεω", "στερεω", "συγκαλεω", "τελεω",
+        Ἀνιημῐ => [
+            "αισθανομαι", "ανερχομαι", "ανιημι",
         ],
         Προειπον => [
             "παρειπον", "προειπον", "προσειπον",
         ],
-        Ἐπισκοπεω => [
-            "διασκοπεω", "επισκοπεω", "εφοραω",
+        Τελεω => [
+            "γαμεω", "στερεω", "τελεω",
+        ],
+        Κᾰτᾰβαινω => [
+            "επεκβαινω", "καταβαινω", "παραβαινω",
         ],
         Προϊσχω => [
             "διεπω", "καθελκω", "προισχω",
         ],
-        Ὠχρῐω => [
-            "ζω", "ωχριω",
+        Προσᾰγω => [
+            "εξιημι", "προσαγω",
         ],
-        Ἀγωνιζομαι => [
-            "αγωνιζομαι", "ανταγωνιζομαι",
+        Ἀρᾰρῐσκω => [
+            "αραρισκω", "ωνεομαι",
         ],
         Ἐπορνῡμῐ => [
             "διαζωννυμι", "επορνυμι",
         ],
-        Ὠνεομαι => [
-            "επιμιμνησκομαι", "ωνεομαι",
+        Ἀντιλεγω => [
+            "αντιλεγω", "προσαγορευω",
+        ],
+        Κᾰθῑημῐ => [
+            "αλισκομαι", "καθιημι",
+        ],
+        Ἐνδῠω => [
+            "ενδυω", "παρεκτρεπω",
         ],
         Δᾰμαζω => [
             "δαμαζω", "εξελαυνω",
         ],
-        Περθω => [
-            "θωρησσω", "περθω",
-        ],
-        Ἀμῠσσω => [
-            "αμυσσω", "αφυσσω",
+        Περνημῐ => [
+            "περνημι",
         ],
         Ἀλαομαι => [
             "αλαομαι",
         ],
+        Ζω => [
+            "ζω",
+        ],
         Μωμᾰομαι => [
             "μωμαομαι",
         ],
-        Περνημῐ => [
-            "περνημι",
-        ],
-        Φημῐ => [
-            "φημι",
-        ],
-        Χρη => [
-            "χρη",
+        Ῥαινω => [
+            "ραινω",
         ],
         Κῐω => [
             "κιω",
+        ],
+        Διπλοω => [
+            "διπλοω",
+        ],
+        Ἐξικνεομαι => [
+            "εξικνεομαι",
+        ],
+        Ἐνῑημῐ => [
+            "ενιημι",
+        ],
+        Ὠχρῐω => [
+            "ωχριω",
+        ],
+        Ἐπιμιμνησκομαι => [
+            "επιμιμνησκομαι",
+        ],
+        Ἀπολᾰμβᾰνω => [
+            "απολαμβανω",
         ],
         Μειδᾰω => [
             "μειδαω",
@@ -2117,39 +2271,21 @@ pub const CLASS: Choice<'static, AccentClass> = flexion::choice! {
         Δεξῐοομαι => [
             "δεξιοομαι",
         ],
-        Ἐξικνεομαι => [
-            "εξικνεομαι",
-        ],
-        Ἐξῑημῐ => [
-            "εξιημι",
-        ],
-        Αἰσθᾰνομαι => [
-            "αισθανομαι",
-        ],
-        Ἀνειρομαι => [
-            "ανειρομαι",
-        ],
-        Ἀνερχομαι => [
-            "ανερχομαι",
-        ],
-        Ἀνιημῐ => [
-            "ανιημι",
-        ],
         Δρᾱω => [
             "δραω",
         ],
-        Ἀρᾰρῐσκω => [
-            "αραρισκω",
+        Μῡκᾰομαι => [
+            "μυκαομαι",
         ],
-        Ἐφῑημῐ => [
-            "εφιημι",
+        Περθω => [
+            "περθω",
         ],
     }
 };
 
 /// Per conjugation, the cells whose ending takes the circumflex when accented on
 /// its last syllable (`θεοῦ`).
-pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
+pub static CIRCUMFLEX: [Cow<'static, [u16]>; 278] = [
     Cow::Borrowed(&[
         IND_ACT_1_SG,
         IND_ACT_2_SG,
@@ -2247,7 +2383,7 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         AORIST_SUBJ_PASS_3_SG,
         INFINITIVE_PRES_ACT,
         PARTICIPLE_PRES_ACT,
-    ]), // Γῡροω
+    ]), // Ἀξῐοω
     Cow::Borrowed(&[
         FUTURE_IND_ACT_1_SG,
         FUTURE_IND_ACT_2_SG,
@@ -2328,11 +2464,17 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         AORIST_SUBJ_PASS_3_SG,
     ]), // Τᾰσσω
     Cow::Borrowed(&[
+        FUTURE_IND_ACT_1_SG,
+        FUTURE_IND_ACT_2_SG,
+        FUTURE_IND_ACT_3_SG,
+        FUTURE_IND_MID_2_SG,
         AORIST_SUBJ_PASS_1_SG,
         AORIST_SUBJ_PASS_2_SG,
         AORIST_SUBJ_PASS_3_SG,
         AORIST_IMPERATIVE_MID_2_SG,
+        INFINITIVE_FUT_ACT,
         INFINITIVE_AOR_ACT,
+        PARTICIPLE_FUT_ACT,
     ]), // Ληγω
     Cow::Borrowed(&[
         FUTURE_IND_ACT_1_SG,
@@ -2366,7 +2508,7 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         AORIST_SUBJ_PASS_3_SG,
         INFINITIVE_FUT_ACT,
         PARTICIPLE_FUT_ACT,
-    ]), // Στᾰζω
+    ]), // Στῐζω
     Cow::Borrowed(&[
         FUTURE_IND_ACT_1_SG,
         FUTURE_IND_ACT_2_SG,
@@ -2396,11 +2538,9 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         AORIST_SUBJ_PASS_1_SG,
         AORIST_SUBJ_PASS_2_SG,
         AORIST_SUBJ_PASS_3_SG,
-        AORIST_IMPERATIVE_MID_2_SG,
         INFINITIVE_PRES_ACT,
-        INFINITIVE_AOR_ACT,
         PARTICIPLE_PRES_ACT,
-    ]), // Νῑκαω
+    ]), // Κᾰτηχεω
     Cow::Borrowed(&[
         IND_ACT_1_SG,
         IND_ACT_2_SG,
@@ -2419,9 +2559,11 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         AORIST_SUBJ_PASS_1_SG,
         AORIST_SUBJ_PASS_2_SG,
         AORIST_SUBJ_PASS_3_SG,
+        AORIST_IMPERATIVE_MID_2_SG,
         INFINITIVE_PRES_ACT,
+        INFINITIVE_AOR_ACT,
         PARTICIPLE_PRES_ACT,
-    ]), // Κᾰτηχεω
+    ]), // Νῑκαω
     Cow::Borrowed(&[
         FUTURE_IND_ACT_1_SG,
         FUTURE_IND_ACT_2_SG,
@@ -2576,7 +2718,7 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         AORIST_SUBJ_PASS_1_SG,
         AORIST_SUBJ_PASS_2_SG,
         AORIST_SUBJ_PASS_3_SG,
-    ]), // Ῥωννῡμῐ
+    ]), // Ζωννῡμῐ
     Cow::Borrowed(&[
         AORIST_SUBJ_PASS_1_SG,
         AORIST_SUBJ_PASS_2_SG,
@@ -2593,6 +2735,11 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         INFINITIVE_FUT_ACT,
         PARTICIPLE_FUT_ACT,
     ]), // Βᾰδιζω
+    Cow::Borrowed(&[
+        AORIST_SUBJ_PASS_1_SG,
+        AORIST_SUBJ_PASS_2_SG,
+        AORIST_SUBJ_PASS_3_SG,
+    ]), // Σκᾰνδᾰλῐζω
     Cow::Borrowed(&[]), // Πῠρσαινω
     Cow::Borrowed(&[
         FUTURE_IND_ACT_1_SG,
@@ -2612,7 +2759,7 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         AORIST_SUBJ_PASS_3_SG,
         AORIST_IMPERATIVE_MID_2_SG,
         INFINITIVE_AOR_ACT,
-    ]), // Ἀνᾰγω
+    ]), // Ὑπᾰγω
     Cow::Borrowed(&[
         SUBJ_ACT_1_SG,
         SUBJ_ACT_2_SG,
@@ -2683,7 +2830,7 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         AORIST_SUBJ_PASS_1_SG,
         AORIST_SUBJ_PASS_2_SG,
         AORIST_SUBJ_PASS_3_SG,
-    ]), // Ψευδω
+    ]), // Σπευδω
     Cow::Borrowed(&[
         FUTURE_IND_ACT_1_SG,
         FUTURE_IND_ACT_2_SG,
@@ -2695,6 +2842,17 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         INFINITIVE_FUT_ACT,
         PARTICIPLE_FUT_ACT,
     ]), // Εὐφραινω
+    Cow::Borrowed(&[
+        FUTURE_IND_ACT_1_SG,
+        FUTURE_IND_ACT_2_SG,
+        FUTURE_IND_ACT_3_SG,
+        FUTURE_IND_MID_2_SG,
+        AORIST_SUBJ_PASS_1_SG,
+        AORIST_SUBJ_PASS_2_SG,
+        AORIST_SUBJ_PASS_3_SG,
+        INFINITIVE_FUT_ACT,
+        PARTICIPLE_FUT_ACT,
+    ]), // Νεμω
     Cow::Borrowed(&[
         IND_MID_2_SG,
         IND_PASS_2_SG,
@@ -2730,6 +2888,27 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         PARTICIPLE_PRES_ACT,
     ]), // Ζωγρᾰφεω
     Cow::Borrowed(&[INFINITIVE_AOR_ACT]), // Ἐξερχομαι
+    Cow::Borrowed(&[
+        IND_ACT_1_SG,
+        IND_ACT_2_SG,
+        IND_ACT_3_SG,
+        IND_MID_2_SG,
+        IND_PASS_2_SG,
+        SUBJ_ACT_1_SG,
+        SUBJ_ACT_2_SG,
+        SUBJ_ACT_3_SG,
+        SUBJ_MID_2_SG,
+        SUBJ_PASS_2_SG,
+        PRESENT_IMPERATIVE_MID_2_SG,
+        PRESENT_IMPERATIVE_PASS_2_SG,
+        IMPERFECT_MID_2_SG,
+        IMPERFECT_PASS_2_SG,
+        AORIST_SUBJ_PASS_1_SG,
+        AORIST_SUBJ_PASS_2_SG,
+        AORIST_SUBJ_PASS_3_SG,
+        INFINITIVE_PRES_ACT,
+        PARTICIPLE_PRES_ACT,
+    ]), // Χραω
     Cow::Borrowed(&[
         FUTURE_IND_ACT_1_SG,
         FUTURE_IND_ACT_2_SG,
@@ -2807,20 +2986,36 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         INFINITIVE_FUT_ACT,
         PARTICIPLE_FUT_ACT,
     ]), // Σειω
+    Cow::Borrowed(&[
+        IND_ACT_1_SG,
+        IND_ACT_2_SG,
+        IND_ACT_3_SG,
+        IND_MID_2_SG,
+        IND_PASS_2_SG,
+        SUBJ_ACT_1_SG,
+        SUBJ_ACT_2_SG,
+        SUBJ_ACT_3_SG,
+        SUBJ_MID_2_SG,
+        SUBJ_PASS_2_SG,
+        PRESENT_IMPERATIVE_MID_2_SG,
+        PRESENT_IMPERATIVE_PASS_2_SG,
+        IMPERFECT_MID_2_SG,
+        IMPERFECT_PASS_2_SG,
+        AORIST_SUBJ_PASS_1_SG,
+        AORIST_SUBJ_PASS_2_SG,
+        AORIST_SUBJ_PASS_3_SG,
+        INFINITIVE_PRES_ACT,
+        PARTICIPLE_PRES_ACT,
+    ]), // Κοπῐᾰω
     Cow::Borrowed(&[]), // Κᾰθιδρῡω
     Cow::Borrowed(&[
         AORIST_SUBJ_PASS_1_SG,
         AORIST_SUBJ_PASS_2_SG,
         AORIST_SUBJ_PASS_3_SG,
-    ]), // Πλᾰσσω
+    ]), // Βλῐσσω
     Cow::Borrowed(&[FUTURE_IND_MID_2_SG]), // Μαχομαι
     Cow::Borrowed(&[]), // Λλῡμῐ
     Cow::Borrowed(&[INFINITIVE_AOR_ACT]), // Εἰρω
-    Cow::Borrowed(&[
-        AORIST_SUBJ_PASS_1_SG,
-        AORIST_SUBJ_PASS_2_SG,
-        AORIST_SUBJ_PASS_3_SG,
-    ]), // Σκᾰνδᾰλῐζω
     Cow::Borrowed(&[
         FUTURE_IND_ACT_1_SG,
         FUTURE_IND_ACT_2_SG,
@@ -2866,13 +3061,7 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         INFINITIVE_PRES_ACT,
         PARTICIPLE_PRES_ACT,
     ]), // Λᾰγοθηρεω
-    Cow::Borrowed(&[
-        AORIST_SUBJ_PASS_1_SG,
-        AORIST_SUBJ_PASS_2_SG,
-        AORIST_SUBJ_PASS_3_SG,
-        AORIST_IMPERATIVE_MID_2_SG,
-        INFINITIVE_AOR_ACT,
-    ]), // Λλᾰμβᾰνω
+    Cow::Borrowed(&[]), // Κορινθιαζομαι
     Cow::Borrowed(&[
         AORIST_SUBJ_ACT_1_SG,
         AORIST_SUBJ_ACT_2_SG,
@@ -2902,8 +3091,7 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         INFINITIVE_FUT_ACT,
         PARTICIPLE_FUT_ACT,
     ]), // Ποιμαινω
-    Cow::Borrowed(&[]), // Προσειμι
-    Cow::Borrowed(&[AORIST_IMPERATIVE_MID_2_SG, INFINITIVE_AOR_ACT]), // Πᾰρεχω
+    Cow::Borrowed(&[]), // Ἐπεξειμι
     Cow::Borrowed(&[
         IND_ACT_1_SG,
         IND_ACT_2_SG,
@@ -2919,17 +3107,31 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         PRESENT_IMPERATIVE_PASS_2_SG,
         IMPERFECT_MID_2_SG,
         IMPERFECT_PASS_2_SG,
+        FUTURE_IND_ACT_1_SG,
+        FUTURE_IND_ACT_2_SG,
+        FUTURE_IND_ACT_3_SG,
+        FUTURE_IND_MID_2_SG,
         AORIST_SUBJ_PASS_1_SG,
         AORIST_SUBJ_PASS_2_SG,
         AORIST_SUBJ_PASS_3_SG,
         INFINITIVE_PRES_ACT,
+        INFINITIVE_FUT_ACT,
         PARTICIPLE_PRES_ACT,
-    ]), // Θηραω
+        PARTICIPLE_FUT_ACT,
+    ]), // Προσκᾰλεω
+    Cow::Borrowed(&[AORIST_IMPERATIVE_MID_2_SG, INFINITIVE_AOR_ACT]), // Πᾰρεχω
     Cow::Borrowed(&[
         AORIST_SUBJ_PASS_1_SG,
         AORIST_SUBJ_PASS_2_SG,
         AORIST_SUBJ_PASS_3_SG,
     ]), // Ρρῑπτω
+    Cow::Borrowed(&[
+        AORIST_SUBJ_PASS_1_SG,
+        AORIST_SUBJ_PASS_2_SG,
+        AORIST_SUBJ_PASS_3_SG,
+        AORIST_IMPERATIVE_MID_2_SG,
+        INFINITIVE_AOR_ACT,
+    ]), // Ξῠλλᾰμβᾰνω
     Cow::Borrowed(&[
         IND_ACT_2_SG,
         SUBJ_ACT_1_SG,
@@ -2964,27 +3166,6 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         AORIST_SUBJ_PASS_2_SG,
         AORIST_SUBJ_PASS_3_SG,
     ]), // Πληττω
-    Cow::Borrowed(&[
-        IND_ACT_1_SG,
-        IND_ACT_2_SG,
-        IND_ACT_3_SG,
-        IND_MID_2_SG,
-        IND_PASS_2_SG,
-        SUBJ_ACT_1_SG,
-        SUBJ_ACT_2_SG,
-        SUBJ_ACT_3_SG,
-        SUBJ_MID_2_SG,
-        SUBJ_PASS_2_SG,
-        PRESENT_IMPERATIVE_MID_2_SG,
-        PRESENT_IMPERATIVE_PASS_2_SG,
-        IMPERFECT_MID_2_SG,
-        IMPERFECT_PASS_2_SG,
-        AORIST_SUBJ_PASS_1_SG,
-        AORIST_SUBJ_PASS_2_SG,
-        AORIST_SUBJ_PASS_3_SG,
-        INFINITIVE_PRES_ACT,
-        PARTICIPLE_PRES_ACT,
-    ]), // Χραω
     Cow::Borrowed(&[
         AORIST_SUBJ_PASS_1_SG,
         AORIST_SUBJ_PASS_2_SG,
@@ -3071,17 +3252,6 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
     Cow::Borrowed(&[SUBJ_MID_2_SG, SUBJ_PASS_2_SG]), // Μᾰρνᾰμαι
     Cow::Borrowed(&[INFINITIVE_AOR_ACT]), // Μετερχομαι
     Cow::Borrowed(&[
-        FUTURE_IND_ACT_1_SG,
-        FUTURE_IND_ACT_2_SG,
-        FUTURE_IND_ACT_3_SG,
-        FUTURE_IND_MID_2_SG,
-        AORIST_SUBJ_PASS_1_SG,
-        AORIST_SUBJ_PASS_2_SG,
-        AORIST_SUBJ_PASS_3_SG,
-        INFINITIVE_FUT_ACT,
-        PARTICIPLE_FUT_ACT,
-    ]), // Βᾰθῠνω
-    Cow::Borrowed(&[
         IND_ACT_1_SG,
         IND_ACT_2_SG,
         IND_ACT_3_SG,
@@ -3102,33 +3272,6 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         INFINITIVE_PRES_ACT,
         PARTICIPLE_PRES_ACT,
     ]), // Ἐξᾰκολουθεω
-    Cow::Borrowed(&[
-        IND_ACT_1_SG,
-        IND_ACT_2_SG,
-        IND_ACT_3_SG,
-        IND_MID_2_SG,
-        IND_PASS_2_SG,
-        SUBJ_ACT_1_SG,
-        SUBJ_ACT_2_SG,
-        SUBJ_ACT_3_SG,
-        SUBJ_MID_2_SG,
-        SUBJ_PASS_2_SG,
-        PRESENT_IMPERATIVE_MID_2_SG,
-        PRESENT_IMPERATIVE_PASS_2_SG,
-        IMPERFECT_MID_2_SG,
-        IMPERFECT_PASS_2_SG,
-        FUTURE_IND_ACT_1_SG,
-        FUTURE_IND_ACT_2_SG,
-        FUTURE_IND_ACT_3_SG,
-        FUTURE_IND_MID_2_SG,
-        AORIST_SUBJ_PASS_1_SG,
-        AORIST_SUBJ_PASS_2_SG,
-        AORIST_SUBJ_PASS_3_SG,
-        INFINITIVE_PRES_ACT,
-        INFINITIVE_FUT_ACT,
-        PARTICIPLE_PRES_ACT,
-        PARTICIPLE_FUT_ACT,
-    ]), // Προκᾰλεω
     Cow::Borrowed(&[
         FUTURE_IND_ACT_1_SG,
         FUTURE_IND_ACT_2_SG,
@@ -3251,17 +3394,6 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
     ]), // Προφερω
     Cow::Borrowed(&[FUTURE_IND_MID_2_SG]), // Περῐτρεχω
     Cow::Borrowed(&[
-        FUTURE_IND_ACT_1_SG,
-        FUTURE_IND_ACT_2_SG,
-        FUTURE_IND_ACT_3_SG,
-        FUTURE_IND_MID_2_SG,
-        AORIST_SUBJ_PASS_1_SG,
-        AORIST_SUBJ_PASS_2_SG,
-        AORIST_SUBJ_PASS_3_SG,
-        INFINITIVE_FUT_ACT,
-        PARTICIPLE_FUT_ACT,
-    ]), // Δερω
-    Cow::Borrowed(&[
         IND_ACT_1_SG,
         IND_ACT_2_SG,
         IND_ACT_3_SG,
@@ -3308,27 +3440,6 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         AORIST_SUBJ_PASS_2_SG,
         AORIST_SUBJ_PASS_3_SG,
     ]), // Ἀνᾰπτω
-    Cow::Borrowed(&[
-        IND_ACT_1_SG,
-        IND_ACT_2_SG,
-        IND_ACT_3_SG,
-        IND_MID_2_SG,
-        IND_PASS_2_SG,
-        SUBJ_ACT_1_SG,
-        SUBJ_ACT_2_SG,
-        SUBJ_ACT_3_SG,
-        SUBJ_MID_2_SG,
-        SUBJ_PASS_2_SG,
-        PRESENT_IMPERATIVE_MID_2_SG,
-        PRESENT_IMPERATIVE_PASS_2_SG,
-        IMPERFECT_MID_2_SG,
-        IMPERFECT_PASS_2_SG,
-        AORIST_SUBJ_PASS_1_SG,
-        AORIST_SUBJ_PASS_2_SG,
-        AORIST_SUBJ_PASS_3_SG,
-        INFINITIVE_PRES_ACT,
-        PARTICIPLE_PRES_ACT,
-    ]), // Πειρᾰω
     Cow::Borrowed(&[
         AORIST_SUBJ_PASS_1_SG,
         AORIST_SUBJ_PASS_2_SG,
@@ -3426,6 +3537,17 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         INFINITIVE_FUT_ACT,
         PARTICIPLE_FUT_ACT,
     ]), // Ἐπαιρω
+    Cow::Borrowed(&[
+        FUTURE_IND_ACT_1_SG,
+        FUTURE_IND_ACT_2_SG,
+        FUTURE_IND_ACT_3_SG,
+        FUTURE_IND_MID_2_SG,
+        AORIST_SUBJ_PASS_1_SG,
+        AORIST_SUBJ_PASS_2_SG,
+        AORIST_SUBJ_PASS_3_SG,
+        INFINITIVE_FUT_ACT,
+        PARTICIPLE_FUT_ACT,
+    ]), // Βᾰθῠνω
     Cow::Borrowed(&[
         FUTURE_IND_ACT_1_SG,
         FUTURE_IND_ACT_2_SG,
@@ -3748,6 +3870,27 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         PERFECT_SUBJ_ACT_3_SG,
     ]), // Ἀντῐκᾰθῐστημῐ
     Cow::Borrowed(&[
+        IND_ACT_1_SG,
+        IND_ACT_2_SG,
+        IND_ACT_3_SG,
+        IND_MID_2_SG,
+        IND_PASS_2_SG,
+        SUBJ_ACT_1_SG,
+        SUBJ_ACT_2_SG,
+        SUBJ_ACT_3_SG,
+        SUBJ_MID_2_SG,
+        SUBJ_PASS_2_SG,
+        PRESENT_IMPERATIVE_MID_2_SG,
+        PRESENT_IMPERATIVE_PASS_2_SG,
+        IMPERFECT_MID_2_SG,
+        IMPERFECT_PASS_2_SG,
+        AORIST_SUBJ_PASS_1_SG,
+        AORIST_SUBJ_PASS_2_SG,
+        AORIST_SUBJ_PASS_3_SG,
+        INFINITIVE_PRES_ACT,
+        PARTICIPLE_PRES_ACT,
+    ]), // Ἐφορμεω
+    Cow::Borrowed(&[
         FUTURE_IND_ACT_1_SG,
         FUTURE_IND_ACT_2_SG,
         FUTURE_IND_ACT_3_SG,
@@ -3805,13 +3948,6 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         INFINITIVE_AOR_ACT,
         PARTICIPLE_PRES_ACT,
     ]), // Σταθμαω
-    Cow::Borrowed(&[
-        IMPERFECT_MID_2_SG,
-        IMPERFECT_PASS_2_SG,
-        AORIST_SUBJ_PASS_1_SG,
-        AORIST_SUBJ_PASS_2_SG,
-        AORIST_SUBJ_PASS_3_SG,
-    ]), // Κνᾰω
     Cow::Borrowed(&[
         IND_ACT_1_SG,
         IND_ACT_2_SG,
@@ -3899,6 +4035,27 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         INFINITIVE_AOR_ACT,
     ]), // Φᾰρμᾰσσω
     Cow::Borrowed(&[
+        IND_ACT_1_SG,
+        IND_ACT_2_SG,
+        IND_ACT_3_SG,
+        IND_MID_2_SG,
+        IND_PASS_2_SG,
+        SUBJ_ACT_1_SG,
+        SUBJ_ACT_2_SG,
+        SUBJ_ACT_3_SG,
+        SUBJ_MID_2_SG,
+        SUBJ_PASS_2_SG,
+        PRESENT_IMPERATIVE_MID_2_SG,
+        PRESENT_IMPERATIVE_PASS_2_SG,
+        IMPERFECT_MID_2_SG,
+        IMPERFECT_PASS_2_SG,
+        AORIST_SUBJ_PASS_1_SG,
+        AORIST_SUBJ_PASS_2_SG,
+        AORIST_SUBJ_PASS_3_SG,
+        INFINITIVE_PRES_ACT,
+        PARTICIPLE_PRES_ACT,
+    ]), // Πειρᾰω
+    Cow::Borrowed(&[
         AORIST_SUBJ_PASS_1_SG,
         AORIST_SUBJ_PASS_2_SG,
         AORIST_SUBJ_PASS_3_SG,
@@ -3923,7 +4080,6 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
     Cow::Borrowed(&[]), // Κᾰτακειμαι
     Cow::Borrowed(&[SUBJ_ACT_1_SG, SUBJ_ACT_2_SG, SUBJ_ACT_3_SG]), // Ξῠνοιδᾰ
     Cow::Borrowed(&[]), // Συγκειμαι
-    Cow::Borrowed(&[]), // Κορινθιαζομαι
     Cow::Borrowed(&[
         IND_ACT_1_SG,
         IND_ACT_2_SG,
@@ -4001,11 +4157,6 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
     Cow::Borrowed(&[]), // Επῐλῡω
     Cow::Borrowed(&[]), // Ερεω
     Cow::Borrowed(&[
-        AORIST_SUBJ_PASS_1_SG,
-        AORIST_SUBJ_PASS_2_SG,
-        AORIST_SUBJ_PASS_3_SG,
-    ]), // Ἀθῡρω
-    Cow::Borrowed(&[
         IND_ACT_1_SG,
         IND_ACT_2_SG,
         IND_ACT_3_SG,
@@ -4032,8 +4183,12 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         PARTICIPLE_PRES_ACT,
         PARTICIPLE_FUT_ACT,
     ]), // Στερεω
+    Cow::Borrowed(&[
+        AORIST_SUBJ_PASS_1_SG,
+        AORIST_SUBJ_PASS_2_SG,
+        AORIST_SUBJ_PASS_3_SG,
+    ]), // Ἀθῡρω
     Cow::Borrowed(&[]), // Ὀμνῠω
-    Cow::Borrowed(&[]), // Ἐδω
     Cow::Borrowed(&[
         AORIST_SUBJ_PASS_1_SG,
         AORIST_SUBJ_PASS_2_SG,
@@ -4076,33 +4231,6 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
     ]), // Ἀνᾰχρονῐζομαι
     Cow::Borrowed(&[FUTURE_IND_MID_2_SG]), // Σῠμμᾰχομαι
     Cow::Borrowed(&[]), // Κᾰθημαι
-    Cow::Borrowed(&[
-        IND_ACT_1_SG,
-        IND_ACT_2_SG,
-        IND_ACT_3_SG,
-        IND_MID_2_SG,
-        IND_PASS_2_SG,
-        SUBJ_ACT_1_SG,
-        SUBJ_ACT_2_SG,
-        SUBJ_ACT_3_SG,
-        SUBJ_MID_2_SG,
-        SUBJ_PASS_2_SG,
-        PRESENT_IMPERATIVE_MID_2_SG,
-        PRESENT_IMPERATIVE_PASS_2_SG,
-        IMPERFECT_MID_2_SG,
-        IMPERFECT_PASS_2_SG,
-        FUTURE_IND_ACT_1_SG,
-        FUTURE_IND_ACT_2_SG,
-        FUTURE_IND_ACT_3_SG,
-        FUTURE_IND_MID_2_SG,
-        AORIST_SUBJ_PASS_1_SG,
-        AORIST_SUBJ_PASS_2_SG,
-        AORIST_SUBJ_PASS_3_SG,
-        INFINITIVE_PRES_ACT,
-        INFINITIVE_FUT_ACT,
-        PARTICIPLE_PRES_ACT,
-        PARTICIPLE_FUT_ACT,
-    ]), // Ἐπῐκᾰλεω
     Cow::Borrowed(&[SUBJ_ACT_3_SG]), // Χρη
     Cow::Borrowed(&[INFINITIVE_AOR_ACT]), // Ἠλθον
     Cow::Borrowed(&[AORIST_IMPERATIVE_MID_2_SG]), // Ἀρνυμαι
@@ -4168,7 +4296,6 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         INFINITIVE_PRES_ACT,
         PARTICIPLE_PRES_ACT,
     ]), // Κᾰτᾰκλαω
-    Cow::Borrowed(&[FUTURE_IND_MID_2_SG]), // Ἀγωνιζομαι
     Cow::Borrowed(&[
         IND_ACT_1_SG,
         IND_ACT_2_SG,
@@ -4309,11 +4436,6 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
     ]), // Ἀντιπαρατασσομαι
     Cow::Borrowed(&[INFINITIVE_AOR_ACT]), // Ἐπᾰνερχομαι
     Cow::Borrowed(&[
-        AORIST_SUBJ_PASS_1_SG,
-        AORIST_SUBJ_PASS_2_SG,
-        AORIST_SUBJ_PASS_3_SG,
-    ]), // Ἐπισκεπτομαι
-    Cow::Borrowed(&[
         IND_ACT_1_SG,
         IND_ACT_2_SG,
         IND_ACT_3_SG,
@@ -4345,12 +4467,6 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         INFINITIVE_PRES_ACT,
         PARTICIPLE_PRES_ACT,
     ]), // Ὑπονοεω
-    Cow::Borrowed(&[
-        FUTURE_IND_MID_2_SG,
-        AORIST_SUBJ_PASS_1_SG,
-        AORIST_SUBJ_PASS_2_SG,
-        AORIST_SUBJ_PASS_3_SG,
-    ]), // Ἀντᾰγωνιζομαι
     Cow::Borrowed(&[
         IND_MID_2_SG,
         IND_PASS_2_SG,
@@ -4434,7 +4550,6 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 284] = [
         PARTICIPLE_PRES_ACT,
     ]), // Λῐνοστᾰτεω
     Cow::Borrowed(&[]), // Ἀδησᾰ
-    Cow::Borrowed(&[FUTURE_IND_MID_2_SG]), // Ὑποκοριζομαι
     Cow::Borrowed(&[
         IND_ACT_1_SG,
         IND_ACT_2_SG,

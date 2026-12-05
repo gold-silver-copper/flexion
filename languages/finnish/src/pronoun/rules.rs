@@ -7,11 +7,11 @@
 use super::paradigms::Declension::{self, *};
 use flexion::Choice;
 
-/// 16 rules and 61 listed words.
+/// 16 rules and 62 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
-        "" => [Mi 27, Mikään 8, Toinen 7, Meikä 7, He 5, Itseni 5, Meikämanne 5, Mä 4, Sama 3, Jompi 3, Molemmat 1],
-        "a" => [Sama 3, Mi 1, Mikään 1, Meikä 1] regular,
+        "" => [Mi 28, Mikään 8, Toinen 7, Meikä 7, He 5, Sama 5, Itseni 5, Meikämanne 5, Mä 4, Jompi 3, Molemmat 1],
+        "a" => [Sama 5, Mi 1, Mikään 1, Meikä 1] regular,
         "e" => [He 5, Mi 3, Itseni 2, Mikään 1, Meikä 1, Meikämanne 1],
         "i" => [Mi 5, Jompi 3, Meikä 2, Itseni 2],
         "pi" => [Jompi 3, Mi 1] regular,
@@ -31,8 +31,8 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         Mi => [
             "#eräs", "#hän", "#ite", "#itte", "#joku", "#jompikumpi", "#kaikki", "#kenkin", "#kuka",
             "#kukaan", "#kukakin", "#kumpainenkaan", "#kumpikaan", "#kumpikin", "#mie", "#mikäkin",
-            "#mones", "#monesko", "#moni", "#muuan", "#muudan", "#mää", "#sää", "#tämä", "#tää",
-            "#yksi",
+            "#mones", "#monesko", "#moni", "#monias", "#muuan", "#muudan", "#mää", "#sää", "#tämä",
+            "#tää", "#yksi",
         ],
         Mikään => [
             "#itsekukin", "#joka", "#jokin", "#kukin", "#mikin", "#mikä", "#mikälie", "#mikään",
@@ -43,6 +43,9 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         He => [
             "#he", "#me", "#te", "#toisemme", "#toisenne",
         ],
+        Sama => [
+            "#moniahta", "#monikahta", "#muutama",
+        ],
         Itseni => [
             "#itsemme", "#itseni", "#itsenne", "#itsensä", "#itsesi",
         ],
@@ -51,9 +54,6 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         ],
         Mä => [
             "#minä", "#mä", "#sinä", "#sä",
-        ],
-        Sama => [
-            "#aniharva", "#muutama", "#sama",
         ],
         Molemmat => [
             "#molemmat",

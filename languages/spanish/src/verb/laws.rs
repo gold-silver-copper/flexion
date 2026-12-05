@@ -19,9 +19,9 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law4 = [("o", "c") => "ue¦", ("o", "d") => "ue¦", ("o", "f") => "ue¦", ("o", "g") => "üe¦", ("o", "l") => "ue¦", ("o", "m") => "ue¦", ("o", "p") => "ue¦", ("o", "r") => "ue¦", ("o", "s") => "ue¦", ("o", "t") => "ue¦", ("o", "v") => "ue¦"];
     }
     rules {
-        // g+e → g+ue: 586 words (llegar, delegar, fatigar, cabalgar), 8 forms wrong.
+        // g+e → g+ue: 588 words (llegar, delegar, fatigar, cabalgar), 8 forms wrong.
         law0: "g+e" => "g+ue";
-        // g+é → g+ué: 585 words (llegar, delegar, fatigar, cabalgar), 0 forms wrong.
+        // g+é → g+ué: 587 words (llegar, delegar, fatigar, cabalgar), 0 forms wrong.
         law1: "g+é" => "g+ué";
         // ic+e → i+que: 347 words (ubicar, justificar, indicar, identificar), 0 forms wrong.
         law2: "ic+e" => "i+que";
@@ -47,7 +47,7 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law12: "{x:[ñ|l|y|i]}+yé" => "{x}+é";
         // gu+é → g+üé: 47 words (averiguar, atestiguar, menguar, aguar), 0 forms wrong.
         law13: "gu+é" => "g+üé";
-        // zd+ → +d: 37 words (tender, perder, encender, defender), 0 forms wrong.
+        // zd+ → +d: 36 words (tender, perder, encender, defender), 0 forms wrong.
         law14: "zd+" => "+d";
         // [ñ|l]+y → +: 44 words (atañer, plañir, muñir, gruñir), 0 forms wrong.
         law15: "{x:[ñ|l]}+y" => "{x}+";

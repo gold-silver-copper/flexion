@@ -7,19 +7,17 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 16 forms.
+/// 0 stems, 14 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
-        r#"bahnhofsnah	146	am bahnhofsnächsten
-fit	1	fitte	146	am fittesten
-flächengross	146	am flächengrossten
-gut	48	besserer	145	besser	146	am besten
-hip	1	hippe	146	am hippsten
-jäh	146	am jähsten
+        r#"bahnhofsnah	96	bahnhofsnächster
+fit	1	fitte	96	fittester
+flächengross	96	flächengrosster
+gut	48	besserer	96	bester	145	besser
+hip	1	hippe	96	hippster
 klageweise	1	mietweise
-nahe	48	näherer	145	näher	146	am nächsten
-töricht	146	am törichtsten
-zäh	146	am zähsten
+nahe	48	näherer	96	nächster	145	näher
+töricht	96	törichtster
 "#,
     ),
 };

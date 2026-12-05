@@ -16,13 +16,13 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // k+e → k+ie: 1,368 words (beck, pik, wapiennik, malik), 22 forms wrong.
+        // k+e → k+ie: 1,369 words (beck, pik, wapiennik, malik), 22 forms wrong.
         law0: "k+e" => "k+ie";
         // e → ∅ after [b|c|d|i|j|l|m|n|p|r|s|t|w|z|ł|ż] in alternating stems (ˇ), before +.[a|e|i|ó], +.o., c+.$, c+.[^a|e|i|o|u|y|ó|ą|ę], cz+., [k|l|r|w|z]+.: 551 words (aleksander, melchizedek, marek, turek), 305 forms wrong.
         law1: "e" => "¦" / "{[b|c|d|i|j|l|m|n|p|r|s|t|w|z|ł|ż]}" _ "+{![+|ˇ|¦|°|‹]}{[a|e|i|ó]}{![ˇ]*}ˇ$" | "+{![+|ˇ|¦|°|‹]}{[o]}{![+|ˇ|¦|°|‹]}{![ˇ]*}ˇ$" | "{[c]}+{![+|ˇ|¦|°|‹]}ˇ$" | "{[c]}+{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹|a|e|i|o|u|y|ó|ą|ę]}{![ˇ]*}ˇ$" | "{[c]}{[z]}+{![+|ˇ|¦|°|‹]}{![ˇ]*}ˇ$" | "{[k|l|r|w|z]}+{![+|ˇ|¦|°|‹]}{![ˇ]*}ˇ$";
         // r+i → r+z: 252 words (abdera, canberra, laura, ankara), 0 forms wrong.
         law2: "r+i" => "r+z";
-        // t+i → +ci: 236 words (malta, alberta, stuttgart, basilicata), 0 forms wrong.
+        // t+i → +ci: 237 words (malta, alberta, stuttgart, basilicata), 0 forms wrong.
         law3: "t+i" => "+ci";
         // s+u → s+ie: 496 words (achilles, zeus, adonis, sokrates), 24 forms wrong.
         law4: "s+u" => "s+ie";

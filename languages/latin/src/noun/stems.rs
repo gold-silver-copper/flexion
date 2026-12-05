@@ -37,17 +37,17 @@ pub(super) static SLOTS: [Slot<'static>; 2] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 15] = [
-    // lemma like lingua: 13,102 words.
+    // lemma like lingua: 13,158 words.
     EndingTable {
         name: Cow::Borrowed("lingua"),
-        words: 13102,
+        words: 13158,
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~\t",)),
     },
-    // gen_sg like ratiō: 4,121 words.
+    // gen_sg like ratiō: 4,132 words.
     EndingTable {
         name: Cow::Borrowed("ratiō"),
-        words: 4121,
+        words: 4132,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ēs\t",
@@ -59,10 +59,10 @@ pub(super) static TABLES: [EndingTable<'static>; 15] = [
             "\t\t",
         )),
     },
-    // gen_sg like iugum: 2,610 words.
+    // gen_sg like iugum: 2,621 words.
     EndingTable {
         name: Cow::Borrowed("iugum"),
-        words: 2610,
+        words: 2621,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~a\t",
@@ -74,10 +74,10 @@ pub(super) static TABLES: [EndingTable<'static>; 15] = [
             "~ī\t\t",
         )),
     },
-    // gen_sg like cōs: 862 words.
+    // gen_sg like cōs: 864 words.
     EndingTable {
         name: Cow::Borrowed("cōs"),
-        words: 862,
+        words: 864,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ēsˇ\t",
@@ -119,10 +119,10 @@ pub(super) static TABLES: [EndingTable<'static>; 15] = [
             "\t\t",
         )),
     },
-    // gen_sg like mōlēs: 117 words.
+    // gen_sg like mōlēs: 118 words.
     EndingTable {
         name: Cow::Borrowed("mōlēs"),
-        words: 117,
+        words: 118,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ēs\t",
@@ -173,10 +173,10 @@ pub(super) static TABLES: [EndingTable<'static>; 15] = [
             "\t\t",
         )),
     },
-    // gen_sg like trēsvirī: 40 words.
+    // gen_sg like trēsvirī: 41 words.
     EndingTable {
         name: Cow::Borrowed("trēsvirī"),
-        words: 40,
+        words: 41,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ī\t",

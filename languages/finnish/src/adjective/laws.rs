@@ -21,13 +21,13 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law3 = [("p", "l") => "p", ("p", "p") => "¦", ("p", "t") => "p", ("t", "l") => "l¦", ("t", "p") => "t", ("t", "t") => "¦"];
     }
     rules {
-        // A → ä after -, y, ä, ö, none; a after a, o, u (the nearest of -, a, o, u, y, ä, ö before it, as written): 14,171 words (beige, indigo, khaki, vapaa), 687 forms wrong.
+        // A → ä after -, y, ä, ö, none; a after a, o, u (the nearest of -, a, o, u, y, ä, ö before it, as written): 14,192 words (beige, indigo, khaki, vapaa), 687 forms wrong.
         law0[iterative]: "{x:[A]}" => "{x|law0[t]}" / "{t:[-|a|o|u|y|ä|ö]?}{g:![-|a|o|u|y|ä|ö]*}" _ "";
-        // V → that letter; a after none (the nearest of a, e, i, o, u, y, ä, ö before it, as written): 2,368 words (beige, indigo, khaki, vapaa), 9 forms wrong.
+        // V → that letter; a after none (the nearest of a, e, i, o, u, y, ä, ö before it, as written): 2,370 words (beige, indigo, khaki, vapaa), 9 forms wrong.
         law1[iterative]: "{x:[V]}" => "{x|law1[t]}" / "{t:[a|e|i|o|u|y|ä|ö]?}{g:![a|e|i|o|u|y|ä|ö]*}" _ "";
         // ä+j → +i: 16 words (tuliterä, aikaavievä, kaikkinielevä, hapanimelä), 0 forms wrong.
         law2: "ä+j" => "+i";
-        // t → ∅ after t; t → l after l; p → ∅ after p in alternating stems (ˇ), before +[a|i][^a|e|i|o|u|y|ä|ö]$, +[a|i][^a|e|i|o|u|y|ä|ö].., +e.[^a|e|i|o|u|y|ä|ö]$, +e.[^a|e|i|o|u|y|ä|ö].[a|e|i|o|u|y|ä|ö], +o...[a|e|i|o|u|y|ä|ö], .+i.$, .+i..[a|e|i|o|u|y|ä|ö], .+[k|l|m|s|t], .+n$: 445 words (violetti, rutto, loppu, helppo), 2 forms wrong.
+        // t → ∅ after t; t → l after l; p → ∅ after p in alternating stems (ˇ), before +[a|i][^a|e|i|o|u|y|ä|ö]$, +[a|i][^a|e|i|o|u|y|ä|ö].., +e.[^a|e|i|o|u|y|ä|ö]$, +e.[^a|e|i|o|u|y|ä|ö].[a|e|i|o|u|y|ä|ö], +o...[a|e|i|o|u|y|ä|ö], .+i.$, .+i..[a|e|i|o|u|y|ä|ö], .+[k|l|m|s|t], .+n$: 447 words (violetti, rutto, loppu, helppo), 2 forms wrong.
         law3: "{x:[p|t]}" => "{x|law3[l]}" / "{l:[l|p|t]}" _ "+{[a|i]}{![+|ˇ|¦|°|‹|a|e|i|o|u|y|ä|ö]}ˇ$" | "+{[a|i]}{![+|ˇ|¦|°|‹|a|e|i|o|u|y|ä|ö]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹]}{![ˇ]*}ˇ$" | "+{[e]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹|a|e|i|o|u|y|ä|ö]}ˇ$" | "+{[e]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹|a|e|i|o|u|y|ä|ö]}{![+|ˇ|¦|°|‹]}{[a|e|i|o|u|y|ä|ö]}{![ˇ]*}ˇ$" | "+{[o]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹]}{[a|e|i|o|u|y|ä|ö]}{![ˇ]*}ˇ$" | "{![+|ˇ|¦|°|‹]}+{[i]}{![+|ˇ|¦|°|‹]}ˇ$" | "{![+|ˇ|¦|°|‹]}+{[i]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹]}{[a|e|i|o|u|y|ä|ö]}{![ˇ]*}ˇ$" | "{![+|ˇ|¦|°|‹]}+{[k|l|m|s|t]}{![ˇ]*}ˇ$" | "{![+|ˇ|¦|°|‹]}+{[n]}ˇ$";
         // i+e → +e: 9 words (makaaberi, obskuuri, populaari, primaari), 0 forms wrong.
         law4: "i+e" => "+e";

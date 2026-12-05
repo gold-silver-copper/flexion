@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 66 stems, 212 forms.
+/// 68 stems, 248 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"ales	24	ālitī
@@ -25,12 +25,12 @@ celer	2	celeris	4	celere	19	celerēs	37	celerrimus
 cisgener	5	cisgenera
 coelebs	7	coelibum	9	coelibum	24	coelibe
 coeles	adjective	coelit- like pinguis
-coemendus	0	coëmendus	4	coëmendum	13	coëmendīs	19	coëmendōs
-compos	19	compotēs
+coemendus	0	coëmendus	4	coëmendum	19	coëmendōs
+compos	adjective	compot- like prior
 compressus	37	compressimus
 concolor	4	concolor	19	concolōrīs
 confertus	36	confertior
-congrex	13	congregibus	19	congregīs
+congrex	18	congregem	19	congregīs
 cornipes	5	cornipeda	7	cornipedum	9	cornipedum
 cothurnatus	36	cothurnātius
 culpabilis	36	culpabilius
@@ -44,7 +44,7 @@ dissolubilis	36	dissolūbilius
 dives	comparative	dīviti- like iacitūrus
 elamentabilis	37	ēlāmentābilissumus
 ens	19	entēs
-esaianus	0	ēsāïānus	4	ēsāïānum	13	ēsāïānīs	19	ēsāïānōs
+esaianus	0	ēsāïānus	4	ēsāïānum	19	ēsāïānōs
 esculentus	comparative	esculenti- like iacitūrus
 exlex	adjective	exlēg- like pinguis
 exos	adjective	exoss- like pinguis
@@ -54,10 +54,10 @@ favorabilis	36	favōrābilius
 ferinus	37	ferinīssimus
 fluxus	comparative	flūxi- like iacitūrus
 humidus	comparative	humidi- like iacitūrus
-iens	0	ïēns	4	ïēns	13	euntibus	19	euntēs
+iens	0	ïēns	4	ïēns	18	euntem	19	euntēs
 immaturus	comparative	immātūr- like miser
 imprudens	adjective	imprūdent- like pinguis
-impubes	13	impūberibus	19	impūberīs
+impubes	18	impūberem	19	impūberīs
 inclemens	comparative	inclementi- like iacitūrus
 inferus	comparative	īnf- like dexter
 infrons	adjective	īnfrond- like pinguis
@@ -71,7 +71,7 @@ interior	comparative	int- like dexter
 interstes	adjective	interstit- like pinguis
 intimus	comparative	int- like dexter
 intumus	comparative	int- like dexter
-isaianus	0	īsāïānus	4	īsāïānum	13	īsāïānīs	19	īsāïānōs
+isaianus	0	īsāïānus	4	īsāïānum	19	īsāïānōs
 iuvenis	24	iuvene	36	iūnior
 laxus	comparative	laxi- like iacitūrus
 ludicer	30	lūdicre
@@ -100,8 +100,8 @@ particeps	24	participe
 parvus	comparative	min- like iacitūrus	37	minimus
 pauperus	0	pauper
 perceler	2	perceleris	4	percelere
-pernox	13	pernoctibus	19	pernoctīs
-pervetus	13	perveteribus	19	perveterīs
+pernox	18	pernoctem	19	pernoctīs
+pervetus	18	perveterem	19	perveterīs
 phoenix	5	phoenīca	7	phoenīcum	9	phoenīcum	24	phoenīce
 planus	comparative	plani- like iacitūrus
 plus	5	plūra	19	plūrēs
@@ -112,36 +112,36 @@ prolixus	comparative	prōlixi- like iacitūrus
 pronubans	19	prōnubantēs
 prosperus	comparative	prosper- like miser
 prudens	comparative	prudenti- like iacitūrus
-pubes	13	pūberibus	19	pūberīs
-quispiam	1	quīpiam	2	quaepiam	3	quaepiam	4	quodpiam	5	quaepiam	6	cuiuspiam	7	quōrumpiam	8	cuiuspiam	9	quārumpiam	12	cuipiam	14	cuipiam	18	quempiam	19	quōspiam	20	quampiam	21	quāspiam	24	quōpiam	26	quāpiam
-quotusquisque	2	quotaquaeque	4	quotumquidque	6	quotīcuiusque	8	quotaecuiusque	12	quotōcuique	13	quotīsquibusque	14	quotaecuique	19	quotōsquōsque	21	quotāsquāsque
+pubes	18	pūberem	19	pūberīs
+quispiam	1	quīpiam	2	quaepiam	3	quaepiam	4	quodpiam	5	quaepiam	6	cuiuspiam	7	quōrumpiam	8	cuiuspiam	9	quārumpiam	12	cuipiam	13	quibuspiam	14	cuipiam	15	quibuspiam	17	quibuspiam	18	quempiam	19	quōspiam	20	quampiam	21	quāspiam	24	quōpiam	25	quibuspiam	26	quāpiam	27	quibuspiam	29	quibuspiam
+quotusquisque	2	quotaquaeque	4	quotumquidque	6	quotīcuiusque	8	quotaecuiusque	12	quotōcuique	14	quotaecuique	18	quotumquemque	19	quotōsquōsque	20	quotamquamque	21	quotāsquāsque
 rhetoricus	36	rhētoricōteros
 seminex	adjective	sēminec- like pinguis
-senex	6	senis	8	senis	18	senem	20	senem	24	sene
+senex	18	senem	24	sene
 serius	comparative	sēri- like iacitūrus
 sesquialter	6	sēsquialterīus	8	sēsquialterīus
 sinister	37	sinistimus
 solutus	comparative	soluti- like iacitūrus
-spadix	7	spādīcum	9	spādīcum	18	spādīca	19	spādīcas	20	spādīca	24	spādīcī	26	spādīcī	28	spādīcī
-sphaeroides	lemma	sphaeroīdēs- like dēmittēns
+spadix	adjective	spādīc- like prior	18	spādīca	19	spādīcas	20	spādīca	21	spādīcas	24	spādīcī	26	spādīcī	28	spādīcī
+sphaeroides	lemma	sphaeroīdēs- like dēmittēns	1	sphaeroīdēs	3	sphaeroīdēs	5	sphaeroīdia	6	sphaeroīdis	7	sphaeroīdium	8	sphaeroīdis	9	sphaeroīdium	10	sphaeroīdis	11	sphaeroīdium	12	sphaeroīdī	13	sphaeroīdibus	14	sphaeroīdī	15	sphaeroīdibus	16	sphaeroīdī	17	sphaeroīdibus	18	sphaeroīdem	20	sphaeroīdem	23	sphaeroīdia	25	sphaeroīdibus	27	sphaeroīdibus	29	sphaeroīdibus	31	sphaeroīdēs	33	sphaeroīdēs	35	sphaeroīdia
 sublimis	36	sublimior
 sulfurreducens	adjective	sulfurreducent- like pinguis	lemma	sulfurreducēns- like dēmittēns
 superior	37	suprēmus
 superus	37	suprēmus
 supinus	comparative	supini- like iacitūrus
-tantusdem	4	tantundem	5	tantadem	7	tantōrundem	9	tantārundem	18	tantundem	20	tantandem	23	tantadem	35	tantadem
+tantusdem	1	tantīdem	3	tantaedem	4	tantundem	5	tantadem	6	tantīdem	7	tantōrundem	8	tantaedem	9	tantārundem	10	tantīdem	12	tantōdem	13	tantīsdem	14	tantaedem	15	tantīsdem	16	tantōdem	17	tantīsdem	20	tantandem	23	tantadem	25	tantīsdem	27	tantīsdem	29	tantīsdem	31	tantīdem	33	tantaedem	35	tantadem
 tectus	comparative	tecti- like iacitūrus
-tenuior	0	tenuïor	4	tenuïus	13	tenuïōribus	19	tenuïōrēs	37	tenuissimus
+tenuior	0	tenuïor	4	tenuïus	19	tenuïōrēs	37	tenuissimus
 tenuis	5	tenuïa	7	tenuïum	9	tenuïum
 tenuissimus	comparative	tenuï- like iacitūrus
 transgener	5	trānsgenera
 uber	24	ūberī
-unusquisque	2	ūnaquaeque	4	ūnumquodque	6	ūnīuscuiusque	8	ūnīuscuiusque	12	ūnīcuique	13	ūnīsquibusque	14	ūnīcuique	19	ūnōsquōsque	21	ūnāsquāsque
-uternam	1	utrīnam	2	utranam	3	utraenam	4	utrumnam	5	utranam	6	utrīusnam	7	utrōrumnam	8	utrīusnam	9	utrārumnam	12	utrīnam	13	utrīsnam	14	utrīnam	18	utrumnam	19	utrōsnam	20	utramnam	21	utrāsnam	26	utrānam
-utervis	2	utravīs	4	utrumvīs	6	utrīusvīs	8	utrīusvīs	12	utrīvīs	13	utrīsvīs	14	utrīvīs	19	utrōsvīs
+unusquisque	2	ūnaquaeque	4	ūnumquodque	6	ūnīuscuiusque	8	ūnīuscuiusque	12	ūnīcuique	14	ūnīcuique	18	ūnumquemque	19	ūnōsquōsque	20	ūnamquamque	21	ūnāsquāsque
+uternam	1	utrīnam	2	utranam	3	utraenam	4	utrumnam	5	utranam	6	utrīusnam	7	utrōrumnam	8	utrīusnam	9	utrārumnam	12	utrīnam	13	utrīsnam	14	utrīnam	19	utrōsnam	20	utramnam	21	utrāsnam	26	utrānam
+utervis	2	utravīs	4	utrumvīs	6	utrīusvīs	8	utrīusvīs	12	utrīvīs	14	utrīvīs	19	utrōsvīs
 velox	37	vēlocissimus
 versicolor	24	versicolōre
-vetus	13	veteribus	19	veterīs	36	vetustior	37	vetustissimus
+vetus	18	veterem	19	veterīs	36	vetustior	37	vetustissimus
 viarius	30	viārī
 "#,
     ),

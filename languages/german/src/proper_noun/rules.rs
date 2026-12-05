@@ -7,10 +7,10 @@
 use super::paradigms::Declension::{self, *};
 use flexion::Choice;
 
-/// 240 rules and 368 listed words.
+/// 242 rules and 367 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
-        "" => [Neustadt 2112, Debes 323, Bundesheer 107, Save 58, Hirschhorn 54, Nordholz 38, Neunkirchen 33, Weißensee 27, Latium 25, Dornfelder 25, Heuet 18, Judentum 14, Aar 13, Pregel 6, Urknall 5, Andreas 5],
+        "" => [Neustadt 2113, Debes 323, Bundesheer 107, Save 58, Hirschhorn 55, Nordholz 38, Neunkirchen 33, Weißensee 27, Latium 25, Dornfelder 25, Heuet 18, Judentum 14, Aar 13, Pregel 6, Urknall 5, Andreas 5],
         "a" => [Neustadt 65, Debes 22, Neunkirchen 3],
         "aa" => [Debes 2] regular,
         "ega" => [Debes 2],
@@ -196,7 +196,7 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "hr" => [Aar 3] regular,
         "ehr" => [Aar 3] regular,
         "sr" => [Aar 2] regular,
-        "s" => [Neustadt 59, Debes 56, Bundesheer 22, Nordholz 8, Andreas 5],
+        "s" => [Neustadt 60, Debes 56, Bundesheer 22, Nordholz 8, Andreas 5],
         "as" => [Debes 10, Andreas 1] regular,
         "es" => [Debes 13, Andreas 2] regular,
         "nes" => [Andreas 2, Debes 1] regular,
@@ -206,7 +206,7 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "ls" => [Neustadt 23] regular,
         "els" => [Neustadt 14] regular,
         "ns" => [Neustadt 16] regular,
-        "os" => [Neustadt 7] regular,
+        "os" => [Neustadt 8] regular,
         "rs" => [Neustadt 11] regular,
         "ers" => [Neustadt 9] regular,
         "ss" => [Bundesheer 17, Debes 6] regular,
@@ -215,7 +215,7 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "us" => [Debes 16, Neustadt 2, Andreas 2, Bundesheer 1] regular,
         "haus" => [Debes 7] regular,
         "ius" => [Debes 5] regular,
-        "t" => [Neustadt 116, Debes 15, Bundesheer 12, Hirschhorn 8, Nordholz 3, Heuet 1, Judentum 1],
+        "t" => [Neustadt 116, Debes 15, Bundesheer 12, Hirschhorn 9, Nordholz 3, Heuet 1, Judentum 1],
         "at" => [Bundesheer 7, Debes 1] regular,
         "rat" => [Bundesheer 5] regular,
         "dt" => [Neustadt 53, Debes 3] regular,
@@ -223,8 +223,10 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "echt" => [Neustadt 13, Hirschhorn 2] regular,
         "necht" => [Neustadt 8] regular,
         "brecht" => [Hirschhorn 2, Neustadt 1] regular,
-        "it" => [Debes 6, Hirschhorn 2] regular,
+        "it" => [Debes 6, Hirschhorn 3] regular,
+        "eit" => [Debes 6, Hirschhorn 1] regular,
         "zeit" => [Debes 6] regular,
+        "xit" => [Hirschhorn 2] regular,
         "bert" => [Hirschhorn 2] regular,
         "urt" => [Neustadt 8] regular,
         "st" => [Neustadt 12, Bundesheer 3, Nordholz 3, Hirschhorn 1] regular,
@@ -299,11 +301,11 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         ],
         Hirschhorn => [
             "#adalbert", "#aichach", "#albert", "#albrecht", "#alfred", "#arnold", "#arnulf",
-            "#blocksberg", "#boeing", "#brachet", "#brexit", "#erich", "#ernst", "#ernting",
-            "#erwin", "#ferdinand", "#friedhelm", "#fuchsberg", "#gevelsberg", "#giselbrecht",
-            "#heiligabend", "#königsberg", "#löwen", "#per", "#radevormwald", "#roding",
-            "#rübezahl", "#scheiding", "#schwarzwald", "#seewald", "#stadtilm", "#strausberg",
-            "#swen", "#thorwald", "#veit", "#wemding", "#zürich",
+            "#blocksberg", "#boeing", "#brachet", "#erich", "#ernst", "#ernting", "#erwin",
+            "#ferdinand", "#friedhelm", "#fuchsberg", "#gevelsberg", "#giselbrecht", "#heiligabend",
+            "#königsberg", "#löwen", "#per", "#radevormwald", "#roding", "#rübezahl", "#scheiding",
+            "#schwarzwald", "#seewald", "#stadtilm", "#strausberg", "#swen", "#thorwald", "#veit",
+            "#wemding", "#zürich",
         ],
         Nordholz => [
             "#ddsg", "#dlrg", "#dreikönig", "#finanzdienstleistungsaufsichtsgebührenverordnung",

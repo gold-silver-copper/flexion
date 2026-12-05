@@ -81,11 +81,11 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `open`: 58,663 words.
+    /// Like `open`: 58,893 words.
     Open,
-    /// Like `heavy`: 1,984 words.
+    /// Like `heavy`: 1,989 words.
     Heavy,
-    /// Like `soft`: 695 words.
+    /// Like `soft`: 696 words.
     Soft,
     /// Like `right`: 30 words.
     Right,
@@ -143,15 +143,15 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 13] = [
-    // Open: 58,663 words (nonsense, raven, polysemic, adjectival, substantive, fabaceous).
-    declension!("open", 58663, "~";
+    // Open: 58,893 words (nonsense, raven, polysemic, adjectival, substantive, fabaceous).
+    declension!("open", 58893, "~";
     adjective: "~", "more ~", "most ~";
     ),
-    // Heavy: 1,984 words (craggy, country, early, smiley, baby, cherry). Like Soft with `ˇ` after each pattern.
-    declension!("heavy", 1984, "~ˇ", like Soft with "ˇ";
+    // Heavy: 1,989 words (craggy, country, early, smiley, baby, cherry). Like Soft with `ˇ` after each pattern.
+    declension!("heavy", 1989, "~ˇ", like Soft with "ˇ";
     ),
-    // Soft: 695 words (free, brown, august, minute, abject, able).
-    declension!("soft", 695, "~";
+    // Soft: 696 words (free, brown, august, minute, abject, able).
+    declension!("soft", 696, "~";
     adjective: "~", "~er", "~est";
     ),
     // Right: 30 words (left, right, gone, inset, downstairs, upstairs).

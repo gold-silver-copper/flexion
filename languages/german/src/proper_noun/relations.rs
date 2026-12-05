@@ -16,12 +16,12 @@ use flexion::{Relation, relation};
 pub(super) static RELATIONS: [Relation<'static>; 7] = [
     // NOM_PL, from DAT_PL.
     relation!(NOM_PL, [DAT_PL], [("~", "~"), ("~n", "~")], rules {
-        "" => [0 599, 1 81],
+        "" => [0 600, 1 81],
         "n" => [1 81, 0 59],
         "gen" => [1 12, 0 1],
         "pen" => [0 8],
         "rn" => [1 16],
-        "s" => [0 506],
+        "s" => [0 507],
         "z" => [0 20],
     } listed {}, true, None),
     // GEN_SG, from NOM_SG.

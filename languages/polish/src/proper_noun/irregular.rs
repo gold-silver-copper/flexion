@@ -199,7 +199,7 @@ vantaa	gen_sg	vant- like dąbrowa	6	vantę
 wabia	2	wabiy
 wag	8	wagiem
 walne	8	walnym	10	walnym
-wicher	10	wichperze
+wicher	10	wichrze
 wiedeń	gen_sg	wiedni- like zachariasz
 wielgo	4	wieldze	10	wieldze
 wielkanoc	gen_sg	wielkanoc- like bydgoszcz	3	wielkanocy

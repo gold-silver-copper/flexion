@@ -16,7 +16,7 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // i+i → i+: 1,614 words (odiare, mangiare, studiare, lasciare), 288 forms wrong.
+        // i+i → i+: 1,615 words (odiare, mangiare, studiare, lasciare), 288 forms wrong.
         law0: "i+i" => "i+";
         // ic+e → ic+he: 429 words (pizzicare, nevicare, zoppicare, abdicare), 2 forms wrong.
         law1: "ic+e" => "ic+he";
@@ -48,9 +48,9 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law14: "on+s" => "+us";
         // uo+s → +os: 9 words (muovere, percuotere, scuotere, commuovere), 0 forms wrong.
         law15: "uo+s" => "+os";
-        // gl+en → gl+ien: 6 words (inorgoglire, inorgoglirsi, incanaglirsi, orgoglire), 0 forms wrong.
-        law16: "gl+en" => "gl+ien";
         // al+r → a+r: 6 words (valere, contravvalere, disvalere, equivalere), 0 forms wrong.
-        law17: "al+r" => "a+r";
+        law16: "al+r" => "a+r";
+        // gl+en → gl+ien: 5 words (inorgoglire, inorgoglirsi, incanaglirsi, orgoglire), 0 forms wrong.
+        law17: "gl+en" => "gl+ien";
     }
 };

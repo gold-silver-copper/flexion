@@ -117,8 +117,8 @@ pub static PATTERNS: [AccentPattern<'static>; 4] = [
     voc_f: Stem, Stem, Stem;
     voc_n: Stem, Stem, Stem;
     ),
-    // 1, `ἑαυτου`: 9 words. Like 0 (`ὁδε`), except in 9 cells.
-    pattern!("ἑαυτου", 9, like 0;
+    // 1, `ἑαυτου`: 10 words. Like 0 (`ὁδε`), except in 9 cells.
+    pattern!("ἑαυτου", 10, like 0;
     gen_m: Last, _, _;
     gen_f: Ending, _, _;
     gen_n: Last, _, _;
@@ -129,8 +129,8 @@ pub static PATTERNS: [AccentPattern<'static>; 4] = [
     acc_f: Ending, _, _;
     acc_n: Ending, _, _;
     ),
-    // 2, `αὐτος`: 3 words. Like 0 (`ὁδε`), except in 1 cell.
-    pattern!("αὐτος", 3, like 0;
+    // 2, `αὐτος`: 4 words. Like 0 (`ὁδε`), except in 1 cell.
+    pattern!("αὐτος", 4, like 0;
     gen_f: _, _, Stem;
     ),
     // 3, `σαυτου`: 3 words. Like 1 (`ἑαυτου`), except in 3 cells.
@@ -148,13 +148,13 @@ pub enum AccentClass {
     Ὁδε,
     /// Pattern `ὁδε`, the stem accented on its syllable 3 from the end: 9 words.
     Ὁποτερος,
-    /// Pattern `ἑαυτου`, never on the stem: 8 words.
+    /// Pattern `ἑαυτου`, never on the stem: 9 words.
     Ἑαυτου,
     /// Pattern `ὁδε`, the stem accented on the lemma's last syllable: 6 words.
     Μηδεις,
     /// Pattern `ὁδε`, never on the stem: 5 words.
     Σφεις,
-    /// Pattern `αὐτος`, the stem accented on the lemma's last syllable: 3 words.
+    /// Pattern `αὐτος`, the stem accented on the lemma's last syllable: 4 words.
     Αὐτος,
     /// Pattern `σαυτου`, never on the stem: 3 words.
     Σαυτου,
@@ -203,7 +203,7 @@ pub static CLASSES: [StressClass<'static>; 8] = [
         name: Cow::Borrowed("ἑαυτου"),
         pattern: 1, // ἑαυτου
         vowel: None,
-        words: 8,
+        words: 9,
     },
     StressClass {
         name: Cow::Borrowed("μηδεις"),
@@ -221,7 +221,7 @@ pub static CLASSES: [StressClass<'static>; 8] = [
         name: Cow::Borrowed("αὐτος"),
         pattern: 2, // αὐτος
         vowel: Some(0),
-        words: 3,
+        words: 4,
     },
     StressClass {
         name: Cow::Borrowed("σαυτου"),
@@ -239,18 +239,18 @@ pub static CLASSES: [StressClass<'static>; 8] = [
 
 use AccentClass::*;
 
-/// Which class a word is of: 5 rules and 38 listed words.
+/// Which class a word is of: 5 rules and 40 listed words.
 pub const CLASS: Choice<'static, AccentClass> = flexion::choice! {
     rules {
-        "" => [Ὁδε 22, Ὁποτερος 9, Ἑαυτου 8, Μηδεις 6, Σφεις 5, Αὐτος 3, Σαυτου 3, Πᾱς 1],
+        "" => [Ὁδε 22, Ὁποτερος 9, Ἑαυτου 9, Μηδεις 6, Σφεις 5, Αὐτος 4, Σαυτου 3, Πᾱς 1],
         "ισ" => [Σφεις 3, Μηδεις 2, Ὁδε 1],
-        "οσ" => [Ὁδε 14, Ὁποτερος 9, Αὐτος 3, Μηδεις 1],
+        "οσ" => [Ὁδε 14, Ὁποτερος 9, Αὐτος 4, Μηδεις 1],
         "ροσ" => [Ὁποτερος 6],
         "υ" => [Ἑαυτου 7, Σαυτου 3, Μηδεις 1],
     }
     listed {
         Ὁδε => [
-            "αλληλων", "απασ", "εκεινοσ", "οδε", "οσαπλασιων", "οσπερ", "οστισ", "ουτοσ",
+            "αλληλων", "απασ", "εκεινοσ", "οδε", "οσαπλασιων", "οσπερ", "οστισ", "ουτοσ", "ποιοσ",
             "τοιουτοσ", "τοσουτοσ",
         ],
         Ὁποτερος => [
@@ -266,7 +266,7 @@ pub const CLASS: Choice<'static, AccentClass> = flexion::choice! {
             "ημεισ", "νω", "σφεισ", "σφω", "υμεισ",
         ],
         Αὐτος => [
-            "αυτοσ", "εοσ", "ταυτοσ",
+            "αυτοσ", "εοσ", "ποιοσ", "ταυτοσ",
         ],
         Σαυτου => [
             "σαυτου", "σεαυτου", "σεωυτου",
@@ -280,7 +280,10 @@ pub const CLASS: Choice<'static, AccentClass> = flexion::choice! {
 /// Per declension, the cells whose ending takes the circumflex when accented on
 /// its last syllable (`θεοῦ`).
 pub static CIRCUMFLEX: [Cow<'static, [u16]>; 19] = [
-    Cow::Borrowed(&[]), // Οἱος
+    Cow::Borrowed(&[
+        GEN_M_SG, GEN_M_DU, GEN_M_PL, GEN_F_SG, GEN_F_DU, GEN_F_PL, GEN_N_SG, GEN_N_DU, GEN_N_PL,
+        DAT_M_SG, DAT_M_DU, DAT_M_PL, DAT_F_SG, DAT_F_DU, DAT_F_PL, DAT_N_SG, DAT_N_DU, DAT_N_PL,
+    ]), // Οἱος
     Cow::Borrowed(&[
         GEN_M_SG, GEN_M_DU, GEN_M_PL, GEN_F_SG, GEN_F_DU, GEN_F_PL, GEN_N_SG, GEN_N_DU, GEN_N_PL,
         DAT_M_SG, DAT_M_DU, DAT_M_PL, DAT_F_SG, DAT_F_DU, DAT_F_PL, DAT_N_SG, DAT_N_DU, DAT_N_PL,
@@ -300,15 +303,15 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 19] = [
         DAT_M_SG, DAT_M_DU, DAT_M_PL, DAT_F_SG, DAT_F_DU, DAT_F_PL, DAT_N_SG, DAT_N_DU, DAT_N_PL,
     ]), // Αὑτου
     Cow::Borrowed(&[NOM_M_SG, NOM_N_SG, GEN_F_PL, ACC_N_SG, VOC_M_SG, VOC_N_SG]), // Ἁπᾱς
-    Cow::Borrowed(&[]), // Ὁδε
-    Cow::Borrowed(&[]), // Ὁστῐς
+    Cow::Borrowed(&[]),                                                           // Ὁδε
+    Cow::Borrowed(&[]),                                                           // Ὁστῐς
     Cow::Borrowed(&[
         GEN_M_SG, GEN_M_DU, GEN_M_PL, GEN_F_SG, GEN_F_DU, GEN_F_PL, GEN_N_SG, GEN_N_DU, GEN_N_PL,
         DAT_M_SG, DAT_M_DU, DAT_M_PL, DAT_F_SG, DAT_F_DU, DAT_F_PL, DAT_N_SG, DAT_N_DU, DAT_N_PL,
     ]), // Ὁ
     Cow::Borrowed(&[GEN_M_SG, GEN_F_SG, GEN_N_SG, VOC_M_SG, VOC_F_SG, VOC_N_SG]), // Σῠ
-    Cow::Borrowed(&[]), // Τῐς
-    Cow::Borrowed(&[GEN_M_SG, GEN_F_SG, GEN_N_SG]), // Ἱ
+    Cow::Borrowed(&[]),                                                           // Τῐς
+    Cow::Borrowed(&[GEN_M_SG, GEN_F_SG, GEN_N_SG]),                               // Ἱ
     Cow::Borrowed(&[
         NOM_M_PL, NOM_F_PL, NOM_N_PL, GEN_M_SG, GEN_M_PL, GEN_F_SG, GEN_F_PL, GEN_N_SG, GEN_N_PL,
         DAT_M_SG, DAT_F_SG, DAT_N_SG, ACC_M_PL, ACC_F_PL, ACC_N_PL, VOC_M_PL, VOC_F_PL, VOC_N_PL,
@@ -317,9 +320,9 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 19] = [
         GEN_M_SG, GEN_M_DU, GEN_M_PL, GEN_F_SG, GEN_F_DU, GEN_F_PL, GEN_N_SG, GEN_N_DU, GEN_N_PL,
         DAT_M_SG, DAT_M_DU, DAT_M_PL, DAT_F_SG, DAT_F_DU, DAT_F_PL, DAT_N_SG, DAT_N_DU, DAT_N_PL,
     ]), // Ἑαυτου
-    Cow::Borrowed(&[]), // Ἀλληλων
-    Cow::Borrowed(&[]), // Ἐνῐοι
-    Cow::Borrowed(&[]), // Ὁσᾰπλᾰσῐων
+    Cow::Borrowed(&[]),                                                           // Ἀλληλων
+    Cow::Borrowed(&[]),                                                           // Ἐνῐοι
+    Cow::Borrowed(&[]),                                                           // Ὁσᾰπλᾰσῐων
 ];
 
 /// The cells whose final `-αι`, `-οι` counts as long.

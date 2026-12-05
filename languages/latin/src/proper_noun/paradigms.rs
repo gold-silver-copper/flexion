@@ -117,41 +117,41 @@ macro_rules! feature {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `fūsus`: 2,532 words.
+    /// Like `fūsus`: 2,538 words.
     Fūsus,
-    /// Like `flāndria`: 2,037 words.
+    /// Like `flāndria`: 2,038 words.
     Flāndria,
     /// Like `limburgum`: 757 words.
     Limburgum,
     /// Like `lūcifer`: 476 words.
     Lūcifer,
-    /// Like `hērōdēs`: 345 words.
+    /// Like `hērōdēs`: 347 words.
     Hērōdēs,
     /// Like `sīnae`: 345 words.
     Sīnae,
     /// Like `arsinoē`: 262 words.
     Arsinoē,
-    /// Like `petra`: 234 words.
+    /// Like `petra`: 242 words.
     Petra,
-    /// Like `hippō`: 212 words.
+    /// Like `hippō`: 213 words.
     Hippō,
-    /// Like `celticī`: 186 words.
-    Celticī,
-    /// Like `alcō`: 183 words.
+    /// Like `alcō`: 187 words.
     Alcō,
+    /// Like `celticī`: 185 words.
+    Celticī,
     /// Like `hylās`: 137 words.
     Hylās,
     /// Like `dūbris`: 130 words.
     Dūbris,
     /// Like `petropolis`: 100 words.
     Petropolis,
-    /// Like `acoetēs`: 71 words.
+    /// Like `acoetēs`: 72 words.
     Acoetēs,
     /// Like `būtos`: 66 words.
     Būtos,
-    /// Like `bacēnis`: 61 words.
+    /// Like `bacēnis`: 62 words.
     Bacēnis,
-    /// Like `asa`: 57 words.
+    /// Like `asa`: 56 words.
     Asa,
     /// Like `moeris`: 53 words.
     Moeris,
@@ -163,7 +163,7 @@ pub enum Declension {
     Alpēs,
     /// Like `maeander`: 22 words.
     Maeander,
-    /// Like `mārs`: 21 words.
+    /// Like `mārs`: 22 words.
     Mārs,
     /// Like `anthemūs`: 17 words.
     Anthemūs,
@@ -177,24 +177,24 @@ pub enum Declension {
     Phoenīx,
     /// Like `memor`: 14 words.
     Memor,
+    /// Like `nepe`: 14 words.
+    Nepe,
     /// Like `agōnālia`: 13 words.
     Agōnālia,
-    /// Like `condāte`: 12 words.
-    Condāte,
+    /// Like `hērō`: 13 words.
+    Hērō,
     /// Like `eurymedōn`: 12 words.
     Eurymedōn,
     /// Like `atrax`: 12 words.
     Atrax,
-    /// Like `clīō`: 11 words.
-    Clīō,
     /// Like `tȳdeus`: 11 words.
     Tȳdeus,
     /// Like `rēgion`: 11 words.
     Rēgion,
     /// Like `nephelēis`: 11 words.
     Nephelēis,
-    /// Like `aethiops`: 10 words.
-    Aethiops,
+    /// Like `aegilōps`: 10 words.
+    Aegilōps,
     /// Like `pān`: 8 words.
     Pān,
     /// Like `leptis`: 8 words.
@@ -221,8 +221,6 @@ pub enum Declension {
     Rhypēs,
     /// Like `crētes`: 6 words.
     Crētes,
-    /// Like `leōn`: 6 words.
-    Leōn,
     /// Like `ācis`: 6 words.
     Ācis,
     /// Like `casius`: 6 words.
@@ -243,6 +241,8 @@ pub enum Declension {
     Perseus,
     /// Like `abas`: 4 words.
     Abas,
+    /// Like `leōn`: 4 words.
+    Leōn,
     /// Like `capys`: 4 words.
     Capys,
     /// Like `caudex`: 4 words.
@@ -297,8 +297,8 @@ impl Declension {
         Declension::Arsinoē,
         Declension::Petra,
         Declension::Hippō,
-        Declension::Celticī,
         Declension::Alcō,
+        Declension::Celticī,
         Declension::Hylās,
         Declension::Dūbris,
         Declension::Petropolis,
@@ -318,15 +318,15 @@ impl Declension {
         Declension::Ānser,
         Declension::Phoenīx,
         Declension::Memor,
+        Declension::Nepe,
         Declension::Agōnālia,
-        Declension::Condāte,
+        Declension::Hērō,
         Declension::Eurymedōn,
         Declension::Atrax,
-        Declension::Clīō,
         Declension::Tȳdeus,
         Declension::Rēgion,
         Declension::Nephelēis,
-        Declension::Aethiops,
+        Declension::Aegilōps,
         Declension::Pān,
         Declension::Leptis,
         Declension::Phȳcūs,
@@ -340,7 +340,6 @@ impl Declension {
         Declension::Clītōr,
         Declension::Rhypēs,
         Declension::Crētes,
-        Declension::Leōn,
         Declension::Ācis,
         Declension::Casius,
         Declension::Callirrhoē,
@@ -351,6 +350,7 @@ impl Declension {
         Declension::Mōsēs,
         Declension::Perseus,
         Declension::Abas,
+        Declension::Leōn,
         Declension::Capys,
         Declension::Caudex,
         Declension::Octōber,
@@ -389,8 +389,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 83] = [
-    // Fūsus: 2,532 words (cyprus, ēpīrus, chrīstus, servius, mārcus, capricornus).
-    declension!("fūsus", 2532, "~us";
+    // Fūsus: 2,538 words (cyprus, ēpīrus, chrīstus, servius, mārcus, capricornus).
+    declension!("fūsus", 2538, "~us";
     nom: "~us", "~ī";
     gen_: "~ī", "~ōrum";
     dat: "~ō", "~īs";
@@ -399,8 +399,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 83] = [
     voc: "~e", _;
     proper_noun_locative: "~ī", _;
     ),
-    // Flāndria: 2,037 words (estonia, libya, austria, andorra, albānia, armenia).
-    declension!("flāndria", 2037, "~a";
+    // Flāndria: 2,038 words (estonia, libya, austria, andorra, albānia, armenia).
+    declension!("flāndria", 2038, "~a";
     stem lemma: "~a- like flāndria";
     nom: _, "~ae";
     gen_: "~ae", "~ārum";
@@ -420,8 +420,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 83] = [
     stem lemma: "~- like flāndria";
     proper_noun_locative: derived, _;
     ),
-    // Hērōdēs: 345 words (achillēs, euphrātēs, druidēs, arēs, hippocratēs, diogenēs).
-    declension!("hērōdēs", 345, "~ēs", [gender: Masculine];
+    // Hērōdēs: 347 words (achillēs, euphrātēs, druidēs, arēs, hippocratēs, diogenēs).
+    declension!("hērōdēs", 347, "~ēs", [gender: Masculine];
     stem lemma: "~ēs- like flāndria";
     stem gen_sg: "~- like hērōdēs";
     abl: _, derived;
@@ -446,29 +446,29 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 83] = [
     abl: "~ē", _;
     proper_noun_locative: "~ēs", _;
     ),
-    // Petra: 234 words (uganda, sōmālia, abdēra, lemūria, ruanda, biblia). Like Flāndria, except in 3 cells: nom pl, gen_ pl, acc pl.
-    declension!("petra", 234, "~a", like Flāndria;
+    // Petra: 242 words (uganda, sōmālia, abdēra, lemūria, casērta, ruanda). Like Flāndria, except in 3 cells: nom pl, gen_ pl, acc pl.
+    declension!("petra", 242, "~a", like Flāndria;
     nom: _, "~a";
     gen_: _, "~ōrum";
     acc: _, "~a";
     ),
-    // Hippō: 212 words (saskatchewan, ontariō, charōn, simōn, dēō, dracō). Like Arsinoē.
-    declension!("hippō", 212, "~", like Arsinoē;
+    // Hippō: 213 words (saskatchewan, ontariō, charōn, simōn, dēō, dracō). Like Arsinoē.
+    declension!("hippō", 213, "~", like Arsinoē;
     stem lemma: "~- like flāndria";
     stem gen_sg: "~n- like hippō";
     ),
-    // Celticī: 186 words (delphī, padī, pompeiī, quādī, rēmī, geōrgī). Like Sīnae, except in 4 cells: nom sg, nom pl, gen_ pl, acc pl.
-    declension!("celticī", 186, "~ī", [gender: Masculine], like Sīnae;
-    nom: "~ī", "~ī";
-    gen_: _, "~ōrum";
-    acc: _, "~ōs";
-    ),
-    // Alcō: 183 words (jūpiter, zeus, kaesō, pharaō, scorpiō, plūtō). Like Hippō, except in 3 cells: abl pl, voc pl, proper_noun_locative sg.
-    declension!("alcō", 183, "~", like Hippō;
+    // Alcō: 187 words (jūpiter, zeus, kaesō, pharaō, scorpiō, plūtō). Like Hippō, except in 3 cells: abl pl, voc pl, proper_noun_locative sg.
+    declension!("alcō", 187, "~", like Hippō;
     stem gen_sg: "~n- like hērōdēs";
     abl: _, derived;
     voc: _, derived;
     proper_noun_locative: derived, _;
+    ),
+    // Celticī: 185 words (delphī, padī, pompeiī, quādī, rēmī, geōrgī). Like Sīnae, except in 4 cells: nom sg, nom pl, gen_ pl, acc pl.
+    declension!("celticī", 185, "~ī", [gender: Masculine], like Sīnae;
+    nom: "~ī", "~ī";
+    gen_: _, "~ōrum";
+    acc: _, "~ōs";
     ),
     // Hylās: 137 words (thōmās, aenēās, mattathiās, esdrās, anās, jūdās). Like Flāndria, except in 2 cells: acc sg, proper_noun_locative sg.
     declension!("hylās", 137, "~ās", [gender: Masculine], like Flāndria;
@@ -492,8 +492,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 83] = [
     voc: "~is|~ī", _;
     proper_noun_locative: "~ī", _;
     ),
-    // Acoetēs: 71 words (hermēs, alcīdēs, manassēs, lēvītēs, maimōnidēs, boōtēs). Like Hylās, except in 2 cells: acc sg, abl sg.
-    declension!("acoetēs", 71, "~ēs", [gender: Masculine], like Hylās;
+    // Acoetēs: 72 words (hermēs, alcīdēs, manassēs, lēvītēs, maimōnidēs, boōtēs). Like Hylās, except in 2 cells: acc sg, abl sg.
+    declension!("acoetēs", 72, "~ēs", [gender: Masculine], like Hylās;
     stem lemma: "~ē- like hylās";
     acc: "~ēn", _;
     abl: "~ē", _;
@@ -505,11 +505,11 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 83] = [
     dat: _, derived;
     acc: "~on", derived;
     ),
-    // Bacēnis: 61 words (genesis, īris, quīntīlis, aprīlis, sardīs, jovis). Like Ānser with `` after each pattern (`is` after ~).
-    declension!("bacēnis", 61, "~is", like Ānser with "", "is" after "~";
+    // Bacēnis: 62 words (genesis, īris, quīntīlis, aprīlis, sardīs, jovis). Like Ānser with `` after each pattern (`is` after ~).
+    declension!("bacēnis", 62, "~is", like Ānser with "", "is" after "~";
     ),
-    // Asa: 57 words (isrāēl, michāēl, dāniēl, aarōn, ādām, dāvīd). Like Hippō, except in 5 cells: gen_ sg, dat sg, acc sg, abl sg, proper_noun_locative sg.
-    declension!("asa", 57, "~", like Hippō;
+    // Asa: 56 words (isrāēl, michāēl, dāniēl, aarōn, ādām, dāvīd). Like Hippō, except in 5 cells: gen_ sg, dat sg, acc sg, abl sg, proper_noun_locative sg.
+    declension!("asa", 56, "~", like Hippō;
     gen_: "~", _;
     dat: "~", _;
     acc: "~", _;
@@ -553,8 +553,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 83] = [
     acc: "~~um", "~~ōs";
     abl: "~~ō", _;
     ),
-    // Mārs: 21 words (chrīstiānitās, dīs, mārs, agnes, tagēs, māvors).
-    declension!("mārs", 21, "~s";
+    // Mārs: 22 words (chrīstiānitās, dīs, mārs, agnes, tagēs, māvors).
+    declension!("mārs", 22, "~s";
     stem lemma: "~s- like flāndria";
     stem gen_sg: "~t- like hērōdēs";
     abl: _, derived;
@@ -572,7 +572,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 83] = [
     acc: _, derived;
     proper_noun_locative: "~ae", _;
     ),
-    // Iāpyx: 15 words (styx, albiorīx, orgetorīx, sȳrinx, tancorīx, mēninx).
+    // Iāpyx: 15 words (styx, albiorīx, sȳrinx, tancorīx, mēninx, dumnorīx).
     declension!("iāpyx", 15, "~x";
     stem lemma: "~x- like flāndria";
     stem gen_sg: "~g- like hērōdēs";
@@ -597,6 +597,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 83] = [
     abl: _, derived;
     voc: _, derived;
     ),
+    // Nepe: 14 words (bibracte, zeugma, carpentoracte, nepete, praeneste, teāte). Like Asa, except in 4 cells: gen_ sg, dat sg, abl sg, proper_noun_locative sg.
+    declension!("nepe", 14, "~", [gender: Neuter], like Asa;
+    gen_: "~tis", _;
+    dat: "~tī", _;
+    abl: "~te", _;
+    proper_noun_locative: "~tī|~te", _;
+    ),
     // Agōnālia: 13 words (sāturnālia, lupercālia, cereālia, flōrālia, neptūnālia, lārentālia). Like Sīnae, except in 5 cells: nom sg, nom pl, gen_ pl, dat pl, acc pl.
     declension!("agōnālia", 13, "~a", [gender: Neuter], like Sīnae;
     nom: "~a", "~a";
@@ -604,8 +611,12 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 83] = [
     dat: _, "~bus";
     acc: _, "~a";
     ),
-    // Condāte: 12 words (bibracte, carpentoracte, nepete, praeneste, teāte, reāte). Like Suēl with `` after each pattern (`e` after ~).
-    declension!("condāte", 12, "~e", [gender: Neuter], like Suēl with "", "e" after "~";
+    // Hērō: 13 words (sapphō, clīō, argō, calypsō, īō, callistō). Like Būtos, except in 3 cells: gen_ sg, acc sg, proper_noun_locative sg.
+    declension!("hērō", 13, "~ō", [gender: Feminine], like Būtos;
+    stem lemma: "~ō- like flāndria";
+    gen_: "~ūs", _;
+    acc: "~ō", _;
+    proper_noun_locative: "~ō", _;
     ),
     // Eurymedōn: 12 words (acherōn, anacreōn, bryazōn, lāocoōn, helissōn, tīmoleōn).
     declension!("eurymedōn", 12, "~ō~";
@@ -619,13 +630,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 83] = [
     gen_: _, derived;
     dat: _, derived;
     acc: _, derived;
-    ),
-    // Clīō: 11 words (sapphō, argō, calypsō, callistō, themistō, dīdō). Like Būtos, except in 3 cells: gen_ sg, acc sg, proper_noun_locative sg.
-    declension!("clīō", 11, "~ō", [gender: Feminine], like Būtos;
-    stem lemma: "~ō- like flāndria";
-    gen_: "~ūs", _;
-    acc: "~ō", _;
-    proper_noun_locative: "~ō", _;
     ),
     // Tȳdeus: 11 words (promētheus, epimētheus, thēseus, oeneus, enīpeus, īdomeneus). Like Būtos, except in 3 cells: gen_ sg, acc sg, proper_noun_locative sg.
     declension!("tȳdeus", 11, "~us", [gender: Masculine], like Būtos;
@@ -645,8 +649,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 83] = [
     abl: _, derived;
     voc: _, derived;
     ),
-    // Aethiops: 10 words (ops, aegilōps, aethiops, mīnōs, cheops, cotys). Like Ānser with `` after each pattern (`s` after ~).
-    declension!("aethiops", 10, "~s", [gender: Masculine], like Ānser with "", "s" after "~";
+    // Aegilōps: 10 words (ops, aegilōps, aethiops, mīnōs, cheops, cotys). Like Ānser with `` after each pattern (`s` after ~).
+    declension!("aegilōps", 10, "~s", [gender: Masculine], like Ānser with "", "s" after "~";
     ),
     // Pān: 8 words (pān, tītān, platōn, amphitryōn, haganōn, phaedōn). Like Ānser, except in 2 cells: abl pl, voc pl.
     declension!("pān", 8, "~", [gender: Masculine], like Ānser;
@@ -716,10 +720,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 83] = [
     nom: "~es", "~es";
     acc: _, "~as";
     ),
-    // Leōn: 6 words (leōn, xenophōn, ctēsiphōn, zeugma, cleophōn, clysma). Like Hippō.
-    declension!("leōn", 6, "~", like Hippō;
-    stem gen_sg: "~t- like eurymedōn";
-    ),
     // Ācis: 6 words (jēsūs, daphnis, ācis, thybris, dicaeopolis, ātȳs). Like Ptolemāis, except in 3 cells: acc sg, voc sg, proper_noun_locative sg.
     declension!("ācis", 6, "~s", [gender: Masculine], like Ptolemāis;
     acc: "~n", _;
@@ -763,9 +763,9 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 83] = [
     // Mōsēs: 4 words (mōsēs, mōȳsēs, mōīsēs, moesēs). Like Cambȳsēs, except in 4 cells: gen_ sg, acc sg, abl sg, proper_noun_locative sg.
     declension!("mōsēs", 4, "~ēs", [gender: Masculine], like Cambȳsēs;
     stem lemma: "~ē- like nephelēis";
-    gen_: "~ī|~ēī|~is|~ēn|~eōs", _;
+    gen_: "~ī|~ēī|~is|~eōs", _;
     acc: "~ēn|~em", _;
-    abl: "~e|~ēn|~ī", _;
+    abl: "~e|~ī", _;
     proper_noun_locative: derived, _;
     ),
     // Perseus: 4 words (perseus, prōteus, aegeus, caphāreus). Like Tȳdeus, except in 3 cells: gen_ sg, acc sg, voc sg.
@@ -780,6 +780,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 83] = [
     abl: _, derived;
     voc: _, derived;
     proper_noun_locative: derived, _;
+    ),
+    // Leōn: 4 words (leōn, xenophōn, ctēsiphōn, cleophōn). Like Nepe.
+    declension!("leōn", 4, "~", like Nepe;
+    stem gen_sg: "~t- like eurymedōn";
     ),
     // Capys: 4 words (nephthys, halys, nechōs, capys). Like Ācis, except in 3 cells: gen_ sg, dat sg, abl sg.
     declension!("capys", 4, "~s", like Ācis;
@@ -822,12 +826,12 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 83] = [
     // Salamīs: 3 words (salamīs, eleusīs, trāchīs). Like Hippō with `` after each pattern (`s` after ~).
     declension!("salamīs", 3, "~s", [gender: Feminine], like Hippō with "", "s" after "~";
     ),
-    // Tūnēs: 3 words (tūnēs, termēs, māsēs). Like Leōn with `` after each pattern (`s` after ~), except in 1 cell: proper_noun_locative sg.
-    declension!("tūnēs", 3, "~s", like Leōn with "", "s" after "~";
-    proper_noun_locative: "~tī|~te", _;
+    // Tūnēs: 3 words (tūnēs, termēs, māsēs). Like Nepe with `` after each pattern (`s` after ~), except in 1 cell: acc sg.
+    declension!("tūnēs", 3, "~s", like Nepe with "", "s" after "~";
+    acc: "~tem", _;
     ),
-    // Portus: 3 words (portus, sancus, delphīnātus). Like Clīō, except in 4 cells: dat sg, acc sg, abl sg, proper_noun_locative sg.
-    declension!("portus", 3, "~us", [gender: Masculine], like Clīō;
+    // Portus: 3 words (portus, sancus, delphīnātus). Like Hērō, except in 4 cells: dat sg, acc sg, abl sg, proper_noun_locative sg.
+    declension!("portus", 3, "~us", [gender: Masculine], like Hērō;
     stem lemma: "~us- like flāndria";
     dat: "~uī", _;
     acc: "~um", _;

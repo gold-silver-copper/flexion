@@ -7,14 +7,17 @@
 use super::paradigms::Declension::{self, *};
 use flexion::Choice;
 
-/// 65 rules and 103 listed words.
+/// 68 rules and 113 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
-        "" => [Kevyesti 1094, Karkeasti 509, Kiihkeästi 279, Paksusti 76, Iisisti 56, Kovasti 53, Suoraan 33, Herkästi 29, Tiiviisti 6, Oikein 4, Edellä 4, Kaukaa 3, Etäälle 3, Lujaa 3],
-        "a" => [Suoraan 4, Kaukaa 3, Lujaa 2],
+        "" => [Kevyesti 1095, Karkeasti 509, Kiihkeästi 279, Paksusti 76, Iisisti 56, Kovasti 53, Suoraan 33, Herkästi 29, Väärin 11, Tiiviisti 6, Edellä 4, Kaukaa 3, Etäälle 3, Lujaa 3, Pitkälle 3],
+        "a" => [Suoraan 4, Väärin 4, Kaukaa 3, Lujaa 2],
+        "alla" => [Väärin 2] regular,
         "ana" => [Kaukaa 2] regular,
-        "e" => [Suoraan 4, Edellä 1, Etäälle 1] regular,
-        "i" => [Kevyesti 1094, Karkeasti 509, Kiihkeästi 279, Paksusti 76, Iisisti 56, Kovasti 53, Herkästi 29, Tiiviisti 6, Suoraan 1],
+        "ta" => [Väärin 2] regular,
+        "e" => [Suoraan 4, Väärin 2, Edellä 1, Etäälle 1, Pitkälle 1],
+        "alle" => [Väärin 2] regular,
+        "i" => [Kevyesti 1095, Karkeasti 509, Kiihkeästi 279, Paksusti 76, Iisisti 56, Kovasti 53, Herkästi 29, Tiiviisti 6, Suoraan 1],
         "asti" => [Karkeasti 509, Kovasti 53] regular,
         "aasti" => [Karkeasti 118] regular,
         "easti" => [Karkeasti 56] regular,
@@ -42,7 +45,7 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "uivasti" => [Kovasti 2] regular,
         "ovasti" => [Karkeasti 4, Kovasti 3] regular,
         "uvasti" => [Karkeasti 18] regular,
-        "esti" => [Kevyesti 1094, Paksusti 3] regular,
+        "esti" => [Kevyesti 1095, Paksusti 3] regular,
         "aisesti" => [Kevyesti 212] regular,
         "eisesti" => [Kevyesti 40, Paksusti 2] regular,
         "isti" => [Iisisti 56, Tiiviisti 6] regular,
@@ -69,11 +72,11 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "ävästi" => [Kiihkeästi 47] regular,
         "äästi" => [Kiihkeästi 34] regular,
         "östi" => [Paksusti 7] regular,
-        "n" => [Suoraan 14, Oikein 4, Lujaa 1] regular,
+        "n" => [Suoraan 14, Väärin 4, Lujaa 1] regular,
         "an" => [Suoraan 4] regular,
-        "in" => [Oikein 4, Suoraan 3] regular,
-        "s" => [Suoraan 5] regular,
-        "ä" => [Suoraan 5, Edellä 3, Etäälle 2],
+        "in" => [Väärin 4, Suoraan 3] regular,
+        "s" => [Suoraan 4, Väärin 1] regular,
+        "ä" => [Suoraan 6, Edellä 3, Etäälle 2, Pitkälle 2],
         "ellä" => [Edellä 2] regular,
     }
     listed {
@@ -99,8 +102,8 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         Suoraan => [
             "#alas", "#ennen", "#harvoin", "#hiljaa", "#hilkulla", "#hyvin", "#kauaksi", "#kauan",
             "#kauas", "#lähes", "#mielellään", "#myöhään", "#nopee", "#nytten", "#paljon", "#pian",
-            "#pitkälle", "#pitkällä", "#pitkään", "#sisälle", "#sisällä", "#sisältä", "#sisässä",
-            "#sisästä", "#sukkelaan", "#suoraan", "#taakse", "#takaa", "#ulkona", "#ulos",
+            "#pitkään", "#sisälle", "#sisällä", "#sisältä", "#sisässä", "#sisästä", "#sukkelaan",
+            "#suoraan", "#syvälle", "#syvällä", "#syvältä", "#taakse", "#takaa", "#ulkona",
             "#varhain", "#vähän", "#ylös",
         ],
         Herkästi => [
@@ -109,8 +112,9 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
             "#nöyrästi", "#pitkästi", "#selvästi", "#sievästi", "#synkästi", "#syvästi",
             "#tyhmästi", "#tylpästi", "#tylsästi", "#väljästi",
         ],
-        Oikein => [
-            "#aikaisin", "#oikein", "#usein", "#väärin",
+        Väärin => [
+            "#aikaisin", "#korkealla", "#korkealle", "#korkealta", "#matalalla", "#matalalle",
+            "#matalalta", "#oikein", "#ulos", "#usein", "#väärin",
         ],
         Edellä => [
             "#keskelle", "#keskeltä",
@@ -123,6 +127,9 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         ],
         Lujaa => [
             "#kovaa", "#lujaa", "#sisään",
+        ],
+        Pitkälle => [
+            "#pitkälle", "#pitkällä", "#pitkältä",
         ],
     }
 };

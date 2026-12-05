@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 408 stems, 1,387 forms.
+/// 408 stems, 1,395 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"aallotar	abl_sg	aallottarelta- like ilmarinen	ade_sg	aallottarella- like ilmarinen	all_sg	aallottare- like salokannel	ess_sg	aallottarena- like ilmarinen	gen_sg	aallottare- like salokannel	ill_sg	aallottareen- like ilmarinen	ine_sg	aallottar- like ilmarinen	par_pl	aallottar- like lahti	possessive_gen_sg	aallottare- like ilmarinen	tra_sg	aallottare- like salokannel
@@ -236,6 +236,7 @@ viirret	abl_sg	viirteeltä- like ilmarinen	ade_sg	viirteellä- like ilmarinen	al
 virrat	3	virtain	5	virtoja	11	virtoihin	19	virtoina	27	virtoineen
 voipio	83	voipioihini
 vuohi	par_sg	vuohta- like ilmarinen
+vuokkiniemi	4	vuokkiniemeä	6	vuokkiniemessä	52	vuokkiniemeään	72	vuokkiniemestään	82	vuokkiniemeensä	92	vuokkiniemellään	102	vuokkiniemeltään	122	vuokkiniemenään
 vuolle	abl_sg	vuolteelta- like ilmarinen	ade_sg	vuolteella- like ilmarinen	all_sg	vuoltee- like salokannel	ess_sg	vuolteena- like ilmarinen	gen_sg	vuoltee- like salokannel	ill_sg	vuolteeseen- like ilmarinen	ine_sg	vuolte- like ilmarinen	par_pl	vuolte- like roine	possessive_gen_sg	vuoltee- like ilmarinen	tra_sg	vuoltee- like salokannel
 vuollet	abl_sg	vuolteelta- like ilmarinen	ade_sg	vuolteella- like ilmarinen	all_sg	vuoltee- like salokannel	ess_sg	vuolteena- like ilmarinen	gen_sg	vuoltee- like salokannel	ill_sg	vuolteeseen- like ilmarinen	ine_sg	vuolte- like ilmarinen	par_pl	vuolte- like roine	possessive_gen_sg	vuoltee- like ilmarinen	tra_sg	vuoltee- like salokannel
 vuorio	83	vuorioihini

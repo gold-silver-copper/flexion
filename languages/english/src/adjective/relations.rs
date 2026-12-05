@@ -18,9 +18,9 @@ pub(super) static RELATIONS: [Relation<'static>; 2] = [
     relation!(ADJECTIVE_COMP, [ADJECTIVE_POS], [], none, false, None),
     // ADJECTIVE_SUP, from ADJECTIVE_COMP.
     relation!(ADJECTIVE_SUP, [ADJECTIVE_COMP], [("~r", "~st"), ("~re", "~st"), ("~tter", "~st")], rules {
-        "" => [0 2745, 1 2, 2 2],
+        "" => [0 2751, 1 2, 2 2],
         "e" => [1 2],
-        "ier" => [0 2022],
+        "ier" => [0 2027],
         "tter" => [0 11, 2 2],
     } listed {
         2 => [

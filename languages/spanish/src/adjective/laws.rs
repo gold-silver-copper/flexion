@@ -16,19 +16,19 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // [e|a]+e → +: 4,942 words (abominable, abrogable, acceptable, libre), 4 forms wrong.
+        // [e|a]+e → +: 4,960 words (abominable, abrogable, acceptable, libre), 4 forms wrong.
         law0: "{x:[e|a]}+e" => "{x}+";
         // és+e → +ese: 262 words (japonés, luxemburgués, inglés, francés), 0 forms wrong.
         law1: "és+e" => "+ese";
         // és+a → +esa: 260 words (japonés, luxemburgués, inglés, francés), 0 forms wrong.
         law2: "és+a" => "+esa";
-        // ón+e → +one: 251 words (chingón, juguetón, cabrón, llorón), 0 forms wrong.
+        // ón+e → +one: 252 words (chingón, juguetón, cabrón, llorón), 0 forms wrong.
         law3: "ón+e" => "+one";
-        // ón+a → +ona: 248 words (chingón, juguetón, cabrón, llorón), 0 forms wrong.
+        // ón+a → +ona: 249 words (chingón, juguetón, cabrón, llorón), 0 forms wrong.
         law4: "ón+a" => "+ona";
         // [s|h]+s → +: 11 words (ambos, exprés, entrambos, antiestrés), 0 forms wrong.
         law5: "{x:[s|h]}+s" => "{x}+";
-        // i+e → i+: 88 words (yanqui, nazi, mini, yuki), 0 forms wrong.
+        // i+e → i+: 90 words (yanqui, nazi, mini, yuki), 0 forms wrong.
         law6: "i+e" => "i+";
         // z+e → +ce: 48 words (rapaz, fugaz, andaluz, feliz), 0 forms wrong.
         law7: "z+e" => "+ce";

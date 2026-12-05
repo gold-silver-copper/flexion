@@ -183,13 +183,13 @@ macro_rules! feature {
 /// Every conjugation learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Conjugation {
-    /// Like `trzymać`: 3,235 words.
+    /// Like `trzymać`: 3,240 words.
     Trzymać,
-    /// Like `googlować`: 1,789 words.
+    /// Like `googlować`: 1,793 words.
     Googlować,
-    /// Like `odbudować`: 1,050 words.
+    /// Like `odbudować`: 1,051 words.
     Odbudować,
-    /// Like `baczyć`: 753 words.
+    /// Like `baczyć`: 757 words.
     Baczyć,
     /// Like `postawić`: 431 words.
     Postawić,
@@ -197,13 +197,13 @@ pub enum Conjugation {
     Ogarnąć,
     /// Like `zajmować`: 230 words.
     Zajmować,
-    /// Like `poszaleć`: 205 words.
+    /// Like `poszaleć`: 206 words.
     Poszaleć,
     /// Like `utrzymywać`: 197 words.
     Utrzymywać,
-    /// Like `strzelić`: 186 words.
+    /// Like `strzelić`: 187 words.
     Strzelić,
-    /// Like `delikatnieć`: 177 words.
+    /// Like `delikatnieć`: 178 words.
     Delikatnieć,
     /// Like `rzucić`: 157 words.
     Rzucić,
@@ -213,8 +213,8 @@ pub enum Conjugation {
     Zwolnić,
     /// Like `odbić`: 136 words.
     Odbić,
-    /// Like `wystukiwać`: 132 words.
-    Wystukiwać,
+    /// Like `rozstrzeliwać`: 134 words.
+    Rozstrzeliwać,
     /// Like `zrobić`: 128 words.
     Zrobić,
     /// Like `złapać`: 112 words.
@@ -233,13 +233,13 @@ pub enum Conjugation {
     Bronić,
     /// Like `zakwasić`: 65 words.
     Zakwasić,
+    /// Like `łapać`: 65 words.
+    Łapać,
     /// Like `tracić`: 63 words.
     Tracić,
-    /// Like `łapać`: 59 words.
-    Łapać,
     /// Like `podawać`: 58 words.
     Podawać,
-    /// Like `opłakać`: 55 words.
+    /// Like `opłakać`: 56 words.
     Opłakać,
     /// Like `zasnąć`: 52 words.
     Zasnąć,
@@ -273,6 +273,8 @@ pub enum Conjugation {
     Bić,
     /// Like `urwać`: 28 words.
     Urwać,
+    /// Like `wyrosnąć`: 27 words.
+    Wyrosnąć,
     /// Like `przewinąć`: 26 words.
     Przewinąć,
     /// Like `pogrozić`: 25 words.
@@ -281,8 +283,6 @@ pub enum Conjugation {
     Zbiec,
     /// Like `rozkleić`: 24 words.
     Rozkleić,
-    /// Like `wyrosnąć`: 24 words.
-    Wyrosnąć,
     /// Like `zająć`: 24 words.
     Zająć,
     /// Like `garnąć`: 23 words.
@@ -313,10 +313,10 @@ pub enum Conjugation {
     Zabrać,
     /// Like `zlodowacieć`: 18 words.
     Zlodowacieć,
+    /// Like `lecieć`: 18 words.
+    Lecieć,
     /// Like `gnieździć`: 18 words.
     Gnieździć,
-    /// Like `lecieć`: 17 words.
-    Lecieć,
     /// Like `odbyć`: 16 words.
     Odbyć,
     /// Like `znieść`: 16 words.
@@ -351,6 +351,8 @@ pub enum Conjugation {
     Wymodlić,
     /// Like `robić`: 12 words.
     Robić,
+    /// Like `mdlić`: 11 words.
+    Mdlić,
     /// Like `wywieść`: 11 words.
     Wywieść,
     /// Like `wyjść`: 10 words.
@@ -399,8 +401,6 @@ pub enum Conjugation {
     Podjąć,
     /// Like `uciec`: 6 words.
     Uciec,
-    /// Like `rozstrzeliwać`: 6 words.
-    Rozstrzeliwać,
     /// Like `zapomnieć`: 6 words.
     Zapomnieć,
     /// Like `mrozić`: 5 words.
@@ -471,10 +471,10 @@ pub enum Conjugation {
     Bździć,
     /// Like `wykaszleć`: 3 words.
     Wykaszleć,
-    /// Like `moknąć`: 3 words.
-    Moknąć,
     /// Like `chlastać`: 3 words.
     Chlastać,
+    /// Like `dnieć`: 3 words.
+    Dnieć,
     /// Like `winien`: 1 words.
     Winien,
     /// Like `brzdękać`: 1 words.
@@ -499,7 +499,7 @@ impl Conjugation {
         Conjugation::Przeprowadzić,
         Conjugation::Zwolnić,
         Conjugation::Odbić,
-        Conjugation::Wystukiwać,
+        Conjugation::Rozstrzeliwać,
         Conjugation::Zrobić,
         Conjugation::Złapać,
         Conjugation::Zlać,
@@ -509,8 +509,8 @@ impl Conjugation {
         Conjugation::Zakwitnąć,
         Conjugation::Bronić,
         Conjugation::Zakwasić,
-        Conjugation::Tracić,
         Conjugation::Łapać,
+        Conjugation::Tracić,
         Conjugation::Podawać,
         Conjugation::Opłakać,
         Conjugation::Zasnąć,
@@ -529,11 +529,11 @@ impl Conjugation {
         Conjugation::Wygnieść,
         Conjugation::Bić,
         Conjugation::Urwać,
+        Conjugation::Wyrosnąć,
         Conjugation::Przewinąć,
         Conjugation::Pogrozić,
         Conjugation::Zbiec,
         Conjugation::Rozkleić,
-        Conjugation::Wyrosnąć,
         Conjugation::Zająć,
         Conjugation::Garnąć,
         Conjugation::Czyścić,
@@ -549,8 +549,8 @@ impl Conjugation {
         Conjugation::Blaknąć,
         Conjugation::Zabrać,
         Conjugation::Zlodowacieć,
-        Conjugation::Gnieździć,
         Conjugation::Lecieć,
+        Conjugation::Gnieździć,
         Conjugation::Odbyć,
         Conjugation::Znieść,
         Conjugation::Zapaść,
@@ -568,6 +568,7 @@ impl Conjugation {
         Conjugation::Przywlec,
         Conjugation::Wymodlić,
         Conjugation::Robić,
+        Conjugation::Mdlić,
         Conjugation::Wywieść,
         Conjugation::Wyjść,
         Conjugation::Wpiąć,
@@ -592,7 +593,6 @@ impl Conjugation {
         Conjugation::Odebrać,
         Conjugation::Podjąć,
         Conjugation::Uciec,
-        Conjugation::Rozstrzeliwać,
         Conjugation::Zapomnieć,
         Conjugation::Mrozić,
         Conjugation::Uwziąć,
@@ -628,8 +628,8 @@ impl Conjugation {
         Conjugation::Wyłgać,
         Conjugation::Bździć,
         Conjugation::Wykaszleć,
-        Conjugation::Moknąć,
         Conjugation::Chlastać,
+        Conjugation::Dnieć,
         Conjugation::Winien,
         Conjugation::Brzdękać,
     ];
@@ -650,8 +650,8 @@ impl flexion::Label for Conjugation {
 }
 
 pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
-    // Trzymać: 3,235 words (wymagać, śpiewać, guglać, czekać, rozbierać, posiadać).
-    conjugation!("trzymać", 3235, "~ć";
+    // Trzymać: 3,240 words (wymagać, śpiewać, guglać, czekać, rozbierać, posiadać).
+    conjugation!("trzymać", 3240, "~ć";
     stem past_1_m: "~- like trzymać";
     stem impersonal: "~n- like trzymać";
     infinitive: "~ć";
@@ -660,18 +660,18 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     past_1: _, "~łam", _, "~liśmy", _;
     imperative_1: _, "~jmy";
     ),
-    // Googlować: 1,789 words (googlować, mulczować, dziękować, potrzebować, znajdować, notować). Like Rwać with `ˇ` after each pattern, except in 2 cells: non_past_1 pl, imperative_1 pl.
-    conjugation!("googlować", 1789, "~aćˇ", [aspect: Imperfective], like Rwać with "ˇ";
+    // Googlować: 1,793 words (googlować, mulczować, dziękować, potrzebować, znajdować, notować). Like Rwać with `ˇ` after each pattern, except in 2 cells: non_past_1 pl, imperative_1 pl.
+    conjugation!("googlować", 1793, "~aćˇ", [aspect: Imperfective], like Rwać with "ˇ";
     non_past_1: _, "~emyˇ";
     imperative_1: _, "~myˇ";
     ),
-    // Odbudować: 1,050 words (odbudować, zamordować, zachorować, opatentować, rozczarować, pocałować). Like Urwać with `ˇ` after each pattern, except in 2 cells: non_past_1 pl, imperative_1 pl.
-    conjugation!("odbudować", 1050, "~aćˇ", [aspect: Perfective], like Urwać with "ˇ";
+    // Odbudować: 1,051 words (odbudować, zamordować, zachorować, opatentować, rozczarować, pocałować). Like Urwać with `ˇ` after each pattern, except in 2 cells: non_past_1 pl, imperative_1 pl.
+    conjugation!("odbudować", 1051, "~aćˇ", [aspect: Perfective], like Urwać with "ˇ";
     non_past_1: _, "~emyˇ";
     imperative_1: _, "~myˇ";
     ),
-    // Baczyć: 753 words (pieprzyć, ćwiczyć, życzyć, uczyć, łączyć, wyznaczyć). Like Trzymać, except in 5 cells: infinitive, non_past_1 pl, past_1 f, past_1 vir, imperative_1 pl.
-    conjugation!("baczyć", 753, "~yć", like Trzymać;
+    // Baczyć: 757 words (pieprzyć, ćwiczyć, życzyć, uczyć, łączyć, wyznaczyć). Like Trzymać, except in 5 cells: infinitive, non_past_1 pl, past_1 f, past_1 vir, imperative_1 pl.
+    conjugation!("baczyć", 757, "~yć", like Trzymać;
     stem non_past_1_sg: "~- like baczyć";
     stem past_1_m: "~y- like trzymać";
     stem impersonal: "~- like baczyć";
@@ -708,15 +708,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     past_1: _, "~owałam", _, "~owaliśmy", _;
     imperative_1: _, "~ujmy";
     ),
-    // Poszaleć: 205 words (chcieć, mieć, ocipieć, zmądrzeć, stwardnieć, oszaleć). Like Baczyć, except in 5 cells: infinitive, non_past_1 pl, past_1 f, past_1 vir, imperative_1 pl.
-    conjugation!("poszaleć", 205, "~eć", [aspect: Perfective], like Baczyć;
+    // Poszaleć: 206 words (chcieć, mieć, ocipieć, zmądrzeć, stwardnieć, oszaleć). Like Baczyć, except in 7 cells: infinitive, non_past_1 pl, past_1 f, past_1 vir, imperative_1 pl, impersonal, ….
+    conjugation!("poszaleć", 206, "~eć", [aspect: Perfective], like Baczyć;
     stem non_past_1_sg: "~ej- like baczyć";
     stem past_1_m: "~a- like trzymać";
-    stem impersonal: "~- like mieć";
     infinitive: "~eć";
     non_past_1: _, "~ejemy";
     past_1: _, "~ałam", _, "~eliśmy", _;
     imperative_1: _, "~ejmy";
+    impersonal: "~ano";
+    participle: _, "~any";
     ),
     // Utrzymywać: 197 words (wycofywać, wychowywać, wylogowywać, przygotowywać, opodatkowywać, darowywać). Like Zajmować, except in 4 cells: infinitive, past_1 f, past_1 vir, adverbial_participle ant.
     conjugation!("utrzymywać", 197, "~ywać", [aspect: Imperfective], like Zajmować;
@@ -726,27 +727,25 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     past_1: _, "~ywałam", _, "~ywaliśmy", _;
     adverbial_participle: _, derived;
     ),
-    // Strzelić: 186 words (wymyślić, zapalić, przytulić, ogolić, podpalić, ocalić). Like Postawić.
-    conjugation!("strzelić", 186, "~ić", [aspect: Perfective], like Postawić;
+    // Strzelić: 187 words (wymyślić, zapalić, przytulić, ogolić, podpalić, ocalić). Like Postawić.
+    conjugation!("strzelić", 187, "~ić", [aspect: Perfective], like Postawić;
     stem non_past_1_sg: "~- like baczyć";
     stem impersonal: "~- like baczyć";
     ),
-    // Delikatnieć: 177 words (starzeć, istnieć, linieć, szaleć, wonieć, gorzeć). Like Poszaleć, except in 2 cells: participle pass, adverbial_participle ant.
-    conjugation!("delikatnieć", 177, "~eć", [aspect: Imperfective], like Poszaleć;
+    // Delikatnieć: 178 words (starzeć, istnieć, linieć, szaleć, wonieć, gorzeć). Like Poszaleć, except in 2 cells: participle pass, adverbial_participle ant.
+    conjugation!("delikatnieć", 178, "~eć", [aspect: Imperfective], like Poszaleć;
     participle: _, derived;
     adverbial_participle: _, derived;
     ),
-    // Rzucić: 157 words (skręcić, stracić, zrzucić, wrócić, rzucić, skrócić). Like Piec with `ić` after each pattern, except in 12 cells: non_past_1 sg, non_past_1 pl, non_past_3 pl, past_1 m, past_1 f, past_1 vir, ….
-    conjugation!("rzucić", 157, "~cić", [aspect: Perfective], like Piec with "ić";
-    non_past_1: "~cę", "~cimy";
-    non_past_3: _, "~cą";
-    past_1: "~ciłem", "~ciłam", _, "~ciliśmy", _;
-    past_3: "~cił", _, _, _, _;
+    // Rzucić: 157 words (skręcić, stracić, zrzucić, wrócić, rzucić, skrócić). Like Trzymać, except in 5 cells: infinitive, non_past_1 pl, past_1 f, past_1 vir, imperative_1 pl.
+    conjugation!("rzucić", 157, "~cić", [aspect: Perfective], like Trzymać;
+    stem non_past_1_sg: "~c- like baczyć";
+    stem past_1_m: "~ci- like trzymać";
+    stem impersonal: "~c- like baczyć";
+    infinitive: "~cić";
+    non_past_1: _, "~cimy";
+    past_1: _, "~ciłam", _, "~ciliśmy", _;
     imperative_1: _, "~ćmy";
-    impersonal: "~cono";
-    participle: _, "~cony";
-    adverbial_participle: _, "~ciwszy";
-    verbal_noun: "~cenie";
     ),
     // Przeprowadzić: 152 words (poprowadzić, zaprowadzić, potwierdzić, wypędzić, sprawdzić, podochodzić). Like Trzymać, except in 5 cells: infinitive, non_past_1 pl, past_1 f, past_1 vir, imperative_1 pl.
     conjugation!("przeprowadzić", 152, "~zić", [aspect: Perfective], like Trzymać;
@@ -769,23 +768,24 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     stem impersonal: "~- like ogarnąć";
     non_past_1: _, "~jemy";
     ),
-    // Wystukiwać: 132 words (wytryskiwać, oszukiwać, zasługiwać, potakiwać, podsłuchiwać, utyskiwać). Like Utrzymywać, except in 3 cells: infinitive, past_1 f, past_1 vir.
-    conjugation!("wystukiwać", 132, "~iwać", [aspect: Imperfective], like Utrzymywać;
-    stem past_1_m: "~iwał- like utrzymywać";
-    stem impersonal: "~iwan- like trzymać";
-    infinitive: "~iwać";
-    past_1: _, "~iwałam", _, "~iwaliśmy", _;
+    // Rozstrzeliwać: 134 words (wytryskiwać, oszukiwać, zasługiwać, potakiwać, podsłuchiwać, utyskiwać). Like Poszaleć, except in 5 cells: infinitive, non_past_1 pl, past_1 vir, imperative_1 pl, adverbial_participle ant.
+    conjugation!("rozstrzeliwać", 134, "~ać", [aspect: Imperfective], like Poszaleć;
+    stem non_past_1_sg: "~uj- like baczyć";
+    stem impersonal: "~an- like trzymać";
+    infinitive: "~ać";
+    non_past_1: _, "~ujemy";
+    past_1: _, _, _, "~aliśmy", _;
+    imperative_1: _, "~ujmy";
+    adverbial_participle: _, derived;
     ),
     // Zrobić: 128 words (robić, zrobić, zmienić, winić, ranić, utlenić). Like Postawić with `ˇ` after each pattern.
     conjugation!("zrobić", 128, "~ićˇ", like Postawić with "ˇ";
     ),
-    // Złapać: 112 words (złamać, skłamać, wykopać, złapać, zajebać, najebać). Like Poszaleć, except in 4 cells: infinitive, non_past_1 pl, past_1 vir, imperative_1 pl.
-    conjugation!("złapać", 112, "~ać", [aspect: Perfective], like Poszaleć;
+    // Złapać: 112 words (złamać, skłamać, wykopać, złapać, zajebać, najebać). Like Rozstrzeliwać, except in 2 cells: non_past_1 pl, imperative_1 pl.
+    conjugation!("złapać", 112, "~ać", [aspect: Perfective], like Rozstrzeliwać;
     stem non_past_1_sg: "~i- like baczyć";
-    stem impersonal: "~an- like trzymać";
-    infinitive: "~ać";
+    stem past_1_m: "~a- like trzymać";
     non_past_1: _, "~iemy";
-    past_1: _, _, _, "~aliśmy", _;
     imperative_1: _, "~my";
     ),
     // Zlać: 102 words (napisać, wylać, podpisać, zaorać, olać, przepisać). Like Poszaleć, except in 2 cells: infinitive, past_1 vir.
@@ -798,12 +798,11 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     conjugation!("wychodzić", 83, "~zić", [aspect: Imperfective], like Przeprowadzić;
     adverbial_participle: _, derived;
     ),
-    // Czesać: 72 words (pisać, płakać, karać, szeptać, czesać, gdakać). Like Złapać, except in 3 cells: non_past_1 pl, imperative_1 pl, adverbial_participle ant.
-    conjugation!("czesać", 72, "~ać", [aspect: Imperfective], like Złapać;
+    // Czesać: 72 words (pisać, płakać, karać, szeptać, czesać, gdakać). Like Rozstrzeliwać, except in 2 cells: non_past_1 pl, imperative_1 pl.
+    conjugation!("czesać", 72, "~ać", [aspect: Imperfective], like Rozstrzeliwać;
     stem non_past_1_sg: "~z- like baczyć";
     non_past_1: _, "~zemy";
     imperative_1: _, "~zmy";
-    adverbial_participle: _, derived;
     ),
     // Palić: 69 words (dzielić, pierdolić, mylić, palić, chwalić, rzępolić). Like Strzelić, except in 1 cell: adverbial_participle ant.
     conjugation!("palić", 69, "~ić", like Strzelić;
@@ -838,20 +837,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     past_1: _, "~siłam", _, "~siliśmy", _;
     imperative_1: _, "~śmy";
     ),
-    // Tracić: 63 words (płacić, pocić, tracić, kręcić, gwałcić, młócić). Like Piec with `ić` after each pattern, except in 12 cells: non_past_1 sg, non_past_1 pl, non_past_3 pl, past_1 m, past_1 f, past_1 vir, ….
-    conjugation!("tracić", 63, "~cić", like Piec with "ić";
-    non_past_1: "~cę", "~cimy";
-    non_past_3: _, "~cą";
-    past_1: "~ciłem", "~ciłam", _, "~ciliśmy", _;
-    past_3: "~cił", _, _, _, _;
-    imperative_1: _, "~ćmy";
-    impersonal: "~cono";
-    participle: _, "~cony";
+    // Łapać: 65 words (sypać, kopać, kłamać, jebać, chrapać, trzepać). Like Złapać, except in 1 cell: adverbial_participle ant.
+    conjugation!("łapać", 65, "~ać", [aspect: Imperfective], like Złapać;
     adverbial_participle: _, derived;
-    verbal_noun: "~cenie";
     ),
-    // Łapać: 59 words (sypać, kopać, kłamać, jebać, chrapać, trzepać). Like Złapać, except in 1 cell: adverbial_participle ant.
-    conjugation!("łapać", 59, "~ać", [aspect: Imperfective], like Złapać;
+    // Tracić: 63 words (płacić, pocić, tracić, kręcić, gwałcić, młócić). Like Rzucić, except in 1 cell: adverbial_participle ant.
+    conjugation!("tracić", 63, "~cić", like Rzucić;
     adverbial_participle: _, derived;
     ),
     // Podawać: 58 words (dawać, dodawać, wstawać, sprzedawać, zostawać, poznawać). Like Odbić, except in 5 cells: infinitive, past_1 f, past_1 vir, imperative_1 pl, adverbial_participle ant.
@@ -863,8 +854,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     imperative_1: _, "~wajmy";
     adverbial_participle: _, derived;
     ),
-    // Opłakać: 55 words (opłakać, zaplątać, zadeptać, zakłopotać, zatrajkotać, zaterkotać). Like Czesać with `ˇ` after each pattern, except in 1 cell: adverbial_participle ant.
-    conjugation!("opłakać", 55, "~aćˇ", [aspect: Perfective], like Czesać with "ˇ";
+    // Opłakać: 56 words (opłakać, zaplątać, zadeptać, zakłopotać, zatrajkotać, zaterkotać). Like Czesać with `ˇ` after each pattern, except in 1 cell: adverbial_participle ant.
+    conjugation!("opłakać", 56, "~aćˇ", [aspect: Perfective], like Czesać with "ˇ";
     adverbial_participle: _, "~awszyˇ";
     ),
     // Zasnąć: 52 words (zasnąć, usnąć, kisnąć, gasnąć, musnąć, ścisnąć). Like Ogarnąć with `ˇ` after each pattern.
@@ -956,13 +947,14 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     infinitive: "~iąć";
     past_1: _, "~ięłam", _, "~ięliśmy", _;
     ),
-    // Wygnieść: 29 words (wymieść, przepleść, spleść, upleść, zapleść, opleść). Like Trzymać, except in 8 cells: infinitive, non_past_1 pl, past_1 m, past_1 f, past_1 vir, past_3 m, ….
+    // Wygnieść: 29 words (wymieść, przepleść, spleść, upleść, zapleść, opleść). Like Trzymać, except in 9 cells: infinitive, non_past_1 pl, past_1 m, past_1 f, past_1 vir, past_2 m, ….
     conjugation!("wygnieść", 29, "~eść", [aspect: Perfective], like Trzymać;
     stem non_past_1_sg: "~ot- like baczyć";
     stem impersonal: "~ec- like wygnieść";
     infinitive: "~eść";
     non_past_1: _, "~eciemy";
     past_1: "~otłem", "~otłam", _, "~etliśmy", _;
+    past_2: "~otłeś", _, _, _, _;
     past_3: "~ótł", _, _, _, _;
     imperative_1: _, "~ećmy";
     adverbial_participle: _, "~ótłszy";
@@ -975,6 +967,9 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     conjugation!("urwać", 28, "~ać", [aspect: Perfective], like Złapać;
     stem non_past_1_sg: "~- like baczyć";
     imperative_1: _, "~ijmy";
+    ),
+    // Wyrosnąć: 27 words (odrosnąć, porosnąć, urosnąć, zarosnąć, dorosnąć, przerosnąć). Like Zakwitnąć with `ˇ` after each pattern.
+    conjugation!("wyrosnąć", 27, "~nąćˇ", [aspect: Perfective], like Zakwitnąć with "ˇ";
     ),
     // Przewinąć: 26 words (minąć, zwinąć, napłynąć, popłynąć, spłynąć, pominąć). Like Płynąć.
     conjugation!("przewinąć", 26, "~nąć", [aspect: Perfective], like Płynąć;
@@ -999,9 +994,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     stem non_past_1_sg: "~j- like baczyć";
     stem impersonal: "~j- like baczyć";
     imperative_1: _, "~jmy";
-    ),
-    // Wyrosnąć: 24 words (odrosnąć, porosnąć, urosnąć, zarosnąć, dorosnąć, przerosnąć). Like Zakwitnąć with `ˇ` after each pattern.
-    conjugation!("wyrosnąć", 24, "~nąćˇ", [aspect: Perfective], like Zakwitnąć with "ˇ";
     ),
     // Zająć: 24 words (wynająć, ciąć, wyjąć, spiąć, przyjąć, wyżąć). Like Ogarnąć, except in 2 cells: non_past_1 pl, imperative_1 pl.
     conjugation!("zająć", 24, "~ąć", like Ogarnąć;
@@ -1102,20 +1094,15 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     conjugation!("zlodowacieć", 18, "~~eć", [aspect: Perfective], like Lodowacieć;
     stem past_1_m: "~~a- like trzymać";
     ),
+    // Lecieć: 18 words (przelecieć, lecieć, przylecieć, wylecieć, odlecieć, wlecieć). Like Rzucić, except in 3 cells: infinitive, past_1 f, past_1 vir.
+    conjugation!("lecieć", 18, "~cieć", like Rzucić;
+    stem past_1_m: "~cia- like trzymać";
+    stem impersonal: "~c- like lecieć";
+    infinitive: "~cieć";
+    past_1: _, "~ciałam", _, "~cieliśmy", _;
+    ),
     // Gnieździć: 18 words (wozić, jeździć, przewozić, podwozić, dowozić, przywozić). Like Kazić with `ˇ` after each pattern.
     conjugation!("gnieździć", 18, "~zićˇ", [aspect: Imperfective], like Kazić with "ˇ";
-    ),
-    // Lecieć: 17 words (przelecieć, lecieć, przylecieć, wylecieć, odlecieć, wlecieć). Like Piec with `ieć` after each pattern, except in 12 cells: non_past_1 sg, non_past_1 pl, non_past_3 pl, past_1 m, past_1 f, past_1 vir, ….
-    conjugation!("lecieć", 17, "~cieć", like Piec with "ieć";
-    non_past_1: "~cę", "~cimy";
-    non_past_3: _, "~cą";
-    past_1: "~ciałem", "~ciałam", _, "~cieliśmy", _;
-    past_3: "~ciał", _, _, _, _;
-    imperative_1: _, "~ćmy";
-    impersonal: "~ciano";
-    participle: _, "~ciany";
-    adverbial_participle: _, "~ciawszy";
-    verbal_noun: "~cenie";
     ),
     // Odbyć: 16 words (być, zbyć, dobyć, pozbyć, wydobyć, zdobyć). Like Baczyć, except in 2 cells: non_past_1 pl, imperative_1 pl.
     conjugation!("odbyć", 16, "~yć", like Baczyć;
@@ -1124,12 +1111,13 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     non_past_1: _, "~ędziemy";
     imperative_1: _, "~ądźmy";
     ),
-    // Znieść: 16 words (nieść, przynieść, podnieść, wynieść, unieść, wznieść). Like Wygnieść, except in 7 cells: non_past_1 pl, past_1 m, past_1 f, past_1 vir, past_3 m, imperative_1 pl, ….
+    // Znieść: 16 words (nieść, przynieść, podnieść, wynieść, unieść, wznieść). Like Wygnieść, except in 8 cells: non_past_1 pl, past_1 m, past_1 f, past_1 vir, past_2 m, past_3 m, ….
     conjugation!("znieść", 16, "~eść", like Wygnieść;
     stem non_past_1_sg: "~os- like baczyć";
     stem impersonal: "~esi- like baczyć";
     non_past_1: _, "~esiemy";
     past_1: "~osłem", "~osłam", _, "~eśliśmy", _;
+    past_2: "~osłeś", _, _, _, _;
     past_3: "~ósł", _, _, _, _;
     imperative_1: _, "~eśmy";
     adverbial_participle: _, "~ósłszy";
@@ -1164,11 +1152,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     past_1: _, "~azłam", _, "~eźliśmy", _;
     imperative_1: _, "~eźmy";
     ),
-    // Dowieźć: 15 words (wieźć, przewieźć, podwieźć, dowieźć, przywieźć, rozwieźć). Like Zleźć, except in 4 cells: past_1 m, past_1 f, past_3 m, adverbial_participle ant.
+    // Dowieźć: 15 words (wieźć, przewieźć, podwieźć, dowieźć, przywieźć, rozwieźć). Like Zleźć, except in 5 cells: past_1 m, past_1 f, past_2 m, past_3 m, adverbial_participle ant.
     conjugation!("dowieźć", 15, "~eźć", like Zleźć;
     stem non_past_1_sg: "~oz- like baczyć";
     stem impersonal: "~ezi- like baczyć";
     past_1: "~ozłem", "~ozłam", _, _, _;
+    past_2: "~ozłeś", _, _, _, _;
     past_3: "~ózł", _, _, _, _;
     adverbial_participle: _, "~ózłszy";
     ),
@@ -1252,14 +1241,30 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     conjugation!("robić", 12, "~o~ić", [aspect: Imperfective], like Postanowić;
     adverbial_participle: _, derived;
     ),
-    // Wywieść: 11 words (powieść, uwieść, zawieść, wieść, dowieść, odwieść). Like Jeść, except in 3 cells: non_past_1 pl, past_1 f, imperative_1 pl.
+    // Mdlić: 11 words (brakować, świtać, mdlić, zemdlić, dżdżyć, powodzić). Like Delikatnieć, except in 14 cells: infinitive, non_past_1 sg, non_past_1 pl, non_past_3 pl, past_1 m, past_1 f, ….
+    conjugation!("mdlić", 11, "~ć", like Delikatnieć;
+    stem past_1_f: "~łoby- like mdlić";
+    infinitive: "~ć";
+    non_past_1: derived, derived;
+    non_past_3: _, derived;
+    past_1: derived, derived, _, derived, _;
+    past_2: derived, _, _, _, _;
+    past_3: derived, _, _, _, _;
+    conditional_1: "~łoby", _, _, "~łoby", _;
+    imperative_1: _, derived;
+    impersonal: derived;
+    verbal_noun: derived;
+    ),
+    // Wywieść: 11 words (powieść, uwieść, zawieść, wieść, dowieść, odwieść). Like Jeść, except in 7 cells: non_past_1 pl, past_1 m, past_1 f, past_2 m, past_3 m, imperative_1 pl, ….
     conjugation!("wywieść", 11, "~eść", like Jeść;
     stem non_past_1_sg: "~od- like baczyć";
-    stem past_1_m: "~- like zawieść";
     stem impersonal: "~edz- like wygnieść";
     non_past_1: _, "~edziemy";
-    past_1: _, "~odłam", _, _, _;
+    past_1: "~odłem", "~odłam", _, _, _;
+    past_2: "~odłeś", _, _, _, _;
+    past_3: "~ódł", _, _, _, _;
     imperative_1: _, "~edźmy";
+    adverbial_participle: _, "~ódłszy";
     ),
     // Wyjść: 10 words (wyjść, przyjść, pójść, dojść, przejść, wzejść). Like Delikatnieć, except in 7 cells: infinitive, non_past_1 pl, past_1 f, past_1 vir, imperative_1 pl, impersonal, ….
     conjugation!("wyjść", 10, "~jść", [aspect: Perfective], like Delikatnieć;
@@ -1307,20 +1312,22 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     imperative_1: _, "~yjmy";
     adverbial_participle: _, derived;
     ),
-    // Ucierpieć: 9 words (zaszumieć, przecierpieć, wykipieć, zachrypieć, zaskrzypieć, ucierpieć). Like Postawić, except in 3 cells: infinitive, past_1 f, past_1 vir.
+    // Ucierpieć: 9 words (zaszumieć, przecierpieć, wykipieć, zachrypieć, zaskrzypieć, ucierpieć). Like Postawić, except in 5 cells: infinitive, past_1 f, past_1 vir, impersonal, participle pass.
     conjugation!("ucierpieć", 9, "~ieć", [aspect: Perfective], like Postawić;
     stem past_1_m: "~ia- like trzymać";
-    stem impersonal: "~i- like mieć";
     infinitive: "~ieć";
     past_1: _, "~iałam", _, "~ieliśmy", _;
+    impersonal: "~iano";
+    participle: _, "~iany";
     ),
-    // Móc: 9 words (wymóc, móc, pomóc, wspomóc, wzmóc, przemóc). Like Trzymać, except in 8 cells: infinitive, non_past_1 pl, past_1 m, past_1 f, past_1 vir, past_3 m, ….
+    // Móc: 9 words (wymóc, móc, pomóc, wspomóc, wzmóc, przemóc). Like Trzymać, except in 9 cells: infinitive, non_past_1 pl, past_1 m, past_1 f, past_1 vir, past_2 m, ….
     conjugation!("móc", 9, "~óc", like Trzymać;
     stem non_past_1_sg: "~og- like baczyć";
     stem impersonal: "~oż- like baczyć";
     infinitive: "~óc";
     non_past_1: _, "~ożemy";
     past_1: "~ogłem", "~ogłam", _, "~ogliśmy", _;
+    past_2: "~ogłeś", _, _, _, _;
     past_3: "~ógł", _, _, _, _;
     imperative_1: _, "~óżmy";
     adverbial_participle: _, "~ógłszy";
@@ -1427,12 +1434,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     non_past_1: _, "~kniemy";
     imperative_1: _, "~knijmy";
     ),
-    // Rozstrzeliwać: 6 words (wystrzeliwać, ostrzeliwać, przestrzeliwać, zestrzeliwać, odpyskiwać, rozstrzeliwać). Like Czesać, except in 2 cells: non_past_1 pl, imperative_1 pl.
-    conjugation!("rozstrzeliwać", 6, "~ać", [aspect: Imperfective], like Czesać;
-    stem non_past_1_sg: "~uj- like baczyć";
-    non_past_1: _, "~ujemy";
-    imperative_1: _, "~ujmy";
-    ),
     // Zapomnieć: 6 words (zapomnieć, wspomnieć, pachnieć, przypomnieć, pomnieć, wypomnieć). Like Ucierpieć, except in 2 cells: imperative_1 pl, adverbial_participle ant.
     conjugation!("zapomnieć", 6, "~ieć", like Ucierpieć;
     stem non_past_1_sg: "~- like baczyć";
@@ -1522,22 +1523,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     non_past_1: _, "~oimy";
     imperative_1: _, "~ójmy";
     ),
-    // Blednąć: 4 words (blednąć, zblednąć, poblednąć, przyblednąć).
-    conjugation!("blednąć", 4, "~e~nąć";
-    stem non_past_1_sg: "~e~n- like baczyć";
-    stem vir: "~e~- like blednąć";
-    infinitive: "~e~nąć";
-    non_past_1: _, "~e~niemy";
-    past_1: "~a~łem|~e~nąłem", "~a~łam|~e~nęłam", "~a~łom|~e~nęłom", _, "~a~łyśmy|~e~nęłyśmy";
-    past_2: "~a~łeś|~e~nąłeś", "~a~łaś|~e~nęłaś", "~a~łoś|~e~nęłoś", _, "~a~łyście|~e~nęłyście";
-    past_3: "~a~ł|~e~nął", "~a~ła|~e~nęła", "~a~ło|~e~nęło", _, "~a~ły|~e~nęły";
-    conditional_1: "~a~łbym|~e~nąłbym", "~a~łabym|~e~nęłabym", "~a~łobym|~e~nęłobym", _, "~a~łybyśmy|~e~nęłybyśmy";
-    conditional_2: "~a~łbyś|~e~nąłbyś", "~a~łabyś|~e~nęłabyś", "~a~łobyś|~e~nęłobyś", _, "~a~łybyście|~e~nęłybyście";
-    conditional_3: "~a~łby|~e~nąłby", "~a~łaby|~e~nęłaby", "~a~łoby|~e~nęłoby", _, "~a~łyby|~e~nęłyby";
-    imperative_1: _, "~e~nijmy";
-    impersonal: "~e~nięto";
-    adverbial_participle: _, "~a~łszy|~e~nąwszy";
-    verbal_noun: "~e~nięcie";
+    // Blednąć: 4 words (rosnąć, blednąć, moknąć, chłodnąć). Like Blaknąć with `ˇ` after each pattern.
+    conjugation!("blednąć", 4, "~nąćˇ", [aspect: Imperfective], like Blaknąć with "ˇ";
     ),
     // Lęgnąć: 4 words (więdnąć, ziębnąć, więznąć, lęgnąć). Like Zwiędnąć, except in 2 cells: participle pass, adverbial_participle ant.
     conjugation!("lęgnąć", 4, "~ę~nąć", [aspect: Imperfective], like Zwiędnąć;
@@ -1621,7 +1608,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     conjugation!("przyschnąć", 3, "~~nąć", [aspect: Perfective];
     stem non_past_1_sg: "~~n- like baczyć";
     stem past_1_f: "~~- like przyschnąć";
-    stem vir: "~~- like blednąć";
+    stem vir: "~~- like przyschnąć";
     stem impersonal: "~~nię- like ogarnąć";
     infinitive: "~~nąć";
     non_past_1: _, "~~niemy";
@@ -1634,13 +1621,14 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     imperative_1: _, "~~nijmy";
     adverbial_participle: _, "~e~łszy|~~nąwszy";
     ),
-    // Obeschnąć: 3 words (rozeschnąć, podeschnąć, obeschnąć). Like Rozetrzeć, except in 8 cells: infinitive, non_past_1 pl, past_1 m, past_1 f, past_1 vir, past_3 m, ….
+    // Obeschnąć: 3 words (rozeschnąć, podeschnąć, obeschnąć). Like Rozetrzeć, except in 9 cells: infinitive, non_past_1 pl, past_1 m, past_1 f, past_1 vir, past_2 m, ….
     conjugation!("obeschnąć", 3, "~e~~nąć", [aspect: Perfective], like Rozetrzeć;
     stem non_past_1_sg: "~e~~n- like baczyć";
     stem impersonal: "~e~~nię- like ogarnąć";
     infinitive: "~e~~nąć";
     non_past_1: _, "~e~~niemy";
     past_1: "~e~~łem", "~e~~łam", _, "~e~~liśmy", _;
+    past_2: "~e~~łeś", _, _, _, _;
     past_3: "~~e~ł", _, _, _, _;
     imperative_1: _, "~e~~nijmy";
     adverbial_participle: _, "~~e~łszy";
@@ -1693,11 +1681,11 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 148] = [
     conjugation!("wykaszleć", 3, "~eć", like Zabeczeć;
     non_past_1: _, "~emy";
     ),
-    // Moknąć: 3 words (rosnąć, moknąć, chłodnąć). Like Blaknąć with `ˇ` after each pattern.
-    conjugation!("moknąć", 3, "~nąćˇ", [aspect: Imperfective], like Blaknąć with "ˇ";
-    ),
     // Chlastać: 3 words (świstać, chłostać, chlastać). Like Czesać with `ˇ` after each pattern.
     conjugation!("chlastać", 3, "~aćˇ", [aspect: Imperfective], like Czesać with "ˇ";
+    ),
+    // Dnieć: 3 words (dnieć, odechcieć, zachcieć). Like Mdlić with `ˇ` after each pattern.
+    conjugation!("dnieć", 3, "~ćˇ", like Mdlić with "ˇ";
     ),
     // Winien: 1 words (winien). Like Lodowacieć, except in 9 cells: infinitive, non_past_1 sg, non_past_1 pl, non_past_3 pl, past_1 f, past_1 vir, ….
     conjugation!("winien", 1, "~ie~", like Lodowacieć;

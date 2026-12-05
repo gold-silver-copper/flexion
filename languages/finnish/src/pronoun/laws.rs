@@ -22,7 +22,7 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
     rules {
         // A → a after o, u; ä after none (the nearest of o, u before it, as written): 35 words (te, mi, he, me), 0 forms wrong.
         law0[iterative]: "{x:[A]}" => "{x|law0[t]}" / "{t:[o|u]?}{g:![o|u]*}" _ "";
-        // V → that letter; a after none (the nearest of a, e, i, o, u, y, ä, ö before it, as written): 25 words (sama, toinen, eräs, mie), 0 forms wrong.
+        // V → that letter; a after none (the nearest of a, e, i, o, u, y, ä, ö before it, as written): 27 words (sama, toinen, eräs, mie), 0 forms wrong.
         law1[iterative]: "{x:[V]}" => "{x|law1[t]}" / "{t:[a|e|i|o|u|y|ä|ö]?}{g:![a|e|i|o|u|y|ä|ö]*}" _ "";
     }
 };

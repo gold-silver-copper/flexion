@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 270 stems, 352 forms.
+/// 274 stems, 356 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"ad koymak	converb_neg_abil_doubled	ad koyamaya koyamaya- like ayırmak	converb_neg_plain_doubled	ad koymaya koymaya- like ayırmak	899	ad koya koya	908	ad koyabile koyabile
@@ -48,6 +48,7 @@ fevt olmak	converb_neg_abil_doubled	fevt olamaya olamaya- like ayırmak	converb_
 fullemek	24	fullüyorum
 geç kalmak	converb_neg_abil_doubled	geç kalamaya kalamaya- like ayırmak	converb_neg_plain_doubled	geç kalmaya kalmaya- like ayırmak	899	geç kala kala	908	geç kalabile kalabile
 googlelamak	24	googleliyorum
+gurur duymak	converb_neg_abil_doubled	gurur duyamaya duyamaya- like ayırmak	converb_neg_plain_doubled	gurur duymaya duymaya- like ayırmak	899	gurur duya duya	908	gurur duyabile duyabile
 gömmek	576	gömdüm
 götünü yırtmak	converb_neg_abil_doubled	götünü yırtamaya yırtamaya- like ayırmak	converb_neg_plain_doubled	götünü yırtmaya yırtmaya- like ayırmak	899	götünü yırta yırta	908	götünü yırtabile yırtabile
 göz boyamak	converb_neg_abil_doubled	göz boyayamaya boyayamaya- like ayırmak	converb_neg_plain_doubled	göz boyamaya boyamaya- like ayırmak	899	göz boyaya boyaya	908	göz boyayabile boyayabile
@@ -136,6 +137,7 @@ salça olmak	converb_neg_abil_doubled	salça olamaya olamaya- like ayırmak	conv
 ses kasmak	converb_neg_abil_doubled	ses kasamaya kasamaya- like ayırmak	converb_neg_plain_doubled	ses kasmaya kasmaya- like ayırmak	899	ses kasa kasa	908	ses kasabile kasabile
 sigara içmek	converb_neg_abil_doubled	sigara içemeye içemeye- like ayırmak	converb_neg_plain_doubled	sigara içmeye içmeye- like ayırmak	899	sigara içe içe	908	sigara içebile içebile
 sona ermek	converb_neg_abil_doubled	sona eremeye eremeye- like ayırmak	converb_neg_plain_doubled	sona ermeye ermeye- like ayırmak	899	sona ere ere	908	sona erebile erebile
+sıraya koymak	converb_neg_abil_doubled	sıraya koyamaya koyamaya- like ayırmak	converb_neg_plain_doubled	sıraya koymaya koymaya- like ayırmak	899	sıraya koya koya	908	sıraya koyabile koyabile
 tadında bırakmak	901	tadında bırakabilırken
 tadını çıkarmak	901	tadını çıkarabilırken
 tatmak	0	tadarım	24	tadıyorum	72	tadacağım	794	tadın

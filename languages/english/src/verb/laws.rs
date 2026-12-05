@@ -20,11 +20,11 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law1 = [("S", "s") => "s", ("S", "x") => "x", ("S", "z") => "z", ("S", "") => "s"];
     }
     rules {
-        // T → that letter; t after none (the letter just before it, if one of d, g, m, n, t): 1,607 words (cat, abet, abut, het), 0 forms wrong.
+        // T → that letter; t after none (the letter just before it, if one of d, g, m, n, t): 1,610 words (cat, abet, abut, het), 0 forms wrong.
         law0[iterative]: "{x:[T]}" => "{x|law0[t]}" / "{t:[d|g|m|n|t]?}{g:[+|ˇ|¦|°|‹]*}" _ "";
-        // S → that letter; s after none (the letter just before it, if one of s, x, z): 16,457 words (free, portmanteau, cat, word), 9 forms wrong.
+        // S → that letter; s after none (the letter just before it, if one of s, x, z): 16,508 words (free, portmanteau, cat, word), 9 forms wrong.
         law1[iterative]: "{x:[S]}" => "{x|law1[t]}" / "{t:[s|x|z]?}{g:[+|ˇ|¦|°|‹]*}" _ "";
-        // t+d → t+: 100 words (forecast, cast, broadcast, burst), 0 forms wrong.
+        // t+d → t+: 101 words (forecast, cast, broadcast, burst), 0 forms wrong.
         law2: "t+d" => "t+";
         // b+t → b+b: 182 words (ab, lob, dub, bib), 0 forms wrong.
         law3: "b+t" => "b+b";

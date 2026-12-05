@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 243 stems, 381 forms.
+/// 241 stems, 381 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abeldar	verb_pres_1_sg	abield- like echar
@@ -60,7 +60,6 @@ caerse	30	caiga	31	caigamos	33	caigáis	57	cáete
 calentar	verb_pres_1_sg	calient- like echar
 cegar	verb_pres_1_sg	cieg- like echar
 cerner	verb_pres_1_sg	ciern- like curtir
-cernir	verb_pres_1_sg	ciern- like curtir
 cernirse	30	cierna	57	ciérnete
 cerrar	verb_pres_1_sg	cierr- like echar
 cimentar	verb_pres_1_sg	cimient- like echar
@@ -173,7 +172,6 @@ hacendar	verb_pres_1_sg	haciend- like echar
 heder	verb_pres_1_sg	hied- like curtir
 helar	verb_pres_1_sg	hiel- like echar
 hender	verb_pres_1_sg	hiend- like curtir
-hendir	verb_pres_1_sg	hiend- like curtir
 her	verb_subj_1_pl	ha- like guiar	3	heis	12	hi	16	hio
 herbar	verb_pres_1_sg	hierb- like echar
 herrar	verb_pres_1_sg	hierr- like echar

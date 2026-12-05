@@ -17,24 +17,25 @@ pub(super) static RELATIONS: [Relation<'static>; 2] = [
     // ADVERB_COMP, from ADVERB_POS.
     relation!(ADVERB_COMP, [ADVERB_POS], [], none, true, None),
     // ADVERB_SUP, from ADVERB_COMP.
-    relation!(ADVERB_SUP, [ADVERB_COMP], [("tae~", "tai~"), ("~ammin", "~immin"), ("~emmin", "~immin"), ("~emmälle", "~immälle"), ("~emmällä", "~immällä"), ("~emmältä", "~immältä"), ("~emmän", "~iten"), ("~empaa", "~impaa"), ("~iimmin", "~eimmin"), ("~immin", "~eimmin"), ("~mmin", "~immin"), ("~ummin", "~iten"), ("~ämmin", "~immin")], rules {
-        "" => [2 1183, 1 509, 12 279, 10 73, 9 55, 8 6, 7 4, 0 2, 3 2, 4 2, 5 2, 6 2, 11 2],
-        "a" => [7 4, 0 1],
-        "e" => [3 2],
-        "n" => [2 1183, 1 509, 12 279, 10 73, 9 55, 8 6, 6 2, 11 2],
-        "ammin" => [1 509],
-        "emmin" => [2 1183, 10 1],
-        "immin" => [9 55, 8 6],
-        "iimmin" => [8 6],
-        "ommin" => [10 28],
-        "ummin" => [10 29, 11 2],
-        "ymmin" => [10 7],
-        "ämmin" => [12 279, 10 1],
-        "ömmin" => [10 7],
-        "än" => [6 2],
-        "ä" => [4 2, 5 2],
+    relation!(ADVERB_SUP, [ADVERB_COMP], [("tae~", "tai~"), ("~ammalla", "~immalla"), ("~ammalle", "~immalle"), ("~ammalta", "~immalta"), ("~ammin", "~immin"), ("~emmin", "~immin"), ("~emmälle", "~immälle"), ("~emmällä", "~immällä"), ("~emmältä", "~immältä"), ("~emmän", "~iten"), ("~empaa", "~impaa"), ("~iimmin", "~eimmin"), ("~immin", "~eimmin"), ("~mmin", "~immin"), ("~ummin", "~iten"), ("~ämmin", "~immin")], rules {
+        "" => [5 1184, 4 509, 15 279, 13 73, 12 55, 11 6, 10 4, 6 3, 7 3, 8 3, 0 2, 1 2, 2 2, 3 2, 9 2, 14 2],
+        "a" => [10 4, 1 2, 3 2, 0 1],
+        "aa" => [10 4],
+        "e" => [6 3, 2 2],
+        "n" => [5 1184, 4 509, 15 279, 13 73, 12 55, 11 6, 9 2, 14 2],
+        "ammin" => [4 509],
+        "emmin" => [5 1184, 13 1],
+        "immin" => [12 55, 11 6],
+        "iimmin" => [11 6],
+        "ommin" => [13 28],
+        "ummin" => [13 29, 14 2],
+        "ymmin" => [13 7],
+        "ämmin" => [15 279, 13 1],
+        "ömmin" => [13 7],
+        "än" => [9 2],
+        "ä" => [7 3, 8 3],
     } listed {
-        11 => [
+        14 => [
             "mieluummin",
         ],
     }, true, None),

@@ -16,7 +16,7 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // न → ण after र, ष, ृ unless च, ज, ट, ठ, ड, ढ, ण, त, थ, द, ध, न, ल, श, स comes between, not before ्: 1,181 words (वृक्ष, समुद्र, तरंग, तीर), 1 forms wrong.
+        // न → ण after र, ष, ृ unless च, ज, ट, ठ, ड, ढ, ण, त, थ, द, ध, न, ल, श, स comes between, not before ्: 1,197 words (वृक्ष, समुद्र, तरंग, तीर), 1 forms wrong.
         law0: "न" => "ण" / "{t:[र|ष|ृ]}{a:![र|ष|ृ|च|ज|ट|ठ|ड|ढ|ण|त|थ|द|ध|न|ल|श|स]*}+{b:![र|ष|ृ|च|ज|ट|ठ|ड|ढ|ण|त|थ|द|ध|न|ल|श|स]*}" _ "" unless "" _ "{[्]}";
         // ्म+् → ्म+ after a vowel earlier in the stem: 7 words (अश्मन्, अकर्मन्, आत्मन्, ऊष्मन्), 2 forms wrong.
         law1: "्म+्" => "्म+" / "{[अ|आ|इ|ई|उ|ऊ|ऋ|ए|ऐ|ओ|औ]}{![अ|आ|इ|ई|उ|ऊ|ऋ|ए|ऐ|ओ|औ]*}" _ "";

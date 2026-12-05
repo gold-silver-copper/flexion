@@ -94,11 +94,11 @@ pub(super) static SLOTS: [Slot<'static>; 6] = [
 ];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 46] = [
-    // verb_pres_1_sg like girare: 7,018 words.
+pub(super) static TABLES: [EndingTable<'static>; 43] = [
+    // verb_pres_1_sg like girare: 7,023 words.
     EndingTable {
         name: Cow::Borrowed("girare"),
-        words: 7018,
+        words: 7023,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~o\t",
@@ -111,10 +111,10 @@ pub(super) static TABLES: [EndingTable<'static>; 46] = [
             "~i\t~ino\t",
         )),
     },
-    // verb_pres_1_sg like incattivire: 1,604 words.
+    // verb_pres_1_sg like incattivire: 1,606 words.
     EndingTable {
         name: Cow::Borrowed("incattivire"),
-        words: 1604,
+        words: 1606,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~o\t",
@@ -191,19 +191,19 @@ pub(super) static TABLES: [EndingTable<'static>; 46] = [
             "~ia\t~iano\t",
         )),
     },
-    // verb_pres_1_sg like infrociare: 3 words.
+    // verb_pres_1_sg like annare: 6 words.
     EndingTable {
-        name: Cow::Borrowed("infrociare"),
-        words: 3,
+        name: Cow::Borrowed("annare"),
+        words: 6,
         slot: 0,
         table: Cow::Borrowed(concat!(
-            "~io\t",
+            "~o\t",
             "~i\t",
-            "~ia\t~eno\t",
+            "~a\t~eno\t",
             "~i\t",
             "~i\t",
             "~i\t\t",
-            "~ia\t~i\t~ino\t",
+            "~a\t~i\t~ino\t",
             "~i\t~ino\t",
         )),
     },
@@ -220,10 +220,10 @@ pub(super) static TABLES: [EndingTable<'static>; 46] = [
             "~iamoci|~iamo\t~atevi|~ate\t",
         )),
     },
-    // verb_pres_1_pl like volgere: 879 words.
+    // verb_pres_1_pl like volgere: 881 words.
     EndingTable {
         name: Cow::Borrowed("volgere"),
-        words: 879,
+        words: 881,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~iamo\t",
@@ -272,10 +272,10 @@ pub(super) static TABLES: [EndingTable<'static>; 46] = [
             "~amoci|~amo\t~tevi|~te\t",
         )),
     },
-    // verb_pres_1_pl like noiare: 29 words.
+    // verb_pres_1_pl like noiare: 31 words.
     EndingTable {
         name: Cow::Borrowed("noiare"),
-        words: 29,
+        words: 31,
         slot: 1,
         table: Cow::Borrowed(concat!("~mo\t", "~mo\t", "\t", "~mo\t~te\t", "~mo\t~te\t",)),
     },
@@ -305,10 +305,10 @@ pub(super) static TABLES: [EndingTable<'static>; 46] = [
             "~ggiamo\t~ete\t",
         )),
     },
-    // lemma like girare: 7,033 words.
+    // lemma like girare: 7,037 words.
     EndingTable {
         name: Cow::Borrowed("girare"),
-        words: 7033,
+        words: 7037,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~ate\t",
@@ -322,10 +322,10 @@ pub(super) static TABLES: [EndingTable<'static>; 46] = [
             "~are\t",
         )),
     },
-    // lemma like incattivire: 1,611 words.
+    // lemma like incattivire: 1,612 words.
     EndingTable {
         name: Cow::Borrowed("incattivire"),
-        words: 1611,
+        words: 1612,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~te\t",
@@ -492,27 +492,10 @@ pub(super) static TABLES: [EndingTable<'static>; 46] = [
             "~ere\t",
         )),
     },
-    // lemma like infrociare: 3 words.
-    EndingTable {
-        name: Cow::Borrowed("infrociare"),
-        words: 3,
-        slot: 2,
-        table: Cow::Borrowed(concat!(
-            "~iate\t",
-            "~erò\t~eremo\t",
-            "\t\t",
-            "\t~eranno\t",
-            "~erebbi\t~eressimo\t",
-            "~eressi\t~eressivo\t",
-            "~erebbe\t~erebbeno\t",
-            "~iare\t",
-            "~iare\t",
-        )),
-    },
-    // verb_impf_1_sg like girare: 8,481 words.
+    // verb_impf_1_sg like girare: 8,487 words.
     EndingTable {
         name: Cow::Borrowed("girare"),
-        words: 8481,
+        words: 8487,
         slot: 3,
         table: Cow::Borrowed(concat!(
             "~vo\t~vamo\t",
@@ -577,14 +560,14 @@ pub(super) static TABLES: [EndingTable<'static>; 46] = [
             "~ndoˇ\t",
         )),
     },
-    // verb_impf_1_sg like infrociare: 3 words.
+    // verb_impf_1_sg like annare: 6 words.
     EndingTable {
-        name: Cow::Borrowed("infrociare"),
-        words: 3,
+        name: Cow::Borrowed("annare"),
+        words: 6,
         slot: 3,
         table: Cow::Borrowed(concat!(
-            "~vo\t~mio\t",
-            "\t~vio\t",
+            "~vo\t~vimo\t",
+            "\t~vivo\t",
             "\t~veno\t",
             "~ssimo\t",
             "~ssi\t~ssivo\t",
@@ -654,20 +637,6 @@ pub(super) static TABLES: [EndingTable<'static>; 46] = [
         slot: 4,
         table: Cow::Borrowed(concat!("~si\t", "~se\t~sero\t", "~tosi\t",)),
     },
-    // verb_past_1_sg like convenire: 43 words.
-    EndingTable {
-        name: Cow::Borrowed("convenire"),
-        words: 43,
-        slot: 4,
-        table: Cow::Borrowed(concat!("~ni\t", "~ne\t~nero\t", "~uto\t",)),
-    },
-    // verb_past_1_sg like cadere: 19 words.
-    EndingTable {
-        name: Cow::Borrowed("cadere"),
-        words: 19,
-        slot: 4,
-        table: Cow::Borrowed(concat!("~di\t", "~de\t~dero\t", "~uto\t",)),
-    },
     // verb_past_1_sg like dire: 14 words.
     EndingTable {
         name: Cow::Borrowed("dire"),
@@ -682,17 +651,17 @@ pub(super) static TABLES: [EndingTable<'static>; 46] = [
         slot: 4,
         table: Cow::Borrowed(concat!("~iˇ\t", "~eˇ\t~eroˇ\t", "~oˇ\t",)),
     },
-    // verb_past_1_sg like infrociare: 3 words.
+    // verb_past_1_sg like annare: 6 words.
     EndingTable {
-        name: Cow::Borrowed("infrociare"),
-        words: 3,
+        name: Cow::Borrowed("annare"),
+        words: 6,
         slot: 4,
-        table: Cow::Borrowed(concat!("~ai\t", "~ò\t~orno|~onno\t", "~ato\t",)),
+        table: Cow::Borrowed(concat!("~ai\t", "~ò\t~orno\t", "~ato\t",)),
     },
-    // participle_pres like girare: 11,635 words.
+    // participle_pres like girare: 11,644 words.
     EndingTable {
         name: Cow::Borrowed("girare"),
-        words: 11635,
+        words: 11644,
         slot: 5,
         table: Cow::Borrowed("~\t"),
     },

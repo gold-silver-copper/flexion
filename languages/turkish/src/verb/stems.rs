@@ -1283,17 +1283,17 @@ pub(super) static TABLES: [EndingTable<'static>; 4] = [
             "~IyEmEzken\t~IyEmEyIncE\t~IyEmEyIp\t~IyEmEyElI\t~IyEmEyEsIyE\t~IyEmEdIkçE\t~IyEmEyErEk\t~IyEmEzcEsInE\t",
         )),
     },
-    // converb_neg_plain_doubled like ayırmak: 2,368 words.
+    // converb_neg_plain_doubled like ayırmak: 2,376 words.
     EndingTable {
         name: Cow::Borrowed("ayırmak"),
-        words: 2368,
+        words: 2376,
         slot: 1,
         table: Cow::Borrowed("~\t"),
     },
-    // converb_neg_abil_doubled like ayırmak: 2,368 words.
+    // converb_neg_abil_doubled like ayırmak: 2,376 words.
     EndingTable {
         name: Cow::Borrowed("ayırmak"),
-        words: 2368,
+        words: 2376,
         slot: 2,
         table: Cow::Borrowed("~\t"),
     },

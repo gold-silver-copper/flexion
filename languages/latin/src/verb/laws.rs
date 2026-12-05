@@ -24,7 +24,7 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law0: "ēs+s" => "+u";
         // d+t → +s: 73 words (ōdī, lūdō, rādō, ēlūdō), 31 forms wrong.
         law1: "d+t" => "+s";
-        // u → ū after [b|i|l|n|p|r|s|t]; er → ∅ after s in alternating stems (ˇ), before +.[e|i|u|ē|ī|ū], +.tu[m|s], +.t[ī|ū], .+[c|s|x]: 41 words (nuō, minuō, innuō, annuō), 0 forms wrong.
+        // u → ū after [b|i|l|n|p|r|s|t]; er → ∅ after s in alternating stems (ˇ), before +.[e|i|u|ē|ī|ū], +.tu[m|s], +.t[ī|ū], .+[c|s|x]: 41 words (minuō, innuō, annuō, compungō), 0 forms wrong.
         law2: "{x:[er|u]}" => "{x|law2[l]}" / "{l:[b|i|l|n|p|r|s|t]}" _ "+{![+|ˇ|¦|°|‹]}{[e|i|u|ē|ī|ū]}{![ˇ]*}ˇ$" | "+{![+|ˇ|¦|°|‹]}{[t]}{[u]}{[m|s]}{![ˇ]*}ˇ$" | "+{![+|ˇ|¦|°|‹]}{[t]}{[ī|ū]}{![ˇ]*}ˇ$" | "{![+|ˇ|¦|°|‹]}+{[c|s|x]}{![ˇ]*}ˇ$";
         // d+um → +sum: 15 words (comprēndō, prēndō, reprēndō, apprēndō), 0 forms wrong.
         law3: "d+um" => "+sum";
@@ -42,7 +42,7 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law9: "b+t" => "+pt";
         // sc+t → +t: 37 words (nōscō, crēscō, dēcrēscō, accrēscō), 0 forms wrong.
         law10: "sc+t" => "+t";
-        // lg+u → l+s: 18 words (fulgeō, algeō, mulgeō, affulgeō), 0 forms wrong.
+        // lg+u → l+s: 18 words (fulgeō, algeō, mulgeō, affulgeō), 2 forms wrong.
         law11: "lg+u" => "l+s";
         // rr+s → rr+: 17 words (verrō, concurrō, recurrō, succurrō), 0 forms wrong.
         law12: "rr+s" => "rr+";
@@ -54,7 +54,7 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law15: "m+s" => "m+ps";
         // m+tū → m+ptū: 10 words (sūmō, cōnsūmō, resūmō, assūmō), 0 forms wrong.
         law16: "m+tū" => "m+ptū";
-        // ru+s → ru+: 14 words (ruō, congruō, gruō, prōruō), 0 forms wrong.
+        // ru+s → ru+: 14 words (ruō, congruō, prōruō, surruō), 0 forms wrong.
         law17: "ru+s" => "ru+";
         // fī+ct → fī+x after a vowel earlier in the stem: 12 words (praefīgō, īnfīgō, cōnfīgō, dēfīgō), 0 forms wrong.
         law18: "fī+ct" => "fī+x" / "{[a|e|i|o|u|y|ā|ē|ī|ō|ū|ȳ]}{![a|e|i|o|u|y|ā|ē|ī|ō|ū|ȳ]*}" _ "";
@@ -68,39 +68,35 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law22: "ex+s" => "ex+u";
         // ūm+t → ūm+pt: 10 words (sūmō, cōnsūmō, resūmō, assūmō), 0 forms wrong.
         law23: "ūm+t" => "ūm+pt";
-        // i+su → +īsu: 7 words (videō, invideō, revideō, prōvideō), 0 forms wrong.
-        law24: "i+su" => "+īsu";
-        // i+sī → +īsī: 7 words (videō, invideō, revideō, prōvideō), 0 forms wrong.
-        law25: "i+sī" => "+īsī";
-        // i+sū → +īsū: 7 words (videō, invideō, revideō, prōvideō), 0 forms wrong.
-        law26: "i+sū" => "+īsū";
         // b+id → b+: 8 words (bibō, lambō, adbibō, ēbibō), 0 forms wrong.
-        law27: "b+id" => "b+";
+        law24: "b+id" => "b+";
         // oc+it → oc+t after a vowel earlier in the stem: 7 words (addoceō, condoceō, dēdoceō, ēdoceō), 9 forms wrong.
-        law28: "oc+it" => "oc+t" / "{[a|e|i|o|u|y|ā|ē|ī|ō|ū|ȳ]}{![a|e|i|o|u|y|ā|ē|ī|ō|ū|ȳ]*}" _ "";
+        law25: "oc+it" => "oc+t" / "{[a|e|i|o|u|y|ā|ē|ī|ō|ū|ȳ]}{![a|e|i|o|u|y|ā|ē|ī|ō|ū|ȳ]*}" _ "";
         // ēt+it → ē+ns: 8 words (admētior, dīmētior, remētior, commētior), 3 forms wrong.
-        law29: "ēt+it" => "ē+ns";
+        law26: "ēt+it" => "ē+ns";
         // īr+s → ī+sīv: 8 words (requīrō, inquīrō, conquīrō, exquīrō), 0 forms wrong.
-        law30: "īr+s" => "ī+sīv";
+        law27: "īr+s" => "ī+sīv";
         // īr+t → ī+sīt: 8 words (requīrō, inquīrō, conquīrō, exquīrō), 0 forms wrong.
-        law31: "īr+t" => "ī+sīt";
+        law28: "īr+t" => "ī+sīt";
         // qu+c → +c: 7 words (coquō, concoquō, discoquō, excoquō), 0 forms wrong.
-        law32: "qu+c" => "+c";
+        law29: "qu+c" => "+c";
         // qu+x → +x: 7 words (coquō, concoquō, discoquō, excoquō), 0 forms wrong.
-        law33: "qu+x" => "+x";
+        law30: "qu+x" => "+x";
+        // v+es → v+ī: 6 words (videō, invideō, revideō, prōvideō), 0 forms wrong.
+        law31: "v+es" => "v+ī";
         // an+s → +āns: 6 words (scandō, prandeō, oppandō, superscandō), 0 forms wrong.
-        law34: "an+s" => "+āns";
+        law32: "an+s" => "+āns";
         // l+āc → l+ēc: 6 words (colligō, ēligō, sēligō, dēligō), 0 forms wrong.
-        law35: "l+āc" => "l+ēc";
+        law33: "l+āc" => "l+ēc";
         // t+ēg → t+ig: 5 words (attingō, contingō, adtingō, obtingō), 0 forms wrong.
-        law36: "t+ēg" => "t+ig";
+        law34: "t+ēg" => "t+ig";
         // v+ēd → v+īd: 6 words (videō, invideō, revideō, prōvideō), 0 forms wrong.
-        law37: "v+ēd" => "v+īd";
+        law35: "v+ēd" => "v+īd";
         // ol+t → +ult: 5 words (colō, recolō, excolō, circumcolō), 0 forms wrong.
-        law38: "ol+t" => "+ult";
+        law36: "ol+t" => "+ult";
         // ss+t → ss+īt: 5 words (arcessō, lacessō, capessō, facessō), 0 forms wrong.
-        law39: "ss+t" => "ss+īt";
+        law37: "ss+t" => "ss+īt";
         // [ā|e]+t → +st after p before [u|ī|ū]: 5 words (pāscō, pāscor, dēpāscō, dispescō), 1 forms wrong.
-        law40: "{x:[ā|e]}+t" => "{x}+st" / "{[p]}" _ "{[u|ī|ū]}";
+        law38: "{x:[ā|e]}+t" => "{x}+st" / "{[p]}" _ "{[u|ī|ū]}";
     }
 };

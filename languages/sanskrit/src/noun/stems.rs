@@ -11,7 +11,7 @@ use flexion::{EndingTable, Slot};
 use std::borrow::Cow;
 
 /// The slots, in the order of their first cells.
-pub(super) static SLOTS: [Slot<'static>; 3] = [
+pub(super) static SLOTS: [Slot<'static>; 4] = [
     Slot {
         name: Cow::Borrowed("nom_sg"),
         cells: Cow::Borrowed(&[
@@ -20,22 +20,26 @@ pub(super) static SLOTS: [Slot<'static>; 3] = [
     },
     Slot {
         name: Cow::Borrowed("nom_du"),
-        cells: Cow::Borrowed(&[NOM_DU, NOM_PL, ACC_SG, ACC_DU, VOC_DU, VOC_PL]),
+        cells: Cow::Borrowed(&[NOM_DU, ACC_SG, ACC_DU, VOC_DU]),
     },
     Slot {
-        name: Cow::Borrowed("acc_pl"),
+        name: Cow::Borrowed("pl"),
+        cells: Cow::Borrowed(&[NOM_PL, ACC_PL, VOC_PL]),
+    },
+    Slot {
+        name: Cow::Borrowed("ins_sg"),
         cells: Cow::Borrowed(&[
-            ACC_PL, INS_SG, DAT_SG, ABL_SG, GEN_SG, GEN_DU, GEN_PL, LOC_SG, LOC_DU,
+            INS_SG, DAT_SG, ABL_SG, GEN_SG, GEN_DU, GEN_PL, LOC_SG, LOC_DU,
         ]),
     },
 ];
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 22] = [
-    // nom_sg like योग: 2,091 words.
+    // nom_sg like योग: 2,111 words.
     EndingTable {
         name: Cow::Borrowed("योग"),
-        words: 2091,
+        words: 2111,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~ः\t",
@@ -46,10 +50,10 @@ pub(super) static TABLES: [EndingTable<'static>; 22] = [
             "~\t",
         )),
     },
-    // nom_sg like साधन: 1,093 words.
+    // nom_sg like साधन: 1,104 words.
     EndingTable {
         name: Cow::Borrowed("साधन"),
-        words: 1093,
+        words: 1104,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~म\u{94d}\t",
@@ -60,10 +64,10 @@ pub(super) static TABLES: [EndingTable<'static>; 22] = [
             "~\t",
         )),
     },
-    // nom_sg like कला: 507 words.
+    // nom_sg like कला: 514 words.
     EndingTable {
         name: Cow::Borrowed("कला"),
-        words: 507,
+        words: 514,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~ा\t",
@@ -74,10 +78,10 @@ pub(super) static TABLES: [EndingTable<'static>; 22] = [
             "~\u{947}\t",
         )),
     },
-    // nom_sg like गति: 396 words.
+    // nom_sg like गति: 400 words.
     EndingTable {
         name: Cow::Borrowed("गति"),
-        words: 396,
+        words: 400,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~िः\t",
@@ -88,10 +92,10 @@ pub(super) static TABLES: [EndingTable<'static>; 22] = [
             "~\u{947}\t",
         )),
     },
-    // nom_sg like मरुत्: 46 words.
+    // nom_sg like मरुत्: 44 words.
     EndingTable {
         name: Cow::Borrowed("मर\u{941}त\u{94d}"),
-        words: 46,
+        words: 44,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~त\u{94d}\t",
@@ -116,10 +120,10 @@ pub(super) static TABLES: [EndingTable<'static>; 22] = [
             "~क\u{94d}\t",
         )),
     },
-    // nom_sg like धी: 19 words.
+    // nom_sg like धी: 22 words.
     EndingTable {
         name: Cow::Borrowed("धी"),
-        words: 19,
+        words: 22,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~ः\t",
@@ -130,10 +134,10 @@ pub(super) static TABLES: [EndingTable<'static>; 22] = [
             "~ः\t",
         )),
     },
-    // nom_sg like ज्योतिस्: 16 words.
+    // nom_sg like ज्योतिस्: 17 words.
     EndingTable {
         name: Cow::Borrowed("ज\u{94d}योतिस\u{94d}"),
-        words: 16,
+        words: 17,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~ः\t",
@@ -154,36 +158,8 @@ pub(super) static TABLES: [EndingTable<'static>; 22] = [
             "~ड\u{94d}भ\u{94d}याम\u{94d}\t~ड\u{94d}भिः\t",
             "~ड\u{94d}भ\u{94d}याम\u{94d}\t~ड\u{94d}भ\u{94d}यः\t",
             "~ड\u{94d}भ\u{94d}याम\u{94d}\t~ड\u{94d}भ\u{94d}यः\t",
-            "~ट\u{94d}स\u{941}\t",
+            "~ट\u{94d}ष\u{941}\t",
             "~ट\u{94d}\t",
-        )),
-    },
-    // nom_sg like गोपा: 7 words.
-    EndingTable {
-        name: Cow::Borrowed("गोपा"),
-        words: 7,
-        slot: 0,
-        table: Cow::Borrowed(concat!(
-            "~ः\t",
-            "~भ\u{94d}याम\u{94d}\t~भिः\t",
-            "~भ\u{94d}याम\u{94d}\t~भ\u{94d}यः\t",
-            "~भ\u{94d}याम\u{94d}\t~भ\u{94d}यः\t",
-            "~स\u{941}\t",
-            "~ः\t",
-        )),
-    },
-    // nom_sg like महत्: 7 words.
-    EndingTable {
-        name: Cow::Borrowed("महत\u{94d}"),
-        words: 7,
-        slot: 0,
-        table: Cow::Borrowed(concat!(
-            "~ान\u{94d}\t",
-            "~द\u{94d}भ\u{94d}याम\u{94d}\t~द\u{94d}भिः\t",
-            "~द\u{94d}भ\u{94d}याम\u{94d}\t~द\u{94d}भ\u{94d}यः\t",
-            "~द\u{94d}भ\u{94d}याम\u{94d}\t~द\u{94d}भ\u{94d}यः\t",
-            "~त\u{94d}स\u{941}\t",
-            "~न\u{94d}\t",
         )),
     },
     // nom_sg like स्वर्: 7 words.
@@ -200,70 +176,75 @@ pub(super) static TABLES: [EndingTable<'static>; 22] = [
             "~ः\t",
         )),
     },
-    // nom_du like योग: 2,091 words.
+    // nom_sg like गोपा: 6 words.
+    EndingTable {
+        name: Cow::Borrowed("गोपा"),
+        words: 6,
+        slot: 0,
+        table: Cow::Borrowed(concat!(
+            "~ः\t",
+            "~भ\u{94d}याम\u{94d}\t~भिः\t",
+            "~भ\u{94d}याम\u{94d}\t~भ\u{94d}यः\t",
+            "~भ\u{94d}याम\u{94d}\t~भ\u{94d}यः\t",
+            "~स\u{941}\t",
+            "~ः\t",
+        )),
+    },
+    // nom_du like योग: 2,440 words.
     EndingTable {
         name: Cow::Borrowed("योग"),
-        words: 2091,
+        words: 2440,
         slot: 1,
-        table: Cow::Borrowed(concat!("~ौ\t~ाः\t", "~म\u{94d}\t~ौ\t", "~ौ\t~ाः\t",)),
+        table: Cow::Borrowed(concat!("~ौ\t", "~म\u{94d}\t~ौ\t", "~ौ\t",)),
     },
-    // nom_du like साधन: 1,093 words.
+    // nom_du like साधन: 1,104 words.
     EndingTable {
         name: Cow::Borrowed("साधन"),
-        words: 1093,
+        words: 1104,
         slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~\u{947}\t~ानि\t",
-            "~म\u{94d}\t~\u{947}\t",
-            "~\u{947}\t~ानि\t",
-        )),
+        table: Cow::Borrowed(concat!("~\u{947}\t", "~म\u{94d}\t~\u{947}\t", "~\u{947}\t",)),
     },
-    // nom_du like कला: 507 words.
-    EndingTable {
-        name: Cow::Borrowed("कला"),
-        words: 507,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~\u{947}\t~ाः\t",
-            "~ाम\u{94d}\t~\u{947}\t",
-            "~\u{947}\t~ाः\t",
-        )),
-    },
-    // nom_du like गति: 396 words.
+    // nom_du like गति: 400 words.
     EndingTable {
         name: Cow::Borrowed("गति"),
-        words: 396,
+        words: 400,
         slot: 1,
-        table: Cow::Borrowed(concat!("~ी\t~यः\t", "~िम\u{94d}\t~ी\t", "~ी\t~यः\t",)),
+        table: Cow::Borrowed(concat!("~ी\t", "~िम\u{94d}\t~ी\t", "~ी\t",)),
     },
-    // nom_du like दातृ: 327 words.
+    // nom_du like जतु: 26 words.
     EndingTable {
-        name: Cow::Borrowed("दात\u{943}"),
-        words: 327,
+        name: Cow::Borrowed("जत\u{941}"),
+        words: 26,
         slot: 1,
-        table: Cow::Borrowed(concat!("~ौ\t~ः\t", "~म\u{94d}\t~ौ\t", "~ौ\t~ः\t",)),
+        table: Cow::Borrowed(concat!("~नी\t", "~\t~नी\t", "~नी\t",)),
     },
-    // acc_pl like योग: 2,091 words.
+    // nom_du like अगो: 3 words.
+    EndingTable {
+        name: Cow::Borrowed("अगो"),
+        words: 3,
+        slot: 1,
+        table: Cow::Borrowed(concat!("~वौ\t", "~म\u{94d}\t~वौ\t", "~वौ\t",)),
+    },
+    // pl like योग: 2,111 words.
     EndingTable {
         name: Cow::Borrowed("योग"),
-        words: 2091,
+        words: 2111,
         slot: 2,
-        table: Cow::Borrowed(concat!(
-            "~ान\u{94d}\t",
-            "~\u{947}न\t",
-            "~ाय\t",
-            "~ात\u{94d}\t",
-            "~स\u{94d}य\t~योः\t~ानाम\u{94d}\t",
-            "~\u{947}\t~योः\t",
-        )),
+        table: Cow::Borrowed(concat!("~ः\t", "~न\u{94d}\t", "~ः\t",)),
     },
-    // acc_pl like साधन: 1,093 words.
+    // pl like साधन: 2,002 words.
     EndingTable {
         name: Cow::Borrowed("साधन"),
-        words: 1093,
+        words: 2002,
         slot: 2,
+        table: Cow::Borrowed(concat!("~\t", "~\t", "~\t",)),
+    },
+    // ins_sg like योग: 3,215 words.
+    EndingTable {
+        name: Cow::Borrowed("योग"),
+        words: 3215,
+        slot: 3,
         table: Cow::Borrowed(concat!(
-            "~ानि\t",
             "~\u{947}न\t",
             "~ाय\t",
             "~ात\u{94d}\t",
@@ -271,13 +252,12 @@ pub(super) static TABLES: [EndingTable<'static>; 22] = [
             "~\u{947}\t~योः\t",
         )),
     },
-    // acc_pl like कला: 507 words.
+    // ins_sg like कला: 514 words.
     EndingTable {
         name: Cow::Borrowed("कला"),
-        words: 507,
-        slot: 2,
+        words: 514,
+        slot: 3,
         table: Cow::Borrowed(concat!(
-            "~ाः\t",
             "~या\t",
             "~ाय\u{948}\t",
             "~ायाः\t",
@@ -285,32 +265,30 @@ pub(super) static TABLES: [EndingTable<'static>; 22] = [
             "~ायाम\u{94d}\t~योः\t",
         )),
     },
-    // acc_pl like गति: 262 words.
+    // ins_sg like अप्सस्: 315 words.
     EndingTable {
-        name: Cow::Borrowed("गति"),
-        words: 262,
-        slot: 2,
+        name: Cow::Borrowed("अप\u{94d}सस\u{94d}"),
+        words: 315,
+        slot: 3,
         table: Cow::Borrowed(concat!(
-            "~ीः\t",
-            "~\u{94d}या\t",
-            "~य\u{947}|~\u{94d}य\u{948}\t",
-            "~\u{947}ः|~\u{94d}याः\t",
-            "~\u{947}ः|~\u{94d}याः\t~\u{94d}योः\t~ीनाम\u{94d}\t",
-            "~ौ|~\u{94d}याम\u{94d}\t~\u{94d}योः\t",
-        )),
-    },
-    // acc_pl like स्वामिन्: 183 words.
-    EndingTable {
-        name: Cow::Borrowed("स\u{94d}वामिन\u{94d}"),
-        words: 183,
-        slot: 2,
-        table: Cow::Borrowed(concat!(
-            "~ः\t",
             "~ा\t",
             "~\u{947}\t",
             "~ः\t",
             "~ः\t~ोः\t~ाम\u{94d}\t",
             "~ि\t~ोः\t",
+        )),
+    },
+    // ins_sg like गति: 264 words.
+    EndingTable {
+        name: Cow::Borrowed("गति"),
+        words: 264,
+        slot: 3,
+        table: Cow::Borrowed(concat!(
+            "~\u{94d}या\t",
+            "~य\u{947}|~\u{94d}य\u{948}\t",
+            "~\u{947}ः|~\u{94d}याः\t",
+            "~\u{947}ः|~\u{94d}याः\t~\u{94d}योः\t~ीनाम\u{94d}\t",
+            "~ौ|~\u{94d}याम\u{94d}\t~\u{94d}योः\t",
         )),
     },
 ];

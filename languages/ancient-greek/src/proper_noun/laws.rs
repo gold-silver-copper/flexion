@@ -19,7 +19,9 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law0 = [("Ε", "α") => "ε", ("Ε", "ε") => "ε", ("Ε", "ο") => "ε", ("Ε", "σ") => "ε", ("Ε", "ἀ") => "ε", ("Ε", "ἑ") => "ε", ("Ε", "ῐ") => "ε", ("Ε", "") => "ῠ"];
     }
     rules {
-        // Ε → ε after α, ε, ο, σ, ἀ, ἑ, ῐ; ῠ after none (the nearest of α, ε, ο, σ, ἀ, ἑ, ῐ before it, as written): 140 words (μωϋσης, ἀχαιμενης, αἰγῐᾰλευς, ἀλκᾰμενης), 7 forms wrong.
+        // Ε → ε after α, ε, ο, σ, ἀ, ἑ, ῐ; ῠ after none (the nearest of α, ε, ο, σ, ἀ, ἑ, ῐ before it, as written): 142 words (μωϋσης, ἀχαιμενης, αἰγῐᾰλευς, ἀλκᾰμενης), 7 forms wrong.
         law0[iterative]: "{x:[Ε]}" => "{x|law0[t]}" / "{t:[α|ε|ο|σ|ἀ|ἑ|ῐ]?}{g:![α|ε|ο|σ|ἀ|ἑ|ῐ]*}" _ "";
+        // [τῐ|λῐ|νῐ]+τ → +δ: 21 words (ἀλκηστῐς, μαιωτῐς, πᾰρῠσᾱτῐς, φθῑωτῐς), 0 forms wrong.
+        law1: "{x:[τῐ|λῐ|νῐ]}+τ" => "{x}+δ";
     }
 };

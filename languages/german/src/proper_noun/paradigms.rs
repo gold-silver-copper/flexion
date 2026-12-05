@@ -99,7 +99,7 @@ macro_rules! feature {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `neustadt`: 2,112 words.
+    /// Like `neustadt`: 2,113 words.
     Neustadt,
     /// Like `debes`: 323 words.
     Debes,
@@ -107,7 +107,7 @@ pub enum Declension {
     Bundesheer,
     /// Like `save`: 58 words.
     Save,
-    /// Like `hirschhorn`: 54 words.
+    /// Like `hirschhorn`: 55 words.
     Hirschhorn,
     /// Like `nordholz`: 38 words.
     Nordholz,
@@ -170,8 +170,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 16] = [
-    // Neustadt: 2,112 words (kiribati, nauru, vanuatu, palau, jupiter, guadeloupe).
-    declension!("neustadt", 2112, "~";
+    // Neustadt: 2,113 words (kiribati, nauru, vanuatu, palau, jupiter, guadeloupe).
+    declension!("neustadt", 2113, "~";
     nom: "~", "~s";
     gen_: "~s|~", _;
     dat: _, "~s";
@@ -192,8 +192,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 16] = [
     declension!("save", 58, "~", like Neustadt;
     gen_: "~", _;
     ),
-    // Hirschhorn: 54 words (albert, zürich, alfred, arnold, ferdinand, per). Like Bundesheer, except in 2 cells: gen_ sg, dat sg.
-    declension!("hirschhorn", 54, "~", like Bundesheer;
+    // Hirschhorn: 55 words (albert, zürich, alfred, arnold, ferdinand, per). Like Bundesheer, except in 2 cells: gen_ sg, dat sg.
+    declension!("hirschhorn", 55, "~", like Bundesheer;
     gen_: "~s", _;
     dat: derived, _;
     ),

@@ -118,11 +118,11 @@ macro_rules! feature {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `рокпорт`: 1,354 words.
+    /// Like `рокпорт`: 1,361 words.
     Рокпорт,
-    /// Like `слава`: 585 words.
+    /// Like `слава`: 586 words.
     Слава,
-    /// Like `македония`: 234 words.
+    /// Like `македония`: 235 words.
     Македония,
     /// Like `люксембург`: 125 words.
     Люксембург,
@@ -132,7 +132,7 @@ pub enum Declension {
     Париж,
     /// Like `алтай`: 67 words.
     Алтай,
-    /// Like `дмитрий`: 51 words.
+    /// Like `дмитрий`: 53 words.
     Дмитрий,
     /// Like `русь`: 47 words.
     Русь,
@@ -255,20 +255,20 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 38] = [
-    // Рокпорт: 1,354 words (смолян, христос, юпитер, ирак, рейн, заир).
-    declension!("рокпорт", 1354, "~", [gender: Masculine];
+    // Рокпорт: 1,361 words (смолян, христос, юпитер, ирак, рейн, заир).
+    declension!("рокпорт", 1361, "~", [gender: Masculine];
     stem gen_sg: "~- like рокпорт";
     nom: "~", _;
     ),
-    // Слава: 585 words (украина, луизиана, москва, канада, европа, герцеговина). Like Рокпорт, except in 4 cells: gen_ sg, gen_ pl, dat sg, ins sg.
-    declension!("слава", 585, "~а", like Рокпорт;
+    // Слава: 586 words (украина, луизиана, москва, канада, европа, герцеговина). Like Рокпорт, except in 4 cells: gen_ sg, gen_ pl, dat sg, ins sg.
+    declension!("слава", 586, "~а", like Рокпорт;
     stem lemma: "~- like слава";
     gen_: "~ы", "~";
     dat: "~е", _;
     ins: "~ой|~ою", _;
     ),
-    // Македония: 234 words (россия, боливия, босния, бразилия, колумбия, македония).
-    declension!("македония", 234, "~я", [gender: Feminine];
+    // Македония: 235 words (россия, боливия, босния, бразилия, колумбия, македония).
+    declension!("македония", 235, "~я", [gender: Feminine];
     nom: "~я", "~и";
     gen_: "~и", "~й";
     dat: "~и", "~ям";
@@ -296,8 +296,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 38] = [
     nom: "~й", _;
     gen_: _, "~ев";
     ),
-    // Дмитрий: 51 words (меркурий, дмитрий, григорий, анатолий, георгий, евгений). Like Алтай, except in 1 cell: prep sg.
-    declension!("дмитрий", 51, "~й", [gender: Masculine], like Алтай;
+    // Дмитрий: 53 words (меркурий, дмитрий, григорий, анатолий, георгий, евгений). Like Алтай, except in 1 cell: prep sg.
+    declension!("дмитрий", 53, "~й", [gender: Masculine], like Алтай;
     prep: "~и", _;
     ),
     // Русь: 47 words (беларусь, сибирь, парень, казань, русь, богоматерь). Like Македония, except in 4 cells: nom sg, gen_ pl, acc sg, ins sg.

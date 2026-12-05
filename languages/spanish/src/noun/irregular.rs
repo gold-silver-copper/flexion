@@ -7,11 +7,12 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 65 forms.
+/// 0 stems, 66 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"acromion	1	acrómiones
 arráez	1	arraeces
+axon	1	áxones
 bahman	1	báhmanes
 barman	1	bármans
 bluesman	1	bluesmen

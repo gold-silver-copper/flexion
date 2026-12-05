@@ -53,10 +53,10 @@ pub(super) static SLOTS: [Slot<'static>; 3] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 30] = [
-    // adjective_nom_pl like tasainen: 8,501 words.
+    // adjective_nom_pl like tasainen: 8,513 words.
     EndingTable {
         name: Cow::Borrowed("tasainen"),
-        words: 8501,
+        words: 8513,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~et\t",
@@ -76,10 +76,10 @@ pub(super) static TABLES: [EndingTable<'static>; 30] = [
             "~in\t",
         )),
     },
-    // adjective_nom_pl like matala: 809 words.
+    // adjective_nom_pl like matala: 810 words.
     EndingTable {
         name: Cow::Borrowed("matala"),
-        words: 809,
+        words: 810,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~at\t",
@@ -99,10 +99,10 @@ pub(super) static TABLES: [EndingTable<'static>; 30] = [
             "~in\t",
         )),
     },
-    // adjective_nom_pl like kummempi: 479 words.
+    // adjective_nom_pl like kummempi: 482 words.
     EndingTable {
         name: Cow::Borrowed("kummempi"),
-        words: 479,
+        words: 482,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~mAt\t",
@@ -145,10 +145,10 @@ pub(super) static TABLES: [EndingTable<'static>; 30] = [
             "\t",
         )),
     },
-    // adjective_nom_pl like varattu: 340 words.
+    // adjective_nom_pl like varattu: 342 words.
     EndingTable {
         name: Cow::Borrowed("varattu"),
-        words: 340,
+        words: 342,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~tˇ\t",
@@ -168,10 +168,10 @@ pub(super) static TABLES: [EndingTable<'static>; 30] = [
             "~inˇ\t",
         )),
     },
-    // adjective_nom_pl like huono: 234 words.
+    // adjective_nom_pl like huono: 235 words.
     EndingTable {
         name: Cow::Borrowed("huono"),
-        words: 234,
+        words: 235,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~t\t",
@@ -559,17 +559,17 @@ pub(super) static TABLES: [EndingTable<'static>; 30] = [
             "~nin\t",
         )),
     },
-    // adjective_pl like tasainen: 11,437 words.
+    // adjective_pl like tasainen: 11,451 words.
     EndingTable {
         name: Cow::Borrowed("tasainen"),
-        words: 11437,
+        words: 11451,
         slot: 2,
         table: Cow::Borrowed(concat!("~ten|~ien\t", "~iin\t", "~ine\t",)),
     },
-    // adjective_pl like laiton: 2,969 words.
+    // adjective_pl like laiton: 2,976 words.
     EndingTable {
         name: Cow::Borrowed("laiton"),
-        words: 2969,
+        words: 2976,
         slot: 2,
         table: Cow::Borrowed(concat!("~en\t", "~in\t", "~ne\t",)),
     },
@@ -580,10 +580,10 @@ pub(super) static TABLES: [EndingTable<'static>; 30] = [
         slot: 2,
         table: Cow::Borrowed(concat!("~den|~tten\t", "~sVin|~hin\t", "~ne\t",)),
     },
-    // adjective_pl like huono: 421 words.
+    // adjective_pl like huono: 422 words.
     EndingTable {
         name: Cow::Borrowed("huono"),
-        words: 421,
+        words: 422,
         slot: 2,
         table: Cow::Borrowed(concat!("~jen\t", "~ihin\t", "~ine\t",)),
     },
