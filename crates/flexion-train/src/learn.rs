@@ -2297,7 +2297,9 @@ fn usual(p: &str) -> &str {
 /// Paradigms, most words first, and each word's paradigm.
 ///
 /// Every distinct signature (lemma pattern and the usual pattern of each
-/// cell a word has) is a candidate. A word goes to the fullest candidate
+/// cell a word has) is a candidate; compatible partial signatures of the
+/// same lemma pattern are first merged into their union (see
+/// [`merge_partial`]). A word goes to the fullest candidate
 /// that builds every form it has; of equally full ones, to the one most
 /// common among words that end like it (its last three letters, then two,
 /// then one), then the most common. A cell no word of a paradigm has is
@@ -2308,8 +2310,8 @@ fn paradigms<'s>(
     shape: &Shape,
 ) -> (Vec<Paradigm<'s>>, Vec<u16>) {
     // Distinct signatures, and their words.
-    let mut index: HashMap<(String, Vec<Option<String>>), usize> = HashMap::default();
-    let mut signatures: Vec<(String, Vec<Option<String>>)> = Vec::new();
+    let mut index: HashMap<Signature, usize> = HashMap::default();
+    let mut signatures: Vec<Signature> = Vec::new();
     let mut own: Vec<usize> = Vec::with_capacity(words.len());
     for a in analyses {
         let sig = (
@@ -2325,6 +2327,7 @@ fn paradigms<'s>(
         });
         own.push(id);
     }
+    merge_partial(words, analyses, shape, &mut signatures, &mut own);
     let fullness = |s: usize| {
         signatures
             .get(s)
@@ -2381,7 +2384,7 @@ fn paradigms<'s>(
     }
     let mut chosen: Vec<usize> = Vec::with_capacity(words.len());
     for (i, (w, &s)) in words.iter().zip(&own).enumerate() {
-        let mine = signatures.get(s).map_or(&[][..], |m| m.1.as_slice());
+        let mine = analyses.get(i).map_or(&[][..], |a| a.cells.as_slice());
         let mut best = (fullness(s), [0u32; 3], size.get(s).copied().unwrap_or(0), s);
         for (lp, stems) in fitting(&by_last, &w.letters) {
             for &cand in by_lemma.get(lp).into_iter().flatten() {
@@ -2556,6 +2559,218 @@ fn paradigms<'s>(
         .map(|&c| id(c).and_then(|i| u16::try_from(i).ok()).unwrap_or(0))
         .collect();
     (out.collect(), assignment)
+}
+
+/// A lemma pattern and the usual pattern of each observed cell.
+type Signature = (String, Vec<Option<String>>);
+
+/// Minority-import bar (`1/2`): importing a pattern held by at most half of the
+/// cell's observers needs all real shared cells to match at most half of words
+/// observing all of them; majority imports (`> 1/2`) merge without evidence.
+const MERGE_HALF: usize = 2;
+
+/// Merge compatible partial signatures of the same lemma pattern (`{A,B} + {B,C}
+/// → {A,B,C}`), leaving strict subsets to [`paradigms`]'s ending-based completion.
+///
+/// Per lemma group (`G` signatures, `p` partial, `k` active partial, `C` cells):
+/// active filtering is `O(p·G·C)`; pair scoring does `O(k²)` checks (`O(k²·(C +
+/// log k))` with the heap), and joint evidence is counted once per distinct
+/// `(shared cells, patterns)` key (`O(q·G·C)`, where `q ≤ k²`).
+fn merge_partial(
+    words: &[Word],
+    analyses: &[Analyzed],
+    shape: &Shape,
+    signatures: &mut Vec<Signature>,
+    own: &mut [usize],
+) {
+    use std::{cmp::Reverse, collections::BinaryHeap};
+
+    let has_gap = |(_, c): &Signature| c.iter().any(Option::is_none);
+    if signatures.len() < 2 || !signatures.iter().any(has_gap) {
+        return;
+    }
+    // (cells, fullness, member word indices — empty once merged into another).
+    type Cluster<'a> = (Vec<Option<&'a str>>, usize, Vec<usize>);
+    let orig = std::mem::take(signatures);
+    let mut clusters: Vec<Cluster<'_>> = orig
+        .iter()
+        .map(|(_, cs)| {
+            let cells: Vec<_> = cs.iter().map(Option::as_deref).collect();
+            let full = cells.iter().flatten().count();
+            (cells, full, Vec::new())
+        })
+        .collect();
+    for (i, &s) in own.iter().enumerate() {
+        if let Some(cl) = clusters.get_mut(s) {
+            cl.2.push(i);
+        }
+    }
+    let weights: Vec<usize> = clusters.iter().map(|cl| cl.2.len()).collect();
+    let mut groups: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+    for (s, (lp, _)) in orig.iter().enumerate() {
+        groups.entry(lp.as_str()).or_default().push(s);
+    }
+    let builds = |lp: &str, i: usize| -> bool {
+        words.get(i).zip(analyses.get(i)).is_some_and(|(w, an)| {
+            pattern::bind(lp, &w.letters).is_some_and(|stems| {
+                an.cells
+                    .iter()
+                    .enumerate()
+                    .all(|(c, p)| match p.as_deref().map(usual) {
+                        None => w.cells.get(c).is_none_or(Vec::is_empty),
+                        Some(DERIVED) => true,
+                        Some(p) => {
+                            let built = pattern::fill(p, &stems);
+                            w.cells.get(c).is_some_and(|fs| {
+                                !fs.is_empty() && fs.iter().all(|f| built == f.letters)
+                            })
+                        }
+                    })
+            })
+        })
+    };
+
+    let (mut any_merged, mut shared) = (false, Vec::new());
+    for (lp, group) in &groups {
+        if group.len() < 2 {
+            continue;
+        }
+        let active: Vec<usize> = group
+            .iter()
+            .copied()
+            .filter(|&s| {
+                clusters.get(s).is_some_and(|(cs, full, ms)| {
+                    *full < shape.cells
+                        && !ms.is_empty()
+                        && !group.iter().filter_map(|&c| clusters.get(c)).any(|o| {
+                            o.1 > *full && cs.iter().zip(&o.0).all(|(a, b)| a.is_none() || a == b)
+                        })
+                        && ms.iter().all(|&i| builds(lp, i))
+                })
+            })
+            .collect();
+        if active.len() < 2 {
+            continue;
+        }
+        // Per-cell `(total, pattern -> count)` weighted by original signature.
+        let mut stats: Vec<(usize, HashMap<&str, usize>)> =
+            vec![(0, HashMap::default()); shape.cells];
+        for &s in group {
+            if let (Some((_, cs)), Some(&w)) = (orig.get(s), weights.get(s)) {
+                for ((tot, map), pat) in stats.iter_mut().zip(cs) {
+                    if let Some(p) = pat.as_deref().filter(|&p| p != DERIVED) {
+                        *tot += w;
+                        *map.entry(p).or_default() += w;
+                    }
+                }
+            }
+        }
+        // Joint `(compat, obs)` cached by `(cell, pattern)` of all real shared cells.
+        let mut joint: HashMap<Vec<(usize, &str)>, (usize, usize)> = HashMap::default();
+        let mut entry = |a: usize, b: usize, cls: &[_]| {
+            let (lo, hi) = (a.min(b), a.max(b));
+            let (clo, chi): (&Cluster<'_>, &Cluster<'_>) = (cls.get(lo)?, cls.get(hi)?);
+            if clo.2.is_empty() || chi.2.is_empty() {
+                return None;
+            }
+            shared.clear();
+            let (mut lo_only, mut hi_only, mut minority) = (false, false, false);
+            for (c, ((pa, pb), (tot, map))) in clo.0.iter().zip(&chi.0).zip(&stats).enumerate() {
+                let real = |p: &str| shape.lemma_cell != Some(c) && p != DERIVED;
+                match (*pa, *pb) {
+                    (Some(a), Some(b)) if a != b => return None,
+                    (Some(a), Some(_)) if real(a) => shared.push((c, a)),
+                    (Some(p), None) | (None, Some(p)) if real(p) => {
+                        lo_only |= pa.is_some();
+                        hi_only |= pb.is_some();
+                        if let Some(&cnt) = map.get(p) {
+                            minority |= MERGE_HALF * cnt <= *tot;
+                        }
+                    }
+                    _ => {} // Both empty, equal lemma/`DERIVED`, or non-real contribution.
+                }
+            }
+            if shared.is_empty() || !lo_only || !hi_only {
+                return None;
+            }
+            let (compat, obs) = joint.get(shared.as_slice()).copied().unwrap_or_else(|| {
+                let (mut compat, mut obs) = (0, 0);
+                for &s in group {
+                    if let (Some((_, cs)), Some(&w)) = (orig.get(s), weights.get(s))
+                        && let Some(ok) = shared.iter().try_fold(true, |ok, &(c, pat)| {
+                            cs.get(c)
+                                .and_then(Option::as_deref)
+                                .filter(|&p| p != DERIVED)
+                                .map(|p| ok && p == pat)
+                        })
+                    {
+                        obs += w;
+                        compat += usize::from(ok) * w;
+                    }
+                }
+                let res = if obs == 0 { (1, 1) } else { (compat, obs) };
+                joint.insert(shared.clone(), res);
+                res
+            });
+            if minority && MERGE_HALF * compat > obs {
+                return None;
+            }
+            let share = (compat as u128 * 1_000_000) / obs.max(1) as u128;
+            let sc = (shared.len(), Reverse(share), clo.2.len() + chi.2.len());
+            Some((sc, Reverse(lo), Reverse(hi), clo.1, chi.1))
+        };
+
+        let mut edges = Vec::new();
+        for (idx, &a) in active.iter().enumerate() {
+            for &b in active.get(idx + 1..).into_iter().flatten() {
+                edges.extend(entry(a, b, &clusters));
+            }
+        }
+        let mut heap = BinaryHeap::from(edges);
+        while let Some((_, Reverse(a), Reverse(b), fa, fb)) = heap.pop() {
+            if let Some((l, r)) = clusters.split_at_mut_checked(b)
+                && let (Some(ca), Some(cb)) = (l.get_mut(a), r.first_mut())
+                && ca.1 == fa
+                && cb.1 == fb
+                && !ca.2.is_empty()
+                && !cb.2.is_empty()
+            {
+                for (slot, pb) in ca.0.iter_mut().zip(&cb.0) {
+                    if slot.is_none() && pb.is_some() {
+                        *slot = *pb;
+                        ca.1 += 1;
+                    }
+                }
+                ca.2.append(&mut cb.2);
+                any_merged = true;
+                if ca.1 < shape.cells {
+                    for &other in active.iter().filter(|&&o| o != a) {
+                        heap.extend(entry(a, other, &clusters));
+                    }
+                }
+            }
+        }
+    }
+    if !any_merged {
+        *signatures = orig;
+        return;
+    }
+    let mut seen: HashMap<Signature, usize> = HashMap::default();
+    for ((cs, _, ms), (lp, _)) in clusters.into_iter().zip(&orig) {
+        if !ms.is_empty() {
+            let cells = cs.into_iter().map(|p| p.map(str::to_string)).collect();
+            let sig = (lp.clone(), cells);
+            let id = *seen.entry(sig.clone()).or_insert_with(|| {
+                signatures.push(sig);
+                signatures.len() - 1
+            });
+            for i in ms {
+                if let Some(slot) = own.get_mut(i) {
+                    *slot = id;
+                }
+            }
+        }
+    }
 }
 
 /// The lemma patterns of `by_last` (see [`paradigms`]) that `letters`
@@ -4897,5 +5112,108 @@ mod tests {
         assert_eq!(classes.len(), 2, "{classes:?}");
         assert!(gives(&g, "о'рган", 1, "органа'").iter().any(|&p| p > 0.999));
         assert!(gives(&g, "орга'н", 1, "орга'на").iter().any(|&p| p > 0.999));
+    }
+
+    #[test]
+    fn partial_tables_merge_when_compatible_and_stay_apart_on_contradiction() {
+        use flexion::Form;
+        let mk = |k: &str, fs: &[&str]| {
+            let mut w = word(k, fs);
+            w.cells
+                .iter_mut()
+                .for_each(|c| c.retain(|f| !f.letters.is_empty()));
+            w
+        };
+        let full = |p: &Paradigm<'_>| (0..4).all(|c| matches!(p.own(c), Some(Form::Pattern(_))));
+        // Complementary halves of each class merge; contradicting classes stay apart.
+        let words = [
+            mk("kota", &["kota", "kotab", "kotac", ""]),
+            mk("rana", &["rana", "", "ranac", "ranad"]),
+            mk("mila", &["mila", "milab", "milax", ""]),
+            mk("pina", &["pina", "", "pinax", "pinad"]),
+        ];
+        let an: Vec<Analyzed> = words.iter().map(analyze).collect();
+        let (ps, asgn) = paradigms(&words, &an, &noun_shape(None));
+        assert_eq!(ps.len(), 2);
+        assert!(asgn[0] == asgn[1] && asgn[2] == asgn[3] && asgn[0] != asgn[2]);
+        assert!(ps.iter().all(full));
+        // Direct merge_partial probes on rebuildable signatures of lemma `~a`; checks cluster id per row.
+        let check = |name: &str, spec: &str, want: &str| {
+            let (mut ws, mut an, mut sigs, mut own, mut starts) =
+                (vec![], vec![], vec![], vec![], vec![]);
+            for (s, part) in spec.split(';').enumerate() {
+                let (n, row) = part.split_once(':').unwrap();
+                let pats: Vec<&str> = row.split_whitespace().collect();
+                let cells: Vec<Option<String>> =
+                    pats.iter().map(|&p| (p != "_").then(|| p.into())).collect();
+                let sig: Vec<_> = pats
+                    .iter()
+                    .map(|&p| (p != "_").then(|| usual(p).into()))
+                    .collect();
+                sigs.push(("~a".into(), sig));
+                starts.push(ws.len());
+                for k in 0..n.parse::<usize>().unwrap() {
+                    let st = format!("w{s}x{k}");
+                    let mut w = word(&format!("{st}a"), &[]);
+                    let f = |v| Written {
+                        letters: pattern::fill(v, &[&st]),
+                        stress: None,
+                        casing: flexion::Casing::Lower,
+                    };
+                    w.cells = pats
+                        .iter()
+                        .map(|&p| match p {
+                            "_" | DERIVED => vec![],
+                            _ => p.split('|').map(f).collect(),
+                        })
+                        .collect();
+                    ws.push(w);
+                    an.push(Analyzed {
+                        lemma: "~a".into(),
+                        cells: cells.clone(),
+                        stems: vec![st],
+                    });
+                    own.push(s);
+                }
+            }
+            let n = sigs[0].1.len();
+            let mut sh = noun_shape(None);
+            (sh.cells, sh.coordinates, sh.names) = (n, vec![vec![]; n], vec![String::new(); n]);
+            merge_partial(&ws, &an, &sh, &mut sigs, &mut own);
+            let got: String = starts
+                .iter()
+                .map(|&i| char::from(b'0' + own[i] as u8))
+                .collect();
+            assert_eq!(got, want, "{name}");
+            assert_eq!(
+                sigs.len(),
+                starts.iter().map(|&i| own[i]).max().unwrap() + 1
+            );
+        };
+        // Majority imports (> 1/2) merge without evidence; minority/tied (<= 1/2) count all real
+        // shared cells: missing a merge (left to completion) is preferred to a wrong merge.
+        for case in [
+            "contradiction   / 01    / 1:~a ~o ~i ~e _;1:~a ~o ~z _ ~u",
+            "lemma-only      / 01    / 1:~a ~ab _ _;1:~a _ _ ~ad",
+            "derived-only    / 01    / 1:~a ~ab = _;1:~a ~ab _ ~ad",
+            "small-1v1       / 0123  / 1:~a ~o ~i _;1:~a ~o _ ~u;1:~a ~o ~e _;1:~a ~o _ ~a",
+            "small-2v1       / 001   / 2:~a ~o ~i _;2:~a ~o _ ~u;1:~a ~o ~e ~a",
+            "correlated      / 012   / 3:~a ~o ~e ~i _;4:~a ~o ~e _ ~u;3:~a ~x ~y ~z ~w",
+            "sol-majority    / 001   / 2:~a ~o ~i _;2:~a ~o _ ~u;1:~a ~x ~e ~a",
+            "opus-stray      / 0012  / 2:~a ~o ~i _;2:~a ~o _ ~u;1:~a ~o ~e ~a;1:~a ~q _ _",
+            "astra-majority  / 001   / 2:~a ~s ~x _;2:~a ~s _ ~y;1:~a ~t ~z ~w",
+            "grok-majority   / 0012  / 3:~a ~s ~t ~p _;3:~a ~s ~t _ ~q;1:~a ~s ~t ~P ~Q;1:~a ~S ~T ~p ~q",
+            "astra-mixed-pop / 0012  / 1:~a ~s ~t ~x _;1:~a ~s ~t _ ~y;3:~a ~v ~u ~z _;10:~a _ ~t _ ~w",
+            "joint-half      / 0012  / 1:~a ~o ~e ~i _;1:~a ~o ~e _ ~u;1:~a ~x ~e ~z ~w;1:~a ~o ~y ~z ~w",
+            "grok-joint      / 00123 / 5:~a ~s ~t ~x _;5:~a ~s ~t _ ~y;6:~a ~s ~T ~z ~w;6:~a ~S ~t ~z ~w;2:~a ~S ~T ~z ~w",
+            "grok-unanimous  / 0123  / 1:~a ~s ~t ~x _;1:~a ~s ~t _ ~y;5:~a ~s ~t ~z ~w;10:~a _ ~u ~p ~q",
+            "astra-unanimous / 012   / 1:~a ~s ~t ~x _;1:~a ~s ~t _ ~y;3:~a ~v _ ~z ~w",
+            "obs-zero        / 00112 / 1:~a ~s _ ~x _;1:~a _ ~t ~x _;1:~a ~s _ _ ~y;1:~a _ ~t _ ~y;3:~a _ _ ~z ~w",
+            "variant         / 01    / 1:~a ~ab ~ac|~az _;1:~a _ ~ac ~ad",
+        ] {
+            let mut it = case.split('/').map(str::trim);
+            let (name, want, spec) = (it.next().unwrap(), it.next().unwrap(), it.next().unwrap());
+            check(name, spec, want);
+        }
     }
 }
