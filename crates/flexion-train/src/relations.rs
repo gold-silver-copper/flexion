@@ -52,38 +52,38 @@ pub fn learn<'s>(
     // half of the words, the commonest of them tried on the other half; of
     // equal counts, the source telling more words' forms as they are.
     let score = |s: usize, c: usize| -> (usize, usize) {
-        let pairs: Vec<(&[char], (String, String))> = letters
+        let pairs: Vec<(&[char], Change<'_>)> = letters
             .iter()
             .filter_map(|w| Some((w.get(s)?.as_deref()?, w.get(c)?.as_deref()?)))
-            .map(|(a, b)| (a, change_letters(a, b)))
+            .map(|(a, b)| (a, change_slices(a, b)))
             .collect();
         let end = |a: &[char]| -> End {
             let mut back = a.iter().rev().copied();
             [back.next(), back.next()]
         };
-        let mut counts: HashMap<(End, &(String, String)), usize> = HashMap::default();
-        let mut overall: HashMap<&(String, String), usize> = HashMap::default();
-        for (a, ch) in pairs.iter().step_by(2) {
+        let mut counts: HashMap<(End, Change<'_>), usize> = HashMap::default();
+        let mut overall: HashMap<Change<'_>, usize> = HashMap::default();
+        for &(a, ch) in pairs.iter().step_by(2) {
             *counts.entry((end(a), ch)).or_default() += 1;
             *overall.entry(ch).or_default() += 1;
         }
-        let mut best: HashMap<End, (usize, &(String, String))> = HashMap::default();
-        for ((e, ch), n) in &counts {
-            let b = best.entry(*e).or_insert((0, ch));
-            if (*n, std::cmp::Reverse(*ch)) > (b.0, std::cmp::Reverse(b.1)) {
-                *b = (*n, ch);
+        let mut best: HashMap<End, (usize, Change<'_>)> = HashMap::default();
+        for (&(e, ch), &n) in &counts {
+            let b = best.entry(e).or_insert((0, ch));
+            if (n, std::cmp::Reverse(ch)) > (b.0, std::cmp::Reverse(b.1)) {
+                *b = (n, ch);
             }
         }
         let commonest = overall
             .iter()
-            .max_by_key(|(ch, n)| (**n, std::cmp::Reverse(**ch)))
-            .map(|(ch, _)| *ch);
+            .max_by_key(|&(&ch, &n)| (n, std::cmp::Reverse(ch)))
+            .map(|(&ch, _)| ch);
         let mut right = 0;
         let mut same = 0;
-        for (a, ch) in pairs.iter().skip(1).step_by(2) {
+        for &(a, ch) in pairs.iter().skip(1).step_by(2) {
             let told = best.get(&end(a)).map(|b| b.1).or(commonest);
             right += usize::from(told == Some(ch));
-            same += usize::from(ch.0 == ch.1);
+            same += usize::from(ch.is_same());
         }
         (right, same)
     };
@@ -130,12 +130,13 @@ pub fn learn<'s>(
             None,
         ))
     });
-    let mut out: Vec<Relation<'s>> = parent
+    let edges: Vec<(usize, usize)> = parent
         .iter()
         .enumerate()
-        .filter_map(|(c, &s)| edge(forms, s?, c, settings, laws))
-        .chain(copies)
+        .filter_map(|(c, &s)| Some((s?, c)))
         .collect();
+    let learned = crate::par::map(&edges, |&(s, c)| edge(forms, s, c, settings, laws));
+    let mut out: Vec<Relation<'s>> = learned.into_iter().flatten().chain(copies).collect();
     out.sort_by_key(|r| r.cell);
     out
 }
@@ -558,11 +559,111 @@ fn spellings(ending: &str, classes: &Classes) -> Vec<String> {
 /// augment, `λύομεν`, `ἐλύομεν`).
 fn change(a: &str, b: &str) -> (String, String) {
     let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
-    change_letters(&a, &b)
+    change_slices(&a, &b).into_strings()
 }
 
-/// [`change`] of `a` and `b` read into letters.
-fn change_letters(a: &[char], b: &[char]) -> (String, String) {
+/// Borrowed representation of a change `(old, new)` from [`change_slices`],
+/// avoiding heap allocations when scoring pairs of cells.
+#[derive(Clone, Copy)]
+enum Change<'a> {
+    /// Reduplication (`"~"`, `"~{sep}~"`).
+    Double(char),
+    /// Prefix/suffix around the shared run: `(a_pre + "~" + a_suf, b_pre + "~" + b_suf)`.
+    Split {
+        a_pre: &'a [char],
+        a_suf: &'a [char],
+        b_pre: &'a [char],
+        b_suf: &'a [char],
+    },
+}
+
+impl<'a> Change<'a> {
+    fn old_chars(self) -> impl Iterator<Item = char> + 'a {
+        let (pre, suf): (&'a [char], &'a [char]) = match self {
+            Change::Double(_) => (&[], &[]),
+            Change::Split { a_pre, a_suf, .. } => (a_pre, a_suf),
+        };
+        pre.iter()
+            .copied()
+            .chain(std::iter::once('~'))
+            .chain(suf.iter().copied())
+    }
+
+    fn new_chars(self) -> impl Iterator<Item = char> + 'a {
+        let (pre, mid, suf): (&'a [char], Option<char>, &'a [char]) = match self {
+            Change::Double(sep) => (&[], Some(sep), &[]),
+            Change::Split { b_pre, b_suf, .. } => (b_pre, None, b_suf),
+        };
+        pre.iter()
+            .copied()
+            .chain(std::iter::once('~'))
+            .chain(mid)
+            .chain(mid.map(|_| '~'))
+            .chain(suf.iter().copied())
+    }
+
+    fn is_same(self) -> bool {
+        self.old_chars().eq(self.new_chars())
+    }
+
+    fn into_strings(self) -> (String, String) {
+        match self {
+            Change::Double(sep) => ("~".to_string(), format!("~{sep}~")),
+            Change::Split {
+                a_pre,
+                a_suf,
+                b_pre,
+                b_suf,
+            } => {
+                let build = |pre: &[char], suf: &[char]| {
+                    let mut out = String::with_capacity((pre.len() + suf.len()) * 4 + 1);
+                    out.extend(pre.iter().copied());
+                    out.push('~');
+                    out.extend(suf.iter().copied());
+                    out
+                };
+                (build(a_pre, a_suf), build(b_pre, b_suf))
+            }
+        }
+    }
+}
+
+impl PartialEq for Change<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.old_chars().eq(other.old_chars()) && self.new_chars().eq(other.new_chars())
+    }
+}
+
+impl Eq for Change<'_> {}
+
+impl std::hash::Hash for Change<'_> {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        for c in self.old_chars() {
+            state.write_u32(u32::from(c));
+        }
+        state.write_u32(u32::MAX);
+        for c in self.new_chars() {
+            state.write_u32(u32::from(c));
+        }
+    }
+}
+
+impl PartialOrd for Change<'_> {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Change<'_> {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.old_chars()
+            .cmp(other.old_chars())
+            .then_with(|| self.new_chars().cmp(other.new_chars()))
+    }
+}
+
+/// Zero-allocation change over letter slices.
+fn change_slices<'a>(a: &'a [char], b: &'a [char]) -> Change<'a> {
     // A form that is the other written twice (Turkish `gele gele` of
     // `gele`): `~` into `~ ~`.
     if let Some(sep) = b
@@ -574,33 +675,49 @@ fn change_letters(a: &[char], b: &[char]) -> (String, String) {
         })
         .filter(|_| !a.is_empty())
     {
-        return ("~".to_string(), format!("~{sep}~"));
+        return Change::Double(sep);
     }
-    let shared = |j: usize, k: usize| {
-        a.iter()
-            .skip(j)
-            .zip(b.iter().skip(k))
-            .take_while(|(x, y)| x == y)
-            .count()
-    };
-    // The longest run; of equally long, the one beginning earliest.
-    let (n, j, k) = (0..=EDGE)
-        .flat_map(|j| (0..=EDGE).map(move |k| (j, k)))
-        .map(|(j, k)| (shared(j, k), j, k))
-        .max_by_key(|&(n, j, k)| (n, std::cmp::Reverse(j + k)))
-        .unwrap_or((0, 0, 0));
-    let around = |w: &[char], at: usize| -> String {
-        // A letter is at most four bytes; the shared run isn't written.
-        let mut out = String::with_capacity(w.len().saturating_sub(n) * 4 + 1);
-        out.extend(w.iter().take(at));
-        out.push('~');
-        out.extend(w.iter().skip(at + n));
-        out
-    };
-    if n == 0 {
-        return (around(a, a.len()), around(b, b.len()));
+    // The longest run; of equally long, smallest `j + k`; on an exact tie,
+    // the last `(j, k)` pair visited (matching `Iterator::max_by_key`).
+    let (mut best_n, mut best_j, mut best_k) = (0usize, 0usize, 0usize);
+    let mut best_sum = usize::MAX;
+    for j in 0..=EDGE {
+        let rem_a = a.len().saturating_sub(j);
+        for k in 0..=EDGE {
+            let max_n = rem_a.min(b.len().saturating_sub(k));
+            let sum = j + k;
+            if max_n < best_n || (max_n == best_n && sum > best_sum) {
+                continue;
+            }
+            let n = a
+                .get(j..)
+                .unwrap_or(&[])
+                .iter()
+                .zip(b.get(k..).unwrap_or(&[]))
+                .take_while(|(x, y)| x == y)
+                .count();
+            if n > best_n || (n == best_n && sum <= best_sum) {
+                best_n = n;
+                best_j = j;
+                best_k = k;
+                best_sum = sum;
+            }
+        }
     }
-    (around(a, j), around(b, k))
+    if best_n == 0 {
+        return Change::Split {
+            a_pre: a,
+            a_suf: &[],
+            b_pre: b,
+            b_suf: &[],
+        };
+    }
+    Change::Split {
+        a_pre: a.get(..best_j).unwrap_or(&[]),
+        a_suf: a.get(best_j + best_n..).unwrap_or(&[]),
+        b_pre: b.get(..best_k).unwrap_or(&[]),
+        b_suf: b.get(best_k + best_n..).unwrap_or(&[]),
+    }
 }
 
 /// The cells in the order their relations can be followed: each after the
@@ -761,5 +878,43 @@ mod tests {
             mine.told("kitap", 2.0, Some(&laws)).map(|t| t.0),
             Some("kitapım".to_string())
         );
+    }
+
+    #[test]
+    fn change_slices_matches_string_order_and_equality() {
+        use std::hash::BuildHasher;
+
+        // Exact tie on `(run length, j + k) = (1, 1)` keeps the last `(j, k)` visited.
+        assert_eq!(change("ab", "ba"), ("a~".to_string(), "~a".to_string()));
+
+        let pairs = [
+            ("amāvī", "amāvistī"),
+            ("λύομεν", "ἐλύομεν"),
+            ("gele", "gele gele"),
+            ("gele", "gele ~"),
+            ("gele", "gele-gele"),
+            ("a", "a-~"),
+            ("ev", "ev"),
+            ("abc", "xyz"),
+            ("a", ""),
+            ("", "b"),
+        ];
+        let chars: Vec<(Vec<char>, Vec<char>)> = pairs
+            .iter()
+            .map(|(a, b)| (a.chars().collect(), b.chars().collect()))
+            .collect();
+        let slices: Vec<Change<'_>> = chars.iter().map(|(a, b)| change_slices(a, b)).collect();
+        let strings: Vec<(String, String)> = slices.iter().map(|c| c.into_strings()).collect();
+        let hasher = crate::Fixed::new();
+        for i in 0..slices.len() {
+            assert_eq!(slices[i].is_same(), strings[i].0 == strings[i].1);
+            for j in 0..slices.len() {
+                assert_eq!(slices[i] == slices[j], strings[i] == strings[j]);
+                assert_eq!(slices[i].cmp(&slices[j]), strings[i].cmp(&strings[j]));
+                if slices[i] == slices[j] {
+                    assert_eq!(hasher.hash_one(slices[i]), hasher.hash_one(slices[j]));
+                }
+            }
+        }
     }
 }
