@@ -9,8 +9,10 @@
 //! is a distinct canonical feature tree within a part of speech; a bundle no
 //! training row has is unseen, and neither system answers it. With
 //! `--wiktionary`, a third: W, the language's Wiktionary grammar (see
-//! [`wiktionary`]).
+//! [`wiktionary`]); with `--combine` too, a fourth: C, B or W per bundle (see
+//! [`combine`]).
 
+mod combine;
 mod wiktionary;
 
 use flexion_train::baseline::Baseline;
@@ -140,7 +142,7 @@ fn render(nodes: &[Node]) -> String {
 
 /// A bundle read: the part of speech it is learned with (`V` for `V.PTCP`
 /// too), its canonical tree and that tree written out.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 struct Bundle {
     part: String,
     tree: Vec<Node>,
@@ -295,14 +297,19 @@ struct Learned<'s> {
 /// `cargo xtask sig23 <code>`: train on `train` (default
 /// `~/.cache/flexion/sigmorphon2023/<code>.trn`), score on `dev` (default
 /// `<code>.dev` there), the rows' answers written to `out` if given. With
-/// `wiktionary`, also score system W from the Wiktionary cache.
+/// `wiktionary`, also score system W from the Wiktionary cache, and with
+/// `combine` system C.
 pub fn run(
     code: &str,
     train: Option<PathBuf>,
     dev: Option<PathBuf>,
     out: Option<PathBuf>,
     wiktionary: bool,
+    combine: bool,
 ) -> Result<(), String> {
+    if combine && !wiktionary {
+        return Err("--combine needs --wiktionary".into());
+    }
     let started = Instant::now();
     let name = config(code).ok_or(format!("no SIGMORPHON 2023 language {code}"))?;
     let lang = flexion_configs::by_name(name).ok_or(format!("no language {name}"))?;
@@ -347,11 +354,9 @@ pub fn run(
     let script = script::Script::new(&spelling);
     let orthography = script.orthography();
 
-    let mut parts: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
     // A cell's canonical tree names its part of speech too.
     let mut pairs: BTreeMap<&str, Vec<(&str, &str)>> = BTreeMap::new();
     for r in &train {
-        parts.entry(&r.bundle.part).or_default().push(r);
         (pairs.entry(&r.bundle.canonical).or_default()).push((&r.lemma, &r.form));
     }
     // System A: a baseline per cell.
@@ -361,32 +366,16 @@ pub fn run(
         .collect();
     println!("== {code} ({name}): {} training rows", train.len());
     // System B: a grammar per part of speech.
-    let mut learned = BTreeMap::new();
-    for (part, rows) in &parts {
-        learned.insert(*part, learn_part(orthography, part, rows)?);
-    }
+    let train_refs: Vec<&Row> = train.iter().collect();
+    let learned = learn_all(orthography, &train_refs)?;
 
     // The answers, from (lemma, bundle) alone.
-    let known = flexion::Known {
-        forms: &[],
-        inherent: &[],
-        full: true,
-    };
-    let mut tables: BTreeMap<(&str, &str), Vec<Option<String>>> = BTreeMap::new();
-    let (mut a, mut b) = (Vec::new(), Vec::new());
-    for (lemma, bundle, _) in &inputs {
-        let part = bundle.part.as_str();
-        a.push((baselines.get(bundle.canonical.as_str())).map(|base| base.inflect(lemma)));
-        b.push(learned.get(part).and_then(|l| {
-            let at = *l.cells.get(&bundle.canonical)?;
-            let table = tables.entry((part, lemma.as_str())).or_insert_with(|| {
-                (l.grammar.table(lemma, &known).into_iter())
-                    .map(|c| c.first().map(|c| c.form.clone()))
-                    .collect()
-            });
-            table.get(at).cloned().flatten()
-        }));
-    }
+    let a: Vec<_> = (inputs.iter())
+        .map(|(lemma, bundle, _)| {
+            (baselines.get(bundle.canonical.as_str())).map(|base| base.inflect(lemma))
+        })
+        .collect();
+    let b = answer_b(&learned, &inputs);
 
     // The score, the gold joined by row.
     let (ta, tb) = (Tally::of(&a, &golds), Tally::of(&b, &golds));
@@ -419,9 +408,12 @@ pub fn run(
         }
     };
     report("B", &b);
-    let w = wiktionary
-        .then(|| wiktionary::run(&lang, &train, &inputs))
+    let scored = || inputs.iter().map(|(l, _, _)| l.as_str());
+    let w_mapped = wiktionary
+        .then(|| wiktionary::run(&lang, &train_refs, &inputs, scored()))
         .transpose()?;
+    let w: Option<Vec<Option<String>>> =
+        (w_mapped.as_ref()).map(|w| w.iter().map(|a| a.clone().flatten()).collect());
     if let Some(w_ans) = &w {
         let (tw, low) = (Tally::of(w_ans, &golds), |s: &str| nfc(s).to_lowercase());
         let ws = w_ans.iter().filter(|a| a.is_none()).count();
@@ -433,22 +425,74 @@ pub fn run(
         println!("  W {r} ({p:.1}%) | W no answer {ws} | case misses {cm}");
         report("W", w_ans);
     }
+    let c = match (&w_mapped, combine) {
+        (Some(w), true) => Some(combine::run(&lang, orthography, &train, &inputs, &b, w)?),
+        _ => None,
+    };
+    if let Some(c) = &c {
+        let tc = Tally::of(c, &golds);
+        println!("  C {} ({:.1}%)", tc.right, tc.percent());
+        report("C", c);
+    }
     if let Some(out) = out {
         // Row is zero-based.
-        let extra = if w.is_some() { "\tW" } else { "" };
+        let named = [("W", &w), ("C", &c)];
+        let extra: String = (named.iter().filter(|(_, x)| x.is_some()))
+            .map(|(n, _)| format!("\t{n}"))
+            .collect();
         let mut tsv = format!("row\tbundle\tgold\tA\tB{extra}\n");
         let rows = inputs.iter().zip(&golds).zip(&a).zip(&b);
         for (i, ((((_, _, raw), gold), a), b)) in rows.enumerate() {
             let (a, b) = (column(a), column(b));
-            let wc = w.as_ref().map_or(String::new(), |w| {
-                format!("\t{}", w.get(i).map_or("", column))
-            });
-            tsv.push_str(&format!("{i}\t{raw}\t{gold}\t{a}\t{b}{wc}\n"));
+            let more: String = (named.iter().filter_map(|(_, x)| x.as_ref()))
+                .map(|x| format!("\t{}", x.get(i).map_or("", column)))
+                .collect();
+            tsv.push_str(&format!("{i}\t{raw}\t{gold}\t{a}\t{b}{more}\n"));
         }
         std::fs::write(&out, tsv).map_err(|e| format!("{}: {e}", out.display()))?;
     }
     println!("  in {:.1}s", started.elapsed().as_secs_f64());
     Ok(())
+}
+
+/// System B: a grammar per part of speech of `rows`.
+fn learn_all<'r, 's>(
+    orthography: flexion::Orthography<'s>,
+    rows: &[&'r Row],
+) -> Result<BTreeMap<&'r str, Learned<'s>>, String> {
+    let mut parts: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
+    for r in rows {
+        parts.entry(&r.bundle.part).or_default().push(r);
+    }
+    (parts.into_iter())
+        .map(|(part, rows)| Ok((part, learn_part(orthography, part, &rows)?)))
+        .collect()
+}
+
+/// System B's answers, from (lemma, bundle) alone.
+fn answer_b(
+    learned: &BTreeMap<&str, Learned<'_>>,
+    inputs: &[(String, Bundle, String)],
+) -> Vec<Option<String>> {
+    let known = flexion::Known {
+        forms: &[],
+        inherent: &[],
+        full: true,
+    };
+    let mut tables: BTreeMap<(&str, &str), Vec<Option<String>>> = BTreeMap::new();
+    (inputs.iter())
+        .map(|(lemma, bundle, _)| {
+            let part = bundle.part.as_str();
+            let l = learned.get(part)?;
+            let at = *l.cells.get(&bundle.canonical)?;
+            let table = tables.entry((part, lemma.as_str())).or_insert_with(|| {
+                (l.grammar.table(lemma, &known).into_iter())
+                    .map(|c| c.first().map(|c| c.form.clone()))
+                    .collect()
+            });
+            table.get(at).cloned().flatten()
+        })
+        .collect()
 }
 
 /// System B for one part of speech: its cells, partial tables and grammar.

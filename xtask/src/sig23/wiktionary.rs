@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 type Mapped<'l, 'a> = (&'a str, &'l PartOfSpeech, BTreeMap<String, Choice>);
 type Prepared<'l, 'a> = (Vec<PosData>, Vec<Mapped<'l, 'a>>, Option<LanguageMarks>);
 
-fn key_of(o: &Orthography<'_>, w: &str) -> String {
+pub(super) fn key_of(o: &Orthography<'_>, w: &str) -> String {
     let low = o.lowercase.then(|| w.to_lowercase());
     o.key(&o.read(&o.initial_only(low.as_deref().unwrap_or(w))).letters)
 }
@@ -163,19 +163,20 @@ fn prepare<'l, 'a>(
     Ok((data, mapped, marks))
 }
 
-/// Learn Wiktionary grammars without scored lemmas; return answers per row.
-pub(super) fn run(
+/// Learn Wiktionary grammars without the `drop` lemmas, mapped from `train`;
+/// per row, `None` where its bundle is unmapped, else the answer.
+pub(super) fn run<'a>(
     lang: &Language,
-    train: &[Row],
+    train: &[&'a Row],
     inputs: &[(String, Bundle, String)],
-) -> Result<Vec<Option<String>>, String> {
+    drop: impl IntoIterator<Item = &'a str>,
+) -> Result<Vec<Option<Option<String>>>, String> {
     let script = script::Script::new(&lang.spelling);
     let (o, st) = (script.orthography(), choose::Settings::default());
     let tr = train
         .iter()
         .map(|r| (&*r.bundle.part, &*r.lemma, &*r.bundle.canonical, &*r.form));
-    let scored = inputs.iter().map(|(l, _, _)| l.as_str());
-    let (data, mapped_parts, marks) = prepare(lang, &o, crate::load(lang)?, tr, scored, st)?;
+    let (data, mapped_parts, marks) = prepare(lang, &o, crate::load(lang)?, tr, drop, st)?;
     let (known, mref) = (flexion::Known::default(), marks.as_ref());
     let mut answers: Vec<Option<Option<String>>> = vec![None; inputs.len()];
     for (up, part, ch) in mapped_parts {
@@ -206,7 +207,7 @@ pub(super) fn run(
     let u: Vec<_> = top.iter().map(|(b, n)| format!("{b} {n}")).collect();
     let (cov, u) = (answers.iter().flatten().count(), u.join(", "));
     println!("  W coverage {cov}/{} rows; unmapped: {u}", inputs.len());
-    Ok(answers.into_iter().map(Option::flatten).collect())
+    Ok(answers)
 }
 
 #[cfg(test)]
