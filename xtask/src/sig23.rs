@@ -142,7 +142,7 @@ fn render(nodes: &[Node]) -> String {
 
 /// A bundle read: the part of speech it is learned with (`V` for `V.PTCP`
 /// too), its canonical tree and that tree written out.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, PartialEq)]
 struct Bundle {
     part: String,
     tree: Vec<Node>,
@@ -375,7 +375,8 @@ pub fn run(
             (baselines.get(bundle.canonical.as_str())).map(|base| base.inflect(lemma))
         })
         .collect();
-    let b = answer_b(&learned, &inputs);
+    let queries: Vec<Query> = (inputs.iter()).map(|(l, b, r)| (&**l, b, &**r)).collect();
+    let b = answer_b(&learned, &queries);
 
     // The score, the gold joined by row.
     let (ta, tb) = (Tally::of(&a, &golds), Tally::of(&b, &golds));
@@ -408,12 +409,14 @@ pub fn run(
         }
     };
     report("B", &b);
-    let scored = || inputs.iter().map(|(l, _, _)| l.as_str());
     let w_mapped = wiktionary
-        .then(|| wiktionary::run(&lang, &train_refs, &inputs, scored()))
+        .then(|| {
+            let scored = queries.iter().map(|q| q.0);
+            wiktionary::run(&lang, super::load(&lang)?, &train_refs, &queries, scored)
+        })
         .transpose()?;
     let w: Option<Vec<Option<String>>> =
-        (w_mapped.as_ref()).map(|w| w.iter().map(|a| a.clone().flatten()).collect());
+        (w_mapped.as_ref()).map(|(w, _)| w.iter().map(|a| a.clone().flatten()).collect());
     if let Some(w_ans) = &w {
         let (tw, low) = (Tally::of(w_ans, &golds), |s: &str| nfc(s).to_lowercase());
         let ws = w_ans.iter().filter(|a| a.is_none()).count();
@@ -425,10 +428,9 @@ pub fn run(
         println!("  W {r} ({p:.1}%) | W no answer {ws} | case misses {cm}");
         report("W", w_ans);
     }
-    let c = match (&w_mapped, combine) {
-        (Some(w), true) => Some(combine::run(&lang, orthography, &train, &inputs, &b, w)?),
-        _ => None,
-    };
+    let c = (w_mapped.filter(|_| combine))
+        .map(|(w, data)| combine::run(&lang, orthography, data, &train, &queries, &b, &w))
+        .transpose()?;
     if let Some(c) = &c {
         let tc = Tally::of(c, &golds);
         println!("  C {} ({:.1}%)", tc.right, tc.percent());
@@ -455,6 +457,9 @@ pub fn run(
     Ok(())
 }
 
+/// A row without its form: lemma, bundle and the bundle as written.
+type Query<'a> = (&'a str, &'a Bundle, &'a str);
+
 /// System B: a grammar per part of speech of `rows`.
 fn learn_all<'r, 's>(
     orthography: flexion::Orthography<'s>,
@@ -470,10 +475,7 @@ fn learn_all<'r, 's>(
 }
 
 /// System B's answers, from (lemma, bundle) alone.
-fn answer_b(
-    learned: &BTreeMap<&str, Learned<'_>>,
-    inputs: &[(String, Bundle, String)],
-) -> Vec<Option<String>> {
+fn answer_b(learned: &BTreeMap<&str, Learned<'_>>, inputs: &[Query<'_>]) -> Vec<Option<String>> {
     let known = flexion::Known {
         forms: &[],
         inherent: &[],
@@ -481,11 +483,11 @@ fn answer_b(
     };
     let mut tables: BTreeMap<(&str, &str), Vec<Option<String>>> = BTreeMap::new();
     (inputs.iter())
-        .map(|(lemma, bundle, _)| {
+        .map(|&(lemma, bundle, _)| {
             let part = bundle.part.as_str();
             let l = learned.get(part)?;
             let at = *l.cells.get(&bundle.canonical)?;
-            let table = tables.entry((part, lemma.as_str())).or_insert_with(|| {
+            let table = tables.entry((part, lemma)).or_insert_with(|| {
                 (l.grammar.table(lemma, &known).into_iter())
                     .map(|c| c.first().map(|c| c.form.clone()))
                     .collect()

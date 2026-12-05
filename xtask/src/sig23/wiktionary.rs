@@ -1,7 +1,7 @@
 //! System W for `cargo xtask sig23 <code> --wiktionary`: Wiktionary-trained
 //! grammars without scored lemmas, with UniMorph bundles mapped by voting.
 
-use super::{Bundle, Row, nfc};
+use super::{Query, Row, nfc};
 use flexion::Orthography;
 use flexion_train::extract::{Lexeme, PosData};
 use flexion_train::spec::{Language, PartOfSpeech};
@@ -10,6 +10,8 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
 type Mapped<'l, 'a> = (&'a str, &'l PartOfSpeech, BTreeMap<String, Choice>);
+/// Per row, `None` where its bundle is unmapped, else W's answer; and the data.
+pub(super) type Answers = (Vec<Option<Option<String>>>, Vec<PosData>);
 type Prepared<'l, 'a> = (Vec<PosData>, Vec<Mapped<'l, 'a>>, Option<LanguageMarks>);
 
 pub(super) fn key_of(o: &Orthography<'_>, w: &str) -> String {
@@ -163,20 +165,22 @@ fn prepare<'l, 'a>(
     Ok((data, mapped, marks))
 }
 
-/// Learn Wiktionary grammars without the `drop` lemmas, mapped from `train`;
-/// per row, `None` where its bundle is unmapped, else the answer.
+/// Learn Wiktionary grammars from `data` without the `drop` lemmas, mapped
+/// from `train`; per row, `None` where its bundle is unmapped, else the
+/// answer; and `data` without them.
 pub(super) fn run<'a>(
     lang: &Language,
+    data: Vec<PosData>,
     train: &[&'a Row],
-    inputs: &[(String, Bundle, String)],
+    inputs: &[Query<'_>],
     drop: impl IntoIterator<Item = &'a str>,
-) -> Result<Vec<Option<Option<String>>>, String> {
+) -> Result<Answers, String> {
     let script = script::Script::new(&lang.spelling);
     let (o, st) = (script.orthography(), choose::Settings::default());
     let tr = train
         .iter()
         .map(|r| (&*r.bundle.part, &*r.lemma, &*r.bundle.canonical, &*r.form));
-    let (data, mapped_parts, marks) = prepare(lang, &o, crate::load(lang)?, tr, drop, st)?;
+    let (data, mapped_parts, marks) = prepare(lang, &o, data, tr, drop, st)?;
     let (known, mref) = (flexion::Known::default(), marks.as_ref());
     let mut answers: Vec<Option<Option<String>>> = vec![None; inputs.len()];
     for (up, part, ch) in mapped_parts {
@@ -185,7 +189,7 @@ pub(super) fn run<'a>(
                 (b.part == up)
                     .then(|| ch.get(&b.canonical))
                     .flatten()
-                    .map(|c| (&**l, c.cell, s))
+                    .map(|c| (*l, c.cell, s))
             })
             .collect();
         if !rows.is_empty() {
@@ -199,7 +203,7 @@ pub(super) fn run<'a>(
     }
     let mut un: BTreeMap<&str, usize> = BTreeMap::new();
     for ((_, _, raw), _) in inputs.iter().zip(&answers).filter(|(_, a)| a.is_none()) {
-        *un.entry(raw).or_default() += 1;
+        *un.entry(*raw).or_default() += 1;
     }
     let mut top: Vec<_> = un.into_iter().collect();
     top.sort_by_key(|&(b, n)| (Reverse(n), b));
@@ -207,16 +211,16 @@ pub(super) fn run<'a>(
     let u: Vec<_> = top.iter().map(|(b, n)| format!("{b} {n}")).collect();
     let (cov, u) = (answers.iter().flatten().count(), u.join(", "));
     println!("  W coverage {cov}/{} rows; unmapped: {u}", inputs.len());
-    Ok(answers)
+    Ok((answers, data))
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use flexion_train::extract::{Editors, Of};
     use flexion_train::spec::Spelling;
 
-    fn lex(key: &str, cells: &[&str], of: Of) -> Lexeme {
+    pub(in crate::sig23) fn lex(key: &str, cells: &[&str], of: Of) -> Lexeme {
         Lexeme {
             lemma: key.into(),
             full: key.into(),
