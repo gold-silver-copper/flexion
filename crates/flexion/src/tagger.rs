@@ -1820,4 +1820,39 @@ mod tests {
         assert_eq!(got.len(), 2);
         assert_eq!(got, empty.tag(&["a", "b"], None));
     }
+
+    #[test]
+    fn pos_analyzer_cache_respects_limit_and_matches_uncached() {
+        use crate::grammar::Grammar;
+        use crate::paradigm::Paradigm;
+        use std::borrow::Cow::Borrowed;
+
+        let paradigm = |name: &'static str, words: u32| Paradigm {
+            name: Borrowed(name),
+            words,
+            lemma: Borrowed("~"),
+            parent: None,
+            inherent: Borrowed(&[]),
+            table: Borrowed("~\t~s"),
+            stems: Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let g: Grammar<'static, u8> = Grammar {
+            paradigms: std::borrow::Cow::Owned(vec![paradigm("p0", 10), paradigm("p1", 5)]),
+            ..Grammar::bare(2)
+        };
+        let mut analyzer = PosAnalyzer::new(Upos::Noun, &g, vec![Vec::new(); 2]);
+        for limit in [0, 1, 2, 1] {
+            let want = g.analyze(&g.index(), "cats", limit).readings;
+            let got = analyzer.analyze("cats", limit);
+            assert_eq!(got, want, "limit={limit}");
+        }
+        assert!(!analyzer.analyze("cats", 1).is_empty());
+        // Replacing grammar and index must never serve stale cached readings.
+        let empty: Grammar<'static, u8> = Grammar::bare(2);
+        analyzer.grammar = &empty;
+        analyzer.index = empty.index();
+        assert!(analyzer.analyze("cats", 1).is_empty());
+    }
 }

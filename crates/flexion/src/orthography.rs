@@ -85,6 +85,15 @@ impl Orthography<'_> {
         letters.chars().map(|c| self.fold(c)).collect()
     }
 
+    /// Whether `self.key(letters) == key`, without allocating.
+    pub(crate) fn key_eq(&self, letters: &str, key: &str) -> bool {
+        if self.folded.is_empty() {
+            letters == key
+        } else {
+            letters.chars().map(|c| self.fold(c)).eq(key.chars())
+        }
+    }
+
     /// `word` in Unicode's composed form (NFC), a mark a lookup ignores
     /// that can't join its letter joining it without the letter's own (`ᾰ`
     /// with a breathing, which no character writes, is `ἀ`), so that each
@@ -419,7 +428,7 @@ fn lower(c: char) -> char {
 /// `word` in Unicode's composed form (NFC), copied as it is when it is so
 /// already.
 fn nfc(word: &str) -> String {
-    if unicode_normalization::is_nfc(word) {
+    if word.is_ascii() || unicode_normalization::is_nfc(word) {
         return word.to_string();
     }
     word.nfc().collect()

@@ -498,6 +498,7 @@ type Forms = Vec<(String, usize)>;
 /// slot: `(slot, ending table, stem)`.
 pub(crate) struct Built<'g, 'a> {
     tables: crate::paradigm::Tables<'g, 'a>,
+    patterns: Option<&'g [Option<String>]>,
     pub(crate) cells: std::collections::HashMap<usize, Vec<(Forms, f32)>>,
     fixed: Vec<(usize, String, String)>,
 }
@@ -1190,8 +1191,19 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
 
     /// A reading of `paradigm`, nothing built yet.
     pub(crate) fn built<'g>(&'g self, paradigm: &'g Paradigm<'a>) -> Built<'g, 'a> {
+        self.built_with_patterns(paradigm, None)
+    }
+
+    /// A reading of `paradigm`, using precomputed per-cell patterns when
+    /// available.
+    pub(crate) fn built_with_patterns<'g>(
+        &'g self,
+        paradigm: &'g Paradigm<'a>,
+        patterns: Option<&'g [Option<String>]>,
+    ) -> Built<'g, 'a> {
         Built {
             tables: crate::paradigm::Tables::new(paradigm, &self.paradigms, self.space()),
+            patterns,
             cells: std::collections::HashMap::new(),
             fixed: Vec::new(),
         }
@@ -1326,6 +1338,23 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         self.relations.get(at)
     }
 
+    /// Build `cell` into `built.cells` (if not already present) and borrow
+    /// the resulting slice directly without cloning.
+    pub(crate) fn build_ref<'b>(
+        &self,
+        stems: &[&str],
+        key: &str,
+        inherent: &[(u8, u8)],
+        cell: usize,
+        built: &'b mut Built<'_, 'a>,
+    ) -> &'b [(Vec<(String, usize)>, f32)] {
+        if !built.cells.contains_key(&cell) {
+            let out = self.build_uncached(stems, key, inherent, cell, built);
+            built.cells.insert(cell, out);
+        }
+        built.cells.get(&cell).map_or(&[], Vec::as_slice)
+    }
+
     /// What an inflection builds in `cell`, by how likely: its paradigm's
     /// forms, the usual first, each with where its ending starts; for a cell
     /// the paradigm derives, those of the cell it comes from (by the word's
@@ -1338,9 +1367,17 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         cell: usize,
         built: &mut Built<'_, 'a>,
     ) -> Vec<(Vec<(String, usize)>, f32)> {
-        if let Some(forms) = built.cells.get(&cell) {
-            return forms.clone();
-        }
+        self.build_ref(stems, key, inherent, cell, built).to_vec()
+    }
+
+    fn build_uncached(
+        &self,
+        stems: &[&str],
+        key: &str,
+        inherent: &[(u8, u8)],
+        cell: usize,
+        built: &mut Built<'_, 'a>,
+    ) -> Vec<(Vec<(String, usize)>, f32)> {
         // A cell on the way to itself (none, as relations are learned) has
         // no form.
         built.cells.insert(cell, Vec::new());
@@ -1355,7 +1392,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 let p = table.split('\t').nth(position).filter(|p| !p.is_empty())?;
                 Some(crate::paradigm::filled(p, self.laws.as_ref(), &[stem]))
             });
-        let forms = on_given.unwrap_or_else(|| built.tables.built(self.laws.as_ref(), cell, stems));
+        let forms = on_given.unwrap_or_else(|| match built.patterns.and_then(|ps| ps.get(cell)) {
+            Some(Some(p)) => crate::paradigm::filled(p, self.laws.as_ref(), stems),
+            Some(None) => Vec::new(),
+            None => built.tables.built(self.laws.as_ref(), cell, stems),
+        });
         if !forms.is_empty() {
             out.push((forms, 1.0));
         } else if let Some(relation) = self.relation(cell) {
@@ -1409,7 +1450,6 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             out.sort_by(|a, b| b.1.total_cmp(&a.1));
             out.truncate(KEEP);
         }
-        built.cells.insert(cell, out.clone());
         out
     }
 
@@ -1530,6 +1570,83 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             .into_iter()
             .next()
             .map_or_else(|| lemma.to_string(), |c| c.form)
+    }
+
+    /// Fast path of [`Grammar::inflections`] for [`Grammar::analyze`]:
+    /// empty `Known`, precomputed paradigm blends, deduplicated lemma-pattern
+    /// fit checks, and stems materialized only for the top `limit` readings
+    /// after sorting.
+    pub(crate) fn inflections_for_analyze<'g, 'w>(
+        &'g self,
+        letters: &'w str,
+        key: &str,
+        blends: &[Vec<(usize, f64)>],
+        lemma_group: &[usize],
+        lemma_groups: usize,
+        limit: usize,
+    ) -> Vec<Inflection<'g, 'a, 'w, P>> {
+        let group_ok: Vec<std::cell::Cell<u8>> =
+            (0..lemma_groups).map(|_| std::cell::Cell::new(0)).collect();
+        let agrees = |idx: usize, p: &Paradigm<'a>| {
+            if let Some(&g) = lemma_group.get(idx)
+                && let Some(slot) = group_ok.get(g)
+            {
+                let cached = slot.get();
+                if cached != 0 {
+                    return cached == 2;
+                }
+                let ok = if p.lemma.as_ref() == "~" {
+                    !letters.is_empty()
+                } else {
+                    p.stems(&self.orthography, letters).is_some()
+                };
+                slot.set(1 + u8::from(ok));
+                return ok;
+            }
+            p.stems(&self.orthography, letters).is_some()
+        };
+        let fits = |p: P| {
+            let idx = p.index();
+            self.paradigms.get(idx).is_some_and(|par| agrees(idx, par))
+        };
+        let mut end_key = String::with_capacity(1 + key.len());
+        end_key.push(WORD_END);
+        end_key.push_str(key);
+        let mut readings = self.paradigm.read_blended(&end_key, blends, fits);
+        if readings.is_empty() {
+            let fitting: Vec<(P, u32)> = self
+                .paradigms
+                .iter()
+                .enumerate()
+                .filter(|&(i, p)| agrees(i, p))
+                .filter_map(|(i, p)| Some((P::from_index(i)?, p.words.max(1))))
+                .collect();
+            let total: f64 = fitting.iter().map(|&(_, n)| f64::from(n)).sum();
+            readings = fitting
+                .into_iter()
+                .map(|(value, n)| Reading {
+                    value,
+                    #[allow(clippy::cast_possible_truncation)]
+                    probability: (f64::from(n) / total) as f32,
+                    status: Status::Unsettled,
+                    rule: None,
+                })
+                .collect();
+            readings.sort_by(|a, b| b.probability.total_cmp(&a.probability));
+        }
+        readings
+            .into_iter()
+            .filter_map(|reading| {
+                let paradigm = self.paradigms.get(reading.value.index())?;
+                let stems = paradigm.stems(&self.orthography, letters)?;
+                Some(Inflection {
+                    reading,
+                    paradigm,
+                    stems,
+                })
+            })
+            .take(limit)
+            .collect()
     }
 
     /// The paradigms the word `letters` (looked up as `key`) can follow,

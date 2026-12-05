@@ -150,6 +150,168 @@ impl<'a, L: Label> Choice<'a, L> {
             .map(|&(_, l)| l)
     }
 
+    /// The rules matching `word`, least specific first.
+    fn chain(&self, word: &str) -> Vec<&Rule<'a, L>> {
+        let cuts = word.char_indices().map(|(i, _)| i).chain([word.len()]);
+        let mut chain: Vec<&Rule<'a, L>> = cuts
+            .filter_map(|i| {
+                let at = match self.side {
+                    Side::End => {
+                        let affix = word.get(i..)?;
+                        self.rules.binary_search_by(|r| by_ending(&r.ending, affix))
+                    }
+                    Side::Start => {
+                        let affix = word.get(..i)?;
+                        self.rules
+                            .binary_search_by(|r| r.ending.as_ref().cmp(affix))
+                    }
+                };
+                self.rules.get(at.ok()?)
+            })
+            .collect();
+        if self.side == Side::End {
+            chain.reverse();
+        }
+        chain
+    }
+
+    /// Normalize a blended distribution for `decisive` after `fits`, sorted
+    /// likeliest first (ties by label index).
+    fn finish<'c>(
+        decisive: &'c Rule<'a, L>,
+        mut dist: Vec<(L, f64)>,
+        fits: impl Fn(L) -> bool,
+    ) -> Vec<Reading<'c, 'a, L>> {
+        dist.retain(|&(l, p)| p > 0.0 && fits(l));
+        let mass: f64 = dist.iter().map(|&(_, p)| p).sum();
+        if mass <= 0.0 {
+            return Vec::new();
+        }
+        let status = if decisive.regular {
+            Status::Regular
+        } else {
+            Status::Unsettled
+        };
+        let mut out: Vec<Reading<'c, 'a, L>> = dist
+            .into_iter()
+            .map(|(value, p)| Reading {
+                value,
+                #[allow(clippy::cast_possible_truncation)]
+                probability: (p / mass) as f32,
+                status,
+                rule: Some(decisive),
+            })
+            .collect();
+        out.sort_by(|a, b| {
+            b.probability
+                .total_cmp(&a.probability)
+                .then_with(|| a.value.index().cmp(&b.value.index()))
+        });
+        out
+    }
+
+    /// Look up a rule's stored ending slice by text (for reconstructing
+    /// [`crate::Evidence`] from a cached analysis reading).
+    pub(crate) fn rule_ending(&self, ending: &str) -> Option<&str> {
+        let idx = match self.side {
+            Side::End => self
+                .rules
+                .binary_search_by(|r| by_ending(&r.ending, ending))
+                .ok(),
+            Side::Start => self
+                .rules
+                .binary_search_by(|r| r.ending.as_ref().cmp(ending))
+                .ok(),
+        };
+        idx.and_then(|i| self.rules.get(i))
+            .map(|r| r.ending.as_ref())
+            .or_else(|| {
+                self.rules
+                    .iter()
+                    .find(|r| r.ending.as_ref() == ending)
+                    .map(|r| r.ending.as_ref())
+            })
+    }
+
+    /// Precompute the unfiltered blended distribution for each rule in
+    /// `self.rules`, in the exact order [`Choice::read`] produces them.
+    pub(crate) fn precompute_blends(&self, smoothing: f32) -> Vec<Vec<(usize, f64)>> {
+        self.rules
+            .iter()
+            .map(|rule| {
+                let mut dist: Vec<(L, f64)> = Vec::new();
+                for r in self.chain(rule.ending.as_ref()) {
+                    dist = blend(&r.counts, &dist, smoothing);
+                }
+                dist.into_iter().map(|(l, p)| (l.index(), p)).collect()
+            })
+            .collect()
+    }
+
+    /// As [`Choice::read`], using distributions precomputed by
+    /// [`Choice::precompute_blends`].
+    pub(crate) fn read_blended(
+        &self,
+        word: &str,
+        blends: &[Vec<(usize, f64)>],
+        fits: impl Fn(L) -> bool,
+    ) -> Vec<Reading<'_, 'a, L>> {
+        let listed: Vec<L> = self.listed(word).filter(|&l| fits(l)).collect();
+        if !listed.is_empty() {
+            #[allow(clippy::cast_precision_loss)]
+            let p = 1.0 / listed.len() as f32;
+            return listed
+                .into_iter()
+                .map(|value| Reading {
+                    value,
+                    probability: p,
+                    status: Status::Listed,
+                    rule: None,
+                })
+                .collect();
+        }
+        // Longest matching affix is the decisive rule; its precomputed blend
+        // already folds every shorter matching rule in its chain.
+        let decisive_idx = match self.side {
+            Side::End => word
+                .char_indices()
+                .map(|(i, _)| i)
+                .chain([word.len()])
+                .find_map(|i| {
+                    let affix = word.get(i..)?;
+                    self.rules
+                        .binary_search_by(|r| by_ending(&r.ending, affix))
+                        .ok()
+                }),
+            Side::Start => word
+                .char_indices()
+                .map(|(i, _)| i)
+                .chain([word.len()])
+                .rev()
+                .find_map(|i| {
+                    let affix = word.get(..i)?;
+                    self.rules
+                        .binary_search_by(|r| r.ending.as_ref().cmp(affix))
+                        .ok()
+                }),
+        };
+        let Some(idx) = decisive_idx else {
+            return Vec::new();
+        };
+        let (Some(decisive), Some(pre)) = (self.rules.get(idx), blends.get(idx)) else {
+            return Vec::new();
+        };
+        let dist: Vec<(L, f64)> = pre
+            .iter()
+            .filter_map(|&(i, p)| {
+                (p > 0.0)
+                    .then_some(p)
+                    .and_then(|p| Some((L::from_index(i)?, p)))
+            })
+            .collect();
+        Self::finish(decisive, dist, fits)
+    }
+
     /// What `word` is, most likely first: the listed values if the
     /// dictionary has the word, else the rules' counts. A specific rule's
     /// counts lean on the broader rules' by `smoothing` words' worth (a
@@ -175,28 +337,7 @@ impl<'a, L: Label> Choice<'a, L> {
                 })
                 .collect();
         }
-        // The rules whose ending (or beginning) the word has, least specific
-        // first.
-        let cuts = word.char_indices().map(|(i, _)| i).chain([word.len()]);
-        let mut chain: Vec<&Rule<'a, L>> = cuts
-            .filter_map(|i| {
-                let at = match self.side {
-                    Side::End => {
-                        let affix = word.get(i..)?;
-                        self.rules.binary_search_by(|r| by_ending(&r.ending, affix))
-                    }
-                    Side::Start => {
-                        let affix = word.get(..i)?;
-                        self.rules
-                            .binary_search_by(|r| r.ending.as_ref().cmp(affix))
-                    }
-                };
-                self.rules.get(at.ok()?)
-            })
-            .collect();
-        if self.side == Side::End {
-            chain.reverse();
-        }
+        let chain = self.chain(word);
         let Some(&decisive) = chain.last() else {
             return Vec::new();
         };
@@ -205,32 +346,7 @@ impl<'a, L: Label> Choice<'a, L> {
         for rule in &chain {
             dist = blend(&rule.counts, &dist, smoothing);
         }
-        dist.retain(|&(l, p)| p > 0.0 && fits(l));
-        let mass: f64 = dist.iter().map(|&(_, p)| p).sum();
-        if mass <= 0.0 {
-            return Vec::new();
-        }
-        let status = if decisive.regular {
-            Status::Regular
-        } else {
-            Status::Unsettled
-        };
-        let mut out: Vec<Reading<'_, 'a, L>> = dist
-            .into_iter()
-            .map(|(value, p)| Reading {
-                value,
-                #[allow(clippy::cast_possible_truncation)]
-                probability: (p / mass) as f32,
-                status,
-                rule: Some(decisive),
-            })
-            .collect();
-        out.sort_by(|a, b| {
-            b.probability
-                .total_cmp(&a.probability)
-                .then_with(|| a.value.index().cmp(&b.value.index()))
-        });
-        out
+        Self::finish(decisive, dist, fits)
     }
 }
 
@@ -327,5 +443,52 @@ mod tests {
         assert!(!tolerates(1000.0, 146.0));
         // Polish masculine genitives in -a and -u: neither is productive.
         assert!(!tolerates(1353.0, 516.0));
+    }
+
+    #[test]
+    fn read_blended_matches_read_exactly() {
+        let end = choice();
+        let start = Choice {
+            side: Side::Start,
+            rules: Cow::Owned(vec![
+                Rule {
+                    ending: "".into(),
+                    counts: Cow::Owned(vec![(0, 50), (1, 20)]),
+                    regular: false,
+                },
+                Rule {
+                    ending: "un".into(),
+                    counts: Cow::Owned(vec![(1, 30), (2, 10)]),
+                    regular: true,
+                },
+                Rule {
+                    ending: "under".into(),
+                    counts: Cow::Owned(vec![(2, 40)]),
+                    regular: true,
+                },
+            ]),
+            exceptions: Cow::Owned(vec![("undo".into(), 3)]),
+        };
+        for (c, words) in [
+            (&end, ["радость", "книга", "путь", "дом", ""]),
+            (&start, ["understand", "unhappy", "undo", "box", ""]),
+        ] {
+            let blends = c.precompute_blends(2.0);
+            for w in words {
+                for drop in [None, Some(0u16), Some(1), Some(2), Some(3)] {
+                    let fits = |l: u16| drop != Some(l);
+                    let a = c.read(w, 2.0, fits);
+                    let b = c.read_blended(w, &blends, fits);
+                    assert_eq!(a.len(), b.len(), "{w} drop={drop:?}");
+                    for (x, y) in a.iter().zip(&b) {
+                        assert_eq!(
+                            (x.value, x.status, x.probability.to_bits()),
+                            (y.value, y.status, y.probability.to_bits()),
+                            "{w} drop={drop:?}"
+                        );
+                    }
+                }
+            }
+        }
     }
 }
