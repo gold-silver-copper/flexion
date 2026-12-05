@@ -65,7 +65,6 @@ mod gate;
 mod lanes;
 mod outcomes;
 mod sig23;
-mod sig23_wikt;
 mod yardsticks;
 
 use flexion_train::extract::{self, Lexeme, PosData};

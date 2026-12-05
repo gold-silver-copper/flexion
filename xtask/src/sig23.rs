@@ -7,7 +7,11 @@
 //! systems on the same data: A, the 2017 affix baseline per cell; B, the
 //! flexion learner on the training rows grouped into partial tables. A cell
 //! is a distinct canonical feature tree within a part of speech; a bundle no
-//! training row has is unseen, and neither system answers it.
+//! training row has is unseen, and neither system answers it. With
+//! `--wiktionary`, a third: W, the language's Wiktionary grammar (see
+//! [`wiktionary`]).
+
+mod wiktionary;
 
 use flexion_train::baseline::Baseline;
 use flexion_train::extract::{Editors, Lexeme, Of};
@@ -137,10 +141,10 @@ fn render(nodes: &[Node]) -> String {
 /// A bundle read: the part of speech it is learned with (`V` for `V.PTCP`
 /// too), its canonical tree and that tree written out.
 #[derive(Debug, PartialEq)]
-pub(crate) struct Bundle {
-    pub(crate) part: String,
+struct Bundle {
+    part: String,
     tree: Vec<Node>,
-    pub(crate) canonical: String,
+    canonical: String,
 }
 
 fn bundle(s: &str) -> Result<Bundle, Malformed> {
@@ -210,11 +214,11 @@ fn features(tree: &[Node]) -> Vec<(String, String)> {
 }
 
 /// A row of a task file: lemma, bundle read, bundle as written, form.
-pub(crate) struct Row {
-    pub(crate) lemma: String,
-    pub(crate) bundle: Bundle,
+struct Row {
+    lemma: String,
+    bundle: Bundle,
     raw: String,
-    pub(crate) form: String,
+    form: String,
 }
 
 fn read_rows(path: &Path) -> Result<Vec<Row>, String> {
@@ -376,7 +380,7 @@ pub fn run(
     }
 
     let w = wiktionary
-        .then(|| super::sig23_wikt::run(&lang, &parts, &inputs))
+        .then(|| wiktionary::run(&lang, &train, &inputs))
         .transpose()?;
 
     // The score, the gold joined by row.
@@ -410,34 +414,17 @@ pub fn run(
         }
     };
     report("B", &b);
-    if let Some((w_ans, w_map)) = &w {
-        let tw = Tally::of(w_ans, &golds);
-        let cov = w_map.iter().filter(|&&m| m).count();
+    if let Some(w_ans) = &w {
+        let (tw, low) = (Tally::of(w_ans, &golds), |s: &str| nfc(s).to_lowercase());
         let ws = w_ans.iter().filter(|a| a.is_none()).count();
-        let low = |s: &str| nfc(s).to_lowercase();
+        let miss = |a: Option<&str>, g: &str| !right(a, g) && a.is_some_and(|s| low(s) == low(g));
         let cm = w_ans
             .iter()
             .zip(&golds)
-            .filter(|(a, g)| {
-                !right(a.as_deref(), g) && a.as_deref().is_some_and(|s| low(s) == low(g))
-            })
+            .filter(|(a, g)| miss(a.as_deref(), g))
             .count();
-        let (r, p, n) = (tw.right, tw.percent(), tw.rows);
-        let cp = 100.0 * cov as f64 / n.max(1) as f64;
-        println!(
-            "  W {r} ({p:.1}%) | coverage {cov}/{n} ({cp:.1}%) | W no answer {ws} | case misses {cm}"
-        );
-        let mut unmapped: BTreeMap<&str, usize> = BTreeMap::new();
-        for ((_, _, raw), &m) in inputs.iter().zip(w_map) {
-            if !m {
-                *unmapped.entry(raw).or_default() += 1;
-            }
-        }
-        let mut top: Vec<_> = unmapped.into_iter().collect();
-        top.sort_by(|x, y| y.1.cmp(&x.1).then(x.0.cmp(y.0)));
-        for (raw, n) in top.iter().take(5) {
-            println!("  W unmapped x{n}: {raw}");
-        }
+        let (r, p) = (tw.right, tw.percent());
+        println!("  W {r} ({p:.1}%) | W no answer {ws} | case misses {cm}");
         report("W", w_ans);
     }
     if let Some(out) = out {
@@ -447,7 +434,7 @@ pub fn run(
         let rows = inputs.iter().zip(&golds).zip(&a).zip(&b);
         for (i, ((((_, _, raw), gold), a), b)) in rows.enumerate() {
             let (a, b) = (column(a), column(b));
-            let wc = w.as_ref().map_or(String::new(), |(w, _)| {
+            let wc = w.as_ref().map_or(String::new(), |w| {
                 format!("\t{}", w.get(i).map_or("", column))
             });
             tsv.push_str(&format!("{i}\t{raw}\t{gold}\t{a}\t{b}{wc}\n"));
