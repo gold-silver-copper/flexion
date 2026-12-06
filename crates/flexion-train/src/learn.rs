@@ -2018,10 +2018,13 @@ fn prefixes<'a>(words: &[Word]) -> (Option<flexion::Prefixes<'a>>, Vec<(String, 
 /// separates no prefix.
 ///
 /// A cell is each form the words give, without the prefix: after it as a
-/// word of its own or in front where the word separates it, else as
-/// [`unjoined`] (every form the words give, never the grammar's guesses).
-/// It goes where a word's form can't be read so, two words' differ, or the
-/// grammar already builds it for the base: no form a word gives changes.
+/// word of its own or in front where the grammar has the word separate it,
+/// else the base's form where joined it gives the word's (`verkompliziert`:
+/// `kompliziert`), else as [`unjoined`] (every form the words give, never
+/// the grammar's guesses). A form not read so is passed over (`setzten
+/// über` of `übersetzen`). It goes where a word's forms can't be read so,
+/// two read differ, or the grammar already builds it for the base: no form
+/// a word gives changes.
 fn base_forms(
     grammar: &Grammar<'_, u16, u16, u8>,
     words: &[Word],
@@ -2039,15 +2042,16 @@ fn base_forms(
     let dict: std::collections::BTreeSet<&str> = (words.iter().map(|w| w.key.as_str()))
         .chain(irregular.iter().map(|e| e.0.as_str()))
         .collect();
-    // Per base: its letters, and per cell the words' form (`None` once one
-    // can't be read or two differ).
-    let mut bases: BTreeMap<&str, (&str, BTreeMap<usize, Option<String>>)> = BTreeMap::new();
+    // Per base: what the grammar builds, and per cell the words' form
+    // (`None` once one can't be read or two differ).
+    let mut bases = BTreeMap::new();
     for w in words {
-        // The prefix the grammar splits off, where the word may do either
-        // with it.
-        let Some((n, ..)) = (prefixes.split(&w.key)).filter(|e| e.1 + e.2 > 0.0) else {
+        // The prefix the grammar splits off, and whether it has the word
+        // separate it.
+        let Some((n, s, i)) = (prefixes.split(&w.key)).filter(|e| e.1 != e.2) else {
             continue;
         };
+        let separates = s > i;
         let Some((front, pk, rest_key)) = split(w, n).filter(|e| !dict.contains(e.2)) else {
             continue;
         };
@@ -2055,26 +2059,27 @@ fn base_forms(
             continue;
         };
         let after = format!(" {front}");
-        let separates = w
-            .cells
-            .iter()
-            .flatten()
-            .any(|f| f.letters.ends_with(&after));
-        let base = bases.entry(rest_key).or_insert((letters, BTreeMap::new()));
+        let base = (bases.entry(rest_key))
+            .or_insert_with(|| (grammar.table(letters, &known), BTreeMap::new()));
         for (c, forms) in w.cells.iter().enumerate() {
+            let built = (base.0.get(c).and_then(|x| x.first())).map(|x| x.form.as_str());
+            let drop = prefixes.drops.get(c).map_or("", |d| d);
             let rest = |f: &str| {
                 let rest = if separates {
                     (f.strip_suffix(&after).or_else(|| f.strip_prefix(front))).map(str::to_string)
                 } else {
-                    let drop = prefixes.drops.get(c).map_or("", |d| d);
-                    unjoined(prefixes, pk, front, drop, f)
+                    let join =
+                        |b: &str| prefixes.join(pk, front, b.strip_prefix(drop).unwrap_or(b));
+                    (built.filter(|b| join(b).0 == f).map(str::to_string))
+                        .or_else(|| unjoined(prefixes, pk, front, drop, f))
                 };
                 rest.filter(|r| !r.is_empty() && !r.contains(' '))
             };
-            let Some(first) = forms.first() else { continue };
-            let read = (forms.iter().all(|f| rest(&f.letters).is_some()))
-                .then(|| rest(&first.letters))
-                .flatten();
+            if forms.is_empty() {
+                continue;
+            }
+            let mut reads = forms.iter().filter_map(|f| rest(&f.letters));
+            let read = reads.next().filter(|r| reads.all(|x| x == *r));
             let agreed = base.1.entry(c).or_insert_with(|| read.clone());
             if *agreed != read {
                 *agreed = None;
@@ -2082,8 +2087,7 @@ fn base_forms(
         }
     }
     let mut out = Vec::new();
-    for (key, (letters, cells)) in bases {
-        let built = grammar.table(letters, &known);
+    for (key, (built, cells)) in bases {
         for (c, form) in cells {
             let Some(form) = form else { continue };
             if (built.get(c).and_then(|x| x.first())).is_none_or(|x| x.form != form) {
@@ -4617,9 +4621,17 @@ mod tests {
             }
             forms.push([inf, past, now, format!("ge{stem}t")]);
         }
+        for stem in [
+            "studier", "probier", "markier", "halbier", "kopier", "notier", "parier", "sortier",
+        ] {
+            forms.push(["en", "ten", "t", "t"].map(|e| format!("{stem}{e}")));
+        }
         // `sprechen` shares no prefix with `rechen`; the participle
         // `erklärt` is `geklärt` without the prefix; `verschaffen` keeps its
-        // weak past; `abschließen` shows no past.
+        // weak past; `abschließen` shows no past; the variant `setzten
+        // über` doesn't make `übersetzen` separate `über`. Past the words
+        // the grammar is learned from, `verkomplizieren` is what it
+        // already builds of `komplizieren`'s `kompliziert`.
         forms.extend(
             [
                 ["erschließen", "erschlossen", "erschließt", "erschlossen"],
@@ -4628,6 +4640,21 @@ mod tests {
                 ["verschaffen", "verschafften", "verschafft", "verschafft"],
                 ["erschaffen", "erschufen", "erschafft", "erschaffen"],
                 ["abschließen", "", "schließt ab", "abgeschlossen"],
+                ["übermachen", "übermachten", "übermacht", "übermacht"],
+                ["überholen", "überholten", "überholt", "überholt"],
+                ["überzeigen", "überzeigten", "überzeigt", "überzeigt"],
+                [
+                    "übersetzen",
+                    "übersetzten|setzten über",
+                    "übersetzt",
+                    "übersetzt",
+                ],
+                [
+                    "verkomplizieren",
+                    "verkomplizierten",
+                    "verkompliziert",
+                    "verkompliziert",
+                ],
             ]
             .map(|f| f.map(String::from)),
         );
@@ -4636,8 +4663,9 @@ mod tests {
                 lemma: f[0].clone(),
                 full: f[0].clone(),
                 key: f[0].clone(),
-                cells: (f.into_iter())
-                    .map(|f| if f.is_empty() { vec![] } else { vec![f] })
+                cells: (f.iter())
+                    .map(|f| f.split('|').filter(|f| !f.is_empty()).map(String::from))
+                    .map(Iterator::collect)
                     .collect(),
                 inherent: Vec::new(),
                 order,
@@ -4656,7 +4684,7 @@ mod tests {
         };
         let g = learn(
             orthography,
-            &noun_shape(None),
+            &noun_shape(Some(lexemes.len() - 1)),
             &lexemes,
             Settings::default(),
         )
@@ -4670,6 +4698,8 @@ mod tests {
         assert_eq!(first("klären", 3), "geklärt");
         assert_eq!(first("rechen", 1), "rechten");
         assert_eq!(first("verschaffen", 1), "verschafften");
+        assert_eq!(first("komplizieren", 3), "kompliziert");
+        assert_eq!(first("setzen", 3), "gesetzt");
     }
 
     #[test]
