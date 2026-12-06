@@ -1875,16 +1875,22 @@ fn prefixes<'a>(words: &[Word]) -> (Option<flexion::Prefixes<'a>>, Vec<(String, 
         }
     }
     // A prefix needs MIN_WORDS words that separate it or that keep it, with a
-    // base the dictionary has.
+    // base the dictionary has. Where some prefix separates that often, a
+    // particle that two words separate and none keeps counts too (`aus`):
+    // one word may be an idiom's (`Bindfäden`), and few words ever show a
+    // separated form, while every form of a word shows a kept prefix.
     let mut separated: BTreeMap<&str, u32> = BTreeMap::new();
     for p in separable.values() {
         *separated.entry(p).or_default() += 1;
     }
     let separates = separated.values().any(|&n| n >= MIN_WORDS);
+    let bare = |p: &str| separated.get(p).is_some_and(|&n| n >= 2) && !proven.contains_key(p);
     let counted: std::collections::BTreeSet<&str> = separated
         .iter()
         .chain(&proven)
-        .filter(|&(p, &n)| n >= MIN_WORDS && (separates || augmenting(p)))
+        .filter(|&(p, &n)| {
+            (n >= MIN_WORDS && (separates || augmenting(p))) || (separates && bare(p))
+        })
         .map(|(p, _)| *p)
         .collect();
     if counted.is_empty() {
@@ -4460,6 +4466,37 @@ mod tests {
             })
             .collect();
         assert!(prefixes(&latin).0.is_none());
+    }
+
+    #[test]
+    fn two_separations_count_a_particle_only_beside_one_separated_more() {
+        // `um` is separated by two words and kept by none, but no particle
+        // is separated by three; the augment `um` shows (`umakaufte`) is
+        // no evidence of separation.
+        let mut words = vec![
+            word("umdrehen", &["umdrehen", "drehte um"]),
+            word("umfallen", &["umfallen", "fiel um"]),
+            word("kaufen", &["kaufen", "ekaufte"]),
+            word("umkaufen", &["umkaufen", "umakaufte"]),
+            word("legen", &["legen", "elegte"]),
+            word("umlegen", &["umlegen", "umblegte"]),
+            word("sagen", &["sagen", "esagte"]),
+            word("umsagen", &["umsagen", "umcsagte"]),
+        ];
+        assert!(prefixes(&words).0.is_none());
+        // Beside `ab`, which three words separate, `um` counts; `weg`, which
+        // one word separates, stays part of the word.
+        words.extend([
+            word("abholen", &["abholen", "holte ab"]),
+            word("abmachen", &["abmachen", "machte ab"]),
+            word("abzeigen", &["abzeigen", "zeigte ab"]),
+            word("weglaufen", &["weglaufen", "lief weg"]),
+        ]);
+        let counted = prefixes(&words).0.map(|p| {
+            let p = p.prefixes.iter().map(|p| p.letters.to_string());
+            p.collect::<Vec<_>>()
+        });
+        assert_eq!(counted, Some(vec!["ab".to_string(), "um".to_string()]));
     }
 
     #[test]
