@@ -133,7 +133,7 @@ pub(crate) fn factor<'s>(
             }
         }
         for (s, pairs) in by_skel {
-            harmonic.extend(resolve_harmonic(&pairs, laws, classes).map(|t| (s.to_owned(), t)));
+            harmonic.insert(s.to_owned(), resolve_harmonic(&pairs, laws, classes));
         }
     }
     let laws = through.map(|(l, _)| l);
@@ -218,25 +218,24 @@ pub(crate) fn factor<'s>(
 fn resolve(
     (pre, key): &Frame,
     pairs: &[Pair],
-    harm: &BTreeMap<String, String>,
+    harm: &BTreeMap<String, Vec<String>>,
     laws: Option<&Program<'_>>,
 ) -> Option<String> {
     let ok = |n: &str| {
         pairs.iter().all(|(h, a)| {
-            let w = if *pre {
-                format!("{key} {h}")
-            } else {
-                format!("{h} {a}")
-            };
-            render(n, h, laws) == w
+            let (x, y) = if *pre { (key, h) } else { (h, a) };
+            render(n, h, laws) == format!("{x} {y}")
         })
     };
     if *pre {
         return Some(format!("{key} ~")).filter(|n| ok(n));
     }
-    let cand = harm.get(key.as_str()).map(|t| format!("~ {t}"));
-    let lit = pairs.first().map(|(_, a)| format!("~ {a}"));
-    cand.filter(|n| ok(n)).or_else(|| lit.filter(|n| ok(n)))
+    harm.get(key.as_str())
+        .into_iter()
+        .flatten()
+        .map(|t| format!("~ {t}"))
+        .chain(pairs.first().map(|(_, a)| format!("~ {a}")))
+        .find(|n| ok(n))
 }
 
 fn lawful(c: char) -> bool {
@@ -350,19 +349,19 @@ fn merge_clusters<F>(clusters: &mut Vec<Cluster<F>>, lemma: Option<usize>) {
     }
 }
 
-/// Replace alternating vowels in a pooled trailing clitic with the smallest
-/// harmony class covering them, keeping it only if it beats the modal literal.
-fn resolve_harmonic(pairs: &[&Pair], laws: &Program<'_>, classes: &Classes) -> Option<String> {
+/// Candidate harmonic templates for a pooled trailing clitic in `(size, class)`
+/// order, keeping those that beat the modal literal (`>= FRAME_SHARE`).
+fn resolve_harmonic(pairs: &[&Pair], laws: &Program<'_>, classes: &Classes) -> Vec<String> {
     let mut surfaces: BTreeMap<&str, usize> = BTreeMap::new();
     for (_, a) in pairs {
         *surfaces.entry(a).or_default() += 1;
     }
     let len = pairs.first().map_or(0, |p| p.1.chars().count());
     if surfaces.len() < 2 || len == 0 {
-        return None;
+        return Vec::new();
     }
     let best_lit = share(surfaces.values().copied().max().unwrap_or(0), pairs.len());
-    let mut cand = String::with_capacity(len);
+    let mut cands = vec![String::with_capacity(len)];
     for pos in 0..len {
         let mut counts: BTreeMap<char, usize> = BTreeMap::new();
         for (&s, &n) in &surfaces {
@@ -370,20 +369,27 @@ fn resolve_harmonic(pairs: &[&Pair], laws: &Program<'_>, classes: &Classes) -> O
                 *counts.entry(ch).or_default() += n;
             }
         }
-        let mut ch = None;
-        if counts.len() > 1 {
-            ch = classes
-                .iter()
-                .filter(|(_, v)| counts.keys().all(|k| v.contains(k)))
-                .min_by_key(|(_, v)| v.len())
-                .map(|(c, _)| *c);
+        let mut opts: BTreeSet<_> = classes
+            .iter()
+            .filter(|(_, v)| counts.len() > 1 && counts.keys().all(|k| v.contains(k)))
+            .map(|(c, v)| (v.len(), *c))
+            .collect();
+        if opts.is_empty() {
+            opts.extend(modal(counts, |n| *n).map(|(c, _)| (0, c)));
         }
-        cand.push(ch.or_else(|| modal(counts, |n| *n).map(|x| x.0))?);
+        cands = cands
+            .iter()
+            .flat_map(|s| opts.iter().map(move |(_, c)| format!("{s}{c}")))
+            .take(64)
+            .collect();
     }
-    let tmpl = format!("~ {cand}");
-    let hit = |(h, a): &&Pair| render(&tmpl, h, Some(laws)) == format!("{h} {a}");
-    let got = share(pairs.iter().copied().filter(hit).count(), pairs.len());
-    (cand.chars().any(char::is_uppercase) && got > best_lit && got >= FRAME_SHARE).then_some(cand)
+    cands.retain(|c| {
+        let tmpl = format!("~ {c}");
+        let hit = |(h, a): &&Pair| render(&tmpl, h, Some(laws)) == format!("{h} {a}");
+        let got = share(pairs.iter().copied().filter(hit).count(), pairs.len());
+        c.chars().any(char::is_uppercase) && got > best_lit && got >= FRAME_SHARE
+    });
+    cands
 }
 
 #[cfg(test)]
@@ -426,10 +432,7 @@ mod tests {
             "fa||||",
         ]
         .map(word);
-        let o = Orthography {
-            vowels: "aeiouyäö",
-            ..Default::default()
-        };
+        let o = ortho("aeiouyäö");
         let mut sh = shape(5);
         assert!(!needs_laws(&o, &ws, &sh));
         let rs = factor(&o, &mut ws, &mut sh, None);
@@ -444,22 +447,26 @@ mod tests {
         assert!(ws.iter().all(|w| w.cells[2..5].iter().all(Vec::is_empty)));
     }
 
-    #[test]
-    fn emitted_relations_rebuild_all_supporting_rows_and_reject_mismatches() {
-        let o = Orthography {
-            vowels: "aeıioöuü",
+    fn ortho(vowels: &str) -> Orthography<'_> {
+        Orthography {
+            vowels,
             ..Default::default()
-        };
-        let map = "ei ii ıı aı öü üü ou uu"
-            .split_whitespace()
-            .filter_map(|p| Some(('I', Some(p.chars().next()?), p.chars().nth(1)?)))
-            .chain([('I', None, 'i')])
-            .collect();
-        let law = crate::laws::Change::Harmony {
-            tier: "eiıaöüou".chars().collect(),
+        }
+    }
+    fn harm(c: char, tier: &str, out: &str) -> crate::laws::Change {
+        let mut map = vec![(c, None, 'i')];
+        map.extend(tier.chars().zip(out.chars()).map(|(k, v)| (c, Some(k), v)));
+        crate::laws::Change::Harmony {
+            tier: tier.chars().collect(),
             map,
             adjacent: false,
-        };
+        }
+    }
+
+    #[test]
+    fn emitted_relations_rebuild_all_supporting_rows_and_reject_mismatches() {
+        let o = ortho("aeıioöuü");
+        let law = harm('I', "eiıaöüou", "iiııüüuu");
         let (rules, cls) = (
             crate::laws::compile(&[law]).expect("harmony"),
             [('I', "iıüu".chars().collect())],
@@ -540,5 +547,20 @@ mod tests {
         let mut sh = shape(n);
         assert_eq!((factor(&o, &mut ws, &mut sh, None).len(), sh.cells), (0, n));
         assert_eq!(ws[0].cells[1][0].letters, "no h0");
+    }
+
+    #[test]
+    fn tries_every_covering_harmony_class() {
+        let o = ortho("aeıioöuü");
+        for (b, g) in [('U', 'I'), ('I', 'U')] {
+            let p = crate::laws::compile(&[harm(b, "aeo", "iıu"), harm(g, "aeo", "ıiü")]).unwrap();
+            let cls = [(b, "iıu".chars().collect()), (g, "ıiü".chars().collect())];
+            let mut ws = ["almak|alacak mı", "gelmek|gelecek mi", "bilmek|", "vermek|"].map(word);
+            let rs = factor(&o, &mut ws, &mut shape(2), Some((&p, cls.as_slice())));
+            assert_eq!(rs.len(), 1);
+            let f = |h| rs[0].told(h, 0.0, Some(&p)).map(|x| x.0);
+            assert_eq!(f("alacak").as_deref(), Some("alacak mı"));
+            assert_eq!(f("gelecek").as_deref(), Some("gelecek mi"));
+        }
     }
 }
