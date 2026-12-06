@@ -176,10 +176,13 @@ pub fn marks(
     settings: choose::Settings,
 ) -> Result<Option<marks::LanguageMarks>, String> {
     use extract::Of;
-    let read = |f: &str| orthography.read(f).letters;
     let lemmas: Vec<Option<usize>> = (lang.parts.iter())
         .map(|part| Ok(shape(lang, part)?.lemma_cell))
         .collect::<Result<_, String>>()?;
+    if orthography.folded.is_empty() {
+        return Ok(None);
+    }
+    let read = |f: &str| orthography.read(f).letters;
     // The words, numbered across the parts of speech.
     let words: Vec<(usize, &str, Option<usize>, &extract::Lexeme)> = (lang.parts.iter())
         .zip(data)
@@ -363,6 +366,54 @@ pub fn shape(lang: &Language, part: &PartOfSpeech) -> Result<learn::Shape, Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn marks_validates_shape_but_skips_voters_when_nothing_folds() {
+        struct Plain;
+        impl spec::Hooks for Plain {}
+        let mut lang = Language {
+            name: "plain",
+            display: "Plain",
+            wiktionary: "plain",
+            version: "0.0.0",
+            description: "",
+            features: vec![],
+            parts: vec![PartOfSpeech::default()],
+            spelling: spec::Spelling::default(),
+            tags: spec::TagPolicy::default(),
+            hooks: Box::new(Plain),
+            extra: None,
+            readme_intro: "",
+            nonce: vec![],
+            editions: vec![],
+        };
+        let data =
+            [extract::PosData {
+                lexemes: vec![serde_json::from_str(
+                r#"{"lemma":"ā","full":"ā","key":"ā","cells":[["ā"]],"inherent":[],"order":0}"#,
+            ).unwrap()],
+                ..extract::PosData::default()
+            }];
+        let script = script::Script::new(&lang.spelling);
+        let o = script.orthography();
+        let result = marks(
+            &lang,
+            &o,
+            &data,
+            |_| panic!("must not visit lexemes"),
+            choose::Settings::default(),
+        );
+        assert!(result.unwrap().is_none());
+        lang.parts[0].lemma = Some(("missing", vec![]));
+        let invalid = marks(
+            &lang,
+            &o,
+            &data,
+            |_| panic!("must not visit lexemes"),
+            choose::Settings::default(),
+        );
+        assert!(invalid.unwrap_err().contains("no lemma cell"));
+    }
 
     #[test]
     fn with_seed_is_scoped_and_never_corrupts_live_maps() {
