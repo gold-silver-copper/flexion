@@ -1055,15 +1055,8 @@ pub fn learn<'s>(
             read.prune(r);
         }
     }
-    let shared = base_forms(&grammar, &everyone, &irregular);
-    // Each base listed (in key order, none already listed) is a word more.
-    let irregular_words = listed.len() + shared.chunk_by(|a, b| a.0 == b.0).count();
-    if !shared.is_empty() {
-        irregular.extend(shared);
-        grammar.irregular = flexion::Irregular::new(&irregular, &stems);
-    }
     let stats = Stats {
-        irregular_words,
+        irregular_words: listed.len(),
         relation_listed: grammar
             .relations
             .iter()
@@ -1845,7 +1838,10 @@ fn prefixes<'a>(words: &[Word]) -> (Option<flexion::Prefixes<'a>>, Vec<(String, 
     };
     // A form of a word keeping prefix `p` (key `pk`) in front, without it:
     // the rest's form, with what the cell takes off put back.
-    let unjoin = |pk: &str, p: &str, c: usize, mine: &str| unjoined(&joining, pk, p, drop(c), mine);
+    let unjoin = |pk: &str, p: &str, c: usize, mine: &str| -> Option<String> {
+        let rest = joining.unjoin(pk, p, mine)?;
+        (drop(c).is_empty() || !rest.starts_with(drop(c))).then(|| format!("{}{rest}", drop(c)))
+    };
     // Inseparable: its forms (all, where the words separate prefixes; four
     // in five, where they join them), without the prefix, are the rest's
     // forms where the dictionary has the rest.
@@ -2008,108 +2004,6 @@ fn prefixes<'a>(words: &[Word]) -> (Option<flexion::Prefixes<'a>>, Vec<(String, 
         junctions: Cow::Owned(junctions),
     };
     (Some(prefixes), bases)
-}
-
-/// Cells of a base the dictionary doesn't have, read off the words made of
-/// it and a prefix the grammar counts: `erschließen`'s `erschlossen` gives
-/// `schließen` its `geschlossen`. A separable prefix inflects that base
-/// (`abschließen`: `schlossen ab`), which the grammar would otherwise
-/// build as a weak verb (`schließten ab`). Nothing where the language
-/// separates no prefix.
-///
-/// A cell is read off each word's own forms of it (never the grammar's
-/// guesses), without the prefix: where every form has it after as a word of
-/// its own, the rest; where every form keeps it in front, the base's form
-/// where joined it gives the word's (`verkompliziert`: `kompliziert`), else
-/// as [`unjoined`] (`übersetzt`: `gesetzt`). A word whose forms of the cell
-/// do both (`übersetzten|setzten über`), can't be read so, or read
-/// differently gives nothing. The cell goes where two words read it
-/// differently, or the grammar already builds it for the base: no form a
-/// word gives changes.
-fn base_forms(
-    grammar: &Grammar<'_, u16, u16, u8>,
-    words: &[Word],
-    irregular: &[(String, usize, String)],
-) -> Vec<(String, usize, String)> {
-    let Some(prefixes) =
-        (grammar.prefixes.as_ref()).filter(|p| p.prefixes.iter().any(|x| x.separable > 0))
-    else {
-        return Vec::new();
-    };
-    let known = flexion::Known {
-        full: true,
-        ..flexion::Known::default()
-    };
-    let dict: std::collections::BTreeSet<&str> = (words.iter().map(|w| w.key.as_str()))
-        .chain(irregular.iter().map(|e| e.0.as_str()))
-        .collect();
-    // Per base: what the grammar builds, and per cell the words' form
-    // (`None` once one can't be read or two differ).
-    let mut bases = BTreeMap::new();
-    for w in words {
-        // The prefix the grammar splits off, unless the word is listed as
-        // not made of it.
-        let Some((n, ..)) = (prefixes.split(&w.key)).filter(|e| e.1 + e.2 > 0.0) else {
-            continue;
-        };
-        let Some((front, pk, rest_key)) = split(w, n).filter(|e| !dict.contains(e.2)) else {
-            continue;
-        };
-        let Some(letters) = w.letters.strip_prefix(front) else {
-            continue;
-        };
-        let after = format!(" {front}");
-        let base = (bases.entry(rest_key))
-            .or_insert_with(|| (grammar.table(letters, &known), BTreeMap::new()));
-        for (c, forms) in w.cells.iter().enumerate() {
-            let built = (base.0.get(c).and_then(|x| x.first())).map(|x| x.form.as_str());
-            let drop = prefixes.drops.get(c).map_or("", |d| d);
-            let detached = forms.iter().all(|f| f.letters.ends_with(&after));
-            let rest = |f: &str| {
-                let rest = if detached {
-                    f.strip_suffix(&after).map(str::to_string)
-                } else {
-                    let join =
-                        |b: &str| prefixes.join(pk, front, b.strip_prefix(drop).unwrap_or(b));
-                    (built.filter(|b| join(b).0 == f).map(str::to_string))
-                        .or_else(|| unjoined(prefixes, pk, front, drop, f))
-                };
-                rest.filter(|r| !r.is_empty() && !r.contains(' '))
-            };
-            let mut reads = forms.iter().map(|f| rest(&f.letters));
-            let Some(Some(read)) = reads.next().filter(|r| reads.all(|x| x == *r)) else {
-                continue;
-            };
-            let agreed = base.1.entry(c).or_insert_with(|| Some(read.clone()));
-            if agreed.as_ref() != Some(&read) {
-                *agreed = None;
-            }
-        }
-    }
-    let mut out = Vec::new();
-    for (key, (built, cells)) in bases {
-        for (c, form) in cells {
-            let Some(form) = form else { continue };
-            if (built.get(c).and_then(|x| x.first())).is_none_or(|x| x.form != form) {
-                out.push((key.to_string(), c, form));
-            }
-        }
-    }
-    out
-}
-
-/// A form of a word keeping prefix `p` (key `pk`) in front, without it:
-/// the rest's form, with what the cell takes off (`drop`) put back; `None`
-/// where the rest already begins with that.
-fn unjoined(
-    prefixes: &flexion::Prefixes,
-    pk: &str,
-    p: &str,
-    drop: &str,
-    form: &str,
-) -> Option<String> {
-    let rest = prefixes.unjoin(pk, p, form)?;
-    (drop.is_empty() || !rest.starts_with(drop)).then(|| format!("{drop}{rest}"))
 }
 
 /// Word `w` split after its first `n` letters: the prefix's letters and
@@ -4579,7 +4473,7 @@ mod tests {
         // `um` is separated by two words and kept by none, but no particle
         // is separated by three; the augment `um` shows (`umakaufte`) is
         // no evidence of separation.
-        let words = [
+        let mut words = vec![
             word("umdrehen", &["umdrehen", "drehte um"]),
             word("umfallen", &["umfallen", "fiel um"]),
             word("kaufen", &["kaufen", "ekaufte"]),
@@ -4590,119 +4484,19 @@ mod tests {
             word("umsagen", &["umsagen", "umcsagte"]),
         ];
         assert!(prefixes(&words).0.is_none());
-    }
-
-    #[test]
-    fn a_separable_prefix_inflects_the_strong_base_another_prefix_shows() {
-        // German weak verbs (infinitive, past plural, present third,
-        // participle). `ab` separates on four words, `aus` on two and
-        // counts as well; `er` and `ver` are kept by three. `schließen` is
-        // only seen as `erschließen`, whose strong forms `ausschließen`
-        // takes after `aus`.
-        let mut forms = Vec::new();
-        for stem in ["mach", "sag", "leg", "kauf", "hol", "zeig"] {
-            let [inf, past, now] = ["en", "ten", "t"].map(|e| format!("{stem}{e}"));
-            let p = if ["kauf", "sag"].contains(&stem) {
-                "aus"
-            } else {
-                "ab"
-            };
-            forms.push([
-                format!("{p}{inf}"),
-                format!("{past} {p}"),
-                format!("{now} {p}"),
-                format!("{p}ge{stem}t"),
-            ]);
-            if ["kauf", "sag", "leg"].contains(&stem) {
-                for p in ["er", "ver"] {
-                    let kept = [&inf, &past, &now, &format!("{stem}t")];
-                    forms.push(kept.map(|f| format!("{p}{f}")));
-                }
-            }
-            forms.push([inf, past, now, format!("ge{stem}t")]);
-        }
-        for stem in [
-            "studier", "probier", "markier", "halbier", "kopier", "notier", "parier", "sortier",
-        ] {
-            forms.push(["en", "ten", "t", "t"].map(|e| format!("{stem}{e}")));
-        }
-        // `sprechen` shares no prefix with `rechen`; the participle
-        // `erklärt` is `geklärt` without the prefix; `erschaffen` and
-        // `verschaffen` each keep their past; `abschließen` shows no past;
-        // `über` separates on three words. Past the words the grammar is
-        // learned from, `übersetzen` keeps `über` in its participle
-        // (`gesetzt` without it) and `verkomplizieren` is what the grammar
-        // already builds of `komplizieren`'s `kompliziert`.
-        forms.extend(
-            [
-                ["erschließen", "erschlossen", "erschließt", "erschlossen"],
-                ["erklären", "erklärten", "erklärt", "erklärt"],
-                ["sprechen", "sprachen", "spricht", ""],
-                ["putzen", "putzten", "putzt", "geputzt"],
-                ["erschaffen", "erschufen", "erschafft", "erschaffen"],
-                ["verschaffen", "verschafften", "verschafft", "verschafft"],
-                ["abschließen", "", "schließt ab", "abgeschlossen"],
-                ["übermachen", "machten über", "macht über", "übergemacht"],
-                ["überholen", "holten über", "holt über", "übergeholt"],
-                ["überzeigen", "zeigten über", "zeigt über", "übergezeigt"],
-                [
-                    "übersetzen",
-                    "übersetzten|setzten über",
-                    "übersetzt",
-                    "übersetzt",
-                ],
-                [
-                    "verkomplizieren",
-                    "verkomplizierten",
-                    "verkompliziert",
-                    "verkompliziert",
-                ],
-            ]
-            .map(|f| f.map(String::from)),
-        );
-        let lexemes: Vec<Lexeme> = (forms.into_iter().enumerate())
-            .map(|(order, f)| Lexeme {
-                lemma: f[0].clone(),
-                full: f[0].clone(),
-                key: f[0].clone(),
-                cells: (f.iter())
-                    .map(|f| f.split('|').filter(|f| !f.is_empty()).map(String::from))
-                    .map(Iterator::collect)
-                    .collect(),
-                inherent: Vec::new(),
-                order,
-                senses: 1,
-                source: 0,
-                vulgar: false,
-                editors: crate::extract::Editors::default(),
-                of: crate::extract::Of::Own,
-            })
-            .collect();
-        let orthography = Orthography {
-            lowercase: true,
-            vowels: "aeiouäöü",
-            stress_marks: "",
-            ..noun_orthography()
-        };
-        let g = learn(
-            orthography,
-            &noun_shape(Some(lexemes.len() - 2)),
-            &lexemes,
-            Settings::default(),
-        )
-        .grammar;
-        let first = |w: &str, c: usize| {
-            let cs = g.candidates(w, c, &flexion::Known::default());
-            cs.first().map(|c| c.form.clone()).unwrap_or_default()
-        };
-        assert_eq!(first("ausschließen", 1), "schlossen aus");
-        assert_eq!(first("ausschließen", 3), "ausgeschlossen");
-        assert_eq!(first("klären", 3), "geklärt");
-        assert_eq!(first("rechen", 1), "rechten");
-        assert_eq!(first("verschaffen", 1), "verschafften");
-        assert_eq!(first("erschaffen", 1), "erschufen");
-        assert_eq!(first("komplizieren", 3), "kompliziert");
-        assert_eq!(first("setzen", 3), "gesetzt");
+        // Beside `ab`, which three words separate, `um` counts; `weg`, which
+        // one word separates, stays part of the word.
+        words.extend([
+            word("abholen", &["abholen", "holte ab"]),
+            word("abmachen", &["abmachen", "machte ab"]),
+            word("abzeigen", &["abzeigen", "zeigte ab"]),
+            word("weglaufen", &["weglaufen", "lief weg"]),
+        ]);
+        let counted = prefixes(&words).0.map(|p| {
+            let p = p.prefixes.iter().map(|p| p.letters.to_string());
+            p.collect::<Vec<_>>()
+        });
+        assert_eq!(counted, Some(vec!["ab".to_string(), "um".to_string()]));
     }
 
     #[test]
