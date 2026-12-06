@@ -268,7 +268,7 @@ impl Layout {
             }
         }
         for (k, c) in (cells.total..total).enumerate() {
-            names.push(format!("HEAD_{k}"));
+            names.push(format!("super::head::HEAD_{k}"));
             rows.push(Row {
                 label: format!("_head_{k}"),
                 columns: Vec::new(),
@@ -279,14 +279,6 @@ impl Layout {
             rows,
             names,
             public: cells.total,
-        }
-    }
-
-    fn head_use(&self) -> &'static str {
-        if self.names.len() > self.public {
-            "use super::head::*;\n"
-        } else {
-            ""
         }
     }
 
@@ -515,10 +507,10 @@ fn grammar_files(
         let _ = writeln!(m, "    pub const {name}: u16 = {i};");
     }
     m.push_str("}\n\n");
-    if !layout.head_use().is_empty() {
+    if layout.names.len() > layout.public {
         m.push_str("#[allow(dead_code)]\nmod head {\n");
-        for (i, name) in layout.names.iter().enumerate().skip(layout.public) {
-            let _ = writeln!(m, "    pub(super) const {name}: u16 = {i};");
+        for (k, i) in (layout.public..layout.names.len()).enumerate() {
+            let _ = writeln!(m, "    pub(super) const HEAD_{k}: u16 = {i};");
         }
         m.push_str("}\n\n");
     }
@@ -995,58 +987,10 @@ fn grammar_files(
     }
     // relations.rs
     if !g.relations.is_empty() {
-        let heads = layout.head_use();
-        let mut r = format!(
-            "//! Where a cell's form comes from: another cell's form of the word, changed.\n//! A {one} that writes `derived` in a cell takes the form this way, and so\n//! does a word whose form of the other cell is listed but not this one's.\n//! Each relation lists its changes, as patterns around the letters they keep\n//! (`(\"~ī\", \"~istī\")`, numbered in order; one writing `‹` meets the\n//! form's front through the sound laws, the augment's `(\"~ि\", \"अ‹~्\")`), and\n//! the rules on that form's ending choosing one.\n\nuse super::cell::*;\n{heads}use flexion::{{Relation, relation}};\n\n// Each relation: its cell, the cells it comes from (by the word's feature,\n// in order, if several), its changes, then the rules choosing one and the\n// words they get wrong (`none`: the form itself), whether it tells listed\n// words' forms, and the pair of cells it is by analogy with.\npub(super) static RELATIONS: [Relation<'static>; {}] = [\n",
-            g.relations.len()
-        );
-        for rel in g.relations.iter() {
-            let from: Vec<&str> = rel.from.iter().map(|&c| layout.name(c)).collect();
-            let feature = match (rel.from.len(), feature_name) {
-                (n, Some(f)) if n > 1 => format!(" (by {}, in order)", f.to_lowercase()),
-                _ => String::new(),
-            };
-            let changes: Vec<String> = rel
-                .changes
-                .iter()
-                .map(|(old, new)| format!("({}, {})", Lit(old), Lit(new)))
-                .collect();
-            let change = rel.change.as_ref().map_or("none".to_string(), |choice| {
-                let mut listed = listed(choice, |l| l.to_string());
-                if !listed.is_empty() {
-                    listed = format!("\n{listed}    ");
-                }
-                format!(
-                    "rules {{\n{}    }} listed {{{listed}}}",
-                    rules(choice, |l| l.to_string())
-                )
-            });
-            let (analogy, why) = rel
-                .analogy
-                .map_or(("None".into(), String::new()), |(a, b)| {
-                    let (a, b) = (layout.name(a), layout.name(b));
-                    let how = if a == b {
-                        "as it is".to_string()
-                    } else {
-                        format!("changed as {a} is into {b}")
-                    };
-                    (
-                        format!("Some(({a}, {b}))"),
-                        format!(" Few or no words have it: {how}."),
-                    )
-                });
-            let _ = writeln!(
-                r,
-                "    // {cell}, from {}{feature}.{why}\n    relation!({cell}, [{}], [{}], {change}, {}, {analogy}),",
-                from.join(" or "),
-                from.join(", "),
-                changes.join(", "),
-                rel.listed,
-                cell = layout.name(rel.cell),
-            );
-        }
-        r.push_str("];\n");
-        files.push((format!("{dir}/relations.rs"), r));
+        files.push((
+            format!("{dir}/relations.rs"),
+            relations_file(&g.relations, layout, feature_name, one),
+        ));
     }
 
     if let Some(a) = &g.accent {
@@ -1190,6 +1134,66 @@ fn grammar_files(
     files
 }
 
+/// A part of speech's `relations.rs`.
+fn relations_file(
+    relations: &[flexion::Relation<'_>],
+    layout: &Layout,
+    feature_name: Option<&str>,
+    one: &str,
+) -> String {
+    let mut r = format!(
+        "//! Where a cell's form comes from: another cell's form of the word, changed.\n//! A {one} that writes `derived` in a cell takes the form this way, and so\n//! does a word whose form of the other cell is listed but not this one's.\n//! Each relation lists its changes, as patterns around the letters they keep\n//! (`(\"~ī\", \"~istī\")`, numbered in order; one writing `‹` meets the\n//! form's front through the sound laws, the augment's `(\"~ि\", \"अ‹~्\")`), and\n//! the rules on that form's ending choosing one.\n\nuse super::cell::*;\nuse flexion::{{Relation, relation}};\n\n// Each relation: its cell, the cells it comes from (by the word's feature,\n// in order, if several), its changes, then the rules choosing one and the\n// words they get wrong (`none`: the form itself), whether it tells listed\n// words' forms, and the pair of cells it is by analogy with.\npub(super) static RELATIONS: [Relation<'static>; {}] = [\n",
+        relations.len()
+    );
+    for rel in relations {
+        let from: Vec<&str> = rel.from.iter().map(|&c| layout.name(c)).collect();
+        let feature = match (rel.from.len(), feature_name) {
+            (n, Some(f)) if n > 1 => format!(" (by {}, in order)", f.to_lowercase()),
+            _ => String::new(),
+        };
+        let changes: Vec<String> = rel
+            .changes
+            .iter()
+            .map(|(old, new)| format!("({}, {})", Lit(old), Lit(new)))
+            .collect();
+        let change = rel.change.as_ref().map_or("none".to_string(), |choice| {
+            let mut listed = listed(choice, |l| l.to_string());
+            if !listed.is_empty() {
+                listed = format!("\n{listed}    ");
+            }
+            format!(
+                "rules {{\n{}    }} listed {{{listed}}}",
+                rules(choice, |l| l.to_string())
+            )
+        });
+        let (analogy, why) = rel
+            .analogy
+            .map_or(("None".into(), String::new()), |(a, b)| {
+                let (a, b) = (layout.name(a), layout.name(b));
+                let how = if a == b {
+                    "as it is".to_string()
+                } else {
+                    format!("changed as {a} is into {b}")
+                };
+                (
+                    format!("Some(({a}, {b}))"),
+                    format!(" Few or no words have it: {how}."),
+                )
+            });
+        let _ = writeln!(
+            r,
+            "    // {cell}, from {}{feature}.{why}\n    relation!({cell}, [{}], [{}], {change}, {}, {analogy}),",
+            from.join(" or "),
+            from.join(", "),
+            changes.join(", "),
+            rel.listed,
+            cell = layout.name(rel.cell),
+        );
+    }
+    r.push_str("];\n");
+    r
+}
+
 /// A part of speech's `stems.rs`: its stem slots, each with its cells, and
 /// the ending tables listed stems are built with, each a line per row of
 /// cells.
@@ -1198,9 +1202,8 @@ fn stems_file<P: flexion::Label, A: flexion::Label, F: flexion::Label>(
     layout: &Layout,
     one: &str,
 ) -> String {
-    let heads = layout.head_use();
     let mut s = format!(
-        "//! The stem slots: the cells a word builds on one stem, learned from the\n//! words that put different stems in different cells; and the ending tables a\n//! word that lists its stem for a slot (see `irregular.rs`) builds the slot's\n//! cells with: per cell of the slot, in the slot's order, a tab after each, a\n//! {one}'s pattern with the slot's stem as its one piece (`~`), the stem being\n//! what every cell's form keeps of the word and what all its endings begin\n//! with. Each table is named after the commonest word built with it.\n\nuse super::cell::*;\n{heads}use flexion::{{EndingTable, Slot}};\nuse std::borrow::Cow;\n\n"
+        "//! The stem slots: the cells a word builds on one stem, learned from the\n//! words that put different stems in different cells; and the ending tables a\n//! word that lists its stem for a slot (see `irregular.rs`) builds the slot's\n//! cells with: per cell of the slot, in the slot's order, a tab after each, a\n//! {one}'s pattern with the slot's stem as its one piece (`~`), the stem being\n//! what every cell's form keeps of the word and what all its endings begin\n//! with. Each table is named after the commonest word built with it.\n\nuse super::cell::*;\nuse flexion::{{EndingTable, Slot}};\nuse std::borrow::Cow;\n\n"
     );
     let _ = writeln!(
         s,
@@ -1410,7 +1413,6 @@ fn accent_file(
     );
     if a.circumflex.iter().any(|c| !c.is_empty()) || !a.long_finals.is_empty() {
         s.push_str("use super::cell::*;\n");
-        s.push_str(layout.head_use());
     }
     s.push('\n');
     // The pattern table macro (no patterns need none).
@@ -2076,6 +2078,27 @@ Attribution: Wiktionary contributors, <https://en.wiktionary.org/>{attribution}.
 The rest of this crate's source code is licensed under MIT OR Apache-2.0.
 "
     )
+}
+
+#[cfg(test)]
+#[test]
+fn internal_head_uses_qualified_path_without_colliding_with_public_head_0() {
+    use crate::spec::Group;
+    let gs = ["lemma", "head_0"].map(|n| Group::new(n, "", &[], &[], &[]));
+    let groups = [0, 1]
+        .map(|i| GroupCells {
+            name: gs[i].name,
+            offset: i,
+            features: vec![],
+            group: &gs[i],
+        })
+        .into();
+    let layout = Layout::new(&Cells { groups, total: 2 }, 3);
+    let (a, b) = (1, 2);
+    let rel = flexion::relation!(a, [b], [("~", "no ~")], none, false, None);
+    let rels = relations_file(&[rel], &layout, None, "conjugation");
+    assert!(!rels.contains("use super::head::*;"));
+    assert!(rels.contains("relation!(HEAD_0, [super::head::HEAD_0],"));
 }
 
 #[cfg(all(test, unix))]

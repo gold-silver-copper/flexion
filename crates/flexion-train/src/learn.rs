@@ -412,8 +412,14 @@ pub fn learn<'s>(
         });
     let root = shape.lemma_cell.unwrap_or(0);
     let through = program.as_ref().map(|p| (p, classes.as_slice()));
-    let mut relations = crate::relations::learn(&usual, shape.cells, root, settings, through);
     let phrase_relations = crate::phrase::relations(&phrase_frames, through);
+    let mut usual = usual;
+    for f in &phrase_frames {
+        if !phrase_relations.iter().any(|r| r.cell == f.cell) {
+            crate::phrase::restore(f, &mut usual);
+        }
+    }
+    let mut relations = crate::relations::learn(&usual, shape.cells, root, settings, through);
     if !phrase_relations.is_empty() {
         relations.retain(|r| !phrase_relations.iter().any(|q| q.cell == r.cell));
         relations.extend(phrase_relations);

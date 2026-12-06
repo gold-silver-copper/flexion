@@ -11,17 +11,13 @@ use sound_law::Program;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Fewest lemmas to prove a frame directly (`n == 1` matches sibling frames).
-const MIN_OBS: usize = 2;
-/// Max share of 1-word lemmas attesting a cell (sparse SIGMORPHON 1–54% vs
-/// dense Wiktionary 68–100%, which lose harmony/minority paradigms if cleared).
-const MAX_FILL: f64 = 0.60;
-/// Min share matching the modal frame (rejects Russian ~40% analytic future).
-const FRAME_SHARE: f64 = 0.80;
-/// Min share of shared lemmas with equal stripped heads to pool two cells.
-const SAME_SHARE: f64 = 0.95;
+const MIN_OBS: usize = 2; // Direct frame proof; n == 1 matches sibling frames.
+const MAX_FILL: f64 = 0.60; // Sparse SIGMORPHON (1-54%) vs dense Wiktionary (68-100%).
+const FRAME_SHARE: f64 = 0.80; // Min modal frame share (rejects ~40% Russian future).
+const SAME_SHARE: f64 = 0.95; // Min 1-word share to treat an existing cell as a head pool.
 
 type Heads = BTreeMap<usize, Written>;
+type Pair = (String, String);
 
 /// Leading literal words (`before`) or trailing `(vowel_skeleton, modal_surface)`.
 enum Frame {
@@ -29,28 +25,41 @@ enum Frame {
     After(String, String),
 }
 
-/// `(head, trailing_words)` observed for one lemma of a factored cell.
-struct TailPair(String, String);
+fn want(f: &Frame, h: &str, a: &str) -> String {
+    match f {
+        Frame::Before(b) => format!("{b} {h}"),
+        Frame::After(_, _) => format!("{h} {a}"),
+    }
+}
 
 /// A factored multi-word cell ready to emit a one-change [`Relation`].
 pub(crate) struct PhraseFrame {
-    pub(crate) cell: usize,
-    pub(crate) head: usize,
+    pub(crate) cell: u16,
+    head: u16,
     frame: Frame,
-    pairs: Vec<TailPair>,
+    pairs: Vec<Pair>,
+    cleared: Vec<(usize, String)>,
+}
+
+/// Restore cleared training forms into `usual` for unemitted frames.
+pub(crate) fn restore<'a>(f: &'a PhraseFrame, usual: &mut [Vec<Option<&'a str>>]) {
+    for (wi, form) in &f.cleared {
+        if let Some(s) = usual
+            .get_mut(*wi)
+            .and_then(|r| r.get_mut(usize::from(f.cell)))
+        {
+            *s = Some(form.as_str());
+        }
+    }
 }
 
 /// Cells whose stripped heads agree; at most one existing 1-word cell each.
 struct Cluster {
     existing: Option<usize>,
-    frames: Vec<PhraseFrame>,
+    frames: Vec<(usize, Frame, Vec<Pair>)>,
     heads: Heads,
     min: usize,
 }
-
-/// Lexicographic merge priority: `(shared, has_existing, equal, -lo, -hi)`.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-struct MergeRank(usize, bool, usize, Reverse<usize>, Reverse<usize>);
 
 /// Factor sparse word-framed multi-word cells in `words`, pooling heads into
 /// existing 1-word cells or appended internal head cells in `sh`.
@@ -61,14 +70,12 @@ pub(crate) fn factor(o: &Orthography<'_>, words: &mut [Word], sh: &mut Shape) ->
     }
     let (mut clusters, mut singles, mut any_mw) = (Vec::new(), Vec::new(), false);
     for c in 0..sh.cells {
-        let (mut obs, mut one_w) = (Vec::new(), Heads::new());
+        let (mut obs, mut one_w) = (Vec::new(), 0usize);
         for (wi, w) in words.iter().enumerate() {
             if !w.letters.contains(' ')
                 && let Some(f) = w.cells.get(c).and_then(|fs| fs.first())
             {
-                if !f.letters.contains(' ') {
-                    one_w.insert(wi, plain(&f.letters, f.casing));
-                }
+                one_w += usize::from(!f.letters.contains(' '));
                 obs.push((wi, f));
             }
         }
@@ -85,11 +92,15 @@ pub(crate) fn factor(o: &Orthography<'_>, words: &mut [Word], sh: &mut Shape) ->
                 singles.push((c, wi, f));
             }
         }
-        if !obs.is_empty() && share(one_w.len(), obs.len()) >= SAME_SHARE {
+        if !obs.is_empty() && share(one_w, obs.len()) >= SAME_SHARE {
+            let heads = obs
+                .iter()
+                .map(|&(i, f)| (i, plain(&f.letters, f.casing)))
+                .collect();
             clusters.push(Cluster {
                 existing: Some(c),
                 frames: vec![],
-                heads: one_w,
+                heads,
                 min: c,
             });
         }
@@ -99,8 +110,8 @@ pub(crate) fn factor(o: &Orthography<'_>, words: &mut [Word], sh: &mut Shape) ->
     }
     // Second pass: match `n == 1` cells against frames proved by sibling cells.
     let (mut pre, mut suf) = (BTreeSet::new(), BTreeSet::new());
-    for f in clusters.iter().flat_map(|cl| &cl.frames) {
-        match &f.frame {
+    for (_, frame, _) in clusters.iter().flat_map(|cl| &cl.frames) {
+        match frame {
             Frame::Before(b) => pre.insert(b.as_str()),
             Frame::After(sk, _) => suf.insert(sk.as_str()),
         };
@@ -118,9 +129,8 @@ pub(crate) fn factor(o: &Orthography<'_>, words: &mut [Word], sh: &mut Shape) ->
             }
             _ => continue,
         };
-        let pairs = vec![TailPair(h.into(), a.into())];
         let heads = Heads::from([(wi, plain(h, f.casing))]);
-        matched.push(mw_cluster(c, frame, pairs, heads));
+        matched.push(mw_cluster(c, frame, vec![(h.into(), a.into())], heads));
     }
     clusters.extend(matched);
     clusters.sort_by_key(|cl| cl.min);
@@ -129,14 +139,20 @@ pub(crate) fn factor(o: &Orthography<'_>, words: &mut [Word], sh: &mut Shape) ->
     let base_dims = sh.coordinates.iter().map(Vec::len).max().unwrap_or(0);
     let (mut internal, mut out) = (0usize, Vec::new());
     for cl in clusters.into_iter().filter(|c| !c.frames.is_empty()) {
-        let head = cl.existing.unwrap_or_else(|| {
-            let h = sh.cells;
+        let Ok(head_u16) = u16::try_from(cl.existing.unwrap_or(sh.cells)) else {
+            continue;
+        };
+        if cl.frames.iter().any(|(c, _, _)| u16::try_from(*c).is_err()) {
+            continue;
+        }
+        let head = usize::from(head_u16);
+        if cl.existing.is_none() {
             let id = u16::try_from(internal).unwrap_or(u16::MAX);
             // Duplicated id keeps dummies >= 2 dims apart; lone cells keep their coords.
             let mut coords = vec![u16::MAX; base_dims];
             coords.extend([id, id]);
-            if let [only] = cl.frames.as_slice()
-                && let Some(s) = sh.coordinates.get_mut(only.cell)
+            if let [(only, _, _)] = cl.frames.as_slice()
+                && let Some(s) = sh.coordinates.get_mut(*only)
             {
                 std::mem::swap(s, &mut coords);
             }
@@ -145,39 +161,47 @@ pub(crate) fn factor(o: &Orthography<'_>, words: &mut [Word], sh: &mut Shape) ->
             sh.coordinates.push(coords);
             words.iter_mut().for_each(|w| w.cells.push(Vec::new()));
             internal += 1;
-            h
-        });
+        }
         for (wi, form) in cl.heads {
-            if let Some(s) = words
-                .get_mut(wi)
-                .and_then(|w| w.cells.get_mut(head))
-                .filter(|s| s.is_empty())
+            if let Some(s) = words.get_mut(wi).and_then(|w| w.cells.get_mut(head))
+                && s.is_empty()
             {
                 s.push(form);
             }
         }
-        for mut f in cl.frames {
-            words
-                .iter_mut()
-                .filter_map(|w| w.cells.get_mut(f.cell))
-                .for_each(Vec::clear);
-            f.head = head;
-            out.push(f);
+        for (c, frame, pairs) in cl.frames {
+            let Ok(cell) = u16::try_from(c) else { continue };
+            let mut cleared = Vec::new();
+            for (wi, w) in words.iter_mut().enumerate() {
+                if let Some(slot) = w.cells.get_mut(c) {
+                    cleared.extend(slot.first().map(|x| (wi, x.letters.clone())));
+                    slot.clear();
+                }
+            }
+            out.push(PhraseFrame {
+                cell,
+                head: head_u16,
+                frame,
+                pairs,
+                cleared,
+            });
         }
     }
     out.sort_by_key(|f| f.cell);
     out
 }
 
-/// Emit one-change [`Relation`]s, pooling `(head, after)` across frames sharing
-/// a trailing skeleton so small cells inherit harmonic templates (`~ mI`).
+/// Emit one-change [`Relation`]s. Pooled evidence across frames sharing a
+/// trailing skeleton only proposes a harmonic template; each cell must
+/// reproduce every supporting row of its own frame (trying the proposal, then
+/// the local literal), or it is left unfactored.
 pub(crate) fn relations<'s>(
     frames: &[PhraseFrame],
     through: Option<(&Program<'_>, &Classes)>,
 ) -> Vec<Relation<'s>> {
     let mut harmonic = BTreeMap::new();
     if let Some((laws, classes)) = through.filter(|(_, c)| !c.is_empty()) {
-        let mut by_skel: BTreeMap<&str, Vec<&TailPair>> = BTreeMap::new();
+        let mut by_skel: BTreeMap<&str, Vec<&Pair>> = BTreeMap::new();
         for f in frames {
             if let Frame::After(sk, _) = &f.frame {
                 by_skel.entry(sk).or_default().extend(&f.pairs);
@@ -187,32 +211,38 @@ pub(crate) fn relations<'s>(
             harmonic.extend(resolve_harmonic(&pairs, laws, classes).map(|t| (s, t)));
         }
     }
+    let laws = through.map(|(l, _)| l);
     let mut out = Vec::with_capacity(frames.len());
     for f in frames {
-        let (Ok(cell), Ok(head)) = (f.cell.try_into(), f.head.try_into()) else {
-            continue;
+        let ok = |n: &str| {
+            f.pairs
+                .iter()
+                .all(|(h, a)| render(n, h, laws) == want(&f.frame, h, a))
         };
         let new = match &f.frame {
-            Frame::Before(b) => format!("{b} ~"),
-            Frame::After(sk, def) => format!("~ {}", harmonic.get(sk.as_str()).unwrap_or(def)),
+            Frame::Before(b) => Some(format!("{b} ~")).filter(|n| ok(n)),
+            Frame::After(sk, def) => harmonic
+                .get(sk.as_str())
+                .map(|t| format!("~ {t}"))
+                .filter(|n| ok(n))
+                .or_else(|| Some(format!("~ {def}")).filter(|n| ok(n))),
         };
-        let counts = vec![(0, u32::try_from(f.pairs.len()).unwrap_or(1).max(1))].into();
-        let rules = vec![Rule {
+        let Some(new) = new else { continue };
+        let n = u32::try_from(f.pairs.len()).unwrap_or(1).max(1);
+        let rule = Rule {
             ending: "".into(),
-            counts,
+            counts: vec![(0, n)].into(),
             regular: true,
-        }]
-        .into();
-        let change = Some(Choice {
-            side: Side::End,
-            rules,
-            exceptions: (&[][..]).into(),
-        });
+        };
         out.push(Relation {
-            cell,
-            from: vec![head].into(),
+            cell: f.cell,
+            from: vec![f.head].into(),
             changes: vec![("~".into(), new.into())].into(),
-            change,
+            change: Some(Choice {
+                side: Side::End,
+                rules: vec![rule].into(),
+                exceptions: (&[][..]).into(),
+            }),
             listed: false,
             analogy: None,
         });
@@ -220,15 +250,18 @@ pub(crate) fn relations<'s>(
     out
 }
 
-fn mw_cluster(cell: usize, frame: Frame, pairs: Vec<TailPair>, heads: Heads) -> Cluster {
+fn render(new: &str, head: &str, laws: Option<&Program<'_>>) -> String {
+    let lawful = |c: char| c.is_uppercase() || c == pattern::FRONT;
+    match laws.filter(|_| new.chars().any(lawful)) {
+        None => pattern::fill(new, &[head]),
+        Some(laws) => pattern::unmarked(&laws.apply(&pattern::fill_marked(new, &[head]))).0,
+    }
+}
+
+fn mw_cluster(cell: usize, frame: Frame, pairs: Vec<Pair>, heads: Heads) -> Cluster {
     Cluster {
         existing: None,
-        frames: vec![PhraseFrame {
-            cell,
-            head: 0,
-            frame,
-            pairs,
-        }],
+        frames: vec![(cell, frame, pairs)],
         heads,
         min: cell,
     }
@@ -267,22 +300,25 @@ fn detect(o: &Orthography<'_>, c: usize, obs: &[(usize, &Written)], n: usize) ->
             pre.entry(p).or_default().push((wi, h, "", f.casing));
         }
         if let Some((h, t)) = s.split_once(' ').filter(|(h, _)| !h.is_empty()) {
-            let e = suf.entry(skel(o, t)).or_default();
-            e.push((wi, h, t, f.casing));
+            suf.entry(skel(o, t))
+                .or_default()
+                .push((wi, h, t, f.casing));
         }
     }
     suf.retain(|k, _| k.chars().any(|ch| ch != '\0' && ch != ' '));
     let best_pre = modal(pre, Vec::len).map(|(k, v)| (k.to_string(), v));
     for (is_pre, hit) in [(true, best_pre), (false, modal(suf, Vec::len))] {
         let Some((key, rows)) = hit else { continue };
-        let ok = rows.len() >= MIN_OBS && share(rows.len(), obs.len()) >= FRAME_SHARE;
-        if !ok || rows.first().is_none_or(|r| rows.iter().all(|x| x.1 == r.1)) {
+        if rows.len() < MIN_OBS
+            || share(rows.len(), obs.len()) < FRAME_SHARE
+            || rows.first().is_none_or(|r| rows.iter().all(|x| x.1 == r.1))
+        {
             continue;
         }
         let (mut heads, mut pairs, mut afters) = (Heads::new(), Vec::new(), BTreeMap::new());
         for &(wi, h, a, cs) in &rows {
             heads.insert(wi, plain(h, cs));
-            pairs.push(TailPair(h.into(), a.into()));
+            pairs.push((h.into(), a.into()));
             *afters.entry(a).or_insert(0usize) += 1;
         }
         let def = modal(afters, |k| *k).map_or_else(String::new, |(a, _)| a.into());
@@ -296,13 +332,13 @@ fn detect(o: &Orthography<'_>, c: usize, obs: &[(usize, &Written)], n: usize) ->
     None
 }
 
-/// Greedy agglomerative clustering, highest [`MergeRank`] first so `shared >= 2`
-/// merges snowball coverage before `shared == 1` merges run. Distinct existing
-/// 1-word cells never merge; `shared == 1` requires exact match off `lemma`.
+/// Greedy agglomerative clustering by `(shared, has_existing, -lo, -hi)`.
+/// Rejects any merge whose heads conflict; `shared == 1` requires non-`lemma`.
 fn merge_clusters(clusters: &mut Vec<Cluster>, lemma: Option<usize>) {
-    let rank = |a: &Cluster, b: &Cluster| -> Option<MergeRank> {
-        let two_ex = a.existing.is_some() && b.existing.is_some();
-        if two_ex || (a.frames.is_empty() && b.frames.is_empty()) {
+    let rank = |a: &Cluster, b: &Cluster| {
+        if (a.existing.is_some() && b.existing.is_some())
+            || (a.frames.is_empty() && b.frames.is_empty())
+        {
             return None;
         }
         let (mut shared, mut equal) = (0usize, 0usize);
@@ -313,16 +349,19 @@ fn merge_clusters(clusters: &mut Vec<Cluster>, lemma: Option<usize>) {
             }
         }
         let is_lem = lemma.is_some_and(|l| a.existing == Some(l) || b.existing == Some(l));
-        let bad = shared == 0 || (shared == 1 && (equal != 1 || is_lem));
-        if bad || share(equal, shared) < SAME_SHARE {
+        if shared == 0 || equal != shared || (shared == 1 && is_lem) {
             return None;
         }
         let ex = a.existing.is_some() || b.existing.is_some();
-        let (lo, hi) = (Reverse(a.min.min(b.min)), Reverse(a.min.max(b.min)));
-        Some(MergeRank(shared, ex, equal, lo, hi))
+        Some((
+            shared,
+            ex,
+            Reverse(a.min.min(b.min)),
+            Reverse(a.min.max(b.min)),
+        ))
     };
     loop {
-        let mut best: Option<(MergeRank, usize, usize)> = None;
+        let mut best = None;
         for (i, ci) in clusters.iter().enumerate() {
             for (j, cj) in clusters.iter().enumerate().skip(i + 1) {
                 best = best.max(rank(ci, cj).map(|r| (r, i, j)));
@@ -343,9 +382,9 @@ fn merge_clusters(clusters: &mut Vec<Cluster>, lemma: Option<usize>) {
 
 /// Replace alternating vowels in a pooled trailing clitic with the smallest
 /// harmony class covering them, keeping it only if it beats the modal literal.
-fn resolve_harmonic(pairs: &[&TailPair], laws: &Program<'_>, classes: &Classes) -> Option<String> {
+fn resolve_harmonic(pairs: &[&Pair], laws: &Program<'_>, classes: &Classes) -> Option<String> {
     let mut surfaces: BTreeMap<&str, usize> = BTreeMap::new();
-    for TailPair(_, a) in pairs {
+    for (_, a) in pairs {
         *surfaces.entry(a).or_default() += 1;
     }
     let len = pairs.first().map_or(0, |p| p.1.chars().count());
@@ -374,9 +413,7 @@ fn resolve_harmonic(pairs: &[&TailPair], laws: &Program<'_>, classes: &Classes) 
         );
     }
     let tmpl = format!("~ {cand}");
-    let hit = |TailPair(h, a): &&TailPair| {
-        pattern::unmarked(&laws.apply(&pattern::fill_marked(&tmpl, &[h]))).0 == format!("{h} {a}")
-    };
+    let hit = |(h, a): &&Pair| render(&tmpl, h, Some(laws)) == format!("{h} {a}");
     let got = share(pairs.iter().copied().filter(hit).count(), pairs.len());
     (cand.chars().any(char::is_uppercase) && got > best_lit && got >= FRAME_SHARE).then_some(cand)
 }
@@ -384,22 +421,23 @@ fn resolve_harmonic(pairs: &[&TailPair], laws: &Program<'_>, classes: &Classes) 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use flexion::{Casing, Orthography};
 
-    fn word(lemma: &str, cells: &str) -> Word {
-        let cell = |s: &str| {
-            (!s.is_empty())
-                .then(|| plain(s, Casing::Lower))
-                .into_iter()
-                .collect()
-        };
-        Word::for_test(lemma.into(), cells.split('|').map(cell).collect())
+    fn ortho(vowels: &'static str) -> Orthography<'static> {
+        Orthography {
+            vowels,
+            ..Default::default()
+        }
     }
-
-    fn shape(cells: usize, lemma_cell: Option<usize>) -> Shape {
+    fn word(cells: &str) -> Word {
+        let lem = cells.split('|').next().unwrap_or("");
+        let f = |s: &str| (!s.is_empty()).then(|| plain(s, Casing::Lower)).into_iter();
+        let cs = cells.split('|').map(|s| f(s).collect()).collect();
+        Word::for_test(lem.into(), cs)
+    }
+    fn shape(cells: usize) -> Shape {
         Shape {
             cells,
-            lemma_cell,
+            lemma_cell: Some(0),
             capitalized: false,
             inherent: vec![],
             coordinates: (0..cells).map(|c| vec![c as u16]).collect(),
@@ -414,78 +452,50 @@ mod tests {
     }
 
     #[test]
-    fn frame_detection_handles_harmony_skeleton_and_skips_mixed_or_dense_cells() {
-        let o = Orthography {
-            vowels: "aeıioöuü",
-            ..Orthography::default()
-        };
-        let mut words = vec![
-            word("almak", "almak|alır mı|alacak|no al"),
-            word("gelmek", "gelmek|gelir mi|gelir idi|no gel"),
-            word("görmek", "görmek|görür mü|görecek|no gör"),
-            word("kalmak", "kalmak|kalır mı|kalır idi|no kal"),
-            word("bilmek", "bilmek|||no bil"),
-            word("vermek", "vermek|||no ver"),
-            word("satmak", "satmak|||"),
-        ];
-        let mut sh = shape(4, Some(0));
-        let frames = factor(&o, &mut words, &mut sh);
-        assert_eq!(frames.len(), 1);
-        assert_eq!(frames[0].cell, 1);
-        assert!(matches!(&frames[0].frame, Frame::After(skel, _) if skel == "m\0"));
-        assert!(words.iter().take(4).all(|w| !w.cells[2].is_empty()));
-        assert!(words.iter().take(6).all(|w| !w.cells[3].is_empty()));
-    }
+    fn detection_and_pooling_handle_harmony_fill_existing_and_internal_heads() {
+        let mut ws = [
+            "almak|alır mı|alacak|no al",
+            "gelmek|gelir mi|gelir idi|no gel",
+            "görmek|görür mü|görecek|no gör",
+            "kalmak|kalır mı|kalır idi|no kal",
+            "bilmek|||no bil",
+            "vermek|||no ver",
+            "satmak|||",
+        ]
+        .map(word);
+        let fs = factor(&ortho("aeıioöuü"), &mut ws, &mut shape(4));
+        assert_eq!(fs.len(), 1);
+        assert!(matches!((fs[0].cell, &fs[0].frame), (1, Frame::After(s, _)) if s == "m\0"));
+        assert!(ws[..4].iter().all(|w| !w.cells[2].is_empty()));
+        assert!(ws[..6].iter().all(|w| !w.cells[3].is_empty()));
 
-    #[test]
-    fn pools_into_existing_and_internal_head_cells() {
-        let o = Orthography {
-            vowels: "aeiouyäö",
-            ..Orthography::default()
-        };
-        let mut words = vec![
-            word("a", "aa|anut||olemme aneet|"),
-            word("b", "ba|bnut|oli bnut|olemme bneet|eivät olisi bneet"),
-            word("c", "ca||oli cnut|olemme cneet|eivät olisi cneet"),
-            word("d", "da|dnut|oli dnut||eivät olisi dneet"),
-            word("e", "ea||||"),
-            word("f", "fa||||"),
-        ];
-        let mut sh = shape(5, Some(0));
-        let frames = factor(&o, &mut words, &mut sh);
-        let head = |c| frames.iter().find(|f| f.cell == c).map(|f| f.head);
-        assert_eq!((frames.len(), sh.cells), (3, 6));
-        assert_eq!((head(2), head(3), head(4)), (Some(1), Some(5), Some(5)));
-        let got = |w: usize, c: usize| words[w].cells[c].first().map(|x| x.letters.as_str());
+        let mut ws = [
+            "aa|anut||olemme aneet|",
+            "ba|bnut|oli bnut|olemme bneet|eivät olisi bneet",
+            "ca||oli cnut|olemme cneet|eivät olisi cneet",
+            "da|dnut|oli dnut||eivät olisi dneet",
+            "ea||||",
+            "fa||||",
+        ]
+        .map(word);
+        let mut sh = shape(5);
+        let fs = factor(&ortho("aeiouyäö"), &mut ws, &mut sh);
+        let hd = |c| fs.iter().find(|f| f.cell == c).map(|f| f.head);
+        let g = |w: usize, c: usize| ws[w].cells[c].first().map(|x| x.letters.as_str());
         assert_eq!(
-            (got(2, 1), got(0, 5), got(3, 5)),
-            (Some("cnut"), Some("aneet"), Some("dneet"))
+            (fs.len(), sh.cells, hd(2), hd(3), hd(4)),
+            (3, 6, Some(1), Some(5), Some(5))
         );
-        assert!(
-            words
-                .iter()
-                .all(|w| w.cells[2..5].iter().all(Vec::is_empty))
+        assert_eq!(
+            [g(2, 1), g(0, 5), g(3, 5)],
+            [Some("cnut"), Some("aneet"), Some("dneet")]
         );
+        assert!(ws.iter().all(|w| w.cells[2..5].iter().all(Vec::is_empty)));
     }
 
     #[test]
-    fn emitted_relations_rebuild_fixed_and_harmonic_training_forms() {
-        let o = Orthography {
-            vowels: "aeıioöuü",
-            ..Orthography::default()
-        };
-        let mut words = vec![
-            word("almak", "almak|alacak|alacak mı||no alacak"),
-            word("gelmek", "gelmek|gelecek|gelecek mi|gelecek mi|no gelecek"),
-            word("görmek", "görmek|görecek|görecek mi|görecek mi|no görecek"),
-            word("kalmak", "kalmak|kalacak|kalacak mı||no kalacak"),
-            word("bilmek", "bilmek||||"),
-            word("vermek", "vermek||||"),
-            word("satmak", "satmak||||"),
-        ];
-        let mut sh = shape(5, Some(0));
-        let frames = factor(&o, &mut words, &mut sh);
-        assert_eq!(sh.cells, 5);
+    fn emitted_relations_rebuild_all_supporting_rows_and_reject_mismatches() {
+        let o = ortho("aeıioöuü");
         let map = "ei ii ıı aı öü üü ou uu"
             .split_whitespace()
             .filter_map(|p| Some(('I', Some(p.chars().next()?), p.chars().nth(1)?)))
@@ -496,16 +506,76 @@ mod tests {
             map,
             adjacent: false,
         }])
-        .expect("harmony program");
-        let rels = relations(&frames, Some((&rules, &[('I', "iıüu".chars().collect())])));
-        let told = |c, h| {
-            rels.iter()
-                .find(|r| r.cell == c)?
-                .told(h, 0.0, Some(&rules))
-                .map(|t| t.0)
+        .expect("harmony");
+        let cls = [('I', "iıüu".chars().collect())];
+        let run = |rows: &[&str], l: bool| {
+            let mut ws: Vec<_> = rows.iter().copied().map(word).collect();
+            let fs = factor(&o, &mut ws, &mut shape(5));
+            let rs = relations(&fs, l.then_some((&rules, cls.as_slice())));
+            (fs, rs)
         };
-        assert_eq!(told(3, "alacak").as_deref(), Some("alacak mı"));
-        assert_eq!(told(3, "gelecek").as_deref(), Some("gelecek mi"));
-        assert_eq!(told(4, "alacak").as_deref(), Some("no alacak"));
+        let chk = |rs: &[Relation<'_>], c, h, l: bool, w: Option<&str>| {
+            let r = rs.iter().find(|r| r.cell == c);
+            let got = r.and_then(|r| r.told(h, 0.0, l.then_some(&rules)));
+            assert_eq!(got.map(|x| x.0).as_deref(), w);
+        };
+        let base = [
+            "almak|alacak|alacak mı||no alacak",
+            "gelmek|gelecek|gelecek mi|gelecek mi|no gelecek",
+            "görmek|görecek|görecek mi|görecek mi|no görecek",
+            "kalmak|kalacak|kalacak mı||no kalacak",
+            "bilmek||||",
+            "vermek||||",
+            "satmak||||",
+        ];
+        let (fs, rs) = run(&base, true);
+        assert_eq!(rs.len(), 3);
+        for f in &fs {
+            for (h, a) in &f.pairs {
+                let w = want(&f.frame, h, a);
+                chk(&rs, f.cell, h, true, Some(&w));
+            }
+        }
+        chk(&rs, 3, "alacak", true, Some("alacak mı"));
+        let (mut mis, mut fix) = (base, base);
+        mis[2] = "görmek|görecek|görecek mı|görecek mi|no görecek";
+        fix[0] = "almak|alacak|alacak mı|alacak mi|no alacak";
+        fix[2] = "görmek|görecek|görecek mi||no görecek";
+        for (rows, l, c, h, w) in [
+            (&base, false, 2, "alacak", None),
+            (&base, false, 3, "gelecek", Some("gelecek mi")),
+            (&mis, true, 2, "görecek", None),
+            (&mis, true, 3, "görecek", Some("görecek mi")),
+            (&fix, true, 2, "alacak", Some("alacak mı")),
+            (&fix, true, 3, "alacak", Some("alacak mi")),
+            (&fix, true, 3, "gelecek", Some("gelecek mi")),
+        ] {
+            chk(&run(rows, l).1, c, h, l, w);
+        }
+    }
+
+    #[test]
+    fn rejects_conflicting_head_merge_and_unrepresentable_head() {
+        let o = Orthography::default();
+        for (n, ex, h) in [(40usize, "went", "gone"), (34, "se va", "vaya")] {
+            let row = |i| match i {
+                0..19 => format!("l{i}|h{i}|no h{i}"),
+                19 => format!("l19|{ex}|no {h}"),
+                _ => format!("l{i}||"),
+            };
+            let mut ws: Vec<_> = (0..n).map(|i| word(&row(i))).collect();
+            let rs = relations(&factor(&o, &mut ws, &mut shape(3)), None);
+            let rel = rs.iter().find(|r| r.cell == 2).expect("rel");
+            let ret = &ws[19].cells[usize::from(rel.from[0])][0].letters;
+            let want = format!("no {h}");
+            assert_eq!(rel.told(ret, 0.0, None).map(|x| x.0), Some(want));
+        }
+        let n = usize::from(u16::MAX) + 1;
+        let mut ws = ["l0|no h0", "l1|no h1", "l2|", "l3|"].map(word);
+        ws.iter_mut().for_each(|w| w.cells.resize(n, vec![]));
+        let mut sh = shape(n);
+        let fs = factor(&o, &mut ws, &mut sh);
+        assert_eq!((fs.len(), relations(&fs, None).len(), sh.cells), (0, 0, n));
+        assert_eq!(ws[0].cells[1][0].letters, "no h0");
     }
 }

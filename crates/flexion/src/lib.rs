@@ -312,7 +312,7 @@ macro_rules! changes {
 /// ```
 #[macro_export]
 macro_rules! relation {
-    ($cell:ident, [$($from:ident),*], [$(($old:literal, $new:literal)),*], none, $listed:literal, $analogy:expr) => {
+    ($cell:path, [$($from:path),*], [$(($old:literal, $new:literal)),*], none, $listed:literal, $analogy:expr) => {
         $crate::Relation {
             cell: $cell,
             from: ::std::borrow::Cow::Borrowed(&[$($from),*]),
@@ -322,7 +322,7 @@ macro_rules! relation {
             analogy: $analogy,
         }
     };
-    ($cell:ident, [$($from:ident),*], [$(($old:literal, $new:literal)),*], rules { $($rules:tt)* } listed { $($words:tt)* }, $listed:literal, $analogy:expr) => {
+    ($cell:path, [$($from:path),*], [$(($old:literal, $new:literal)),*], rules { $($rules:tt)* } listed { $($words:tt)* }, $listed:literal, $analogy:expr) => {
         $crate::Relation {
             cell: $cell,
             from: ::std::borrow::Cow::Borrowed(&[$($from),*]),
