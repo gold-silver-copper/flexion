@@ -515,10 +515,24 @@ pub(crate) struct Inflection<'g, 'a, 'w, P: Label> {
 }
 
 impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
+    /// Total cells stored in paradigms and relations (public + internal heads).
+    pub fn total_cells(&self) -> usize {
+        let rel = self
+            .relations
+            .iter()
+            .flat_map(|r| r.from.iter().chain(Some(&r.cell)));
+        let slot = self.slots.iter().flat_map(|s| s.cells.iter());
+        let end = |&c: &u16| usize::from(c) + 1;
+        rel.chain(slot).map(end).max().unwrap_or(0).max(self.cells)
+    }
+
     /// The forms of `cell` for `lemma`, likeliest first, given what the
     /// caller knows (readings that disagree with it are dropped, unless all
     /// do).
     pub fn candidates(&self, lemma: &str, cell: usize, known: &Known<'_>) -> Vec<Candidate<'_>> {
+        if cell >= self.cells {
+            return Vec::new();
+        }
         let given = self.informative(lemma, known);
         let known = Known {
             forms: &given,

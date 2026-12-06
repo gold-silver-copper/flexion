@@ -62,6 +62,7 @@ const SOURCE: &[(&str, &str)] = sources![
     "lib.rs",
     "measure.rs",
     "par.rs",
+    "phrase.rs",
     "pipeline.rs",
     "relations.rs",
     "saved.rs",

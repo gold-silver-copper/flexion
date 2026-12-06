@@ -145,6 +145,7 @@ pub mod length;
 pub mod marks;
 pub mod measure;
 pub mod par;
+pub(crate) mod phrase;
 pub mod pipeline;
 pub mod print;
 pub mod relations;

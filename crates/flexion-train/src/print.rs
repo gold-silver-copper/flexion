@@ -206,8 +206,10 @@ fn prune(dir: &Path, keep: &std::collections::HashSet<std::path::PathBuf>) -> Re
 /// (the last feature of a group runs across), each cell's constant name.
 struct Layout {
     rows: Vec<Row>,
-    /// Per cell, its constant (`GEN_PL`).
+    /// Per cell (public, then any internal head cells), its constant (`GEN_PL`, `HEAD_0`).
     names: Vec<String>,
+    /// Count of public cells exported in `pub mod cell`.
+    public: usize,
 }
 
 struct Row {
@@ -218,7 +220,7 @@ struct Row {
 }
 
 impl Layout {
-    fn new(cells: &Cells<'_>) -> Layout {
+    fn new(cells: &Cells<'_>, total: usize) -> Layout {
         let mut rows: Vec<Row> = Vec::new();
         let mut names = vec![String::new(); cells.total];
         let short = |v: &Value| v.short.replace(['.', '-', ' '], "_");
@@ -265,7 +267,27 @@ impl Layout {
                 });
             }
         }
-        Layout { rows, names }
+        for (k, c) in (cells.total..total).enumerate() {
+            names.push(format!("HEAD_{k}"));
+            rows.push(Row {
+                label: format!("_head_{k}"),
+                columns: Vec::new(),
+                cells: vec![c],
+            });
+        }
+        Layout {
+            rows,
+            names,
+            public: cells.total,
+        }
+    }
+
+    fn head_use(&self) -> &'static str {
+        if self.names.len() > self.public {
+            "use super::head::*;\n"
+        } else {
+            ""
+        }
     }
 
     /// A cell's constant.
@@ -320,7 +342,7 @@ impl Layout {
 /// Each cell's name: its constant in lowercase, after its group's name
 /// (`present_ind_act_1_sg`, `noun_gen_pl`).
 pub fn cell_names(cells: &Cells<'_>) -> Vec<String> {
-    let mut names: Vec<String> = Layout::new(cells)
+    let mut names: Vec<String> = Layout::new(cells, cells.total)
         .names
         .into_iter()
         .map(|n| n.to_lowercase())
@@ -438,14 +460,14 @@ fn grammar_files(
     learned: &Learned<'_>,
     cells: &Cells<'_>,
 ) -> Vec<(String, String)> {
-    let layout = &Layout::new(cells);
+    let g = &learned.grammar;
+    let layout = &Layout::new(cells, g.total_cells());
     let dir = format!("src/{}", spec.name);
     let doc = format!(
         "{} {}",
         lang.display,
         spec.doc.trim_end_matches('.').to_lowercase()
     );
-    let g = &learned.grammar;
     let (ty, one, many) = kind(spec);
     let variants = unique(g.paradigms.iter().map(|p| variant(&p.name)));
     let name_of = |p: u16| variants.get(usize::from(p)).cloned().unwrap_or_default();
@@ -489,10 +511,17 @@ fn grammar_files(
     let _ = writeln!(m, "\npub use paradigms::{ty};\n");
     m.push_str("use flexion::{Candidate, Grammar, Known, Reading};\nuse std::borrow::Cow;\n\n");
     m.push_str("/// Each cell's place in a paradigm.\n#[allow(dead_code)]\npub mod cell {\n");
-    for (i, name) in layout.names.iter().enumerate() {
+    for (i, name) in layout.names.iter().take(layout.public).enumerate() {
         let _ = writeln!(m, "    pub const {name}: u16 = {i};");
     }
     m.push_str("}\n\n");
+    if !layout.head_use().is_empty() {
+        m.push_str("#[allow(dead_code)]\nmod head {\n");
+        for (i, name) in layout.names.iter().enumerate().skip(layout.public) {
+            let _ = writeln!(m, "    pub(super) const {name}: u16 = {i};");
+        }
+        m.push_str("}\n\n");
+    }
     let some = |on: bool, value: &str| {
         if on {
             format!("Some({value})")
@@ -818,7 +847,7 @@ fn grammar_files(
             par.affix.is_some() || mine != taken
         };
         let like = parent.map_or(String::new(), |q| {
-            let own: Vec<String> = (0..g.cells)
+            let own: Vec<String> = (0..layout.names.len())
                 .filter(|&c| differs(c))
                 .map(|c| {
                     layout
@@ -966,8 +995,9 @@ fn grammar_files(
     }
     // relations.rs
     if !g.relations.is_empty() {
+        let heads = layout.head_use();
         let mut r = format!(
-            "//! Where a cell's form comes from: another cell's form of the word, changed.\n//! A {one} that writes `derived` in a cell takes the form this way, and so\n//! does a word whose form of the other cell is listed but not this one's.\n//! Each relation lists its changes, as patterns around the letters they keep\n//! (`(\"~ī\", \"~istī\")`, numbered in order; one writing `‹` meets the\n//! form's front through the sound laws, the augment's `(\"~ि\", \"अ‹~्\")`), and\n//! the rules on that form's ending choosing one.\n\nuse super::cell::*;\nuse flexion::{{Relation, relation}};\n\n// Each relation: its cell, the cells it comes from (by the word's feature,\n// in order, if several), its changes, then the rules choosing one and the\n// words they get wrong (`none`: the form itself), whether it tells listed\n// words' forms, and the pair of cells it is by analogy with.\npub(super) static RELATIONS: [Relation<'static>; {}] = [\n",
+            "//! Where a cell's form comes from: another cell's form of the word, changed.\n//! A {one} that writes `derived` in a cell takes the form this way, and so\n//! does a word whose form of the other cell is listed but not this one's.\n//! Each relation lists its changes, as patterns around the letters they keep\n//! (`(\"~ī\", \"~istī\")`, numbered in order; one writing `‹` meets the\n//! form's front through the sound laws, the augment's `(\"~ि\", \"अ‹~्\")`), and\n//! the rules on that form's ending choosing one.\n\nuse super::cell::*;\n{heads}use flexion::{{Relation, relation}};\n\n// Each relation: its cell, the cells it comes from (by the word's feature,\n// in order, if several), its changes, then the rules choosing one and the\n// words they get wrong (`none`: the form itself), whether it tells listed\n// words' forms, and the pair of cells it is by analogy with.\npub(super) static RELATIONS: [Relation<'static>; {}] = [\n",
             g.relations.len()
         );
         for rel in g.relations.iter() {
@@ -1168,8 +1198,9 @@ fn stems_file<P: flexion::Label, A: flexion::Label, F: flexion::Label>(
     layout: &Layout,
     one: &str,
 ) -> String {
+    let heads = layout.head_use();
     let mut s = format!(
-        "//! The stem slots: the cells a word builds on one stem, learned from the\n//! words that put different stems in different cells; and the ending tables a\n//! word that lists its stem for a slot (see `irregular.rs`) builds the slot's\n//! cells with: per cell of the slot, in the slot's order, a tab after each, a\n//! {one}'s pattern with the slot's stem as its one piece (`~`), the stem being\n//! what every cell's form keeps of the word and what all its endings begin\n//! with. Each table is named after the commonest word built with it.\n\nuse super::cell::*;\nuse flexion::{{EndingTable, Slot}};\nuse std::borrow::Cow;\n\n"
+        "//! The stem slots: the cells a word builds on one stem, learned from the\n//! words that put different stems in different cells; and the ending tables a\n//! word that lists its stem for a slot (see `irregular.rs`) builds the slot's\n//! cells with: per cell of the slot, in the slot's order, a tab after each, a\n//! {one}'s pattern with the slot's stem as its one piece (`~`), the stem being\n//! what every cell's form keeps of the word and what all its endings begin\n//! with. Each table is named after the commonest word built with it.\n\nuse super::cell::*;\n{heads}use flexion::{{EndingTable, Slot}};\nuse std::borrow::Cow;\n\n"
     );
     let _ = writeln!(
         s,
@@ -1379,6 +1410,7 @@ fn accent_file(
     );
     if a.circumflex.iter().any(|c| !c.is_empty()) || !a.long_finals.is_empty() {
         s.push_str("use super::cell::*;\n");
+        s.push_str(layout.head_use());
     }
     s.push('\n');
     // The pattern table macro (no patterns need none).

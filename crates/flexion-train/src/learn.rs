@@ -96,11 +96,11 @@ pub struct Stats {
 
 /// One dictionary word, read.
 #[derive(Clone)]
-struct Word {
+pub(crate) struct Word {
     /// What it is looked up by: its letters, folded (`fox`).
     key: String,
     /// Its letters as the dictionary writes them (`fōx`).
-    letters: String,
+    pub(crate) letters: String,
     /// Senses of its dictionary entry.
     senses: u16,
     /// How many of the dictionaries have the word.
@@ -114,7 +114,23 @@ struct Word {
     /// say).
     inherent: Vec<u8>,
     /// Per cell, its forms (letters and stress), the usual one first.
-    cells: Vec<Vec<Written>>,
+    pub(crate) cells: Vec<Vec<Written>>,
+}
+
+#[cfg(test)]
+impl Word {
+    pub(crate) fn for_test(letters: String, cells: Vec<Vec<Written>>) -> Word {
+        Word {
+            key: letters.clone(),
+            letters,
+            senses: 1,
+            dictionaries: 1,
+            vulgar: false,
+            entry: true,
+            inherent: Vec::new(),
+            cells,
+        }
+    }
 }
 
 /// A word's analysis: its paradigm signature.
@@ -282,6 +298,10 @@ pub fn learn<'s>(
             }
         }
     }
+    let public_cells = shape.cells;
+    let mut shape = shape.clone();
+    let phrase_frames = crate::phrase::factor(&orthography, &mut words, &mut shape);
+    let shape = &shape;
     let found = referrals(&words, shape);
     let mut analyses: Vec<Analyzed> = words.iter().map(analyze).collect();
     reduplicate(&mut analyses, shape.cells);
@@ -393,6 +413,11 @@ pub fn learn<'s>(
     let root = shape.lemma_cell.unwrap_or(0);
     let through = program.as_ref().map(|p| (p, classes.as_slice()));
     let mut relations = crate::relations::learn(&usual, shape.cells, root, settings, through);
+    let phrase_relations = crate::phrase::relations(&phrase_frames, through);
+    if !phrase_relations.is_empty() {
+        relations.retain(|r| !phrase_relations.iter().any(|q| q.cell == r.cell));
+        relations.extend(phrase_relations);
+    }
     if let Some((_, referrals)) = &found {
         relations.retain(|r| !referrals.iter().any(|q| q.cell == r.cell));
         relations.extend(referrals.iter().cloned());
@@ -438,9 +463,9 @@ pub fn learn<'s>(
         }
     }
     let prices = crate::bits::Prices::new(alphabet.len(), shape.cells);
-    let mut seen = vec![vec![false; shape.cells]; paradigms.len()];
+    let mut seen = vec![vec![false; public_cells]; paradigms.len()];
     for (w, &p) in words.iter().zip(&assignment) {
-        for (c, fs) in w.cells.iter().enumerate() {
+        for (c, fs) in w.cells.iter().take(public_cells).enumerate() {
             if let Some(slot) = seen.get_mut(usize::from(p)).and_then(|s| s.get_mut(c)) {
                 *slot |= !fs.is_empty();
             }
@@ -619,7 +644,7 @@ pub fn learn<'s>(
     trace.mark("accent and marks");
     let mut grammar = Grammar {
         orthography,
-        cells: shape.cells,
+        cells: public_cells,
         lemma_cell: shape.lemma_cell,
         capitalized: shape.capitalized,
         paradigms: Cow::Owned(paradigms),
@@ -663,12 +688,12 @@ pub fn learn<'s>(
             .is_some_and(|(_, separable, inseparable)| separable + inseparable > 0.0)
     };
     // The words made of two, validated on the words alone.
-    let lasts = last_members(&everyone, shape.cells, &split);
+    let lasts = last_members(&everyone, public_cells, &split);
     let missed = missed(&grammar, &everyone, &lasts);
     let missed = |head: &str| missed.contains(head);
     grammar.heads = heads(
         &everyone,
-        shape.cells,
+        public_cells,
         &wrong,
         &listed,
         &split,
@@ -3141,7 +3166,7 @@ fn roots(
     grammar: &Grammar<'_, u16, u16, u8>,
     listed: &[(String, usize, String)],
 ) -> Vec<(String, usize, String)> {
-    let order = crate::relations::order(&grammar.relations, grammar.cells);
+    let order = crate::relations::order(&grammar.relations, grammar.total_cells());
     let mut out = Vec::with_capacity(listed.len());
     for word in listed.chunk_by(|a, b| a.0 == b.0) {
         let Some((key, _, _)) = word.first() else {
