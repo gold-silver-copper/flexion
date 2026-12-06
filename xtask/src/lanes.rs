@@ -71,6 +71,10 @@ pub fn run(
     mut done: impl FnMut(&str, bool),
 ) -> Result<Vec<&'static str>, String> {
     jobs.sort_by(|a, b| cost(b.lang, kind).0.total_cmp(&cost(a.lang, kind).0));
+    let budget = (lanes > 1 && flexion_train::par::requested().is_none()).then(|| {
+        let cores = std::thread::available_parallelism().map_or(1, usize::from);
+        (cores / lanes).max(1)
+    });
     let mut running: Vec<(Job, Child, Instant)> = Vec::new();
     let mut failed = Vec::new();
     loop {
@@ -80,7 +84,7 @@ pub fn run(
                 break;
             };
             let job = jobs.remove(next);
-            let child = spawn(&job, wrap)?;
+            let child = spawn(&job, wrap, budget)?;
             eprintln!("{}: started, output in {}", job.lang, job.log.display());
             running.push((job, child, Instant::now()));
         }
@@ -110,7 +114,7 @@ pub fn run(
 
 /// Start `job`: this very binary (the file it was started from, even if a
 /// build has replaced it since), behind `wrap`.
-fn spawn(job: &Job, wrap: Option<&str>) -> Result<Child, String> {
+fn spawn(job: &Job, wrap: Option<&str>, budget: Option<usize>) -> Result<Child, String> {
     let me = PathBuf::from(format!("/proc/{}/exe", std::process::id()));
     let me = if me.exists() {
         me
@@ -126,6 +130,9 @@ fn spawn(job: &Job, wrap: Option<&str>) -> Result<Child, String> {
         }
         None => Command::new(&me),
     };
+    if let Some(budget) = budget {
+        command.env("FLEXION_THREADS", budget.to_string());
+    }
     if let Some(dir) = job.log.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }

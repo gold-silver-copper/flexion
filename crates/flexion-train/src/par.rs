@@ -1,18 +1,23 @@
 //! Work shared out over threads, with nested maps running inline.
 
 use std::cell::Cell;
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Fallback when the system cannot report available parallelism.
 pub const THREADS: usize = 8;
 
-/// Worker budget, optionally overridden by `FLEXION_THREADS`.
-pub fn threads() -> usize {
+/// Positive worker budget explicitly requested via `FLEXION_THREADS`.
+pub fn requested() -> Option<usize> {
     std::env::var("FLEXION_THREADS")
         .ok()
         .and_then(|v| v.parse::<usize>().ok())
         .filter(|&n| n > 0)
-        .unwrap_or_else(|| std::thread::available_parallelism().map_or(THREADS, usize::from))
+}
+
+/// Worker budget, optionally overridden by `FLEXION_THREADS`.
+pub fn threads() -> usize {
+    requested().unwrap_or_else(|| std::thread::available_parallelism().map_or(THREADS, usize::from))
 }
 
 thread_local! { static IN_PAR: Cell<bool> = const { Cell::new(false) }; }
@@ -33,46 +38,68 @@ impl Drop for InMap {
 
 /// `f` of every item, in the items' order, on at most [`threads()`] workers,
 /// each taking the next item when it finishes one (so a run of slow items
-/// doesn't hold back one thread's share). Nested maps run inline. A thread that
-/// panics panics the caller, with the same payload: a lost item is an
-/// error, never a shifted result.
+/// doesn't hold back one thread's share). Maps inside workers run inline.
+/// If callbacks panic, the caller resumes the lowest failing index's panic.
 pub fn map<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    let threads = if IN_PAR.get() || items.len() <= 1 {
-        1
-    } else {
-        threads().min(items.len())
-    };
+    if IN_PAR.get() || items.len() <= 1 {
+        return items.iter().map(f).collect();
+    }
+    map_workers(items, f, threads().min(items.len()))
+}
+
+fn map_workers<T: Sync, R: Send>(
+    items: &[T],
+    f: impl Fn(&T) -> R + Sync,
+    threads: usize,
+) -> Vec<R> {
     if threads <= 1 {
         let _guard = InMap::enter();
         return items.iter().map(f).collect();
     }
     let next = AtomicUsize::new(0);
     let seed = crate::current_seed();
-    let (f, next) = (&f, &next);
-    let done: Vec<Vec<(usize, R)>> = std::thread::scope(|scope| {
-        let handles: Vec<_> = (0..threads)
-            .map(|_| {
-                scope.spawn(move || {
-                    let _guard = InMap::enter();
-                    crate::with_seed(seed, || {
-                        let mut out = Vec::new();
-                        loop {
-                            let i = next.fetch_add(1, Ordering::Relaxed);
-                            let Some(item) = items.get(i) else {
-                                return out;
-                            };
-                            out.push((i, f(item)));
-                        }
-                    })
-                })
-            })
-            .collect();
+    let work = || {
+        let _guard = InMap::enter();
+        crate::with_seed(seed, || {
+            let mut out = Vec::new();
+            loop {
+                let i = next.fetch_add(1, Ordering::Relaxed);
+                let Some(item) = items.get(i) else {
+                    return Ok(out);
+                };
+                let value = catch_unwind(AssertUnwindSafe(|| f(item))).map_err(|e| (i, e))?;
+                out.push((i, value));
+            }
+        })
+    };
+    let done = std::thread::scope(|scope| {
+        let mut handles = Vec::new();
+        for _ in 0..threads {
+            match std::thread::Builder::new().spawn_scoped(scope, work) {
+                Ok(h) => handles.push(h),
+                Err(_) => break,
+            }
+        }
+        if handles.is_empty() {
+            return vec![work()];
+        }
         handles
             .into_iter()
-            .map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
+            .map(|h| h.join().unwrap_or_else(|e| resume_unwind(e)))
             .collect()
     });
-    let mut all: Vec<(usize, R)> = done.into_iter().flatten().collect();
+    let mut all = Vec::new();
+    let mut first = None;
+    for result in done {
+        match result {
+            Ok(batch) => all.extend(batch),
+            Err((i, e)) if first.as_ref().is_none_or(|(j, _)| i < *j) => first = Some((i, e)),
+            Err(_) => (),
+        }
+    }
+    if let Some((_, e)) = first {
+        resume_unwind(e);
+    }
     all.sort_unstable_by_key(|(i, _)| *i);
     all.into_iter().map(|(_, r)| r).collect()
 }
@@ -102,21 +129,26 @@ mod tests {
     fn small_maps_stay_on_the_caller() {
         let caller = std::thread::current().id();
         assert!(map::<(), _>(&[], |_| unreachable!()).is_empty());
-        assert_eq!(map(&[()], |_| std::thread::current().id()), [caller]);
+        assert_eq!(
+            map(&[()], |_| (std::thread::current().id(), IN_PAR.get())),
+            [(caller, false)]
+        );
     }
 
     #[test]
     fn panic_keeps_payload_and_restores_guard() {
-        for items in [&[1][..], &[1, 2]] {
+        let caller = std::thread::current().id();
+        for workers in [1, 2] {
             let err = std::panic::catch_unwind(|| {
-                map(items, |&i| {
-                    if i == 1 {
-                        let err =
-                            std::panic::catch_unwind(|| map(&[0], |_| std::panic::panic_any(42u8)));
+                map_workers(
+                    &[42u8, 43],
+                    |&i| {
+                        assert_eq!(std::thread::current().id() == caller, workers == 1);
                         assert!(IN_PAR.get());
-                        std::panic::resume_unwind(err.unwrap_err());
-                    }
-                })
+                        map(&[()], |_| std::panic::panic_any(i))
+                    },
+                    workers,
+                )
             })
             .unwrap_err();
             assert_eq!(err.downcast_ref::<u8>(), Some(&42));
