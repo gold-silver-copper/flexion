@@ -206,8 +206,10 @@ fn prune(dir: &Path, keep: &std::collections::HashSet<std::path::PathBuf>) -> Re
 /// (the last feature of a group runs across), each cell's constant name.
 struct Layout {
     rows: Vec<Row>,
-    /// Per cell, its constant (`GEN_PL`).
+    /// Per cell (public, then any internal head cells), its constant (`GEN_PL`, `HEAD_0`).
     names: Vec<String>,
+    /// Count of public cells exported in `pub mod cell`.
+    public: usize,
 }
 
 struct Row {
@@ -218,7 +220,7 @@ struct Row {
 }
 
 impl Layout {
-    fn new(cells: &Cells<'_>) -> Layout {
+    fn new(cells: &Cells<'_>, total: usize) -> Layout {
         let mut rows: Vec<Row> = Vec::new();
         let mut names = vec![String::new(); cells.total];
         let short = |v: &Value| v.short.replace(['.', '-', ' '], "_");
@@ -265,7 +267,19 @@ impl Layout {
                 });
             }
         }
-        Layout { rows, names }
+        for (k, c) in (cells.total..total).enumerate() {
+            names.push(format!("super::head::HEAD_{k}"));
+            rows.push(Row {
+                label: format!("_head_{k}"),
+                columns: Vec::new(),
+                cells: vec![c],
+            });
+        }
+        Layout {
+            rows,
+            names,
+            public: cells.total,
+        }
     }
 
     /// A cell's constant.
@@ -320,7 +334,7 @@ impl Layout {
 /// Each cell's name: its constant in lowercase, after its group's name
 /// (`present_ind_act_1_sg`, `noun_gen_pl`).
 pub fn cell_names(cells: &Cells<'_>) -> Vec<String> {
-    let mut names: Vec<String> = Layout::new(cells)
+    let mut names: Vec<String> = Layout::new(cells, cells.total)
         .names
         .into_iter()
         .map(|n| n.to_lowercase())
@@ -438,14 +452,14 @@ fn grammar_files(
     learned: &Learned<'_>,
     cells: &Cells<'_>,
 ) -> Vec<(String, String)> {
-    let layout = &Layout::new(cells);
+    let g = &learned.grammar;
+    let layout = &Layout::new(cells, g.total_cells());
     let dir = format!("src/{}", spec.name);
     let doc = format!(
         "{} {}",
         lang.display,
         spec.doc.trim_end_matches('.').to_lowercase()
     );
-    let g = &learned.grammar;
     let (ty, one, many) = kind(spec);
     let variants = unique(g.paradigms.iter().map(|p| variant(&p.name)));
     let name_of = |p: u16| variants.get(usize::from(p)).cloned().unwrap_or_default();
@@ -489,10 +503,17 @@ fn grammar_files(
     let _ = writeln!(m, "\npub use paradigms::{ty};\n");
     m.push_str("use flexion::{Candidate, Grammar, Known, Reading};\nuse std::borrow::Cow;\n\n");
     m.push_str("/// Each cell's place in a paradigm.\n#[allow(dead_code)]\npub mod cell {\n");
-    for (i, name) in layout.names.iter().enumerate() {
+    for (i, name) in layout.names.iter().take(layout.public).enumerate() {
         let _ = writeln!(m, "    pub const {name}: u16 = {i};");
     }
     m.push_str("}\n\n");
+    if layout.names.len() > layout.public {
+        m.push_str("#[allow(dead_code)]\nmod head {\n");
+        for (k, i) in (layout.public..layout.names.len()).enumerate() {
+            let _ = writeln!(m, "    pub(super) const HEAD_{k}: u16 = {i};");
+        }
+        m.push_str("}\n\n");
+    }
     let some = |on: bool, value: &str| {
         if on {
             format!("Some({value})")
@@ -818,7 +839,7 @@ fn grammar_files(
             par.affix.is_some() || mine != taken
         };
         let like = parent.map_or(String::new(), |q| {
-            let own: Vec<String> = (0..g.cells)
+            let own: Vec<String> = (0..layout.names.len())
                 .filter(|&c| differs(c))
                 .map(|c| {
                     layout
@@ -966,57 +987,10 @@ fn grammar_files(
     }
     // relations.rs
     if !g.relations.is_empty() {
-        let mut r = format!(
-            "//! Where a cell's form comes from: another cell's form of the word, changed.\n//! A {one} that writes `derived` in a cell takes the form this way, and so\n//! does a word whose form of the other cell is listed but not this one's.\n//! Each relation lists its changes, as patterns around the letters they keep\n//! (`(\"~ī\", \"~istī\")`, numbered in order; one writing `‹` meets the\n//! form's front through the sound laws, the augment's `(\"~ि\", \"अ‹~्\")`), and\n//! the rules on that form's ending choosing one.\n\nuse super::cell::*;\nuse flexion::{{Relation, relation}};\n\n// Each relation: its cell, the cells it comes from (by the word's feature,\n// in order, if several), its changes, then the rules choosing one and the\n// words they get wrong (`none`: the form itself), whether it tells listed\n// words' forms, and the pair of cells it is by analogy with.\npub(super) static RELATIONS: [Relation<'static>; {}] = [\n",
-            g.relations.len()
-        );
-        for rel in g.relations.iter() {
-            let from: Vec<&str> = rel.from.iter().map(|&c| layout.name(c)).collect();
-            let feature = match (rel.from.len(), feature_name) {
-                (n, Some(f)) if n > 1 => format!(" (by {}, in order)", f.to_lowercase()),
-                _ => String::new(),
-            };
-            let changes: Vec<String> = rel
-                .changes
-                .iter()
-                .map(|(old, new)| format!("({}, {})", Lit(old), Lit(new)))
-                .collect();
-            let change = rel.change.as_ref().map_or("none".to_string(), |choice| {
-                let mut listed = listed(choice, |l| l.to_string());
-                if !listed.is_empty() {
-                    listed = format!("\n{listed}    ");
-                }
-                format!(
-                    "rules {{\n{}    }} listed {{{listed}}}",
-                    rules(choice, |l| l.to_string())
-                )
-            });
-            let (analogy, why) = rel
-                .analogy
-                .map_or(("None".into(), String::new()), |(a, b)| {
-                    let (a, b) = (layout.name(a), layout.name(b));
-                    let how = if a == b {
-                        "as it is".to_string()
-                    } else {
-                        format!("changed as {a} is into {b}")
-                    };
-                    (
-                        format!("Some(({a}, {b}))"),
-                        format!(" Few or no words have it: {how}."),
-                    )
-                });
-            let _ = writeln!(
-                r,
-                "    // {cell}, from {}{feature}.{why}\n    relation!({cell}, [{}], [{}], {change}, {}, {analogy}),",
-                from.join(" or "),
-                from.join(", "),
-                changes.join(", "),
-                rel.listed,
-                cell = layout.name(rel.cell),
-            );
-        }
-        r.push_str("];\n");
-        files.push((format!("{dir}/relations.rs"), r));
+        files.push((
+            format!("{dir}/relations.rs"),
+            relations_file(&g.relations, layout, feature_name, one),
+        ));
     }
 
     if let Some(a) = &g.accent {
@@ -1158,6 +1132,66 @@ fn grammar_files(
         files.push((format!("{dir}/stems.rs"), stems_file(g, layout, one)));
     }
     files
+}
+
+/// A part of speech's `relations.rs`.
+fn relations_file(
+    relations: &[flexion::Relation<'_>],
+    layout: &Layout,
+    feature_name: Option<&str>,
+    one: &str,
+) -> String {
+    let mut r = format!(
+        "//! Where a cell's form comes from: another cell's form of the word, changed.\n//! A {one} that writes `derived` in a cell takes the form this way, and so\n//! does a word whose form of the other cell is listed but not this one's.\n//! Each relation lists its changes, as patterns around the letters they keep\n//! (`(\"~ī\", \"~istī\")`, numbered in order; one writing `‹` meets the\n//! form's front through the sound laws, the augment's `(\"~ि\", \"अ‹~्\")`), and\n//! the rules on that form's ending choosing one.\n\nuse super::cell::*;\nuse flexion::{{Relation, relation}};\n\n// Each relation: its cell, the cells it comes from (by the word's feature,\n// in order, if several), its changes, then the rules choosing one and the\n// words they get wrong (`none`: the form itself), whether it tells listed\n// words' forms, and the pair of cells it is by analogy with.\npub(super) static RELATIONS: [Relation<'static>; {}] = [\n",
+        relations.len()
+    );
+    for rel in relations {
+        let from: Vec<&str> = rel.from.iter().map(|&c| layout.name(c)).collect();
+        let feature = match (rel.from.len(), feature_name) {
+            (n, Some(f)) if n > 1 => format!(" (by {}, in order)", f.to_lowercase()),
+            _ => String::new(),
+        };
+        let changes: Vec<String> = rel
+            .changes
+            .iter()
+            .map(|(old, new)| format!("({}, {})", Lit(old), Lit(new)))
+            .collect();
+        let change = rel.change.as_ref().map_or("none".to_string(), |choice| {
+            let mut listed = listed(choice, |l| l.to_string());
+            if !listed.is_empty() {
+                listed = format!("\n{listed}    ");
+            }
+            format!(
+                "rules {{\n{}    }} listed {{{listed}}}",
+                rules(choice, |l| l.to_string())
+            )
+        });
+        let (analogy, why) = rel
+            .analogy
+            .map_or(("None".into(), String::new()), |(a, b)| {
+                let (a, b) = (layout.name(a), layout.name(b));
+                let how = if a == b {
+                    "as it is".to_string()
+                } else {
+                    format!("changed as {a} is into {b}")
+                };
+                (
+                    format!("Some(({a}, {b}))"),
+                    format!(" Few or no words have it: {how}."),
+                )
+            });
+        let _ = writeln!(
+            r,
+            "    // {cell}, from {}{feature}.{why}\n    relation!({cell}, [{}], [{}], {change}, {}, {analogy}),",
+            from.join(" or "),
+            from.join(", "),
+            changes.join(", "),
+            rel.listed,
+            cell = layout.name(rel.cell),
+        );
+    }
+    r.push_str("];\n");
+    r
 }
 
 /// A part of speech's `stems.rs`: its stem slots, each with its cells, and
@@ -2044,6 +2078,27 @@ Attribution: Wiktionary contributors, <https://en.wiktionary.org/>{attribution}.
 The rest of this crate's source code is licensed under MIT OR Apache-2.0.
 "
     )
+}
+
+#[cfg(test)]
+#[test]
+fn internal_head_uses_qualified_path_without_colliding_with_public_head_0() {
+    use crate::spec::Group;
+    let gs = ["lemma", "head_0"].map(|n| Group::new(n, "", &[], &[], &[]));
+    let groups = [0, 1]
+        .map(|i| GroupCells {
+            name: gs[i].name,
+            offset: i,
+            features: vec![],
+            group: &gs[i],
+        })
+        .into();
+    let layout = Layout::new(&Cells { groups, total: 2 }, 3);
+    let (a, b) = (1, 2);
+    let rel = flexion::relation!(a, [b], [("~", "no ~")], none, false, None);
+    let rels = relations_file(&[rel], &layout, None, "conjugation");
+    assert!(!rels.contains("use super::head::*;"));
+    assert!(rels.contains("relation!(HEAD_0, [super::head::HEAD_0],"));
 }
 
 #[cfg(all(test, unix))]

@@ -89,15 +89,20 @@ pub fn learn<'s>(
     };
     // A cell whose form is an earlier one's for nearly every word is that
     // cell's form, stated once (with all its forms); the tree is grown on
-    // the others.
-    let same = sameness(forms, cells, root);
+    // the others. Unattested cells are skipped.
+    let has: Vec<bool> = (0..cells)
+        .map(|c| forms.iter().any(|f| f.get(c).copied().flatten().is_some()))
+        .collect();
+    let same = sameness(forms, &has, root);
     // The tree, grown from the root: each time the cell told best from one
     // already in it.
     let mut parent: Vec<Option<usize>> = vec![None; cells];
     // The cells not in it yet: each with its best score so far, and source.
     // Scored over threads, a cell at a time: the same tree.
     let others: Vec<usize> = (0..cells)
-        .filter(|&c| c != root && same.get(c).copied().flatten().is_none())
+        .filter(|&c| {
+            c != root && has.get(c) == Some(&true) && same.get(c).copied().flatten().is_none()
+        })
         .collect();
     let mut waiting: Vec<(usize, (usize, usize), usize)> = others
         .iter()
@@ -149,12 +154,14 @@ const SAME_WORDS: usize = 5;
 
 /// Per cell, the earlier cell (not itself a copy) whose form it is for
 /// [`SAME_SHARE`] of the words having both: the one sharing it most often.
-fn sameness(forms: &[Vec<Option<&str>>], cells: usize, root: usize) -> Vec<Option<usize>> {
+fn sameness(forms: &[Vec<Option<&str>>], has: &[bool], root: usize) -> Vec<Option<usize>> {
+    let ok = |c: usize| has.get(c) == Some(&true);
     // Per cell, the earlier cells whose form it is for nearly every word,
     // with how many: found over threads.
-    let later: Vec<usize> = (0..cells).filter(|&c| c != root).collect();
+    let later: Vec<usize> = (0..has.len()).filter(|&c| c != root && ok(c)).collect();
     let like = crate::par::map(&later, |&c| -> Vec<(usize, usize)> {
         (0..c)
+            .filter(|&s| ok(s))
             .filter_map(|s| {
                 let both = forms.iter().filter_map(|f| {
                     Some((f.get(s).copied().flatten()?, f.get(c).copied().flatten()?))
@@ -170,7 +177,7 @@ fn sameness(forms: &[Vec<Option<&str>>], cells: usize, root: usize) -> Vec<Optio
             .collect()
     });
     // In order: of those, the one not itself another's, most words.
-    let mut same: Vec<Option<usize>> = vec![None; cells];
+    let mut same: Vec<Option<usize>> = vec![None; has.len()];
     for (&c, candidates) in later.iter().zip(like) {
         let best = candidates
             .into_iter()

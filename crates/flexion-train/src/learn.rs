@@ -96,11 +96,11 @@ pub struct Stats {
 
 /// One dictionary word, read.
 #[derive(Clone)]
-struct Word {
+pub(crate) struct Word {
     /// What it is looked up by: its letters, folded (`fox`).
     key: String,
     /// Its letters as the dictionary writes them (`fōx`).
-    letters: String,
+    pub(crate) letters: String,
     /// Senses of its dictionary entry.
     senses: u16,
     /// How many of the dictionaries have the word.
@@ -114,7 +114,23 @@ struct Word {
     /// say).
     inherent: Vec<u8>,
     /// Per cell, its forms (letters and stress), the usual one first.
-    cells: Vec<Vec<Written>>,
+    pub(crate) cells: Vec<Vec<Written>>,
+}
+
+#[cfg(test)]
+impl Word {
+    pub(crate) fn for_test(letters: String, cells: Vec<Vec<Written>>) -> Word {
+        Word {
+            key: letters.clone(),
+            letters,
+            senses: 1,
+            dictionaries: 1,
+            vulgar: false,
+            entry: true,
+            inherent: Vec::new(),
+            cells,
+        }
+    }
 }
 
 /// A word's analysis: its paradigm signature.
@@ -282,117 +298,158 @@ pub fn learn<'s>(
             }
         }
     }
-    let found = referrals(&words, shape);
-    let mut analyses: Vec<Analyzed> = words.iter().map(analyze).collect();
-    reduplicate(&mut analyses, shape.cells);
-    let mut feature_examples: Vec<(String, u8)> = Vec::new();
-    if let Some((f, referrals)) = &found {
-        for (w, a) in words.iter().zip(analyses.iter_mut()) {
-            let value = w.inherent.get(*f).copied().filter(|&v| v != u8::MAX);
-            let value = value.or_else(|| infer(w, referrals));
-            // Learned from the words whose forms it decides: those whose
-            // cells it chooses between differ.
-            let decides = referrals.iter().any(|r| {
-                let forms: Option<Vec<&str>> = r
-                    .from
-                    .iter()
-                    .map(|&c| first_form(w, usize::from(c)))
-                    .collect();
-                forms.is_some_and(|f| f.windows(2).any(|p| p.first() != p.get(1)))
-            });
-            if let Some(v) = value {
-                if decides {
-                    feature_examples.push((w.key.clone(), v));
+    let public_cells = shape.cells;
+    let base = crate::phrase::needs_laws(&orthography, &words, shape)
+        .then(|| (words.clone(), shape.clone(), trace.clone()));
+    let mut shape = shape.clone();
+    let (mut step, mut used, mut phrase_relations) = (0u8, Vec::new(), Vec::new());
+    if base.is_none() {
+        phrase_relations = crate::phrase::factor(&orthography, &mut words, &mut shape, None);
+    }
+    let (
+        (found, analyses, feature_choice, evidence),
+        (laws, program, paradigms, assignment, classes),
+    ) = loop {
+        let found = referrals(&words, &shape);
+        let mut analyses: Vec<Analyzed> = words.iter().map(analyze).collect();
+        reduplicate(&mut analyses, shape.cells);
+        let mut feature_examples: Vec<(String, u8)> = Vec::new();
+        if let Some((f, referrals)) = &found {
+            for (w, a) in words.iter().zip(analyses.iter_mut()) {
+                let value = w.inherent.get(*f).copied().filter(|&v| v != u8::MAX);
+                let value = value.or_else(|| infer(w, referrals));
+                // Learned from the words whose forms it decides: those whose
+                // cells it chooses between differ.
+                let decides = referrals.iter().any(|r| {
+                    let forms: Option<Vec<&str>> = r
+                        .from
+                        .iter()
+                        .map(|&c| first_form(w, usize::from(c)))
+                        .collect();
+                    forms.is_some_and(|f| f.windows(2).any(|p| p.first() != p.get(1)))
+                });
+                if let Some(v) = value {
+                    if decides {
+                        feature_examples.push((w.key.clone(), v));
+                    }
+                    refer(w, a, referrals, v);
                 }
-                refer(w, a, referrals, v);
             }
         }
-    }
-    let feature_choice = found
-        .as_ref()
-        .map(|_| choose::learn(&feature_examples, settings, |_, _| true));
+        let feature_choice = found
+            .as_ref()
+            .map(|_| choose::learn(&feature_examples, settings, |_, _| true));
+        let usual: Vec<Vec<Option<&str>>> = words
+            .iter()
+            .map(|w| (0..shape.cells).map(|c| first_form(w, c)).collect())
+            .collect();
+        trace.mark("analyses");
+        let (paradigms, assignment) = paradigms(&words, &analyses, &shape);
+        trace.mark("paradigms");
+        // Paradigms that differ only by a change where stem meets ending are
+        // one paradigm and a sound law.
+        let law_words: Vec<crate::laws::Word<'_>> = words
+            .iter()
+            .zip(&usual)
+            .zip(&analyses)
+            .map(|((w, forms), a)| crate::laws::Word {
+                letters: &w.letters,
+                forms: forms
+                    .iter()
+                    .zip(&a.cells)
+                    .map(|(f, p)| f.filter(|_| p.as_deref() != Some(DERIVED)))
+                    .collect(),
+            })
+            .collect();
+        // Kept from a run with the same input, for experiments (see
+        // `crate::stage`).
+        let values: Vec<&[u8]> = words.iter().map(|w| w.inherent.as_slice()).collect();
+        let key = crate::stage::key(&[&orthography, &law_words, &paradigms, &assignment, &values]);
+        let (laws, program, paradigms, assignment) = match key.and_then(crate::stage::load) {
+            Some(kept) => kept,
+            None => {
+                let (laws, program, paradigms, assignment) =
+                    crate::laws::learn(&orthography, &law_words, paradigms, assignment, &mut trace);
+                let (mut paradigms, assignment) = rehome(
+                    &orthography,
+                    &law_words,
+                    paradigms,
+                    assignment,
+                    program.as_ref(),
+                );
+                inherent(&words, &assignment, &mut paradigms);
+                if let Some(key) = key {
+                    crate::stage::save(key, &laws, program.as_ref(), &paradigms, &assignment);
+                }
+                (laws, program, paradigms, assignment)
+            }
+        };
+        trace.mark("rehome and inherent");
+        // A word several paradigms fit votes by what the words ending as it
+        // does have (see [`Evidence::vote`]).
+        let evidence = Evidence::new(&words, &assignment);
+        let (mut paradigms, assignment) = {
+            let now: Vec<((&Word, &crate::laws::Word<'_>), u16)> = words
+                .iter()
+                .zip(&law_words)
+                .zip(assignment.iter().copied())
+                .collect();
+            let voted = crate::par::map(&now, |&(w, p)| {
+                evidence.vote(&orthography, &paradigms, program.as_ref(), w, p)
+            });
+            crate::laws::drop_empty(paradigms, voted)
+        };
+        inherent(&words, &assignment, &mut paradigms);
+        // Each cell's relation to the cell its form is best told from, said
+        // through the laws; the referrals (by the word's feature) take their
+        // cells' place.
+        let classes: Vec<(char, Vec<char>)> = laws
+            .iter()
+            .filter_map(|l| match &l.change {
+                crate::laws::Change::Harmony { map, .. } => Some(map),
+                _ => None,
+            })
+            .flatten()
+            .fold(Vec::new(), |mut classes, &(class, _, value)| {
+                match classes.iter_mut().find(|(c, _)| *c == class) {
+                    Some((_, values)) if !values.contains(&value) => values.push(value),
+                    Some(_) => {}
+                    None => classes.push((class, vec![value])),
+                }
+                classes
+            });
+        let done = base.is_none() || (step > 0 && (laws == used || step == 3));
+        if !done && let Some((bw, bs, bt)) = &base {
+            (words, shape, step) = (bw.clone(), bs.clone(), step + 1);
+            let th = program.as_ref().map(|p| (p, classes.as_slice()));
+            phrase_relations = if step < 3 {
+                crate::phrase::factor(&orthography, &mut words, &mut shape, th)
+            } else {
+                Vec::new()
+            };
+            if step > 1 || !phrase_relations.is_empty() {
+                step = if phrase_relations.is_empty() { 3 } else { step };
+                (trace, used) = (bt.clone(), laws);
+                continue;
+            }
+        }
+        break (
+            (found, analyses, feature_choice, evidence),
+            (laws, program, paradigms, assignment, classes),
+        );
+    };
+    let shape = &shape;
     let usual: Vec<Vec<Option<&str>>> = words
         .iter()
         .map(|w| (0..shape.cells).map(|c| first_form(w, c)).collect())
         .collect();
-    trace.mark("analyses");
-    let (paradigms, assignment) = paradigms(&words, &analyses, shape);
-    trace.mark("paradigms");
-    // Paradigms that differ only by a change where stem meets ending are
-    // one paradigm and a sound law.
-    let law_words: Vec<crate::laws::Word<'_>> = words
-        .iter()
-        .zip(&usual)
-        .zip(&analyses)
-        .map(|((w, forms), a)| crate::laws::Word {
-            letters: &w.letters,
-            forms: forms
-                .iter()
-                .zip(&a.cells)
-                .map(|(f, p)| f.filter(|_| p.as_deref() != Some(DERIVED)))
-                .collect(),
-        })
-        .collect();
-    // Kept from a run with the same input, for experiments (see
-    // `crate::stage`).
-    let values: Vec<&[u8]> = words.iter().map(|w| w.inherent.as_slice()).collect();
-    let key = crate::stage::key(&[&orthography, &law_words, &paradigms, &assignment, &values]);
-    let (laws, program, paradigms, assignment) = match key.and_then(crate::stage::load) {
-        Some(kept) => kept,
-        None => {
-            let (laws, program, paradigms, assignment) =
-                crate::laws::learn(&orthography, &law_words, paradigms, assignment, &mut trace);
-            let (mut paradigms, assignment) = rehome(
-                &orthography,
-                &law_words,
-                paradigms,
-                assignment,
-                program.as_ref(),
-            );
-            inherent(&words, &assignment, &mut paradigms);
-            if let Some(key) = key {
-                crate::stage::save(key, &laws, program.as_ref(), &paradigms, &assignment);
-            }
-            (laws, program, paradigms, assignment)
-        }
-    };
-    trace.mark("rehome and inherent");
-    // A word several paradigms fit votes by what the words ending as it
-    // does have (see [`Evidence::vote`]).
-    let evidence = Evidence::new(&words, &assignment);
-    let (mut paradigms, assignment) = {
-        let now: Vec<((&Word, &crate::laws::Word<'_>), u16)> = words
-            .iter()
-            .zip(&law_words)
-            .zip(assignment.iter().copied())
-            .collect();
-        let voted = crate::par::map(&now, |&(w, p)| {
-            evidence.vote(&orthography, &paradigms, program.as_ref(), w, p)
-        });
-        crate::laws::drop_empty(paradigms, voted)
-    };
-    inherent(&words, &assignment, &mut paradigms);
-    // Each cell's relation to the cell its form is best told from, said
-    // through the laws; the referrals (by the word's feature) take their
-    // cells' place.
-    let classes: Vec<(char, Vec<char>)> = laws
-        .iter()
-        .filter_map(|l| match &l.change {
-            crate::laws::Change::Harmony { map, .. } => Some(map),
-            _ => None,
-        })
-        .flatten()
-        .fold(Vec::new(), |mut classes, &(class, _, value)| {
-            match classes.iter_mut().find(|(c, _)| *c == class) {
-                Some((_, values)) if !values.contains(&value) => values.push(value),
-                Some(_) => {}
-                None => classes.push((class, vec![value])),
-            }
-            classes
-        });
     let root = shape.lemma_cell.unwrap_or(0);
     let through = program.as_ref().map(|p| (p, classes.as_slice()));
     let mut relations = crate::relations::learn(&usual, shape.cells, root, settings, through);
+    if !phrase_relations.is_empty() {
+        relations.retain(|r| !phrase_relations.iter().any(|q| q.cell == r.cell));
+        relations.extend(phrase_relations);
+    }
     if let Some((_, referrals)) = &found {
         relations.retain(|r| !referrals.iter().any(|q| q.cell == r.cell));
         relations.extend(referrals.iter().cloned());
@@ -438,9 +495,9 @@ pub fn learn<'s>(
         }
     }
     let prices = crate::bits::Prices::new(alphabet.len(), shape.cells);
-    let mut seen = vec![vec![false; shape.cells]; paradigms.len()];
+    let mut seen = vec![vec![false; public_cells]; paradigms.len()];
     for (w, &p) in words.iter().zip(&assignment) {
-        for (c, fs) in w.cells.iter().enumerate() {
+        for (c, fs) in w.cells.iter().take(public_cells).enumerate() {
             if let Some(slot) = seen.get_mut(usize::from(p)).and_then(|s| s.get_mut(c)) {
                 *slot |= !fs.is_empty();
             }
@@ -619,7 +676,7 @@ pub fn learn<'s>(
     trace.mark("accent and marks");
     let mut grammar = Grammar {
         orthography,
-        cells: shape.cells,
+        cells: public_cells,
         lemma_cell: shape.lemma_cell,
         capitalized: shape.capitalized,
         paradigms: Cow::Owned(paradigms),
@@ -663,12 +720,12 @@ pub fn learn<'s>(
             .is_some_and(|(_, separable, inseparable)| separable + inseparable > 0.0)
     };
     // The words made of two, validated on the words alone.
-    let lasts = last_members(&everyone, shape.cells, &split);
+    let lasts = last_members(&everyone, public_cells, &split);
     let missed = missed(&grammar, &everyone, &lasts);
     let missed = |head: &str| missed.contains(head);
     grammar.heads = heads(
         &everyone,
-        shape.cells,
+        public_cells,
         &wrong,
         &listed,
         &split,
@@ -3141,7 +3198,7 @@ fn roots(
     grammar: &Grammar<'_, u16, u16, u8>,
     listed: &[(String, usize, String)],
 ) -> Vec<(String, usize, String)> {
-    let order = crate::relations::order(&grammar.relations, grammar.cells);
+    let order = crate::relations::order(&grammar.relations, grammar.total_cells());
     let mut out = Vec::with_capacity(listed.len());
     for word in listed.chunk_by(|a, b| a.0 == b.0) {
         let Some((key, _, _)) = word.first() else {
@@ -5215,5 +5272,43 @@ mod tests {
             let (name, want, spec) = (it.next().unwrap(), it.next().unwrap(), it.next().unwrap());
             check(name, spec, want);
         }
+    }
+
+    #[test]
+    fn rejected_phrase_frame_stays_attested_for_paradigms() {
+        let o = Orthography {
+            vowels: "aeıioöuü",
+            ..Default::default()
+        };
+        let rows = [
+            ("almak", Some("alacak mı")),
+            ("gelmek", Some("gelecek mi")),
+            ("bilmek", None),
+            ("vermek", None),
+        ];
+        let lexemes: Vec<_> = rows
+            .into_iter()
+            .enumerate()
+            .map(|(order, (l, f))| Lexeme {
+                lemma: l.into(),
+                full: l.into(),
+                key: l.into(),
+                cells: vec![vec![l.into()], f.into_iter().map(Into::into).collect()],
+                inherent: vec![],
+                order,
+                senses: 1,
+                source: 0,
+                vulgar: false,
+                editors: Default::default(),
+                of: crate::extract::Of::Own,
+            })
+            .collect();
+        let mut sh = noun_shape(None);
+        (sh.cells, sh.coordinates, sh.names) =
+            (2, vec![vec![0], vec![1]], vec!["c0".into(), "c1".into()]);
+        let got = learn(o, &sh, &lexemes, Settings::default());
+        assert!(got.seen.iter().any(|s| s[1]), "seen={:?}", got.seen);
+        assert!(got.grammar.paradigms.iter().any(|p| p.own(1).is_some()));
+        assert_eq!(got.grammar.total_cells(), 2);
     }
 }

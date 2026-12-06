@@ -28,6 +28,7 @@ const SOURCE: &[&str] = &[
     include_str!("bits.rs"),
     include_str!("eval.rs"),
     include_str!("par.rs"),
+    include_str!("phrase.rs"),
     include_str!("stage.rs"),
     include_str!("../../flexion/src/orthography.rs"),
     include_str!("../../flexion/src/paradigm.rs"),

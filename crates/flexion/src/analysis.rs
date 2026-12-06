@@ -136,7 +136,7 @@ impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Grammar<'_, P, A, F> {
     /// listed forms on a thread of their own, where one can be had).
     pub fn index(&self) -> Index<'_> {
         let o = &self.orthography;
-        let indexed_cells = self.cells.min(usize::from(u16::MAX) + 1);
+        let indexed_cells = self.total_cells().min(usize::from(u16::MAX) + 1);
         let listed = || {
             let mut reverse = Vec::new();
             for line in self.irregular.table.lines() {
@@ -355,6 +355,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         };
         let mut words = Words::new();
         for &(_, word, cell) in listing(index, &key, None) {
+            if usize::from(cell) >= self.cells {
+                continue;
+            }
             let paradigms = &mut words.entry(word.to_string()).or_default().1;
             paradigms.entry(None).or_default().push(cell);
         }
