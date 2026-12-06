@@ -3735,13 +3735,13 @@ impl Evidence {
         }
     }
 
-    /// The paradigm a word (`w`, its forms as `forms`) of paradigm `now`
-    /// votes for. A word the dictionary gives some cells of fits every
-    /// paradigm that builds those (German `Monotheismus`, singular only,
-    /// fits `Minderung`'s and `Chauvinismus`'s): it goes to the one whose
-    /// words ending as it does (the most letters any such word shares)
-    /// most often have the cells it lacks, as `Chauvinismus`'s have their
-    /// plural (`Chauvinismen`); with no such words, it stays.
+    /// The paradigm a word `w` of paradigm `now` votes for. `builds_all`
+    /// checks whether a paradigm builds every observed form of `w`.
+    /// Among paradigms that build those forms, prefer the one whose words
+    /// sharing the longest ending with `w` most often have the cells it lacks.
+    /// For example, singular-only `Monotheismus` fits both `Minderung`'s and
+    /// `Chauvinismus`'s paradigms, but words like `Chauvinismus` supply the
+    /// missing plural (`Chauvinismen`). With no such words, it stays.
     fn vote(&self, w: &Word, now: u16, mut builds_all: impl FnMut(u16) -> bool) -> u16 {
         let lacks: Vec<usize> = (0..w.cells.len())
             .filter(|&c| first_form(w, c).is_none())
@@ -3807,7 +3807,9 @@ fn fit(
     })
 }
 
-/// Fit's view of the current paradigm IDs, not the IDs the voters trained on.
+/// First resolved variants per paradigm and cell, plus a lemma suffix index
+/// for finding candidate paradigms. Paradigms without an indexable suffix
+/// are always candidates.
 struct FitTables<'s> {
     suffixes: HashMap<String, Vec<usize>>,
     universal: Vec<usize>,
@@ -3914,13 +3916,19 @@ impl<'s> FitTables<'s> {
                     return None;
                 }
                 let p = table.get(cell).copied().flatten();
-                if let Some((id, pattern)) = p.and_then(|id| Some((id, self.patterns.get(id)?))) {
-                    let built = recipes.entry((*stem_id, id)).or_insert_with(|| match laws {
-                        None => pattern::fill(pattern, stems),
-                        Some(laws) => {
-                            pattern::unmarked(&laws.apply(&pattern::fill_marked(pattern, stems))).0
-                        }
-                    });
+                if let Some((pat, pattern)) = p.and_then(|pat| Some((pat, self.patterns.get(pat)?)))
+                {
+                    let built = recipes
+                        .entry((*stem_id, pat))
+                        .or_insert_with(|| match laws {
+                            None => pattern::fill(pattern, stems),
+                            Some(laws) => {
+                                pattern::unmarked(
+                                    &laws.apply(&pattern::fill_marked(pattern, stems)),
+                                )
+                                .0
+                            }
+                        });
                     hits += usize::from(built == want);
                 }
             }
@@ -5047,6 +5055,7 @@ mod tests {
             fit_paradigm("~", "~\t~z", None),
             fit_paradigm("literal", "only\tliteral", None),
             fit_paradigm("~", "~\t~z|~other", None),
+            fit_paradigm("~%", "~", None),
         ];
         let mut inherited = word("prexā", &["prexā", "x", "odd", ""]);
         inherited.key = "not-the-letters".into();
@@ -5065,6 +5074,8 @@ mod tests {
             secondary,
             word("dog", &["odd", "dogs"]),
             partial,
+            word("dogd", &["dog"]),
+            word("dog", &["odd", "dogother"]),
         ];
         let evidence = Evidence::new(&[], &[]);
         const RULES: sound_law::RuleSet<'static> = sound_law::sound_laws! {
@@ -5094,6 +5105,7 @@ mod tests {
             );
             assert_eq!(actual[8], laws.map(|_| 5));
             assert_eq!(actual[9], Some(5));
+            assert_eq!(actual[10..], [Some(8), None]);
         }
     }
 
@@ -5144,6 +5156,14 @@ mod tests {
             checked
         );
         assert_eq!(checked, [Some(1), Some(0)]);
+
+        // The votes still favor paradigm 1, but it no longer builds the singular.
+        let mut paradigms = paradigms;
+        paradigms[1].table = Cow::Borrowed("wrong\t~en");
+        assert_eq!(
+            fit(&orthography, &paradigms, None, &asked[..1], &evidence),
+            [Some(0)]
+        );
     }
 
     fn noun_orthography() -> Orthography<'static> {
