@@ -2017,14 +2017,15 @@ fn prefixes<'a>(words: &[Word]) -> (Option<flexion::Prefixes<'a>>, Vec<(String, 
 /// build as a weak verb (`schließten ab`). Nothing where the language
 /// separates no prefix.
 ///
-/// A cell is each form the words give, without the prefix: after it as a
-/// word of its own or in front where the grammar has the word separate it,
-/// else the base's form where joined it gives the word's (`verkompliziert`:
-/// `kompliziert`), else as [`unjoined`] (every form the words give, never
-/// the grammar's guesses). A form not read so is passed over (`setzten
-/// über` of `übersetzen`). It goes where a word's forms can't be read so,
-/// two read differ, or the grammar already builds it for the base: no form
-/// a word gives changes.
+/// A cell is read off each word's own forms of it (never the grammar's
+/// guesses), without the prefix: where every form has it after as a word of
+/// its own, the rest; where every form keeps it in front, the base's form
+/// where joined it gives the word's (`verkompliziert`: `kompliziert`), else
+/// as [`unjoined`] (`übersetzt`: `gesetzt`). A word whose forms of the cell
+/// do both (`übersetzten|setzten über`), can't be read so, or read
+/// differently gives nothing. The cell goes where two words read it
+/// differently, or the grammar already builds it for the base: no form a
+/// word gives changes.
 fn base_forms(
     grammar: &Grammar<'_, u16, u16, u8>,
     words: &[Word],
@@ -2046,12 +2047,11 @@ fn base_forms(
     // (`None` once one can't be read or two differ).
     let mut bases = BTreeMap::new();
     for w in words {
-        // The prefix the grammar splits off, and whether it has the word
-        // separate it.
-        let Some((n, s, i)) = (prefixes.split(&w.key)).filter(|e| e.1 != e.2) else {
+        // The prefix the grammar splits off, unless the word is listed as
+        // not made of it.
+        let Some((n, ..)) = (prefixes.split(&w.key)).filter(|e| e.1 + e.2 > 0.0) else {
             continue;
         };
-        let separates = s > i;
         let Some((front, pk, rest_key)) = split(w, n).filter(|e| !dict.contains(e.2)) else {
             continue;
         };
@@ -2064,9 +2064,10 @@ fn base_forms(
         for (c, forms) in w.cells.iter().enumerate() {
             let built = (base.0.get(c).and_then(|x| x.first())).map(|x| x.form.as_str());
             let drop = prefixes.drops.get(c).map_or("", |d| d);
+            let detached = forms.iter().all(|f| f.letters.ends_with(&after));
             let rest = |f: &str| {
-                let rest = if separates {
-                    (f.strip_suffix(&after).or_else(|| f.strip_prefix(front))).map(str::to_string)
+                let rest = if detached {
+                    f.strip_suffix(&after).map(str::to_string)
                 } else {
                     let join =
                         |b: &str| prefixes.join(pk, front, b.strip_prefix(drop).unwrap_or(b));
@@ -2075,13 +2076,12 @@ fn base_forms(
                 };
                 rest.filter(|r| !r.is_empty() && !r.contains(' '))
             };
-            if forms.is_empty() {
+            let mut reads = forms.iter().map(|f| rest(&f.letters));
+            let Some(Some(read)) = reads.next().filter(|r| reads.all(|x| x == *r)) else {
                 continue;
-            }
-            let mut reads = forms.iter().filter_map(|f| rest(&f.letters));
-            let read = reads.next().filter(|r| reads.all(|x| x == *r));
-            let agreed = base.1.entry(c).or_insert_with(|| read.clone());
-            if *agreed != read {
+            };
+            let agreed = base.1.entry(c).or_insert_with(|| Some(read.clone()));
+            if agreed.as_ref() != Some(&read) {
                 *agreed = None;
             }
         }
@@ -4627,22 +4627,24 @@ mod tests {
             forms.push(["en", "ten", "t", "t"].map(|e| format!("{stem}{e}")));
         }
         // `sprechen` shares no prefix with `rechen`; the participle
-        // `erklärt` is `geklärt` without the prefix; `verschaffen` keeps its
-        // weak past; `abschließen` shows no past; the variant `setzten
-        // über` doesn't make `übersetzen` separate `über`. Past the words
-        // the grammar is learned from, `verkomplizieren` is what it
+        // `erklärt` is `geklärt` without the prefix; `erschaffen` and
+        // `verschaffen` each keep their past; `abschließen` shows no past;
+        // `über` separates on three words. Past the words the grammar is
+        // learned from, `übersetzen` keeps `über` in its participle
+        // (`gesetzt` without it) and `verkomplizieren` is what the grammar
         // already builds of `komplizieren`'s `kompliziert`.
         forms.extend(
             [
                 ["erschließen", "erschlossen", "erschließt", "erschlossen"],
                 ["erklären", "erklärten", "erklärt", "erklärt"],
                 ["sprechen", "sprachen", "spricht", ""],
-                ["verschaffen", "verschafften", "verschafft", "verschafft"],
+                ["putzen", "putzten", "putzt", "geputzt"],
                 ["erschaffen", "erschufen", "erschafft", "erschaffen"],
+                ["verschaffen", "verschafften", "verschafft", "verschafft"],
                 ["abschließen", "", "schließt ab", "abgeschlossen"],
-                ["übermachen", "übermachten", "übermacht", "übermacht"],
-                ["überholen", "überholten", "überholt", "überholt"],
-                ["überzeigen", "überzeigten", "überzeigt", "überzeigt"],
+                ["übermachen", "machten über", "macht über", "übergemacht"],
+                ["überholen", "holten über", "holt über", "übergeholt"],
+                ["überzeigen", "zeigten über", "zeigt über", "übergezeigt"],
                 [
                     "übersetzen",
                     "übersetzten|setzten über",
@@ -4684,7 +4686,7 @@ mod tests {
         };
         let g = learn(
             orthography,
-            &noun_shape(Some(lexemes.len() - 1)),
+            &noun_shape(Some(lexemes.len() - 2)),
             &lexemes,
             Settings::default(),
         )
@@ -4698,6 +4700,7 @@ mod tests {
         assert_eq!(first("klären", 3), "geklärt");
         assert_eq!(first("rechen", 1), "rechten");
         assert_eq!(first("verschaffen", 1), "verschafften");
+        assert_eq!(first("erschaffen", 1), "erschufen");
         assert_eq!(first("komplizieren", 3), "kompliziert");
         assert_eq!(first("setzen", 3), "gesetzt");
     }
