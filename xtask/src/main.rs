@@ -1420,26 +1420,33 @@ fn sweep(
         .collect();
     // Each language's row, in the languages' order whatever order they end in.
     let mut rows: Vec<(usize, String)> = Vec::new();
-    let failed = lanes::run(jobs, lanes::Kind::Try, lanes, wrap, |lang, ok| {
-        if !ok {
-            return;
-        }
-        let path = dir.join(format!("{lang}.row"));
-        let row = match std::fs::read_to_string(&path) {
-            Ok(row) => row,
-            Err(e) => return eprintln!("{}: {e}", path.display()),
-        };
-        let _ = std::fs::remove_file(&path);
-        rows.push((langs.iter().position(|l| *l == lang).unwrap_or(0), row));
-        rows.sort();
-        let summary: String = std::iter::once("language\tseconds\tpeak MB\n")
-            .chain(rows.iter().map(|r| r.1.as_str()))
-            .collect();
-        let path = dir.join("summary.tsv");
-        if let Err(e) = std::fs::write(&path, summary) {
-            eprintln!("{}: {e}", path.display());
-        }
-    })?;
+    let wrap = lane_wrapper(lanes, wrap);
+    let failed = lanes::run(
+        jobs,
+        lanes::Kind::Try,
+        lanes,
+        wrap.as_deref(),
+        |lang, ok| {
+            if !ok {
+                return;
+            }
+            let path = dir.join(format!("{lang}.row"));
+            let row = match std::fs::read_to_string(&path) {
+                Ok(row) => row,
+                Err(e) => return eprintln!("{}: {e}", path.display()),
+            };
+            let _ = std::fs::remove_file(&path);
+            rows.push((langs.iter().position(|l| *l == lang).unwrap_or(0), row));
+            rows.sort();
+            let summary: String = std::iter::once("language\tseconds\tpeak MB\n")
+                .chain(rows.iter().map(|r| r.1.as_str()))
+                .collect();
+            let path = dir.join("summary.tsv");
+            if let Err(e) = std::fs::write(&path, summary) {
+                eprintln!("{}: {e}", path.display());
+            }
+        },
+    )?;
     if failed.is_empty() {
         Ok(())
     } else {
@@ -2232,6 +2239,19 @@ fn build(lang: &Language, relearn: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// Put the budget on the child side of any wrapper, not in the parent environment.
+fn lane_wrapper(lanes: usize, wrap: Option<&str>) -> Option<String> {
+    if lanes <= 1 || std::env::var_os("FLEXION_THREADS").is_some() {
+        return wrap.map(str::to_owned);
+    }
+    let cores = std::thread::available_parallelism().map_or(1, usize::from);
+    let budget = (cores / lanes).max(1);
+    Some(format!(
+        "{} env FLEXION_THREADS={budget}",
+        wrap.unwrap_or_default()
+    ))
+}
+
 /// `cargo xtask build all` (or `build a,b`): each language built in a
 /// process of its own, `lanes` at once (see [`lanes::run`]), its output in
 /// `target/build-cache/logs/<language>.log`.
@@ -2254,7 +2274,8 @@ fn build_all(
             log: logs.join(format!("{}.log", l.name)),
         })
         .collect();
-    let failed = lanes::run(jobs, lanes::Kind::Build, lanes, wrap, |_, _| {})?;
+    let wrap = lane_wrapper(lanes, wrap);
+    let failed = lanes::run(jobs, lanes::Kind::Build, lanes, wrap.as_deref(), |_, _| {})?;
     if failed.is_empty() {
         Ok(())
     } else {
