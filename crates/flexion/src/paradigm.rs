@@ -167,7 +167,7 @@ impl Relation<'_> {
     ) -> Option<(String, usize)> {
         self.apply(form, smoothing, laws)
             .into_iter()
-            .max_by(|a, b| a.2.total_cmp(&b.2))
+            .next()
             .map(|(f, at, _)| (f, at))
     }
 

@@ -215,22 +215,23 @@ fn edge<'s>(
     for (_, ch) in &pairs {
         *seen.entry(ch).or_default() += 1;
     }
-    let mut changes: Vec<&(String, String)> = seen
+    let mut changes: Vec<(String, String)> = seen
         .iter()
         .filter(|&(_, &n)| n >= MIN_WORDS)
-        .map(|(&ch, _)| ch)
+        .map(|(&ch, _)| ch.clone())
         .collect();
     if changes.is_empty() {
         return None;
     }
     // Rescue singleton changes for minority source endings that NO kept change
-    // fits (e.g. a sparse cell with many `-ar` verbs and 1 `-ir` verb): without
-    // this, every test word with that ending falls back to the raw source form.
-    // Restrict rescue to suffix-only 1-piece patterns (`~` + 1..=EDGE literal
-    // chars) that match zero already-covered training words, longest ending
-    // first so prefix irregulars (`se~`/`s~r`), bare catch-alls (`~`), and
-    // overlapping short suffixes (`~r` overlapping `-ar`/`-ir`) are rejected.
-    let mut covered: Vec<&str> = pairs
+    // fits (e.g. a sparse cell with many `-ar` verbs and 1 `-ir` verb, or many
+    // `~्` Sanskrit roots and 1 `~ा` root): without this, every test word with
+    // that ending falls back to the raw source form. Restrict rescue to
+    // suffix-only 1-piece patterns (`~` + 1..=EDGE literal chars; specializing a
+    // bare `~` by the source's last char when needed) that match zero
+    // already-covered (`>= MIN_WORDS`) training words, longest ending first,
+    // keeping each ending that still covers at least one uncovered word.
+    let orig_covered: Vec<&str> = pairs
         .iter()
         .filter(|(a, _)| {
             changes
@@ -239,11 +240,21 @@ fn edge<'s>(
         })
         .map(|(a, _)| *a)
         .collect();
+    let mut still_uncovered: Vec<&str> = pairs
+        .iter()
+        .filter(|(a, _)| {
+            !changes
+                .iter()
+                .any(|(old, _)| Relation::bind_old(old, a, laws_prog).is_some())
+        })
+        .map(|(a, _)| *a)
+        .collect();
     let mut uncovered: std::collections::BTreeMap<
-        &str,
-        std::collections::BTreeMap<&(String, String), usize>,
+        String,
+        std::collections::BTreeMap<(String, String), usize>,
     > = Default::default();
-    for (a, ch) in &pairs {
+    let mut specialized: HashMap<usize, (String, String)> = HashMap::default();
+    for (pair_idx, (a, ch)) in pairs.iter().enumerate() {
         if changes
             .iter()
             .any(|(old, _)| Relation::bind_old(old, a, laws_prog).is_some())
@@ -259,50 +270,101 @@ fn edge<'s>(
         let lit_len = tail.chars().count();
         if (1..=EDGE).contains(&lit_len) && Relation::bind_old(&ch.0, a, laws_prog).is_some() {
             *uncovered
-                .entry(ch.0.as_str())
+                .entry(ch.0.clone())
                 .or_default()
-                .entry(ch)
+                .entry(ch.clone())
                 .or_default() += 1;
+        } else if lit_len == 0
+            && ch.1.matches('~').count() == 1
+            && let Some((new_head, new_tail)) = ch.1.split_once('~')
+            && a.chars().count() >= 2
+            && let Some(last) = a.chars().next_back()
+            && !last.is_whitespace()
+            && !last.is_uppercase()
+            && last != '~'
+            && last != flexion::pattern::FRONT
+        {
+            let spec = (format!("~{last}"), format!("{new_head}~{last}{new_tail}"));
+            let preserves_laws = |stems: &[&str]| {
+                let Some(prog) = laws_prog else {
+                    return true;
+                };
+                let apply_one = |new: &str, s: &[&str]| {
+                    let has_law = new
+                        .chars()
+                        .any(|c| c.is_uppercase() || c == flexion::pattern::FRONT);
+                    if has_law {
+                        flexion::pattern::unmarked(
+                            &prog.apply(&flexion::pattern::fill_marked(new, s)),
+                        )
+                        .0
+                    } else {
+                        flexion::pattern::fill(new, s)
+                    }
+                };
+                apply_one(&spec.1, stems) == apply_one(&ch.1, &[a])
+            };
+            if let Some(stems) = Relation::bind_old(&spec.0, a, laws_prog)
+                && preserves_laws(&stems)
+            {
+                *uncovered
+                    .entry(spec.0.clone())
+                    .or_default()
+                    .entry(spec.clone())
+                    .or_default() += 1;
+                specialized.insert(pair_idx, spec);
+            }
         }
     }
-    let mut rescue_order: Vec<&str> = uncovered.keys().copied().collect();
-    rescue_order.sort_by_key(|old| (std::cmp::Reverse(old.chars().count()), *old));
-    for old in rescue_order {
-        if covered
+    let mut rescue_order: Vec<String> = uncovered.keys().cloned().collect();
+    rescue_order.sort_by(|a, b| {
+        b.chars()
+            .count()
+            .cmp(&a.chars().count())
+            .then_with(|| a.cmp(b))
+    });
+    for old in &rescue_order {
+        if orig_covered
+            .iter()
+            .any(|w| Relation::bind_old(old, w, laws_prog).is_some())
+        {
+            continue;
+        }
+        if !still_uncovered
             .iter()
             .any(|w| Relation::bind_old(old, w, laws_prog).is_some())
         {
             continue;
         }
         if let Some(by_ch) = uncovered.get(old)
-            && let Some((&best, _)) = by_ch.iter().max_by_key(|&(&ch, &n)| {
+            && let Some((best, _)) = by_ch.iter().max_by_key(|&(ch, &n)| {
                 (
                     n,
                     std::cmp::Reverse(ch.1.chars().count()),
                     std::cmp::Reverse(ch),
                 )
             })
-            && !changes.contains(&best)
+            && !changes.contains(best)
         {
-            changes.push(best);
-            for (a, _) in &pairs {
-                if Relation::bind_old(old, a, laws_prog).is_some() {
-                    covered.push(*a);
-                }
-            }
+            changes.push(best.clone());
+            still_uncovered.retain(|w| Relation::bind_old(old, w, laws_prog).is_none());
         }
     }
     changes.sort_unstable();
     changes.dedup();
     let index = |ch: &(String, String)| {
         changes
-            .binary_search(&ch)
+            .binary_search(ch)
             .ok()
             .and_then(|i| u16::try_from(i).ok())
     };
     let examples: Vec<(String, u16)> = pairs
         .iter()
-        .filter_map(|(a, ch)| Some((a.to_string(), index(ch)?)))
+        .enumerate()
+        .filter_map(|(pair_idx, (a, ch))| {
+            let idx = index(ch).or_else(|| specialized.get(&pair_idx).and_then(index))?;
+            Some((a.to_string(), idx))
+        })
         .collect();
     if examples.is_empty() {
         return None;
@@ -458,6 +520,9 @@ pub fn analogies<'s>(
                     // Other dimensions apart, ways it changes, not a
                     // relation's pair, fewer words; and source, from, to.
                     let fresh = !edges.contains(&(a, b));
+                    if fresh && n < MIN_WORDS {
+                        continue;
+                    }
                     let key = ((apart(a, s).0, ways, fresh, std::cmp::Reverse(n)), s, a, b);
                     if best.is_none_or(|b| key < b) {
                         best = Some(key);
@@ -594,9 +659,6 @@ fn two_piece_change(a: &str, b: &str, own: &(String, String)) -> Option<(String,
     }
     let (old_head, old_tail) = own.0.split_once('~')?;
     let (new_head, new_tail) = own.1.split_once('~')?;
-    if !old_head.is_empty() || !new_head.is_empty() {
-        return None;
-    }
     let a_suf: Vec<char> = old_tail.chars().collect();
     let b_suf: Vec<char> = new_tail.chars().collect();
     if a_suf.len() < 3 || b_suf.len() < 3 {
@@ -633,8 +695,8 @@ fn two_piece_change(a: &str, b: &str, own: &(String, String)) -> Option<(String,
     let end_a: String = a_suf.get(i + mid..)?.iter().collect();
     let mid_b: String = b_suf.get(..j)?.iter().collect();
     let end_b: String = b_suf.get(j + mid..)?.iter().collect();
-    let old2 = format!("~{mid_a}~{end_a}");
-    let new2 = format!("~{mid_b}~{end_b}");
+    let old2 = format!("{old_head}~{mid_a}~{end_a}");
+    let new2 = format!("{new_head}~{mid_b}~{end_b}");
     let stems = pattern::bind(&old2, a)?;
     if pattern::fill(&new2, &stems) != b {
         return None;
@@ -1310,5 +1372,100 @@ mod tests {
             rel_long.told("kalamamae", 2.0, Some(&laws)).map(|t| t.0),
             Some("kalam".to_string())
         );
+    }
+
+    #[test]
+    fn rescue_keeps_both_specific_and_general_minority_endings_and_specializes_bare_tilde() {
+        // Rescuing `~cir -> ~zcámonos` (for `traducir`) must not block rescuing
+        // `~ir -> ~ámonos` (for `ascondir`), because neither matches the
+        // `>= MIN_WORDS` `-ar` words (`orig_covered`).
+        let words: Vec<Vec<Option<&str>>> = [
+            ["hablar", "hablémonos"],
+            ["cantar", "cantémonos"],
+            ["saltar", "saltémonos"],
+            ["traducir", "traduzcámonos"],
+            ["ascondir", "ascondámonos"],
+        ]
+        .iter()
+        .map(|w| w.iter().map(|f| Some(*f)).collect())
+        .collect();
+        let rel = edge(&words, 0, 1, Settings::default(), None).expect("rescued relation");
+        assert!(rel.changes.iter().any(|(o, _)| o == "~cir"));
+        assert!(rel.changes.iter().any(|(o, _)| o == "~ir"));
+        assert_eq!(
+            rel.told("suplir", 2.0, None).map(|t| t.0),
+            Some("suplámonos".to_string())
+        );
+        assert_eq!(
+            rel.told("traducir", 2.0, None).map(|t| t.0),
+            Some("traduzcámonos".to_string())
+        );
+
+        // An uncovered bare-`~` singleton (`श्रा -> श्रापयिष्यामि`) specializes to
+        // `~ा -> ~ापयिष्यामि`, applying to unseen `मा` without disturbing `~्`.
+        let san_words: Vec<Vec<Option<&str>>> = [
+            ["चल्", "चलयिष्यामि"],
+            ["पठ्", "पठयिष्यामि"],
+            ["हस्", "हसयिष्यामि"],
+            ["श्रा", "श्रापयिष्यामि"],
+        ]
+        .iter()
+        .map(|w| w.iter().map(|f| Some(*f)).collect())
+        .collect();
+        let san_rel = edge(&san_words, 0, 1, Settings::default(), None).expect("san relation");
+        assert_eq!(
+            san_rel.told("मा", 2.0, None).map(|t| t.0),
+            Some("मापयिष्यामि".to_string())
+        );
+        assert_eq!(
+            san_rel.told("गम्", 2.0, None).map(|t| t.0),
+            Some("गमयिष्यामि".to_string())
+        );
+
+        // Prefixed 2-piece stem-vowel generalization (`no ~e~ar -> no ~ie~es`
+        // and augmented `~ु~् -> अ~ो~त्`) round-trips cleanly.
+        let neg_words: Vec<Vec<Option<&str>>> = [
+            ["cerrar", "no cierres"],
+            ["negar", "no niegues"],
+            ["temblar", "no tiembles"],
+            ["pensar", "no pienses"],
+        ]
+        .iter()
+        .map(|w| w.iter().map(|f| Some(*f)).collect())
+        .collect();
+        let neg_rel = edge(&neg_words, 0, 1, Settings::default(), None).expect("neg relation");
+        assert_eq!(
+            neg_rel.told("sentar", 2.0, None).map(|t| t.0),
+            Some("no sientes".to_string())
+        );
+
+        // `analogies()` skips fresh `n == 1` (`ways == 1`) pairs that cannot
+        // pass `MIN_WORDS` in `edge()`, choosing a learnable `n >= 2` pair.
+        // Cells: 0=(0,0) root, 1=(0,1) target, 2=(1,0), 3=(1,1) (1 pair),
+        // 4=(2,0), 5=(2,1) (2 pairs with 2 ways -> learnable).
+        let forms: Vec<Vec<Option<&str>>> = vec![
+            vec![
+                Some("a"),
+                None,
+                Some("ba"),
+                Some("bax"),
+                Some("ca"),
+                Some("cay"),
+            ],
+            vec![Some("d"), None, None, None, Some("cd"), Some("cdy")],
+            vec![Some("e"), None, None, None, Some("ce"), Some("cez")],
+            vec![Some("f"), None, None, None, Some("cf"), Some("cfz")],
+        ];
+        let coords = vec![
+            vec![0, 0],
+            vec![0, 1],
+            vec![1, 0],
+            vec![1, 1],
+            vec![2, 0],
+            vec![2, 1],
+        ];
+        let rels = analogies(&forms, &coords, &[], 0, Settings::default(), None);
+        let r1 = rels.iter().find(|r| r.cell == 1).expect("cell 1 analogy");
+        assert_eq!(r1.analogy, Some((4, 5)));
     }
 }
