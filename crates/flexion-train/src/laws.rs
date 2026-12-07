@@ -113,11 +113,11 @@ pub type Shift = (Vec<char>, String, String);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Law {
     pub change: Change,
-    /// The words whose forms it gives.
+    /// The discovery words whose forms it gives.
     pub words: u32,
     /// Some of them.
     pub examples: Vec<String>,
-    /// The dictionary's forms it changes from right to wrong.
+    /// The discovery forms it changes from right to wrong.
     pub breaks: u32,
 }
 
@@ -730,6 +730,8 @@ const MIN_CELLS: usize = 2;
 const BREAKS: f64 = 0.05;
 /// The more general paradigms a word's paradigm is compared with.
 const NEIGHBOURS: usize = 4;
+/// Discovery budget, raised only if needed to sample every occupied paradigm.
+const LAWS_SAMPLE: usize = 15_000;
 
 /// One of the paradigms a word could take, and what it builds: per form
 /// the word has, the form marked at the stem's edge, after the laws so far.
@@ -747,6 +749,34 @@ type At = (usize, usize, usize);
 /// A law kept, the words whose forms it gives, and how many forms.
 type Kept = (Law, Vec<usize>, usize);
 
+/// Take the first word of every occupied paradigm, then fill the budget
+/// with the earliest remaining words. Return indices in corpus order;
+/// `None` leaves discovery unsampled.
+fn stratified(assignment: &[u16], paradigms: usize, limit: usize) -> Option<Vec<usize>> {
+    if assignment.len() <= limit {
+        return None;
+    }
+    let mut seen = vec![false; paradigms];
+    let mut selected = Vec::new();
+    let mut rest = Vec::new();
+    for (i, &p) in assignment.iter().enumerate() {
+        let seen = seen.get_mut(usize::from(p))?;
+        if !*seen {
+            *seen = true;
+            selected.push(i);
+        } else if selected.len() + rest.len() < limit {
+            rest.push(i);
+        }
+    }
+    let limit = limit.max(selected.len());
+    if limit >= assignment.len() {
+        return None;
+    }
+    selected.extend(rest.into_iter().take(limit - selected.len()));
+    selected.sort_unstable();
+    Some(selected)
+}
+
 /// The laws, and the paradigms and assignment once the words they explain
 /// have joined more general paradigms.
 pub fn learn<'s>(
@@ -761,10 +791,78 @@ pub fn learn<'s>(
     Vec<Paradigm<'s>>,
     Vec<u16>,
 ) {
+    learn_with_limit(
+        orthography,
+        words,
+        paradigms,
+        assignment,
+        trace,
+        LAWS_SAMPLE,
+    )
+}
+
+fn learn_with_limit<'s>(
+    orthography: &Orthography<'_>,
+    full_words: &[Word<'_>],
+    paradigms: Vec<Paradigm<'s>>,
+    full_assignment: Vec<u16>,
+    trace: &mut crate::trace::Trace,
+    limit: usize,
+) -> (
+    Vec<Law>,
+    Option<Program<'static>>,
+    Vec<Paradigm<'s>>,
+    Vec<u16>,
+) {
+    let selected = (full_words.len() == full_assignment.len())
+        .then(|| stratified(&full_assignment, paradigms.len(), limit))
+        .flatten();
+    let sample_words: Vec<Word<'_>> = selected
+        .iter()
+        .flatten()
+        .filter_map(|&i| full_words.get(i))
+        .map(|w| Word {
+            letters: w.letters,
+            forms: w.forms.clone(),
+        })
+        .collect();
+    let (words, assignment, mut sample) = match selected {
+        Some(indices) => {
+            let homes = indices
+                .iter()
+                .filter_map(|&i| full_assignment.get(i).copied())
+                .collect();
+            (
+                sample_words.as_slice(),
+                homes,
+                Some((indices, full_assignment)),
+            )
+        }
+        None => (full_words, full_assignment, None),
+    };
+    let original_count = paradigms.len();
     // Harmony first: the other laws see its class letters filled.
     let (harmony, paradigms, assignment) =
-        harmony::learn(orthography, words, paradigms, assignment);
+        harmony::learn(orthography, words, full_words, paradigms, assignment);
     trace.mark("laws: harmony");
+    // Harmony maps every member of an original paradigm to the same ID,
+    // and the sample contains a member of every occupied paradigm.
+    if let Some((indices, homes)) = &mut sample {
+        let mut remap = vec![None; original_count];
+        for (&i, &new) in indices.iter().zip(&assignment) {
+            if let Some(slot) = homes
+                .get(i)
+                .and_then(|&old| remap.get_mut(usize::from(old)))
+            {
+                *slot = Some(new);
+            }
+        }
+        for a in homes {
+            if let Some(Some(new)) = remap.get(usize::from(*a)) {
+                *a = *new;
+            }
+        }
+    }
     let filled: Vec<Change> = harmony.iter().map(|l| l.change.clone()).collect();
     let pre = (!filled.is_empty()).then(|| compile(&filled)).flatten();
     let pre = pre.as_ref();
@@ -780,6 +878,23 @@ pub fn learn<'s>(
         .enumerate()
         .map(|(i, p)| (p.lemma.chars().filter(|&c| c != '~').count(), i))
         .collect();
+    if let Some((_, homes)) = &sample {
+        // Harmony compacts by sample counts, which may put a merged
+        // paradigm ahead of a commoner one in the full corpus.
+        let mut count = vec![0usize; paradigms.len()];
+        for &home in homes {
+            if let Some(n) = count.get_mut(usize::from(home)) {
+                *n += 1;
+            }
+        }
+        let mut order: Vec<_> = (0..paradigms.len()).collect();
+        order.sort_by_key(|&p| (std::cmp::Reverse(count.get(p).copied().unwrap_or(0)), p));
+        for (commonness, p) in order.into_iter().enumerate() {
+            if let Some(r) = rank.get_mut(p) {
+                r.1 = commonness;
+            }
+        }
+    }
     let mut neighbours = neighbours(&paradigms, cells, |p| {
         rank.get(p).copied().unwrap_or((usize::MAX, p))
     });
@@ -814,22 +929,11 @@ pub fn learn<'s>(
     let owned: Vec<(&Word<'_>, &u16)> = words.iter().zip(&assignment).collect();
     let readings: Vec<Vec<Reading>> = crate::par::map(&owned, |&(w, &own)| {
         let own = usize::from(own);
-        // A twin only where its stems alternate as the word's do: it
-        // builds every form, or does but for a change inside the stem,
-        // some so.
-        let alternate = |r: &Reading| {
-            let mut wrong = r
-                .builds
-                .iter()
-                .zip(w.forms.iter().flatten())
-                .filter(|(b, f)| !same(b, f))
-                .peekable();
-            wrong.peek().is_some() && wrong.all(|(b, f)| !inners(b, f).is_empty())
-        };
+
         std::iter::once(own)
             .chain(neighbours.get(own).into_iter().flatten().copied())
             .filter_map(|p| reading(orthography, &paradigms, p, w, pre))
-            .filter(|r| r.paradigm < originals || alternate(r))
+            .filter(|r| r.paradigm < originals || alternates(r, w))
             .collect()
     });
     trace.mark("laws: readings");
@@ -1117,6 +1221,71 @@ pub fn learn<'s>(
         .map(|p| p.name.to_string())
         .collect();
     trace.mark("laws: alternating");
+    let (laws, program) = merged_program(laws, program);
+    let (words, assignment) = if let Some((indices, homes)) = sample {
+        // Keep even paradigms emptied by the sample's moves until the rest
+        // have been fitted. Rank and neighbours still use discovery IDs.
+        for n in &mut neighbours {
+            n.sort_by_key(|&p| rank(p));
+        }
+        let mut sampled = indices.into_iter().zip(assignment).peekable();
+        let to_fit: Vec<_> = full_words
+            .iter()
+            .zip(homes)
+            .enumerate()
+            .map(|(i, (w, own))| {
+                let settled = sampled.next_if(|(j, _)| *j == i).map(|(_, a)| a);
+                (w, own, settled)
+            })
+            .collect();
+        let has_post_harmony = laws
+            .iter()
+            .any(|l| !matches!(l.change, Change::Harmony { .. }));
+        let has_inner = laws
+            .iter()
+            .any(|l| matches!(l.change, Change::Inner { .. }));
+        let assignment = crate::par::map(&to_fit, |&(w, own, settled)| {
+            if let Some(a) = settled {
+                return a;
+            }
+            let home = usize::from(own);
+            let Some(candidates) = neighbours.get(home) else {
+                return own;
+            };
+            if !has_post_harmony || candidates.is_empty() {
+                return own;
+            }
+            let read = |p, program| reading(orthography, &paradigms, p, w, program);
+            let mine = read(home, program.as_ref()).map_or(0, |r| r.right);
+            let mut improved = mine > read(home, pre).map_or(0, |r| r.right);
+            let mut best = None;
+            // A twin needs a surviving inner law and evidence of stem
+            // alternation before the new laws. As in greedy, a tie moves
+            // only if some eligible reading improved.
+            for &p in candidates {
+                let (Ok(id), Some(before)) = (u16::try_from(p), read(p, pre)) else {
+                    continue;
+                };
+                if !(p < originals || (has_inner && alternates(&before, w))) {
+                    continue;
+                }
+                if let Some(after) = read(p, program.as_ref()) {
+                    improved |= after.right > before.right;
+                    if best.is_none() && after.right >= mine {
+                        best = Some(id);
+                    }
+                    if improved && let Some(best) = best {
+                        return best;
+                    }
+                }
+            }
+            own
+        });
+        trace.mark("laws: assignment");
+        (full_words, assignment)
+    } else {
+        (words, assignment)
+    };
     let (mut paradigms, assignment) = drop_empty(paradigms, assignment);
     // A twin with words is named after the word a paradigm it took the
     // words of was named after (commonest first), else its first word no
@@ -1143,18 +1312,23 @@ pub fn learn<'s>(
             par.name = Cow::Owned(name.to_string());
         }
     }
-    // Laws that are one law, stated once: those that differ only in the
-    // stem letters they follow (Russian `ы → и` after `к`, `г`, `х`, `ш`,
-    // `ч`, `ж`, `щ`).
+    (laws, program, paradigms, assignment)
+}
+
+/// Laws that are one law, stated once: those that differ only in the stem
+/// letters they follow (Russian `ы → и` after `к`, `г`, `х`, `ш`, `ч`, `ж`, `щ`).
+fn merged_program(
+    laws: Vec<Law>,
+    program: Option<Program<'static>>,
+) -> (Vec<Law>, Option<Program<'static>>) {
     let merged = merge(&laws);
-    let (laws, program) = if merged.len() < laws.len() {
+    if merged.len() < laws.len() {
         let changes: Vec<Change> = merged.iter().map(|l| l.change.clone()).collect();
         let program = compile(&changes).or(program);
         (merged, program)
     } else {
         (laws, program)
-    };
-    (laws, program, paradigms, assignment)
+    }
 }
 
 /// `program` (of the laws numbered `names`) as those laws compiled alone
@@ -1533,8 +1707,20 @@ fn plain(orthography: &Orthography<'_>, laws: &mut [Law]) {
     }
 }
 
+/// A twin builds the word's forms but for a change inside the stem, and
+/// at least one form needs that change.
+fn alternates(r: &Reading, w: &Word<'_>) -> bool {
+    let mut wrong = r
+        .builds
+        .iter()
+        .zip(w.forms.iter().flatten())
+        .filter(|(b, f)| !same(b, f))
+        .peekable();
+    wrong.peek().is_some() && wrong.all(|(b, f)| !inners(b, f).is_empty())
+}
+
 /// What paradigm `p` builds for word `w`, if it can take it, through the
-/// laws `pre` (harmony) if any.
+/// given laws (normally just harmony during discovery).
 fn reading(
     orthography: &Orthography<'_>,
     paradigms: &[Paradigm<'_>],
@@ -3540,6 +3726,339 @@ pub(crate) fn drop_empty<'s>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn samples_each_paradigm_then_fills_in_corpus_order() {
+        let homes = [0, 0, 2, 0, 2, 3, 0, 2];
+        assert_eq!(stratified(&homes, 4, 5), Some(vec![0, 1, 2, 3, 5]));
+        // Cover all occupied paradigms even when the budget is smaller.
+        assert_eq!(stratified(&homes, 4, 2), Some(vec![0, 2, 5]));
+        assert_eq!(stratified(&homes, 4, homes.len()), None);
+        assert_eq!(stratified(&[0, 2, 3], 4, 2), None);
+    }
+
+    fn sample_paradigm(
+        name: &'static str,
+        lemma: &'static str,
+        table: &'static str,
+    ) -> Paradigm<'static> {
+        Paradigm {
+            name: name.into(),
+            words: 0,
+            lemma: lemma.into(),
+            parent: None,
+            inherent: Cow::Borrowed(&[]),
+            table: table.into(),
+            stems: Cow::Borrowed(""),
+            reads: None,
+            affix: None,
+        }
+    }
+
+    const SAMPLE_ORTHOGRAPHY: Orthography<'static> = Orthography {
+        lowercase: true,
+        vowels: "aeiouyäöаеиоуы",
+        stress_marks: "",
+        stressed: &[],
+        implicit: "",
+        dropped: "",
+        mark_monosyllables: false,
+        folded: &[],
+        prosody: None,
+        initial: "",
+    };
+
+    #[test]
+    fn harmony_merges_and_renumbers_homes_outside_the_sample() {
+        let paradigms = vec![
+            sample_paradigm("front", "~", "~\t~ssä\t"),
+            sample_paradigm("back", "~", "~\t~ssa\t"),
+            sample_paradigm("other", "~x", "~x\t~longer\t"),
+        ];
+        let mut lexicon = Vec::new();
+        for (i, a) in "ktpmsnhvlr".chars().enumerate() {
+            for b in "ktpmsnhvlr".chars() {
+                // Back vowels must decide more than half the sampled
+                // forms at a distance; front words take the default.
+                let front = ['ä', 'ö']
+                    .into_iter()
+                    .filter(|_| i < 2)
+                    .map(|v| (v, 'ä', 0));
+                let back = ['a', 'o', 'u'].into_iter().map(|v| (v, 'a', 1));
+                for (v, suffix, p) in front.chain(back) {
+                    let lemma = format!("{a}{v}{b}");
+                    lexicon.push((lemma.clone(), format!("{lemma}ss{suffix}"), p));
+                }
+                if i == 0 {
+                    lexicon.push((format!("{a}{b}x"), format!("{a}{b}longer"), 2));
+                }
+            }
+        }
+        // Only the unsampled tail writes a literal `A`, the first choice
+        // for the harmony class if only discovery words are considered.
+        lexicon.push(("Atak".into(), "Atakssa".into(), 1));
+        let orthography = Orthography {
+            lowercase: false,
+            ..SAMPLE_ORTHOGRAPHY
+        };
+        let words: Vec<_> = lexicon
+            .iter()
+            .map(|(lemma, form, _)| Word {
+                letters: lemma,
+                forms: vec![Some(lemma), Some(form)],
+            })
+            .collect();
+        let homes: Vec<_> = lexicon.iter().map(|row| row.2).collect();
+        assert!(
+            !stratified(&homes, paradigms.len(), 170)
+                .unwrap()
+                .contains(&(words.len() - 1))
+        );
+        let (laws, program, paradigms, assigned) = learn_with_limit(
+            &orthography,
+            &words,
+            paradigms,
+            homes,
+            &mut Default::default(),
+            170,
+        );
+        assert!(
+            laws.iter()
+                .any(|law| matches!(law.change, Change::Harmony { .. }))
+        );
+        assert_eq!(paradigms.len(), 2);
+        assert_eq!(paradigms[0].words, 341);
+        assert_eq!(paradigms[1].words, 10);
+        assert_eq!(assigned.len(), words.len());
+        for ((word, &p), &(_, _, original)) in words.iter().zip(&assigned).zip(&lexicon) {
+            assert_eq!(p, u16::from(original == 2));
+            let r = reading(
+                &orthography,
+                &paradigms,
+                usize::from(p),
+                word,
+                program.as_ref(),
+            );
+            assert_eq!(r.map(|r| r.right), Some(2), "{}", word.letters);
+        }
+    }
+
+    #[test]
+    fn final_laws_move_unsampled_words_but_keep_their_better_home() {
+        let paradigms = vec![
+            sample_paradigm("regular", "~", "~\t~ы\t~ыми\t~у\t"),
+            sample_paradigm("velar", "~к", "~к\t~ки\t~кими\t~ке\t"),
+        ];
+        let mut lexicon = Vec::new();
+        for i in 0..40 {
+            for (stem, vowel, p) in [('л', 'ы', 0), ('к', 'и', 1)] {
+                let lemma = format!("а{i}{stem}");
+                lexicon.push((
+                    lemma.clone(),
+                    format!("{lemma}{vowel}"),
+                    format!("{lemma}{vowel}ми"),
+                    p,
+                ));
+            }
+        }
+        let mut words: Vec<_> = lexicon
+            .iter()
+            .map(|(lemma, plural, other, _)| Word {
+                letters: lemma,
+                forms: vec![Some(lemma), Some(plural), Some(other), None],
+            })
+            .collect();
+        // Its third ending is not explained by the law; its own paradigm
+        // must survive even if no sample word stays in it.
+        words.push(Word {
+            letters: "замок",
+            forms: vec![
+                Some("замок"),
+                Some("замоки"),
+                Some("замокими"),
+                Some("замоке"),
+            ],
+        });
+        // Both paradigms build its only known cell without any law.
+        words.push(Word {
+            letters: "брак",
+            forms: vec![Some("брак"), None, None, None],
+        });
+        let homes: Vec<_> = lexicon.iter().map(|row| row.3).chain([1, 1]).collect();
+        let selected = stratified(&homes, paradigms.len(), 40).unwrap();
+        assert!([79, 80, 81].iter().all(|i| !selected.contains(i)));
+        let (laws, program, paradigms, assigned) = learn_with_limit(
+            &SAMPLE_ORTHOGRAPHY,
+            &words,
+            paradigms,
+            homes,
+            &mut Default::default(),
+            40,
+        );
+        let program = program.expect("the velar spelling law");
+        assert!(
+            laws.iter()
+                .all(|law| law.words > 0 && !law.examples.is_empty())
+        );
+        assert!(
+            laws.iter()
+                .flat_map(|law| &law.examples)
+                .all(|w| words.iter().take(40).any(|sample| sample.letters == w))
+        );
+        assert_eq!(assigned.len(), words.len());
+        assert!(
+            assigned
+                .iter()
+                .take(80)
+                .all(|&p| paradigms[usize::from(p)].lemma == "~")
+        );
+        for (&p, word) in assigned[80..].iter().zip(&words[80..]) {
+            assert_eq!(paradigms[usize::from(p)].lemma, "~к", "{}", word.letters);
+        }
+        assert_eq!(paradigms[usize::from(assigned[80])].words, 2);
+        let r = reading(
+            &SAMPLE_ORTHOGRAPHY,
+            &paradigms,
+            0,
+            &words[79],
+            Some(&program),
+        );
+        assert_eq!(r.map(|r| r.right), Some(3));
+    }
+
+    #[test]
+    fn unsampled_twins_need_alternation_before_the_final_laws() {
+        let paradigms = vec![
+            sample_paradigm("regular", "~", "~\t~n\t~t\t~na\t"),
+            sample_paradigm("specific", "~toa", "~toa\t~doan\t~doat\t~doava\t"),
+        ];
+        let lexicon: Vec<_> = (0..80)
+            .flat_map(|i| {
+                [
+                    (format!("s{i}o"), format!("s{i}o"), 0),
+                    (format!("v{i}etoa"), format!("v{i}edoa"), 1),
+                ]
+            })
+            .map(|(lemma, stem, home)| {
+                let essive = format!("{lemma}na");
+                (lemma, format!("{stem}n"), format!("{stem}t"), essive, home)
+            })
+            .collect();
+        let mut words: Vec<_> = lexicon
+            .iter()
+            .map(|(lemma, genitive, plural, essive, _)| Word {
+                letters: lemma,
+                forms: vec![Some(lemma), Some(genitive), Some(plural), Some(essive)],
+            })
+            .collect();
+        words.extend([
+            Word {
+                letters: "vetoa",
+                forms: vec![Some("vetoa"), Some("vedoan"), Some("vedoat"), None],
+            },
+            // The extra mismatch is in the ending, so this word fails the
+            // twin gate even if the law fixes its other mismatches.
+            Word {
+                letters: "petoa",
+                forms: vec![
+                    Some("petoa"),
+                    Some("pedoan"),
+                    Some("pedoat"),
+                    Some("petoalla"),
+                ],
+            },
+        ]);
+        let homes: Vec<_> = lexicon.iter().map(|row| row.4).chain([1, 1]).collect();
+        let selected = stratified(&homes, paradigms.len(), 100).unwrap();
+        assert!([160, 161].iter().all(|i| !selected.contains(i)));
+        let (laws, program, paradigms, assigned) = learn_with_limit(
+            &SAMPLE_ORTHOGRAPHY,
+            &words,
+            paradigms,
+            homes,
+            &mut Default::default(),
+            100,
+        );
+        let twin = usize::from(assigned[160]);
+        assert!(
+            paradigms[twin].lemma.ends_with(ALTERNATES),
+            "laws: {laws:?}"
+        );
+        let home = usize::from(assigned[161]);
+        assert_eq!(paradigms[home].lemma, "~toa");
+        let score = |p, w, program| {
+            reading(&SAMPLE_ORTHOGRAPHY, &paradigms, p, w, program)
+                .unwrap()
+                .right
+        };
+        assert_eq!(score(twin, &words[160], program.as_ref()), 3);
+        assert!(score(twin, &words[161], None) < score(twin, &words[161], program.as_ref()));
+        assert_eq!(
+            score(twin, &words[161], program.as_ref()),
+            score(home, &words[161], program.as_ref())
+        );
+    }
+
+    #[test]
+    fn unsampled_alternating_twin_needs_a_surviving_inner_law() {
+        let paradigms = vec![
+            sample_paradigm("regular", "~", "~\t~rn\t~rt\t~na\t~x\t"),
+            sample_paradigm("specific", "~toa", "~toa\t~doarn\t~toart\t~doava\t~roax\t"),
+        ];
+        let lexicon: Vec<_> = (0..16)
+            .map(|i| (format!("s{i}e"), format!("s{i}etn"), format!("s{i}ett")))
+            .collect();
+        let mut words: Vec<_> = lexicon
+            .iter()
+            .map(|(lemma, genitive, plural)| Word {
+                letters: lemma,
+                forms: vec![Some(lemma), Some(genitive), Some(plural), None, None],
+            })
+            .collect();
+        words.extend([
+            Word {
+                letters: "tetoa",
+                forms: vec![Some("tetoa"), Some("tedoarn"), Some("tetoart"), None, None],
+            },
+            Word {
+                letters: "vetoa",
+                forms: vec![
+                    Some("vetoa"),
+                    Some("vedoarn"),
+                    Some("vetoart"),
+                    Some("vetoana"),
+                    Some("vetoax"),
+                ],
+            },
+        ]);
+        let mut homes = vec![0; lexicon.len()];
+        homes.extend([1, 1]);
+        let target = words.len() - 1;
+        assert!(
+            !stratified(&homes, paradigms.len(), target)
+                .unwrap()
+                .contains(&target)
+        );
+        // The sample suggests a twin, but its one alternation cannot
+        // support an inner law. The edge law makes the target's home tie
+        // the twin, which would otherwise win on generality.
+        let (laws, _, paradigms, assigned) = learn_with_limit(
+            &SAMPLE_ORTHOGRAPHY,
+            &words,
+            paradigms,
+            homes,
+            &mut Default::default(),
+            target,
+        );
+        assert!(laws.iter().any(|l| matches!(l.change, Change::Edge { .. })));
+        assert!(
+            !laws
+                .iter()
+                .any(|l| matches!(l.change, Change::Inner { .. }))
+        );
+        assert_eq!(paradigms[usize::from(assigned[target])].lemma, "~toa");
+        assert!(!paradigms.iter().any(|p| p.lemma.ends_with(ALTERNATES)));
+    }
 
     #[test]
     fn a_copy_read_just_before_reads_past_the_build_s_marks() {
