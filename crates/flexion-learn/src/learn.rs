@@ -519,7 +519,33 @@ pub fn learn<'s>(
         .iter()
         .map(|&(w, p)| (anchored(&w.key), p))
         .collect();
+    let has_two = Paradigm::has_two_piece_with_tail(&paradigms);
+    let fits_by_word: HashMap<&str, Vec<bool>> = if has_two {
+        paradigm_examples
+            .iter()
+            .map(|(w, _)| w.as_str())
+            .collect::<crate::HashSet<&str>>()
+            .into_iter()
+            .map(|anchored| {
+                let word = anchored.strip_prefix(flexion::WORD_END).unwrap_or(anchored);
+                let ok = Paradigm::rightmost_fits(&paradigms, |_, x| x.stems(&orthography, word));
+                (anchored, ok)
+            })
+            .collect()
+    } else {
+        HashMap::default()
+    };
     let fits = |word: &str, p: u16| {
+        if has_two {
+            if let Some(ok) = fits_by_word.get(word) {
+                return ok.get(usize::from(p)).copied().unwrap_or(false);
+            }
+            let plain = word.strip_prefix(flexion::WORD_END).unwrap_or(word);
+            return Paradigm::rightmost_fits(&paradigms, |_, x| x.stems(&orthography, plain))
+                .get(usize::from(p))
+                .copied()
+                .unwrap_or(false);
+        }
         let word = word.strip_prefix(flexion::WORD_END).unwrap_or(word);
         paradigms
             .get(usize::from(p))
@@ -1114,6 +1140,7 @@ fn untie(grammar: &mut Grammar<'_, u16, u16, u8>, words: &[Word]) {
         *counts.entry(anchored).or_default() += 1;
     }
     let g = &*grammar;
+    let has_two = Paradigm::has_two_piece_with_tail(&g.paradigms);
     let tied: Vec<bool> = crate::par::map(listed, |(anchored, p)| {
         let key = anchored.trim_start_matches(flexion::WORD_END);
         // A word listed with one paradigm only (homographs list more), and
@@ -1130,9 +1157,20 @@ fn untie(grammar: &mut Grammar<'_, u16, u16, u8>, words: &[Word]) {
             return false;
         }
         let stress_tag = flexion::stress_tag(&g.orthography, word, stress);
+        let eligible = has_two
+            .then(|| Paradigm::rightmost_fits(&g.paradigms, |_, x| x.stems(&g.orthography, word)));
         let pred = |s: &str| {
             rules
-                .read_cued_stressed(anchored, g.orthography.vowels, s, g.smoothing, |_| true)
+                .read_cued_stressed(anchored, g.orthography.vowels, s, g.smoothing, |q| {
+                    eligible.as_ref().map_or_else(
+                        || {
+                            g.paradigms
+                                .get(usize::from(q))
+                                .is_some_and(|x| x.stems(&g.orthography, word).is_some())
+                        },
+                        |ok| ok.get(usize::from(q)).copied().unwrap_or(false),
+                    )
+                })
                 .first()
                 .map(|r| r.value)
         };

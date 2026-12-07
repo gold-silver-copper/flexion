@@ -225,21 +225,7 @@ impl Relation<'_> {
             let head = clean.split('~').next().unwrap_or("");
             let pref = head.len();
             longest = Some(longest.map_or(pref, |l| l.max(pref)));
-            let two = if stems.len() == 2 {
-                let tail = clean.rsplit('~').next().unwrap_or("");
-                let mid = clean
-                    .strip_prefix(head)
-                    .and_then(|s| s.strip_prefix('~'))
-                    .and_then(|s| s.strip_suffix(tail))
-                    .and_then(|s| s.strip_suffix('~'))
-                    .unwrap_or("");
-                (!mid.is_empty() && !mid.chars().any(char::is_whitespace)).then(|| {
-                    let span = stems.get(1).map_or(usize::MAX, |s| s.chars().count());
-                    (head, tail, span)
-                })
-            } else {
-                None
-            };
+            let two = Paradigm::two_piece_span(old, &stems);
             stems_by.push(Some(stems));
             meta.push(Some((pref, two)));
         }
@@ -360,6 +346,98 @@ impl<'a> Paradigm<'a> {
         pattern::bind_by(&self.lemma, lemma, |a, b| a == b || o.fold(a) == o.fold(b))
     }
 
+    /// Whether `old` (after stripping [`pattern::ALTERNATES`]) is a 2-piece
+    /// stem-internal pattern (`~mid~tail` with non-empty non-whitespace `mid`)
+    /// and if so, its outer `(head, tail)` and distance from the changed stem
+    /// letter to the ending (`stems[1]` char length).
+    pub(crate) fn two_piece_span<'s>(
+        pat: &'s str,
+        stems: &[&str],
+    ) -> Option<(&'s str, &'s str, usize)> {
+        if stems.len() != 2 {
+            return None;
+        }
+        let clean = pat.strip_suffix(pattern::ALTERNATES).unwrap_or(pat);
+        let head = clean.split('~').next().unwrap_or("");
+        let tail = clean.rsplit('~').next().unwrap_or("");
+        let mid = clean
+            .strip_prefix(head)
+            .and_then(|s| s.strip_prefix('~'))
+            .and_then(|s| s.strip_suffix(tail))
+            .and_then(|s| s.strip_suffix('~'))
+            .unwrap_or("");
+        (!mid.is_empty() && !mid.chars().any(char::is_whitespace)).then(|| {
+            let span = stems.get(1).map_or(usize::MAX, |s| s.chars().count());
+            (head, tail, span)
+        })
+    }
+
+    /// Whether any paradigm in `paradigms` has a 2-piece stem-internal lemma
+    /// pattern (`~mid~tail` with non-empty `tail` and non-empty non-whitespace
+    /// `mid`) that participates in [`Paradigm::rightmost_fits`].
+    pub fn has_two_piece_with_tail(paradigms: &[Paradigm<'_>]) -> bool {
+        paradigms.iter().any(|p| {
+            let pat = p.lemma.as_ref();
+            let clean = pat.strip_suffix(pattern::ALTERNATES).unwrap_or(pat);
+            if pattern::pieces(clean) != 2 {
+                return false;
+            }
+            let head = clean.split('~').next().unwrap_or("");
+            let tail = clean.rsplit('~').next().unwrap_or("");
+            if tail.is_empty() {
+                return false;
+            }
+            let mid = clean
+                .strip_prefix(head)
+                .and_then(|s| s.strip_prefix('~'))
+                .and_then(|s| s.strip_suffix(tail))
+                .and_then(|s| s.strip_suffix('~'))
+                .unwrap_or("");
+            !mid.is_empty() && !mid.chars().any(char::is_whitespace)
+        })
+    }
+
+    /// Which paradigms (by index) are eligible under 2-piece rightmost-span
+    /// selection for a word: every paradigm for which `stems_of(i, p)` returns
+    /// `Some(stems)` passes, except that among 2-piece stem-internal paradigms
+    /// sharing non-empty outer `tail` and the same `head` (e.g. `~a~ar` vs
+    /// `~e~ar`), only those with minimal `stems[1]` char length (rightmost
+    /// changed stem letter before the ending) pass. Empty-tail 2-piece
+    /// patterns (`~a~` vs `~e~`) do not compete with each other.
+    pub fn rightmost_fits<'p, 'w>(
+        paradigms: &'p [Paradigm<'a>],
+        mut stems_of: impl FnMut(usize, &'p Paradigm<'a>) -> Option<Stems<'w>>,
+    ) -> Vec<bool> {
+        let mut spans: Vec<Option<(&str, &str, usize)>> = Vec::with_capacity(paradigms.len());
+        let mut binds: Vec<bool> = Vec::with_capacity(paradigms.len());
+        let mut min_span: std::collections::BTreeMap<(&str, &str), usize> =
+            std::collections::BTreeMap::new();
+        for (i, par) in paradigms.iter().enumerate() {
+            let Some(stems) = stems_of(i, par) else {
+                binds.push(false);
+                spans.push(None);
+                continue;
+            };
+            binds.push(true);
+            let two = Self::two_piece_span(par.lemma.as_ref(), &stems)
+                .filter(|&(_, tail, _)| !tail.is_empty());
+            if let Some((head, tail, span)) = two {
+                min_span
+                    .entry((head, tail))
+                    .and_modify(|m| *m = (*m).min(span))
+                    .or_insert(span);
+            }
+            spans.push(two);
+        }
+        binds
+            .into_iter()
+            .zip(spans)
+            .map(|(ok, two)| {
+                ok && two
+                    .is_none_or(|(head, tail, span)| min_span.get(&(head, tail)) == Some(&span))
+            })
+            .collect()
+    }
     /// Whether words with these inherent feature values (`(feature, value)`)
     /// can inflect this way.
     pub fn has(&self, values: &[(u8, u8)]) -> bool {
@@ -821,5 +899,39 @@ mod tests {
             two_piece.told("fundirir", 2.0, None).map(|t| t.0),
             Some("fúndirame".to_string())
         );
+    }
+
+    #[test]
+    fn paradigm_rightmost_fits_selects_closest_stem_letter_with_nonempty_tail() {
+        let orth = Orthography::default();
+        let mk = |lemma: &'static str| Paradigm {
+            name: Cow::Borrowed(lemma),
+            words: 1,
+            lemma: Cow::Borrowed(lemma),
+            parent: None,
+            inherent: Cow::Borrowed(&[]),
+            table: Cow::Borrowed(""),
+            stems: Cow::Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let pars = vec![mk("~a~ar"), mk("~e~ar"), mk("~ar"), mk("~a~"), mk("~e~")];
+        assert!(Paradigm::has_two_piece_with_tail(&pars));
+        assert!(!Paradigm::has_two_piece_with_tail(&pars[2..]));
+
+        // `afrancesar`: `~e~ar` has stems[1]="s" (len 1) vs `~a~ar` stems[1]="nces" (len 4).
+        // 1-piece `~ar` and empty-tail `~a~`/`~e~` are never filtered out.
+        let ok = Paradigm::rightmost_fits(&pars, |_, p| p.stems(&orth, "afrancesar"));
+        assert_eq!(ok, vec![false, true, true, true, true]);
+
+        // `repasar`: `~a~ar` has stems[1]="s" (len 1) vs `~e~ar` stems[1]="pas" (len 3).
+        let ok = Paradigm::rightmost_fits(&pars, |_, p| p.stems(&orth, "repasar"));
+        assert_eq!(ok, vec![true, false, true, true, true]);
+
+        // Empty-tail 2-piece paradigms (`~a~` vs `~e~`) do not block each other (`vater`).
+        let empty_only = vec![mk("~a~"), mk("~e~")];
+        assert!(!Paradigm::has_two_piece_with_tail(&empty_only));
+        let ok = Paradigm::rightmost_fits(&empty_only, |_, p| p.stems(&orth, "vater"));
+        assert_eq!(ok, vec![true, true]);
     }
 }

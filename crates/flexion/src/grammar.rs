@@ -1985,14 +1985,33 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         agrees: impl Fn(usize, &Paradigm<'a>) -> bool,
         stems_of: impl Fn(usize, &Paradigm<'a>) -> Option<Vec<&'w str>>,
     ) -> Vec<Inflection<'g, 'a, 'w, P>> {
-        let fits = |p: P| {
-            let idx = p.index();
-            self.paradigms.get(idx).is_some_and(|par| agrees(idx, par))
-        };
         // Rules read the word from its end to its start (`#`).
         let mut end_key = String::with_capacity(1 + key.len());
         end_key.push(WORD_END);
         end_key.push_str(key);
+        let has_two = Paradigm::has_two_piece_with_tail(&self.paradigms);
+        let listed: Vec<P> = if has_two {
+            self.paradigm.listed(&end_key).collect()
+        } else {
+            Vec::new()
+        };
+        let eligible: Option<Vec<bool>> = has_two.then(|| {
+            Paradigm::rightmost_fits(&self.paradigms, |i, par| {
+                agrees(i, par).then(|| stems_of(i, par)).flatten()
+            })
+        });
+        let fits = |p: P| {
+            let idx = p.index();
+            let Some(par) = self.paradigms.get(idx) else {
+                return false;
+            };
+            if let Some(eligible) = &eligible
+                && !listed.contains(&p)
+            {
+                return eligible.get(idx).copied().unwrap_or(false);
+            }
+            agrees(idx, par)
+        };
         let mut readings = self.paradigm.read_with_cues(
             &end_key,
             self.orthography.vowels,
@@ -2008,8 +2027,10 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 .paradigms
                 .iter()
                 .enumerate()
-                .filter(|&(i, p)| agrees(i, p))
-                .filter_map(|(i, p)| Some((P::from_index(i)?, p.words.max(1))))
+                .filter_map(|(i, p)| {
+                    let label = P::from_index(i)?;
+                    fits(label).then_some((label, p.words.max(1)))
+                })
                 .collect();
             let total: f64 = fitting.iter().map(|&(_, n)| f64::from(n)).sum();
             readings = fitting
@@ -3326,5 +3347,63 @@ mod tests {
         assert_eq!(g.candidates("βάιος", 1, &full)[0].form, "βαιη");
         assert_eq!(g.readings("βάιος", &restored)[0].value, 1);
         assert_eq!(g.candidates("βάιος", 1, &restored)[0].form, "βαϊος");
+    }
+
+    #[test]
+    fn rightmost_two_piece_paradigm_wins_unless_listed_or_excluded_by_known_form() {
+        let p_a = Paradigm {
+            name: Cow::Borrowed("hablar"),
+            words: 50,
+            lemma: Cow::Borrowed("~a~ar"),
+            parent: None,
+            inherent: Cow::Borrowed(&[]),
+            table: Cow::Borrowed("~a~ar\t~á~ame\t"),
+            stems: Cow::Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let p_e = Paradigm {
+            name: Cow::Borrowed("besar"),
+            words: 10,
+            lemma: Cow::Borrowed("~e~ar"),
+            parent: None,
+            inherent: Cow::Borrowed(&[]),
+            table: Cow::Borrowed("~e~ar\t~é~ame\t"),
+            stems: Cow::Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let paradigm = crate::choice! {
+            rules {
+                "ar" => [0 50, 1 10] regular,
+            }
+            listed {
+                0 => ["#bamensar"],
+            }
+        };
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            orthography: Orthography::default(),
+            paradigms: Cow::Owned(vec![p_a, p_e]),
+            paradigm,
+            ..Grammar::bare(2)
+        };
+        let k = Known::default();
+        // Unseen `afrancesar`: `~e~ar` has closer stem vowel than `~a~ar` despite
+        // lower prior count (10 vs 50), so `~e~ar` wins.
+        assert_eq!(g.readings("afrancesar", &k)[0].value, 1);
+        assert_eq!(g.candidates("afrancesar", 1, &k)[0].form, "afrancésame");
+        // Unseen `repasar`: `~a~ar` has closer stem vowel than `~e~ar`, so `~a~ar` wins.
+        assert_eq!(g.readings("repasar", &k)[0].value, 0);
+        assert_eq!(g.candidates("repasar", 1, &k)[0].form, "repásame");
+        // Explicitly listed exception (`bamensar`: `e` is closer than `a`, yet
+        // listed under `~a~ar`) can still choose a leftward 2-piece paradigm.
+        assert_eq!(g.readings("bamensar", &k)[0].value, 0);
+        assert_eq!(g.candidates("bamensar", 1, &k)[0].form, "bámensame");
+        // When a known form rules out `~e~ar`, `~a~ar` becomes eligible again.
+        let with_form = Known {
+            forms: &[(1, "afráncesame")],
+            ..Known::default()
+        };
+        assert_eq!(g.readings("afrancesar", &with_form)[0].value, 0);
     }
 }
