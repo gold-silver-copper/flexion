@@ -225,21 +225,7 @@ impl Relation<'_> {
             let head = clean.split('~').next().unwrap_or("");
             let pref = head.len();
             longest = Some(longest.map_or(pref, |l| l.max(pref)));
-            let two = if stems.len() == 2 {
-                let tail = clean.rsplit('~').next().unwrap_or("");
-                let mid = clean
-                    .strip_prefix(head)
-                    .and_then(|s| s.strip_prefix('~'))
-                    .and_then(|s| s.strip_suffix(tail))
-                    .and_then(|s| s.strip_suffix('~'))
-                    .unwrap_or("");
-                (!mid.is_empty() && !mid.chars().any(char::is_whitespace)).then(|| {
-                    let span = stems.get(1).map_or(usize::MAX, |s| s.chars().count());
-                    (head, tail, span)
-                })
-            } else {
-                None
-            };
+            let two = Paradigm::two_piece_span(old, &stems);
             stems_by.push(Some(stems));
             meta.push(Some((pref, two)));
         }
@@ -358,6 +344,53 @@ impl<'a> Paradigm<'a> {
     pub fn stems<'w>(&self, orthography: &Orthography<'_>, lemma: &'w str) -> Option<Stems<'w>> {
         let o = orthography;
         pattern::bind_by(&self.lemma, lemma, |a, b| a == b || o.fold(a) == o.fold(b))
+    }
+
+    /// Outer `(head, tail)` of a 2-piece stem-internal pattern
+    /// (`head~mid~tail`, ignoring a trailing [`pattern::ALTERNATES`]),
+    /// where `mid` is non-empty and contains no whitespace.
+    pub(crate) fn two_piece_outer(pat: &str) -> Option<(&str, &str)> {
+        let clean = pat.strip_suffix(pattern::ALTERNATES).unwrap_or(pat);
+        let mut parts = clean.split('~');
+        let (Some(head), Some(mid), Some(tail), None) =
+            (parts.next(), parts.next(), parts.next(), parts.next())
+        else {
+            return None;
+        };
+        (!mid.is_empty() && !mid.chars().any(char::is_whitespace)).then_some((head, tail))
+    }
+
+    /// Outer `(head, tail)` and distance from the changed stem letter to the
+    /// ending (`stems[1]` char length) for a 2-piece stem-internal pattern
+    /// (`head~mid~tail`).
+    pub(crate) fn two_piece_span<'s>(
+        pat: &'s str,
+        stems: &[&str],
+    ) -> Option<(&'s str, &'s str, usize)> {
+        let [_, right] = stems else {
+            return None;
+        };
+        let (head, tail) = Self::two_piece_outer(pat)?;
+        Some((head, tail, right.chars().count()))
+    }
+
+    /// Outer `(head, tail)` when this paradigm's lemma is a 2-piece
+    /// stem-internal pattern (`head~mid~tail`) with a non-empty `tail` (e.g.
+    /// `~a~ar` vs `~e~ar`). Empty-tail 2-piece patterns (`~a~` vs `~e~`) return
+    /// `None` so unrelated patterns do not compete with each other.
+    #[doc(hidden)]
+    pub fn two_piece_tail_group(&self) -> Option<(&str, &str)> {
+        Self::two_piece_outer(self.lemma.as_ref()).filter(|&(_, tail)| !tail.is_empty())
+    }
+
+    /// Distance from the changed stem letter to the ending (`stems[1]` char
+    /// length) when `self.lemma` is a non-empty-tail 2-piece pattern and
+    /// `stems` is its 2-piece binding.
+    #[doc(hidden)]
+    pub fn two_piece_tail_span(&self, stems: &[&str]) -> Option<usize> {
+        Self::two_piece_span(self.lemma.as_ref(), stems)
+            .filter(|&(_, tail, _)| !tail.is_empty())
+            .map(|(_, _, span)| span)
     }
 
     /// Whether words with these inherent feature values (`(feature, value)`)
@@ -820,6 +853,66 @@ mod tests {
         assert_eq!(
             two_piece.told("fundirir", 2.0, None).map(|t| t.0),
             Some("fúndirame".to_string())
+        );
+    }
+
+    #[test]
+    fn paradigm_two_piece_tail_group_and_min_span() {
+        let orth = Orthography::default();
+        let mk = |lemma: &'static str| Paradigm {
+            name: Cow::Borrowed(lemma),
+            words: 1,
+            lemma: Cow::Borrowed(lemma),
+            parent: None,
+            inherent: Cow::Borrowed(&[]),
+            table: Cow::Borrowed(""),
+            stems: Cow::Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let pars = [
+            mk("~a~ar"),
+            mk("~e~ar"),
+            mk("~ar"),
+            mk("~a~"),
+            mk("~e~"),
+            mk("~ ~ar"),
+            mk("~a~e~ar"),
+        ];
+        assert_eq!(pars[0].two_piece_tail_group(), Some(("", "ar")));
+        assert_eq!(pars[1].two_piece_tail_group(), Some(("", "ar")));
+        assert_eq!(pars[2].two_piece_tail_group(), None);
+        // Empty-tail 2-piece patterns, whitespace middle, and 3-piece patterns are excluded.
+        assert_eq!(pars[3].two_piece_tail_group(), None);
+        assert_eq!(pars[4].two_piece_tail_group(), None);
+        assert_eq!(pars[5].two_piece_tail_group(), None);
+        assert_eq!(pars[6].two_piece_tail_group(), None);
+        // `ALTERNATES` suffix is stripped before parsing.
+        assert_eq!(mk("~a~ar\u{02c7}").two_piece_tail_group(), Some(("", "ar")));
+
+        // `afrancesar`: `~e~ar` has stems[1]="s" (len 1) vs `~a~ar` stems[1]="nces" (len 4).
+        assert_eq!(
+            pars[0].two_piece_tail_span(&pars[0].stems(&orth, "afrancesar").unwrap()),
+            Some(4)
+        );
+        assert_eq!(
+            pars[1].two_piece_tail_span(&pars[1].stems(&orth, "afrancesar").unwrap()),
+            Some(1)
+        );
+        // Empty-tail 2-piece patterns return `None` from `two_piece_tail_span`.
+        assert_eq!(
+            pars[3].two_piece_tail_span(&pars[3].stems(&orth, "vater").unwrap()),
+            None
+        );
+
+        // `repasar`: `~a~ar` has stems[1]="s" (len 1) vs `~e~ar` stems[1]="pas" (len 3).
+        assert_eq!(
+            pars[0].two_piece_tail_span(&pars[0].stems(&orth, "repasar").unwrap()),
+            Some(1)
+        );
+        assert_eq!(
+            pars[1].two_piece_tail_span(&pars[1].stems(&orth, "repasar").unwrap()),
+            Some(3)
         );
     }
 }
