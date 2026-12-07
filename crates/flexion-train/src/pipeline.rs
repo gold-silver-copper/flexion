@@ -220,6 +220,12 @@ pub fn build<'s>(
         let at = std::time::Instant::now();
         let (sharpness, trust) = eval::fit_sharpness(&fitted.grammar, &orthography, &dev);
         let sharpening = at.elapsed().as_secs_f64();
+        let took = |l: &Learned<'_>| {
+            let (secs, peak) = l.trace.total();
+            format!("{secs:.0}s, peak {} MB", peak.unwrap_or(0))
+        };
+        let fitted_time = took(&fitted);
+        drop(fitted);
         let mut scored = learned(&train_marks, &|l| bucket(l) != eval::TEST)?;
         scored.grammar.sharpness = sharpness;
         scored.grammar.trust = trust;
@@ -335,13 +341,8 @@ pub fn build<'s>(
             100.0 * headword.accuracy(),
             100.0 * full.accuracy()
         );
-        let took = |l: &Learned<'_>| {
-            let (secs, peak) = l.trace.total();
-            format!("{secs:.0}s, peak {} MB", peak.unwrap_or(0))
-        };
         eprintln!(
-            "  time: learned on eight tenths {}, sharpness {sharpening:.0}s, on nine tenths {}, scored (with the floor) {:.0}s, on every word {}",
-            took(&fitted),
+            "  time: learned on eight tenths {fitted_time}, sharpness {sharpening:.0}s, on nine tenths {}, scored (with the floor) {:.0}s, on every word {}",
             took(&scored),
             scoring,
             took(&shipped)
