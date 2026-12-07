@@ -997,8 +997,14 @@ pub fn learn<'s>(
     // The laws without those of `change`, their numbers and program, and
     // the words settled again: only those the laws dropped changed, where
     // both programs run as their laws alone.
-    type Now = (Vec<Law>, Vec<usize>, Option<Program<'static>>, Vec<Settled>);
-    let without = |(laws, names, _, settled): &Now, change: &Change| {
+    struct Now {
+        laws: Vec<Law>,
+        names: Vec<usize>,
+        program: Option<Program<'static>>,
+        words: Vec<Settled>,
+    }
+    let without = |now: &Now, change: &Change| {
+        let (laws, names, settled) = (&now.laws, &now.names, &now.words);
         let (stay, gone): (Vec<_>, Vec<_>) =
             (laws.iter().zip(names)).partition(|(l, _)| l.change != *change);
         let less: Vec<Law> = stay.iter().map(|e| e.0.clone()).collect();
@@ -1017,7 +1023,12 @@ pub fn learn<'s>(
                 *slot = s;
             }
         }
-        (less, named, p, settled)
+        Now {
+            laws: less,
+            names: named,
+            program: p,
+            words: settled,
+        }
     };
     let total = |s: &[Settled]| s.iter().map(|s| s.0.1).sum::<usize>();
     let assigned = |s: &[Settled]| s.iter().map(|s| s.0.0).collect::<Vec<u16>>();
@@ -1032,14 +1043,19 @@ pub fn learn<'s>(
         &names,
         &(0..words.len()).collect::<Vec<_>>(),
     );
-    let mut now = (laws, names, program, settled);
-    let grown: Vec<Change> = (now.0.iter())
+    let mut now = Now {
+        laws,
+        names,
+        program,
+        words: settled,
+    };
+    let grown: Vec<Change> = (now.laws.iter())
         .map(|l| l.change.clone())
         .filter(|c| matches!(c, Change::Edge { left, right, .. } if !left.is_empty() || !right.is_empty()))
         .collect();
     for change in grown {
         let next = without(&now, &change);
-        if total(&next.3) >= total(&now.3) {
+        if total(&next.words) >= total(&now.words) {
             now = next;
         }
     }
@@ -1077,18 +1093,23 @@ pub fn learn<'s>(
         let wrong = all.saturating_sub(right) as f64 * listed;
         tables + stated + wrong
     };
-    let inner: Vec<Change> = (now.0.iter())
+    let inner: Vec<Change> = (now.laws.iter())
         .map(|l| l.change.clone())
         .filter(|c| matches!(c, Change::Inner { .. }))
         .collect();
+    let price = |n: &Now| cost(&n.laws, &assigned(&n.words), total(&n.words));
     for change in inner {
         let next = without(&now, &change);
-        let (a, b) = (&next, &now);
-        if cost(&a.0, &assigned(&a.3), total(&a.3)) <= cost(&b.0, &assigned(&b.3), total(&b.3)) {
+        if price(&next) <= price(&now) {
             now = next;
         }
     }
-    let (laws, _, program, settled) = now;
+    let Now {
+        laws,
+        program,
+        words: settled,
+        ..
+    } = now;
     let assignment = assigned(&settled);
     let before: Vec<String> = paradigms
         .iter()
@@ -2091,6 +2112,12 @@ impl Numbered {
         u32::try_from(self.first.get(w)?.get(r)? + k).ok()
     }
 
+    /// Every build with a number (see [`Numbered::id`]), in order.
+    fn all(&self) -> &[At] {
+        let ids = usize::try_from(u32::MAX).map_or(usize::MAX, |m| m.saturating_add(1));
+        self.at.get(..ids).unwrap_or(&self.at)
+    }
+
     /// The builds numbered in `lists`, in order, each once.
     fn gather<'a>(&self, lists: impl Iterator<Item = &'a Vec<u32>>) -> Vec<At> {
         let mut set = vec![0_u64; self.at.len().div_ceil(64)];
@@ -2188,14 +2215,16 @@ impl Found<'_> {
     fn gather(&self, change: &Change) -> Vec<At> {
         match self.lists(change) {
             Some(lists) => self.numbered.gather(lists.into_iter()),
-            None => self.numbered.at.clone(),
+            None => self.numbered.all().to_vec(),
         }
     }
 
     /// How many builds `change` may change, at most.
     fn size(&self, change: &Change) -> usize {
         let lists = self.lists(change);
-        lists.map_or(self.numbered.at.len(), |l| l.iter().map(|v| v.len()).sum())
+        lists.map_or(self.numbered.all().len(), |l| {
+            l.iter().map(|v| v.len()).sum()
+        })
     }
 }
 
@@ -2290,7 +2319,8 @@ fn chunked<T: Sync, R: Send, C: IntoIterator<Item = R> + Send>(
 /// what `parent` does (`tried`): the changes of those with one of `vowels`
 /// anywhere before its stem letters, as the twin's rule reads them. `None`
 /// where it can't be read so (see [`literal_edge`], [`boundary`]), or the
-/// twin doesn't compile.
+/// twin doesn't compile, or one of `vowels` is a letter the notation reads
+/// otherwise (see [`special`]).
 fn earlier(
     parent: &Change,
     twin: &Change,
@@ -2298,7 +2328,9 @@ fn earlier(
     readings: &[Vec<Reading>],
     tried: Tried,
 ) -> Option<Tried> {
-    let twinned = literal_edge(parent) && parent.after(vowels).as_ref() == Some(twin);
+    let twinned = literal_edge(parent)
+        && !vowels.iter().any(|&c| special(c))
+        && parent.after(vowels).as_ref() == Some(twin);
     let (true, Change::Edge { stem, .. }) = (twinned, parent) else {
         return None;
     };
@@ -2353,7 +2385,7 @@ fn literal_edge(change: &Change) -> bool {
     else {
         return false;
     };
-    let plain = |s: &str| !s.contains(|c: char| c.is_whitespace() || "\\{}^$#[]|!?*:".contains(c));
+    let plain = |s: &str| !s.contains(special);
     let one = |l: &String| l.chars().count() == 1;
     (stem.len() == 1 || *keep)
         && (!*keep || stem.iter().all(one))
@@ -2363,6 +2395,12 @@ fn literal_edge(change: &Change) -> bool {
         && stem.iter().all(|l| plain(l))
         && plain(ending)
         && plain(to)
+}
+
+/// Whether `sound-law` reads letter `c` otherwise than as itself (or it is
+/// a space).
+fn special(c: char) -> bool {
+    c.is_whitespace() || "\\{}^$#[]|!?*:".contains(c)
 }
 
 /// What a change at the stem's edge read letter for letter (see
@@ -3291,12 +3329,14 @@ fn tiers(readings: &[Vec<Reading>], forms: &[Vec<&str>]) -> Vec<(Change, u32)> {
     for (k, ((letter, _), _)) in changes.iter().enumerate() {
         by_letter.entry(*letter).or_default().push(k);
     }
-    // Counted over threads, a share each, and added up.
+    // Counted over threads, a share each, each example where it was first
+    // met, and added up in that order.
     let shares: Vec<_> = pairs
         .chunks(pairs.len().div_ceil(crate::par::THREADS).max(1))
         .collect();
+    type Counted = (HashMap<Example, usize>, Vec<(Example, u32)>);
     let counted = crate::par::map(&shares, |&share| {
-        let mut examples: Vec<HashMap<Example, u32>> = vec![HashMap::default(); changes.len()];
+        let mut examples: Vec<Counted> = vec![Counted::default(); changes.len()];
         for (_, built, form, edge) in share {
             let theirs = only(built, form, *edge);
             for (i, (&a, &b)) in built.iter().zip(form).enumerate().skip(*edge) {
@@ -3320,9 +3360,16 @@ fn tiers(readings: &[Vec<Reading>], forms: &[Vec<&str>]) -> Vec<(Change, u32)> {
                             .copied()
                             .collect()
                     });
-                    if let Some(e) = examples.get_mut(k) {
-                        *e.entry((before.clone(), built.get(i + 1).copied(), b == *to))
-                            .or_default() += 1;
+                    let Some((at, met)) = examples.get_mut(k) else {
+                        continue;
+                    };
+                    let e = (before.clone(), built.get(i + 1).copied(), b == *to);
+                    match at.get(&e).and_then(|&j| met.get_mut(j)) {
+                        Some((_, n)) => *n += 1,
+                        None => {
+                            at.insert(e.clone(), met.len());
+                            met.push((e, 1));
+                        }
                     }
                 }
             }
@@ -3331,8 +3378,8 @@ fn tiers(readings: &[Vec<Reading>], forms: &[Vec<&str>]) -> Vec<(Change, u32)> {
     });
     let mut examples: Vec<HashMap<Example, u32>> = vec![HashMap::default(); changes.len()];
     for share in counted {
-        for (all, mine) in examples.iter_mut().zip(share) {
-            for (e, n) in mine {
+        for (all, (_, met)) in examples.iter_mut().zip(share) {
+            for (e, n) in met {
                 *all.entry(e).or_default() += n;
             }
         }
@@ -3802,7 +3849,7 @@ mod tests {
     #[test]
     fn found_laws_and_twins_read_off_them_do_what_the_program_does() {
         let written: Vec<&str> = "φιλε+ομεν πλε+ομεν ἐ‹πλε+ον °πεπλε+ομεν °πλε+ο ε+ο πλο+ε+ο \
-            κνιγ+ы книг+ы ἐ‹ἀγ+ον ἐ‹ᾰρχ+ον ἐ°φεφιλη+κη x.ε+ομεν πλε¦+ο"
+            κνιγ+ы книг+ы ἐ‹ἀγ+ον ἐ‹ᾰρχ+ον ἐ°φεφιλη+κη x.ε+ομεν πλε¦+ο at+s bt+s"
             .split_whitespace()
             .collect();
         let forms: Vec<String> = written.iter().map(|b| pattern::unmarked(b).0).collect();
@@ -3812,13 +3859,15 @@ mod tests {
             edge(&["λε"], "", "λ+", false),
             edge(&["к", "г"], "ы", "+и", true),
             edge(&["."], "ο", "+", false),
+            // It breaks `at+s` and `bt+s`; its twin only the first.
+            edge(&["t"], "", "d+", false),
             Change::Front {
                 literal: "ἐ".into(),
                 map: vec![("ἀ".into(), "ἠ".into())],
                 plain: vec![("ᾰ".into(), "η".into())],
             },
         ];
-        let vowels: Vec<char> = "αεηιουωᾰἀἐ".chars().collect();
+        let vowels: Vec<char> = "αεηιουωᾰἀἐa".chars().collect();
         let candidates = with_twins(&changes, &vowels);
         let assignment = vec![0; forms.len()];
         for wide in [false, true] {
@@ -3838,8 +3887,8 @@ mod tests {
             let found = Found { numbered, index };
             let tried =
                 |c: &Change| try_law(c, &found, &readings, &forms, &assignment, false, wide);
-            let (mut derived, mut spliced) = (0, 0);
-            for (i, (change, _)) in candidates.iter().enumerate() {
+            let mut spliced = 0;
+            for (change, _) in &candidates {
                 // What the index finds is what a scan finds, spliced as the
                 // program makes it.
                 let program = compile(std::slice::from_ref(change));
@@ -3856,16 +3905,28 @@ mod tests {
                 }
                 let t = tried(change);
                 assert_eq!(t.as_ref().map(|t| t.changes.clone()), program.map(|_| scan));
-                // A twin read off the law it is a twin of.
-                if let (Some(t), Some((twin, _))) = (t, candidates.get(i + 1))
-                    && let Some(read) = earlier(change, twin, &vowels, &readings, t)
-                    && let Some(t) = tried(twin)
-                {
-                    assert_eq!((read.changes, read.fixed), (t.changes, t.fixed));
+            }
+            // A twin read off the law it is a twin of, but where a vowel is
+            // a letter the notation reads otherwise (`[\|a]` is one: `|a`).
+            let (mut derived, mut broken) = (0, 0);
+            for (vowels, reads) in [(&vowels[..], true), (&['\\', 'a'][..], false)] {
+                for change in &changes {
+                    let (Some(twin), Some(t)) = (change.after(vowels), tried(change)) else {
+                        continue;
+                    };
+                    let read = earlier(change, &twin, vowels, &readings, t);
+                    assert_eq!(read.is_some(), reads && literal_edge(change), "{change:?}");
+                    let Some(read) = read else {
+                        continue;
+                    };
+                    let t = tried(&twin).expect("a twin read off its law compiles");
+                    let all = |t: Tried| (t.changes, t.fixed, t.broken);
+                    broken += usize::from(!read.broken.is_empty());
+                    assert_eq!(all(read), all(t), "{twin:?}");
                     derived += 1;
                 }
             }
-            assert!(derived >= 2 && spliced >= 4);
+            assert!(derived >= 3 && broken >= 1 && spliced >= 4);
         }
         let windows = [window("ab+cde"), window("é+"), window("xyz")];
         assert_eq!(windows, [("ab", "cd"), ("é", ""), ("", "xy")]);
@@ -3918,6 +3979,74 @@ mod tests {
         let kept: Vec<(&Change, usize)> = one.0.iter().map(|l| (&l.0, l.1.len())).collect();
         assert_eq!(kept, [(&changes[0], 6), (&changes[2], 6)]);
         assert_eq!(one, many);
+    }
+
+    #[test]
+    fn a_law_tried_quickly_is_the_law_tried_in_full() {
+        // `t+ → d+` gives both forms of `n` words and breaks both of ten
+        // others: never kept, but grown later from `MIN_WORDS` words on.
+        let law = edge(&["t"], "", "d+", false);
+        for n in [MIN_WORDS - 1, MIN_WORDS] {
+            let stems = (b'a'..)
+                .take(n + 10)
+                .map(|c| format!("p{}t", char::from(c)));
+            let builds: Vec<Vec<String>> = (stems.clone())
+                .map(|s| vec![format!("{s}+a"), format!("{s}+o")])
+                .collect();
+            let words: Vec<Vec<String>> = (stems.enumerate())
+                .map(|(i, s)| {
+                    let s = if i < n { s.replace('t', "d") } else { s };
+                    vec![format!("{s}a"), format!("{s}o")]
+                })
+                .collect();
+            let forms: Vec<Vec<&str>> = (words.iter())
+                .map(|w| w.iter().map(String::as_str).collect())
+                .collect();
+            let readings = rows(&builds, &forms);
+            let mut index = Index::default();
+            for (id, b) in builds.iter().flatten().enumerate() {
+                index.add(id as u32, b);
+            }
+            let numbered = Numbered::new(&readings);
+            let found = || Found {
+                numbered: &numbered,
+                index: &index,
+            };
+            let (assignment, held) = (vec![0; builds.len()], vec![false; builds.len()]);
+            let cells = vec![vec![0, 1]; builds.len()];
+            let tried =
+                |quick| try_law(&law, &found(), &readings, &forms, &assignment, quick, false);
+            let full = tried(false).expect("compiles");
+            assert!(!full.kept(&cells, &held));
+            assert_eq!(full.growable(&cells), n >= MIN_WORDS);
+            let all = |t: Tried| (t.changes, t.fixed, t.broken);
+            let quick = tried(true);
+            assert_eq!(quick.is_some(), n >= MIN_WORDS);
+            if let Some(quick) = quick {
+                assert_eq!(all(quick), all(full));
+            }
+            let candidates = [(law.clone(), 9)];
+            let halves = Halves {
+                held: &held,
+                vowels: &[],
+                cells: &cells,
+            };
+            let board = Board {
+                candidates: &candidates,
+                readings: &readings,
+                forms: &forms,
+                cells_of: &cells,
+                assignment: &assignment,
+                found: found(),
+                laws: &[],
+                halves: &halves,
+                growing: false,
+                wide: false,
+            };
+            let verdict = board.decide(0, None);
+            assert!(verdict.kept.is_none());
+            assert_eq!(verdict.later, n >= MIN_WORDS, "{n} words");
+        }
     }
 
     #[test]
