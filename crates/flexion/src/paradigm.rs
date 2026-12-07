@@ -167,7 +167,7 @@ impl Relation<'_> {
     ) -> Option<(String, usize)> {
         self.apply(form, smoothing, laws)
             .into_iter()
-            .max_by(|a, b| a.2.total_cmp(&b.2))
+            .next()
             .map(|(f, at, _)| (f, at))
     }
 
@@ -256,11 +256,12 @@ impl Relation<'_> {
         (stems_by, eligible)
     }
 
-    /// The forms `form` gives (its letters), each with where its change
-    /// starts and how likely it is: the change's new ending put where the
-    /// old one was; one that writes a class letter (a capital, `~Im`), or a
-    /// literal meeting the form's front (`अ‹~म्`, see [`pattern::FRONT`]), is
-    /// run through `laws`, as a paradigm's form is.
+    /// The forms `form` gives (its letters), likeliest first (the order of
+    /// [`Choice::read`], breaking probability ties by change index), each with
+    /// where its change starts and how likely it is: the change's new ending
+    /// put where the old one was; one that writes a class letter (a capital,
+    /// `~Im`), or a literal meeting the form's front (`अ‹~म्`, see
+    /// [`pattern::FRONT`]), is run through `laws`, as a paradigm's form is.
     pub fn apply(
         &self,
         form: &str,
