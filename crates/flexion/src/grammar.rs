@@ -1989,28 +1989,62 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let mut end_key = String::with_capacity(1 + key.len());
         end_key.push(WORD_END);
         end_key.push_str(key);
-        let has_two = Paradigm::has_two_piece_with_tail(&self.paradigms);
-        let listed: Vec<P> = if has_two {
-            self.paradigm.listed(&end_key).collect()
-        } else {
-            Vec::new()
-        };
-        let eligible: Option<Vec<bool>> = has_two.then(|| {
-            Paradigm::rightmost_fits(&self.paradigms, |i, par| {
-                agrees(i, par).then(|| stems_of(i, par)).flatten()
-            })
-        });
+        let listed: std::cell::OnceCell<Vec<P>> = std::cell::OnceCell::new();
+        let min_spans: std::cell::RefCell<std::collections::BTreeMap<(&str, &str), Option<usize>>> =
+            std::cell::RefCell::new(std::collections::BTreeMap::new());
         let fits = |p: P| {
             let idx = p.index();
             let Some(par) = self.paradigms.get(idx) else {
                 return false;
             };
-            if let Some(eligible) = &eligible
-                && !listed.contains(&p)
-            {
-                return eligible.get(idx).copied().unwrap_or(false);
+            if !agrees(idx, par) {
+                return false;
             }
-            agrees(idx, par)
+            let Some(group) = par.two_piece_tail_group() else {
+                return true;
+            };
+            if listed
+                .get_or_init(|| self.paradigm.listed(&end_key).collect())
+                .contains(&p)
+            {
+                return true;
+            }
+            let Some(stems) = stems_of(idx, par) else {
+                return false;
+            };
+            let Some(span) = par.two_piece_tail_span(&stems) else {
+                return true;
+            };
+            if span == 0 {
+                return true;
+            }
+            let cached = min_spans.borrow().get(&group).copied();
+            let min = match cached {
+                Some(m) => m,
+                None => {
+                    let mut best = Some(span);
+                    for (i, other) in self.paradigms.iter().enumerate() {
+                        if i == idx
+                            || other.two_piece_tail_group() != Some(group)
+                            || P::from_index(i).is_none()
+                            || !agrees(i, other)
+                        {
+                            continue;
+                        }
+                        if let Some(other_stems) = stems_of(i, other)
+                            && let Some(other_span) = other.two_piece_tail_span(&other_stems)
+                        {
+                            best = Some(best.map_or(other_span, |m| m.min(other_span)));
+                            if other_span == 0 {
+                                break;
+                            }
+                        }
+                    }
+                    min_spans.borrow_mut().insert(group, best);
+                    best
+                }
+            };
+            min == Some(span)
         };
         let mut readings = self.paradigm.read_with_cues(
             &end_key,
@@ -3383,7 +3417,7 @@ mod tests {
         };
         let g: Grammar<'_, u8, u8, u8> = Grammar {
             orthography: Orthography::default(),
-            paradigms: Cow::Owned(vec![p_a, p_e]),
+            paradigms: Cow::Owned(vec![p_a.clone(), p_e.clone()]),
             paradigm,
             ..Grammar::bare(2)
         };
@@ -3405,5 +3439,40 @@ mod tests {
             ..Known::default()
         };
         assert_eq!(g.readings("afrancesar", &with_form)[0].value, 0);
+
+        // When rules do not match the word (empty-readings fallback), rightmost
+        // span still selects `~e~ar` over higher-count `~a~ar`.
+        let empty_rules: Grammar<'_, u8, u8, u8> = Grammar {
+            orthography: Orthography::default(),
+            paradigms: Cow::Owned(vec![p_a.clone(), p_e.clone()]),
+            paradigm: crate::choice! { rules {} listed {} },
+            ..Grammar::bare(2)
+        };
+        assert_eq!(empty_rules.readings("afrancesar", &k)[0].value, 1);
+
+        // An unrepresentable paradigm index (`u8` cannot represent 256) must
+        // not suppress a representable paradigm at index 0.
+        let mut filler = vec![p_a];
+        for _ in 1..256 {
+            filler.push(Paradigm {
+                name: Cow::Borrowed("x"),
+                words: 1,
+                lemma: Cow::Borrowed("~zzz"),
+                parent: None,
+                inherent: Cow::Borrowed(&[]),
+                table: Cow::Borrowed("~zzz\t~zzz\t"),
+                stems: Cow::Borrowed(""),
+                reads: None,
+                affix: None,
+            });
+        }
+        filler.push(p_e);
+        let overflow: Grammar<'_, u8, u8, u8> = Grammar {
+            orthography: Orthography::default(),
+            paradigms: Cow::Owned(filler),
+            paradigm: crate::choice! { rules { "ar" => [0 50] regular, } listed {} },
+            ..Grammar::bare(2)
+        };
+        assert_eq!(overflow.readings("afrancesar", &k)[0].value, 0);
     }
 }

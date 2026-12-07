@@ -346,98 +346,53 @@ impl<'a> Paradigm<'a> {
         pattern::bind_by(&self.lemma, lemma, |a, b| a == b || o.fold(a) == o.fold(b))
     }
 
-    /// Whether `old` (after stripping [`pattern::ALTERNATES`]) is a 2-piece
-    /// stem-internal pattern (`~mid~tail` with non-empty non-whitespace `mid`)
-    /// and if so, its outer `(head, tail)` and distance from the changed stem
-    /// letter to the ending (`stems[1]` char length).
+    /// Outer `(head, tail)` of a 2-piece stem-internal pattern
+    /// (`head~mid~tail`, ignoring a trailing [`pattern::ALTERNATES`]),
+    /// where `mid` is non-empty and contains no whitespace.
+    pub(crate) fn two_piece_outer(pat: &str) -> Option<(&str, &str)> {
+        let clean = pat.strip_suffix(pattern::ALTERNATES).unwrap_or(pat);
+        let mut parts = clean.split('~');
+        let (Some(head), Some(mid), Some(tail), None) =
+            (parts.next(), parts.next(), parts.next(), parts.next())
+        else {
+            return None;
+        };
+        (!mid.is_empty() && !mid.chars().any(char::is_whitespace)).then_some((head, tail))
+    }
+
+    /// Outer `(head, tail)` and distance from the changed stem letter to the
+    /// ending (`stems[1]` char length) for a 2-piece stem-internal pattern
+    /// (`head~mid~tail`).
     pub(crate) fn two_piece_span<'s>(
         pat: &'s str,
         stems: &[&str],
     ) -> Option<(&'s str, &'s str, usize)> {
-        if stems.len() != 2 {
+        let [_, right] = stems else {
             return None;
-        }
-        let clean = pat.strip_suffix(pattern::ALTERNATES).unwrap_or(pat);
-        let head = clean.split('~').next().unwrap_or("");
-        let tail = clean.rsplit('~').next().unwrap_or("");
-        let mid = clean
-            .strip_prefix(head)
-            .and_then(|s| s.strip_prefix('~'))
-            .and_then(|s| s.strip_suffix(tail))
-            .and_then(|s| s.strip_suffix('~'))
-            .unwrap_or("");
-        (!mid.is_empty() && !mid.chars().any(char::is_whitespace)).then(|| {
-            let span = stems.get(1).map_or(usize::MAX, |s| s.chars().count());
-            (head, tail, span)
-        })
+        };
+        let (head, tail) = Self::two_piece_outer(pat)?;
+        Some((head, tail, right.chars().count()))
     }
 
-    /// Whether any paradigm in `paradigms` has a 2-piece stem-internal lemma
-    /// pattern (`~mid~tail` with non-empty `tail` and non-empty non-whitespace
-    /// `mid`) that participates in [`Paradigm::rightmost_fits`].
-    pub fn has_two_piece_with_tail(paradigms: &[Paradigm<'_>]) -> bool {
-        paradigms.iter().any(|p| {
-            let pat = p.lemma.as_ref();
-            let clean = pat.strip_suffix(pattern::ALTERNATES).unwrap_or(pat);
-            if pattern::pieces(clean) != 2 {
-                return false;
-            }
-            let head = clean.split('~').next().unwrap_or("");
-            let tail = clean.rsplit('~').next().unwrap_or("");
-            if tail.is_empty() {
-                return false;
-            }
-            let mid = clean
-                .strip_prefix(head)
-                .and_then(|s| s.strip_prefix('~'))
-                .and_then(|s| s.strip_suffix(tail))
-                .and_then(|s| s.strip_suffix('~'))
-                .unwrap_or("");
-            !mid.is_empty() && !mid.chars().any(char::is_whitespace)
-        })
+    /// Outer `(head, tail)` when this paradigm's lemma is a 2-piece
+    /// stem-internal pattern (`head~mid~tail`) with a non-empty `tail` (e.g.
+    /// `~a~ar` vs `~e~ar`). Empty-tail 2-piece patterns (`~a~` vs `~e~`) return
+    /// `None` so unrelated patterns do not compete with each other.
+    #[doc(hidden)]
+    pub fn two_piece_tail_group(&self) -> Option<(&str, &str)> {
+        Self::two_piece_outer(self.lemma.as_ref()).filter(|&(_, tail)| !tail.is_empty())
     }
 
-    /// Which paradigms (by index) are eligible under 2-piece rightmost-span
-    /// selection for a word: every paradigm for which `stems_of(i, p)` returns
-    /// `Some(stems)` passes, except that among 2-piece stem-internal paradigms
-    /// sharing non-empty outer `tail` and the same `head` (e.g. `~a~ar` vs
-    /// `~e~ar`), only those with minimal `stems[1]` char length (rightmost
-    /// changed stem letter before the ending) pass. Empty-tail 2-piece
-    /// patterns (`~a~` vs `~e~`) do not compete with each other.
-    pub fn rightmost_fits<'p, 'w>(
-        paradigms: &'p [Paradigm<'a>],
-        mut stems_of: impl FnMut(usize, &'p Paradigm<'a>) -> Option<Stems<'w>>,
-    ) -> Vec<bool> {
-        let mut spans: Vec<Option<(&str, &str, usize)>> = Vec::with_capacity(paradigms.len());
-        let mut binds: Vec<bool> = Vec::with_capacity(paradigms.len());
-        let mut min_span: std::collections::BTreeMap<(&str, &str), usize> =
-            std::collections::BTreeMap::new();
-        for (i, par) in paradigms.iter().enumerate() {
-            let Some(stems) = stems_of(i, par) else {
-                binds.push(false);
-                spans.push(None);
-                continue;
-            };
-            binds.push(true);
-            let two = Self::two_piece_span(par.lemma.as_ref(), &stems)
-                .filter(|&(_, tail, _)| !tail.is_empty());
-            if let Some((head, tail, span)) = two {
-                min_span
-                    .entry((head, tail))
-                    .and_modify(|m| *m = (*m).min(span))
-                    .or_insert(span);
-            }
-            spans.push(two);
-        }
-        binds
-            .into_iter()
-            .zip(spans)
-            .map(|(ok, two)| {
-                ok && two
-                    .is_none_or(|(head, tail, span)| min_span.get(&(head, tail)) == Some(&span))
-            })
-            .collect()
+    /// Distance from the changed stem letter to the ending (`stems[1]` char
+    /// length) when `self.lemma` is a non-empty-tail 2-piece pattern and
+    /// `stems` is its 2-piece binding.
+    #[doc(hidden)]
+    pub fn two_piece_tail_span(&self, stems: &[&str]) -> Option<usize> {
+        Self::two_piece_span(self.lemma.as_ref(), stems)
+            .filter(|&(_, tail, _)| !tail.is_empty())
+            .map(|(_, _, span)| span)
     }
+
     /// Whether words with these inherent feature values (`(feature, value)`)
     /// can inflect this way.
     pub fn has(&self, values: &[(u8, u8)]) -> bool {
@@ -902,7 +857,7 @@ mod tests {
     }
 
     #[test]
-    fn paradigm_rightmost_fits_selects_closest_stem_letter_with_nonempty_tail() {
+    fn paradigm_two_piece_tail_group_and_min_span() {
         let orth = Orthography::default();
         let mk = |lemma: &'static str| Paradigm {
             name: Cow::Borrowed(lemma),
@@ -915,23 +870,49 @@ mod tests {
             reads: None,
             affix: None,
         };
-        let pars = vec![mk("~a~ar"), mk("~e~ar"), mk("~ar"), mk("~a~"), mk("~e~")];
-        assert!(Paradigm::has_two_piece_with_tail(&pars));
-        assert!(!Paradigm::has_two_piece_with_tail(&pars[2..]));
+        let pars = [
+            mk("~a~ar"),
+            mk("~e~ar"),
+            mk("~ar"),
+            mk("~a~"),
+            mk("~e~"),
+            mk("~ ~ar"),
+            mk("~a~e~ar"),
+        ];
+        assert_eq!(pars[0].two_piece_tail_group(), Some(("", "ar")));
+        assert_eq!(pars[1].two_piece_tail_group(), Some(("", "ar")));
+        assert_eq!(pars[2].two_piece_tail_group(), None);
+        // Empty-tail 2-piece patterns, whitespace middle, and 3-piece patterns are excluded.
+        assert_eq!(pars[3].two_piece_tail_group(), None);
+        assert_eq!(pars[4].two_piece_tail_group(), None);
+        assert_eq!(pars[5].two_piece_tail_group(), None);
+        assert_eq!(pars[6].two_piece_tail_group(), None);
+        // `ALTERNATES` suffix is stripped before parsing.
+        assert_eq!(mk("~a~ar\u{02c7}").two_piece_tail_group(), Some(("", "ar")));
 
         // `afrancesar`: `~e~ar` has stems[1]="s" (len 1) vs `~a~ar` stems[1]="nces" (len 4).
-        // 1-piece `~ar` and empty-tail `~a~`/`~e~` are never filtered out.
-        let ok = Paradigm::rightmost_fits(&pars, |_, p| p.stems(&orth, "afrancesar"));
-        assert_eq!(ok, vec![false, true, true, true, true]);
+        assert_eq!(
+            pars[0].two_piece_tail_span(&pars[0].stems(&orth, "afrancesar").unwrap()),
+            Some(4)
+        );
+        assert_eq!(
+            pars[1].two_piece_tail_span(&pars[1].stems(&orth, "afrancesar").unwrap()),
+            Some(1)
+        );
+        // Empty-tail 2-piece patterns return `None` from `two_piece_tail_span`.
+        assert_eq!(
+            pars[3].two_piece_tail_span(&pars[3].stems(&orth, "vater").unwrap()),
+            None
+        );
 
         // `repasar`: `~a~ar` has stems[1]="s" (len 1) vs `~e~ar` stems[1]="pas" (len 3).
-        let ok = Paradigm::rightmost_fits(&pars, |_, p| p.stems(&orth, "repasar"));
-        assert_eq!(ok, vec![true, false, true, true, true]);
-
-        // Empty-tail 2-piece paradigms (`~a~` vs `~e~`) do not block each other (`vater`).
-        let empty_only = vec![mk("~a~"), mk("~e~")];
-        assert!(!Paradigm::has_two_piece_with_tail(&empty_only));
-        let ok = Paradigm::rightmost_fits(&empty_only, |_, p| p.stems(&orth, "vater"));
-        assert_eq!(ok, vec![true, true]);
+        assert_eq!(
+            pars[0].two_piece_tail_span(&pars[0].stems(&orth, "repasar").unwrap()),
+            Some(1)
+        );
+        assert_eq!(
+            pars[1].two_piece_tail_span(&pars[1].stems(&orth, "repasar").unwrap()),
+            Some(3)
+        );
     }
 }

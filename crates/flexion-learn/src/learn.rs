@@ -519,38 +519,6 @@ pub fn learn<'s>(
         .iter()
         .map(|&(w, p)| (anchored(&w.key), p))
         .collect();
-    let has_two = Paradigm::has_two_piece_with_tail(&paradigms);
-    let fits_by_word: HashMap<&str, Vec<bool>> = if has_two {
-        paradigm_examples
-            .iter()
-            .map(|(w, _)| w.as_str())
-            .collect::<crate::HashSet<&str>>()
-            .into_iter()
-            .map(|anchored| {
-                let word = anchored.strip_prefix(flexion::WORD_END).unwrap_or(anchored);
-                let ok = Paradigm::rightmost_fits(&paradigms, |_, x| x.stems(&orthography, word));
-                (anchored, ok)
-            })
-            .collect()
-    } else {
-        HashMap::default()
-    };
-    let fits = |word: &str, p: u16| {
-        if has_two {
-            if let Some(ok) = fits_by_word.get(word) {
-                return ok.get(usize::from(p)).copied().unwrap_or(false);
-            }
-            let plain = word.strip_prefix(flexion::WORD_END).unwrap_or(word);
-            return Paradigm::rightmost_fits(&paradigms, |_, x| x.stems(&orthography, plain))
-                .get(usize::from(p))
-                .copied()
-                .unwrap_or(false);
-        }
-        let word = word.strip_prefix(flexion::WORD_END).unwrap_or(word);
-        paradigms
-            .get(usize::from(p))
-            .is_some_and(|x| x.stems(&orthography, word).is_some())
-    };
     let paradigm_stresses: Vec<String> = if orthography.stress_marks.is_empty() {
         Vec::new()
     } else {
@@ -559,13 +527,71 @@ pub fn learn<'s>(
             .map(|&(w, _)| flexion::stress_tag(&orthography, &w.letters, w.stress))
             .collect()
     };
-    let mut paradigm_choice = choose::learn_cued(
-        &paradigm_examples,
-        orthography.vowels,
-        &paradigm_stresses,
-        settings,
-        fits,
-    );
+    let mut paradigm_choice = {
+        let (group_of, groups) = competing_two_piece_groups(&paradigms);
+        let letters_by_anchored: HashMap<&str, &str> = assigned
+            .iter()
+            .zip(&paradigm_examples)
+            .map(|(&(w, _), (a, _))| (a.as_str(), w.letters.as_str()))
+            .collect();
+        let min_spans_by_word: HashMap<&str, Vec<Option<usize>>> = if groups.is_empty() {
+            HashMap::default()
+        } else {
+            let unique: Vec<(&str, &str)> =
+                letters_by_anchored.iter().map(|(&a, &l)| (a, l)).collect();
+            let mins = crate::par::map(&unique, |&(_, letters)| {
+                groups
+                    .iter()
+                    .map(|members| {
+                        let mut best: Option<usize> = None;
+                        for &i in members {
+                            if let Some(par) = paradigms.get(i)
+                                && let Some(stems) = par.stems(&orthography, letters)
+                                && let Some(span) = par.two_piece_tail_span(&stems)
+                            {
+                                best = Some(best.map_or(span, |m| m.min(span)));
+                                if span == 0 {
+                                    break;
+                                }
+                            }
+                        }
+                        best
+                    })
+                    .collect::<Vec<_>>()
+            });
+            unique.into_iter().map(|(a, _)| a).zip(mins).collect()
+        };
+        let fits = |word: &str, p: u16| {
+            let idx = usize::from(p);
+            let Some(par) = paradigms.get(idx) else {
+                return false;
+            };
+            let letters = letters_by_anchored
+                .get(word)
+                .copied()
+                .unwrap_or_else(|| word.strip_prefix(flexion::WORD_END).unwrap_or(word));
+            let Some(stems) = par.stems(&orthography, letters) else {
+                return false;
+            };
+            let Some(grp) = group_of.get(idx).copied().flatten() else {
+                return true;
+            };
+            let Some(span) = par.two_piece_tail_span(&stems) else {
+                return true;
+            };
+            min_spans_by_word
+                .get(word)
+                .and_then(|v| v.get(grp).copied().flatten())
+                == Some(span)
+        };
+        choose::learn_cued(
+            &paradigm_examples,
+            orthography.vowels,
+            &paradigm_stresses,
+            settings,
+            fits,
+        )
+    };
     // Which rules are productive, judged on the commonest words: in the
     // most dictionaries, with the most senses.
     let mut by_commonness: Vec<usize> = (0..assigned.len()).collect();
@@ -1119,6 +1145,32 @@ pub fn spelled(
         .unwrap_or(headword)
 }
 
+/// For paradigms whose lemma is a non-empty-tail 2-piece pattern sharing outer
+/// `(head, tail)` with at least one other paradigm: maps each paradigm index to
+/// its competing group index, and lists each group's member paradigm indices.
+fn competing_two_piece_groups(paradigms: &[Paradigm<'_>]) -> (Vec<Option<usize>>, Vec<Vec<usize>>) {
+    let mut by_outer: HashMap<(&str, &str), Vec<usize>> = HashMap::default();
+    for (i, p) in paradigms.iter().enumerate() {
+        if let Some(group) = p.two_piece_tail_group() {
+            by_outer.entry(group).or_default().push(i);
+        }
+    }
+    let mut groups: Vec<Vec<usize>> = by_outer
+        .into_values()
+        .filter(|members| members.len() >= 2)
+        .collect();
+    groups.sort_unstable_by_key(|m| m.first().copied().unwrap_or(usize::MAX));
+    let mut group_of = vec![None; paradigms.len()];
+    for (g, members) in groups.iter().enumerate() {
+        for &i in members {
+            if let Some(slot) = group_of.get_mut(i) {
+                *slot = Some(g);
+            }
+        }
+    }
+    (group_of, groups)
+}
+
 /// The words the paradigm choice lists though the paradigm its rules alone
 /// give builds every one of their cells as the listed one does (unattested
 /// ones too), unlisted: they were listed for nothing. Not where a
@@ -1140,7 +1192,7 @@ fn untie(grammar: &mut Grammar<'_, u16, u16, u8>, words: &[Word]) {
         *counts.entry(anchored).or_default() += 1;
     }
     let g = &*grammar;
-    let has_two = Paradigm::has_two_piece_with_tail(&g.paradigms);
+    let (group_of, groups) = competing_two_piece_groups(&g.paradigms);
     let tied: Vec<bool> = crate::par::map(listed, |(anchored, p)| {
         let key = anchored.trim_start_matches(flexion::WORD_END);
         // A word listed with one paradigm only (homographs list more), and
@@ -1157,19 +1209,56 @@ fn untie(grammar: &mut Grammar<'_, u16, u16, u8>, words: &[Word]) {
             return false;
         }
         let stress_tag = flexion::stress_tag(&g.orthography, word, stress);
-        let eligible = has_two
-            .then(|| Paradigm::rightmost_fits(&g.paradigms, |_, x| x.stems(&g.orthography, word)));
+        let min_spans: std::cell::RefCell<Vec<Option<Option<usize>>>> =
+            std::cell::RefCell::new(vec![None; groups.len()]);
         let pred = |s: &str| {
             rules
                 .read_cued_stressed(anchored, g.orthography.vowels, s, g.smoothing, |q| {
-                    eligible.as_ref().map_or_else(
-                        || {
-                            g.paradigms
-                                .get(usize::from(q))
-                                .is_some_and(|x| x.stems(&g.orthography, word).is_some())
-                        },
-                        |ok| ok.get(usize::from(q)).copied().unwrap_or(false),
-                    )
+                    let idx = usize::from(q);
+                    let Some(grp) = group_of.get(idx).copied().flatten() else {
+                        return true;
+                    };
+                    let Some(par) = g.paradigms.get(idx) else {
+                        return false;
+                    };
+                    let Some(stems) = par.stems(&g.orthography, word) else {
+                        return false;
+                    };
+                    let Some(span) = par.two_piece_tail_span(&stems) else {
+                        return true;
+                    };
+                    if span == 0 {
+                        return true;
+                    }
+                    let cached = min_spans.borrow().get(grp).copied().flatten();
+                    let min = match cached {
+                        Some(m) => m,
+                        None => {
+                            let mut best = Some(span);
+                            if let Some(members) = groups.get(grp) {
+                                for &i in members {
+                                    if i == idx {
+                                        continue;
+                                    }
+                                    if let Some(other) = g.paradigms.get(i)
+                                        && let Some(other_stems) = other.stems(&g.orthography, word)
+                                        && let Some(other_span) =
+                                            other.two_piece_tail_span(&other_stems)
+                                    {
+                                        best = Some(best.map_or(other_span, |m| m.min(other_span)));
+                                        if other_span == 0 {
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                            if let Some(slot) = min_spans.borrow_mut().get_mut(grp) {
+                                *slot = Some(best);
+                            }
+                            best
+                        }
+                    };
+                    min == Some(span)
                 })
                 .first()
                 .map(|r| r.value)
