@@ -23,22 +23,20 @@ impl CompiledRule<'_> {
     /// The rule as a Rust expression of type `CompiledRule<'static>`; see
     /// [`Program::to_rust`].
     pub fn to_rust(&self) -> String {
-        let excluded = |p: &Option<Pattern<'_>>| {
-            p.as_ref()
-                .map_or("None".to_string(), |p| format!("Some({})", pattern(p)))
-        };
+        let excluded = self.excluded.as_ref().map_or_else(
+            || "None".to_string(),
+            |(l, r)| format!("Some(({}, {}))", pattern(l), pattern(r)),
+        );
         let replacement: Vec<String> = self.replacement.iter().map(part).collect();
         format!(
             "CompiledRule {{ name: B({:?}), left: {}, target: {}, right: {}, \
-             excluded_left: {}, excluded_right: {}, replacement: B(&[{}]), \
+             excluded: {excluded}, replacement: B(&[{}]), \
              capture_count: {}, direction: Direction::{:?}, \
              application: Application::{:?}, required: B({}) }}",
             self.name,
             pattern(&self.left),
             pattern(&self.target),
             pattern(&self.right),
-            excluded(&self.excluded_left),
-            excluded(&self.excluded_right),
             replacement.join(", "),
             self.capture_count,
             self.direction,

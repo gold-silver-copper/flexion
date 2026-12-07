@@ -3,7 +3,7 @@ use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
 
 use crate::engine::Program;
-use crate::{Application, CompileError, Direction, RuleSet};
+use crate::{Application, CompileError, Direction, MapEntries, RuleSet};
 
 const MAX_PATTERN_ATOMS: usize = 256;
 
@@ -20,8 +20,7 @@ pub struct CompiledRule<'a> {
     pub left: Pattern<'a>,
     pub target: Pattern<'a>,
     pub right: Pattern<'a>,
-    pub excluded_left: Option<Pattern<'a>>,
-    pub excluded_right: Option<Pattern<'a>>,
+    pub excluded: Option<(Pattern<'a>, Pattern<'a>)>,
     pub replacement: Cow<'a, [ReplacementPart<'a>]>,
     pub capture_count: usize,
     pub direction: Direction,
@@ -104,9 +103,27 @@ struct ResolvedClass {
 }
 
 #[derive(Debug, Clone)]
-struct ResolvedMap {
-    entries: Vec<(String, String)>,
-    keyed: Vec<(String, String, String)>,
+enum ResolvedMap {
+    Plain(Vec<(String, String)>),
+    Keyed(Vec<(String, String, String)>),
+}
+
+enum TermOp {
+    Intersect,
+    Diff,
+}
+
+enum CaptureRef<'a> {
+    Plain(&'a str),
+    Mapped {
+        capture: &'a str,
+        map: &'a str,
+    },
+    Agreeing {
+        capture: &'a str,
+        map: &'a str,
+        key: &'a str,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -203,11 +220,8 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
                 }
             })?;
 
-        let (excluded_left, excluded_right) = match (
-            rule.excluded_left_context(),
-            rule.excluded_right_context(),
-        ) {
-            (Some(left_source), Some(right_source)) => {
+        let excluded = match rule.excluded_context() {
+            Some((left_source, right_source)) => {
                 let mut exclusion_captures = captures.clone();
                 let left = parse_pattern(
                     left_source,
@@ -229,10 +243,9 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
                         "excluded environments cannot declare captures; capture in the positive environment and use a backreference instead",
                     ));
                 }
-                (Some(left), Some(right))
+                Some((left, right))
             }
-            (None, None) => (None, None),
-            _ => unreachable!("Rule::unless_context always sets both context halves"),
+            None => None,
         };
 
         // A right context's literals only where every one has them.
@@ -276,8 +289,7 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
             left,
             target,
             right,
-            excluded_left,
-            excluded_right,
+            excluded,
             replacement: replacement.into(),
             // The first alternative's own captures too (numbered after the rest).
             capture_count: captures.len().max(first.len()),
@@ -306,57 +318,54 @@ fn resolve_maps(spec: &RuleSet<'_>) -> Result<HashMap<String, ResolvedMap>, Comp
             )));
         }
 
-        let plain = map
-            .entries()
-            .iter()
-            .map(|&(source, output)| (source, "", output));
-        let keyed = map.keyed_entries().iter().copied();
         let mut seen = HashSet::new();
-        let mut entries = Vec::with_capacity(map.entries().len());
-        let mut agreeing = Vec::with_capacity(map.keyed_entries().len());
-        for (source, key, output) in plain.chain(keyed) {
+        let mut check = |source: &str, key: Option<&str>| -> Result<(), CompileError> {
             if source.is_empty() {
                 return Err(CompileError::global(format!(
                     "sound-law map `{}` contains an empty source",
                     map.name()
                 )));
             }
-            if !seen.insert((source, key)) {
+            if !seen.insert((source.to_owned(), key.unwrap_or("").to_owned())) {
+                let suffix = key.map_or_else(String::new, |k| format!(" for key `{k}`"));
                 return Err(CompileError::global(format!(
-                    "sound-law map `{}` contains duplicate source `{source}`{}",
-                    map.name(),
-                    if map.keyed_entries().is_empty() {
-                        String::new()
-                    } else {
-                        format!(" for key `{key}`")
-                    }
+                    "sound-law map `{}` contains duplicate source `{source}`{suffix}",
+                    map.name()
                 )));
             }
-            if map.keyed_entries().is_empty() {
-                entries.push((source.to_owned(), output.to_owned()));
-            } else {
-                agreeing.push((source.to_owned(), key.to_owned(), output.to_owned()));
+            Ok(())
+        };
+        let resolved = match map.kind() {
+            MapEntries::Plain(entries) => {
+                for &(source, _) in entries {
+                    check(source, None)?;
+                }
+                ResolvedMap::Plain(
+                    entries
+                        .iter()
+                        .map(|&(s, o)| (s.to_owned(), o.to_owned()))
+                        .collect(),
+                )
             }
-        }
-        if !map.entries().is_empty() && !map.keyed_entries().is_empty() {
-            return Err(CompileError::global(format!(
-                "sound-law map `{}` is both plain and keyed",
-                map.name()
-            )));
-        }
-        if entries.is_empty() && agreeing.is_empty() {
+            MapEntries::Keyed(keyed) => {
+                for &(source, key, _) in keyed {
+                    check(source, Some(key))?;
+                }
+                ResolvedMap::Keyed(
+                    keyed
+                        .iter()
+                        .map(|&(s, k, o)| (s.to_owned(), k.to_owned(), o.to_owned()))
+                        .collect(),
+                )
+            }
+        };
+        if seen.is_empty() {
             return Err(CompileError::global(format!(
                 "sound-law map `{}` has no entries",
                 map.name()
             )));
         }
-        maps.insert(
-            map.name().to_owned(),
-            ResolvedMap {
-                entries,
-                keyed: agreeing,
-            },
-        );
+        maps.insert(map.name().to_owned(), resolved);
     }
 
     Ok(maps)
@@ -671,10 +680,20 @@ fn resolve_class_expression(
     rule: &str,
     location: &str,
 ) -> Result<Vec<String>, CompileError> {
-    let union_terms = split_top_level(source, '|', rule, location)?;
+    let (union_terms, _) =
+        split_outside_brackets(source, |c| (c == '|').then_some(()), rule, location)?;
     let mut result = Vec::new();
     for term in union_terms {
-        let (operands, operators) = split_class_term(term, rule, location)?;
+        let (operands, operators) = split_outside_brackets(
+            term,
+            |c| match c {
+                '&' => Some(TermOp::Intersect),
+                '-' => Some(TermOp::Diff),
+                _ => None,
+            },
+            rule,
+            location,
+        )?;
         let Some((&first, rest)) = operands.split_first() else {
             return Err(pattern_error(rule, location, "empty class term"));
         };
@@ -682,9 +701,8 @@ fn resolve_class_expression(
         for (operator, operand) in operators.into_iter().zip(rest) {
             let right = resolve_class_operand(classes, operand, rule, location)?;
             match operator {
-                '&' => term_values.retain(|value| right.contains(value)),
-                '-' => term_values.retain(|value| !right.contains(value)),
-                _ => unreachable!("split_class_term only returns known operators"),
+                TermOp::Intersect => term_values.retain(|value| right.contains(value)),
+                TermOp::Diff => term_values.retain(|value| !right.contains(value)),
             }
         }
         for value in term_values {
@@ -731,45 +749,14 @@ fn unescaped(source: &str) -> impl Iterator<Item = (usize, char)> + '_ {
     })
 }
 
-fn split_class_term<'a>(
+fn split_outside_brackets<'a, Op>(
     source: &'a str,
+    op: impl Fn(char) -> Option<Op>,
     rule: &str,
     location: &str,
-) -> Result<(Vec<&'a str>, Vec<char>), CompileError> {
-    let mut operands = Vec::new();
-    let mut operators = Vec::new();
-    let mut start = 0;
-    let mut in_inline = false;
-    for (index, ch) in unescaped(source) {
-        match ch {
-            '[' => in_inline = true,
-            ']' => in_inline = false,
-            '&' | '-' if !in_inline => {
-                operands.push(&source[start..index]);
-                operators.push(ch);
-                start = index + ch.len_utf8();
-            }
-            _ => {}
-        }
-    }
-    operands.push(&source[start..]);
-    if operands.iter().any(|operand| operand.trim().is_empty()) {
-        return Err(pattern_error(
-            rule,
-            location,
-            format!("class expression `{source}` has a missing operand"),
-        ));
-    }
-    Ok((operands, operators))
-}
-
-fn split_top_level<'a>(
-    source: &'a str,
-    separator: char,
-    rule: &str,
-    location: &str,
-) -> Result<Vec<&'a str>, CompileError> {
+) -> Result<(Vec<&'a str>, Vec<Op>), CompileError> {
     let mut parts = Vec::new();
+    let mut ops = Vec::new();
     let mut start = 0;
     let mut in_inline = false;
     for (index, ch) in unescaped(source) {
@@ -790,9 +777,12 @@ fn split_top_level<'a>(
                 ));
             }
             ']' => in_inline = false,
-            _ if ch == separator && !in_inline => {
-                parts.push(&source[start..index]);
-                start = index + ch.len_utf8();
+            _ if !in_inline => {
+                if let Some(found) = op(ch) {
+                    parts.push(&source[start..index]);
+                    ops.push(found);
+                    start = index + ch.len_utf8();
+                }
             }
             _ => {}
         }
@@ -812,7 +802,7 @@ fn split_top_level<'a>(
             format!("class expression `{source}` has a missing operand"),
         ));
     }
-    Ok(parts)
+    Ok((parts, ops))
 }
 
 fn parse_inline_alternatives(
@@ -939,99 +929,12 @@ fn parse_replacement(
                         }
                     }
                 }
-                let reference = name.trim();
-                // `{x|MAP[k]}`: an agreement map keyed by capture `k`.
-                let (reference, key_name) =
-                    match reference.strip_suffix(']').and_then(|r| r.split_once('[')) {
-                        Some((r, k)) => (r.trim(), Some(k.trim())),
-                        None => (reference, None),
-                    };
-                let (capture_name, map_name) = match reference.split_once('|') {
-                    Some((capture, map)) => {
-                        if map.contains('|') {
-                            return Err(CompileError::in_rule(
-                                rule,
-                                format!(
-                                    "replacement has invalid mapped capture reference `{reference}`"
-                                ),
-                            ));
-                        }
-                        (capture.trim(), Some(map.trim()))
-                    }
-                    None => (reference, None),
-                };
-                if !is_identifier(capture_name) {
-                    return Err(CompileError::in_rule(
-                        rule,
-                        format!("replacement has invalid capture reference `{capture_name}`"),
-                    ));
-                }
-                let capture = captures.get(capture_name).ok_or_else(|| {
-                    CompileError::in_rule(
-                        rule,
-                        format!("replacement refers to unknown capture `{capture_name}`"),
-                    )
-                })?;
-                if let (Some(map_name), Some(key_name)) = (map_name, key_name) {
-                    parts.push(agreeing(
-                        rule,
-                        maps,
-                        captures,
-                        (capture_name, capture),
-                        map_name,
-                        key_name,
-                    )?);
-                } else if key_name.is_some() {
-                    return Err(CompileError::in_rule(
-                        rule,
-                        format!("replacement `{reference}` has a key but no map"),
-                    ));
-                } else if let Some(map_name) = map_name {
-                    if !is_identifier(map_name) {
-                        return Err(CompileError::in_rule(
-                            rule,
-                            format!("replacement has invalid map reference `{map_name}`"),
-                        ));
-                    }
-                    let map = maps.get(map_name).ok_or_else(|| {
-                        CompileError::in_rule(
-                            rule,
-                            format!("replacement refers to unknown map `{map_name}`"),
-                        )
-                    })?;
-                    let possible_values = capture.values.as_ref().ok_or_else(|| {
-                        CompileError::in_rule(
-                            rule,
-                            format!(
-                                "capture `{capture_name}` cannot use map `{map_name}` because its possible values are not statically known"
-                            ),
-                        )
-                    })?;
-                    let missing: Vec<&str> = possible_values
-                        .iter()
-                        .filter(|value| !map.entries.iter().any(|(source, _)| source == *value))
-                        .map(String::as_str)
-                        .collect();
-                    if !missing.is_empty() {
-                        return Err(CompileError::in_rule(
-                            rule,
-                            format!(
-                                "map `{map_name}` does not cover capture `{capture_name}` values: {}",
-                                missing.join(", ")
-                            ),
-                        ));
-                    }
-                    parts.push(ReplacementPart::MappedCapture {
-                        capture: capture.index,
-                        entries: map
-                            .entries
-                            .iter()
-                            .map(|(a, b)| (Cow::Owned(a.clone()), Cow::Owned(b.clone())))
-                            .collect(),
-                    });
-                } else {
-                    parts.push(ReplacementPart::Capture(capture.index));
-                }
+                parts.push(resolve_capture_ref(
+                    rule,
+                    parse_capture_ref(rule, name.trim())?,
+                    captures,
+                    maps,
+                )?);
             }
             '}' => {
                 return Err(CompileError::in_rule(
@@ -1046,67 +949,134 @@ fn parse_replacement(
     Ok(parts)
 }
 
-/// `{capture|map[key]}`: the capture through agreement map `map`, keyed by
-/// capture `key`, which must cover every pair of their possible values.
-fn agreeing(
-    rule: &str,
-    maps: &HashMap<String, ResolvedMap>,
-    captures: &HashMap<String, CaptureDef>,
-    (capture_name, capture): (&str, &CaptureDef),
-    map_name: &str,
-    key_name: &str,
-) -> Result<ReplacementPart<'static>, CompileError> {
-    let error = |message: String| CompileError::in_rule(rule, message);
-    if !is_identifier(map_name) || !is_identifier(key_name) {
-        return Err(error(format!(
-            "replacement has invalid agreement `{map_name}[{key_name}]`"
-        )));
-    }
-    let map = maps
-        .get(map_name)
-        .filter(|m| !m.keyed.is_empty())
-        .ok_or_else(|| {
-            error(format!(
-                "replacement refers to unknown agreement map `{map_name}`"
-            ))
-        })?;
-    let key = captures.get(key_name).ok_or_else(|| {
-        error(format!(
-            "replacement refers to unknown capture `{key_name}`"
-        ))
-    })?;
-    let (Some(values), Some(keys)) = (&capture.values, &key.values) else {
-        return Err(error(format!(
-            "captures `{capture_name}` and `{key_name}` cannot use agreement map `{map_name}` because their possible values are not statically known"
-        )));
+fn parse_capture_ref<'a>(rule: &str, reference: &'a str) -> Result<CaptureRef<'a>, CompileError> {
+    let (head, key) = match reference.strip_suffix(']').and_then(|r| r.split_once('[')) {
+        Some((r, k)) => (r.trim(), Some(k.trim())),
+        None => (reference, None),
     };
-    let missing: Vec<String> = values
-        .iter()
-        .flat_map(|v| keys.iter().map(move |k| (v, k)))
-        .filter(|(v, k)| !map.keyed.iter().any(|(s, x, _)| s == *v && x == *k))
-        .map(|(v, k)| format!("{v} by `{k}`"))
-        .collect();
-    if !missing.is_empty() {
-        return Err(error(format!(
-            "agreement map `{map_name}` does not cover capture `{capture_name}` keyed by `{key_name}`: {}",
-            missing.join(", ")
-        )));
+    let Some((capture, map)) = head.split_once('|') else {
+        return match key {
+            Some(_) => Err(CompileError::in_rule(
+                rule,
+                format!("replacement `{reference}` has a key but no map"),
+            )),
+            None => Ok(CaptureRef::Plain(head)),
+        };
+    };
+    if map.contains('|') {
+        return Err(CompileError::in_rule(
+            rule,
+            format!("replacement has invalid mapped capture reference `{head}`"),
+        ));
     }
-    Ok(ReplacementPart::AgreeingCapture {
-        capture: capture.index,
-        key: key.index,
-        entries: map
-            .keyed
-            .iter()
-            .map(|(a, b, c)| {
-                (
-                    Cow::Owned(a.clone()),
-                    Cow::Owned(b.clone()),
-                    Cow::Owned(c.clone()),
-                )
-            })
-            .collect(),
+    let (capture, map) = (capture.trim(), map.trim());
+    Ok(match key {
+        Some(key) => CaptureRef::Agreeing { capture, map, key },
+        None => CaptureRef::Mapped { capture, map },
     })
+}
+
+fn resolve_capture_ref(
+    rule: &str,
+    reference: CaptureRef<'_>,
+    captures: &HashMap<String, CaptureDef>,
+    maps: &HashMap<String, ResolvedMap>,
+) -> Result<ReplacementPart<'static>, CompileError> {
+    let err = |msg: String| CompileError::in_rule(rule, msg);
+    let lookup_capture = |name: &str| {
+        if !is_identifier(name) {
+            return Err(err(format!(
+                "replacement has invalid capture reference `{name}`"
+            )));
+        }
+        captures
+            .get(name)
+            .ok_or_else(|| err(format!("replacement refers to unknown capture `{name}`")))
+    };
+    match reference {
+        CaptureRef::Plain(name) => Ok(ReplacementPart::Capture(lookup_capture(name)?.index)),
+        CaptureRef::Mapped { capture, map } => {
+            let cap = lookup_capture(capture)?;
+            if !is_identifier(map) {
+                return Err(err(format!(
+                    "replacement has invalid map reference `{map}`"
+                )));
+            }
+            let Some(ResolvedMap::Plain(entries)) = maps.get(map) else {
+                return Err(err(format!("replacement refers to unknown map `{map}`")));
+            };
+            let values = cap.values.as_ref().ok_or_else(|| {
+                err(format!(
+                    "capture `{capture}` cannot use map `{map}` because its possible values are not statically known"
+                ))
+            })?;
+            let missing: Vec<&str> = values
+                .iter()
+                .filter(|v| !entries.iter().any(|(s, _)| s == *v))
+                .map(String::as_str)
+                .collect();
+            if !missing.is_empty() {
+                return Err(err(format!(
+                    "map `{map}` does not cover capture `{capture}` values: {}",
+                    missing.join(", ")
+                )));
+            }
+            Ok(ReplacementPart::MappedCapture {
+                capture: cap.index,
+                entries: entries
+                    .iter()
+                    .map(|(a, b)| (Cow::Owned(a.clone()), Cow::Owned(b.clone())))
+                    .collect(),
+            })
+        }
+        CaptureRef::Agreeing { capture, map, key } => {
+            let cap = lookup_capture(capture)?;
+            if !is_identifier(map) || !is_identifier(key) {
+                return Err(err(format!(
+                    "replacement has invalid agreement `{map}[{key}]`"
+                )));
+            }
+            let Some(ResolvedMap::Keyed(entries)) = maps.get(map) else {
+                return Err(err(format!(
+                    "replacement refers to unknown agreement map `{map}`"
+                )));
+            };
+            let key_cap = captures
+                .get(key)
+                .ok_or_else(|| err(format!("replacement refers to unknown capture `{key}`")))?;
+            let (Some(values), Some(keys)) = (&cap.values, &key_cap.values) else {
+                return Err(err(format!(
+                    "captures `{capture}` and `{key}` cannot use agreement map `{map}` because their possible values are not statically known"
+                )));
+            };
+            let missing: Vec<String> = values
+                .iter()
+                .flat_map(|v| keys.iter().map(move |k| (v, k)))
+                .filter(|(v, k)| !entries.iter().any(|(s, x, _)| s == *v && x == *k))
+                .map(|(v, k)| format!("{v} by `{k}`"))
+                .collect();
+            if !missing.is_empty() {
+                return Err(err(format!(
+                    "agreement map `{map}` does not cover capture `{capture}` keyed by `{key}`: {}",
+                    missing.join(", ")
+                )));
+            }
+            Ok(ReplacementPart::AgreeingCapture {
+                capture: cap.index,
+                key: key_cap.index,
+                entries: entries
+                    .iter()
+                    .map(|(a, b, c)| {
+                        (
+                            Cow::Owned(a.clone()),
+                            Cow::Owned(b.clone()),
+                            Cow::Owned(c.clone()),
+                        )
+                    })
+                    .collect(),
+            })
+        }
+    }
 }
 
 /// Members as a compiled class.
