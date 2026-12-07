@@ -5,9 +5,9 @@
 //! The predictors read only `(lemma, bundle)` of each scored row; the gold
 //! forms are kept apart and joined by row once every answer is made. Two
 //! systems on the same data: A, the 2017 affix baseline per cell; B, the
-//! flexion learner on the training rows grouped into partial tables. A cell
-//! is a distinct canonical feature tree within a part of speech; a bundle no
-//! training row has is unseen, and neither system answers it. With
+//! flexion learner on the training rows grouped into partial tables, plus an
+//! optional holdout-gated compositional realizer (`flexion_learn::factor`)
+//! that can also answer unseen combinations of seen feature values. With
 //! `--wiktionary`, a third: W, the language's Wiktionary grammar (see
 //! [`wiktionary`]); with `--combine` too, a fourth: C, B or W per bundle (see
 //! [`combine`]).
@@ -286,12 +286,25 @@ fn right(answer: Option<&str>, gold: &str) -> bool {
     answer.is_some_and(|a| nfc(a) == nfc(gold))
 }
 
-/// System B for one part of speech: its cells by canonical tree, and its
-/// grammar.
+/// System B for one part of speech: its cells by canonical tree, its
+/// grammar, and an optional compositional feature-factored realizer selected
+/// on a `.trn` lemma-disjoint holdout.
 struct Learned<'s> {
     cells: BTreeMap<String, usize>,
     grammar: flexion::Grammar<'s, u16, u16, u8>,
     laws: Vec<flexion_learn::laws::Law>,
+    factored: Option<flexion_learn::factor::Factored>,
+    factored_primary: bool,
+    factored_gate: Option<String>,
+    flat_is_fit: bool,
+}
+
+fn bundle_atoms(bundle: &Bundle) -> Vec<String> {
+    split_top(&bundle.canonical)
+        .unwrap_or_default()
+        .into_iter()
+        .map(str::to_string)
+        .collect()
 }
 
 /// `cargo xtask sig23 <code>`: train on `train` (default
@@ -513,23 +526,209 @@ fn answer_b(learned: &BTreeMap<&str, Learned<'_>>, inputs: &[Query<'_>]) -> Vec<
         .map(|&(lemma, bundle, _)| {
             let part = bundle.part.as_str();
             let l = learned.get(part)?;
-            let at = *l.cells.get(&bundle.canonical)?;
-            let table = tables.entry((part, lemma)).or_insert_with(|| {
-                (l.grammar.table(lemma, &known).into_iter())
-                    .map(|c| c.first().map(|c| c.form.clone()))
-                    .collect()
-            });
-            table.get(at).cloned().flatten()
+            if l.factored_primary
+                && let Some(f) = &l.factored
+                && let Some(ans) = f.predict(lemma, &bundle_atoms(bundle))
+            {
+                return Some(ans);
+            }
+            if let Some(&at) = l.cells.get(&bundle.canonical) {
+                let table = tables.entry((part, lemma)).or_insert_with(|| {
+                    (l.grammar.table(lemma, &known).into_iter())
+                        .map(|c| c.first().map(|c| c.form.clone()))
+                        .collect()
+                });
+                return table.get(at).cloned().flatten();
+            }
+            // Zero-shot fallback on unseen feature bundles.
+            l.factored
+                .as_ref()
+                .and_then(|f| f.predict(lemma, &bundle_atoms(bundle)))
         })
         .collect()
 }
 
-/// System B for one part of speech: its cells, partial tables and grammar.
+/// System B for one part of speech: its cells, partial tables, grammar, and
+/// holdout-gated compositional factorization.
 fn learn_part<'s>(
     orthography: flexion::Orthography<'s>,
     part: &str,
     rows: &[&Row],
 ) -> Result<Learned<'s>, String> {
+    let (factored, factored_primary, factored_gate, fit_flat) =
+        select_factored(orthography, part, rows)?;
+    // When a refitted compositional realizer won primary on a very large
+    // combinatorial cell table (> 1,000 cells), reuse the 80%-split flat
+    // grammar as fallback instead of refitting a massive flat relation graph
+    // twice.
+    let (cells, grammar, laws, flat_is_fit) = if factored_primary
+        && factored.is_some()
+        && let Some((cells_fit, grammar_fit, laws_fit)) = fit_flat
+        && cells_fit.len() > 1000
+    {
+        let lexemes = rows
+            .iter()
+            .map(|r| r.lemma.as_str())
+            .collect::<BTreeSet<_>>()
+            .len();
+        let all_cells = rows
+            .iter()
+            .map(|r| r.bundle.canonical.as_str())
+            .collect::<BTreeSet<_>>()
+            .len();
+        println!(
+            "  {part}: {lexemes} lexemes, {all_cells} cells (factored primary; flat fallback 80%-fit {} cells)",
+            cells_fit.len()
+        );
+        (cells_fit, grammar_fit, laws_fit, true)
+    } else {
+        let (cells, out) = learn_flat(orthography, part, rows, true)?;
+        (cells, out.grammar, out.laws, false)
+    };
+    Ok(Learned {
+        cells,
+        grammar,
+        laws,
+        factored,
+        factored_primary,
+        factored_gate,
+        flat_is_fit,
+    })
+}
+
+type FlatLearn<'s> = (
+    BTreeMap<String, usize>,
+    flexion::Grammar<'s, u16, u16, u8>,
+    Vec<flexion_learn::laws::Law>,
+);
+type FactoredPick<'s> = (
+    Option<flexion_learn::factor::Factored>,
+    bool,
+    Option<String>,
+    Option<FlatLearn<'s>>,
+);
+
+/// Finalize the holdout gate decision after refitting on all rows: primary
+/// status and `fit_flat` reuse require the refitted model to exist.
+fn finalize_factored_pick<F>(
+    full: Option<flexion_learn::factor::Factored>,
+    primary: bool,
+    gate_note: Option<String>,
+    fit_flat: Option<F>,
+) -> (
+    Option<flexion_learn::factor::Factored>,
+    bool,
+    Option<String>,
+    Option<F>,
+) {
+    let primary = primary && full.is_some();
+    let fit_flat = if primary { fit_flat } else { None };
+    (full, primary, gate_note, fit_flat)
+}
+
+/// Select a compositional feature-factored realizer strictly on a 20%
+/// lemma-disjoint `.trn` holdout (never reads `.dev` or `.tst`). Each
+/// candidate is scored standalone (conservatively, without flat fallback)
+/// against `B'` on the exact same held-out rows.
+fn select_factored<'s>(
+    orthography: flexion::Orthography<'s>,
+    part: &str,
+    rows: &[&Row],
+) -> Result<FactoredPick<'s>, String> {
+    use flexion_learn::factor::{Factored, PrefixSlots, StemEnding};
+    if rows.len() < 200 {
+        return Ok((None, false, None, None));
+    }
+    let (held, fit): (Vec<&Row>, Vec<&Row>) = rows
+        .iter()
+        .copied()
+        .partition(|r| flexion_learn::eval::hash(&r.lemma).is_multiple_of(5));
+    if held.len() < 30 || fit.len() < 100 {
+        return Ok((None, false, None, None));
+    }
+    fn to_samples<'a>(rs: &[&'a Row]) -> Vec<flexion_learn::factor::Sample<'a>> {
+        rs.iter()
+            .map(|r| flexion_learn::factor::Sample {
+                lemma: &r.lemma,
+                atoms: bundle_atoms(&r.bundle),
+                form: &r.form,
+            })
+            .collect()
+    }
+    let fit_samples = to_samples(&fit);
+    let cands = Factored::candidates(&fit_samples);
+    if cands.is_empty() {
+        return Ok((None, false, None, None));
+    }
+
+    // Score flat grammar `B'` on the exact same 20% `.trn` holdout.
+    let (cells_fit, out_fit) = learn_flat(orthography, part, &fit, false)?;
+    let mut b_fit_map = BTreeMap::new();
+    b_fit_map.insert(
+        part,
+        Learned {
+            cells: cells_fit,
+            grammar: out_fit.grammar,
+            laws: out_fit.laws,
+            factored: None,
+            factored_primary: false,
+            factored_gate: None,
+            flat_is_fit: true,
+        },
+    );
+    let held_queries: Vec<Query<'_>> = held
+        .iter()
+        .map(|r| (r.lemma.as_str(), &r.bundle, r.raw.as_str()))
+        .collect();
+    let b_ans = answer_b(&b_fit_map, &held_queries);
+    let b_ok = b_ans
+        .iter()
+        .zip(&held)
+        .filter(|(a, r)| right(a.as_deref(), &r.form))
+        .count();
+    let fit_flat = b_fit_map.remove(part).map(|l| (l.cells, l.grammar, l.laws));
+
+    let mut gate_parts = vec![format!("B'={b_ok}/{}", held.len())];
+    let mut best: Option<(bool, usize)> = None; // (is_prefix_slots, ok_count)
+    for cand in &cands {
+        let ok = held
+            .iter()
+            .filter(|r| {
+                let pred = cand.predict(&r.lemma, &bundle_atoms(&r.bundle));
+                right(pred.as_deref(), &r.form)
+            })
+            .count();
+        gate_parts.push(format!("{}={ok}/{}", cand.summary(), held.len()));
+        let is_prefix = matches!(cand, Factored::PrefixSlots(_));
+        if best.is_none_or(|(_, bok)| ok > bok) {
+            best = Some((is_prefix, ok));
+        }
+    }
+    let gate_note = Some(gate_parts.join(" | "));
+    let Some((is_prefix, best_ok)) = best else {
+        return Ok((None, false, gate_note, None));
+    };
+    // Require >= +0.5 pp and at least +3 exact held-out rows to promote to primary.
+    let primary = best_ok > b_ok.saturating_add(2) && best_ok * 200 >= b_ok * 200 + held.len();
+    let fallback_ok = best_ok * 2 >= held.len();
+    if !primary && !fallback_ok {
+        return Ok((None, false, gate_note, None));
+    }
+    let all_samples = to_samples(rows);
+    let full = if is_prefix {
+        PrefixSlots::learn(&all_samples).map(|p| Factored::PrefixSlots(Box::new(p)))
+    } else {
+        StemEnding::learn(&all_samples).map(Factored::StemEnding)
+    };
+    Ok(finalize_factored_pick(full, primary, gate_note, fit_flat))
+}
+
+fn learn_flat<'s>(
+    orthography: flexion::Orthography<'s>,
+    part: &str,
+    rows: &[&Row],
+    verbose: bool,
+) -> Result<(BTreeMap<String, usize>, learn::Learned<'s>), String> {
     // The cells: the distinct trees, sorted.
     let mut trees: BTreeMap<&str, &[Node]> = BTreeMap::new();
     for r in rows {
@@ -627,13 +826,15 @@ fn learn_part<'s>(
             })
         })
         .collect::<Result<_, String>>()?;
-    println!(
-        "  {part}: {} lexemes, {} cells, lemma cell {}{}",
-        entries.len(),
-        names.len(),
-        names.get(lemma_cell).map_or("", String::as_str),
-        if best.is_none() { " (synthetic)" } else { "" }
-    );
+    if verbose {
+        println!(
+            "  {part}: {} lexemes, {} cells, lemma cell {}{}",
+            entries.len(),
+            names.len(),
+            names.get(lemma_cell).map_or("", String::as_str),
+            if best.is_none() { " (synthetic)" } else { "" }
+        );
+    }
     let shape = learn::Shape {
         cells: names.len(),
         lemma_cell: Some(lemma_cell),
@@ -649,11 +850,7 @@ fn learn_part<'s>(
         stated_length: "",
     };
     let out = learn::learn(orthography, &shape, &entries, choose::Settings::default());
-    Ok(Learned {
-        cells,
-        grammar: out.grammar,
-        laws: out.laws,
-    })
+    Ok((cells, out))
 }
 
 fn diagnose_b(
@@ -676,8 +873,14 @@ fn diagnose_b(
             .iter()
             .map(|c| format!("{:?}({}@{})", c.kind, c.rules.len(), c.weight))
             .collect();
+        let factored_info = match (&l.factored, l.factored_primary) {
+            (Some(f), true) => format!(" factored=PRIMARY({})", f.summary()),
+            (Some(f), false) => format!(" factored=fallback({})", f.summary()),
+            (None, _) => String::new(),
+        };
+        let flat_tag = if l.flat_is_fit { " flat=80%-fit" } else { "" };
         println!(
-            "  [diag {part}] paradigms={} rules={} cues={:?} laws={} relations={} compounds={} heads={} accent={} marks={} prefixes={:?}",
+            "  [diag {part}] paradigms={} rules={} cues={:?} laws={} relations={} compounds={} heads={} accent={} marks={} prefixes={:?}{flat_tag}{factored_info}",
             g.paradigms.len(),
             g.paradigm.rules.len(),
             cues,
@@ -689,6 +892,9 @@ fn diagnose_b(
             g.marks.is_some(),
             prefixes,
         );
+        if let Some(gate) = &l.factored_gate {
+            println!("    gate: {gate}");
+        }
         for law in &l.laws {
             println!(
                 "    law: {law} ({} words, breaks {}: {})",
@@ -815,15 +1021,46 @@ fn diagnose_b(
     let denom = rows.max(1) as f64;
     let errs = rows.saturating_sub(top1);
     let class_errs = in_top3 + in_cand + in_other_p;
+    let factored_parts: Vec<&str> = learned
+        .iter()
+        .filter(|(_, l)| l.factored.is_some())
+        .map(|(&p, _)| p)
+        .collect();
+    let fit_parts: Vec<&str> = learned
+        .iter()
+        .filter(|(_, l)| l.flat_is_fit)
+        .map(|(&p, _)| p)
+        .collect();
+    let any_factored = !factored_parts.is_empty();
+    let any_fit = !fit_parts.is_empty();
+    let oracle_tag = match (any_factored, any_fit) {
+        (true, true) => format!(
+            "flat-oracle (80%-fit={}; factored={})",
+            fit_parts.join(","),
+            factored_parts.join(",")
+        ),
+        (true, false) => format!("flat-oracle (factored={})", factored_parts.join(",")),
+        (false, _) => "oracle".to_string(),
+    };
+    let errors_tag = if any_factored {
+        "flat-errors"
+    } else {
+        "errors"
+    };
+    let unseen_tag = if any_fit {
+        "ABSENT_FROM_FLAT"
+    } else {
+        "UNSEEN"
+    };
     println!(
-        "  [oracle] top1={top1} ({:.1}%) | top3={top3} ({:.1}%) | among={among} ({:.1}%) | any_paradigm={any_p} ({:.1}%)",
+        "  [{oracle_tag}] top1={top1} ({:.1}%) | top3={top3} ({:.1}%) | among={among} ({:.1}%) | any_paradigm={any_p} ({:.1}%)",
         100.0 * top1 as f64 / denom,
         100.0 * top3 as f64 / denom,
         100.0 * among as f64 / denom,
         100.0 * any_p as f64 / denom,
     );
     println!(
-        "  [errors={errs}] CLASS={class_errs} (in_top3={in_top3}, in_cand={in_cand}, other_paradigm={in_other_p}) | MARKS={marks_only} | ACCENT={accent_only} | BUILD_GAP={build_gap} | UNSEEN={unseen}"
+        "  [{errors_tag}={errs}] CLASS={class_errs} (in_top3={in_top3}, in_cand={in_cand}, other_paradigm={in_other_p}) | MARKS={marks_only} | ACCENT={accent_only} | BUILD_GAP={build_gap} | {unseen_tag}={unseen}"
     );
     for (lem, raw, g, ours, r) in &class_samples {
         println!("    class(rank {r}): {lem} [{raw}] want {g} got {ours}");
@@ -904,5 +1141,15 @@ mod tests {
         for text in ["a\tN;SG\ta\n\nb\tN;SG\tb\n", "a\tN;SG\ta\nb\tN;ACC()\tb\n"] {
             assert!(read(text).is_err_and(|e| e.starts_with(&at)), "{text:?}");
         }
+    }
+
+    #[test]
+    fn failed_refit_never_marks_primary_or_reuses_fit_flat() {
+        let (full, primary, gate, flat) =
+            finalize_factored_pick(None, true, Some("gate".into()), Some(123usize));
+        assert!(full.is_none());
+        assert!(!primary);
+        assert_eq!(gate.as_deref(), Some("gate"));
+        assert!(flat.is_none());
     }
 }
