@@ -279,6 +279,13 @@ macro_rules! choice {
     ) => {
         $crate::choice!(@ $crate::Side::Start; { $( $ending => [ $( $value $count ),* ] ($($regular)?) ),* } { $( $listed => [ $( $word ),* ] ),* } {})
     };
+    (
+        starts { $( $ending:literal => [ $( $value:tt $count:literal ),* $(,)? ] $($regular:ident)? ),* $(,)? }
+        listed { $( $listed:tt => [ $( $word:literal ),* $(,)? ] ),* $(,)? }
+        cues { $( $kind:ident $weight:literal { $( $c_ending:literal => [ $( $c_value:tt $c_count:literal ),* $(,)? ] ),* $(,)? } ),* $(,)? }
+    ) => {
+        $crate::choice!(@ $crate::Side::Start; { $( $ending => [ $( $value $count ),* ] ($($regular)?) ),* } { $( $listed => [ $( $word ),* ] ),* } { $( $kind $weight { $( $c_ending => [ $( $c_value $c_count ),* ] ),* } ),* })
+    };
     (@regular regular) => { true };
     (@regular) => { false };
     (@ $side:expr; { $( $ending:literal => [ $( $value:tt $count:literal ),* ] ($($regular:ident)?) ),* } { $( $listed:tt => [ $( $word:literal ),* ] ),* } { $( $kind:ident $weight:literal { $( $c_ending:literal => [ $( $c_value:tt $c_count:literal ),* ] ),* } ),* }) => {

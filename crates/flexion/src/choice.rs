@@ -59,8 +59,14 @@ pub fn project_cue(kind: CueKind, word: &str, vowels: &str) -> String {
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Cue<'a, L: Label> {
+    /// How words are projected before matching [`Cue::rules`].
     pub kind: CueKind,
+    /// Exponent applied to this cue's Bayes factors (must be finite and `> 0`
+    /// to take effect).
     pub weight: f32,
+    /// Rules over projected strings: sorted lexicographically for
+    /// [`CueKind::Start`] and by [`by_ending`] for [`CueKind::Cv`] and
+    /// [`CueKind::Vowels`].
     pub rules: Cow<'a, [Rule<'a, L>]>,
 }
 
@@ -70,9 +76,9 @@ fn empty_cues<'a, L: Label>() -> Cow<'a, [Cue<'a, L>]> {
 }
 
 impl<'a, L: Label> Cue<'a, L> {
-    /// Log Bayes factors (`ln P_cue(l | word) - ln P_root(l)`) for each label
-    /// in `labels`, or `None` when this cue adds no non-subsumed information
-    /// beyond the matched literal `decisive_ending`.
+    /// Log Bayes factors (`ln P_cue(l | proj(word)) - ln P_cue(l | proj(decisive))`)
+    /// for each label in `labels`, or `None` when this cue adds no non-subsumed
+    /// information beyond the matched literal `decisive_ending`.
     pub fn log_ratios(
         &self,
         word: &str,
@@ -93,39 +99,93 @@ impl<'a, L: Label> Cue<'a, L> {
         if cue_decisive.ending.is_empty() {
             return None;
         }
-        // A CV or Vowels cue whose matched pattern does not reach strictly
-        // further back than the literal suffix rule already matched is
-        // subsumed by those exact letters; skipping it avoids double-counting.
-        let subsumed = match self.kind {
-            CueKind::Start => false,
-            CueKind::Cv => cue_decisive.ending.chars().count() <= decisive_ending.chars().count(),
-            CueKind::Vowels => {
-                let decisive_vowels = decisive_ending
+        // Conditional denominator: what `decisive_ending` alone already implies
+        // in this cue (empty root `""` for prefixes; the projected suffix chain
+        // for `Cv`/`Vowels`, preventing both full and partial double-counting).
+        let denom_chain: Vec<&Rule<'a, L>> = match self.kind {
+            CueKind::Start => {
+                let dec_chars = decisive_ending
+                    .strip_prefix(crate::WORD_END)
+                    .unwrap_or(decisive_ending)
                     .chars()
-                    .filter(|&c| c == crate::WORD_END || vowels.contains(c))
                     .count();
-                cue_decisive.ending.chars().count() <= decisive_vowels
+                if dec_chars >= projected.chars().count() {
+                    return None;
+                }
+                let root = self.rules.iter().find(|r| r.ending.is_empty())?;
+                vec![root]
+            }
+            CueKind::Cv | CueKind::Vowels => {
+                let base_proj = project_cue(self.kind, decisive_ending, vowels);
+                if cue_decisive.ending.chars().count() <= base_proj.chars().count() {
+                    return None;
+                }
+                let bc = Choice::chain_in(self.kind.side(), &self.rules, &base_proj);
+                if bc.is_empty() {
+                    let root = self.rules.iter().find(|r| r.ending.is_empty())?;
+                    vec![root]
+                } else {
+                    bc
+                }
             }
         };
-        if subsumed {
+        let denom = denom_chain
+            .iter()
+            .fold(Vec::new(), |acc, r| blend(&r.counts, &acc, smoothing));
+        if denom.is_empty() {
             return None;
         }
-        let root_rule = self.rules.iter().find(|r| r.ending.is_empty())?;
-        let root = blend(&root_rule.counts, &[], smoothing);
         let cue_dist = chain
             .iter()
             .fold(Vec::new(), |acc, r| blend(&r.counts, &acc, smoothing));
-        let prob = |d: &[(L, f64)], l: L| {
-            d.iter()
-                .find(|e| e.0 == l)
-                .map_or(1e-12, |e| e.1.max(1e-12))
-        };
-        Some(
-            labels
-                .iter()
-                .map(|&l| prob(&cue_dist, l).ln() - prob(&root, l).ln())
-                .collect(),
-        )
+        if cue_dist.is_empty() {
+            return None;
+        }
+        // O(L) dense lookup by label index when labels fit in a small table.
+        let max_idx = labels
+            .iter()
+            .map(|l| l.index())
+            .chain(cue_dist.iter().map(|(l, _)| l.index()))
+            .chain(denom.iter().map(|(l, _)| l.index()))
+            .max()
+            .unwrap_or(0);
+        if max_idx < 4096 {
+            let mut num_tab = vec![1e-12_f64; max_idx + 1];
+            for &(l, p) in &cue_dist {
+                if let Some(slot) = num_tab.get_mut(l.index()) {
+                    *slot = p.max(1e-12);
+                }
+            }
+            let mut den_tab = vec![1e-12_f64; max_idx + 1];
+            for &(l, p) in &denom {
+                if let Some(slot) = den_tab.get_mut(l.index()) {
+                    *slot = p.max(1e-12);
+                }
+            }
+            Some(
+                labels
+                    .iter()
+                    .map(|l| {
+                        let i = l.index();
+                        let num = num_tab.get(i).copied().unwrap_or(1e-12);
+                        let den = den_tab.get(i).copied().unwrap_or(1e-12);
+                        num.ln() - den.ln()
+                    })
+                    .collect(),
+            )
+        } else {
+            let prob = |d: &[(L, f64)], l: L| {
+                d.iter()
+                    .find(|e| e.0 == l)
+                    .map_or(1e-12, |e| e.1.max(1e-12))
+            };
+            Some(
+                labels
+                    .iter()
+                    .map(|&l| prob(&cue_dist, l).ln() - prob(&denom, l).ln())
+                    .collect(),
+            )
+        }
     }
 }
 
@@ -442,12 +502,17 @@ impl<'a, L: Label> Choice<'a, L> {
                 (decisive, dist)
             }
         };
+        // Filter zero-probability and non-fitting labels before applying cues
+        // so `0 * BF` stays `0`, blended and unblended paths match identically,
+        // and non-fitting labels cannot dominate `max_log` and underflow
+        // eligible ones.
+        dist.retain(|&(l, p)| p > 0.0 && fits(l));
         if !self.cues.is_empty() && !dist.is_empty() {
             let labels: Vec<L> = dist.iter().map(|&(l, _)| l).collect();
             let mut logs: Vec<f64> = dist.iter().map(|&(_, p)| p.max(1e-12).ln()).collect();
             let mut any_cue = false;
             for cue in self.cues.iter() {
-                if cue.weight <= 0.0 {
+                if !cue.weight.is_finite() || cue.weight <= 0.0 {
                     continue;
                 }
                 let Some(ratios) =
@@ -470,7 +535,7 @@ impl<'a, L: Label> Choice<'a, L> {
                     .collect();
             }
         }
-        Self::finish(decisive, dist, fits)
+        Self::finish(decisive, dist, |_| true)
     }
 
     /// As [`Choice::read`], using precomputed distributions when `blends` is
@@ -502,7 +567,8 @@ impl<'a, L: Label> Choice<'a, L> {
     /// dictionary has the word, else the rules' counts. A specific rule's
     /// counts lean on the broader rules' by `smoothing` words' worth (a
     /// rule seen with few words says less). Only values `fits` accepts are
-    /// given.
+    /// given. Phonological cues (`Cv`, `Vowels`) require [`Choice::read_cued`]
+    /// with the language's vowel inventory; `Start` cues apply here too.
     pub fn read(
         &self,
         word: &str,
@@ -698,5 +764,121 @@ mod tests {
         let re_b = c.read_with_cues("#rebaba", vowels, 2.0, Some(&blends), |_| true);
         assert_eq!(re[0].value, 1);
         assert_eq!(re[0].probability.to_bits(), re_b[0].probability.to_bits());
+
+        // Non-finite weights (`NaN`, `+inf`) are skipped cleanly without wiping out readings.
+        let bad = Choice {
+            cues: Cow::Owned(vec![
+                Cue {
+                    kind: CueKind::Start,
+                    weight: f32::NAN,
+                    rules: c.cues[0].rules.clone(),
+                },
+                Cue {
+                    kind: CueKind::Start,
+                    weight: f32::INFINITY,
+                    rules: c.cues[0].rules.clone(),
+                },
+            ]),
+            ..c.clone()
+        };
+        assert_eq!(
+            bad.read_cued("#rebaba", vowels, 2.0, |_| true)[0]
+                .probability
+                .to_bits(),
+            without_cv[0].probability.to_bits()
+        );
+
+        // Zero-probability base labels are never resurrected by cues, and a
+        // huge weight on an ineligible label never underflows an eligible one.
+        let zero_base = Choice {
+            side: Side::End,
+            rules: Cow::Owned(vec![Rule {
+                ending: "".into(),
+                counts: Cow::Owned(vec![(0u8, 10), (1u8, 0), (2u8, 10)]),
+                regular: true,
+            }]),
+            exceptions: Cow::Borrowed(&[]),
+            cues: Cow::Owned(vec![Cue {
+                kind: CueKind::Start,
+                weight: 100.0,
+                rules: Cow::Owned(vec![
+                    Rule {
+                        ending: "".into(),
+                        counts: Cow::Owned(vec![(0, 10), (1, 10), (2, 10)]),
+                        regular: false,
+                    },
+                    Rule {
+                        ending: "re".into(),
+                        counts: Cow::Owned(vec![(1, 50), (0, 50)]),
+                        regular: false,
+                    },
+                ]),
+            }]),
+        };
+        let z_blends = zero_base.precompute_blends(2.0);
+        let z_direct = zero_base.read_cued("#rebar", vowels, 2.0, |_| true);
+        let z_blended = zero_base.read_with_cues("#rebar", vowels, 2.0, Some(&z_blends), |_| true);
+        assert!(z_direct.iter().all(|r| r.value != 1));
+        assert_eq!(z_direct.len(), z_blended.len());
+        // Filtering out label 0 leaves label 2 with probability 1.0 (not underflowed).
+        let only2 = zero_base.read_cued("#rebar", vowels, 2.0, |l| l == 2);
+        assert_eq!(only2.len(), 1);
+        assert_eq!(only2[0].value, 2);
+        assert!((only2[0].probability - 1.0).abs() < 1e-6);
+
+        // Full-word literal rule subsumes Start cue.
+        let full_lit = Choice {
+            rules: Cow::Owned(vec![
+                Rule {
+                    ending: "".into(),
+                    counts: Cow::Owned(vec![(0, 50), (1, 50)]),
+                    regular: false,
+                },
+                Rule {
+                    ending: "#re".into(),
+                    counts: Cow::Owned(vec![(0, 40), (1, 10)]),
+                    regular: true,
+                },
+            ]),
+            ..c.clone()
+        };
+        assert_eq!(
+            full_lit.cues[0].log_ratios("#re", vowels, "#re", 2.0, &[0, 1]),
+            None
+        );
+
+        // Conditional denominator prevents partial double-counting: when `CV`
+        // repeats `V`'s distribution verbatim on a word matching literal `"a"`,
+        // log-ratios are ~0.
+        let cond_cue = Cue {
+            kind: CueKind::Cv,
+            weight: 1.0,
+            rules: Cow::Owned(vec![
+                Rule {
+                    ending: "".into(),
+                    counts: Cow::Owned(vec![(0u8, 50), (1u8, 50)]),
+                    regular: false,
+                },
+                Rule {
+                    ending: "V".into(),
+                    counts: Cow::Owned(vec![(0, 90), (1, 10)]),
+                    regular: false,
+                },
+                Rule {
+                    ending: "CV".into(),
+                    counts: Cow::Owned(vec![(0, 90), (1, 10)]),
+                    regular: false,
+                },
+            ]),
+        };
+        let ratios = cond_cue
+            .log_ratios("#ba", vowels, "a", 2.0, &[0, 1])
+            .expect("CV longer than V");
+        // Conditional on `V`, `CV` adds only tiny smoothing refinement (<< the
+        // ~1.6 log-odds a root-only denominator would double-count).
+        assert!(
+            ratios[0].abs() < 0.05 && ratios[1].abs() < 0.15,
+            "{ratios:?}"
+        );
     }
 }

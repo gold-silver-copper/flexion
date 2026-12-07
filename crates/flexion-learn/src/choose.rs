@@ -195,19 +195,23 @@ fn fold_of(word: &str) -> usize {
     (h.finish() % 5) as usize
 }
 
+fn cue_settings_for(kind: CueKind, settings: Settings) -> Settings {
+    match kind {
+        CueKind::Start => settings.detail(),
+        CueKind::Cv | CueKind::Vowels => Settings {
+            letter_bits: settings.letter_bits.max(0.5),
+            ..settings
+        },
+    }
+}
+
 fn learn_cue_rules<'a, L: Label + Hash + Ord>(
     kind: CueKind,
     examples: &[(String, L)],
     vowels: &str,
     settings: Settings,
 ) -> Vec<Rule<'a, L>> {
-    let cue_settings = match kind {
-        CueKind::Start => settings.detail(),
-        CueKind::Cv | CueKind::Vowels => Settings {
-            letter_bits: settings.letter_bits.max(0.5),
-            ..settings
-        },
-    };
+    let cue_settings = cue_settings_for(kind, settings);
     match kind {
         CueKind::Start => {
             let back = |s: &str| -> String { s.chars().rev().collect() };
@@ -253,6 +257,40 @@ fn nll_bits<L: Label>(scores: &[(L, f64)], gold: L) -> f64 {
     };
     let p = ((g - max_s).exp() / denom).max(1e-5);
     (-p.log2()).min(16.0)
+}
+
+/// Exact one-sided paired sign / McNemar test (`p <= 0.05`) that `gained`
+/// strictly exceeds `lost` among `n = gained + lost` discordant unique words.
+/// Rejects small-sample noise such as 4–0 (`p = 0.0625`), while accepting 5–0
+/// (`p = 0.03125`) and larger significant gains.
+fn mcnemar_one_sided_p05(gained: usize, lost: usize) -> bool {
+    if gained <= lost {
+        return false;
+    }
+    let n = gained + lost;
+    if n <= 60 {
+        // Exact tail P(Bin(n, 0.5) >= gained) = P(Bin(n, 0.5) <= lost).
+        let scale = 0.5_f64.powi(i32::try_from(n).unwrap_or(60));
+        let mut term = scale;
+        let mut tail = term;
+        for k in 1..=lost {
+            #[allow(clippy::cast_precision_loss)]
+            {
+                term *= (n - k + 1) as f64 / k as f64;
+            }
+            tail += term;
+            if tail > 0.05 {
+                return false;
+            }
+        }
+        tail <= 0.05
+    } else {
+        #[allow(clippy::cast_precision_loss)]
+        let diff = (gained - lost) as f64 - 0.5;
+        #[allow(clippy::cast_precision_loss)]
+        let nf = n as f64;
+        diff > 0.0 && diff * diff >= 2.7055 * nf
+    }
 }
 
 fn select_cues<'a, L: Label + Hash + Ord>(
@@ -310,14 +348,21 @@ fn select_cues<'a, L: Label + Hash + Ord>(
                 .collect()
         })
         .collect();
-    let top1_right = |sc: &[(L, f64)], gold: L| -> usize {
+    let top1_right = |sc: &[(L, f64)], gold: L| -> bool {
         sc.iter()
             .max_by(|a, b| {
                 a.1.total_cmp(&b.1)
                     .then_with(|| b.0.index().cmp(&a.0.index()))
             })
-            .is_some_and(|&(l, _)| l == gold) as usize
+            .is_some_and(|&(l, _)| l == gold)
     };
+    // Deduplicate words for independent McNemar discordant counts (a word with
+    // duplicate rows or homograph entries counts once, matching its first row).
+    let mut seen_words: crate::HashSet<&str> = crate::HashSet::default();
+    let unique_word: Vec<bool> = examples
+        .iter()
+        .map(|(w, _)| seen_words.insert(w.as_str()))
+        .collect();
     let mut best_bits: f64 = scores
         .iter()
         .zip(examples)
@@ -326,7 +371,7 @@ fn select_cues<'a, L: Label + Hash + Ord>(
     let mut base_ok: Vec<bool> = scores
         .iter()
         .zip(examples)
-        .map(|(s, (_, gold))| top1_right(s, *gold) == 1)
+        .map(|(s, (_, gold))| top1_right(s, *gold))
         .collect();
 
     let mut accepted: Vec<Cue<'a, L>> = Vec::new();
@@ -366,8 +411,12 @@ fn select_cues<'a, L: Label + Hash + Ord>(
             let (mut gained, mut lost) = (0usize, 0usize);
             let mut now_ok = Vec::with_capacity(examples.len());
             let mut scratch: Vec<(L, f64)> = Vec::new();
-            for (((sc, delta), (_, gold)), &was_ok) in
-                scores.iter().zip(&deltas).zip(examples).zip(&base_ok)
+            for ((((sc, delta), (_, gold)), &was_ok), &is_unique) in scores
+                .iter()
+                .zip(&deltas)
+                .zip(examples)
+                .zip(&base_ok)
+                .zip(&unique_word)
             {
                 let is_ok = match delta {
                     None => {
@@ -378,26 +427,33 @@ fn select_cues<'a, L: Label + Hash + Ord>(
                         scratch.clear();
                         scratch.extend(sc.iter().zip(d).map(|(&(l, s), &dl)| (l, s + w64 * dl)));
                         total += nll_bits(&scratch, *gold);
-                        top1_right(&scratch, *gold) == 1
+                        top1_right(&scratch, *gold)
                     }
                 };
-                if is_ok && !was_ok {
-                    gained += 1;
-                } else if !is_ok && was_ok {
-                    lost += 1;
+                if is_unique {
+                    if is_ok && !was_ok {
+                        gained += 1;
+                    } else if !is_ok && was_ok {
+                        lost += 1;
+                    }
                 }
                 now_ok.push(is_ok);
             }
-            // McNemar's test (p < 0.05): net top-1 gain must clear noise on
-            // the words whose top-1 prediction actually changed.
-            let significant = gained > lost
-                && (gained - lost).saturating_mul(gained - lost) >= 4 * (gained + lost);
+            // Exact one-sided McNemar test over unique words (p <= 0.05):
+            // rejects 4-0 noise (p = 0.0625) and duplicate-row inflation.
+            let significant = mcnemar_one_sided_p05(gained, lost);
             if significant && best_for_kind.as_ref().is_none_or(|&(_, b, _)| total < b) {
                 best_for_kind = Some((weight, total, now_ok));
             }
         }
+        let cue_s = cue_settings_for(kind, settings);
         #[allow(clippy::cast_precision_loss)]
-        let cost = (full_rules.len().saturating_sub(1)) as f64 * settings.rule_bits + 2.0;
+        let cost: f64 = full_rules
+            .iter()
+            .filter(|r| !r.ending.is_empty())
+            .map(|r| cue_s.rule_bits + cue_s.letter_bits * r.ending.chars().count() as f64)
+            .sum::<f64>()
+            + 2.0;
         if let Some((weight, cand_bits, now_ok)) = best_for_kind
             && best_bits - cand_bits >= cost
         {
@@ -623,5 +679,11 @@ mod tests {
         );
         assert_eq!(p.read_cued("#rexomar", vowels, 2.0, |_| true)[0].value, 1);
         assert_eq!(p.read_cued("#dexomar", vowels, 2.0, |_| true)[0].value, 0);
+
+        // Exact one-sided McNemar gate rejects 4-0 (p = 0.0625) and accepts 5-0 (p = 0.03125).
+        assert!(!mcnemar_one_sided_p05(4, 0));
+        assert!(mcnemar_one_sided_p05(5, 0));
+        assert!(!mcnemar_one_sided_p05(6, 1));
+        assert!(mcnemar_one_sided_p05(7, 1));
     }
 }
