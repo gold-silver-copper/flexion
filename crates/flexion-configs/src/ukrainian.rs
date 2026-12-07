@@ -50,10 +50,7 @@ pub fn language() -> Language {
             }
             Tense "Tense of an adverbial participle." { Present "pres" ["present"], Past "past" ["past"] }
         },
-        parts: crate::templated(
-            crate::tables(PARTS, GROUPS),
-            &[&["uk-ndecl"], &["uk-adecl"], &["uk-conj"]],
-        ),
+        parts: crate::tables(PARTS, GROUPS),
         spelling: Spelling {
             fold_case: true,
             vowels: "аеєиіїоуюя",
@@ -77,9 +74,9 @@ pub fn language() -> Language {
 
 #[rustfmt::skip]
 const PARTS: &[crate::Part] = &[
-    ["noun", "Nouns.", "noun", "noun Nominative Singular", "noun Genitive Singular", "Gender NounAnimacy"],
-    ["adjective", "Adjectives, and participles (which decline as adjectives).", "adj verb", "adjective Nominative Masculine Inanimate", "", ""],
-    ["verb", "Verbs, cited by the infinitive.", "verb", "infinitive", "non_past First Singular", "Aspect"],
+    ["noun", "Nouns.", "noun", "uk-ndecl", "noun Nominative Singular", "noun Genitive Singular", "Gender NounAnimacy"],
+    ["adjective", "Adjectives, and participles (which decline as adjectives).", "adj verb", "uk-adecl", "adjective Nominative Masculine Inanimate", "", ""],
+    ["verb", "Verbs, cited by the infinitive.", "verb", "uk-conj", "infinitive", "non_past First Singular", "Aspect"],
 ];
 
 #[rustfmt::skip]

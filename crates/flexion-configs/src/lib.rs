@@ -151,9 +151,9 @@ pub fn like(
 }
 
 /// A part of speech read from inflection tables: `(name, doc, Kaikki's
-/// parts of speech, lemma, citation, inherent features)`, lists
+/// parts of speech, templates, lemma, citation, inherent features)`, lists
 /// space-separated, a cell `group Value…` (empty: none).
-pub(crate) type Part = [&'static str; 6];
+pub(crate) type Part = [&'static str; 7];
 
 /// A part's group: `(part, name, doc, spec)`, the spec its features
 /// (capitalized), the tags its forms carry, and `!` those they lack.
@@ -185,11 +185,11 @@ pub(crate) fn tables(parts: &[Part], groups: &[GroupLine]) -> Vec<PartOfSpeech> 
     };
     (parts.iter())
         .map(
-            |&[name, doc, wiktionary, lemma, citation, inherent]| PartOfSpeech {
+            |&[name, doc, wiktionary, templates, lemma, citation, inherent]| PartOfSpeech {
                 name,
                 doc,
                 wiktionary: wiktionary.split_whitespace().collect(),
-                templates: vec![],
+                templates: templates.split_whitespace().collect(),
                 forms: flexion_train::spec::FormSource::Tables,
                 groups: groups.iter().filter(|g| g[0] == name).map(group).collect(),
                 lemma: cell(lemma),
@@ -199,18 +199,6 @@ pub(crate) fn tables(parts: &[Part], groups: &[GroupLine]) -> Vec<PartOfSpeech> 
             },
         )
         .collect()
-}
-
-/// `parts`, each reading only the tables of its `templates` (see
-/// [`PartOfSpeech::templates`]).
-pub(crate) fn templated(
-    mut parts: Vec<PartOfSpeech>,
-    templates: &[&[&'static str]],
-) -> Vec<PartOfSpeech> {
-    for (p, t) in parts.iter_mut().zip(templates) {
-        p.templates = t.to_vec();
-    }
-    parts
 }
 
 /// Tags of forms outside the standard language, dropped.

@@ -244,3 +244,88 @@ pub fn table_form(word: &str, tags: &[&str]) -> Form {
         ..form(word, tags)
     }
 }
+
+use flexion_train::spec::{FormSource, Group, PartOfSpeech};
+
+pub(crate) fn noun_part() -> PartOfSpeech {
+    PartOfSpeech {
+        name: "noun",
+        doc: "Nouns.",
+        wiktionary: vec!["noun"],
+        forms: FormSource::All,
+        groups: vec![Group::new(
+            "noun",
+            "A noun in the given number.",
+            &["Number"],
+            &[],
+            &[],
+        )],
+        lemma: Some(("noun", vec!["Singular"])),
+        inherent: vec!["NounGender"],
+        ..PartOfSpeech::default()
+    }
+}
+
+pub(crate) fn adjective_part(excluded: &[&'static str], extra: Vec<Group>) -> PartOfSpeech {
+    let mut groups = vec![Group::new(
+        "adjective",
+        "An adjective agreeing in gender and number.",
+        &["Gender", "Number"],
+        &[],
+        excluded,
+    )];
+    groups.extend(extra);
+    PartOfSpeech {
+        name: "adjective",
+        doc: "Adjectives.",
+        wiktionary: vec!["adj"],
+        forms: FormSource::All,
+        groups,
+        lemma: Some(("adjective", vec!["Masculine", "Singular"])),
+        citation: vec![
+            ("adjective", vec!["Feminine", "Singular"]),
+            ("adjective", vec!["Masculine", "Plural"]),
+        ],
+        ..PartOfSpeech::default()
+    }
+}
+
+pub(crate) fn participle_part(group_doc: &'static str) -> PartOfSpeech {
+    PartOfSpeech {
+        name: "participle",
+        doc: "Past participles, which agree like adjectives.",
+        wiktionary: vec!["verb"],
+        forms: FormSource::All,
+        groups: vec![Group::new(
+            "past_participle",
+            group_doc,
+            &["Gender", "Number"],
+            &[],
+            &[],
+        )],
+        lemma: Some(("past_participle", vec!["Masculine", "Singular"])),
+        ..PartOfSpeech::default()
+    }
+}
+
+pub(crate) fn determiner_part(
+    doc: &'static str,
+    sources: &[&'static str],
+    excluded: &[&'static str],
+) -> PartOfSpeech {
+    PartOfSpeech {
+        name: "determiner",
+        doc,
+        wiktionary: sources.to_vec(),
+        forms: FormSource::All,
+        groups: vec![Group::new(
+            "determiner",
+            "A determiner or numeral agreeing in gender and number.",
+            &["Gender", "Number"],
+            &[],
+            excluded,
+        )],
+        lemma: Some(("determiner", vec!["Masculine", "Singular"])),
+        ..PartOfSpeech::default()
+    }
+}

@@ -41,10 +41,7 @@ pub fn language() -> Language {
                 Imperfect "impf" ["active", "imperfect"], PastPassive "past.pass" ["passive", "past"],
             }
         },
-        parts: crate::templated(
-            crate::tables(PARTS, GROUPS),
-            &[&["bg-ndecl"], &["bg-adecl"], &["bg-conj"]],
-        ),
+        parts: crate::tables(PARTS, GROUPS),
         spelling: Spelling {
             fold_case: true,
             vowels: "аеиоуъюя",
@@ -67,9 +64,9 @@ pub fn language() -> Language {
 
 #[rustfmt::skip]
 const PARTS: &[crate::Part] = &[
-    ["noun", "Nouns.", "noun", "noun Indefinite Singular", "noun Indefinite Plural", "Gender"],
-    ["adjective", "Adjectives.", "adj", "adjective Masculine Indefinite", "", ""],
-    ["verb", "Verbs, cited by the first person singular present.", "verb", "present First Singular", "aorist First Singular", "Aspect"],
+    ["noun", "Nouns.", "noun", "bg-ndecl", "noun Indefinite Singular", "noun Indefinite Plural", "Gender"],
+    ["adjective", "Adjectives.", "adj", "bg-adecl", "adjective Masculine Indefinite", "", ""],
+    ["verb", "Verbs, cited by the first person singular present.", "verb", "bg-conj", "present First Singular", "aorist First Singular", "Aspect"],
 ];
 
 #[rustfmt::skip]

@@ -112,53 +112,17 @@ pub fn language() -> Language {
             }
         },
         parts: vec![
-            PartOfSpeech {
-                name: "noun",
-                doc: "Nouns.",
-                wiktionary: vec!["noun"],
-                templates: vec![],
-                forms: FormSource::All,
-                groups: vec![Group::new(
-                    "noun",
-                    "A noun in the given number.",
-                    &["Number"],
+            romance::noun_part(),
+            romance::adjective_part(
+                &["before-vowel", "superlative"],
+                vec![Group::new(
+                    "before_vowel",
+                    "The masculine singular before a vowel (`bel`, `nouvel`, `vieil`). An adjective without one gives its masculine singular.",
                     &[],
+                    &["before-vowel"],
                     &[],
                 )],
-                lemma: Some(("noun", vec!["Singular"])),
-                citation: vec![],
-                inherent: vec!["NounGender"],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "adjective",
-                doc: "Adjectives.",
-                wiktionary: vec!["adj"],
-                templates: vec![],
-                forms: FormSource::All,
-                groups: vec![
-                    Group::new(
-                        "adjective",
-                        "An adjective agreeing in gender and number.",
-                        &["Gender", "Number"],
-                        &[],
-                        &["before-vowel", "superlative"],
-                    ),
-                    Group::new(
-                        "before_vowel",
-                        "The masculine singular before a vowel (`bel`, `nouvel`, `vieil`). An adjective without one gives its masculine singular.",
-                        &[],
-                        &["before-vowel"],
-                        &[],
-                    ),
-                ],
-                lemma: Some(("adjective", vec!["Masculine", "Singular"])),
-                citation: vec![
-                    ("adjective", vec!["Feminine", "Singular"]),
-                    ("adjective", vec!["Masculine", "Plural"]),
-                ],
-                ..PartOfSpeech::default()
-            },
+            ),
             PartOfSpeech {
                 name: "verb",
                 doc: "Verbs, pronominal verbs included (cited without `se`: `souvenir`).",
@@ -197,40 +161,14 @@ pub fn language() -> Language {
                 ],
                 ..PartOfSpeech::default()
             },
-            PartOfSpeech {
-                name: "participle",
-                doc: "Past participles, which agree like adjectives.",
-                wiktionary: vec!["verb"],
-                templates: vec![],
-                forms: FormSource::All,
-                groups: vec![Group::new(
-                    "past_participle",
-                    "A past participle (given in the masculine singular: `pris`) agreeing in gender and number (`prises`).",
-                    &["Gender", "Number"],
-                    &[],
-                    &[],
-                )],
-                lemma: Some(("past_participle", vec!["Masculine", "Singular"])),
-                citation: vec![],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "determiner",
-                doc: "Determiners and numerals that agree in gender and number (`ce`, `tout`, `mon`, `un`).",
-                wiktionary: vec!["det", "num", "article"],
-                templates: vec![],
-                forms: FormSource::All,
-                groups: vec![Group::new(
-                    "determiner",
-                    "A determiner or numeral agreeing in gender and number.",
-                    &["Gender", "Number"],
-                    &[],
-                    &["before-vowel", "superlative"],
-                )],
-                lemma: Some(("determiner", vec!["Masculine", "Singular"])),
-                citation: vec![],
-                ..PartOfSpeech::default()
-            },
+            romance::participle_part(
+                "A past participle (given in the masculine singular: `pris`) agreeing in gender and number (`prises`).",
+            ),
+            romance::determiner_part(
+                "Determiners and numerals that agree in gender and number (`ce`, `tout`, `mon`, `un`).",
+                &["det", "num", "article"],
+                &["before-vowel", "superlative"],
+            ),
             crate::adverb(),
         ],
         spelling: Spelling {

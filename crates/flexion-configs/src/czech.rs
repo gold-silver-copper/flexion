@@ -48,14 +48,7 @@ pub fn language() -> Language {
                 Plural "pl" ["plural"],
             }
         },
-        parts: crate::templated(
-            crate::tables(PARTS, GROUPS),
-            &[
-                &["cs-ndecl"],
-                &["cs-adecl"],
-                &["cs-conj-*", "inflection-box-top"],
-            ],
-        ),
+        parts: crate::tables(PARTS, GROUPS),
         spelling: Spelling {
             fold_case: true,
             vowels: "aáeéěiíoóuúůyý",
@@ -77,9 +70,9 @@ pub fn language() -> Language {
 
 #[rustfmt::skip]
 const PARTS: &[crate::Part] = &[
-    ["noun", "Nouns.", "noun", "noun Nominative Singular", "noun Genitive Singular", "Gender"],
-    ["adjective", "Adjectives.", "adj", "adjective Nominative MasculineInanimate Singular", "", ""],
-    ["verb", "Verbs, cited by the infinitive.", "verb", "infinitive", "present First Singular", "Aspect"],
+    ["noun", "Nouns.", "noun", "cs-ndecl", "noun Nominative Singular", "noun Genitive Singular", "Gender"],
+    ["adjective", "Adjectives.", "adj", "cs-adecl", "adjective Nominative MasculineInanimate Singular", "", ""],
+    ["verb", "Verbs, cited by the infinitive.", "verb", "cs-conj-* inflection-box-top", "infinitive", "present First Singular", "Aspect"],
 ];
 
 #[rustfmt::skip]
