@@ -3173,9 +3173,9 @@ fn settle(
             return true;
         }
         if more.iter().all(|row| irregular.binary_search(row).is_ok()) {
-            // Duplicate rows don't change the runtime table, so every
-            // remaining round finds the same failures. Keep their multiplicity
-            // for cheaper(), which prices rows rather than canonical entries.
+            // Irregular::new dedups by (word, cell), so every remaining round
+            // finds the same failures. Keep their multiplicity for cheaper(),
+            // which prices rows rather than canonical entries.
             for _ in round..ROUNDS {
                 irregular.extend(more.iter().cloned());
             }
@@ -4523,7 +4523,7 @@ fn misbuilt(
             },
         );
         // Known.full only gates mark restoration, including in subqueries.
-        let mut plain = (l.full != plain || grammar.marks.is_some()).then(|| {
+        let mut plain_predictions = (l.full != plain || grammar.marks.is_some()).then(|| {
             grammar
                 .table_cells(&plain, &cells, &flexion::Known::default())
                 .into_iter()
@@ -4543,8 +4543,10 @@ fn misbuilt(
                 |cs: Vec<flexion::Candidate<'_>>| cs.first().map(|c| orthography.read(&c.form));
             let got = top(full);
             let (right_full, letters_full) = judge(got.as_ref(), false);
-            let plain = plain.as_mut().and_then(Iterator::next).map(top);
-            let (right_plain, letters_plain) = judge(plain.as_ref().unwrap_or(&got).as_ref(), true);
+            let (right_plain, letters_plain) = match &mut plain_predictions {
+                Some(predictions) => judge(predictions.next().and_then(top).as_ref(), true),
+                None => judge(got.as_ref(), true),
+            };
             let letters = letters_full || letters_plain;
             if !(right_full && right_plain) {
                 let form = orthography.write(&read.letters, read.stress, flexion::Casing::Lower);
@@ -5298,6 +5300,34 @@ mod tests {
     fn regulars() -> Vec<String> {
         let regular = |c| format!("{c}а'рот {c}а'рота {c}а'роты {c}а'ротами");
         CONSONANTS.iter().map(regular).collect()
+    }
+
+    #[test]
+    fn settle_keeps_charging_a_conflicting_homograph_each_round() {
+        let (mut g, mut lexemes) = nouns(&regulars());
+        let mut first = lexemes.pop().unwrap();
+        first.cells = vec![vec![], vec!["х".into()]];
+        let mut second = first.clone();
+        second.cells[1] = vec!["щ".into()];
+        let key = first.key.clone();
+        let words = [word(&key, &[]), word(&key, &[])];
+        let mut rows = Vec::new();
+        assert!(!settle(
+            &mut g,
+            &mut rows,
+            &[],
+            &[first, second],
+            &words,
+            &[key.clone()].into_iter().collect(),
+            "",
+        ));
+        // Both fail the first round. Only the lexically later one still
+        // fails once the canonical entry is listed.
+        let mut expected = vec![(key.clone(), 1, "х".into())];
+        expected.extend(std::iter::repeat_n((key.clone(), 1, "щ".into()), ROUNDS));
+        assert_eq!(rows, expected);
+        assert_eq!(g.irregular.len(), 1);
+        assert_eq!(g.best(&key, 1, &flexion::Known::default()), "х");
     }
 
     #[test]

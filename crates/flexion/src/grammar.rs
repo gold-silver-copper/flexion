@@ -514,6 +514,14 @@ pub(crate) struct BuildMemo {
 }
 
 impl BuildMemo {
+    fn get(&self, cell: usize) -> Option<&BuildState> {
+        if u16::try_from(cell).is_err() {
+            self.distant.get(&cell)
+        } else {
+            self.dense.get(cell)
+        }
+    }
+
     fn entry(&mut self, cell: usize) -> Option<&mut BuildState> {
         if u16::try_from(cell).is_err() {
             return Some(self.distant.entry(cell).or_default());
@@ -538,9 +546,12 @@ pub(crate) struct Built<'g, 'a> {
     tables: crate::paradigm::Tables<'g, 'a>,
     patterns: Option<&'g [Option<String>]>,
     pub(crate) cells: BuildMemo,
-    cycle: bool,
+    cold_budget: Option<usize>,
+    needs_full_table: bool,
     fixed: Vec<FixedStem>,
 }
+
+const PROJECTION_BUILD_DEPTH: usize = 256;
 
 /// An accent class a word may be of: how likely, its accent's place in
 /// each cell, and the position (see [`stress::position`]) its stem accents.
@@ -609,7 +620,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         }
         query.sort_unstable();
         query.dedup();
-        let cycle = std::cell::Cell::new(false);
+        let needs_full_table = std::cell::Cell::new(false);
         // Tables switches from binary search to a slot index after a few
         // calls. These agree for sorted, unique slot cells, but not
         // necessarily for hand-written tables with malformed slots.
@@ -618,8 +629,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             .iter()
             .all(|s| s.cells.windows(2).all(|p| matches!(p, [a, b] if a < b)));
         if indexed_slots {
-            let mut lists = self.table_ordered(lemma, &query, known, Some(&cycle));
-            if !cycle.get() {
+            let mut lists = self.table_ordered(lemma, &query, known, Some(&needs_full_table));
+            if !needs_full_table.get() {
                 if query == cells {
                     return lists;
                 }
@@ -638,8 +649,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     .collect();
             }
         }
-        // A cycle can leave a memoized gap that depends on which cell was
-        // built first. Acyclic builds cannot observe warming by an omitted cell.
+        // A cycle can leave an order-dependent gap. A long chain can also
+        // recurse much deeper without the cells full-table order warms first.
         let table = self.table(lemma, known);
         cells
             .iter()
@@ -848,6 +859,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     projection.is_some() || cells.len() > self.cells / 4,
                 );
                 let mut built = self.built(inf.paradigm);
+                built.cold_budget = projection.map(|_| PROJECTION_BUILD_DEPTH);
                 built.fixed = self.fixed(inf.paradigm, &inf.stems, &given, &word.letters);
                 (inf, classes, built)
             })
@@ -1122,10 +1134,10 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             out.retain(|c| c.probability > 0.0);
             lists.push(out);
         }
-        if let Some(cycle) = projection
-            && readings.iter().any(|(_, _, built)| built.cycle)
+        if let Some(needs_full_table) = projection
+            && readings.iter().any(|(_, _, built)| built.needs_full_table)
         {
-            cycle.set(true);
+            needs_full_table.set(true);
         }
         // The word spelled the next likeliest ways, as likely as each is.
         for (letters, p) in otherwise {
@@ -1353,7 +1365,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             tables: crate::paradigm::Tables::new(paradigm, &self.paradigms, self.space()),
             patterns,
             cells: BuildMemo::default(),
-            cycle: false,
+            cold_budget: None,
+            needs_full_table: false,
             fixed: Vec::new(),
         }
     }
@@ -1494,19 +1507,28 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     ) -> &'b [(Forms, f32)] {
         match built.cells.entry(cell) {
             Some(state @ BuildState::Unbuilt) => {
+                let budget = built.cold_budget;
+                if let Some(remaining) = budget {
+                    if remaining == 0 || built.needs_full_table {
+                        built.needs_full_table = true;
+                        return &[];
+                    }
+                    built.cold_budget = Some(remaining - 1);
+                }
                 *state = BuildState::InProgress;
                 let out = self.build_uncached(stems, key, inherent, cell, built);
+                built.cold_budget = budget;
                 if let Some(state) = built.cells.entry(cell) {
                     *state = BuildState::Done(out);
                 }
             }
             Some(BuildState::InProgress) => {
-                built.cycle = true;
+                built.needs_full_table = true;
                 return &[];
             }
             _ => {}
         }
-        match built.cells.entry(cell) {
+        match built.cells.get(cell) {
             Some(BuildState::Done(out)) => out,
             _ => &[],
         }
@@ -2368,13 +2390,17 @@ mod tests {
             }]),
             exceptions: Cow::Borrowed(&[]),
         });
-        for (typed, given) in [
-            ("αβάβω", "αβαβο"),
-            ("κατααβάβω", "κατααβαβο"),
-            ("προαβαβω", "προαβαβο"),
-            ("αβαβω αβαβω", "αβαβο αβαβω"),
-            ("αβαβω-αβαβω", "αβαβο-αβαβω"),
+        for (typed, given, joiner) in [
+            ("αβάβω", "αβαβο", None),
+            ("κατααβάβω", "κατααβαβο", None),
+            ("προαβαβω", "προαβαβο", None),
+            ("αβαβω αβαβω", "αβαβο αβαβω", Some(' ')),
+            ("αβαβω-αβαβω", "αβαβο-αβαβω", Some('-')),
         ] {
+            if joiner.is_some() {
+                // A listed right-hand head would bypass compound generation.
+                g.heads = Heads::default();
+            }
             for full in [true, false] {
                 let known = Known {
                     forms: &[(5, given)],
@@ -2383,6 +2409,17 @@ mod tests {
                 };
                 let table = g.table(typed, &known);
                 assert!(!table[1].is_empty(), "{typed}");
+                if let Some(joiner) = joiner {
+                    let inflected = |part: &str| o.read(part).letters == "αβαβος";
+                    assert!(
+                        table[1].iter().any(|c| c
+                            .form
+                            .split_once(joiner)
+                            .is_some_and(|(a, b)| inflected(a) && inflected(b))),
+                        "{typed}: {:?}",
+                        table[1]
+                    );
+                }
                 let cells: &[usize] = if full { &[1] } else { &[5, 1, 1, usize::MAX] };
                 let want: Vec<_> = cells
                     .iter()
@@ -2430,6 +2467,43 @@ mod tests {
         assert_eq!(g.table_cells("cat", &[1], &known), [vec![]]);
         assert_eq!(full[2][0].also, ["cates"]);
         assert_eq!(g.table_cells("cat", &[2], &known), [full[2].clone()]);
+    }
+
+    #[test]
+    fn projection_falls_back_for_a_long_cold_chain() {
+        let last = u16::try_from(PROJECTION_BUILD_DEPTH + 10).unwrap();
+        let mut g: Grammar<'_, u8, u8, u8> = Grammar::bare(usize::from(last) + 1);
+        g.paradigms = Cow::Owned(vec![Paradigm {
+            name: "p".into(),
+            words: 1,
+            lemma: "~".into(),
+            parent: None,
+            reads: None,
+            affix: None,
+            stems: "".into(),
+            inherent: Cow::Borrowed(&[]),
+            table: "~".into(),
+        }]);
+        g.relations = Cow::Owned(
+            (1..=last)
+                .map(|cell| Relation {
+                    cell,
+                    from: Cow::Owned(vec![cell - 1]),
+                    changes: Cow::Borrowed(&[]),
+                    change: None,
+                    listed: false,
+                    analogy: None,
+                })
+                .collect(),
+        );
+        let last = usize::from(last);
+        let known = Known::default();
+        let needs_full_table = std::cell::Cell::new(false);
+        g.table_ordered("cat", &[last], &known, Some(&needs_full_table));
+        assert!(needs_full_table.get());
+        let full = g.table("cat", &known);
+        assert_eq!(full[last][0].form, "cat");
+        assert_eq!(g.table_cells("cat", &[last], &known), [full[last].clone()]);
     }
 
     #[test]
