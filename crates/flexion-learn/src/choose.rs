@@ -130,9 +130,9 @@ pub fn learn<'a, L: Label + Hash + Ord>(
 }
 
 /// Like [`learn`], additionally selecting auxiliary cues ([`CueKind::Start`],
-/// [`CueKind::Cv`], [`CueKind::Vowels`], and [`CueKind::Stress`] when
-/// `stresses` are supplied) via greedy 5-fold cross-validated MDL bit savings
-/// over `fits`-filtered predictions.
+/// [`CueKind::Cv`], [`CueKind::Vowels`], [`CueKind::Phrase`], and
+/// [`CueKind::Stress`] when `stresses` are supplied) via greedy 5-fold
+/// cross-validated MDL bit savings over `fits`-filtered predictions.
 pub fn learn_cued<'a, L: Label + Hash + Ord>(
     examples: &[(String, L)],
     vowels: &str,
@@ -257,12 +257,53 @@ fn learn_cue_rules<'a, L: Label + Hash + Ord>(
             rules.sort_by(|a, b| a.ending.cmp(&b.ending));
             rules
         }
-        CueKind::Cv | CueKind::Vowels | CueKind::Phrase => {
+        CueKind::Cv | CueKind::Vowels => {
             let projected: Vec<(String, L)> = examples
                 .iter()
                 .map(|(w, l)| (project_cue(kind, w, vowels), *l))
                 .collect();
             let mut rules = learn_rules(&projected, cue_settings);
+            rules.sort_by(|a, b| flexion::by_ending(&a.ending, &b.ending));
+            rules
+        }
+        CueKind::Phrase => {
+            let projected: Vec<(String, L)> = examples
+                .iter()
+                .filter_map(|(w, l)| {
+                    let p = project_cue(kind, w, vowels);
+                    (!p.is_empty()).then_some((p, *l))
+                })
+                .collect();
+            if projected.is_empty() {
+                return Vec::new();
+            }
+            let mut rules = learn_rules(&projected, cue_settings);
+            // Retain the parent `"V"`/`"C"` denominator whenever a joint
+            // `"mV"`/`"sV"`/`"mC"`/`"sC"` rule survives pruning, so `log_ratios`
+            // always computes the exact conditional factor `P(l|m/s,V/C)/P(l|V/C)`.
+            for suffix in ["V", "C"] {
+                let has_child = rules
+                    .iter()
+                    .any(|r| r.ending.len() == 2 && r.ending.ends_with(suffix));
+                let has_parent = rules.iter().any(|r| r.ending.as_ref() == suffix);
+                if has_child && !has_parent {
+                    let mut by_label: HashMap<L, u32> = HashMap::default();
+                    for (p, l) in &projected {
+                        if p.ends_with(suffix) {
+                            *by_label.entry(*l).or_default() += 1;
+                        }
+                    }
+                    let mut counts: Vec<(L, u32)> = by_label.into_iter().collect();
+                    counts.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+                    if !counts.is_empty() {
+                        rules.push(Rule {
+                            ending: Cow::Borrowed(suffix),
+                            counts: Cow::Owned(counts),
+                            regular: false,
+                        });
+                    }
+                }
+            }
             rules.sort_by(|a, b| flexion::by_ending(&a.ending, &b.ending));
             rules
         }
@@ -453,7 +494,10 @@ fn select_cues<'a, L: Label + Hash + Ord>(
         let mut single = false;
         let mut multi = false;
         for (w, _) in examples {
-            let plain = w.strip_prefix(flexion::WORD_END).unwrap_or(w);
+            let plain = w.strip_prefix(flexion::WORD_END).unwrap_or(w).trim();
+            if plain.is_empty() {
+                continue;
+            }
             if plain.chars().any(char::is_whitespace) {
                 multi = true;
             } else {
@@ -470,17 +514,20 @@ fn select_cues<'a, L: Label + Hash + Ord>(
     if has_stress {
         kinds.push(CueKind::Stress);
     }
-    if has_phrase {
-        kinds.push(CueKind::Phrase);
-    }
     kinds.push(CueKind::Start);
     if !vowels.is_empty() {
         kinds.push(CueKind::Cv);
         kinds.push(CueKind::Vowels);
     }
+    if has_phrase {
+        kinds.push(CueKind::Phrase);
+    }
     for kind in kinds {
         let full_rules = learn_cue_rules(kind, examples, vowels, stresses, settings);
-        if full_rules.len() <= 1 {
+        if full_rules.len() <= 1
+            || (kind == CueKind::Phrase
+                && !full_rules.iter().any(|r| r.ending.starts_with(['m', 's'])))
+        {
             continue;
         }
         let fold_cues: Vec<Cue<'static, L>> = fold_train
@@ -843,17 +890,27 @@ mod tests {
         );
 
         // Single-word vowel-final words take 0, multi-word vowel-final phrases
-        // take 1, and consonant-final words (single or multi-word) take 2 ->
-        // `learn_cued` discovers `CueKind::Phrase`.
+        // (with varied first words and lengths so neither `Start` nor `Cv` can
+        // separate them) take 1, and consonant-final words (single or
+        // multi-word) take 2 -> `learn_cued` discovers `CueKind::Phrase`.
         let mut ph_examples: Vec<(String, u8)> = Vec::new();
-        for stem in [
+        let mods = [
+            "al", "kara", "yeni", "uzun", "sari", "mavi", "kizil", "beyaz", "demir", "altin",
+            "gumus", "deniz", "orman", "gunes", "yildiz", "bulut",
+        ];
+        for (i, stem) in [
             "bata", "kelo", "muri", "pase", "tolu", "naba", "dero", "fiki", "gome", "havu", "jipa",
             "suto", "reka", "lomi", "vusa", "doni",
-        ] {
-            ph_examples.push((format!("#{stem}i"), 0));
-            ph_examples.push((format!("#foo {stem}i"), 1));
-            ph_examples.push((format!("#{stem}z"), 2));
-            ph_examples.push((format!("#foo {stem}z"), 2));
+        ]
+        .iter()
+        .enumerate()
+        {
+            let m = mods[i];
+            let long = format!("{m}{stem}");
+            ph_examples.push((format!("#{long}i"), 0));
+            ph_examples.push((format!("#{m} {stem}i"), 1));
+            ph_examples.push((format!("#{long}z"), 2));
+            ph_examples.push((format!("#{m} {stem}z"), 2));
         }
         let ph = learn_cued(&ph_examples, vowels, &[], Settings::default(), |_, _| true);
         assert!(
@@ -865,6 +922,20 @@ mod tests {
         assert_eq!(ph.read_cued("#bar xami", vowels, 2.0, |_| true)[0].value, 1);
         assert_eq!(ph.read_cued("#xamz", vowels, 2.0, |_| true)[0].value, 2);
         assert_eq!(ph.read_cued("#bar xamz", vowels, 2.0, |_| true)[0].value, 2);
+
+        // Pure CV corpus with a lone multi-word entry must select `Cv`, not a
+        // bare-V/C `Phrase` cue.
+        let mut cv_with_one_phrase = cv_examples.clone();
+        cv_with_one_phrase.push(("#foo bako".to_string(), 1));
+        let cv_only = learn_cued(
+            &cv_with_one_phrase,
+            vowels,
+            &[],
+            Settings::default(),
+            |_, _| true,
+        );
+        assert!(!cv_only.cues.iter().any(|q| q.kind == CueKind::Phrase));
+        assert!(cv_only.cues.iter().any(|q| q.kind == CueKind::Cv));
 
         // Exact one-sided McNemar gate rejects 4-0 (p = 0.0625) and 39-25
         // (p = 0.0517), while accepting 5-0 (p = 0.03125) and 40-24 (p = 0.030).
