@@ -59,6 +59,7 @@ const SOURCE: &[(&str, &str)] = sources![
     "../../flexion-learn/src/ceiling.rs",
     "../../flexion-learn/src/choose.rs",
     "../../flexion-learn/src/eval.rs",
+    "../../flexion-learn/src/factor.rs",
     "../../flexion-learn/src/laws.rs",
     "../../flexion-learn/src/laws/harmony.rs",
     "../../flexion-learn/src/learn.rs",
