@@ -363,6 +363,7 @@ pub(super) fn learn<'s>(
     full_words: &[Word<'_>],
     paradigms: Vec<Paradigm<'s>>,
     assignment: Vec<u16>,
+    seed_harmony: &[Law],
 ) -> (Vec<Law>, Vec<Paradigm<'s>>, Vec<u16>) {
     let vowel = &|c: char| orthography.is_vowel(c);
     let cells = paradigms
@@ -612,6 +613,13 @@ pub(super) fn learn<'s>(
         .collect();
     vowels.sort_unstable();
     vowels.dedup();
+    let mut consonants: Vec<char> = words
+        .iter()
+        .flat_map(|w| w.letters.chars())
+        .filter(|&c| c.is_alphabetic() && !orthography.is_vowel(c))
+        .collect();
+    consonants.sort_unstable();
+    consonants.dedup();
     let mut classes: Vec<Class> = Vec::new();
     for ks in &laws_of {
         let together: Vec<&Pool<'_>> = ks.iter().filter_map(|&i| pools.get(i)).collect();
@@ -623,8 +631,10 @@ pub(super) fn learn<'s>(
             let all: Vec<Seen<'_>> = pool.learned.iter().chain(&pool.held).copied().collect();
             let by = units(&all, &tier, adjacent);
             let Some(mut map) = values(&by) else { continue };
-            // A copy of vowels copies every vowel, those no ending shows it
-            // after too.
+            // A copy of vowels copies every vowel, and a broad adjacent copy of
+            // consonants (>= 5 distinct copied consonants with a vowel default,
+            // e.g. Hungarian `-val/-vel` assimilation) copies every consonant,
+            // those no ending shows it after too.
             let mut tier = tier.clone();
             let mut letters = pool.letters.clone();
             let is_copy = copies(pool, &tier, adjacent);
@@ -637,6 +647,29 @@ pub(super) fn learn<'s>(
                         .filter(|v| !letters.contains(v))
                         .collect();
                     letters.extend(more);
+                } else if adjacent
+                    && letters.iter().all(|&c| !orthography.is_vowel(c))
+                    && tier.len() >= 5
+                {
+                    let non_tier_cons = all
+                        .iter()
+                        .filter(|(before, _, _)| {
+                            before.chars().next_back().is_some_and(|c| {
+                                c.is_alphabetic() && !orthography.is_vowel(c) && !tier.contains(&c)
+                            })
+                        })
+                        .count();
+                    #[allow(clippy::cast_precision_loss)]
+                    let total_assimilation = non_tier_cons as f64 <= BREAKS * all.len() as f64;
+                    if total_assimilation {
+                        tier.extend(&consonants);
+                        let more: Vec<char> = consonants
+                            .iter()
+                            .copied()
+                            .filter(|c| !letters.contains(c))
+                            .collect();
+                        letters.extend(more);
+                    }
                 }
                 map.extend(tier.iter().map(|&t| (Some(t), t)));
             }
@@ -684,6 +717,73 @@ pub(super) fn learn<'s>(
                 adjacent,
                 map,
                 common: common.into_iter().map(|(_, c)| c).collect(),
+            });
+        }
+    }
+    // Offer harmony classes discovered on sibling parts of speech of the same
+    // language as additional candidates; each still has to fit this part's own
+    // spots within `BREAKS`, cover at least `MIN_WORDS` words, and collapse at
+    // least two endings in the credit loop.
+    let seeded_start = classes.len();
+    for law in seed_harmony {
+        let Change::Harmony {
+            tier,
+            map,
+            adjacent,
+        } = &law.change
+        else {
+            continue;
+        };
+        let tier_set: BTreeSet<char> = tier.iter().copied().collect();
+        let mut by_name: BTreeMap<char, BTreeMap<Option<char>, char>> = BTreeMap::new();
+        for &(name, trig, val) in map {
+            by_name.entry(name).or_default().insert(trig, val);
+        }
+        for class_map in by_name.into_values() {
+            let mut letters: Vec<char> = class_map
+                .values()
+                .copied()
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            if letters.len() < 2 {
+                continue;
+            }
+            let value = |m: &BTreeMap<Option<char>, char>, t: Option<char>| {
+                m.get(&t).or_else(|| m.get(&None)).copied()
+            };
+            let copied_map =
+                |m: &BTreeMap<Option<char>, char>| m.iter().all(|(t, v)| t.is_none_or(|t| t == *v));
+            let dup = classes.iter().any(|c| {
+                let none = !(copied_map(&c.map) && copied_map(&class_map));
+                let triggers = tier_set
+                    .iter()
+                    .map(|&t| Some(t))
+                    .chain(none.then_some(None));
+                c.tier == tier_set
+                    && c.adjacent == *adjacent
+                    && triggers
+                        .into_iter()
+                        .all(|t| value(&c.map, t) == value(&class_map, t))
+            });
+            if dup {
+                continue;
+            }
+            // Prefer the default value (`None`) first in `common` for stable naming.
+            let mut common = letters.clone();
+            if let Some(&def) = class_map.get(&None)
+                && let Some(pos) = common.iter().position(|&c| c == def)
+            {
+                common.remove(pos);
+                common.insert(0, def);
+            }
+            letters.sort_unstable();
+            classes.push(Class {
+                letters,
+                tier: tier_set.clone(),
+                adjacent: *adjacent,
+                map: class_map,
+                common,
             });
         }
     }
@@ -759,7 +859,22 @@ pub(super) fn learn<'s>(
         let used: BTreeSet<usize> = chosen.values().map(|(k, _)| *k).collect();
         let idle: Vec<usize> = used
             .into_iter()
-            .filter(|k| !credit.contains_key(k))
+            .filter(|&k| {
+                if !credit.contains_key(&k) {
+                    return true;
+                }
+                if k >= seeded_start {
+                    let mut users: Vec<usize> = chosen
+                        .iter()
+                        .filter(|(_, (ck, _))| *ck == k)
+                        .flat_map(|(s, _)| examples.get(s).into_iter().flatten().map(|e| e.0))
+                        .collect();
+                    users.sort_unstable();
+                    users.dedup();
+                    return users.len() < MIN_WORDS;
+                }
+                false
+            })
             .collect();
         if idle.is_empty() {
             break;
@@ -920,7 +1035,14 @@ pub(super) fn learn<'s>(
     // Copies are named after the other classes (those have their own
     // letters' capitals); a copy of the vowel before it is `V`, as grammars
     // write it.
-    let mut order: Vec<usize> = (0..classes.len()).collect();
+    let active: BTreeSet<usize> = chosen.values().map(|(k, _)| *k).collect();
+    for &k in &active {
+        if let Some(class) = classes.get(k) {
+            used.extend(class.tier.iter().copied());
+            used.extend(class.letters.iter().copied());
+        }
+    }
+    let mut order: Vec<usize> = active.into_iter().collect();
     order.sort_by_key(|&k| classes.get(k).is_some_and(copy));
     let mut names: Vec<Option<char>> = vec![None; classes.len()];
     for k in order {
@@ -1372,6 +1494,36 @@ fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<ch
     });
     let far_values = by_val.values().filter(|&&(nl, m)| 2 * nl > m).count();
     if tier.is_empty() || (!copy && ((local && !vowels) || 2 * far <= n || far_values < 2)) {
+        // Broad adjacent consonant copy with a default after vowels (e.g.
+        // Hungarian `-val/-vel` assimilation: copies the stem's final consonant
+        // and writes `v` after vowels). When vowels map cleanly to the default
+        // on the full-alphabet tier above, `copied(&tier)` was false because
+        // `vowel -> default` is not identity; test the pool's own consonant
+        // letters directly with `adjacent = true` (requiring >= 5 distinct
+        // copied consonants so small 2–4 consonant natural-class alternations
+        // like Finnish `k, p, t` or `l, n, r, s` stay excluded).
+        if consonants && pools.len() == 1 && !copy {
+            let copy_tier: BTreeSet<char> = pools
+                .iter()
+                .flat_map(|p| p.letters.iter().copied())
+                .collect();
+            let copies_n = places
+                .first()
+                .and_then(|(learned, _)| values(&learned.units(&copy_tier, true)))
+                .map(|map| {
+                    let tiered: Vec<(char, char)> =
+                        map.iter().filter_map(|(t, v)| Some(((*t)?, *v))).collect();
+                    if tiered.iter().all(|(t, v)| t == v) {
+                        tiered.len()
+                    } else {
+                        0
+                    }
+                })
+                .unwrap_or(0);
+            if copies_n >= 5 && decides(&copy_tier, true) {
+                return Some((copy_tier, true));
+            }
+        }
         return None;
     }
     decides(&tier, adjacent).then_some((tier, adjacent))
@@ -1504,7 +1656,7 @@ mod tests {
         ];
         let assignment: Vec<u16> = lexicon.iter().map(|w| w.2).collect();
         let (laws, paradigms, assignment) =
-            learn(&orthography, &words, &words, paradigms, assignment);
+            learn(&orthography, &words, &words, paradigms, assignment, &[]);
         assert!(!laws.is_empty());
         let tables: Vec<&str> = paradigms.iter().map(|p| p.table.as_ref()).collect();
         assert_eq!(tables, ["~\t~ssA\t~lleen|~llensA\t"]);
@@ -1682,7 +1834,7 @@ mod tests {
             paradigm("invariant", "~o", "~o\t~osta\t"),
         ];
         let assignment: Vec<u16> = lexicon.iter().map(|w| w.2).collect();
-        let (laws, paradigms, _) = learn(&orthography, &words, &words, paradigms, assignment);
+        let (laws, paradigms, _) = learn(&orthography, &words, &words, paradigms, assignment, &[]);
         // Front vowels `ä, ö, y` stay on the tier so disharmonic compounds
         // (`a...ö`) read the nearest front vowel instead of falling past it.
         let Some(Change::Harmony { tier, .. }) = laws.first().map(|l| &l.change) else {
@@ -1785,5 +1937,148 @@ mod tests {
         for v in ['e', 'i'] {
             assert!(!tier.contains(&v), "neutral {v} in {tier:?}");
         }
+    }
+
+    #[test]
+    fn broad_adjacent_consonant_copy_with_vowel_default_fits_and_gates_on_width() {
+        let vowels = "aeiou";
+        let vowel = |c: char| vowels.contains(c);
+        // Hungarian `-val/-vel`-style assimilation: >= 4 consonants copy the
+        // stem-final consonant while vowels take default `v`.
+        let make_pool = |cons: &[char]| -> Vec<(String, char)> {
+            let mut forms = Vec::new();
+            for &v in &['a', 'e', 'o', 'u'] {
+                for &c in cons {
+                    for &onset in &['b', 'd', 'f', 'h'] {
+                        forms.push((format!("{onset}{v}{c}"), c));
+                    }
+                }
+                for &onset in &['b', 'd', 'f', 'h', 'm', 'n'] {
+                    forms.push((format!("{onset}{v}"), 'v'));
+                }
+            }
+            forms
+        };
+        let broad_forms = make_pool(&['k', 'l', 'n', 'r', 't']);
+        let mut broad_letters = vec!['k', 'l', 'n', 'r', 't', 'v'];
+        broad_letters.sort_unstable();
+        let mut broad_pool = Pool {
+            letters: broad_letters,
+            learned: Vec::new(),
+            held: Vec::new(),
+        };
+        for (i, (form, value)) in broad_forms.iter().enumerate() {
+            let seen = (form.as_str(), *value, i);
+            if i % 3 == 0 {
+                broad_pool.held.push(seen);
+            } else {
+                broad_pool.learned.push(seen);
+            }
+        }
+        let (tier, adjacent) = fit(&[&broad_pool], &vowel).expect("broad consonant copy fits");
+        assert!(adjacent);
+        for c in ['k', 'l', 'n', 'r', 't'] {
+            assert!(tier.contains(&c), "missing {c} in {tier:?}");
+        }
+        assert!(!tier.contains(&'a'));
+
+        // A narrow 4-consonant alternation with vowel default must stay
+        // excluded so 3–4 consonant natural-class alternations (like Finnish
+        // `k, p, t` or `l, n, r, s`) are not treated as total assimilation.
+        let narrow_forms = make_pool(&['l', 'n', 'r', 's']);
+        let mut narrow_pool = Pool {
+            letters: vec!['l', 'n', 'r', 's', 'v'],
+            learned: Vec::new(),
+            held: Vec::new(),
+        };
+        for (i, (form, value)) in narrow_forms.iter().enumerate() {
+            let seen = (form.as_str(), *value, i);
+            if i % 3 == 0 {
+                narrow_pool.held.push(seen);
+            } else {
+                narrow_pool.learned.push(seen);
+            }
+        }
+        assert_eq!(fit(&[&narrow_pool], &vowel), None);
+    }
+
+    #[test]
+    fn seeded_harmony_collapses_endings_and_enforces_min_words() {
+        let orthography = Orthography {
+            vowels: "aeiou",
+            ..Orthography::default()
+        };
+        let seed_tier: Vec<char> = vec!['k', 'l', 'm', 'n', 'r', 't'];
+        let mut seed_map: Vec<(char, Option<char>, char)> =
+            seed_tier.iter().map(|&c| ('V', Some(c), c)).collect();
+        seed_map.push(('V', None, 'v'));
+        let seed_law = Law {
+            change: Change::Harmony {
+                tier: seed_tier,
+                map: seed_map,
+                adjacent: true,
+            },
+            words: 20,
+            examples: Vec::new(),
+            breaks: 0,
+        };
+        let paradigm = |name: &'static str, lemma: &'static str, table: &'static str| Paradigm {
+            name: Cow::Borrowed(name),
+            words: 0,
+            lemma: Cow::Borrowed(lemma),
+            parent: None,
+            inherent: Cow::Borrowed(&[]),
+            table: Cow::Borrowed(table),
+            stems: Cow::Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let make_run = |lexicon: Vec<(&str, Vec<String>, u16)>| {
+            let words: Vec<Word<'_>> = lexicon
+                .iter()
+                .map(|(lemma, forms, _)| Word {
+                    letters: lemma,
+                    forms: forms.iter().map(|f| Some(f.as_str())).collect(),
+                })
+                .collect();
+            let paradigms = vec![
+                paradigm("k", "~", "~\t~kal\t"),
+                paradigm("t", "~", "~\t~tal\t"),
+                paradigm("v", "~", "~\t~val\t"),
+            ];
+            let assignment: Vec<u16> = lexicon.iter().map(|w| w.2).collect();
+            learn(
+                &orthography,
+                &words,
+                &words,
+                paradigms,
+                assignment,
+                std::slice::from_ref(&seed_law),
+            )
+        };
+        // Enough words (>= MIN_WORDS): seeded copy law is adopted and merges
+        // all three paradigms into one `~Val` paradigm.
+        let enough = vec![
+            ("bak", vec!["bak".into(), "bakkal".into()], 0),
+            ("dak", vec!["dak".into(), "dakkal".into()], 0),
+            ("bat", vec!["bat".into(), "battal".into()], 1),
+            ("dat", vec!["dat".into(), "dattal".into()], 1),
+            ("ba", vec!["ba".into(), "baval".into()], 2),
+            ("da", vec!["da".into(), "daval".into()], 2),
+        ];
+        let (laws_ok, pars_ok, _) = make_run(enough);
+        assert_eq!(laws_ok.len(), 1);
+        assert_eq!(pars_ok.len(), 1);
+
+        // Fewer than MIN_WORDS: seeded class is dropped even though it fits
+        // every word with zero breaks.
+        let too_few = vec![
+            ("bak", vec!["bak".into(), "bakkal".into()], 0),
+            ("bat", vec!["bat".into(), "battal".into()], 1),
+            ("ba", vec!["ba".into(), "baval".into()], 2),
+        ];
+        let (laws_few, pars_few, _) = make_run(too_few);
+        assert!(laws_few.is_empty());
+        assert_eq!(pars_few.len(), 3);
     }
 }

@@ -806,16 +806,34 @@ pub fn learn<'s>(
     Vec<Paradigm<'s>>,
     Vec<u16>,
 ) {
-    learn_with_limit(
+    learn_with_harmony(orthography, words, paradigms, assignment, trace, &[])
+}
+
+pub fn learn_with_harmony<'s>(
+    orthography: &Orthography<'_>,
+    words: &[Word<'_>],
+    paradigms: Vec<Paradigm<'s>>,
+    assignment: Vec<u16>,
+    trace: &mut crate::trace::Trace,
+    seed_harmony: &[Law],
+) -> (
+    Vec<Law>,
+    Option<Program<'static>>,
+    Vec<Paradigm<'s>>,
+    Vec<u16>,
+) {
+    learn_with_limit_and_harmony(
         orthography,
         words,
         paradigms,
         assignment,
         trace,
         LAWS_SAMPLE,
+        seed_harmony,
     )
 }
 
+#[cfg_attr(not(test), allow(dead_code))]
 fn learn_with_limit<'s>(
     orthography: &Orthography<'_>,
     full_words: &[Word<'_>],
@@ -823,6 +841,31 @@ fn learn_with_limit<'s>(
     full_assignment: Vec<u16>,
     trace: &mut crate::trace::Trace,
     limit: usize,
+) -> (
+    Vec<Law>,
+    Option<Program<'static>>,
+    Vec<Paradigm<'s>>,
+    Vec<u16>,
+) {
+    learn_with_limit_and_harmony(
+        orthography,
+        full_words,
+        paradigms,
+        full_assignment,
+        trace,
+        limit,
+        &[],
+    )
+}
+
+fn learn_with_limit_and_harmony<'s>(
+    orthography: &Orthography<'_>,
+    full_words: &[Word<'_>],
+    paradigms: Vec<Paradigm<'s>>,
+    full_assignment: Vec<u16>,
+    trace: &mut crate::trace::Trace,
+    limit: usize,
+    seed_harmony: &[Law],
 ) -> (
     Vec<Law>,
     Option<Program<'static>>,
@@ -857,8 +900,14 @@ fn learn_with_limit<'s>(
     };
     let original_count = paradigms.len();
     // Harmony first: the other laws see its class letters filled.
-    let (harmony, paradigms, assignment) =
-        harmony::learn(orthography, words, full_words, paradigms, assignment);
+    let (harmony, paradigms, assignment) = harmony::learn(
+        orthography,
+        words,
+        full_words,
+        paradigms,
+        assignment,
+        seed_harmony,
+    );
     trace.mark("laws: harmony");
     // Harmony maps every member of an original paradigm to the same ID,
     // and the sample contains a member of every occupied paradigm.

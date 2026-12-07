@@ -586,7 +586,8 @@ pub fn run(
 /// A row without its form: lemma, bundle and the bundle as written.
 type Query<'a> = (&'a str, &'a Bundle, &'a str);
 
-/// System B: a grammar per part of speech of `rows`.
+/// System B: a grammar per part of speech of `rows`, sharing discovered
+/// harmony/copy sound laws across parts of speech of the same language.
 fn learn_all<'r, 's>(
     orthography: flexion::Orthography<'s>,
     rows: &[&'r Row],
@@ -595,9 +596,113 @@ fn learn_all<'r, 's>(
     for r in rows {
         parts.entry(&r.bundle.part).or_default().push(r);
     }
-    (parts.into_iter())
-        .map(|(part, rows)| Ok((part, learn_part(orthography, part, &rows)?)))
-        .collect()
+    let mut learned: BTreeMap<&str, Learned<'s>> = parts
+        .iter()
+        .map(|(&part, rows)| Ok((part, learn_part(orthography, part, rows)?)))
+        .collect::<Result<_, String>>()?;
+    if learned.len() < 2 {
+        return Ok(learned);
+    }
+    let is_copy_harmony = |l: &flexion_learn::laws::Law| match &l.change {
+        flexion_learn::laws::Change::Harmony { map, .. } => {
+            !map.is_empty() && map.iter().all(|&(_, t, v)| t.is_none_or(|t| t == v))
+        }
+        _ => false,
+    };
+    let harmony_by_part: BTreeMap<&str, Vec<flexion_learn::laws::Law>> = learned
+        .iter()
+        .map(|(&p, l)| {
+            (
+                p,
+                l.laws
+                    .iter()
+                    .filter(|law| is_copy_harmony(law))
+                    .cloned()
+                    .collect(),
+            )
+        })
+        .collect();
+    for (&part, part_rows) in &parts {
+        let Some(cur) = learned.get(part) else {
+            continue;
+        };
+        if cur.factored_primary || part_rows.len() < 200 {
+            continue;
+        }
+        let sibling_harmony: Vec<flexion_learn::laws::Law> = harmony_by_part
+            .iter()
+            .filter(|&(&other, _)| other != part)
+            .flat_map(|(_, ls)| ls.iter().cloned())
+            .collect();
+        if sibling_harmony.is_empty() {
+            continue;
+        }
+        let (cells_seeded, out_seeded) =
+            learn_flat_with_harmony(orthography, part, part_rows, false, &sibling_harmony)?;
+        if out_seeded.laws == cur.laws {
+            continue;
+        }
+        // Gate cross-POS harmony seeding strictly on 5-fold lemma-disjoint
+        // `.trn` cross-validation (never touches `.dev` or `.tst`).
+        let score_flat = |cells: BTreeMap<String, usize>,
+                          grammar: flexion::Grammar<'s, u16, u16, u8>,
+                          laws: Vec<flexion_learn::laws::Law>,
+                          held: &[&Row]| {
+            let mut m = BTreeMap::new();
+            m.insert(
+                part,
+                Learned {
+                    cells,
+                    grammar,
+                    laws,
+                    factored: None,
+                    factored_primary: false,
+                    factored_gate: None,
+                    flat_is_fit: true,
+                },
+            );
+            let qs: Vec<Query<'_>> = held
+                .iter()
+                .map(|r| (r.lemma.as_str(), &r.bundle, r.raw.as_str()))
+                .collect();
+            answer_b(&m, &qs)
+                .iter()
+                .zip(held)
+                .filter(|(a, r)| right(a.as_deref(), &r.form))
+                .count()
+        };
+        let (mut base_ok, mut seed_ok, mut total_held) = (0usize, 0usize, 0usize);
+        for fold in 0..5u64 {
+            let (held, fit): (Vec<&Row>, Vec<&Row>) = part_rows
+                .iter()
+                .copied()
+                .partition(|r| flexion_learn::eval::hash(&r.lemma) % 5 == fold);
+            if held.len() < 20 || fit.len() < 100 {
+                continue;
+            }
+            let (base_cells, base_fit) = learn_flat(orthography, part, &fit, false)?;
+            let (seed_cells, seed_fit) =
+                learn_flat_with_harmony(orthography, part, &fit, false, &sibling_harmony)?;
+            total_held += held.len();
+            // Identical law sets yield identical flat grammars; skip scoring
+            // since both sides contribute the same count to `seed_ok - base_ok`.
+            if seed_fit.laws == base_fit.laws {
+                continue;
+            }
+            base_ok += score_flat(base_cells, base_fit.grammar, base_fit.laws, &held);
+            seed_ok += score_flat(seed_cells, seed_fit.grammar, seed_fit.laws, &held);
+        }
+        if total_held > 0
+            && seed_ok > base_ok
+            && let Some(slot) = learned.get_mut(part)
+        {
+            slot.cells = cells_seeded;
+            slot.grammar = out_seeded.grammar;
+            slot.laws = out_seeded.laws;
+            slot.flat_is_fit = false;
+        }
+    }
+    Ok(learned)
 }
 
 /// Predict from a [`FactoredRealizer`] using a per-(part, lemma) stem cache.
@@ -887,6 +992,16 @@ fn learn_flat<'s>(
     rows: &[&Row],
     verbose: bool,
 ) -> Result<(BTreeMap<String, usize>, learn::Learned<'s>), String> {
+    learn_flat_with_harmony(orthography, part, rows, verbose, &[])
+}
+
+fn learn_flat_with_harmony<'s>(
+    orthography: flexion::Orthography<'s>,
+    part: &str,
+    rows: &[&Row],
+    verbose: bool,
+    seed_harmony: &[flexion_learn::laws::Law],
+) -> Result<(BTreeMap<String, usize>, learn::Learned<'s>), String> {
     // The cells: the distinct trees, sorted.
     let mut trees: BTreeMap<&str, &[Node]> = BTreeMap::new();
     for r in rows {
@@ -1007,7 +1122,13 @@ fn learn_flat<'s>(
         closed: false,
         stated_length: "",
     };
-    let out = learn::learn(orthography, &shape, &entries, choose::Settings::default());
+    let out = learn::learn_with_harmony(
+        orthography,
+        &shape,
+        &entries,
+        choose::Settings::default(),
+        seed_harmony,
+    );
     Ok((cells, out))
 }
 

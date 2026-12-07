@@ -151,6 +151,16 @@ pub fn learn<'s>(
     lexemes: &[Entry],
     settings: Settings,
 ) -> Learned<'s> {
+    learn_with_harmony(orthography, shape, lexemes, settings, &[])
+}
+
+pub fn learn_with_harmony<'s>(
+    orthography: Orthography<'s>,
+    shape: &Shape,
+    lexemes: &[Entry],
+    settings: Settings,
+    seed_harmony: &[crate::laws::Law],
+) -> Learned<'s> {
     let mut trace = crate::trace::Trace::default();
     // One entry per word: the first the dictionaries give (the main
     // dictionary's, in its order).
@@ -368,12 +378,22 @@ pub fn learn<'s>(
         // Kept from a run with the same input, for experiments (see
         // `crate::stage`).
         let values: Vec<&[u8]> = words.iter().map(|w| w.inherent.as_slice()).collect();
-        let key = crate::stage::key(&[&orthography, &law_words, &paradigms, &assignment, &values]);
+        let key = if seed_harmony.is_empty() {
+            crate::stage::key(&[&orthography, &law_words, &paradigms, &assignment, &values])
+        } else {
+            None
+        };
         let (laws, program, paradigms, assignment) = match key.and_then(crate::stage::load) {
             Some(kept) => kept,
             None => {
-                let (laws, program, paradigms, assignment) =
-                    crate::laws::learn(&orthography, &law_words, paradigms, assignment, &mut trace);
+                let (laws, program, paradigms, assignment) = crate::laws::learn_with_harmony(
+                    &orthography,
+                    &law_words,
+                    paradigms,
+                    assignment,
+                    &mut trace,
+                    seed_harmony,
+                );
                 let (mut paradigms, assignment) = rehome(
                     &orthography,
                     &law_words,
