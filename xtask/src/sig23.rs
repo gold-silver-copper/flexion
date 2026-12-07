@@ -321,11 +321,12 @@ pub fn run(
         ),
         None => ("generic", None),
     };
-    if wiktionary && lang.is_none() {
-        return Err(format!(
-            "--wiktionary requires a configured language ({code})"
-        ));
-    }
+    let wiki_lang = wiktionary
+        .then(|| {
+            lang.as_ref()
+                .ok_or_else(|| format!("--wiktionary requires a configured language ({code})"))
+        })
+        .transpose()?;
     let data = super::home().join(".cache/flexion/sigmorphon2023");
     let train = train.unwrap_or_else(|| data.join(format!("{code}.trn")));
     let dev = dev.unwrap_or_else(|| data.join(format!("{code}.dev")));
@@ -342,7 +343,7 @@ pub fn run(
         && (out.try_exists()).map_err(|e| format!("{}: {e}", out.display()))?
     {
         let mut protected = vec![ti, di];
-        if wiktionary && let Some(lang) = &lang {
+        if let Some(lang) = wiki_lang {
             for p in [super::cache(lang), super::editors_file(lang)] {
                 if (p.try_exists()).map_err(|e| format!("{}: {e}", p.display()))? {
                     protected.push(identity(&p)?);
@@ -368,11 +369,12 @@ pub fn run(
         .map(|l| l.spelling.clone())
         .unwrap_or_default();
     spelling.fold_case = false;
-    let mut script = script::Script::new(&spelling);
-    if spelling.vowels.is_empty() {
-        let inferred = script::infer_vowels(train.iter().map(|r| r.lemma.as_str()), false);
-        script = script.with_vowels(inferred);
-    }
+    let inferred = if spelling.vowels.is_empty() {
+        script::infer_vowels(train.iter().map(|r| r.lemma.as_str()), false)
+    } else {
+        String::new()
+    };
+    let script = script::Script::with_inferred_vowels(&spelling, &inferred);
     let orthography = script.orthography();
 
     // A cell's canonical tree names its part of speech too.
@@ -433,9 +435,8 @@ pub fn run(
     if diagnose {
         diagnose_b(orthography, &learned, &queries, &golds);
     }
-    let w_mapped = wiktionary
-        .then(|| {
-            let lang = lang.as_ref().ok_or("no language config")?;
+    let w_mapped = wiki_lang
+        .map(|lang| {
             let scored = queries.iter().map(|q| q.0);
             wiktionary::run(lang, super::load(lang)?, &train_refs, &queries, scored)
         })
@@ -454,10 +455,8 @@ pub fn run(
         report("W", w_ans);
     }
     let c = (w_mapped.filter(|_| combine))
-        .map(|(w, data)| {
-            let lang = lang.as_ref().ok_or("no language config")?;
-            combine::run(lang, orthography, data, &train, &queries, &b, &w)
-        })
+        .zip(wiki_lang)
+        .map(|((w, data), lang)| combine::run(lang, orthography, data, &train, &queries, &b, &w))
         .transpose()?;
     if let Some(c) = &c {
         let tc = Tally::of(c, &golds);
