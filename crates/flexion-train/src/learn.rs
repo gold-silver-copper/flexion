@@ -2941,7 +2941,7 @@ fn listing(
     let wrong = rebuilt(grammar, words, stems, wrong.to_vec());
     unsure.extend(wrong.iter().map(|(k, _, _)| k.clone()));
     let mut irregular = roots(grammar, &wrong);
-    settle(
+    let converged = settle(
         grammar,
         &mut irregular,
         stems,
@@ -2951,6 +2951,9 @@ fn listing(
         stated,
     );
     let made_wrong = self::irregular(grammar, lexemes, words, made, stated);
+    if converged && made_wrong.is_empty() {
+        return irregular;
+    }
     unsure.extend(made_wrong.iter().map(|(k, _, _)| k.clone()));
     irregular.extend(made_wrong);
     settle(
@@ -3151,9 +3154,8 @@ fn rebuilt(
 /// listed, at most.
 const ROUNDS: usize = 8;
 
-/// Lists `irregular` in `grammar`, then, while the words of `keys` have
-/// forms told wrong from their listed ones (or their accent misplaced),
-/// those too.
+/// List `irregular`, then add forms still built wrong for `keys` (including
+/// stress). Return whether there are no further failures.
 fn settle(
     grammar: &mut Grammar<'_, u16, u16, u8>,
     irregular: &mut Vec<(String, usize, String)>,
@@ -3162,18 +3164,29 @@ fn settle(
     words: &[Word],
     keys: &crate::HashSet<String>,
     stated: &str,
-) {
-    for _ in 0..ROUNDS {
+) -> bool {
+    for round in 0..ROUNDS {
         irregular.sort();
         grammar.irregular = flexion::Irregular::new(irregular, stems);
         let more = self::irregular(grammar, lexemes, words, |w| keys.contains(&w.key), stated);
         if more.is_empty() {
-            return;
+            return true;
+        }
+        if more.iter().all(|row| irregular.binary_search(row).is_ok()) {
+            // Duplicate rows don't change the runtime table, so every
+            // remaining round finds the same failures. Keep their multiplicity
+            // for cheaper(), which prices rows rather than canonical entries.
+            for _ in round..ROUNDS {
+                irregular.extend(more.iter().cloned());
+            }
+            irregular.sort();
+            return false;
         }
         irregular.extend(more);
     }
     irregular.sort();
     grammar.irregular = flexion::Irregular::new(irregular, stems);
+    false
 }
 
 /// Whether relation `r` tells the forms of the words whose form of the cell
@@ -4485,6 +4498,15 @@ fn misbuilt(
         })
     };
     let wrong = |l: &Lexeme, w: &Word| {
+        let (cells, wants): (Vec<_>, Vec<_>) = l
+            .cells
+            .iter()
+            .enumerate()
+            .filter_map(|(c, forms)| Some((c, forms.first()?)))
+            .unzip();
+        if cells.is_empty() {
+            return Vec::new();
+        }
         let either = homograph(&w.key);
         let unstated = crate::eval::TableLength::of(
             orthography,
@@ -4492,33 +4514,39 @@ fn misbuilt(
             l.cells.iter().flatten().map(String::as_str),
         );
         let plain = orthography.write(&w.key, None, flexion::Casing::Lower);
-        let tables = [(l.full.as_str(), true), (plain.as_str(), false)].map(|(input, full)| {
-            let known = flexion::Known {
-                full,
+        let full = grammar.table_cells(
+            &l.full,
+            &cells,
+            &flexion::Known {
+                full: true,
                 ..flexion::Known::default()
-            };
-            grammar.table(input, &known)
+            },
+        );
+        // Known.full only gates mark restoration, including in subqueries.
+        let mut plain = (l.full != plain || grammar.marks.is_some()).then(|| {
+            grammar
+                .table_cells(&plain, &cells, &flexion::Known::default())
+                .into_iter()
         });
         let mut out = Vec::new();
-        for (cell, forms) in l.cells.iter().enumerate() {
-            let Some(want) = forms.first() else { continue };
-            let tops = tables
-                .iter()
-                .map(|t| t.get(cell).and_then(|c| c.first()).map(|c| c.form.as_str()));
-            let mut right = true;
-            let mut letters = false;
+        for ((cell, want), full) in cells.into_iter().zip(wants).zip(full) {
             let read = orthography.read(want);
-            for (top, full) in tops.zip([true, false]) {
-                right &= top.is_some_and(|t| {
-                    let got = orthography.read(t);
-                    crate::eval::same_form(orthography, t, want)
-                        || (got.stress == read.stress
-                            && unstated.compatible(&read.letters, &got.letters))
-                        || (either && !full && got.letters == read.letters)
-                });
-                letters |= top.is_none_or(|t| orthography.read(t).letters != read.letters);
-            }
-            if !right {
+            let judge = |got: Option<&Written>, plain: bool| {
+                let Some(got) = got else { return (false, true) };
+                let same_letters = got.letters == read.letters;
+                let right = (either && plain && same_letters)
+                    || (got.stress == read.stress
+                        && (same_letters || unstated.compatible(&read.letters, &got.letters)));
+                (right, !same_letters)
+            };
+            let top =
+                |cs: Vec<flexion::Candidate<'_>>| cs.first().map(|c| orthography.read(&c.form));
+            let got = top(full);
+            let (right_full, letters_full) = judge(got.as_ref(), false);
+            let plain = plain.as_mut().and_then(Iterator::next).map(top);
+            let (right_plain, letters_plain) = judge(plain.as_ref().unwrap_or(&got).as_ref(), true);
+            let letters = letters_full || letters_plain;
+            if !(right_full && right_plain) {
                 let form = orthography.write(&read.letters, read.stress, flexion::Casing::Lower);
                 out.push((w.key.clone(), cell, form, letters));
             }
@@ -5273,6 +5301,53 @@ mod tests {
     }
 
     #[test]
+    fn misbuilt_keeps_mark_restoration_and_secondary_length_evidence() {
+        let (mut g, mut lexemes) = nouns(&regulars());
+        g.orthography = Orthography {
+            vowels: "ao",
+            folded: &[('ā', 'a'), ('ă', 'a')],
+            ..Orthography::default()
+        };
+        g.accent = None;
+        g.laws = None;
+        g.heads = flexion::Heads::default();
+        g.irregular = flexion::Irregular::default();
+        g.paradigms.to_mut().truncate(1);
+        let p = &mut g.paradigms.to_mut()[0];
+        p.lemma = "~".into();
+        p.table = "~\t~s".into();
+        let mut l = lexemes.pop().unwrap();
+        l.full = "bar".into();
+        l.cells = vec![vec![], vec!["bars".into()]];
+        let words = [word("bar", &[])];
+        let check = |g: &Grammar<'_, u16, u16, u8>, l: &Lexeme, stated| {
+            misbuilt(g, std::slice::from_ref(l), &words, |_| true, stated)
+        };
+        assert!(check(&g, &l, "").is_empty());
+        g.marks = Some(flexion::Marks {
+            rules: flexion::Choice {
+                side: flexion::Side::Start,
+                rules: Cow::Owned(vec![flexion::Rule {
+                    ending: "".into(),
+                    counts: Cow::Owned(vec![('ā', 10)]),
+                    regular: true,
+                }]),
+                exceptions: Cow::Borrowed(&[]),
+            },
+            roots: Cow::Borrowed(&[]),
+            part: "".into(),
+        });
+        assert_eq!(check(&g, &l, ""), [("bar".into(), 1, "bars".into(), true)]);
+        let length = "\u{304}\u{306}";
+        assert!(check(&g, &l, length).is_empty());
+        l.cells[1].push("bărs".into());
+        assert_eq!(
+            check(&g, &l, length),
+            [("bar".into(), 1, "bars".into(), true)]
+        );
+    }
+
+    #[test]
     fn ending_stressed_lemma_retracts_stem_vowel() {
         // `окно́`, `о́кна`: the lemma's accent is on its ending, the
         // plural's on the stem's first vowel, not where the lemma has it.
@@ -5365,6 +5440,25 @@ mod tests {
         }
         // Each homograph, marked, gives its own forms; neither is listed.
         regular_but_for_stress(&g, &lexemes, &["катар", "орган"]);
+
+        // Sharing the plain prediction must not share the stress judgment.
+        let key = "орган";
+        let chosen = g.best(key, 1, &flexion::Known::default());
+        let mut l = lexemes
+            .iter()
+            .find(|l| l.key == key && l.cells[1][0] != chosen)
+            .unwrap()
+            .clone();
+        assert_eq!(g.accent.as_ref().unwrap().class.listed(key).count(), 2);
+        l.cells = vec![vec![], l.cells[1].clone()];
+        let w = word(key, &[]);
+        assert!(misbuilt(&g, &[l.clone()], std::slice::from_ref(&w), |_| true, "").is_empty());
+        l.full = key.into();
+        let want = l.cells[1][0].clone();
+        assert_eq!(
+            misbuilt(&g, &[l], &[w], |_| true, ""),
+            [(key.into(), 1, want, false)]
+        );
 
         // Vowel-ending `Place::Stem` vs `Place::Ending` homographs (`ви́на`/`вина́`).
         let mut a_words: Vec<String> = CONSONANTS

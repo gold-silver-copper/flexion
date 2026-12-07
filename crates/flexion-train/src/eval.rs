@@ -599,16 +599,21 @@ pub fn outcomes<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
             .readings(&typed, &known)
             .first()
             .and_then(|r| seen.get(r.value.index()));
-        let table = grammar.table(&typed, &known);
-        for (cell, forms) in l.cells.iter().enumerate() {
-            let Some(want) = forms.first().filter(|want| {
-                !parts.contains(&cell)
+        let judged: Vec<_> = l
+            .cells
+            .iter()
+            .enumerate()
+            .filter_map(|(cell, forms)| {
+                let want = forms.first()?;
+                (!parts.contains(&cell)
                     && scored(cell)
-                    && !typed_back(orthography, grammar.lemma_cell, cell, want, &typed)
-            }) else {
-                continue;
-            };
-            let candidates = table.get(cell).map_or(&[][..], Vec::as_slice);
+                    && !typed_back(orthography, grammar.lemma_cell, cell, want, &typed))
+                .then_some((cell, forms, want))
+            })
+            .collect();
+        let cells: Vec<_> = judged.iter().map(|&(cell, ..)| cell).collect();
+        let table = grammar.table_cells(&typed, &cells, &known);
+        for ((cell, forms, want), candidates) in judged.into_iter().zip(table) {
             let same = |form: &str| same_form(orthography, form, want);
             let probability: f32 = candidates
                 .iter()
