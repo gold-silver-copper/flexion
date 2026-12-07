@@ -696,7 +696,7 @@ fn learn_all<'r, 's>(
                 .map_or(orthography, script::Script::orthography);
             let mut fold_seeds: Vec<flexion_learn::laws::Law> = Vec::new();
             for (&other, other_rows) in &parts {
-                if other == part || harmony_by_part.get(other).is_none_or(Vec::is_empty) {
+                if other == part {
                     continue;
                 }
                 let donor = match fold_donor_laws.entry((fold, other)) {

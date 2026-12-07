@@ -355,8 +355,9 @@ struct Pool<'w> {
 }
 
 /// The harmony laws, and the paradigms with their class letters (those
-/// then alike merged) and the assignment. Only class-letter reservation
-/// looks beyond the discovery words to the full corpus.
+/// then alike merged) and the assignment. Only class-letter reservation and
+/// broad consonant-copy extension look beyond the discovery words to the
+/// full corpus.
 pub(super) fn learn<'s>(
     orthography: &Orthography<'_>,
     words: &[Word<'_>],
