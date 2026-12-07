@@ -34,8 +34,9 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
          *Irregular forms*: forms no paradigm gives, listed. *Listed by relations*: the words the\n\
          relations' rules get wrong, listed with the change they take.\n\n## How well it does\n\n\
          A tenth of the words (by a hash of the word) was held out: the grammar scored here was\n\
-         learned from eight tenths, calibrated on the remaining tenth, and asked for every form the dictionary lists of\n\
-         each held-out word, typed as the dictionary's headword. *Top-1*: its first answer is\n\
+         learned from eight tenths, calibrated on the remaining tenth, and asked for every form\n\
+         the dictionary lists of each held-out word, typed as the dictionary's headword.\n\
+         *Top-1*: its first answer is\n\
          right; *top-3*: the right answer is among its first three. *Calibration error*: how far\n\
          its stated probabilities are, on average, from how often it is right (0 is perfect).\n\
          The lemma's own form isn't scored where it is the letters typed (it is the input); where\n\
@@ -291,8 +292,8 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
     s.push_str(
         "\n## The shipped grammar and the scored one\n\n\
          The grammar shipped is learned from every word; the one scored above from all but the\n\
-         test and calibration tenths. Their sound laws (each with its tier) and irregular forms, side by side;\n\
-         a law one has and the other doesn't is listed below the table.\n\n\
+         test and calibration tenths. Their sound laws (each with its tier) and irregular forms,\n\
+         side by side; a law one has and the other doesn't is listed below the table.\n\n\
          | | sound laws, shipped / scored | the same laws | irregular forms, shipped / scored |\n\
          |---|---:|---:|---:|\n",
     );

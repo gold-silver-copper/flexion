@@ -188,6 +188,7 @@ pub fn marks(
         .zip(data)
         .zip(&lemmas)
         .flat_map(|((part, d), &cell)| d.lexemes.iter().map(move |l| (part.name, cell, l)))
+        .filter(|(_, _, l)| keep(l))
         .enumerate()
         .map(|(i, (part, cell, l))| (i, part, cell, l))
         .collect();
@@ -209,15 +210,14 @@ pub fn marks(
     let mut seen = HashSet::default();
     let mut spelled: Vec<(String, String, &str)> = Vec::new();
     let mut voters: Vec<marks::Voter<'_>> = Vec::new();
-    for &(i, part, cell, l) in words.iter().filter(|w| keep(w.3)) {
+    for &(i, part, cell, l) in &words {
         let letters = learn::spelled(orthography, cell, l);
         let key = orthography.key(&letters);
         let owner = match l.of {
             Of::Form => owners
                 .get(&orthography.key(&read(&l.full)))
                 .copied()
-                .flatten()
-                .filter(|&o| words.get(o).is_some_and(|w| keep(w.3))),
+                .flatten(),
             _ => Some(i),
         };
         if let Some(owner) = owner {

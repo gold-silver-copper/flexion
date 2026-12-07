@@ -126,21 +126,30 @@ pub fn left_out(
     own: &[&Lexeme],
     settings: Settings,
 ) -> (Vec<eval::Outcome>, bool) {
-    let by_tenth = own.len() > 10;
-    let fold = |l: &Lexeme| {
+    #[derive(PartialEq, Eq, PartialOrd, Ord)]
+    enum Fold<'a> {
+        Tenth(u64),
+        Word(&'a str),
+    }
+    fn fold(key: &str, by_tenth: bool) -> Fold<'_> {
         if by_tenth {
-            eval::bucket(&l.key).to_string()
+            Fold::Tenth(eval::bucket(key))
         } else {
-            l.key.clone()
+            Fold::Word(key)
         }
-    };
-    let mut folds: std::collections::BTreeMap<String, Vec<usize>> = Default::default();
+    }
+    let by_tenth = own.len() > 10;
+    let mut folds: std::collections::BTreeMap<_, Vec<usize>> = Default::default();
     for (i, l) in own.iter().enumerate() {
-        folds.entry(fold(l)).or_default().push(i);
+        folds.entry(fold(&l.key, by_tenth)).or_default().push(i);
     }
     let folds: Vec<_> = folds.into_iter().collect();
-    let batches = crate::par::map(&folds, |(key, words)| {
-        let rest: Vec<Lexeme> = every.iter().filter(|l| fold(l) != *key).cloned().collect();
+    let run = |(key, words): &(Fold<'_>, Vec<usize>)| {
+        let rest: Vec<Lexeme> = every
+            .iter()
+            .filter(|l| fold(&l.key, by_tenth) != *key)
+            .cloned()
+            .collect();
         let learned = learn::learn(orthography, shape, &rest, settings);
         let left: Vec<&Lexeme> = words.iter().filter_map(|&i| own.get(i).copied()).collect();
         let outcomes = eval::outcomes(
@@ -159,7 +168,13 @@ pub fn left_out(
                 Some(o)
             })
             .collect::<Vec<_>>()
-    });
+    };
+    // Count teacher words too: each concurrent fold needs its own training set and grammar.
+    let batches = if every.len() <= 2_000 {
+        crate::par::map(&folds, run)
+    } else {
+        folds.iter().map(run).collect()
+    };
     let mut out: Vec<_> = batches.into_iter().flatten().collect();
     out.sort_by_key(|o| o.word);
     (out, by_tenth)
@@ -204,32 +219,16 @@ pub fn build<'s>(
     let bucket = |l: &Lexeme| eval::bucket(&l.key);
     let training = |l: &Lexeme| !matches!(bucket(l), eval::TEST | eval::DEV);
     let all_marks = crate::marks(lang, &orthography, data, |_| true, settings)?;
-    // Filter before marks resolves form-of owners across parts: even owner
-    // selection must not inspect the held-out tables.
-    let marks = |keep: &dyn Fn(&Lexeme) -> bool| {
-        if orthography.folded.is_empty() {
-            return Ok(None);
-        }
-        let kept: Vec<_> = data
-            .iter()
-            .map(|d| PosData {
-                lexemes: d.lexemes.iter().filter(|l| keep(l)).cloned().collect(),
-                ..Default::default()
-            })
-            .collect();
-        crate::marks(lang, &orthography, &kept, |_| true, settings)
-    };
-    let eval_marks = marks(&training)?;
+    let eval_marks = crate::marks(lang, &orthography, data, training, settings)?;
     for (part, d) in lang.parts.iter().zip(data) {
         let shape = crate::shape(lang, part)?;
         let parts = crate::parts(lang, part)?;
         let taught = crate::teachers(lang, part, data, |_| true);
         let every: Vec<Lexeme> = d.lexemes.iter().chain(taught).cloned().collect();
         let train: Vec<Lexeme> = every.iter().filter(|l| training(l)).cloned().collect();
-        let dev: Vec<&Lexeme> = d
-            .lexemes
+        let dev: Vec<&Lexeme> = every
             .iter()
-            .filter(|l| eval::bucket(&l.key) == eval::DEV && l.source == 0)
+            .filter(|l| bucket(l) == eval::DEV && l.source == 0)
             .collect();
         let learned = |marks: &Option<crate::marks::LanguageMarks>,
                        keep: &dyn Fn(&Lexeme) -> bool| {
@@ -297,6 +296,10 @@ pub fn build<'s>(
         let ceiling = eval::ceiling(&orthography, &test, &outcomes);
         let (on_training, new_root) = strata(&train, g, &test, &outcomes);
         let scoring = at.elapsed().as_secs_f64();
+        let eval_took = took(&evaluation);
+        let scored_laws: Vec<String> = evaluation.laws.iter().map(ToString::to_string).collect();
+        let scored_irregular = evaluation.stats.irregular_forms;
+        drop(evaluation);
         let mut shipped = learned(&all_marks, &|_| true)?;
         shipped.grammar.sharpness = sharpness;
         shipped.grammar.trust = trust;
@@ -341,7 +344,13 @@ pub fn build<'s>(
             // Like the grammar, the marks model must not have seen a word it
             // is asked: none of them teaches it.
             let asked: crate::HashSet<&str> = own.iter().map(|l| l.key.as_str()).collect();
-            let unasked = marks(&|l| !asked.contains(l.key.as_str()))?;
+            let unasked = crate::marks(
+                lang,
+                &orthography,
+                data,
+                |l| !asked.contains(l.key.as_str()),
+                settings,
+            )?;
             let shape = learn::Shape {
                 marks: unasked.as_ref().map(|m| m.of(part.name)),
                 ..shape.clone()
@@ -369,19 +378,17 @@ pub fn build<'s>(
             100.0 * full.accuracy()
         );
         eprintln!(
-            "  time: learned on eight tenths {}, sharpness {sharpening:.0}s, scored (with the floor) {:.0}s, on every word {}",
-            took(&evaluation),
+            "  time: learned on eight tenths {eval_took}, sharpness {sharpening:.0}s, scored (with the floor) {:.0}s, on every word {}",
             scoring,
             took(&shipped)
         );
         eprintln!("  stages: {}", shipped.trace.line());
-        let scored_laws: Vec<String> = evaluation.laws.iter().map(ToString::to_string).collect();
         eprintln!(
             "  shipped against scored: {} against {} sound laws, {} against {} irregular forms",
             shipped.laws.len(),
             scored_laws.len(),
             shipped.stats.irregular_forms,
-            evaluation.stats.irregular_forms
+            scored_irregular
         );
         let shipped_laws: Vec<String> = shipped.laws.iter().map(ToString::to_string).collect();
         for (mark, law) in law_sides(&shipped_laws, &scored_laws) {
@@ -411,7 +418,7 @@ pub fn build<'s>(
             compatible,
             small,
             scored_laws,
-            scored_irregular: evaluation.stats.irregular_forms,
+            scored_irregular,
             reproduced,
             complete,
         });

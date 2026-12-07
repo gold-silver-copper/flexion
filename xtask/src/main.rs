@@ -7,9 +7,10 @@
 //!   saved in `target/build-cache/`, under a key of everything it was
 //!   computed from but the printer (see `flexion_train::saved`): a build
 //!   whose key is saved only reprints (`--relearn`: learn afresh all the
-//!   same). `--ship-only` skips calibration and measurement, leaving the README
-//!   and measured cache alone. `build all` or `build a,b`: those languages, each in a process
-//!   of its own, its output in `target/build-cache/logs/`
+//!   same). `--ship-only` writes only `src/`, with uncalibrated defaults;
+//!   it skips measurement, leaves the measured cache alone and ignores
+//!   `--relearn`. `build all` or `build a,b`: those languages, each in a
+//!   process of its own, its output in `target/build-cache/logs/`
 //!   (`--lanes N`: N at once, longest first, never two that need much
 //!   memory, Finnish and Turkish; `--wrap "<command>"`: each run behind
 //!   that command, split at spaces, as `systemd-run --user --scope -q -p
@@ -2220,7 +2221,7 @@ fn build(lang: &Language, relearn: bool, ship_only: bool) -> Result<(), String> 
     // The code's size, per part of speech, goes into the report too.
     let mut files = flexion_train::print::files(lang, &script, &parts, &report)?;
     if ship_only {
-        files.retain(|(path, _)| path != "README.md");
+        files.retain(|(p, _)| p.starts_with("src/"));
     } else {
         let mut sizes = String::from("\n\n| | lines of grammar | bytes |\n|---|---:|---:|\n");
         for part in &lang.parts {
