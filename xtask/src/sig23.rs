@@ -1021,14 +1021,32 @@ fn diagnose_b(
     let denom = rows.max(1) as f64;
     let errs = rows.saturating_sub(top1);
     let class_errs = in_top3 + in_cand + in_other_p;
-    let any_primary = learned.values().any(|l| l.factored_primary);
-    let any_fit = learned.values().any(|l| l.flat_is_fit);
-    let oracle_tag = match (any_primary, any_fit) {
-        (true, true) => "flat-oracle (80%-fit; factored is primary)",
-        (true, false) => "flat-oracle (factored is primary)",
-        (false, _) => "oracle",
+    let factored_parts: Vec<&str> = learned
+        .iter()
+        .filter(|(_, l)| l.factored.is_some())
+        .map(|(&p, _)| p)
+        .collect();
+    let fit_parts: Vec<&str> = learned
+        .iter()
+        .filter(|(_, l)| l.flat_is_fit)
+        .map(|(&p, _)| p)
+        .collect();
+    let any_factored = !factored_parts.is_empty();
+    let any_fit = !fit_parts.is_empty();
+    let oracle_tag = match (any_factored, any_fit) {
+        (true, true) => format!(
+            "flat-oracle (80%-fit={}; factored={})",
+            fit_parts.join(","),
+            factored_parts.join(",")
+        ),
+        (true, false) => format!("flat-oracle (factored={})", factored_parts.join(",")),
+        (false, _) => "oracle".to_string(),
     };
-    let errors_tag = if any_primary { "flat-errors" } else { "errors" };
+    let errors_tag = if any_factored {
+        "flat-errors"
+    } else {
+        "errors"
+    };
     let unseen_tag = if any_fit {
         "ABSENT_FROM_FLAT"
     } else {

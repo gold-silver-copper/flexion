@@ -2,8 +2,8 @@
 //! morpheme-slot tables (via Forward-Backward EM + allomorph clustering) and
 //! stem-context × agreement-ending decompositions from `(lemma, feature_atoms,
 //! form)` training rows. Every learned realizer compiles to deterministic,
-//! human-readable lookup and suffix-rule tables (zero opaque weights) and
-//! generalizes zero-shot to unseen combinations of seen feature values.
+//! human-readable lookup and edge-rule tables (zero opaque weights) and
+//! generalizes zero-shot to unseen combinations across learned slots.
 
 use std::collections::{BTreeMap, BTreeSet};
 use unicode_normalization::UnicodeNormalization;
@@ -374,6 +374,9 @@ fn em_segment(
                 .and_then(|r| r.get(l))
                 .copied()
                 .unwrap_or(NEG_INF);
+            // Because unseen substrings take finite FLOOR_LOGP, reachability
+            // depends only on `l <= k_slots * max_piece`, so every slot order
+            // scores the exact same subset of rows.
             if ll <= NEG_INF / 2.0 {
                 continue;
             }
@@ -561,6 +564,7 @@ fn cluster_tams(
 /// Agglutinative word-wise prefix/auxiliary slot realizer learned via EM.
 #[derive(Debug, Clone)]
 pub struct PrefixSlots {
+    known_atoms: BTreeSet<String>,
     dim_of: BTreeMap<String, String>,
     small_dims: Vec<String>,
     primary_dim: String,
@@ -585,6 +589,10 @@ impl PrefixSlots {
         if samples.iter().any(|s| s.form.split(' ').count() > 2) {
             return None;
         }
+        let known_atoms: BTreeSet<String> = samples
+            .iter()
+            .flat_map(|s| s.atoms.iter().cloned())
+            .collect();
         let (dim_of, dims) = discover_dimensions(samples);
         let mut dim_vals: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
         for (tok, d) in &dim_of {
@@ -860,6 +868,7 @@ impl PrefixSlots {
             .unwrap_or((0, 0, String::new()));
 
         Some(PrefixSlots {
+            known_atoms,
             dim_of,
             small_dims,
             primary_dim,
@@ -877,6 +886,11 @@ impl PrefixSlots {
     }
 
     pub fn predict(&self, lemma: &str, atoms: &[String]) -> Option<String> {
+        // Reject unseen feature atoms rather than silently collapsing them
+        // into an unmarked `"NONE"` slot value.
+        if atoms.iter().any(|a| !self.known_atoms.contains(a)) {
+            return None;
+        }
         let mut vals: BTreeMap<&str, &str> = BTreeMap::new();
         for a in atoms {
             if let Some(d) = self.dim_of.get(a) {
@@ -1464,7 +1478,10 @@ mod tests {
             ("PRIM(3,PL)", "wa"),
             ("PRIM(C7)", "ki"),
         ];
-        let tams = [("PRS", "na"), ("PST", "li"), ("FUT", "ta")];
+        // Include an unmarked TAM (empty tense slot) alongside marked TAMs so we
+        // can verify that unseen feature atoms (e.g. `OPT`) abstain rather than
+        // silently collapsing onto the unmarked `"NONE"` slot.
+        let tams: [(&str, &str); 4] = [("", ""), ("PRS", "na"), ("PST", "li"), ("FUT", "ta")];
         let lemmas = ["penda", "soma", "leta", "pika", "taka", "fika"];
         let mut owned = Vec::new();
         for (ni, &(n_tag, n_p)) in noms.iter().enumerate() {
@@ -1475,16 +1492,11 @@ mod tests {
                         continue;
                     }
                     let lem = lemmas[(ni + ti + pi) % lemmas.len()];
-                    owned.push((
-                        lem,
-                        vec![
-                            "V".to_string(),
-                            t_tag.to_string(),
-                            n_tag.to_string(),
-                            p_tag.to_string(),
-                        ],
-                        format!("{n_p}{t_p}{p_p}{lem}"),
-                    ));
+                    let mut atoms = vec!["V".to_string(), n_tag.to_string(), p_tag.to_string()];
+                    if !t_tag.is_empty() {
+                        atoms.push(t_tag.to_string());
+                    }
+                    owned.push((lem, atoms, format!("{n_p}{t_p}{p_p}{lem}")));
                 }
             }
         }
@@ -1512,7 +1524,13 @@ mod tests {
                 .as_deref(),
             Some("kitakijenga")
         );
-        // Unknown TAM abstains cleanly instead of emitting a partial guess:
+        // Unmarked TAM succeeds, while adding an unseen atom (`OPT`) abstains:
+        assert_eq!(
+            model
+                .predict("jenga", &["V".into(), "NOM(C7)".into(), "PRIM(C7)".into()])
+                .as_deref(),
+            Some("kikijenga")
+        );
         assert_eq!(
             model.predict(
                 "jenga",
