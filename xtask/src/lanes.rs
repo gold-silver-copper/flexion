@@ -62,14 +62,14 @@ pub fn cost(lang: &str, kind: Kind) -> (f64, bool) {
 
 /// Run `jobs`, `lanes` at once, longest first, no two heavy ones together,
 /// each with its output in its log; `done` hears of each as it ends (its
-/// language, whether it succeeded). Gives the languages that failed.
+/// language, whether it succeeded). Fails if any job exits nonzero.
 pub fn run(
     mut jobs: Vec<Job>,
     kind: Kind,
     lanes: usize,
     wrap: Option<&str>,
     mut done: impl FnMut(&str, bool),
-) -> Result<Vec<&'static str>, String> {
+) -> Result<(), String> {
     jobs.sort_by(|a, b| cost(b.lang, kind).0.total_cmp(&cost(a.lang, kind).0));
     let budget = (lanes > 1 && flexion_train::par::requested().is_none()).then(|| {
         let cores = std::thread::available_parallelism().map_or(1, usize::from);
@@ -89,7 +89,11 @@ pub fn run(
             running.push((job, child, Instant::now()));
         }
         if running.is_empty() {
-            return Ok(failed);
+            return if failed.is_empty() {
+                Ok(())
+            } else {
+                Err(format!("failed: {}", failed.join(", ")))
+            };
         }
         std::thread::sleep(Duration::from_secs(1));
         let mut still = Vec::new();
