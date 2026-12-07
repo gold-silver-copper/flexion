@@ -11,7 +11,10 @@ mod stems;
 mod stress;
 
 pub use analysis::{Analyses, Analysis, Index};
-pub use choice::{Choice, DISCOUNT, Reading, Rule, Side, Status, blend, by_ending, tolerates};
+pub use choice::{
+    Choice, Cue, CueKind, DISCOUNT, Reading, Rule, Side, Status, blend, by_ending, project_cue,
+    tolerates,
+};
 #[doc(hidden)]
 pub use flexion_macros::listed as __listed;
 pub use grammar::{
@@ -261,17 +264,31 @@ macro_rules! choice {
         rules { $( $ending:literal => [ $( $value:tt $count:literal ),* $(,)? ] $($regular:ident)? ),* $(,)? }
         listed { $( $listed:tt => [ $( $word:literal ),* $(,)? ] ),* $(,)? }
     ) => {
-        $crate::choice!(@ $crate::Side::End; $( $ending => [ $( $value $count ),* ] ($($regular)?) ),*; $( $listed => [ $( $word ),* ] ),*)
+        $crate::choice!(@ $crate::Side::End; { $( $ending => [ $( $value $count ),* ] ($($regular)?) ),* } { $( $listed => [ $( $word ),* ] ),* } {})
+    };
+    (
+        rules { $( $ending:literal => [ $( $value:tt $count:literal ),* $(,)? ] $($regular:ident)? ),* $(,)? }
+        listed { $( $listed:tt => [ $( $word:literal ),* $(,)? ] ),* $(,)? }
+        cues { $( $kind:ident $weight:literal { $( $c_ending:literal => [ $( $c_value:tt $c_count:literal ),* $(,)? ] ),* $(,)? } ),* $(,)? }
+    ) => {
+        $crate::choice!(@ $crate::Side::End; { $( $ending => [ $( $value $count ),* ] ($($regular)?) ),* } { $( $listed => [ $( $word ),* ] ),* } { $( $kind $weight { $( $c_ending => [ $( $c_value $c_count ),* ] ),* } ),* })
     };
     (
         starts { $( $ending:literal => [ $( $value:tt $count:literal ),* $(,)? ] $($regular:ident)? ),* $(,)? }
         listed { $( $listed:tt => [ $( $word:literal ),* $(,)? ] ),* $(,)? }
     ) => {
-        $crate::choice!(@ $crate::Side::Start; $( $ending => [ $( $value $count ),* ] ($($regular)?) ),*; $( $listed => [ $( $word ),* ] ),*)
+        $crate::choice!(@ $crate::Side::Start; { $( $ending => [ $( $value $count ),* ] ($($regular)?) ),* } { $( $listed => [ $( $word ),* ] ),* } {})
+    };
+    (
+        starts { $( $ending:literal => [ $( $value:tt $count:literal ),* $(,)? ] $($regular:ident)? ),* $(,)? }
+        listed { $( $listed:tt => [ $( $word:literal ),* $(,)? ] ),* $(,)? }
+        cues { $( $kind:ident $weight:literal { $( $c_ending:literal => [ $( $c_value:tt $c_count:literal ),* $(,)? ] ),* $(,)? } ),* $(,)? }
+    ) => {
+        $crate::choice!(@ $crate::Side::Start; { $( $ending => [ $( $value $count ),* ] ($($regular)?) ),* } { $( $listed => [ $( $word ),* ] ),* } { $( $kind $weight { $( $c_ending => [ $( $c_value $c_count ),* ] ),* } ),* })
     };
     (@regular regular) => { true };
     (@regular) => { false };
-    (@ $side:expr; $( $ending:literal => [ $( $value:tt $count:literal ),* ] ($($regular:ident)?) ),*; $( $listed:tt => [ $( $word:literal ),* ] ),*) => {
+    (@ $side:expr; { $( $ending:literal => [ $( $value:tt $count:literal ),* ] ($($regular:ident)?) ),* } { $( $listed:tt => [ $( $word:literal ),* ] ),* } { $( $kind:ident $weight:literal { $( $c_ending:literal => [ $( $c_value:tt $c_count:literal ),* ] ),* } ),* }) => {
         $crate::Choice {
             side: $side,
             rules: ::std::borrow::Cow::Borrowed(&[ $(
@@ -282,6 +299,19 @@ macro_rules! choice {
                 }
             ),* ]),
             exceptions: ::std::borrow::Cow::Borrowed($crate::__listed!( $( $listed => [ $( $word ),* ] ),* )),
+            cues: ::std::borrow::Cow::Borrowed(&[ $(
+                $crate::Cue {
+                    kind: $crate::CueKind::$kind,
+                    weight: $weight,
+                    rules: ::std::borrow::Cow::Borrowed(&[ $(
+                        $crate::Rule {
+                            ending: ::std::borrow::Cow::Borrowed($c_ending),
+                            counts: ::std::borrow::Cow::Borrowed(&[ $( ($c_value, $c_count) ),* ]),
+                            regular: false,
+                        }
+                    ),* ]),
+                }
+            ),* ]),
         }
     };
 }
@@ -409,6 +439,7 @@ mod tests {
                     regular: true,
                 }]),
                 exceptions: Borrowed(&[]),
+                cues: Borrowed(&[]),
             },
             ..Grammar::bare(2)
         }

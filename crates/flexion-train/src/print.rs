@@ -1533,11 +1533,38 @@ fn choice_macro<L: flexion::Label>(
     choice: &flexion::Choice<'_, L>,
     name: impl Fn(L) -> String,
 ) -> String {
-    format!(
+    let mut s = format!(
         "flexion::choice! {{\n    {block} {{\n{}    }}\n    listed {{\n{}    }}\n",
         rules(choice, &name),
         listed(choice, &name)
-    )
+    );
+    if !choice.cues.is_empty() {
+        s.push_str("    cues {\n");
+        for cue in choice.cues.iter() {
+            let kind = match cue.kind {
+                flexion::CueKind::Start => "Start",
+                flexion::CueKind::Cv => "Cv",
+                flexion::CueKind::Vowels => "Vowels",
+            };
+            let _ = writeln!(s, "        {kind} {:?} {{", cue.weight);
+            for r in cue.rules.iter() {
+                let counts: Vec<String> = r
+                    .counts
+                    .iter()
+                    .map(|&(l, n)| format!("{} {n}", name(l)))
+                    .collect();
+                let _ = writeln!(
+                    s,
+                    "            {} => [{}],",
+                    Lit(&r.ending),
+                    counts.join(", ")
+                );
+            }
+            s.push_str("        },\n");
+        }
+        s.push_str("    }\n");
+    }
+    s
 }
 
 /// A choice's rules as `flexion::choice!` reads them, a line each, each

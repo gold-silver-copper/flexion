@@ -284,6 +284,7 @@ fn marks<'m>(
             side: rules.side,
             rules: Cow::Borrowed(rules.rules.as_ref()),
             exceptions: Cow::Borrowed(rules.exceptions.as_ref()),
+            cues: Cow::Borrowed(&[]),
         },
         roots: Cow::Borrowed(roots),
         part: Cow::Borrowed(part),

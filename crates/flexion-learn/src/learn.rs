@@ -520,7 +520,8 @@ pub fn learn<'s>(
             .get(usize::from(p))
             .is_some_and(|x| x.stems(&orthography, word).is_some())
     };
-    let mut paradigm_choice = choose::learn(&paradigm_examples, settings, fits);
+    let mut paradigm_choice =
+        choose::learn_cued(&paradigm_examples, orthography.vowels, settings, fits);
     // Which rules are productive, judged on the commonest words: in the
     // most dictionaries, with the most senses.
     let mut by_commonness: Vec<usize> = (0..assigned.len()).collect();
@@ -631,6 +632,7 @@ pub fn learn<'s>(
                     .map(|(w, l)| (Cow::Owned(w.to_string()), *l))
                     .collect(),
             ),
+            cues: Cow::Borrowed(&[]),
         },
         roots: Cow::Owned(
             (m.roots.iter())
@@ -1110,7 +1112,7 @@ fn untie(grammar: &mut Grammar<'_, u16, u16, u8>, words: &[Word]) {
             return false;
         }
         let ruled = rules
-            .read(anchored, g.smoothing, |_| true)
+            .read_cued(anchored, g.orthography.vowels, g.smoothing, |_| true)
             .first()
             .map(|r| r.value);
         ruled.is_some_and(|q| {
@@ -1446,6 +1448,7 @@ fn learn_compounds<'a>(
         side: flexion::Side::End,
         rules: Cow::Owned(rules),
         exceptions: Cow::Owned(exceptions),
+        cues: Cow::Borrowed(&[]),
     })
 }
 
@@ -5045,6 +5048,7 @@ mod tests {
                     (anchored("lup"), 2),
                     (anchored("noga"), 2),
                 ]),
+                cues: Cow::Borrowed(&[]),
             },
             relations: Cow::Borrowed(&[]),
             feature: None,
@@ -5413,6 +5417,7 @@ mod tests {
                     regular: true,
                 }]),
                 exceptions: Cow::Borrowed(&[]),
+                cues: Cow::Borrowed(&[]),
             },
             roots: Cow::Borrowed(&[]),
             part: "".into(),
@@ -5497,6 +5502,7 @@ mod tests {
                 side: flexion::Side::End,
                 rules: Cow::Borrowed(&[]),
                 exceptions: Cow::Borrowed(&[]),
+                cues: Cow::Borrowed(&[]),
             },
             roots: Cow::Borrowed(&[]),
             part: "".into(),

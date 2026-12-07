@@ -649,10 +649,17 @@ fn diagnose_b(
             .as_ref()
             .map(|p| p.prefixes.iter().map(|x| x.letters.as_ref()).collect())
             .unwrap_or_default();
+        let cues: Vec<String> = g
+            .paradigm
+            .cues
+            .iter()
+            .map(|c| format!("{:?}({}@{})", c.kind, c.rules.len(), c.weight))
+            .collect();
         println!(
-            "  [diag {part}] paradigms={} rules={} laws={} relations={} compounds={} heads={} accent={} marks={} prefixes={:?}",
+            "  [diag {part}] paradigms={} rules={} cues={:?} laws={} relations={} compounds={} heads={} accent={} marks={} prefixes={:?}",
             g.paradigms.len(),
             g.paradigm.rules.len(),
+            cues,
             l.laws.len(),
             g.relations.len(),
             g.compound.as_ref().map_or(0, |c| c.rules.len()),

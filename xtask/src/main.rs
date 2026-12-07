@@ -1960,9 +1960,12 @@ fn inspect(
             println!(
                 "paradigm readings: {:?}",
                 g.paradigm
-                    .read(&format!("{}{key}", flexion::WORD_END), g.smoothing, |_| {
-                        true
-                    })
+                    .read_cued(
+                        &format!("{}{key}", flexion::WORD_END),
+                        g.orthography.vowels,
+                        g.smoothing,
+                        |_| true,
+                    )
                     .iter()
                     .take(3)
                     .map(|r| (
