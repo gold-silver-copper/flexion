@@ -786,8 +786,8 @@ pub fn learn<'s>(
             |w| (made(w) || compound(w)) == words_made,
             shape.stated_length,
         );
-        listed_now.extend(rows.iter().map(|r| r.0.clone()));
         let wrong: crate::HashSet<&str> = rows.iter().map(|r| r.0.as_str()).collect();
+        listed_now.extend(wrong.iter().map(|&k| k.to_owned()));
         let spelled_wrong: crate::HashSet<&str> =
             rows.iter().filter(|r| r.3).map(|r| r.0.as_str()).collect();
         for &(w, p) in &assigned {
@@ -4491,7 +4491,8 @@ pub fn judge(grammar: &Grammar<'_, u16, u16, u8>, lexemes: &[Lexeme], parts: &[u
 /// Whether [`misbuilt`]'s tables of `l` (the word `w`) may look up one of
 /// `keys`: each word they look up (the word, its head, the head's, a
 /// prefixed word's rest, another spelling) ends the word's key, unless
-/// typed with other letters or written in parts.
+/// typed with other letters, written in parts, or its marks restored (an
+/// alternate is read again, recased, under a key of its own).
 fn looks_up(
     grammar: &Grammar<'_, u16, u16, u8>,
     l: &Lexeme,
@@ -4500,9 +4501,11 @@ fn looks_up(
 ) -> bool {
     let o = &grammar.orthography;
     let plain = o.write(&w.key, None, flexion::Casing::Lower);
-    [l.full.as_str(), plain.as_str()]
-        .iter()
-        .any(|typed| typed.contains(['-', ' ']) || o.key(&o.read(typed).letters) != w.key)
+    grammar.marks.is_some()
+        || [l.full.as_str(), plain.as_str()]
+            .iter()
+            .any(|typed| typed.contains(['-', ' ']) || o.key(&o.read(typed).letters) != w.key)
+        || keys.contains(&w.key)
         || (w.key.char_indices()).any(|(i, _)| w.key.get(i..).is_some_and(|k| keys.contains(k)))
 }
 
@@ -5455,6 +5458,28 @@ mod tests {
             assert_eq!(changed, ["bar", "hotbar"].contains(&w.key.as_str()));
             assert_eq!(looks_up(&g, l, w, &listed), changed, "{}", w.key);
         }
+        // A word of no letters looks itself up.
+        let empty = Lexeme {
+            lemma: String::new(),
+            full: String::new(),
+            key: String::new(),
+            ..ls[0].clone()
+        };
+        let none: crate::HashSet<String> = [String::new()].into_iter().collect();
+        assert!(looks_up(&g, &empty, &word("", &[]), &none));
+        assert!(!looks_up(&g, &empty, &word("", &[]), &listed));
+        // Where marks are restored, an alternate is read under a key of its
+        // own: every word may look up anything.
+        g.marks = Some(flexion::Marks {
+            rules: flexion::Choice {
+                side: flexion::Side::End,
+                rules: Cow::Borrowed(&[]),
+                exceptions: Cow::Borrowed(&[]),
+            },
+            roots: Cow::Borrowed(&[]),
+            part: "".into(),
+        });
+        assert!(looks_up(&g, &ls[2], &ws[2], &listed));
     }
 
     #[test]
