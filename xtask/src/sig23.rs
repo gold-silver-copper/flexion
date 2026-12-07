@@ -489,7 +489,8 @@ pub fn run(
     println!("== {code} ({name}): {} training rows", train.len());
     // System B: a grammar per part of speech.
     let train_refs: Vec<&Row> = train.iter().collect();
-    let learned = learn_all(orthography, &train_refs)?;
+    let infer_spelling = spelling.vowels.is_empty().then_some(&spelling);
+    let learned = learn_all(orthography, infer_spelling, &train_refs)?;
 
     // The answers, from (lemma, bundle) alone.
     let a: Vec<_> = (inputs.iter())
@@ -586,10 +587,35 @@ pub fn run(
 /// A row without its form: lemma, bundle and the bundle as written.
 type Query<'a> = (&'a str, &'a Bundle, &'a str);
 
+/// Whether a learned sound law is a parameter-free copy harmony law (`x → x`
+/// for every tier trigger, with a default after none).
+fn is_copy_harmony(l: &flexion_learn::laws::Law) -> bool {
+    match &l.change {
+        flexion_learn::laws::Change::Harmony { map, .. } => {
+            map.iter().any(|&(_, t, _)| t.is_some())
+                && map.iter().all(|&(_, t, v)| t.is_none_or(|t| t == v))
+        }
+        _ => false,
+    }
+}
+
+/// Promote a cross-POS seeded grammar only when every CV fold qualified and
+/// seeded predictions beat the unseeded baseline by at least 3 exact rows.
+fn promote_seeded_cv(fold_scores: &[(usize, usize)], expected_folds: usize) -> bool {
+    if fold_scores.len() != expected_folds {
+        return false;
+    }
+    let base_ok: usize = fold_scores.iter().map(|(b, _)| *b).sum();
+    let seed_ok: usize = fold_scores.iter().map(|(_, s)| *s).sum();
+    seed_ok > base_ok.saturating_add(2)
+}
+
 /// System B: a grammar per part of speech of `rows`, sharing discovered
-/// harmony/copy sound laws across parts of speech of the same language.
+/// parameter-free copy harmony laws across parts of speech of the same
+/// language when validated by 5-fold lemma-disjoint `.trn` cross-validation.
 fn learn_all<'r, 's>(
     orthography: flexion::Orthography<'s>,
+    infer_spelling: Option<&script::Spelling>,
     rows: &[&'r Row],
 ) -> Result<BTreeMap<&'r str, Learned<'s>>, String> {
     let mut parts: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
@@ -603,12 +629,6 @@ fn learn_all<'r, 's>(
     if learned.len() < 2 {
         return Ok(learned);
     }
-    let is_copy_harmony = |l: &flexion_learn::laws::Law| match &l.change {
-        flexion_learn::laws::Change::Harmony { map, .. } => {
-            !map.is_empty() && map.iter().all(|&(_, t, v)| t.is_none_or(|t| t == v))
-        }
-        _ => false,
-    };
     let harmony_by_part: BTreeMap<&str, Vec<flexion_learn::laws::Law>> = learned
         .iter()
         .map(|(&p, l)| {
@@ -622,6 +642,11 @@ fn learn_all<'r, 's>(
             )
         })
         .collect();
+    // Lazily cached fold-local donor copy laws and inferred vowel inventories,
+    // partitioned strictly by lemma across ALL parts of speech so no held-out
+    // lemma leaks through a homographic sibling part or Sukhotin inference.
+    let mut fold_inferred: BTreeMap<u64, String> = BTreeMap::new();
+    let mut fold_donor_laws: BTreeMap<(u64, &str), Vec<flexion_learn::laws::Law>> = BTreeMap::new();
     for (&part, part_rows) in &parts {
         let Some(cur) = learned.get(part) else {
             continue;
@@ -642,64 +667,103 @@ fn learn_all<'r, 's>(
         if out_seeded.laws == cur.laws {
             continue;
         }
-        // Gate cross-POS harmony seeding strictly on 5-fold lemma-disjoint
-        // `.trn` cross-validation (never touches `.dev` or `.tst`).
-        let score_flat = |cells: BTreeMap<String, usize>,
-                          grammar: flexion::Grammar<'s, u16, u16, u8>,
-                          laws: Vec<flexion_learn::laws::Law>,
-                          held: &[&Row]| {
-            let mut m = BTreeMap::new();
-            m.insert(
-                part,
-                Learned {
-                    cells,
-                    grammar,
-                    laws,
-                    factored: None,
-                    factored_primary: false,
-                    factored_gate: None,
-                    flat_is_fit: true,
-                },
-            );
-            let qs: Vec<Query<'_>> = held
-                .iter()
-                .map(|r| (r.lemma.as_str(), &r.bundle, r.raw.as_str()))
-                .collect();
-            answer_b(&m, &qs)
-                .iter()
-                .zip(held)
-                .filter(|(a, r)| right(a.as_deref(), &r.form))
-                .count()
-        };
-        let (mut base_ok, mut seed_ok, mut total_held) = (0usize, 0usize, 0usize);
+        // Gate cross-POS copy-harmony seeding strictly on 5-fold lemma-disjoint
+        // `.trn` cross-validation across all parts (never touches `.dev`/`.tst`).
+        let mut fold_scores: Vec<(usize, usize)> = Vec::with_capacity(5);
         for fold in 0..5u64 {
             let (held, fit): (Vec<&Row>, Vec<&Row>) = part_rows
                 .iter()
                 .copied()
                 .partition(|r| flexion_learn::eval::hash(&r.lemma) % 5 == fold);
             if held.len() < 20 || fit.len() < 100 {
-                continue;
+                break;
             }
-            let (base_cells, base_fit) = learn_flat(orthography, part, &fit, false)?;
-            let (seed_cells, seed_fit) =
-                learn_flat_with_harmony(orthography, part, &fit, false, &sibling_harmony)?;
-            total_held += held.len();
-            // Identical law sets yield identical flat grammars; skip scoring
-            // since both sides contribute the same count to `seed_ok - base_ok`.
-            if seed_fit.laws == base_fit.laws {
-                continue;
+            let fold_script = if let Some(spelling) = infer_spelling {
+                let inf = fold_inferred.entry(fold).or_insert_with(|| {
+                    script::infer_vowels(
+                        rows.iter()
+                            .filter(|r| flexion_learn::eval::hash(&r.lemma) % 5 != fold)
+                            .map(|r| r.lemma.as_str()),
+                        false,
+                    )
+                });
+                Some(script::Script::with_inferred_vowels(spelling, inf))
+            } else {
+                None
+            };
+            let fold_orth = fold_script
+                .as_ref()
+                .map_or(orthography, script::Script::orthography);
+            let mut fold_seeds: Vec<flexion_learn::laws::Law> = Vec::new();
+            for (&other, other_rows) in &parts {
+                if other == part || harmony_by_part.get(other).is_none_or(Vec::is_empty) {
+                    continue;
+                }
+                let donor = match fold_donor_laws.entry((fold, other)) {
+                    std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
+                    std::collections::btree_map::Entry::Vacant(v) => {
+                        let other_fit: Vec<&Row> = other_rows
+                            .iter()
+                            .copied()
+                            .filter(|r| flexion_learn::eval::hash(&r.lemma) % 5 != fold)
+                            .collect();
+                        let laws = if other_fit.is_empty() {
+                            Vec::new()
+                        } else {
+                            let (_, out) = learn_flat(fold_orth, other, &other_fit, false)?;
+                            out.laws
+                                .into_iter()
+                                .filter(is_copy_harmony)
+                                .collect::<Vec<_>>()
+                        };
+                        v.insert(laws)
+                    }
+                };
+                fold_seeds.extend(donor.iter().cloned());
             }
-            base_ok += score_flat(base_cells, base_fit.grammar, base_fit.laws, &held);
-            seed_ok += score_flat(seed_cells, seed_fit.grammar, seed_fit.laws, &held);
+            let (base_cells, base_fit) = learn_flat(fold_orth, part, &fit, false)?;
+            let score_flat = |cells: BTreeMap<String, usize>,
+                              grammar: flexion::Grammar<'_, u16, u16, u8>,
+                              laws: Vec<flexion_learn::laws::Law>| {
+                let mut m = BTreeMap::new();
+                m.insert(
+                    part,
+                    Learned {
+                        cells,
+                        grammar,
+                        laws,
+                        factored: None,
+                        factored_primary: false,
+                        factored_gate: None,
+                        flat_is_fit: true,
+                    },
+                );
+                let qs: Vec<Query<'_>> = held
+                    .iter()
+                    .map(|r| (r.lemma.as_str(), &r.bundle, r.raw.as_str()))
+                    .collect();
+                answer_b(&m, &qs)
+                    .iter()
+                    .zip(&held)
+                    .filter(|(a, r)| right(a.as_deref(), &r.form))
+                    .count()
+            };
+            let b_ok = score_flat(base_cells, base_fit.grammar, base_fit.laws);
+            let s_ok = if fold_seeds.is_empty() {
+                b_ok
+            } else {
+                let (seed_cells, seed_fit) =
+                    learn_flat_with_harmony(fold_orth, part, &fit, false, &fold_seeds)?;
+                score_flat(seed_cells, seed_fit.grammar, seed_fit.laws)
+            };
+            fold_scores.push((b_ok, s_ok));
         }
-        if total_held > 0
-            && seed_ok > base_ok
+        if promote_seeded_cv(&fold_scores, 5)
             && let Some(slot) = learned.get_mut(part)
         {
             slot.cells = cells_seeded;
             slot.grammar = out_seeded.grammar;
             slot.laws = out_seeded.laws;
-            slot.flat_is_fit = false;
         }
     }
     Ok(learned)
@@ -1554,5 +1618,26 @@ mod tests {
             predict_factored("V", "khal", &b_dup_head, &sg_v, &known, &mut cache),
             None
         );
+    }
+
+    #[test]
+    fn seeded_cv_gate_requires_all_folds_and_margin() {
+        // Skewed/partial CV (only 2 qualifying folds out of 5) cannot promote
+        // even with a large apparent win on those two folds.
+        assert!(!promote_seeded_cv(&[(40, 55), (40, 55)], 5));
+        // Small noise gains (+1 or +2 rows across 5 folds) do not promote.
+        assert!(!promote_seeded_cv(
+            &[(50, 51), (50, 50), (50, 50), (50, 50), (50, 50)],
+            5
+        ));
+        assert!(!promote_seeded_cv(
+            &[(50, 51), (50, 51), (50, 50), (50, 50), (50, 50)],
+            5
+        ));
+        // Full 5-fold gain of at least +3 exact rows promotes.
+        assert!(promote_seeded_cv(
+            &[(50, 52), (50, 51), (50, 50), (50, 50), (50, 50)],
+            5
+        ));
     }
 }

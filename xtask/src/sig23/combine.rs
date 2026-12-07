@@ -64,7 +64,7 @@ fn held_out<'r>(
     let held_in: Vec<Query> = (held.iter())
         .map(|r| (&*r.lemma, &r.bundle, &*r.raw))
         .collect();
-    let b_held = answer_b(&learn_all(orthography, &kept)?, &held_in);
+    let b_held = answer_b(&learn_all(orthography, None, &kept)?, &held_in);
     let drop = (scored.iter().chain(&held_in)).map(|q| q.0);
     let w_held = wiktionary::run(lang, data, &kept, &held_in, drop)?;
     Ok((held, b_held, w_held))

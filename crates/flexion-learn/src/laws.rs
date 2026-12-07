@@ -833,7 +833,7 @@ pub fn learn_with_harmony<'s>(
     )
 }
 
-#[cfg_attr(not(test), allow(dead_code))]
+#[cfg(test)]
 fn learn_with_limit<'s>(
     orthography: &Orthography<'_>,
     full_words: &[Word<'_>],
