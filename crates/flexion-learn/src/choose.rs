@@ -277,25 +277,29 @@ fn mcnemar_one_sided_p05(gained: usize, lost: usize) -> bool {
         .sum();
     #[allow(clippy::cast_precision_loss)]
     let log_p_lost = log_comb - (n as f64) * std::f64::consts::LN_2;
-    let mut term = log_p_lost.exp();
-    let mut tail = term;
-    if tail > 0.05 {
+    let log_alpha = 0.05_f64.ln();
+    // Factor out `P(lost)` so the relative sum stays in `[1, lost + 1]` and
+    // never underflows or overflows even for very large `n`:
+    // `ln(tail) = log_p_lost + ln(sum_{k=0..=lost} P(k) / P(lost))`.
+    let mut ratio = 1.0_f64;
+    let mut ratio_sum = 1.0_f64;
+    if log_p_lost > log_alpha {
         return false;
     }
     for k in (1..=lost).rev() {
         #[allow(clippy::cast_precision_loss)]
         {
-            term *= (k as f64) / ((n - k + 1) as f64);
+            ratio *= (k as f64) / ((n - k + 1) as f64);
         }
-        tail += term;
-        if tail > 0.05 {
+        ratio_sum += ratio;
+        if log_p_lost + ratio_sum.ln() > log_alpha {
             return false;
         }
-        if term < 1e-16 * tail {
+        if ratio < 1e-16 * ratio_sum {
             break;
         }
     }
-    tail <= 0.05
+    log_p_lost + ratio_sum.ln() <= log_alpha
 }
 
 fn select_cues<'a, L: Label + Hash + Ord>(
@@ -693,5 +697,7 @@ mod tests {
         assert!(mcnemar_one_sided_p05(7, 1));
         assert!(!mcnemar_one_sided_p05(39, 25));
         assert!(mcnemar_one_sided_p05(40, 24));
+        assert!(mcnemar_one_sided_p05(5500, 4500));
+        assert!(!mcnemar_one_sided_p05(5050, 4950));
     }
 }
