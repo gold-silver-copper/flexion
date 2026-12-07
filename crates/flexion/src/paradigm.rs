@@ -182,23 +182,46 @@ impl Relation<'_> {
         smoothing: f32,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Vec<(String, usize, f32)> {
+        let class =
+            |a: char, b: char| a == b || (laws.is_some() && b.is_uppercase() && !a.is_uppercase());
         // Each change a reading can name (a `u16`) that fits the form: how
-        // much of its start it says.
-        let fitting: Vec<Option<usize>> = (self.changes.iter())
+        // much of its start it says, and for 2-piece patterns (`~a~ir` vs
+        // `~u~ir`), the outer `(head, tail)` and distance from the changed
+        // stem letter to the ending (`stems[1]` char length) so the closer
+        // (rightmost) stem vowel wins over an earlier syllable.
+        type Fit<'s> = (usize, Option<(&'s str, &'s str, usize)>);
+        let fitting: Vec<Option<Fit<'_>>> = (self.changes.iter())
             .take(usize::from(u16::MAX) + 1)
             .map(|(old, _)| {
-                pattern::bind(old, form)?;
-                Some(old.split('~').next().map_or(0, str::len))
+                let stems = pattern::bind_by(old, form, class)?;
+                let head = old.split('~').next().unwrap_or("");
+                let two = if stems.len() == 2 {
+                    let tail = old.rsplit('~').next().unwrap_or("");
+                    let span = stems.get(1).map_or(usize::MAX, |s| s.chars().count());
+                    Some((head, tail, span))
+                } else {
+                    None
+                };
+                Some((head.len(), two))
             })
             .collect();
-        // Of the changes fitting the form, those saying most of its start.
-        let longest = fitting.iter().flatten().max().copied();
+        // Of the changes fitting the form, those saying most of its start,
+        // and among 2-piece patterns with the same outer `(head, tail)`, those
+        // matching the rightmost (closest) stem letter.
+        let longest = fitting.iter().flatten().map(|&(p, _)| p).max();
         let fits = |c: u16| {
-            fitting
-                .get(usize::from(c))
-                .copied()
-                .flatten()
-                .is_some_and(|s| Some(s) == longest)
+            let Some((pref, two)) = fitting.get(usize::from(c)).copied().flatten() else {
+                return false;
+            };
+            if Some(pref) != longest {
+                return false;
+            }
+            let Some((h, t, span)) = two else {
+                return true;
+            };
+            !fitting.iter().flatten().any(|&(p, other)| {
+                p == pref && other.is_some_and(|(oh, ot, ospan)| oh == h && ot == t && ospan < span)
+            })
         };
         let readings = self
             .change
@@ -207,7 +230,7 @@ impl Relation<'_> {
         let out: Vec<(String, usize, f32)> = readings
             .filter_map(|r| {
                 let (old, new) = self.changes.get(usize::from(r.value))?;
-                let stems = pattern::bind(old, form)?;
+                let stems = pattern::bind_by(old, form, class)?;
                 let lawful = |c: char| c.is_uppercase() || c == pattern::FRONT;
                 let (told, at) = match laws.filter(|_| new.chars().any(lawful)) {
                     None => (
@@ -242,13 +265,18 @@ impl Relation<'_> {
             return vec![form.to_string()];
         }
         let mut out: Vec<String> = Vec::new();
-        let class = |a, b: char| a == b || (laws.is_some() && b.is_uppercase());
+        let class =
+            |a: char, b: char| a == b || (laws.is_some() && b.is_uppercase() && !a.is_uppercase());
+        let lawful = |c: char| c.is_uppercase() || c == pattern::FRONT;
         for (old, new) in self.changes.iter() {
             let new = new.replace(pattern::FRONT, "");
             let Some(pieces) = pattern::bind_by(&new, form, class) else {
                 continue;
             };
-            let source = pattern::fill(old, &pieces);
+            let source = match laws.filter(|_| old.chars().any(lawful)) {
+                None => pattern::fill(old, &pieces),
+                Some(laws) => pattern::unmarked(&laws.apply(&pattern::fill_marked(old, &pieces))).0,
+            };
             let again = self.told(&source, smoothing, laws);
             if again.is_some_and(|(again, _)| again == form) && !out.contains(&source) {
                 out.push(source);
@@ -623,5 +651,58 @@ mod tests {
         .compile()
         .ok();
         assert_eq!(harmonized.sources("kele", 2.0, laws.as_ref()), ["kel"]);
+
+        // Harmonized `old` pattern (`~mEk` -> `~Iyor`) applies and inverts
+        // cleanly across both back and front stems.
+        let harm_old = Relation {
+            cell: 1,
+            from: Cow::Borrowed(&[0]),
+            changes: Cow::Owned(vec![(Cow::Borrowed("~mAk"), Cow::Borrowed("~A"))]),
+            change: Some(Choice {
+                side: Side::End,
+                rules: Cow::Owned(vec![Rule {
+                    ending: "".into(),
+                    counts: Cow::Owned(vec![(0, 10)]),
+                    regular: true,
+                }]),
+                exceptions: Cow::Borrowed(&[]),
+                cues: Cow::Borrowed(&[]),
+            }),
+            listed: true,
+            analogy: None,
+        };
+        assert_eq!(
+            harm_old.told("gelmek", 2.0, laws.as_ref()).map(|t| t.0),
+            Some("gele".to_string())
+        );
+        assert_eq!(harm_old.sources("gele", 2.0, laws.as_ref()), ["gelmek"]);
+
+        // Competing 2-piece patterns with the same outer `(head, tail)` prefer
+        // the rightmost/closest stem letter (`subscribir` matches `~i~ir`,
+        // `stems[1] = "b"`, over `~u~ir`, `stems[1] = "bscrib"`).
+        let two_piece = Relation {
+            cell: 1,
+            from: Cow::Borrowed(&[0]),
+            changes: Cow::Owned(vec![
+                (Cow::Borrowed("~u~ir"), Cow::Borrowed("~ú~ame")),
+                (Cow::Borrowed("~i~ir"), Cow::Borrowed("~í~ame")),
+            ]),
+            change: Some(Choice {
+                side: Side::End,
+                rules: Cow::Owned(vec![Rule {
+                    ending: "".into(),
+                    counts: Cow::Owned(vec![(0, 50), (1, 10)]),
+                    regular: true,
+                }]),
+                exceptions: Cow::Borrowed(&[]),
+                cues: Cow::Borrowed(&[]),
+            }),
+            listed: false,
+            analogy: None,
+        };
+        assert_eq!(
+            two_piece.told("subscribir", 2.0, None).map(|t| t.0),
+            Some("subscríbame".to_string())
+        );
     }
 }

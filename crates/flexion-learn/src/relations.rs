@@ -203,19 +203,65 @@ fn edge<'s>(
     laws: Option<(&sound_law::Program<'_>, &Classes)>,
 ) -> Option<Relation<'s>> {
     let pairs = changes(forms, s, c);
+    let pairs = generalize_two_piece(pairs);
     let pairs = match laws {
         Some((laws, classes)) => through(pairs, laws, classes),
         None => pairs,
+    };
+    let has_laws = laws.is_some();
+    let fits_old = |old: &str, word: &str| -> bool {
+        let class =
+            |a: char, b: char| a == b || (has_laws && b.is_uppercase() && !a.is_uppercase());
+        flexion::pattern::bind_by(old, word, class).is_some()
     };
     let mut seen: std::collections::BTreeMap<&(String, String), usize> = Default::default();
     for (_, ch) in &pairs {
         *seen.entry(ch).or_default() += 1;
     }
-    let changes: Vec<&(String, String)> = seen
-        .into_iter()
-        .filter(|&(_, n)| n >= MIN_WORDS)
-        .map(|(ch, _)| ch)
+    let mut changes: Vec<&(String, String)> = seen
+        .iter()
+        .filter(|&(_, &n)| n >= MIN_WORDS)
+        .map(|(&ch, _)| ch)
         .collect();
+    if changes.is_empty() {
+        return None;
+    }
+    // Rescue singleton changes for minority source endings that NO kept change
+    // fits (e.g. a sparse cell with many `-ar` verbs and 1 `-ir` verb): without
+    // this, every test word with that ending falls back to the raw source form.
+    // Only consider short patterns (`<= 3` literal chars around `~`) so whole-
+    // word irregulars are never rescued.
+    let mut uncovered: std::collections::BTreeMap<
+        &str,
+        std::collections::BTreeMap<&(String, String), usize>,
+    > = Default::default();
+    for (a, ch) in &pairs {
+        if changes.iter().any(|(old, _)| fits_old(old, a)) {
+            continue;
+        }
+        let lit_len = ch.0.chars().filter(|&c| c != '~').count();
+        if ch.0.contains('~') && lit_len <= 3 && fits_old(&ch.0, a) {
+            *uncovered
+                .entry(ch.0.as_str())
+                .or_default()
+                .entry(ch)
+                .or_default() += 1;
+        }
+    }
+    for by_ch in uncovered.values() {
+        if let Some((&best, _)) = by_ch.iter().max_by_key(|&(&ch, &n)| {
+            (
+                n,
+                std::cmp::Reverse(ch.1.chars().count()),
+                std::cmp::Reverse(ch),
+            )
+        }) && !changes.contains(&best)
+        {
+            changes.push(best);
+        }
+    }
+    changes.sort_unstable();
+    changes.dedup();
     let index = |ch: &(String, String)| {
         changes
             .binary_search(&ch)
@@ -232,7 +278,7 @@ fn edge<'s>(
     let fits = |word: &str, i: u16| {
         changes
             .get(usize::from(i))
-            .is_some_and(|(old, _)| flexion::pattern::bind(old, word).is_some())
+            .is_some_and(|(old, _)| fits_old(old, word))
     };
     let choice = choose::learn(&examples, settings.detail(), fits);
     Some(Relation {
@@ -442,6 +488,107 @@ fn changes<'f>(
         .collect()
 }
 
+/// Offer a 2-piece stem-internal split (`~a~ir → ~á~ase`, `~ु~् → ~ो~यिष्यथ`)
+/// alongside each pair's 1-piece change, adopting the 2-piece pattern whenever
+/// it strictly raises support across the cell's pairs (or shortens a singleton
+/// whose 1-piece `old` exceeds 3 literal chars).
+fn generalize_two_piece(pairs: Vec<(&str, (String, String))>) -> Vec<(&str, (String, String))> {
+    use flexion::pattern;
+    let alts: Vec<Option<(String, String)>> = pairs
+        .iter()
+        .map(|(a, ch)| {
+            let b = pattern::bind(&ch.0, a).map(|stems| pattern::fill(&ch.1, &stems))?;
+            two_piece_change(a, &b, ch)
+        })
+        .collect();
+    let mut support: HashMap<&(String, String), usize> = HashMap::default();
+    for ((_, own), alt) in pairs.iter().zip(&alts) {
+        *support.entry(own).or_default() += 1;
+        if let Some(alt) = alt
+            && alt != own
+        {
+            *support.entry(alt).or_default() += 1;
+        }
+    }
+    // Only adopt 2-piece when it genuinely raises support across >= MIN_WORDS
+    // pairs (never rewriting singletons).
+    let take_alt: Vec<bool> = pairs
+        .iter()
+        .zip(&alts)
+        .map(|((_, own), alt)| {
+            let Some(alt) = alt else {
+                return false;
+            };
+            let n_own = support.get(own).copied().unwrap_or(0);
+            let n_alt = support.get(alt).copied().unwrap_or(0);
+            n_alt > n_own && n_alt >= MIN_WORDS
+        })
+        .collect();
+    drop(support);
+    pairs
+        .into_iter()
+        .zip(alts)
+        .zip(take_alt)
+        .map(|(((a, own), alt), take)| (a, if take { alt.unwrap_or(own) } else { own }))
+        .collect()
+}
+
+/// If `own` (`(old, new)` from 1-piece [`change`]) hides a shared internal
+/// stem piece between a changed stem vowel and the ending (`debatir`/`debátase`
+/// -> `("~a~ir", "~á~ase")`, `कुप्`/`कोपयिष्यथ` -> `("~ु~्", "~ो~यिष्यथ")`),
+/// return that 2-piece pattern when it round-trips `(a, b)` exactly.
+fn two_piece_change(a: &str, b: &str, own: &(String, String)) -> Option<(String, String)> {
+    use flexion::pattern;
+    if own.0.matches('~').count() != 1 || own.1.matches('~').count() != 1 {
+        return None;
+    }
+    let (old_head, old_tail) = own.0.split_once('~')?;
+    let (new_head, new_tail) = own.1.split_once('~')?;
+    if !old_head.is_empty() || !new_head.is_empty() {
+        return None;
+    }
+    let a_suf: Vec<char> = old_tail.chars().collect();
+    let b_suf: Vec<char> = new_tail.chars().collect();
+    if a_suf.len() < 3 || b_suf.len() < 3 {
+        return None;
+    }
+    // Find the longest shared run `mid` starting after 1..=2 changed chars in
+    // `a_suf` and `b_suf`, leaving a short suffix `<= 3` chars in `a_suf`.
+    let mut best: Option<(usize, usize, usize)> = None;
+    for i in 1..=2usize.min(a_suf.len().saturating_sub(1)) {
+        for j in 1..=2usize.min(b_suf.len().saturating_sub(1)) {
+            let mid = a_suf
+                .get(i..)
+                .unwrap_or_default()
+                .iter()
+                .zip(b_suf.get(j..).unwrap_or_default())
+                .take_while(|(x, y)| x == y)
+                .count();
+            if mid == 0 {
+                continue;
+            }
+            let a_rest = a_suf.len().saturating_sub(i + mid);
+            if a_rest > 3 {
+                continue;
+            }
+            if best.is_none_or(|(bm, bi, bj)| {
+                (mid, std::cmp::Reverse(i + j)) > (bm, std::cmp::Reverse(bi + bj))
+            }) {
+                best = Some((mid, i, j));
+            }
+        }
+    }
+    let (mid, i, j) = best?;
+    let mid_a: String = a_suf.get(..i)?.iter().collect();
+    let end_a: String = a_suf.get(i + mid..)?.iter().collect();
+    let mid_b: String = b_suf.get(..j)?.iter().collect();
+    let end_b: String = b_suf.get(j + mid..)?.iter().collect();
+    let old2 = format!("~{mid_a}~{end_a}");
+    let new2 = format!("~{mid_b}~{end_b}");
+    let stems = pattern::bind(&old2, a)?;
+    (pattern::fill(&new2, &stems) == b).then_some((old2, new2))
+}
+
 /// Each pair's change as the laws can say it: of its own change, that change
 /// with its new ending in class letters (`~ım` → `~Im`), the source kept
 /// whole with what follows it in class letters (`kitap` → `kitabım`: `~` →
@@ -456,8 +603,14 @@ fn through<'f>(
     classes: &Classes,
 ) -> Vec<(&'f str, (String, String))> {
     use flexion::pattern::{self, FRONT};
+    let class_match = |a: char, b: char| a == b || (b.is_uppercase() && !a.is_uppercase());
     let told = |a: &str, (old, new): &(String, String)| {
-        let stems = pattern::bind(old, a)?;
+        let stems = pattern::bind_by(old, a, class_match)?;
+        if old.chars().any(char::is_uppercase)
+            && pattern::unmarked(&laws.apply(&pattern::fill_marked(old, &stems))).0 != a
+        {
+            return None;
+        }
         Some(match new.chars().any(|c| c.is_uppercase() || c == FRONT) {
             true => pattern::unmarked(&laws.apply(&pattern::fill_marked(new, &stems))).0,
             false => pattern::fill(new, &stems),
@@ -479,15 +632,30 @@ fn through<'f>(
             let Some(b) = pattern::bind(&ch.0, a).map(|stems| pattern::fill(&ch.1, &stems)) else {
                 return Vec::new();
             };
+            // Leave multi-piece patterns (`~a~ir → ~á~ase`) intact unless
+            // single-piece harmony rewriting applies.
+            if ch.0.matches('~').count() != 1 || ch.1.matches('~').count() != 1 {
+                return vec![ch.clone()];
+            }
             let (old_head, old_tail) = ch.0.split_once('~').unwrap_or(("", ""));
             let (new_head, new_tail) = ch.1.split_once('~').unwrap_or(("", ""));
-            let mut ways: Vec<(String, String)> = std::iter::once(ch.clone())
-                .chain(
-                    spellings(new_tail, classes)
-                        .into_iter()
-                        .map(|t| (ch.0.clone(), format!("{new_head}~{t}"))),
-                )
+            let new_spellings = spellings(new_tail, classes);
+            // Also generalize `old_tail` with harmony class letters when it
+            // has at least one literal anchor char (e.g. `~mak` -> `~mEk`,
+            // `~mış` -> `~mIş`) so sparse cells generalize across harmony
+            // classes instead of falling back to the raw source form.
+            let old_spellings: Vec<String> = spellings(old_tail, classes)
+                .into_iter()
+                .filter(|t| t == old_tail || t.chars().any(|c| !c.is_uppercase()))
+                .take(8)
                 .collect();
+            let mut ways: Vec<(String, String)> = vec![ch.clone()];
+            for ot in &old_spellings {
+                let old_s = format!("{old_head}~{ot}");
+                for nt in &new_spellings {
+                    ways.push((old_s.clone(), format!("{new_head}~{nt}")));
+                }
+            }
             // A literal put before the form, or before a front that changes:
             // through the laws where it meets the source.
             let fronted: Vec<&str> = match (old_head.is_empty(), new_head.is_empty()) {
@@ -527,7 +695,14 @@ fn through<'f>(
             ways.iter()
                 .max_by_key(|w| {
                     let n = support.get(w).copied().unwrap_or(0);
-                    (n, std::cmp::Reverse(w.0.len()), std::cmp::Reverse(*w))
+                    let harmonized = w.0.chars().filter(|c| c.is_uppercase()).count()
+                        + w.1.chars().filter(|c| c.is_uppercase()).count();
+                    (
+                        n,
+                        std::cmp::Reverse(w.0.len()),
+                        harmonized,
+                        std::cmp::Reverse(*w),
+                    )
                 })
                 .cloned()
         })
@@ -923,5 +1098,95 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn edge_generalizes_two_piece_and_rescues_uncovered_endings() {
+        // Two `-ir` verbs sharing a 2-piece stem-vowel accent shift (`~u~ir` -> `~ú~ase`)
+        // plus `-ar` verbs (`~ar` -> `~émoslas`) and a single uncovered `-ir` verb
+        // (`admitir` -> `admitámoslas`) on a second cell.
+        let shift_words: Vec<Vec<Option<&str>>> = [
+            ["bruñir", "brúñase"],
+            ["embutir", "embútase"],
+            ["ganar", "gánese"],
+            ["tomar", "tómese"],
+        ]
+        .iter()
+        .map(|w| w.iter().map(|f| Some(*f)).collect())
+        .collect();
+        let rel = edge(&shift_words, 0, 1, Settings::default(), None).expect("shift relation");
+        assert!(
+            rel.changes
+                .iter()
+                .any(|(o, n)| o == "~u~ir" && n == "~ú~ase"),
+            "changes={:?}",
+            rel.changes
+        );
+        assert_eq!(
+            rel.told("suplir", 2.0, None).map(|t| t.0),
+            Some("súplase".to_string())
+        );
+
+        // Sparse cell with 4 `-ar` verbs and 1 uncovered `-ir` verb: the
+        // singleton `-ir` change is rescued so unseen `-ir` verbs do not fall
+        // back to the raw lemma, while a singleton `-ar` irregular (`dar`) is
+        // NOT rescued because `-ar` is already covered.
+        let sparse_words: Vec<Vec<Option<&str>>> = [
+            ["hablar", "hablémoslas"],
+            ["cantar", "cantémoslas"],
+            ["tomar", "tomémoslas"],
+            ["ganar", "ganémoslas"],
+            ["dar", "démoslas"],
+            ["admitir", "admitámoslas"],
+        ]
+        .iter()
+        .map(|w| w.iter().map(|f| Some(*f)).collect())
+        .collect();
+        let rel2 = edge(&sparse_words, 0, 1, Settings::default(), None).expect("sparse relation");
+        assert_eq!(
+            rel2.told("aplaudir", 2.0, None).map(|t| t.0),
+            Some("aplaudámoslas".to_string())
+        );
+        assert!(
+            !rel2.changes.iter().any(|(o, _)| o == "dar" || o == "~dar"),
+            "covered irregular should not be rescued: {:?}",
+            rel2.changes
+        );
+    }
+
+    #[test]
+    fn through_harmonizes_old_ending_across_sparse_harmony_classes() {
+        // Training only has back-vowel `-mak` verbs; harmonizing `old` to
+        // `~mEk` allows unseen front-vowel `-mek` verbs to inflect instead of
+        // falling back to the raw lemma.
+        let words: Vec<Vec<Option<&str>>> = [["yapmak", "yapıyor"], ["bakmak", "bakıyor"]]
+            .iter()
+            .map(|w| w.iter().map(|f| Some(*f)).collect())
+            .collect();
+        let map: Vec<(char, Option<char>, char)> = [
+            ('E', Some('a'), 'a'),
+            ('E', Some('e'), 'e'),
+            ('E', Some('ü'), 'e'),
+            ('E', None, 'e'),
+            ('I', Some('a'), 'ı'),
+            ('I', Some('e'), 'i'),
+            ('I', Some('ü'), 'ü'),
+            ('I', None, 'i'),
+        ]
+        .into_iter()
+        .collect();
+        let harmony = crate::laws::Change::Harmony {
+            tier: "aeü".chars().collect(),
+            map,
+            adjacent: false,
+        };
+        let laws = crate::laws::compile(&[harmony]).expect("program");
+        let classes = [('E', vec!['a', 'e']), ('I', vec!['ı', 'i', 'ü'])];
+        let rel = edge(&words, 0, 1, Settings::default(), Some((&laws, &classes)))
+            .expect("harmonized relation");
+        assert_eq!(
+            rel.told("düşünmek", 2.0, Some(&laws)).map(|t| t.0),
+            Some("düşünüyor".to_string())
+        );
     }
 }
