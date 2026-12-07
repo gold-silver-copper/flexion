@@ -841,6 +841,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         }
         let casing = if self.capitalized {
             Casing::Title
+        } else if !self.orthography.lowercase {
+            // Case was not folded on input, so letters already carry their
+            // original casing and suffixes must not be forced uppercase
+            // (e.g. `RV` + `ed` -> `RVed`, not `RVED`).
+            Casing::Lower
         } else {
             word.casing
         };
@@ -3131,5 +3136,37 @@ mod tests {
         let cands = gi.candidates("sonreír", 1, &known_rare);
         assert_eq!(cands.len(), 2);
         assert_eq!(cands[0].form, "sonreir_b");
+    }
+
+    #[test]
+    fn unfolded_uppercase_lemma_keeps_lowercase_suffix() {
+        let p = Paradigm {
+            name: Cow::Borrowed("reg"),
+            words: 100,
+            stems: Cow::Borrowed(""),
+            lemma: Cow::Borrowed("~"),
+            parent: None,
+            reads: None,
+            affix: None,
+            table: Cow::Borrowed("~\t~ed\t"),
+            inherent: Cow::Borrowed(&[]),
+        };
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            orthography: Orthography {
+                lowercase: false,
+                vowels: "aeiouAEIOU",
+                ..Orthography::default()
+            },
+            capitalized: false,
+            paradigms: Cow::Owned(vec![p]),
+            paradigm: Choice {
+                side: Side::End,
+                rules: Cow::Borrowed(&[]),
+                exceptions: Cow::Borrowed(&[]),
+                cues: Cow::Borrowed(&[]),
+            },
+            ..Grammar::bare(2)
+        };
+        assert_eq!(g.candidates("RV", 1, &Known::default())[0].form, "RVed");
     }
 }

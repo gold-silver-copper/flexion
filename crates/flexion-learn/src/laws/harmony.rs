@@ -627,7 +627,8 @@ pub(super) fn learn<'s>(
             // after too.
             let mut tier = tier.clone();
             let mut letters = pool.letters.clone();
-            if copies(pool, &tier, adjacent) {
+            let is_copy = copies(pool, &tier, adjacent);
+            if is_copy {
                 if letters.iter().all(|&c| orthography.is_vowel(c)) {
                     tier.extend(&vowels);
                     let more: Vec<char> = vowels
@@ -638,6 +639,12 @@ pub(super) fn learn<'s>(
                     letters.extend(more);
                 }
                 map.extend(tier.iter().map(|&t| (Some(t), t)));
+            }
+            if !is_copy {
+                let distinct: BTreeSet<char> = map.values().copied().collect();
+                if distinct.len() < 2 {
+                    continue;
+                }
             }
             let mut total: BTreeMap<char, u32> = BTreeMap::new();
             for (&v, &n) in by.values().flat_map(|v| v.iter()) {
@@ -758,6 +765,82 @@ pub(super) fn learn<'s>(
             break;
         }
         chosen.retain(|_, (k, _)| !idle.contains(k));
+    }
+    // Propagate surviving non-copy harmony classes to paradigms that had no
+    // same-shape twin in training (e.g. a low-resource singleton declension
+    // that only saw back-vowel words), where another paradigm already uses
+    // the class in the same cell at the same suffix slot and this paradigm's
+    // own words obey it.
+    let is_copy_class = |class: &Class| class.map.iter().all(|(t, v)| t.is_none_or(|t| t == *v));
+    let mut cell_slots: BTreeMap<(usize, usize, Option<char>), BTreeSet<usize>> = BTreeMap::new();
+    for (&(p, c, at), &(k, _)) in &chosen {
+        if classes.get(k).is_some_and(is_copy_class) {
+            continue;
+        }
+        let Some(Some((_, end))) = usual.get(p).and_then(|u| u.get(c)) else {
+            continue;
+        };
+        let tail_len = end.len().saturating_sub(at);
+        let prev = at.checked_sub(1).and_then(|i| end.get(i).copied());
+        cell_slots.entry((c, tail_len, prev)).or_default().insert(k);
+    }
+    let mut propagated: Vec<(Spot, (usize, u32))> = Vec::new();
+    for (p, par) in paradigms.iter().enumerate() {
+        let Some(ps_usual) = usual.get(p) else {
+            continue;
+        };
+        for (c, entry) in ps_usual.iter().enumerate() {
+            let Some((head, end)) = entry else { continue };
+            for (at, &letter) in end.iter().enumerate() {
+                if chosen.contains_key(&(p, c, at)) || given(p, end, at) {
+                    continue;
+                }
+                let tail_len = end.len().saturating_sub(at);
+                let prev = at.checked_sub(1).and_then(|i| end.get(i).copied());
+                let Some(ks) = cell_slots.get(&(c, tail_len, prev)) else {
+                    continue;
+                };
+                let ending: String = end.iter().collect();
+                let spelling = format!("{head}~{ending}");
+                let befores: Vec<String> = members
+                    .get(p)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|&w| {
+                        let word = words.get(w)?;
+                        let form = word.forms.get(c)?.as_ref()?;
+                        let stems = par.stems(orthography, word.letters)?;
+                        if pattern::fill(&spelling, &stems) != *form {
+                            return None;
+                        }
+                        let places: Vec<usize> = form.char_indices().map(|(i, _)| i).collect();
+                        let byte = (places.len() + at)
+                            .checked_sub(end.len())
+                            .and_then(|idx| places.get(idx))?;
+                        Some(form.get(..*byte)?.to_string())
+                    })
+                    .collect();
+                if befores.is_empty() {
+                    continue;
+                }
+                let fits = ks.iter().find_map(|&k| {
+                    let class = classes.get(k).filter(|cl| cl.letters.contains(&letter))?;
+                    let wrong = befores
+                        .iter()
+                        .filter(|b| class.value(b) != Some(letter))
+                        .count();
+                    #[allow(clippy::cast_precision_loss)]
+                    let ok = wrong as f64 <= BREAKS * befores.len() as f64;
+                    ok.then(|| (k, u32::try_from(wrong).unwrap_or(u32::MAX)))
+                });
+                if let Some(f) = fits {
+                    propagated.push(((p, c, at), f));
+                }
+            }
+        }
+    }
+    for (spot, f) in propagated {
+        chosen.insert(spot, f);
     }
     // The class letters: a letter of the class written as a capital (the
     // commonest first), or another Latin capital, none a word writes. A
@@ -1014,11 +1097,22 @@ fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<ch
                 .iter()
                 .filter_map(|(t, v)| (t.is_some() || none as usize >= MIN_WORDS).then_some(v))
                 .collect();
+            let mut predicted: BTreeMap<char, u32> = BTreeMap::new();
+            for (t, counts) in &by {
+                if let Some(&v) = map.get(t).or_else(|| map.get(&None)) {
+                    *predicted.entry(v).or_default() += counts.values().sum::<u32>();
+                }
+            }
+            let supported_outputs = predicted
+                .values()
+                .filter(|&&count| count as usize >= MIN_WORDS)
+                .count();
             let fits = |by: &Units| {
                 let (n, wrong) = judged(by, &map);
                 n > 0 && tolerated(n, wrong)
             };
             outputs.len() > 1
+                && (copied(&by) || supported_outputs > 1)
                 && outputs.iter().all(|c| pool.letters.contains(c))
                 && fits(&by)
                 && fits(&held.units(tier, adjacent))
@@ -1121,13 +1215,30 @@ fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<ch
             continue;
         }
         let e = wrong(&bys);
-        if e <= errors {
+        // On a vowel tier, keep decided vowels whose value happens to match the
+        // default on monomorphemic training words (e.g. Finnish `ä, ö, y` when
+        // `none → ä`); drop a vowel only if removing it strictly cuts errors
+        // (a neutral vowel that survived `undecided` on a small sample).
+        let better = if vowels && vowel(t) {
+            e < errors
+        } else {
+            e <= errors
+        };
+        if better {
             (tier, errors, none) = (fewer, e, now);
         }
     }
     // The blockers: consonants back on a tier of vowels where their words
-    // show them deciding (the commonest first).
-    if vowels && !copy {
+    // show them deciding (the commonest first), only when the vowel tier
+    // itself already distinguishes at least two output values.
+    let vowel_outputs_ready = !vowels
+        || places.iter().all(|(learned, _)| {
+            values(&learned.units(&tier, false)).is_some_and(|map| {
+                let distinct: BTreeSet<char> = map.values().copied().collect();
+                distinct.len() > 1
+            })
+        });
+    if vowels && !copy && vowel_outputs_ready {
         let held = |tier: &BTreeSet<char>| -> u32 {
             places
                 .iter()
@@ -1171,19 +1282,24 @@ fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<ch
         }
     }
     // A law is along a tier where a letter further back than the one just
-    // before decides most places; else it is local: one at the stem's edge
-    // (Belth 2024 p. 8), or none at all. (A tier of vowels decides at once
-    // where its consonants never started on it: only the places tell.)
+    // before decides most places, and for at least two distinct output values
+    // (preventing a purely stem-edge consonant alternation like Russian
+    // `к+ы → к+и` from passing as vowel harmony behind non-local defaults).
     let all = pools.iter().flat_map(|p| &p.learned);
-    let (far, n) = all.fold((0usize, 0usize), |(far, n), (before, _, _)| {
+    let mut by_val: BTreeMap<char, (usize, usize)> = BTreeMap::new();
+    let (far, n) = all.fold((0usize, 0usize), |(far, n), (before, at, _)| {
         let just = before
             .chars()
             .next_back()
             .is_some_and(|c| tier.contains(&c));
         let back = !just && nearest(before, &tier).is_some();
+        let entry = by_val.entry(*at).or_default();
+        entry.0 += usize::from(back);
+        entry.1 += 1;
         (far + usize::from(back), n + 1)
     });
-    if tier.is_empty() || (!copy && ((local && !vowels) || 2 * far <= n)) {
+    let far_values = by_val.values().filter(|&&(f, m)| 2 * f > m).count();
+    if tier.is_empty() || (!copy && ((local && !vowels) || 2 * far <= n || far_values < 2)) {
         return None;
     }
     decides(&tier, adjacent).then_some((tier, adjacent))
@@ -1431,5 +1547,109 @@ mod tests {
         for adjacent in [false, true] {
             assert_eq!(places.units(&rare, adjacent), units(&seen, &rare, adjacent));
         }
+    }
+
+    #[test]
+    fn front_vowels_stay_on_tier_and_singleton_shape_inherits_harmony() {
+        let orthography = Orthography {
+            lowercase: true,
+            vowels: "aeiouyäö",
+            stress_marks: "",
+            stressed: &[],
+            implicit: "",
+            dropped: "",
+            mark_monosyllables: false,
+            folded: &[],
+            prosody: None,
+            initial: "",
+        };
+        let consonants = ["k", "t", "p", "m", "s", "n", "h", "v", "l", "r"];
+        let mut lexicon: Vec<(String, [String; 2], u16)> = Vec::new();
+        for c in consonants {
+            for d in ["k", "l", "m", "n"] {
+                for (vowels, a, p) in [
+                    (&['a', 'o', 'u'][..], 'a', 0),
+                    (&['ä', 'ö', 'y'][..], 'ä', 1),
+                ] {
+                    for &v in vowels {
+                        let word = format!("{c}{v}{d}{v}nen");
+                        let stem = format!("{c}{v}{d}{v}s");
+                        lexicon.push((word.clone(), [word, format!("{stem}ilt{a}")], p));
+                    }
+                }
+            }
+        }
+        // A singleton-shape paradigm (`~`, no front-vowel twin in training)
+        // sharing the `-ilta` suffix in cell 1.
+        lexicon.push(("isohko".into(), ["isohko".into(), "isohkoilta".into()], 2));
+        let words: Vec<Word<'_>> = lexicon
+            .iter()
+            .map(|(w, forms, _)| Word {
+                letters: w,
+                forms: forms.iter().map(|f| Some(f.as_str())).collect(),
+            })
+            .collect();
+        let paradigm = |name: &'static str, lemma: &'static str, table: &'static str| Paradigm {
+            name: Cow::Borrowed(name),
+            words: 0,
+            lemma: Cow::Borrowed(lemma),
+            parent: None,
+            inherent: Cow::Borrowed(&[]),
+            table: Cow::Borrowed(table),
+            stems: Cow::Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let paradigms = vec![
+            paradigm("back", "~nen", "~nen\t~silta\t"),
+            paradigm("front", "~nen", "~nen\t~siltä\t"),
+            paradigm("single", "~", "~\t~ilta\t"),
+        ];
+        let assignment: Vec<u16> = lexicon.iter().map(|w| w.2).collect();
+        let (laws, paradigms, _) = learn(&orthography, &words, &words, paradigms, assignment);
+        // Front vowels `ä, ö, y` stay on the tier so disharmonic compounds
+        // (`a...ö`) read the nearest front vowel instead of falling past it.
+        let Some(Change::Harmony { tier, .. }) = laws.first().map(|l| &l.change) else {
+            panic!("expected harmony law, got {laws:?}");
+        };
+        for v in ['a', 'o', 'u', 'ä', 'ö', 'y'] {
+            assert!(tier.contains(&v), "missing {v} from tier {tier:?}");
+        }
+        // Singleton-shape paradigm `single` inherits `A` for `-iltA`.
+        let single = paradigms
+            .iter()
+            .find(|p| p.name == "single")
+            .expect("single paradigm");
+        assert_eq!(single.table.as_ref(), "~\t~iltA\t");
+    }
+
+    #[test]
+    fn local_stem_edge_consonant_alternation_is_no_harmony() {
+        // Russian-style velar spelling (`к+ы → к+и`, otherwise `ы`): only the
+        // stem-final consonant `к` adjacent to the ending triggers `и`, while
+        // default vowels sit further back. Must NOT pass as vowel harmony.
+        let vowels = "аеиоуыэюя";
+        let vowel = |c: char| vowels.contains(c);
+        let mut forms: Vec<(String, char)> = Vec::new();
+        for stem_v in ['а', 'е', 'о', 'у'] {
+            for c in ["б", "д", "л", "м", "н", "п", "р", "с", "т", "в"] {
+                forms.push((format!("п{stem_v}{c}"), 'ы'));
+                forms.push((format!("м{stem_v}{c}к"), 'и'));
+            }
+        }
+        let mut pool = Pool {
+            letters: vec!['ы', 'и'],
+            learned: Vec::new(),
+            held: Vec::new(),
+        };
+        for (i, (form, value)) in forms.iter().enumerate() {
+            let seen = (form.as_str(), *value, i);
+            if i % 3 == 0 {
+                pool.held.push(seen);
+            } else {
+                pool.learned.push(seen);
+            }
+        }
+        assert_eq!(fit(&[&pool], &vowel), None);
     }
 }
