@@ -295,8 +295,11 @@ fn mcnemar_one_sided_p05(gained: usize, lost: usize) -> bool {
         if log_p_lost + ratio_sum.ln() > log_alpha {
             return false;
         }
-        if ratio < 1e-16 * ratio_sum {
-            break;
+        // The `k - 1` remaining terms are strictly smaller than `ratio`, so
+        // `ratio_sum + (k - 1) * ratio` rigorously upper-bounds the full sum.
+        #[allow(clippy::cast_precision_loss)]
+        if log_p_lost + (ratio_sum + ((k - 1) as f64) * ratio).ln() <= log_alpha {
+            return true;
         }
     }
     log_p_lost + ratio_sum.ln() <= log_alpha
