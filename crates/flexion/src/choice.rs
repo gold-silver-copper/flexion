@@ -19,6 +19,10 @@ pub enum CueKind {
     /// Lemma's written stress tag (see [`crate::stress_tag`]), read from the
     /// end (`"0"` ultima, `"2"` antepenult; `"a0"`/`"b0"` with accent kind).
     Stress,
+    /// Whether the lemma is a single word (`'s'`) or a multi-word phrase
+    /// (`'m'`), paired with its final consonant/vowel class (`'C'`/`'V'`) when
+    /// vowels are known (`"sV"`, `"mV"`, `"sC"`, `"mC"`), read from the end.
+    Phrase,
 }
 
 impl CueKind {
@@ -26,7 +30,28 @@ impl CueKind {
     pub const fn side(self) -> Side {
         match self {
             CueKind::Start => Side::Start,
-            CueKind::Cv | CueKind::Vowels | CueKind::Stress => Side::End,
+            CueKind::Cv | CueKind::Vowels | CueKind::Stress | CueKind::Phrase => Side::End,
+        }
+    }
+}
+
+fn phrase_tag(word: &str, vowels: &str) -> &'static str {
+    // Only whitespace (not hyphens) separates multi-word phrases; `has_phrase`
+    // in `flexion-learn` and the subsumption check in `Cue::log_ratios` mirror
+    // this definition.
+    let plain = word.strip_prefix(crate::WORD_END).unwrap_or(word).trim();
+    let Some(last) = plain.chars().next_back() else {
+        return "";
+    };
+    let multi = plain.chars().any(char::is_whitespace);
+    if vowels.is_empty() {
+        if multi { "m" } else { "s" }
+    } else {
+        match (multi, vowels.contains(last)) {
+            (true, true) => "mV",
+            (true, false) => "mC",
+            (false, true) => "sV",
+            (false, false) => "sC",
         }
     }
 }
@@ -57,6 +82,7 @@ pub fn project_cue(kind: CueKind, word: &str, vowels: &str) -> String {
             .filter(|&c| c == crate::WORD_END || vowels.contains(c))
             .collect(),
         CueKind::Stress => String::new(),
+        CueKind::Phrase => phrase_tag(word, vowels).to_string(),
     }
 }
 
@@ -72,7 +98,7 @@ pub struct Cue<'a, L: Label> {
     pub weight: f32,
     /// Rules over projected strings: sorted lexicographically for
     /// [`CueKind::Start`] and by [`by_ending`] for [`CueKind::Cv`],
-    /// [`CueKind::Vowels`], and [`CueKind::Stress`].
+    /// [`CueKind::Vowels`], [`CueKind::Stress`], and [`CueKind::Phrase`].
     pub rules: Cow<'a, [Rule<'a, L>]>,
 }
 
@@ -105,6 +131,7 @@ impl<'a, L: Label> Cue<'a, L> {
         }
         let projected: Cow<'_, str> = match self.kind {
             CueKind::Stress => Cow::Borrowed(stress),
+            CueKind::Phrase => Cow::Borrowed(phrase_tag(word, vowels)),
             _ => Cow::Owned(project_cue(self.kind, word, vowels)),
         };
         let chain = Choice::chain_in(self.kind.side(), &self.rules, &projected);
@@ -112,9 +139,11 @@ impl<'a, L: Label> Cue<'a, L> {
         if cue_decisive.ending.is_empty() {
             return None;
         }
-        // Conditional denominator: what `decisive_ending` alone already implies
-        // in this cue (empty root `""` for prefixes and stress; the projected
-        // suffix chain for `Cv`/`Vowels`, preventing full/partial double-counting).
+        // Conditional denominator: what `decisive_ending` (or the final C/V
+        // class for vowel-conditioned `Phrase`) already implies in this cue
+        // (empty root `""` for prefixes, stress, and vowel-free `Phrase`; `"V"`
+        // or `"C"` for vowel-conditioned `Phrase`; the projected suffix chain
+        // for `Cv`/`Vowels`, preventing full/partial double-counting).
         let denom_chain: Vec<&Rule<'a, L>> = match self.kind {
             CueKind::Start => {
                 let dec_chars = decisive_ending
@@ -134,6 +163,35 @@ impl<'a, L: Label> Cue<'a, L> {
                 }
                 let root = self.rules.iter().find(|r| r.ending.is_empty())?;
                 vec![root]
+            }
+            CueKind::Phrase => {
+                if decisive_ending.starts_with(crate::WORD_END)
+                    || decisive_ending.chars().any(char::is_whitespace)
+                {
+                    return None;
+                }
+                // Vowel-conditioned `Phrase` always conditions on the word's
+                // final C/V class (`P(l | m/s, V/C) / P(l | V/C)`), so bare
+                // `"V"`/`"C"` never fires as a phrase cue or double-counts with
+                // `CueKind::Cv`, and a missing `"V"`/`"C"` denominator abstains.
+                let base_proj = match projected.as_ref() {
+                    "mV" | "sV" => "V",
+                    "mC" | "sC" => "C",
+                    _ => "",
+                };
+                if cue_decisive.ending.len() <= base_proj.len() {
+                    return None;
+                }
+                if base_proj.is_empty() {
+                    let root = self.rules.iter().find(|r| r.ending.is_empty())?;
+                    vec![root]
+                } else {
+                    let bc = Choice::chain_in(self.kind.side(), &self.rules, base_proj);
+                    if bc.last().map(|r| r.ending.as_ref()) != Some(base_proj) {
+                        return None;
+                    }
+                    bc
+                }
             }
             CueKind::Cv | CueKind::Vowels => {
                 let base_proj = project_cue(self.kind, decisive_ending, vowels);
@@ -224,7 +282,8 @@ pub struct Choice<'a, L: Label> {
     /// Words the rules don't decide right, with what they are, sorted by word.
     pub exceptions: Cow<'a, [(Cow<'a, str>, L)]>,
     /// Optional auxiliary cues (prefixes, CV skeleton, vowel tier, lexical
-    /// stress) combined with the main ending rules via weighted Bayes factors.
+    /// stress, phrase structure) combined with the main ending rules via
+    /// weighted Bayes factors.
     #[cfg_attr(feature = "serde", serde(default = "empty_cues"))]
     pub cues: Cow<'a, [Cue<'a, L>]>,
 }
@@ -601,9 +660,11 @@ impl<'a, L: Label> Choice<'a, L> {
     /// dictionary has the word, else the rules' counts. A specific rule's
     /// counts lean on the broader rules' by `smoothing` words' worth (a
     /// rule seen with few words says less). Only values `fits` accepts are
-    /// given. Phonological cues (`Cv`, `Vowels`) require [`Choice::read_cued`]
-    /// with the language's vowel inventory, and [`CueKind::Stress`] requires
-    /// [`Choice::read_cued_stressed`]; `Start` cues apply here too.
+    /// given. Phonological cues (`Cv`, `Vowels`, and vowel-conditioned
+    /// `Phrase`) require [`Choice::read_cued`] with the language's vowel
+    /// inventory, and [`CueKind::Stress`] requires
+    /// [`Choice::read_cued_stressed`]; `Start` and vowel-free `Phrase` cues
+    /// apply here too.
     pub fn read(
         &self,
         word: &str,
@@ -957,5 +1018,127 @@ mod tests {
             stress_choice.cues[0].log_ratios("#x", vowels, "a2", "#x", 2.0, &[0, 1]),
             None
         );
+
+        // Phrase cue distinguishes single-word vs multi-word phrases conditioned
+        // on final C/V class, without corrupting consonant-final phrases and
+        // abstaining when the decisive literal already contains whitespace or `#`.
+        let phrase_choice: Choice<'static, u8> = crate::choice! {
+            rules {
+                "" => [0 50, 1 50, 2 100] regular,
+                "i" => [0 30, 1 30] regular,
+            }
+            listed {}
+            cues {
+                Phrase 1.0 {
+                    "" => [0 50, 1 50, 2 100],
+                    "C" => [2 100],
+                    "mC" => [2 20],
+                    "V" => [0 50, 1 50],
+                    "mV" => [0 2, 1 48],
+                    "sV" => [0 48, 1 2],
+                },
+            }
+        };
+        assert_eq!(
+            phrase_choice.read_cued("#disleksi", vowels, 2.0, |_| true)[0].value,
+            0
+        );
+        assert_eq!(
+            phrase_choice.read_cued("#belirtme hali", vowels, 2.0, |_| true)[0].value,
+            1
+        );
+        assert_eq!(
+            phrase_choice.read_cued("#kara tuz", vowels, 2.0, |_| true)[0].value,
+            2
+        );
+        // Subsumed when decisive ending is full-word (`#...`) or contains whitespace.
+        assert_eq!(
+            phrase_choice.cues[0].log_ratios(
+                "#belirtme hali",
+                vowels,
+                "",
+                " hali",
+                2.0,
+                &[0, 1, 2],
+            ),
+            None
+        );
+        assert_eq!(
+            phrase_choice.cues[0].log_ratios("#disleksi", vowels, "", "#disleksi", 2.0, &[0, 1, 2]),
+            None
+        );
+        // Empty word (`""`, `"#"`, `"# "`) and plain `Choice::read` (empty
+        // `vowels`) abstain on a vowel-conditioned `Phrase` cue.
+        assert_eq!(
+            phrase_choice.cues[0].log_ratios("#", vowels, "", "", 2.0, &[0, 1, 2]),
+            None
+        );
+        assert_eq!(
+            phrase_choice.cues[0].log_ratios("# ", vowels, "", "", 2.0, &[0, 1, 2]),
+            None
+        );
+        assert_eq!(
+            phrase_choice.cues[0].log_ratios("#disleksi", "", "", "i", 2.0, &[0, 1, 2]),
+            None
+        );
+        // Bare `"V"` rule without `"mV"`/`"sV"` abstains even when decisive_ending is `""`.
+        let bare_v: Cue<'static, u8> = Cue {
+            kind: CueKind::Phrase,
+            weight: 1.0,
+            rules: Cow::Owned(vec![
+                Rule {
+                    ending: "".into(),
+                    counts: Cow::Owned(vec![(0, 50), (1, 50), (2, 100)]),
+                    regular: false,
+                },
+                Rule {
+                    ending: "V".into(),
+                    counts: Cow::Owned(vec![(0, 50), (1, 50)]),
+                    regular: false,
+                },
+            ]),
+        };
+        assert_eq!(
+            bare_v.log_ratios("#disleksi", vowels, "", "", 2.0, &[0, 1, 2]),
+            None
+        );
+        // Missing `"V"` denominator rule abstains rather than falling back to
+        // root and double-counting final `V`/`C`.
+        let missing_v: Cue<'static, u8> = Cue {
+            kind: CueKind::Phrase,
+            weight: 1.0,
+            rules: Cow::Owned(vec![
+                Rule {
+                    ending: "".into(),
+                    counts: Cow::Owned(vec![(0, 50), (1, 50), (2, 100)]),
+                    regular: false,
+                },
+                Rule {
+                    ending: "mV".into(),
+                    counts: Cow::Owned(vec![(0, 2), (1, 48)]),
+                    regular: false,
+                },
+            ]),
+        };
+        assert_eq!(
+            missing_v.log_ratios("#belirtme hali", vowels, "", "i", 2.0, &[0, 1, 2]),
+            None
+        );
+        // Vowel-free `Phrase` cue (`"m"`/`"s"`) applies even via plain `read`.
+        let vowel_free: Choice<'static, u8> = crate::choice! {
+            rules {
+                "" => [0 50, 1 50] regular,
+            }
+            listed {}
+            cues {
+                Phrase 1.0 {
+                    "" => [0 50, 1 50],
+                    "m" => [0 2, 1 48],
+                    "s" => [0 48, 1 2],
+                },
+            }
+        };
+        assert_eq!(vowel_free.read("#cat", 2.0, |_| true)[0].value, 0);
+        assert_eq!(vowel_free.read("#big cat", 2.0, |_| true)[0].value, 1);
     }
 }
