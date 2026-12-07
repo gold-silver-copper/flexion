@@ -76,7 +76,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::Instant;
 
-const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|nonce|bench|inspect> <language> [--relearn] [--ship-only] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [<file>]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] (default: ~/.cache/flexion/sigmorphon2023/<code>.trn and <code>.dev); cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
+const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|nonce|bench|inspect> <language> [--relearn] [--ship-only] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [<file>]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] [--diagnose] (default: ~/.cache/flexion/sigmorphon2023/<code>.trn and <code>.dev); cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
 
 fn main() {
     if let Err(e) = run() {
@@ -155,8 +155,12 @@ fn run() -> Result<(), String> {
             return Err(format!("sig23: unexpected argument {stray}"));
         }
         let path = |f: &str| flag(f).map(PathBuf::from);
-        let (w, c) = (switch("--wiktionary"), switch("--combine"));
-        return sig23::run(name, path("--train"), path("--dev"), path("--out"), w, c);
+        let (w, c, d) = (
+            switch("--wiktionary"),
+            switch("--combine"),
+            switch("--diagnose"),
+        );
+        return sig23::run(name, path("--train"), path("--dev"), path("--out"), w, c, d);
     }
     let lang = flexion_configs::by_name(name).ok_or(format!("no language {name}"))?;
     let percent = |f: &str, default: u8| {

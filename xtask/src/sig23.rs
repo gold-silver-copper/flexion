@@ -291,13 +291,16 @@ fn right(answer: Option<&str>, gold: &str) -> bool {
 struct Learned<'s> {
     cells: BTreeMap<String, usize>,
     grammar: flexion::Grammar<'s, u16, u16, u8>,
+    laws: Vec<flexion_learn::laws::Law>,
 }
 
 /// `cargo xtask sig23 <code>`: train on `train` (default
 /// `~/.cache/flexion/sigmorphon2023/<code>.trn`), score on `dev` (default
 /// `<code>.dev` there), the rows' answers written to `out` if given. With
 /// `wiktionary`, also score system W from the Wiktionary cache, and with
-/// `combine` system C.
+/// `combine` system C. With `diagnose`, print grammar anatomy and a class vs
+/// build error census for System B.
+#[allow(clippy::too_many_arguments)]
 pub fn run(
     code: &str,
     train: Option<PathBuf>,
@@ -305,6 +308,7 @@ pub fn run(
     out: Option<PathBuf>,
     wiktionary: bool,
     combine: bool,
+    diagnose: bool,
 ) -> Result<(), String> {
     if combine && !wiktionary {
         return Err("--combine needs --wiktionary".into());
@@ -408,6 +412,9 @@ pub fn run(
         }
     };
     report("B", &b);
+    if diagnose {
+        diagnose_b(orthography, &learned, &queries, &golds);
+    }
     let w_mapped = wiktionary
         .then(|| {
             let scored = queries.iter().map(|q| q.0);
@@ -620,8 +627,174 @@ fn learn_part<'s>(
         closed: false,
         stated_length: "",
     };
-    let grammar = learn::learn(orthography, &shape, &entries, choose::Settings::default()).grammar;
-    Ok(Learned { cells, grammar })
+    let out = learn::learn(orthography, &shape, &entries, choose::Settings::default());
+    Ok(Learned {
+        cells,
+        grammar: out.grammar,
+        laws: out.laws,
+    })
+}
+
+fn diagnose_b(
+    orthography: flexion::Orthography<'_>,
+    learned: &BTreeMap<&str, Learned<'_>>,
+    inputs: &[Query<'_>],
+    golds: &[String],
+) {
+    use flexion_learn::measure::unmarked;
+    for (part, l) in learned {
+        let g = &l.grammar;
+        let prefixes: Vec<&str> = g
+            .prefixes
+            .as_ref()
+            .map(|p| p.prefixes.iter().map(|x| x.letters.as_ref()).collect())
+            .unwrap_or_default();
+        println!(
+            "  [diag {part}] paradigms={} rules={} laws={} relations={} compounds={} heads={} accent={} marks={} prefixes={:?}",
+            g.paradigms.len(),
+            g.paradigm.rules.len(),
+            l.laws.len(),
+            g.relations.len(),
+            g.compound.as_ref().map_or(0, |c| c.rules.len()),
+            g.heads.words.len(),
+            g.accent.is_some(),
+            g.marks.is_some(),
+            prefixes,
+        );
+    }
+    let known = flexion::Known {
+        forms: &[],
+        inherent: &[],
+        full: true,
+    };
+    type LemmaRow<'a> = (usize, &'a str, String);
+    let mut by_lemma: BTreeMap<(&str, &str), Vec<LemmaRow<'_>>> = BTreeMap::new();
+    let (mut top1, mut top3, mut among, mut any_p) = (0usize, 0usize, 0usize, 0usize);
+    let (mut unseen, mut in_top3, mut in_cand, mut in_other_p) = (0usize, 0usize, 0usize, 0usize);
+    let (mut marks_only, mut accent_only, mut build_gap) = (0usize, 0usize, 0usize);
+    let mut gap_samples: Vec<(String, String, String, String)> = Vec::new();
+    let mut class_samples: Vec<(String, String, String, String, usize)> = Vec::new();
+    for (&(lemma, bundle, raw), gold) in inputs.iter().zip(golds) {
+        let part = bundle.part.as_str();
+        let Some(at) = learned
+            .get(part)
+            .and_then(|l| l.cells.get(&bundle.canonical))
+            .copied()
+        else {
+            unseen += 1;
+            continue;
+        };
+        by_lemma
+            .entry((part, lemma))
+            .or_default()
+            .push((at, raw, nfc(gold)));
+    }
+    let cand_has = |c: &flexion::Candidate<'_>, want: &str| {
+        nfc(&c.form) == want || c.also.iter().any(|a| nfc(a) == want)
+    };
+    for ((part, lemma), rows) in by_lemma {
+        let Some(l) = learned.get(part) else {
+            continue;
+        };
+        let table = l.grammar.table(lemma, &known);
+        let mut misses: Vec<(usize, &str, String, &str)> = Vec::new();
+        for (at, raw, gold_nfc) in rows {
+            let cands = table.get(at).map_or(&[][..], Vec::as_slice);
+            let first = cands.first().map_or("", |c| c.form.as_str());
+            if cands.first().is_some_and(|c| nfc(&c.form) == gold_nfc) {
+                top1 += 1;
+                top3 += 1;
+                among += 1;
+                any_p += 1;
+                continue;
+            }
+            if let Some(r) = cands.iter().position(|c| cand_has(c, &gold_nfc)) {
+                if r < 3 {
+                    top3 += 1;
+                    in_top3 += 1;
+                } else {
+                    in_cand += 1;
+                }
+                among += 1;
+                any_p += 1;
+                if class_samples.len() < 3 {
+                    class_samples.push((
+                        lemma.to_string(),
+                        raw.to_string(),
+                        gold_nfc,
+                        first.to_string(),
+                        r,
+                    ));
+                }
+            } else {
+                misses.push((at, raw, gold_nfc, first));
+            }
+        }
+        if misses.is_empty() {
+            continue;
+        }
+        // Check each paradigm for this lemma without retaining tables across
+        // lemmas; compare accentless letters to match `built_as`'s contract.
+        let mut matched = vec![false; misses.len()];
+        for p in 0..l.grammar.paradigms.len() {
+            if matched.iter().all(|&m| m) {
+                break;
+            }
+            let tbl = l.grammar.built_as(lemma, p);
+            for (slot, (at, _, gold_nfc, _)) in matched.iter_mut().zip(&misses) {
+                if *slot {
+                    continue;
+                }
+                let want = orthography.read(gold_nfc).letters;
+                if tbl
+                    .get(*at)
+                    .is_some_and(|fs| fs.iter().any(|f| nfc(f) == nfc(&want)))
+                {
+                    *slot = true;
+                }
+            }
+        }
+        for (found_p, (_, raw, gold_nfc, first)) in matched.into_iter().zip(misses) {
+            if found_p {
+                any_p += 1;
+                in_other_p += 1;
+            } else if unmarked(&orthography, first) == unmarked(&orthography, &gold_nfc) {
+                marks_only += 1;
+            } else if orthography.read(first).letters == orthography.read(&gold_nfc).letters {
+                accent_only += 1;
+            } else {
+                build_gap += 1;
+                if gap_samples.len() < 3 {
+                    gap_samples.push((
+                        lemma.to_string(),
+                        raw.to_string(),
+                        gold_nfc,
+                        first.to_string(),
+                    ));
+                }
+            }
+        }
+    }
+    let rows = golds.len();
+    let denom = rows.max(1) as f64;
+    let errs = rows.saturating_sub(top1);
+    let class_errs = in_top3 + in_cand + in_other_p;
+    println!(
+        "  [oracle] top1={top1} ({:.1}%) | top3={top3} ({:.1}%) | among={among} ({:.1}%) | any_paradigm={any_p} ({:.1}%)",
+        100.0 * top1 as f64 / denom,
+        100.0 * top3 as f64 / denom,
+        100.0 * among as f64 / denom,
+        100.0 * any_p as f64 / denom,
+    );
+    println!(
+        "  [errors={errs}] CLASS={class_errs} (in_top3={in_top3}, in_cand={in_cand}, other_paradigm={in_other_p}) | MARKS={marks_only} | ACCENT={accent_only} | BUILD_GAP={build_gap} | UNSEEN={unseen}"
+    );
+    for (lem, raw, g, ours, r) in &class_samples {
+        println!("    class(rank {r}): {lem} [{raw}] want {g} got {ours}");
+    }
+    for (lem, raw, g, ours) in &gap_samples {
+        println!("    build_gap:      {lem} [{raw}] want {g} got {ours}");
+    }
 }
 
 #[cfg(test)]
