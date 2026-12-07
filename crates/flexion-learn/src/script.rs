@@ -122,16 +122,52 @@ const BLOCKS: &[(u32, u32)] = &[
 
 impl Script {
     pub fn new(s: &Spelling) -> Script {
+        Self::build(s, "")
+    }
+
+    /// Build a [`Script`] like [`Script::new`], supplying `extra_vowels` when
+    /// `s.vowels` is empty (for example, from [`infer_vowels`]). All vowel,
+    /// case-folding, stress, and length rules run through the same single path.
+    pub fn with_inferred_vowels(s: &Spelling, extra_vowels: &str) -> Script {
+        let extra = if s.vowels.is_empty() {
+            extra_vowels
+        } else {
+            ""
+        };
+        Self::build(s, extra)
+    }
+
+    fn build(s: &Spelling, extra_vowels: &str) -> Script {
         let marks: Vec<char> = s.stress_marks.chars().collect();
-        let base_vowels: Vec<char> = s.vowels.chars().collect();
+        let vowel_source: String = if s.vowels.is_empty() {
+            extra_vowels.to_string()
+        } else {
+            s.vowels.to_string()
+        };
+        let base_vowels: Vec<char> = vowel_source.chars().collect();
         let mut vowels = String::new();
         let mut stressed: Vec<(bool, char, char, u8)> = Vec::new();
         let mut folded: Vec<(char, char)> = s.fold.iter().chain(&s.unmark).copied().collect();
         let mut long = String::new();
         let mut hiatus = String::new();
+        // Scan the standard Unicode blocks plus any explicitly listed/inferred
+        // vowel outside those blocks (e.g. Armenian, Georgian, Hebrew, Arabic)
+        // through the exact same classifier.
+        let in_blocks = |c: char| {
+            let cp = u32::from(c);
+            BLOCKS.iter().any(|&(a, b)| (a..=b).contains(&cp))
+        };
+        let mut extra_chars: Vec<char> = base_vowels
+            .iter()
+            .copied()
+            .filter(|&c| !in_blocks(c))
+            .collect();
+        extra_chars.sort_unstable();
+        extra_chars.dedup();
         for c in BLOCKS
             .iter()
             .flat_map(|&(a, b)| (a..=b).filter_map(char::from_u32))
+            .chain(extra_chars)
         {
             if c.is_uppercase() && s.fold_case {
                 continue;
@@ -156,7 +192,7 @@ impl Script {
             // A vowel: listed, or a listed vowel with marks the language
             // writes on vowels (Greek breathings and length; stress marks).
             let vowel_marks = |m: &char| ignored(m) || stress(m);
-            if !s.vowels.contains(c)
+            if !vowel_source.contains(c)
                 && !(base_vowels.contains(&base) && rest.iter().all(vowel_marks))
             {
                 continue;
@@ -279,6 +315,82 @@ fn compose<'m>(base: char, marks: impl Iterator<Item = &'m char>) -> Option<char
     }
 }
 
+/// Unsupervised vowel discovery (Sukhotin's algorithm) from a corpus of words.
+///
+/// Splits words into contiguous alphabetic runs (avoiding cross-separator
+/// bigrams), folds single-character lowercase mappings, and greedily extracts
+/// letters that co-occur more often with non-vowels than with already-found
+/// vowels. Returns a deterministic sorted string of vowels (including
+/// single-character uppercase counterparts when `!fold_case`).
+pub fn infer_vowels<'a>(words: impl IntoIterator<Item = &'a str>, fold_case: bool) -> String {
+    let mut adj: crate::HashMap<(char, char), i128> = crate::HashMap::default();
+    let mut score: std::collections::BTreeMap<char, i128> = std::collections::BTreeMap::new();
+    for w in words {
+        // Skip all-uppercase acronyms (`DVD`, `TV`) so consonant-only
+        // initialisms don't pollute adjacency counts, while keeping caseless
+        // scripts and normal capitalized words.
+        if w.chars().any(char::is_uppercase) && !w.chars().any(char::is_lowercase) {
+            continue;
+        }
+        for run in w.split(|c: char| !c.is_alphabetic()) {
+            // Lowercase first, then keep only alphabetic characters (prevents
+            // multi-char expansions like `'İ'` -> `'i' + '\u{0307}'` from
+            // inserting combining marks as letters).
+            let cs: Vec<char> = run
+                .chars()
+                .flat_map(char::to_lowercase)
+                .filter(|c| c.is_alphabetic())
+                .collect();
+            for pair in cs.windows(2) {
+                if let [a, b] = *pair
+                    && a != b
+                {
+                    let ab = adj.entry((a, b)).or_default();
+                    *ab = ab.saturating_add(1);
+                    let ba = adj.entry((b, a)).or_default();
+                    *ba = ba.saturating_add(1);
+                    let sa = score.entry(a).or_default();
+                    *sa = sa.saturating_add(1);
+                    let sb = score.entry(b).or_default();
+                    *sb = sb.saturating_add(1);
+                }
+            }
+        }
+    }
+    let mut found: std::collections::BTreeSet<char> = std::collections::BTreeSet::new();
+    while let Some((v, s)) = score
+        .iter()
+        .filter(|(c, _)| !found.contains(*c))
+        .max_by(|(c1, s1), (c2, s2)| s1.cmp(s2).then_with(|| c2.cmp(c1)))
+        .map(|(&c, &s)| (c, s))
+    {
+        if s <= 0 {
+            break;
+        }
+        found.insert(v);
+        for (&c, val) in &mut score {
+            if c != v {
+                let delta = adj.get(&(v, c)).copied().unwrap_or(0).saturating_mul(2);
+                *val = val.saturating_sub(delta);
+            }
+        }
+    }
+    let mut out: std::collections::BTreeSet<char> = found.clone();
+    if !fold_case {
+        for c in found {
+            // Only add 1-to-1 uppercase mappings (skip multi-char expansions
+            // like `'ß' -> "SS"` or `'և' -> "ԵՒ"`).
+            let mut up = c.to_uppercase();
+            if let (Some(u), None) = (up.next(), up.next())
+                && u.is_alphabetic()
+            {
+                out.insert(u);
+            }
+        }
+    }
+    out.into_iter().collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -296,5 +408,65 @@ mod tests {
         // Vowels of Extended-B and -C are found, their capitals folded away.
         assert!(o.is_vowel('ꙋ') && o.is_vowel('ᲂ') && !o.is_vowel('Ꙋ'));
         assert_eq!(o.read("Ꙋмъ").letters, "ꙋмъ");
+    }
+
+    #[test]
+    fn non_block_vowels_survive_and_sukhotin_infers_vowels() {
+        // Armenian (U+0530..U+058F) is outside BLOCKS: listed vowels must not be dropped.
+        let arm = Script::new(&Spelling {
+            fold_case: false,
+            vowels: "աեէըիոօ",
+            ..Spelling::default()
+        });
+        assert!(arm.orthography().is_vowel('ա'));
+        assert!(arm.orthography().is_vowel('ի'));
+        assert!(!arm.orthography().is_vowel('բ'));
+
+        // Unsupervised Sukhotin discovers vowels on CVCV words and ignores uppercase acronyms.
+        let corpus = [
+            "bata", "peto", "miku", "lona", "suri", "tako", "pena", "kumi", "sora", "bemi", "fotu",
+            "gale", "dori", "nusa", "keba", "DVD", "TV",
+        ];
+        let v_folded = infer_vowels(corpus, true);
+        for v in ['a', 'e', 'i', 'o', 'u'] {
+            assert!(v_folded.contains(v), "missing vowel {v} in {v_folded}");
+        }
+        for c in ['b', 't', 'k', 'm', 'n', 's', 'd', 'v'] {
+            assert!(!v_folded.contains(c), "consonant {c} in {v_folded}");
+        }
+        let v_cased = infer_vowels(corpus, false);
+        assert!(v_cased.contains('A') && v_cased.contains('a'));
+        assert!(!v_cased.contains('D') && !v_cased.contains('V'));
+
+        // Lowercasing `'İ'` must not inject U+0307 COMBINING DOT ABOVE as a vowel,
+        // and multi-char uppercase mappings (like `'ß'` -> "SS") must not inject consonants.
+        let dot_vowels = infer_vowels(["İba", "İpe", "İko", "İta", "bİt", "pİk"], false);
+        assert!(!dot_vowels.contains('\u{0307}'), "dot leaked: {dot_vowels}");
+        assert!(dot_vowels.contains('i'));
+        let eszett = infer_vowels(["bßa", "pßo", "kßu", "tßi", "ßab", "ßep"], false);
+        assert!(
+            !eszett.contains('S'),
+            "multi-char uppercase leaked: {eszett}"
+        );
+
+        // `with_inferred_vowels` respects `fold_case` and never overrides configured vowels.
+        let folded_generic = Script::with_inferred_vowels(
+            &Spelling {
+                fold_case: true,
+                ..Spelling::default()
+            },
+            "AEIOUaeiou",
+        );
+        assert!(folded_generic.orthography().is_vowel('a'));
+        assert!(!folded_generic.orthography().is_vowel('A'));
+        let kept = Script::with_inferred_vowels(
+            &Spelling {
+                fold_case: false,
+                vowels: "աեէըիոօ",
+                ..Spelling::default()
+            },
+            "aeiou",
+        );
+        assert!(kept.orthography().is_vowel('ա') && !kept.orthography().is_vowel('a'));
     }
 }
