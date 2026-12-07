@@ -640,15 +640,16 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     ) -> Vec<Vec<Candidate<'_>>> {
         // A reading left unbuilt leaves its tables' slot lookups unwarmed,
         // and malformed slots answer otherwise cold than warm.
-        let indexed_slots = self.indexed_slots();
-        let top1 = top1 && indexed_slots;
         if cells.iter().copied().eq(0..self.cells) {
+            let top1 = top1 && self.indexed_slots();
             return self.table_ordered(lemma, cells, known, None, top1);
         }
         let mut query: Vec<usize> = cells.iter().copied().filter(|&c| c < self.cells).collect();
         if query.is_empty() {
             return vec![Vec::new(); cells.len()];
         }
+        let indexed_slots = self.indexed_slots();
+        let top1 = top1 && indexed_slots;
         // A stressed word may test a listed head's first unsharpened lemma
         // candidate. Keep that cell in the same query as in the full table.
         if !self.heads.is_empty()
@@ -1168,15 +1169,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             // A cell few or no words of the dictionary have is told by analogy.
             let unattested = self.relation(cell).is_some_and(|r| r.analogy.is_some());
             for (n, (inf, classes, built)) in readings.iter_mut().enumerate() {
-                if n == 1 && dominant {
-                    let (sum, best) = (out.iter()).fold((0.0_f32, 0.0_f32), |(s, b), c| {
-                        (s + c.probability, b.max(c.probability))
-                    });
-                    if best >= DOMINANCE_FLOOR
-                        && 2.0 * best > (sum + others) * (1.0 + DOMINANCE_MARGIN)
-                    {
-                        break;
-                    }
+                if n == 1 && dominant && dominates(&out, others) {
+                    break;
                 }
                 let evidence = inf.reading.evidence();
                 // The lemma cell of a word no paradigm fits is the word itself,
@@ -2266,6 +2260,19 @@ fn listed(form: String, probability: f32) -> Candidate<'static> {
     }
 }
 
+/// Whether the first reading's forms `out` leave its first form as it is
+/// and a form more likely than the rest of `out` and `others` (the most
+/// the other readings could add) together could make any other form.
+fn dominates(out: &[Candidate<'_>], others: f32) -> bool {
+    let (sum, best) = (out.iter()).fold((0.0_f32, 0.0_f32), |(s, b), c| {
+        (s + c.probability, b.max(c.probability))
+    });
+    // A first form of none would be dropped, unless another reading adds to it.
+    out.first().is_some_and(|c| c.probability > 0.0)
+        && best >= DOMINANCE_FLOOR
+        && 2.0 * best > (sum + others) * (1.0 + DOMINANCE_MARGIN)
+}
+
 /// `candidate` added to `out`: to the one of the same form, if any.
 fn add<'g>(out: &mut Vec<Candidate<'g>>, candidate: Candidate<'g>) {
     match out.iter_mut().find(|c| c.form == candidate.form) {
@@ -2837,6 +2844,17 @@ mod tests {
         let best = g.table_cells("cat", &last, &known)[0][0].probability;
         assert!(best < DOMINANCE_FLOOR, "{best}");
         assert_eq!(g.projected("cat", &last, &known, true)[0].len(), 2 * KEEP);
+    }
+
+    #[test]
+    fn a_first_form_of_none_is_not_dominated() {
+        // The first reading gives `a` none and `b` most; the second could give
+        // `a` some, which would keep it first unsorted. Without the first
+        // form's check, `b` would dominate both times.
+        let mut out = vec![listed("a".into(), 0.0), listed("b".into(), 0.9)];
+        assert!(!dominates(&out, 0.1));
+        out[0].probability = 0.01;
+        assert!(dominates(&out, 0.1));
     }
 
     #[test]
