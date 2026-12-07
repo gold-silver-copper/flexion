@@ -101,6 +101,8 @@ pub(crate) struct Word {
     key: String,
     /// Its letters as the dictionary writes them (`fōx`).
     pub(crate) letters: String,
+    /// Its lemma's written stress, if any.
+    stress: Option<flexion::Stress>,
     /// Senses of its dictionary entry.
     senses: u16,
     /// How many of the dictionaries have the word.
@@ -123,6 +125,7 @@ impl Word {
         Word {
             key: letters.clone(),
             letters,
+            stress: None,
             senses: 1,
             dictionaries: 1,
             vulgar: false,
@@ -232,9 +235,11 @@ pub fn learn<'s>(
         .filter_map(|i| unique.get(i).map(|&l| l.clone()))
         .collect();
     let letters = |l: &Entry| spelled(&orthography, shape.lemma_cell, &l.full, &l.cells);
+    let stress = |l: &Entry| orthography.read(&l.full).stress;
     let to_word = |l: &Entry| Word {
         key: key(l),
         letters: letters(l),
+        stress: stress(l),
         senses: l.weight,
         vulgar: !l.nameable,
         entry: true,
@@ -520,8 +525,21 @@ pub fn learn<'s>(
             .get(usize::from(p))
             .is_some_and(|x| x.stems(&orthography, word).is_some())
     };
-    let mut paradigm_choice =
-        choose::learn_cued(&paradigm_examples, orthography.vowels, settings, fits);
+    let paradigm_stresses: Vec<String> = if orthography.stress_marks.is_empty() {
+        Vec::new()
+    } else {
+        assigned
+            .iter()
+            .map(|&(w, _)| flexion::stress_tag(&orthography, &w.letters, w.stress))
+            .collect()
+    };
+    let mut paradigm_choice = choose::learn_cued(
+        &paradigm_examples,
+        orthography.vowels,
+        &paradigm_stresses,
+        settings,
+        fits,
+    );
     // Which rules are productive, judged on the commonest words: in the
     // most dictionaries, with the most senses.
     let mut by_commonness: Vec<usize> = (0..assigned.len()).collect();
@@ -1084,9 +1102,9 @@ fn untie(grammar: &mut Grammar<'_, u16, u16, u8>, words: &[Word]) {
     if grammar.accent.is_some() {
         return;
     }
-    let letters: HashMap<&str, &str> = words
+    let by_key: HashMap<&str, (&str, Option<flexion::Stress>)> = words
         .iter()
-        .map(|w| (w.key.as_str(), w.letters.as_str()))
+        .map(|w| (w.key.as_str(), (w.letters.as_str(), w.stress)))
         .collect();
     let mut rules = grammar.paradigm.clone();
     rules.exceptions = Cow::Borrowed(&[]);
@@ -1103,7 +1121,7 @@ fn untie(grammar: &mut Grammar<'_, u16, u16, u8>, words: &[Word]) {
         if counts.get(anchored.as_ref()).is_some_and(|&n| n > 1) || g.heads.inflects(key) {
             return false;
         }
-        let Some(&word) = letters.get(key) else {
+        let Some(&(word, stress)) = by_key.get(key) else {
             return false;
         };
         // Nor one the runtime would inflect as its last part once unlisted:
@@ -1111,13 +1129,26 @@ fn untie(grammar: &mut Grammar<'_, u16, u16, u8>, words: &[Word]) {
         if g.head_unlisted(key, word).is_some() {
             return false;
         }
-        let ruled = rules
-            .read_cued(anchored, g.orthography.vowels, g.smoothing, |_| true)
-            .first()
-            .map(|r| r.value);
-        ruled.is_some_and(|q| {
-            q != *p && g.built_as(word, usize::from(q)) == g.built_as(word, usize::from(*p))
-        })
+        let stress_tag = flexion::stress_tag(&g.orthography, word, stress);
+        let pred = |s: &str| {
+            rules
+                .read_cued_stressed(anchored, g.orthography.vowels, s, g.smoothing, |_| true)
+                .first()
+                .map(|r| r.value)
+        };
+        let matches_p = |q: u16| {
+            q == *p || g.built_as(word, usize::from(q)) == g.built_as(word, usize::from(*p))
+        };
+        let stressed = pred(&stress_tag);
+        let plain = if stress_tag.is_empty() {
+            stressed
+        } else {
+            pred("")
+        };
+        match (stressed, plain) {
+            (Some(qs), Some(qp)) => (qs != *p || qp != *p) && matches_p(qs) && matches_p(qp),
+            _ => false,
+        }
     });
     let mut keep = tied.into_iter().map(|t| !t);
     grammar
@@ -1953,6 +1984,7 @@ fn prefixes<'a>(words: &[Word]) -> (Option<flexion::Prefixes<'a>>, Vec<(String, 
         let mut base = w.clone();
         base.letters = w.letters.chars().skip(n).collect();
         base.key = rest_key;
+        base.stress = None;
         base.entry = false;
         // Its forms without the prefix; a cell with one that isn't, none.
         for (c, forms) in base.cells.iter_mut().enumerate() {
@@ -4630,6 +4662,7 @@ mod tests {
         Word {
             key: key.to_string(),
             letters: key.to_string(),
+            stress: None,
             senses: 1,
             dictionaries: 1,
             vulgar: false,

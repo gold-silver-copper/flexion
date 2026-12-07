@@ -125,16 +125,18 @@ pub fn learn<'a, L: Label + Hash + Ord>(
         exceptions: Cow::Owned(Vec::new()),
         cues: Cow::Borrowed(&[]),
     };
-    collect_exceptions(&mut choice, examples, "", settings.smoothing, &fits);
+    collect_exceptions(&mut choice, examples, "", &[], settings.smoothing, &fits);
     choice
 }
 
 /// Like [`learn`], additionally selecting auxiliary cues ([`CueKind::Start`],
-/// [`CueKind::Cv`], [`CueKind::Vowels`]) via greedy 5-fold cross-validated MDL
-/// bit savings over `fits`-filtered predictions.
+/// [`CueKind::Cv`], [`CueKind::Vowels`], and [`CueKind::Stress`] when
+/// `stresses` are supplied) via greedy 5-fold cross-validated MDL bit savings
+/// over `fits`-filtered predictions.
 pub fn learn_cued<'a, L: Label + Hash + Ord>(
     examples: &[(String, L)],
     vowels: &str,
+    stresses: &[String],
     settings: Settings,
     fits: impl Fn(&str, L) -> bool,
 ) -> Choice<'a, L> {
@@ -152,10 +154,17 @@ pub fn learn_cued<'a, L: Label + Hash + Ord>(
         .find(|r| r.ending.is_empty())
         .map_or(0, |r| r.counts.len());
     if examples.len() >= 12 && n_classes >= 2 {
-        let cues = select_cues(examples, vowels, settings, &fits);
+        let cues = select_cues(examples, vowels, stresses, settings, &fits);
         choice.cues = Cow::Owned(cues);
     }
-    collect_exceptions(&mut choice, examples, vowels, settings.smoothing, &fits);
+    collect_exceptions(
+        &mut choice,
+        examples,
+        vowels,
+        stresses,
+        settings.smoothing,
+        &fits,
+    );
     choice
 }
 
@@ -163,20 +172,41 @@ fn collect_exceptions<'a, L: Label + Ord>(
     choice: &mut Choice<'a, L>,
     examples: &[(String, L)],
     vowels: &str,
+    stresses: &[String],
     smoothing: f32,
     fits: &impl Fn(&str, L) -> bool,
 ) {
-    let mut by_word: BTreeMap<&str, Vec<L>> = BTreeMap::new();
-    for (word, value) in examples {
-        let values = by_word.entry(word.as_str()).or_default();
+    let mut by_word: BTreeMap<&str, (Vec<L>, Vec<&str>)> = BTreeMap::new();
+    for (i, (word, value)) in examples.iter().enumerate() {
+        let stress = stresses.get(i).map_or("", String::as_str);
+        let (values, word_stresses) = by_word.entry(word.as_str()).or_default();
         if !values.contains(value) {
             values.push(*value);
         }
+        if !word_stresses.contains(&stress) {
+            word_stresses.push(stress);
+        }
     }
     let mut exceptions: Vec<(Cow<'a, str>, L)> = Vec::new();
-    for (word, values) in by_word {
-        let read = choice.read_cued(word, vowels, smoothing, |l| fits(word, l));
-        let right = values.len() == 1 && read.first().map(|r| r.value) == values.first().copied();
+    for (word, (values, word_stresses)) in by_word {
+        // Require the rules to predict `word` right under every observed stress
+        // tag AND without stress (`""`), so unaccented callers on known words
+        // do not regress when `CueKind::Stress` is active.
+        let plain_ok = word_stresses.contains(&"")
+            || choice
+                .read_cued_stressed(word, vowels, "", smoothing, |l| fits(word, l))
+                .first()
+                .map(|r| r.value)
+                == values.first().copied();
+        let right = values.len() == 1
+            && plain_ok
+            && word_stresses.iter().all(|&s| {
+                choice
+                    .read_cued_stressed(word, vowels, s, smoothing, |l| fits(word, l))
+                    .first()
+                    .map(|r| r.value)
+                    == values.first().copied()
+            });
         if !right {
             exceptions.extend(
                 values
@@ -197,7 +227,7 @@ fn fold_of(word: &str) -> usize {
 
 fn cue_settings_for(kind: CueKind, settings: Settings) -> Settings {
     match kind {
-        CueKind::Start => settings.detail(),
+        CueKind::Start | CueKind::Stress => settings.detail(),
         CueKind::Cv | CueKind::Vowels => Settings {
             letter_bits: settings.letter_bits.max(0.5),
             ..settings
@@ -209,6 +239,7 @@ fn learn_cue_rules<'a, L: Label + Hash + Ord>(
     kind: CueKind,
     examples: &[(String, L)],
     vowels: &str,
+    stresses: &[String],
     settings: Settings,
 ) -> Vec<Rule<'a, L>> {
     let cue_settings = cue_settings_for(kind, settings);
@@ -231,6 +262,20 @@ fn learn_cue_rules<'a, L: Label + Hash + Ord>(
                 .iter()
                 .map(|(w, l)| (project_cue(kind, w, vowels), *l))
                 .collect();
+            let mut rules = learn_rules(&projected, cue_settings);
+            rules.sort_by(|a, b| flexion::by_ending(&a.ending, &b.ending));
+            rules
+        }
+        CueKind::Stress => {
+            let projected: Vec<(String, L)> = examples
+                .iter()
+                .zip(stresses)
+                .filter(|(_, s)| !s.is_empty())
+                .map(|((_, l), s)| (s.clone(), *l))
+                .collect();
+            if projected.is_empty() {
+                return Vec::new();
+            }
             let mut rules = learn_rules(&projected, cue_settings);
             rules.sort_by(|a, b| flexion::by_ending(&a.ending, &b.ending));
             rules
@@ -308,19 +353,37 @@ fn mcnemar_one_sided_p05(gained: usize, lost: usize) -> bool {
 fn select_cues<'a, L: Label + Hash + Ord>(
     examples: &[(String, L)],
     vowels: &str,
+    stresses: &[String],
     settings: Settings,
     fits: &impl Fn(&str, L) -> bool,
 ) -> Vec<Cue<'a, L>> {
     const FOLDS: usize = 5;
     const WEIGHTS: [f32; 4] = [0.25, 0.5, 0.75, 1.0];
 
+    let has_stress = stresses.len() == examples.len() && {
+        let mut distinct: crate::HashSet<&str> = crate::HashSet::default();
+        for s in stresses {
+            if !s.is_empty() {
+                distinct.insert(s.as_str());
+                if distinct.len() >= 2 {
+                    break;
+                }
+            }
+        }
+        distinct.len() >= 2
+    };
     let folds: Vec<usize> = examples.iter().map(|(w, _)| fold_of(w)).collect();
     // Base 5-fold CV suffix models and per-example filtered log-distributions.
     let mut fold_train: [Vec<(String, L)>; FOLDS] = Default::default();
-    for (ex, &f) in examples.iter().zip(&folds) {
-        for (k, bucket) in fold_train.iter_mut().enumerate() {
+    let mut fold_stresses: [Vec<String>; FOLDS] = Default::default();
+    for (i, (ex, &f)) in examples.iter().zip(&folds).enumerate() {
+        let s = stresses.get(i).map_or("", String::as_str);
+        for (k, (bucket, s_bucket)) in fold_train.iter_mut().zip(&mut fold_stresses).enumerate() {
             if k != f {
                 bucket.push(ex.clone());
+                if has_stress {
+                    s_bucket.push(s.to_string());
+                }
             }
         }
     }
@@ -387,22 +450,27 @@ fn select_cues<'a, L: Label + Hash + Ord>(
         .collect();
 
     let mut accepted: Vec<Cue<'a, L>> = Vec::new();
-    let kinds: &[CueKind] = if vowels.is_empty() {
-        &[CueKind::Start]
-    } else {
-        &[CueKind::Start, CueKind::Cv, CueKind::Vowels]
-    };
-    for &kind in kinds {
-        let full_rules = learn_cue_rules(kind, examples, vowels, settings);
+    let mut kinds: Vec<CueKind> = Vec::with_capacity(4);
+    if has_stress {
+        kinds.push(CueKind::Stress);
+    }
+    kinds.push(CueKind::Start);
+    if !vowels.is_empty() {
+        kinds.push(CueKind::Cv);
+        kinds.push(CueKind::Vowels);
+    }
+    for kind in kinds {
+        let full_rules = learn_cue_rules(kind, examples, vowels, stresses, settings);
         if full_rules.len() <= 1 {
             continue;
         }
         let fold_cues: Vec<Cue<'static, L>> = fold_train
             .iter()
-            .map(|train| Cue {
+            .zip(&fold_stresses)
+            .map(|(train, f_stresses)| Cue {
                 kind,
                 weight: 1.0,
-                rules: Cow::Owned(learn_cue_rules(kind, train, vowels, settings)),
+                rules: Cow::Owned(learn_cue_rules(kind, train, vowels, f_stresses, settings)),
             })
             .collect();
         let deltas: Vec<Option<Vec<f64>>> = examples
@@ -410,10 +478,12 @@ fn select_cues<'a, L: Label + Hash + Ord>(
             .zip(&folds)
             .zip(&decisive_endings)
             .zip(&scores)
-            .map(|((((w, _), &f), ending), sc)| {
+            .enumerate()
+            .map(|(i, ((((w, _), &f), ending), sc))| {
                 let cue = fold_cues.get(f)?;
+                let stress = stresses.get(i).map_or("", String::as_str);
                 let labels: Vec<L> = sc.iter().map(|&(l, _)| l).collect();
-                cue.log_ratios(w, vowels, ending, settings.smoothing, &labels)
+                cue.log_ratios(w, vowels, stress, ending, settings.smoothing, &labels)
             })
             .collect();
         let mut best_for_kind: Option<(f32, f64, Vec<bool>)> = None;
@@ -664,7 +734,7 @@ mod tests {
         ] {
             cv_examples.push((w.to_string(), 0));
         }
-        let c = learn_cued(&cv_examples, vowels, Settings::default(), |_, _| true);
+        let c = learn_cued(&cv_examples, vowels, &[], Settings::default(), |_, _| true);
         assert!(
             c.cues.iter().any(|q| q.kind == CueKind::Cv),
             "cues={:?}",
@@ -683,7 +753,7 @@ mod tests {
             pre_examples.push((format!("#re{stem}ar"), 1));
             pre_examples.push((format!("#de{stem}ar"), 0));
         }
-        let p = learn_cued(&pre_examples, vowels, Settings::default(), |_, _| true);
+        let p = learn_cued(&pre_examples, vowels, &[], Settings::default(), |_, _| true);
         assert!(
             p.cues.iter().any(|q| q.kind == CueKind::Start),
             "cues={:?}",
@@ -691,6 +761,67 @@ mod tests {
         );
         assert_eq!(p.read_cued("#rexomar", vowels, 2.0, |_| true)[0].value, 1);
         assert_eq!(p.read_cued("#dexomar", vowels, 2.0, |_| true)[0].value, 0);
+
+        // Stress-driven class: all words share `-os` ending, ultima stress
+        // (`a0`) takes 0, antepenult (`a2`) takes 1 -> `learn_cued` discovers
+        // `CueKind::Stress`.
+        let mut st_examples: Vec<(String, u16)> = Vec::new();
+        let mut st_tags: Vec<String> = Vec::new();
+        for stem in [
+            "bata", "kelo", "muri", "pase", "tolu", "naba", "dero", "fiki", "gome", "havu", "jipa",
+            "suto",
+        ] {
+            st_examples.push((format!("#{stem}os"), 0));
+            st_tags.push("a0".to_string());
+            st_examples.push((format!("#a{stem}os"), 1));
+            st_tags.push("a2".to_string());
+        }
+        let s = learn_cued(
+            &st_examples,
+            vowels,
+            &st_tags,
+            Settings::default(),
+            |_, _| true,
+        );
+        assert!(
+            s.cues.iter().any(|q| q.kind == CueKind::Stress),
+            "cues={:?}",
+            s.cues
+        );
+        assert_eq!(
+            s.read_cued_stressed("#xamos", vowels, "a0", 2.0, |_| true)[0].value,
+            0
+        );
+        assert_eq!(
+            s.read_cued_stressed("#xamos", vowels, "a2", 2.0, |_| true)[0].value,
+            1
+        );
+        // Known training word retains its class even when stress is omitted.
+        assert_eq!(s.read_cued("#abataos", vowels, 2.0, |_| true)[0].value, 1);
+
+        // Mismatched `stresses` length gracefully skips Stress cue without panicking.
+        let short_tags = vec!["a0".to_string(), "a2".to_string()];
+        let m = learn_cued(
+            &st_examples,
+            vowels,
+            &short_tags,
+            Settings::default(),
+            |_, _| true,
+        );
+        assert!(!m.cues.iter().any(|q| q.kind == CueKind::Stress));
+
+        // Sparse stress tags (some folds have zero stressed training rows) do
+        // not panic.
+        let mut sparse_tags = vec![String::new(); st_examples.len()];
+        sparse_tags[0] = "a0".to_string();
+        sparse_tags[1] = "a2".to_string();
+        let _ = learn_cued(
+            &st_examples,
+            vowels,
+            &sparse_tags,
+            Settings::default(),
+            |_, _| true,
+        );
 
         // Exact one-sided McNemar gate rejects 4-0 (p = 0.0625) and 39-25
         // (p = 0.0517), while accepting 5-0 (p = 0.03125) and 40-24 (p = 0.030).

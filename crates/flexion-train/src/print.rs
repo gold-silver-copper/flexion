@@ -1545,6 +1545,7 @@ fn choice_macro<L: flexion::Label>(
                 flexion::CueKind::Start => "Start",
                 flexion::CueKind::Cv => "Cv",
                 flexion::CueKind::Vowels => "Vowels",
+                flexion::CueKind::Stress => "Stress",
             };
             let _ = writeln!(s, "        {kind} {:?} {{", cue.weight);
             for r in cue.rules.iter() {

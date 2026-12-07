@@ -328,6 +328,51 @@ pub fn position(orthography: &Orthography<'_>, letters: &str, stress: Stress) ->
     }
 }
 
+/// Compact ASCII tag for a word's written stress: `"{kind}{from_end}"`, where
+/// `from_end` is syllables (or vowels without [`Prosody`]) from the end
+/// (capped at 9) and `kind` is `'a' + stress.kind.min(25)`, or empty when
+/// `stress` is `None`, out of bounds for `letters`/`orthography`, or the word
+/// is a phrase. Read from the end ([`crate::Side::End`]), 1-char rules
+/// (`"0"`, `"1"`, `"2"`) match syllable distance regardless of accent kind
+/// while 2-char rules (`"a0"`, `"b0"`) also distinguish accent kind (e.g.
+/// acute vs circumflex).
+pub fn tag(orthography: &Orthography<'_>, letters: &str, stress: Option<Stress>) -> String {
+    let Some(g) = stress else {
+        return String::new();
+    };
+    if letters.contains(' ') {
+        return String::new();
+    }
+    let kinds = orthography.stress_marks.chars().count();
+    if usize::from(g.kind) >= kinds {
+        return String::new();
+    }
+    let vowels = orthography.vowel_count(letters);
+    if vowels == 0 || usize::from(g.vowel) >= vowels {
+        return String::new();
+    }
+    let (n, pos) = match &orthography.prosody {
+        Some(p) => {
+            let syllables = p.syllables(orthography, letters, false);
+            let n = syllables.len();
+            if n == 0 {
+                return String::new();
+            }
+            // Each syllable spans vowels from the previous syllable's carrier
+            // through `s.vowel`, so the first syllable with `g.vowel <= s.vowel`
+            // contains `g.vowel` (including either vowel of a diphthong).
+            let Some(pos) = syllables.iter().position(|s| g.vowel <= s.vowel) else {
+                return String::new();
+            };
+            (n, pos)
+        }
+        None => (vowels, usize::from(g.vowel)),
+    };
+    let from_end = n.saturating_sub(1).saturating_sub(pos).min(9);
+    let kind = char::from(b'a' + g.kind.min(25));
+    format!("{kind}{from_end}")
+}
+
 /// The accent of a form, `letters`, whose ending starts at byte `ending`
 /// and says `finals`, placed by `place`; `stem` is the position (see
 /// [`position`]) the lemma accents. None on a phrase: its words write their
@@ -543,5 +588,48 @@ mod tests {
         };
         let s = place(&GREEK, "θεου", "θε".len(), genitive, Place::Ending, 0);
         assert_eq!(GREEK.write("θεου", s, crate::Casing::Lower), "θεοῦ");
+
+        // Stress tags encode accent kind + syllable distance from the end.
+        let tag_of = |w: &str| {
+            let r = GREEK.read(w);
+            tag(&GREEK, &r.letters, r.stress)
+        };
+        assert_eq!(tag_of("πλαστικός"), "a0");
+        assert_eq!(tag_of("ἀδάπανος"), "a2");
+        assert_eq!(tag_of("δῶρον"), "b1");
+        assert_eq!(tag_of("παιδεύω"), "a1");
+        assert_eq!(tag_of("θεοῦ"), "b0");
+        assert_eq!(tag_of("πλαστικος"), "");
+        assert_eq!(tag_of("λελυμένος ὦ"), "");
+        assert_eq!(tag(&GREEK, "", Some(Stress { vowel: 0, kind: 0 })), "");
+        assert_eq!(tag(&GREEK, "πτ", Some(Stress { vowel: 0, kind: 0 })), "");
+        // Both vowels of a non-initial diphthong (`ευ` in `παιδευω`) map to
+        // syllable 1 (`a1`), not the preceding syllable (`a2`).
+        assert_eq!(
+            tag(&GREEK, "παιδευω", Some(Stress { vowel: 2, kind: 0 })),
+            "a1"
+        );
+        assert_eq!(
+            tag(&GREEK, "παιδευω", Some(Stress { vowel: 3, kind: 0 })),
+            "a1"
+        );
+        // Out-of-bounds vowel or kind returns empty instead of fabricating `"a0"`.
+        assert_eq!(tag(&GREEK, "θεος", Some(Stress { vowel: 9, kind: 0 })), "");
+        assert_eq!(tag(&GREEK, "θεος", Some(Stress { vowel: 0, kind: 9 })), "");
+        // Non-prosody orthography: vowel count, bounds, and >9 clamping.
+        let plain = Orthography {
+            vowels: "aeiou",
+            stress_marks: "\u{301}",
+            ..Orthography::default()
+        };
+        assert_eq!(
+            tag(&plain, "abecidofu", Some(Stress { vowel: 1, kind: 0 })),
+            "a3"
+        );
+        assert_eq!(tag(&plain, "a", Some(Stress { vowel: 5, kind: 0 })), "");
+        assert_eq!(
+            tag(&plain, "aaaaaaaaaaaa", Some(Stress { vowel: 0, kind: 0 })),
+            "a9"
+        );
     }
 }

@@ -828,17 +828,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // A word typed without some of its marks: as listed (even typed in
         // full: the dictionary's headword may leave off marks its forms
         // have), or as its letters say.
-        let mut spelled = 1.0;
-        let mut otherwise = Vec::new();
-        match (self.spelling(&word.letters, &key), &self.marks) {
-            (Some(letters), _) => word.letters = letters.to_string(),
-            (None, Some(marks)) if !known.full => {
-                let o = &self.orthography;
-                ((word.letters, spelled), otherwise) =
-                    restorations(o, marks, self.smoothing, &word.letters, &key);
-            }
-            (None, _) => {}
-        }
+        let (letters, spelled, otherwise) = self.resolve_spelling(&word.letters, &key, known.full);
+        word.letters = letters;
         let casing = if self.capitalized {
             Casing::Title
         } else if !self.orthography.lowercase {
@@ -926,13 +917,14 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             .iter()
             .map(|&(c, f)| (c, self.orthography.read(f).letters))
             .collect();
-        let mut inflections = self.inflections(&word.letters, &key, known);
+        let stress_tag = crate::stress::tag(&self.orthography, &word.letters, word.stress);
+        let mut inflections = self.inflections(&word.letters, &key, &stress_tag, known);
         if inflections.is_empty() {
             let none = Known {
                 forms: &[],
                 ..*known
             };
-            inflections = self.inflections(&word.letters, &key, &none);
+            inflections = self.inflections(&word.letters, &key, &stress_tag, &none);
         }
         // Track whether any paradigm matched the lemma's exact letters: when
         // not, the lemma cell always preserves the word as typed.
@@ -957,7 +949,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 .map(|par| pattern::bind_by(par.lemma.as_ref(), &word.letters, same_base))
                 .collect();
             inflections = self.select_inflections_with(
-                &key,
+                (&key, &stress_tag),
                 None,
                 known.inherent,
                 None,
@@ -1772,16 +1764,34 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             .collect()
     }
 
+    /// Resolve primary spelling (listed spelling or predicted mark restoration
+    /// when `!full`), its probability, and alternative restorations.
+    fn resolve_spelling(
+        &self,
+        letters: &str,
+        key: &str,
+        full: bool,
+    ) -> (String, f32, Vec<(String, f32)>) {
+        match (self.spelling(letters, key), &self.marks) {
+            (Some(listed), _) => (listed.to_string(), 1.0, Vec::new()),
+            (None, Some(marks)) if !full => {
+                let ((primary, p), others) =
+                    restorations(&self.orthography, marks, self.smoothing, letters, key);
+                (primary, p, others)
+            }
+            (None, _) => (letters.to_string(), 1.0, Vec::new()),
+        }
+    }
+
     /// The paradigms `lemma` can follow, likeliest first, each with how
     /// sure and why, given what the caller knows.
     pub fn readings(&self, lemma: &str, known: &Known<'_>) -> Vec<Reading<'_, 'a, P>> {
-        let mut letters = self.orthography.read(lemma).letters;
-        let key = self.orthography.key(&letters);
-        if let Some(listed) = self.spelling(&letters, &key) {
-            letters = listed.to_string();
-        }
+        let word = self.orthography.read(lemma);
+        let key = self.orthography.key(&word.letters);
+        let (letters, _, _) = self.resolve_spelling(&word.letters, &key, known.full);
+        let stress_tag = crate::stress::tag(&self.orthography, &letters, word.stress);
         let mut readings: Vec<Reading<'_, 'a, P>> = self
-            .inflections(&letters, &key, known)
+            .inflections(&letters, &key, &stress_tag, known)
             .into_iter()
             .map(|i| i.reading)
             .collect();
@@ -1881,20 +1891,29 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let group_ok: Vec<std::cell::Cell<Option<bool>>> = (0..lemma_groups)
             .map(|_| std::cell::Cell::new(None))
             .collect();
-        self.select_inflections(letters, key, Some(blends), &[], Some(limit), |idx, p| {
-            if let Some(slot) = lemma_group.get(idx).and_then(|&g| group_ok.get(g)) {
-                return slot.get().unwrap_or_else(|| {
-                    let ok = if p.lemma.as_ref() == "~" {
-                        !letters.is_empty()
-                    } else {
-                        p.stems(&self.orthography, letters).is_some()
-                    };
-                    slot.set(Some(ok));
-                    ok
-                });
-            }
-            p.stems(&self.orthography, letters).is_some()
-        })
+        // Reverse analysis starts from a surface form without a known lemma
+        // stress, so `CueKind::Stress` abstains (`""`).
+        self.select_inflections(
+            letters,
+            (key, ""),
+            Some(blends),
+            &[],
+            Some(limit),
+            |idx, p| {
+                if let Some(slot) = lemma_group.get(idx).and_then(|&g| group_ok.get(g)) {
+                    return slot.get().unwrap_or_else(|| {
+                        let ok = if p.lemma.as_ref() == "~" {
+                            !letters.is_empty()
+                        } else {
+                            p.stems(&self.orthography, letters).is_some()
+                        };
+                        slot.set(Some(ok));
+                        ok
+                    });
+                }
+                p.stems(&self.orthography, letters).is_some()
+            },
+        )
     }
 
     /// The paradigms the word `letters` (looked up as `key`) can follow,
@@ -1905,6 +1924,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         &'g self,
         letters: &'w str,
         key: &str,
+        stress: &str,
         known: &Known<'_>,
     ) -> Vec<Inflection<'g, 'a, 'w, P>> {
         let inherent = known.inherent;
@@ -1926,7 +1946,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         .is_some_and(|(forms, ..)| forms.iter().any(|(f, _)| f == form))
             })
         };
-        self.select_inflections(letters, key, None, inherent, None, |_, p| {
+        self.select_inflections(letters, (key, stress), None, inherent, None, |_, p| {
             let Some(stems) = p.stems(&self.orthography, letters) else {
                 return false;
             };
@@ -1945,20 +1965,20 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     fn select_inflections<'g, 'w>(
         &'g self,
         letters: &'w str,
-        key: &str,
+        key_stress: (&str, &str),
         blends: Option<&[Vec<(usize, f64)>]>,
         inherent: &[(u8, u8)],
         limit: Option<usize>,
         agrees: impl Fn(usize, &Paradigm<'a>) -> bool,
     ) -> Vec<Inflection<'g, 'a, 'w, P>> {
-        self.select_inflections_with(key, blends, inherent, limit, agrees, |_, p| {
+        self.select_inflections_with(key_stress, blends, inherent, limit, agrees, |_, p| {
             p.stems(&self.orthography, letters)
         })
     }
 
     fn select_inflections_with<'g, 'w>(
         &'g self,
-        key: &str,
+        (key, stress): (&str, &str),
         blends: Option<&[Vec<(usize, f64)>]>,
         inherent: &[(u8, u8)],
         limit: Option<usize>,
@@ -1976,6 +1996,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let mut readings = self.paradigm.read_with_cues(
             &end_key,
             self.orthography.vowels,
+            stress,
             self.smoothing,
             blends,
             fits,
@@ -3195,5 +3216,115 @@ mod tests {
             g_head.candidates("ABCRV", 1, &Known::default())[0].form,
             "ABCRVed"
         );
+    }
+
+    #[test]
+    fn stress_cue_guides_readings_and_candidates_and_aligns_with_mark_restoration() {
+        let prosody = crate::Prosody {
+            diphthongs: &["αι", "ει", "οι", "υι", "αυ", "ευ", "ου", "ηυ"],
+            hiatus: "ϊϋ",
+            long: "ηω",
+            short_finals: &["αι", "οι"],
+            short_endings: &[],
+            acute: 0,
+            circumflex: 1,
+        };
+        let orthography = Orthography {
+            lowercase: true,
+            vowels: "αεηιουωϊϋ",
+            stress_marks: "\u{301}\u{342}",
+            stressed: &[('ά', 'α', 0), ('ό', 'ο', 0)],
+            folded: &[('ϊ', 'ι'), ('ϋ', 'υ')],
+            prosody: Some(prosody),
+            ..Orthography::default()
+        };
+        // Two paradigms sharing `~ος`: p0 (ultima-stressed, fem `-η`) and
+        // p1 (antepenult-stressed, fem `-ος`).
+        let p0 = Paradigm {
+            name: Cow::Borrowed("p0"),
+            words: 50,
+            stems: Cow::Borrowed(""),
+            lemma: Cow::Borrowed("~ος"),
+            parent: None,
+            reads: None,
+            affix: None,
+            table: Cow::Borrowed("~ος\t~η\t"),
+            inherent: Cow::Borrowed(&[]),
+        };
+        let p1 = Paradigm {
+            name: Cow::Borrowed("p1"),
+            words: 30,
+            stems: Cow::Borrowed(""),
+            lemma: Cow::Borrowed("~ος"),
+            parent: None,
+            reads: None,
+            affix: None,
+            table: Cow::Borrowed("~ος\t~ος\t"),
+            inherent: Cow::Borrowed(&[]),
+        };
+        let paradigm: Choice<'static, u8> = crate::choice! {
+            rules {
+                "" => [0 50, 1 30] regular,
+                "ος" => [0 50, 1 30] regular,
+            }
+            listed {}
+            cues {
+                Stress 1.0 {
+                    "" => [0 50, 1 30],
+                    "0" => [0 48, 1 2],
+                    "2" => [0 2, 1 48],
+                },
+            }
+        };
+        // Mark restoration predicts diaeresis `ϊ` on `ι` in `αϊ` (splitting a
+        // diphthong after the stressed vowel, shifting `a1` -> `a2`).
+        let marks = crate::Marks {
+            rules: Choice {
+                side: Side::Start,
+                rules: Cow::Owned(vec![
+                    crate::choice::Rule {
+                        ending: "".into(),
+                        counts: Cow::Owned(vec![('ι', 10)]),
+                        regular: true,
+                    },
+                    crate::choice::Rule {
+                        ending: "αι".into(),
+                        counts: Cow::Owned(vec![('ϊ', 20)]),
+                        regular: true,
+                    },
+                ]),
+                exceptions: Cow::Borrowed(&[]),
+                cues: Cow::Borrowed(&[]),
+            },
+            roots: Cow::Borrowed(&[]),
+            part: Cow::Borrowed(""),
+        };
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            orthography,
+            paradigms: Cow::Owned(vec![p0, p1]),
+            paradigm,
+            marks: Some(marks),
+            ..Grammar::bare(2)
+        };
+        let full = Known {
+            full: true,
+            ..Known::default()
+        };
+        // Accented antepenult picks p1 (`~ος`), oxytone picks p0 (`~η`),
+        // unaccented falls back to the base prior p0 (`~η`).
+        assert_eq!(g.readings("καλος", &full)[0].value, 0);
+        assert_eq!(g.readings("καλός", &full)[0].value, 0);
+        assert_eq!(g.readings("άκαλος", &full)[0].value, 1);
+        assert_eq!(g.candidates("άκαλος", 1, &full)[0].form, "ακαλος");
+        assert_eq!(g.candidates("καλός", 1, &full)[0].form, "καλη");
+        // With predicted hiatus restoration (`full: false`), `βάιος` -> `βάϊος`
+        // splits the diphthong `αι`, shifting stress from `a1` to `a2`;
+        // `readings` and `candidates` agree on p0 under `full: true` and on p1
+        // under `full: false`.
+        let restored = Known::default();
+        assert_eq!(g.readings("βάιος", &full)[0].value, 0);
+        assert_eq!(g.candidates("βάιος", 1, &full)[0].form, "βαιη");
+        assert_eq!(g.readings("βάιος", &restored)[0].value, 1);
+        assert_eq!(g.candidates("βάιος", 1, &restored)[0].form, "βαϊος");
     }
 }
