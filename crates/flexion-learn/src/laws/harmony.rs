@@ -766,60 +766,117 @@ pub(super) fn learn<'s>(
         }
         chosen.retain(|_, (k, _)| !idle.contains(k));
     }
-    // Propagate surviving non-copy harmony classes to paradigms that had no
-    // same-shape twin in training (e.g. a low-resource singleton declension
-    // that only saw back-vowel words), where another paradigm already uses
-    // the class in the same cell at the same suffix slot and this paradigm's
-    // own words obey it.
-    let is_copy_class = |class: &Class| class.map.iter().all(|(t, v)| t.is_none_or(|t| t == *v));
-    let mut cell_slots: BTreeMap<(usize, usize, Option<char>), BTreeSet<usize>> = BTreeMap::new();
+    // Propagate surviving non-copy harmony classes to singleton-shape
+    // paradigms that had no same-shape twin in training (e.g. a low-resource
+    // declension that only saw back-vowel words), where another paradigm in
+    // the same cell already uses the class at the same suffix context (head,
+    // up to two preceding chars, and normalized trailing suffix) and this
+    // paradigm's own words obey it.
+    let copy = |class: &Class| class.map.iter().all(|(t, v)| t.is_none_or(|t| t == *v));
+    let normalize_char =
+        |p: usize, c: usize, pos: usize, ch: char, chosen: &BTreeMap<Spot, (usize, u32)>| {
+            chosen
+                .get(&(p, c, pos))
+                .and_then(|&(k, _)| u32::try_from(k).ok())
+                .and_then(|k| char::from_u32(0xE000 + k))
+                .unwrap_or(ch)
+        };
+    type SlotKey<'h> = (usize, &'h str, bool, Vec<char>, Vec<char>);
+    let mut cell_slots: BTreeMap<SlotKey<'_>, BTreeSet<usize>> = BTreeMap::new();
     for (&(p, c, at), &(k, _)) in &chosen {
-        if classes.get(k).is_some_and(is_copy_class) {
+        if classes.get(k).is_some_and(copy) {
             continue;
         }
-        let Some(Some((_, end))) = usual.get(p).and_then(|u| u.get(c)) else {
+        let Some(Some((head, end))) = usual.get(p).and_then(|u| u.get(c)) else {
             continue;
         };
-        let tail_len = end.len().saturating_sub(at);
-        let prev = at.checked_sub(1).and_then(|i| end.get(i).copied());
-        cell_slots.entry((c, tail_len, prev)).or_default().insert(k);
+        let left_start = at.saturating_sub(2);
+        let left_ctx: Vec<char> = end
+            .get(left_start..at)
+            .unwrap_or_default()
+            .iter()
+            .enumerate()
+            .map(|(off, &ch)| normalize_char(p, c, left_start + off, ch, &chosen))
+            .collect();
+        let tail_ctx: Vec<char> = end
+            .get(at + 1..)
+            .unwrap_or_default()
+            .iter()
+            .enumerate()
+            .map(|(off, &ch)| normalize_char(p, c, at + 1 + off, ch, &chosen))
+            .collect();
+        cell_slots
+            .entry((c, head.as_str(), at == 0, left_ctx, tail_ctx))
+            .or_default()
+            .insert(k);
     }
-    let mut propagated: Vec<(Spot, (usize, u32))> = Vec::new();
+    let mut propagated: Vec<(Spot, (usize, u32), Vec<Example>)> = Vec::new();
     for (p, par) in paradigms.iter().enumerate() {
         let Some(ps_usual) = usual.get(p) else {
             continue;
         };
+        let par_shape = shape(&par.lemma);
         for (c, entry) in ps_usual.iter().enumerate() {
             let Some((head, end)) = entry else { continue };
+            // Restrict strictly to singleton-shape groups for this cell so
+            // multi-paradigm invariant endings are never rewritten.
+            let singleton = groups
+                .get(&(par_shape.clone(), c, head.as_str(), end.len()))
+                .is_some_and(|ps| ps.len() == 1);
+            if !singleton {
+                continue;
+            }
             for (at, &letter) in end.iter().enumerate() {
                 if chosen.contains_key(&(p, c, at)) || given(p, end, at) {
                     continue;
                 }
-                let tail_len = end.len().saturating_sub(at);
-                let prev = at.checked_sub(1).and_then(|i| end.get(i).copied());
-                let Some(ks) = cell_slots.get(&(c, tail_len, prev)) else {
+                let left_start = at.saturating_sub(2);
+                let left_ctx: Vec<char> = end
+                    .get(left_start..at)
+                    .unwrap_or_default()
+                    .iter()
+                    .enumerate()
+                    .map(|(off, &ch)| normalize_char(p, c, left_start + off, ch, &chosen))
+                    .collect();
+                let tail_ctx: Vec<char> = end
+                    .get(at + 1..)
+                    .unwrap_or_default()
+                    .iter()
+                    .enumerate()
+                    .map(|(off, &ch)| normalize_char(p, c, at + 1 + off, ch, &chosen))
+                    .collect();
+                let Some(ks) = cell_slots.get(&(c, head.as_str(), at == 0, left_ctx, tail_ctx))
+                else {
                     continue;
                 };
                 let ending: String = end.iter().collect();
                 let spelling = format!("{head}~{ending}");
-                let befores: Vec<String> = members
-                    .get(p)
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|&w| {
-                        let word = words.get(w)?;
-                        let form = word.forms.get(c)?.as_ref()?;
-                        let stems = par.stems(orthography, word.letters)?;
-                        if pattern::fill(&spelling, &stems) != *form {
-                            return None;
-                        }
-                        let places: Vec<usize> = form.char_indices().map(|(i, _)| i).collect();
-                        let byte = (places.len() + at)
-                            .checked_sub(end.len())
-                            .and_then(|idx| places.get(idx))?;
-                        Some(form.get(..*byte)?.to_string())
-                    })
-                    .collect();
+                let mut exs: Vec<Example> = Vec::new();
+                let mut befores: Vec<String> = Vec::new();
+                for &w in members.get(p).into_iter().flatten() {
+                    let Some(word) = words.get(w) else { continue };
+                    let Some(Some(form)) = word.forms.get(c) else {
+                        continue;
+                    };
+                    let Some(stems) = par.stems(orthography, word.letters) else {
+                        continue;
+                    };
+                    if pattern::fill(&spelling, &stems) != *form {
+                        continue;
+                    }
+                    let places: Vec<usize> = form.char_indices().map(|(i, _)| i).collect();
+                    let Some(&byte) = (places.len() + at)
+                        .checked_sub(end.len())
+                        .and_then(|idx| places.get(idx))
+                    else {
+                        continue;
+                    };
+                    let Some(before) = form.get(..byte) else {
+                        continue;
+                    };
+                    exs.push((w, byte));
+                    befores.push(before.to_string());
+                }
                 if befores.is_empty() {
                     continue;
                 }
@@ -830,17 +887,24 @@ pub(super) fn learn<'s>(
                         .filter(|b| class.value(b) != Some(letter))
                         .count();
                     #[allow(clippy::cast_precision_loss)]
-                    let ok = wrong as f64 <= BREAKS * befores.len() as f64;
+                    let ok = if befores.len() < MIN_WORDS {
+                        wrong == 0
+                    } else {
+                        wrong as f64 <= BREAKS * befores.len() as f64
+                    };
                     ok.then(|| (k, u32::try_from(wrong).unwrap_or(u32::MAX)))
                 });
                 if let Some(f) = fits {
-                    propagated.push(((p, c, at), f));
+                    propagated.push(((p, c, at), f, exs));
                 }
             }
         }
     }
-    for (spot, f) in propagated {
+    let mut propagated_spots: BTreeSet<Spot> = BTreeSet::new();
+    for (spot, f, exs) in propagated {
         chosen.insert(spot, f);
+        propagated_spots.insert(spot);
+        examples.entry(spot).or_default().extend(exs);
     }
     // The class letters: a letter of the class written as a capital (the
     // commonest first), or another Latin capital, none a word writes. A
@@ -856,7 +920,6 @@ pub(super) fn learn<'s>(
     // Copies are named after the other classes (those have their own
     // letters' capitals); a copy of the vowel before it is `V`, as grammars
     // write it.
-    let copy = |class: &Class| class.map.iter().all(|(t, v)| t.is_none_or(|t| t == *v));
     let mut order: Vec<usize> = (0..classes.len()).collect();
     order.sort_by_key(|&k| classes.get(k).is_some_and(copy));
     let mut names: Vec<Option<char>> = vec![None; classes.len()];
@@ -922,6 +985,11 @@ pub(super) fn learn<'s>(
                         }
                     } else {
                         for &(at, name, class) in &here {
+                            if i > 0 && propagated_spots.contains(&(p, c, at)) {
+                                // Only variant 0 was validated by singleton
+                                // propagation; leave alternative spellings literal.
+                                continue;
+                            }
                             if let Some(l) = e.get_mut(at).filter(|l| class.letters.contains(l)) {
                                 *l = name;
                             }
@@ -1100,7 +1168,8 @@ fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<ch
             let mut predicted: BTreeMap<char, u32> = BTreeMap::new();
             for (t, counts) in &by {
                 if let Some(&v) = map.get(t).or_else(|| map.get(&None)) {
-                    *predicted.entry(v).or_default() += counts.values().sum::<u32>();
+                    // Count observations that actually match the predicted output.
+                    *predicted.entry(v).or_default() += counts.get(&v).copied().unwrap_or(0);
                 }
             }
             let supported_outputs = predicted
@@ -1191,11 +1260,11 @@ fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<ch
             .map(|by| by.get(&None).and_then(commonest))
             .collect()
     };
-    let bys = after(&tier);
+    let mut cur_bys = after(&tier);
     let mut order: Vec<(u32, char)> = tier
         .iter()
         .map(|&t| {
-            let n = bys
+            let n = cur_bys
                 .iter()
                 .filter_map(|by| by.get(&Some(t)))
                 .flat_map(|v| v.values());
@@ -1203,8 +1272,8 @@ fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<ch
         })
         .collect();
     order.sort_unstable();
-    let mut errors = wrong(&bys);
-    let mut none = default(&bys);
+    let mut errors = wrong(&cur_bys);
+    let mut none = default(&cur_bys);
     for (_, t) in order.into_iter().filter(|_| !copy) {
         let mut fewer = tier.clone();
         fewer.remove(&t);
@@ -1215,17 +1284,19 @@ fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<ch
             continue;
         }
         let e = wrong(&bys);
-        // On a vowel tier, keep decided vowels whose value happens to match the
-        // default on monomorphemic training words (e.g. Finnish `ä, ö, y` when
-        // `none → ä`); drop a vowel only if removing it strictly cuts errors
-        // (a neutral vowel that survived `undecided` on a small sample).
-        let better = if vowels && vowel(t) {
+        // On a vowel tier, keep attested decided vowels whose value happens to
+        // match the default on monomorphemic training words (e.g. Finnish
+        // `ä, ö, y` when `none → ä`); drop an attested vowel only if removing
+        // it strictly cuts errors, while still dropping unattested vowels so
+        // they cannot shadow real triggers.
+        let attested = cur_bys.iter().any(|by| by.contains_key(&Some(t)));
+        let better = if vowels && vowel(t) && attested {
             e < errors
         } else {
             e <= errors
         };
         if better {
-            (tier, errors, none) = (fewer, e, now);
+            (tier, cur_bys, errors, none) = (fewer, bys, e, now);
         }
     }
     // The blockers: consonants back on a tier of vowels where their words
@@ -1282,9 +1353,10 @@ fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<ch
         }
     }
     // A law is along a tier where a letter further back than the one just
-    // before decides most places, and for at least two distinct output values
-    // (preventing a purely stem-edge consonant alternation like Russian
-    // `к+ы → к+и` from passing as vowel harmony behind non-local defaults).
+    // before decides most places overall, and at least two distinct output
+    // values are decided non-adjacently (`!just`, allowing privative /
+    // neutral-only defaults while rejecting purely stem-edge consonant
+    // alternations like Russian `к+ы → к+и`).
     let all = pools.iter().flat_map(|p| &p.learned);
     let mut by_val: BTreeMap<char, (usize, usize)> = BTreeMap::new();
     let (far, n) = all.fold((0usize, 0usize), |(far, n), (before, at, _)| {
@@ -1294,11 +1366,11 @@ fn fit(pools: &[&Pool<'_>], vowel: &dyn Fn(char) -> bool) -> Option<(BTreeSet<ch
             .is_some_and(|c| tier.contains(&c));
         let back = !just && nearest(before, &tier).is_some();
         let entry = by_val.entry(*at).or_default();
-        entry.0 += usize::from(back);
+        entry.0 += usize::from(!just);
         entry.1 += 1;
         (far + usize::from(back), n + 1)
     });
-    let far_values = by_val.values().filter(|&&(f, m)| 2 * f > m).count();
+    let far_values = by_val.values().filter(|&&(nl, m)| 2 * nl > m).count();
     if tier.is_empty() || (!copy && ((local && !vowels) || 2 * far <= n || far_values < 2)) {
         return None;
     }
@@ -1580,8 +1652,11 @@ mod tests {
             }
         }
         // A singleton-shape paradigm (`~`, no front-vowel twin in training)
-        // sharing the `-ilta` suffix in cell 1.
+        // with a matching `-ilta` suffix (plus an alternative spelling that
+        // must stay literal) and an unrelated invariant `-sta` suffix in cell 1
+        // on another singleton paradigm (`~o`) that must NOT be rewritten.
         lexicon.push(("isohko".into(), ["isohko".into(), "isohkoilta".into()], 2));
+        lexicon.push(("talo".into(), ["talo".into(), "talosta".into()], 3));
         let words: Vec<Word<'_>> = lexicon
             .iter()
             .map(|(w, forms, _)| Word {
@@ -1603,7 +1678,8 @@ mod tests {
         let paradigms = vec![
             paradigm("back", "~nen", "~nen\t~silta\t"),
             paradigm("front", "~nen", "~nen\t~siltä\t"),
-            paradigm("single", "~", "~\t~ilta\t"),
+            paradigm("single", "~", "~\t~ilta|~iltä\t"),
+            paradigm("invariant", "~o", "~o\t~osta\t"),
         ];
         let assignment: Vec<u16> = lexicon.iter().map(|w| w.2).collect();
         let (laws, paradigms, _) = learn(&orthography, &words, &words, paradigms, assignment);
@@ -1615,26 +1691,39 @@ mod tests {
         for v in ['a', 'o', 'u', 'ä', 'ö', 'y'] {
             assert!(tier.contains(&v), "missing {v} from tier {tier:?}");
         }
-        // Singleton-shape paradigm `single` inherits `A` for `-iltA`.
+        // Singleton-shape paradigm `single` inherits `A` on its validated usual
+        // spelling while preserving the unvalidated alternative spelling.
         let single = paradigms
             .iter()
             .find(|p| p.name == "single")
             .expect("single paradigm");
-        assert_eq!(single.table.as_ref(), "~\t~iltA\t");
+        assert_eq!(single.table.as_ref(), "~\t~iltA|~iltä\t");
+        // Unrelated `-sta` suffix (different 2-char left context `st` vs `lt`)
+        // stays literal.
+        let inv = paradigms
+            .iter()
+            .find(|p| p.name == "invariant")
+            .expect("invariant paradigm");
+        assert_eq!(inv.table.as_ref(), "~o\t~osta\t");
     }
 
     #[test]
     fn local_stem_edge_consonant_alternation_is_no_harmony() {
-        // Russian-style velar spelling (`к+ы → к+и`, otherwise `ы`): only the
-        // stem-final consonant `к` adjacent to the ending triggers `и`, while
-        // default vowels sit further back. Must NOT pass as vowel harmony.
+        // Russian-style velar spelling (`к+ы → к+и`, otherwise `ы`) with ~15%
+        // `к`-final stems so every stem vowel still tolerates its exceptions
+        // and survives `undecided` (on main, `к` was then added as a blocker
+        // and `2 * far > n` passed because the 85% default `ы` stems read
+        // their stem vowel past a consonant). The new guards reject it.
         let vowels = "аеиоуыэюя";
         let vowel = |c: char| vowels.contains(c);
         let mut forms: Vec<(String, char)> = Vec::new();
         for stem_v in ['а', 'е', 'о', 'у'] {
-            for c in ["б", "д", "л", "м", "н", "п", "р", "с", "т", "в"] {
-                forms.push((format!("п{stem_v}{c}"), 'ы'));
-                forms.push((format!("м{stem_v}{c}к"), 'и'));
+            for p in ["б", "в", "д", "л", "м", "н", "п", "р", "с", "т"] {
+                for c in ["б", "д", "л", "м", "н", "п", "р", "с", "т"] {
+                    forms.push((format!("{p}{stem_v}{c}"), 'ы'));
+                }
+                forms.push((format!("{p}{stem_v}к"), 'и'));
+                forms.push((format!("{p}{stem_v}тк"), 'и'));
             }
         }
         let mut pool = Pool {
@@ -1651,5 +1740,50 @@ mod tests {
             }
         }
         assert_eq!(fit(&[&pool], &vowel), None);
+    }
+
+    #[test]
+    fn privative_trigger_versus_default_passes_non_locality() {
+        // Privative / neutral-heavy vowel harmony: back vowels `a, o, u` give
+        // `a`, while neutral-only stems (`e, i` only -> `nearest == None`)
+        // make up >75% of the `ä` examples and take the default `ä`.
+        let vowels = "aeiouä";
+        let vowel = |c: char| vowels.contains(c);
+        let mut forms: Vec<(String, char)> = Vec::new();
+        for c in ["k", "t", "p", "m", "s", "n", "h", "v", "l", "r"] {
+            for d in ["l", "n", "r", "s"] {
+                for v in ['a', 'o', 'u'] {
+                    forms.push((format!("{c}{v}{d}ss"), 'a'));
+                    // Back + neutral still takes `a`, making `e, i` neutral
+                    // so `undecided` removes them from the tier.
+                    forms.push((format!("{c}{v}{d}ess"), 'a'));
+                    forms.push((format!("{c}{v}{d}iss"), 'a'));
+                }
+                for v in ['e', 'i'] {
+                    forms.push((format!("{c}{v}{d}ss"), 'ä'));
+                }
+            }
+        }
+        let mut pool = Pool {
+            letters: vec!['a', 'ä'],
+            learned: Vec::new(),
+            held: Vec::new(),
+        };
+        for (i, (form, value)) in forms.iter().enumerate() {
+            let seen = (form.as_str(), *value, i);
+            if i % 3 == 0 {
+                pool.held.push(seen);
+            } else {
+                pool.learned.push(seen);
+            }
+        }
+        let (tier, adjacent) = fit(&[&pool], &vowel).expect("privative harmony fits");
+        assert!(!adjacent);
+        for v in ['a', 'o', 'u'] {
+            assert!(tier.contains(&v), "missing {v} in {tier:?}");
+        }
+        for v in ['e', 'i'] {
+            assert!(!tier.contains(&v), "neutral {v} in {tier:?}");
+        }
     }
 }

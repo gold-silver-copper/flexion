@@ -3418,8 +3418,14 @@ type Example = (Vec<char>, Option<char>, bool);
 /// the change is away from the stem's edge (a change next to it is a law at
 /// the edge). As candidates, with the words that have the change.
 fn tiers(readings: &[Vec<Reading>], forms: &[Vec<&str>], held: &[bool]) -> Vec<(Change, u32)> {
-    // Each build and its form, as letters, and where the ending starts.
-    let words: Vec<_> = readings.iter().zip(forms).enumerate().collect();
+    // Filter out held-out words before building `pairs` so change discovery,
+    // support counts, and tier fitting are all strictly training-only.
+    let words: Vec<_> = readings
+        .iter()
+        .zip(forms)
+        .enumerate()
+        .filter(|&(w, _)| held.get(w) != Some(&true))
+        .collect();
     let pairs: Vec<(usize, Vec<char>, Vec<char>, usize)> =
         crate::par::map(&words, |&(w, (rs, fs))| {
             rs.iter()
@@ -3482,10 +3488,7 @@ fn tiers(readings: &[Vec<Reading>], forms: &[Vec<&str>], held: &[bool]) -> Vec<(
     type Counted = (HashMap<Example, usize>, Vec<(Example, u32)>);
     let counted = crate::par::map(&shares, |&share| {
         let mut examples: Vec<Counted> = vec![Counted::default(); changes.len()];
-        for (w, built, form, edge) in share {
-            if held.get(*w) == Some(&true) {
-                continue;
-            }
+        for (_, built, form, edge) in share {
             let theirs = only(built, form, *edge);
             for (i, (&a, &b)) in built.iter().zip(form).enumerate().skip(*edge) {
                 let Some(ks) = by_letter.get(&a) else {
@@ -3513,7 +3516,7 @@ fn tiers(readings: &[Vec<Reading>], forms: &[Vec<&str>], held: &[bool]) -> Vec<(
                     };
                     let e = (before.clone(), built.get(i + 1).copied(), b == *to);
                     match at.get(&e).and_then(|&j| met.get_mut(j)) {
-                        Some((_, n)) => *n += 1,
+                        Some((_, n)) => *n = n.saturating_add(1),
                         None => {
                             at.insert(e.clone(), met.len());
                             met.push((e, 1));
@@ -3528,7 +3531,8 @@ fn tiers(readings: &[Vec<Reading>], forms: &[Vec<&str>], held: &[bool]) -> Vec<(
     for share in counted {
         for (all, (_, met)) in examples.iter_mut().zip(share) {
             for (e, n) in met {
-                *all.entry(e).or_default() += n;
+                let entry = all.entry(e).or_default();
+                *entry = entry.saturating_add(n);
             }
         }
     }
@@ -3556,11 +3560,12 @@ fn tiers(readings: &[Vec<Reading>], forms: &[Vec<&str>], held: &[bool]) -> Vec<(
 
 /// What decides whether the change happens: the letters that make it, the
 /// letters that don't (with them, the tier: the nearest of them before the
-/// letter decides), and the letters after it that stop it. Tries both bottom-up
-/// greedy growth and blocker-seeded search (for rules like Sanskrit nati where
-/// intervening blockers outnumber unblocked triggers when `off` is empty),
-/// keeping whichever predicts more training `examples` right. `None` when no
-/// letter makes it.
+/// letter decides), and the letters after it that stop it. First grown
+/// bottom-up a letter at a time while each step predicts at least
+/// [`MIN_WORDS`] more `examples` right; when bottom-up stalls with an empty
+/// trigger set (e.g. Sanskrit nati where intervening blockers outnumber
+/// unblocked triggers), falls back to [`seeded_tier`]. `None` when no letter
+/// makes it.
 fn tier(examples: &HashMap<Example, u32>) -> Option<[Vec<char>; 3]> {
     let mut examples: Vec<(&Example, u32)> = examples.iter().map(|(e, &n)| (e, n)).collect();
     examples.sort_unstable();
@@ -3673,19 +3678,34 @@ fn seeded_tier(
         })
         .collect();
 
-    // Top positive trigger seeds.
+    // Top positive trigger seeds: combine the highest raw positive-count
+    // triggers with the highest positively enriched triggers so ubiquitous
+    // transparent letters cannot crowd out true triggers.
     let mut trigger_pos = vec![0i64; m];
+    let mut trigger_neg = vec![0i64; m];
+    let mut seen_in_before = vec![false; m];
     let mut seen = vec![false; m];
+    let (mut total_pos, mut total_neg) = (0i64, 0i64);
     for (before, _, y, n) in &encoded {
-        if !*y {
-            continue;
+        if *y {
+            total_pos += *n;
+        } else {
+            total_neg += *n;
         }
         for &c in before {
+            if let Some(sb) = seen_in_before.get_mut(c) {
+                *sb = true;
+            }
             if let Some(s) = seen.get_mut(c)
                 && !*s
             {
                 *s = true;
-                if let Some(slot) = trigger_pos.get_mut(c) {
+                let target = if *y {
+                    &mut trigger_pos
+                } else {
+                    &mut trigger_neg
+                };
+                if let Some(slot) = target.get_mut(c) {
                     *slot += *n;
                 }
             }
@@ -3696,18 +3716,45 @@ fn seeded_tier(
             }
         }
     }
-    let mut seeds: Vec<(i64, usize)> = trigger_pos
-        .into_iter()
+    let mut by_pos: Vec<(i64, usize)> = trigger_pos
+        .iter()
         .enumerate()
-        .filter(|&(_, n)| n >= enough)
-        .map(|(i, n)| (n, i))
+        .filter(|&(_, &n)| n >= enough)
+        .map(|(i, &n)| (n, i))
         .collect();
-    seeds.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    by_pos.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    let mut by_enrich: Vec<(i128, usize)> = trigger_pos
+        .iter()
+        .zip(&trigger_neg)
+        .enumerate()
+        .filter(|&(_, (&pos, &neg))| {
+            pos >= enough
+                && i128::from(pos) * i128::from(total_neg) > i128::from(neg) * i128::from(total_pos)
+        })
+        .map(|(i, (&pos, &neg))| {
+            // Precision-weighted positive support: prefers letters strongly
+            // enriched on positive examples.
+            let score = i128::from(pos) * i128::from(pos) * 1024 / i128::from(pos + neg);
+            (score, i)
+        })
+        .collect();
+    by_enrich.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    let mut seed_ids: Vec<usize> = Vec::new();
+    for i in by_pos
+        .into_iter()
+        .take(3)
+        .map(|(_, i)| i)
+        .chain(by_enrich.into_iter().take(3).map(|(_, i)| i))
+    {
+        if !seed_ids.contains(&i) {
+            seed_ids.push(i);
+        }
+    }
 
     let mut best_prec = 0i64;
     let mut best_sets: Option<[Vec<char>; 3]> = None;
 
-    for (_, trigger) in seeds.into_iter().take(3) {
+    for trigger in seed_ids {
         let mut next_pos = vec![0i64; m];
         let mut next_neg = vec![0i64; m];
         for (before, next, y, n) in &encoded {
@@ -3758,12 +3805,16 @@ fn seeded_tier(
         }
 
         // State per letter: 0 = transparent, 1 = on, 2 = off.
-        // Subset principle: non-triggers default to `off` unless positive
-        // training examples attest them as transparent (`pos > 0 && pos >= neg`).
+        // Subset principle: non-trigger letters attested in `before` default
+        // to `off` unless positive training examples attest them as
+        // transparent (`pos > 0 && pos >= neg`). Characters that only appear
+        // in `next` stay `0` so they do not pollute `off`.
         let mut state: Vec<u8> = (0..m)
             .map(|i| {
                 if i == trigger {
                     1
+                } else if !seen_in_before.get(i).copied().unwrap_or(false) {
+                    0
                 } else {
                     let pos = bet_pos.get(i).copied().unwrap_or(0);
                     let neg = bet_neg.get(i).copied().unwrap_or(0);
@@ -5008,6 +5059,78 @@ mod tests {
                 "transparent {transp} wrongly in {off:?}"
             );
         }
+        // Next-only characters (`i`, `x`) must not leak into `off`.
+        assert!(!off.contains(&'x'), "next-only 'x' in {off:?}");
+        assert!(!off.contains(&'i'), "next-only 'i' in {off:?}");
         assert!(stop.contains(&'x'), "stop={stop:?}");
+    }
+
+    #[test]
+    fn tiers_ignores_held_out_words() {
+        // Varying held-out words must not change discovered candidates or
+        // their support counts.
+        let mk = |stem: &str, form: &'static str| {
+            (
+                vec![Reading {
+                    paradigm: 0,
+                    builds: vec![format!("{stem}+an")],
+                    right: 0,
+                }],
+                vec![form],
+            )
+        };
+        let mut readings = Vec::new();
+        let mut forms = Vec::new();
+        let mut held = Vec::new();
+        // 6 training words with `r` triggering `n -> q` (`ran -> raq`).
+        for (s, f) in [
+            ("rak", "rakaq"),
+            ("rap", "rapaq"),
+            ("rav", "ravaq"),
+            ("ram", "ramaq"),
+            ("rek", "rekaq"),
+            ("rep", "repaq"),
+        ] {
+            let (r, fs) = mk(s, f);
+            readings.push(r);
+            forms.push(fs);
+            held.push(false);
+        }
+        // 6 training negative words without `r`.
+        for (s, f) in [
+            ("kak", "kakan"),
+            ("pap", "papan"),
+            ("vav", "vavan"),
+            ("mam", "maman"),
+            ("kek", "kekan"),
+            ("pep", "pepan"),
+        ] {
+            let (r, fs) = mk(s, f);
+            readings.push(r);
+            forms.push(fs);
+            held.push(false);
+        }
+        // Held-out words: first run keeps `n`, second run changes `n -> q`.
+        let mut readings2 = readings.clone();
+        let mut forms2 = forms.clone();
+        let mut held2 = held.clone();
+        for (s, f1, f2) in [
+            ("rab", "raban", "rabaq"),
+            ("rad", "radan", "radaq"),
+            ("rag", "ragan", "ragaq"),
+        ] {
+            let (r1, fs1) = mk(s, f1);
+            readings.push(r1);
+            forms.push(fs1);
+            held.push(true);
+            let (r2, fs2) = mk(s, f2);
+            readings2.push(r2);
+            forms2.push(fs2);
+            held2.push(true);
+        }
+        let a = tiers(&readings, &forms, &held);
+        let b = tiers(&readings2, &forms2, &held2);
+        assert!(!a.is_empty());
+        assert_eq!(a, b);
     }
 }

@@ -898,8 +898,14 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 },
             );
             if let Some(lists) = lists {
-                let joined =
-                    |form: &str| crate::recase(&format!("{front}{}", form.to_lowercase()), casing);
+                let preserve_case = !self.orthography.lowercase && !self.capitalized;
+                let joined = |form: &str| {
+                    if preserve_case {
+                        format!("{front}{form}")
+                    } else {
+                        crate::recase(&format!("{front}{}", form.to_lowercase()), casing)
+                    }
+                };
                 return lists
                     .into_iter()
                     .map(|list| {
@@ -1371,7 +1377,14 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 stress = p.accent(&syllables, wall, p.acute);
             }
         }
-        o.write(&letters, stress, written.casing)
+        let casing = if self.capitalized {
+            Casing::Title
+        } else if !self.orthography.lowercase {
+            Casing::Lower
+        } else {
+            written.casing
+        };
+        o.write(&letters, stress, casing)
     }
 
     /// The letters of `cell` for a word whose listed forms (or forms built on
@@ -3168,5 +3181,19 @@ mod tests {
             ..Grammar::bare(2)
         };
         assert_eq!(g.candidates("RV", 1, &Known::default())[0].form, "RVed");
+        // Compound head joining also preserves the head's uppercase letters
+        // when `lowercase: false, capitalized: false`.
+        let g_head: Grammar<'_, u8, u8, u8> = Grammar {
+            heads: crate::Heads {
+                words: Cow::Borrowed(&[Cow::Borrowed("RV")]),
+                least: Some(1),
+                not: Cow::Borrowed(&[]),
+            },
+            ..g
+        };
+        assert_eq!(
+            g_head.candidates("ABCRV", 1, &Known::default())[0].form,
+            "ABCRVed"
+        );
     }
 }
