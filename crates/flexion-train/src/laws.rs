@@ -34,7 +34,7 @@ mod harmony;
 use crate::HashMap;
 use flexion::pattern::{self, ALTERNATES, BOUNDARY, CHANGED, COPIED, FRONT};
 use flexion::{Orthography, Paradigm};
-use sound_law::{Map, Program, Rule, RuleSet};
+use sound_law::{CompiledRule, Map, Program, Rule, RuleSet};
 use std::borrow::Cow;
 
 /// What a law changes.
@@ -300,15 +300,24 @@ impl Change {
         }
     }
 
-    /// Whether its rule may change a build with `window` around its
-    /// boundary, a quick test before running it: a law on a tier, wherever
-    /// its letter is; on a copy, wherever it is copied.
-    fn applies(&self, (before, after): &(String, String), built: &str) -> bool {
+    /// Whether a change at the stem's edge may change a build with `window`
+    /// around its boundary (see [`window`]); any other, wherever.
+    fn meets(&self, (before, after): (&str, &str)) -> bool {
         match self {
             Change::Edge { stem, ending, .. } => {
                 after.starts_with(ending.as_str())
                     && stem.iter().any(|l| before.ends_with(l.as_str()))
             }
+            _ => true,
+        }
+    }
+
+    /// Whether its rule may change `built`, a quick test before running
+    /// it: a law at the stem's edge, by the letters around the boundary; on
+    /// a tier, wherever its letter is; on a copy, wherever it is copied.
+    fn applies(&self, built: &str) -> bool {
+        match self {
+            Change::Edge { .. } => self.meets(window(built)),
             Change::Tier { letter, .. } => built.contains(*letter),
             Change::Harmony { map, .. } => map.iter().any(|e| built.contains(e.0)),
             Change::Copy { letter, .. } => built.contains(&format!("{COPIED}{letter}")),
@@ -802,37 +811,37 @@ pub fn learn<'s>(
                 .collect()
         })
         .collect();
-    let readings: Vec<Vec<Reading>> = words
-        .iter()
-        .zip(&assignment)
-        .map(|(w, &own)| {
-            let own = usize::from(own);
-            // A twin only where its stems alternate as the word's do: it
-            // builds every form, or does but for a change inside the stem,
-            // some so.
-            let alternate = |r: &Reading| {
-                let mut wrong = r
-                    .builds
-                    .iter()
-                    .zip(w.forms.iter().flatten())
-                    .filter(|(b, f)| !same(b, f))
-                    .peekable();
-                wrong.peek().is_some() && wrong.all(|(b, f)| !inners(b, f).is_empty())
-            };
-            std::iter::once(own)
-                .chain(neighbours.get(own).into_iter().flatten().copied())
-                .filter_map(|p| reading(orthography, &paradigms, p, w, pre))
-                .filter(|r| r.paradigm < originals || alternate(r))
-                .collect()
-        })
-        .collect();
+    let owned: Vec<(&Word<'_>, &u16)> = words.iter().zip(&assignment).collect();
+    let readings: Vec<Vec<Reading>> = crate::par::map(&owned, |&(w, &own)| {
+        let own = usize::from(own);
+        // A twin only where its stems alternate as the word's do: it
+        // builds every form, or does but for a change inside the stem,
+        // some so.
+        let alternate = |r: &Reading| {
+            let mut wrong = r
+                .builds
+                .iter()
+                .zip(w.forms.iter().flatten())
+                .filter(|(b, f)| !same(b, f))
+                .peekable();
+            wrong.peek().is_some() && wrong.all(|(b, f)| !inners(b, f).is_empty())
+        };
+        std::iter::once(own)
+            .chain(neighbours.get(own).into_iter().flatten().copied())
+            .filter_map(|p| reading(orthography, &paradigms, p, w, pre))
+            .filter(|r| r.paradigm < originals || alternate(r))
+            .collect()
+    });
     trace.mark("laws: readings");
     // Every change that would let a word's paradigm (where a change explains
     // the form), or a more general one (all its forms), build a form it has,
     // with the words it would do that for.
     let mut support: HashMap<Change, u32> = HashMap::default();
-    for (rs, fs) in readings.iter().zip(&forms) {
-        let Some(own) = rs.first() else { continue };
+    let pairs: Vec<(&Vec<Reading>, &Vec<&str>)> = readings.iter().zip(&forms).collect();
+    let each = crate::par::map(&pairs, |&(rs, fs)| {
+        let Some(own) = rs.first() else {
+            return Vec::new();
+        };
         let mut mine: Vec<Change> = own
             .builds
             .iter()
@@ -848,9 +857,10 @@ pub fn learn<'s>(
         );
         mine.sort();
         mine.dedup();
-        for edit in mine {
-            *support.entry(edit).or_default() += 1;
-        }
+        mine
+    });
+    for edit in each.into_iter().flatten() {
+        *support.entry(edit).or_default() += 1;
     }
     // Where a literal meets the stem: one law per literal.
     let fronts = pooled(&mut support);
@@ -904,6 +914,7 @@ pub fn learn<'s>(
             vowels: &vowels,
             cells: &cells_of,
         },
+        BATCH,
     );
     let kept = laws
         .into_iter()
@@ -937,59 +948,99 @@ pub fn learn<'s>(
             }
             out
         });
-    let settle = |laws: &[Law]| {
-        let changes: Vec<Change> = laws.iter().map(|l| l.change.clone()).collect();
-        let program = (!laws.is_empty()).then(|| compile(&changes)).flatten();
-        let at: Vec<usize> = (0..words.len()).collect();
-        let settled: Vec<(u16, usize)> = crate::par::map(&at, |&i| {
+    // Each law compiled alone, by its number (its place in `laws` now).
+    let singles: Vec<Option<Program<'static>>> = (laws.iter())
+        .map(|l| compile(std::slice::from_ref(&l.change)))
+        .collect();
+    // The words `who` as `program` (of the laws numbered `names`) settles
+    // them, and, where it runs as its laws alone, the laws that changed a
+    // build of each: a law that changed none of a word's builds, dropped,
+    // leaves it as it was. A word stays where it was unless the paradigm
+    // it moved to builds as many of its forms.
+    type Settled = ((u16, usize), Option<Vec<usize>>);
+    let settle = |program: Option<&Program<'static>>, names: &[usize], who: &[usize]| {
+        let each = alone(program, names, &singles);
+        crate::par::map(who, |&i| -> Settled {
             let (Some(&[was, mid, now]), Some(builds), Some(w)) =
                 (tried.get(i), builds.get(i), words.get(i))
             else {
-                return (0, 0);
+                return ((0, 0), Some(Vec::new()));
             };
-            let right = |p: u16| {
-                let built = |b: &String| program.as_ref().map_or_else(|| b.clone(), |p| p.apply(b));
+            let mut fired = Vec::new();
+            let mut built = |b: &String| match (&each, program) {
+                (None, p) => p.map_or_else(|| b.clone(), |p| p.apply(b)),
+                (Some(each), _) => in_turn(each, names, b, &mut fired),
+            };
+            let mut right = |p: u16| {
                 let Some((_, Some(builds))) = builds.iter().find(|(q, _)| *q == p) else {
                     return 0;
                 };
                 let forms = w.forms.iter().flatten();
-                builds
-                    .iter()
-                    .zip(forms)
+                (builds.iter().zip(forms))
                     .filter(|(b, f)| same(&built(b), f))
                     .count()
             };
             let mine = right(was);
-            [now, mid]
+            let settled = [now, mid]
                 .into_iter()
                 .filter(|&p| p != was)
                 .map(|p| (p, right(p)))
                 .find(|&(_, r)| r >= mine)
-                .unwrap_or((was, mine))
-        });
-        let assignment: Vec<u16> = settled.iter().map(|s| s.0).collect();
-        let total: usize = settled.iter().map(|s| s.1).sum();
-        (program, assignment, total)
+                .unwrap_or((was, mine));
+            (settled, each.is_some().then_some(fired))
+        })
     };
+    let compiled = |laws: &[Law]| {
+        let changes: Vec<Change> = laws.iter().map(|l| l.change.clone()).collect();
+        (!laws.is_empty()).then(|| compile(&changes)).flatten()
+    };
+    // The laws without those of `change`, their numbers and program, and
+    // the words settled again: only those the laws dropped changed, where
+    // both programs run as their laws alone.
+    type Now = (Vec<Law>, Vec<usize>, Option<Program<'static>>, Vec<Settled>);
+    let without = |(laws, names, _, settled): &Now, change: &Change| {
+        let (stay, gone): (Vec<_>, Vec<_>) =
+            (laws.iter().zip(names)).partition(|(l, _)| l.change != *change);
+        let less: Vec<Law> = stay.iter().map(|e| e.0.clone()).collect();
+        let named: Vec<usize> = stay.iter().map(|e| *e.1).collect();
+        let p = compiled(&less);
+        let all =
+            alone(p.as_ref(), &named, &singles).is_none() || settled.iter().any(|s| s.1.is_none());
+        let changed =
+            |s: &Settled| all || (s.1.iter().flatten()).any(|f| gone.iter().any(|g| g.1 == f));
+        let who: Vec<usize> = (0..settled.len())
+            .filter(|&i| settled.get(i).is_some_and(changed))
+            .collect();
+        let mut settled = settled.clone();
+        for (&i, s) in who.iter().zip(settle(p.as_ref(), &named, &who)) {
+            if let Some(slot) = settled.get_mut(i) {
+                *slot = s;
+            }
+        }
+        (less, named, p, settled)
+    };
+    let total = |s: &[Settled]| s.iter().map(|s| s.0.1).sum::<usize>();
+    let assigned = |s: &[Settled]| s.iter().map(|s| s.0.0).collect::<Vec<u16>>();
     // A law grown context must pay in the end too, with the words where
     // they settled: dropped where the grammar builds as many forms without
     // it.
     trace.mark("laws: greedy");
-    let (mut program, mut assignment, mut total) = settle(&laws);
-    let grown: Vec<Change> = laws
-        .iter()
+    let program = compiled(&laws);
+    let names: Vec<usize> = (0..laws.len()).collect();
+    let settled = settle(
+        program.as_ref(),
+        &names,
+        &(0..words.len()).collect::<Vec<_>>(),
+    );
+    let mut now = (laws, names, program, settled);
+    let grown: Vec<Change> = (now.0.iter())
         .map(|l| l.change.clone())
         .filter(|c| matches!(c, Change::Edge { left, right, .. } if !left.is_empty() || !right.is_empty()))
         .collect();
     for change in grown {
-        let without: Vec<Law> = laws
-            .iter()
-            .filter(|l| l.change != change)
-            .cloned()
-            .collect();
-        let (p, a, t) = settle(&without);
-        if t >= total {
-            (laws, program, assignment, total) = (without, p, a, t);
+        let next = without(&now, &change);
+        if total(&next.3) >= total(&now.3) {
+            now = next;
         }
     }
     // A law inside alternating stems pays in bits (see `crate::bits`): the
@@ -1026,22 +1077,19 @@ pub fn learn<'s>(
         let wrong = all.saturating_sub(right) as f64 * listed;
         tables + stated + wrong
     };
-    let inner: Vec<Change> = laws
-        .iter()
+    let inner: Vec<Change> = (now.0.iter())
         .map(|l| l.change.clone())
         .filter(|c| matches!(c, Change::Inner { .. }))
         .collect();
     for change in inner {
-        let without: Vec<Law> = laws
-            .iter()
-            .filter(|l| l.change != change)
-            .cloned()
-            .collect();
-        let (p, a, t) = settle(&without);
-        if cost(&without, &a, t) <= cost(&laws, &assignment, total) {
-            (laws, program, assignment, total) = (without, p, a, t);
+        let next = without(&now, &change);
+        let (a, b) = (&next, &now);
+        if cost(&a.0, &assigned(&a.3), total(&a.3)) <= cost(&b.0, &assigned(&b.3), total(&b.3)) {
+            now = next;
         }
     }
+    let (laws, _, program, settled) = now;
+    let assignment = assigned(&settled);
     let before: Vec<String> = paradigms
         .iter()
         .take(originals)
@@ -1086,6 +1134,46 @@ pub fn learn<'s>(
         (laws, program)
     };
     (laws, program, paradigms, assignment)
+}
+
+/// `program` (of the laws numbered `names`) as those laws compiled alone
+/// (`singles`, by number), to run in turn (see [`in_turn`]): the same, where
+/// its rules are theirs but for their names; `None` where they aren't.
+fn alone<'p>(
+    program: Option<&Program<'static>>,
+    names: &[usize],
+    singles: &'p [Option<Program<'static>>],
+) -> Option<Vec<&'p Program<'static>>> {
+    let rules = program.map_or(&[][..], |p| p.rules());
+    let alike = |(&n, rule): (&usize, &CompiledRule<'static>)| {
+        let single = singles.get(n)?.as_ref()?;
+        let [one] = single.rules() else { return None };
+        let mut named = rule.clone();
+        named.name.clone_from(&one.name);
+        (named == *one).then_some(single)
+    };
+    (rules.len() == names.len())
+        .then(|| names.iter().zip(rules).map(alike).collect())
+        .flatten()
+}
+
+/// `built` through `laws` (numbered `names`) in turn, as `Program::apply`
+/// runs a program's rules, with the number of each that changed it added
+/// to `fired`.
+fn in_turn(laws: &[&Program<'_>], names: &[usize], built: &str, fired: &mut Vec<usize>) -> String {
+    let mut word = built.to_string();
+    for (law, &n) in laws.iter().zip(names) {
+        let mut required = law.rules().iter().flat_map(|r| r.required.iter());
+        if !required.all(|r| word.contains(&**r)) {
+            continue;
+        }
+        let next = law.apply(&word);
+        if next != word {
+            fired.push(n);
+            word = next;
+        }
+    }
+    word
 }
 
 /// `laws` with those that are one law stated once (see [`learn`]): an edge
@@ -1289,14 +1377,17 @@ fn twins<'s>(
     }
     // Per paradigm, the twins building its first words' forms, closest
     // first.
-    let mut close: Vec<Vec<((usize, usize), usize)>> = vec![Vec::new(); originals];
     let all: Vec<Paradigm<'s>> = paradigms
         .iter()
         .cloned()
         .chain(twins.iter().cloned())
         .collect();
-    for (p, mine) in members.iter().enumerate() {
-        let Some(&me) = rank.get(p) else { continue };
+    let mine: Vec<(usize, &Vec<usize>)> = members.iter().enumerate().collect();
+    let close = crate::par::map(&mine, |&(p, mine)| {
+        let mut close = Vec::new();
+        let Some(&me) = rank.get(p) else {
+            return close;
+        };
         for q in (0..originals).filter(|&q| one(q) && rank.get(q).is_some_and(|r| *r < me)) {
             let (mut right, mut changed, mut forms) = (0usize, 0usize, 0usize);
             for &w in mine {
@@ -1316,15 +1407,12 @@ fn twins<'s>(
             }
             #[allow(clippy::cast_precision_loss)]
             let enough = (right + changed) as f64 >= TWIN_SHARE * forms as f64;
-            if changed > 0
-                && forms > 0
-                && enough
-                && let Some(c) = close.get_mut(p)
-            {
-                c.push(((right + changed, right), q));
+            if changed > 0 && forms > 0 && enough {
+                close.push(((right + changed, right), q));
             }
         }
-    }
+        close
+    });
     let mut from: Vec<Vec<usize>> = vec![Vec::new(); originals];
     for (p, mut c) in close.into_iter().enumerate() {
         c.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
@@ -1470,6 +1558,7 @@ fn reading(
 /// many grows context first (see [`grow`]). With each, the words whose
 /// forms it gives (by their place in `forms`) and how many forms; and the
 /// words' paradigms after the plain laws, and after all.
+#[allow(clippy::too_many_arguments)]
 fn greedy(
     candidates: &[(Change, u32)],
     mut readings: Vec<Vec<Reading>>,
@@ -1478,21 +1567,16 @@ fn greedy(
     mut assignment: Vec<u16>,
     rank: &dyn Fn(usize) -> (usize, usize),
     halves: &Halves<'_>,
+    batch: usize,
 ) -> (Vec<Kept>, [Vec<u16>; 2]) {
-    let held = halves.held;
     // Builds by the letters around their boundary.
     let numbered = Numbered::new(&readings);
-    let mut index: HashMap<(String, String), Vec<u32>> = HashMap::default();
-    let mut alternating: HashMap<String, Vec<u32>> = HashMap::default();
+    let mut index = Index::default();
     for (w, rs) in readings.iter().enumerate() {
         for (r, reading) in rs.iter().enumerate() {
             for (k, built) in reading.builds.iter().enumerate() {
-                let Some(id) = numbered.id((w, r, k)) else {
-                    continue;
-                };
-                index.entry(window(built)).or_default().push(id);
-                if built.ends_with(ALTERNATES) {
-                    alternating.entry(stem_end(built)).or_default().push(id);
+                if let Some(id) = numbered.id((w, r, k)) {
+                    index.add(id, built);
                 }
             }
         }
@@ -1512,106 +1596,77 @@ fn greedy(
         } else {
             (0..candidates.len()).collect()
         };
-        for i in todo {
-            let Some((change, _)) = candidates.get(i) else {
-                continue;
+        // In turn, but several at a time over threads, each on the builds
+        // as they are: what comes after one kept is tried again. As many as
+        // `batch`, twice as many each time none is kept, one after one is;
+        // one that may change many builds alone, over threads.
+        let mut next = 0;
+        let mut size = batch;
+        let twin = |b: &usize| {
+            let c = candidates.get(*b).map(|c| &c.0);
+            matches!(c, Some(Change::Edge { earlier, .. }) if !earlier.is_empty())
+        };
+        while next < todo.len() {
+            let mut board = Board {
+                candidates,
+                readings: &readings,
+                forms,
+                cells_of,
+                assignment: &assignment,
+                found: Found {
+                    numbered: &numbered,
+                    index: &index,
+                },
+                laws: &laws,
+                halves,
+                growing,
+                wide: false,
             };
-            let found = Found {
-                numbered: &numbered,
-                index: &index,
-                alternating: &alternating,
-            };
-            let mut change = change.clone();
-            let mut tried = None;
-            // A shift inside a stem learns its context first (it gives
-            // nothing without), and joins a law of such shifts whose context
-            // gives as many of its forms (consonant gradation: one law).
-            let mut into = None;
-            if let Change::Inner { shifts, after } = &change
-                && let [shift] = shifts.as_slice()
-                && after.is_empty()
-            {
-                let own = context(&change, &found, &readings, forms, halves);
-                let gives = own.as_ref().map_or(0, |own| {
-                    try_law(own, &found, &readings, forms, &assignment)
-                        .filter(|t| t.kept(cells_of, held))
-                        .map_or(0, |t| t.fixed.len())
-                });
-                for (j, (law, _)) in laws.iter().enumerate() {
-                    let Change::Inner {
-                        shifts: theirs,
-                        after: paths,
-                    } = &law.change
-                    else {
-                        continue;
-                    };
-                    // Not one that changes the same letters after the same
-                    // letter, and none inserting.
-                    let clash =
-                        |s: &Shift| s.1 == shift.1 && s.0.iter().any(|l| shift.0.contains(l));
-                    let inserts = |s: &Shift| s.1.is_empty();
-                    if theirs.iter().any(|s| clash(s) || inserts(s)) || inserts(shift) {
-                        continue;
-                    }
-                    let trial = Change::Inner {
-                        shifts: vec![shift.clone()],
-                        after: paths.clone(),
-                    };
-                    let t = try_law(&trial, &found, &readings, forms, &assignment);
-                    #[allow(clippy::cast_precision_loss)]
-                    let enough = |t: &Tried| t.fixed.len() as f64 >= (1.0 - BREAKS) * gives as f64;
-                    if let Some(t) = t.filter(|t| t.kept(cells_of, held) && enough(t)) {
-                        (into, tried, change) = (Some(j), Some((t, true)), trial);
-                        break;
-                    }
-                }
-                if into.is_none() {
-                    match own {
-                        Some(c) => change = c,
-                        None => continue,
-                    }
-                }
-            }
-            // A literal's law keeps the letters it does well on, each on
-            // its own (see [`sifted`]).
-            if matches!(change, Change::Front { .. }) {
-                change = match sifted(change, &found, &readings, forms, &assignment, held) {
-                    Some(c) => c,
-                    None => continue,
-                };
-            }
-            for _ in 0..=if growing { GROWN } else { 0 } {
-                if into.is_some() {
-                    break;
-                }
-                let Some(t) = try_law(&change, &found, &readings, forms, &assignment) else {
+            let mut units: Vec<&[usize]> = Vec::new();
+            let mut rest = todo.get(next..).unwrap_or_default();
+            let mut n = 0;
+            while n < size && !rest.is_empty() && !board.wide {
+                // A change and its twin (see [`earlier`]) together.
+                let pair = matches!(rest, [a, b, ..] if *b == a + 1 && twin(b));
+                let Some((unit, tail)) = rest.split_at_checked(if pair { 2 } else { 1 }) else {
                     break;
                 };
-                let kept = t.kept(cells_of, held);
-                let grown = (!kept && growing)
-                    .then(|| grow(&change, &t, &readings, halves))
-                    .flatten();
-                tried = Some((t, kept));
-                match grown {
-                    Some(g) => change = g,
-                    None => break,
+                let first = unit.first().and_then(|&i| candidates.get(i));
+                let big = first.is_some_and(|(c, _)| board.found.size(c) > CHUNK);
+                if big && !units.is_empty() {
+                    break;
+                }
+                units.push(unit);
+                n += unit.len();
+                rest = tail;
+                board.wide = big;
+            }
+            board.wide |= units.len() == 1;
+            let verdicts: Vec<Verdict> = if board.wide {
+                units.iter().flat_map(|unit| board.unit(unit)).collect()
+            } else {
+                let each = crate::par::map(&units, |unit| board.unit(unit));
+                each.into_iter().flatten().collect()
+            };
+            let mut taken = None;
+            for verdict in verdicts {
+                later.extend(todo.get(next).filter(|_| verdict.later));
+                next += 1;
+                if verdict.kept.is_some() {
+                    taken = verdict.kept;
+                    break;
                 }
             }
-            let growable = |t: &Tried| t.growable(cells_of);
-            if !growing
-                && matches!(&tried, Some((t, false)) if growable(t))
-                && matches!(change, Change::Edge { .. })
-            {
-                later.push(i);
-            }
+            size = taken.as_ref().map_or((2 * size).min(batch), |_| 1);
             let Some((
+                change,
                 Tried {
                     changes,
                     fixed,
                     broken,
                 },
-                true,
-            )) = tried
+                into,
+            )) = taken
             else {
                 continue;
             };
@@ -1633,10 +1688,7 @@ fn greedy(
                     continue;
                 };
                 if let Some(id) = numbered.id((w, r, k)) {
-                    index.entry(window(&after)).or_default().push(id);
-                    if after.ends_with(ALTERNATES) {
-                        alternating.entry(stem_end(&after)).or_default().push(id);
-                    }
+                    index.add(id, &after);
                 }
                 *built = after;
             }
@@ -1691,6 +1743,160 @@ fn greedy(
     (credited, [plain, assignment])
 }
 
+/// How many candidates greedy tries at once (see [`greedy`]).
+const BATCH: usize = 2 * crate::par::THREADS;
+
+/// What greedy reads as it tries a candidate: the builds as they are and
+/// where they are found, the words' paradigms, and the laws of the pass.
+struct Board<'a> {
+    candidates: &'a [(Change, u32)],
+    readings: &'a [Vec<Reading>],
+    forms: &'a [Vec<&'a str>],
+    cells_of: &'a [Vec<usize>],
+    assignment: &'a [u16],
+    found: Found<'a>,
+    laws: &'a [(Law, Vec<At>)],
+    halves: &'a Halves<'a>,
+    growing: bool,
+    /// Whether a law is tried over threads (see [`try_law`]).
+    wide: bool,
+}
+
+/// A candidate tried (see [`Board::decide`]): whether to grow it later,
+/// the law it makes if kept (with the law of the pass it joins), and what
+/// it did as it is if not.
+#[derive(Default)]
+struct Verdict {
+    later: bool,
+    kept: Option<(Change, Tried, Option<usize>)>,
+    first: Option<Tried>,
+}
+
+impl Board<'_> {
+    /// The candidates of `unit` tried in turn till one is kept: one, or a
+    /// change and its twin, which reads what it does off the change's.
+    fn unit(&self, unit: &[usize]) -> Vec<Verdict> {
+        let mut out = Vec::new();
+        let mut given = None;
+        for (n, &i) in unit.iter().enumerate() {
+            let mut verdict = self.decide(i, given.take());
+            given = (verdict.first.take())
+                .filter(|_| n + 1 < unit.len())
+                .and_then(|t| {
+                    let (parent, twin) = (self.candidates.get(i)?, self.candidates.get(i + 1)?);
+                    earlier(&parent.0, &twin.0, self.halves.vowels, self.readings, t)
+                });
+            let kept = verdict.kept.is_some();
+            out.push(verdict);
+            if kept {
+                break;
+            }
+        }
+        out
+    }
+
+    /// Candidate `i` tried on the builds as they are (`given`: what it does
+    /// to them, if known).
+    fn decide(&self, i: usize, mut given: Option<Tried>) -> Verdict {
+        let mut verdict = Verdict::default();
+        let Some((change, _)) = self.candidates.get(i) else {
+            return verdict;
+        };
+        let (found, readings, forms) = (&self.found, self.readings, self.forms);
+        let (assignment, cells_of, halves) = (self.assignment, self.cells_of, self.halves);
+        let held = halves.held;
+        let mut change = change.clone();
+        let mut tried = None;
+        // A shift inside a stem learns its context first (it gives
+        // nothing without), and joins a law of such shifts whose context
+        // gives as many of its forms (consonant gradation: one law).
+        let mut into = None;
+        if let Change::Inner { shifts, after } = &change
+            && let [shift] = shifts.as_slice()
+            && after.is_empty()
+        {
+            let own = context(&change, found, readings, forms, halves);
+            let gives = own.as_ref().map_or(0, |own| {
+                try_law(own, found, readings, forms, assignment, false, self.wide)
+                    .filter(|t| t.kept(cells_of, held))
+                    .map_or(0, |t| t.fixed.len())
+            });
+            for (j, (law, _)) in self.laws.iter().enumerate() {
+                let Change::Inner {
+                    shifts: theirs,
+                    after: paths,
+                } = &law.change
+                else {
+                    continue;
+                };
+                // Not one that changes the same letters after the same
+                // letter, and none inserting.
+                let clash = |s: &Shift| s.1 == shift.1 && s.0.iter().any(|l| shift.0.contains(l));
+                let inserts = |s: &Shift| s.1.is_empty();
+                if theirs.iter().any(|s| clash(s) || inserts(s)) || inserts(shift) {
+                    continue;
+                }
+                let trial = Change::Inner {
+                    shifts: vec![shift.clone()],
+                    after: paths.clone(),
+                };
+                let t = try_law(&trial, found, readings, forms, assignment, false, self.wide);
+                #[allow(clippy::cast_precision_loss)]
+                let enough = |t: &Tried| t.fixed.len() as f64 >= (1.0 - BREAKS) * gives as f64;
+                if let Some(t) = t.filter(|t| t.kept(cells_of, held) && enough(t)) {
+                    (into, tried, change) = (Some(j), Some((t, true)), trial);
+                    break;
+                }
+            }
+            if into.is_none() {
+                match own {
+                    Some(c) => change = c,
+                    None => return verdict,
+                }
+            }
+        }
+        // A literal's law keeps the letters it does well on, each on
+        // its own (see [`sifted`]).
+        if matches!(change, Change::Front { .. }) {
+            change = match sifted(change, found, readings, forms, assignment, held, self.wide) {
+                Some(c) => c,
+                None => return verdict,
+            };
+        }
+        for _ in 0..=if self.growing { GROWN } else { 0 } {
+            if into.is_some() {
+                break;
+            }
+            let t = given.take();
+            let Some(t) =
+                t.or_else(|| try_law(&change, found, readings, forms, assignment, true, self.wide))
+            else {
+                break;
+            };
+            let kept = t.kept(cells_of, held);
+            let grown = (!kept && self.growing)
+                .then(|| grow(&change, &t, readings, halves))
+                .flatten();
+            if let Some((t, _)) = tried.replace((t, kept)) {
+                verdict.first.get_or_insert(t);
+            }
+            match grown {
+                Some(g) => change = g,
+                None => break,
+            }
+        }
+        verdict.later = !self.growing
+            && matches!(&tried, Some((t, false)) if t.growable(cells_of))
+            && matches!(change, Change::Edge { .. });
+        match tried {
+            Some((t, true)) => verdict.kept = Some((change, t, into)),
+            Some((t, false)) => _ = verdict.first.get_or_insert(t),
+            None => {}
+        }
+        verdict
+    }
+}
+
 /// A law where a literal meets the stem (see [`Change::Front`]) with only
 /// the letters it gives forms of and breaks few of, each on its own: as
 /// few as a law must (see [`pays`]), on the words held out too (see
@@ -1704,6 +1910,7 @@ fn sifted(
     forms: &[Vec<&str>],
     assignment: &[u16],
     held: &[bool],
+    wide: bool,
 ) -> Option<Change> {
     let (literal, mut map, plain) = match change {
         Change::Front {
@@ -1719,7 +1926,7 @@ fn sifted(
             map: map.clone(),
             plain: plain.clone(),
         };
-        let tried = try_law(&change, found, readings, forms, assignment)?;
+        let tried = try_law(&change, found, readings, forms, assignment, false, wide)?;
         // Per letter, the forms it gives and breaks, of all words and of
         // those held out: by the longest letters a build's stem begins with.
         let mut tally = vec![[[0u32; 2]; 2]; map.len()];
@@ -1810,6 +2017,7 @@ const GROWN: usize = 2;
 /// A law tried on the builds: what it makes of each it changes, those it
 /// makes the dictionary's form (`fixed`), and those it makes wrong in the
 /// word's own paradigm (`broken`).
+#[derive(Default)]
 struct Tried {
     changes: Vec<(At, String)>,
     fixed: Vec<At>,
@@ -1908,60 +2116,132 @@ impl Numbered {
 }
 
 /// Where the builds a law may change are: by the letters around their
-/// boundary (`index`), and those of alternating stems by the stem's end
-/// (`alternating`). Each lists builds a law moved there since, and keeps
-/// them where they were too.
-struct Found<'a> {
-    numbered: &'a Numbered,
-    index: &'a HashMap<(String, String), Vec<u32>>,
-    alternating: &'a HashMap<String, Vec<u32>>,
+/// boundary (see [`window`]), under the stem's last letter (`edges`); by the
+/// literal before [`FRONT`] (`fronted`); and those of alternating stems by
+/// the stem's end (`alternating`). Each lists builds a law moved there
+/// since, and keeps them where they were too.
+#[derive(Default)]
+struct Index {
+    edges: HashMap<char, HashMap<(String, String), Vec<u32>>>,
+    fronted: HashMap<String, Vec<u32>>,
+    alternating: HashMap<String, Vec<u32>>,
 }
 
-/// What law `change` does to the builds: `None` if it doesn't compile.
+impl Index {
+    /// Build `id` listed where `built` is found.
+    fn add(&mut self, id: u32, built: &str) {
+        let (before, after) = window(built);
+        if let Some(last) = before.chars().next_back() {
+            let edges = self.edges.entry(last).or_default();
+            let key = (before.to_string(), after.to_string());
+            edges.entry(key).or_default().push(id);
+        }
+        if let Some((literal, _)) = built.split_once(FRONT) {
+            let fronted = self.fronted.entry(literal.to_string());
+            fronted.or_default().push(id);
+        }
+        if built.ends_with(ALTERNATES) {
+            let alternating = self.alternating.entry(stem_end(built));
+            alternating.or_default().push(id);
+        }
+    }
+}
+
+/// The builds numbered, and where to find them (see [`Index`]).
+struct Found<'a> {
+    numbered: &'a Numbered,
+    index: &'a Index,
+}
+
+impl Found<'_> {
+    /// The lists of the builds `change` may change (`None`: every build).
+    fn lists<'b>(&'b self, change: &'b Change) -> Option<Vec<&'b Vec<u32>>> {
+        let index = self.index;
+        match change {
+            Change::Inner { shifts, .. } => {
+                let near = |end: &String| {
+                    shifts.iter().any(|(left, from, _)| {
+                        left.iter().any(|l| end.contains(&format!("{l}{from}")))
+                    })
+                };
+                let lists = index.alternating.iter().filter(|(end, _)| near(end));
+                Some(lists.map(|(_, v)| v).collect())
+            }
+            // Under the last letter of each of its stem letters.
+            Change::Edge { stem, .. } => {
+                let lasts = (stem.iter())
+                    .map(|l| l.chars().next_back())
+                    .collect::<Option<Vec<char>>>()?;
+                let lists = (lasts.iter())
+                    .filter_map(|c| index.edges.get(c))
+                    .flatten()
+                    .filter(|((before, after), _)| change.meets((before, after)));
+                Some(lists.map(|(_, v)| v).collect())
+            }
+            Change::Front { literal, .. } => Some(index.fronted.get(literal).into_iter().collect()),
+            _ => None,
+        }
+    }
+
+    /// The builds `change` may change, in order: every build listed where
+    /// it would be found (a law on a tier, on a copy: every build).
+    fn gather(&self, change: &Change) -> Vec<At> {
+        match self.lists(change) {
+            Some(lists) => self.numbered.gather(lists.into_iter()),
+            None => self.numbered.at.clone(),
+        }
+    }
+
+    /// How many builds `change` may change, at most.
+    fn size(&self, change: &Change) -> usize {
+        let lists = self.lists(change);
+        lists.map_or(self.numbered.at.len(), |l| l.iter().map(|v| v.len()).sum())
+    }
+}
+
+/// What law `change` does to the builds: `None` if it doesn't compile, or,
+/// if `quick`, where it can't give forms of [`MIN_WORDS`] words (it would
+/// be neither kept nor grown: see [`Tried::kept`], [`Tried::growable`]).
 fn try_law(
     change: &Change,
     found: &Found<'_>,
     readings: &[Vec<Reading>],
     forms: &[Vec<&str>],
     assignment: &[u16],
+    quick: bool,
+    wide: bool,
 ) -> Option<Tried> {
-    let program = compile(std::slice::from_ref(change))?;
     let form = |w: usize, k: usize| forms.get(w).and_then(|f| f.get(k)).copied().unwrap_or("");
     let inner = matches!(change, Change::Inner { .. });
-    let at: Vec<At> = if let Change::Inner { shifts, .. } = change {
-        let near = |end: &String| {
-            shifts
-                .iter()
-                .any(|(left, from, _)| left.iter().any(|l| end.contains(&format!("{l}{from}"))))
+    // Not an entry the laws so far have moved elsewhere.
+    let gathered = found.gather(change);
+    let at: Vec<(At, &Reading, &String)> = chunked(&gathered, wide, |c| {
+        let hit = |&(w, r, k): &At| {
+            let reading = readings.get(w)?.get(r)?;
+            let built = reading.builds.get(k).filter(|b| change.applies(b))?;
+            Some(((w, r, k), reading, built))
         };
-        let lists = found.alternating.iter().filter(|(end, _)| near(end));
-        found.numbered.gather(lists.map(|(_, v)| v))
-    } else {
-        let lists = (found.index.iter())
-            .filter(|(k, _)| !matches!(change, Change::Edge { .. }) || change.applies(k, ""));
-        found.numbered.gather(lists.map(|(_, v)| v))
-    };
-    // In chunks over threads, joined in order: the same as one pass.
-    let chunks: Vec<&[At]> = at.chunks(CHUNK).collect();
-    let tried = crate::par::map(&chunks, |chunk| {
-        let mut tried = Tried {
-            changes: Vec::new(),
-            fixed: Vec::new(),
-            broken: Vec::new(),
-        };
-        for &(w, r, k) in *chunk {
-            let Some(reading) = readings.get(w).and_then(|rs| rs.get(r)) else {
-                continue;
-            };
-            // Not an entry the laws so far have moved elsewhere.
-            let Some(built) = reading
-                .builds
-                .get(k)
-                .filter(|b| change.applies(&window(b), b))
-            else {
-                continue;
-            };
-            let after = program.apply(built);
+        c.iter().filter_map(hit).collect::<Vec<_>>()
+    });
+    if quick {
+        // The words with a form wrong that it could fix.
+        let mut wrong: Vec<usize> = chunked(&at, wide, |c| {
+            let wrong = c.iter().filter(|((w, _, k), _, b)| !same(b, form(*w, *k)));
+            wrong.map(|((w, ..), ..)| *w).collect::<Vec<_>>()
+        });
+        wrong.dedup();
+        if wrong.len() < MIN_WORDS {
+            return None;
+        }
+    }
+    let program = compile(std::slice::from_ref(change))?;
+    let literal = literal_edge(change);
+    let mut tried = Tried::default();
+    for t in chunked(&at, wide, |c| {
+        let mut tried = Tried::default();
+        for &((w, r, k), reading, built) in c {
+            let spliced = literal.then(|| splice(change, built)).flatten();
+            let after = spliced.unwrap_or_else(|| program.apply(built));
             if after == *built {
                 continue;
             }
@@ -1979,22 +2259,140 @@ fn try_law(
             }
             tried.changes.push(((w, r, k), after));
         }
-        tried
-    });
-    let mut all = Tried {
-        changes: Vec::new(),
-        fixed: Vec::new(),
-        broken: Vec::new(),
-    };
-    for t in tried {
-        all.changes.extend(t.changes);
-        all.fixed.extend(t.fixed);
-        all.broken.extend(t.broken);
+        [tried]
+    }) {
+        tried.changes.extend(t.changes);
+        tried.fixed.extend(t.fixed);
+        tried.broken.extend(t.broken);
     }
-    Some(all)
+    Some(tried)
 }
 
-/// How many builds a thread tries a law on at a time.
+/// `f` of `items` in chunks, over threads if `wide`, joined in order: the
+/// same as one pass.
+fn chunked<T: Sync, R: Send, C: IntoIterator<Item = R> + Send>(
+    items: &[T],
+    wide: bool,
+    f: impl Fn(&[T]) -> C + Sync,
+) -> Vec<R> {
+    if !wide {
+        return f(items).into_iter().collect();
+    }
+    let chunks: Vec<&[T]> = items.chunks(CHUNK).collect();
+    crate::par::map(&chunks, |c| f(c))
+        .into_iter()
+        .flatten()
+        .collect()
+}
+
+/// What `twin`, `parent` made only where a vowel comes earlier in the
+/// stem (see [`Change::after`]), does to the builds as they are, read off
+/// what `parent` does (`tried`): the changes of those with one of `vowels`
+/// anywhere before its stem letters, as the twin's rule reads them. `None`
+/// where it can't be read so (see [`literal_edge`], [`boundary`]), or the
+/// twin doesn't compile.
+fn earlier(
+    parent: &Change,
+    twin: &Change,
+    vowels: &[char],
+    readings: &[Vec<Reading>],
+    tried: Tried,
+) -> Option<Tried> {
+    let twinned = literal_edge(parent) && parent.after(vowels).as_ref() == Some(twin);
+    let (true, Change::Edge { stem, .. }) = (twinned, parent) else {
+        return None;
+    };
+    compile(std::slice::from_ref(twin))?;
+    let mut keeps = Vec::new();
+    for &((w, r, k), _) in &tried.changes {
+        let (head, _) = boundary(readings.get(w)?.get(r)?.builds.get(k)?)?;
+        let before = stem.iter().find_map(|l| head.strip_suffix(l.as_str()))?;
+        if before.contains(|c| vowels.contains(&c)) {
+            keeps.push((w, r, k));
+        }
+    }
+    let kept = |a: &At| keeps.binary_search(a).is_ok();
+    let Tried {
+        mut changes,
+        mut fixed,
+        mut broken,
+    } = tried;
+    changes.retain(|(a, _)| kept(a));
+    fixed.retain(kept);
+    broken.retain(kept);
+    Some(Tried {
+        changes,
+        fixed,
+        broken,
+    })
+}
+
+/// A build's stem and ending, where it has one boundary.
+fn boundary(built: &str) -> Option<(&str, &str)> {
+    let mut at = built.match_indices(BOUNDARY);
+    let (Some((plus, mark)), None) = (at.next(), at.next()) else {
+        return None;
+    };
+    Some((built.get(..plus)?, built.get(plus + mark.len()..)?))
+}
+
+/// Whether `sound-law` reads a change at the stem's edge letter for
+/// letter, so that [`splice`] makes it: with no context, its stem letters
+/// in one place (one, or letters one each), and none of its letters one
+/// the notation reads otherwise (or a space).
+fn literal_edge(change: &Change) -> bool {
+    let Change::Edge {
+        stem,
+        ending,
+        to,
+        keep,
+        earlier,
+        left,
+        right,
+    } = change
+    else {
+        return false;
+    };
+    let plain = |s: &str| !s.contains(|c: char| c.is_whitespace() || "\\{}^$#[]|!?*:".contains(c));
+    let one = |l: &String| l.chars().count() == 1;
+    (stem.len() == 1 || *keep)
+        && (!*keep || stem.iter().all(one))
+        && earlier.is_empty()
+        && left.is_empty()
+        && right.is_empty()
+        && stem.iter().all(|l| plain(l))
+        && plain(ending)
+        && plain(to)
+}
+
+/// What a change at the stem's edge read letter for letter (see
+/// [`literal_edge`]) makes of `built`, as its rule does: its stem letter
+/// and the ending's first letters at the boundary become `to` (after the
+/// stem letter if `keep`). `None` for a build with boundaries but one.
+fn splice(change: &Change, built: &str) -> Option<String> {
+    let Change::Edge {
+        stem,
+        ending,
+        to,
+        keep,
+        ..
+    } = change
+    else {
+        return None;
+    };
+    let (head, tail) = boundary(built)?;
+    let rest = tail.strip_prefix(ending.as_str());
+    let mut stems = stem.iter().map(String::as_str);
+    let Some((l, before, rest)) = stems.find_map(|l| Some((l, head.strip_suffix(l)?, rest?)))
+    else {
+        return Some(built.to_string());
+    };
+    let l = if *keep { l } else { "" };
+    Some(format!("{before}{l}{to}{rest}"))
+}
+
+/// How many builds a thread tries a law on at a time; a candidate that may
+/// change more is tried alone, over threads.
 const CHUNK: usize = 2048;
 
 /// A law at the stem's edge that breaks too many forms, with one more
@@ -2110,7 +2508,7 @@ fn context(
             end.contains(&x)
         })
     };
-    for (w, r, k) in (found.alternating.iter())
+    for (w, r, k) in (found.index.alternating.iter())
         .filter(|(end, _)| near(end))
         .flat_map(|(_, v)| found.numbered.of(v))
     {
@@ -2381,12 +2779,16 @@ fn stem_end(built: &str) -> String {
 }
 
 /// The letters around a build's boundary: up to two before, two after.
-fn window(built: &str) -> (String, String) {
+fn window(built: &str) -> (&str, &str) {
     let (stem, ending) = built.split_once(BOUNDARY).unwrap_or(("", built));
-    let skip = stem.chars().count().saturating_sub(2);
+    let from = stem.char_indices().rev().nth(1).map_or(0, |(i, _)| i);
+    let to = ending
+        .char_indices()
+        .nth(2)
+        .map_or(ending.len(), |(i, _)| i);
     (
-        stem.chars().skip(skip).collect(),
-        ending.chars().take(2).collect(),
+        stem.get(from..).unwrap_or_default(),
+        ending.get(..to).unwrap_or_default(),
     )
 }
 
@@ -2834,23 +3236,26 @@ type Example = (Vec<char>, Option<char>, bool);
 /// the edge). As candidates, with the words that have the change.
 fn tiers(readings: &[Vec<Reading>], forms: &[Vec<&str>]) -> Vec<(Change, u32)> {
     // Each build and its form, as letters, and where the ending starts.
-    let pairs: Vec<(usize, Vec<char>, Vec<char>, usize)> = readings
-        .iter()
-        .zip(forms)
-        .enumerate()
-        .flat_map(|(w, (rs, fs))| {
-            rs.iter().flat_map(move |r| {
-                r.builds.iter().zip(fs).filter_map(move |(b, f)| {
-                    let edge = b
-                        .chars()
-                        .filter(|&c| c != COPIED && c != FRONT)
-                        .position(|c| c == BOUNDARY)?;
-                    let built: Vec<char> = b.chars().filter(|&c| !pattern::is_mark(c)).collect();
-                    let form: Vec<char> = f.chars().collect();
-                    (built.len() == form.len()).then_some((w, built, form, edge))
+    let words: Vec<_> = readings.iter().zip(forms).enumerate().collect();
+    let pairs: Vec<(usize, Vec<char>, Vec<char>, usize)> =
+        crate::par::map(&words, |&(w, (rs, fs))| {
+            rs.iter()
+                .flat_map(move |r| {
+                    r.builds.iter().zip(fs).filter_map(move |(b, f)| {
+                        let edge = b
+                            .chars()
+                            .filter(|&c| c != COPIED && c != FRONT)
+                            .position(|c| c == BOUNDARY)?;
+                        let built: Vec<char> =
+                            b.chars().filter(|&c| !pattern::is_mark(c)).collect();
+                        let form: Vec<char> = f.chars().collect();
+                        (built.len() == form.len()).then_some((w, built, form, edge))
+                    })
                 })
-            })
+                .collect::<Vec<_>>()
         })
+        .into_iter()
+        .flatten()
         .collect();
     // The changes of a letter of the ending past its first, and the words
     // with them: a form whose ending differs from its build only by that
@@ -2886,34 +3291,49 @@ fn tiers(readings: &[Vec<Reading>], forms: &[Vec<&str>]) -> Vec<(Change, u32)> {
     for (k, ((letter, _), _)) in changes.iter().enumerate() {
         by_letter.entry(*letter).or_default().push(k);
     }
-    let mut examples: Vec<HashMap<Example, u32>> = vec![HashMap::default(); changes.len()];
-    for (_, built, form, edge) in &pairs {
-        let theirs = only(built, form, *edge);
-        for (i, (&a, &b)) in built.iter().zip(form).enumerate().skip(*edge) {
-            let Some(ks) = by_letter.get(&a) else {
-                continue;
-            };
-            let mut before: Option<Vec<char>> = None;
-            for &k in ks {
-                let Some(((_, to), _)) = changes.get(k) else {
+    // Counted over threads, a share each, and added up.
+    let shares: Vec<_> = pairs
+        .chunks(pairs.len().div_ceil(crate::par::THREADS).max(1))
+        .collect();
+    let counted = crate::par::map(&shares, |&share| {
+        let mut examples: Vec<HashMap<Example, u32>> = vec![HashMap::default(); changes.len()];
+        for (_, built, form, edge) in share {
+            let theirs = only(built, form, *edge);
+            for (i, (&a, &b)) in built.iter().zip(form).enumerate().skip(*edge) {
+                let Some(ks) = by_letter.get(&a) else {
                     continue;
                 };
-                if theirs.is_some_and(|c| c != (a, *to)) {
-                    continue;
+                let mut before: Option<Vec<char>> = None;
+                for &k in ks {
+                    let Some(((_, to), _)) = changes.get(k) else {
+                        continue;
+                    };
+                    if theirs.is_some_and(|c| c != (a, *to)) {
+                        continue;
+                    }
+                    let before = before.get_or_insert_with(|| {
+                        built
+                            .get(..i)
+                            .unwrap_or_default()
+                            .iter()
+                            .rev()
+                            .copied()
+                            .collect()
+                    });
+                    if let Some(e) = examples.get_mut(k) {
+                        *e.entry((before.clone(), built.get(i + 1).copied(), b == *to))
+                            .or_default() += 1;
+                    }
                 }
-                let before = before.get_or_insert_with(|| {
-                    built
-                        .get(..i)
-                        .unwrap_or_default()
-                        .iter()
-                        .rev()
-                        .copied()
-                        .collect()
-                });
-                if let Some(e) = examples.get_mut(k) {
-                    *e.entry((before.clone(), built.get(i + 1).copied(), b == *to))
-                        .or_default() += 1;
-                }
+            }
+        }
+        examples
+    });
+    let mut examples: Vec<HashMap<Example, u32>> = vec![HashMap::default(); changes.len()];
+    for share in counted {
+        for (all, mine) in examples.iter_mut().zip(share) {
+            for (e, n) in mine {
+                *all.entry(e).or_default() += n;
             }
         }
     }
@@ -3345,5 +3765,205 @@ mod tests {
         // Nor does a law taken in already, between (`г` before `х`).
         let laws = [written("к"), written("г"), written("х")];
         assert_eq!(merge(&laws).len(), 1);
+    }
+
+    fn edge(stem: &[&str], ending: &str, to: &str, keep: bool) -> Change {
+        Change::Edge {
+            stem: stem.iter().map(|s| s.to_string()).collect(),
+            ending: ending.into(),
+            to: to.into(),
+            keep,
+            earlier: Vec::new(),
+            left: Vec::new(),
+            right: Vec::new(),
+        }
+    }
+
+    /// A word per row of builds, read by paradigm 0 alone, and its forms.
+    fn rows(builds: &[Vec<String>], forms: &[Vec<&str>]) -> Vec<Vec<Reading>> {
+        let row = |(b, f): (&Vec<String>, &Vec<&str>)| {
+            let right = b.iter().zip(f).filter(|(b, f)| same(b, f)).count();
+            vec![Reading {
+                paradigm: 0,
+                builds: b.clone(),
+                right,
+            }]
+        };
+        builds.iter().zip(forms).map(row).collect()
+    }
+
+    fn with_twins(changes: &[Change], vowels: &[char]) -> Vec<(Change, u32)> {
+        let twins = changes
+            .iter()
+            .flat_map(|c| [Some(c.clone()), c.after(vowels)]);
+        twins.flatten().map(|c| (c, 9)).collect()
+    }
+
+    #[test]
+    fn found_laws_and_twins_read_off_them_do_what_the_program_does() {
+        let written: Vec<&str> = "φιλε+ομεν πλε+ομεν ἐ‹πλε+ον °πεπλε+ομεν °πλε+ο ε+ο πλο+ε+ο \
+            κνιγ+ы книг+ы ἐ‹ἀγ+ον ἐ‹ᾰρχ+ον ἐ°φεφιλη+κη x.ε+ομεν πλε¦+ο"
+            .split_whitespace()
+            .collect();
+        let forms: Vec<String> = written.iter().map(|b| pattern::unmarked(b).0).collect();
+        let forms: Vec<Vec<&str>> = forms.iter().map(|f| vec![f.as_str()]).collect();
+        let changes = [
+            edge(&["ε"], "ο", "+ου", false),
+            edge(&["λε"], "", "λ+", false),
+            edge(&["к", "г"], "ы", "+и", true),
+            edge(&["."], "ο", "+", false),
+            Change::Front {
+                literal: "ἐ".into(),
+                map: vec![("ἀ".into(), "ἠ".into())],
+                plain: vec![("ᾰ".into(), "η".into())],
+            },
+        ];
+        let vowels: Vec<char> = "αεηιουωᾰἀἐ".chars().collect();
+        let candidates = with_twins(&changes, &vowels);
+        let assignment = vec![0; forms.len()];
+        for wide in [false, true] {
+            // Then each build moved (`ε+` to `η+`), listed where it was too.
+            let mut index = Index::default();
+            let mut builds: Vec<Vec<String>> =
+                written.iter().map(|b| vec![b.to_string()]).collect();
+            for (id, b) in written.iter().enumerate().filter(|_| wide) {
+                index.add(id as u32, b);
+                builds[id][0] = b.replace("ε+", "η+");
+            }
+            for (id, b) in builds.iter().enumerate() {
+                index.add(id as u32, &b[0]);
+            }
+            let readings = rows(&builds, &forms);
+            let (numbered, index) = (&Numbered::new(&readings), &index);
+            let found = Found { numbered, index };
+            let tried =
+                |c: &Change| try_law(c, &found, &readings, &forms, &assignment, false, wide);
+            let (mut derived, mut spliced) = (0, 0);
+            for (i, (change, _)) in candidates.iter().enumerate() {
+                // What the index finds is what a scan finds, spliced as the
+                // program makes it.
+                let program = compile(std::slice::from_ref(change));
+                let made = |b: &str| program.as_ref().map(|p| p.apply(b));
+                let scan: Vec<(At, String)> = (builds.iter().enumerate())
+                    .filter(|(_, b)| change.applies(&b[0]))
+                    .filter_map(|(w, b)| Some(((w, 0, 0), made(&b[0])?)))
+                    .filter(|(a, after)| *after != builds[a.0][0])
+                    .collect();
+                for b in builds.iter().filter(|_| literal_edge(change)) {
+                    let to = splice(change, &b[0]);
+                    spliced += usize::from(to.as_ref() != Some(&b[0]));
+                    assert!(to.is_none_or(|s| Some(s) == made(&b[0])));
+                }
+                let t = tried(change);
+                assert_eq!(t.as_ref().map(|t| t.changes.clone()), program.map(|_| scan));
+                // A twin read off the law it is a twin of.
+                if let (Some(t), Some((twin, _))) = (t, candidates.get(i + 1))
+                    && let Some(read) = earlier(change, twin, &vowels, &readings, t)
+                    && let Some(t) = tried(twin)
+                {
+                    assert_eq!((read.changes, read.fixed), (t.changes, t.fixed));
+                    derived += 1;
+                }
+            }
+            assert!(derived >= 2 && spliced >= 4);
+        }
+        let windows = [window("ab+cde"), window("é+"), window("xyz")];
+        assert_eq!(windows, [("ab", "cd"), ("é", ""), ("", "xy")]);
+    }
+
+    #[test]
+    fn laws_tried_a_batch_at_a_time_are_those_tried_one_at_a_time() {
+        // `-at`, `-ik` stems take `-e-` before an ending; then `at+ → at+e`
+        // would give it twice: not kept, as it would have been before.
+        let stems = "bat cat dat fat gat hat bik cik dik fik gik hik".split(' ');
+        let words: Vec<Vec<String>> = (stems.clone())
+            .map(|s| ["+s", "+n", "es", "en"].map(|e| format!("{s}{e}")).to_vec())
+            .collect();
+        let builds: Vec<Vec<String>> = words.iter().map(|w| w[..2].to_vec()).collect();
+        let forms: Vec<Vec<&str>> = words.iter().map(|w| vec![&w[2][..], &w[3]]).collect();
+        let edge = |stem: &str, to: &str| edge(&[stem], "", to, false);
+        let changes = [
+            edge("t", "t+e"),
+            edge("x", "x+u"),
+            edge("k", "k+e"),
+            edge("at", "at+e"),
+            edge("t", "d+"),
+        ];
+        let vowels = vec!['a', 'e', 'i'];
+        let candidates = with_twins(&changes, &vowels);
+        let held: Vec<bool> = stems.map(held_out).collect();
+        let cells = vec![vec![0, 1]; 12];
+        let halves = Halves {
+            held: &held,
+            vowels: &vowels,
+            cells: &cells,
+        };
+        let run = |batch: usize| {
+            let (rank, readings) = (|p| (0, p), rows(&builds, &forms));
+            let (laws, moved) = greedy(
+                &candidates,
+                readings,
+                &forms,
+                &cells,
+                vec![0; 12],
+                &rank,
+                &halves,
+                batch,
+            );
+            let laws: Vec<(Change, Vec<usize>, usize)> =
+                laws.into_iter().map(|(l, w, n)| (l.change, w, n)).collect();
+            (laws, moved)
+        };
+        let (one, many) = (run(1), run(BATCH));
+        let kept: Vec<(&Change, usize)> = one.0.iter().map(|l| (&l.0, l.1.len())).collect();
+        assert_eq!(kept, [(&changes[0], 6), (&changes[2], 6)]);
+        assert_eq!(one, many);
+    }
+
+    #[test]
+    fn laws_run_alone_in_turn_are_their_program() {
+        let tier = vec!['d', 'n', 't'];
+        let map = tier
+            .iter()
+            .map(|&c| ('T', Some(c), c))
+            .chain([('T', None, 't')])
+            .collect();
+        let harmony = Change::Harmony {
+            tier,
+            map,
+            adjacent: true,
+        };
+        let edge = |(a, b, c)| edge(&[a], b, c, false);
+        let [contract, xi, ending, bad] = [
+            ("ε", "ο", "+ου"),
+            ("γ", "σ", "+ξ"),
+            ("ου", "", "ο+"),
+            ("{", "ο", "+"),
+        ]
+        .map(edge);
+        let laws = [contract, harmony, xi, ending];
+        let singles: Vec<Option<Program<'static>>> = laws
+            .iter()
+            .map(|c| compile(std::slice::from_ref(c)))
+            .collect();
+        let names: Vec<usize> = (0..laws.len()).collect();
+        let program = compile(&laws).expect("compiles");
+        let each = alone(Some(&program), &names, &singles).expect("its laws alone");
+        for built in "φιλε+ομεν λεγ+σω unpin+Ting ποιε+ο x".split(' ') {
+            let mut fired = Vec::new();
+            assert_eq!(
+                in_turn(&each, &names, built, &mut fired),
+                program.apply(built)
+            );
+            // Without the laws that didn't change it, it is as it was.
+            let less: Vec<Change> = fired.iter().map(|&n| laws[n].clone()).collect();
+            let fewer = compile(&less).map_or(built.to_string(), |p| p.apply(built));
+            assert_eq!(fewer, program.apply(built), "{built} by {fired:?}");
+        }
+        // A law that doesn't compile: the program is none, and runs as none.
+        assert!(compile(std::slice::from_ref(&bad)).is_none());
+        let all: Vec<Change> = laws.iter().cloned().chain([bad]).collect();
+        assert!(compile(&all).is_none() && alone(None, &[0, 1, 2, 3, 4], &singles).is_none());
+        assert_eq!(alone(None, &[], &singles).map(|e| e.len()), Some(0));
     }
 }
