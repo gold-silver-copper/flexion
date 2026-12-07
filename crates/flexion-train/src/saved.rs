@@ -10,10 +10,10 @@
 //!   intro), the nonce words and the hooks (they run when the dumps are
 //!   extracted, so what they do is in the data);
 //! - the settings;
-//! - the source of everything that computes what is kept: the trainer, the
-//!   runtime, `sound-law` and the lock file, but not the printer
-//!   ([`crate::print`]) or the report ([`crate::report`]), which only format
-//!   it.
+//! - the source of everything that computes what is kept: the trainer,
+//!   `flexion-learn`, the runtime, `sound-law` and the lock file, but not the
+//!   printer ([`crate::print`]) or the report ([`crate::report`]), which only
+//!   format it.
 //!
 //! So a change to the printer or the report alone finds the build kept and
 //! reprints it, and any other change learns afresh.
@@ -43,35 +43,37 @@ macro_rules! sources {
 }
 
 /// The source of everything that computes what a build keeps: a change to
-/// any of it is a new key. Every source file of the trainer, the runtime and
-/// `sound-law` is here but the printer's (see the test below).
+/// any of it is a new key. Every source file of the trainer, `flexion-learn`,
+/// the runtime and `sound-law` is here but the printer's (see the test below).
 const SOURCE: &[(&str, &str)] = sources![
-    "baseline.rs",
-    "bits.rs",
-    "ceiling.rs",
     "cells.rs",
-    "choose.rs",
-    "eval.rs",
     "extract.rs",
     "kaikki.rs",
-    "laws.rs",
-    "laws/harmony.rs",
-    "learn.rs",
-    "marks.rs",
-    "length.rs",
     "lib.rs",
-    "measure.rs",
-    "par.rs",
-    "phrase.rs",
     "pipeline.rs",
-    "relations.rs",
     "saved.rs",
-    "script.rs",
-    "skeleton.rs",
     "spec.rs",
     "stage.rs",
-    "stems.rs",
-    "trace.rs",
+    "../../flexion-learn/src/baseline.rs",
+    "../../flexion-learn/src/bits.rs",
+    "../../flexion-learn/src/ceiling.rs",
+    "../../flexion-learn/src/choose.rs",
+    "../../flexion-learn/src/eval.rs",
+    "../../flexion-learn/src/laws.rs",
+    "../../flexion-learn/src/laws/harmony.rs",
+    "../../flexion-learn/src/learn.rs",
+    "../../flexion-learn/src/length.rs",
+    "../../flexion-learn/src/lib.rs",
+    "../../flexion-learn/src/marks.rs",
+    "../../flexion-learn/src/measure.rs",
+    "../../flexion-learn/src/par.rs",
+    "../../flexion-learn/src/phrase.rs",
+    "../../flexion-learn/src/relations.rs",
+    "../../flexion-learn/src/script.rs",
+    "../../flexion-learn/src/skeleton.rs",
+    "../../flexion-learn/src/stage.rs",
+    "../../flexion-learn/src/stems.rs",
+    "../../flexion-learn/src/trace.rs",
     "../../flexion/src/analysis.rs",
     "../../flexion/src/choice.rs",
     "../../flexion/src/grammar.rs",
@@ -237,6 +239,11 @@ mod tests {
         let here = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let mut all = Vec::new();
         files(&here, "", &mut all);
+        files(
+            &here.join("../../flexion-learn/src"),
+            "../../flexion-learn/src/",
+            &mut all,
+        );
         files(
             &here.join("../../flexion/src"),
             "../../flexion/src/",

@@ -52,6 +52,29 @@ pub struct Lexeme {
     pub editors: Editors,
 }
 
+impl Lexeme {
+    /// Convert this Wiktionary lexeme into a dataset-neutral [`crate::Entry`]
+    /// for the learner and evaluator (dropping Wiktionary-only metadata).
+    pub fn to_entry(&self) -> crate::Entry {
+        crate::Entry {
+            lemma: self.lemma.clone(),
+            full: self.full.clone(),
+            key: self.key.clone(),
+            cells: self.cells.clone(),
+            inherent: self.inherent.clone(),
+            order: self.order,
+            weight: self.senses,
+            source: self.source,
+            nameable: !self.vulgar,
+        }
+    }
+}
+
+/// Convert a sequence of Wiktionary lexemes into dataset-neutral entries.
+pub fn to_entries<'a>(lexemes: impl IntoIterator<Item = &'a Lexeme>) -> Vec<crate::Entry> {
+    lexemes.into_iter().map(Lexeme::to_entry).collect()
+}
+
 /// What the dictionary's editors wrote about a word's inflection: its
 /// head-line and inflection templates with their arguments (Latin `la-conj`
 /// `3.sigm tāgō tetig tāct`, Russian `ru-conj` `6a`, Greek `grc-conj` per

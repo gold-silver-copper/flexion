@@ -203,74 +203,7 @@ impl Group {
     }
 }
 
-/// Spelling conventions.
-#[derive(Debug, Clone, Default)]
-pub struct Spelling {
-    pub fold_case: bool,
-    /// The combining marks that write stress, one per kind (Russian the
-    /// acute; Ancient Greek acute and circumflex). Precomposed letters that
-    /// carry them are found from Unicode. Empty: the data writes no stress.
-    pub stress_marks: &'static str,
-    /// Marks read as a stress mark: `(mark, as)` (Greek grave as acute).
-    pub stress_aliases: Vec<(char, char)>,
-    pub mark_monosyllables: bool,
-    /// Letters that carry a syllable. Letters made of one of these plus
-    /// marks this spelling folds or drops are vowels too.
-    pub vowels: &'static str,
-    pub implicit: &'static str,
-    pub fold: Vec<(char, char)>,
-    /// Combining marks lookup ignores: every letter written with one folds
-    /// to the letter without it (Greek breathings, iota subscript).
-    pub fold_marks: &'static str,
-    pub strip_marks: &'static str,
-    /// Combining marks written only on a word's first letter or first vowels
-    /// (Greek breathings): written after a consonant of the word (a
-    /// dictionary's compound, `ὑπἔκρυπτον`), they are dropped.
-    pub initial_marks: &'static str,
-    /// Letters written plain when the caller turns marks off (Latin
-    /// `ā` → `a`). Lookup ignores them too.
-    pub unmark: Vec<(char, char)>,
-    /// Combining marks the marks setting drops (Greek length marks): every
-    /// letter written with one is written without it. Lookup ignores them.
-    pub unmark_marks: &'static str,
-    /// Letters that carry an inherent vowel (Devanagari consonants), and the
-    /// marks that mute it (the virama): for syllable counts.
-    pub syllabic: &'static str,
-    pub mute: &'static str,
-    /// Pairs of vowels that make one syllable (Greek `αι`, `ευ`), for stress
-    /// counted in syllables from the word's end; lowercase, unmarked.
-    pub diphthongs: Vec<&'static str>,
-    /// The mark that keeps two vowels apart (the diaeresis): letters with it
-    /// never close a diphthong.
-    pub hiatus_mark: Option<char>,
-    /// Vowels that are always long (Greek `η`, `ω`); set for a language with
-    /// a law of limitation (see [`flexion::Prosody`]).
-    pub long_vowels: &'static str,
-    /// Marks that make a vowel long (the macron, the iota subscript).
-    pub long_marks: &'static str,
-    /// Marks that state a vowel's length both ways, long and short (Greek
-    /// macron and breve). Where the dictionary writes short vowels marked
-    /// too, a vowel it writes with neither has its length unstated: a
-    /// second score, compatible with stated length, accepts an answer that
-    /// marks it where the word's table doesn't state it otherwise (see
-    /// [`crate::eval::TableLength`]). Empty: a bare vowel is short, or
-    /// length isn't written.
-    pub stated_length: &'static str,
-    /// Diphthongs short at a word's end (`αι`, `οι`).
-    pub short_finals: Vec<&'static str>,
-    /// Endings whose last syllable counts short, long as it is (Greek
-    /// `-εως`, `-εων`: `πόλεως`, Smyth §163a).
-    pub short_endings: Vec<&'static str>,
-    /// The stress mark that can only stand on a long vowel (the circumflex):
-    /// a vowel read with it is read long (`ᾶ` as `ᾱ`).
-    pub circumflex: Option<char>,
-    /// Name of the generated setting that turns stress marks off (`stress`,
-    /// `accents`); empty for no setting.
-    pub stress_setting: &'static str,
-    /// Name of the generated setting that writes marked letters plain
-    /// (`macrons`); empty for no setting.
-    pub marks_setting: &'static str,
-}
+pub use flexion_learn::script::Spelling;
 
 /// How form tags rank forms.
 #[derive(Debug)]

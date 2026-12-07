@@ -11,6 +11,7 @@ rust-version.workspace = true
 
 [dependencies]
 flexion = { workspace = true, features = ["serde"] }
+flexion-learn = { workspace = true }
 sound-law = { workspace = true, features = ["serde"] }
 serde = { workspace = true }
 # Floats read back exactly as written: a saved build reprints byte for byte.

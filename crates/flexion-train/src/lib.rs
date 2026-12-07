@@ -1,111 +1,21 @@
 //! Learn a language's inflection grammar from Wiktionary (Kaikki dumps), and
 //! write it as a Rust crate.
+//!
+//! The dataset-neutral learner and evaluator live in [`flexion_learn`] and are
+//! re-exported here for callers working with Wiktionary pipelines.
 
-use std::cell::Cell;
-use std::hash::BuildHasher;
+pub use flexion_learn::{
+    Entry, Fixed, Fnv, HashMap, HashSet, baseline, bits, ceiling, choose, eval, laws, learn,
+    length, marks, measure, par, relations, script, skeleton, stems, trace, with_seed,
+};
 
-/// Hash maps and sets with a fixed hasher of this crate's own ([`Fnv`]): no
-/// toolchain changes it, and nothing the trainer writes may depend on the
-/// order it fills them in (a test runs under another seed via [`with_seed`]
-/// and prints the same crate).
-pub type HashMap<K, V> = std::collections::HashMap<K, V, Fixed>;
-pub type HashSet<K> = std::collections::HashSet<K, Fixed>;
-
-/// FNV-1a's 64-bit offset basis.
-const OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
-
-thread_local! {
-    /// Where new [`Fixed`] hashers on this thread start: [`OFFSET`], unless
-    /// [`with_seed`] overrides it for the duration of a call.
-    static SEED: Cell<u64> = const { Cell::new(OFFSET) };
-}
-
-/// See [`HashMap`]: snapshots this thread's seed when constructed via
-/// [`Default`] so an existing map's hashes never shift if [`with_seed`] runs
-/// later or on another thread. [`Fixed::new`] always starts at FNV-1a's
-/// offset basis.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Fixed(u64);
-
-impl Fixed {
-    /// A builder starting from FNV-1a's offset basis, regardless of any
-    /// active [`with_seed`] scope.
-    pub const fn new() -> Fixed {
-        Fixed(OFFSET)
-    }
-}
-
-impl Default for Fixed {
-    fn default() -> Fixed {
-        Fixed(current_seed())
-    }
-}
-
-impl BuildHasher for Fixed {
-    type Hasher = Fnv;
-
-    fn build_hasher(&self) -> Fnv {
-        Fnv(self.0)
-    }
-}
-
-/// FNV-1a over the bytes hashed, its result mixed (Murmur3's finalizer) so
-/// that every bit of it counts.
-#[derive(Debug, Clone, Copy)]
-pub struct Fnv(u64);
-
-impl Default for Fnv {
-    fn default() -> Fnv {
-        Fnv(OFFSET)
-    }
-}
-
-impl std::hash::Hasher for Fnv {
-    fn finish(&self) -> u64 {
-        let mut h = self.0;
-        h ^= h >> 33;
-        h = h.wrapping_mul(0xff51_afd7_ed55_8ccd);
-        h ^= h >> 33;
-        h = h.wrapping_mul(0xc4ce_b9fe_1a85_ec53);
-        h ^ (h >> 33)
-    }
-
-    fn write(&mut self, bytes: &[u8]) {
-        for &b in bytes {
-            self.0 ^= u64::from(b);
-            self.0 = self.0.wrapping_mul(0x0100_0000_01b3);
-        }
-    }
-}
-
-pub(crate) fn current_seed() -> u64 {
-    SEED.with(Cell::get)
-}
-
-/// Run `f` with every [`HashMap`] and [`HashSet`] made on this thread (and on
-/// [`crate::par::map`] worker threads it spawns) starting from `seed`: for the
-/// test that the trainer's output doesn't depend on the order its hash maps
-/// are filled in. Restores the previous seed on return or unwind.
-#[doc(hidden)]
-pub fn with_seed<R>(seed: u64, f: impl FnOnce() -> R) -> R {
-    struct Restore(u64);
-    impl Drop for Restore {
-        fn drop(&mut self) {
-            SEED.with(|s| s.set(self.0));
-        }
-    }
-    let previous = SEED.with(|s| s.replace(seed));
-    let _guard = Restore(previous);
-    f()
-}
-
-/// The hash a cache is kept under, written to as text or bytes: [`Fnv`] from FNV's
-/// own offset basis, whatever a test seeded.
+/// The hash a cache is kept under, written to as text or bytes: [`Fnv`] from
+/// FNV's own offset basis, whatever a test seeded.
 pub(crate) struct Hashing(Fnv);
 
 impl Hashing {
     pub(crate) fn new() -> Hashing {
-        Hashing(Fnv(OFFSET))
+        Hashing(Fnv::default())
     }
 
     pub(crate) fn finish(&self) -> u64 {
@@ -131,32 +41,15 @@ impl std::io::Write for Hashing {
     }
 }
 
-pub mod baseline;
-pub mod bits;
-pub mod ceiling;
 pub mod cells;
-pub mod choose;
-pub mod eval;
 pub mod extract;
 pub mod kaikki;
-pub mod laws;
-pub mod learn;
-pub mod length;
-pub mod marks;
-pub mod measure;
-pub mod par;
-pub(crate) mod phrase;
 pub mod pipeline;
 pub mod print;
-pub mod relations;
 pub mod report;
 pub mod saved;
-pub mod script;
-pub mod skeleton;
 pub mod spec;
 pub mod stage;
-pub mod stems;
-pub mod trace;
 
 use spec::{Language, PartOfSpeech};
 use std::collections::BTreeSet;
@@ -211,7 +104,7 @@ pub fn marks(
     let mut spelled: Vec<(String, String, &str)> = Vec::new();
     let mut voters: Vec<marks::Voter<'_>> = Vec::new();
     for &(i, part, cell, l) in &words {
-        let letters = learn::spelled(orthography, cell, l);
+        let letters = learn::spelled(orthography, cell, &l.full, &l.cells);
         let key = orthography.key(&letters);
         let owner = match l.of {
             Of::Form => owners
@@ -287,9 +180,9 @@ pub fn learn_part<'s>(
     let own = (lang.parts.iter().zip(data))
         .find(|(p, _)| p.name == part.name)
         .map_or(&[][..], |(_, d)| d.lexemes.as_slice());
-    let words: Vec<extract::Lexeme> = (own.iter().filter(|l| keep(l)))
+    let words: Vec<Entry> = (own.iter().filter(|l| keep(l)))
         .chain(teachers(lang, part, data, &keep))
-        .cloned()
+        .map(extract::Lexeme::to_entry)
         .collect();
     let shape = learn::Shape {
         marks: marks.map(|m| m.of(part.name)),
@@ -398,53 +291,5 @@ mod tests {
             choose::Settings::default(),
         );
         assert!(invalid.unwrap_err().contains("no lemma cell"));
-    }
-
-    #[test]
-    fn with_seed_is_scoped_and_never_corrupts_live_maps() {
-        let mut outer: HashMap<&str, u32> = HashMap::default();
-        for (i, k) in ["a", "b", "c", "d", "e"].into_iter().enumerate() {
-            outer.insert(k, i as u32);
-        }
-        let alt = 0x9e37_79b9_7f4a_7c15;
-        let inner_seed = alt ^ 0xff;
-        let inner = with_seed(alt, || {
-            // Existing map keeps its original seed.
-            for (i, k) in ["a", "b", "c", "d", "e"].into_iter().enumerate() {
-                assert_eq!(outer.get(k), Some(&(i as u32)));
-            }
-            // A fresh default map inside `with_seed` captures `alt` and hashes from it.
-            let mut m: HashMap<&str, u32> = HashMap::default();
-            assert_eq!(m.hasher(), &Fixed(alt));
-            assert_eq!(m.hasher().build_hasher().0, alt);
-            assert_ne!(m.hasher(), &Fixed::new());
-            m.insert("k", 7);
-            // A plain thread spawned while `with_seed` is active keeps `OFFSET`.
-            let plain = std::thread::spawn(|| *HashMap::<&str, u32>::default().hasher())
-                .join()
-                .expect("plain thread");
-            assert_eq!(plain, Fixed::new());
-            // Worker threads spawned by `par::map` inherit `alt`.
-            let workers =
-                crate::par::map(&[0, 1, 2, 3], |_| *HashMap::<u8, u8>::default().hasher());
-            assert_eq!(workers, vec![Fixed(alt); 4]);
-            // Nested `with_seed` restores the outer seed on both return and unwind.
-            with_seed(inner_seed, || {
-                assert_eq!(HashMap::<u8, u8>::default().hasher(), &Fixed(inner_seed));
-            });
-            assert_eq!(current_seed(), alt);
-            assert!(
-                std::panic::catch_unwind(|| {
-                    with_seed(inner_seed, || panic!("unwind"));
-                })
-                .is_err()
-            );
-            assert_eq!(current_seed(), alt);
-            m
-        });
-        assert_eq!(current_seed(), OFFSET);
-        // The map built under `alt` still resolves its keys after return.
-        assert_eq!(inner.hasher(), &Fixed(alt));
-        assert_eq!(inner.get("k"), Some(&7));
     }
 }

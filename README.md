@@ -656,7 +656,7 @@ before the first answer, and the same entries always give the same crate, byte f
 Everything below is learned from the dictionary's inflection tables, the same way for
 every language, and kept only where it pays for itself: what an item costs to write
 down (its letters and references, in bits) against what it saves in listing the words
-it describes (`crates/flexion-train/src/bits.rs`).
+it describes (`crates/flexion-learn/src/bits.rs`).
 
 - **Paradigms.** A word's forms are aligned on the letters they all keep (the stem
   pieces); what's left is a pattern per form: `~а`, `~о~` (a vowel the other forms drop),
@@ -785,8 +785,9 @@ as the grammars they were printed from.
 ## Layout
 
 - `crates/flexion`: the runtime: the grammar's types and how they answer.
-- `crates/flexion-train`: the trainer: extraction from Kaikki dumps, learning, evaluation,
-  printing.
+- `crates/flexion-learn`: the dataset-neutral morphological learner and evaluator.
+- `crates/flexion-train`: the Wiktionary/Kaikki trainer: extraction, build pipeline,
+  caching, and crate printing.
 - `crates/flexion-configs`: what the trainer knows about each language: its features,
   cells and Wiktionary's tags, and its README's introduction.
 - `crates/sound-law`: sound-law programs.

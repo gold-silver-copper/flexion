@@ -4,8 +4,8 @@
 //! two groupings of words agree, and what kind of error a wrong answer is.
 //! Nothing here is read by the learner.
 
+use crate::Entry;
 use crate::eval::hash;
-use crate::extract::Lexeme;
 use unicode_normalization::UnicodeNormalization;
 
 /// A word's letters with every mark taken off and in lowercase: what two
@@ -31,7 +31,7 @@ pub fn kept(key: &str, percent: u8) -> bool {
 
 /// Take about `percent` of the cells out of a word's table (never the
 /// lemma's), by a hash of the word and the cell.
-pub fn thin(l: &mut Lexeme, percent: u8, lemma_cell: Option<usize>) {
+pub fn thin(l: &mut Entry, percent: u8, lemma_cell: Option<usize>) {
     for (cell, forms) in l.cells.iter_mut().enumerate() {
         let h = hash(&format!("drop\u{1f}{}\u{1f}{cell}", l.key));
         if Some(cell) != lemma_cell && h % 100 < u64::from(percent) {
@@ -96,8 +96,8 @@ const SAME_STEM: f64 = 0.5;
 /// [`StemGroup`]), the lemma's cell aside, largest weight first. Computed
 /// from a fixed sample of `lexemes` (by a hash of the key); cells with
 /// forms in fewer than 5% of the sampled words are left out.
-pub fn stem_groups(lexemes: &[Lexeme], cells: usize, lemma_cell: Option<usize>) -> Vec<StemGroup> {
-    let mut sample: Vec<&Lexeme> = lexemes.iter().filter(|l| l.source == 0).collect();
+pub fn stem_groups(lexemes: &[Entry], cells: usize, lemma_cell: Option<usize>) -> Vec<StemGroup> {
+    let mut sample: Vec<&Entry> = lexemes.iter().filter(|l| l.source == 0).collect();
     sample.sort_by_key(|l| (hash(&l.key), l.order));
     sample.truncate(SAMPLE);
     // Per word and cell: its form, plain; whether it is off the word's
@@ -204,7 +204,7 @@ fn same_stem(words: &[Row], a: usize, b: usize) -> bool {
 /// keep 2 of the 6 Spanish future cells). Returns `(held, kept)`.
 pub fn default_probe(
     groups: &[StemGroup],
-    lexemes: &[Lexeme],
+    lexemes: &[Entry],
     all: bool,
 ) -> Option<(Vec<usize>, Vec<usize>)> {
     let g = groups.iter().find(|g| g.cells.len() >= 2)?;
@@ -651,21 +651,16 @@ mod tests {
                 format!("{perfect}i"),
                 format!("{perfect}isti"),
             ];
-            Lexeme {
+            Entry {
                 lemma: format!("{root}o"),
                 full: format!("{root}o"),
                 key: format!("{root}o"),
                 cells: cells.iter().map(|f| vec![f.clone()]).collect(),
-                inherent: Vec::new(),
                 order: i,
-                senses: 1,
-                source: 0,
-                vulgar: false,
-                editors: crate::extract::Editors::default(),
-                of: crate::extract::Of::Own,
+                ..Entry::default()
             }
         };
-        let words: Vec<Lexeme> = (0..24).map(|i| word(i, i % 2 == 0)).collect();
+        let words: Vec<Entry> = (0..24).map(|i| word(i, i % 2 == 0)).collect();
         let groups = stem_groups(&words, 6, Some(0));
         assert_eq!(groups.first().map(|g| g.cells.clone()), Some(vec![4, 5]));
         assert_eq!(

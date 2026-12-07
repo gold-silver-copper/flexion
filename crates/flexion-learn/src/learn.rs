@@ -2,9 +2,9 @@
 //! paradigms, the choice of paradigm, its stress, and the forms no rule
 //! gives.
 
+use crate::Entry;
 use crate::HashMap;
 use crate::choose::{self, Settings};
-use crate::extract::Lexeme;
 use crate::skeleton;
 use flexion::Finals;
 use flexion::pattern;
@@ -45,7 +45,7 @@ pub struct Shape {
     /// each cell's other spellings too (see `spell_out`).
     pub closed: bool,
     /// The marks of a vowel's length the dictionary may leave off (see
-    /// [`crate::spec::Spelling::stated_length`]): a training word's form the
+    /// [`crate::script::Spelling::stated_length`]): a training word's form the
     /// grammar gives but for such a mark, compatible with the length its
     /// table states, isn't listed (see [`crate::eval::TableLength`]).
     pub stated_length: &'static str,
@@ -72,7 +72,7 @@ pub struct Learned<'s> {
     pub stability: f64,
     /// The views paradigms may read their parents through (see [`View`]).
     pub views: Vec<View>,
-    /// Each stage's time and peak memory (not kept: see [`crate::saved`]).
+    /// Each stage's time and peak memory.
     #[serde(skip)]
     pub trace: crate::trace::Trace,
     /// The relations before what the runtime can't read of them went (see
@@ -145,21 +145,21 @@ struct Analyzed {
 pub fn learn<'s>(
     orthography: Orthography<'s>,
     shape: &Shape,
-    lexemes: &[Lexeme],
+    lexemes: &[Entry],
     settings: Settings,
 ) -> Learned<'s> {
     let mut trace = crate::trace::Trace::default();
     // One entry per word: the first the dictionaries give (the main
     // dictionary's, in its order).
-    let key = |l: &Lexeme| orthography.key(&orthography.read(&l.full).letters);
+    let key = |l: &Entry| orthography.key(&orthography.read(&l.full).letters);
     let mut dictionaries: HashMap<String, std::collections::BTreeSet<u8>> = HashMap::default();
     for l in lexemes {
         dictionaries.entry(key(l)).or_default().insert(l.source);
     }
-    let mut by_order: Vec<&Lexeme> = lexemes.iter().collect();
+    let mut by_order: Vec<&Entry> = lexemes.iter().collect();
     by_order.sort_by_key(|l| (l.source, l.order));
     let mut seen = crate::HashSet::default();
-    let unique: Vec<&Lexeme> = by_order
+    let unique: Vec<&Entry> = by_order
         .iter()
         .copied()
         .filter(|l| seen.insert(key(l)))
@@ -167,10 +167,10 @@ pub fn learn<'s>(
     // Stress homographs (`за́мок`, `замо́к`): a later word of a key whose
     // forms are stressed otherwise than every word kept of it. Their accent
     // is learned; the key's first word gives the rest.
-    let mut homographs: Vec<&Lexeme> = Vec::new();
+    let mut homographs: Vec<&Entry> = Vec::new();
     if !orthography.stress_marks.is_empty() {
         type Stresses = Vec<Option<flexion::Stress>>;
-        let stresses = |l: &Lexeme| -> Stresses {
+        let stresses = |l: &Entry| -> Stresses {
             let first = |fs: &Vec<String>| orthography.read(fs.first()?).stress;
             l.cells.iter().map(first).collect()
         };
@@ -217,7 +217,7 @@ pub fn learn<'s>(
             by.sort_by_key(|&i| {
                 unique
                     .get(i)
-                    .map(|l| (std::cmp::Reverse(l.senses), l.source, l.order))
+                    .map(|l| (std::cmp::Reverse(l.weight), l.source, l.order))
             });
             by.into_iter().take(max).collect()
         }
@@ -226,17 +226,17 @@ pub fn learn<'s>(
     let (first, rest): (Vec<usize>, Vec<usize>) =
         (0..unique.len()).partition(|i| sample.contains(i));
     let learned_from = first.len();
-    let every: Vec<Lexeme> = first
+    let every: Vec<Entry> = first
         .into_iter()
         .chain(rest)
         .filter_map(|i| unique.get(i).map(|&l| l.clone()))
         .collect();
-    let letters = |l: &Lexeme| spelled(&orthography, shape.lemma_cell, l);
-    let to_word = |l: &Lexeme| Word {
+    let letters = |l: &Entry| spelled(&orthography, shape.lemma_cell, &l.full, &l.cells);
+    let to_word = |l: &Entry| Word {
         key: key(l),
         letters: letters(l),
-        senses: l.senses,
-        vulgar: l.vulgar,
+        senses: l.weight,
+        vulgar: !l.nameable,
         entry: true,
         dictionaries: dictionaries
             .get(&key(l))
@@ -1059,10 +1059,15 @@ pub fn learn<'s>(
 /// A word as its table writes it (`ὑποκρῠ́πτω`, where the headword says
 /// `ὑποκρύπτω`): its forms carry those marks. `lemma_cell`: its part of
 /// speech's.
-pub fn spelled(orthography: &Orthography<'_>, lemma_cell: Option<usize>, l: &Lexeme) -> String {
-    let headword = orthography.read(&l.full).letters;
+pub fn spelled(
+    orthography: &Orthography<'_>,
+    lemma_cell: Option<usize>,
+    full: &str,
+    cells: &[Vec<String>],
+) -> String {
+    let headword = orthography.read(full).letters;
     lemma_cell
-        .and_then(|c| l.cells.get(c))
+        .and_then(|c| cells.get(c))
         .and_then(|fs| fs.first())
         .map(|f| orthography.read(f).letters)
         .filter(|t| orthography.key(t) == orthography.key(&headword))
@@ -2129,7 +2134,7 @@ fn spell_out(
     grammar: &mut Grammar<'_, u16, u16, u8>,
     irregular: &mut Vec<(String, usize, String)>,
     stems: &[(String, String, String, String)],
-    lexemes: &[Lexeme],
+    lexemes: &[Entry],
     words: &[Word],
     stated: &str,
 ) {
@@ -2138,7 +2143,7 @@ fn spell_out(
         .map(|(k, _, _)| k.as_str())
         .chain(stems.iter().map(|(k, _, _, _)| k.as_str()))
         .collect();
-    let mut mine: Vec<(&Lexeme, &Word)> = lexemes
+    let mut mine: Vec<(&Entry, &Word)> = lexemes
         .iter()
         .zip(words)
         .filter(|(l, w)| listed.contains(w.key.as_str()) && l.cells.iter().any(|f| f.len() > 1))
@@ -2897,7 +2902,7 @@ fn listing(
     grammar: &mut Grammar<'_, u16, u16, u8>,
     stems: &[flexion::ListedStem],
     wrong: &[(String, usize, String)],
-    (lexemes, words): (&[Lexeme], &[Word]),
+    (lexemes, words): (&[Entry], &[Word]),
     made: &dyn Fn(&Word) -> bool,
     unsure: &mut crate::HashSet<String>,
     stated: &str,
@@ -2940,7 +2945,7 @@ fn prune(
     grammar: &mut Grammar<'_, u16, u16, u8>,
     irregular: Vec<(String, usize, String)>,
     stems: Vec<flexion::ListedStem>,
-    (lexemes, words): (&[Lexeme], &[Word]),
+    (lexemes, words): (&[Entry], &[Word]),
     compound: &dyn Fn(&Word) -> bool,
     stated: &str,
 ) -> (Vec<(String, usize, String)>, Vec<flexion::ListedStem>) {
@@ -3125,7 +3130,7 @@ fn settle(
     grammar: &mut Grammar<'_, u16, u16, u8>,
     irregular: &mut Vec<(String, usize, String)>,
     stems: &[flexion::ListedStem],
-    lexemes: &[Lexeme],
+    lexemes: &[Entry],
     words: &[Word],
     keys: &crate::HashSet<String>,
     stated: &str,
@@ -4346,7 +4351,7 @@ fn tidy<L: flexion::Label + Ord>(choice: &mut flexion::Choice<'_, L>) {
 /// of the words `only` accepts. Of homographs, the first word's forms.
 fn irregular(
     grammar: &Grammar<'_, u16, u16, u8>,
-    lexemes: &[Lexeme],
+    lexemes: &[Entry],
     words: &[Word],
     only: impl Fn(&Word) -> bool,
     stated: &str,
@@ -4385,11 +4390,11 @@ pub struct Judged {
 /// main dictionary's, at most [`JUDGED`] of them), typed three ways, and
 /// count what it gets wrong: the check that a stage judged on one path
 /// holds on the others. `parts`: the principal parts' cells.
-pub fn judge(grammar: &Grammar<'_, u16, u16, u8>, lexemes: &[Lexeme], parts: &[usize]) -> Judged {
+pub fn judge(grammar: &Grammar<'_, u16, u16, u8>, lexemes: &[Entry], parts: &[usize]) -> Judged {
     let o = &grammar.orthography;
-    let mine: Vec<&Lexeme> = lexemes.iter().filter(|l| l.source == 0).collect();
+    let mine: Vec<&Entry> = lexemes.iter().filter(|l| l.source == 0).collect();
     let step = mine.len().div_ceil(JUDGED).max(1);
-    let sample: Vec<&Lexeme> = mine.into_iter().step_by(step).collect();
+    let sample: Vec<&Entry> = mine.into_iter().step_by(step).collect();
     let each = crate::par::map(&sample, |l| {
         let given: Vec<(usize, &str)> = parts
             .iter()
@@ -4465,7 +4470,7 @@ pub fn judge(grammar: &Grammar<'_, u16, u16, u8>, lexemes: &[Lexeme], parts: &[u
 /// alternate is read again, recased, under a key of its own).
 fn looks_up(
     grammar: &Grammar<'_, u16, u16, u8>,
-    l: &Lexeme,
+    l: &Entry,
     w: &Word,
     keys: &crate::HashSet<String>,
 ) -> bool {
@@ -4484,7 +4489,7 @@ fn looks_up(
 /// either word: its letters are judged, not its stress.
 fn misbuilt(
     grammar: &Grammar<'_, u16, u16, u8>,
-    lexemes: &[Lexeme],
+    lexemes: &[Entry],
     words: &[Word],
     only: impl Fn(&Word) -> bool,
     stated: &str,
@@ -4496,7 +4501,7 @@ fn misbuilt(
             listed.next().is_some_and(|c| listed.any(|d| d != c))
         })
     };
-    let wrong = |l: &Lexeme, w: &Word| {
+    let wrong = |l: &Entry, w: &Word| {
         let (cells, wants): (Vec<_>, Vec<_>) = l
             .cells
             .iter()
@@ -4553,7 +4558,7 @@ fn misbuilt(
         }
         out
     };
-    let mine: Vec<(&Lexeme, &Word)> = lexemes.iter().zip(words).filter(|e| only(e.1)).collect();
+    let mine: Vec<(&Entry, &Word)> = lexemes.iter().zip(words).filter(|e| only(e.1)).collect();
     let mut out: Vec<(String, usize, String, bool)> = crate::par::map(&mine, |&(l, w)| wrong(l, w))
         .into_iter()
         .flatten()
@@ -5229,25 +5234,20 @@ mod tests {
     /// Russian nouns written with stress (`'` after a vowel): nominative
     /// and genitive singular, nominative and instrumental plural, each
     /// noun's forms separated by spaces, and the grammar learned of them.
-    fn nouns(words: &[String]) -> (Grammar<'static, u16, u16, u8>, Vec<Lexeme>) {
+    fn nouns(words: &[String]) -> (Grammar<'static, u16, u16, u8>, Vec<Entry>) {
         let o = noun_orthography();
-        let lexemes: Vec<Lexeme> = (words.iter().enumerate())
+        let lexemes: Vec<Entry> = (words.iter().enumerate())
             .map(|(order, w)| {
                 let cells: Vec<Vec<String>> = w.split(' ').map(|f| vec![stressed(f)]).collect();
                 let full = cells[0][0].clone();
                 let key = o.key(&o.read(&full).letters);
-                Lexeme {
+                Entry {
                     lemma: key.clone(),
                     full,
                     key,
                     cells,
-                    inherent: Vec::new(),
                     order,
-                    senses: 1,
-                    source: 0,
-                    vulgar: false,
-                    editors: crate::extract::Editors::default(),
-                    of: crate::extract::Of::Own,
+                    ..Entry::default()
                 }
             })
             .collect();
@@ -5274,7 +5274,7 @@ mod tests {
 
     /// The dictionary's every form, the likeliest typed in full, and none
     /// of `keys` listed for its paradigm.
-    fn regular_but_for_stress(g: &Grammar<'_, u16, u16, u8>, lexemes: &[Lexeme], keys: &[&str]) {
+    fn regular_but_for_stress(g: &Grammar<'_, u16, u16, u8>, lexemes: &[Entry], keys: &[&str]) {
         for l in lexemes {
             for (cell, forms) in l.cells.iter().enumerate() {
                 let got = g.best(&l.full, cell, &flexion::Known::default());
@@ -5348,7 +5348,7 @@ mod tests {
         l.full = "bar".into();
         l.cells = vec![vec![], vec!["bars".into()]];
         let words = [word("bar", &[])];
-        let check = |g: &Grammar<'_, u16, u16, u8>, l: &Lexeme, stated| {
+        let check = |g: &Grammar<'_, u16, u16, u8>, l: &Entry, stated| {
             misbuilt(g, std::slice::from_ref(l), &words, |_| true, stated)
         };
         assert!(check(&g, &l, "").is_empty());
@@ -5407,8 +5407,8 @@ mod tests {
         g.paradigm.rules = Cow::Owned(vec![rule]);
         let template = lexemes.pop().unwrap();
         let keys = ["bar", "hotbar", "cat", "bart"];
-        let ls: Vec<Lexeme> = (keys.iter())
-            .map(|&k| Lexeme {
+        let ls: Vec<Entry> = (keys.iter())
+            .map(|&k| Entry {
                 lemma: k.into(),
                 full: k.into(),
                 key: k.into(),
@@ -5429,7 +5429,7 @@ mod tests {
             assert_eq!(looks_up(&g, l, w, &listed), changed, "{}", w.key);
         }
         // A word of no letters looks itself up.
-        let empty = Lexeme {
+        let empty = Entry {
             lemma: String::new(),
             full: String::new(),
             key: String::new(),
@@ -5634,23 +5634,20 @@ mod tests {
         let make = |order: usize, line: &str, source: u8, senses: u16| {
             let forms: Vec<String> = line.split_whitespace().map(stressed).collect();
             let key = orthography.key(&orthography.read(&forms[0]).letters);
-            Lexeme {
+            Entry {
                 lemma: key.clone(),
                 full: forms[0].clone(),
                 key,
                 cells: forms.into_iter().map(|f| vec![f]).collect(),
-                inherent: Vec::new(),
-                senses,
-                vulgar: false,
+                weight: senses,
                 order,
                 source,
-                editors: crate::extract::Editors::default(),
-                of: crate::extract::Of::Own,
+                ..Entry::default()
             }
         };
         // Case 1: max_words excludes primary `о'рган` (low senses); secondary
         // must NOT enter accent() as an orphan.
-        let mut lexemes: Vec<Lexeme> = raw
+        let mut lexemes: Vec<Entry> = raw
             .iter()
             .enumerate()
             .map(|(i, l)| make(i, l, 0, if l.starts_with("о'") { 1 } else { 10 }))
@@ -5802,18 +5799,13 @@ mod tests {
         let lexemes: Vec<_> = rows
             .into_iter()
             .enumerate()
-            .map(|(order, (l, f))| Lexeme {
+            .map(|(order, (l, f))| Entry {
                 lemma: l.into(),
                 full: l.into(),
                 key: l.into(),
                 cells: vec![vec![l.into()], f.into_iter().map(Into::into).collect()],
-                inherent: vec![],
                 order,
-                senses: 1,
-                source: 0,
-                vulgar: false,
-                editors: Default::default(),
-                of: crate::extract::Of::Own,
+                ..Entry::default()
             })
             .collect();
         let mut sh = noun_shape(None);

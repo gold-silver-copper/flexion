@@ -142,7 +142,12 @@ pub fn run(lang: &Language, data: &[PosData], o: &Options<'_>) -> Result<(), Str
             cells.into_iter().take(WEAK_CELLS).map(|(_, c)| c).collect()
         }
         Some(spec) => {
-            let train: Vec<Lexeme> = d.lexemes.iter().filter(|l| trained(l)).cloned().collect();
+            let train: Vec<flexion_learn::Entry> = d
+                .lexemes
+                .iter()
+                .filter(|l| trained(l))
+                .map(Lexeme::to_entry)
+                .collect();
             crate::held_cells(spec, &names, &train, g.lemma_cell)?
         }
     };
