@@ -205,6 +205,7 @@ pub(crate) fn factor<'s>(
                     side: Side::End,
                     rules: vec![rule].into(),
                     exceptions: (&[][..]).into(),
+                    cues: (&[][..]).into(),
                 }),
                 listed: false,
                 analogy: None,

@@ -5,10 +5,134 @@
 use crate::Label;
 use std::borrow::Cow;
 
+/// How an auxiliary cue projects a word before matching its rules.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum CueKind {
+    /// Word's beginning (prefixes, [`Side::Start`]).
+    Start,
+    /// Consonant/vowel skeleton read from the end (`'V'` for vowels, `'C'`
+    /// for consonants, keeping [`crate::WORD_END`]).
+    Cv,
+    /// Vowel tier read from the end (only vowels and [`crate::WORD_END`]).
+    Vowels,
+}
+
+impl CueKind {
+    /// Which end of the projected string this cue's rules read.
+    pub const fn side(self) -> Side {
+        match self {
+            CueKind::Start => Side::Start,
+            CueKind::Cv | CueKind::Vowels => Side::End,
+        }
+    }
+}
+
+/// Project `word` into the string an auxiliary cue of `kind` reads.
+pub fn project_cue(kind: CueKind, word: &str, vowels: &str) -> String {
+    match kind {
+        CueKind::Start => word
+            .strip_prefix(crate::WORD_END)
+            .unwrap_or(word)
+            .to_string(),
+        CueKind::Cv => word
+            .chars()
+            .map(|c| {
+                if c == crate::WORD_END {
+                    c
+                } else if vowels.contains(c) {
+                    'V'
+                } else {
+                    'C'
+                }
+            })
+            .collect(),
+        CueKind::Vowels => word
+            .chars()
+            .filter(|&c| c == crate::WORD_END || vowels.contains(c))
+            .collect(),
+    }
+}
+
+/// One auxiliary cue combined with a [`Choice`]'s main ending rules via
+/// weighted Bayes factors.
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct Cue<'a, L: Label> {
+    pub kind: CueKind,
+    pub weight: f32,
+    pub rules: Cow<'a, [Rule<'a, L>]>,
+}
+
+#[cfg(feature = "serde")]
+fn empty_cues<'a, L: Label>() -> Cow<'a, [Cue<'a, L>]> {
+    Cow::Borrowed(&[])
+}
+
+impl<'a, L: Label> Cue<'a, L> {
+    /// Log Bayes factors (`ln P_cue(l | word) - ln P_root(l)`) for each label
+    /// in `labels`, or `None` when this cue adds no non-subsumed information
+    /// beyond the matched literal `decisive_ending`.
+    pub fn log_ratios(
+        &self,
+        word: &str,
+        vowels: &str,
+        decisive_ending: &str,
+        smoothing: f32,
+        labels: &[L],
+    ) -> Option<Vec<f64>> {
+        if self.rules.is_empty() {
+            return None;
+        }
+        if matches!(self.kind, CueKind::Cv | CueKind::Vowels) && vowels.is_empty() {
+            return None;
+        }
+        let projected = project_cue(self.kind, word, vowels);
+        let chain = Choice::chain_in(self.kind.side(), &self.rules, &projected);
+        let &cue_decisive = chain.last()?;
+        if cue_decisive.ending.is_empty() {
+            return None;
+        }
+        // A CV or Vowels cue whose matched pattern does not reach strictly
+        // further back than the literal suffix rule already matched is
+        // subsumed by those exact letters; skipping it avoids double-counting.
+        let subsumed = match self.kind {
+            CueKind::Start => false,
+            CueKind::Cv => cue_decisive.ending.chars().count() <= decisive_ending.chars().count(),
+            CueKind::Vowels => {
+                let decisive_vowels = decisive_ending
+                    .chars()
+                    .filter(|&c| c == crate::WORD_END || vowels.contains(c))
+                    .count();
+                cue_decisive.ending.chars().count() <= decisive_vowels
+            }
+        };
+        if subsumed {
+            return None;
+        }
+        let root_rule = self.rules.iter().find(|r| r.ending.is_empty())?;
+        let root = blend(&root_rule.counts, &[], smoothing);
+        let cue_dist = chain
+            .iter()
+            .fold(Vec::new(), |acc, r| blend(&r.counts, &acc, smoothing));
+        let prob = |d: &[(L, f64)], l: L| {
+            d.iter()
+                .find(|e| e.0 == l)
+                .map_or(1e-12, |e| e.1.max(1e-12))
+        };
+        Some(
+            labels
+                .iter()
+                .map(|&l| prob(&cue_dist, l).ln() - prob(&root, l).ln())
+                .collect(),
+        )
+    }
+}
+
 /// One learned choice: rules on the word's ending (the longest ending the
 /// word has decides; the rule with the empty ending covers every word), and
 /// the words the rules get wrong. A choice can read beginnings instead (see
-/// [`Side`]).
+/// [`Side`]), and may carry auxiliary cues (see [`Cue`]).
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Choice<'a, L: Label> {
@@ -19,6 +143,10 @@ pub struct Choice<'a, L: Label> {
     pub rules: Cow<'a, [Rule<'a, L>]>,
     /// Words the rules don't decide right, with what they are, sorted by word.
     pub exceptions: Cow<'a, [(Cow<'a, str>, L)]>,
+    /// Optional auxiliary cues (prefixes, CV skeleton, vowel tier) combined
+    /// with the main ending rules via weighted Bayes factors.
+    #[cfg_attr(feature = "serde", serde(default = "empty_cues"))]
+    pub cues: Cow<'a, [Cue<'a, L>]>,
 }
 
 /// Which end of a word a choice's rules read.
@@ -150,36 +278,51 @@ impl<'a, L: Label> Choice<'a, L> {
             .map(|&(_, l)| l)
     }
 
-    fn find_rule(&self, affix: &str) -> Option<usize> {
-        match self.side {
-            Side::End => self
-                .rules
-                .binary_search_by(|r| by_ending(&r.ending, affix))
-                .ok(),
-            Side::Start => self
-                .rules
+    fn find_rule_in(side: Side, rules: &[Rule<'a, L>], affix: &str) -> Option<usize> {
+        match side {
+            Side::End => rules.binary_search_by(|r| by_ending(&r.ending, affix)).ok(),
+            Side::Start => rules
                 .binary_search_by(|r| r.ending.as_ref().cmp(affix))
                 .ok(),
         }
     }
 
-    fn affix<'w>(&self, word: &'w str, cut: usize) -> Option<&'w str> {
-        match self.side {
+    fn find_rule(&self, affix: &str) -> Option<usize> {
+        Self::find_rule_in(self.side, &self.rules, affix)
+    }
+
+    fn affix_for(side: Side, word: &str, cut: usize) -> Option<&str> {
+        match side {
             Side::End => word.get(cut..),
             Side::Start => word.get(..cut),
         }
     }
 
-    /// The rules matching `word`, least specific first.
-    fn chain(&self, word: &str) -> Vec<&Rule<'a, L>> {
+    fn affix<'w>(&self, word: &'w str, cut: usize) -> Option<&'w str> {
+        Self::affix_for(self.side, word, cut)
+    }
+
+    /// The rules in `rules` matching `word`, least specific first.
+    fn chain_in<'r>(side: Side, rules: &'r [Rule<'a, L>], word: &str) -> Vec<&'r Rule<'a, L>> {
         let cuts = word.char_indices().map(|(i, _)| i).chain([word.len()]);
         let mut chain: Vec<&Rule<'a, L>> = cuts
-            .filter_map(|i| self.rules.get(self.find_rule(self.affix(word, i)?)?))
+            .filter_map(|i| {
+                rules.get(Self::find_rule_in(
+                    side,
+                    rules,
+                    Self::affix_for(side, word, i)?,
+                )?)
+            })
             .collect();
-        if self.side == Side::End {
+        if side == Side::End {
             chain.reverse();
         }
         chain
+    }
+
+    /// The rules matching `word`, least specific first.
+    fn chain(&self, word: &str) -> Vec<&Rule<'a, L>> {
+        Self::chain_in(self.side, &self.rules, word)
     }
 
     /// Normalize a blended distribution for `decisive` after `fits`, sorted
@@ -241,11 +384,13 @@ impl<'a, L: Label> Choice<'a, L> {
             .collect()
     }
 
-    /// As [`Choice::read`], using precomputed distributions when `blends` is
-    /// given.
-    pub(crate) fn read_with(
+    /// As [`Choice::read`], using precomputed base distributions when `blends`
+    /// is given and combining any auxiliary [`Choice::cues`] (using `vowels`
+    /// for phonological cues).
+    pub(crate) fn read_with_cues(
         &self,
         word: &str,
+        vowels: &str,
         smoothing: f32,
         blends: Option<&[Vec<(usize, f64)>]>,
         fits: impl Fn(L) -> bool,
@@ -264,7 +409,7 @@ impl<'a, L: Label> Choice<'a, L> {
                 })
                 .collect();
         }
-        let (decisive, dist) = match blends {
+        let (decisive, mut dist) = match blends {
             Some(blends) => {
                 // Longest matching affix is the decisive rule; its precomputed
                 // blend already folds every shorter matching rule in its chain.
@@ -297,7 +442,60 @@ impl<'a, L: Label> Choice<'a, L> {
                 (decisive, dist)
             }
         };
+        if !self.cues.is_empty() && !dist.is_empty() {
+            let labels: Vec<L> = dist.iter().map(|&(l, _)| l).collect();
+            let mut logs: Vec<f64> = dist.iter().map(|&(_, p)| p.max(1e-12).ln()).collect();
+            let mut any_cue = false;
+            for cue in self.cues.iter() {
+                if cue.weight <= 0.0 {
+                    continue;
+                }
+                let Some(ratios) =
+                    cue.log_ratios(word, vowels, &decisive.ending, smoothing, &labels)
+                else {
+                    continue;
+                };
+                let w = f64::from(cue.weight);
+                for (log_p, r) in logs.iter_mut().zip(ratios) {
+                    *log_p += w * r;
+                }
+                any_cue = true;
+            }
+            if any_cue {
+                let max_log = logs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+                dist = labels
+                    .into_iter()
+                    .zip(logs)
+                    .map(|(l, x)| (l, (x - max_log).exp()))
+                    .collect();
+            }
+        }
         Self::finish(decisive, dist, fits)
+    }
+
+    /// As [`Choice::read`], using precomputed distributions when `blends` is
+    /// given.
+    #[cfg(test)]
+    pub(crate) fn read_with(
+        &self,
+        word: &str,
+        smoothing: f32,
+        blends: Option<&[Vec<(usize, f64)>]>,
+        fits: impl Fn(L) -> bool,
+    ) -> Vec<Reading<'_, 'a, L>> {
+        self.read_with_cues(word, "", smoothing, blends, fits)
+    }
+
+    /// What `word` is, most likely first, combining auxiliary [`Choice::cues`]
+    /// using `vowels` for phonological cues.
+    pub fn read_cued(
+        &self,
+        word: &str,
+        vowels: &str,
+        smoothing: f32,
+        fits: impl Fn(L) -> bool,
+    ) -> Vec<Reading<'_, 'a, L>> {
+        self.read_with_cues(word, vowels, smoothing, None, fits)
     }
 
     /// What `word` is, most likely first: the listed values if the
@@ -311,7 +509,7 @@ impl<'a, L: Label> Choice<'a, L> {
         smoothing: f32,
         fits: impl Fn(L) -> bool,
     ) -> Vec<Reading<'_, 'a, L>> {
-        self.read_with(word, smoothing, None, fits)
+        self.read_with_cues(word, "", smoothing, None, fits)
     }
 }
 
@@ -376,6 +574,7 @@ mod tests {
                 },
             ]),
             exceptions: Cow::Owned(vec![("путь".into(), 3)]),
+            cues: Cow::Borrowed(&[]),
         }
     }
 
@@ -433,6 +632,7 @@ mod tests {
                 },
             ]),
             exceptions: Cow::Owned(vec![("undo".into(), 3)]),
+            cues: Cow::Borrowed(&[]),
         };
         for (c, words) in [
             (&end, ["радость", "книга", "путь", "дом", ""]),
@@ -455,5 +655,48 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn cues_combine_without_double_counting_subsumed_rules() {
+        let c: Choice<'static, u8> = crate::choice! {
+            rules {
+                "" => [0 50, 1 50],
+                "a" => [0 40, 1 10],
+            }
+            listed {}
+            cues {
+                Start 1.0 {
+                    "" => [0 50, 1 50],
+                    "re" => [1 40, 0 2],
+                },
+                Cv 1.0 {
+                    "" => [0 50, 1 50],
+                    "C" => [1 45, 0 5],
+                    "V" => [0 45, 1 5],
+                },
+            }
+        };
+        let vowels = "aeiou";
+        // Unseen consonant-final word matches `""` (len 0) -> Cv `"C"` (len 1 > 0) fires.
+        let r = c.read_cued("#cat", vowels, 2.0, |_| true);
+        assert_eq!(r[0].value, 1);
+        // Word ending in `"a"` matches literal `"a"` (len 1) -> Cv `"V"` (len 1 <= 1) is subsumed!
+        let plain = Choice {
+            cues: Cow::Borrowed(&[]),
+            ..c.clone()
+        };
+        let with_cv = c.read_cued("#baba", vowels, 2.0, |_| true);
+        let without_cv = plain.read_cued("#baba", vowels, 2.0, |_| true);
+        assert_eq!(
+            with_cv[0].probability.to_bits(),
+            without_cv[0].probability.to_bits()
+        );
+        // Prefix `"re"` overrides `"a"` via Start cue, and blended cache agrees bit-for-bit.
+        let blends = c.precompute_blends(2.0);
+        let re = c.read_cued("#rebaba", vowels, 2.0, |_| true);
+        let re_b = c.read_with_cues("#rebaba", vowels, 2.0, Some(&blends), |_| true);
+        assert_eq!(re[0].value, 1);
+        assert_eq!(re[0].probability.to_bits(), re_b[0].probability.to_bits());
     }
 }

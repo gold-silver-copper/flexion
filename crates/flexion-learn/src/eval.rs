@@ -1133,8 +1133,9 @@ pub fn ties<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
         .collect();
     let tied = crate::par::map(&listed, |&(key, p)| {
         let ruled = rules
-            .read(
+            .read_cued(
                 &format!("{}{key}", flexion::WORD_END),
+                grammar.orthography.vowels,
                 grammar.smoothing,
                 |_| true,
             )

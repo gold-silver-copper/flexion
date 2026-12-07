@@ -1955,9 +1955,13 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let mut end_key = String::with_capacity(1 + key.len());
         end_key.push(WORD_END);
         end_key.push_str(key);
-        let mut readings = self
-            .paradigm
-            .read_with(&end_key, self.smoothing, blends, fits);
+        let mut readings = self.paradigm.read_with_cues(
+            &end_key,
+            self.orthography.vowels,
+            self.smoothing,
+            blends,
+            fits,
+        );
         if readings.is_empty() {
             // No rule knows a paradigm the word fits: every paradigm it does,
             // by how many words follow it.
@@ -2365,6 +2369,7 @@ impl<P: Label, A: Label, F: Label> Grammar<'_, P, A, F> {
                 side: crate::choice::Side::End,
                 rules: Cow::Borrowed(&[]),
                 exceptions: Cow::Borrowed(&[]),
+                cues: Cow::Borrowed(&[]),
             },
             relations: Cow::Borrowed(&[]),
             feature: None,
@@ -2457,6 +2462,7 @@ mod tests {
                     (Cow::Borrowed("αβαβω"), 0u8),
                     (Cow::Borrowed("αβαβω"), 1u8),
                 ]),
+                cues: Cow::Borrowed(&[]),
             },
             circumflex: Cow::Borrowed(&[]),
             long_finals: Cow::Borrowed(&[]),
@@ -2468,6 +2474,7 @@ mod tests {
                 side: Side::End,
                 rules: Cow::Borrowed(&[]),
                 exceptions: Cow::Borrowed(&[(Cow::Borrowed("#αβαβω"), 0u8)]),
+                cues: Cow::Borrowed(&[]),
             },
             accent: Some(accent),
             ..Grammar::bare(2)
@@ -2507,6 +2514,7 @@ mod tests {
                 regular: true,
             }]),
             exceptions: Cow::Borrowed(&[]),
+            cues: Cow::Borrowed(&[]),
         });
         for (typed, given, joiner) in [
             ("αβάβω", "αβαβο", None),
@@ -2633,6 +2641,7 @@ mod tests {
                 regular: true,
             }]),
             exceptions: Cow::Borrowed(&[]),
+            cues: Cow::Borrowed(&[]),
         });
         let cells: [&[usize]; 5] = [&[1], &[2], &[1, 2], &[0, 1, 2], &[2, 1, 1, 7]];
         let full = Known {
@@ -2682,6 +2691,7 @@ mod tests {
                     regular: true,
                 }]),
                 exceptions: Cow::Borrowed(&[]),
+                cues: Cow::Borrowed(&[]),
             },
             roots: Cow::Borrowed(&[]),
             part: "".into(),
@@ -2785,6 +2795,7 @@ mod tests {
                                 regular: true,
                             }]),
                             exceptions: Cow::Borrowed(&[]),
+                            cues: Cow::Borrowed(&[]),
                         }),
                         listed: false,
                         analogy: None,
@@ -2837,6 +2848,7 @@ mod tests {
                 regular: true,
             }]),
             exceptions: Cow::Borrowed(&[]),
+            cues: Cow::Borrowed(&[]),
         };
         g.relations = Cow::Owned(
             (1..=last)
@@ -2942,6 +2954,7 @@ mod tests {
                     regular: true,
                 }]),
                 exceptions: Cow::Borrowed(&[]),
+                cues: Cow::Borrowed(&[]),
             },
             ..Grammar::bare(2)
         };
@@ -3020,6 +3033,7 @@ mod tests {
                     regular: true,
                 }]),
                 exceptions: Cow::Borrowed(&[]),
+                cues: Cow::Borrowed(&[]),
             },
             ..Grammar::bare(2)
         };
@@ -3060,6 +3074,7 @@ mod tests {
                     regular: true,
                 }]),
                 exceptions: Cow::Borrowed(&[]),
+                cues: Cow::Borrowed(&[]),
             },
             ..Grammar::bare(2)
         };
@@ -3105,6 +3120,7 @@ mod tests {
                 side: Side::End,
                 rules: Cow::Borrowed(&[]),
                 exceptions: Cow::Borrowed(&[]),
+                cues: Cow::Borrowed(&[]),
             },
             ..Grammar::bare(2)
         };
