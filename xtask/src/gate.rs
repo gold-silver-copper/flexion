@@ -45,28 +45,24 @@ fn parse_args(args: &[String]) -> Result<Mode, String> {
     let mut crates: Option<String> = None;
     let mut max_rss_mb: Option<u64> = None;
     let mut it = args.iter();
+    let take_str = |slot: &mut Option<String>,
+                    flag: &str,
+                    it: &mut std::slice::Iter<'_, String>|
+     -> Result<(), String> {
+        if slot.is_some() {
+            return Err(format!("duplicate {flag}\n{GATE_USAGE}"));
+        }
+        let val = it
+            .next()
+            .filter(|v| !v.is_empty() && !v.starts_with('-'))
+            .ok_or_else(|| format!("missing value for {flag}\n{GATE_USAGE}"))?;
+        *slot = Some(val.clone());
+        Ok(())
+    };
     while let Some(arg) = it.next() {
         match arg.as_str() {
-            "-p" => {
-                if package.is_some() {
-                    return Err(format!("duplicate -p\n{GATE_USAGE}"));
-                }
-                let val = it
-                    .next()
-                    .filter(|v| !v.is_empty() && !v.starts_with('-'))
-                    .ok_or_else(|| format!("missing value for -p\n{GATE_USAGE}"))?;
-                package = Some(val.clone());
-            }
-            "--cost" => {
-                if crates.is_some() {
-                    return Err(format!("duplicate --cost\n{GATE_USAGE}"));
-                }
-                let val = it
-                    .next()
-                    .filter(|v| !v.is_empty() && !v.starts_with('-'))
-                    .ok_or_else(|| format!("missing value for --cost\n{GATE_USAGE}"))?;
-                crates = Some(val.clone());
-            }
+            "-p" => take_str(&mut package, "-p", &mut it)?,
+            "--cost" => take_str(&mut crates, "--cost", &mut it)?,
             "--max-rss-mb" => {
                 if max_rss_mb.is_some() {
                     return Err(format!("duplicate --max-rss-mb\n{GATE_USAGE}"));
