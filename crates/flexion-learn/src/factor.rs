@@ -989,6 +989,232 @@ fn lcp(strs: &[&str]) -> String {
 /// Single-edge edit `(del, add)` applied at either the prefix or suffix of a lemma.
 type EdgeEdit = (usize, String);
 
+/// Split `atoms` into `(stem_ctx, agreement_val)` along `end_dim(...)`.
+fn split_stem_ctx(end_dim: &str, atoms: &[String]) -> (String, String) {
+    let prefix_tag = format!("{end_dim}(");
+    let mut ev = "NONE".to_string();
+    let mut rem: Vec<&str> = Vec::new();
+    for a in atoms {
+        if a.starts_with(&prefix_tag) {
+            ev = a.clone();
+        } else {
+            rem.push(a.as_str());
+        }
+    }
+    rem.sort_unstable();
+    (rem.join(";"), ev)
+}
+
+/// Agreement-ending decision tables conditioned on `(stem_ctx, agreement_val)`
+/// with zero-shot backoff to `agreement_val` alone.
+#[derive(Debug, Clone)]
+pub struct EndingTable {
+    end_dim: String,
+    end_rules_ctx: BTreeMap<(String, String), EdgeRules<String>>,
+    end_rules_ev: BTreeMap<String, EdgeRules<String>>,
+}
+
+impl EndingTable {
+    /// Split `atoms` into `(stem_ctx, agreement_val)`.
+    pub fn split(&self, atoms: &[String]) -> (String, String) {
+        split_stem_ctx(&self.end_dim, atoms)
+    }
+
+    /// Combine a predicted `stem` with the agreement ending for `(ctx, ev)`.
+    pub fn combine(&self, ctx: &str, ev: &str, stem: &str) -> Option<String> {
+        let suf = self
+            .end_rules_ctx
+            .get(&(ctx.to_string(), ev.to_string()))
+            .and_then(|r| r.predict(stem))
+            .or_else(|| self.end_rules_ev.get(ev).and_then(|r| r.predict(stem)))?;
+        Some(nfc(&format!("{stem}{suf}")))
+    }
+
+    pub fn end_dim(&self) -> &str {
+        &self.end_dim
+    }
+
+    pub fn end_tables_len(&self) -> usize {
+        self.end_rules_ctx.len()
+    }
+}
+
+/// Extracted `(lemma, stem_ctx, stem)` training rows and learned agreement
+/// endings from a 2-pass modal-ending decomposition.
+#[derive(Debug, Clone)]
+pub struct StemDecomposition {
+    pub end_dim: String,
+    pub stem_rows: Vec<(String, String, String)>,
+    pub endings: EndingTable,
+}
+
+/// Decompose `samples` into dense `(lemma, stem_ctx, stem)` rows and an
+/// [`EndingTable`] along the highest-cardinality `HEAD(...)` agreement
+/// dimension. Can feed either [`StemEnding`] or a full [`flexion::Grammar`]
+/// learned over the dense stem contexts.
+pub fn decompose_stems(samples: &[Sample<'_>]) -> Option<StemDecomposition> {
+    if samples.len() < 100 {
+        return None;
+    }
+    // Find the highest-cardinality `HEAD(...)` dimension covering >= 50% of rows
+    // with >= 4 distinct values.
+    let mut head_vals: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut head_cov: BTreeMap<String, usize> = BTreeMap::new();
+    for s in samples {
+        let mut seen_h: BTreeSet<&str> = BTreeSet::new();
+        for a in &s.atoms {
+            if let Some((h, _)) = a.split_once('(') {
+                head_vals
+                    .entry(h.to_string())
+                    .or_default()
+                    .insert(a.clone());
+                if seen_h.insert(h) {
+                    *head_cov.entry(h.to_string()).or_default() += 1;
+                }
+            }
+        }
+    }
+    let end_dim = head_vals
+        .into_iter()
+        .filter_map(|(h, vs)| {
+            let cov = head_cov.get(&h).copied().unwrap_or(0);
+            (vs.len() >= 4 && cov * 2 >= samples.len()).then_some((vs.len(), cov, h))
+        })
+        .max_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)).then(b.2.cmp(&a.2)))?
+        .2;
+
+    let mut by_lc: BTreeMap<(&str, String), Vec<(String, &str)>> = BTreeMap::new();
+    for s in samples {
+        // Multi-word analytic forms (auxiliary + main) are not single-word
+        // `stem + ending` inflections; leave them to `PrefixSlots` or flat B.
+        if s.form.contains(' ') {
+            continue;
+        }
+        let (ctx, ev) = split_stem_ctx(&end_dim, &s.atoms);
+        by_lc.entry((s.lemma, ctx)).or_default().push((ev, s.form));
+    }
+
+    // Pass 1: bootstrap modal endings per `(ctx, ev)` from multi-form LCPs.
+    let mut raw_end_cnt: BTreeMap<(String, String), BTreeMap<String, usize>> = BTreeMap::new();
+    for ((_, ctx), ev_fs) in &by_lc {
+        if ev_fs.len() >= 2 {
+            let fs: Vec<&str> = ev_fs.iter().map(|(_, f)| *f).collect();
+            let st = lcp(&fs);
+            if st.chars().count() >= 2 {
+                for (ev, f) in ev_fs {
+                    if let Some(suf) = f.strip_prefix(&st) {
+                        *raw_end_cnt
+                            .entry((ctx.clone(), ev.clone()))
+                            .or_default()
+                            .entry(suf.to_string())
+                            .or_default() += 1;
+                    }
+                }
+            }
+        }
+    }
+    if raw_end_cnt.is_empty() {
+        return None;
+    }
+    let mode_end: BTreeMap<(String, String), String> = raw_end_cnt
+        .into_iter()
+        .filter_map(|(k, cnt)| {
+            let (best, _) = cnt
+                .into_iter()
+                .max_by(|(s1, c1), (s2, c2)| c1.cmp(c2).then_with(|| s2.cmp(s1)))?;
+            Some((k, best))
+        })
+        .collect();
+
+    // Pass 2: re-segment every `(lemma, ctx)` consistently. Prefer stripping
+    // modal endings when all forms in the group yield the same stem (prevents
+    // partial-paradigm LCPs from swallowing a shared ending vowel), and recover
+    // single-form groups as well.
+    let mut stem_rows: Vec<(String, String, String)> = Vec::new();
+    let mut end_pairs_ctx: BTreeMap<(String, String), Vec<(String, String)>> = BTreeMap::new();
+    let mut end_pairs_ev: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
+
+    for ((lemma, ctx), ev_fs) in &by_lc {
+        let mut stripped: Option<&str> = None;
+        let mut consistent = !ev_fs.is_empty();
+        for (ev, f) in ev_fs {
+            let Some(esuf) = mode_end.get(&(ctx.clone(), ev.clone())) else {
+                consistent = false;
+                break;
+            };
+            let Some(st) = f.strip_suffix(esuf.as_str()) else {
+                consistent = false;
+                break;
+            };
+            if st.chars().count() < 2 {
+                consistent = false;
+                break;
+            }
+            match stripped {
+                None => stripped = Some(st),
+                Some(prev) if prev != st => {
+                    consistent = false;
+                    break;
+                }
+                _ => {}
+            }
+        }
+        let stem_opt: Option<String> = if consistent {
+            stripped.map(str::to_string)
+        } else if ev_fs.len() >= 2 {
+            let fs: Vec<&str> = ev_fs.iter().map(|(_, f)| *f).collect();
+            let st = lcp(&fs);
+            (st.chars().count() >= 2).then_some(st)
+        } else {
+            None
+        };
+        let Some(st) = stem_opt else { continue };
+        stem_rows.push(((*lemma).to_string(), ctx.clone(), st.clone()));
+        for (ev, f) in ev_fs {
+            if let Some(suf) = f.strip_prefix(&st) {
+                end_pairs_ctx
+                    .entry((ctx.clone(), ev.clone()))
+                    .or_default()
+                    .push((st.clone(), suf.to_string()));
+                end_pairs_ev
+                    .entry(ev.clone())
+                    .or_default()
+                    .push((st.clone(), suf.to_string()));
+            }
+        }
+    }
+    if stem_rows.is_empty() {
+        return None;
+    }
+
+    let end_rules_ctx = end_pairs_ctx
+        .into_iter()
+        .map(|(k, ps)| {
+            let refs: Vec<(&str, String)> =
+                ps.iter().map(|(st, s)| (st.as_str(), s.clone())).collect();
+            (k, EdgeRules::learn_suffix(&refs))
+        })
+        .collect();
+    let end_rules_ev = end_pairs_ev
+        .into_iter()
+        .map(|(k, ps)| {
+            let refs: Vec<(&str, String)> =
+                ps.iter().map(|(st, s)| (st.as_str(), s.clone())).collect();
+            (k, EdgeRules::learn_suffix(&refs))
+        })
+        .collect();
+
+    Some(StemDecomposition {
+        end_dim: end_dim.clone(),
+        stem_rows,
+        endings: EndingTable {
+            end_dim,
+            end_rules_ctx,
+            end_rules_ev,
+        },
+    })
+}
+
 /// Stem-context × Agreement-ending compositional realizer: pools all cells
 /// sharing stem-governing features (e.g. tense/derivation/voice) into one
 /// dense stem operator (factoring prefix edits like augment/reduplication from
@@ -996,168 +1222,27 @@ type EdgeEdit = (usize, String);
 /// stem tail (with backoff to agreement value alone).
 #[derive(Debug, Clone)]
 pub struct StemEnding {
-    end_dim: String,
     stem_pref_rules: BTreeMap<String, EdgeRules<EdgeEdit>>,
     stem_suf_rules: BTreeMap<String, EdgeRules<EdgeEdit>>,
-    end_rules_ctx: BTreeMap<(String, String), EdgeRules<String>>,
-    end_rules_ev: BTreeMap<String, EdgeRules<String>>,
+    endings: EndingTable,
 }
 
 impl StemEnding {
     pub fn learn(samples: &[Sample<'_>]) -> Option<StemEnding> {
-        if samples.len() < 100 {
-            return None;
-        }
-        // Find the highest-cardinality `HEAD(...)` dimension covering >= 50% of rows
-        // with >= 4 distinct values.
-        let mut head_vals: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        let mut head_cov: BTreeMap<String, usize> = BTreeMap::new();
-        for s in samples {
-            let mut seen_h: BTreeSet<&str> = BTreeSet::new();
-            for a in &s.atoms {
-                if let Some((h, _)) = a.split_once('(') {
-                    head_vals
-                        .entry(h.to_string())
-                        .or_default()
-                        .insert(a.clone());
-                    if seen_h.insert(h) {
-                        *head_cov.entry(h.to_string()).or_default() += 1;
-                    }
-                }
-            }
-        }
-        let end_dim = head_vals
-            .into_iter()
-            .filter_map(|(h, vs)| {
-                let cov = head_cov.get(&h).copied().unwrap_or(0);
-                (vs.len() >= 4 && cov * 2 >= samples.len()).then_some((vs.len(), cov, h))
-            })
-            .max_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)).then(b.2.cmp(&a.2)))?
-            .2;
-
-        let prefix_tag = format!("{end_dim}(");
-        let split_ctx = |atoms: &[String]| -> (String, String) {
-            let mut ev = "NONE".to_string();
-            let mut rem: Vec<&str> = Vec::new();
-            for a in atoms {
-                if a.starts_with(&prefix_tag) {
-                    ev = a.clone();
-                } else {
-                    rem.push(a.as_str());
-                }
-            }
-            rem.sort_unstable();
-            (rem.join(";"), ev)
-        };
-
-        let mut by_lc: BTreeMap<(&str, String), Vec<(String, &str)>> = BTreeMap::new();
-        for s in samples {
-            let (ctx, ev) = split_ctx(&s.atoms);
-            by_lc.entry((s.lemma, ctx)).or_default().push((ev, s.form));
-        }
-
-        // Pass 1: bootstrap modal endings per `(ctx, ev)` from multi-form LCPs.
-        let mut raw_end_cnt: BTreeMap<(String, String), BTreeMap<String, usize>> = BTreeMap::new();
-        for ((_, ctx), ev_fs) in &by_lc {
-            if ev_fs.len() >= 2 {
-                let fs: Vec<&str> = ev_fs.iter().map(|(_, f)| *f).collect();
-                let st = lcp(&fs);
-                if st.chars().count() >= 2 {
-                    for (ev, f) in ev_fs {
-                        if let Some(suf) = f.strip_prefix(&st) {
-                            *raw_end_cnt
-                                .entry((ctx.clone(), ev.clone()))
-                                .or_default()
-                                .entry(suf.to_string())
-                                .or_default() += 1;
-                        }
-                    }
-                }
-            }
-        }
-        if raw_end_cnt.is_empty() {
-            return None;
-        }
-        let mode_end: BTreeMap<(String, String), String> = raw_end_cnt
-            .into_iter()
-            .filter_map(|(k, cnt)| {
-                let (best, _) = cnt
-                    .into_iter()
-                    .max_by(|(s1, c1), (s2, c2)| c1.cmp(c2).then_with(|| s2.cmp(s1)))?;
-                Some((k, best))
-            })
-            .collect();
-
-        // Pass 2: re-segment every `(lemma, ctx)` consistently. Prefer stripping
-        // modal endings when all forms in the group yield the same stem (prevents
-        // partial-paradigm LCPs from swallowing a shared ending vowel), and recover
-        // single-form groups as well.
+        let decomp = decompose_stems(samples)?;
         let mut stem_pref_pairs: BTreeMap<String, Vec<(&str, EdgeEdit)>> = BTreeMap::new();
         let mut stem_suf_pairs: BTreeMap<String, Vec<(&str, EdgeEdit)>> = BTreeMap::new();
-        let mut end_pairs_ctx: BTreeMap<(String, String), Vec<(String, String)>> = BTreeMap::new();
-        let mut end_pairs_ev: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
-
-        for ((lemma, ctx), ev_fs) in &by_lc {
-            let mut stripped: Option<&str> = None;
-            let mut consistent = !ev_fs.is_empty();
-            for (ev, f) in ev_fs {
-                let Some(esuf) = mode_end.get(&(ctx.clone(), ev.clone())) else {
-                    consistent = false;
-                    break;
-                };
-                let Some(st) = f.strip_suffix(esuf.as_str()) else {
-                    consistent = false;
-                    break;
-                };
-                if st.chars().count() < 2 {
-                    consistent = false;
-                    break;
-                }
-                match stripped {
-                    None => stripped = Some(st),
-                    Some(prev) if prev != st => {
-                        consistent = false;
-                        break;
-                    }
-                    _ => {}
-                }
-            }
-            let stem_opt: Option<String> = if consistent {
-                stripped.map(str::to_string)
-            } else if ev_fs.len() >= 2 {
-                let fs: Vec<&str> = ev_fs.iter().map(|(_, f)| *f).collect();
-                let st = lcp(&fs);
-                (st.chars().count() >= 2).then_some(st)
-            } else {
-                None
-            };
-            let Some(st) = stem_opt else { continue };
-            let e = Edit::extract(lemma, &st);
+        for (lemma, ctx, st) in &decomp.stem_rows {
+            let e = Edit::extract(lemma, st);
             stem_pref_pairs
                 .entry(ctx.clone())
                 .or_default()
-                .push((*lemma, (e.pref_del, e.pref_add)));
+                .push((lemma.as_str(), (e.pref_del, e.pref_add)));
             stem_suf_pairs
                 .entry(ctx.clone())
                 .or_default()
-                .push((*lemma, (e.suf_del, e.suf_add)));
-            for (ev, f) in ev_fs {
-                if let Some(suf) = f.strip_prefix(&st) {
-                    end_pairs_ctx
-                        .entry((ctx.clone(), ev.clone()))
-                        .or_default()
-                        .push((st.clone(), suf.to_string()));
-                    end_pairs_ev
-                        .entry(ev.clone())
-                        .or_default()
-                        .push((st.clone(), suf.to_string()));
-                }
-            }
+                .push((lemma.as_str(), (e.suf_del, e.suf_add)));
         }
-        if stem_suf_pairs.is_empty() {
-            return None;
-        }
-
         let stem_pref_rules = stem_pref_pairs
             .into_iter()
             .map(|(ctx, ps)| (ctx, EdgeRules::learn_prefix(&ps)))
@@ -1166,45 +1251,15 @@ impl StemEnding {
             .into_iter()
             .map(|(ctx, ps)| (ctx, EdgeRules::learn_suffix(&ps)))
             .collect();
-        let end_rules_ctx = end_pairs_ctx
-            .into_iter()
-            .map(|(k, ps)| {
-                let refs: Vec<(&str, String)> =
-                    ps.iter().map(|(st, s)| (st.as_str(), s.clone())).collect();
-                (k, EdgeRules::learn_suffix(&refs))
-            })
-            .collect();
-        let end_rules_ev = end_pairs_ev
-            .into_iter()
-            .map(|(k, ps)| {
-                let refs: Vec<(&str, String)> =
-                    ps.iter().map(|(st, s)| (st.as_str(), s.clone())).collect();
-                (k, EdgeRules::learn_suffix(&refs))
-            })
-            .collect();
-
         Some(StemEnding {
-            end_dim,
             stem_pref_rules,
             stem_suf_rules,
-            end_rules_ctx,
-            end_rules_ev,
+            endings: decomp.endings,
         })
     }
 
     pub fn predict(&self, lemma: &str, atoms: &[String]) -> Option<String> {
-        let prefix_tag = format!("{}(", self.end_dim);
-        let mut ev = "NONE".to_string();
-        let mut rem: Vec<&str> = Vec::new();
-        for a in atoms {
-            if a.starts_with(&prefix_tag) {
-                ev = a.clone();
-            } else {
-                rem.push(a.as_str());
-            }
-        }
-        rem.sort_unstable();
-        let ctx = rem.join(";");
+        let (ctx, ev) = self.endings.split(atoms);
         let (pref_del, pref_add) = self.stem_pref_rules.get(&ctx)?.predict(lemma)?;
         let (suf_del, suf_add) = self.stem_suf_rules.get(&ctx)?.predict(lemma)?;
         let stem = Edit {
@@ -1214,20 +1269,15 @@ impl StemEnding {
             suf_add: suf_add.clone(),
         }
         .apply(lemma)?;
-        let suf = self
-            .end_rules_ctx
-            .get(&(ctx, ev.clone()))
-            .and_then(|r| r.predict(&stem))
-            .or_else(|| self.end_rules_ev.get(&ev).and_then(|r| r.predict(&stem)))?;
-        Some(nfc(&format!("{stem}{suf}")))
+        self.endings.combine(&ctx, &ev, &stem)
     }
 
     pub fn summary(&self) -> String {
         format!(
             "StemEnding(dim={}, stem_ctxs={}, end_tables={})",
-            self.end_dim,
+            self.endings.end_dim(),
             self.stem_suf_rules.len(),
-            self.end_rules_ctx.len()
+            self.endings.end_tables_len()
         )
     }
 }
@@ -1325,6 +1375,23 @@ mod tests {
             model
                 .predict("khal", &["V".into(), "FUT".into(), "NOM(3,PL)".into()])
                 .as_deref(),
+            Some("khalisynti")
+        );
+        // `decompose_stems` produces clean `(lemma, stem_ctx, stem)` rows and
+        // an `EndingTable` that composes zero-shot endings with any stem model:
+        let decomp = decompose_stems(&samples).expect("decomposes stems");
+        assert_eq!(decomp.end_dim, "NOM");
+        assert!(
+            decomp
+                .stem_rows
+                .iter()
+                .any(|(l, c, s)| l == "bhar" && c == "FUT;V" && s == "bharisy")
+        );
+        let (ctx, ev) = decomp
+            .endings
+            .split(&["V".into(), "FUT".into(), "NOM(3,PL)".into()]);
+        assert_eq!(
+            decomp.endings.combine(&ctx, &ev, "khalisy").as_deref(),
             Some("khalisynti")
         );
     }
