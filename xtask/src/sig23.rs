@@ -668,6 +668,9 @@ fn diagnose_b(
             g.marks.is_some(),
             prefixes,
         );
+        for law in &l.laws {
+            println!("    law: {law}");
+        }
     }
     let known = flexion::Known {
         forms: &[],

@@ -975,9 +975,10 @@ fn learn_with_limit<'s>(
     let after_several: crate::HashSet<(String, String)> =
         grouped.iter().filter_map(|(c, _)| pair(c)).collect();
     support.retain(|c, _| pair(c).is_none_or(|p| !after_several.contains(&p)));
+    let held: Vec<bool> = words.iter().map(|w| held_out(w.letters)).collect();
     candidates.extend(grouped);
     candidates.extend(support);
-    candidates.extend(tiers(&readings, &forms));
+    candidates.extend(tiers(&readings, &forms, &held));
     candidates.retain(|&(_, n)| n as usize >= MIN_WORDS);
     candidates.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     // Each change at the stem's edge also where a vowel comes earlier in the
@@ -996,7 +997,6 @@ fn learn_with_limit<'s>(
             std::iter::once((change, n)).chain(twin)
         })
         .collect();
-    let held: Vec<bool> = words.iter().map(|w| held_out(w.letters)).collect();
     trace.mark("laws: candidates");
     let (laws, moved) = greedy(
         &candidates,
@@ -3417,9 +3417,15 @@ type Example = (Vec<char>, Option<char>, bool);
 /// the nearest of some letters before it decides (see [`tier`]). Found where
 /// the change is away from the stem's edge (a change next to it is a law at
 /// the edge). As candidates, with the words that have the change.
-fn tiers(readings: &[Vec<Reading>], forms: &[Vec<&str>]) -> Vec<(Change, u32)> {
-    // Each build and its form, as letters, and where the ending starts.
-    let words: Vec<_> = readings.iter().zip(forms).enumerate().collect();
+fn tiers(readings: &[Vec<Reading>], forms: &[Vec<&str>], held: &[bool]) -> Vec<(Change, u32)> {
+    // Filter out held-out words before building `pairs` so change discovery,
+    // support counts, and tier fitting are all strictly training-only.
+    let words: Vec<_> = readings
+        .iter()
+        .zip(forms)
+        .enumerate()
+        .filter(|&(w, _)| held.get(w) != Some(&true))
+        .collect();
     let pairs: Vec<(usize, Vec<char>, Vec<char>, usize)> =
         crate::par::map(&words, |&(w, (rs, fs))| {
             rs.iter()
@@ -3510,7 +3516,7 @@ fn tiers(readings: &[Vec<Reading>], forms: &[Vec<&str>]) -> Vec<(Change, u32)> {
                     };
                     let e = (before.clone(), built.get(i + 1).copied(), b == *to);
                     match at.get(&e).and_then(|&j| met.get_mut(j)) {
-                        Some((_, n)) => *n += 1,
+                        Some((_, n)) => *n = n.saturating_add(1),
                         None => {
                             at.insert(e.clone(), met.len());
                             met.push((e, 1));
@@ -3525,7 +3531,8 @@ fn tiers(readings: &[Vec<Reading>], forms: &[Vec<&str>]) -> Vec<(Change, u32)> {
     for share in counted {
         for (all, (_, met)) in examples.iter_mut().zip(share) {
             for (e, n) in met {
-                *all.entry(e).or_default() += n;
+                let entry = all.entry(e).or_default();
+                *entry = entry.saturating_add(n);
             }
         }
     }
@@ -3553,9 +3560,11 @@ fn tiers(readings: &[Vec<Reading>], forms: &[Vec<&str>]) -> Vec<(Change, u32)> {
 
 /// What decides whether the change happens: the letters that make it, the
 /// letters that don't (with them, the tier: the nearest of them before the
-/// letter decides), and the letters after it that stop it. Grown a letter
-/// at a time, each time the one that predicts the most `examples` right,
-/// while it predicts at least [`MIN_WORDS`] more. `None` when no letter
+/// letter decides), and the letters after it that stop it. First grown
+/// bottom-up a letter at a time while each step predicts at least
+/// [`MIN_WORDS`] more `examples` right; when bottom-up stalls with an empty
+/// trigger set (e.g. Sanskrit nati where intervening blockers outnumber
+/// unblocked triggers), falls back to [`seeded_tier`]. `None` when no letter
 /// makes it.
 fn tier(examples: &HashMap<Example, u32>) -> Option<[Vec<char>; 3]> {
     let mut examples: Vec<(&Example, u32)> = examples.iter().map(|(e, &n)| (e, n)).collect();
@@ -3567,12 +3576,17 @@ fn tier(examples: &HashMap<Example, u32>) -> Option<[Vec<char>; 3]> {
         .collect();
     letters.sort_unstable();
     letters.dedup();
+    let baseline: i64 = examples
+        .iter()
+        .filter(|((_, _, y), _)| !*y)
+        .map(|(_, n)| i64::from(*n))
+        .sum();
+    #[allow(clippy::cast_possible_wrap)]
+    let enough = MIN_WORDS as i64;
+
+    // 1. Bottom-up greedy search from empty sets.
     let mut sets: [Vec<char>; 3] = Default::default();
     loop {
-        // How many it predicts right, and how many more with each letter
-        // added on a side: added on the tier, a letter before the nearest
-        // tier letter becomes the nearest; added to `stop`, it stops the
-        // change where it follows.
         let [on, off, stop] = &sets;
         let mut right = 0i64;
         let mut more: HashMap<(char, usize), i64> = HashMap::default();
@@ -3600,11 +3614,9 @@ fn tier(examples: &HashMap<Example, u32>) -> Option<[Vec<char>; 3]> {
                 *more.entry((x, 2)).or_default() += n * (ok(false) - ok(was));
             }
         }
-        // The best step, the first of the best in letter and side order.
         let mut step: Option<(i64, char, usize)> = None;
         for &l in &letters {
             for side in 0..3 {
-                // A letter is on the tier on one side, and stops it or not.
                 let free = if side == 2 {
                     !stop.contains(&l)
                 } else {
@@ -3616,8 +3628,6 @@ fn tier(examples: &HashMap<Example, u32>) -> Option<[Vec<char>; 3]> {
                 }
             }
         }
-        #[allow(clippy::cast_possible_wrap)]
-        let enough = MIN_WORDS as i64;
         match step {
             Some((score, l, side)) if score >= right + enough => {
                 if let Some(set) = sets.get_mut(side) {
@@ -3627,11 +3637,432 @@ fn tier(examples: &HashMap<Example, u32>) -> Option<[Vec<char>; 3]> {
             _ => break,
         }
     }
+    let best_sets = if !sets[0].is_empty() {
+        Some(sets)
+    } else {
+        // 2. Blocker-seeded fallback (runs only when bottom-up deadlocks at
+        // step 0 because intervening blockers outnumber unblocked triggers,
+        // e.g. Sanskrit nati). Uses dense letter indices and single-pass exact
+        // deltas so runtime stays linear in `examples.len()`.
+        seeded_tier(&examples, &letters, baseline, enough)
+    };
+
+    let mut sets = best_sets?;
     for set in &mut sets {
         set.sort_unstable();
+        set.dedup();
     }
-    let [on, ..] = &sets;
-    (!on.is_empty()).then_some(sets)
+    Some(sets)
+}
+
+/// Blocker-seeded tier search for changes where bottom-up greedy search stalls
+/// because blocking letters outnumber unblocked triggers when `off` is empty.
+fn seeded_tier(
+    examples: &[(&Example, u32)],
+    letters: &[char],
+    baseline: i64,
+    enough: i64,
+) -> Option<[Vec<char>; 3]> {
+    const FP_WEIGHT: i64 = 8;
+    let m = letters.len();
+    if m == 0 || examples.is_empty() {
+        return None;
+    }
+    let idx = |c: char| letters.binary_search(&c).ok();
+    let encoded: Vec<(Vec<usize>, Option<usize>, bool, i64)> = examples
+        .iter()
+        .map(|((before, next, y), n)| {
+            let b: Vec<usize> = before.iter().filter_map(|&c| idx(c)).collect();
+            let nx = next.and_then(idx);
+            (b, nx, *y, i64::from(*n))
+        })
+        .collect();
+
+    // Top positive trigger seeds: combine the highest raw positive-count
+    // triggers with the highest positively enriched triggers so ubiquitous
+    // transparent letters cannot crowd out true triggers.
+    let mut trigger_pos = vec![0i64; m];
+    let mut trigger_neg = vec![0i64; m];
+    let mut seen_in_before = vec![false; m];
+    let mut seen = vec![false; m];
+    let (mut total_pos, mut total_neg) = (0i64, 0i64);
+    for (before, _, y, n) in &encoded {
+        if *y {
+            total_pos += *n;
+        } else {
+            total_neg += *n;
+        }
+        for &c in before {
+            if let Some(sb) = seen_in_before.get_mut(c) {
+                *sb = true;
+            }
+            if let Some(s) = seen.get_mut(c)
+                && !*s
+            {
+                *s = true;
+                let target = if *y {
+                    &mut trigger_pos
+                } else {
+                    &mut trigger_neg
+                };
+                if let Some(slot) = target.get_mut(c) {
+                    *slot += *n;
+                }
+            }
+        }
+        for &c in before {
+            if let Some(s) = seen.get_mut(c) {
+                *s = false;
+            }
+        }
+    }
+    let mut by_pos: Vec<(i64, usize)> = trigger_pos
+        .iter()
+        .enumerate()
+        .filter(|&(_, &n)| n >= enough)
+        .map(|(i, &n)| (n, i))
+        .collect();
+    by_pos.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    let mut by_enrich: Vec<(i128, usize)> = trigger_pos
+        .iter()
+        .zip(&trigger_neg)
+        .enumerate()
+        .filter(|&(_, (&pos, &neg))| {
+            pos >= enough
+                && i128::from(pos) * i128::from(total_neg) > i128::from(neg) * i128::from(total_pos)
+        })
+        .map(|(i, (&pos, &neg))| {
+            // Precision-weighted positive support: prefers letters strongly
+            // enriched on positive examples.
+            let score = i128::from(pos) * i128::from(pos) * 1024 / i128::from(pos + neg);
+            (score, i)
+        })
+        .collect();
+    by_enrich.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    let mut seed_ids: Vec<usize> = Vec::new();
+    for i in by_pos
+        .into_iter()
+        .take(3)
+        .map(|(_, i)| i)
+        .chain(by_enrich.into_iter().take(3).map(|(_, i)| i))
+    {
+        if !seed_ids.contains(&i) {
+            seed_ids.push(i);
+        }
+    }
+
+    let mut best_prec = 0i64;
+    let mut best_sets: Option<[Vec<char>; 3]> = None;
+
+    for trigger in seed_ids {
+        let mut next_pos = vec![0i64; m];
+        let mut next_neg = vec![0i64; m];
+        for (before, next, y, n) in &encoded {
+            if !before.contains(&trigger) {
+                continue;
+            }
+            if let Some(nx) = *next {
+                let target = if *y { &mut next_pos } else { &mut next_neg };
+                if let Some(slot) = target.get_mut(nx) {
+                    *slot += *n;
+                }
+            }
+        }
+        let mut is_stop: Vec<bool> = (0..m)
+            .map(|i| {
+                next_pos.get(i).copied().unwrap_or(0) == 0
+                    && next_neg.get(i).copied().unwrap_or(0) > 0
+            })
+            .collect();
+
+        // Count intervening letters only on non-stopped examples.
+        let mut bet_pos = vec![0i64; m];
+        let mut bet_neg = vec![0i64; m];
+        for (before, next, y, n) in &encoded {
+            if next.is_some_and(|nx| is_stop.get(nx).copied().unwrap_or(false)) {
+                continue;
+            }
+            let Some(pos) = before.iter().position(|&c| c == trigger) else {
+                continue;
+            };
+            let prefix = before.get(..pos).unwrap_or_default();
+            for &c in prefix {
+                if let Some(s) = seen.get_mut(c)
+                    && !*s
+                {
+                    *s = true;
+                    let target = if *y { &mut bet_pos } else { &mut bet_neg };
+                    if let Some(slot) = target.get_mut(c) {
+                        *slot += *n;
+                    }
+                }
+            }
+            for &c in prefix {
+                if let Some(s) = seen.get_mut(c) {
+                    *s = false;
+                }
+            }
+        }
+
+        // State per letter: 0 = transparent, 1 = on, 2 = off.
+        // Subset principle: non-trigger letters attested in `before` default
+        // to `off` unless positive training examples attest them as
+        // transparent (`pos > 0 && pos >= neg`). Characters that only appear
+        // in `next` stay `0` so they do not pollute `off`.
+        let mut state: Vec<u8> = (0..m)
+            .map(|i| {
+                if i == trigger {
+                    1
+                } else if !seen_in_before.get(i).copied().unwrap_or(false) {
+                    0
+                } else {
+                    let pos = bet_pos.get(i).copied().unwrap_or(0);
+                    let neg = bet_neg.get(i).copied().unwrap_or(0);
+                    if pos > 0 && pos >= neg { 0 } else { 2 }
+                }
+            })
+            .collect();
+
+        // Phase 0: refine `off`/`stop` for the seed trigger first.
+        // Phase 1: allow independent triggers into `on` as well.
+        let mut delta_to_on = vec![0i64; m];
+        let mut delta_to_off = vec![0i64; m];
+        let mut delta_rm_off = vec![0i64; m];
+        let mut delta_stop = vec![0i64; m];
+        let mut indep_tp = vec![0i64; m];
+        let mut indep_fp = vec![0i64; m];
+
+        for phase in 0..2 {
+            for _ in 0..m.min(64) {
+                delta_to_on.fill(0);
+                delta_to_off.fill(0);
+                delta_rm_off.fill(0);
+                delta_stop.fill(0);
+                if phase == 1 {
+                    indep_tp.fill(0);
+                    indep_fp.fill(0);
+                }
+                for (before, next, y, n) in &encoded {
+                    let w = if *y { *n } else { -FP_WEIGHT * *n };
+                    let first = before
+                        .iter()
+                        .position(|&c| state.get(c).copied().unwrap_or(0) != 0);
+                    let first_char = first.and_then(|i| before.get(i).copied());
+                    let was_on =
+                        first_char.is_some_and(|c| state.get(c).copied().unwrap_or(0) == 1);
+                    let stopped = next.is_some_and(|nx| is_stop.get(nx).copied().unwrap_or(false));
+                    let pred = was_on && !stopped;
+                    let base_w = if pred { w } else { 0 };
+                    let on_w = if !stopped { w } else { 0 };
+
+                    let has_any_on = phase == 1
+                        && before
+                            .iter()
+                            .any(|&c| state.get(c).copied().unwrap_or(0) == 1);
+
+                    // Transparent letters strictly before `first`.
+                    let prefix = before
+                        .get(..first.unwrap_or(before.len()))
+                        .unwrap_or_default();
+                    for &c in prefix {
+                        if let Some(s) = seen.get_mut(c)
+                            && !*s
+                        {
+                            *s = true;
+                            if let Some(slot) = delta_to_on.get_mut(c) {
+                                *slot += on_w - base_w;
+                            }
+                            if let Some(slot) = delta_to_off.get_mut(c) {
+                                *slot -= base_w;
+                            }
+                            if phase == 1 && !has_any_on && !stopped {
+                                let target = if *y { &mut indep_tp } else { &mut indep_fp };
+                                if let Some(slot) = target.get_mut(c) {
+                                    *slot += *n;
+                                }
+                            }
+                        }
+                    }
+                    for &c in prefix {
+                        if let Some(s) = seen.get_mut(c) {
+                            *s = false;
+                        }
+                    }
+
+                    // If nearest tier letter `b` is in `off`, compute moving `b`
+                    // to `on` or removing `b` from `off`.
+                    if let (Some(pos), Some(b)) = (first, first_char)
+                        && state.get(b).copied().unwrap_or(0) == 2
+                    {
+                        if let Some(slot) = delta_to_on.get_mut(b) {
+                            *slot += on_w - base_w;
+                        }
+                        if phase == 1 && !has_any_on && !stopped {
+                            let target = if *y { &mut indep_tp } else { &mut indep_fp };
+                            if let Some(slot) = target.get_mut(b) {
+                                *slot += *n;
+                            }
+                        }
+                        let next_tier = before
+                            .get(pos + 1..)
+                            .unwrap_or_default()
+                            .iter()
+                            .copied()
+                            .find(|&c| c != b && state.get(c).copied().unwrap_or(0) != 0);
+                        let after_on =
+                            next_tier.is_some_and(|c| state.get(c).copied().unwrap_or(0) == 1);
+                        let after_w = if after_on && !stopped { w } else { 0 };
+                        if let Some(slot) = delta_rm_off.get_mut(b) {
+                            *slot += after_w - base_w;
+                        }
+                    }
+
+                    // Toggling `next` in `stop`.
+                    if let Some(nx) = *next
+                        && let Some(slot) = delta_stop.get_mut(nx)
+                    {
+                        if stopped {
+                            let unstopped_w = if was_on { w } else { 0 };
+                            *slot += unstopped_w - base_w;
+                        } else {
+                            *slot -= base_w;
+                        }
+                    }
+                }
+
+                // Pick best improving move in deterministic order.
+                // Move kinds: 0 = to_on, 1 = rm_off, 2 = to_off, 3 = toggle_stop.
+                let mut best_move: Option<(i64, usize, u8)> = None;
+                for i in 0..m {
+                    let st = state.get(i).copied().unwrap_or(0);
+                    if phase == 1 && st != 1 {
+                        let tp = indep_tp.get(i).copied().unwrap_or(0);
+                        let fp = indep_fp.get(i).copied().unwrap_or(0);
+                        let d = delta_to_on.get(i).copied().unwrap_or(0);
+                        if tp >= 3
+                            && fp * FP_WEIGHT <= tp
+                            && d >= 3
+                            && best_move.is_none_or(|(b, _, _)| d > b)
+                        {
+                            best_move = Some((d, i, 0));
+                        }
+                    }
+                    if st == 2 {
+                        let d = delta_rm_off.get(i).copied().unwrap_or(0);
+                        if d >= 1 && best_move.is_none_or(|(b, _, _)| d > b) {
+                            best_move = Some((d, i, 1));
+                        }
+                    } else if st == 0 {
+                        let d = delta_to_off.get(i).copied().unwrap_or(0);
+                        if d >= 2 && best_move.is_none_or(|(b, _, _)| d > b) {
+                            best_move = Some((d, i, 2));
+                        }
+                    }
+                    let d = delta_stop.get(i).copied().unwrap_or(0);
+                    let min_gain = if is_stop.get(i).copied().unwrap_or(false) {
+                        1
+                    } else {
+                        2
+                    };
+                    if d >= min_gain && best_move.is_none_or(|(b, _, _)| d > b) {
+                        best_move = Some((d, i, 3));
+                    }
+                }
+
+                match best_move {
+                    Some((_, i, 0)) => {
+                        if let Some(s) = state.get_mut(i) {
+                            *s = 1;
+                        }
+                    }
+                    Some((_, i, 1)) => {
+                        if let Some(s) = state.get_mut(i) {
+                            *s = 0;
+                        }
+                    }
+                    Some((_, i, 2)) => {
+                        if let Some(s) = state.get_mut(i) {
+                            *s = 2;
+                        }
+                    }
+                    Some((_, i, 3)) => {
+                        if let Some(s) = is_stop.get_mut(i) {
+                            *s = !*s;
+                        }
+                    }
+                    _ => break,
+                }
+            }
+        }
+
+        // Prune redundant `stop` entries in one pass: each `stop` letter acts
+        // independently on examples whose `next == Some(nx)`.
+        let mut stop_delta = vec![0i64; m];
+        for (before, next, y, n) in &encoded {
+            let Some(nx) = *next else { continue };
+            if !is_stop.get(nx).copied().unwrap_or(false) {
+                continue;
+            }
+            let first = before
+                .iter()
+                .position(|&c| state.get(c).copied().unwrap_or(0) != 0);
+            let was_on = first
+                .and_then(|i| before.get(i).copied())
+                .is_some_and(|c| state.get(c).copied().unwrap_or(0) == 1);
+            if was_on && let Some(slot) = stop_delta.get_mut(nx) {
+                *slot += if *y { *n } else { -FP_WEIGHT * *n };
+            }
+        }
+        for i in 0..m {
+            if is_stop.get(i).copied().unwrap_or(false)
+                && stop_delta.get(i).copied().unwrap_or(-1) >= 0
+                && let Some(s) = is_stop.get_mut(i)
+            {
+                *s = false;
+            }
+        }
+
+        // Recompute exact final accuracy and precision score after pruning.
+        let (mut final_prec, mut final_acc) = (0i64, 0i64);
+        for (before, next, y, n) in &encoded {
+            let first = before
+                .iter()
+                .position(|&c| state.get(c).copied().unwrap_or(0) != 0);
+            let was_on = first
+                .and_then(|i| before.get(i).copied())
+                .is_some_and(|c| state.get(c).copied().unwrap_or(0) == 1);
+            let stopped = next.is_some_and(|nx| is_stop.get(nx).copied().unwrap_or(false));
+            let pred = was_on && !stopped;
+            if pred {
+                final_prec += if *y { *n } else { -FP_WEIGHT * *n };
+            }
+            if pred == *y {
+                final_acc += *n;
+            }
+        }
+
+        if final_acc >= baseline + enough && final_prec > best_prec && final_prec >= enough {
+            let mut on = Vec::new();
+            let mut off = Vec::new();
+            let mut stop = Vec::new();
+            for (i, &ch) in letters.iter().enumerate() {
+                match state.get(i).copied().unwrap_or(0) {
+                    1 => on.push(ch),
+                    2 => off.push(ch),
+                    _ => {}
+                }
+                if is_stop.get(i).copied().unwrap_or(false) {
+                    stop.push(ch);
+                }
+            }
+            if !on.is_empty() {
+                best_prec = final_prec;
+                best_sets = Some([on, off, stop]);
+            }
+        }
+    }
+
+    best_sets
 }
 
 /// Whether a form built marked (at the stem's edge, and its copies) is
@@ -4572,5 +5003,134 @@ mod tests {
         let all: Vec<Change> = laws.iter().cloned().chain([bad]).collect();
         assert!(compile(&all).is_none() && alone(None, &[0, 1, 2, 3, 4], &singles).is_none());
         assert_eq!(alone(None, &[], &singles).map(|e| e.len()), Some(0));
+    }
+
+    #[test]
+    fn seeded_tier_learns_blocked_long_distance_rule() {
+        // Sanskrit-nati-like tier rule: `r` triggers change across transparent
+        // vowels/labials (`a, e, v, k, p`) unless a coronal (`t, d, l, s, n`)
+        // intervenes or stop char `x` follows. Blocked negative examples
+        // outnumber unblocked positives so bottom-up stalls at step 0.
+        let mut examples: HashMap<Example, u32> = HashMap::default();
+        // Positive examples (12 total): `r` followed by transparent chars, next != 'x'.
+        for (before_fwd, next) in [
+            ("rava", Some('a')),
+            ("raka", Some('a')),
+            ("rapa", Some('e')),
+            ("reka", Some('i')),
+            ("rave", Some('a')),
+            ("rape", Some('i')),
+        ] {
+            let before: Vec<char> = before_fwd.chars().rev().collect();
+            examples.insert((before, next, true), 2);
+        }
+        // Negative examples with `r` (18 total — more than positives!): blocked
+        // by coronals `t, d, l, s, n` or stopped by following `'x'`.
+        for (before_fwd, next) in [
+            ("rata", Some('a')),
+            ("rada", Some('a')),
+            ("rala", Some('e')),
+            ("rasa", Some('i')),
+            ("rana", Some('a')),
+            ("rava", Some('x')),
+            ("raka", Some('x')),
+            ("rapa", Some('x')),
+            ("reka", Some('x')),
+        ] {
+            let before: Vec<char> = before_fwd.chars().rev().collect();
+            examples.insert((before, next, false), 2);
+        }
+        // Negative examples without `r`.
+        for before_fwd in ["kava", "paka", "tava", "sapa"] {
+            let before: Vec<char> = before_fwd.chars().rev().collect();
+            examples.insert((before, Some('a'), false), 3);
+        }
+        let [on, off, stop] = tier(&examples).expect("seeded tier finds blocked rule");
+        assert!(on.contains(&'r'), "on={on:?}");
+        for blocker in ['t', 'd', 'l', 's', 'n'] {
+            assert!(
+                off.contains(&blocker),
+                "missing blocker {blocker} in {off:?}"
+            );
+        }
+        for transp in ['a', 'e', 'v', 'k', 'p'] {
+            assert!(
+                !off.contains(&transp),
+                "transparent {transp} wrongly in {off:?}"
+            );
+        }
+        // Next-only characters (`i`, `x`) must not leak into `off`.
+        assert!(!off.contains(&'x'), "next-only 'x' in {off:?}");
+        assert!(!off.contains(&'i'), "next-only 'i' in {off:?}");
+        assert!(stop.contains(&'x'), "stop={stop:?}");
+    }
+
+    #[test]
+    fn tiers_ignores_held_out_words() {
+        // Varying held-out words must not change discovered candidates or
+        // their support counts.
+        let mk = |stem: &str, form: &'static str| {
+            (
+                vec![Reading {
+                    paradigm: 0,
+                    builds: vec![format!("{stem}+an")],
+                    right: 0,
+                }],
+                vec![form],
+            )
+        };
+        let mut readings = Vec::new();
+        let mut forms = Vec::new();
+        let mut held = Vec::new();
+        // 6 training words with `r` triggering `n -> q` (`ran -> raq`).
+        for (s, f) in [
+            ("rak", "rakaq"),
+            ("rap", "rapaq"),
+            ("rav", "ravaq"),
+            ("ram", "ramaq"),
+            ("rek", "rekaq"),
+            ("rep", "repaq"),
+        ] {
+            let (r, fs) = mk(s, f);
+            readings.push(r);
+            forms.push(fs);
+            held.push(false);
+        }
+        // 6 training negative words without `r`.
+        for (s, f) in [
+            ("kak", "kakan"),
+            ("pap", "papan"),
+            ("vav", "vavan"),
+            ("mam", "maman"),
+            ("kek", "kekan"),
+            ("pep", "pepan"),
+        ] {
+            let (r, fs) = mk(s, f);
+            readings.push(r);
+            forms.push(fs);
+            held.push(false);
+        }
+        // Held-out words: first run keeps `n`, second run changes `n -> q`.
+        let mut readings2 = readings.clone();
+        let mut forms2 = forms.clone();
+        let mut held2 = held.clone();
+        for (s, f1, f2) in [
+            ("rab", "raban", "rabaq"),
+            ("rad", "radan", "radaq"),
+            ("rag", "ragan", "ragaq"),
+        ] {
+            let (r1, fs1) = mk(s, f1);
+            readings.push(r1);
+            forms.push(fs1);
+            held.push(true);
+            let (r2, fs2) = mk(s, f2);
+            readings2.push(r2);
+            forms2.push(fs2);
+            held2.push(true);
+        }
+        let a = tiers(&readings, &forms, &held);
+        let b = tiers(&readings2, &forms2, &held2);
+        assert!(!a.is_empty());
+        assert_eq!(a, b);
     }
 }
