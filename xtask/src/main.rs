@@ -783,19 +783,22 @@ fn try_tenth(
             st.irregular_forms,
         );
         println!("  stages: {}", learned.trace.line());
-        let j = &learn::judge(g, &train, &shape.parts);
-        let pct = |n: usize| 100.0 * n as f64 / j.forms.max(1) as f64;
-        println!(
-            "  the dictionary's words through the runtime ({} words, {} forms): wrong from the headword {:.2}%, in full {:.2}%, given the principal parts {:.2}%; {} broken by the given parts{}{}",
-            j.words,
-            j.forms,
-            pct(j.headword),
-            pct(j.full),
-            pct(j.given),
-            j.broken,
-            if j.examples.is_empty() { "" } else { ": " },
-            j.examples.join("; ")
-        );
+        let heavy_diagnostics = !o.quick || o.diagnose;
+        if heavy_diagnostics {
+            let j = &learn::judge(g, &train, &shape.parts);
+            let pct = |n: usize| 100.0 * n as f64 / j.forms.max(1) as f64;
+            println!(
+                "  the dictionary's words through the runtime ({} words, {} forms): wrong from the headword {:.2}%, in full {:.2}%, given the principal parts {:.2}%; {} broken by the given parts{}{}",
+                j.words,
+                j.forms,
+                pct(j.headword),
+                pct(j.full),
+                pct(j.given),
+                j.broken,
+                if j.examples.is_empty() { "" } else { ": " },
+                j.examples.join("; ")
+            );
+        }
         let bytes = flexion_train::print::part_bytes(lang, part, &learned)?;
         let total: usize = bytes.iter().map(|b| b.1).sum();
         let shown: Vec<String> = bytes.iter().map(|(f, n)| format!("{f} {n}")).collect();
@@ -967,41 +970,26 @@ fn try_tenth(
         if test.is_empty() {
             println!("  no held-out words: no score (–)");
         } else {
-            // The floor learns from the same words as the grammar, every edition's.
-            let main: Vec<&Lexeme> = train.iter().collect();
             let out = &headword;
             let s = eval::Score::of(out);
             let pct = |(f, r): (usize, usize)| 100.0 * r as f64 / f.max(1) as f64;
-            let floored = eval::floor(&g.orthography, stated, &main, &test, g.lemma_cell);
-            let (floor, floor_unseen) = eval::floor_shares(out, &floored);
-            println!(
-                "  floor {:.2}% (unseen cells {:.2}%); seen cells {:.2}% ({}), unseen cells {:.2}% ({})",
-                100.0 * floor,
-                100.0 * floor_unseen,
-                pct(s.seen),
-                s.seen.0,
-                pct(s.unseen),
-                s.unseen.0
-            );
-            let c = measure::compare(&eval::against_floor(out, &floored, |_| true, false));
-            println!(
-                "  against the floor (letters, same forms): {:+.2} ({:+.2} … {:+.2}), {} words better, {} worse, sign p {:.2e}",
-                100.0 * (c.b - c.a),
-                100.0 * c.low,
-                100.0 * c.high,
-                c.better,
-                c.worse,
-                c.p
-            );
-            if !stated.is_empty() {
-                // A second score, never more right forms: see `eval::TableLength`.
-                let c = measure::compare(&eval::against_floor(out, &floored, |_| true, true));
+            if heavy_diagnostics {
+                // The floor learns from the same words as the grammar, every edition's.
+                let main: Vec<&Lexeme> = train.iter().collect();
+                let floored = eval::floor(&g.orthography, stated, &main, &test, g.lemma_cell);
+                let (floor, floor_unseen) = eval::floor_shares(out, &floored);
                 println!(
-                    "  compatible with stated length (a second score; top-1 stays the score): top-1 {:.2}% (strictly {:.2}%), floor {:.2}% (strictly {:.2}%); against the floor {:+.2} ({:+.2} … {:+.2}), {} words better, {} worse, sign p {:.2e}",
-                    100.0 * s.compatible_accuracy(),
-                    100.0 * s.accuracy(),
-                    100.0 * eval::floor_compatible(&floored),
+                    "  floor {:.2}% (unseen cells {:.2}%); seen cells {:.2}% ({}), unseen cells {:.2}% ({})",
                     100.0 * floor,
+                    100.0 * floor_unseen,
+                    pct(s.seen),
+                    s.seen.0,
+                    pct(s.unseen),
+                    s.unseen.0
+                );
+                let c = measure::compare(&eval::against_floor(out, &floored, |_| true, false));
+                println!(
+                    "  against the floor (letters, same forms): {:+.2} ({:+.2} … {:+.2}), {} words better, {} worse, sign p {:.2e}",
                     100.0 * (c.b - c.a),
                     100.0 * c.low,
                     100.0 * c.high,
@@ -1009,35 +997,55 @@ fn try_tenth(
                     c.worse,
                     c.p
                 );
-            }
-            // The same apart for the words built on a training word, and the
-            // rest.
-            let keys: flexion_train::HashSet<&str> = train.iter().map(|l| l.key.as_str()).collect();
-            let prefixes: Vec<&str> = g
-                .prefixes
-                .iter()
-                .flat_map(|p| p.prefixes.iter().map(|p| p.letters.as_ref()))
-                .collect();
-            for (label, want) in [("on a training word", true), ("new roots", false)] {
-                let mine: Vec<eval::Outcome> = out
+                if !stated.is_empty() {
+                    // A second score, never more right forms: see `eval::TableLength`.
+                    let c = measure::compare(&eval::against_floor(out, &floored, |_| true, true));
+                    println!(
+                        "  compatible with stated length (a second score; top-1 stays the score): top-1 {:.2}% (strictly {:.2}%), floor {:.2}% (strictly {:.2}%); against the floor {:+.2} ({:+.2} … {:+.2}), {} words better, {} worse, sign p {:.2e}",
+                        100.0 * s.compatible_accuracy(),
+                        100.0 * s.accuracy(),
+                        100.0 * eval::floor_compatible(&floored),
+                        100.0 * floor,
+                        100.0 * (c.b - c.a),
+                        100.0 * c.low,
+                        100.0 * c.high,
+                        c.better,
+                        c.worse,
+                        c.p
+                    );
+                }
+                // The same apart for the words built on a training word, and the
+                // rest.
+                let keys: flexion_train::HashSet<&str> =
+                    train.iter().map(|l| l.key.as_str()).collect();
+                let prefixes: Vec<&str> = g
+                    .prefixes
                     .iter()
-                    .filter(|x| {
-                        test.get(x.word)
-                            .is_some_and(|l| measure::prefixed(&l.key, &keys, &prefixes) == want)
-                    })
-                    .cloned()
+                    .flat_map(|p| p.prefixes.iter().map(|p| p.letters.as_ref()))
                     .collect();
-                let c = measure::compare(&eval::against_floor(&mine, &floored, |_| true, false));
-                println!(
-                    "    {label}: grammar {:.2}%, floor {:.2}%, {:+.2} ({:+.2} … {:+.2})",
-                    100.0 * c.b,
-                    100.0 * c.a,
-                    100.0 * (c.b - c.a),
-                    100.0 * c.low,
-                    100.0 * c.high
-                );
+                for (label, want) in [("on a training word", true), ("new roots", false)] {
+                    let mine: Vec<eval::Outcome> = out
+                        .iter()
+                        .filter(|x| {
+                            test.get(x.word).is_some_and(|l| {
+                                measure::prefixed(&l.key, &keys, &prefixes) == want
+                            })
+                        })
+                        .cloned()
+                        .collect();
+                    let c =
+                        measure::compare(&eval::against_floor(&mine, &floored, |_| true, false));
+                    println!(
+                        "    {label}: grammar {:.2}%, floor {:.2}%, {:+.2} ({:+.2} … {:+.2})",
+                        100.0 * c.b,
+                        100.0 * c.a,
+                        100.0 * (c.b - c.a),
+                        100.0 * c.low,
+                        100.0 * c.high
+                    );
+                }
+                floor_cells(out, &floored, &names);
             }
-            floor_cells(out, &floored, &names);
             let (lo, hi) = measure::interval(&eval::by_word(out));
             let (on, rest) = flexion_train::pipeline::strata(&train, g, &test, out);
             let phrases = eval::Score::of(&eval::phrases(out, &test));
@@ -1265,61 +1273,63 @@ fn try_tenth(
                 }
             }
         }
-        let mut seen = std::collections::HashSet::new();
-        let train_refs: Vec<&Lexeme> = train
-            .iter()
-            .filter(|l| l.source == 0 && seen.insert(l.key.clone()))
-            .take(3000)
-            .collect();
-        let s = eval::score(
-            g,
-            &g.orthography,
-            stated,
-            &train_refs,
-            eval::Input::Headword,
-            &learned.seen,
-        );
-        let (all, filled, gaps) = eval::completion(g, &train_refs);
-        println!(
-            "  attested (sample of {}): top-1 {:.2}%; every cell (the dictionary's or not) has a form in {filled} of {all}, {} gaps{}{}",
-            train_refs.len(),
-            100.0 * s.accuracy(),
-            all - filled,
-            if gaps.is_empty() { "" } else { ": " },
-            gaps.join(", ")
-        );
-        // What the runtime reads of the relations, unchanged by pruning the
-        // rest: the same words' every answer with the relations whole.
-        let whole = flexion::Grammar {
-            relations: std::borrow::Cow::Borrowed(&learned.unpruned),
-            ..g.clone()
-        };
-        let known = flexion::Known::default();
-        let answers = |g: &flexion::Grammar<'_, u16, u16, u8>, l: &Lexeme| {
-            g.table(&l.lemma, &known)
-                .into_iter()
-                .map(|c| {
-                    c.into_iter()
-                        .map(|c| (c.form, c.probability))
-                        .collect::<Vec<_>>()
-                })
-                .collect::<Vec<_>>()
-        };
-        let (mut changed, mut first) = (0, 0);
-        for l in &train_refs {
-            let (a, b) = (answers(g, l), answers(&whole, l));
-            if a != b {
-                changed += 1;
-                let firsts = |t: &[Vec<(String, f32)>]| -> Vec<Option<String>> {
-                    t.iter().map(|c| c.first().map(|x| x.0.clone())).collect()
-                };
-                first += usize::from(firsts(&a) != firsts(&b));
+        if heavy_diagnostics {
+            let mut seen = std::collections::HashSet::new();
+            let train_refs: Vec<&Lexeme> = train
+                .iter()
+                .filter(|l| l.source == 0 && seen.insert(l.key.clone()))
+                .take(3000)
+                .collect();
+            let s = eval::score(
+                g,
+                &g.orthography,
+                stated,
+                &train_refs,
+                eval::Input::Headword,
+                &learned.seen,
+            );
+            let (all, filled, gaps) = eval::completion(g, &train_refs);
+            println!(
+                "  attested (sample of {}): top-1 {:.2}%; every cell (the dictionary's or not) has a form in {filled} of {all}, {} gaps{}{}",
+                train_refs.len(),
+                100.0 * s.accuracy(),
+                all - filled,
+                if gaps.is_empty() { "" } else { ": " },
+                gaps.join(", ")
+            );
+            // What the runtime reads of the relations, unchanged by pruning the
+            // rest: the same words' every answer with the relations whole.
+            let whole = flexion::Grammar {
+                relations: std::borrow::Cow::Borrowed(&learned.unpruned),
+                ..g.clone()
+            };
+            let known = flexion::Known::default();
+            let answers = |g: &flexion::Grammar<'_, u16, u16, u8>, l: &Lexeme| {
+                g.table(&l.lemma, &known)
+                    .into_iter()
+                    .map(|c| {
+                        c.into_iter()
+                            .map(|c| (c.form, c.probability))
+                            .collect::<Vec<_>>()
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let (mut changed, mut first) = (0, 0);
+            for l in &train_refs {
+                let (a, b) = (answers(g, l), answers(&whole, l));
+                if a != b {
+                    changed += 1;
+                    let firsts = |t: &[Vec<(String, f32)>]| -> Vec<Option<String>> {
+                        t.iter().map(|c| c.first().map(|x| x.0.clone())).collect()
+                    };
+                    first += usize::from(firsts(&a) != firsts(&b));
+                }
             }
+            println!(
+                "  relations pruned: {changed} of {} training words' answers changed, {first} of them a first answer",
+                train_refs.len()
+            );
         }
-        println!(
-            "  relations pruned: {changed} of {} training words' answers changed, {first} of them a first answer",
-            train_refs.len()
-        );
     }
     Ok(())
 }
