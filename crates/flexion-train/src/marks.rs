@@ -227,31 +227,19 @@ pub fn roots<'v, 'p: 'v>(
     }));
     // The spellings a decided root reads (with the part of speech they are
     // read as, and where), as the rules alone write them.
-    let mut read: BTreeMap<(String, &str), Vec<(usize, &str)>> = BTreeMap::new();
+    let mut read: BTreeMap<_, Vec<_>> = BTreeMap::new();
     for v in &voters {
-        for s in &v.spellings {
+        for s in v.spellings.iter().chain(std::iter::once(&v.lemma)) {
             let (key, places) = places(s);
-            let mine: Vec<(usize, &str)> = (places.into_iter())
+            let mine: Vec<_> = (places.into_iter())
                 .filter_map(|p| {
-                    let (root, _) = decided.get_key_value(p.root.as_deref()?)?;
-                    Some((p.at, root.as_str()))
+                    let (root, &letter) = decided.get_key_value(p.root.as_deref()?)?;
+                    Some((p.at, root.as_str(), letter))
                 })
                 .collect();
             if !mine.is_empty() {
                 read.entry((key, v.part)).or_default().extend(mine);
             }
-        }
-    }
-    for v in &voters {
-        let (key, places) = places(&v.lemma);
-        let mine: Vec<(usize, &str)> = (places.into_iter())
-            .filter_map(|p| {
-                let (root, _) = decided.get_key_value(p.root.as_deref()?)?;
-                Some((p.at, root.as_str()))
-            })
-            .collect();
-        if !mine.is_empty() {
-            read.entry((key, v.part)).or_default().extend(mine);
         }
     }
     let read: Vec<Read<'_>> = read.into_iter().collect();
@@ -262,10 +250,7 @@ pub fn roots<'v, 'p: 'v>(
     let mut out: BTreeSet<(&str, char)> = BTreeSet::new();
     for ((_, places), told) in read.iter().zip(&told) {
         let told: Vec<char> = told.chars().collect();
-        for &(n, root) in places {
-            let Some(&v) = decided.get(root) else {
-                continue;
-            };
+        for &(n, root, v) in places {
             if told.get(n) != Some(&v) {
                 out.insert((root, v));
             }
@@ -286,7 +271,7 @@ struct Place {
 
 /// A spelling's key and part of speech, and where it holds a decided
 /// root's letter.
-type Read<'r> = ((String, &'r str), Vec<(usize, &'r str)>);
+type Read<'r> = ((String, &'r str), Vec<(usize, &'r str, char)>);
 
 /// The marks of `rules` and `roots`, read as part of speech `part`.
 fn marks<'m>(

@@ -171,6 +171,12 @@ impl<'a> Class<'a> {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum MapEntries<'a> {
+    Plain(&'a [(&'a str, &'a str)]),
+    Keyed(&'a [(&'a str, &'a str, &'a str)]),
+}
+
 /// A named, source-keyed correspondence used by mapped capture replacements.
 ///
 /// A pattern captures a source member normally, then `{capture|MAP}` emits the
@@ -184,8 +190,7 @@ impl<'a> Class<'a> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Map<'a> {
     name: &'a str,
-    entries: &'a [(&'a str, &'a str)],
-    keyed: &'a [(&'a str, &'a str, &'a str)],
+    entries: MapEntries<'a>,
 }
 
 impl<'a> Map<'a> {
@@ -193,8 +198,7 @@ impl<'a> Map<'a> {
     pub const fn new(name: &'a str, entries: &'a [(&'a str, &'a str)]) -> Self {
         Self {
             name,
-            entries,
-            keyed: &[],
+            entries: MapEntries::Plain(entries),
         }
     }
 
@@ -202,8 +206,7 @@ impl<'a> Map<'a> {
     pub const fn keyed(name: &'a str, keyed: &'a [(&'a str, &'a str, &'a str)]) -> Self {
         Self {
             name,
-            entries: &[],
-            keyed,
+            entries: MapEntries::Keyed(keyed),
         }
     }
 
@@ -214,12 +217,22 @@ impl<'a> Map<'a> {
 
     /// The source-to-output correspondence entries.
     pub const fn entries(&self) -> &'a [(&'a str, &'a str)] {
-        self.entries
+        match self.entries {
+            MapEntries::Plain(entries) => entries,
+            MapEntries::Keyed(_) => &[],
+        }
     }
 
     /// An agreement map's `(source, key, output)` entries.
     pub const fn keyed_entries(&self) -> &'a [(&'a str, &'a str, &'a str)] {
-        self.keyed
+        match self.entries {
+            MapEntries::Plain(_) => &[],
+            MapEntries::Keyed(keyed) => keyed,
+        }
+    }
+
+    pub(crate) const fn kind(&self) -> MapEntries<'a> {
+        self.entries
     }
 }
 
@@ -232,8 +245,7 @@ pub struct Rule<'a> {
     left: &'a str,
     right: &'a str,
     or_right: &'a [&'a str],
-    excluded_left: Option<&'a str>,
-    excluded_right: Option<&'a str>,
+    excluded: Option<(&'a str, &'a str)>,
     direction: Direction,
     application: Application,
 }
@@ -248,8 +260,7 @@ impl<'a> Rule<'a> {
             left: "",
             right: "",
             or_right: &[],
-            excluded_left: None,
-            excluded_right: None,
+            excluded: None,
             direction: Direction::LeftToRight,
             application: Application::All,
         }
@@ -294,8 +305,7 @@ impl<'a> Rule<'a> {
     /// the positive environment and target may be used as backreferences, but
     /// exclusions cannot declare new captures.
     pub const fn unless_context(mut self, left: &'a str, right: &'a str) -> Self {
-        self.excluded_left = Some(left);
-        self.excluded_right = Some(right);
+        self.excluded = Some((left, right));
         self
     }
 
@@ -350,12 +360,22 @@ impl<'a> Rule<'a> {
 
     /// The excluded preceding context, if one was declared.
     pub const fn excluded_left_context(&self) -> Option<&'a str> {
-        self.excluded_left
+        match self.excluded {
+            Some((left, _)) => Some(left),
+            None => None,
+        }
     }
 
     /// The excluded following context, if one was declared.
     pub const fn excluded_right_context(&self) -> Option<&'a str> {
-        self.excluded_right
+        match self.excluded {
+            Some((_, right)) => Some(right),
+            None => None,
+        }
+    }
+
+    pub(crate) const fn excluded_context(&self) -> Option<(&'a str, &'a str)> {
+        self.excluded
     }
 
     /// The match-selection direction.

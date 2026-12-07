@@ -85,11 +85,11 @@ pub fn language() -> Language {
 
 #[rustfmt::skip]
 const PARTS: &[crate::Part] = &[
-    ["noun", "Nouns.", "noun", "noun Nominative Singular", "noun Genitive Singular", "Gender"],
-    ["adjective", "Adjectives, short and long.", "adj", "adjective Nominative Masculine Singular", "", ""],
-    ["verb", "Verbs, cited by the infinitive.", "verb", "", "", "Aspect"],
-    ["pronoun", "Pronouns.", "pron", "pronoun Nominative Masculine Singular", "", ""],
-    ["numeral", "Numerals.", "num", "numeral Nominative Masculine Singular", "", ""],
+    ["noun", "Nouns.", "noun", "", "noun Nominative Singular", "noun Genitive Singular", "Gender"],
+    ["adjective", "Adjectives, short and long.", "adj", "", "adjective Nominative Masculine Singular", "", ""],
+    ["verb", "Verbs, cited by the infinitive.", "verb", "", "", "", "Aspect"],
+    ["pronoun", "Pronouns.", "pron", "", "pronoun Nominative Masculine Singular", "", ""],
+    ["numeral", "Numerals.", "num", "", "numeral Nominative Masculine Singular", "", ""],
 ];
 
 #[rustfmt::skip]

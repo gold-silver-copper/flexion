@@ -566,6 +566,51 @@ const PROJECTION_BUILD_DEPTH: usize = 256;
 pub(crate) type Class = (f32, Vec<Option<Place>>, usize);
 type ReadingBuild<'g, 'a, 'w, P> = (Inflection<'g, 'a, 'w, P>, Vec<Class>, Built<'g, 'a>);
 
+/// What a word's irregular line gives a cell: listed spellings as written,
+/// or forms built on a listed stem or told from another listed cell.
+pub(crate) enum LineCell<'l> {
+    Spellings(&'l str),
+    Built {
+        first: (String, usize),
+        also: Forms,
+        stem: Option<(&'l str, &'l str)>,
+    },
+}
+
+fn with_forms<R>(
+    known: &Known<'_>,
+    map: impl Fn(&str) -> Option<String>,
+    f: impl FnOnce(&Known<'_>) -> R,
+) -> R {
+    let owned: Vec<(usize, String)> = known
+        .forms
+        .iter()
+        .filter_map(|&(c, form)| Some((c, map(form)?)))
+        .collect();
+    let borrowed: Vec<(usize, &str)> = owned.iter().map(|(c, form)| (*c, form.as_str())).collect();
+    f(&Known {
+        forms: &borrowed,
+        ..*known
+    })
+}
+
+fn scaled<'g>(
+    c: &Candidate<'g>,
+    form: String,
+    also: Vec<String>,
+    probability: f32,
+) -> Candidate<'g> {
+    Candidate {
+        form,
+        also,
+        probability,
+        status: c.status,
+        paradigm: c.paradigm,
+        evidence: c.evidence,
+        stem: c.stem,
+    }
+}
+
 /// One way of reading the word: a paradigm with the word's stems.
 pub(crate) struct Inflection<'g, 'a, 'w, P: Label> {
     pub(crate) reading: Reading<'g, 'a, P>,
@@ -815,35 +860,39 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             Some((front, typed, Some(stress)))
         });
         if let Some((front, head, typed)) = headed {
-            let given: Vec<(usize, String)> = known
-                .forms
-                .iter()
-                .filter_map(|&(c, f)| {
-                    let letters = self.orthography.read(f).letters;
-                    Some((c, letters.strip_prefix(front)?.to_string()))
-                })
-                .collect();
-            let given: Vec<(usize, &str)> = given.iter().map(|(c, f)| (*c, f.as_str())).collect();
-            let base = Known {
-                forms: &given,
-                ..*known
-            };
-            let lists = self.unsharpened(&head, cells, &base, projection, top1);
-            let stress = |lists: &[Vec<Candidate<'_>>], at: usize| {
-                let first = lists.get(at)?.first()?;
-                Some(self.orthography.read(&first.form).stress)
-            };
-            let keeps = match (typed, self.lemma_cell) {
-                (Some(typed), Some(lemma)) => {
-                    let first = match cells.iter().position(|&c| c == lemma) {
-                        Some(at) => stress(&lists, at),
-                        None => stress(&self.unsharpened(&head, &[lemma], &base, None, top1), 0),
+            let lists = with_forms(
+                known,
+                |f| {
+                    Some(
+                        self.orthography
+                            .read(f)
+                            .letters
+                            .strip_prefix(front)?
+                            .to_string(),
+                    )
+                },
+                |base| {
+                    let lists = self.unsharpened(&head, cells, base, projection, top1);
+                    let stress = |lists: &[Vec<Candidate<'_>>], at: usize| {
+                        let first = lists.get(at)?.first()?;
+                        Some(self.orthography.read(&first.form).stress)
                     };
-                    first == Some(Some(typed))
-                }
-                _ => true,
-            };
-            if keeps {
+                    let keeps = match (typed, self.lemma_cell) {
+                        (Some(typed), Some(lemma)) => {
+                            let first = match cells.iter().position(|&c| c == lemma) {
+                                Some(at) => stress(&lists, at),
+                                None => {
+                                    stress(&self.unsharpened(&head, &[lemma], base, None, top1), 0)
+                                }
+                            };
+                            first == Some(Some(typed))
+                        }
+                        _ => true,
+                    };
+                    keeps.then_some(lists)
+                },
+            );
+            if let Some(lists) = lists {
                 let joined =
                     |form: &str| crate::recase(&format!("{front}{}", form.to_lowercase()), casing);
                 return lists
@@ -976,20 +1025,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             let (prefix, rest) = word.letters.split_at(at);
             // The forms given, kept behind the prefix: the rest's.
             let key_of = self.orthography.key(prefix);
-            let given: Vec<(usize, String)> = known
-                .forms
-                .iter()
-                .filter_map(|&(c, f)| {
-                    let letters = self.orthography.read(f).letters;
-                    Some((c, prefixes.unjoin(&key_of, prefix, &letters)?))
-                })
-                .collect();
-            let given: Vec<(usize, &str)> = given.iter().map(|(c, f)| (*c, f.as_str())).collect();
-            let base = Known {
-                forms: &given,
-                ..*known
-            };
-            let rests = top(self.unsharpened(rest, cells, &base, projection, false));
+            let rests = with_forms(
+                known,
+                |f| prefixes.unjoin(&key_of, prefix, &self.orthography.read(f).letters),
+                |base| top(self.unsharpened(rest, cells, base, projection, false)),
+            );
             Some((prefixes, prefix, rest, separable, inseparable, rests))
         });
         let whole = whole * behind.as_ref().map_or(1.0, |b| 1.0 - b.3 - b.4);
@@ -1028,9 +1068,6 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         }
         let line = self.irregular.line(&key);
         let mut lists = Vec::with_capacity(cells.len());
-        // Where a word's line lists a form, or a stem the cell is built on:
-        // its letters.
-        let have = |c: usize| self.have(line?, c);
         // The stress of a listed word's letters `letters` of `cell` (its
         // ending starting at `ending`), by its likeliest reading.
         let stressed = |readings: &[ReadingBuild<'_, 'a, '_, P>], cell, letters: &str, ending| {
@@ -1041,58 +1078,39 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 })
         };
         for (i, &cell) in cells.iter().enumerate() {
-            let listed_forms = line
-                .zip(u16::try_from(cell).ok())
-                .and_then(|(l, c)| spellings_in(l, c));
-            if let Some(forms) = listed_forms {
-                let mut spellings = pattern::variants(forms).map(|f| crate::recase(f, casing));
-                let form = spellings.next().unwrap_or_default();
-                lists.push(vec![Candidate {
-                    also: spellings.collect(),
-                    ..listed(form, 1.0)
-                }]);
-                continue;
-            }
-            // A cell of a slot whose stem the word lists: built on it, with
-            // the slot's ending table.
-            if let Some((forms, table, stem)) = line.and_then(|l| self.stem_built(l, cell))
-                && let Some(((first, ending), also)) = forms.split_first()
-            {
-                let stresses = stressed(&readings, cell, first, *ending);
-                lists.push(
-                    stresses
+            if let Some(found) = line.and_then(|l| self.line_cell(l, cell)) {
+                lists.push(match found {
+                    LineCell::Spellings(forms) => {
+                        let mut spellings =
+                            pattern::variants(forms).map(|f| crate::recase(f, casing));
+                        let form = spellings.next().unwrap_or_default();
+                        vec![Candidate {
+                            also: spellings.collect(),
+                            ..listed(form, 1.0)
+                        }]
+                    }
+                    LineCell::Built {
+                        first: (first, ending),
+                        also,
+                        stem,
+                    } => stressed(&readings, cell, &first, ending)
                         .iter()
                         .copied()
                         .map(|(stress, p)| {
                             let write = |f: &str| self.orthography.write(f, stress, casing);
-                            Candidate {
-                                form: write(first),
+                            let mut c = Candidate {
+                                form: write(&first),
                                 also: also.iter().map(|(f, _)| write(f)).collect(),
-                                paradigm: table,
-                                stem: Some(stem),
                                 ..listed(String::new(), p)
+                            };
+                            if let Some((table, stem)) = stem {
+                                c.paradigm = table;
+                                c.stem = Some(stem);
                             }
+                            c
                         })
                         .collect(),
-                );
-                continue;
-            }
-            // A form of a word whose forms are listed, but not this one: told
-            // from the listed form of the cell it comes from.
-            if let Some((letters, ending)) = line
-                .is_some()
-                .then(|| self.told_from_listed(&have, cell, self.relations.len()))
-                .flatten()
-            {
-                lists.push(
-                    stressed(&readings, cell, &letters, ending)
-                        .iter()
-                        .copied()
-                        .map(|(stress, p)| {
-                            listed(self.orthography.write(&letters, stress, casing), p)
-                        })
-                        .collect(),
-                );
+                });
                 continue;
             }
             let mut out: Vec<Candidate<'_>> = Vec::new();
@@ -1116,19 +1134,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         cell,
                     );
                     for (form, p) in [(separated, *separable), (kept, *inseparable)] {
-                        if p <= 0.0 {
-                            continue;
+                        if p > 0.0 {
+                            add(&mut out, scaled(c, form, Vec::new(), p * c.probability));
                         }
-                        let candidate = Candidate {
-                            form,
-                            probability: p * c.probability,
-                            also: Vec::new(),
-                            status: c.status,
-                            paradigm: c.paradigm,
-                            evidence: c.evidence,
-                            stem: c.stem,
-                        };
-                        add(&mut out, candidate);
                     }
                 }
             }
@@ -1141,28 +1149,22 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         };
                         add(
                             &mut out,
-                            Candidate {
-                                form: with(&a.form),
-                                also: a.also.iter().map(|f| with(f)).collect(),
-                                probability: kept * a.probability,
-                                status: a.status,
-                                paradigm: a.paradigm,
-                                evidence: a.evidence,
-                                stem: a.stem,
-                            },
+                            scaled(
+                                a,
+                                with(&a.form),
+                                a.also.iter().map(|f| with(f)).collect(),
+                                kept * a.probability,
+                            ),
                         );
                     }
                     let rests = rests.as_ref().and_then(|r| r.get(i)).into_iter().flatten();
                     for b in rests {
-                        out.push(Candidate {
-                            form: format!("{}{joiner}{}", a.form, b.form),
-                            also: Vec::new(),
-                            probability: each * a.probability * b.probability,
-                            status: b.status,
-                            paradigm: b.paradigm,
-                            evidence: b.evidence,
-                            stem: b.stem,
-                        });
+                        out.push(scaled(
+                            b,
+                            format!("{}{joiner}{}", a.form, b.form),
+                            Vec::new(),
+                            each * a.probability * b.probability,
+                        ));
                     }
                 }
             }
@@ -1389,48 +1391,38 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         listed.map_or_else(built, |f| Some(self.orthography.read(f).letters))
     }
 
-    /// What a word's irregular `line` gives `cell`, as [`Grammar::candidates`]
-    /// answers it: its listed spellings (read, stress and all), else the forms
-    /// built on a stem it lists, else the form told from those, each with
-    /// where its ending starts (to be stressed as `candidates` stresses it).
-    pub(crate) fn line_forms(&self, line: &str, cell: usize) -> Vec<(Written, Option<usize>)> {
+    /// What a word's irregular `line` gives `cell`: its listed spellings, else
+    /// the forms built on a listed stem or told from another listed cell.
+    pub(crate) fn line_cell<'l>(&'l self, line: &'l str, cell: usize) -> Option<LineCell<'l>> {
         if let Some(forms) = u16::try_from(cell).ok().and_then(|c| spellings_in(line, c)) {
-            return pattern::variants(forms)
-                .map(|f| (self.orthography.read(f), None))
-                .collect();
+            return Some(LineCell::Spellings(forms));
         }
-        let told = || {
-            let have = |c: usize| self.have(line, c);
-            self.told_from_listed(&have, cell, self.relations.len())
-                .into_iter()
-                .collect()
-        };
-        let forms = self.stem_built(line, cell).map_or_else(told, |b| b.0);
-        let bare = |(letters, ending)| {
-            let letters = Written {
-                letters,
-                ..Written::default()
-            };
-            (letters, Some(ending))
-        };
-        forms.into_iter().map(bare).collect()
+        if let Some((forms, table, stem)) = self.stem_built(line, cell) {
+            let mut forms = forms.into_iter();
+            let first = forms.next()?;
+            return Some(LineCell::Built {
+                first,
+                also: forms.collect(),
+                stem: Some((table, stem)),
+            });
+        }
+        let have = |c: usize| self.have(line, c);
+        let first = self.told_from_listed(&have, cell, self.relations.len())?;
+        Some(LineCell::Built {
+            first,
+            also: Vec::new(),
+            stem: None,
+        })
     }
 
     /// The forms (letters, each with where its ending starts) of `cell` for
     /// a word whose irregular `line` lists the stem of the cell's slot,
     /// built with the stem's ending table; the table's name, and the stem.
     fn stem_built<'l>(&'l self, line: &'l str, cell: usize) -> Option<(Forms, &'l str, &'l str)> {
-        let (s, slot) = self
-            .slots
-            .iter()
-            .enumerate()
-            .find(|(_, s)| s.position(cell).is_some())?;
-        let position = slot.position(cell)?;
+        let space = self.space();
+        let (s, slot, position) = space.slot_of(cell)?;
         let (stem, name) = stem_in(line, &slot.name)?;
-        let table = self
-            .tables
-            .iter()
-            .find(|t| usize::from(t.slot) == s && t.name == name)?;
+        let table = space.table(s, name)?;
         let forms = table.build(position, stem, self.laws.as_ref());
         (!forms.is_empty()).then_some((forms, table.name.as_ref(), stem))
     }
@@ -1463,14 +1455,6 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             needs_full_table: false,
             fixed: Vec::new(),
         }
-    }
-
-    /// The slot `cell` is in, and its place among the slot's cells.
-    fn slot_of(&self, cell: usize) -> Option<(usize, usize)> {
-        self.slots
-            .iter()
-            .enumerate()
-            .find_map(|(s, slot)| Some((s, slot.position(cell)?)))
     }
 
     /// The stems the forms the caller gives (`given`, as letters) fix, per
@@ -1506,15 +1490,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             if built.iter().any(|(b, _)| b == form) {
                 continue;
             }
-            let Some((s, position)) = self.slot_of(*cell) else {
+            let Some((s, slot, position)) = self.space().slot_of(*cell) else {
                 continue;
             };
             if out.iter().any(|f| f.0 == s) {
                 continue;
             }
-            let Some(slot) = self.slots.get(s) else {
-                continue;
-            };
             let owned: Vec<Option<Cow<'_, str>>> = slot
                 .cells
                 .iter()
@@ -1839,68 +1820,23 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         lemma_groups: usize,
         limit: usize,
     ) -> Vec<Inflection<'g, 'a, 'w, P>> {
-        let group_ok: Vec<std::cell::Cell<u8>> =
-            (0..lemma_groups).map(|_| std::cell::Cell::new(0)).collect();
-        let agrees = |idx: usize, p: &Paradigm<'a>| {
-            if let Some(&g) = lemma_group.get(idx)
-                && let Some(slot) = group_ok.get(g)
-            {
-                let cached = slot.get();
-                if cached != 0 {
-                    return cached == 2;
-                }
-                let ok = if p.lemma.as_ref() == "~" {
-                    !letters.is_empty()
-                } else {
-                    p.stems(&self.orthography, letters).is_some()
-                };
-                slot.set(1 + u8::from(ok));
-                return ok;
+        let group_ok: Vec<std::cell::Cell<Option<bool>>> = (0..lemma_groups)
+            .map(|_| std::cell::Cell::new(None))
+            .collect();
+        self.select_inflections(letters, key, Some(blends), &[], Some(limit), |idx, p| {
+            if let Some(slot) = lemma_group.get(idx).and_then(|&g| group_ok.get(g)) {
+                return slot.get().unwrap_or_else(|| {
+                    let ok = if p.lemma.as_ref() == "~" {
+                        !letters.is_empty()
+                    } else {
+                        p.stems(&self.orthography, letters).is_some()
+                    };
+                    slot.set(Some(ok));
+                    ok
+                });
             }
             p.stems(&self.orthography, letters).is_some()
-        };
-        let fits = |p: P| {
-            let idx = p.index();
-            self.paradigms.get(idx).is_some_and(|par| agrees(idx, par))
-        };
-        let mut end_key = String::with_capacity(1 + key.len());
-        end_key.push(WORD_END);
-        end_key.push_str(key);
-        let mut readings = self.paradigm.read_blended(&end_key, blends, fits);
-        if readings.is_empty() {
-            let fitting: Vec<(P, u32)> = self
-                .paradigms
-                .iter()
-                .enumerate()
-                .filter(|&(i, p)| agrees(i, p))
-                .filter_map(|(i, p)| Some((P::from_index(i)?, p.words.max(1))))
-                .collect();
-            let total: f64 = fitting.iter().map(|&(_, n)| f64::from(n)).sum();
-            readings = fitting
-                .into_iter()
-                .map(|(value, n)| Reading {
-                    value,
-                    #[allow(clippy::cast_possible_truncation)]
-                    probability: (f64::from(n) / total) as f32,
-                    status: Status::Unsettled,
-                    rule: None,
-                })
-                .collect();
-            readings.sort_by(|a, b| b.probability.total_cmp(&a.probability));
-        }
-        readings
-            .into_iter()
-            .filter_map(|reading| {
-                let paradigm = self.paradigms.get(reading.value.index())?;
-                let stems = paradigm.stems(&self.orthography, letters)?;
-                Some(Inflection {
-                    reading,
-                    paradigm,
-                    stems,
-                })
-            })
-            .take(limit)
-            .collect()
+        })
     }
 
     /// The paradigms the word `letters` (looked up as `key`) can follow,
@@ -1932,7 +1868,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         .is_some_and(|(forms, ..)| forms.iter().any(|(f, _)| f == form))
             })
         };
-        let agrees = |p: &Paradigm<'a>| {
+        self.select_inflections(letters, key, None, inherent, None, |_, p| {
             let Some(stems) = p.stems(&self.orthography, letters) else {
                 return false;
             };
@@ -1945,12 +1881,29 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         .iter()
                         .any(|(forms, _)| forms.iter().any(|(built, _)| built == form))
             })
+        })
+    }
+
+    fn select_inflections<'g, 'w>(
+        &'g self,
+        letters: &'w str,
+        key: &str,
+        blends: Option<&[Vec<(usize, f64)>]>,
+        inherent: &[(u8, u8)],
+        limit: Option<usize>,
+        agrees: impl Fn(usize, &Paradigm<'a>) -> bool,
+    ) -> Vec<Inflection<'g, 'a, 'w, P>> {
+        let fits = |p: P| {
+            let idx = p.index();
+            self.paradigms.get(idx).is_some_and(|par| agrees(idx, par))
         };
-        let fits = |p: P| self.paradigms.get(p.index()).is_some_and(agrees);
         // Rules read the word from its end to its start (`#`).
+        let mut end_key = String::with_capacity(1 + key.len());
+        end_key.push(WORD_END);
+        end_key.push_str(key);
         let mut readings = self
             .paradigm
-            .read(&format!("{WORD_END}{key}"), self.smoothing, fits);
+            .read_with(&end_key, self.smoothing, blends, fits);
         if readings.is_empty() {
             // No rule knows a paradigm the word fits: every paradigm it does,
             // by how many words follow it.
@@ -1958,7 +1911,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 .paradigms
                 .iter()
                 .enumerate()
-                .filter(|(_, p)| agrees(p))
+                .filter(|&(i, p)| agrees(i, p))
                 .filter_map(|(i, p)| Some((P::from_index(i)?, p.words.max(1))))
                 .collect();
             let total: f64 = fitting.iter().map(|&(_, n)| f64::from(n)).sum();
@@ -1974,28 +1927,31 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 .collect();
             readings.sort_by(|a, b| b.probability.total_cmp(&a.probability));
         }
-        for r in &mut readings {
-            if self
-                .paradigms
-                .get(r.value.index())
-                .is_some_and(|p| !p.has(inherent))
-            {
-                r.probability *= OTHER_VALUES;
+        if !inherent.is_empty() {
+            for r in &mut readings {
+                if self
+                    .paradigms
+                    .get(r.value.index())
+                    .is_some_and(|p| !p.has(inherent))
+                {
+                    r.probability *= OTHER_VALUES;
+                }
             }
+            readings.sort_by(|a, b| b.probability.total_cmp(&a.probability));
         }
-        readings.sort_by(|a, b| b.probability.total_cmp(&a.probability));
-        readings
-            .into_iter()
-            .filter_map(|reading| {
-                let paradigm = self.paradigms.get(reading.value.index())?;
-                let stems = paradigm.stems(&self.orthography, letters)?;
-                Some(Inflection {
-                    reading,
-                    paradigm,
-                    stems,
-                })
+        let out = readings.into_iter().filter_map(|reading| {
+            let paradigm = self.paradigms.get(reading.value.index())?;
+            let stems = paradigm.stems(&self.orthography, letters)?;
+            Some(Inflection {
+                reading,
+                paradigm,
+                stems,
             })
-            .collect()
+        });
+        match limit {
+            Some(n) => out.take(n).collect(),
+            None => out.collect(),
+        }
     }
 
     /// The accent classes of the word `word` read as `inf`, by how likely:

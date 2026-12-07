@@ -243,7 +243,7 @@ fn foreign(
     let key = |s: &str| letters_of(spelling, s);
     for (i, (part, d)) in lang.parts.iter().zip(data.iter_mut()).enumerate() {
         let with = alongside.get(i).map_or(&[][..], |a| a.lexemes.as_slice());
-        let Some(lemma_cell) = crate::shape(lang, part)?.lemma_cell else {
+        let Some(lemma_cell) = crate::cells::ResolvedCells::new(lang, part)?.lemma else {
             continue;
         };
         let foreign = |l: &Lexeme| {
@@ -395,7 +395,7 @@ fn read_dump(
     let cells = lang
         .parts
         .iter()
-        .map(|p| Cells::new(lang, p))
+        .map(|p| crate::cells::ResolvedCells::new(lang, p))
         .collect::<Result<Vec<_>, _>>()?;
     let mut out = vec![PosData::default(); lang.parts.len()];
     let stats = kaikki::for_each_entry(dump, |entry| {
@@ -418,7 +418,7 @@ fn summary(lang: &Language, data: &[PosData]) -> String {
 fn read_entry(
     lang: &Language,
     spelling: &Orthography<'_>,
-    cells: &[Cells],
+    cells: &[crate::cells::ResolvedCells<'_>],
     out: &mut [PosData],
     entry: &Entry,
     order: usize,
@@ -496,11 +496,12 @@ fn lexeme(
     lang: &Language,
     spelling: &Orthography<'_>,
     part: &PartOfSpeech,
-    cells: &Cells,
+    resolved: &crate::cells::ResolvedCells<'_>,
     entry: &Entry,
     order: usize,
     audit: &mut Audit,
 ) -> Option<Lexeme> {
+    let (cells, lemma_cell) = (&resolved.cells, resolved.lemma);
     let fold = |s: &str| {
         let s = if lang.spelling.fold_case {
             s.to_lowercase()
@@ -558,10 +559,6 @@ fn lexeme(
             }
         }
     }
-    let lemma_cell = match &part.lemma {
-        Some((g, v)) => Some(cells.find(g, v)?),
-        None => None,
-    };
     if !forms
         .iter()
         .enumerate()

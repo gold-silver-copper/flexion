@@ -87,6 +87,23 @@ pub struct Space<'s, 'a> {
     pub tables: &'s [crate::EndingTable<'a>],
 }
 
+impl<'s, 'a> Space<'s, 'a> {
+    /// The slot `cell` is in: its index, the slot, and `cell`'s place in it.
+    pub(crate) fn slot_of(&self, cell: usize) -> Option<(usize, &'s crate::Slot<'a>, usize)> {
+        self.slots
+            .iter()
+            .enumerate()
+            .find_map(|(s, slot)| Some((s, slot, slot.position(cell)?)))
+    }
+
+    /// Ending table `name` for stem slot `slot`.
+    pub(crate) fn table(&self, slot: usize, name: &str) -> Option<&'s crate::EndingTable<'a>> {
+        self.tables
+            .iter()
+            .find(|t| usize::from(t.slot) == slot && t.name == name)
+    }
+}
+
 /// What a paradigm's table writes for a cell whose form comes from another
 /// cell's (see [`Relation`]).
 pub const DERIVED: &str = "=";
@@ -225,9 +242,10 @@ impl Relation<'_> {
             return vec![form.to_string()];
         }
         let mut out: Vec<String> = Vec::new();
+        let class = |a, b: char| a == b || (laws.is_some() && b.is_uppercase());
         for (old, new) in self.changes.iter() {
             let new = new.replace(pattern::FRONT, "");
-            let Some(pieces) = pattern::bind(&new, form) else {
+            let Some(pieces) = pattern::bind_by(&new, form, class) else {
                 continue;
             };
             let source = pattern::fill(old, &pieces);
@@ -265,18 +283,10 @@ impl<'a> Paradigm<'a> {
     /// What it states of `cell` through the cell's stem slot (see
     /// [`Paradigm::stems`]), if it states the slot.
     pub fn stated(&self, space: Space<'_, '_>, cell: usize) -> Option<String> {
-        let (s, slot) = space
-            .slots
-            .iter()
-            .enumerate()
-            .find(|(_, slot)| slot.position(cell).is_some())?;
-        let position = slot.position(cell)?;
+        let (s, _, position) = space.slot_of(cell)?;
         let entry = self.stems.split('\t').nth(s).filter(|e| !e.is_empty())?;
         let (stem, name) = crate::stems::listed_stem(entry)?;
-        let table = space
-            .tables
-            .iter()
-            .find(|t| usize::from(t.slot) == s && t.name == name)?;
+        let table = space.table(s, name)?;
         Some(crate::stems::compose(stem, table.pattern(position)?))
     }
 
@@ -438,10 +448,7 @@ impl<'s> Level<'s> {
             .enumerate()
             .map(|(s, entry)| {
                 let (stem, name) = crate::stems::listed_stem(entry)?;
-                let table = space
-                    .tables
-                    .iter()
-                    .find(|t| usize::from(t.slot) == s && t.name == name)?;
+                let table = space.table(s, name)?;
                 Some((stem, table.table.split('\t').collect()))
             })
             .collect();
@@ -587,5 +594,32 @@ mod tests {
         assert_eq!(sources("audīstī"), ["audiī"]);
         // `audiī` fits `-ī → -istī`, but makes `audīstī`.
         assert!(sources("audiistī").is_empty());
+
+        // With sound laws, an uppercase class letter in `new` matches the
+        // harmonized surface letter when inverting.
+        let harmonized = Relation {
+            cell: 1,
+            from: Cow::Borrowed(&[0]),
+            changes: Cow::Owned(vec![(Cow::Borrowed("~"), Cow::Borrowed("~A"))]),
+            change: Some(Choice {
+                side: Side::End,
+                rules: Cow::Owned(vec![Rule {
+                    ending: "".into(),
+                    counts: Cow::Owned(vec![(0, 10)]),
+                    regular: true,
+                }]),
+                exceptions: Cow::Borrowed(&[]),
+            }),
+            listed: true,
+            analogy: None,
+        };
+        let laws = sound_law::sound_laws! {
+            classes { V = ["a", "e"]; }
+            agreements { H = [("A", "a") => "a", ("A", "e") => "e", ("A", "") => "a"]; }
+            rules { harm[iterative]: "{x:[A]}" => "{x|H[v]}" / "{v:V?}{g:!V*}" _ ""; }
+        }
+        .compile()
+        .ok();
+        assert_eq!(harmonized.sources("kele", 2.0, laws.as_ref()), ["kel"]);
     }
 }

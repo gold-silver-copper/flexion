@@ -356,24 +356,14 @@ impl Language {
             if let Some(f) = unknown(&p.inherent) {
                 return Err(format!("{}: unknown inherent feature {f}", p.name));
             }
-            let cells = crate::cells::Cells::new(self, p)?;
-            if let Some((g, v)) = &p.lemma {
-                cells
-                    .find(g, v)
-                    .ok_or(format!("{}: lemma cell not found", p.name))?;
-            }
-            for (g, v) in &p.citation {
-                cells
-                    .find(g, v)
-                    .ok_or(format!("{}: citation cell {g} {v:?} not found", p.name))?;
-            }
+            let resolved = crate::cells::ResolvedCells::new(self, p)?;
             if let Some(h) = p.learns_from {
                 let host = self
                     .parts
                     .iter()
                     .find(|q| q.name == h)
                     .ok_or(format!("{}: learns from no part {h}", p.name))?;
-                if crate::cells::Cells::new(self, host)?.total != cells.total {
+                if crate::cells::Cells::new(self, host)?.total != resolved.cells.total {
                     return Err(format!("{}: learns from {h}, whose cells differ", p.name));
                 }
             }

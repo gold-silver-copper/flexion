@@ -37,8 +37,7 @@ impl<'a> Program<'a> {
     ///             anchored_at_end: false,
     ///         },
     ///         right: Pattern { atoms: B(&[]), anchored_at_start: false, anchored_at_end: true },
-    ///         excluded_left: None,
-    ///         excluded_right: None,
+    ///         excluded: None,
     ///         replacement: B(&[]),
     ///         capture_count: 0,
     ///         direction: Direction::LeftToRight,
@@ -117,9 +116,9 @@ impl Search {
 /// What follows a match up to a position; `true` ends the search.
 type Next<'k> = dyn FnMut(&mut Search, usize) -> bool + 'k;
 
-/// The word after one rule, or `None` where the rule doesn't match: a rule
-/// costs nothing on a word without its required literals (in flexion, a
-/// word without its trigger).
+/// The word after one rule, or `None` where the rule doesn't change the
+/// word: a rule costs nothing on a word without its required literals (in
+/// flexion, a word without its trigger).
 fn apply_rule(rule: &CompiledRule, input: &str, s: &mut Search) -> Option<String> {
     if !rule.required.iter().all(|r| input.contains(r.as_ref())) {
         return None;
@@ -128,9 +127,6 @@ fn apply_rule(rule: &CompiledRule, input: &str, s: &mut Search) -> Option<String
     s.captures.resize(rule.capture_count, None);
     if rule.application == Application::Iterative {
         return apply_iterative(rule, input, s);
-    }
-    if rule.target.atoms.is_empty() {
-        return apply_insertion_rule(rule, input, s);
     }
 
     let matches = select_matches(rule, input, s);
@@ -146,7 +142,7 @@ fn apply_rule(rule: &CompiledRule, input: &str, s: &mut Search) -> Option<String
         cursor = found.end;
     }
     output.push_str(&input[cursor..]);
-    Some(output)
+    (output != input).then_some(output)
 }
 
 /// An [`Application::Iterative`] rule: each match (or insertion) written
@@ -169,10 +165,8 @@ fn apply_iterative(rule: &CompiledRule, input: &str, s: &mut Search) -> Option<S
                 end: at,
                 captures,
             })
-        } else if rtl {
-            find_previous_match(rule, &word, at, firsts.as_deref(), s)
         } else {
-            find_next_match(rule, &word, at, firsts.as_deref(), s)
+            find_match(rule, &word, at, firsts.as_deref(), s)
         };
         match found {
             Some(found) => {
@@ -209,47 +203,6 @@ fn apply_iterative(rule: &CompiledRule, input: &str, s: &mut Search) -> Option<S
     changed.then_some(word)
 }
 
-fn apply_insertion_rule(rule: &CompiledRule, input: &str, s: &mut Search) -> Option<String> {
-    let mut insertions = Vec::new();
-    let mut boundaries: Vec<usize> = boundaries(input, 0..=input.len()).collect();
-    if rule.direction == Direction::RightToLeft {
-        boundaries.reverse();
-    }
-    for boundary in boundaries {
-        if let Some(captures) = insertion_captures(rule, input, boundary, s) {
-            insertions.push((boundary, captures));
-            if rule.application == Application::Once {
-                break;
-            }
-        }
-    }
-    if insertions.is_empty() {
-        return None;
-    }
-    insertions.sort_by_key(|(boundary, _)| *boundary);
-
-    let mut output = String::with_capacity(input.len());
-    let mut cursor = 0;
-    let mut changed = false;
-
-    // Unlike consuming matches, an insertion has no natural "next byte".
-    // Enumerating the original boundaries exactly once gives it simultaneous
-    // semantics and prevents emitted text from matching this rule recursively.
-    for (boundary, captures) in insertions {
-        output.push_str(&input[cursor..boundary]);
-        let before_replacement = output.len();
-        render_replacement(rule, input, &captures, &mut output);
-        changed |= output.len() != before_replacement;
-        cursor = boundary;
-    }
-
-    if !changed {
-        return None;
-    }
-    output.push_str(&input[cursor..]);
-    Some(output)
-}
-
 fn insertion_captures(
     rule: &CompiledRule,
     input: &str,
@@ -275,71 +228,70 @@ fn insertion_captures(
 }
 
 fn select_matches(rule: &CompiledRule, input: &str, s: &mut Search) -> Vec<FoundMatch> {
+    let rtl = rule.direction == Direction::RightToLeft;
     let mut selected = Vec::new();
-    let firsts = first_letters(&rule.target);
-    match rule.direction {
-        Direction::LeftToRight => {
-            let mut cursor = 0;
-            while let Some(found) = find_next_match(rule, input, cursor, firsts.as_deref(), s) {
-                cursor = found.end;
-                selected.push(found);
+    if rule.target.atoms.is_empty() {
+        // Unlike consuming matches, an insertion has no natural "next byte".
+        // Enumerating the original boundaries once gives simultaneous semantics
+        // and prevents emitted text from matching this rule recursively.
+        let mut bounds: Vec<usize> = boundaries(input, 0..=input.len()).collect();
+        if rtl {
+            bounds.reverse();
+        }
+        for boundary in bounds {
+            if let Some(captures) = insertion_captures(rule, input, boundary, s) {
+                selected.push(FoundMatch {
+                    start: boundary,
+                    end: boundary,
+                    captures,
+                });
                 if rule.application == Application::Once {
                     break;
                 }
             }
         }
-        Direction::RightToLeft => {
-            let mut edge = input.len();
-            while let Some(found) = find_previous_match(rule, input, edge, firsts.as_deref(), s) {
-                edge = found.start;
-                selected.push(found);
-                if rule.application == Application::Once {
-                    break;
-                }
+    } else {
+        let firsts = first_letters(&rule.target);
+        let mut bound = if rtl { input.len() } else { 0 };
+        while let Some(found) = find_match(rule, input, bound, firsts.as_deref(), s) {
+            bound = if rtl { found.start } else { found.end };
+            selected.push(found);
+            if rule.application == Application::Once {
+                break;
             }
-            selected.sort_by_key(|found| found.start);
         }
+    }
+    if rtl {
+        selected.sort_by_key(|found| found.start);
     }
     selected
 }
 
-fn find_next_match(
+fn find_match(
     rule: &CompiledRule,
     input: &str,
-    search_from: usize,
+    bound: usize,
     firsts: Option<&[char]>,
     s: &mut Search,
 ) -> Option<FoundMatch> {
-    for start in boundaries(input, search_from..=input.len()) {
-        if rule.target.anchored_at_start && start != 0 {
-            break;
-        }
-        if !may_begin(firsts, input, start) {
-            continue;
-        }
-        if let Some(found) = match_at(rule, input, start, None, s) {
-            return Some(found);
-        }
+    let (range, must_end_by, rtl) = match rule.direction {
+        Direction::LeftToRight => (bound..=input.len(), None, false),
+        Direction::RightToLeft => (0..=bound, Some(bound), true),
+    };
+    let mut try_start = |start: usize| {
+        may_begin(firsts, input, start)
+            .then(|| match_at(rule, input, start, must_end_by, s))
+            .flatten()
+    };
+    if rule.target.anchored_at_start {
+        return (range.contains(&0)).then(|| try_start(0)).flatten();
     }
-    None
-}
-
-fn find_previous_match(
-    rule: &CompiledRule,
-    input: &str,
-    through: usize,
-    firsts: Option<&[char]>,
-    s: &mut Search,
-) -> Option<FoundMatch> {
-    for start in boundaries(input, 0..=through).rev() {
-        if !may_begin(firsts, input, start) {
-            continue;
-        }
-        if let Some(found) = match_at(rule, input, start, Some(through), s) {
-            return Some(found);
-        }
+    let mut bounds = boundaries(input, range);
+    if rtl {
+        bounds.rev().find_map(try_start)
+    } else {
+        bounds.find_map(try_start)
     }
-    None
 }
 
 /// The first match whose target starts at `start`: its left context, the
@@ -427,7 +379,7 @@ fn is_excluded(
     target_end: usize,
     s: &mut Search,
 ) -> bool {
-    let (Some(left_pattern), Some(right)) = (&rule.excluded_left, &rule.excluded_right) else {
+    let Some((left_pattern, right)) = &rule.excluded else {
         return false;
     };
     left(left_pattern, input, target_start, s, &mut |s, _| {

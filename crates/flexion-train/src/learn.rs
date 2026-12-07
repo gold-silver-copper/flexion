@@ -762,14 +762,7 @@ pub fn learn<'s>(
     // once the words they are made of have their irregular forms.
     let made: crate::HashSet<&str> = everyone
         .iter()
-        .filter(|w| {
-            w.key.contains('-')
-                || grammar
-                    .prefixes
-                    .as_ref()
-                    .and_then(|p| p.split(&w.key))
-                    .is_some_and(|(_, separable, inseparable)| separable + inseparable > 0.0)
-        })
+        .filter(|w| w.key.contains('-') || split(&w.key))
         .map(|w| w.key.as_str())
         .collect();
     let made = |w: &Word| made.contains(w.key.as_str());
@@ -826,17 +819,7 @@ pub fn learn<'s>(
     // the grammar builds with the wrong letters.
     let keys: Vec<&str> = words.iter().map(|w| w.key.as_str()).collect();
     let root_of = crate::stems::roots(&keys);
-    let mut letters_wrong: HashMap<&str, Vec<bool>> = HashMap::default();
-    for (k, c, _, letters) in &checked {
-        if *letters {
-            let flags = letters_wrong
-                .entry(k.as_str())
-                .or_insert_with(|| vec![false; shape.cells]);
-            if let Some(f) = flags.get_mut(*c) {
-                *f = true;
-            }
-        }
-    }
+    let letters_wrong = letters_wrong_by_word(&checked, shape.cells);
     let evidence: Vec<crate::stems::Evidence<'_>> = words
         .iter()
         .zip(&analyses)
@@ -879,17 +862,7 @@ pub fn learn<'s>(
         .iter()
         .map(|(k, c, f, _)| (k.clone(), *c, f.clone()))
         .collect();
-    let mut letters_wrong: HashMap<&str, Vec<bool>> = HashMap::default();
-    for (k, c, _, letters) in &checked {
-        if *letters {
-            let flags = letters_wrong
-                .entry(k.as_str())
-                .or_insert_with(|| vec![false; shape.cells]);
-            if let Some(f) = flags.get_mut(*c) {
-                *f = true;
-            }
-        }
-    }
+    let letters_wrong = letters_wrong_by_word(&checked, shape.cells);
     trace.mark("derived cells");
     let built = crate::stems::tables(
         &grammar.paradigms,
@@ -1029,29 +1002,13 @@ pub fn learn<'s>(
     // Paradigms that are others with something added after every pattern
     // (Russian reflexives: `~я`, `~ь` after a vowel) are stated so.
     if let Cow::Owned(paradigms) = &mut grammar.paradigms {
-        let space = (grammar.slots.to_vec(), grammar.tables.to_vec());
-        layers(
-            paradigms,
-            flexion::Space {
-                slots: &space.0,
-                tables: &space.1,
-            },
-        );
-        rooted(
-            paradigms,
-            flexion::Space {
-                slots: &space.0,
-                tables: &space.1,
-            },
-            shape,
-        );
-        unrepeated(
-            paradigms,
-            flexion::Space {
-                slots: &space.0,
-                tables: &space.1,
-            },
-        );
+        let space = flexion::Space {
+            slots: &grammar.slots,
+            tables: &grammar.tables,
+        };
+        layers(paradigms, space);
+        rooted(paradigms, space, shape);
+        unrepeated(paradigms, space);
     }
     trace.mark("stated");
     // What the runtime can't read of the relations goes.
@@ -3470,14 +3427,8 @@ fn heads<'a>(
             if !listed(&head.key) {
                 return None;
             }
-            let front: String = w.letters.chars().take(at).collect();
-            let pairs: Vec<(&str, &str)> = (0..cells)
-                .filter_map(|c| Some((first_form(w, c)?, first_form(head, c)?)))
-                .collect();
-            let same = pairs
-                .iter()
-                .all(|(mine, theirs)| mine.strip_prefix(front.as_str()) == Some(*theirs));
-            (!pairs.is_empty()).then_some((head.key.as_str(), n - at, same, irregular(&head.key)))
+            let same = front_kept(w, head, at, cells)?;
+            Some((head.key.as_str(), n - at, same, irregular(&head.key)))
         })
         .collect();
     // Per length of the last part (the longest counted together), the words
@@ -3586,6 +3537,32 @@ pub(crate) struct Members<'w> {
     pub ends: BTreeMap<&'w str, Vec<(&'w str, bool)>>,
 }
 
+/// Per word key, which cells were misbuilt with wrong letters.
+fn letters_wrong_by_word(
+    checked: &[(String, usize, String, bool)],
+    cells: usize,
+) -> HashMap<&str, Vec<bool>> {
+    let mut out: HashMap<&str, Vec<bool>> = HashMap::default();
+    for (k, c, _, _) in checked.iter().filter(|e| e.3) {
+        let flags = out.entry(k.as_str()).or_insert_with(|| vec![false; cells]);
+        if let Some(f) = flags.get_mut(*c) {
+            *f = true;
+        }
+    }
+    out
+}
+
+/// Whether `w` has `head`'s forms behind its `at`-letter front; `None` if
+/// the two words share no cell.
+fn front_kept(w: &Word, head: &Word, at: usize, cells: usize) -> Option<bool> {
+    let front: String = w.letters.chars().take(at).collect();
+    let mut pairs = (0..cells)
+        .filter_map(|c| Some((first_form(w, c)?, first_form(head, c)?)))
+        .peekable();
+    pairs.peek()?;
+    Some(pairs.all(|(mine, theirs)| mine.strip_prefix(front.as_str()) == Some(theirs)))
+}
+
 /// The most fronts a last member is tried behind (see [`missed`]).
 const FRONTS: usize = 8;
 
@@ -3608,14 +3585,7 @@ fn last_members<'w>(
             .filter_map(|at| {
                 let (b, _) = w.key.char_indices().nth(at)?;
                 let head = *by_key.get(w.key.get(b..)?)?;
-                let front: String = w.letters.chars().take(at).collect();
-                let pairs: Vec<(&str, &str)> = (0..cells)
-                    .filter_map(|c| Some((first_form(w, c)?, first_form(head, c)?)))
-                    .collect();
-                let same = !pairs.is_empty()
-                    && pairs
-                        .iter()
-                        .all(|(mine, theirs)| mine.strip_prefix(front.as_str()) == Some(*theirs));
+                let same = front_kept(w, head, at, cells).unwrap_or(false);
                 Some((head.key.as_str(), at, same))
             })
             .collect()

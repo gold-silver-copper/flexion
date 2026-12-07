@@ -129,53 +129,17 @@ pub fn language() -> Language {
             }
         },
         parts: vec![
-            PartOfSpeech {
-                name: "noun",
-                doc: "Nouns.",
-                wiktionary: vec!["noun"],
-                templates: vec![],
-                forms: FormSource::All,
-                groups: vec![Group::new(
-                    "noun",
-                    "A noun in the given number.",
-                    &["Number"],
+            romance::noun_part(),
+            romance::adjective_part(
+                &["superlative", "before-noun"],
+                vec![Group::new(
+                    "superlative",
+                    "The absolute superlative in `-issimo` (`bellissimo`), masculine singular.",
                     &[],
+                    &["superlative"],
                     &[],
                 )],
-                lemma: Some(("noun", vec!["Singular"])),
-                citation: vec![],
-                inherent: vec!["NounGender"],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "adjective",
-                doc: "Adjectives.",
-                wiktionary: vec!["adj"],
-                templates: vec![],
-                forms: FormSource::All,
-                groups: vec![
-                    Group::new(
-                        "adjective",
-                        "An adjective agreeing in gender and number.",
-                        &["Gender", "Number"],
-                        &[],
-                        &["superlative", "before-noun"],
-                    ),
-                    Group::new(
-                        "superlative",
-                        "The absolute superlative in `-issimo` (`bellissimo`), masculine singular.",
-                        &[],
-                        &["superlative"],
-                        &[],
-                    ),
-                ],
-                lemma: Some(("adjective", vec!["Masculine", "Singular"])),
-                citation: vec![
-                    ("adjective", vec!["Feminine", "Singular"]),
-                    ("adjective", vec!["Masculine", "Plural"]),
-                ],
-                ..PartOfSpeech::default()
-            },
+            ),
             PartOfSpeech {
                 name: "verb",
                 doc: "Verbs, reflexive verbs (`lavarsi`) included.",
@@ -223,40 +187,14 @@ pub fn language() -> Language {
                 inherent: vec!["Auxiliary"],
                 ..PartOfSpeech::default()
             },
-            PartOfSpeech {
-                name: "participle",
-                doc: "Past participles, which agree like adjectives.",
-                wiktionary: vec!["verb"],
-                templates: vec![],
-                forms: FormSource::All,
-                groups: vec![Group::new(
-                    "past_participle",
-                    "A past participle (given in the masculine singular: `preso`) agreeing in gender and number (`prese`).",
-                    &["Gender", "Number"],
-                    &[],
-                    &[],
-                )],
-                lemma: Some(("past_participle", vec!["Masculine", "Singular"])),
-                citation: vec![],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "determiner",
-                doc: "Determiners and numerals that agree in gender and number (`questo`, `tutto`, `mio`, `uno`).",
-                wiktionary: vec!["det", "num", "article"],
-                templates: vec![],
-                forms: FormSource::All,
-                groups: vec![Group::new(
-                    "determiner",
-                    "A determiner or numeral agreeing in gender and number.",
-                    &["Gender", "Number"],
-                    &[],
-                    &["superlative", "before-noun"],
-                )],
-                lemma: Some(("determiner", vec!["Masculine", "Singular"])),
-                citation: vec![],
-                ..PartOfSpeech::default()
-            },
+            romance::participle_part(
+                "A past participle (given in the masculine singular: `preso`) agreeing in gender and number (`prese`).",
+            ),
+            romance::determiner_part(
+                "Determiners and numerals that agree in gender and number (`questo`, `tutto`, `mio`, `uno`).",
+                &["det", "num", "article"],
+                &["superlative", "before-noun"],
+            ),
             crate::adverb(),
         ],
         spelling: Spelling {

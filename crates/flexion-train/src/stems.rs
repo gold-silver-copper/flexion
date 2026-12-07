@@ -458,26 +458,15 @@ pub fn slots(
         }
         let from = held.get_mut(b).map(std::mem::take).unwrap_or_default();
         if let Some(into) = held.get_mut(a) {
-            let mut all: Vec<(usize, Held)> = Vec::with_capacity(into.len() + from.len());
-            let (mut x, mut y) = (
-                std::mem::take(into).into_iter().peekable(),
-                from.into_iter().peekable(),
-            );
-            loop {
-                match (x.peek(), y.peek()) {
-                    (Some(p), Some(q)) if p.0 == q.0 => {
-                        if let (Some(mut p), Some(q)) = (x.next(), y.next()) {
-                            p.1.add(&q.1);
-                            all.push(p);
-                        }
-                    }
-                    (Some(p), Some(q)) if p.0 < q.0 => all.extend(x.next()),
-                    (Some(_), Some(_)) | (None, Some(_)) => all.extend(y.next()),
-                    (Some(_), None) => all.extend(x.next()),
-                    (None, None) => break,
+            into.extend(from);
+            into.sort_by_key(|e| e.0);
+            into.dedup_by(|next, kept| {
+                let same = next.0 == kept.0;
+                if same {
+                    kept.1.add(&next.1);
                 }
-            }
-            *into = all;
+                same
+            });
         }
         if let Some(x) = alive.get_mut(b) {
             *x = false;

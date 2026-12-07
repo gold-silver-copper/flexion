@@ -150,24 +150,31 @@ impl<'a, L: Label> Choice<'a, L> {
             .map(|&(_, l)| l)
     }
 
+    fn find_rule(&self, affix: &str) -> Option<usize> {
+        match self.side {
+            Side::End => self
+                .rules
+                .binary_search_by(|r| by_ending(&r.ending, affix))
+                .ok(),
+            Side::Start => self
+                .rules
+                .binary_search_by(|r| r.ending.as_ref().cmp(affix))
+                .ok(),
+        }
+    }
+
+    fn affix<'w>(&self, word: &'w str, cut: usize) -> Option<&'w str> {
+        match self.side {
+            Side::End => word.get(cut..),
+            Side::Start => word.get(..cut),
+        }
+    }
+
     /// The rules matching `word`, least specific first.
     fn chain(&self, word: &str) -> Vec<&Rule<'a, L>> {
         let cuts = word.char_indices().map(|(i, _)| i).chain([word.len()]);
         let mut chain: Vec<&Rule<'a, L>> = cuts
-            .filter_map(|i| {
-                let at = match self.side {
-                    Side::End => {
-                        let affix = word.get(i..)?;
-                        self.rules.binary_search_by(|r| by_ending(&r.ending, affix))
-                    }
-                    Side::Start => {
-                        let affix = word.get(..i)?;
-                        self.rules
-                            .binary_search_by(|r| r.ending.as_ref().cmp(affix))
-                    }
-                };
-                self.rules.get(at.ok()?)
-            })
+            .filter_map(|i| self.rules.get(self.find_rule(self.affix(word, i)?)?))
             .collect();
         if self.side == Side::End {
             chain.reverse();
@@ -213,24 +220,10 @@ impl<'a, L: Label> Choice<'a, L> {
     /// Look up a rule's stored ending slice by text (for reconstructing
     /// [`crate::Evidence`] from a cached analysis reading).
     pub(crate) fn rule_ending(&self, ending: &str) -> Option<&str> {
-        let idx = match self.side {
-            Side::End => self
-                .rules
-                .binary_search_by(|r| by_ending(&r.ending, ending))
-                .ok(),
-            Side::Start => self
-                .rules
-                .binary_search_by(|r| r.ending.as_ref().cmp(ending))
-                .ok(),
-        };
-        idx.and_then(|i| self.rules.get(i))
+        self.find_rule(ending)
+            .and_then(|i| self.rules.get(i))
+            .or_else(|| self.rules.iter().find(|r| r.ending.as_ref() == ending))
             .map(|r| r.ending.as_ref())
-            .or_else(|| {
-                self.rules
-                    .iter()
-                    .find(|r| r.ending.as_ref() == ending)
-                    .map(|r| r.ending.as_ref())
-            })
     }
 
     /// Precompute the unfiltered blended distribution for each rule in
@@ -239,21 +232,22 @@ impl<'a, L: Label> Choice<'a, L> {
         self.rules
             .iter()
             .map(|rule| {
-                let mut dist: Vec<(L, f64)> = Vec::new();
-                for r in self.chain(rule.ending.as_ref()) {
-                    dist = blend(&r.counts, &dist, smoothing);
-                }
+                let dist = self
+                    .chain(rule.ending.as_ref())
+                    .into_iter()
+                    .fold(Vec::new(), |dist, r| blend(&r.counts, &dist, smoothing));
                 dist.into_iter().map(|(l, p)| (l.index(), p)).collect()
             })
             .collect()
     }
 
-    /// As [`Choice::read`], using distributions precomputed by
-    /// [`Choice::precompute_blends`].
-    pub(crate) fn read_blended(
+    /// As [`Choice::read`], using precomputed distributions when `blends` is
+    /// given.
+    pub(crate) fn read_with(
         &self,
         word: &str,
-        blends: &[Vec<(usize, f64)>],
+        smoothing: f32,
+        blends: Option<&[Vec<(usize, f64)>]>,
         fits: impl Fn(L) -> bool,
     ) -> Vec<Reading<'_, 'a, L>> {
         let listed: Vec<L> = self.listed(word).filter(|&l| fits(l)).collect();
@@ -270,45 +264,39 @@ impl<'a, L: Label> Choice<'a, L> {
                 })
                 .collect();
         }
-        // Longest matching affix is the decisive rule; its precomputed blend
-        // already folds every shorter matching rule in its chain.
-        let decisive_idx = match self.side {
-            Side::End => word
-                .char_indices()
-                .map(|(i, _)| i)
-                .chain([word.len()])
-                .find_map(|i| {
-                    let affix = word.get(i..)?;
-                    self.rules
-                        .binary_search_by(|r| by_ending(&r.ending, affix))
-                        .ok()
-                }),
-            Side::Start => word
-                .char_indices()
-                .map(|(i, _)| i)
-                .chain([word.len()])
-                .rev()
-                .find_map(|i| {
-                    let affix = word.get(..i)?;
-                    self.rules
-                        .binary_search_by(|r| r.ending.as_ref().cmp(affix))
-                        .ok()
-                }),
+        let (decisive, dist) = match blends {
+            Some(blends) => {
+                // Longest matching affix is the decisive rule; its precomputed
+                // blend already folds every shorter matching rule in its chain.
+                let mut cuts = word.char_indices().map(|(i, _)| i).chain([word.len()]);
+                let mut find = |i| self.find_rule(self.affix(word, i)?);
+                let idx = match self.side {
+                    Side::End => cuts.find_map(&mut find),
+                    Side::Start => cuts.rev().find_map(&mut find),
+                };
+                let Some((decisive, pre)) =
+                    idx.and_then(|i| Some((self.rules.get(i)?, blends.get(i)?)))
+                else {
+                    return Vec::new();
+                };
+                let dist = pre
+                    .iter()
+                    .filter_map(|&(i, p)| L::from_index(i).filter(|_| p > 0.0).map(|l| (l, p)))
+                    .collect();
+                (decisive, dist)
+            }
+            None => {
+                let chain = self.chain(word);
+                let Some(&decisive) = chain.last() else {
+                    return Vec::new();
+                };
+                // Smooth down the chain, broadest rule first.
+                let dist = chain
+                    .iter()
+                    .fold(Vec::new(), |dist, r| blend(&r.counts, &dist, smoothing));
+                (decisive, dist)
+            }
         };
-        let Some(idx) = decisive_idx else {
-            return Vec::new();
-        };
-        let (Some(decisive), Some(pre)) = (self.rules.get(idx), blends.get(idx)) else {
-            return Vec::new();
-        };
-        let dist: Vec<(L, f64)> = pre
-            .iter()
-            .filter_map(|&(i, p)| {
-                (p > 0.0)
-                    .then_some(p)
-                    .and_then(|p| Some((L::from_index(i)?, p)))
-            })
-            .collect();
         Self::finish(decisive, dist, fits)
     }
 
@@ -323,30 +311,7 @@ impl<'a, L: Label> Choice<'a, L> {
         smoothing: f32,
         fits: impl Fn(L) -> bool,
     ) -> Vec<Reading<'_, 'a, L>> {
-        let listed: Vec<L> = self.listed(word).filter(|&l| fits(l)).collect();
-        if !listed.is_empty() {
-            #[allow(clippy::cast_precision_loss)]
-            let p = 1.0 / listed.len() as f32;
-            return listed
-                .into_iter()
-                .map(|value| Reading {
-                    value,
-                    probability: p,
-                    status: Status::Listed,
-                    rule: None,
-                })
-                .collect();
-        }
-        let chain = self.chain(word);
-        let Some(&decisive) = chain.last() else {
-            return Vec::new();
-        };
-        // Smooth down the chain, broadest rule first.
-        let mut dist: Vec<(L, f64)> = Vec::new();
-        for rule in &chain {
-            dist = blend(&rule.counts, &dist, smoothing);
-        }
-        Self::finish(decisive, dist, fits)
+        self.read_with(word, smoothing, None, fits)
     }
 }
 
@@ -478,7 +443,7 @@ mod tests {
                 for drop in [None, Some(0u16), Some(1), Some(2), Some(3)] {
                     let fits = |l: u16| drop != Some(l);
                     let a = c.read(w, 2.0, fits);
-                    let b = c.read_blended(w, &blends, fits);
+                    let b = c.read_with(w, 2.0, Some(&blends), fits);
                     assert_eq!(a.len(), b.len(), "{w} drop={drop:?}");
                     for (x, y) in a.iter().zip(&b) {
                         assert_eq!(

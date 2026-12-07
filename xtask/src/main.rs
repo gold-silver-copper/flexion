@@ -130,16 +130,8 @@ fn run() -> Result<(), String> {
             let lang = flexion_configs::by_name(&one).ok_or(format!("no language {one}"))?;
             return sweep_one(&run, &lang);
         }
-        let only = flag("--only");
-        let only: Option<Vec<&str>> = only.as_deref().map(|o| o.split(',').collect());
-        if let Some(n) = only
-            .iter()
-            .flatten()
-            .find(|n| flexion_configs::by_name(n).is_none())
-        {
-            return Err(format!("no language {n}"));
-        }
-        return sweep(&run, only.as_deref(), lanes, wrap.as_deref());
+        let langs = sweep_languages(flag("--only").as_deref())?;
+        return sweep(&run, &langs, lanes, wrap.as_deref());
     }
     if command == "build" {
         let relearn = switch("--relearn");
@@ -976,6 +968,7 @@ fn try_tenth(
             )
         };
         let headword = scored(eval::Input::Headword);
+        let on_training = flexion_train::pipeline::on_training(&train, g, &test);
         if test.is_empty() {
             println!("  no held-out words: no score (–)");
         } else {
@@ -1025,21 +1018,10 @@ fn try_tenth(
                 }
                 // The same apart for the words built on a training word, and the
                 // rest.
-                let keys: flexion_train::HashSet<&str> =
-                    train.iter().map(|l| l.key.as_str()).collect();
-                let prefixes: Vec<&str> = g
-                    .prefixes
-                    .iter()
-                    .flat_map(|p| p.prefixes.iter().map(|p| p.letters.as_ref()))
-                    .collect();
                 for (label, want) in [("on a training word", true), ("new roots", false)] {
                     let mine: Vec<eval::Outcome> = out
                         .iter()
-                        .filter(|x| {
-                            test.get(x.word).is_some_and(|l| {
-                                measure::prefixed(&l.key, &keys, &prefixes) == want
-                            })
-                        })
+                        .filter(|x| on_training.get(x.word).copied() == Some(want))
                         .cloned()
                         .collect();
                     let c =
@@ -1101,8 +1083,7 @@ fn try_tenth(
             .map(|g| g.offset..g.offset + g.len())
             .collect();
         let ids = outcomes::word_ids(&test);
-        let on = flexion_train::pipeline::on_training(&train, g, &test);
-        let groups = outcomes::groups(&test, &on);
+        let groups = outcomes::groups(&test, &on_training);
         let saving = outcomes::Words {
             ids: &ids,
             groups: &groups,
@@ -1395,22 +1376,30 @@ struct Sweep {
     pool: bool,
 }
 
-/// `cargo xtask sweep <dir>`: a quick `try` of every language (or those
-/// `only` names), `lanes` at once (see [`lanes::run`]), each run's outcomes
-/// saved in `dir` as `<language>.tsv`, its output as `<language>.log`, and
-/// its seconds and peak memory in `dir/summary.tsv`.
+/// Shipped sweep languages, filtered by `--only a,b` when given.
+fn sweep_languages(only: Option<&str>) -> Result<Vec<&'static str>, String> {
+    let mut langs: Vec<&'static str> = flexion_configs::all().into_iter().map(|l| l.name).collect();
+    if let Some(csv) = only {
+        let mut want: BTreeSet<&str> = csv.split(',').collect();
+        langs.retain(|l| want.remove(l));
+        if let Some(unknown) = want.into_iter().next() {
+            return Err(format!("not a sweep language: {unknown}"));
+        }
+    }
+    Ok(langs)
+}
+
+/// `cargo xtask sweep <dir>`: a quick `try` of `langs`, `lanes` at once
+/// (see [`lanes::run`]), each run's outcomes saved in `dir` as
+/// `<language>.tsv`, its output as `<language>.log`, and its seconds and
+/// peak memory in `dir/summary.tsv`.
 fn sweep(
     run: &Sweep,
-    only: Option<&[&str]>,
+    langs: &[&'static str],
     lanes: usize,
     wrap: Option<&str>,
 ) -> Result<(), String> {
     let dir = &run.dir;
-    let langs: Vec<&'static str> = flexion_configs::all()
-        .into_iter()
-        .map(|l| l.name)
-        .filter(|l| only.is_none_or(|o| o.contains(l)))
-        .collect();
     let minutes: f64 = langs
         .iter()
         .map(|l| lanes::cost(l, lanes::Kind::Try).0)
@@ -1439,7 +1428,7 @@ fn sweep(
         .collect();
     // Each language's row, in the languages' order whatever order they end in.
     let mut rows: Vec<(usize, String)> = Vec::new();
-    let failed = lanes::run(jobs, lanes::Kind::Try, lanes, wrap, |lang, ok| {
+    lanes::run(jobs, lanes::Kind::Try, lanes, wrap, |lang, ok| {
         if !ok {
             return;
         }
@@ -1458,12 +1447,7 @@ fn sweep(
         if let Err(e) = std::fs::write(&path, summary) {
             eprintln!("{}: {e}", path.display());
         }
-    })?;
-    if failed.is_empty() {
-        Ok(())
-    } else {
-        Err(format!("failed: {}", failed.join(", ")))
-    }
+    })
 }
 
 /// One language of a sweep, in the process the sweep started for it (`sweep
@@ -2297,12 +2281,7 @@ fn build_all(
             log: logs.join(format!("{}.log", l.name)),
         })
         .collect();
-    let failed = lanes::run(jobs, lanes::Kind::Build, lanes, wrap, |_, _| {})?;
-    if failed.is_empty() {
-        Ok(())
-    } else {
-        Err(format!("failed: {}", failed.join(", ")))
-    }
+    lanes::run(jobs, lanes::Kind::Build, lanes, wrap, |_, _| {})
 }
 
 /// One letter per accent place, for patterns printed in a row.
@@ -2318,7 +2297,22 @@ fn place_letter(p: flexion::Place) -> char {
 
 #[cfg(test)]
 mod tests {
-    use super::Flags;
+    use super::{Flags, sweep_languages};
+
+    #[test]
+    fn sweep_languages_validates_against_shipped_set() {
+        let all = sweep_languages(None).ok().unwrap_or_default();
+        assert!(all.contains(&"german") && !all.contains(&"ukrainian"));
+        // Preserves shipped order and deduplicates repeated names.
+        assert_eq!(
+            sweep_languages(Some("french,german,french")),
+            Ok(vec!["german", "french"])
+        );
+        // Rejects unshipped and unknown names, alone or mixed with shipped ones.
+        for bad in ["ukrainian", "german,ukrainian", "bogus", ""] {
+            assert!(sweep_languages(Some(bad)).is_err(), "{bad:?}");
+        }
+    }
 
     #[test]
     fn flags_are_known_and_each_takes_its_value() {

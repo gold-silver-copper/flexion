@@ -442,6 +442,15 @@ fn agreement_maps_must_cover_every_pair() {
     // `t` may match nothing: the map needs the empty key too.
     let error = GAP.compile().unwrap_err();
     assert!(error.message().contains("does not cover"), "{error}");
+
+    // Plain-map syntax `{x|AGREE}` cannot refer to an agreement map.
+    const WRONG_KIND: RuleSet<'static> = sound_laws! {
+        classes {}
+        agreements { AGREE = [("A", "a") => "a"]; }
+        rules { bad: "{x:[A]}" => "{x|AGREE}"; }
+    };
+    let error = WRONG_KIND.compile().unwrap_err();
+    assert!(error.message().contains("unknown map"), "{error}");
 }
 
 #[test]
