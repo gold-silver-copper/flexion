@@ -777,6 +777,7 @@ pub fn learn<'s>(
     // where its letters are wrong, its stress pattern and stem vowel; a
     // word made of others, or a compound, once those are. Forms still wrong
     // are irregular.
+    let mut listed_now: crate::HashSet<String> = crate::HashSet::default();
     for words_made in [false, true] {
         let rows = misbuilt(
             &grammar,
@@ -786,6 +787,7 @@ pub fn learn<'s>(
             shape.stated_length,
         );
         let wrong: crate::HashSet<&str> = rows.iter().map(|r| r.0.as_str()).collect();
+        listed_now.extend(wrong.iter().map(|&k| k.to_owned()));
         let spelled_wrong: crate::HashSet<&str> =
             rows.iter().filter(|r| r.3).map(|r| r.0.as_str()).collect();
         for &(w, p) in &assigned {
@@ -807,11 +809,17 @@ pub fn learn<'s>(
         }
     }
     trace.mark("heads and exceptions");
+    // The words checked first, but for those that look up a word listed
+    // since, were built as before: right.
+    let again: crate::HashSet<&str> = (every.iter().zip(&everyone))
+        .filter(|(l, w)| looks_up(&grammar, l, w, &listed_now))
+        .map(|(_, w)| w.key.as_str())
+        .collect();
     let checked = misbuilt(
         &grammar,
         &every,
         &everyone,
-        |w| !made(w),
+        |w| !made(w) && (compound(w) || again.contains(w.key.as_str())),
         shape.stated_length,
     );
     // The stem slots: learned from the words' own analyses, and the forms
@@ -4480,6 +4488,27 @@ pub fn judge(grammar: &Grammar<'_, u16, u16, u8>, lexemes: &[Lexeme], parts: &[u
     })
 }
 
+/// Whether [`misbuilt`]'s tables of `l` (the word `w`) may look up one of
+/// `keys`: each word they look up (the word, its head, the head's, a
+/// prefixed word's rest, another spelling) ends the word's key, unless
+/// typed with other letters, written in parts, or its marks restored (an
+/// alternate is read again, recased, under a key of its own).
+fn looks_up(
+    grammar: &Grammar<'_, u16, u16, u8>,
+    l: &Lexeme,
+    w: &Word,
+    keys: &crate::HashSet<String>,
+) -> bool {
+    let o = &grammar.orthography;
+    let plain = o.write(&w.key, None, flexion::Casing::Lower);
+    grammar.marks.is_some()
+        || [l.full.as_str(), plain.as_str()]
+            .iter()
+            .any(|typed| typed.contains(['-', ' ']) || o.key(&o.read(typed).letters) != w.key)
+        || keys.contains(&w.key)
+        || (w.key.char_indices()).any(|(i, _)| w.key.get(i..).is_some_and(|k| keys.contains(k)))
+}
+
 /// [`irregular`], each form with whether the grammar's letters are wrong
 /// (not only its stress). A stress homograph typed plain (`замок`) may be
 /// either word: its letters are judged, not its stress.
@@ -4514,7 +4543,7 @@ fn misbuilt(
             l.cells.iter().flatten().map(String::as_str),
         );
         let plain = orthography.write(&w.key, None, flexion::Casing::Lower);
-        let full = grammar.table_cells(
+        let full = grammar.table_cells_top1(
             &l.full,
             &cells,
             &flexion::Known {
@@ -4525,7 +4554,7 @@ fn misbuilt(
         // Known.full only gates mark restoration, including in subqueries.
         let mut plain_predictions = (l.full != plain || grammar.marks.is_some()).then(|| {
             grammar
-                .table_cells(&plain, &cells, &flexion::Known::default())
+                .table_cells_top1(&plain, &cells, &flexion::Known::default())
                 .into_iter()
         });
         let mut out = Vec::new();
@@ -4539,8 +4568,7 @@ fn misbuilt(
                         && (same_letters || unstated.compatible(&read.letters, &got.letters)));
                 (right, !same_letters)
             };
-            let top =
-                |cs: Vec<flexion::Candidate<'_>>| cs.first().map(|c| orthography.read(&c.form));
+            let top = |form: Option<String>| form.map(|f| orthography.read(&f));
             let got = top(full);
             let (right_full, letters_full) = judge(got.as_ref(), false);
             let (right_plain, letters_plain) = match &mut plain_predictions {
@@ -5375,6 +5403,115 @@ mod tests {
             check(&g, &l, length),
             [("bar".into(), 1, "bars".into(), true)]
         );
+    }
+
+    #[test]
+    fn a_word_that_looks_up_no_newly_listed_one_is_built_as_before() {
+        let (mut g, mut lexemes) = nouns(&regulars());
+        g.orthography = Orthography {
+            vowels: "ao",
+            ..Orthography::default()
+        };
+        g.accent = None;
+        g.laws = None;
+        g.irregular = flexion::Irregular::default();
+        g.heads = flexion::Heads {
+            least: Some(3),
+            ..flexion::Heads::default()
+        };
+        g.paradigms.to_mut().truncate(1);
+        let p = &mut g.paradigms.to_mut()[0];
+        (p.lemma, p.table) = ("~".into(), "~\t~s".into());
+        let z = flexion::Paradigm {
+            table: "~\t~z".into(),
+            ..p.clone()
+        };
+        g.paradigms.to_mut().push(z);
+        g.paradigm.exceptions = Cow::Borrowed(&[]);
+        let counts = Cow::Owned(vec![(0, 1)]);
+        let rule = flexion::Rule {
+            ending: "".into(),
+            counts,
+            regular: true,
+        };
+        g.paradigm.rules = Cow::Owned(vec![rule]);
+        let template = lexemes.pop().unwrap();
+        let keys = ["bar", "hotbar", "cat", "bart"];
+        let ls: Vec<Lexeme> = (keys.iter())
+            .map(|&k| Lexeme {
+                lemma: k.into(),
+                full: k.into(),
+                key: k.into(),
+                cells: vec![vec![], vec![format!("{k}s")]],
+                ..template.clone()
+            })
+            .collect();
+        let ws: Vec<Word> = keys.iter().map(|k| word(k, &[])).collect();
+        let before = misbuilt(&g, &ls, &ws, |_| true, "");
+        assert!(before.is_empty());
+        // `bar` listed in the other paradigm: `hotbar`, headed by it, too.
+        g.paradigm.exceptions = Cow::Owned(vec![("#bar".into(), 1)]);
+        let after = misbuilt(&g, &ls, &ws, |_| true, "");
+        let listed = ["bar".to_string()].into_iter().collect();
+        for (l, w) in ls.iter().zip(&ws) {
+            let changed = after.iter().any(|r| r.0 == w.key);
+            assert_eq!(changed, ["bar", "hotbar"].contains(&w.key.as_str()));
+            assert_eq!(looks_up(&g, l, w, &listed), changed, "{}", w.key);
+        }
+        // A word of no letters looks itself up.
+        let empty = Lexeme {
+            lemma: String::new(),
+            full: String::new(),
+            key: String::new(),
+            ..ls[0].clone()
+        };
+        let none: crate::HashSet<String> = [String::new()].into_iter().collect();
+        assert!(looks_up(&g, &empty, &word("", &[]), &none));
+        assert!(!looks_up(&g, &empty, &word("", &[]), &listed));
+        // Where marks are restored, an alternate is read under a key of its
+        // own: every word may look up anything.
+        g.marks = Some(flexion::Marks {
+            rules: flexion::Choice {
+                side: flexion::Side::End,
+                rules: Cow::Borrowed(&[]),
+                exceptions: Cow::Borrowed(&[]),
+            },
+            roots: Cow::Borrowed(&[]),
+            part: "".into(),
+        });
+        assert!(looks_up(&g, &ls[2], &ws[2], &listed));
+    }
+
+    #[test]
+    fn top1_agrees_with_learned_stressed_tables() {
+        let mut words = regulars();
+        let after = |c: &&str| format!("{c}иро'т {c}ирота' {c}ироты' {c}ирота'ми");
+        words.extend(CONSONANTS.iter().take(3).map(after));
+        words.extend(
+            [
+                "о'рган органа' органы' органа'ми",
+                "орга'н орга'на орга'ны орга'нами",
+                "бваро'т бваро'та бваро'ты бваро'тами",
+            ]
+            .map(String::from),
+        );
+        let (g, lexemes) = nouns(&words);
+        let cells: [&[usize]; 4] = [&[1], &[1, 2, 3], &[0, 1, 2, 3], &[3, 0, 3]];
+        for l in &lexemes {
+            for typed in [l.full.as_str(), l.key.as_str()] {
+                for (cells, full) in cells.iter().flat_map(|c| [(c, false), (c, true)]) {
+                    let known = flexion::Known {
+                        full,
+                        ..flexion::Known::default()
+                    };
+                    let want: Vec<Option<String>> = (g.table_cells(typed, cells, &known))
+                        .into_iter()
+                        .map(|l| l.into_iter().next().map(|c| c.form))
+                        .collect();
+                    assert_eq!(g.table_cells_top1(typed, cells, &known), want, "{typed}");
+                }
+            }
+        }
     }
 
     #[test]

@@ -25,6 +25,14 @@ const KEEP: usize = 4;
 /// The paradigm readings a word's table is built from, the likeliest.
 pub const READINGS: usize = 4;
 
+/// How much more than all else a form must outweigh, for rounding: a sum's
+/// is a few parts in ten million a term, along a chain of relations more.
+const DOMINANCE_MARGIN: f32 = 1e-3;
+
+/// The least a form's probability may be to outweigh by
+/// [`DOMINANCE_MARGIN`]: far above where `f32` loses precision.
+const DOMINANCE_FLOOR: f32 = 1e-6;
+
 /// What joins the parts of a word written in parts: a hyphen, or a space.
 const JOINERS: [char; 2] = ['-', ' '];
 
@@ -584,7 +592,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         if cell >= self.cells {
             return Vec::new();
         }
-        self.table_ordered(lemma, &[cell], known, None)
+        self.table_ordered(lemma, &[cell], known, None, false)
             .pop()
             .unwrap_or_default()
     }
@@ -593,7 +601,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// gives each, read once.
     pub fn table(&self, lemma: &str, known: &Known<'_>) -> Vec<Vec<Candidate<'_>>> {
         let cells: Vec<usize> = (0..self.cells).collect();
-        self.table_ordered(lemma, &cells, known, None)
+        self.table_ordered(lemma, &cells, known, None, false)
     }
 
     /// A projection of [`Grammar::table`], in the requested order. Repeated
@@ -604,13 +612,44 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         cells: &[usize],
         known: &Known<'_>,
     ) -> Vec<Vec<Candidate<'_>>> {
+        self.projected(lemma, cells, known, false)
+    }
+
+    /// The first form of each list [`Grammar::table_cells`] gives, built
+    /// faster: where the likeliest reading's form outweighs all the other
+    /// readings could give together, they are not built.
+    pub fn table_cells_top1(
+        &self,
+        lemma: &str,
+        cells: &[usize],
+        known: &Known<'_>,
+    ) -> Vec<Option<String>> {
+        let lists = self.projected(lemma, cells, known, true);
+        let first = |list: Vec<Candidate<'_>>| list.into_iter().next().map(|c| c.form);
+        lists.into_iter().map(first).collect()
+    }
+
+    /// [`Grammar::table_cells`]; with `top1`, only each list's first form is
+    /// as there (see [`Grammar::unsharpened`]).
+    fn projected(
+        &self,
+        lemma: &str,
+        cells: &[usize],
+        known: &Known<'_>,
+        top1: bool,
+    ) -> Vec<Vec<Candidate<'_>>> {
+        // A reading left unbuilt leaves its tables' slot lookups unwarmed,
+        // and malformed slots answer otherwise cold than warm.
         if cells.iter().copied().eq(0..self.cells) {
-            return self.table(lemma, known);
+            let top1 = top1 && self.indexed_slots();
+            return self.table_ordered(lemma, cells, known, None, top1);
         }
         let mut query: Vec<usize> = cells.iter().copied().filter(|&c| c < self.cells).collect();
         if query.is_empty() {
             return vec![Vec::new(); cells.len()];
         }
+        let indexed_slots = self.indexed_slots();
+        let top1 = top1 && indexed_slots;
         // A stressed word may test a listed head's first unsharpened lemma
         // candidate. Keep that cell in the same query as in the full table.
         if !self.heads.is_empty()
@@ -621,15 +660,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         query.sort_unstable();
         query.dedup();
         let needs_full_table = std::cell::Cell::new(false);
-        // Tables switches from binary search to a slot index after a few
-        // calls. These agree for sorted, unique slot cells, but not
-        // necessarily for hand-written tables with malformed slots.
-        let indexed_slots = self
-            .slots
-            .iter()
-            .all(|s| s.cells.windows(2).all(|p| matches!(p, [a, b] if a < b)));
         if indexed_slots {
-            let mut lists = self.table_ordered(lemma, &query, known, Some(&needs_full_table));
+            let mut lists = self.table_ordered(lemma, &query, known, Some(&needs_full_table), top1);
             if !needs_full_table.get() {
                 if query == cells {
                     return lists;
@@ -651,11 +683,22 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         }
         // A cycle can leave an order-dependent gap. A long chain can also
         // recurse much deeper without the cells full-table order warms first.
-        let table = self.table(lemma, known);
+        let all: Vec<usize> = (0..self.cells).collect();
+        let table = self.table_ordered(lemma, &all, known, None, top1);
         cells
             .iter()
             .map(|&c| table.get(c).cloned().unwrap_or_default())
             .collect()
+    }
+
+    /// Whether every slot's cells are sorted and unique. Tables switches
+    /// from binary search to a slot index after a few calls; these agree
+    /// for such slots, but not necessarily for hand-written tables with
+    /// malformed ones.
+    fn indexed_slots(&self) -> bool {
+        self.slots
+            .iter()
+            .all(|s| s.cells.windows(2).all(|p| matches!(p, [a, b] if a < b)))
     }
 
     fn table_ordered(
@@ -664,12 +707,13 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         cells: &[usize],
         known: &Known<'_>,
         projection: Option<&std::cell::Cell<bool>>,
+        top1: bool,
     ) -> Vec<Vec<Candidate<'_>>> {
         let known = Known {
             forms: &self.informative(lemma, known),
             ..*known
         };
-        self.sharpened(self.unsharpened(lemma, cells, &known, projection))
+        self.sharpened(self.unsharpened(lemma, cells, &known, projection, top1))
     }
 
     /// The forms `known` gives that tell the grammar something. Of a word the
@@ -691,7 +735,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             forms: &[],
             ..*known
         };
-        let firsts = self.sharpened(self.unsharpened(lemma, &cells, &bare, None));
+        let firsts = self.sharpened(self.unsharpened(lemma, &cells, &bare, None, false));
         let same = |a: &str, b: &str| {
             let (a, b) = (o.read(a), o.read(b));
             a.letters == b.letters && a.stress == b.stress
@@ -718,13 +762,21 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     }
 
     /// [`Grammar::candidates`] of each of `cells`, before sharpening, in no
-    /// order.
+    /// order. With `top1`, a list's likeliest form once sharpened (and its
+    /// first, unsorted) is as without, but not its others: where sharpening
+    /// and trust keep every probability as it is, the word is spelled one
+    /// way and the cell has nothing but the readings' forms, a cell whose
+    /// first reading gives a form (not too unlikely to round safely) more
+    /// likely than the first reading's others and every other reading's
+    /// most (its probability times its accent classes', at least one) could
+    /// add to any other form, is built of the first reading alone.
     fn unsharpened(
         &self,
         lemma: &str,
         cells: &[usize],
         known: &Known<'_>,
         projection: Option<&std::cell::Cell<bool>>,
+        top1: bool,
     ) -> Vec<Vec<Candidate<'_>>> {
         let mut word = self.orthography.read(lemma);
         let key = self.orthography.key(&word.letters);
@@ -776,7 +828,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 forms: &given,
                 ..*known
             };
-            let lists = self.unsharpened(&head, cells, &base, projection);
+            let lists = self.unsharpened(&head, cells, &base, projection, top1);
             let stress = |lists: &[Vec<Candidate<'_>>], at: usize| {
                 let first = lists.get(at)?.first()?;
                 Some(self.orthography.read(&first.form).stress)
@@ -785,7 +837,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 (Some(typed), Some(lemma)) => {
                     let first = match cells.iter().position(|&c| c == lemma) {
                         Some(at) => stress(&lists, at),
-                        None => stress(&self.unsharpened(&head, &[lemma], &base, None), 0),
+                        None => stress(&self.unsharpened(&head, &[lemma], &base, None, top1), 0),
                     };
                     first == Some(Some(typed))
                 }
@@ -898,10 +950,10 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 };
                 let firsts = (each + kept > 0.0).then(|| {
                     let known = if kept > 0.0 { &base } else { &Known::default() };
-                    top(self.unsharpened(first, cells, known, projection))
+                    top(self.unsharpened(first, cells, known, projection, false))
                 });
-                let rests =
-                    (each > 0.0).then(|| top(self.unsharpened(rest, cells, known, projection)));
+                let rests = (each > 0.0)
+                    .then(|| top(self.unsharpened(rest, cells, known, projection, false)));
                 (
                     p(Compound::Last),
                     firsts.map(|firsts| (firsts, rests, joiner, rest, each, kept)),
@@ -937,10 +989,43 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 forms: &given,
                 ..*known
             };
-            let rests = top(self.unsharpened(rest, cells, &base, projection));
+            let rests = top(self.unsharpened(rest, cells, &base, projection, false));
             Some((prefixes, prefix, rest, separable, inseparable, rests))
         });
         let whole = whole * behind.as_ref().map_or(1.0, |b| 1.0 - b.3 - b.4);
+        // A word spelled some ways, each weighed below one, is left exact:
+        // its probabilities may fall so near zero that rounding outgrows the
+        // margin.
+        let dominant = top1
+            && parts.is_none()
+            && behind.is_none()
+            && otherwise.is_empty()
+            && spelled == 1.0
+            && !fitless
+            && (self.sharpness - 1.0).abs() < f32::EPSILON
+            && self.trust == Trust::FULL;
+        // What every reading but the first could add to a form at most: a
+        // build's forms are at most as likely as it, an accent class's
+        // stresses as the classes, or one.
+        let others: f32 = if dominant {
+            (readings.iter().skip(1))
+                .map(|(inf, classes, _)| {
+                    let stressed: f32 = classes.iter().map(|c| c.0).sum();
+                    inf.reading.probability * stressed.max(1.0)
+                })
+                .sum::<f32>()
+                * whole
+        } else {
+            0.0
+        };
+        // A reading left unbuilt in a cell may leave a later cell a chain to
+        // build cold, deeper than full-table order would: bounded, as in a
+        // projection, and on running out recomputed in full.
+        if dominant {
+            for (_, _, built) in &mut readings {
+                built.cold_budget = Some(PROJECTION_BUILD_DEPTH);
+            }
+        }
         let line = self.irregular.line(&key);
         let mut lists = Vec::with_capacity(cells.len());
         // Where a word's line lists a form, or a stem the cell is built on:
@@ -1083,7 +1168,10 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             }
             // A cell few or no words of the dictionary have is told by analogy.
             let unattested = self.relation(cell).is_some_and(|r| r.analogy.is_some());
-            for (inf, classes, built) in &mut readings {
+            for (n, (inf, classes, built)) in readings.iter_mut().enumerate() {
+                if n == 1 && dominant && dominates(&out, others) {
+                    break;
+                }
                 let evidence = inf.reading.evidence();
                 // The lemma cell of a word no paradigm fits is the word itself,
                 // spelled and cased as this grammar writes words.
@@ -1134,10 +1222,16 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             out.retain(|c| c.probability > 0.0);
             lists.push(out);
         }
+        let gaps = readings.iter().any(|(_, _, built)| built.needs_full_table);
         if let Some(needs_full_table) = projection
-            && readings.iter().any(|(_, _, built)| built.needs_full_table)
+            && gaps
         {
             needs_full_table.set(true);
+        }
+        // A reading left unbuilt in a cell may build the cells of a cycle in
+        // another order than the whole table does, or run out of depth.
+        if dominant && gaps && projection.is_none() {
+            return self.unsharpened(lemma, cells, known, None, false);
         }
         // The word spelled the next likeliest ways, as likely as each is.
         for (letters, p) in otherwise {
@@ -1148,7 +1242,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             };
             for (out, more) in lists
                 .iter_mut()
-                .zip(self.unsharpened(&typed, cells, &full, projection))
+                .zip(self.unsharpened(&typed, cells, &full, projection, false))
             {
                 // A listed form, or one built on a stem the word lists, is the
                 // answer however the word is spelled.
@@ -2166,6 +2260,19 @@ fn listed(form: String, probability: f32) -> Candidate<'static> {
     }
 }
 
+/// Whether the first reading's forms `out` leave its first form as it is
+/// and a form more likely than the rest of `out` and `others` (the most
+/// the other readings could add) together could make any other form.
+fn dominates(out: &[Candidate<'_>], others: f32) -> bool {
+    let (sum, best) = (out.iter()).fold((0.0_f32, 0.0_f32), |(s, b), c| {
+        (s + c.probability, b.max(c.probability))
+    });
+    // A first form of none would be dropped, unless another reading adds to it.
+    out.first().is_some_and(|c| c.probability > 0.0)
+        && best >= DOMINANCE_FLOOR
+        && 2.0 * best > (sum + others) * (1.0 + DOMINANCE_MARGIN)
+}
+
 /// `candidate` added to `out`: to the one of the same form, if any.
 fn add<'g>(out: &mut Vec<Candidate<'g>>, candidate: Candidate<'g>) {
     match out.iter_mut().find(|c| c.form == candidate.form) {
@@ -2470,6 +2577,295 @@ mod tests {
     }
 
     #[test]
+    fn top1_gives_each_cell_s_first_form() {
+        let paradigm = |table: &'static str| Paradigm {
+            name: table.into(),
+            words: 1,
+            lemma: "~".into(),
+            parent: None,
+            reads: None,
+            affix: None,
+            stems: "".into(),
+            inherent: Cow::Borrowed(&[]),
+            table: table.into(),
+        };
+        let mut g: Grammar<'_, u8, u8, u8> = Grammar::bare(3);
+        g.paradigms = Cow::Owned(vec![
+            paradigm("~\t~a\t~b"),
+            paradigm("~\t~a\t~c"),
+            paradigm("~\t~d\t~c"),
+        ]);
+        // `dog` is listed two ways, `fox` one: heads of `hotdog`, `redfox`.
+        g.paradigm.exceptions = Cow::Owned(vec![
+            ("#dog".into(), 0),
+            ("#dog".into(), 2),
+            ("#fox".into(), 1),
+        ]);
+        g.heads.least = Some(3);
+        g.prefixes = Some(Prefixes {
+            prefixes: Cow::Owned(vec![Prefix {
+                letters: "pro".into(),
+                separable: 1,
+                inseparable: 1,
+                words: 3,
+            }]),
+            listed: Cow::Borrowed(&[]),
+            placement: Cow::Borrowed(&[Placement::Before, Placement::After]),
+            drops: Cow::Borrowed(&[]),
+            junctions: Cow::Borrowed(&[]),
+        });
+        g.compound = Some(Choice {
+            side: Side::Start,
+            rules: Cow::Owned(vec![crate::choice::Rule {
+                ending: "".into(),
+                counts: Cow::Owned(vec![(Compound::Each, 1), (Compound::First, 1)]),
+                regular: true,
+            }]),
+            exceptions: Cow::Borrowed(&[]),
+        });
+        let cells: [&[usize]; 5] = [&[1], &[2], &[1, 2], &[0, 1, 2], &[2, 1, 1, 7]];
+        let full = Known {
+            full: true,
+            ..Known::default()
+        };
+        // Every weighing of the three readings, ties and near ties among them.
+        for counts in (0..64_u32).map(|n| [n % 4, n / 4 % 4, n / 16]) {
+            let counts = (0..3).zip(counts).collect();
+            g.paradigm.rules = Cow::Owned(vec![crate::choice::Rule {
+                ending: "".into(),
+                counts: Cow::Owned(counts),
+                regular: true,
+            }]);
+            for word in ["cat", "procat", "cat cat", "hotdog", "redfox"] {
+                for (cells, known) in cells
+                    .iter()
+                    .flat_map(|c| [(c, Known::default()), (c, full)])
+                {
+                    let first = |l: Vec<Candidate<'_>>| l.into_iter().next().map(|c| c.form);
+                    let want: Vec<_> = (g.table_cells(word, cells, &known).into_iter())
+                        .map(first)
+                        .collect();
+                    let got = g.table_cells_top1(word, cells, &known);
+                    assert_eq!(got, want, "{word} {cells:?} {:?}", g.paradigm.rules);
+                }
+            }
+        }
+        // A first reading of 4 in 5: its `catb` outweighs the rest's `catc`,
+        // which is not built.
+        let counts = Cow::Owned(vec![(0, 4), (1, 1)]);
+        g.paradigm.rules.to_mut()[0].counts = counts;
+        let known = Known::default();
+        assert_eq!(g.table_cells("cat", &[2], &known)[0].len(), 2);
+        assert_eq!(g.projected("cat", &[2], &known, true)[0].len(), 1);
+        g.trust.regular = 0.5;
+        assert_eq!(g.projected("cat", &[2], &known, true)[0].len(), 2);
+        // Nor where the word is spelled one way weighed below one.
+        g.trust = Trust::FULL;
+        g.orthography.folded = &[('ā', 'a')];
+        g.marks = Some(Marks {
+            rules: Choice {
+                side: Side::End,
+                rules: Cow::Owned(vec![crate::choice::Rule {
+                    ending: "".into(),
+                    counts: Cow::Owned(vec![('a', 999), ('ā', 1)]),
+                    regular: true,
+                }]),
+                exceptions: Cow::Borrowed(&[]),
+            },
+            roots: Cow::Borrowed(&[]),
+            part: "".into(),
+        });
+        assert_eq!(g.projected("cat", &[2], &known, true)[0].len(), 2);
+        assert_eq!(
+            g.table_cells_top1("cat", &[2], &known),
+            [Some("catb".into())]
+        );
+    }
+
+    /// Two paradigms `~` weighed 4 to 1, of these tables (and stems).
+    fn four_to_one(
+        cells: usize,
+        tables: [(String, &'static str); 2],
+    ) -> Grammar<'static, u8, u8, u8> {
+        let mut g = Grammar::bare(cells);
+        g.paradigms = Cow::Owned(
+            tables
+                .into_iter()
+                .map(|(table, stems)| Paradigm {
+                    name: table.clone().into(),
+                    words: 1,
+                    lemma: "~".into(),
+                    parent: None,
+                    reads: None,
+                    affix: None,
+                    stems: stems.into(),
+                    inherent: Cow::Borrowed(&[]),
+                    table: table.into(),
+                })
+                .collect(),
+        );
+        g.paradigm.rules = Cow::Owned(vec![crate::choice::Rule {
+            ending: "".into(),
+            counts: Cow::Owned(vec![(0, 4), (1, 1)]),
+            regular: true,
+        }]);
+        g
+    }
+
+    #[test]
+    fn top1_builds_every_reading_where_slots_are_unsorted() {
+        // The second reading states cell 4 through a slot written `[4, 3]`,
+        // which a cold lookup misses and a warm one finds.
+        let mut g = four_to_one(
+            5,
+            [
+                ("~\t~a\t~b\t~c\t=".into(), ""),
+                ("~\t~a\t~b\t~d\t".into(), "~- like t"),
+            ],
+        );
+        g.slots = Cow::Owned(vec![crate::Slot {
+            name: "s".into(),
+            cells: Cow::Owned(vec![4, 3]),
+        }]);
+        g.tables = Cow::Owned(vec![crate::EndingTable {
+            name: "t".into(),
+            words: 1,
+            slot: 0,
+            table: "~e\t".into(),
+        }]);
+        let known = Known::default();
+        assert_eq!(g.table("cat", &known)[4][0].form, "cate");
+        for cells in [&[4][..], &[0, 1, 2, 3, 4]] {
+            let want: Vec<_> = (g.table_cells("cat", cells, &known).into_iter())
+                .map(|l| l.into_iter().next().map(|c| c.form))
+                .collect();
+            assert_eq!(g.table_cells_top1("cat", cells, &known), want);
+        }
+    }
+
+    #[test]
+    fn top1_retries_in_full_a_long_chain_a_skipped_reading_builds_cold() {
+        // The first reading builds every cell but the last itself, and the
+        // last two ways alike: there the second reading, each cell from the
+        // one before, is built from its start.
+        let chain = |last: u16| {
+            let ones = vec!["~a"; usize::from(last)].join("\t");
+            let derived = vec!["="; usize::from(last)].join("\t");
+            let mut g = four_to_one(
+                usize::from(last) + 1,
+                [(format!("{ones}\t="), ""), (format!("~\t{derived}"), "")],
+            );
+            let changes = || Cow::Owned(vec![("~".into(), "~x".into()), ("~".into(), "~y".into())]);
+            g.relations = Cow::Owned(
+                (1..=last)
+                    .map(|cell| Relation {
+                        cell,
+                        from: Cow::Owned(vec![cell - 1]),
+                        changes: if cell == last {
+                            changes()
+                        } else {
+                            Cow::Borrowed(&[])
+                        },
+                        change: (cell == last).then(|| Choice {
+                            side: Side::End,
+                            rules: Cow::Owned(vec![crate::choice::Rule {
+                                ending: "".into(),
+                                counts: Cow::Owned(vec![(0, 1), (1, 1)]),
+                                regular: true,
+                            }]),
+                            exceptions: Cow::Borrowed(&[]),
+                        }),
+                        listed: false,
+                        analogy: None,
+                    })
+                    .collect(),
+            );
+            g
+        };
+        let known = Known::default();
+        for (last, retried) in [
+            (8, false),
+            (u16::try_from(PROJECTION_BUILD_DEPTH + 10).unwrap(), true),
+        ] {
+            let g = chain(last);
+            let all: Vec<usize> = (0..g.cells).collect();
+            let lists = g.projected("cat", &all, &known, true);
+            // Retried in full, the first cell has both readings' forms.
+            assert_eq!(lists[0].len(), if retried { 2 } else { 1 }, "{last}");
+            assert_eq!(lists[usize::from(last)].len(), 4, "{last}");
+            let want: Vec<_> = (g.table("cat", &known).into_iter())
+                .map(|l| l.into_iter().next().map(|c| c.form))
+                .collect();
+            assert_eq!(g.table_cells_top1("cat", &all, &known), want);
+            assert_eq!(
+                g.table_cells_top1("cat", &all[all.len() - 1..], &known),
+                want[all.len() - 1..]
+            );
+        }
+    }
+
+    #[test]
+    fn top1_builds_every_reading_of_a_form_too_unlikely_to_round_safely() {
+        // Each cell `~x` from the one before at 9 in 10: the last cell's
+        // likeliest form, below the floor, outweighs all else.
+        let last: u16 = 140;
+        let derived = vec!["="; usize::from(last)].join("\t");
+        let mut g = four_to_one(
+            usize::from(last) + 1,
+            [
+                (format!("~\t{derived}"), ""),
+                (format!("~o\t{derived}"), ""),
+            ],
+        );
+        g.paradigm.rules.to_mut()[0].counts = Cow::Owned(vec![(0, 1_000_000_000), (1, 1)]);
+        let change = Choice {
+            side: Side::End,
+            rules: Cow::Owned(vec![crate::choice::Rule {
+                ending: "".into(),
+                counts: Cow::Owned(vec![(0, 9), (1, 1)]),
+                regular: true,
+            }]),
+            exceptions: Cow::Borrowed(&[]),
+        };
+        g.relations = Cow::Owned(
+            (1..=last)
+                .map(|cell| Relation {
+                    cell,
+                    from: Cow::Owned(vec![cell - 1]),
+                    changes: Cow::Owned(vec![("~".into(), "~x".into()), ("~".into(), "~y".into())]),
+                    change: Some(change.clone()),
+                    listed: false,
+                    analogy: None,
+                })
+                .collect(),
+        );
+        let known = Known::default();
+        let last = [usize::from(last)];
+        let best = g.table_cells("cat", &last, &known)[0][0].probability;
+        assert!(best < DOMINANCE_FLOOR, "{best}");
+        assert_eq!(g.projected("cat", &last, &known, true)[0].len(), 2 * KEEP);
+    }
+
+    #[test]
+    fn a_first_form_of_none_is_not_dominated() {
+        // The first reading gives `a` none and `b` most; the second could give
+        // `a` some, which would keep it first unsorted. Without the first
+        // form's check, `b` would dominate both times.
+        let mut out = vec![listed("a".into(), 0.0), listed("b".into(), 0.9)];
+        assert!(!dominates(&out, 0.1));
+        out[0].probability = 0.01;
+        assert!(dominates(&out, 0.1));
+    }
+
+    #[test]
+    fn an_empty_projection_of_a_huge_table_is_empty() {
+        let g: Grammar<'_, u8, u8, u8> = Grammar::bare(usize::MAX);
+        let known = Known::default();
+        assert!(g.table_cells("cat", &[], &known).is_empty());
+        assert!(g.table_cells_top1("cat", &[], &known).is_empty());
+    }
+
+    #[test]
     fn projection_falls_back_for_a_long_cold_chain() {
         let last = u16::try_from(PROJECTION_BUILD_DEPTH + 10).unwrap();
         let mut g: Grammar<'_, u8, u8, u8> = Grammar::bare(usize::from(last) + 1);
@@ -2499,7 +2895,7 @@ mod tests {
         let last = usize::from(last);
         let known = Known::default();
         let needs_full_table = std::cell::Cell::new(false);
-        g.table_ordered("cat", &[last], &known, Some(&needs_full_table));
+        g.table_ordered("cat", &[last], &known, Some(&needs_full_table), false);
         assert!(needs_full_table.get());
         let full = g.table("cat", &known);
         assert_eq!(full[last][0].form, "cat");
