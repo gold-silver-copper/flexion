@@ -261,36 +261,41 @@ fn nll_bits<L: Label>(scores: &[(L, f64)], gold: L) -> f64 {
 
 /// Exact one-sided paired sign / McNemar test (`p <= 0.05`) that `gained`
 /// strictly exceeds `lost` among `n = gained + lost` discordant unique words.
-/// Rejects small-sample noise such as 4–0 (`p = 0.0625`), while accepting 5–0
-/// (`p = 0.03125`) and larger significant gains.
+/// Computes the exact binomial tail `P(Bin(n, 0.5) <= lost)` in log-space for
+/// all `n`, rejecting small-sample noise such as 4–0 (`p = 0.0625`) and
+/// borderline larger counts such as 39–25 (`p = 0.0517`).
 fn mcnemar_one_sided_p05(gained: usize, lost: usize) -> bool {
     if gained <= lost {
         return false;
     }
     let n = gained + lost;
-    if n <= 60 {
-        // Exact tail P(Bin(n, 0.5) >= gained) = P(Bin(n, 0.5) <= lost).
-        let scale = 0.5_f64.powi(i32::try_from(n).unwrap_or(60));
-        let mut term = scale;
-        let mut tail = term;
-        for k in 1..=lost {
-            #[allow(clippy::cast_precision_loss)]
-            {
-                term *= (n - k + 1) as f64 / k as f64;
-            }
-            tail += term;
-            if tail > 0.05 {
-                return false;
-            }
-        }
-        tail <= 0.05
-    } else {
-        #[allow(clippy::cast_precision_loss)]
-        let diff = (gained - lost) as f64 - 0.5;
-        #[allow(clippy::cast_precision_loss)]
-        let nf = n as f64;
-        diff > 0.0 && diff * diff >= 2.7055 * nf
+    // Compute ln P(Bin(n, 0.5) = lost) = ln C(n, lost) - n * ln(2), then sum
+    // monotonically decreasing terms k = lost, lost - 1, ..., 0.
+    #[allow(clippy::cast_precision_loss)]
+    let log_comb: f64 = (1..=lost)
+        .map(|i| ((gained + i) as f64).ln() - (i as f64).ln())
+        .sum();
+    #[allow(clippy::cast_precision_loss)]
+    let log_p_lost = log_comb - (n as f64) * std::f64::consts::LN_2;
+    let mut term = log_p_lost.exp();
+    let mut tail = term;
+    if tail > 0.05 {
+        return false;
     }
+    for k in (1..=lost).rev() {
+        #[allow(clippy::cast_precision_loss)]
+        {
+            term *= (k as f64) / ((n - k + 1) as f64);
+        }
+        tail += term;
+        if tail > 0.05 {
+            return false;
+        }
+        if term < 1e-16 * tail {
+            break;
+        }
+    }
+    tail <= 0.05
 }
 
 fn select_cues<'a, L: Label + Hash + Ord>(
@@ -680,10 +685,13 @@ mod tests {
         assert_eq!(p.read_cued("#rexomar", vowels, 2.0, |_| true)[0].value, 1);
         assert_eq!(p.read_cued("#dexomar", vowels, 2.0, |_| true)[0].value, 0);
 
-        // Exact one-sided McNemar gate rejects 4-0 (p = 0.0625) and accepts 5-0 (p = 0.03125).
+        // Exact one-sided McNemar gate rejects 4-0 (p = 0.0625) and 39-25
+        // (p = 0.0517), while accepting 5-0 (p = 0.03125) and 40-24 (p = 0.030).
         assert!(!mcnemar_one_sided_p05(4, 0));
         assert!(mcnemar_one_sided_p05(5, 0));
         assert!(!mcnemar_one_sided_p05(6, 1));
         assert!(mcnemar_one_sided_p05(7, 1));
+        assert!(!mcnemar_one_sided_p05(39, 25));
+        assert!(mcnemar_one_sided_p05(40, 24));
     }
 }
