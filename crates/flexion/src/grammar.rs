@@ -923,44 +923,98 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             };
             inflections = self.inflections(&word.letters, &key, &none);
         }
+        // Track whether any paradigm matched the lemma's exact letters: when
+        // not, the lemma cell always preserves the word as typed.
+        let exact_fit = !inflections.is_empty();
         // If no paradigm fit the word's exact letters (e.g. a Spanish `-ír`
         // verb when training only saw `-ir`), try matching paradigm lemmas
-        // ignoring non-spacing combining marks before falling back to fitless.
-        if inflections.is_empty() {
-            let base_char = |c: char| {
-                use unicode_normalization::UnicodeNormalization;
-                c.nfd().next().unwrap_or(c)
+        // ignoring non-spacing combining marks (while keeping orthography
+        // folding) before falling back to fitless.
+        if !exact_fit {
+            let same_base = |a: char, b: char| {
+                let (fa, fb) = (self.orthography.fold(a), self.orthography.fold(b));
+                fa == fb || {
+                    use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
+                    fa.nfd()
+                        .filter(|&c| !is_combining_mark(c))
+                        .eq(fb.nfd().filter(|&c| !is_combining_mark(c)))
+                }
             };
             let mut end_key = String::with_capacity(1 + key.len());
             end_key.push(WORD_END);
             end_key.push_str(&key);
-            let fits = |p: P| {
-                self.paradigms.get(p.index()).is_some_and(|par| {
-                    pattern::bind_by(par.lemma.as_ref(), &word.letters, |a, b| {
-                        base_char(a) == base_char(b)
-                    })
-                    .is_some()
-                })
-            };
-            for reading in self.paradigm.read(&end_key, self.smoothing, fits) {
-                let Some(paradigm) = self.paradigms.get(reading.value.index()) else {
-                    continue;
-                };
-                if let Some(stems) =
-                    pattern::bind_by(paradigm.lemma.as_ref(), &word.letters, |a, b| {
-                        base_char(a) == base_char(b)
-                    })
-                {
-                    inflections.push(Inflection {
+            let cached: Vec<Option<Vec<&str>>> = self
+                .paradigms
+                .iter()
+                .map(|par| pattern::bind_by(par.lemma.as_ref(), &word.letters, same_base))
+                .collect();
+            let fits = |p: P| cached.get(p.index()).is_some_and(Option::is_some);
+            let readings = self.paradigm.read(&end_key, self.smoothing, fits);
+            let mut picked: Vec<Inflection<'_, 'a, '_, P>> = readings
+                .into_iter()
+                .filter_map(|reading| {
+                    let idx = reading.value.index();
+                    let paradigm = self.paradigms.get(idx)?;
+                    let stems = cached.get(idx)?.as_ref()?.clone();
+                    Some(Inflection {
                         reading: Reading {
                             status: Status::Unsettled,
                             ..reading
                         },
                         paradigm,
                         stems,
+                    })
+                })
+                .collect();
+            if picked.is_empty()
+                && let Some((value, paradigm, stems)) = self
+                    .paradigms
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, p)| {
+                        let stems = cached.get(i)?.as_ref()?;
+                        Some((i, p, stems))
+                    })
+                    .max_by_key(|(i, p, _)| (p.words, std::cmp::Reverse(*i)))
+                    .and_then(|(i, p, stems)| Some((P::from_index(i)?, p, stems.clone())))
+            {
+                picked.push(Inflection {
+                    reading: Reading {
+                        value,
+                        probability: 1.0,
+                        status: Status::Unsettled,
+                        rule: None,
+                    },
+                    paradigm,
+                    stems,
+                });
+            }
+            if !known.inherent.is_empty() && picked.len() > 1 {
+                for inf in &mut picked {
+                    let share: f32 = known
+                        .inherent
+                        .iter()
+                        .filter_map(|&(f, v)| {
+                            let s = inf.paradigm.inherent.iter().find(|&&(g, _)| g == f)?;
+                            Some(if s.1 == v { 1.0 } else { OTHER_VALUES })
+                        })
+                        .product();
+                    inf.reading.probability *= share;
+                }
+                let mass: f32 = picked.iter().map(|i| i.reading.probability).sum();
+                if mass > 0.0 {
+                    for inf in &mut picked {
+                        inf.reading.probability /= mass;
+                    }
+                    picked.sort_by(|a, b| {
+                        b.reading
+                            .probability
+                            .total_cmp(&a.reading.probability)
+                            .then_with(|| a.reading.value.index().cmp(&b.reading.value.index()))
                     });
                 }
             }
+            inflections = picked;
         }
         // A word no paradigm's lemma fits (Greek `ἵ`, one letter; Russian
         // `так` among adverbs in `-о`): the commonest 1-stem paradigm's forms,
@@ -1086,7 +1140,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             && behind.is_none()
             && otherwise.is_empty()
             && spelled == 1.0
-            && !fitless
+            && exact_fit
             && (self.sharpness - 1.0).abs() < f32::EPSILON
             && self.trust == Trust::FULL;
         // What every reading but the first could add to a form at most: a
@@ -1220,9 +1274,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     break;
                 }
                 let evidence = inf.reading.evidence();
-                // The lemma cell of a word no paradigm fits is the word itself,
-                // spelled and cased as this grammar writes words.
-                if fitless && Some(cell) == self.lemma_cell {
+                // The lemma cell of a word no paradigm fits exactly is the word
+                // itself, spelled and cased as this grammar writes words.
+                if !exact_fit && Some(cell) == self.lemma_cell {
                     add(
                         &mut out,
                         Candidate {
@@ -3019,10 +3073,45 @@ mod tests {
                 .next()
                 .map(|c| c.form)
         };
-        // `sonreír` matches `~ir` when combining marks are ignored.
+        // `sonreír` preserves its exact lemma in cell 0 and matches `~ir` in
+        // cell 1 when combining marks are ignored.
+        assert_eq!(first("sonreír", 0), Some("sonreír".to_string()));
         assert_eq!(first("sonreír", 1), Some("sonreirían".to_string()));
         // A word matching no paradigm at all prefers the 1-piece paradigm over
         // the more common 2-piece paradigm (never duplicating the stem).
+        assert_eq!(first("zzz", 0), Some("zzz".to_string()));
         assert_eq!(first("zzz", 1), Some("zzzirían".to_string()));
+        // Distinct Hangul syllables sharing an initial jamo (`가` vs `고`) must
+        // not match as combining-mark variants.
+        let p_hangul = Paradigm {
+            name: Cow::Borrowed("p"),
+            words: 10,
+            stems: Cow::Borrowed(""),
+            lemma: Cow::Borrowed("~가"),
+            parent: None,
+            reads: None,
+            affix: None,
+            table: Cow::Borrowed("~가\t~다\t"),
+            inherent: Cow::Borrowed(&[]),
+        };
+        let gh: Grammar<'_, u8, u8, u8> = Grammar {
+            paradigms: Cow::Owned(vec![p_hangul]),
+            paradigm: Choice {
+                side: Side::End,
+                rules: Cow::Owned(vec![crate::choice::Rule {
+                    ending: "".into(),
+                    counts: Cow::Owned(vec![(0, 10)]),
+                    regular: true,
+                }]),
+                exceptions: Cow::Borrowed(&[]),
+            },
+            ..Grammar::bare(2)
+        };
+        // `하고` ends in `고`, not `가`: falls back to fitless (`하고다`), not
+        // stripping `고` as if it were `가` (`하다`).
+        assert_eq!(
+            gh.candidates("하고", 1, &Known::default())[0].form,
+            "하고다"
+        );
     }
 }

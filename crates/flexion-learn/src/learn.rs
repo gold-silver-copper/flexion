@@ -1397,10 +1397,10 @@ fn compound(w: &Word) -> Option<(String, Compound)> {
 }
 
 /// Rules choosing how a word written in parts inflects, keyed by its first
-/// part plus joiner (`-` or ` `). Ensures each joiner always has its own
-/// 1-character rule so a space-separated phrase (e.g. reflexive `se regarder`)
-/// never leaks `Compound::Each` into hyphenated compounds (`entre-louer`), or
-/// vice versa, on sparse corpora.
+/// part plus joiner (`-` or ` `). Each joiner is learned independently with no
+/// shared empty root rule, so a space-separated phrase (e.g. reflexive
+/// `se regarder`) never leaks `Compound::Each` into hyphenated compounds
+/// (`entre-louer`), or vice versa.
 fn learn_compounds<'a>(
     compounds: &[(String, Compound)],
     settings: Settings,
@@ -1408,41 +1408,45 @@ fn learn_compounds<'a>(
     if !compounds.iter().any(|(_, c)| *c != Compound::Last) {
         return None;
     }
-    let mut choice = choose::learn(compounds, settings, |_, _| true);
-    let mut rules = choice.rules.into_owned();
+    let mut rules: Vec<flexion::Rule<'a, Compound>> = Vec::new();
+    let mut exceptions: Vec<(Cow<'a, str>, Compound)> = Vec::new();
     for joiner in ['-', ' '] {
-        let mut s = String::with_capacity(1);
-        s.push(joiner);
-        if rules.iter().any(|r| r.ending.as_ref() == s) {
+        let sub: Vec<(String, Compound)> = compounds
+            .iter()
+            .filter_map(|(k, c)| Some((k.strip_suffix(joiner)?.to_string(), *c)))
+            .collect();
+        if !sub.iter().any(|(_, c)| *c != Compound::Last) {
+            let count = u32::try_from(sub.len().max(1)).unwrap_or(u32::MAX);
+            rules.push(flexion::Rule {
+                ending: Cow::Owned(joiner.to_string()),
+                counts: Cow::Owned(vec![(Compound::Last, count)]),
+                regular: false,
+            });
             continue;
         }
-        let mut by = [0u32; 3];
-        for (k, c) in compounds {
-            if k.ends_with(joiner)
-                && let Some(slot) = by.get_mut(*c as usize)
-            {
-                *slot += 1;
-            }
+        let part = choose::learn(&sub, settings, |_, _| true);
+        for r in part.rules.into_owned() {
+            let mut ending = r.ending.into_owned();
+            ending.push(joiner);
+            rules.push(flexion::Rule {
+                ending: Cow::Owned(ending),
+                counts: r.counts,
+                regular: r.regular,
+            });
         }
-        let mut counts: Vec<(Compound, u32)> = [Compound::Last, Compound::Each, Compound::First]
-            .into_iter()
-            .zip(by)
-            .filter(|&(_, n)| n > 0)
-            .collect();
-        if counts.is_empty() {
-            counts.push((Compound::Last, 1));
-        } else {
-            counts.sort_by_key(|&(c, n)| (std::cmp::Reverse(n), c));
+        for (w, l) in part.exceptions.into_owned() {
+            let mut word = w.into_owned();
+            word.push(joiner);
+            exceptions.push((Cow::Owned(word), l));
         }
-        rules.push(flexion::Rule {
-            ending: Cow::Owned(s),
-            counts: Cow::Owned(counts),
-            regular: true,
-        });
     }
     rules.sort_by(|a, b| flexion::by_ending(&a.ending, &b.ending));
-    choice.rules = Cow::Owned(rules);
-    Some(choice)
+    exceptions.sort();
+    Some(flexion::Choice {
+        side: flexion::Side::End,
+        rules: Cow::Owned(rules),
+        exceptions: Cow::Owned(exceptions),
+    })
 }
 
 /// Where words that inflect their first part keep the rest, per cell (see
@@ -5867,20 +5871,35 @@ mod tests {
 
     #[test]
     fn compound_choice_keeps_space_and_hyphen_joiners_separate() {
-        let compounds = vec![
+        let s = Settings::default().smoothing;
+        // Imbalanced: 5 space-joined `Each` and 0 hyphenated -> hyphenated
+        // words must get 100% `Last` and zero `Each` probability.
+        let skewed: Vec<(String, Compound)> = ["se ", "me ", "te ", "nous ", "vous "]
+            .into_iter()
+            .map(|k| (k.to_string(), Compound::Each))
+            .collect();
+        let choice = learn_compounds(&skewed, Settings::default()).expect("compound choice");
+        let hy = choice.read("entre-", s, |_| true);
+        assert_eq!(hy.len(), 1);
+        assert_eq!(hy[0].value, Compound::Last);
+        assert!((hy[0].probability - 1.0).abs() < 1e-6);
+        assert_eq!(choice.read("se ", s, |_| true)[0].value, Compound::Each);
+
+        // Mixed imbalanced + exception invariance: every training word reads
+        // back to its own label.
+        let mixed = vec![
             ("se ".to_string(), Compound::Each),
-            ("sous-".to_string(), Compound::Last),
+            ("le ".to_string(), Compound::Each),
+            ("a-".to_string(), Compound::Last),
+            ("b-".to_string(), Compound::Last),
+            ("c-".to_string(), Compound::Each),
         ];
-        let choice = learn_compounds(&compounds, Settings::default()).expect("compound choice");
-        let pick = |key: &str| {
-            choice
-                .read(key, Settings::default().smoothing, |_| true)
-                .into_iter()
-                .next()
-                .map(|r| r.value)
-        };
-        assert_eq!(pick("entre-"), Some(Compound::Last));
-        assert_eq!(pick("me "), Some(Compound::Each));
+        let choice = learn_compounds(&mixed, Settings::default()).expect("mixed choice");
+        for (k, want) in &mixed {
+            assert_eq!(choice.read(k, s, |_| true)[0].value, *want, "key={k:?}");
+        }
+        assert_eq!(choice.read("entre-", s, |_| true)[0].value, Compound::Last);
+
         // When every compound is `Last`, no compound choice is emitted.
         assert!(
             learn_compounds(
