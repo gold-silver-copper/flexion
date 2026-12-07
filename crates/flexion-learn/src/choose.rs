@@ -189,7 +189,17 @@ fn collect_exceptions<'a, L: Label + Ord>(
     }
     let mut exceptions: Vec<(Cow<'a, str>, L)> = Vec::new();
     for (word, (values, word_stresses)) in by_word {
+        // Require the rules to predict `word` right under every observed stress
+        // tag AND without stress (`""`), so unaccented callers on known words
+        // do not regress when `CueKind::Stress` is active.
+        let plain_ok = word_stresses.contains(&"")
+            || choice
+                .read_cued_stressed(word, vowels, "", smoothing, |l| fits(word, l))
+                .first()
+                .map(|r| r.value)
+                == values.first().copied();
         let right = values.len() == 1
+            && plain_ok
             && word_stresses.iter().all(|&s| {
                 choice
                     .read_cued_stressed(word, vowels, s, smoothing, |l| fits(word, l))
@@ -350,6 +360,18 @@ fn select_cues<'a, L: Label + Hash + Ord>(
     const FOLDS: usize = 5;
     const WEIGHTS: [f32; 4] = [0.25, 0.5, 0.75, 1.0];
 
+    let has_stress = stresses.len() == examples.len() && {
+        let mut distinct: crate::HashSet<&str> = crate::HashSet::default();
+        for s in stresses {
+            if !s.is_empty() {
+                distinct.insert(s.as_str());
+                if distinct.len() >= 2 {
+                    break;
+                }
+            }
+        }
+        distinct.len() >= 2
+    };
     let folds: Vec<usize> = examples.iter().map(|(w, _)| fold_of(w)).collect();
     // Base 5-fold CV suffix models and per-example filtered log-distributions.
     let mut fold_train: [Vec<(String, L)>; FOLDS] = Default::default();
@@ -359,7 +381,7 @@ fn select_cues<'a, L: Label + Hash + Ord>(
         for (k, (bucket, s_bucket)) in fold_train.iter_mut().zip(&mut fold_stresses).enumerate() {
             if k != f {
                 bucket.push(ex.clone());
-                if !stresses.is_empty() {
+                if has_stress {
                     s_bucket.push(s.to_string());
                 }
             }
@@ -428,18 +450,6 @@ fn select_cues<'a, L: Label + Hash + Ord>(
         .collect();
 
     let mut accepted: Vec<Cue<'a, L>> = Vec::new();
-    let has_stress = stresses.len() == examples.len() && {
-        let mut distinct: crate::HashSet<&str> = crate::HashSet::default();
-        for s in stresses {
-            if !s.is_empty() {
-                distinct.insert(s.as_str());
-                if distinct.len() >= 2 {
-                    break;
-                }
-            }
-        }
-        distinct.len() >= 2
-    };
     let mut kinds: Vec<CueKind> = Vec::with_capacity(4);
     if has_stress {
         kinds.push(CueKind::Stress);
@@ -785,6 +795,32 @@ mod tests {
         assert_eq!(
             s.read_cued_stressed("#xamos", vowels, "a2", 2.0, |_| true)[0].value,
             1
+        );
+        // Known training word retains its class even when stress is omitted.
+        assert_eq!(s.read_cued("#abataos", vowels, 2.0, |_| true)[0].value, 1);
+
+        // Mismatched `stresses` length gracefully skips Stress cue without panicking.
+        let short_tags = vec!["a0".to_string(), "a2".to_string()];
+        let m = learn_cued(
+            &st_examples,
+            vowels,
+            &short_tags,
+            Settings::default(),
+            |_, _| true,
+        );
+        assert!(!m.cues.iter().any(|q| q.kind == CueKind::Stress));
+
+        // Sparse stress tags (some folds have zero stressed training rows) do
+        // not panic.
+        let mut sparse_tags = vec![String::new(); st_examples.len()];
+        sparse_tags[0] = "a0".to_string();
+        sparse_tags[1] = "a2".to_string();
+        let _ = learn_cued(
+            &st_examples,
+            vowels,
+            &sparse_tags,
+            Settings::default(),
+            |_, _| true,
         );
 
         // Exact one-sided McNemar gate rejects 4-0 (p = 0.0625) and 39-25

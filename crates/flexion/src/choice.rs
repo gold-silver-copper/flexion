@@ -71,8 +71,8 @@ pub struct Cue<'a, L: Label> {
     /// to take effect).
     pub weight: f32,
     /// Rules over projected strings: sorted lexicographically for
-    /// [`CueKind::Start`] and by [`by_ending`] for [`CueKind::Cv`] and
-    /// [`CueKind::Vowels`].
+    /// [`CueKind::Start`] and by [`by_ending`] for [`CueKind::Cv`],
+    /// [`CueKind::Vowels`], and [`CueKind::Stress`].
     pub rules: Cow<'a, [Rule<'a, L>]>,
 }
 
@@ -223,8 +223,8 @@ pub struct Choice<'a, L: Label> {
     pub rules: Cow<'a, [Rule<'a, L>]>,
     /// Words the rules don't decide right, with what they are, sorted by word.
     pub exceptions: Cow<'a, [(Cow<'a, str>, L)]>,
-    /// Optional auxiliary cues (prefixes, CV skeleton, vowel tier) combined
-    /// with the main ending rules via weighted Bayes factors.
+    /// Optional auxiliary cues (prefixes, CV skeleton, vowel tier, lexical
+    /// stress) combined with the main ending rules via weighted Bayes factors.
     #[cfg_attr(feature = "serde", serde(default = "empty_cues"))]
     pub cues: Cow<'a, [Cue<'a, L>]>,
 }
@@ -917,46 +917,38 @@ mod tests {
             "{ratios:?}"
         );
 
-        // Stress cue biases predictions when stress is provided and is neutral
-        // when omitted or when a full-word literal rule matched.
-        let stress_choice = Choice {
-            side: Side::End,
-            rules: Cow::Owned(vec![Rule {
-                ending: "".into(),
-                counts: Cow::Owned(vec![(0u8, 50), (1u8, 50)]),
-                regular: true,
-            }]),
-            exceptions: Cow::Borrowed(&[]),
-            cues: Cow::Owned(vec![Cue {
-                kind: CueKind::Stress,
-                weight: 1.0,
-                rules: Cow::Owned(vec![
-                    Rule {
-                        ending: "".into(),
-                        counts: Cow::Owned(vec![(0, 50), (1, 50)]),
-                        regular: false,
-                    },
-                    Rule {
-                        ending: "0".into(),
-                        counts: Cow::Owned(vec![(0, 45), (1, 5)]),
-                        regular: false,
-                    },
-                    Rule {
-                        ending: "2".into(),
-                        counts: Cow::Owned(vec![(0, 5), (1, 45)]),
-                        regular: false,
-                    },
-                ]),
-            }]),
+        // Stress cue biases predictions when stress is provided (including
+        // 2-char accent-kind refinement `"a0"` vs `"b0"`), stays neutral via
+        // `read`/`read_cued` or empty stress, and yields to full-word literals.
+        let stress_choice: Choice<'static, u8> = crate::choice! {
+            rules {
+                "" => [0 50, 1 50] regular,
+            }
+            listed {}
+            cues {
+                Stress 1.0 {
+                    "" => [0 50, 1 50],
+                    "0" => [0 45, 1 5],
+                    "b0" => [0 2, 1 48],
+                    "2" => [0 5, 1 45],
+                },
+            }
         };
         assert_eq!(
             stress_choice.read_cued_stressed("#x", vowels, "a0", 2.0, |_| true)[0].value,
             0
         );
         assert_eq!(
+            stress_choice.read_cued_stressed("#x", vowels, "b0", 2.0, |_| true)[0].value,
+            1
+        );
+        assert_eq!(
             stress_choice.read_cued_stressed("#x", vowels, "a2", 2.0, |_| true)[0].value,
             1
         );
+        // Without stress (`read` / `read_cued`), the Stress cue abstains (50/50).
+        let unstressed = stress_choice.read_cued("#x", vowels, 2.0, |_| true);
+        assert!((unstressed[0].probability - 0.5).abs() < 1e-6);
         assert_eq!(
             stress_choice.cues[0].log_ratios("#x", vowels, "", "", 2.0, &[0, 1]),
             None

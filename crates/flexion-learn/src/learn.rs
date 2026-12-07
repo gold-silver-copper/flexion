@@ -1130,19 +1130,25 @@ fn untie(grammar: &mut Grammar<'_, u16, u16, u8>, words: &[Word]) {
             return false;
         }
         let stress_tag = flexion::stress_tag(&g.orthography, word, stress);
-        let ruled = rules
-            .read_cued_stressed(
-                anchored,
-                g.orthography.vowels,
-                &stress_tag,
-                g.smoothing,
-                |_| true,
-            )
-            .first()
-            .map(|r| r.value);
-        ruled.is_some_and(|q| {
-            q != *p && g.built_as(word, usize::from(q)) == g.built_as(word, usize::from(*p))
-        })
+        let pred = |s: &str| {
+            rules
+                .read_cued_stressed(anchored, g.orthography.vowels, s, g.smoothing, |_| true)
+                .first()
+                .map(|r| r.value)
+        };
+        let matches_p = |q: u16| {
+            q == *p || g.built_as(word, usize::from(q)) == g.built_as(word, usize::from(*p))
+        };
+        let stressed = pred(&stress_tag);
+        let plain = if stress_tag.is_empty() {
+            stressed
+        } else {
+            pred("")
+        };
+        match (stressed, plain) {
+            (Some(qs), Some(qp)) => (qs != *p || qp != *p) && matches_p(qs) && matches_p(qp),
+            _ => false,
+        }
     });
     let mut keep = tied.into_iter().map(|t| !t);
     grammar
