@@ -349,10 +349,12 @@ struct Pool<'w> {
 }
 
 /// The harmony laws, and the paradigms with their class letters (those
-/// then alike merged) and the assignment.
+/// then alike merged) and the assignment. Only class-letter reservation
+/// looks beyond the discovery words to the full corpus.
 pub(super) fn learn<'s>(
     orthography: &Orthography<'_>,
     words: &[Word<'_>],
+    full_words: &[Word<'_>],
     paradigms: Vec<Paradigm<'s>>,
     assignment: Vec<u16>,
 ) -> (Vec<Law>, Vec<Paradigm<'s>>, Vec<u16>) {
@@ -766,7 +768,7 @@ pub(super) fn learn<'s>(
     // The class letters: a letter of the class written as a capital (the
     // commonest first), or another Latin capital, none a word writes. A
     // class with none left is no class.
-    let mut used: BTreeSet<char> = words
+    let mut used: BTreeSet<char> = full_words
         .iter()
         .flat_map(|w| {
             w.letters
@@ -1319,7 +1321,8 @@ mod tests {
             paradigm("kylä", "~\t~ssä\t~lleen|~llensä\t"),
         ];
         let assignment: Vec<u16> = lexicon.iter().map(|w| w.2).collect();
-        let (laws, paradigms, assignment) = learn(&orthography, &words, paradigms, assignment);
+        let (laws, paradigms, assignment) =
+            learn(&orthography, &words, &words, paradigms, assignment);
         assert!(!laws.is_empty());
         let tables: Vec<&str> = paradigms.iter().map(|p| p.table.as_ref()).collect();
         assert_eq!(tables, ["~\t~ssA\t~lleen|~llensA\t"]);
