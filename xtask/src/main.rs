@@ -155,8 +155,12 @@ fn run() -> Result<(), String> {
             return Err(format!("sig23: unexpected argument {stray}"));
         }
         let path = |f: &str| flag(f).map(PathBuf::from);
-        let (w, c) = (switch("--wiktionary"), switch("--combine"));
-        return sig23::run(name, path("--train"), path("--dev"), path("--out"), w, c);
+        let (w, c, d) = (
+            switch("--wiktionary"),
+            switch("--combine"),
+            switch("--diagnose"),
+        );
+        return sig23::run(name, path("--train"), path("--dev"), path("--out"), w, c, d);
     }
     let lang = flexion_configs::by_name(name).ok_or(format!("no language {name}"))?;
     let percent = |f: &str, default: u8| {

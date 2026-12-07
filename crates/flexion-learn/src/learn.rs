@@ -259,8 +259,7 @@ pub fn learn<'s>(
     // are the grammar of their parts, not paradigms of their own.
     let compounds: Vec<(String, Compound)> = words.iter().filter_map(compound).collect();
     let kept = kept_rest(words, shape.cells);
-    let compound_choice =
-        (!compounds.is_empty()).then(|| choose::learn(&compounds, settings, |_, _| true));
+    let compound_choice = learn_compounds(&compounds, settings);
     let parted: crate::HashSet<&str> = words
         .iter()
         .filter(|w| compound(w).is_some_and(|c| c.1 != Compound::Last))
@@ -1395,6 +1394,55 @@ fn compound(w: &Word) -> Option<(String, Compound)> {
     // Keyed with what joins the parts: words joined by a space and by a
     // hyphen choose apart (French `pommes de terre`, `coupe-coupe`).
     Some((format!("{first_key}{joiner}"), how))
+}
+
+/// Rules choosing how a word written in parts inflects, keyed by its first
+/// part plus joiner (`-` or ` `). Ensures each joiner always has its own
+/// 1-character rule so a space-separated phrase (e.g. reflexive `se regarder`)
+/// never leaks `Compound::Each` into hyphenated compounds (`entre-louer`), or
+/// vice versa, on sparse corpora.
+fn learn_compounds<'a>(
+    compounds: &[(String, Compound)],
+    settings: Settings,
+) -> Option<flexion::Choice<'a, Compound>> {
+    if !compounds.iter().any(|(_, c)| *c != Compound::Last) {
+        return None;
+    }
+    let mut choice = choose::learn(compounds, settings, |_, _| true);
+    let mut rules = choice.rules.into_owned();
+    for joiner in ['-', ' '] {
+        let mut s = String::with_capacity(1);
+        s.push(joiner);
+        if rules.iter().any(|r| r.ending.as_ref() == s) {
+            continue;
+        }
+        let mut by = [0u32; 3];
+        for (k, c) in compounds {
+            if k.ends_with(joiner)
+                && let Some(slot) = by.get_mut(*c as usize)
+            {
+                *slot += 1;
+            }
+        }
+        let mut counts: Vec<(Compound, u32)> = [Compound::Last, Compound::Each, Compound::First]
+            .into_iter()
+            .zip(by)
+            .filter(|&(_, n)| n > 0)
+            .collect();
+        if counts.is_empty() {
+            counts.push((Compound::Last, 1));
+        } else {
+            counts.sort_by_key(|&(c, n)| (std::cmp::Reverse(n), c));
+        }
+        rules.push(flexion::Rule {
+            ending: Cow::Owned(s),
+            counts: Cow::Owned(counts),
+            regular: true,
+        });
+    }
+    rules.sort_by(|a, b| flexion::by_ending(&a.ending, &b.ending));
+    choice.rules = Cow::Owned(rules);
+    Some(choice)
 }
 
 /// Where words that inflect their first part keep the rest, per cell (see
@@ -5815,5 +5863,31 @@ mod tests {
         assert!(got.seen.iter().any(|s| s[1]), "seen={:?}", got.seen);
         assert!(got.grammar.paradigms.iter().any(|p| p.own(1).is_some()));
         assert_eq!(got.grammar.total_cells(), 2);
+    }
+
+    #[test]
+    fn compound_choice_keeps_space_and_hyphen_joiners_separate() {
+        let compounds = vec![
+            ("se ".to_string(), Compound::Each),
+            ("sous-".to_string(), Compound::Last),
+        ];
+        let choice = learn_compounds(&compounds, Settings::default()).expect("compound choice");
+        let pick = |key: &str| {
+            choice
+                .read(key, Settings::default().smoothing, |_| true)
+                .into_iter()
+                .next()
+                .map(|r| r.value)
+        };
+        assert_eq!(pick("entre-"), Some(Compound::Last));
+        assert_eq!(pick("me "), Some(Compound::Each));
+        // When every compound is `Last`, no compound choice is emitted.
+        assert!(
+            learn_compounds(
+                &[("sous-".to_string(), Compound::Last)],
+                Settings::default()
+            )
+            .is_none()
+        );
     }
 }

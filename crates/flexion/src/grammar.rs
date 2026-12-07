@@ -923,9 +923,48 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             };
             inflections = self.inflections(&word.letters, &key, &none);
         }
+        // If no paradigm fit the word's exact letters (e.g. a Spanish `-ír`
+        // verb when training only saw `-ir`), try matching paradigm lemmas
+        // ignoring non-spacing combining marks before falling back to fitless.
+        if inflections.is_empty() {
+            let base_char = |c: char| {
+                use unicode_normalization::UnicodeNormalization;
+                c.nfd().next().unwrap_or(c)
+            };
+            let mut end_key = String::with_capacity(1 + key.len());
+            end_key.push(WORD_END);
+            end_key.push_str(&key);
+            let fits = |p: P| {
+                self.paradigms.get(p.index()).is_some_and(|par| {
+                    pattern::bind_by(par.lemma.as_ref(), &word.letters, |a, b| {
+                        base_char(a) == base_char(b)
+                    })
+                    .is_some()
+                })
+            };
+            for reading in self.paradigm.read(&end_key, self.smoothing, fits) {
+                let Some(paradigm) = self.paradigms.get(reading.value.index()) else {
+                    continue;
+                };
+                if let Some(stems) =
+                    pattern::bind_by(paradigm.lemma.as_ref(), &word.letters, |a, b| {
+                        base_char(a) == base_char(b)
+                    })
+                {
+                    inflections.push(Inflection {
+                        reading: Reading {
+                            status: Status::Unsettled,
+                            ..reading
+                        },
+                        paradigm,
+                        stems,
+                    });
+                }
+            }
+        }
         // A word no paradigm's lemma fits (Greek `ἵ`, one letter; Russian
-        // `так` among adverbs in `-о`): the commonest paradigm's forms, the
-        // word its one stem, unsure. Every word has every form; its lemma's
+        // `так` among adverbs in `-о`): the commonest 1-stem paradigm's forms,
+        // the word its one stem, unsure. Every word has every form; its lemma's
         // own is the word.
         let fitless = inflections.is_empty();
         if fitless
@@ -933,7 +972,13 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 .paradigms
                 .iter()
                 .enumerate()
-                .max_by_key(|(i, p)| (p.words, std::cmp::Reverse(*i)))
+                .max_by_key(|(i, p)| {
+                    (
+                        pattern::pieces(p.lemma.as_ref()) == 1,
+                        p.words,
+                        std::cmp::Reverse(*i),
+                    )
+                })
                 .and_then(|(i, p)| Some((P::from_index(i)?, p)))
         {
             inflections.push(Inflection {
@@ -2922,5 +2967,62 @@ mod tests {
         };
         assert_eq!(first("так", 0), Some("Так".to_string()));
         assert_eq!(first("так", 1), Some("Такее".to_string()));
+    }
+
+    #[test]
+    fn fitless_matches_base_marks_and_prefers_single_stem_paradigm() {
+        // Commonest paradigm has 2 stem pieces (`~a~ar`); a 1-piece `-ir`
+        // paradigm is rarer.
+        let p_two = Paradigm {
+            name: Cow::Borrowed("hablar"),
+            words: 100,
+            stems: Cow::Borrowed(""),
+            lemma: Cow::Borrowed("~a~ar"),
+            parent: None,
+            reads: None,
+            affix: None,
+            table: Cow::Borrowed("~a~ar\t~a~arían\t"),
+            inherent: Cow::Borrowed(&[]),
+        };
+        let p_one = Paradigm {
+            name: Cow::Borrowed("vivir"),
+            words: 10,
+            stems: Cow::Borrowed(""),
+            lemma: Cow::Borrowed("~ir"),
+            parent: None,
+            reads: None,
+            affix: None,
+            table: Cow::Borrowed("~ir\t~irían\t"),
+            inherent: Cow::Borrowed(&[]),
+        };
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            orthography: Orthography {
+                lowercase: true,
+                vowels: "aeiouáéíóú",
+                ..Orthography::default()
+            },
+            paradigms: Cow::Owned(vec![p_two, p_one]),
+            paradigm: Choice {
+                side: Side::End,
+                rules: Cow::Owned(vec![crate::choice::Rule {
+                    ending: "".into(),
+                    counts: Cow::Owned(vec![(0, 100), (1, 10)]),
+                    regular: true,
+                }]),
+                exceptions: Cow::Borrowed(&[]),
+            },
+            ..Grammar::bare(2)
+        };
+        let first = |w: &str, cell: usize| {
+            g.candidates(w, cell, &Known::default())
+                .into_iter()
+                .next()
+                .map(|c| c.form)
+        };
+        // `sonreír` matches `~ir` when combining marks are ignored.
+        assert_eq!(first("sonreír", 1), Some("sonreirían".to_string()));
+        // A word matching no paradigm at all prefers the 1-piece paradigm over
+        // the more common 2-piece paradigm (never duplicating the stem).
+        assert_eq!(first("zzz", 1), Some("zzzirían".to_string()));
     }
 }

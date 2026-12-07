@@ -291,13 +291,16 @@ fn right(answer: Option<&str>, gold: &str) -> bool {
 struct Learned<'s> {
     cells: BTreeMap<String, usize>,
     grammar: flexion::Grammar<'s, u16, u16, u8>,
+    laws: Vec<flexion_learn::laws::Law>,
 }
 
 /// `cargo xtask sig23 <code>`: train on `train` (default
 /// `~/.cache/flexion/sigmorphon2023/<code>.trn`), score on `dev` (default
 /// `<code>.dev` there), the rows' answers written to `out` if given. With
 /// `wiktionary`, also score system W from the Wiktionary cache, and with
-/// `combine` system C.
+/// `combine` system C. With `diagnose`, print grammar anatomy and a class vs
+/// build error census for System B.
+#[allow(clippy::too_many_arguments)]
 pub fn run(
     code: &str,
     train: Option<PathBuf>,
@@ -305,6 +308,7 @@ pub fn run(
     out: Option<PathBuf>,
     wiktionary: bool,
     combine: bool,
+    diagnose: bool,
 ) -> Result<(), String> {
     if combine && !wiktionary {
         return Err("--combine needs --wiktionary".into());
@@ -408,6 +412,9 @@ pub fn run(
         }
     };
     report("B", &b);
+    if diagnose {
+        diagnose_b(orthography, &learned, &queries, &golds);
+    }
     let w_mapped = wiktionary
         .then(|| {
             let scored = queries.iter().map(|q| q.0);
@@ -620,8 +627,146 @@ fn learn_part<'s>(
         closed: false,
         stated_length: "",
     };
-    let grammar = learn::learn(orthography, &shape, &entries, choose::Settings::default()).grammar;
-    Ok(Learned { cells, grammar })
+    let out = learn::learn(orthography, &shape, &entries, choose::Settings::default());
+    Ok(Learned {
+        cells,
+        grammar: out.grammar,
+        laws: out.laws,
+    })
+}
+
+fn diagnose_b(
+    orthography: flexion::Orthography<'_>,
+    learned: &BTreeMap<&str, Learned<'_>>,
+    inputs: &[Query<'_>],
+    golds: &[String],
+) {
+    use flexion_learn::measure::unmarked;
+    for (part, l) in learned {
+        let g = &l.grammar;
+        let prefixes: Vec<&str> = g
+            .prefixes
+            .as_ref()
+            .map(|p| p.prefixes.iter().map(|x| x.letters.as_ref()).collect())
+            .unwrap_or_default();
+        println!(
+            "  [diag {part}] paradigms={} rules={} laws={} relations={} compounds={} heads={} accent={} marks={} prefixes={:?}",
+            g.paradigms.len(),
+            g.paradigm.rules.len(),
+            l.laws.len(),
+            g.relations.len(),
+            g.compound.as_ref().map_or(0, |c| c.rules.len()),
+            g.heads.words.len(),
+            g.accent.is_some(),
+            g.marks.is_some(),
+            prefixes,
+        );
+    }
+    let known = flexion::Known {
+        forms: &[],
+        inherent: &[],
+        full: true,
+    };
+    let mut tables: BTreeMap<(&str, &str), Vec<Vec<flexion::Candidate<'_>>>> = BTreeMap::new();
+    let mut built_all: BTreeMap<(&str, &str), Vec<Vec<Vec<String>>>> = BTreeMap::new();
+    let (mut top1, mut top3, mut among, mut any_p) = (0usize, 0usize, 0usize, 0usize);
+    let (mut unseen, mut in_top3, mut in_cand, mut in_other_p) = (0usize, 0usize, 0usize, 0usize);
+    let (mut marks_only, mut accent_only, mut build_gap) = (0usize, 0usize, 0usize);
+    let mut gap_samples: Vec<(String, String, String, String)> = Vec::new();
+    let mut class_samples: Vec<(String, String, String, String, usize)> = Vec::new();
+    for (&(lemma, bundle, raw), gold) in inputs.iter().zip(golds) {
+        let part = bundle.part.as_str();
+        let Some(l) = learned.get(part) else {
+            unseen += 1;
+            continue;
+        };
+        let Some(&at) = l.cells.get(&bundle.canonical) else {
+            unseen += 1;
+            continue;
+        };
+        let table = tables
+            .entry((part, lemma))
+            .or_insert_with(|| l.grammar.table(lemma, &known));
+        let cands = table.get(at).map_or(&[][..], Vec::as_slice);
+        let gold_nfc = nfc(gold);
+        let rank = cands.iter().position(|c| nfc(&c.form) == gold_nfc);
+        let first = cands.first().map_or("", |c| c.form.as_str());
+        match rank {
+            Some(0) => {
+                top1 += 1;
+                top3 += 1;
+                among += 1;
+                any_p += 1;
+            }
+            Some(r) => {
+                if r < 3 {
+                    top3 += 1;
+                    in_top3 += 1;
+                } else {
+                    in_cand += 1;
+                }
+                among += 1;
+                any_p += 1;
+                if class_samples.len() < 8 {
+                    class_samples.push((
+                        lemma.to_string(),
+                        raw.to_string(),
+                        gold_nfc,
+                        first.to_string(),
+                        r,
+                    ));
+                }
+            }
+            None => {
+                let forms_by_p = built_all.entry((part, lemma)).or_insert_with(|| {
+                    (0..l.grammar.paradigms.len())
+                        .map(|p| l.grammar.built_as(lemma, p))
+                        .collect()
+                });
+                let found_p = forms_by_p.iter().any(|tbl| {
+                    tbl.get(at)
+                        .is_some_and(|fs| fs.iter().any(|f| nfc(f) == gold_nfc))
+                });
+                if found_p {
+                    any_p += 1;
+                    in_other_p += 1;
+                } else if unmarked(&orthography, first) == unmarked(&orthography, &gold_nfc) {
+                    marks_only += 1;
+                } else if orthography.read(first).letters == orthography.read(&gold_nfc).letters {
+                    accent_only += 1;
+                } else {
+                    build_gap += 1;
+                    if gap_samples.len() < 8 {
+                        gap_samples.push((
+                            lemma.to_string(),
+                            raw.to_string(),
+                            gold_nfc,
+                            first.to_string(),
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    let rows = golds.len();
+    let errs = rows.saturating_sub(top1);
+    let class_errs = in_top3 + in_cand + in_other_p;
+    println!(
+        "  [oracle] top1={top1} ({:.1}%) | top3={top3} ({:.1}%) | among={among} ({:.1}%) | any_paradigm={any_p} ({:.1}%)",
+        100.0 * top1 as f64 / rows as f64,
+        100.0 * top3 as f64 / rows as f64,
+        100.0 * among as f64 / rows as f64,
+        100.0 * any_p as f64 / rows as f64,
+    );
+    println!(
+        "  [errors={errs}] CLASS={class_errs} (in_top3={in_top3}, in_cand={in_cand}, other_paradigm={in_other_p}) | MARKS={marks_only} | ACCENT={accent_only} | BUILD_GAP={build_gap} | UNSEEN={unseen}"
+    );
+    for (lem, raw, g, ours, r) in class_samples.iter().take(3) {
+        println!("    class(rank {r}): {lem} [{raw}] want {g} got {ours}");
+    }
+    for (lem, raw, g, ours) in gap_samples.iter().take(3) {
+        println!("    build_gap:      {lem} [{raw}] want {g} got {ours}");
+    }
 }
 
 #[cfg(test)]
