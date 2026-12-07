@@ -171,6 +171,105 @@ impl Relation<'_> {
             .map(|(f, at, _)| (f, at))
     }
 
+    /// Bind `form` against a change's `old` pattern. When `laws` are given,
+    /// an uppercase class letter in `old` (e.g. `~mEk`) matches a non-uppercase
+    /// letter in `form`, and rendering `old` back through `laws` must reproduce
+    /// `form` verbatim — preventing non-member letters or literal uppercase
+    /// prefixes from falsely matching.
+    pub fn bind_old<'w>(
+        old: &str,
+        form: &'w str,
+        laws: Option<&sound_law::Program<'_>>,
+    ) -> Option<Stems<'w>> {
+        let class =
+            |a: char, b: char| a == b || (laws.is_some() && b.is_uppercase() && !a.is_uppercase());
+        let stems = pattern::bind_by(old, form, class)?;
+        if let Some(laws) = laws
+            && old.chars().any(char::is_uppercase)
+            && pattern::unmarked(&laws.apply(&pattern::fill_marked(old, &stems))).0 != form
+        {
+            return None;
+        }
+        Some(stems)
+    }
+
+    /// Which changes in `olds` (by index, up to `u16::MAX + 1`) are eligible
+    /// for `form` under rule-based selection: those matching `form` via
+    /// [`Relation::bind_old`] with the longest prefix before `~`, and among
+    /// 2-piece stem-internal patterns sharing outer `(head, tail)`, those
+    /// matching the rightmost (closest to the ending) stem letter.
+    pub fn fits<'s>(
+        olds: impl IntoIterator<Item = &'s str>,
+        form: &str,
+        laws: Option<&sound_law::Program<'_>>,
+    ) -> Vec<bool> {
+        Self::fit_changes(olds, form, laws).1
+    }
+
+    fn fit_changes<'s, 'w>(
+        olds: impl IntoIterator<Item = &'s str>,
+        form: &'w str,
+        laws: Option<&sound_law::Program<'_>>,
+    ) -> (Vec<Option<Stems<'w>>>, Vec<bool>) {
+        type Meta<'s> = (usize, Option<(&'s str, &'s str, usize)>);
+        let mut stems_by: Vec<Option<Stems<'w>>> = Vec::new();
+        let mut meta: Vec<Option<Meta<'s>>> = Vec::new();
+        let mut longest: Option<usize> = None;
+        for old in olds.into_iter().take(usize::from(u16::MAX) + 1) {
+            let Some(stems) = Self::bind_old(old, form, laws) else {
+                stems_by.push(None);
+                meta.push(None);
+                continue;
+            };
+            let clean = old.strip_suffix(pattern::ALTERNATES).unwrap_or(old);
+            let head = clean.split('~').next().unwrap_or("");
+            let pref = head.len();
+            longest = Some(longest.map_or(pref, |l| l.max(pref)));
+            let two = if stems.len() == 2 {
+                let tail = clean.rsplit('~').next().unwrap_or("");
+                let mid = clean
+                    .strip_prefix(head)
+                    .and_then(|s| s.strip_prefix('~'))
+                    .and_then(|s| s.strip_suffix(tail))
+                    .and_then(|s| s.strip_suffix('~'))
+                    .unwrap_or("");
+                (!mid.is_empty() && !mid.chars().any(char::is_whitespace)).then(|| {
+                    let span = stems.get(1).map_or(usize::MAX, |s| s.chars().count());
+                    (head, tail, span)
+                })
+            } else {
+                None
+            };
+            stems_by.push(Some(stems));
+            meta.push(Some((pref, two)));
+        }
+        let mut min_span: std::collections::BTreeMap<(&str, &str), usize> =
+            std::collections::BTreeMap::new();
+        for &(pref, two) in meta.iter().flatten() {
+            if Some(pref) == longest
+                && let Some((head, tail, span)) = two
+            {
+                min_span
+                    .entry((head, tail))
+                    .and_modify(|m| *m = (*m).min(span))
+                    .or_insert(span);
+            }
+        }
+        let eligible: Vec<bool> = meta
+            .into_iter()
+            .map(|entry| {
+                let Some((pref, two)) = entry else {
+                    return false;
+                };
+                if Some(pref) != longest {
+                    return false;
+                }
+                two.is_none_or(|(head, tail, span)| min_span.get(&(head, tail)) == Some(&span))
+            })
+            .collect();
+        (stems_by, eligible)
+    }
+
     /// The forms `form` gives (its letters), each with where its change
     /// starts and how likely it is: the change's new ending put where the
     /// old one was; one that writes a class letter (a capital, `~Im`), or a
@@ -182,46 +281,18 @@ impl Relation<'_> {
         smoothing: f32,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Vec<(String, usize, f32)> {
-        let class =
-            |a: char, b: char| a == b || (laws.is_some() && b.is_uppercase() && !a.is_uppercase());
-        // Each change a reading can name (a `u16`) that fits the form: how
-        // much of its start it says, and for 2-piece patterns (`~a~ir` vs
-        // `~u~ir`), the outer `(head, tail)` and distance from the changed
-        // stem letter to the ending (`stems[1]` char length) so the closer
-        // (rightmost) stem vowel wins over an earlier syllable.
-        type Fit<'s> = (usize, Option<(&'s str, &'s str, usize)>);
-        let fitting: Vec<Option<Fit<'_>>> = (self.changes.iter())
-            .take(usize::from(u16::MAX) + 1)
-            .map(|(old, _)| {
-                let stems = pattern::bind_by(old, form, class)?;
-                let head = old.split('~').next().unwrap_or("");
-                let two = if stems.len() == 2 {
-                    let tail = old.rsplit('~').next().unwrap_or("");
-                    let span = stems.get(1).map_or(usize::MAX, |s| s.chars().count());
-                    Some((head, tail, span))
-                } else {
-                    None
-                };
-                Some((head.len(), two))
-            })
-            .collect();
-        // Of the changes fitting the form, those saying most of its start,
-        // and among 2-piece patterns with the same outer `(head, tail)`, those
-        // matching the rightmost (closest) stem letter.
-        let longest = fitting.iter().flatten().map(|&(p, _)| p).max();
+        let (stems_by, eligible) =
+            Self::fit_changes(self.changes.iter().map(|(old, _)| old.as_ref()), form, laws);
+        // Attested whole-word exceptions only require structural binding so a
+        // leftward 2-piece shift is not vetoed by a closer rightward pattern.
+        let listed: Vec<u16> = self.change.iter().flat_map(|c| c.listed(form)).collect();
         let fits = |c: u16| {
-            let Some((pref, two)) = fitting.get(usize::from(c)).copied().flatten() else {
-                return false;
-            };
-            if Some(pref) != longest {
-                return false;
+            let i = usize::from(c);
+            if listed.contains(&c) {
+                stems_by.get(i).is_some_and(Option::is_some)
+            } else {
+                eligible.get(i).copied().unwrap_or(false)
             }
-            let Some((h, t, span)) = two else {
-                return true;
-            };
-            !fitting.iter().flatten().any(|&(p, other)| {
-                p == pref && other.is_some_and(|(oh, ot, ospan)| oh == h && ot == t && ospan < span)
-            })
         };
         let readings = self
             .change
@@ -229,17 +300,12 @@ impl Relation<'_> {
             .flat_map(|c| c.read(form, smoothing, fits));
         let out: Vec<(String, usize, f32)> = readings
             .filter_map(|r| {
-                let (old, new) = self.changes.get(usize::from(r.value))?;
-                let stems = pattern::bind_by(old, form, class)?;
+                let (_, new) = self.changes.get(usize::from(r.value))?;
+                let stems = stems_by.get(usize::from(r.value))?.as_ref()?;
                 let lawful = |c: char| c.is_uppercase() || c == pattern::FRONT;
                 let (told, at) = match laws.filter(|_| new.chars().any(lawful)) {
-                    None => (
-                        pattern::fill(new, &stems),
-                        pattern::ending_start(new, &stems),
-                    ),
-                    Some(laws) => {
-                        pattern::unmarked(&laws.apply(&pattern::fill_marked(new, &stems)))
-                    }
+                    None => (pattern::fill(new, stems), pattern::ending_start(new, stems)),
+                    Some(laws) => pattern::unmarked(&laws.apply(&pattern::fill_marked(new, stems))),
                 };
                 Some((told, at, r.probability))
             })
@@ -652,8 +718,9 @@ mod tests {
         .ok();
         assert_eq!(harmonized.sources("kele", 2.0, laws.as_ref()), ["kel"]);
 
-        // Harmonized `old` pattern (`~mEk` -> `~Iyor`) applies and inverts
-        // cleanly across both back and front stems.
+        // Harmonized `old` pattern (`~mAk` -> `~A`) applies and inverts
+        // cleanly across both front and back stems, while rejecting non-member
+        // letters (`gelmxk`, `pamuk`) that do not round-trip through `laws`.
         let harm_old = Relation {
             cell: 1,
             from: Cow::Borrowed(&[0]),
@@ -676,10 +743,55 @@ mod tests {
             Some("gele".to_string())
         );
         assert_eq!(harm_old.sources("gele", 2.0, laws.as_ref()), ["gelmek"]);
+        assert_eq!(
+            harm_old.told("kalmak", 2.0, laws.as_ref()).map(|t| t.0),
+            Some("kala".to_string())
+        );
+        assert_eq!(harm_old.sources("kala", 2.0, laws.as_ref()), ["kalmak"]);
+        assert_eq!(
+            harm_old.told("gelmxk", 2.0, laws.as_ref()).map(|t| t.0),
+            Some("gelmxk".to_string())
+        );
+        assert_eq!(
+            harm_old.told("pamuk", 2.0, laws.as_ref()).map(|t| t.0),
+            Some("pamuk".to_string())
+        );
+
+        // Literal uppercase prefix (`B~`) in a cased grammar with sound laws
+        // does not match lowercase words (`baum`), while still matching `Baum`.
+        let cased_prefix = Relation {
+            cell: 1,
+            from: Cow::Borrowed(&[0]),
+            changes: Cow::Owned(vec![
+                (Cow::Borrowed("B~"), Cow::Borrowed("B~en")),
+                (Cow::Borrowed("~"), Cow::Borrowed("~e")),
+            ]),
+            change: Some(Choice {
+                side: Side::End,
+                rules: Cow::Owned(vec![Rule {
+                    ending: "".into(),
+                    counts: Cow::Owned(vec![(0, 5), (1, 10)]),
+                    regular: true,
+                }]),
+                exceptions: Cow::Borrowed(&[]),
+                cues: Cow::Borrowed(&[]),
+            }),
+            listed: false,
+            analogy: None,
+        };
+        assert_eq!(
+            cased_prefix.told("baum", 2.0, laws.as_ref()).map(|t| t.0),
+            Some("baume".to_string())
+        );
+        assert_eq!(
+            cased_prefix.told("Baum", 2.0, laws.as_ref()).map(|t| t.0),
+            Some("Baumen".to_string())
+        );
 
         // Competing 2-piece patterns with the same outer `(head, tail)` prefer
         // the rightmost/closest stem letter (`subscribir` matches `~i~ir`,
-        // `stems[1] = "b"`, over `~u~ir`, `stems[1] = "bscrib"`).
+        // `stems[1] = "b"`, over `~u~ir`, `stems[1] = "bscrib"`), while an
+        // explicit whole-word exception can still select a leftward shift.
         let two_piece = Relation {
             cell: 1,
             from: Cow::Borrowed(&[0]),
@@ -694,7 +806,7 @@ mod tests {
                     counts: Cow::Owned(vec![(0, 50), (1, 10)]),
                     regular: true,
                 }]),
-                exceptions: Cow::Borrowed(&[]),
+                exceptions: Cow::Owned(vec![(Cow::Borrowed("fundirir"), 0)]),
                 cues: Cow::Borrowed(&[]),
             }),
             listed: false,
@@ -703,6 +815,11 @@ mod tests {
         assert_eq!(
             two_piece.told("subscribir", 2.0, None).map(|t| t.0),
             Some("subscríbame".to_string())
+        );
+        assert_eq!(two_piece.sources("subscríbame", 2.0, None), ["subscribir"]);
+        assert_eq!(
+            two_piece.told("fundirir", 2.0, None).map(|t| t.0),
+            Some("fúndirame".to_string())
         );
     }
 }
