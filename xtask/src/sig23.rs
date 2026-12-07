@@ -314,8 +314,18 @@ pub fn run(
         return Err("--combine needs --wiktionary".into());
     }
     let started = Instant::now();
-    let name = config(code).ok_or(format!("no SIGMORPHON 2023 language {code}"))?;
-    let lang = flexion_configs::by_name(name).ok_or(format!("no language {name}"))?;
+    let (name, lang) = match config(code) {
+        Some(name) => (
+            name,
+            Some(flexion_configs::by_name(name).ok_or(format!("no language {name}"))?),
+        ),
+        None => ("generic", None),
+    };
+    if wiktionary && lang.is_none() {
+        return Err(format!(
+            "--wiktionary requires a configured language ({code})"
+        ));
+    }
     let data = super::home().join(".cache/flexion/sigmorphon2023");
     let train = train.unwrap_or_else(|| data.join(format!("{code}.trn")));
     let dev = dev.unwrap_or_else(|| data.join(format!("{code}.dev")));
@@ -332,8 +342,8 @@ pub fn run(
         && (out.try_exists()).map_err(|e| format!("{}: {e}", out.display()))?
     {
         let mut protected = vec![ti, di];
-        if wiktionary {
-            for p in [super::cache(&lang), super::editors_file(&lang)] {
+        if wiktionary && let Some(lang) = &lang {
+            for p in [super::cache(lang), super::editors_file(lang)] {
                 if (p.try_exists()).map_err(|e| format!("{}: {e}", p.display()))? {
                     protected.push(identity(&p)?);
                 }
@@ -351,10 +361,18 @@ pub fn run(
         .unzip();
 
     // The language's spelling, without case folding: the task scores case
-    // exactly, and capitals are letters.
-    let mut spelling = lang.spelling.clone();
+    // exactly, and capitals are letters. Unconfigured languages infer their
+    // vowel inventory unsupervised from `.trn` lemmas (Sukhotin's algorithm).
+    let mut spelling = lang
+        .as_ref()
+        .map(|l| l.spelling.clone())
+        .unwrap_or_default();
     spelling.fold_case = false;
-    let script = script::Script::new(&spelling);
+    let mut script = script::Script::new(&spelling);
+    if spelling.vowels.is_empty() {
+        let inferred = script::infer_vowels(train.iter().map(|r| r.lemma.as_str()), false);
+        script = script.with_vowels(inferred);
+    }
     let orthography = script.orthography();
 
     // A cell's canonical tree names its part of speech too.
@@ -417,8 +435,9 @@ pub fn run(
     }
     let w_mapped = wiktionary
         .then(|| {
+            let lang = lang.as_ref().ok_or("no language config")?;
             let scored = queries.iter().map(|q| q.0);
-            wiktionary::run(&lang, super::load(&lang)?, &train_refs, &queries, scored)
+            wiktionary::run(lang, super::load(lang)?, &train_refs, &queries, scored)
         })
         .transpose()?;
     let w: Option<Vec<Option<String>>> =
@@ -435,7 +454,10 @@ pub fn run(
         report("W", w_ans);
     }
     let c = (w_mapped.filter(|_| combine))
-        .map(|(w, data)| combine::run(&lang, orthography, data, &train, &queries, &b, &w))
+        .map(|(w, data)| {
+            let lang = lang.as_ref().ok_or("no language config")?;
+            combine::run(lang, orthography, data, &train, &queries, &b, &w)
+        })
         .transpose()?;
     if let Some(c) = &c {
         let tc = Tally::of(c, &golds);
