@@ -227,7 +227,7 @@ fn fold_of(word: &str) -> usize {
 
 fn cue_settings_for(kind: CueKind, settings: Settings) -> Settings {
     match kind {
-        CueKind::Start | CueKind::Stress => settings.detail(),
+        CueKind::Start | CueKind::Stress | CueKind::Phrase => settings.detail(),
         CueKind::Cv | CueKind::Vowels => Settings {
             letter_bits: settings.letter_bits.max(0.5),
             ..settings
@@ -257,7 +257,7 @@ fn learn_cue_rules<'a, L: Label + Hash + Ord>(
             rules.sort_by(|a, b| a.ending.cmp(&b.ending));
             rules
         }
-        CueKind::Cv | CueKind::Vowels => {
+        CueKind::Cv | CueKind::Vowels | CueKind::Phrase => {
             let projected: Vec<(String, L)> = examples
                 .iter()
                 .map(|(w, l)| (project_cue(kind, w, vowels), *l))
@@ -449,10 +449,29 @@ fn select_cues<'a, L: Label + Hash + Ord>(
         .map(|(s, (_, gold))| top1_right(s, *gold))
         .collect();
 
+    let has_phrase = {
+        let mut single = false;
+        let mut multi = false;
+        for (w, _) in examples {
+            let plain = w.strip_prefix(flexion::WORD_END).unwrap_or(w);
+            if plain.chars().any(char::is_whitespace) {
+                multi = true;
+            } else {
+                single = true;
+            }
+            if single && multi {
+                break;
+            }
+        }
+        single && multi
+    };
     let mut accepted: Vec<Cue<'a, L>> = Vec::new();
-    let mut kinds: Vec<CueKind> = Vec::with_capacity(4);
+    let mut kinds: Vec<CueKind> = Vec::with_capacity(5);
     if has_stress {
         kinds.push(CueKind::Stress);
+    }
+    if has_phrase {
+        kinds.push(CueKind::Phrase);
     }
     kinds.push(CueKind::Start);
     if !vowels.is_empty() {
@@ -822,6 +841,30 @@ mod tests {
             Settings::default(),
             |_, _| true,
         );
+
+        // Single-word vowel-final words take 0, multi-word vowel-final phrases
+        // take 1, and consonant-final words (single or multi-word) take 2 ->
+        // `learn_cued` discovers `CueKind::Phrase`.
+        let mut ph_examples: Vec<(String, u8)> = Vec::new();
+        for stem in [
+            "bata", "kelo", "muri", "pase", "tolu", "naba", "dero", "fiki", "gome", "havu", "jipa",
+            "suto", "reka", "lomi", "vusa", "doni",
+        ] {
+            ph_examples.push((format!("#{stem}i"), 0));
+            ph_examples.push((format!("#foo {stem}i"), 1));
+            ph_examples.push((format!("#{stem}z"), 2));
+            ph_examples.push((format!("#foo {stem}z"), 2));
+        }
+        let ph = learn_cued(&ph_examples, vowels, &[], Settings::default(), |_, _| true);
+        assert!(
+            ph.cues.iter().any(|q| q.kind == CueKind::Phrase),
+            "cues={:?}",
+            ph.cues
+        );
+        assert_eq!(ph.read_cued("#xami", vowels, 2.0, |_| true)[0].value, 0);
+        assert_eq!(ph.read_cued("#bar xami", vowels, 2.0, |_| true)[0].value, 1);
+        assert_eq!(ph.read_cued("#xamz", vowels, 2.0, |_| true)[0].value, 2);
+        assert_eq!(ph.read_cued("#bar xamz", vowels, 2.0, |_| true)[0].value, 2);
 
         // Exact one-sided McNemar gate rejects 4-0 (p = 0.0625) and 39-25
         // (p = 0.0517), while accepting 5-0 (p = 0.03125) and 40-24 (p = 0.030).

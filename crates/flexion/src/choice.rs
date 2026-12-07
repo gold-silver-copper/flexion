@@ -19,6 +19,10 @@ pub enum CueKind {
     /// Lemma's written stress tag (see [`crate::stress_tag`]), read from the
     /// end (`"0"` ultima, `"2"` antepenult; `"a0"`/`"b0"` with accent kind).
     Stress,
+    /// Whether the lemma is a single word (`'s'`) or a multi-word phrase
+    /// (`'m'`), paired with its final consonant/vowel class (`'C'`/`'V'`) when
+    /// vowels are known (`"sV"`, `"mV"`, `"sC"`, `"mC"`), read from the end.
+    Phrase,
 }
 
 impl CueKind {
@@ -26,8 +30,21 @@ impl CueKind {
     pub const fn side(self) -> Side {
         match self {
             CueKind::Start => Side::Start,
-            CueKind::Cv | CueKind::Vowels | CueKind::Stress => Side::End,
+            CueKind::Cv | CueKind::Vowels | CueKind::Stress | CueKind::Phrase => Side::End,
         }
+    }
+}
+
+fn phrase_tag(word: &str, vowels: &str) -> &'static str {
+    let plain = word.strip_prefix(crate::WORD_END).unwrap_or(word);
+    let multi = plain.chars().any(char::is_whitespace);
+    match (multi, vowels.is_empty(), plain.chars().next_back()) {
+        (true, false, Some(c)) if vowels.contains(c) => "mV",
+        (true, false, Some(_)) => "mC",
+        (false, false, Some(c)) if vowels.contains(c) => "sV",
+        (false, false, Some(_)) => "sC",
+        (true, _, _) => "m",
+        (false, _, _) => "s",
     }
 }
 
@@ -57,6 +74,7 @@ pub fn project_cue(kind: CueKind, word: &str, vowels: &str) -> String {
             .filter(|&c| c == crate::WORD_END || vowels.contains(c))
             .collect(),
         CueKind::Stress => String::new(),
+        CueKind::Phrase => phrase_tag(word, vowels).to_string(),
     }
 }
 
@@ -105,6 +123,7 @@ impl<'a, L: Label> Cue<'a, L> {
         }
         let projected: Cow<'_, str> = match self.kind {
             CueKind::Stress => Cow::Borrowed(stress),
+            CueKind::Phrase => Cow::Borrowed(phrase_tag(word, vowels)),
             _ => Cow::Owned(project_cue(self.kind, word, vowels)),
         };
         let chain = Choice::chain_in(self.kind.side(), &self.rules, &projected);
@@ -134,6 +153,30 @@ impl<'a, L: Label> Cue<'a, L> {
                 }
                 let root = self.rules.iter().find(|r| r.ending.is_empty())?;
                 vec![root]
+            }
+            CueKind::Phrase => {
+                if decisive_ending.starts_with(crate::WORD_END)
+                    || decisive_ending.chars().any(char::is_whitespace)
+                {
+                    return None;
+                }
+                let base_proj = if !vowels.is_empty()
+                    && let Some(last) = decisive_ending.chars().next_back()
+                {
+                    if vowels.contains(last) { "V" } else { "C" }
+                } else {
+                    ""
+                };
+                if cue_decisive.ending.len() <= base_proj.len() {
+                    return None;
+                }
+                let bc = Choice::chain_in(self.kind.side(), &self.rules, base_proj);
+                if bc.is_empty() {
+                    let root = self.rules.iter().find(|r| r.ending.is_empty())?;
+                    vec![root]
+                } else {
+                    bc
+                }
             }
             CueKind::Cv | CueKind::Vowels => {
                 let base_proj = project_cue(self.kind, decisive_ending, vowels);
@@ -955,6 +998,55 @@ mod tests {
         );
         assert_eq!(
             stress_choice.cues[0].log_ratios("#x", vowels, "a2", "#x", 2.0, &[0, 1]),
+            None
+        );
+
+        // Phrase cue distinguishes single-word vs multi-word phrases conditioned
+        // on final C/V class, without corrupting consonant-final phrases and
+        // abstaining when the decisive literal already contains whitespace or `#`.
+        let phrase_choice: Choice<'static, u8> = crate::choice! {
+            rules {
+                "" => [0 50, 1 50, 2 100] regular,
+                "i" => [0 30, 1 30] regular,
+            }
+            listed {}
+            cues {
+                Phrase 1.0 {
+                    "" => [0 50, 1 50, 2 100],
+                    "C" => [2 100],
+                    "mC" => [2 20],
+                    "V" => [0 50, 1 50],
+                    "mV" => [0 2, 1 48],
+                    "sV" => [0 48, 1 2],
+                },
+            }
+        };
+        assert_eq!(
+            phrase_choice.read_cued("#disleksi", vowels, 2.0, |_| true)[0].value,
+            0
+        );
+        assert_eq!(
+            phrase_choice.read_cued("#belirtme hali", vowels, 2.0, |_| true)[0].value,
+            1
+        );
+        assert_eq!(
+            phrase_choice.read_cued("#kara tuz", vowels, 2.0, |_| true)[0].value,
+            2
+        );
+        // Subsumed when decisive ending is full-word (`#...`) or contains whitespace.
+        assert_eq!(
+            phrase_choice.cues[0].log_ratios(
+                "#belirtme hali",
+                vowels,
+                "",
+                " hali",
+                2.0,
+                &[0, 1, 2],
+            ),
+            None
+        );
+        assert_eq!(
+            phrase_choice.cues[0].log_ratios("#disleksi", vowels, "", "#disleksi", 2.0, &[0, 1, 2]),
             None
         );
     }
