@@ -145,18 +145,22 @@ pub fn left_out(
     }
     let folds: Vec<_> = folds.into_iter().collect();
     let run = |(key, words): &(Fold<'_>, Vec<usize>)| {
-        let rest: Vec<Lexeme> = every
+        let rest: Vec<crate::Entry> = every
             .iter()
             .filter(|l| fold(&l.key, by_tenth) != *key)
-            .cloned()
+            .map(Lexeme::to_entry)
             .collect();
         let learned = learn::learn(orthography, shape, &rest, settings);
-        let left: Vec<&Lexeme> = words.iter().filter_map(|&i| own.get(i).copied()).collect();
+        let left: Vec<crate::Entry> = words
+            .iter()
+            .filter_map(|&i| own.get(i).map(|l| l.to_entry()))
+            .collect();
+        let left_refs: Vec<&crate::Entry> = left.iter().collect();
         let outcomes = eval::outcomes(
             &learned.grammar,
             &orthography,
             stated,
-            &left,
+            &left_refs,
             Input::Headword,
             &learned.seen,
             |_| true,
@@ -245,7 +249,9 @@ pub fn build<'s>(
         // seen it.
         let mut evaluation = learned(&eval_marks, &training)?;
         let at = std::time::Instant::now();
-        let (sharpness, trust) = eval::fit_sharpness(&evaluation.grammar, &orthography, &dev);
+        let dev_entries: Vec<crate::Entry> = dev.iter().map(|l| l.to_entry()).collect();
+        let dev_refs: Vec<&crate::Entry> = dev_entries.iter().collect();
+        let (sharpness, trust) = eval::fit_sharpness(&evaluation.grammar, &orthography, &dev_refs);
         let sharpening = at.elapsed().as_secs_f64();
         let took = |l: &Learned<'_>| {
             let (secs, peak) = l.trace.total();
@@ -260,14 +266,17 @@ pub fn build<'s>(
             .iter()
             .filter(|l| eval::bucket(&l.key) == eval::TEST && l.source == 0)
             .collect();
+        let test_entries: Vec<crate::Entry> = test.iter().map(|l| l.to_entry()).collect();
+        let test_refs: Vec<&crate::Entry> = test_entries.iter().collect();
         let stated = script.stated_length.as_str();
-        let score = |input| eval::score(g, &orthography, stated, &test, input, &evaluation.seen);
+        let score =
+            |input| eval::score(g, &orthography, stated, &test_refs, input, &evaluation.seen);
         let full = score(Input::Full);
         let outcomes = eval::outcomes(
             g,
             &orthography,
             stated,
-            &test,
+            &test_refs,
             Input::Headword,
             &evaluation.seen,
             |_| true,
@@ -278,8 +287,9 @@ pub fn build<'s>(
         let features = (!part.inherent.is_empty()).then(|| score(Input::Features));
         let given = (1..=3).map(|k| score(Input::Given(k))).collect();
         // The floor learns from the same words as the grammar, every edition's.
-        let main: Vec<&Lexeme> = train.iter().collect();
-        let floored = eval::floor(&orthography, stated, &main, &test, g.lemma_cell);
+        let train_entries = crate::extract::to_entries(&train);
+        let main: Vec<&crate::Entry> = train_entries.iter().collect();
+        let floored = eval::floor(&orthography, stated, &main, &test_refs, g.lemma_cell);
         let (floor, floor_unseen) = eval::floor_shares(&outcomes, &floored);
         let against_floor =
             crate::measure::compare(&eval::against_floor(&outcomes, &floored, |_| true, false));
@@ -292,7 +302,7 @@ pub fn build<'s>(
                 true,
             )),
         });
-        let ceiling = eval::ceiling(&orthography, &test, &outcomes);
+        let ceiling = eval::ceiling(&orthography, &test_refs, &outcomes);
         let (on_training, new_root) = strata(&train, g, &test, &outcomes);
         let scoring = at.elapsed().as_secs_f64();
         let eval_took = took(&evaluation);
@@ -305,7 +315,7 @@ pub fn build<'s>(
         let by_entry = [Of::Own, Of::Form, Of::Spelling].map(|of| {
             Score::of_filtered(&outcomes, |o| test.get(o.word).is_some_and(|l| l.of == of))
         });
-        let phrases = Score::of(&eval::phrases(&outcomes, &test));
+        let phrases = Score::of(&eval::phrases(&outcomes, &test_refs));
         let cells = crate::cells::Cells::new(lang, part)?;
         let blocks: Vec<std::ops::Range<usize>> = cells
             .groups
@@ -326,11 +336,13 @@ pub fn build<'s>(
             .filter(|l| l.source == 0 && seen.insert(l.key.as_str()))
             .take(REPRODUCED)
             .collect();
+        let own_entries: Vec<crate::Entry> = own.iter().map(|l| l.to_entry()).collect();
+        let own_refs: Vec<&crate::Entry> = own_entries.iter().collect();
         let reproduced = eval::score(
             &shipped.grammar,
             &orthography,
             stated,
-            &own,
+            &own_refs,
             Input::Headword,
             &shipped.seen,
         );
@@ -359,7 +371,7 @@ pub fn build<'s>(
         } else {
             None
         };
-        let (all, filled, _) = eval::completion(&shipped.grammar, &own);
+        let (all, filled, _) = eval::completion(&shipped.grammar, &own_refs);
         let complete = (all, filled);
         #[allow(clippy::cast_precision_loss)]
         let irregular_share =

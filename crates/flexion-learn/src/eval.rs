@@ -2,7 +2,7 @@
 //! one tenth is never trained on and scored, and how well the stated
 //! probabilities match how often the answers are right is measured.
 
-use crate::extract::Lexeme;
+use crate::Entry;
 use crate::measure::{self, Kind};
 use flexion::Label;
 
@@ -206,7 +206,7 @@ impl Score {
     }
 
     /// Tally the outcomes `keep` selects (in word order, without copying).
-    pub(crate) fn of_filtered(outcomes: &[Outcome], keep: impl Fn(&Outcome) -> bool) -> Score {
+    pub fn of_filtered(outcomes: &[Outcome], keep: impl Fn(&Outcome) -> bool) -> Score {
         let mut s = Score::default();
         for run in word_runs(outcomes) {
             let (before_forms, before_right) = (s.forms, s.right);
@@ -331,7 +331,7 @@ pub fn same_form(orthography: &flexion::Orthography<'_>, a: &str, b: &str) -> bo
 
 /// The length one word's table states of each of its vowels, for a
 /// spelling that marks length both ways (`stated`: Greek macron and breve;
-/// see [`crate::spec::Spelling::stated_length`]): the length marks it
+/// see [`crate::script::Spelling::stated_length`]): the length marks it
 /// writes on the vowel in any of its forms (a circumflex reads as long),
 /// none where it leaves the vowel bare in every cell. A vowel is told by
 /// its letter and the two before it, marks aside, so that a stem's vowel is
@@ -476,7 +476,7 @@ pub fn score<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
     grammar: &flexion::Grammar<'_, P, A, F>,
     orthography: &flexion::Orthography<'_>,
     stated: &str,
-    lexemes: &[&Lexeme],
+    lexemes: &[&Entry],
     input: Input<'_>,
     seen: &[Vec<bool>],
 ) -> Score {
@@ -495,7 +495,7 @@ pub fn score<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
 /// cells `l` has forms in (the lemma's aside), those with the lowest hash
 /// of the word and the cell. None when the word has no more than `k` such
 /// cells (nothing would be left to score).
-pub fn given_cells(l: &Lexeme, k: usize, lemma_cell: Option<usize>) -> Option<Vec<usize>> {
+pub fn given_cells(l: &Entry, k: usize, lemma_cell: Option<usize>) -> Option<Vec<usize>> {
     let mut cells: Vec<(u64, usize)> = l
         .cells
         .iter()
@@ -534,7 +534,7 @@ pub fn typed_back(
 }
 
 /// Every form of a word's table.
-fn word_forms(l: &Lexeme) -> impl Iterator<Item = &str> {
+fn word_forms(l: &Entry) -> impl Iterator<Item = &str> {
     l.cells.iter().flatten().map(String::as_str)
 }
 
@@ -549,17 +549,17 @@ pub fn outcomes<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
     grammar: &flexion::Grammar<'_, P, A, F>,
     orthography: &flexion::Orthography<'_>,
     stated: &str,
-    lexemes: &[&Lexeme],
+    lexemes: &[&Entry],
     input: Input<'_>,
     seen: &[Vec<bool>],
     scored: impl Fn(usize) -> bool + Sync,
 ) -> Vec<Outcome> {
     // Words spelled alike, for the homographs: per key, the scored words.
-    let mut alike: crate::HashMap<&str, Vec<&Lexeme>> = crate::HashMap::default();
+    let mut alike: crate::HashMap<&str, Vec<&Entry>> = crate::HashMap::default();
     for l in lexemes {
         alike.entry(l.key.as_str()).or_default().push(l);
     }
-    let numbered: Vec<(usize, &&Lexeme)> = lexemes.iter().enumerate().collect();
+    let numbered: Vec<(usize, &&Entry)> = lexemes.iter().enumerate().collect();
     let each = crate::par::map(&numbered, |&(word, l)| {
         let mut out = Vec::new();
         let firsts: Vec<String> = l.cells.iter().filter_map(|f| f.first().cloned()).collect();
@@ -718,7 +718,7 @@ pub fn by_block(
 /// way of building it gave one.
 pub fn completion<P: Label, A: Label, F: Label>(
     grammar: &flexion::Grammar<'_, P, A, F>,
-    lexemes: &[&Lexeme],
+    lexemes: &[&Entry],
 ) -> (usize, usize, Vec<String>) {
     let known = flexion::Known::default();
     let mut gaps = Vec::new();
@@ -755,8 +755,8 @@ pub struct FloorOutcome {
 pub fn floor(
     orthography: &flexion::Orthography<'_>,
     stated: &str,
-    train: &[&Lexeme],
-    test: &[&Lexeme],
+    train: &[&Entry],
+    test: &[&Entry],
     lemma_cell: Option<usize>,
 ) -> Vec<FloorOutcome> {
     let letters = |s: &str| orthography.read(s).letters;
@@ -777,7 +777,7 @@ pub fn floor(
             .collect();
         let baseline =
             crate::baseline::Baseline::learn(forms.iter().map(|(l, f)| (*l, f.as_str())));
-        let asked: Vec<(usize, &&Lexeme, &String, &TableLength<'_>)> = test
+        let asked: Vec<(usize, &&Entry, &String, &TableLength<'_>)> = test
             .iter()
             .zip(&tests)
             .zip(&unstated)
@@ -877,7 +877,7 @@ pub fn floor_compatible(floor: &[FloorOutcome]) -> f64 {
 /// forms in a cell, only the commonest can be.
 pub fn ceiling(
     orthography: &flexion::Orthography<'_>,
-    lexemes: &[&Lexeme],
+    lexemes: &[&Entry],
     outcomes: &[Outcome],
 ) -> f64 {
     let mut counts: crate::HashMap<(String, usize), crate::HashMap<String, usize>> =
@@ -941,7 +941,7 @@ fn sharpened_top(
 pub fn fit_sharpness<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
     grammar: &flexion::Grammar<'_, P, A, F>,
     orthography: &flexion::Orthography<'_>,
-    words: &[&Lexeme],
+    words: &[&Entry],
 ) -> (f32, flexion::Trust) {
     // Every scored form's answers: (probability, right, status) each.
     // From the headword, excluding typed-back lemma cells as held-out scoring does.
@@ -1057,12 +1057,12 @@ pub const ORACLE_CELLS: usize = 100_000;
 /// words and cells), typed in full: letters only, as the floor.
 pub fn oracle<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
     grammar: &flexion::Grammar<'_, P, A, F>,
-    lexemes: &[&Lexeme],
+    lexemes: &[&Entry],
 ) -> Vec<Oracle> {
     let o = &grammar.orthography;
     let words = (ORACLE_CELLS / grammar.cells.max(1)).clamp(1, 1000);
     let step = lexemes.len().div_ceil(words).max(1);
-    let sample: Vec<(usize, &Lexeme)> = lexemes.iter().copied().enumerate().step_by(step).collect();
+    let sample: Vec<(usize, &Entry)> = lexemes.iter().copied().enumerate().step_by(step).collect();
     let known = flexion::Known {
         full: true,
         ..flexion::Known::default()
@@ -1147,7 +1147,7 @@ pub fn ties<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
 
 /// The outcomes whose right answer the dictionary writes as a phrase (with
 /// a space: the Latin perfect passive, `amātus sum`).
-pub fn phrases(outcomes: &[Outcome], lexemes: &[&Lexeme]) -> Vec<Outcome> {
+pub fn phrases(outcomes: &[Outcome], lexemes: &[&Entry]) -> Vec<Outcome> {
     outcomes
         .iter()
         .filter(|o| {

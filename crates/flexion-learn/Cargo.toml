@@ -1,0 +1,19 @@
+[package]
+name = "flexion-learn"
+version = "0.2.0"
+description = "Dataset-neutral morphological grammar learner and evaluator for flexion"
+publish = false
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+flexion = { workspace = true, features = ["serde"] }
+sound-law = { workspace = true, features = ["serde"] }
+serde = { workspace = true }
+unicode-normalization = { workspace = true }
+
+[lints]
+workspace = true

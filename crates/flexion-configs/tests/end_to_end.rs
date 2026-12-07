@@ -61,7 +61,7 @@ fn grammars<'s>(lang: &Language, script: &'s Script, data: &[PosData]) -> Vec<Le
             learn::learn(
                 script.orthography(),
                 &shape,
-                &d.lexemes,
+                &extract::to_entries(&d.lexemes),
                 Settings::default(),
             )
         })
@@ -172,7 +172,7 @@ fn a_word_beyond_the_words_learned_from_still_gives_its_dictionary_forms() {
     let learned = learn::learn(
         script.orthography(),
         &shape,
-        &d.lexemes,
+        &extract::to_entries(&d.lexemes),
         Settings::default(),
     );
     let g = &learned.grammar;

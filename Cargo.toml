@@ -11,6 +11,7 @@ rust-version = "1.88"
 
 [workspace.dependencies]
 flexion = { path = "crates/flexion", version = "0.2.0" }
+flexion-learn = { path = "crates/flexion-learn", version = "0.2.0" }
 flexion-train = { path = "crates/flexion-train", version = "0.2.0" }
 sound-law = { path = "crates/sound-law", version = "0.1.0" }
 sound-law-macros = { path = "crates/sound-law-macros", version = "0.1.0" }

@@ -481,7 +481,9 @@ fn training(d: &PosData, o: &TryOptions, lemma_cell: Option<usize>) -> Vec<Lexem
         .cloned()
         .map(|mut l| {
             if o.thin > 0 {
-                measure::thin(&mut l, o.thin, lemma_cell);
+                let mut e = l.to_entry();
+                measure::thin(&mut e, o.thin, lemma_cell);
+                l.cells = e.cells;
             }
             l
         })
@@ -495,7 +497,7 @@ fn training(d: &PosData, o: &TryOptions, lemma_cell: Option<usize>) -> Vec<Lexem
 fn held_cells(
     spec: &str,
     names: &[String],
-    train: &[Lexeme],
+    train: &[flexion_learn::Entry],
     lemma_cell: Option<usize>,
 ) -> Result<Vec<usize>, String> {
     if spec == "auto" || spec == "auto-all" {
@@ -711,7 +713,7 @@ fn try_tenth(
             );
         }
         let held = match &o.hold {
-            Some(spec) => held_cells(spec, &names, &train, shape.lemma_cell)?,
+            Some(spec) => held_cells(spec, &names, &extract::to_entries(&train), shape.lemma_cell)?,
             None => Vec::new(),
         };
         if !held.is_empty() {
@@ -736,15 +738,16 @@ fn try_tenth(
         let is_held = |c: usize| held.contains(&c);
         // The sharpness, fitted on the dev tenth with a grammar that hasn't
         // seen it.
+        let train_entries = extract::to_entries(&train);
         let (sharpness, trust) = if o.quick {
             (1.0, flexion::Trust::FULL)
         } else {
-            let fit: Vec<Lexeme> = train
+            let fit: Vec<flexion_learn::Entry> = train_entries
                 .iter()
                 .filter(|l| eval::bucket(&l.key) != dev)
                 .cloned()
                 .collect();
-            let dev: Vec<&Lexeme> = train
+            let dev: Vec<&flexion_learn::Entry> = train_entries
                 .iter()
                 .filter(|l| eval::bucket(&l.key) == dev && l.source == 0)
                 .collect();
@@ -760,9 +763,11 @@ fn try_tenth(
             .iter()
             .filter(|l| eval::bucket(&l.key) == fold && l.source == 0)
             .collect();
+        let test_entries: Vec<flexion_learn::Entry> = test.iter().map(|l| l.to_entry()).collect();
+        let test_refs: Vec<&flexion_learn::Entry> = test_entries.iter().collect();
         let t = Instant::now();
         shape.marks = train_marks.as_ref().map(|m| m.of(part.name));
-        let mut learned = learn::learn(script.orthography(), &shape, &train, settings);
+        let mut learned = learn::learn(script.orthography(), &shape, &train_entries, settings);
         learned.grammar.sharpness = sharpness;
         learned.grammar.trust = trust;
         let secs = t.elapsed().as_secs_f64();
@@ -786,7 +791,7 @@ fn try_tenth(
         println!("  stages: {}", learned.trace.line());
         let heavy_diagnostics = !o.quick || o.diagnose;
         if heavy_diagnostics {
-            let j = &learn::judge(g, &train, &shape.parts);
+            let j = &learn::judge(g, &train_entries, &shape.parts);
             let pct = |n: usize| 100.0 * n as f64 / j.forms.max(1) as f64;
             println!(
                 "  the dictionary's words through the runtime ({} words, {} forms): wrong from the headword {:.2}%, in full {:.2}%, given the principal parts {:.2}%; {} broken by the given parts{}{}",
@@ -961,7 +966,7 @@ fn try_tenth(
                 g,
                 &g.orthography,
                 stated,
-                &test,
+                &test_refs,
                 input,
                 &learned.seen,
                 |c| !is_held(c),
@@ -977,8 +982,8 @@ fn try_tenth(
             let pct = |(f, r): (usize, usize)| 100.0 * r as f64 / f.max(1) as f64;
             if heavy_diagnostics {
                 // The floor learns from the same words as the grammar, every edition's.
-                let main: Vec<&Lexeme> = train.iter().collect();
-                let floored = eval::floor(&g.orthography, stated, &main, &test, g.lemma_cell);
+                let main: Vec<&flexion_learn::Entry> = train_entries.iter().collect();
+                let floored = eval::floor(&g.orthography, stated, &main, &test_refs, g.lemma_cell);
                 let (floor, floor_unseen) = eval::floor_shares(out, &floored);
                 println!(
                     "  floor {:.2}% (unseen cells {:.2}%); seen cells {:.2}% ({}), unseen cells {:.2}% ({})",
@@ -1039,7 +1044,7 @@ fn try_tenth(
             }
             let (lo, hi) = measure::interval(&eval::by_word(out));
             let (on, rest) = flexion_train::pipeline::strata(&train, g, &test, out);
-            let phrases = eval::Score::of(&eval::phrases(out, &test));
+            let phrases = eval::Score::of(&eval::phrases(out, &test_refs));
             if phrases.forms > 0 {
                 println!(
                     "  phrases (the dictionary writes with a space): top-1 {:.2}% of {} forms",
@@ -1053,7 +1058,7 @@ fn try_tenth(
                 100.0 * lo,
                 100.0 * hi,
                 100.0 * s.any_accuracy(),
-                100.0 * eval::ceiling(&g.orthography, &test, out),
+                100.0 * eval::ceiling(&g.orthography, &test_refs, out),
                 pct(s.lemma),
                 s.lemma.0,
                 100.0 * on.accuracy(),
@@ -1141,7 +1146,7 @@ fn try_tenth(
                 g,
                 &g.orthography,
                 stated,
-                &test,
+                &test_refs,
                 eval::Input::Headword,
                 &learned.seen,
                 is_held,
@@ -1169,12 +1174,15 @@ fn try_tenth(
                 .iter()
                 .filter(|l| l.source == 0 && seen.insert(l.key.as_str()))
                 .collect();
-            let all = learn::learn(script.orthography(), &shape, &every, settings);
+            let every_entries = extract::to_entries(&every);
+            let own_entries: Vec<flexion_learn::Entry> = own.iter().map(|l| l.to_entry()).collect();
+            let own_refs: Vec<&flexion_learn::Entry> = own_entries.iter().collect();
+            let all = learn::learn(script.orthography(), &shape, &every_entries, settings);
             let reproduced = eval::score(
                 &all.grammar,
                 &all.grammar.orthography,
                 stated,
-                &own,
+                &own_refs,
                 eval::Input::Headword,
                 &all.seen,
             );
@@ -1265,7 +1273,7 @@ fn try_tenth(
         }
         if heavy_diagnostics {
             let mut seen = std::collections::HashSet::new();
-            let train_refs: Vec<&Lexeme> = train
+            let train_refs: Vec<&flexion_learn::Entry> = train_entries
                 .iter()
                 .filter(|l| l.source == 0 && seen.insert(l.key.clone()))
                 .take(3000)
@@ -1294,7 +1302,7 @@ fn try_tenth(
                 ..g.clone()
             };
             let known = flexion::Known::default();
-            let answers = |g: &flexion::Grammar<'_, u16, u16, u8>, l: &Lexeme| {
+            let answers = |g: &flexion::Grammar<'_, u16, u16, u8>, l: &flexion_learn::Entry| {
                 g.table(&l.lemma, &known)
                     .into_iter()
                     .map(|c| {
@@ -1489,7 +1497,9 @@ fn diagnose(
     use flexion_train::ceiling::{self, Example};
     let g = &learned.grammar;
     let o = &g.orthography;
-    let oracle = eval::oracle(g, test);
+    let test_entries: Vec<flexion_learn::Entry> = test.iter().map(|l| l.to_entry()).collect();
+    let test_refs: Vec<&flexion_learn::Entry> = test_entries.iter().collect();
+    let oracle = eval::oracle(g, &test_refs);
     let sum = |f: &dyn Fn(&eval::Oracle) -> usize| oracle.iter().map(f).sum::<usize>();
     let forms = sum(&|x| x.forms).max(1) as f64;
     let chosen_best = oracle
@@ -1743,7 +1753,7 @@ fn length(
             continue;
         };
         for l in &d.lexemes {
-            let letters = learn::spelled(o, shape.lemma_cell, l);
+            let letters = learn::spelled(o, shape.lemma_cell, &l.to_entry());
             let test = eval::bucket(&l.key) == fold && l.source == 0;
             if test || trained(l) {
                 all.push((o.key(&letters), letters, part.name, test));

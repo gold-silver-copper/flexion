@@ -15,9 +15,8 @@
 mod combine;
 mod wiktionary;
 
-use flexion_train::baseline::Baseline;
-use flexion_train::extract::{Editors, Lexeme, Of};
-use flexion_train::{choose, learn, script};
+use flexion_learn::baseline::Baseline;
+use flexion_learn::{Entry, choose, learn, script};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -588,26 +587,21 @@ fn learn_part<'s>(
                 .collect::<Result<Vec<u16>, String>>()
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let lexemes: Vec<Lexeme> = (order.iter().enumerate())
+    let entries: Vec<Entry> = (order.iter().enumerate())
         .map(|(i, &lemma)| {
-            Ok(Lexeme {
+            Ok(Entry {
                 lemma: lemma.to_string(),
                 full: lemma.to_string(),
                 key: key(lemma),
                 cells: (tables.remove(lemma)).ok_or(format!("{part}: no table for {lemma}"))?,
-                inherent: Vec::new(),
                 order: i,
-                senses: 1,
-                source: 0,
-                vulgar: false,
-                of: Of::Own,
-                editors: Editors::default(),
+                ..Entry::default()
             })
         })
         .collect::<Result<_, String>>()?;
     println!(
         "  {part}: {} lexemes, {} cells, lemma cell {}{}",
-        lexemes.len(),
+        entries.len(),
         names.len(),
         names.get(lemma_cell).map_or("", String::as_str),
         if best.is_none() { " (synthetic)" } else { "" }
@@ -626,7 +620,7 @@ fn learn_part<'s>(
         closed: false,
         stated_length: "",
     };
-    let grammar = learn::learn(orthography, &shape, &lexemes, choose::Settings::default()).grammar;
+    let grammar = learn::learn(orthography, &shape, &entries, choose::Settings::default()).grammar;
     Ok(Learned { cells, grammar })
 }
 

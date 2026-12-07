@@ -8,6 +8,7 @@ rust-version.workspace = true
 
 [dependencies]
 flexion = { workspace = true }
+flexion-learn = { workspace = true }
 flexion-train = { workspace = true }
 flexion-configs = { path = "../crates/flexion-configs" }
 serde_json = { workspace = true }

@@ -76,6 +76,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "flexion-learn"
+version = "0.2.0"
+dependencies = [
+ "flexion",
+ "serde",
+ "sound-law",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "flexion-macros"
 version = "0.1.0"
 
@@ -85,6 +95,7 @@ version = "0.2.0"
 dependencies = [
  "flate2",
  "flexion",
+ "flexion-learn",
  "serde",
  "serde_json",
  "sound-law",
@@ -295,6 +306,7 @@ version = "0.0.0"
 dependencies = [
  "flexion",
  "flexion-configs",
+ "flexion-learn",
  "flexion-train",
  "serde_json",
  "unicode-normalization",
