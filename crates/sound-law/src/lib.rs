@@ -171,6 +171,12 @@ impl<'a> Class<'a> {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum MapEntries<'a> {
+    Plain(&'a [(&'a str, &'a str)]),
+    Keyed(&'a [(&'a str, &'a str, &'a str)]),
+}
+
 /// A named, source-keyed correspondence used by mapped capture replacements.
 ///
 /// A pattern captures a source member normally, then `{capture|MAP}` emits the
@@ -181,12 +187,6 @@ impl<'a> Class<'a> {
 /// `{capture|MAP[key]}` emits the output for both values (a suffix vowel
 /// by the vowel before it). A key may be empty: what an optional capture
 /// that matched nothing gets (a word with no vowel before the suffix).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum MapEntries<'a> {
-    Plain(&'a [(&'a str, &'a str)]),
-    Keyed(&'a [(&'a str, &'a str, &'a str)]),
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Map<'a> {
     name: &'a str,

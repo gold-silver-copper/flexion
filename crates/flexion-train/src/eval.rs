@@ -971,6 +971,9 @@ pub fn fit_sharpness<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
         forms
     });
     let forms: Vec<Vec<(f32, bool, flexion::Status)>> = each.into_iter().flatten().collect();
+    if forms.iter().all(Vec::is_empty) {
+        return (1.0, flexion::Trust::FULL);
+    }
     // The power: of a grid, the one whose answers' stated probabilities are
     // nearest how often they are right (calibration error).
     let error = |power: f32| {

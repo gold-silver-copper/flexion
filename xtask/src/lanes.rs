@@ -62,7 +62,7 @@ pub fn cost(lang: &str, kind: Kind) -> (f64, bool) {
 
 /// Run `jobs`, `lanes` at once, longest first, no two heavy ones together,
 /// each with its output in its log; `done` hears of each as it ends (its
-/// language, whether it succeeded). Fails if any job exits nonzero.
+/// language, whether it succeeded). Fails if any job does not succeed.
 pub fn run(
     mut jobs: Vec<Job>,
     kind: Kind,

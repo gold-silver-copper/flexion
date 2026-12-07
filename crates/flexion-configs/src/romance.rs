@@ -9,6 +9,7 @@
 //! implicit: `(invariable)`, and adjectives with one form for both genders.
 
 use flexion_train::kaikki::{Entry, Form};
+use flexion_train::spec::{FormSource, Group, PartOfSpeech};
 
 /// Tags that name an inflected form.
 const GRAMMAR: &[&str] = &[
@@ -244,8 +245,6 @@ pub fn table_form(word: &str, tags: &[&str]) -> Form {
         ..form(word, tags)
     }
 }
-
-use flexion_train::spec::{FormSource, Group, PartOfSpeech};
 
 pub(crate) fn noun_part() -> PartOfSpeech {
     PartOfSpeech {

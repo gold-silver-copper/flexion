@@ -281,7 +281,7 @@ impl<'a, L: Label> Choice<'a, L> {
                 };
                 let dist = pre
                     .iter()
-                    .filter_map(|&(i, p)| (p > 0.0).then(|| Some((L::from_index(i)?, p))).flatten())
+                    .filter_map(|&(i, p)| L::from_index(i).filter(|_| p > 0.0).map(|l| (l, p)))
                     .collect();
                 (decisive, dist)
             }

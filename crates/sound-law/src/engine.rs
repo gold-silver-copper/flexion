@@ -116,9 +116,9 @@ impl Search {
 /// What follows a match up to a position; `true` ends the search.
 type Next<'k> = dyn FnMut(&mut Search, usize) -> bool + 'k;
 
-/// The word after one rule, or `None` where the rule doesn't match: a rule
-/// costs nothing on a word without its required literals (in flexion, a
-/// word without its trigger).
+/// The word after one rule, or `None` where the rule doesn't change the
+/// word: a rule costs nothing on a word without its required literals (in
+/// flexion, a word without its trigger).
 fn apply_rule(rule: &CompiledRule, input: &str, s: &mut Search) -> Option<String> {
     if !rule.required.iter().all(|r| input.contains(r.as_ref())) {
         return None;

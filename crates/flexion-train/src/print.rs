@@ -468,7 +468,10 @@ fn grammar_files(
     let variants = unique(g.paradigms.iter().map(|p| variant(&p.name)));
     let name_of = |p: u16| variants.get(usize::from(p)).cloned().unwrap_or_default();
     // The feature relations depend on, as the crate's enum names it.
-    let feature_name: Option<&str> = learned.feature.and_then(|f| spec.inherent.get(f).copied());
+    let feature_name: Option<&str> = g
+        .feature
+        .as_ref()
+        .and_then(|(f, _)| spec.inherent.get(usize::from(*f)).copied());
     // Its inherent features (gender), with their values.
     let inherent: Vec<&Feature> = spec
         .inherent
