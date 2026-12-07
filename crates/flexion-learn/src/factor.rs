@@ -8,7 +8,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use unicode_normalization::UnicodeNormalization;
 
-/// One training observation for a part of speech.
+/// One training observation for a part of speech. Inputs (`lemma`, `form`)
+/// are expected to be Unicode NFC-normalized.
 #[derive(Debug, Clone)]
 pub struct Sample<'a> {
     pub lemma: &'a str,
@@ -72,14 +73,11 @@ impl Edit {
 
     pub fn apply(&self, src: &str) -> Option<String> {
         let sc: Vec<char> = src.chars().collect();
-        if self.pref_del + self.suf_del > sc.len() {
-            return None;
-        }
-        let mid: String = sc
-            .iter()
-            .skip(self.pref_del)
-            .take(sc.len() - self.pref_del - self.suf_del)
-            .collect();
+        let keep = sc
+            .len()
+            .checked_sub(self.pref_del)?
+            .checked_sub(self.suf_del)?;
+        let mid: String = sc.iter().skip(self.pref_del).take(keep).collect();
         Some(nfc(&format!("{}{}{}", self.pref_add, mid, self.suf_add)))
     }
 }
@@ -93,7 +91,7 @@ fn nfc(s: &str) -> String {
 /// Principle: the longest supported, high-purity edge decides.
 #[derive(Debug, Clone)]
 struct EdgeRules<V> {
-    rules: BTreeMap<String, (V, u32, u32)>,
+    rules: BTreeMap<String, (V, u64, u64)>,
     prefix: bool,
 }
 
@@ -108,7 +106,7 @@ impl<V: Clone + Ord> EdgeRules<V> {
 
     fn learn(pairs: &[(&str, V)], prefix: bool) -> EdgeRules<V> {
         let max_k = if prefix { 7 } else { 9 };
-        let mut counts: BTreeMap<String, BTreeMap<V, u32>> = BTreeMap::new();
+        let mut counts: BTreeMap<String, BTreeMap<V, u64>> = BTreeMap::new();
         for (key, val) in pairs {
             let cs: Vec<char> = if prefix {
                 key.chars().chain(std::iter::once('#')).collect()
@@ -131,7 +129,7 @@ impl<V: Clone + Ord> EdgeRules<V> {
         }
         let mut rules = BTreeMap::new();
         for (edge, by_v) in counts {
-            let total: u32 = by_v.values().copied().sum();
+            let total: u64 = by_v.values().copied().sum();
             if let Some((best_v, best_n)) = by_v
                 .into_iter()
                 .max_by(|(v1, c1), (v2, c2)| c1.cmp(c2).then_with(|| v2.cmp(v1)))
@@ -168,7 +166,7 @@ impl<V: Clone + Ord> EdgeRules<V> {
         for k in (1..=top).rev() {
             if let Some((val, best, total)) = self.rules.get(&slice_at(k))
                 && *total >= 2
-                && *best * 10 >= *total * 7
+                && best.saturating_mul(10) >= total.saturating_mul(7)
             {
                 return Some(val);
             }
@@ -335,11 +333,11 @@ fn em_segment(
     for _ in 0..n_iters {
         let mut counts: Vec<BTreeMap<String, BTreeMap<String, f64>>> =
             vec![BTreeMap::new(); k_slots];
-        total_ll = 0.0;
+        let mut iter_ll = 0.0;
+        let mut scored_rows = 0usize;
 
         for (cs, vt) in char_vecs.iter().zip(val_tuples) {
             let l = cs.len();
-            // Precompute substring slices for this word (lengths <= max_piece).
             let mut alpha = vec![vec![NEG_INF; l + 1]; k_slots + 1];
             if let Some(a0) = alpha.first_mut().and_then(|r| r.first_mut()) {
                 *a0 = 0.0;
@@ -376,10 +374,11 @@ fn em_segment(
                 .and_then(|r| r.get(l))
                 .copied()
                 .unwrap_or(NEG_INF);
-            total_ll += ll;
             if ll <= NEG_INF / 2.0 {
                 continue;
             }
+            iter_ll += ll;
+            scored_rows += 1;
             let mut beta = vec![vec![NEG_INF; l + 1]; k_slots + 1];
             if let Some(bl) = beta.get_mut(k_slots).and_then(|r| r.get_mut(l)) {
                 *bl = 0.0;
@@ -454,6 +453,7 @@ fn em_segment(
                 }
             }
         }
+        total_ll = if scored_rows > 0 { iter_ll } else { NEG_INF };
         // M-step
         probs = vec![BTreeMap::new(); k_slots];
         for (k, ck_map) in counts.iter().enumerate() {
@@ -491,7 +491,7 @@ fn em_segment(
 /// Suffix edit `(pref_del, suf_del, suf_add)` applied to a main word after prefix slots.
 type SuffixEdit = (usize, usize, String);
 
-/// Cluster TAMs whose primary-dim leading prefixes agree on >= 70% of shared values.
+/// Cluster TAMs whose primary-dim leading prefixes agree on >= 80% of shared values.
 fn cluster_tams(
     tam_pref: BTreeMap<String, BTreeMap<String, BTreeMap<String, usize>>>,
 ) -> BTreeMap<String, usize> {
@@ -562,7 +562,6 @@ fn cluster_tams(
 #[derive(Debug, Clone)]
 pub struct PrefixSlots {
     dim_of: BTreeMap<String, String>,
-    dims: Vec<String>,
     small_dims: Vec<String>,
     primary_dim: String,
     secondary_dim: String,
@@ -580,6 +579,10 @@ pub struct PrefixSlots {
 impl PrefixSlots {
     pub fn learn(samples: &[Sample<'_>]) -> Option<PrefixSlots> {
         if samples.len() < 100 {
+            return None;
+        }
+        // Only handle 1-word and 2-word (auxiliary + main) forms.
+        if samples.iter().any(|s| s.form.split(' ').count() > 2) {
             return None;
         }
         let (dim_of, dims) = discover_dimensions(samples);
@@ -806,7 +809,7 @@ impl PrefixSlots {
             .clamp(10, 20);
 
         // Pick best permutation of the 3 main slots by EM log-likelihood on a
-        // deterministic sample (<= 2,500 rows for speed), then refit winner on all rows.
+        // deterministic subsample (strided when >= 4,000 rows), then refit on all rows.
         let perms: [[usize; 3]; 6] = [
             [0, 1, 2],
             [0, 2, 1],
@@ -858,7 +861,6 @@ impl PrefixSlots {
 
         Some(PrefixSlots {
             dim_of,
-            dims,
             small_dims,
             primary_dim,
             secondary_dim,
@@ -875,7 +877,6 @@ impl PrefixSlots {
     }
 
     pub fn predict(&self, lemma: &str, atoms: &[String]) -> Option<String> {
-        let _ = &self.dims;
         let mut vals: BTreeMap<&str, &str> = BTreeMap::new();
         for a in atoms {
             if let Some(d) = self.dim_of.get(a) {
@@ -888,6 +889,7 @@ impl PrefixSlots {
             .map(|d| vals.get(d.as_str()).copied().unwrap_or("NONE"))
             .collect::<Vec<_>>()
             .join(";");
+        let &nwords = self.tam_word_count.get(&tam)?;
         let d0 = vals
             .get(self.primary_dim.as_str())
             .copied()
@@ -898,7 +900,6 @@ impl PrefixSlots {
             .unwrap_or("NONE");
         let cls = self.tam_to_cls.get(&tam).copied().unwrap_or(0);
         let mcls = self.main_tam_to_cls.get(&tam).copied().unwrap_or(0);
-        let nwords = self.tam_word_count.get(&tam).copied().unwrap_or(1);
 
         let (pdel, sdel, sadd) = self
             .suffix_by_tam
@@ -906,14 +907,8 @@ impl PrefixSlots {
             .and_then(|r| r.predict(lemma))
             .unwrap_or(&self.default_suffix);
         let lc: Vec<char> = lemma.chars().collect();
-        if *pdel + *sdel > lc.len() {
-            return None;
-        }
-        let mid: String = lc
-            .iter()
-            .skip(*pdel)
-            .take(lc.len() - *pdel - *sdel)
-            .collect();
+        let keep = lc.len().checked_sub(*pdel)?.checked_sub(*sdel)?;
+        let mid: String = lc.iter().skip(*pdel).take(keep).collect();
 
         let keys = if nwords == 2 {
             [
@@ -930,29 +925,17 @@ impl PrefixSlots {
         };
         let mut pref = String::new();
         for (slot_i, &orig_i) in self.main_order.iter().enumerate() {
-            if let Some(k) = keys.get(orig_i)
-                && let Some(piece) = self.main_slots.get(slot_i).and_then(|m| m.get(k))
-            {
-                pref.push_str(piece);
-            }
+            let k = keys.get(orig_i)?;
+            let piece = self.main_slots.get(slot_i)?.get(k)?;
+            pref.push_str(piece);
         }
         let main_w = format!("{pref}{mid}{sadd}");
         if nwords == 2 {
             if let Some(fixed) = self.tam_fixed_aux.get(&tam) {
                 return Some(nfc(&format!("{fixed} {main_w}")));
             }
-            let a0 = self
-                .aux_slots
-                .first()
-                .and_then(|m| m.get(&format!("{cls}|{d0}")))
-                .map(String::as_str)
-                .unwrap_or("");
-            let a1 = self
-                .aux_slots
-                .get(1)
-                .and_then(|m| m.get(&tam))
-                .map(String::as_str)
-                .unwrap_or("");
+            let a0 = self.aux_slots.first()?.get(&format!("{cls}|{d0}"))?;
+            let a1 = self.aux_slots.get(1)?.get(&tam)?;
             Some(nfc(&format!("{a0}{a1} {main_w}")))
         } else {
             Some(nfc(&main_w))
@@ -1285,7 +1268,7 @@ mod tests {
         let roots = [
             "bhar", "gam", "pat", "vad", "car", "nam", "pac", "yaj", "han", "man", "tan", "jan",
             "kram", "bhav", "nay", "jay", "srav", "drav", "smar", "tar", "har", "kar", "dar",
-            "par", "sar", "var", "mar", "gar", "tar", "cal",
+            "par", "sar", "var", "mar", "gar", "cal", "gal",
         ];
         let mut samples = Vec::new();
         let mut forms = Vec::new();
@@ -1529,5 +1512,96 @@ mod tests {
                 .as_deref(),
             Some("kitakijenga")
         );
+        // Unknown TAM abstains cleanly instead of emitting a partial guess:
+        assert_eq!(
+            model.predict(
+                "jenga",
+                &[
+                    "V".into(),
+                    "OPT".into(),
+                    "NOM(C7)".into(),
+                    "PRIM(C7)".into()
+                ]
+            ),
+            None
+        );
+        // Repeated learning is strictly deterministic:
+        let model2 = PrefixSlots::learn(&samples).expect("deterministic refit");
+        assert_eq!(model.summary(), model2.summary());
+        assert_eq!(
+            model.predict(
+                "jenga",
+                &[
+                    "V".into(),
+                    "FUT".into(),
+                    "NOM(C7)".into(),
+                    "PRIM(C7)".into()
+                ]
+            ),
+            model2.predict(
+                "jenga",
+                &[
+                    "V".into(),
+                    "FUT".into(),
+                    "NOM(C7)".into(),
+                    "PRIM(C7)".into()
+                ]
+            )
+        );
+    }
+
+    #[test]
+    fn edit_extract_apply_round_trips_and_rejects_overflow() {
+        let pairs = [
+            ("", ""),
+            ("", "abc"),
+            ("abc", ""),
+            ("abc", "xyz"),
+            ("penda", "ninakupenda"),
+            ("अङ्ग्", "आङ्गयिष्ये"),
+            ("e\u{0301}crire", "écrirai"),
+        ];
+        for (src, dst) in pairs {
+            let e = Edit::extract(src, dst);
+            assert_eq!(e.apply(src).as_deref(), Some(nfc(dst).as_str()));
+        }
+        let huge = Edit {
+            pref_del: usize::MAX,
+            suf_del: 1,
+            pref_add: String::new(),
+            suf_add: String::new(),
+        };
+        assert_eq!(huge.apply("abc"), None);
+    }
+
+    #[test]
+    fn em_segment_ignores_unreachable_rows_without_flattening_ll() {
+        // One unreachable outlier string (> k_slots * max_piece) must not drown out
+        // the log-likelihood comparison over reachable rows.
+        let strings = vec![
+            "ab".to_string(),
+            "ac".to_string(),
+            "db".to_string(),
+            "dc".to_string(),
+            "xxxxxxxxxxxx".to_string(), // len 12 > 2 * max_piece(4)
+        ];
+        let good_vt = vec![
+            vec!["A".into(), "B".into()],
+            vec!["A".into(), "C".into()],
+            vec!["D".into(), "B".into()],
+            vec!["D".into(), "C".into()],
+            vec!["A".into(), "B".into()],
+        ];
+        let bad_vt = vec![
+            vec!["B".into(), "A".into()],
+            vec!["C".into(), "A".into()],
+            vec!["B".into(), "D".into()],
+            vec!["C".into(), "D".into()],
+            vec!["B".into(), "A".into()],
+        ];
+        let (_, ll_good) = em_segment(&strings, &good_vt, 2, 4, 6);
+        let (_, ll_bad) = em_segment(&strings, &bad_vt, 2, 4, 6);
+        assert!(ll_good > -100.0 && ll_bad > -100.0);
+        assert!(ll_good > ll_bad);
     }
 }
