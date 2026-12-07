@@ -990,19 +990,24 @@ fn lcp(strs: &[&str]) -> String {
 type EdgeEdit = (usize, String);
 
 /// Split `atoms` into `(stem_ctx, agreement_val)` along `end_dim(...)`.
-fn split_stem_ctx(end_dim: &str, atoms: &[String]) -> (String, String) {
+/// Returns `None` if more than one atom has head `end_dim`, avoiding silent
+/// discarding of repeated agreement heads.
+fn split_stem_ctx(end_dim: &str, atoms: &[String]) -> Option<(String, String)> {
     let prefix_tag = format!("{end_dim}(");
-    let mut ev = "NONE".to_string();
+    let mut ev: Option<String> = None;
     let mut rem: Vec<&str> = Vec::new();
     for a in atoms {
         if a.starts_with(&prefix_tag) {
-            ev = a.clone();
+            if ev.is_some() {
+                return None;
+            }
+            ev = Some(a.clone());
         } else {
             rem.push(a.as_str());
         }
     }
     rem.sort_unstable();
-    (rem.join(";"), ev)
+    Some((rem.join(";"), ev.unwrap_or_else(|| "NONE".to_string())))
 }
 
 /// Agreement-ending decision tables conditioned on `(stem_ctx, agreement_val)`
@@ -1015,8 +1020,9 @@ pub struct EndingTable {
 }
 
 impl EndingTable {
-    /// Split `atoms` into `(stem_ctx, agreement_val)`.
-    pub fn split(&self, atoms: &[String]) -> (String, String) {
+    /// Split `atoms` into `(stem_ctx, agreement_val)`, returning `None` if
+    /// multiple atoms share the agreement head.
+    pub fn split(&self, atoms: &[String]) -> Option<(String, String)> {
         split_stem_ctx(&self.end_dim, atoms)
     }
 
@@ -1026,7 +1032,11 @@ impl EndingTable {
             .end_rules_ctx
             .get(&(ctx.to_string(), ev.to_string()))
             .and_then(|r| r.predict(stem))
-            .or_else(|| self.end_rules_ev.get(ev).and_then(|r| r.predict(stem)))?;
+            .or_else(|| {
+                (ev != "NONE")
+                    .then(|| self.end_rules_ev.get(ev).and_then(|r| r.predict(stem)))
+                    .flatten()
+            })?;
         Some(nfc(&format!("{stem}{suf}")))
     }
 
@@ -1043,24 +1053,27 @@ impl EndingTable {
 /// endings from a 2-pass modal-ending decomposition.
 #[derive(Debug, Clone)]
 pub struct StemDecomposition {
-    pub end_dim: String,
     pub stem_rows: Vec<(String, String, String)>,
     pub endings: EndingTable,
 }
 
-/// Decompose `samples` into dense `(lemma, stem_ctx, stem)` rows and an
-/// [`EndingTable`] along the highest-cardinality `HEAD(...)` agreement
-/// dimension. Can feed either [`StemEnding`] or a full [`flexion::Grammar`]
-/// learned over the dense stem contexts.
+/// Decompose single-word `samples` into dense `(lemma, stem_ctx, stem)` rows
+/// and an [`EndingTable`] along the highest-cardinality `HEAD(...)` agreement
+/// dimension. Multi-word analytic forms (containing spaces) are excluded
+/// before dimension discovery. Can feed either [`StemEnding`] or a full
+/// [`flexion::Grammar`] learned over the dense stem contexts.
 pub fn decompose_stems(samples: &[Sample<'_>]) -> Option<StemDecomposition> {
-    if samples.len() < 100 {
+    // Filter out multi-word analytic forms before size check and dimension
+    // discovery so excluded rows can never skew `end_dim` selection.
+    let single: Vec<&Sample<'_>> = samples.iter().filter(|s| !s.form.contains(' ')).collect();
+    if single.len() < 100 {
         return None;
     }
-    // Find the highest-cardinality `HEAD(...)` dimension covering >= 50% of rows
-    // with >= 4 distinct values.
+    // Find the highest-cardinality `HEAD(...)` dimension covering >= 50% of
+    // single-word rows with >= 4 distinct values.
     let mut head_vals: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut head_cov: BTreeMap<String, usize> = BTreeMap::new();
-    for s in samples {
+    for s in &single {
         let mut seen_h: BTreeSet<&str> = BTreeSet::new();
         for a in &s.atoms {
             if let Some((h, _)) = a.split_once('(') {
@@ -1078,19 +1091,16 @@ pub fn decompose_stems(samples: &[Sample<'_>]) -> Option<StemDecomposition> {
         .into_iter()
         .filter_map(|(h, vs)| {
             let cov = head_cov.get(&h).copied().unwrap_or(0);
-            (vs.len() >= 4 && cov * 2 >= samples.len()).then_some((vs.len(), cov, h))
+            (vs.len() >= 4 && cov.saturating_mul(2) >= single.len()).then_some((vs.len(), cov, h))
         })
         .max_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)).then(b.2.cmp(&a.2)))?
         .2;
 
     let mut by_lc: BTreeMap<(&str, String), Vec<(String, &str)>> = BTreeMap::new();
-    for s in samples {
-        // Multi-word analytic forms (auxiliary + main) are not single-word
-        // `stem + ending` inflections; leave them to `PrefixSlots` or flat B.
-        if s.form.contains(' ') {
+    for s in &single {
+        let Some((ctx, ev)) = split_stem_ctx(&end_dim, &s.atoms) else {
             continue;
-        }
-        let (ctx, ev) = split_stem_ctx(&end_dim, &s.atoms);
+        };
         by_lc.entry((s.lemma, ctx)).or_default().push((ev, s.form));
     }
 
@@ -1205,7 +1215,6 @@ pub fn decompose_stems(samples: &[Sample<'_>]) -> Option<StemDecomposition> {
         .collect();
 
     Some(StemDecomposition {
-        end_dim: end_dim.clone(),
         stem_rows,
         endings: EndingTable {
             end_dim,
@@ -1259,7 +1268,7 @@ impl StemEnding {
     }
 
     pub fn predict(&self, lemma: &str, atoms: &[String]) -> Option<String> {
-        let (ctx, ev) = self.endings.split(atoms);
+        let (ctx, ev) = self.endings.split(atoms)?;
         let (pref_del, pref_add) = self.stem_pref_rules.get(&ctx)?.predict(lemma)?;
         let (suf_del, suf_add) = self.stem_suf_rules.get(&ctx)?.predict(lemma)?;
         let stem = Edit {
@@ -1380,7 +1389,7 @@ mod tests {
         // `decompose_stems` produces clean `(lemma, stem_ctx, stem)` rows and
         // an `EndingTable` that composes zero-shot endings with any stem model:
         let decomp = decompose_stems(&samples).expect("decomposes stems");
-        assert_eq!(decomp.end_dim, "NOM");
+        assert_eq!(decomp.endings.end_dim(), "NOM");
         assert!(
             decomp
                 .stem_rows
@@ -1389,11 +1398,79 @@ mod tests {
         );
         let (ctx, ev) = decomp
             .endings
-            .split(&["V".into(), "FUT".into(), "NOM(3,PL)".into()]);
+            .split(&["V".into(), "FUT".into(), "NOM(3,PL)".into()])
+            .expect("splits unique agreement head");
         assert_eq!(
             decomp.endings.combine(&ctx, &ev, "khalisy").as_deref(),
             Some("khalisynti")
         );
+        // Unseen agreement value abstains cleanly:
+        assert_eq!(decomp.endings.combine(&ctx, "NOM(1,DU)", "khalisy"), None);
+        // Repeated agreement heads abstain rather than silently dropping the first:
+        assert_eq!(
+            decomp.endings.split(&[
+                "V".into(),
+                "FUT".into(),
+                "NOM(UNSEEN)".into(),
+                "NOM(2,SG)".into()
+            ]),
+            None
+        );
+        assert_eq!(
+            model.predict(
+                "khal",
+                &[
+                    "V".into(),
+                    "FUT".into(),
+                    "NOM(UNSEEN)".into(),
+                    "NOM(2,SG)".into()
+                ]
+            ),
+            None
+        );
+
+        // Multi-word analytic rows with a higher-cardinality head must be
+        // excluded before dimension selection and never enter `stem_rows`:
+        let mut with_analytic = samples.clone();
+        let analytic_vals = [
+            "AUX(A)", "AUX(B)", "AUX(C)", "AUX(D)", "AUX(E)", "AUX(F)", "AUX(G)", "AUX(H)",
+        ];
+        let mut analytic_forms = Vec::new();
+        for &r in &roots {
+            for (j, &av) in analytic_vals.iter().enumerate() {
+                analytic_forms.push((
+                    r,
+                    vec!["V".to_string(), "NEG".to_string(), av.to_string()],
+                    format!("aux{j} {r}a"),
+                ));
+            }
+        }
+        for (l, a, f) in &analytic_forms {
+            with_analytic.push(Sample {
+                lemma: l,
+                atoms: a.clone(),
+                form: f.as_str(),
+            });
+        }
+        let decomp_filtered =
+            decompose_stems(&with_analytic).expect("ignores multi-word rows during end_dim pick");
+        assert_eq!(decomp_filtered.endings.end_dim(), "NOM");
+        assert!(
+            !decomp_filtered
+                .stem_rows
+                .iter()
+                .any(|(_, c, _)| c.contains("NEG"))
+        );
+        // Fewer than 100 single-word rows returns `None` even with many multi-word rows:
+        let mostly_analytic: Vec<Sample<'_>> = analytic_forms
+            .iter()
+            .map(|(l, a, f)| Sample {
+                lemma: l,
+                atoms: a.clone(),
+                form: f.as_str(),
+            })
+            .collect();
+        assert!(decompose_stems(&mostly_analytic).is_none());
     }
 
     #[test]
