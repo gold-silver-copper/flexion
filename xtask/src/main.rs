@@ -7,8 +7,10 @@
 //!   saved in `target/build-cache/`, under a key of everything it was
 //!   computed from but the printer (see `flexion_train::saved`): a build
 //!   whose key is saved only reprints (`--relearn`: learn afresh all the
-//!   same). `build all` or `build a,b`: those languages, each in a process
-//!   of its own, its output in `target/build-cache/logs/`
+//!   same). `--ship-only` writes only `src/`, with uncalibrated defaults;
+//!   it skips measurement, leaves the measured cache alone and ignores
+//!   `--relearn`. `build all` or `build a,b`: those languages, each in a
+//!   process of its own, its output in `target/build-cache/logs/`
 //!   (`--lanes N`: N at once, longest first, never two that need much
 //!   memory, Finnish and Turkish; `--wrap "<command>"`: each run behind
 //!   that command, split at spaces, as `systemd-run --user --scope -q -p
@@ -74,7 +76,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::Instant;
 
-const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|nonce|bench|inspect> <language> [--relearn] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [<file>]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] (default: ~/.cache/flexion/sigmorphon2023/<code>.trn and <code>.dev); cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
+const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|nonce|bench|inspect> <language> [--relearn] [--ship-only] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [<file>]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] (default: ~/.cache/flexion/sigmorphon2023/<code>.trn and <code>.dev); cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
 
 fn main() {
     if let Err(e) = run() {
@@ -96,6 +98,9 @@ fn run() -> Result<(), String> {
     let switch = |f: &str| parsed.switches.contains(f);
     if (switch("--wiktionary") || switch("--combine")) && command != "sig23" {
         return Err("--wiktionary and --combine are only for sig23".into());
+    }
+    if switch("--ship-only") && command != "build" {
+        return Err("--ship-only is only for build".into());
     }
     if command == "compare" {
         let b = parsed.rest.first().ok_or(USAGE)?;
@@ -138,6 +143,7 @@ fn run() -> Result<(), String> {
     }
     if command == "build" {
         let relearn = switch("--relearn");
+        let ship_only = switch("--ship-only");
         let langs: Vec<Language> = if name == "all" {
             flexion_configs::all()
         } else {
@@ -146,8 +152,10 @@ fn run() -> Result<(), String> {
                 .collect::<Result<_, _>>()?
         };
         return match langs.as_slice() {
-            [lang] if flag("--lanes").is_none() && wrap.is_none() => build(lang, relearn),
-            _ => build_all(&langs, relearn, lanes, wrap.as_deref()),
+            [lang] if flag("--lanes").is_none() && wrap.is_none() => {
+                build(lang, relearn, ship_only)
+            }
+            _ => build_all(&langs, relearn, ship_only, lanes, wrap.as_deref()),
         };
     }
     if command == "sig23" {
@@ -299,6 +307,7 @@ const SWITCHES: &[&str] = &[
     "--pool",
     "--quick",
     "--relearn",
+    "--ship-only",
     "--wiktionary",
     "--without-editions",
 ];
@@ -2150,19 +2159,19 @@ fn build_cache() -> PathBuf {
     workspace().join("target").join("build-cache")
 }
 
-/// `cargo xtask build <language>`: learn the language's grammar and measure
-/// it, unless that is saved under its key, and write its crate: only the
-/// files whose bytes changed.
-fn build(lang: &Language, relearn: bool) -> Result<(), String> {
-    let t = Instant::now();
-    let script = script::Script::new(&lang.spelling);
-    let settings = choose::Settings::default();
+/// Load or compute a full, calibrated build. Unmeasured grammars never use this cache.
+fn measured_build<'s>(
+    lang: &Language,
+    script: &'s script::Script,
+    settings: choose::Settings,
+    relearn: bool,
+) -> Result<(Vec<learn::Learned<'s>>, String), String> {
     let saved = build_cache();
     let key = flexion_train::saved::key(lang, settings, &[&cache(lang), &editors_file(lang)])?;
     let kept = if relearn {
         None
     } else {
-        flexion_train::saved::load(&saved, lang.name, key, &script).unwrap_or_else(|e| {
+        flexion_train::saved::load(&saved, lang.name, key, script).unwrap_or_else(|e| {
             eprintln!("{e}: learning afresh");
             None
         })
@@ -2178,9 +2187,8 @@ fn build(lang: &Language, relearn: bool) -> Result<(), String> {
         None => {
             let data = load(lang)?;
             let (grammars, measured) =
-                flexion_train::pipeline::build(lang, &script, &data, settings)?;
-            match flexion_train::saved::save(&saved, lang.name, key, &script, &grammars, &measured)
-            {
+                flexion_train::pipeline::build(lang, script, &data, settings)?;
+            match flexion_train::saved::save(&saved, lang.name, key, script, &grammars, &measured) {
                 Ok(()) => eprintln!("{}: saved (key {key:016x})", lang.name),
                 Err(e) => eprintln!("{}: not saved: {e}", lang.name),
             }
@@ -2188,6 +2196,22 @@ fn build(lang: &Language, relearn: bool) -> Result<(), String> {
         }
     };
     let report = flexion_train::report::report(lang, &grammars, &measured);
+    Ok((grammars, report))
+}
+
+/// `cargo xtask build <language>`: learn the language's grammar and measure
+/// it, unless that is saved under its key, and write its crate: only the
+/// files whose bytes changed.
+fn build(lang: &Language, relearn: bool, ship_only: bool) -> Result<(), String> {
+    let t = Instant::now();
+    let script = script::Script::new(&lang.spelling);
+    let settings = choose::Settings::default();
+    let (grammars, report) = if ship_only {
+        let grammars = flexion_train::pipeline::ship(lang, &script, &load(lang)?, settings)?;
+        (grammars, String::new())
+    } else {
+        measured_build(lang, &script, settings, relearn)?
+    };
     let parts: Vec<flexion_train::print::Part<'_, '_>> = lang
         .parts
         .iter()
@@ -2196,23 +2220,30 @@ fn build(lang: &Language, relearn: bool) -> Result<(), String> {
         .collect();
     // The code's size, per part of speech, goes into the report too.
     let mut files = flexion_train::print::files(lang, &script, &parts, &report)?;
-    let mut sizes = String::from("\n\n| | lines of grammar | bytes |\n|---|---:|---:|\n");
-    for part in &lang.parts {
-        let dir = format!("src/{}/", part.name);
-        let mine = files.iter().filter(|(p, _)| p.starts_with(&dir));
-        let (lines, bytes) = mine.fold((0, 0), |(l, b), (_, t)| {
-            (l + t.lines().count(), b + t.len())
-        });
-        sizes.push_str(&format!("| {} | {lines} | {bytes} |\n", part.name));
-    }
-    let report = format!("{}{}\n", report.trim_end(), sizes.trim_end());
-    let readme =
-        flexion_train::print::readme(lang, &report, &flexion_train::print::grammar_names(&files));
-    if let Some(file) = files.iter_mut().find(|(path, _)| path == "README.md") {
-        file.1 = readme;
+    if ship_only {
+        files.retain(|(p, _)| p.starts_with("src/"));
+    } else {
+        let mut sizes = String::from("\n\n| | lines of grammar | bytes |\n|---|---:|---:|\n");
+        for part in &lang.parts {
+            let dir = format!("src/{}/", part.name);
+            let mine = files.iter().filter(|(p, _)| p.starts_with(&dir));
+            let (lines, bytes) = mine.fold((0, 0), |(l, b), (_, t)| {
+                (l + t.lines().count(), b + t.len())
+            });
+            sizes.push_str(&format!("| {} | {lines} | {bytes} |\n", part.name));
+        }
+        let report = format!("{}{}\n", report.trim_end(), sizes.trim_end());
+        let readme = flexion_train::print::readme(
+            lang,
+            &report,
+            &flexion_train::print::grammar_names(&files),
+        );
+        if let Some(file) = files.iter_mut().find(|(path, _)| path == "README.md") {
+            file.1 = readme;
+        }
     }
     // Formatted apart, then written into the crate where its bytes differ.
-    let stage = saved.join("stage").join(lang.name);
+    let stage = build_cache().join("stage").join(lang.name);
     flexion_train::print::write(&stage, &files)?;
     let status = std::process::Command::new("rustfmt")
         .args(["--edition", "2024"])
@@ -2248,6 +2279,7 @@ fn build(lang: &Language, relearn: bool) -> Result<(), String> {
 fn build_all(
     langs: &[Language],
     relearn: bool,
+    ship_only: bool,
     lanes: usize,
     wrap: Option<&str>,
 ) -> Result<(), String> {
@@ -2259,6 +2291,7 @@ fn build_all(
             args: ["build", l.name]
                 .into_iter()
                 .chain(relearn.then_some("--relearn"))
+                .chain(ship_only.then_some("--ship-only"))
                 .map(str::to_string)
                 .collect(),
             log: logs.join(format!("{}.log", l.name)),
