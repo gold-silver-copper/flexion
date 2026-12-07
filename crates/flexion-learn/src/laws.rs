@@ -287,6 +287,20 @@ impl std::fmt::Display for Law {
 }
 
 impl Change {
+    /// Whether this is an unconditioned change at the stem's edge (no
+    /// earlier-vowel or grown left/right context).
+    fn plain_edge(&self) -> bool {
+        matches!(
+            self,
+            Change::Edge {
+                earlier,
+                left,
+                right,
+                ..
+            } if earlier.is_empty() && left.is_empty() && right.is_empty()
+        )
+    }
+
     /// A change at the stem's edge made only where one of `vowels` comes
     /// earlier in the stem; `None` for any other.
     fn after(&self, vowels: &[char]) -> Option<Change> {
@@ -716,6 +730,15 @@ pub struct Word<'w> {
 
 /// The fewest words a law must give forms of.
 pub(crate) const MIN_WORDS: usize = 5;
+/// Fewest initial-support words for a plain `Change::Edge` candidate: earlier
+/// laws in the greedy loop can bring additional words into its paradigm.
+const MIN_EDGE_CANDIDATE: usize = 3;
+/// Fewest words for a zero-break plain `Change::Edge` law (`breaks == 0`,
+/// present in both split halves).
+const MIN_WORDS_CLEAN: usize = 4;
+/// Fewest forms a zero-break plain `Change::Edge` law below [`MIN_WORDS`]
+/// must fix.
+const MIN_FORMS_CLEAN: usize = 6;
 /// The fewest cells a law must give forms in.
 const MIN_CELLS: usize = 2;
 /// The most forms a law may break, as a share of the forms it fixes.
@@ -979,7 +1002,14 @@ fn learn_with_limit<'s>(
     candidates.extend(grouped);
     candidates.extend(support);
     candidates.extend(tiers(&readings, &forms, &held));
-    candidates.retain(|&(_, n)| n as usize >= MIN_WORDS);
+    candidates.retain(|(c, n)| {
+        let min = if c.plain_edge() {
+            MIN_EDGE_CANDIDATE
+        } else {
+            MIN_WORDS
+        };
+        *n as usize >= min
+    });
     candidates.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     // Each change at the stem's edge also where a vowel comes earlier in the
     // stem, right after it: kept where the change alone breaks too much.
@@ -1014,7 +1044,10 @@ fn learn_with_limit<'s>(
     );
     let kept = laws
         .into_iter()
-        .filter(|(l, users, forms)| pays(users.len(), l.breaks, *forms))
+        .filter(|(l, users, forms)| {
+            pays(users.len(), l.breaks, *forms, l.change.plain_edge())
+                && (users.len() >= MIN_WORDS || split_supported(users.iter().copied(), &held))
+        })
         .map(|(mut law, users, _)| {
             law.words = u32::try_from(users.len()).unwrap_or(u32::MAX);
             law.examples = users
@@ -1993,7 +2026,7 @@ impl Board<'_> {
             let own = context(&change, found, readings, forms, halves);
             let gives = own.as_ref().map_or(0, |own| {
                 try_law(own, found, readings, forms, assignment, false, self.wide)
-                    .filter(|t| t.kept(cells_of, held))
+                    .filter(|t| t.kept(cells_of, held, false))
                     .map_or(0, |t| t.fixed.len())
             });
             for (j, (law, _)) in self.laws.iter().enumerate() {
@@ -2018,7 +2051,7 @@ impl Board<'_> {
                 let t = try_law(&trial, found, readings, forms, assignment, false, self.wide);
                 #[allow(clippy::cast_precision_loss)]
                 let enough = |t: &Tried| t.fixed.len() as f64 >= (1.0 - BREAKS) * gives as f64;
-                if let Some(t) = t.filter(|t| t.kept(cells_of, held) && enough(t)) {
+                if let Some(t) = t.filter(|t| t.kept(cells_of, held, false) && enough(t)) {
                     (into, tried, change) = (Some(j), Some((t, true)), trial);
                     break;
                 }
@@ -2048,7 +2081,7 @@ impl Board<'_> {
             else {
                 break;
             };
-            let kept = t.kept(cells_of, held);
+            let kept = t.kept(cells_of, held, change.plain_edge());
             let grown = (!kept && self.growing)
                 .then(|| grow(&change, &t, readings, halves))
                 .flatten();
@@ -2201,15 +2234,18 @@ struct Tried {
 
 impl Tried {
     /// Whether the law is kept: it gives forms in more than one cell, pays
-    /// for itself, and on the words held out (see [`held_out`]) breaks no
+    /// for itself (with both split halves represented when below
+    /// [`MIN_WORDS`]), and on the words held out (see [`held_out`]) breaks no
     /// more forms than the tolerance allows.
-    fn kept(&self, cells_of: &[Vec<usize>], held: &[bool]) -> bool {
+    fn kept(&self, cells_of: &[Vec<usize>], held: &[bool], edge: bool) -> bool {
         let (words, cells) = self.gives(cells_of);
         let breaks = u32::try_from(self.broken.len()).unwrap_or(u32::MAX);
         let dev = |l: &[At]| l.iter().filter(|a| held.get(a.0) == Some(&true)).count();
         let (fixed, broken) = (dev(&self.fixed), dev(&self.broken));
+        let enough = pays(words, breaks, self.fixed.len(), edge)
+            && (words >= MIN_WORDS || split_supported(self.fixed.iter().map(|a| a.0), held));
         cells >= MIN_CELLS
-            && pays(words, breaks, self.fixed.len())
+            && enough
             && harmony::tolerated(
                 u32::try_from(fixed + broken).unwrap_or(u32::MAX),
                 u32::try_from(broken).unwrap_or(u32::MAX),
@@ -2383,8 +2419,9 @@ impl Found<'_> {
 }
 
 /// What law `change` does to the builds: `None` if it doesn't compile, or,
-/// if `quick`, where it can't give forms of [`MIN_WORDS`] words (it would
-/// be neither kept nor grown: see [`Tried::kept`], [`Tried::growable`]).
+/// if `quick`, where it can't give forms of enough words ([`MIN_WORDS_CLEAN`]
+/// for a plain edge change, [`MIN_WORDS`] otherwise; it would be neither kept
+/// nor grown: see [`Tried::kept`], [`Tried::growable`]).
 fn try_law(
     change: &Change,
     found: &Found<'_>,
@@ -2413,7 +2450,13 @@ fn try_law(
             wrong.map(|((w, ..), ..)| *w).collect::<Vec<_>>()
         });
         wrong.dedup();
-        if wrong.len() < MIN_WORDS {
+        if wrong.len()
+            < if change.plain_edge() {
+                MIN_WORDS_CLEAN
+            } else {
+                MIN_WORDS
+            }
+        {
             return None;
         }
     }
@@ -2941,11 +2984,31 @@ fn flatten(node: &Node, prefix: &mut Vec<Vec<char>>, out: &mut Vec<Vec<Vec<char>
     }
 }
 
-/// Whether a law pays for itself: it gives `forms` of enough `words`, and
-/// breaks few.
+/// Whether a law pays for itself: it gives `forms` of enough `words` and
+/// breaks few, or (for an unconditioned edge change) gives at least
+/// [`MIN_FORMS_CLEAN`] forms of at least [`MIN_WORDS_CLEAN`] words with zero
+/// breaks.
 #[allow(clippy::cast_precision_loss)]
-fn pays(words: usize, breaks: u32, forms: usize) -> bool {
-    words >= MIN_WORDS && f64::from(breaks) <= BREAKS * forms as f64
+fn pays(words: usize, breaks: u32, forms: usize, edge: bool) -> bool {
+    (words >= MIN_WORDS && f64::from(breaks) <= BREAKS * forms as f64)
+        || (edge && words >= MIN_WORDS_CLEAN && breaks == 0 && forms >= MIN_FORMS_CLEAN)
+}
+
+/// Whether `words` includes at least one word from each split half (`!held`
+/// and `held`).
+fn split_supported(words: impl Iterator<Item = usize>, held: &[bool]) -> bool {
+    let (mut train, mut dev) = (false, false);
+    for w in words {
+        match held.get(w) {
+            Some(&true) => dev = true,
+            Some(&false) => train = true,
+            None => {}
+        }
+        if train && dev {
+            return true;
+        }
+    }
+    false
 }
 
 /// The letters of a build's stem a change inside it may touch, with the one
@@ -4893,9 +4956,10 @@ mod tests {
     #[test]
     fn a_law_tried_quickly_is_the_law_tried_in_full() {
         // `t+ → d+` gives both forms of `n` words and breaks both of ten
-        // others: never kept, but grown later from `MIN_WORDS` words on.
+        // others: never kept, quick-tried from `MIN_WORDS_CLEAN` words on (as
+        // a plain edge change), and grown later from `MIN_WORDS` words on.
         let law = edge(&["t"], "", "d+", false);
-        for n in [MIN_WORDS - 1, MIN_WORDS] {
+        for n in [MIN_WORDS_CLEAN - 1, MIN_WORDS_CLEAN, MIN_WORDS] {
             let stems = (b'a'..)
                 .take(n + 10)
                 .map(|c| format!("p{}t", char::from(c)));
@@ -4926,11 +4990,11 @@ mod tests {
             let tried =
                 |quick| try_law(&law, &found(), &readings, &forms, &assignment, quick, false);
             let full = tried(false).expect("compiles");
-            assert!(!full.kept(&cells, &held));
+            assert!(!full.kept(&cells, &held, true));
             assert_eq!(full.growable(&cells), n >= MIN_WORDS);
             let all = |t: Tried| (t.changes, t.fixed, t.broken);
             let quick = tried(true);
-            assert_eq!(quick.is_some(), n >= MIN_WORDS);
+            assert_eq!(quick.is_some(), n >= MIN_WORDS_CLEAN);
             if let Some(quick) = quick {
                 assert_eq!(all(quick), all(full));
             }
@@ -5132,5 +5196,77 @@ mod tests {
         let b = tiers(&readings2, &forms2, &held2);
         assert!(!a.is_empty());
         assert_eq!(a, b);
+    }
+
+    #[test]
+    fn clean_plain_edge_law_kept_below_min_words() {
+        let plain = edge(&["c"], "a", "+ça", false);
+        assert!(plain.plain_edge());
+        assert!(!plain.after(&['a']).expect("twin").plain_edge());
+        assert!(
+            !Change::Edge {
+                stem: vec!["c".into()],
+                ending: "a".into(),
+                to: "+ça".into(),
+                keep: false,
+                earlier: Vec::new(),
+                left: vec![vec!['n']],
+                right: Vec::new(),
+            }
+            .plain_edge()
+        );
+        assert!(
+            !Change::Inner {
+                shifts: Vec::new(),
+                after: Vec::new(),
+            }
+            .plain_edge()
+        );
+
+        let mk_tried = |words: usize, forms_per_word: usize, breaks: usize| {
+            let mut fixed = Vec::new();
+            for w in 0..words {
+                for k in 0..forms_per_word {
+                    fixed.push((w, 0, k));
+                }
+            }
+            let broken = (0..breaks).map(|i| (words + i, 0, 0)).collect();
+            let cells: Vec<Vec<usize>> = (0..words + breaks)
+                .map(|w| {
+                    if forms_per_word == 1 {
+                        vec![w % MIN_CELLS]
+                    } else {
+                        (0..forms_per_word).collect()
+                    }
+                })
+                .collect();
+            (
+                Tried {
+                    changes: Vec::new(),
+                    fixed,
+                    broken,
+                },
+                cells,
+            )
+        };
+
+        // 4 words x 2 cells = 8 forms (>= MIN_FORMS_CLEAN), 0 breaks, 1 held-out word.
+        let (clean, cells) = mk_tried(MIN_WORDS_CLEAN, 2, 0);
+        let held = vec![false, false, false, true];
+        let no_held = vec![false; MIN_WORDS_CLEAN];
+        let all_held = vec![true; MIN_WORDS_CLEAN];
+        assert!(clean.kept(&cells, &held, true));
+        // Rejected without support from both halves (including a short `held` slice).
+        assert!(!clean.kept(&cells, &no_held, true));
+        assert!(!clean.kept(&cells, &all_held, true));
+        assert!(!clean.kept(&cells, &[true], true));
+        // Rejected when not a plain edge change (e.g. Inner or context-grown Edge).
+        assert!(!clean.kept(&cells, &held, false));
+        // Rejected with even 1 break below MIN_WORDS.
+        let (noisy, noisy_cells) = mk_tried(MIN_WORDS_CLEAN, 2, 1);
+        assert!(!noisy.kept(&noisy_cells, &[false, false, false, true, false], true));
+        // Rejected below MIN_FORMS_CLEAN forms (4 words x 1 form = 4 < 6).
+        let (sparse, sparse_cells) = mk_tried(MIN_WORDS_CLEAN, 1, 0);
+        assert!(!sparse.kept(&sparse_cells, &held, true));
     }
 }

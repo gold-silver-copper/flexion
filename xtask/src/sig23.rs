@@ -669,7 +669,12 @@ fn diagnose_b(
             prefixes,
         );
         for law in &l.laws {
-            println!("    law: {law}");
+            println!(
+                "    law: {law} ({} words, breaks {}: {})",
+                law.words,
+                law.breaks,
+                law.examples.join(", ")
+            );
         }
     }
     let known = flexion::Known {
