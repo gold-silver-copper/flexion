@@ -300,28 +300,13 @@ pub fn learn_part<'s>(
 
 /// The cells of a part of speech's principal parts after its lemma.
 pub fn parts(lang: &Language, part: &PartOfSpeech) -> Result<Vec<usize>, String> {
-    let cells = cells::Cells::new(lang, part)?;
-    part.citation
-        .iter()
-        .map(|(g, v)| {
-            cells
-                .find(g, v)
-                .ok_or(format!("{}: no principal part cell {g} {v:?}", part.name))
-        })
-        .collect()
+    Ok(cells::ResolvedCells::new(lang, part)?.citation)
 }
 
 /// The shape of a part of speech's cells, from its config.
 pub fn shape(lang: &Language, part: &PartOfSpeech) -> Result<learn::Shape, String> {
-    let cells = cells::Cells::new(lang, part)?;
-    let lemma_cell = part
-        .lemma
-        .as_ref()
-        .map(|(g, v)| {
-            let cell = cells.find(g, v);
-            cell.ok_or(format!("{}: no lemma cell {g} {v:?}", part.name))
-        })
-        .transpose()?;
+    let resolved = cells::ResolvedCells::new(lang, part)?;
+    let cells = &resolved.cells;
     // Each cell's group and feature values, on dimensions shared by name.
     let mut features: Vec<&str> = Vec::new();
     for f in cells.groups.iter().flat_map(|g| &g.features) {
@@ -345,14 +330,14 @@ pub fn shape(lang: &Language, part: &PartOfSpeech) -> Result<learn::Shape, Strin
     }
     Ok(learn::Shape {
         coordinates,
-        names: print::cell_names(&cells),
+        names: print::cell_names(cells),
         cells: cells.total,
-        lemma_cell,
+        lemma_cell: resolved.lemma,
         capitalized: part.capitalized,
         max_words: part.max_words,
         marks: None,
         part: part.name.to_string(),
-        parts: parts(lang, part)?,
+        parts: resolved.citation,
         closed: part.closed(),
         stated_length: lang.spelling.stated_length,
         inherent: part

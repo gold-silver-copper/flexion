@@ -8,6 +8,34 @@ pub struct Cells<'a> {
     pub total: usize,
 }
 
+/// A part of speech's cells together with its resolved lemma and citation
+/// cell indices: validated once at the boundary.
+pub(crate) struct ResolvedCells<'a> {
+    pub cells: Cells<'a>,
+    pub lemma: Option<usize>,
+    pub citation: Vec<usize>,
+}
+
+impl<'a> ResolvedCells<'a> {
+    pub(crate) fn new(lang: &'a Language, part: &'a PartOfSpeech) -> Result<Self, String> {
+        let cells = Cells::new(lang, part)?;
+        let find = |kind, &(g, ref v): &(&str, Vec<&str>)| {
+            cells
+                .find(g, v)
+                .ok_or_else(|| format!("{}: no {kind} cell {g} {v:?}", part.name))
+        };
+        Ok(Self {
+            lemma: part.lemma.as_ref().map(|r| find("lemma", r)).transpose()?,
+            citation: part
+                .citation
+                .iter()
+                .map(|r| find("citation", r))
+                .collect::<Result<_, _>>()?,
+            cells,
+        })
+    }
+}
+
 pub struct GroupCells<'a> {
     pub name: &'static str,
     pub offset: usize,

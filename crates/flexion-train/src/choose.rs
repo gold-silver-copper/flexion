@@ -58,14 +58,11 @@ impl Default for Settings {
     }
 }
 
-/// Learn which value a word takes from `examples` (`(word, value)`; a word
-/// may have several, homographs). `fits` says whether a word can take a
-/// value at all (the runtime asks the same).
-pub fn learn<'a, L: Label + Hash + Ord>(
+/// Select the kept ending rules from `examples`, in selection order.
+fn learn_rules<'a, L: Label + Hash + Ord>(
     examples: &[(String, L)],
     settings: Settings,
-    fits: impl Fn(&str, L) -> bool,
-) -> Choice<'a, L> {
+) -> Vec<Rule<'a, L>> {
     // Every ending's counts.
     let mut counts: HashMap<String, BTreeMap<L, u32>> = HashMap::default();
     for (word, value) in examples {
@@ -82,8 +79,9 @@ pub fn learn<'a, L: Label + Hash + Ord>(
     // Kept rules, by ending, with what the runtime makes of each (see
     // [`flexion::blend`]).
     let mut kept: HashMap<&str, Vec<(L, f64)>> = HashMap::default();
+    let mut rules: Vec<Rule<'a, L>> = Vec::new();
     for (ending, c) in &by_length {
-        let list: Vec<(L, u32)> = c.iter().map(|(&l, &n)| (l, n)).collect();
+        let mut list: Vec<(L, u32)> = c.iter().map(|(&l, &n)| (l, n)).collect();
         // A rule costs its bits, and more for each letter it reads.
         #[allow(clippy::cast_precision_loss)]
         let cost = settings.rule_bits + settings.letter_bits * ending.chars().count() as f64;
@@ -101,20 +99,25 @@ pub fn learn<'a, L: Label + Hash + Ord>(
         };
         let dist = flexion::blend(&list, current, settings.smoothing);
         kept.insert(ending.as_str(), dist);
+        list.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        rules.push(Rule {
+            ending: Cow::Owned((*ending).clone()),
+            counts: Cow::Owned(list),
+            regular: false,
+        });
     }
-    let mut rules: Vec<Rule<'a, L>> = kept
-        .keys()
-        .filter_map(|&ending| {
-            let c = counts.get(ending)?;
-            let mut list: Vec<(L, u32)> = c.iter().map(|(&l, &n)| (l, n)).collect();
-            list.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-            Some(Rule {
-                ending: Cow::Owned(ending.to_string()),
-                counts: Cow::Owned(list),
-                regular: false,
-            })
-        })
-        .collect();
+    rules
+}
+
+/// Learn which value a word takes from `examples` (`(word, value)`; a word
+/// may have several, homographs). `fits` says whether a word can take a
+/// value at all (the runtime asks the same).
+pub fn learn<'a, L: Label + Hash + Ord>(
+    examples: &[(String, L)],
+    settings: Settings,
+    fits: impl Fn(&str, L) -> bool,
+) -> Choice<'a, L> {
+    let mut rules = learn_rules(examples, settings);
     rules.sort_by(|a, b| flexion::by_ending(&a.ending, &b.ending));
     let mut choice = Choice {
         side: flexion::Side::End,
@@ -155,16 +158,10 @@ pub fn learn_starts<'a, L: Label + Hash + Ord>(
 ) -> Choice<'a, L> {
     let back = |s: &str| -> String { s.chars().rev().collect() };
     let reversed: Vec<(String, L)> = examples.iter().map(|(w, l)| (back(w), *l)).collect();
-    let learned = learn(&reversed, settings, |_, _| true);
-    let mut rules: Vec<Rule<'a, L>> = learned
-        .rules
-        .iter()
-        .map(|r| Rule {
-            ending: Cow::Owned(back(&r.ending)),
-            counts: r.counts.clone(),
-            regular: r.regular,
-        })
-        .collect();
+    let mut rules = learn_rules(&reversed, settings);
+    for r in &mut rules {
+        r.ending = Cow::Owned(back(&r.ending));
+    }
     rules.sort_by(|a, b| a.ending.cmp(&b.ending));
     Choice {
         side: flexion::Side::Start,

@@ -222,7 +222,6 @@ pub fn build<'s>(
     let eval_marks = crate::marks(lang, &orthography, data, training, settings)?;
     for (part, d) in lang.parts.iter().zip(data) {
         let shape = crate::shape(lang, part)?;
-        let parts = crate::parts(lang, part)?;
         let taught = crate::teachers(lang, part, data, |_| true);
         let every: Vec<Lexeme> = d.lexemes.iter().chain(taught).cloned().collect();
         let train: Vec<Lexeme> = every.iter().filter(|l| training(l)).cloned().collect();
@@ -275,7 +274,7 @@ pub fn build<'s>(
         );
         let headword = Score::of(&outcomes);
         let interval = crate::measure::interval(&eval::by_word(&outcomes));
-        let citation = (!parts.is_empty()).then(|| score(Input::Citation(&parts)));
+        let citation = (!shape.parts.is_empty()).then(|| score(Input::Citation(&shape.parts)));
         let features = (!part.inherent.is_empty()).then(|| score(Input::Features));
         let given = (1..=3).map(|k| score(Input::Given(k))).collect();
         // The floor learns from the same words as the grammar, every edition's.
@@ -304,12 +303,7 @@ pub fn build<'s>(
         shipped.grammar.sharpness = sharpness;
         shipped.grammar.trust = trust;
         let by_entry = [Of::Own, Of::Form, Of::Spelling].map(|of| {
-            let mine: Vec<eval::Outcome> = outcomes
-                .iter()
-                .filter(|o| test.get(o.word).is_some_and(|l| l.of == of))
-                .cloned()
-                .collect();
-            Score::of(&mine)
+            Score::of_filtered(&outcomes, |o| test.get(o.word).is_some_and(|l| l.of == of))
         });
         let phrases = Score::of(&eval::phrases(&outcomes, &test));
         let cells = crate::cells::Cells::new(lang, part)?;
@@ -450,11 +444,11 @@ pub fn strata<P: flexion::Label, A: flexion::Label, F: flexion::Label>(
     outcomes: &[eval::Outcome],
 ) -> (Score, Score) {
     let on = on_training(train, grammar, test);
-    let (built, rest): (Vec<eval::Outcome>, Vec<eval::Outcome>) = outcomes
-        .iter()
-        .cloned()
-        .partition(|o| on.get(o.word).copied().unwrap_or(false));
-    (Score::of(&built), Score::of(&rest))
+    let built = |o: &eval::Outcome| on.get(o.word).copied().unwrap_or(false);
+    (
+        Score::of_filtered(outcomes, built),
+        Score::of_filtered(outcomes, |o| !built(o)),
+    )
 }
 
 /// Per held-out word, whether it is a training word's root (behind a

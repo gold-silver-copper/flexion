@@ -202,53 +202,51 @@ impl Score {
 
     /// Tally outcomes (in word order, as [`outcomes`] gives them).
     pub fn of(outcomes: &[Outcome]) -> Score {
+        Self::of_filtered(outcomes, |_| true)
+    }
+
+    /// Tally the outcomes `keep` selects (in word order, without copying).
+    pub(crate) fn of_filtered(outcomes: &[Outcome], keep: impl Fn(&Outcome) -> bool) -> Score {
         let mut s = Score::default();
-        let mut word: Option<(usize, bool)> = None;
-        for o in outcomes {
-            let right = o.right();
-            s.forms += 1;
-            s.right += usize::from(right);
-            s.letters += usize::from(o.letters);
-            s.top3 += usize::from(o.rank.is_some_and(|r| r < 3));
-            s.among += usize::from(o.rank.is_some());
-            if let Some(r) = o.rank {
-                #[allow(clippy::cast_precision_loss)]
-                let place = (r + 1) as f64;
-                s.reciprocal += 1.0 / place;
-            }
-            let split = if o.seen { &mut s.seen } else { &mut s.unseen };
-            split.0 += 1;
-            split.1 += usize::from(right);
-            if o.lemma {
-                s.lemma.0 += 1;
-                s.lemma.1 += usize::from(right);
-            }
-            s.any += usize::from(o.any);
-            s.accentless += usize::from(o.accentless);
-            s.compatible += usize::from(o.compatible);
-            if let Some(slot) = o
-                .error
-                .and_then(|e| Kind::ALL.iter().position(|&k| k == e))
-                .and_then(|i| s.errors.get_mut(i))
-            {
-                *slot += 1;
-            }
-            s.bits += o.bits;
-            s.calibrate(f64::from(o.top), right);
-            word = match word {
-                Some((w, all)) if w == o.word => Some((w, all && right)),
-                other => {
-                    if let Some((_, all)) = other {
-                        s.words += 1;
-                        s.whole += usize::from(all);
-                    }
-                    Some((o.word, right))
+        for run in word_runs(outcomes) {
+            let (before_forms, before_right) = (s.forms, s.right);
+            for o in run.iter().filter(|o| keep(o)) {
+                let right = o.right();
+                s.forms += 1;
+                s.right += usize::from(right);
+                s.letters += usize::from(o.letters);
+                s.top3 += usize::from(o.rank.is_some_and(|r| r < 3));
+                s.among += usize::from(o.rank.is_some());
+                if let Some(r) = o.rank {
+                    #[allow(clippy::cast_precision_loss)]
+                    let place = (r + 1) as f64;
+                    s.reciprocal += 1.0 / place;
                 }
-            };
-        }
-        if let Some((_, all)) = word {
-            s.words += 1;
-            s.whole += usize::from(all);
+                let split = if o.seen { &mut s.seen } else { &mut s.unseen };
+                split.0 += 1;
+                split.1 += usize::from(right);
+                if o.lemma {
+                    s.lemma.0 += 1;
+                    s.lemma.1 += usize::from(right);
+                }
+                s.any += usize::from(o.any);
+                s.accentless += usize::from(o.accentless);
+                s.compatible += usize::from(o.compatible);
+                if let Some(slot) = o
+                    .error
+                    .and_then(|e| Kind::ALL.iter().position(|&k| k == e))
+                    .and_then(|i| s.errors.get_mut(i))
+                {
+                    *slot += 1;
+                }
+                s.bits += o.bits;
+                s.calibrate(f64::from(o.top), right);
+            }
+            let added = s.forms - before_forms;
+            if added > 0 {
+                s.words += 1;
+                s.whole += usize::from(s.right - before_right == added);
+            }
         }
         s
     }
@@ -702,14 +700,7 @@ pub fn by_block(
 ) -> (Option<f64>, Vec<Score>) {
     let scores: Vec<Score> = blocks
         .iter()
-        .map(|b| {
-            let mine: Vec<Outcome> = outcomes
-                .iter()
-                .filter(|o| b.contains(&o.cell))
-                .cloned()
-                .collect();
-            Score::of(&mine)
-        })
+        .map(|b| Score::of_filtered(outcomes, |o| b.contains(&o.cell)))
         .collect();
     let scored: Vec<f64> = scores
         .iter()
@@ -913,21 +904,32 @@ pub fn ceiling(
     ratio(best, outcomes.len())
 }
 
+/// Consecutive runs of outcomes belonging to the same word.
+fn word_runs(outcomes: &[Outcome]) -> impl Iterator<Item = &[Outcome]> {
+    outcomes.chunk_by(|a, b| a.word == b.word)
+}
+
 /// Per word, `(forms, right)` of `outcomes` (in word order).
 pub fn by_word(outcomes: &[Outcome]) -> Vec<(usize, usize)> {
-    let mut words: Vec<(usize, usize)> = Vec::new();
-    let mut last = None;
-    for o in outcomes {
-        if last != Some(o.word) {
-            words.push((0, 0));
-            last = Some(o.word);
-        }
-        if let Some(w) = words.last_mut() {
-            w.0 += 1;
-            w.1 += usize::from(o.right());
-        }
-    }
-    words
+    word_runs(outcomes)
+        .map(|run| (run.len(), run.iter().filter(|o| o.right()).count()))
+        .collect()
+}
+
+/// Top candidate of `forms` after sharpening all probabilities by `power`.
+fn sharpened_top(
+    forms: &[(f32, bool, flexion::Status)],
+    power: f32,
+) -> Option<(f32, bool, flexion::Status)> {
+    let &(p0, right, status) = forms.first()?;
+    let total: f32 = forms.iter().map(|x| x.0).sum();
+    let sharp: f32 = forms.iter().map(|x| x.0.powf(power)).sum();
+    let p = if sharp > 0.0 {
+        p0.powf(power) * (total / sharp)
+    } else {
+        0.0
+    };
+    Some((p, right, status))
 }
 
 /// The sharpness and the trust (see [`flexion::Grammar::sharpness`],
@@ -942,7 +944,7 @@ pub fn fit_sharpness<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
     words: &[&Lexeme],
 ) -> (f32, flexion::Trust) {
     // Every scored form's answers: (probability, right, status) each.
-    // From the headword, as the grammar is most often asked (and scored).
+    // From the headword, excluding typed-back lemma cells as held-out scoring does.
     let each = crate::par::map(words, |l| {
         let mut forms: Vec<Vec<(f32, bool, flexion::Status)>> = Vec::new();
         let table = grammar.table(&l.lemma, &flexion::Known::default());
@@ -950,6 +952,9 @@ pub fn fit_sharpness<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
             let Some(want) = fs.first() else {
                 continue;
             };
+            if typed_back(orthography, grammar.lemma_cell, cell, want, &l.lemma) {
+                continue;
+            }
             let c = table.get(cell).map_or(&[][..], Vec::as_slice);
             let scored = c.iter().map(|c| {
                 // Undo the grammar's own trust: fit on what it was given.
@@ -968,21 +973,12 @@ pub fn fit_sharpness<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
     let forms: Vec<Vec<(f32, bool, flexion::Status)>> = each.into_iter().flatten().collect();
     // The power: of a grid, the one whose answers' stated probabilities are
     // nearest how often they are right (calibration error).
-    let sharpened = |f: &[(f32, bool, flexion::Status)], power: f32| -> Vec<f32> {
-        let total: f32 = f.iter().map(|x| x.0).sum();
-        let sharp: f32 = f.iter().map(|x| x.0.powf(power)).sum();
-        let scale = if sharp > 0.0 { total / sharp } else { 0.0 };
-        f.iter().map(|x| x.0.powf(power) * scale).collect()
-    };
     let error = |power: f32| {
         let mut s = Score {
             forms: forms.len(),
             ..Score::default()
         };
-        for f in &forms {
-            let (Some(&(_, right, _)), Some(&p)) = (f.first(), sharpened(f, power).first()) else {
-                continue;
-            };
+        for (p, right, _) in forms.iter().filter_map(|f| sharpened_top(f, power)) {
             s.calibrate(f64::from(p), right);
         }
         s.calibration_error()
@@ -1001,13 +997,11 @@ pub fn fit_sharpness<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
         flexion::Status::Unattested,
     ] {
         let (mut n, mut said, mut right) = (0usize, 0.0f64, 0.0f64);
-        for f in forms
+        for (p, ok, _) in forms
             .iter()
-            .filter(|f| f.first().is_some_and(|x| x.2 == status))
+            .filter_map(|f| sharpened_top(f, power))
+            .filter(|&(_, _, st)| st == status)
         {
-            let (Some(&(_, ok, _)), Some(&p)) = (f.first(), sharpened(f, power).first()) else {
-                continue;
-            };
             n += 1;
             said += f64::from(p);
             right += f64::from(u8::from(ok));
@@ -1021,7 +1015,8 @@ pub fn fit_sharpness<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
         match status {
             flexion::Status::Regular => trust.regular = w,
             flexion::Status::Unsettled => trust.unsettled = w,
-            _ => trust.unattested = w,
+            flexion::Status::Unattested => trust.unattested = w,
+            flexion::Status::Listed => {}
         }
     }
     (power, trust)
