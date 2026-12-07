@@ -731,7 +731,7 @@ const BREAKS: f64 = 0.05;
 /// The more general paradigms a word's paradigm is compared with.
 const NEIGHBOURS: usize = 4;
 /// Discovery budget, raised only if needed to sample every occupied paradigm.
-const LAWS_SAMPLE: usize = 10_000;
+const LAWS_SAMPLE: usize = 15_000;
 
 /// One of the paradigms a word could take, and what it builds: per form
 /// the word has, the form marked at the stem's edge, after the laws so far.
@@ -749,36 +749,30 @@ type At = (usize, usize, usize);
 /// A law kept, the words whose forms it gives, and how many forms.
 type Kept = (Law, Vec<usize>, usize);
 
-/// Take one word per occupied paradigm per round, commonest first within
-/// each, then restore corpus order. `None` leaves discovery unsampled.
+/// Take the first word of every occupied paradigm, then fill the budget
+/// with the earliest remaining words. Return indices in corpus order;
+/// `None` leaves discovery unsampled.
 fn stratified(assignment: &[u16], paradigms: usize, limit: usize) -> Option<Vec<usize>> {
     if assignment.len() <= limit {
         return None;
     }
-    let mut members = vec![Vec::new(); paradigms];
+    let mut seen = vec![false; paradigms];
+    let mut selected = Vec::new();
+    let mut rest = Vec::new();
     for (i, &p) in assignment.iter().enumerate() {
-        members.get_mut(usize::from(p))?.push(i);
+        let seen = seen.get_mut(usize::from(p))?;
+        if !*seen {
+            *seen = true;
+            selected.push(i);
+        } else if selected.len() + rest.len() < limit {
+            rest.push(i);
+        }
     }
-    let mut active: Vec<_> = members
-        .into_iter()
-        .filter(|m| !m.is_empty())
-        .map(Vec::into_iter)
-        .collect();
-    let limit = limit.max(active.len());
-    if limit == assignment.len() {
+    let limit = limit.max(selected.len());
+    if limit >= assignment.len() {
         return None;
     }
-    let mut selected = Vec::with_capacity(limit);
-    while selected.len() < limit && !active.is_empty() {
-        active.retain_mut(|m| {
-            if selected.len() < limit
-                && let Some(i) = m.next()
-            {
-                selected.push(i);
-            }
-            !m.as_slice().is_empty()
-        });
-    }
+    selected.extend(rest.into_iter().take(limit - selected.len()));
     selected.sort_unstable();
     Some(selected)
 }
@@ -1244,6 +1238,12 @@ fn learn_with_limit<'s>(
                 (w, own, settled)
             })
             .collect();
+        let has_post_harmony = laws
+            .iter()
+            .any(|l| !matches!(l.change, Change::Harmony { .. }));
+        let has_inner = laws
+            .iter()
+            .any(|l| matches!(l.change, Change::Inner { .. }));
         let assignment = crate::par::map(&to_fit, |&(w, own, settled)| {
             if let Some(a) = settled {
                 return a;
@@ -1252,20 +1252,21 @@ fn learn_with_limit<'s>(
             let Some(candidates) = neighbours.get(home) else {
                 return own;
             };
-            if candidates.is_empty() || (pre.is_none() && program.is_none()) {
+            if !has_post_harmony || candidates.is_empty() {
                 return own;
             }
             let read = |p, program| reading(orthography, &paradigms, p, w, program);
             let mine = read(home, program.as_ref()).map_or(0, |r| r.right);
             let mut improved = mine > read(home, pre).map_or(0, |r| r.right);
             let mut best = None;
-            // A twin must show stem alternation before the new laws. As
-            // in greedy, a tie moves only if some eligible reading improved.
+            // A twin needs a surviving inner law and evidence of stem
+            // alternation before the new laws. As in greedy, a tie moves
+            // only if some eligible reading improved.
             for &p in candidates {
                 let (Ok(id), Some(before)) = (u16::try_from(p), read(p, pre)) else {
                     continue;
                 };
-                if p >= originals && !alternates(&before, w) {
+                if !(p < originals || (has_inner && alternates(&before, w))) {
                     continue;
                 }
                 if let Some(after) = read(p, program.as_ref()) {
@@ -3727,12 +3728,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn samples_each_paradigm_in_rounds_then_restores_word_order() {
+    fn samples_each_paradigm_then_fills_in_corpus_order() {
         let homes = [0, 0, 2, 0, 2, 3, 0, 2];
-        assert_eq!(stratified(&homes, 4, 5), Some(vec![0, 1, 2, 4, 5]));
+        assert_eq!(stratified(&homes, 4, 5), Some(vec![0, 1, 2, 3, 5]));
         // Cover all occupied paradigms even when the budget is smaller.
         assert_eq!(stratified(&homes, 4, 2), Some(vec![0, 2, 5]));
         assert_eq!(stratified(&homes, 4, homes.len()), None);
+        assert_eq!(stratified(&[0, 2, 3], 4, 2), None);
     }
 
     fn sample_paradigm(
@@ -3882,7 +3884,9 @@ mod tests {
             letters: "брак",
             forms: vec![Some("брак"), None, None, None],
         });
-        let homes = lexicon.iter().map(|row| row.3).chain([1, 1]).collect();
+        let homes: Vec<_> = lexicon.iter().map(|row| row.3).chain([1, 1]).collect();
+        let selected = stratified(&homes, paradigms.len(), 40).unwrap();
+        assert!([79, 80, 81].iter().all(|i| !selected.contains(i)));
         let (laws, program, paradigms, assigned) = learn_with_limit(
             &SAMPLE_ORTHOGRAPHY,
             &words,
@@ -3964,7 +3968,9 @@ mod tests {
                 ],
             },
         ]);
-        let homes = lexicon.iter().map(|row| row.4).chain([1, 1]).collect();
+        let homes: Vec<_> = lexicon.iter().map(|row| row.4).chain([1, 1]).collect();
+        let selected = stratified(&homes, paradigms.len(), 100).unwrap();
+        assert!([160, 161].iter().all(|i| !selected.contains(i)));
         let (laws, program, paradigms, assigned) = learn_with_limit(
             &SAMPLE_ORTHOGRAPHY,
             &words,
@@ -3991,6 +3997,67 @@ mod tests {
             score(twin, &words[161], program.as_ref()),
             score(home, &words[161], program.as_ref())
         );
+    }
+
+    #[test]
+    fn unsampled_alternating_twin_needs_a_surviving_inner_law() {
+        let paradigms = vec![
+            sample_paradigm("regular", "~", "~\t~rn\t~rt\t~na\t~x\t"),
+            sample_paradigm("specific", "~toa", "~toa\t~doarn\t~toart\t~doava\t~roax\t"),
+        ];
+        let lexicon: Vec<_> = (0..16)
+            .map(|i| (format!("s{i}e"), format!("s{i}etn"), format!("s{i}ett")))
+            .collect();
+        let mut words: Vec<_> = lexicon
+            .iter()
+            .map(|(lemma, genitive, plural)| Word {
+                letters: lemma,
+                forms: vec![Some(lemma), Some(genitive), Some(plural), None, None],
+            })
+            .collect();
+        words.extend([
+            Word {
+                letters: "tetoa",
+                forms: vec![Some("tetoa"), Some("tedoarn"), Some("tetoart"), None, None],
+            },
+            Word {
+                letters: "vetoa",
+                forms: vec![
+                    Some("vetoa"),
+                    Some("vedoarn"),
+                    Some("vetoart"),
+                    Some("vetoana"),
+                    Some("vetoax"),
+                ],
+            },
+        ]);
+        let mut homes = vec![0; lexicon.len()];
+        homes.extend([1, 1]);
+        let target = words.len() - 1;
+        assert!(
+            !stratified(&homes, paradigms.len(), target)
+                .unwrap()
+                .contains(&target)
+        );
+        // The sample suggests a twin, but its one alternation cannot
+        // support an inner law. The edge law makes the target's home tie
+        // the twin, which would otherwise win on generality.
+        let (laws, _, paradigms, assigned) = learn_with_limit(
+            &SAMPLE_ORTHOGRAPHY,
+            &words,
+            paradigms,
+            homes,
+            &mut Default::default(),
+            target,
+        );
+        assert!(laws.iter().any(|l| matches!(l.change, Change::Edge { .. })));
+        assert!(
+            !laws
+                .iter()
+                .any(|l| matches!(l.change, Change::Inner { .. }))
+        );
+        assert_eq!(paradigms[usize::from(assigned[target])].lemma, "~toa");
+        assert!(!paradigms.iter().any(|p| p.lemma.ends_with(ALTERNATES)));
     }
 
     #[test]
