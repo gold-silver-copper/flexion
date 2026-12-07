@@ -50,7 +50,7 @@ macro_rules! laws {
 pub use stems::{EndingTable, LIKE, Slot, compose, factor};
 pub use stress::{
     Accent, AccentPattern, Finals, Place, Prosody, StressClass, Syllable, place as stress_place,
-    position as stress_position, positions as stress_positions,
+    position as stress_position, positions as stress_positions, tag as stress_tag,
 };
 
 use std::fmt;

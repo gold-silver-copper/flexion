@@ -926,13 +926,14 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             .iter()
             .map(|&(c, f)| (c, self.orthography.read(f).letters))
             .collect();
-        let mut inflections = self.inflections(&word.letters, &key, known);
+        let stress_tag = crate::stress::tag(&self.orthography, &word.letters, word.stress);
+        let mut inflections = self.inflections(&word.letters, &key, &stress_tag, known);
         if inflections.is_empty() {
             let none = Known {
                 forms: &[],
                 ..*known
             };
-            inflections = self.inflections(&word.letters, &key, &none);
+            inflections = self.inflections(&word.letters, &key, &stress_tag, &none);
         }
         // Track whether any paradigm matched the lemma's exact letters: when
         // not, the lemma cell always preserves the word as typed.
@@ -957,7 +958,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 .map(|par| pattern::bind_by(par.lemma.as_ref(), &word.letters, same_base))
                 .collect();
             inflections = self.select_inflections_with(
-                &key,
+                (&key, &stress_tag),
                 None,
                 known.inherent,
                 None,
@@ -1775,13 +1776,15 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// The paradigms `lemma` can follow, likeliest first, each with how
     /// sure and why, given what the caller knows.
     pub fn readings(&self, lemma: &str, known: &Known<'_>) -> Vec<Reading<'_, 'a, P>> {
-        let mut letters = self.orthography.read(lemma).letters;
+        let word = self.orthography.read(lemma);
+        let mut letters = word.letters;
         let key = self.orthography.key(&letters);
         if let Some(listed) = self.spelling(&letters, &key) {
             letters = listed.to_string();
         }
+        let stress_tag = crate::stress::tag(&self.orthography, &letters, word.stress);
         let mut readings: Vec<Reading<'_, 'a, P>> = self
-            .inflections(&letters, &key, known)
+            .inflections(&letters, &key, &stress_tag, known)
             .into_iter()
             .map(|i| i.reading)
             .collect();
@@ -1881,20 +1884,27 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let group_ok: Vec<std::cell::Cell<Option<bool>>> = (0..lemma_groups)
             .map(|_| std::cell::Cell::new(None))
             .collect();
-        self.select_inflections(letters, key, Some(blends), &[], Some(limit), |idx, p| {
-            if let Some(slot) = lemma_group.get(idx).and_then(|&g| group_ok.get(g)) {
-                return slot.get().unwrap_or_else(|| {
-                    let ok = if p.lemma.as_ref() == "~" {
-                        !letters.is_empty()
-                    } else {
-                        p.stems(&self.orthography, letters).is_some()
-                    };
-                    slot.set(Some(ok));
-                    ok
-                });
-            }
-            p.stems(&self.orthography, letters).is_some()
-        })
+        self.select_inflections(
+            letters,
+            (key, ""),
+            Some(blends),
+            &[],
+            Some(limit),
+            |idx, p| {
+                if let Some(slot) = lemma_group.get(idx).and_then(|&g| group_ok.get(g)) {
+                    return slot.get().unwrap_or_else(|| {
+                        let ok = if p.lemma.as_ref() == "~" {
+                            !letters.is_empty()
+                        } else {
+                            p.stems(&self.orthography, letters).is_some()
+                        };
+                        slot.set(Some(ok));
+                        ok
+                    });
+                }
+                p.stems(&self.orthography, letters).is_some()
+            },
+        )
     }
 
     /// The paradigms the word `letters` (looked up as `key`) can follow,
@@ -1905,6 +1915,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         &'g self,
         letters: &'w str,
         key: &str,
+        stress: &str,
         known: &Known<'_>,
     ) -> Vec<Inflection<'g, 'a, 'w, P>> {
         let inherent = known.inherent;
@@ -1926,7 +1937,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         .is_some_and(|(forms, ..)| forms.iter().any(|(f, _)| f == form))
             })
         };
-        self.select_inflections(letters, key, None, inherent, None, |_, p| {
+        self.select_inflections(letters, (key, stress), None, inherent, None, |_, p| {
             let Some(stems) = p.stems(&self.orthography, letters) else {
                 return false;
             };
@@ -1945,20 +1956,20 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     fn select_inflections<'g, 'w>(
         &'g self,
         letters: &'w str,
-        key: &str,
+        key_stress: (&str, &str),
         blends: Option<&[Vec<(usize, f64)>]>,
         inherent: &[(u8, u8)],
         limit: Option<usize>,
         agrees: impl Fn(usize, &Paradigm<'a>) -> bool,
     ) -> Vec<Inflection<'g, 'a, 'w, P>> {
-        self.select_inflections_with(key, blends, inherent, limit, agrees, |_, p| {
+        self.select_inflections_with(key_stress, blends, inherent, limit, agrees, |_, p| {
             p.stems(&self.orthography, letters)
         })
     }
 
     fn select_inflections_with<'g, 'w>(
         &'g self,
-        key: &str,
+        (key, stress): (&str, &str),
         blends: Option<&[Vec<(usize, f64)>]>,
         inherent: &[(u8, u8)],
         limit: Option<usize>,
@@ -1976,6 +1987,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let mut readings = self.paradigm.read_with_cues(
             &end_key,
             self.orthography.vowels,
+            stress,
             self.smoothing,
             blends,
             fits,

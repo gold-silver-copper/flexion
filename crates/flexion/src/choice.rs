@@ -16,6 +16,9 @@ pub enum CueKind {
     Cv,
     /// Vowel tier read from the end (only vowels and [`crate::WORD_END`]).
     Vowels,
+    /// Lemma's written stress tag (see [`crate::stress_tag`]), read from the
+    /// end (`"0"` ultima, `"2"` antepenult; `"a0"`/`"b0"` with accent kind).
+    Stress,
 }
 
 impl CueKind {
@@ -23,12 +26,14 @@ impl CueKind {
     pub const fn side(self) -> Side {
         match self {
             CueKind::Start => Side::Start,
-            CueKind::Cv | CueKind::Vowels => Side::End,
+            CueKind::Cv | CueKind::Vowels | CueKind::Stress => Side::End,
         }
     }
 }
 
-/// Project `word` into the string an auxiliary cue of `kind` reads.
+/// Project `word` into the string an auxiliary cue of `kind` reads. For
+/// [`CueKind::Stress`], the caller supplies the tag from [`crate::stress_tag`]
+/// directly and this returns an empty string.
 pub fn project_cue(kind: CueKind, word: &str, vowels: &str) -> String {
     match kind {
         CueKind::Start => word
@@ -51,6 +56,7 @@ pub fn project_cue(kind: CueKind, word: &str, vowels: &str) -> String {
             .chars()
             .filter(|&c| c == crate::WORD_END || vowels.contains(c))
             .collect(),
+        CueKind::Stress => String::new(),
     }
 }
 
@@ -83,6 +89,7 @@ impl<'a, L: Label> Cue<'a, L> {
         &self,
         word: &str,
         vowels: &str,
+        stress: &str,
         decisive_ending: &str,
         smoothing: f32,
         labels: &[L],
@@ -93,15 +100,21 @@ impl<'a, L: Label> Cue<'a, L> {
         if matches!(self.kind, CueKind::Cv | CueKind::Vowels) && vowels.is_empty() {
             return None;
         }
-        let projected = project_cue(self.kind, word, vowels);
+        if self.kind == CueKind::Stress && stress.is_empty() {
+            return None;
+        }
+        let projected: Cow<'_, str> = match self.kind {
+            CueKind::Stress => Cow::Borrowed(stress),
+            _ => Cow::Owned(project_cue(self.kind, word, vowels)),
+        };
         let chain = Choice::chain_in(self.kind.side(), &self.rules, &projected);
         let &cue_decisive = chain.last()?;
         if cue_decisive.ending.is_empty() {
             return None;
         }
         // Conditional denominator: what `decisive_ending` alone already implies
-        // in this cue (empty root `""` for prefixes; the projected suffix chain
-        // for `Cv`/`Vowels`, preventing both full and partial double-counting).
+        // in this cue (empty root `""` for prefixes and stress; the projected
+        // suffix chain for `Cv`/`Vowels`, preventing full/partial double-counting).
         let denom_chain: Vec<&Rule<'a, L>> = match self.kind {
             CueKind::Start => {
                 let dec_chars = decisive_ending
@@ -110,6 +123,13 @@ impl<'a, L: Label> Cue<'a, L> {
                     .chars()
                     .count();
                 if dec_chars >= projected.chars().count() {
+                    return None;
+                }
+                let root = self.rules.iter().find(|r| r.ending.is_empty())?;
+                vec![root]
+            }
+            CueKind::Stress => {
+                if decisive_ending.starts_with(crate::WORD_END) {
                     return None;
                 }
                 let root = self.rules.iter().find(|r| r.ending.is_empty())?;
@@ -446,11 +466,12 @@ impl<'a, L: Label> Choice<'a, L> {
 
     /// As [`Choice::read`], using precomputed base distributions when `blends`
     /// is given and combining any auxiliary [`Choice::cues`] (using `vowels`
-    /// for phonological cues).
+    /// for phonological cues and `stress` for [`CueKind::Stress`]).
     pub(crate) fn read_with_cues(
         &self,
         word: &str,
         vowels: &str,
+        stress: &str,
         smoothing: f32,
         blends: Option<&[Vec<(usize, f64)>]>,
         fits: impl Fn(L) -> bool,
@@ -516,7 +537,7 @@ impl<'a, L: Label> Choice<'a, L> {
                     continue;
                 }
                 let Some(ratios) =
-                    cue.log_ratios(word, vowels, &decisive.ending, smoothing, &labels)
+                    cue.log_ratios(word, vowels, stress, &decisive.ending, smoothing, &labels)
                 else {
                     continue;
                 };
@@ -548,7 +569,7 @@ impl<'a, L: Label> Choice<'a, L> {
         blends: Option<&[Vec<(usize, f64)>]>,
         fits: impl Fn(L) -> bool,
     ) -> Vec<Reading<'_, 'a, L>> {
-        self.read_with_cues(word, "", smoothing, blends, fits)
+        self.read_with_cues(word, "", "", smoothing, blends, fits)
     }
 
     /// What `word` is, most likely first, combining auxiliary [`Choice::cues`]
@@ -560,7 +581,20 @@ impl<'a, L: Label> Choice<'a, L> {
         smoothing: f32,
         fits: impl Fn(L) -> bool,
     ) -> Vec<Reading<'_, 'a, L>> {
-        self.read_with_cues(word, vowels, smoothing, None, fits)
+        self.read_with_cues(word, vowels, "", smoothing, None, fits)
+    }
+
+    /// Like [`Choice::read_cued`], also supplying `stress` (see
+    /// [`crate::stress_tag`]) for [`CueKind::Stress`].
+    pub fn read_cued_stressed(
+        &self,
+        word: &str,
+        vowels: &str,
+        stress: &str,
+        smoothing: f32,
+        fits: impl Fn(L) -> bool,
+    ) -> Vec<Reading<'_, 'a, L>> {
+        self.read_with_cues(word, vowels, stress, smoothing, None, fits)
     }
 
     /// What `word` is, most likely first: the listed values if the
@@ -568,14 +602,15 @@ impl<'a, L: Label> Choice<'a, L> {
     /// counts lean on the broader rules' by `smoothing` words' worth (a
     /// rule seen with few words says less). Only values `fits` accepts are
     /// given. Phonological cues (`Cv`, `Vowels`) require [`Choice::read_cued`]
-    /// with the language's vowel inventory; `Start` cues apply here too.
+    /// with the language's vowel inventory, and [`CueKind::Stress`] requires
+    /// [`Choice::read_cued_stressed`]; `Start` cues apply here too.
     pub fn read(
         &self,
         word: &str,
         smoothing: f32,
         fits: impl Fn(L) -> bool,
     ) -> Vec<Reading<'_, 'a, L>> {
-        self.read_with_cues(word, "", smoothing, None, fits)
+        self.read_with_cues(word, "", "", smoothing, None, fits)
     }
 }
 
@@ -761,7 +796,7 @@ mod tests {
         // Prefix `"re"` overrides `"a"` via Start cue, and blended cache agrees bit-for-bit.
         let blends = c.precompute_blends(2.0);
         let re = c.read_cued("#rebaba", vowels, 2.0, |_| true);
-        let re_b = c.read_with_cues("#rebaba", vowels, 2.0, Some(&blends), |_| true);
+        let re_b = c.read_with_cues("#rebaba", vowels, "", 2.0, Some(&blends), |_| true);
         assert_eq!(re[0].value, 1);
         assert_eq!(re[0].probability.to_bits(), re_b[0].probability.to_bits());
 
@@ -817,7 +852,8 @@ mod tests {
         };
         let z_blends = zero_base.precompute_blends(2.0);
         let z_direct = zero_base.read_cued("#rebar", vowels, 2.0, |_| true);
-        let z_blended = zero_base.read_with_cues("#rebar", vowels, 2.0, Some(&z_blends), |_| true);
+        let z_blended =
+            zero_base.read_with_cues("#rebar", vowels, "", 2.0, Some(&z_blends), |_| true);
         assert!(z_direct.iter().all(|r| r.value != 1));
         assert_eq!(z_direct.len(), z_blended.len());
         // Filtering out label 0 leaves label 2 with probability 1.0 (not underflowed).
@@ -843,7 +879,7 @@ mod tests {
             ..c.clone()
         };
         assert_eq!(
-            full_lit.cues[0].log_ratios("#re", vowels, "#re", 2.0, &[0, 1]),
+            full_lit.cues[0].log_ratios("#re", vowels, "", "#re", 2.0, &[0, 1]),
             None
         );
 
@@ -872,13 +908,62 @@ mod tests {
             ]),
         };
         let ratios = cond_cue
-            .log_ratios("#ba", vowels, "a", 2.0, &[0, 1])
+            .log_ratios("#ba", vowels, "", "a", 2.0, &[0, 1])
             .expect("CV longer than V");
         // Conditional on `V`, `CV` adds only tiny smoothing refinement (<< the
         // ~1.6 log-odds a root-only denominator would double-count).
         assert!(
             ratios[0].abs() < 0.05 && ratios[1].abs() < 0.15,
             "{ratios:?}"
+        );
+
+        // Stress cue biases predictions when stress is provided and is neutral
+        // when omitted or when a full-word literal rule matched.
+        let stress_choice = Choice {
+            side: Side::End,
+            rules: Cow::Owned(vec![Rule {
+                ending: "".into(),
+                counts: Cow::Owned(vec![(0u8, 50), (1u8, 50)]),
+                regular: true,
+            }]),
+            exceptions: Cow::Borrowed(&[]),
+            cues: Cow::Owned(vec![Cue {
+                kind: CueKind::Stress,
+                weight: 1.0,
+                rules: Cow::Owned(vec![
+                    Rule {
+                        ending: "".into(),
+                        counts: Cow::Owned(vec![(0, 50), (1, 50)]),
+                        regular: false,
+                    },
+                    Rule {
+                        ending: "0".into(),
+                        counts: Cow::Owned(vec![(0, 45), (1, 5)]),
+                        regular: false,
+                    },
+                    Rule {
+                        ending: "2".into(),
+                        counts: Cow::Owned(vec![(0, 5), (1, 45)]),
+                        regular: false,
+                    },
+                ]),
+            }]),
+        };
+        assert_eq!(
+            stress_choice.read_cued_stressed("#x", vowels, "a0", 2.0, |_| true)[0].value,
+            0
+        );
+        assert_eq!(
+            stress_choice.read_cued_stressed("#x", vowels, "a2", 2.0, |_| true)[0].value,
+            1
+        );
+        assert_eq!(
+            stress_choice.cues[0].log_ratios("#x", vowels, "", "", 2.0, &[0, 1]),
+            None
+        );
+        assert_eq!(
+            stress_choice.cues[0].log_ratios("#x", vowels, "a2", "#x", 2.0, &[0, 1]),
+            None
         );
     }
 }

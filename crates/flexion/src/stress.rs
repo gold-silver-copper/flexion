@@ -328,6 +328,30 @@ pub fn position(orthography: &Orthography<'_>, letters: &str, stress: Stress) ->
     }
 }
 
+/// Compact ASCII tag for a word's written stress: `"{kind}{from_end}"`, where
+/// `from_end` is syllables (or vowels without [`Prosody`]) from the end
+/// (capped at 9) and `kind` is `'a' + stress.kind.min(25)`, or empty when
+/// `stress` is `None` or the word is a phrase. Read from the end
+/// ([`crate::Side::End`]), 1-char rules (`"0"`, `"1"`, `"2"`) match syllable
+/// distance regardless of accent kind while 2-char rules (`"a0"`, `"b0"`) also
+/// distinguish accent kind (e.g. acute vs circumflex).
+pub fn tag(orthography: &Orthography<'_>, letters: &str, stress: Option<Stress>) -> String {
+    let Some(g) = stress else {
+        return String::new();
+    };
+    if letters.contains(' ') {
+        return String::new();
+    }
+    let n = positions(orthography, letters);
+    if n == 0 {
+        return String::new();
+    }
+    let pos = position(orthography, letters, g);
+    let from_end = n.saturating_sub(1).saturating_sub(pos).min(9);
+    let kind = char::from(b'a' + g.kind.min(25));
+    format!("{kind}{from_end}")
+}
+
 /// The accent of a form, `letters`, whose ending starts at byte `ending`
 /// and says `finals`, placed by `place`; `stem` is the position (see
 /// [`position`]) the lemma accents. None on a phrase: its words write their
@@ -543,5 +567,16 @@ mod tests {
         };
         let s = place(&GREEK, "θεου", "θε".len(), genitive, Place::Ending, 0);
         assert_eq!(GREEK.write("θεου", s, crate::Casing::Lower), "θεοῦ");
+
+        // Stress tags encode accent kind + syllable distance from the end.
+        let tag_of = |w: &str| {
+            let r = GREEK.read(w);
+            tag(&GREEK, &r.letters, r.stress)
+        };
+        assert_eq!(tag_of("πλαστικός"), "a0");
+        assert_eq!(tag_of("ἀδάπανος"), "a2");
+        assert_eq!(tag_of("δῶρον"), "b1");
+        assert_eq!(tag_of("πλαστικος"), "");
+        assert_eq!(tag_of("λελυμένος ὦ"), "");
     }
 }
