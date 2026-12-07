@@ -1509,7 +1509,7 @@ mod tests {
                 None,
                 None,
                 Some("cf"),
-                Some("cfz"),
+                Some("cfw"),
             ],
         ];
         let coords = vec![
