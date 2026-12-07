@@ -940,81 +940,22 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         .eq(fb.nfd().filter(|&c| !is_combining_mark(c)))
                 }
             };
-            let mut end_key = String::with_capacity(1 + key.len());
-            end_key.push(WORD_END);
-            end_key.push_str(&key);
             let cached: Vec<Option<Vec<&str>>> = self
                 .paradigms
                 .iter()
                 .map(|par| pattern::bind_by(par.lemma.as_ref(), &word.letters, same_base))
                 .collect();
-            let fits = |p: P| cached.get(p.index()).is_some_and(Option::is_some);
-            let readings = self.paradigm.read(&end_key, self.smoothing, fits);
-            let mut picked: Vec<Inflection<'_, 'a, '_, P>> = readings
-                .into_iter()
-                .filter_map(|reading| {
-                    let idx = reading.value.index();
-                    let paradigm = self.paradigms.get(idx)?;
-                    let stems = cached.get(idx)?.as_ref()?.clone();
-                    Some(Inflection {
-                        reading: Reading {
-                            status: Status::Unsettled,
-                            ..reading
-                        },
-                        paradigm,
-                        stems,
-                    })
-                })
-                .collect();
-            if picked.is_empty()
-                && let Some((value, paradigm, stems)) = self
-                    .paradigms
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(i, p)| {
-                        let stems = cached.get(i)?.as_ref()?;
-                        Some((i, p, stems))
-                    })
-                    .max_by_key(|(i, p, _)| (p.words, std::cmp::Reverse(*i)))
-                    .and_then(|(i, p, stems)| Some((P::from_index(i)?, p, stems.clone())))
-            {
-                picked.push(Inflection {
-                    reading: Reading {
-                        value,
-                        probability: 1.0,
-                        status: Status::Unsettled,
-                        rule: None,
-                    },
-                    paradigm,
-                    stems,
-                });
+            inflections = self.select_inflections_with(
+                &key,
+                None,
+                known.inherent,
+                None,
+                |idx, _| cached.get(idx).is_some_and(Option::is_some),
+                |idx, _| cached.get(idx)?.clone(),
+            );
+            for inf in &mut inflections {
+                inf.reading.status = Status::Unsettled;
             }
-            if !known.inherent.is_empty() && picked.len() > 1 {
-                for inf in &mut picked {
-                    let share: f32 = known
-                        .inherent
-                        .iter()
-                        .filter_map(|&(f, v)| {
-                            let s = inf.paradigm.inherent.iter().find(|&&(g, _)| g == f)?;
-                            Some(if s.1 == v { 1.0 } else { OTHER_VALUES })
-                        })
-                        .product();
-                    inf.reading.probability *= share;
-                }
-                let mass: f32 = picked.iter().map(|i| i.reading.probability).sum();
-                if mass > 0.0 {
-                    for inf in &mut picked {
-                        inf.reading.probability /= mass;
-                    }
-                    picked.sort_by(|a, b| {
-                        b.reading
-                            .probability
-                            .total_cmp(&a.reading.probability)
-                            .then_with(|| a.reading.value.index().cmp(&b.reading.value.index()))
-                    });
-                }
-            }
-            inflections = picked;
         }
         // A word no paradigm's lemma fits (Greek `ἵ`, one letter; Russian
         // `так` among adverbs in `-о`): the commonest 1-stem paradigm's forms,
@@ -1992,6 +1933,20 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         limit: Option<usize>,
         agrees: impl Fn(usize, &Paradigm<'a>) -> bool,
     ) -> Vec<Inflection<'g, 'a, 'w, P>> {
+        self.select_inflections_with(key, blends, inherent, limit, agrees, |_, p| {
+            p.stems(&self.orthography, letters)
+        })
+    }
+
+    fn select_inflections_with<'g, 'w>(
+        &'g self,
+        key: &str,
+        blends: Option<&[Vec<(usize, f64)>]>,
+        inherent: &[(u8, u8)],
+        limit: Option<usize>,
+        agrees: impl Fn(usize, &Paradigm<'a>) -> bool,
+        stems_of: impl Fn(usize, &Paradigm<'a>) -> Option<Vec<&'w str>>,
+    ) -> Vec<Inflection<'g, 'a, 'w, P>> {
         let fits = |p: P| {
             let idx = p.index();
             self.paradigms.get(idx).is_some_and(|par| agrees(idx, par))
@@ -2039,8 +1994,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             readings.sort_by(|a, b| b.probability.total_cmp(&a.probability));
         }
         let out = readings.into_iter().filter_map(|reading| {
-            let paradigm = self.paradigms.get(reading.value.index())?;
-            let stems = paradigm.stems(&self.orthography, letters)?;
+            let idx = reading.value.index();
+            let paradigm = self.paradigms.get(idx)?;
+            let stems = stems_of(idx, paradigm)?;
             Some(Inflection {
                 reading,
                 paradigm,
@@ -3113,5 +3069,51 @@ mod tests {
             gh.candidates("하고", 1, &Known::default())[0].form,
             "하고다"
         );
+        // Empty rule read + two relaxed fits + known inherent feature favoring
+        // the rarer paradigm: both survive and rank identically to
+        // `select_inflections`.
+        let p_common = Paradigm {
+            name: Cow::Borrowed("common"),
+            words: 100,
+            stems: Cow::Borrowed(""),
+            lemma: Cow::Borrowed("~ir"),
+            parent: None,
+            reads: None,
+            affix: None,
+            table: Cow::Borrowed("~ir\t~ir_a\t"),
+            inherent: Cow::Borrowed(&[(0, 0)]),
+        };
+        let p_rare = Paradigm {
+            name: Cow::Borrowed("rare"),
+            words: 10,
+            stems: Cow::Borrowed(""),
+            lemma: Cow::Borrowed("~ir"),
+            parent: None,
+            reads: None,
+            affix: None,
+            table: Cow::Borrowed("~ir\t~ir_b\t"),
+            inherent: Cow::Borrowed(&[(0, 1)]),
+        };
+        let gi: Grammar<'_, u8, u8, u8> = Grammar {
+            orthography: Orthography {
+                lowercase: true,
+                vowels: "aeiouáéíóú",
+                ..Orthography::default()
+            },
+            paradigms: Cow::Owned(vec![p_common, p_rare]),
+            paradigm: Choice {
+                side: Side::End,
+                rules: Cow::Borrowed(&[]),
+                exceptions: Cow::Borrowed(&[]),
+            },
+            ..Grammar::bare(2)
+        };
+        let known_rare = Known {
+            inherent: &[(0, 1)],
+            ..Known::default()
+        };
+        let cands = gi.candidates("sonreír", 1, &known_rare);
+        assert_eq!(cands.len(), 2);
+        assert_eq!(cands[0].form, "sonreir_b");
     }
 }
