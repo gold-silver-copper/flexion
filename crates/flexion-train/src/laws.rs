@@ -345,7 +345,7 @@ impl Change {
     /// As `sound-law` states it, as rule `name`.
     fn rule(&self, name: &str) -> Stated {
         let list = |l: &[char]| l.iter().map(char::to_string).collect::<Vec<_>>().join("|");
-        let rule = match self {
+        match self {
             Change::Edge {
                 stem,
                 ending,
@@ -370,13 +370,13 @@ impl Change {
                 };
                 let set = |s: &Vec<char>| format!("{{[{}]}}", list(s));
                 before.extend(left.iter().rev().map(set));
-                return Stated {
+                Stated {
                     target: format!("{target}{BOUNDARY}{ending}"),
                     to,
                     before,
                     after: right.iter().map(set).collect(),
                     ..Stated::default()
-                };
+                }
             }
             // The letter is the ending's: the stem's are as the dictionary
             // writes them.
@@ -388,19 +388,20 @@ impl Change {
                 stop,
             } => {
                 let tier = list(&[on.as_slice(), off.as_slice()].concat());
-                [
-                    letter.to_string(),
-                    to.to_string(),
-                    format!(
+                Stated {
+                    target: letter.to_string(),
+                    to: to.to_string(),
+                    before: format!(
                         "{{t:[{}]}}{{a:![{tier}]*}}{BOUNDARY}{{b:![{tier}]*}}",
                         list(on)
                     ),
-                    if stop.is_empty() {
+                    stop: if stop.is_empty() {
                         String::new()
                     } else {
                         format!("{{[{}]}}", list(stop))
                     },
-                ]
+                    ..Stated::default()
+                }
             }
             // The class letter, the nearest tier letter before it as
             // written (or none), and the gap between: read on the output.
@@ -412,7 +413,7 @@ impl Change {
                 let mut classes: Vec<char> = map.iter().map(|e| e.0).collect();
                 classes.dedup();
                 let t = list(tier);
-                return Stated {
+                Stated {
                     target: format!("{{x:[{}]}}", list(&classes)),
                     to: format!("{{x|{name}[t]}}"),
                     before: if *adjacent {
@@ -436,14 +437,13 @@ impl Change {
                         .collect(),
                     iterative: true,
                     ..Stated::default()
-                };
+                }
             }
-            Change::Copy { letter, to } => [
-                format!("{COPIED}{letter}"),
-                to.to_string(),
-                String::new(),
-                String::new(),
-            ],
+            Change::Copy { letter, to } => Stated {
+                target: format!("{COPIED}{letter}"),
+                to: to.to_string(),
+                ..Stated::default()
+            },
             // One shift: its letters; several: a capture, which the law's
             // map gives by the letter before it (as it was where no shift
             // has that letter before it). Before each path's sets, then the
@@ -516,7 +516,7 @@ impl Change {
                     Some((first, rest)) => (first.clone(), rest.to_vec()),
                     None => (format!("{ALTERNATES}{ALTERNATES}$"), Vec::new()),
                 };
-                return Stated {
+                Stated {
                     target,
                     to,
                     before,
@@ -524,7 +524,7 @@ impl Change {
                     or,
                     agree,
                     ..Stated::default()
-                };
+                }
             }
             // A capture, whose letters become those the law says.
             Change::Front {
@@ -534,21 +534,13 @@ impl Change {
             } => {
                 let map: Vec<(String, String)> = map.iter().chain(plain).cloned().collect();
                 let letters: Vec<&str> = map.iter().map(|(c, _)| c.as_str()).collect();
-                return Stated {
+                Stated {
                     target: format!("^{literal}{FRONT}{{x:[{}]}}", letters.join("|")),
                     to: format!("{{x|{name}}}"),
                     map,
                     ..Stated::default()
-                };
+                }
             }
-        };
-        let [target, to, before, stop] = rule;
-        Stated {
-            target,
-            to,
-            before,
-            stop,
-            ..Stated::default()
         }
     }
 }
@@ -1421,47 +1413,23 @@ fn joined(a: &Change, b: &Change, between: &[Law]) -> Option<Change> {
     if !between.iter().all(|l| apart(a, &l.change)) {
         return None;
     }
-    match (&kept(a), &kept(b)) {
-        (
-            Change::Edge {
-                stem,
-                ending,
-                to,
-                keep,
-                earlier,
-                left,
-                right,
-            },
-            Change::Edge {
-                stem: other,
-                ending: e2,
-                to: t2,
-                keep: k2,
-                earlier: r2,
-                left: l2,
-                right: g2,
-            },
-        ) if (ending, to, keep, earlier, left, right) == (e2, t2, k2, r2, l2, g2) => {
-            let mut stem = stem.clone();
-            stem.extend(
-                other
-                    .iter()
-                    .filter(|s| !stem.contains(s))
-                    .cloned()
-                    .collect::<Vec<_>>(),
-            );
-            Some(Change::Edge {
-                stem,
-                ending: ending.clone(),
-                to: to.clone(),
-                keep: *keep,
-                earlier: earlier.clone(),
-                left: left.clone(),
-                right: right.clone(),
-            })
-        }
-        _ => None,
+    let (mut a, mut b) = (kept(a), kept(b));
+    let (Change::Edge { stem, .. }, Change::Edge { stem: other, .. }) = (&a, &mut b) else {
+        return None;
+    };
+    let more: Vec<String> = other
+        .iter()
+        .filter(|s| !stem.contains(s))
+        .cloned()
+        .collect();
+    other.clone_from(stem);
+    if a != b {
+        return None;
     }
+    if let Change::Edge { stem, .. } = &mut a {
+        stem.extend(more);
+    }
+    Some(a)
 }
 
 /// `change` with the stem letter it writes again kept instead (`к+ы → к+и`
@@ -2512,7 +2480,7 @@ fn earlier(
     twin: &Change,
     vowels: &[char],
     readings: &[Vec<Reading>],
-    tried: Tried,
+    mut tried: Tried,
 ) -> Option<Tried> {
     let twinned = literal_edge(parent)
         && !vowels.iter().any(|&c| special(c))
@@ -2530,19 +2498,10 @@ fn earlier(
         }
     }
     let kept = |a: &At| keeps.binary_search(a).is_ok();
-    let Tried {
-        mut changes,
-        mut fixed,
-        mut broken,
-    } = tried;
-    changes.retain(|(a, _)| kept(a));
-    fixed.retain(kept);
-    broken.retain(kept);
-    Some(Tried {
-        changes,
-        fixed,
-        broken,
-    })
+    tried.changes.retain(|(a, _)| kept(a));
+    tried.fixed.retain(kept);
+    tried.broken.retain(kept);
+    Some(tried)
 }
 
 /// A build's stem and ending, where it has one boundary.

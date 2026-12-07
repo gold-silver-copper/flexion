@@ -237,6 +237,20 @@ impl Class {
 /// length: each paradigm's ending.
 type Spellings<'p> = BTreeMap<(String, usize, usize, &'p str, usize), Vec<(usize, Vec<char>)>>;
 
+/// A lemma's shape: `~` and copy marks kept, every other letter `.`.
+fn shape(lemma: &str) -> String {
+    lemma
+        .chars()
+        .map(|c| {
+            if c == '~' || c == pattern::COPY {
+                c
+            } else {
+                '.'
+            }
+        })
+        .collect()
+}
+
 /// The places of a cell's other spellings (not of its usual one's shape)
 /// where paradigms of one shape write different letters (Finnish
 /// `~selleen|~sellensa`, `~selleen|~sellensä`): by paradigm, cell,
@@ -256,15 +270,7 @@ fn other_spellings(
     // Per paradigm and cell, its own spellings but the usual one's shape.
     let mut groups: Spellings<'_> = BTreeMap::new();
     for (p, par) in paradigms.iter().enumerate() {
-        let shape: String = (par.lemma.chars())
-            .map(|c| {
-                if c == '~' || c == pattern::COPY {
-                    c
-                } else {
-                    '.'
-                }
-            })
-            .collect();
+        let shape = shape(&par.lemma);
         for (c, cell) in par.table.split('\t').enumerate() {
             let mut variants = pattern::variants(cell).map(|v| v.rsplit_once('~'));
             let Some(Some((head, end))) = variants.next() else {
@@ -384,18 +390,6 @@ pub(super) fn learn<'s>(
     }
     // Paradigms of one shape (their lemmas' letters aside), by cell, head
     // and ending length.
-    let shape = |lemma: &str| -> String {
-        lemma
-            .chars()
-            .map(|c| {
-                if c == '~' || c == pattern::COPY {
-                    c
-                } else {
-                    '.'
-                }
-            })
-            .collect()
-    };
     let mut groups: BTreeMap<(String, usize, &str, usize), Vec<usize>> = BTreeMap::new();
     for (p, par) in paradigms.iter().enumerate() {
         for (c, u) in usual.get(p).into_iter().flatten().enumerate() {
