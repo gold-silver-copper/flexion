@@ -100,46 +100,12 @@ pub fn with_seed<R>(seed: u64, f: impl FnOnce() -> R) -> R {
     f()
 }
 
-/// The hash a cache is kept under, written to as text or bytes: [`Fnv`] from
-/// FNV's own offset basis, whatever a test seeded.
-pub struct Hashing(Fnv);
-
-impl Hashing {
-    pub fn new() -> Hashing {
-        Hashing(Fnv(OFFSET))
-    }
-
-    pub fn finish(&self) -> u64 {
-        std::hash::Hasher::finish(&self.0)
-    }
-}
-
-impl Default for Hashing {
-    fn default() -> Hashing {
-        Hashing::new()
-    }
-}
-
-impl std::fmt::Write for Hashing {
-    fn write_str(&mut self, s: &str) -> std::fmt::Result {
-        std::hash::Hasher::write(&mut self.0, s.as_bytes());
-        Ok(())
-    }
-}
-
-impl std::io::Write for Hashing {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        std::hash::Hasher::write(&mut self.0, bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
 fn default_true() -> bool {
     true
+}
+
+fn default_weight() -> u16 {
+    1
 }
 
 /// One word's inflection table: dataset-neutral input to the learner and
@@ -160,14 +126,15 @@ pub struct Entry {
     pub order: usize,
     /// Commonness or priority weight (higher preferred when sampling or naming
     /// paradigms; e.g., sense count in a dictionary).
-    #[serde(default)]
+    #[serde(default = "default_weight")]
     pub weight: u16,
     /// Source corpus index: `0` for the primary corpus, `1+` for supplementary
     /// sources.
     #[serde(default)]
     pub source: u8,
-    /// Whether this word may be picked to name a learned paradigm (`false` for
-    /// vulgar or otherwise unsuitable headwords).
+    /// Whether this word is preferred as a paradigm name (`false` words such as
+    /// vulgar headwords are avoided whenever another member can name the
+    /// paradigm).
     #[serde(default = "default_true")]
     pub nameable: bool,
 }

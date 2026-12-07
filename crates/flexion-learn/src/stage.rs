@@ -32,7 +32,8 @@ pub trait Cache: Send + Sync {
 
 static CACHE: OnceLock<Box<dyn Cache>> = OnceLock::new();
 
-/// Install a stage cache backend for this process.
+/// Install a stage cache backend for this process (first call wins; subsequent
+/// calls are ignored).
 pub fn set(cache: Box<dyn Cache>) {
     let _ = CACHE.set(cache);
 }

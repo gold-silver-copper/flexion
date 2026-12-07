@@ -287,9 +287,11 @@ pub fn build<'s>(
         let features = (!part.inherent.is_empty()).then(|| score(Input::Features));
         let given = (1..=3).map(|k| score(Input::Given(k))).collect();
         // The floor learns from the same words as the grammar, every edition's.
-        let train_entries = crate::extract::to_entries(&train);
-        let main: Vec<&crate::Entry> = train_entries.iter().collect();
-        let floored = eval::floor(&orthography, stated, &main, &test_refs, g.lemma_cell);
+        let floored = {
+            let train_entries = crate::extract::to_entries(&train);
+            let main: Vec<&crate::Entry> = train_entries.iter().collect();
+            eval::floor(&orthography, stated, &main, &test_refs, g.lemma_cell)
+        };
         let (floor, floor_unseen) = eval::floor_shares(&outcomes, &floored);
         let against_floor =
             crate::measure::compare(&eval::against_floor(&outcomes, &floored, |_| true, false));

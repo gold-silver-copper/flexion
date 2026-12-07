@@ -1753,7 +1753,7 @@ fn length(
             continue;
         };
         for l in &d.lexemes {
-            let letters = learn::spelled(o, shape.lemma_cell, &l.to_entry());
+            let letters = learn::spelled(o, shape.lemma_cell, &l.full, &l.cells);
             let test = eval::bucket(&l.key) == fold && l.source == 0;
             if test || trained(l) {
                 all.push((o.key(&letters), letters, part.name, test));

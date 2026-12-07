@@ -231,7 +231,7 @@ pub fn learn<'s>(
         .chain(rest)
         .filter_map(|i| unique.get(i).map(|&l| l.clone()))
         .collect();
-    let letters = |l: &Entry| spelled(&orthography, shape.lemma_cell, l);
+    let letters = |l: &Entry| spelled(&orthography, shape.lemma_cell, &l.full, &l.cells);
     let to_word = |l: &Entry| Word {
         key: key(l),
         letters: letters(l),
@@ -1059,10 +1059,15 @@ pub fn learn<'s>(
 /// A word as its table writes it (`ὑποκρῠ́πτω`, where the headword says
 /// `ὑποκρύπτω`): its forms carry those marks. `lemma_cell`: its part of
 /// speech's.
-pub fn spelled(orthography: &Orthography<'_>, lemma_cell: Option<usize>, l: &Entry) -> String {
-    let headword = orthography.read(&l.full).letters;
+pub fn spelled(
+    orthography: &Orthography<'_>,
+    lemma_cell: Option<usize>,
+    full: &str,
+    cells: &[Vec<String>],
+) -> String {
+    let headword = orthography.read(full).letters;
     lemma_cell
-        .and_then(|c| l.cells.get(c))
+        .and_then(|c| cells.get(c))
         .and_then(|fs| fs.first())
         .map(|f| orthography.read(f).letters)
         .filter(|t| orthography.key(t) == orthography.key(&headword))

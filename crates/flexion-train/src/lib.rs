@@ -5,9 +5,41 @@
 //! re-exported here for callers working with Wiktionary pipelines.
 
 pub use flexion_learn::{
-    Entry, Fixed, Fnv, HashMap, HashSet, Hashing, baseline, bits, ceiling, choose, eval, laws,
-    learn, length, marks, measure, par, relations, script, skeleton, stems, trace, with_seed,
+    Entry, Fixed, Fnv, HashMap, HashSet, baseline, bits, ceiling, choose, eval, laws, learn,
+    length, marks, measure, par, relations, script, skeleton, stems, trace, with_seed,
 };
+
+/// The hash a cache is kept under, written to as text or bytes: [`Fnv`] from
+/// FNV's own offset basis, whatever a test seeded.
+pub(crate) struct Hashing(Fnv);
+
+impl Hashing {
+    pub(crate) fn new() -> Hashing {
+        Hashing(Fnv::default())
+    }
+
+    pub(crate) fn finish(&self) -> u64 {
+        std::hash::Hasher::finish(&self.0)
+    }
+}
+
+impl std::fmt::Write for Hashing {
+    fn write_str(&mut self, s: &str) -> std::fmt::Result {
+        std::hash::Hasher::write(&mut self.0, s.as_bytes());
+        Ok(())
+    }
+}
+
+impl std::io::Write for Hashing {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        std::hash::Hasher::write(&mut self.0, bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
 
 pub mod cells;
 pub mod extract;
@@ -72,8 +104,7 @@ pub fn marks(
     let mut spelled: Vec<(String, String, &str)> = Vec::new();
     let mut voters: Vec<marks::Voter<'_>> = Vec::new();
     for &(i, part, cell, l) in &words {
-        let entry = l.to_entry();
-        let letters = learn::spelled(orthography, cell, &entry);
+        let letters = learn::spelled(orthography, cell, &l.full, &l.cells);
         let key = orthography.key(&letters);
         let owner = match l.of {
             Of::Form => owners

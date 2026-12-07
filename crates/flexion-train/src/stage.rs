@@ -20,6 +20,7 @@ pub fn keep_in(dir: PathBuf) {
 /// The source of the stage and of all it calls: a change to any of it is a
 /// new key.
 const SOURCE: &[&str] = &[
+    include_str!("../../flexion-learn/src/lib.rs"),
     include_str!("../../flexion-learn/src/laws.rs"),
     include_str!("../../flexion-learn/src/laws/harmony.rs"),
     include_str!("../../flexion-learn/src/learn.rs"),
