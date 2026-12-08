@@ -394,20 +394,12 @@ pub fn learn_with_harmony<'s>(
                     &mut trace,
                     seed_harmony,
                 );
-                let (paradigms, assignment) = rehome(
+                let (mut paradigms, assignment) = rehome(
                     &orthography,
                     &law_words,
                     paradigms,
                     assignment,
                     program.as_ref(),
-                );
-                let (mut paradigms, assignment) = merge_partial_paradigms(
-                    &orthography,
-                    &law_words,
-                    &shape,
-                    program.as_ref(),
-                    paradigms,
-                    assignment,
                 );
                 inherent(&words, &assignment, &mut paradigms);
                 if let Some(key) = key {
@@ -416,6 +408,15 @@ pub fn learn_with_harmony<'s>(
                 (laws, program, paradigms, assignment)
             }
         };
+        let (paradigms, assignment) = merge_partial_paradigms(
+            &orthography,
+            &law_words,
+            &analyses,
+            &shape,
+            program.as_ref(),
+            paradigms,
+            assignment,
+        );
         trace.mark("rehome and inherent");
         // A word several paradigms fit votes by what the words ending as it
         // does have (see [`Evidence::vote`]).
@@ -3167,11 +3168,13 @@ fn merge_partial(
 /// Merge compatible partial paradigms of the same lemma pattern after sound
 /// laws (especially harmony) have collapsed formerly contradictory endings
 /// (e.g. `~ban` / `~ben` → `~bAn`), using [`merge_partial_clusters`] while
-/// verifying monotonically that no member word loses a built form under
+/// preserving referral-derived (`DERIVED`) cells and verifying monotonically
+/// that no member word loses a built form or gains an attested mismatch under
 /// `program`.
 fn merge_partial_paradigms<'s>(
     orthography: &Orthography<'_>,
     law_words: &[crate::laws::Word<'_>],
+    analyses: &[Analyzed],
     shape: &Shape,
     program: Option<&sound_law::Program<'_>>,
     paradigms: Vec<Paradigm<'s>>,
@@ -3181,14 +3184,39 @@ fn merge_partial_paradigms<'s>(
     if n_pars < 2 || shape.cells == 0 {
         return (paradigms, assignment);
     }
+    let mut members_by_par: Vec<Vec<usize>> = vec![Vec::new(); n_pars];
+    for (w, &p) in assignment.iter().enumerate() {
+        if let Some(ms) = members_by_par.get_mut(usize::from(p)) {
+            ms.push(w);
+        }
+    }
     let raw_cells: Vec<Vec<Option<String>>> = paradigms
         .iter()
-        .map(|p| {
+        .zip(&members_by_par)
+        .map(|(p, ms)| {
             let mut cs: Vec<Option<String>> = p
                 .table
                 .split('\t')
                 .take(shape.cells)
-                .map(|c| (!c.is_empty() && c != DERIVED).then(|| c.to_string()))
+                .enumerate()
+                .map(|(c, pat)| {
+                    if pat.is_empty() {
+                        None
+                    } else if pat == DERIVED {
+                        // Distinguish explicit referral-derived cells (which
+                        // `law_words` masks out) from genuinely unobserved cells.
+                        let referred = ms.iter().any(|&w| {
+                            analyses
+                                .get(w)
+                                .and_then(|a| a.cells.get(c))
+                                .and_then(Option::as_deref)
+                                == Some(DERIVED)
+                        });
+                        referred.then(|| DERIVED.to_string())
+                    } else {
+                        Some(pat.to_string())
+                    }
+                })
                 .collect();
             cs.resize(shape.cells, None);
             cs
@@ -3199,33 +3227,32 @@ fn merge_partial_paradigms<'s>(
     }
     let mut clusters: Vec<PartialCluster<'_>> = raw_cells
         .iter()
-        .map(|cs| {
+        .zip(members_by_par)
+        .map(|(cs, ms)| {
             let cells: Vec<Option<&str>> = cs.iter().map(Option::as_deref).collect();
             let full = cells.iter().flatten().count();
-            (cells, full, Vec::new())
+            (cells, full, ms)
         })
         .collect();
-    for (w, &p) in assignment.iter().enumerate() {
-        if let Some(cl) = clusters.get_mut(usize::from(p)) {
-            cl.2.push(w);
-        }
-    }
     let orig_refs: Vec<(&str, &[Option<String>])> = paradigms
         .iter()
         .zip(&raw_cells)
         .map(|(par, cs)| (par.lemma.as_ref(), cs.as_slice()))
         .collect();
-    let eligible_flags: Vec<bool> = paradigms
-        .iter()
-        .map(|par| par.parent.is_none() && par.affix.is_none())
-        .collect();
+    let eligible = |s: usize| {
+        paradigms.get(s).is_some_and(|par| {
+            par.parent.is_none()
+                && par.affix.is_none()
+                && par.reads.is_none()
+                && par.stems.is_empty()
+        })
+    };
     let mut current: Vec<Paradigm<'s>> = paradigms.clone();
-    let mut merged_into: Vec<usize> = (0..n_pars).collect();
     let any_merged = merge_partial_clusters(
         shape,
         &orig_refs,
         &mut clusters,
-        |_, s, _| eligible_flags.get(s).copied().unwrap_or(false),
+        |_, s, _| eligible(s),
         |a, b, ca, cb| {
             let (Some(cur_a), Some(cur_b)) = (current.get(a), current.get(b)) else {
                 return false;
@@ -3233,17 +3260,7 @@ fn merge_partial_paradigms<'s>(
             let table: String =
                 ca.0.iter()
                     .zip(&cb.0)
-                    .enumerate()
-                    .map(|(c, (pa, pb))| {
-                        let cell = pa.or(*pb).unwrap_or_else(|| {
-                            if shape.lemma_cell == Some(c) {
-                                cur_a.lemma.as_ref()
-                            } else {
-                                DERIVED
-                            }
-                        });
-                        format!("{cell}\t")
-                    })
+                    .map(|(pa, pb)| format!("{}\t", pa.or(*pb).unwrap_or(DERIVED)))
                     .collect();
             let trial = Paradigm {
                 name: cur_a.name.clone(),
@@ -3268,7 +3285,7 @@ fn merge_partial_paradigms<'s>(
                         .enumerate()
                         .filter(|&(c, ((was, pa), pb))| {
                             was.is_none()
-                                && pa.or(*pb).is_some()
+                                && pa.or(*pb).is_some_and(|p| p != DERIVED)
                                 && lw.forms.get(c).is_some_and(Option::is_some)
                         })
                         .count();
@@ -3282,28 +3299,35 @@ fn merge_partial_paradigms<'s>(
             if let Some(slot) = current.get_mut(a) {
                 *slot = trial;
             }
-            if let Some(m) = merged_into.get_mut(b) {
-                *m = a;
-            }
             true
         },
     );
     if !any_merged {
         return (paradigms, assignment);
     }
-    let resolve = |mut p: usize, into: &[usize]| -> usize {
-        while let Some(&next) = into.get(p) {
-            if next == p {
-                break;
-            }
-            p = next;
+    // Deduplicate surviving eligible paradigms whose independent merges
+    // converged to the same `(lemma, table)`, then write each surviving
+    // cluster's destination directly into `assignment`.
+    let mut seen: HashMap<(&str, &str), usize> = HashMap::default();
+    for (p, (_, _, ms)) in clusters.iter().enumerate() {
+        if ms.is_empty() {
+            continue;
         }
-        p
-    };
-    for a in &mut assignment {
-        let dest = resolve(usize::from(*a), &merged_into);
+        let dest = if eligible(p)
+            && let Some(par) = current.get(p)
+        {
+            *seen
+                .entry((par.lemma.as_ref(), par.table.as_ref()))
+                .or_insert(p)
+        } else {
+            p
+        };
         if let Ok(d) = u16::try_from(dest) {
-            *a = d;
+            for &w in ms {
+                if let Some(slot) = assignment.get_mut(w) {
+                    *slot = d;
+                }
+            }
         }
     }
     crate::laws::drop_empty(current, assignment)
@@ -6624,11 +6648,29 @@ mod tests {
                 forms: vec![Some("kel"), Some("kelbAn"), None, Some("kelnAk")],
             },
         ];
-        let (merged, assign) =
-            merge_partial_paradigms(&o, &words, &sh, None, pars.clone(), vec![0, 1]);
+        let empty_analyses = |n: usize, cells: usize| -> Vec<Analyzed> {
+            (0..n)
+                .map(|_| Analyzed {
+                    lemma: "~".into(),
+                    stems: Vec::new(),
+                    cells: vec![None; cells],
+                })
+                .collect()
+        };
+        let (merged, assign) = merge_partial_paradigms(
+            &o,
+            &words,
+            &empty_analyses(2, 4),
+            &sh,
+            None,
+            pars.clone(),
+            vec![0, 1],
+        );
         assert_eq!(merged.len(), 1);
         assert_eq!(assign, vec![0, 0]);
-        assert_eq!(merged[0].table.as_ref(), "~\t~bAn\t~tOl\t~nAk\t");
+        assert_eq!(merged[0].table.split('\t').nth(1), Some("~bAn"));
+        assert_eq!(merged[0].table.split('\t').nth(2), Some("~tOl"));
+        assert_eq!(merged[0].table.split('\t').nth(3), Some("~nAk"));
 
         // If a member word has an attested form in the missing cell that
         // conflicts with the other paradigm's pattern, the merge is rejected.
@@ -6642,9 +6684,128 @@ mod tests {
                 forms: vec![Some("kel"), Some("kelbAn"), None, Some("kelnAk")],
             },
         ];
-        let (kept, keep_assign) =
-            merge_partial_paradigms(&o, &conflict_words, &sh, None, pars, vec![0, 1]);
+        let (kept, keep_assign) = merge_partial_paradigms(
+            &o,
+            &conflict_words,
+            &empty_analyses(2, 4),
+            &sh,
+            None,
+            pars.clone(),
+            vec![0, 1],
+        );
         assert_eq!(kept.len(), 2);
         assert_eq!(keep_assign, vec![0, 1]);
+
+        // An attested referral-derived cell (`analyses[w].cells[3] == Some("=")`)
+        // must NOT be overwritten by another paradigm's explicit pattern even
+        // though `law_words` masks referral cells to `None`.
+        let mut ref_analyses = empty_analyses(2, 4);
+        ref_analyses[0].cells[3] = Some(DERIVED.into());
+        let (ref_kept, ref_assign) =
+            merge_partial_paradigms(&o, &words, &ref_analyses, &sh, None, pars, vec![0, 1]);
+        assert_eq!(ref_kept.len(), 2);
+        assert_eq!(ref_assign, vec![0, 1]);
+
+        // Convergent independent merges (`p0+p1` and `p2+p3` each reaching
+        // full tables with identical `(lemma, table)`) must deduplicate into
+        // one surviving paradigm. Every pair shares exactly 3 non-lemma cells;
+        // `p0+p1` has weight 4 (pops first, hits full=6), making edges touching
+        // `p0`/`p1` stale, then `p2+p3` pops next and hits the identical full=6.
+        let mut sh6 = noun_shape(None);
+        (sh6.cells, sh6.coordinates, sh6.names) = (
+            6,
+            (0..6).map(|i| vec![i]).collect(),
+            (0..6).map(|i| format!("c{i}")).collect(),
+        );
+        let conv_pars = vec![
+            par("p0", "~\t~a\t~b\t~c\t~d\t=\t"),
+            par("p1", "~\t~a\t~b\t~c\t=\t~e\t"),
+            par("p2", "~\t~a\t~b\t=\t~d\t~e\t"),
+            par("p3", "~\t~a\t=\t~c\t~d\t~e\t"),
+        ];
+        let conv_words = vec![
+            crate::laws::Word {
+                letters: "hal",
+                forms: vec![
+                    Some("hal"),
+                    Some("hala"),
+                    Some("halb"),
+                    Some("halc"),
+                    Some("hald"),
+                    None,
+                ],
+            },
+            crate::laws::Word {
+                letters: "bal",
+                forms: vec![
+                    Some("bal"),
+                    Some("bala"),
+                    Some("balb"),
+                    Some("balc"),
+                    Some("bald"),
+                    None,
+                ],
+            },
+            crate::laws::Word {
+                letters: "kel",
+                forms: vec![
+                    Some("kel"),
+                    Some("kela"),
+                    Some("kelb"),
+                    Some("kelc"),
+                    None,
+                    Some("kele"),
+                ],
+            },
+            crate::laws::Word {
+                letters: "tel",
+                forms: vec![
+                    Some("tel"),
+                    Some("tela"),
+                    Some("telb"),
+                    Some("telc"),
+                    None,
+                    Some("tele"),
+                ],
+            },
+            crate::laws::Word {
+                letters: "mol",
+                forms: vec![
+                    Some("mol"),
+                    Some("mola"),
+                    Some("molb"),
+                    None,
+                    Some("mold"),
+                    Some("mole"),
+                ],
+            },
+            crate::laws::Word {
+                letters: "nol",
+                forms: vec![
+                    Some("nol"),
+                    Some("nola"),
+                    None,
+                    Some("nolc"),
+                    Some("nold"),
+                    Some("nole"),
+                ],
+            },
+        ];
+        let (conv_merged, conv_assign) = merge_partial_paradigms(
+            &o,
+            &conv_words,
+            &empty_analyses(6, 6),
+            &sh6,
+            None,
+            conv_pars,
+            vec![0, 0, 1, 1, 2, 3],
+        );
+        assert_eq!(conv_merged.len(), 1);
+        assert_eq!(conv_assign, vec![0, 0, 0, 0, 0, 0]);
+        assert_eq!(conv_merged[0].table.split('\t').nth(1), Some("~a"));
+        assert_eq!(conv_merged[0].table.split('\t').nth(2), Some("~b"));
+        assert_eq!(conv_merged[0].table.split('\t').nth(3), Some("~c"));
+        assert_eq!(conv_merged[0].table.split('\t').nth(4), Some("~d"));
+        assert_eq!(conv_merged[0].table.split('\t').nth(5), Some("~e"));
     }
 }
