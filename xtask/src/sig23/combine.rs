@@ -64,7 +64,22 @@ fn held_out<'r>(
     let held_in: Vec<Query> = (held.iter())
         .map(|r| (&*r.lemma, &r.bundle, &*r.raw))
         .collect();
-    let b_held = answer_b(&learn_all(orthography, &kept)?, &held_in);
+    let mut spelling = lang.spelling.clone();
+    spelling.fold_case = false;
+    let kept_inferred = if spelling.vowels.is_empty() {
+        script::infer_vowels(kept.iter().map(|r| r.lemma.as_str()), false)
+    } else {
+        String::new()
+    };
+    let kept_script = spelling
+        .vowels
+        .is_empty()
+        .then(|| script::Script::with_inferred_vowels(&spelling, &kept_inferred));
+    let kept_orth = kept_script
+        .as_ref()
+        .map_or(orthography, script::Script::orthography);
+    let infer_spelling = spelling.vowels.is_empty().then_some(&spelling);
+    let b_held = answer_b(&learn_all(kept_orth, infer_spelling, &kept)?, &held_in);
     let drop = (scored.iter().chain(&held_in)).map(|q| q.0);
     let w_held = wiktionary::run(lang, data, &kept, &held_in, drop)?;
     Ok((held, b_held, w_held))
