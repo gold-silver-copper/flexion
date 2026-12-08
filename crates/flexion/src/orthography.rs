@@ -368,10 +368,7 @@ impl Orthography<'_> {
         if self.initial.is_empty() || !composed.nfd().any(|c| self.initial.contains(c)) {
             return composed;
         }
-        let is_v = |ch: char| match self.case {
-            Some(_) => self.is_vowel(self.lower_char(ch)),
-            None => self.is_vowel(ch) || self.is_vowel(lower(ch)),
-        };
+        let is_v = |ch: char| self.is_vowel(ch) || self.is_vowel(ch.nfd().next().unwrap_or(ch));
         let (mut letters, mut consonant) = (0usize, false);
         let mut out = String::with_capacity(composed.len());
         for c in composed.chars() {
@@ -383,11 +380,9 @@ impl Orthography<'_> {
             }
             if c.is_alphabetic() {
                 letters += 1;
-                let has_override = self.case.is_some_and(|p| p.iter().any(|&(up, _)| up == c));
-                let vowel = if has_override {
-                    is_v(c)
-                } else {
-                    is_v(c) || is_v(c.nfd().next().unwrap_or(c))
+                let vowel = match self.case {
+                    Some(_) => is_v(self.lower_char(c)),
+                    None => is_v(c) || is_v(lower(c)),
                 };
                 consonant |= !vowel;
             } else {
@@ -763,5 +758,15 @@ mod tests {
         assert_eq!(override_tr.initial_only("İi\u{313}"), "İi\u{313}");
         assert_eq!(override_tr.initial_only("I\u{307}i\u{313}"), "İi\u{313}");
         assert_eq!(override_tr.initial_only("Ii\u{313}"), "Ii");
+        // An override mapping a decomposable capital to a decomposable vowel (`Ᾰ` -> `ᾰ`)
+        // still checks the mapped lowercase letter's NFD base (`α`).
+        let override_decomposable = Orthography {
+            case: Some(&[('Ᾰ', 'ᾰ')]),
+            vowels: "αι",
+            initial: "\u{313}",
+            ..Orthography::default()
+        };
+        assert_eq!(override_decomposable.initial_only("ᾰἰ"), "ᾰἰ");
+        assert_eq!(override_decomposable.initial_only("Ᾰἰ"), "Ᾰἰ");
     }
 }

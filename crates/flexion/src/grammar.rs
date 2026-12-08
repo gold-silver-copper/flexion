@@ -3574,7 +3574,7 @@ mod tests {
                 }]),
                 listed: Cow::Borrowed(&[]),
                 placement: Cow::Borrowed(&[Placement::Before, Placement::Before]),
-                drops: Cow::Borrowed(&[]),
+                drops: Cow::Borrowed(&[Cow::Borrowed(""), Cow::Borrowed("f")]),
                 junctions: Cow::Borrowed(&[]),
             }),
             marks: Some(Marks {
@@ -3590,7 +3590,10 @@ mod tests {
         assert_eq!(g.best("sunflower", 1, &Known::default()), "Sunflowers");
         assert_eq!(g.best("sunﬂower", 1, &Known::default()), "Sunﬂowers");
         assert_eq!(g.best("suniPhone", 1, &Known::default()), "SuniPhones");
-        assert_eq!(g.best("sunreflower", 1, &Known::default()), "Sunreflowers");
+        // Prefix `re` drops `f` on cell 1 (`Relowers` at top level, `Sunrelowers`
+        // as a compound head), discriminating the kept-prefix path from direct `#reflower`.
+        assert_eq!(g.best("reflower", 1, &Known::default()), "Relowers");
+        assert_eq!(g.best("sunreflower", 1, &Known::default()), "Sunrelowers");
         let forms: Vec<String> = g
             .candidates("sunflower", 1, &Known::default())
             .into_iter()
