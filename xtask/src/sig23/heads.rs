@@ -89,19 +89,20 @@ struct Evidence {
     losing_lemmas: usize,
 }
 
-pub(super) fn select(
+pub(super) fn select<'r>(
     orth: flexion::Orthography<'_>,
     infer: Option<&script::Spelling>,
-    rows: &[&Row],
+    rows: &[&'r Row],
     copy_promoted: &BTreeSet<&str>,
-    learned: &mut BTreeMap<&str, Learned<'_>>,
-) -> Result<(), String> {
+    fold_div: u64,
+    learned: &mut BTreeMap<&'r str, Learned<'_>>,
+) -> Result<BTreeMap<&'r str, i64>, String> {
     let mut evidence = BTreeMap::<(&str, Policy), Evidence>::new();
     for fold in 0..5 {
         let (held, fit): (Vec<_>, Vec<_>) = rows
             .iter()
             .copied()
-            .partition(|r| flexion_learn::eval::hash(&r.lemma) % 5 == fold);
+            .partition(|r| (flexion_learn::eval::hash(&r.lemma) / fold_div) % 5 == fold);
         let inventory = infer.map(|s| {
             script::Script::with_inferred_vowels(
                 s,
@@ -113,10 +114,9 @@ pub(super) fn select(
         if policies.values().all(BTreeSet::is_empty) {
             continue;
         }
-        for (&part, _) in learned
-            .iter()
-            .filter(|&(&p, m)| !m.factored_primary && !copy_promoted.contains(p))
-        {
+        for (&part, _) in learned.iter().filter(|&(&p, m)| {
+            !m.factored_primary && m.edges.is_none() && !copy_promoted.contains(p)
+        }) {
             // Score every held-out lemma (including hyphenated/multi-word
             // compounds whose components `Grammar::table` inflects recursively)
             // so no losing lemma can be masked by a whole-word suffix filter.
@@ -162,8 +162,9 @@ pub(super) fn select(
         }
     }
     let full = inventories(orth, rows);
+    let mut gains = BTreeMap::new();
     for (&part, model) in learned {
-        if model.factored_primary || copy_promoted.contains(part) {
+        if model.factored_primary || model.edges.is_some() || copy_promoted.contains(part) {
             continue;
         }
         let mut best = None;
@@ -180,9 +181,10 @@ pub(super) fn select(
         if let Some((policy, names)) = best {
             println!("  head policy {part}: {policy:?} (+{gain})");
             apply(&mut model.grammar, policy, names);
+            gains.insert(part, gain);
         }
     }
-    Ok(())
+    Ok(gains)
 }
 
 #[cfg(test)]
@@ -305,11 +307,12 @@ mod tests {
                 factored: None,
                 factored_primary: false,
                 factored_gate: None,
+                edges: None,
                 flat_is_fit: false,
             },
         )]);
         let empty = BTreeSet::new();
-        select(orth, None, &refs, &empty, &mut learned0).expect("select positive");
+        select(orth, None, &refs, &empty, 1, &mut learned0).expect("select positive");
         assert!(
             learned0.get("N").expect("N").grammar.heads.words.len() > before0.len(),
             "positive control must promote at least one listed head"
@@ -327,11 +330,12 @@ mod tests {
                 factored: None,
                 factored_primary: false,
                 factored_gate: None,
+                edges: None,
                 flat_is_fit: false,
             },
         )]);
         let promoted = BTreeSet::from(["N"]);
-        select(orth, None, &refs, &promoted, &mut learned).expect("select skipped");
+        select(orth, None, &refs, &promoted, 1, &mut learned).expect("select skipped");
         assert_eq!(
             learned.get("N").expect("N").grammar.heads.words,
             before_heads
@@ -361,10 +365,11 @@ mod tests {
                 factored: None,
                 factored_primary: false,
                 factored_gate: None,
+                edges: None,
                 flat_is_fit: false,
             },
         )]);
-        select(orth, None, &refs2, &empty, &mut learned2).expect("select guarded");
+        select(orth, None, &refs2, &empty, 1, &mut learned2).expect("select guarded");
         assert_eq!(learned2.get("N").expect("N").grammar.heads.words, before2);
     }
 }
