@@ -3520,6 +3520,63 @@ fn classes(support: &HashMap<Change, u32>) -> Vec<(Change, u32)> {
         .collect()
 }
 
+/// Discover a conservative seam or tier repair for a fitted ending table.
+/// Each tuple holds the lemma, stem, ending and gold surface form.
+pub(crate) fn learn_at_seams(pairs: &[(&str, &str, &str, &str)]) -> Vec<Change> {
+    let mut by_word = std::collections::BTreeMap::<_, (Vec<String>, Vec<&str>)>::new();
+    let mut edges = std::collections::BTreeMap::<Change, std::collections::BTreeSet<&str>>::new();
+    for &(lemma, stem, ending, gold) in pairs {
+        let marked = format!("{stem}{BOUNDARY}{ending}");
+        if !same(&marked, gold) {
+            for edge in edits(&marked, gold) {
+                edges.entry(edge).or_default().insert(lemma);
+            }
+        }
+        let (builds, forms) = by_word.entry(lemma).or_default();
+        builds.push(marked);
+        forms.push(gold);
+    }
+    let (readings, forms): (Vec<_>, Vec<_>) = by_word
+        .into_values()
+        .map(|(builds, forms)| {
+            (
+                vec![Reading {
+                    builds,
+                    paradigm: 0,
+                    right: 0,
+                }],
+                forms,
+            )
+        })
+        .unzip();
+    let candidates = edges
+        .into_iter()
+        .filter_map(|(c, words)| (words.len() >= MIN_WORDS_CLEAN).then_some(c))
+        .chain(tiers(&readings, &forms, &[]).into_iter().map(|(c, _)| c));
+    let mut best = None;
+    for change in candidates {
+        let Some(program) = compile(std::slice::from_ref(&change)) else {
+            continue;
+        };
+        let mut fixes = 0;
+        let mut breaks = 0;
+        for (rs, fs) in readings.iter().zip(&forms) {
+            for (build, gold) in rs.iter().flat_map(|r| &r.builds).zip(fs) {
+                match (same(build, gold), same(&program.apply(build), gold)) {
+                    (true, false) => breaks += 1,
+                    (false, true) => fixes += 1,
+                    _ => (),
+                }
+            }
+        }
+        if fixes >= MIN_WORDS_CLEAN && breaks == 0 && best.as_ref().is_none_or(|(n, _)| fixes > *n)
+        {
+            best = Some((fixes, change));
+        }
+    }
+    best.into_iter().map(|(_, c)| c).collect()
+}
+
 /// A place an ending has the letter a law on a tier may change: the letters
 /// before it (the nearest first), the one after it, and whether the
 /// dictionary changes it.

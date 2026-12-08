@@ -5,6 +5,8 @@
 //! human-readable lookup and edge-rule tables (zero opaque weights) and
 //! generalizes zero-shot to unseen combinations across learned slots.
 
+use crate::laws::{self, Change};
+use sound_law::Program;
 use std::collections::{BTreeMap, BTreeSet};
 use unicode_normalization::UnicodeNormalization;
 
@@ -1015,6 +1017,7 @@ fn split_stem_ctx(end_dim: &str, atoms: &[String]) -> Option<(String, String)> {
 #[derive(Debug, Clone)]
 pub struct EndingTable {
     end_dim: String,
+    program: Option<Program<'static>>,
     end_rules_ctx: BTreeMap<(String, String), EdgeRules<String>>,
     end_rules_ev: BTreeMap<String, EdgeRules<String>>,
 }
@@ -1028,16 +1031,33 @@ impl EndingTable {
 
     /// Combine a predicted `stem` with the agreement ending for `(ctx, ev)`.
     pub fn combine(&self, ctx: &str, ev: &str, stem: &str) -> Option<String> {
-        let suf = self
-            .end_rules_ctx
+        let suf = self.ending(ctx, ev, stem)?;
+        Some(nfc(&flexion::join_stem_ending(
+            stem,
+            suf,
+            self.program.as_ref(),
+        )))
+    }
+
+    fn ending(&self, ctx: &str, ev: &str, stem: &str) -> Option<&str> {
+        self.end_rules_ctx
             .get(&(ctx.to_string(), ev.to_string()))
             .and_then(|r| r.predict(stem))
             .or_else(|| {
                 (ev != "NONE")
                     .then(|| self.end_rules_ev.get(ev).and_then(|r| r.predict(stem)))
                     .flatten()
-            })?;
-        Some(nfc(&format!("{stem}{suf}")))
+            })
+            .map(String::as_str)
+    }
+
+    /// Replace the ending program with rules run in the given order.
+    pub fn set_laws(&mut self, changes: &[Change]) -> bool {
+        let Some(program) = laws::compile(changes) else {
+            return false;
+        };
+        self.program = Some(program);
+        true
     }
 
     pub fn end_dim(&self) -> &str {
@@ -1047,6 +1067,74 @@ impl EndingTable {
     pub fn end_tables_len(&self) -> usize {
         self.end_rules_ctx.len()
     }
+}
+
+/// Replace a modal literal only where a learned class predicts more of
+/// the aligned ending observations. The prefix is the observed surface so
+/// a later suffix vowel can read an earlier one.
+fn harmonic_template(
+    modal: &str,
+    observations: &[(&str, &str)],
+    classes: &BTreeMap<char, BTreeSet<char>>,
+    program: &Program<'_>,
+) -> String {
+    let len = modal.chars().count();
+    modal
+        .chars()
+        .enumerate()
+        .map(|(i, literal)| {
+            let mut gains = BTreeMap::<char, i32>::new();
+            for &(form, suffix) in observations {
+                if suffix.chars().count() != len
+                    || !modal.chars().zip(suffix.chars()).all(|(a, b)| {
+                        a == b
+                            || classes
+                                .values()
+                                .any(|vs| vs.contains(&a) && vs.contains(&b))
+                    })
+                {
+                    continue;
+                }
+                let Some((at, gold)) = suffix.char_indices().nth(i) else {
+                    continue;
+                };
+                let Some(before) = form.get(..form.len() - suffix.len() + at) else {
+                    continue;
+                };
+                for (&class, values) in classes {
+                    if values.contains(&literal) {
+                        let built =
+                            flexion::join_stem_ending(before, &class.to_string(), Some(program));
+                        let ok = built
+                            .strip_prefix(before)
+                            .is_some_and(|s| s.starts_with(gold) && s.chars().count() == 1);
+                        *gains.entry(class).or_default() +=
+                            i32::from(ok) - i32::from(gold == literal);
+                    }
+                }
+            }
+            gains
+                .into_iter()
+                .filter(|&(_, gain)| gain >= 2)
+                .max_by_key(|&(class, gain)| (gain, std::cmp::Reverse(class)))
+                .map_or(literal, |(class, _)| class)
+        })
+        .collect()
+}
+
+fn strip_ending<'a>(form: &'a str, ending: &str, program: Option<&Program<'_>>) -> Option<&'a str> {
+    if let Some(stem) = form.strip_suffix(ending) {
+        return Some(stem);
+    }
+    let program = program?;
+    // Harmony replaces scalars one for one. The surface prefix is a stem
+    // candidate, not an inverse rewrite of the whole word.
+    let (at, _) = form
+        .char_indices()
+        .rev()
+        .nth(ending.chars().count().checked_sub(1)?)?;
+    let stem = form.get(..at)?;
+    (nfc(&flexion::join_stem_ending(stem, ending, Some(program))) == form).then_some(stem)
 }
 
 /// Extracted `(lemma, stem_ctx, stem)` training rows and learned agreement
@@ -1063,6 +1151,35 @@ pub struct StemDecomposition {
 /// before dimension discovery. Can feed either [`StemEnding`] or a full
 /// [`flexion::Grammar`] learned over the dense stem contexts.
 pub fn decompose_stems(samples: &[Sample<'_>]) -> Option<StemDecomposition> {
+    decompose_stems_with_harmony(samples, &[])
+}
+
+/// Bootstrap ending templates using target-POS harmony. Strip a template
+/// only if reapplying it actually builds the observed word.
+pub fn decompose_stems_with_harmony(
+    samples: &[Sample<'_>],
+    harmony: &[Change],
+) -> Option<StemDecomposition> {
+    let program = (!harmony.is_empty())
+        .then(|| laws::compile(harmony))
+        .flatten();
+    let classes: BTreeMap<char, BTreeSet<char>> = harmony
+        .iter()
+        .filter_map(|c| {
+            if let Change::Harmony { map, .. } = c {
+                Some(map)
+            } else {
+                None
+            }
+        })
+        .flatten()
+        .fold(BTreeMap::new(), |mut classes, &(class, _, value)| {
+            classes
+                .entry(class)
+                .or_insert_with(BTreeSet::new)
+                .insert(value);
+            classes
+        });
     // Filter out multi-word analytic forms before size check and dimension
     // discovery so excluded rows can never skew `end_dim` selection.
     let single: Vec<&Sample<'_>> = samples.iter().filter(|s| !s.form.contains(' ')).collect();
@@ -1106,6 +1223,7 @@ pub fn decompose_stems(samples: &[Sample<'_>]) -> Option<StemDecomposition> {
 
     // Pass 1: bootstrap modal endings per `(ctx, ev)` from multi-form LCPs.
     let mut raw_end_cnt: BTreeMap<(String, String), BTreeMap<String, usize>> = BTreeMap::new();
+    let mut observations = BTreeMap::<_, Vec<_>>::new();
     for ((_, ctx), ev_fs) in &by_lc {
         if ev_fs.len() >= 2 {
             let fs: Vec<&str> = ev_fs.iter().map(|(_, f)| *f).collect();
@@ -1113,6 +1231,12 @@ pub fn decompose_stems(samples: &[Sample<'_>]) -> Option<StemDecomposition> {
             if st.chars().count() >= 2 {
                 for (ev, f) in ev_fs {
                     if let Some(suf) = f.strip_prefix(&st) {
+                        if !classes.is_empty() {
+                            observations
+                                .entry((ctx.clone(), ev.clone()))
+                                .or_default()
+                                .push((*f, suf));
+                        }
                         *raw_end_cnt
                             .entry((ctx.clone(), ev.clone()))
                             .or_default()
@@ -1132,7 +1256,11 @@ pub fn decompose_stems(samples: &[Sample<'_>]) -> Option<StemDecomposition> {
             let (best, _) = cnt
                 .into_iter()
                 .max_by(|(s1, c1), (s2, c2)| c1.cmp(c2).then_with(|| s2.cmp(s1)))?;
-            Some((k, best))
+            let template = match (program.as_ref(), observations.get(&k)) {
+                (Some(program), Some(obs)) => harmonic_template(&best, obs, &classes, program),
+                _ => best,
+            };
+            Some((k, template))
         })
         .collect();
 
@@ -1152,7 +1280,7 @@ pub fn decompose_stems(samples: &[Sample<'_>]) -> Option<StemDecomposition> {
                 consistent = false;
                 break;
             };
-            let Some(st) = f.strip_suffix(esuf.as_str()) else {
+            let Some(st) = strip_ending(f, esuf, program.as_ref()) else {
                 consistent = false;
                 break;
             };
@@ -1182,6 +1310,12 @@ pub fn decompose_stems(samples: &[Sample<'_>]) -> Option<StemDecomposition> {
         stem_rows.push(((*lemma).to_string(), ctx.clone(), st.clone()));
         for (ev, f) in ev_fs {
             if let Some(suf) = f.strip_prefix(&st) {
+                let suf = mode_end
+                    .get(&(ctx.clone(), ev.clone()))
+                    .filter(|template| {
+                        strip_ending(f, template, program.as_ref()) == Some(st.as_str())
+                    })
+                    .map_or(suf, String::as_str);
                 end_pairs_ctx
                     .entry((ctx.clone(), ev.clone()))
                     .or_default()
@@ -1218,10 +1352,32 @@ pub fn decompose_stems(samples: &[Sample<'_>]) -> Option<StemDecomposition> {
         stem_rows,
         endings: EndingTable {
             end_dim,
+            program,
             end_rules_ctx,
             end_rules_ev,
         },
     })
+}
+
+impl StemDecomposition {
+    /// Learn seam and tier laws from the ending table's residuals on fit rows.
+    pub fn post_laws(&self, samples: &[Sample<'_>]) -> Vec<Change> {
+        let stems: BTreeMap<_, _> = self
+            .stem_rows
+            .iter()
+            .map(|(lemma, ctx, stem)| ((lemma.as_str(), ctx.as_str()), stem.as_str()))
+            .collect();
+        let pairs: Vec<_> = samples
+            .iter()
+            .filter_map(|s| {
+                let (ctx, ev) = self.endings.split(&s.atoms)?;
+                let &stem = stems.get(&(s.lemma, ctx.as_str()))?;
+                let ending = self.endings.ending(&ctx, &ev, stem)?;
+                (!s.form.contains(' ')).then_some((s.lemma, stem, ending, s.form))
+            })
+            .collect();
+        laws::learn_at_seams(&pairs)
+    }
 }
 
 /// Stem-context × Agreement-ending compositional realizer: pools all cells
@@ -1332,6 +1488,51 @@ impl Factored {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn harmonic_endings_recover_singletons_and_round_trip() {
+        let harmony = Change::Harmony {
+            tier: vec!['a', 'e'],
+            map: vec![
+                ('A', None, 'a'),
+                ('A', Some('a'), 'a'),
+                ('A', Some('e'), 'e'),
+            ],
+            adjacent: false,
+        };
+        let mut forms = Vec::new();
+        for n in 0..31 {
+            let vowel = if n < 20 { 'a' } else { 'e' };
+            let stem = format!("b{vowel}t{n}");
+            for (i, c) in ['f', 'k', 'm', 's'].into_iter().enumerate() {
+                if n != 30 || i == 0 {
+                    forms.push((stem.clone(), format!("D({i})"), format!("{stem}{c}{vowel}")));
+                }
+            }
+        }
+        let samples = forms
+            .iter()
+            .map(|(lemma, ev, form)| Sample {
+                lemma,
+                atoms: vec![ev.clone(), "V".into()],
+                form,
+            })
+            .collect::<Vec<_>>();
+        let literal = decompose_stems(&samples).expect("literal decomposition");
+        let harmonic =
+            decompose_stems_with_harmony(&samples, &[harmony]).expect("harmonic decomposition");
+        assert!(harmonic.stem_rows.len() > literal.stem_rows.len());
+        for (stem, ev, form) in forms {
+            assert_eq!(
+                harmonic.endings.combine("V", &ev, &stem).as_ref(),
+                Some(&form)
+            );
+        }
+        assert_eq!(
+            harmonic.endings.combine("V", "D(0)", "bet99").as_deref(),
+            Some("bet99fe")
+        );
+    }
 
     #[test]
     fn stem_ending_factors_sparse_tense_by_person_and_generalizes_zero_shot() {

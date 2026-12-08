@@ -47,7 +47,7 @@ macro_rules! laws {
         $crate::__compiled_laws!($crate::sound_law; $($body)*)
     };
 }
-pub use stems::{EndingTable, LIKE, Slot, compose, factor};
+pub use stems::{EndingTable, LIKE, Slot, compose, factor, join as join_stem_ending};
 pub use stress::{
     Accent, AccentPattern, Finals, Place, Prosody, StressClass, Syllable, place as stress_place,
     position as stress_position, positions as stress_positions, tag as stress_tag,

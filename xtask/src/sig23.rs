@@ -287,6 +287,7 @@ fn right(answer: Option<&str>, gold: &str) -> bool {
 }
 
 /// A compositional stem-context `flexion::Grammar` paired with agreement endings.
+#[derive(Clone)]
 struct StemGrammar<'s> {
     cells: BTreeMap<String, usize>,
     grammar: flexion::Grammar<'s, u16, u16, u8>,
@@ -304,6 +305,15 @@ impl<'s> StemGrammar<'s> {
         let Some(decomp) = flexion_learn::factor::decompose_stems(samples) else {
             return Ok(None);
         };
+        Self::from_decomposition(orthography, part, decomp, raw_cell_count)
+    }
+
+    fn from_decomposition(
+        orthography: flexion::Orthography<'s>,
+        part: &str,
+        decomp: flexion_learn::factor::StemDecomposition,
+        raw_cell_count: usize,
+    ) -> Result<Option<Self>, String> {
         if decomp.stem_rows.len() < 100 {
             return Ok(None);
         }
@@ -647,6 +657,25 @@ fn learn_all<'r, 's>(
     // lemma leaks through a homographic sibling part or Sukhotin inference.
     let mut fold_inferred: BTreeMap<u64, String> = BTreeMap::new();
     let mut fold_donor_laws: BTreeMap<(u64, &str), Vec<flexion_learn::laws::Law>> = BTreeMap::new();
+    let shared = |law: &flexion_learn::laws::Law| {
+        law.breaks == 0
+            && law.words >= 5
+            && matches!(law.change, flexion_learn::laws::Change::Tier { .. })
+    };
+    let donors: BTreeMap<_, Vec<_>> = learned
+        .iter()
+        .map(|(&part, l)| {
+            (
+                part,
+                l.laws
+                    .iter()
+                    .filter(|l| shared(l))
+                    .map(|l| l.change.clone())
+                    .collect(),
+            )
+        })
+        .collect();
+    let mut copy_promoted = BTreeSet::new();
     for (&part, part_rows) in &parts {
         let Some(cur) = learned.get(part) else {
             continue;
@@ -712,14 +741,11 @@ fn learn_all<'r, 's>(
                         } else {
                             let (_, out) = learn_flat(fold_orth, other, &other_fit, false)?;
                             out.laws
-                                .into_iter()
-                                .filter(is_copy_harmony)
-                                .collect::<Vec<_>>()
                         };
                         v.insert(laws)
                     }
                 };
-                fold_seeds.extend(donor.iter().cloned());
+                fold_seeds.extend(donor.iter().filter(|l| is_copy_harmony(l)).cloned());
             }
             let (base_cells, base_fit) = learn_flat(fold_orth, part, &fit, false)?;
             let score_flat = |cells: BTreeMap<String, usize>,
@@ -764,9 +790,203 @@ fn learn_all<'r, 's>(
             slot.cells = cells_seeded;
             slot.grammar = out_seeded.grammar;
             slot.laws = out_seeded.laws;
+            copy_promoted.insert(part);
+        }
+    }
+    for (&part, part_rows) in &parts {
+        // Retain the existing copy-harmony policy on parts where it won.
+        if copy_promoted.contains(part) {
+            continue;
+        }
+        let Some(base) = learned.get_mut(part) else {
+            continue;
+        };
+        let seeds = donors
+            .iter()
+            .filter(|&(&p, _)| p != part)
+            .flat_map(|(_, changes)| changes.iter().cloned())
+            .collect::<BTreeSet<_>>();
+        let modes = BTreeSet::from([StemMode::Harmony, StemMode::Local, StemMode::Shared]);
+        let candidates = stem_candidates(orthography, part, part_rows, base, &seeds, &modes)?;
+        if candidates.is_empty() {
+            continue;
+        }
+        let modes = candidates.keys().copied().collect::<BTreeSet<_>>();
+        let mut scores = BTreeMap::<_, Vec<_>>::new();
+        for fold in 0..5u64 {
+            let in_fold = |r: &Row| flexion_learn::eval::hash(&r.lemma) % 5 == fold;
+            let (held, fit): (Vec<_>, Vec<_>) = part_rows.iter().copied().partition(|r| in_fold(r));
+            if held.len() < 20 || fit.len() < 100 {
+                break;
+            }
+            let script = infer_spelling.map(|spelling| {
+                let inf = fold_inferred.entry(fold).or_insert_with(|| {
+                    script::infer_vowels(
+                        rows.iter()
+                            .filter(|r| !in_fold(r))
+                            .map(|r| r.lemma.as_str()),
+                        false,
+                    )
+                });
+                script::Script::with_inferred_vowels(spelling, inf)
+            });
+            let orth = script
+                .as_ref()
+                .map_or(orthography, script::Script::orthography);
+            let fold_base = learn_part(orth, part, &fit)?;
+            let mut fold_seeds = BTreeSet::new();
+            if modes.contains(&StemMode::Shared) {
+                for (&other, other_rows) in &parts {
+                    if other == part {
+                        continue;
+                    }
+                    if let std::collections::btree_map::Entry::Vacant(v) =
+                        fold_donor_laws.entry((fold, other))
+                    {
+                        let donor_fit: Vec<_> =
+                            other_rows.iter().copied().filter(|r| !in_fold(r)).collect();
+                        let ls = if donor_fit.is_empty() {
+                            Vec::new()
+                        } else {
+                            learn_flat(orth, other, &donor_fit, false)?.1.laws
+                        };
+                        v.insert(ls);
+                    }
+                    fold_seeds.extend(
+                        fold_donor_laws
+                            .get(&(fold, other))
+                            .into_iter()
+                            .flatten()
+                            .filter(|l| shared(l))
+                            .map(|l| l.change.clone()),
+                    );
+                }
+            }
+            let fold_candidates =
+                stem_candidates(orth, part, &fit, &fold_base, &fold_seeds, &modes)?;
+            let queries = queries_of(&held);
+            let mut scoring = BTreeMap::new();
+            scoring.insert(part, fold_base);
+            let ok = |m: &BTreeMap<&str, Learned<'_>>| {
+                answer_b(m, &queries)
+                    .iter()
+                    .zip(&held)
+                    .filter(|(a, r)| right(a.as_deref(), &r.form))
+                    .count()
+            };
+            let before = ok(&scoring);
+            for mode in &modes {
+                let count = if let Some(grammar) = fold_candidates.get(mode) {
+                    let Some(target) = scoring.get_mut(part) else {
+                        break;
+                    };
+                    let original = target
+                        .factored
+                        .replace(FactoredRealizer::StemGrammar(Box::new(grammar.clone())));
+                    let primary = target.factored_primary;
+                    target.factored_primary |= *mode != StemMode::Shared;
+                    let count = ok(&scoring);
+                    let Some(target) = scoring.get_mut(part) else {
+                        break;
+                    };
+                    target.factored = original;
+                    target.factored_primary = primary;
+                    count
+                } else if *mode == StemMode::Shared {
+                    // The transfer policy is the identity when training this
+                    // fold finds no qualifying donor or target StemGrammar.
+                    before
+                } else {
+                    continue;
+                };
+                scores
+                    .entry(*mode)
+                    .or_default()
+                    .push((before, count, held.len()));
+            }
+        }
+        let mut best = None;
+        for (mode, candidate) in candidates {
+            let folds = scores.remove(&mode).unwrap_or_default();
+            let pairs = folds.iter().map(|&(b, c, _)| (b, c)).collect::<Vec<_>>();
+            let gain: i64 = pairs.iter().map(|&(b, c)| c as i64 - b as i64).sum();
+            println!("  {part}: stem CV {mode:?} {folds:?} (base, candidate, rows)");
+            if promote_seeded_cv(&pairs, 5) && best.as_ref().is_none_or(|&(n, _, _)| gain > n) {
+                best = Some((gain, mode, candidate));
+            }
+        }
+        if let Some((gain, mode, candidate)) = best {
+            println!("  {part}: stem CV accepted {mode:?} (+{gain} rows)");
+            base.factored = Some(FactoredRealizer::StemGrammar(Box::new(candidate)));
+            base.factored_primary |= mode != StemMode::Shared;
         }
     }
     Ok(learned)
+}
+
+fn queries_of<'r>(rows: &[&'r Row]) -> Vec<Query<'r>> {
+    rows.iter()
+        .map(|r| (r.lemma.as_str(), &r.bundle, r.raw.as_str()))
+        .collect()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum StemMode {
+    Harmony,
+    Local,
+    Shared,
+}
+
+fn stem_candidates<'s>(
+    orthography: flexion::Orthography<'s>,
+    part: &str,
+    rows: &[&Row],
+    base: &Learned<'s>,
+    seeds: &BTreeSet<flexion_learn::laws::Change>,
+    modes: &BTreeSet<StemMode>,
+) -> Result<BTreeMap<StemMode, StemGrammar<'s>>, String> {
+    use flexion_learn::{factor, laws::Change};
+    if rows.len() < 200 {
+        return Ok(BTreeMap::new());
+    }
+    let samples = to_samples(rows);
+    let cells = single_word_cell_count(rows);
+    let mut result = BTreeMap::new();
+    let harmony: Vec<_> = base
+        .laws
+        .iter()
+        .filter(|l| matches!(l.change, Change::Harmony { .. }))
+        .map(|l| l.change.clone())
+        .collect();
+    if modes.contains(&StemMode::Harmony)
+        && !harmony.is_empty()
+        && let Some(decomp) = factor::decompose_stems_with_harmony(&samples, &harmony)
+        && let Some(sg) = StemGrammar::from_decomposition(orthography, part, decomp, cells)?
+    {
+        result.insert(StemMode::Harmony, sg);
+    }
+    if modes.contains(&StemMode::Local)
+        && let Some(decomp) = factor::decompose_stems(&samples)
+    {
+        let changes = decomp.post_laws(&samples);
+        if !changes.is_empty()
+            && let Some(mut sg) = StemGrammar::from_decomposition(orthography, part, decomp, cells)?
+            && sg.endings.set_laws(&changes)
+        {
+            result.insert(StemMode::Local, sg);
+        }
+    }
+    if modes.contains(&StemMode::Shared)
+        && !seeds.is_empty()
+        && let Some(FactoredRealizer::StemGrammar(sg)) = &base.factored
+    {
+        let mut sg = (**sg).clone();
+        let changes: Vec<_> = seeds.iter().cloned().collect();
+        if sg.endings.set_laws(&changes) {
+            result.insert(StemMode::Shared, sg);
+        }
+    }
+    Ok(result)
 }
 
 /// Predict from a [`FactoredRealizer`] using a per-(part, lemma) stem cache.
@@ -914,6 +1134,23 @@ enum FactoredKind {
     StemGrammar,
 }
 
+fn to_samples<'a>(rs: &[&'a Row]) -> Vec<flexion_learn::factor::Sample<'a>> {
+    rs.iter()
+        .map(|r| flexion_learn::factor::Sample {
+            lemma: &r.lemma,
+            atoms: bundle_atoms(&r.bundle),
+            form: &r.form,
+        })
+        .collect()
+}
+fn single_word_cell_count(rs: &[&Row]) -> usize {
+    rs.iter()
+        .filter(|r| !r.form.contains(' '))
+        .map(|r| r.bundle.canonical.as_str())
+        .collect::<BTreeSet<_>>()
+        .len()
+}
+
 /// Select a compositional feature-factored realizer strictly on a 20%
 /// lemma-disjoint `.trn` holdout (never reads `.dev` or `.tst`). Each
 /// candidate is scored standalone (conservatively, without flat fallback)
@@ -933,22 +1170,6 @@ fn select_factored<'s>(
         .partition(|r| flexion_learn::eval::hash(&r.lemma).is_multiple_of(5));
     if held.len() < 30 || fit.len() < 100 {
         return Ok((None, false, None, None));
-    }
-    fn to_samples<'a>(rs: &[&'a Row]) -> Vec<flexion_learn::factor::Sample<'a>> {
-        rs.iter()
-            .map(|r| flexion_learn::factor::Sample {
-                lemma: &r.lemma,
-                atoms: bundle_atoms(&r.bundle),
-                form: &r.form,
-            })
-            .collect()
-    }
-    fn single_word_cell_count(rs: &[&Row]) -> usize {
-        rs.iter()
-            .filter(|r| !r.form.contains(' '))
-            .map(|r| r.bundle.canonical.as_str())
-            .collect::<BTreeSet<_>>()
-            .len()
     }
     let fit_samples = to_samples(&fit);
     let mut cands: Vec<(FactoredKind, FactoredRealizer<'s>)> = Factored::candidates(&fit_samples)
