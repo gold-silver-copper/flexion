@@ -823,6 +823,18 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         projection: Option<&std::cell::Cell<bool>>,
         top1: bool,
     ) -> Vec<Vec<Candidate<'_>>> {
+        self.unsharpened_cased(lemma, cells, known, projection, top1, self.capitalized)
+    }
+
+    fn unsharpened_cased(
+        &self,
+        lemma: &str,
+        cells: &[usize],
+        known: &Known<'_>,
+        projection: Option<&std::cell::Cell<bool>>,
+        top1: bool,
+        capitalize: bool,
+    ) -> Vec<Vec<Candidate<'_>>> {
         let mut word = self.orthography.read(lemma);
         let key = self.orthography.key(&word.letters);
         // A word typed without some of its marks: as listed (even typed in
@@ -830,7 +842,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // have), or as its letters say.
         let (letters, spelled, otherwise) = self.resolve_spelling(&word.letters, &key, known.full);
         word.letters = letters;
-        let casing = if self.capitalized {
+        let casing = if capitalize {
             Casing::Title
         } else if !self.orthography.folds_case() {
             // Case was not folded on input, so letters already carry their
@@ -868,7 +880,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     )
                 },
                 |base| {
-                    let lists = self.unsharpened(&head, cells, base, projection, top1);
+                    let lists = self.unsharpened_cased(&head, cells, base, projection, top1, false);
                     let stress = |lists: &[Vec<Candidate<'_>>], at: usize| {
                         let first = lists.get(at)?.first()?;
                         Some(self.orthography.read(&first.form).stress)
@@ -877,9 +889,17 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         (Some(typed), Some(lemma)) => {
                             let first = match cells.iter().position(|&c| c == lemma) {
                                 Some(at) => stress(&lists, at),
-                                None => {
-                                    stress(&self.unsharpened(&head, &[lemma], base, None, top1), 0)
-                                }
+                                None => stress(
+                                    &self.unsharpened_cased(
+                                        &head,
+                                        &[lemma],
+                                        base,
+                                        None,
+                                        top1,
+                                        false,
+                                    ),
+                                    0,
+                                ),
                             };
                             first == Some(Some(typed))
                         }
@@ -889,17 +909,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 },
             );
             if let Some(lists) = lists {
-                let preserve_case = !self.orthography.folds_case() && !self.capitalized;
+                let preserve_case = !self.orthography.folds_case() && !capitalize;
                 let joined = |form: &str| {
                     if preserve_case {
                         format!("{front}{form}")
                     } else {
-                        let rest = if self.orthography.folds_case() {
-                            self.orthography.lowercase_str(form)
-                        } else {
-                            form.to_lowercase()
-                        };
-                        self.orthography.recase(&format!("{front}{rest}"), casing)
+                        self.orthography.recase(&format!("{front}{form}"), casing)
                     }
                 };
                 return lists
@@ -3494,8 +3509,9 @@ mod tests {
             reads: None,
             affix: None,
         };
-        // `case: None, capitalized: true`: head `flower` inflects as `Flowers`,
-        // joined to `sun` must be `Sunflowers`, not `SunFlowers`.
+        // `case: None, capitalized: true`: forced capitalization applies once after
+        // joining, so `sunflower` -> `Sunflowers`, `sunﬂower` keeps its ligature
+        // (`Sunﬂowers`), and `suniPhone` keeps its internal capital (`SuniPhones`).
         let g: Grammar<'_, u8, u8, u8> = Grammar {
             orthography: Orthography {
                 case: None,
@@ -3504,14 +3520,23 @@ mod tests {
             },
             capitalized: true,
             paradigms: Cow::Owned(vec![p.clone()]),
-            paradigm: crate::choice! { rules { "" => [0 10] regular, } listed { 0 => ["flower"] } },
+            paradigm: crate::choice! {
+                rules { "" => [0 10] regular, }
+                listed { 0 => ["flower", "iPhone", "ﬂower"] }
+            },
             heads: Heads {
-                words: Cow::Borrowed(&[Cow::Borrowed("flower")]),
+                words: Cow::Borrowed(&[
+                    Cow::Borrowed("flower"),
+                    Cow::Borrowed("iPhone"),
+                    Cow::Borrowed("ﬂower"),
+                ]),
                 ..Heads::default()
             },
             ..Grammar::bare(2)
         };
         assert_eq!(g.best("sunflower", 1, &Known::default()), "Sunflowers");
+        assert_eq!(g.best("sunﬂower", 1, &Known::default()), "Sunﬂowers");
+        assert_eq!(g.best("suniPhone", 1, &Known::default()), "SuniPhones");
 
         // Turkish `case: Some(&[('İ', 'i'), ('I', 'ı')])`: head joining
         // preserves `I`/`ı` and `İ`/`i` on both Title and Upper recasing.

@@ -363,7 +363,7 @@ fn cache(lang: &Language) -> PathBuf {
         }
         _ => format!("{}.json", lang.name),
     };
-    home().join(".cache/flexion/grammar").join(file)
+    home().join(".cache/flexion/grammar/v2").join(file)
 }
 
 /// Extract the language's dumps into its cache (or `to`); with `editors`,
@@ -2362,13 +2362,21 @@ mod tests {
     }
 
     #[test]
-    fn cache_path_isolates_languages_with_case_pair_overrides() {
-        let tr = super::cache(&flexion_configs::turkish::language());
+    fn cache_path_versions_all_languages_and_tags_case_pair_overrides() {
+        let mut tr_lang = flexion_configs::turkish::language();
+        let tr = super::cache(&tr_lang);
         let en = super::cache(&flexion_configs::english::language());
-        let tr_name = tr.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        let en_name = en.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        assert_eq!(en_name, "english.json");
-        assert!(tr_name.starts_with("turkish-") && tr_name.ends_with(".json"));
-        assert_ne!(tr_name, "turkish.json");
+        let grc = super::cache(&flexion_configs::ancient_greek::language());
+        assert!(en.ends_with(".cache/flexion/grammar/v2/english.json"));
+        assert!(grc.ends_with(".cache/flexion/grammar/v2/ancient-greek.json"));
+        assert!(tr.ends_with(".cache/flexion/grammar/v2/turkish-130_69-49_131.json"));
+        // Legacy unversioned caches under `grammar/<lang>.json` are never loaded.
+        assert!(!en.ends_with(".cache/flexion/grammar/english.json"));
+        assert!(!grc.ends_with(".cache/flexion/grammar/ancient-greek.json"));
+        // Changing a case pair changes the cache path.
+        tr_lang.spelling.case = Some(&[('İ', 'i')]);
+        let tr_alt = super::cache(&tr_lang);
+        assert!(tr_alt.ends_with(".cache/flexion/grammar/v2/turkish-130_69.json"));
+        assert_ne!(tr, tr_alt);
     }
 }

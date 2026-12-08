@@ -291,7 +291,10 @@ impl Layout {
             });
         }
         let mut seen = std::collections::HashSet::with_capacity(cells.total);
-        for name in names.iter().take(cells.total) {
+        for (i, name) in names.iter().take(cells.total).enumerate() {
+            if name.is_empty() {
+                return Err(format!("cell {i} has an empty constant name"));
+            }
             if !seen.insert(name.as_str()) {
                 return Err(format!("duplicate cell constant `{name}`"));
             }

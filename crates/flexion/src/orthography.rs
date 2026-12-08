@@ -217,18 +217,18 @@ impl Orthography<'_> {
     /// [`Orthography::read`] `word` after `pre_fold` rewrites it, so that a
     /// spelling of several letters (Old Church Slavonic `ꙋ` for `оу`) is
     /// folded before its vowels are counted and its stress placed. Input is
-    /// NFC-composed and (when [`Self::case`] is `Some`) lowercased before
-    /// `pre_fold` runs, while [`Written::casing`] reflects the original input.
+    /// NFC-composed, lowercased when [`Self::case`] is `Some`, and lookup-composed
+    /// before `pre_fold` runs, while [`Written::casing`] reflects the original input.
     pub fn read_with(&self, word: &str, pre_fold: Option<&sound_law::Program<'_>>) -> Written {
-        let composed = self.composed(word);
-        let casing = casing(&composed);
-        // Lowercased first, so that a capital's stress mark is read as the
-        // lowercase letter's (`Ἄδωνις`) and lowercase pre-fold laws see
-        // capitals (`Ꙋ` → `ꙋ` → `оу`).
-        let lowered = self.lower_text(&composed);
+        let original = nfc(word);
+        let casing = casing(&original);
+        // Lowercase first so uppercase letters (including Greek `Ᾰ\u{313}`,
+        // `Ἄδωνις`, and OCS `Ꙋ`) enter lookup composition and pre-fold laws
+        // on the same lowercase footing as lowercase input.
+        let composed = self.composed(&self.lower_text(&original));
         let folded = match pre_fold {
-            Some(program) => self.composed(&program.apply(&lowered)),
-            None => lowered,
+            Some(program) => self.composed(&program.apply(&composed)),
+            None => composed,
         };
         let word: &str = &folded;
         if word.contains(' ') {
@@ -378,9 +378,11 @@ impl Orthography<'_> {
             }
             if c.is_alphabetic() {
                 letters += 1;
-                consonant |= !(self.is_vowel(c)
-                    || self.is_vowel(self.lower_char(c))
-                    || self.is_vowel(lower(c)));
+                let is_vowel = match self.case {
+                    Some(_) => self.is_vowel(self.lower_char(c)),
+                    None => self.is_vowel(c) || self.is_vowel(lower(c)),
+                };
+                consonant |= !is_vowel;
             } else {
                 (letters, consonant) = (0, false);
             }
@@ -449,7 +451,10 @@ impl Recension<'_> {
                 })
                 .collect()
         };
-        let canonical = |s: &str| self.orthography.lower_text(&self.orthography.composed(s));
+        let canonical = |s: &str| {
+            self.orthography
+                .composed(&self.orthography.lowercase_str(s))
+        };
         let key = canonical(surface);
         let akey = strip(&key);
         let mut out: Vec<String> = Vec::new();
@@ -701,14 +706,17 @@ mod tests {
         let greek = Orthography {
             case: Some(&[]),
             vowels: "αεηιουω",
-            folded: &[('ᾰ', 'α'), ('ᾱ', 'α'), ('ς', 'σ')],
+            folded: &[('ς', 'σ'), ('ἀ', 'α'), ('ᾰ', 'α'), ('ᾱ', 'α')],
             initial: "\u{313}\u{314}",
             ..Orthography::default()
         };
         // Dictionary extraction (`lowercase_str`) preserves length + breathing (`ᾰ̓κούω`),
-        // unlike lookup `read()` which composes it to `ἀκούω`.
+        // while lookup `read()` composes both lower- and uppercase `ᾰ\u{313}` / `Ᾰ\u{313}` identically.
         assert_eq!(greek.lowercase_str("ᾰ̓κούω"), "ᾰ̓κούω");
         assert_eq!(greek.lowercase_str("ᾰ̓γᾰθός"), "ᾰ̓γᾰθός");
+        assert_eq!(greek.read("ᾰ\u{313}").letters, "ἀ");
+        assert_eq!(greek.read("Ᾰ\u{313}").letters, "ἀ");
+        assert_eq!(greek.key(&greek.read("Ᾰ\u{313}").letters), "α");
         // Whole-string Unicode lowercasing keeps final sigma and multi-scalar `İ`.
         assert_eq!(greek.lowercase_str("ΛΟΓΟΣ"), "λογος");
         assert_eq!(greek.read("ΛΟΓΟΣ").letters, "λογος");
@@ -721,5 +729,14 @@ mod tests {
         };
         assert_eq!(greek_cased.initial_only("Αἰ"), "Αἰ");
         assert_eq!(greek_cased.initial_only("Κἰ"), "Κι");
+        // When case overrides map `I` to a non-vowel `ı`, `initial_only` honors
+        // the override instead of Unicode's default `I` -> `i`.
+        let override_non_vowel = Orthography {
+            case: Some(&[('I', 'ı')]),
+            vowels: "i",
+            initial: "\u{313}",
+            ..Orthography::default()
+        };
+        assert_eq!(override_non_vowel.initial_only("Ii\u{313}"), "Ii");
     }
 }
