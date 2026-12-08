@@ -1796,24 +1796,35 @@ fn diagnose_b(
         .filter(|(_, l)| l.flat_is_fit)
         .map(|(&p, _)| p)
         .collect();
-    let any_factored = !factored_parts.is_empty();
+    let analogy_parts: Vec<&str> = learned
+        .iter()
+        .filter(|(_, l)| l.analogy.is_some())
+        .map(|(&p, _)| p)
+        .collect();
     let any_fit = !fit_parts.is_empty();
-    let oracle_tag = match (any_factored, any_fit) {
-        (true, true) => format!(
-            "flat-oracle (80%-fit={}; factored={})",
-            fit_parts.join(","),
-            factored_parts.join(",")
-        ),
-        (true, false) => format!("flat-oracle (factored={})", factored_parts.join(",")),
-        (false, _) if learned.values().any(|l| l.edges.is_some()) => {
-            "flat-oracle (aligned primary)".to_string()
-        }
-        (false, _) => "oracle".to_string(),
-    };
-    let errors_tag = if any_factored || learned.values().any(|l| l.edges.is_some()) {
-        "flat-errors"
+    let any_edges = learned.values().any(|l| l.edges.is_some());
+    let mut flat_notes: Vec<String> = Vec::new();
+    if any_fit {
+        flat_notes.push(format!("80%-fit={}", fit_parts.join(",")));
+    }
+    if !factored_parts.is_empty() {
+        flat_notes.push(format!("factored={}", factored_parts.join(",")));
+    }
+    if any_edges {
+        flat_notes.push("aligned primary".to_string());
+    }
+    if !analogy_parts.is_empty() {
+        flat_notes.push(format!("analogy={}", analogy_parts.join(",")));
+    }
+    let oracle_tag = if flat_notes.is_empty() {
+        "oracle".to_string()
     } else {
+        format!("flat-oracle ({})", flat_notes.join("; "))
+    };
+    let errors_tag = if flat_notes.is_empty() {
         "errors"
+    } else {
+        "flat-errors"
     };
     let unseen_tag = if any_fit {
         "ABSENT_FROM_FLAT"

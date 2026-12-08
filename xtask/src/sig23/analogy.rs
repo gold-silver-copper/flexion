@@ -1,18 +1,22 @@
 //! Residual edge analogy: generalizes sub-regular inflectional classes that
 //! the induced grammar's generalizing rules misbuild (e.g. small classes pruned
-//! into `irregular` or `paradigm.exceptions` on sparse datasets).
+//! into `irregular` or per-word exception tables on sparse datasets).
 //!
 //! On training rows, the grammar is evaluated with its per-word memorization
-//! tables cleared so every training lemma is scored by the same generalizing
-//! rules an unseen lemma meets. For each cell and edge slice `s` (suffix, or
-//! prefix via char reversal as in [`super::edges`]), if every training exemplar
-//! matching `s` in that cell (a) fails under the generalizing grammar and
-//! (b) shares one unanimous [`Edit`] anchored by at least one untouched
-//! character inside `s` (`pref_del == 0 && suf_del < s.chars().count()`), the
-//! edit is recorded and applied at the longest matching slice. Strictly gated
-//! per part by 5-fold lemma-disjoint `.trn` CV with zero fold regressions and
-//! at least 2:1 lemma-level precision (`winning_lemmas >= 2 * losing_lemmas`).
-use super::{Bundle, Learned, Row, edges::Edge, learn_flat, right, script};
+//! tables cleared (`irregular`, `paradigm.exceptions`, relation/feature/compound/
+//! accent `exceptions`, `prefixes.listed`, and `spellings`) so training lemmas
+//! are judged by rules rather than lexical lookups; candidate rules are then
+//! validated out-of-sample against the unmodified fold grammar. For each cell
+//! and oriented edge slice `s` (suffix, or prefix via char reversal as in
+//! [`super::edges`]), if every distinct training row matching `s` in that cell
+//! (a) fails under the rule-only grammar and (b) shares one unanimous [`Edit`]
+//! anchored by at least one untouched character inside `s` (`pref_del == 0 &&
+//! suf_del < s.chars().count()`), the edit is recorded and applied in forward
+//! Unicode order at the longest matching slice. Strictly gated per part by
+//! 5-fold lemma-disjoint `.trn` CV with zero fold regressions, at least
+//! 0.5 percentage points and 3 rows pooled gain, and at least 2 winning lemmas
+//! with 2:1 lemma precision (`winning_lemmas >= 2 * losing_lemmas`).
+use super::{Bundle, Learned, Row, edges::Edge, learn_flat, nfc, right, script};
 use flexion_learn::factor::Edit;
 use std::borrow::Cow;
 use std::cmp::Reverse;
@@ -29,78 +33,26 @@ struct Policy {
     min_support: usize,
 }
 
-const POLICIES: [Policy; 14] = [
-    Policy {
-        edge: Edge::Suffix,
-        min_len: 2,
-        min_support: 1,
-    },
-    Policy {
-        edge: Edge::Suffix,
-        min_len: 3,
-        min_support: 1,
-    },
-    Policy {
-        edge: Edge::Suffix,
-        min_len: 4,
-        min_support: 1,
-    },
-    Policy {
-        edge: Edge::Suffix,
-        min_len: 5,
-        min_support: 1,
-    },
-    Policy {
-        edge: Edge::Suffix,
-        min_len: 2,
-        min_support: 2,
-    },
-    Policy {
-        edge: Edge::Suffix,
-        min_len: 3,
-        min_support: 2,
-    },
-    Policy {
-        edge: Edge::Suffix,
-        min_len: 4,
-        min_support: 2,
-    },
-    Policy {
-        edge: Edge::Prefix,
-        min_len: 2,
-        min_support: 1,
-    },
-    Policy {
-        edge: Edge::Prefix,
-        min_len: 3,
-        min_support: 1,
-    },
-    Policy {
-        edge: Edge::Prefix,
-        min_len: 4,
-        min_support: 1,
-    },
-    Policy {
-        edge: Edge::Prefix,
-        min_len: 5,
-        min_support: 1,
-    },
-    Policy {
-        edge: Edge::Prefix,
-        min_len: 2,
-        min_support: 2,
-    },
-    Policy {
-        edge: Edge::Prefix,
-        min_len: 3,
-        min_support: 2,
-    },
-    Policy {
-        edge: Edge::Prefix,
-        min_len: 4,
-        min_support: 2,
-    },
-];
+fn policies() -> Vec<Policy> {
+    let mut out = Vec::with_capacity(14);
+    for edge in [Edge::Suffix, Edge::Prefix] {
+        for min_len in 2..=5 {
+            out.push(Policy {
+                edge,
+                min_len,
+                min_support: 1,
+            });
+        }
+        for min_len in 2..=4 {
+            out.push(Policy {
+                edge,
+                min_len,
+                min_support: 2,
+            });
+        }
+    }
+    out
+}
 
 fn orient(edge: Edge, s: &str) -> Cow<'_, str> {
     match edge {
@@ -109,13 +61,54 @@ fn orient(edge: Edge, s: &str) -> Cow<'_, str> {
     }
 }
 
-/// Clone `grammar` with its per-word paradigm/form memorization tables
-/// (`irregular` and `paradigm.exceptions`) cleared, exposing what its
-/// generalizing inflection rules alone predict for training lemmas.
+/// Apply an oriented [`Edit`] (requiring `pref_del == 0`) directly in forward
+/// Unicode order and NFC-normalize once on the forward result, avoiding
+/// combining-mark misattachment that occurs if NFC runs on a reversed string.
+fn apply_forward(edge: Edge, edit: &Edit, lemma: &str) -> Option<String> {
+    if edit.pref_del != 0 {
+        return None;
+    }
+    let chars: Vec<char> = lemma.chars().collect();
+    let keep = chars.len().checked_sub(edit.suf_del)?;
+    let raw = match edge {
+        Edge::Suffix => {
+            let mid: String = chars.iter().take(keep).collect();
+            format!("{}{}{}", edit.pref_add, mid, edit.suf_add)
+        }
+        Edge::Prefix => {
+            let mid: String = chars.iter().skip(edit.suf_del).collect();
+            let pref: String = edit.suf_add.chars().rev().collect();
+            let suf: String = edit.pref_add.chars().rev().collect();
+            format!("{pref}{mid}{suf}")
+        }
+    };
+    Some(nfc(&raw))
+}
+
+/// Clone `grammar` with its per-word lexical exception tables cleared,
+/// exposing what its generalizing rules predict without per-lemma lookup.
 fn generalizing<'s>(g: &Grammar<'s>) -> Grammar<'s> {
     let mut bare = g.clone();
     bare.irregular = flexion::Irregular::default();
     bare.paradigm.exceptions = Cow::Borrowed(&[]);
+    for rel in bare.relations.to_mut() {
+        if let Some(change) = &mut rel.change {
+            change.exceptions = Cow::Borrowed(&[]);
+        }
+    }
+    if let Some((_, feat)) = &mut bare.feature {
+        feat.exceptions = Cow::Borrowed(&[]);
+    }
+    if let Some(comp) = &mut bare.compound {
+        comp.exceptions = Cow::Borrowed(&[]);
+    }
+    if let Some(accent) = &mut bare.accent {
+        accent.class.exceptions = Cow::Borrowed(&[]);
+    }
+    if let Some(prefixes) = &mut bare.prefixes {
+        prefixes.listed = Cow::Borrowed(&[]);
+    }
+    bare.spellings = Cow::Borrowed(&[]);
     bare
 }
 
@@ -145,14 +138,92 @@ fn bare_predictions(
         .collect()
 }
 
-fn edge_slices(s: &str, min_len: usize) -> impl Iterator<Item = (usize, &str)> {
+fn edge_slices(s: &str, min_len: usize) -> impl Iterator<Item = &str> {
     let starts: Vec<usize> = s.char_indices().map(|(i, _)| i).collect();
     let n = starts.len();
     let max_k = MAX_LEN.min(n);
-    (min_len..=max_k).rev().filter_map(move |k| {
-        let start = *n.checked_sub(k).and_then(|i| starts.get(i))?;
-        Some((k, s.get(start..)?))
-    })
+    (min_len..=max_k)
+        .rev()
+        .filter_map(move |k| s.get(*n.checked_sub(k).and_then(|i| starts.get(i))?..))
+}
+
+#[derive(Default)]
+struct SliceStats {
+    total: usize,
+    wrong: usize,
+    edits: BTreeMap<Edit, usize>,
+}
+
+/// Precomputed per-orientation training statistics across all slice lengths
+/// `2..=MAX_LEN`, deduplicating identical `(lemma, cell, form)` rows so
+/// repeated rows never inflate `min_support`.
+struct EdgeStats {
+    edge: Edge,
+    /// Per canonical cell -> oriented slice -> aggregated row/edit stats.
+    cells: BTreeMap<String, BTreeMap<String, SliceStats>>,
+}
+
+impl EdgeStats {
+    fn build(edge: Edge, rows: &[&Row], preds: &[Option<String>]) -> Self {
+        let mut seen: BTreeSet<(&str, &str, &str)> = BTreeSet::new();
+        let mut cells: BTreeMap<String, BTreeMap<String, SliceStats>> = BTreeMap::new();
+        for (r, pred) in rows.iter().zip(preds) {
+            if !seen.insert((
+                r.lemma.as_str(),
+                r.bundle.canonical.as_str(),
+                r.form.as_str(),
+            )) {
+                continue;
+            }
+            let wrong = !right(pred.as_deref(), &r.form);
+            let lemma = orient(edge, &r.lemma);
+            let form = orient(edge, &r.form);
+            let edit = Edit::extract(&lemma, &form);
+            let by_slice = cells.entry(r.bundle.canonical.clone()).or_default();
+            for slice in edge_slices(&lemma, 2) {
+                let entry = by_slice.entry(slice.to_string()).or_default();
+                entry.total += 1;
+                entry.wrong += usize::from(wrong);
+                *entry.edits.entry(edit.clone()).or_default() += 1;
+            }
+        }
+        Self { edge, cells }
+    }
+
+    fn extract(&self, policy: Policy) -> ResidualAnalogy {
+        debug_assert_eq!(self.edge, policy.edge);
+        let mut cells: BTreeMap<String, BTreeMap<String, Edit>> = BTreeMap::new();
+        for (cell, by_slice) in &self.cells {
+            let mut rules = BTreeMap::new();
+            for (slice, stats) in by_slice {
+                let slice_len = slice.chars().count();
+                if slice_len < policy.min_len
+                    || stats.total < policy.min_support
+                    || stats.wrong != stats.total
+                    || stats.edits.len() != 1
+                {
+                    continue;
+                }
+                let Some((edit, _)) = stats.edits.iter().next() else {
+                    continue;
+                };
+                // Anchor invariant: at least one untouched character inside
+                // `slice` must survive the edit (`suf_del < slice_len`),
+                // preventing bare inflectional endings from overriding unrelated stems.
+                if edit.pref_del == 0 && edit.suf_del < slice_len {
+                    rules.insert(slice.clone(), edit.clone());
+                }
+            }
+            if !rules.is_empty() {
+                cells.insert(cell.clone(), rules);
+            }
+        }
+        ResidualAnalogy {
+            edge: policy.edge,
+            min_len: policy.min_len,
+            cells,
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -164,65 +235,12 @@ pub(super) struct ResidualAnalogy {
 }
 
 impl ResidualAnalogy {
-    fn learn_from_preds(rows: &[&Row], preds: &[Option<String>], policy: Policy) -> Self {
-        // Per (cell, slice): (total, bare_wrong, edits).
-        type Stats = (usize, usize, BTreeMap<Edit, usize>);
-        let mut stats: BTreeMap<&str, BTreeMap<String, Stats>> = BTreeMap::new();
-        for (r, pred) in rows.iter().zip(preds) {
-            let wrong = !right(pred.as_deref(), &r.form);
-            let lemma = orient(policy.edge, &r.lemma);
-            let form = orient(policy.edge, &r.form);
-            let edit = Edit::extract(&lemma, &form);
-            let by_slice = stats.entry(r.bundle.canonical.as_str()).or_default();
-            for (_, slice) in edge_slices(&lemma, policy.min_len) {
-                let entry = by_slice.entry(slice.to_string()).or_default();
-                entry.0 += 1;
-                entry.1 += usize::from(wrong);
-                *entry.2.entry(edit.clone()).or_default() += 1;
-            }
-        }
-
-        let mut cells: BTreeMap<String, BTreeMap<String, Edit>> = BTreeMap::new();
-        for (cell, by_slice) in stats {
-            let mut rules = BTreeMap::new();
-            for (slice, (total, wrong, edits)) in by_slice {
-                if total < policy.min_support || wrong != total || edits.len() != 1 {
-                    continue;
-                }
-                let Some((edit, _)) = edits.into_iter().next() else {
-                    continue;
-                };
-                // Anchor invariant: at least one untouched character inside
-                // `slice` must survive the edit (`suf_del < slice.chars().count()`),
-                // preventing bare inflectional endings from overriding unrelated stems.
-                if edit.pref_del == 0 && edit.suf_del < slice.chars().count() {
-                    rules.insert(slice, edit);
-                }
-            }
-            if !rules.is_empty() {
-                cells.insert(cell.to_string(), rules);
-            }
-        }
-        Self {
-            edge: policy.edge,
-            min_len: policy.min_len,
-            cells,
-        }
-    }
-
     pub(super) fn predict(&self, bundle: &Bundle, lemma: &str) -> Option<String> {
         let rules = self.cells.get(&bundle.canonical)?;
         let oriented = orient(self.edge, lemma);
-        for (_, slice) in edge_slices(&oriented, self.min_len) {
+        for slice in edge_slices(&oriented, self.min_len) {
             if let Some(edit) = rules.get(slice) {
-                let built = edit.apply(&oriented)?;
-                let form = match self.edge {
-                    Edge::Suffix => built,
-                    Edge::Prefix => built.chars().rev().collect(),
-                };
-                if !form.is_empty() {
-                    return Some(form);
-                }
+                return apply_forward(self.edge, edit, lemma).filter(|s| !s.is_empty());
             }
         }
         None
@@ -240,7 +258,8 @@ impl ResidualAnalogy {
 
 #[derive(Default, Debug)]
 struct Evidence {
-    folds: Vec<(usize, usize)>,
+    /// Per fold: `(base_right, after_right, held_rows)`.
+    folds: Vec<(usize, usize, usize)>,
     winning_lemmas: usize,
     losing_lemmas: usize,
 }
@@ -249,7 +268,7 @@ impl Evidence {
     fn gain(&self) -> i64 {
         self.folds
             .iter()
-            .map(|&(b, a)| {
+            .map(|&(b, a, _)| {
                 i64::try_from(a)
                     .unwrap_or(i64::MAX)
                     .saturating_sub(i64::try_from(b).unwrap_or(i64::MAX))
@@ -257,11 +276,20 @@ impl Evidence {
             .fold(0i64, i64::saturating_add)
     }
 
-    fn passes(&self, expected: usize) -> bool {
-        self.folds.len() == expected
-            && self.folds.iter().all(|&(b, a)| a >= b)
-            && self.gain() >= 3
-            && self.winning_lemmas > 0
+    fn rows(&self) -> i64 {
+        self.folds
+            .iter()
+            .map(|&(_, _, n)| i64::try_from(n).unwrap_or(i64::MAX))
+            .fold(0i64, i64::saturating_add)
+    }
+
+    fn passes(&self) -> bool {
+        let gain = self.gain();
+        self.folds.len() == 5
+            && self.folds.iter().all(|&(b, a, _)| a >= b)
+            && gain >= 3
+            && gain.saturating_mul(200) >= self.rows()
+            && self.winning_lemmas >= 2
             && self.winning_lemmas >= self.losing_lemmas.saturating_mul(2)
     }
 }
@@ -278,6 +306,7 @@ pub(super) fn select<'s>(
     learned: &mut BTreeMap<&str, Learned<'s>>,
 ) -> Result<(), String> {
     let div = fold_div.max(1);
+    let all_policies = policies();
     for (&part, part_rows) in parts {
         let Some(cur) = learned.get(part) else {
             continue;
@@ -285,12 +314,13 @@ pub(super) fn select<'s>(
         if skip.contains(part)
             || cur.edges.is_some()
             || cur.factored_primary
+            || cur.flat_is_fit
             || part_rows.len() < 200
         {
             continue;
         }
         let mut ev: BTreeMap<Policy, Evidence> = BTreeMap::new();
-        let mut active: BTreeSet<Policy> = POLICIES.into_iter().collect();
+        let mut active: BTreeSet<Policy> = all_policies.iter().copied().collect();
         for fold in 0..5u64 {
             if active.is_empty() {
                 break;
@@ -338,8 +368,16 @@ pub(super) fn select<'s>(
                 .collect();
             let base_count = base_ok.iter().filter(|&&x| x).count();
             let fit_preds = bare_predictions(&out.grammar, &cells, &fit);
+            let stats_by_edge: BTreeMap<Edge, EdgeStats> = [Edge::Suffix, Edge::Prefix]
+                .into_iter()
+                .filter(|&edge| active.iter().any(|p| p.edge == edge))
+                .map(|edge| (edge, EdgeStats::build(edge, &fit, &fit_preds)))
+                .collect();
             for policy in active.iter().copied().collect::<Vec<_>>() {
-                let analogy = ResidualAnalogy::learn_from_preds(&fit, &fit_preds, policy);
+                let Some(stats) = stats_by_edge.get(&policy.edge) else {
+                    continue;
+                };
+                let analogy = stats.extract(policy);
                 let mut by_lem: BTreeMap<&str, i64> = BTreeMap::new();
                 let mut after_count = 0usize;
                 for ((b_ans, &b_ok), r) in base_ans.iter().zip(&base_ok).zip(&held) {
@@ -353,7 +391,7 @@ pub(super) fn select<'s>(
                     }
                 }
                 let e = ev.entry(policy).or_default();
-                e.folds.push((base_count, after_count));
+                e.folds.push((base_count, after_count, held.len()));
                 e.winning_lemmas += by_lem.values().filter(|&&d| d > 0).count();
                 e.losing_lemmas += by_lem.values().filter(|&&d| d < 0).count();
                 if after_count < base_count {
@@ -379,7 +417,7 @@ pub(super) fn select<'s>(
         }
         let best = ev
             .iter()
-            .filter(|(_, e)| e.passes(5))
+            .filter(|(_, e)| e.passes())
             .max_by_key(|(policy, e)| {
                 (
                     e.gain(),
@@ -394,7 +432,7 @@ pub(super) fn select<'s>(
             && let Some(model) = learned.get_mut(part)
         {
             let full_preds = bare_predictions(&model.grammar, &model.cells, part_rows);
-            let fitted = ResidualAnalogy::learn_from_preds(part_rows, &full_preds, policy);
+            let fitted = EdgeStats::build(policy.edge, part_rows, &full_preds).extract(policy);
             if !fitted.cells.is_empty() {
                 println!(
                     "  {part}: analogy CV accepted ({:?} len>={}, sup>={}, +{gain} rows, {} cells)",
@@ -425,7 +463,7 @@ mod tests {
     }
 
     #[test]
-    fn anchored_residual_transfers_subregular_class_and_blocks_mixed_or_unanchored() {
+    fn anchored_residual_transfers_subregular_class_and_blocks_mixed_unanchored_and_duplicates() {
         let b = bundle("V;PTCP").expect("bundle");
         let rows_owned = [
             // Sub-regular `-aitre` class misbuilt by the generalizing grammar.
@@ -439,7 +477,7 @@ mod tests {
             mk_row("prefare", "V;PTCP", "prefacendo"),
         ];
         let rows: Vec<&Row> = rows_owned.iter().collect();
-        let preds = vec![
+        let preds = [
             Some("en paraitsant".into()),
             Some("en repaitsant".into()),
             Some("en parlant".into()),
@@ -447,15 +485,12 @@ mod tests {
             Some("fotografando".into()),
             Some("prefando".into()),
         ];
-        let analogy = ResidualAnalogy::learn_from_preds(
-            &rows,
-            &preds,
-            Policy {
-                edge: Edge::Suffix,
-                min_len: 3,
-                min_support: 1,
-            },
-        );
+        let stats = EdgeStats::build(Edge::Suffix, &rows, &preds);
+        let analogy = stats.extract(Policy {
+            edge: Edge::Suffix,
+            min_len: 3,
+            min_support: 1,
+        });
         // Unseen `-aitre` verb inherits the anchored residual edit.
         assert_eq!(
             analogy.predict(&b, "recomparaitre").as_deref(),
@@ -464,63 +499,128 @@ mod tests {
         // Regular `-er` and mixed `-fare` classes do not trigger.
         assert_eq!(analogy.predict(&b, "marcher"), None);
         assert_eq!(analogy.predict(&b, "perfare"), None);
-        // Unanchored edit (`suf_del == slice.len()`) must not match.
-        let short_rows = [mk_row("ab", "V;PTCP", "xy")];
-        let short_refs: Vec<&Row> = short_rows.iter().collect();
-        let short = ResidualAnalogy::learn_from_preds(
-            &short_refs,
-            &[Some("ab".into())],
-            Policy {
+
+        // Unanchored boundary: `kab -> kxy` has `pref_del = 0, suf_del = 2`
+        // (equal to `"ab".len()`), so `"ab"` must not fire on `"zab"`.
+        let unanchored_rows = [mk_row("kab", "V;PTCP", "kxy")];
+        let unanchored_refs: Vec<&Row> = unanchored_rows.iter().collect();
+        let unanchored = EdgeStats::build(Edge::Suffix, &unanchored_refs, &[Some("kab".into())])
+            .extract(Policy {
                 edge: Edge::Suffix,
                 min_len: 2,
                 min_support: 1,
-            },
-        );
-        assert_eq!(short.predict(&b, "zab"), None);
+            });
+        assert_eq!(unanchored.predict(&b, "zab"), None);
+
+        // Duplicate identical rows must not inflate `min_support = 2`.
+        let dup_rows = [
+            mk_row("paraitre", "V;PTCP", "en paraissant"),
+            mk_row("paraitre", "V;PTCP", "en paraissant"),
+        ];
+        let dup_refs: Vec<&Row> = dup_rows.iter().collect();
+        let dup = EdgeStats::build(
+            Edge::Suffix,
+            &dup_refs,
+            &[Some("en paraitsant".into()), Some("en paraitsant".into())],
+        )
+        .extract(Policy {
+            edge: Edge::Suffix,
+            min_len: 3,
+            min_support: 2,
+        });
+        assert_eq!(dup.predict(&b, "recomparaitre"), None);
     }
 
     #[test]
-    fn prefix_orientation_transfers_anchored_prefix_residual() {
+    fn prefix_orientation_preserves_combining_marks_in_forward_nfc_order() {
         let b = bundle("V;PST").expect("bundle");
-        // Prefix-local edit: `ka-` -> `ta-` where `a` stays anchored (`ka` len 2, del 1).
-        let pref_rows = [mk_row("katalo", "V;PST", "tatalo")];
+        // Prefix-local edit: `ka-` -> `ta-` (`a` anchored) and `k-` -> `t-` on
+        // valid NFC stems with combining acute accents followed by composable vowels.
+        let pref_rows = [
+            mk_row("katalo", "V;PST", "tatalo"),
+            mk_row("k\u{0105}\u{0301}i", "V;PST", "t\u{0105}\u{0301}i"),
+        ];
         let pref_refs: Vec<&Row> = pref_rows.iter().collect();
-        let analogy = ResidualAnalogy::learn_from_preds(
+        let analogy = EdgeStats::build(
+            Edge::Prefix,
             &pref_refs,
-            &[Some("katalo".into())],
-            Policy {
-                edge: Edge::Prefix,
-                min_len: 2,
-                min_support: 1,
-            },
-        );
+            &[Some("katalo".into()), Some("k\u{0105}\u{0301}i".into())],
+        )
+        .extract(Policy {
+            edge: Edge::Prefix,
+            min_len: 2,
+            min_support: 1,
+        });
         assert_eq!(analogy.predict(&b, "kapu").as_deref(), Some("tapu"));
+        // Must NOT compose `\u{0301}` onto `e` (`taqé`) or `i` (`tąí`).
+        assert_eq!(
+            analogy.predict(&b, "kaq\u{0301}e").as_deref(),
+            Some("taq\u{0301}e")
+        );
+        assert_eq!(
+            analogy.predict(&b, "k\u{0105}\u{0301}i").as_deref(),
+            Some("t\u{0105}\u{0301}i")
+        );
     }
 
     #[test]
-    fn evidence_gate_requires_five_nonlosing_folds_and_two_to_one_lemma_precision() {
+    fn evidence_gate_requires_five_folds_relative_margin_and_two_to_one_lemma_precision() {
         let clean = Evidence {
-            folds: vec![(100, 102), (100, 101), (100, 100), (100, 101), (100, 100)],
+            folds: vec![
+                (90, 92, 100),
+                (90, 91, 100),
+                (90, 90, 100),
+                (90, 91, 100),
+                (90, 90, 100),
+            ],
             winning_lemmas: 4,
             losing_lemmas: 2,
         };
-        assert!(clean.passes(5));
+        assert!(clean.passes());
 
-        // 1.5x lemma precision (like noisy 68-45) must be rejected.
+        // Single winning lemma must not pass even with >=3 rows and >=0.5 pp.
+        let single_lemma = Evidence {
+            folds: vec![
+                (90, 93, 100),
+                (90, 90, 100),
+                (90, 90, 100),
+                (90, 90, 100),
+                (90, 90, 100),
+            ],
+            winning_lemmas: 1,
+            losing_lemmas: 0,
+        };
+        assert!(!single_lemma.passes());
+
+        // Below 0.5 pp relative floor (+5 over 2000 rows = 0.25 pp) must not pass.
+        let tiny_relative = Evidence {
+            folds: vec![(350, 351, 400); 5],
+            winning_lemmas: 5,
+            losing_lemmas: 0,
+        };
+        assert!(!tiny_relative.passes());
+
+        // 1.5x lemma precision (68 vs 45) must be rejected.
         let noisy = Evidence {
-            folds: vec![(100, 105); 5],
+            folds: vec![(100, 105, 200); 5],
             winning_lemmas: 68,
             losing_lemmas: 45,
         };
-        assert!(!noisy.passes(5));
+        assert!(!noisy.passes());
 
         // Any losing fold vetoes promotion.
         let losing_fold = Evidence {
-            folds: vec![(100, 110), (100, 110), (100, 110), (100, 110), (100, 99)],
+            folds: vec![
+                (100, 110, 200),
+                (100, 110, 200),
+                (100, 110, 200),
+                (100, 110, 200),
+                (100, 99, 200),
+            ],
             winning_lemmas: 20,
             losing_lemmas: 1,
         };
-        assert!(!losing_fold.passes(5));
+        assert!(!losing_fold.passes());
     }
 
     #[test]
@@ -538,6 +638,15 @@ mod tests {
         owned.push(mk_row("gast", "N;NOM(PL)", "gäste"));
         let refs: Vec<&Row> = owned.iter().collect();
         let (cells, out) = learn_flat(orth, "N", &refs, false).expect("learn flat");
+        let bare = generalizing(&out.grammar);
+        assert!(bare.irregular.is_empty());
+        assert!(bare.paradigm.exceptions.is_empty());
+        assert!(bare.spellings.is_empty());
+        assert!(
+            bare.relations
+                .iter()
+                .all(|r| r.change.as_ref().is_none_or(|c| c.exceptions.is_empty()))
+        );
         // Without clearing memorization, `gast` is reproduced verbatim.
         let full_pl = out
             .grammar
@@ -559,6 +668,6 @@ mod tests {
             .iter()
             .position(|r| r.lemma == "gast" && r.raw == "N;NOM(PL)")
             .expect("gast pl");
-        assert_ne!(preds[pl_idx].as_deref(), Some("gäste"));
+        assert_eq!(preds[pl_idx].as_deref(), Some("gasten"));
     }
 }
