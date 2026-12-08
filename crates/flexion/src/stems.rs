@@ -69,6 +69,18 @@ impl EndingTable<'_> {
     }
 }
 
+/// Join a literal stem and ending, exposing the seam to post-concatenation
+/// laws. Neither input is interpreted as a pattern.
+pub fn join(stem: &str, ending: &str, laws: Option<&sound_law::Program<'_>>) -> String {
+    match laws {
+        Some(laws) if !stem.chars().chain(ending.chars()).any(pattern::is_mark) => {
+            let marked = format!("{stem}{}{ending}", pattern::BOUNDARY);
+            pattern::unmarked(&laws.apply(&marked)).0
+        }
+        _ => format!("{stem}{ending}"),
+    }
+}
+
 /// `pattern` (with one stem piece; alternatives after `|`) with `stem` (a
 /// pattern over a word's stem pieces) in its stem piece's place: an ending
 /// table's pattern and a paradigm's stem for its slot (`ἐ~ᾰ`, `~σ`) make the
@@ -189,6 +201,17 @@ pub const LIKE: &str = "- like ";
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn join_runs_laws_at_the_seam_without_parsing_the_tail() {
+        let rules = [sound_law::Rule::new("fuse", "t+d", "+d")];
+        let program = sound_law::RuleSet::new(&[], &rules)
+            .compile()
+            .expect("one law");
+        assert_eq!(join("at", "d~", Some(&program)), "ad~");
+        assert_eq!(join("at", "d~", None), "atd~");
+        assert_eq!(join("a+t", "d", Some(&program)), "a+td");
+    }
 
     #[test]
     fn a_paradigms_slot_is_a_stem_and_an_ending_table() {

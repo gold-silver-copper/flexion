@@ -3520,6 +3520,82 @@ fn classes(support: &HashMap<Change, u32>) -> Vec<(Change, u32)> {
         .collect()
 }
 
+/// Discover a conservative seam or tier repair for a fitted ending table.
+/// Each tuple holds the lemma, stem, ending and gold surface form.
+/// Pairs whose stem or ending already contains a reserved pattern mark are
+/// skipped so discovery matches `flexion::join_stem_ending` at runtime.
+pub(crate) fn learn_at_seams(pairs: &[(&str, &str, &str, &str)]) -> Vec<Change> {
+    let mut by_word = std::collections::BTreeMap::<_, (Vec<String>, Vec<&str>)>::new();
+    let mut edges = std::collections::BTreeMap::<Change, std::collections::BTreeSet<&str>>::new();
+    for &(lemma, stem, ending, gold) in pairs {
+        if stem
+            .chars()
+            .chain(ending.chars())
+            .any(flexion::pattern::is_mark)
+        {
+            continue;
+        }
+        let marked = format!("{stem}{BOUNDARY}{ending}");
+        if !same(&marked, gold) {
+            for edge in edits(&marked, gold) {
+                edges.entry(edge).or_default().insert(lemma);
+            }
+        }
+        let (builds, forms) = by_word.entry(lemma).or_default();
+        builds.push(marked);
+        forms.push(gold);
+    }
+    let (readings, forms): (Vec<_>, Vec<_>) = by_word
+        .into_values()
+        .map(|(builds, forms)| {
+            (
+                vec![Reading {
+                    builds,
+                    paradigm: 0,
+                    right: 0,
+                }],
+                forms,
+            )
+        })
+        .unzip();
+    let candidates = edges
+        .into_iter()
+        .filter_map(|(c, words)| (words.len() >= MIN_WORDS_CLEAN).then_some(c))
+        .chain(tiers(&readings, &forms, &[]).into_iter().map(|(c, _)| c));
+    let mut best = None;
+    for change in candidates {
+        let Some(program) = compile(std::slice::from_ref(&change)) else {
+            continue;
+        };
+        let mut fixes = 0;
+        let mut fixed_words = 0;
+        let mut breaks = 0;
+        for (rs, fs) in readings.iter().zip(&forms) {
+            let mut word_fixed = false;
+            for (build, gold) in rs.iter().flat_map(|r| &r.builds).zip(fs) {
+                match (same(build, gold), same(&program.apply(build), gold)) {
+                    (true, false) => breaks += 1,
+                    (false, true) => {
+                        fixes += 1;
+                        word_fixed = true;
+                    }
+                    _ => (),
+                }
+            }
+            if word_fixed {
+                fixed_words += 1;
+            }
+        }
+        if fixed_words >= MIN_WORDS_CLEAN
+            && breaks == 0
+            && best.as_ref().is_none_or(|(n, _)| fixes > *n)
+        {
+            best = Some((fixes, change));
+        }
+    }
+    best.into_iter().map(|(_, c)| c).collect()
+}
+
 /// A place an ending has the letter a law on a tier may change: the letters
 /// before it (the nearest first), the one after it, and whether the
 /// dictionary changes it.
@@ -5317,5 +5393,52 @@ mod tests {
         // Rejected below MIN_FORMS_CLEAN forms (4 words x 1 form = 4 < 6).
         let (sparse, sparse_cells) = mk_tried(MIN_WORDS_CLEAN, 1, 0);
         assert!(!sparse.kept(&sparse_cells, &held, true));
+    }
+
+    #[test]
+    fn learn_at_seams_requires_clean_distinct_lemma_support() {
+        let clean = [
+            ("kat", "kat", "da", "kada"),
+            ("bat", "bat", "da", "bada"),
+            ("mat", "mat", "da", "mada"),
+            ("sat", "sat", "da", "sada"),
+            ("kal", "kal", "da", "kalda"),
+        ];
+        let learned = learn_at_seams(&clean);
+        assert_eq!(learned.len(), 1);
+        let program = compile(&learned).expect("compile seam law");
+        for &(_, stem, ending, gold) in &clean {
+            let built = program.apply(&format!("{stem}{BOUNDARY}{ending}"));
+            assert!(same(&built, gold), "{stem}+{ending} -> {built} != {gold}");
+        }
+
+        // Only 2 distinct lemmas (even across 4 rows) must not qualify.
+        let too_few_lemmas = [
+            ("kat", "kat", "da", "kada"),
+            ("kat", "kat", "de", "kade"),
+            ("bat", "bat", "da", "bada"),
+            ("bat", "bat", "de", "bade"),
+        ];
+        assert!(learn_at_seams(&too_few_lemmas).is_empty());
+
+        // Even 1 broken attested form rejects the seam law.
+        let broken = [
+            ("kat", "kat", "da", "kada"),
+            ("bat", "bat", "da", "bada"),
+            ("mat", "mat", "da", "mada"),
+            ("sat", "sat", "da", "sada"),
+            ("nat", "nat", "da", "natda"),
+        ];
+        assert!(learn_at_seams(&broken).is_empty());
+
+        // Pairs containing reserved pattern marks are skipped so discovery
+        // cannot claim fixes that `join_stem_ending` refuses to run laws on.
+        let mark_bearing = [
+            ("k°at", "k°at", "da", "kada"),
+            ("b°at", "b°at", "da", "bada"),
+            ("m°at", "m°at", "da", "mada"),
+            ("s°at", "s°at", "da", "sada"),
+        ];
+        assert!(learn_at_seams(&mark_bearing).is_empty());
     }
 }
