@@ -13,6 +13,7 @@
 //! [`combine`]).
 
 mod combine;
+mod densify;
 mod edges;
 mod heads;
 mod wiktionary;
@@ -534,6 +535,13 @@ pub fn run(
     };
     report("B", &b);
     if diagnose {
+        let mut by_part: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+        for (((_, bundle, _), gold), b) in inputs.iter().zip(&golds).zip(&b) {
+            let e = by_part.entry(&bundle.part).or_default();
+            e.0 += usize::from(right(b.as_deref(), gold));
+            e.1 += 1;
+        }
+        println!("  B by part (right, rows): {by_part:?}");
         diagnose_b(orthography, &learned, &queries, &golds);
     }
     let w_mapped = wiki_lang
@@ -613,8 +621,8 @@ fn promote_seeded_cv(fold_scores: &[(usize, usize)], expected_folds: usize) -> b
 
 /// System B: learn one grammar per part of speech, then run 5-fold
 /// lemma-disjoint `.trn` cross-validation to promote cross-POS copy-harmony
-/// seeding (when multiple parts are present) and post-concatenation /
-/// harmony-aware `StemGrammar` refinements.
+/// seeding (when multiple parts are present), post-concatenation /
+/// harmony-aware `StemGrammar` refinements and [`densify`]ing flat grammars.
 fn learn_all<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer_spelling: Option<&script::Spelling>,
@@ -998,6 +1006,21 @@ fn learn_all_with<'r, 's>(
             }
         }
     }
+    let densify_skip: BTreeSet<&str> = copy_promoted
+        .iter()
+        .chain(head_gains.keys())
+        .copied()
+        .collect();
+    densify::select(
+        orthography,
+        infer_spelling,
+        rows,
+        &parts,
+        &densify_skip,
+        fold_div,
+        &mut fold_inferred,
+        &mut learned,
+    )?;
     Ok(learned)
 }
 
@@ -1044,6 +1067,29 @@ fn fold_flat_answers<'a>(
         target.factored_primary = orig_primary;
     }
     Ok(Some(answers))
+}
+
+/// How many of `held` a flat grammar alone answers right.
+fn flat_right(part: &str, (cells, grammar, laws): FlatLearn<'_>, held: &[&Row]) -> usize {
+    let mut m = BTreeMap::new();
+    m.insert(
+        part,
+        Learned {
+            cells,
+            grammar,
+            laws,
+            factored: None,
+            factored_primary: false,
+            factored_gate: None,
+            edges: None,
+            flat_is_fit: false,
+        },
+    );
+    answer_b(&m, &queries_of(held))
+        .iter()
+        .zip(held)
+        .filter(|(a, r)| right(a.as_deref(), &r.form))
+        .count()
 }
 
 fn queries_of<'r>(rows: &[&'r Row]) -> Vec<Query<'r>> {
