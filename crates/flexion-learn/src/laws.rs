@@ -3522,10 +3522,19 @@ fn classes(support: &HashMap<Change, u32>) -> Vec<(Change, u32)> {
 
 /// Discover a conservative seam or tier repair for a fitted ending table.
 /// Each tuple holds the lemma, stem, ending and gold surface form.
+/// Pairs whose stem or ending already contains a reserved pattern mark are
+/// skipped so discovery matches `flexion::join_stem_ending` at runtime.
 pub(crate) fn learn_at_seams(pairs: &[(&str, &str, &str, &str)]) -> Vec<Change> {
     let mut by_word = std::collections::BTreeMap::<_, (Vec<String>, Vec<&str>)>::new();
     let mut edges = std::collections::BTreeMap::<Change, std::collections::BTreeSet<&str>>::new();
     for &(lemma, stem, ending, gold) in pairs {
+        if stem
+            .chars()
+            .chain(ending.chars())
+            .any(flexion::pattern::is_mark)
+        {
+            continue;
+        }
         let marked = format!("{stem}{BOUNDARY}{ending}");
         if !same(&marked, gold) {
             for edge in edits(&marked, gold) {
@@ -5421,5 +5430,15 @@ mod tests {
             ("nat", "nat", "da", "natda"),
         ];
         assert!(learn_at_seams(&broken).is_empty());
+
+        // Pairs containing reserved pattern marks are skipped so discovery
+        // cannot claim fixes that `join_stem_ending` refuses to run laws on.
+        let mark_bearing = [
+            ("k°at", "k°at", "da", "kada"),
+            ("b°at", "b°at", "da", "bada"),
+            ("m°at", "m°at", "da", "mada"),
+            ("s°at", "s°at", "da", "sada"),
+        ];
+        assert!(learn_at_seams(&mark_bearing).is_empty());
     }
 }
