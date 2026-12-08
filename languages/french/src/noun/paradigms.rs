@@ -93,9 +93,9 @@ const PL_AS_SG: [u16; 2] = [0, 0];
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `trait`: 40,656 words.
+    /// Like `trait`: 40,521 words.
     Trait,
-    /// Like `bois`: 1,575 words.
+    /// Like `bois`: 1,572 words.
     Bois,
     /// Like `marteau`: 324 words.
     Marteau,
@@ -161,12 +161,12 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 15] = [
-    // Trait: 40,656 words (livre, book, chien, pie, connotation, minute).
-    declension!("trait", 40656, "~";
+    // Trait: 40,521 words (livre, book, chien, pie, connotation, minute).
+    declension!("trait", 40521, "~";
     noun: "~", "~s";
     ),
-    // Bois: 1,575 words (fa, abraxas, faq, ce, os, bm). Like Trait.
-    declension!("bois", 1575, "~", like Trait as PL_AS_SG;
+    // Bois: 1,572 words (fa, abraxas, faq, ce, os, bm). Like Trait.
+    declension!("bois", 1572, "~", like Trait as PL_AS_SG;
     ),
     // Marteau: 324 words (ypréau, taureau, gâteau, jeu, dieu, bureau). Like Trait, except in 1 cell: noun pl.
     declension!("marteau", 324, "~", [noun_gender: Masculine], like Trait;

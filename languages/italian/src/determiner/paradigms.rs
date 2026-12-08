@@ -15,7 +15,7 @@ use flexion::Paradigm;
 /// `m` (sg, pl)
 /// `f` (sg, pl)
 macro_rules! declension {
-    ($name:literal, $words:literal, $lemma:literal $(, like $parent:ident $(as $view:ident)?)?;
+    ($name:literal, $words:literal, $lemma:literal $(, like $parent:ident $(as $view:ident)? $(with $affix:literal $(, $other:literal after $letters:literal)?)?)?;
      $(stem lemma: $s0:tt;)?
      $(m: $c0:tt, $c1:tt;)?
      $(f: $c2:tt, $c3:tt;)?
@@ -36,7 +36,7 @@ macro_rules! declension {
             stems: ::std::borrow::Cow::Borrowed(concat!(
                 $(flexion::cell!($s0),)? "\t",
             )),
-            affix: None,
+            affix: affix!($($($affix $(, $other, $letters)?)?)?),
         }
     };
 }
@@ -59,6 +59,24 @@ macro_rules! view {
     };
     ($view:ident) => {
         Some(::std::borrow::Cow::Borrowed(&$view))
+    };
+}
+
+/// What a declension adds after each pattern of the one it is like (`with "", "o" after "~"`: ``, or `o`
+/// where that pattern ends in `~`).
+macro_rules! affix {
+    () => {
+        None
+    };
+    ($affix:literal) => {
+        affix!($affix, $affix, "")
+    };
+    ($affix:literal, $other:literal, $letters:literal) => {
+        Some(flexion::Affix {
+            pattern: ::std::borrow::Cow::Borrowed($affix),
+            other: ::std::borrow::Cow::Borrowed($other),
+            letters: ::std::borrow::Cow::Borrowed($letters),
+        })
     };
 }
 
@@ -103,9 +121,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 4] = [
     // Nullo: 37 words (tanto, uno, nessuno, molto, tutto, questo).
     declension!("nullo", 37, "~o";
     m: "~o", "~i";
+    f: "~a", _;
     ),
-    // Suo: 3 words (so, tuo, suo). Like Nullo, except in 1 cell: m pl.
-    declension!("suo", 3, "~o", like Nullo;
+    // Suo: 3 words (so, tuo, suo). Like Nessun with `` after each pattern (`o` after ~), except in 1 cell: m pl.
+    declension!("suo", 3, "~o", like Nessun with "", "o" after "~";
     m: _, "~oi";
     ),
     // Diversi: 3 words (diversi, entrambi, svariati).
@@ -113,9 +132,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 4] = [
     m: "~i", _;
     f: _, "~e";
     ),
-    // Nessun: 2 words (il, nessun).
-    declension!("nessun", 2, "~";
-    m: "~", _;
-    f: "~a", _;
+    // Nessun: 2 words (il, nessun). Like Nullo, except in 2 cells: m sg, m pl.
+    declension!("nessun", 2, "~", like Nullo;
+    m: "~", derived;
     ),
 ];

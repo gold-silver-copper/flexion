@@ -65,7 +65,7 @@ fn held_out<'r>(
         .map(|r| (&*r.lemma, &r.bundle, &*r.raw))
         .collect();
     let mut spelling = lang.spelling.clone();
-    spelling.fold_case = false;
+    spelling.case = None;
     let kept_inferred = if spelling.vowels.is_empty() {
         script::infer_vowels(kept.iter().map(|r| r.lemma.as_str()), false)
     } else {

@@ -119,7 +119,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 3] = [
     declension!("sein", 13, "~", like Keiner;
     nom: "~", _, "~", _;
     ),
-    // Ihrige: 8 words (derselbe, derjenige, seinige, meinige, deinige, ihrige). Like Sein, except in 6 cells: nom f, nom pl, gen_ m, gen_ f, dat m, dat pl.
+    // Ihrige: 8 words (derselbe, derjenige, seinige, meinige, deinige, ihrige). Like Sein, except in 6 cells: nom f, nom pl, gen m, gen f, dat m, dat pl.
     declension!("ihrige", 8, "~", like Sein;
     nom: _, "~", _, "~n";
     gen_: "~n", "~n", _, _;

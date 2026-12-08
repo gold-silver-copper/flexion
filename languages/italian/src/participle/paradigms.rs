@@ -83,9 +83,9 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `casso`: 7,986 words.
+    /// Like `casso`: 7,984 words.
     Casso,
-    /// Like `andatosene`: 108 words.
+    /// Like `andatosene`: 103 words.
     Andatosene,
 }
 
@@ -109,12 +109,12 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 2] = [
-    // Casso: 7,986 words (barato, appassionato, accusato, castrato, pizzicato, potato).
-    declension!("casso", 7986, "~o";
+    // Casso: 7,984 words (barato, appassionato, accusato, castrato, pizzicato, potato).
+    declension!("casso", 7984, "~o";
     m: "~o", "~i";
     f: "~a", "~e";
     ),
-    // Andatosene: 108 words (indottomi, avutone, avutosi, affidatoci, affidatogli, affidatole). Like Casso with `~` after each pattern.
-    declension!("andatosene", 108, "~o~", like Casso with "~";
+    // Andatosene: 103 words (indottomi, avutone, avutosi, affidatoci, affidatogli, affidatole). Like Casso with `~` after each pattern.
+    declension!("andatosene", 103, "~o~", like Casso with "~";
     ),
 ];

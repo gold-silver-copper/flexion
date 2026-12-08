@@ -83,10 +83,10 @@ pub(super) static SLOTS: [Slot<'static>; 2] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 4] = [
-    // lemma like wolny: 9,863 words.
+    // lemma like wolny: 9,849 words.
     EndingTable {
         name: Cow::Borrowed("wolny"),
-        words: 9863,
+        words: 9849,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "\t~y\t",
@@ -120,10 +120,10 @@ pub(super) static TABLES: [EndingTable<'static>; 4] = [
             "~ych\t~ych\t",
         )),
     },
-    // lemma like lekki: 1,992 words.
+    // lemma like lekki: 1,981 words.
     EndingTable {
         name: Cow::Borrowed("lekki"),
-        words: 1992,
+        words: 1981,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "\t~i\t",
@@ -157,17 +157,17 @@ pub(super) static TABLES: [EndingTable<'static>; 4] = [
             "~ich\t~ich\t",
         )),
     },
-    // adjective_nom_vir_anim like wolny: 8,279 words.
+    // adjective_nom_vir_anim like wolny: 8,272 words.
     EndingTable {
         name: Cow::Borrowed("wolny"),
-        words: 8279,
+        words: 8272,
         slot: 1,
         table: Cow::Borrowed(concat!("~\t~\t", "~ejszy\t", "\t",)),
     },
-    // adjective_nom_vir_anim like słaby: 1,703 words.
+    // adjective_nom_vir_anim like słaby: 1,696 words.
     EndingTable {
         name: Cow::Borrowed("słaby"),
-        words: 1703,
+        words: 1696,
         slot: 1,
         table: Cow::Borrowed(concat!("~i\t~i\t", "~szy\t", "\t",)),
     },

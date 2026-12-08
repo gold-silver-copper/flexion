@@ -215,7 +215,7 @@ pub fn language() -> Language {
             },
         ],
         spelling: Spelling {
-            fold_case: false,
+            case: None,
             vowels: "अआइईउऊऋॠऌॡएऐओऔ",
             // Every consonant carries the vowel `a` unless the virama mutes it.
             syllabic: "कखगघङचछजझञटठडढणतथदधनपफबभमयरलळवशषसह",

@@ -8,7 +8,11 @@ use unicode_normalization::UnicodeNormalization;
 /// Spelling conventions for building a language's [`Script`] and [`Orthography`].
 #[derive(Debug, Clone, Default)]
 pub struct Spelling {
-    pub fold_case: bool,
+    /// Fold case on lookup and restore casing on output: `None` preserves
+    /// case as written, `Some(&[])` uses Unicode defaults, and `Some(pairs)`
+    /// overrides specific `(uppercase, lowercase)` pairs in both directions
+    /// (e.g. Turkish `Some(&[('İ', 'i'), ('I', 'ı')])`).
+    pub case: Option<&'static [(char, char)]>,
     /// The combining marks that write stress, one per kind (Russian the
     /// acute; Ancient Greek acute and circumflex). Precomposed letters that
     /// carry them are found from Unicode. Empty: the data writes no stress.
@@ -77,7 +81,7 @@ pub struct Spelling {
 /// The letters an orthography is built from, owned.
 #[derive(Debug, Clone)]
 pub struct Script {
-    pub lowercase: bool,
+    pub case: Option<&'static [(char, char)]>,
     pub vowels: String,
     pub stress_marks: String,
     pub stressed: Vec<(char, char, u8)>,
@@ -169,7 +173,7 @@ impl Script {
             .flat_map(|&(a, b)| (a..=b).filter_map(char::from_u32))
             .chain(extra_chars)
         {
-            if c.is_uppercase() && s.fold_case {
+            if c.is_uppercase() && s.case.is_some() {
                 continue;
             }
             let decomposed: Vec<char> = c.to_string().nfd().collect();
@@ -265,7 +269,7 @@ impl Script {
         Script {
             folded,
             prosody,
-            lowercase: s.fold_case,
+            case: s.case,
             vowels,
             stress_marks: s.stress_marks.to_string(),
             stressed: stressed.into_iter().map(|(_, c, p, k)| (c, p, k)).collect(),
@@ -279,7 +283,7 @@ impl Script {
 
     pub fn orthography(&self) -> Orthography<'_> {
         Orthography {
-            lowercase: self.lowercase,
+            case: self.case,
             vowels: &self.vowels,
             stress_marks: &self.stress_marks,
             stressed: &self.stressed,
@@ -429,7 +433,7 @@ mod tests {
     #[test]
     fn cyrillic_extended_letters_are_read() {
         let script = Script::new(&Spelling {
-            fold_case: true,
+            case: Some(&[]),
             vowels: "аеиоуꙋꙊᲂ",
             fold: vec![('ꙃ', 'ѕ'), ('ꙁ', 'з')],
             ..Spelling::default()
@@ -445,7 +449,7 @@ mod tests {
     fn non_block_vowels_survive_and_sukhotin_infers_vowels() {
         // Armenian (U+0530..U+058F) is outside BLOCKS: listed vowels must not be dropped.
         let arm = Script::new(&Spelling {
-            fold_case: false,
+            case: None,
             vowels: "աեէըիոօ",
             ..Spelling::default()
         });
@@ -511,10 +515,10 @@ mod tests {
             "multi-char uppercase leaked: {eszett}"
         );
 
-        // `with_inferred_vowels` respects `fold_case` and never overrides configured vowels.
+        // `with_inferred_vowels` respects `case` and never overrides configured vowels.
         let folded_generic = Script::with_inferred_vowels(
             &Spelling {
-                fold_case: true,
+                case: Some(&[]),
                 ..Spelling::default()
             },
             "AEIOUaeiou",
@@ -523,7 +527,7 @@ mod tests {
         assert!(!folded_generic.orthography().is_vowel('A'));
         let kept = Script::with_inferred_vowels(
             &Spelling {
-                fold_case: false,
+                case: None,
                 vowels: "աեէըիոօ",
                 ..Spelling::default()
             },

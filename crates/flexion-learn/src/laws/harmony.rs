@@ -1693,7 +1693,7 @@ mod tests {
         // `-ssA` makes the class; with its letter in that spelling too, they
         // are one paradigm.
         let orthography = Orthography {
-            lowercase: true,
+            case: Some(&[]),
             vowels: "aeiouyäö",
             stress_marks: "",
             stressed: &[],
@@ -1865,7 +1865,7 @@ mod tests {
     #[test]
     fn front_vowels_stay_on_tier_and_singleton_shape_inherits_harmony() {
         let orthography = Orthography {
-            lowercase: true,
+            case: Some(&[]),
             vowels: "aeiouyäö",
             stress_marks: "",
             stressed: &[],

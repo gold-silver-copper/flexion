@@ -234,7 +234,7 @@ pub fn language() -> Language {
         // grave of secondary stress) are dropped when reading, and no form is
         // written with one.
         spelling: Spelling {
-            fold_case: true,
+            case: Some(&[]),
             vowels: "аеёиоуыэюя",
             strip_marks: "\u{301}\u{300}",
             ..Spelling::default()

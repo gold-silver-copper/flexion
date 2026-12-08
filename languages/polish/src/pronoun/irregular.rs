@@ -7,12 +7,12 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 53 forms.
+/// 0 stems, 44 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"czyj	4	czyje	6	czyi	16	czyich
 czyjkolwiek	6	czyikolwiek	8	czyjekolwiek	16	czyichkolwiek
-czyjś	2	czyjaś	6	czyiś	8	czyjeś	10	czyjegoś	12	czyjejś	16	czyichś	20	czyjemuś	26	czyimś	32	czyjąś	46	czyimiś
+czyjś	8	czyjeś	10	czyjegoś	12	czyjejś	20	czyjemuś
 ilekolwiek	6	ilukolwiek	36	ilukolwiek	37	ilukolwiek
 jakikolwiek	2	jakakolwiek	6	jacykolwiek	8	jakiekolwiek	16	jakichkolwiek
 każdy	6	każdzi
@@ -20,13 +20,13 @@ ki	2	ka	4	kie	6	ki	16	kich
 którykolwiek	6	którzykolwiek	8	którekolwiek	16	którychkolwiek
 nasz	4	nasze	6	nasi
 niczyj	4	niczyje	6	niczyi	16	niczyich
-niejeden	6	niejedni	8	niejedne
+niejeden	8	niejedne
 owy	4	owo	6	owi
-pewien	6	pewni	8	pewne
+pewien	8	pewne
 takowy	6	takowi
 tamten	6	tamci	8	tamte	32	tamtę|tamtą	33	tamtę|tamtą	42	tamtą	43	tamtą
 wasz	4	wasze	6	wasi
-ów	6	owi	8	owe
+ów	8	owe
 "#,
     ),
 };

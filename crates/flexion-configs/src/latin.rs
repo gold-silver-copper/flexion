@@ -225,7 +225,7 @@ pub fn language() -> Language {
             crate::adverb(),
         ],
         spelling: Spelling {
-            fold_case: true,
+            case: Some(&[]),
             vowels: "aeiouyāēīōūȳ",
             // Long vowels are found whether or not the caller writes the
             // macron; `j` is the consonantal `i` some texts write.

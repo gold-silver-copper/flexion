@@ -2,7 +2,9 @@
 //!
 //! A pattern is the form with `~` where the stem goes (`~a`, `sentiljoona`: the stem and `a`). A stem in two pieces (`~si~`, `viisitoista`) has
 //! letters between them that other forms may drop or change.
-//! Alternatives are separated by `|`, the usual one first.
+//! Alternatives are separated by `|`, the usual one first. A capital (`A`)
+//! is a class letter: a harmony law in `laws.rs` writes it, by the
+//! letter before it.
 
 use flexion::Paradigm;
 
@@ -121,7 +123,8 @@ macro_rules! view {
     };
 }
 
-/// What a declension adds after each pattern of the one it is like (`with "~"`: `~` after every pattern).
+/// What a declension adds after each pattern of the one it is like (`with "", "n" after "e"`: ``, or `n`
+/// where that pattern ends in `e`).
 macro_rules! affix {
     () => {
         None
@@ -147,7 +150,7 @@ pub enum Declension {
     Viisitoista,
     /// Like `yhdeksän`: 3 words.
     Yhdeksän,
-    /// Like `kuusi`: 2 words.
+    /// Like `kuusi`: 3 words.
     Kuusi,
     /// Like `kybä`: 2 words.
     Kybä,
@@ -155,43 +158,41 @@ pub enum Declension {
     Yhdeksänkymmentä,
     /// Like `miljardi`: 2 words.
     Miljardi,
-    /// Like `googol`: 1 words.
+    /// Like `googol`: 1 word.
     Googol,
-    /// Like `kolme`: 1 words.
+    /// Like `kolme`: 1 word.
     Kolme,
-    /// Like `viisi`: 1 words.
-    Viisi,
-    /// Like `kahdeksan`: 1 words.
+    /// Like `kahdeksan`: 1 word.
     Kahdeksan,
-    /// Like `kymmenen`: 1 words.
+    /// Like `kymmenen`: 1 word.
     Kymmenen,
-    /// Like `tuhat`: 1 words.
+    /// Like `tuhat`: 1 word.
     Tuhat,
-    /// Like `kaks`: 1 words.
+    /// Like `kaks`: 1 word.
     Kaks,
-    /// Like `kolmekymmentä`: 1 words.
+    /// Like `kolmekymmentä`: 1 word.
     Kolmekymmentä,
-    /// Like `neljäkymmentä`: 1 words.
+    /// Like `neljäkymmentä`: 1 word.
     Neljäkymmentä,
-    /// Like `kahdeksankymmentä`: 1 words.
+    /// Like `kahdeksankymmentä`: 1 word.
     Kahdeksankymmentä,
-    /// Like `yhdes`: 1 words.
+    /// Like `yhdes`: 1 word.
     Yhdes,
-    /// Like `parikymmentä`: 1 words.
+    /// Like `parikymmentä`: 1 word.
     Parikymmentä,
-    /// Like `puolikymmentä`: 1 words.
+    /// Like `puolikymmentä`: 1 word.
     Puolikymmentä,
-    /// Like `seitsen`: 1 words.
+    /// Like `seitsen`: 1 word.
     Seitsen,
-    /// Like `satakymmenen`: 1 words.
+    /// Like `satakymmenen`: 1 word.
     Satakymmenen,
-    /// Like `tyhjykkä`: 1 words.
+    /// Like `tyhjykkä`: 1 word.
     Tyhjykkä,
 }
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 23] = [
+    pub const ALL: [Declension; 22] = [
         Declension::Sentiljoona,
         Declension::Viisitoista,
         Declension::Yhdeksän,
@@ -201,7 +202,6 @@ impl Declension {
         Declension::Miljardi,
         Declension::Googol,
         Declension::Kolme,
-        Declension::Viisi,
         Declension::Kahdeksan,
         Declension::Kymmenen,
         Declension::Tuhat,
@@ -232,7 +232,7 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 23] = [
+pub(super) static DECLENSIONS: [Paradigm<'static>; 22] = [
     // Sentiljoona: 35 words (sata, nolla, kolmetoista, neljätoista, seitsemäntoista, kahdeksantoista).
     declension!("sentiljoona", 35, "~a";
     stem nom_pl: "~- like sentiljoona";
@@ -241,28 +241,58 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 23] = [
     nom: "~a", _;
     ill: _, "~iin";
     ),
-    // Viisitoista: 13 words (yksitoista, kaksitoista, viisitoista, kaksikymmentä, kuusitoista, viisikymmentä). Like Viisi with `~` after each pattern.
-    declension!("viisitoista", 13, "~si~", like Viisi with "~";
+    // Viisitoista: 13 words (yksitoista, kaksitoista, viisitoista, kaksikymmentä, kuusitoista, viisikymmentä).
+    declension!("viisitoista", 13, "~si~";
+    nom: "~si~", "~det~";
+    gen_: "~den~", "~sien~";
+    par: "~ttä~", "~siä~";
+    ine: "~dessä~", "~sissä~";
+    ela: "~destä~", "~sistä~";
+    ill: "~teen~", "~siin~";
+    ade: "~dellä~", "~sillä~";
+    abl: "~deltä~", "~siltä~";
+    all: "~delle~", "~sille~";
+    ess: "~tenä~", "~sinä~";
+    tra: "~deksi~", "~siksi~";
+    abe: "~dettä~", "~sittä~";
+    ins: _, "~sin~";
+    com: _, "~sine~";
     ),
-    // Yhdeksän: 3 words (seitsemän, yhdeksän, seitsämän).
-    declension!("yhdeksän", 3, "~än";
-    stem nom_pl: "~- like yhdeksän";
-    stem pl: "~i- like yhdeksän";
-    stem pl_: "~in- like yhdeksän";
-    nom: "~än", _;
-    ill: _, "~iin";
+    // Yhdeksän: 3 words (seitsemän, yhdeksän, seitsämän). Like Sentiljoona, except in 13 cells: nom sg, nom pl, gen sg, par sg, ine sg, ela sg, ….
+    declension!("yhdeksän", 3, "~än", like Sentiljoona;
+    nom: "~än", "~At";
+    gen_: "~än", _;
+    par: "~AA", _;
+    ine: "~AssA", _;
+    ela: "~AstA", _;
+    ill: "~AAn", _;
+    ade: "~AllA", _;
+    abl: "~AltA", _;
+    all: "~Alle", _;
+    ess: "~änA", _;
+    tra: "~Aksi", _;
+    abe: "~AttA", _;
     ),
-    // Kuusi: 2 words (kuusi, kaksi).
-    declension!("kuusi", 2, "~si";
+    // Kuusi: 3 words (kuusi, kaksi, viisi).
+    declension!("kuusi", 3, "~si";
     stem nom_pl: "~- like kaksi";
     stem pl: "~si- like sentiljoona";
     stem pl_: "~sin- like sentiljoona";
     nom: "~si", _;
     ill: _, "~siin";
     ),
-    // Kybä: 2 words (neljä, kybä). Like Yhdeksän, except in 1 cell: nom sg.
+    // Kybä: 2 words (neljä, kybä). Like Yhdeksän, except in 11 cells: nom sg, nom pl, par sg, ine sg, ela sg, ill sg, ….
     declension!("kybä", 2, "~ä", like Yhdeksän;
-    nom: "~ä", _;
+    nom: "~ä", "~ät";
+    par: "~äA", _;
+    ine: "~ässA", _;
+    ela: "~ästA", _;
+    ill: "~äAn", _;
+    ade: "~ällA", _;
+    abl: "~ältA", _;
+    all: "~älle", _;
+    tra: "~äksi", _;
+    abe: "~ättA", _;
     ),
     // Yhdeksänkymmentä: 2 words (seitsemänkymmentä, yhdeksänkymmentä).
     declension!("yhdeksänkymmentä", 2, "~än~tä";
@@ -287,76 +317,58 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 23] = [
     stem pl_: "~ein- like sentiljoona";
     nom: "~i", _;
     gen_: _, "~ien";
-    par: _, "~eja";
+    par: _, "~ejA";
     ill: _, "~eihin";
     ),
-    // Googol: 1 words (googol). Like Miljardi, except in 1 cell: nom sg.
+    // Googol: 1 word (googol). Like Miljardi, except in 1 cell: nom sg.
     declension!("googol", 1, "~", like Miljardi;
     nom: "~", _;
     ),
-    // Kolme: 1 words (kolme). Like Sentiljoona, except in 13 cells: nom sg, nom pl, gen_ sg, par sg, ine sg, ela sg, ….
+    // Kolme: 1 word (kolme). Like Sentiljoona, except in 13 cells: nom sg, nom pl, gen sg, par sg, ine sg, ela sg, ….
     declension!("kolme", 1, "~e", like Sentiljoona;
     nom: "~e", "~et";
     gen_: "~en", _;
-    par: "~ea", _;
-    ine: "~essa", _;
-    ela: "~esta", _;
+    par: "~eA", _;
+    ine: "~essA", _;
+    ela: "~estA", _;
     ill: "~een", _;
-    ade: "~ella", _;
-    abl: "~elta", _;
+    ade: "~ellA", _;
+    abl: "~eltA", _;
     all: "~elle", _;
-    ess: "~ena", _;
+    ess: "~enA", _;
     tra: "~eksi", _;
-    abe: "~etta", _;
+    abe: "~ettA", _;
     ),
-    // Viisi: 1 words (viisi). Like Kuusi, except in 12 cells: par sg, ine sg, ine pl, ela sg, ela pl, ade sg, ….
-    declension!("viisi", 1, "~si", like Kuusi;
-    stem pl: "~si- like yhdeksän";
-    stem pl_: "~sin- like yhdeksän";
-    par: "~ttä", _;
-    ine: "~dessä", "~sissä";
-    ela: "~destä", "~sistä";
-    ade: "~dellä", "~sillä";
-    abl: "~deltä", "~siltä";
-    ess: "~tenä", _;
-    abe: "~dettä", "~sittä";
-    ),
-    // Kahdeksan: 1 words (kahdeksan). Like Sentiljoona, except in 1 cell: nom sg.
-    declension!("kahdeksan", 1, "~an", like Sentiljoona;
+    // Kahdeksan: 1 word (kahdeksan). Like Yhdeksän, except in 3 cells: nom sg, gen sg, ess sg.
+    declension!("kahdeksan", 1, "~an", like Yhdeksän;
     nom: "~an", _;
+    gen_: "~an", _;
+    ess: "~anA", _;
     ),
-    // Kymmenen: 1 words (kymmenen). Like Yhdeksän, except in 14 cells: nom sg, nom pl, gen_ sg, gen_ pl, par sg, ine sg, ….
-    declension!("kymmenen", 1, "~en", like Yhdeksän;
-    nom: "~en", "~et";
-    gen_: "~en", "~ien|~ten";
-    par: "~tä", _;
-    ine: "~essä", _;
-    ela: "~estä", _;
-    ill: "~een", _;
-    ade: "~ellä", _;
-    abl: "~eltä", _;
-    all: "~elle", _;
-    ess: "~enä", _;
-    tra: "~eksi", _;
-    abe: "~että", _;
+    // Kymmenen: 1 word (kymmenen). Like Kolme with `` after each pattern (`n` after e), except in 5 cells: gen pl, par sg, all sg, all pl, com pl.
+    declension!("kymmenen", 1, "~en", like Kolme with "", "n" after "e";
+    gen_: _, "~ien|~ten";
+    par: "~tA", _;
+    all: "~elle", "~ille";
+    com: _, "~ine";
     ),
-    // Tuhat: 1 words (tuhat).
+    // Tuhat: 1 word (tuhat).
     declension!("tuhat", 1, "~t";
-    stem nom_pl: "~- like tuhat";
+    stem nom_pl: "~- like yhdes";
     stem pl: "~nsi- like sentiljoona";
     stem pl_: "~nsin- like sentiljoona";
     nom: "~t", _;
     ill: _, "~nsiin";
     ),
-    // Kaks: 1 words (kaks).
+    // Kaks: 1 word (kaks).
     declension!("kaks", 1, "~ks";
     stem nom_pl: "~- like kaks";
     stem pl: "~ksi- like sentiljoona";
     nom: "~ks", _;
     ill: _, "~ksiin|~ksii";
-    ess: _, "~ksina";
+    ess: _, "~ksinA";
     ),
-    // Kolmekymmentä: 1 words (kolmekymmentä).
+    // Kolmekymmentä: 1 word (kolmekymmentä).
     declension!("kolmekymmentä", 1, "~e~tä";
     nom: "~e~tä", "~et~et";
     gen_: "~en~en", "~ien~ien|~ien~ten";
@@ -373,11 +385,11 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 23] = [
     ins: _, "~in~in";
     com: _, "~ine~ine";
     ),
-    // Neljäkymmentä: 1 words (neljäkymmentä). Like Yhdeksänkymmentä, except in 1 cell: nom sg.
+    // Neljäkymmentä: 1 word (neljäkymmentä). Like Yhdeksänkymmentä, except in 1 cell: nom sg.
     declension!("neljäkymmentä", 1, "~ä~tä", like Yhdeksänkymmentä;
     nom: "~ä~tä", _;
     ),
-    // Kahdeksankymmentä: 1 words (kahdeksankymmentä). Like Kolmekymmentä, except in 13 cells: nom sg, nom pl, gen_ sg, par sg, ine sg, ela sg, ….
+    // Kahdeksankymmentä: 1 word (kahdeksankymmentä). Like Kolmekymmentä, except in 13 cells: nom sg, nom pl, gen sg, par sg, ine sg, ela sg, ….
     declension!("kahdeksankymmentä", 1, "~an~tä", like Kolmekymmentä;
     nom: "~an~tä", "~at~et";
     gen_: "~an~en", _;
@@ -392,15 +404,11 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 23] = [
     tra: "~aksi~eksi", _;
     abe: "~atta~että", _;
     ),
-    // Yhdes: 1 words (yhdes).
-    declension!("yhdes", 1, "~s";
-    stem nom_pl: "~- like yhdes";
-    stem pl: "~nsi- like yhdeksän";
-    stem pl_: "~nsin- like yhdeksän";
+    // Yhdes: 1 word (yhdes). Like Tuhat, except in 1 cell: nom sg.
+    declension!("yhdes", 1, "~s", like Tuhat;
     nom: "~s", _;
-    ill: _, "~nsiin";
     ),
-    // Parikymmentä: 1 words (parikymmentä).
+    // Parikymmentä: 1 word (parikymmentä).
     declension!("parikymmentä", 1, "~i~tä";
     nom: "~i~tä", "~it~et";
     gen_: "~in~en", "~ien~ien|~ien~ten";
@@ -417,22 +425,22 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 23] = [
     ins: _, "~ein~in";
     com: _, "~eine~ine";
     ),
-    // Puolikymmentä: 1 words (puolikymmentä). Like Kolmekymmentä, except in 3 cells: nom sg, gen_ pl, par sg.
+    // Puolikymmentä: 1 word (puolikymmentä). Like Kolmekymmentä, except in 3 cells: nom sg, gen pl, par sg.
     declension!("puolikymmentä", 1, "~i~tä", like Kolmekymmentä;
     nom: "~i~tä", _;
     gen_: _, "~ten~ien|~ten~ten|~ien~ien|~ien~ten";
     par: "~ta~tä", _;
     ),
-    // Seitsen: 1 words (seitsen).
+    // Seitsen: 1 word (seitsen).
     declension!("seitsen", 1, "~n";
     stem nom_pl: "~- like seitsen";
-    stem pl_: "~min- like yhdeksän";
+    stem pl_: "~min- like sentiljoona";
     nom: "~n", _;
     gen_: _, "~mien|~mäin";
-    par: _, "~miä";
+    par: _, "~miA";
     ill: _, "~miin";
     ),
-    // Satakymmenen: 1 words (satakymmenen).
+    // Satakymmenen: 1 word (satakymmenen).
     declension!("satakymmenen", 1, "~ta~en";
     nom: "~ta~en", "~dat~et";
     gen_: "~dan~en", "~tojen~ien|~tojen~ten";
@@ -449,13 +457,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 23] = [
     ins: _, "~doin~in";
     com: _, "~toine~ine";
     ),
-    // Tyhjykkä: 1 words (tyhjykkä).
+    // Tyhjykkä: 1 word (tyhjykkä).
     declension!("tyhjykkä", 1, "~kä";
     stem nom_pl: "~- like tyhjykkä";
-    stem pl_: "~köin- like yhdeksän";
+    stem pl_: "~köin- like sentiljoona";
     nom: "~kä", _;
     gen_: _, "~öiden|~öitten|~köjen";
-    par: _, "~öitä|~köjä";
+    par: _, "~öitA|~köjA";
     ill: _, "~öihin|~köihin";
     ),
 ];

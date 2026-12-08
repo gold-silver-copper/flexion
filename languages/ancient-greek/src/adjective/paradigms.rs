@@ -38,6 +38,7 @@ macro_rules! declension {
      $(stem lemma: $s0:tt;)?
      $(stem adjective_nom_m_du: $s1:tt;)?
      $(stem adjective_nom_f_sg: $s2:tt;)?
+     $(stem adjective_dat_pl: $s3:tt;)?
      $(nom_m: $c0:tt, $c1:tt, $c2:tt;)?
      $(nom_f: $c3:tt, $c4:tt, $c5:tt;)?
      $(nom_n: $c6:tt, $c7:tt, $c8:tt;)?
@@ -118,6 +119,7 @@ macro_rules! declension {
                 $(flexion::cell!($s0),)? "\t",
                 $(flexion::cell!($s1),)? "\t",
                 $(flexion::cell!($s2),)? "\t",
+                $(flexion::cell!($s3),)? "\t",
             )),
             affix: None,
         }
@@ -148,29 +150,29 @@ macro_rules! view {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `μᾰλᾰκος`: 1,480 words.
+    /// Like `μᾰλᾰκος`: 1,475 words.
     Μᾰλᾰκος,
-    /// Like `ἐμπεδος`: 951 words.
+    /// Like `ἐμπεδος`: 966 words.
     Ἐμπεδος,
-    /// Like `λᾰμπρος`: 464 words.
+    /// Like `λᾰμπρος`: 478 words.
     Λᾰμπρος,
-    /// Like `προσηκων`: 331 words.
+    /// Like `προσηκων`: 327 words.
     Προσηκων,
-    /// Like `ἀτελης`: 288 words.
+    /// Like `ἀτελης`: 286 words.
     Ἀτελης,
     /// Like `προπᾱς`: 168 words.
     Προπᾱς,
-    /// Like `ψῑλος`: 162 words.
+    /// Like `ψῑλος`: 147 words.
     Ψῑλος,
-    /// Like `ἀσημος`: 143 words.
-    Ἀσημος,
     /// Like `ὑστερος`: 129 words.
     Ὑστερος,
+    /// Like `ἀσημος`: 117 words.
+    Ἀσημος,
     /// Like `ἀρῐστος`: 112 words.
     Ἀρῐστος,
-    /// Like `πληγεις`: 92 words.
+    /// Like `πληγεις`: 90 words.
     Πληγεις,
-    /// Like `ἀρκων`: 60 words.
+    /// Like `ἀρκων`: 58 words.
     Ἀρκων,
     /// Like `εἰκως`: 48 words.
     Εἰκως,
@@ -178,14 +180,14 @@ pub enum Declension {
     Μνημων,
     /// Like `φωνηεις`: 30 words.
     Φωνηεις,
-    /// Like `λᾰμπρος`: 26 words.
-    Λᾰμπρος2,
     /// Like `ζων`: 26 words.
     Ζων,
     /// Like `πλειων`: 25 words.
     Πλειων,
     /// Like `τρᾱχῠς`: 25 words.
     Τρᾱχῠς,
+    /// Like `λᾰμπρος`: 10 words.
+    Λᾰμπρος2,
     /// Like `τρῐπους`: 8 words.
     Τρῐπους,
     /// Like `ὁμηλῐξ`: 8 words.
@@ -204,10 +206,10 @@ pub enum Declension {
     Εὐελπῐς,
     /// Like `αἰθοψ`: 5 words.
     Αἰθοψ,
-    /// Like `δους`: 5 words.
-    Δους,
     /// Like `νομᾰς`: 5 words.
     Νομᾰς,
+    /// Like `βοτηρ`: 5 words.
+    Βοτηρ,
     /// Like `πλειστος`: 4 words.
     Πλειστος,
     /// Like `μελᾱς`: 4 words.
@@ -218,10 +220,10 @@ pub enum Declension {
     Θηλῠς,
     /// Like `μωλῠς`: 4 words.
     Μωλῠς,
+    /// Like `δους`: 4 words.
+    Δους,
     /// Like `ἀπους`: 4 words.
     Ἀπους,
-    /// Like `βοτηρ`: 4 words.
-    Βοτηρ,
     /// Like `δεξῐος`: 3 words.
     Δεξῐος,
     /// Like `ταυτος`: 3 words.
@@ -234,11 +236,11 @@ pub enum Declension {
     Μωνῠξ,
     /// Like `νηποινος`: 3 words.
     Νηποινος,
-    /// Like `ἱερος`: 1 words.
+    /// Like `ἱερος`: 1 word.
     Ἱερος,
-    /// Like `χερηα`: 1 words.
+    /// Like `χερηα`: 1 word.
     Χερηα,
-    /// Like `ἀειμακαριστος`: 1 words.
+    /// Like `ἀειμακαριστος`: 1 word.
     Ἀειμακαριστος,
 }
 
@@ -252,18 +254,18 @@ impl Declension {
         Declension::Ἀτελης,
         Declension::Προπᾱς,
         Declension::Ψῑλος,
-        Declension::Ἀσημος,
         Declension::Ὑστερος,
+        Declension::Ἀσημος,
         Declension::Ἀρῐστος,
         Declension::Πληγεις,
         Declension::Ἀρκων,
         Declension::Εἰκως,
         Declension::Μνημων,
         Declension::Φωνηεις,
-        Declension::Λᾰμπρος2,
         Declension::Ζων,
         Declension::Πλειων,
         Declension::Τρᾱχῠς,
+        Declension::Λᾰμπρος2,
         Declension::Τρῐπους,
         Declension::Ὁμηλῐξ,
         Declension::Ἀξῐοχρεως,
@@ -273,15 +275,15 @@ impl Declension {
         Declension::Δῐπλους,
         Declension::Εὐελπῐς,
         Declension::Αἰθοψ,
-        Declension::Δους,
         Declension::Νομᾰς,
+        Declension::Βοτηρ,
         Declension::Πλειστος,
         Declension::Μελᾱς,
         Declension::Βαιος,
         Declension::Θηλῠς,
         Declension::Μωλῠς,
+        Declension::Δους,
         Declension::Ἀπους,
-        Declension::Βοτηρ,
         Declension::Δεξῐος,
         Declension::Ταυτος,
         Declension::Ἀντῐπαις,
@@ -309,11 +311,12 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
-    // Μᾰλᾰκος: 1,480 words (ἐρωμενος, παιδῐκος, γᾰλᾰκτῐκος, ὀλῐγος, λευκος, ὁλος).
-    declension!("μᾰλᾰκος", 1480, "~ος";
+    // Μᾰλᾰκος: 1,475 words (ἐρωμενος, παιδῐκος, γᾰλᾰκτῐκος, ὀλῐγος, λευκος, ὁλος).
+    declension!("μᾰλᾰκος", 1475, "~ος";
     stem lemma: "~- like μᾰλᾰκος";
     stem adjective_nom_m_du: "~- like μᾰλᾰκος";
     stem adjective_nom_f_sg: "~- like μᾰλᾰκος";
+    stem adjective_dat_pl: "~- like μᾰλᾰκος";
     nom_n: _, derived, _;
     gen_n: derived, derived, derived;
     dat_m: _, derived, _;
@@ -326,48 +329,51 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     voc_f: _, derived, derived;
     voc_n: derived, derived, derived;
     ),
-    // Ἐμπεδος: 951 words (δῐᾰβολος, βᾰρβᾰρος, ἀνᾰπολογητος, πρωτοτοκος, μᾰγος, ἀκᾰθᾰρτος). Like Μᾰλᾰκος, except in 10 cells: nom_f sg, nom_f du, nom_f pl, gen_f sg, gen_f du, dat_f sg, ….
-    declension!("ἐμπεδος", 951, "~ος", like Μᾰλᾰκος;
+    // Ἐμπεδος: 966 words (δῐᾰβολος, βᾰρβᾰρος, ἀνᾰπολογητος, πρωτοτοκος, μᾰγος, ἀκᾰθᾰρτος). Like Μᾰλᾰκος, except in 10 cells: nom_f sg, nom_f du, nom_f pl, gen_f sg, gen_f du, dat_f sg, ….
+    declension!("ἐμπεδος", 966, "~ος", like Μᾰλᾰκος;
     nom_f: "~ος", "~ω", "~οι";
     gen_f: "~ου", "~οιν", _;
     dat_f: "~ῳ", _, "~οις";
     acc_f: "~ον", _, "~ους";
     voc_f: "~ε", _, _;
     ),
-    // Λᾰμπρος: 464 words (μῑκρος, κῡρῐος, ἁγῐος, νεος, ἐρῠθρος, χλωρος). Like Μᾰλᾰκος, except in 5 cells: nom_f sg, gen_f sg, dat_f sg, acc_f sg, voc_f sg.
-    declension!("λᾰμπρος", 464, "~ος", like Μᾰλᾰκος;
+    // Λᾰμπρος: 478 words (μῑκρος, κῡρῐος, ἁγῐος, νεος, ἐρῠθρος, χλωρος). Like Μᾰλᾰκος, except in 5 cells: nom_f sg, gen_f sg, dat_f sg, acc_f sg, voc_f sg.
+    declension!("λᾰμπρος", 478, "~ος", like Μᾰλᾰκος;
     nom_f: "~ᾱ", _, _;
     gen_f: "~ᾱς", _, _;
     dat_f: "~ᾳ", _, _;
     acc_f: "~ᾱν", _, _;
     voc_f: "~ᾱ", _, _;
     ),
-    // Προσηκων: 331 words (κῠων, μελλων, πᾰρων, ὀζων, νεων, γερων).
-    declension!("προσηκων", 331, "~ων";
+    // Προσηκων: 327 words (κῠων, μελλων, πᾰρων, ὀζων, νεων, γερων).
+    declension!("προσηκων", 327, "~ων";
     stem adjective_nom_m_du: "~οντ- like προσηκων";
     stem adjective_nom_f_sg: "~ο- like προσηκων";
+    stem adjective_dat_pl: "~ουσ- like προσηκων";
     nom_m: "~ων", _, _;
     nom_n: "~ον", derived, _;
     gen_n: derived, derived, derived;
     dat_m: _, derived, _;
     dat_f: _, derived, _;
     dat_n: derived, derived, derived;
-    acc_m: _, derived, _;
+    acc_m: "~οντᾰ", derived, _;
     acc_f: _, derived, _;
     acc_n: _, derived, derived;
     voc_m: "~ων", derived, derived;
     voc_f: _, derived, derived;
     voc_n: _, derived, derived;
     ),
-    // Ἀτελης: 288 words (ὑγῐης, ἀβαρης, ψευδης, πληρης, ἀτελης, δηλητηρῐωδης). Like Ἐμπεδος, except in 22 cells: nom_m sg, nom_m du, nom_m pl, nom_f sg, nom_f du, nom_f pl, ….
-    declension!("ἀτελης", 288, "~ης", like Ἐμπεδος;
+    // Ἀτελης: 286 words (ὑγῐης, ἀβαρης, ψευδης, πληρης, ἀτελης, δηλητηρῐωδης). Like Ἐμπεδος, except in 21 cells: nom_m sg, nom_m du, nom_m pl, nom_f sg, nom_f du, nom_f pl, ….
+    declension!("ἀτελης", 286, "~ης", like Ἐμπεδος;
+    stem adjective_dat_pl: "~εσῐ- like ἀτελης";
     nom_m: "~ης", "~ει", "~εις";
     nom_f: "~ης", "~ει", "~εις";
     nom_n: "~ες", _, "~η";
     gen_m: "~ους", _, _;
     gen_f: "~ους", _, _;
-    dat_m: "~ει", _, "~εσῐ|~εσῐν";
-    dat_f: "~ει", _, "~εσῐ|~εσῐν";
+    dat_m: "~ει", _, _;
+    dat_f: "~ει", _, _;
+    dat_n: _, _, derived;
     acc_m: "~η", _, "~εις";
     acc_f: "~η", _, "~εις";
     voc_m: "~ες", _, _;
@@ -378,15 +384,16 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     // Προπᾱς: 168 words (ἀδᾰμᾱς, λῡσᾱς, ἱστᾱς, γῐγᾱς, βῐβᾱς, φωνησᾱς).
     declension!("προπᾱς", 168, "~ᾱς";
     stem adjective_nom_m_du: "~ᾰντ- like προσηκων";
+    stem adjective_dat_pl: "~ᾱσ- like προσηκων";
     nom_m: "~ᾱς", _, _;
     nom_f: "~ᾱσᾰ", "~ᾱσᾱ", "~ᾱσαι";
     nom_n: "~ᾰν", derived, _;
     gen_f: "~ᾱσης", "~ᾱσαιν", "~ᾱσων";
     gen_n: derived, derived, derived;
-    dat_m: _, derived, "~ᾱσῐ|~ᾱσῐν";
-    dat_f: "~ᾱσῃ", _, "~ᾱσαις";
-    dat_n: derived, derived, _;
-    acc_m: _, derived, _;
+    dat_m: _, derived, _;
+    dat_f: "~ᾱσῃ", _, _;
+    dat_n: derived, derived, derived;
+    acc_m: "~ᾰντᾰ", derived, _;
     acc_f: "~ᾱσᾰν", _, "~ᾱσᾱς";
     acc_n: _, derived, derived;
     voc_m: "~ᾱς", derived, derived;
@@ -394,13 +401,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     voc_n: _, derived, derived;
     adverb: "~ᾰντως";
     ),
-    // Ψῑλος: 162 words (ἀλεξανδρῑνος, ἀδελφος, ὑψῐστος, ἰουδαϊκος, ξᾰνθος, σωστος). Like Μᾰλᾰκος, except in 2 cells: comparative, superlative.
-    declension!("ψῑλος", 162, "~ος", like Μᾰλᾰκος;
-    comparative: "~οτερος";
-    superlative: "~οτᾰτος";
-    ),
-    // Ἀσημος: 143 words (ἀκᾰρπος, εὐχᾰρῐστος, ἀγνωστος, πᾰλῐμψηστος, πρᾱος, χερσος). Like Ἐμπεδος, except in 2 cells: comparative, superlative.
-    declension!("ἀσημος", 143, "~ος", like Ἐμπεδος;
+    // Ψῑλος: 147 words (ἀδελφος, ὑψῐστος, ἰουδαϊκος, ξᾰνθος, σωστος, χρῑστος). Like Μᾰλᾰκος, except in 2 cells: comparative, superlative.
+    declension!("ψῑλος", 147, "~ος", like Μᾰλᾰκος;
     comparative: "~οτερος";
     superlative: "~οτᾰτος";
     ),
@@ -408,13 +410,14 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     declension!("ὑστερος", 129, "~ερος";
     stem lemma: "~ερ- like μᾰλᾰκος";
     stem adjective_nom_f_sg: "~ερ- like ὑστερος";
+    stem adjective_dat_pl: "~ερ- like μᾰλᾰκος";
     nom_m: _, "~ερω", "~εροι";
     nom_n: _, _, "~ερᾰ";
     gen_m: "~ερου", "~εροιν", "~ερων";
     dat_m: "~ερῳ", _, _;
     dat_f: _, derived, _;
     dat_n: _, _, derived;
-    acc_m: "~ερον", _, "~ερους";
+    acc_m: _, _, "~ερους";
     acc_f: _, derived, _;
     acc_n: derived, _, _;
     voc_f: _, derived, derived;
@@ -422,24 +425,30 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     comparative: "~ερος";
     superlative: "~ᾰτος";
     ),
+    // Ἀσημος: 117 words (ἀκᾰρπος, εὐχᾰρῐστος, ἀγνωστος, πᾰλῐμψηστος, πρᾱος, χερσος). Like Ἐμπεδος, except in 2 cells: comparative, superlative.
+    declension!("ἀσημος", 117, "~ος", like Ἐμπεδος;
+    comparative: "~οτερος";
+    superlative: "~οτᾰτος";
+    ),
     // Ἀρῐστος: 112 words (ἰδῐωτᾰτος, μεγῐστος, ἀρῐστος, ἡκῐστος, στοιχειωδεστᾰτος, κᾰκῐστος). Like Μᾰλᾰκος, except in 3 cells: comparative, superlative, adverb.
     declension!("ἀρῐστος", 112, "~ος", like Μᾰλᾰκος;
     comparative: derived;
     superlative: derived;
     adverb: "~ᾰ";
     ),
-    // Πληγεις: 92 words (σῠγγρᾰφεις, θεις, κοιμηθεις, νῠγεις, αὐδηθεις, κᾰλῠφεις).
-    declension!("πληγεις", 92, "~ις";
+    // Πληγεις: 90 words (σῠγγρᾰφεις, θεις, κοιμηθεις, νῠγεις, αὐδηθεις, κᾰλῠφεις).
+    declension!("πληγεις", 90, "~ις";
     stem adjective_nom_m_du: "~ντ- like προσηκων";
+    stem adjective_dat_pl: "~ισ- like προσηκων";
     nom_m: "~ις", _, _;
     nom_f: "~ισᾰ", "~ισᾱ", "~ισαι";
     nom_n: "~ν", derived, _;
     gen_f: "~ισης", "~ισαιν", "~ισων";
     gen_n: derived, derived, derived;
-    dat_m: _, derived, "~ισῐ|~ισῐν";
-    dat_f: "~ισῃ", _, "~ισαις";
-    dat_n: derived, derived, _;
-    acc_m: _, derived, _;
+    dat_m: _, derived, _;
+    dat_f: "~ισῃ", _, _;
+    dat_n: derived, derived, derived;
+    acc_m: "~ντᾰ", derived, _;
     acc_f: "~ισᾰν", _, "~ισᾱς";
     acc_n: _, derived, derived;
     voc_m: "~ις", derived, derived;
@@ -447,17 +456,18 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     voc_n: _, derived, derived;
     adverb: "~ντως";
     ),
-    // Ἀρκων: 60 words (ποιων, κυκλων, σημειων, βῐων, δηλων, γονῠπετων). Like Προσηκων, except in 16 cells: nom_n sg, nom_n du, gen_n sg, gen_n du, gen_n pl, dat_m du, ….
-    declension!("ἀρκων", 60, "~ων", like Προσηκων;
+    // Ἀρκων: 58 words (ποιων, κυκλων, σημειων, βῐων, δηλων, γονῠπετων). Like Προσηκων, except in 17 cells: nom_n du, gen_n sg, gen_n du, gen_n pl, dat_m du, dat_n sg, ….
+    declension!("ἀρκων", 58, "~ων", like Προσηκων;
+    stem lemma: "~- like ἀρκων";
     stem adjective_nom_m_du: "~ουντ- like προσηκων";
-    nom_n: "~ουν", derived, _;
+    nom_n: _, derived, _;
     gen_n: derived, derived, derived;
     dat_m: _, derived, _;
     dat_n: derived, derived, _;
     acc_m: _, derived, _;
-    acc_n: _, derived, derived;
+    acc_n: derived, derived, derived;
     voc_m: _, derived, derived;
-    voc_n: _, derived, derived;
+    voc_n: derived, derived, derived;
     adverb: "~ουντως";
     ),
     // Εἰκως: 48 words (λελῠκως, κεχηνως, βεβηκως, εἰδως, πεπαιδευκως, ἠγᾰπηκως).
@@ -471,7 +481,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     dat_m: _, derived, "~οσῐ|~οσῐν";
     dat_f: "~υιᾳ", _, "~υιαις";
     dat_n: derived, derived, _;
-    acc_m: _, derived, _;
+    acc_m: "~οτᾰ", derived, _;
     acc_f: "~υιᾰν", _, "~υιᾱς";
     acc_n: _, derived, derived;
     voc_m: "~ως", derived, derived;
@@ -481,13 +491,15 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     ),
     // Μνημων: 39 words (σωφρων, ἀκμων, βελτῑων, κᾰκοδαιμων, ὑπερφρων, εὐφρων).
     declension!("μνημων", 39, "~ων";
+    stem adjective_dat_pl: "~οσῐ- like ἀτελης";
     nom_m: "~ων", "~ονε", "~ονες";
     nom_f: "~ων", "~ονε", "~ονες";
     nom_n: "~ον", _, "~ονᾰ";
     gen_m: "~ονος", "~ονοιν", "~ονων";
     gen_f: "~ονος", "~ονοιν", "~ονων";
-    dat_m: "~ονῐ", _, "~οσῐ|~οσῐν";
-    dat_f: "~ονῐ", _, "~οσῐ|~οσῐν";
+    dat_m: "~ονῐ", _, _;
+    dat_f: "~ονῐ", _, _;
+    dat_n: _, _, derived;
     acc_m: "~ονᾰ", _, "~ονᾰς";
     acc_f: "~ονᾰ", _, "~ονᾰς";
     voc_m: "~ον", _, _;
@@ -507,22 +519,17 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     comparative: "~στερος";
     superlative: "~στᾰτος";
     ),
-    // Λᾰμπρος2: 26 words (ψῡχρος, ἀλβος, λυγρος, νεαρος, ὑγρος, ἰσχῡρος). Like Λᾰμπρος, except in 2 cells: comparative, superlative.
-    declension!("λᾰμπρος", 26, "~ος", like Λᾰμπρος;
-    comparative: "~οτερος";
-    superlative: "~οτᾰτος";
-    ),
-    // Ζων: 26 words (ὠν, νῑκων, τῑμων, δῐαιτων, θεων, αὐδων). Like Πληγεις, except in 14 cells: nom_f sg, nom_f du, nom_f pl, gen_f sg, gen_f du, gen_f pl, ….
+    // Ζων: 26 words (ὠν, νῑκων, τῑμων, δῐαιτων, θεων, αὐδων). Like Πληγεις, except in 13 cells: nom_m sg, nom_f sg, nom_f du, nom_f pl, gen_f sg, gen_f du, ….
     declension!("ζων", 26, "~ν", like Πληγεις;
-    stem lemma: "~ν- like ζων";
+    stem adjective_dat_pl: "~σ- like προσηκων";
+    nom_m: "~ν", _, _;
     nom_f: "~σᾰ", "~σᾱ", "~σαι";
     gen_f: "~σης", "~σαιν", "~σων";
-    dat_m: _, _, "~σῐ|~σῐν";
-    dat_f: "~σῃ", _, "~σαις";
+    dat_f: "~σῃ", _, _;
+    dat_n: _, _, derived;
     acc_f: "~σᾰν", _, "~σᾱς";
-    acc_n: derived, _, _;
+    voc_m: "~ν", _, _;
     voc_f: "~σᾰ", _, _;
-    voc_n: derived, _, _;
     ),
     // Πλειων: 25 words (βρᾰχῑων, μειων, μᾰσσων, μειζων, πλειων, ἐλᾰσσων). Like Μνημων, except in 10 cells: nom_m pl, nom_f pl, nom_n pl, acc_m sg, acc_m pl, acc_f sg, ….
     declension!("πλειων", 25, "~ων", like Μνημων;
@@ -535,7 +542,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     superlative: "~στος";
     adverb: "~ον";
     ),
-    // Τρᾱχῠς: 25 words (τᾰχῠς, βρᾰδῠς, πολῠς, βᾰθῠς, ὀξῠς, ὠκῠς). Like Ἀτελης, except in 21 cells: nom_f sg, nom_f du, nom_f pl, nom_n pl, gen_m sg, gen_m du, ….
+    // Τρᾱχῠς: 25 words (τᾰχῠς, βρᾰδῠς, πολῠς, βᾰθῠς, ὀξῠς, ὠκῠς). Like Ἀτελης, except in 20 cells: nom_f sg, nom_f du, nom_f pl, nom_n pl, gen_m sg, gen_m du, ….
     declension!("τρᾱχῠς", 25, "~ῠς", like Ἀτελης;
     stem lemma: "~ῠ- like τρᾱχῠς";
     nom_f: "~ειᾰ", "~ειᾱ", "~ειαι";
@@ -543,7 +550,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     gen_m: "~εος", "~εοιν", "~εων";
     gen_f: "~ειᾱς", "~ειαιν", "~ειων";
     dat_f: "~ειᾳ", _, "~ειαις";
-    acc_m: "~ῠν", _, _;
     acc_f: "~ειᾰν", _, "~ειᾱς";
     acc_n: derived, _, _;
     voc_f: "~ειᾰ", _, _;
@@ -552,58 +558,63 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     superlative: "~ῠτᾰτος";
     adverb: "~εως";
     ),
-    // Τρῐπους: 8 words (τετρᾰπους, ὀκτωπους, τρῐπους, ὀκτᾰπους, εἰλῐπους, ἐρῠθροπους). Like Ζων, except in 28 cells: nom_f sg, nom_f du, nom_f pl, nom_n du, gen_f sg, gen_f du, ….
+    // Λᾰμπρος2: 10 words (ἀλβος, λυγρος, νεαρος, ὑγρος, ἐλᾰφρος, ψᾱρος). Like Λᾰμπρος, except in 2 cells: comparative, superlative.
+    declension!("λᾰμπρος", 10, "~ος", like Λᾰμπρος;
+    comparative: "~οτερος";
+    superlative: "~οτᾰτος";
+    ),
+    // Τρῐπους: 8 words (τετρᾰπους, ὀκτωπους, τρῐπους, ὀκτᾰπους, εἰλῐπους, ἐρῠθροπους). Like Ζων, except in 30 cells: nom_m sg, nom_f sg, nom_f du, nom_f pl, nom_n sg, nom_n du, ….
     declension!("τρῐπους", 8, "~υς", like Ζων;
-    stem lemma: "~υ- like τρῐπους";
     stem adjective_nom_m_du: "~δ- like προσηκων";
+    stem adjective_dat_pl: "~σῐ- like ἀτελης";
+    nom_m: "~υς", _, _;
     nom_f: "~υς", "~δε", "~δες";
-    nom_n: _, derived, _;
+    nom_n: "~υν", derived, _;
     gen_f: "~δος", "~δοιν", "~δων";
     gen_n: derived, derived, derived;
     dat_m: _, derived, _;
-    dat_f: "~δῐ", _, "~σῐ|~σῐν";
-    dat_n: derived, derived, _;
-    acc_m: _, derived, _;
+    dat_f: "~δῐ", _, _;
+    dat_n: derived, derived, derived;
+    acc_m: "~δᾰ", derived, _;
     acc_f: "~δᾰ", _, "~δᾰς";
-    acc_n: derived, derived, derived;
-    voc_m: _, derived, derived;
+    acc_n: _, derived, derived;
+    voc_m: "~υς", derived, derived;
     voc_f: "~υς", _, _;
-    voc_n: derived, derived, derived;
+    voc_n: _, derived, derived;
     adverb: "~δως";
     ),
     // Ὁμηλῐξ: 8 words (ἡλῐξ, κᾰλλῐθρῐξ, πτωξ, ὁμηλῐξ, χρῡσᾰμπῠξ, βλᾱξ).
     declension!("ὁμηλῐξ", 8, "~ξ";
-    stem lemma: "~ξ- like ζων";
-    nom_m: _, "~κε", "~κες";
+    stem adjective_dat_pl: "~ξῐ- like ἀτελης";
+    nom_m: "~ξ", "~κε", "~κες";
     nom_f: "~ξ", "~κε", "~κες";
-    nom_n: _, _, "~κᾰ";
+    nom_n: "~ξ", _, "~κᾰ";
     gen_m: "~κος", "~κοιν", "~κων";
     gen_f: "~κος", "~κοιν", "~κων";
-    dat_m: "~κῐ", _, "~ξῐ|~ξῐν";
-    dat_f: "~κῐ", _, "~ξῐ|~ξῐν";
+    dat_m: "~κῐ", _, _;
+    dat_f: "~κῐ", _, _;
+    dat_n: _, _, derived;
     acc_m: "~κᾰ", _, "~κᾰς";
     acc_f: "~κᾰ", _, "~κᾰς";
-    acc_n: derived, _, _;
+    voc_m: "~ξ", _, _;
     voc_f: "~ξ", _, _;
-    voc_n: derived, _, _;
     comparative: "~κοτερος";
     superlative: "~κοτᾰτος";
     adverb: "~κως";
     ),
-    // Ἀξῐοχρεως: 7 words (ἱλεως, λεπτογεως, ἀξῐοχρεως, σως, μονοκερως, πλεως). Like Ἐμπεδος, except in 16 cells: nom_m pl, nom_f sg, nom_f pl, gen_m sg, gen_m du, gen_f sg, ….
+    // Ἀξῐοχρεως: 7 words (ἱλεως, λεπτογεως, ἀξῐοχρεως, σως, μονοκερως, πλεως). Like Ἐμπεδος, except in 17 cells: nom_m sg, nom_m pl, nom_f sg, nom_f pl, nom_n sg, gen_m sg, ….
     declension!("ἀξῐοχρεως", 7, "~ως", like Ἐμπεδος;
-    stem lemma: "~ω- like τρῐπους";
-    nom_m: _, _, "~ῳ";
+    nom_m: "~ως", _, "~ῳ";
     nom_f: "~ως", _, "~ῳ";
+    nom_n: "~ων", _, _;
     gen_m: "~ω", "~ῳν", _;
     gen_f: "~ω", "~ῳν", _;
     dat_m: _, _, "~ῳς";
     dat_f: _, _, "~ῳς";
     acc_m: "~ω|~ων", _, "~ως";
     acc_f: "~ω|~ων", _, "~ως";
-    acc_n: derived, _, _;
+    voc_m: "~ως", _, _;
     voc_f: "~ως", _, _;
-    voc_n: derived, _, _;
     ),
     // Εὐχᾰρῐς: 7 words (ἀγνως, εὐχᾰρῐς, πενης, ἑστως, ξῠνᾰφεστως, ἀφεστως).
     declension!("εὐχᾰρῐς", 7, "~ς";
@@ -615,7 +626,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     gen_f: "~τος", "~τοιν", "~των";
     dat_m: "~τῐ", _, "~σῐ";
     dat_f: "~τῐ", _, "~σῐ";
-    acc_m: "~ν", _, "~τᾰς";
+    acc_m: _, _, "~τᾰς";
     acc_f: "~ν", _, "~τᾰς";
     acc_n: derived, _, _;
     voc_f: "~", _, _;
@@ -627,15 +638,16 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     // Ἀπᾰτωρ: 6 words (ἀλεκτωρ, ἀπᾰτωρ, μεγᾰλητωρ, ἀγηνωρ, ὑψηνωρ, ἀμητωρ).
     declension!("ἀπᾰτωρ", 6, "~ω~";
     stem adjective_nom_m_du: "~ο~- like προσηκων";
+    stem adjective_dat_pl: "~ο~σῐ- like ἀτελης";
     nom_m: "~ω~", _, _;
     nom_f: "~ω~", "~ο~ε", "~ο~ες";
     nom_n: "~ο~", derived, _;
     gen_f: "~ο~ος", "~ο~οιν", "~ο~ων";
     gen_n: derived, derived, derived;
-    dat_m: _, derived, "~ο~σῐ|~ο~σῐν";
-    dat_f: "~ο~ῐ", _, "~ο~σῐ|~ο~σῐν";
-    dat_n: derived, derived, _;
-    acc_m: _, derived, _;
+    dat_m: _, derived, _;
+    dat_f: "~ο~ῐ", _, _;
+    dat_n: derived, derived, derived;
+    acc_m: "~ο~ᾰ", derived, _;
     acc_f: "~ο~ᾰ", _, "~ο~ᾰς";
     acc_n: _, derived, derived;
     voc_m: "~ο~", derived, derived;
@@ -646,15 +658,16 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     // Φῡς: 6 words (δεικνῡς, κᾰτᾰδῡς, ἐπῐμειγνῡς, ἀποδῡς, ἀποδεικνῡς, φῡς).
     declension!("φῡς", 6, "~ῡς";
     stem adjective_nom_m_du: "~ῠντ- like προσηκων";
+    stem adjective_dat_pl: "~ῡσ- like προσηκων";
     nom_m: "~ῡς", _, _;
     nom_f: "~ῡσᾰ", "~ῡσᾱ", "~ῡσαι";
     nom_n: "~ῠν", derived, _;
     gen_f: "~ῡσης", "~ῡσαιν", "~ῡσων";
     gen_n: derived, derived, derived;
-    dat_m: _, derived, "~ῡσῐ|~ῡσῐν";
-    dat_f: "~ῡσῃ", _, "~ῡσαις";
-    dat_n: derived, derived, _;
-    acc_m: _, derived, _;
+    dat_m: _, derived, _;
+    dat_f: "~ῡσῃ", _, _;
+    dat_n: derived, derived, derived;
+    acc_m: "~ῠντᾰ", derived, _;
     acc_f: "~ῡσᾰν", _, "~ῡσᾱς";
     acc_n: _, derived, derived;
     voc_m: "~ῡς", derived, derived;
@@ -671,11 +684,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     comparative: "~εωτερος";
     superlative: "~εωτᾰτος";
     ),
-    // Εὐελπῐς: 6 words (μεγᾰς, ἐϋς, εὐελπῐς, ἀνᾰλκῐς, φερᾰσπῐς, ἀπᾰτρῐς). Like Τρῐπους, except in 6 cells: nom_f sg, acc_m sg, acc_f sg, acc_n sg, voc_f sg, voc_n sg.
+    // Εὐελπῐς: 6 words (μεγᾰς, ἐϋς, εὐελπῐς, ἀνᾰλκῐς, φερᾰσπῐς, ἀπᾰτρῐς). Like Τρῐπους, except in 5 cells: nom_f sg, acc_f sg, acc_n sg, voc_f sg, voc_n sg.
     declension!("εὐελπῐς", 6, "~ς", like Τρῐπους;
     stem lemma: "~- like τρᾱχῠς";
     nom_f: "~ς", _, _;
-    acc_m: "~ν", _, _;
     acc_f: "~ν", _, _;
     acc_n: derived, _, _;
     voc_f: "~", _, _;
@@ -683,46 +695,48 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     ),
     // Αἰθοψ: 5 words (οἰνοψ, μῠωψ, αἰθοψ, νωροψ, ἠνοψ).
     declension!("αἰθοψ", 5, "~ψ";
-    stem lemma: "~ψ- like ζων";
     stem adjective_nom_m_du: "~π- like προσηκων";
+    stem adjective_dat_pl: "~ψῐ- like ἀτελης";
+    nom_m: "~ψ", _, _;
     nom_f: "~ψ", "~πε", "~πες";
-    nom_n: _, derived, _;
+    nom_n: "~ψ", derived, _;
     gen_f: "~πος", "~ποιν", "~πων";
     gen_n: derived, derived, derived;
-    dat_m: _, derived, "~ψῐ|~ψῐν";
-    dat_f: "~πῐ", _, "~ψῐ|~ψῐν";
-    dat_n: derived, derived, _;
-    acc_m: _, derived, _;
+    dat_m: _, derived, _;
+    dat_f: "~πῐ", _, _;
+    dat_n: derived, derived, derived;
+    acc_m: "~πᾰ", derived, _;
     acc_f: "~πᾰ", _, "~πᾰς";
-    acc_n: derived, derived, derived;
-    voc_m: _, derived, derived;
+    acc_n: _, derived, derived;
+    voc_m: "~ψ", derived, derived;
     voc_f: "~ψ", _, _;
-    voc_n: derived, derived, derived;
+    voc_n: _, derived, derived;
     adverb: "~πως";
     ),
-    // Δους: 5 words (δους, βῐους, δῐδους, γνους, παραδους). Like Πληγεις, except in 7 cells: nom_m sg, dat_f du, dat_n pl, acc_f du, voc_m sg, voc_f du, ….
-    declension!("δους", 5, "~υς", like Πληγεις;
-    stem adjective_nom_f_sg: "~- like προσηκων";
-    nom_m: "~υς", _, _;
-    dat_f: _, derived, _;
-    dat_n: _, _, derived;
-    acc_f: _, derived, _;
-    voc_m: "~υς", _, _;
-    voc_f: _, derived, derived;
-    ),
-    // Νομᾰς: 5 words (δρομᾰς, νομᾰς, ἐπηλῠς, λογᾰς, πολυδειρᾰς). Like Εὐελπῐς, except in 17 cells: nom_n du, gen_n sg, gen_n du, gen_n pl, dat_m du, dat_n sg, ….
+    // Νομᾰς: 5 words (δρομᾰς, νομᾰς, ἐπηλῠς, λογᾰς, πολυδειρᾰς). Like Εὐελπῐς, except in 4 cells: acc_m sg, acc_f sg, voc_m sg, voc_f sg.
     declension!("νομᾰς", 5, "~ς", like Εὐελπῐς;
-    stem adjective_nom_m_du: "~δ- like προσηκων";
+    acc_m: "~δᾰ", _, _;
+    acc_f: "~δᾰ", _, _;
+    voc_m: "~ς", _, _;
+    voc_f: "~ς", _, _;
+    ),
+    // Βοτηρ: 5 words (ἀρρην, δᾰϊφρων, βοτηρ, κᾰρτεροχειρ, ἑκτωρ). Like Εὐελπῐς, except in 26 cells: nom_m sg, nom_f sg, nom_f du, nom_f pl, nom_n du, gen_f sg, ….
+    declension!("βοτηρ", 5, "~", like Εὐελπῐς;
+    stem adjective_nom_m_du: "~- like προσηκων";
+    nom_m: "~", _, _;
+    nom_f: "~", "~ε", "~ες";
     nom_n: _, derived, _;
+    gen_f: "~ος", "~οιν", "~ων";
     gen_n: derived, derived, derived;
     dat_m: _, derived, _;
+    dat_f: "~ῐ", _, _;
     dat_n: derived, derived, _;
-    acc_m: _, derived, _;
-    acc_f: "~δᾰ", _, _;
+    acc_m: "~ᾰ", derived, _;
+    acc_f: "~ᾰ", _, "~ᾰς";
     acc_n: _, derived, derived;
-    voc_m: "~ς", derived, derived;
-    voc_f: "~ς", _, _;
+    voc_m: _, derived, derived;
     voc_n: _, derived, derived;
+    adverb: "~ως";
     ),
     // Πλειστος: 4 words (πρωτος, πλειστος, κᾰλλῐστος, ἀγχιστος). Like Ἀρῐστος, except in 2 cells: superlative, adverb.
     declension!("πλειστος", 4, "~ος", like Ἀρῐστος;
@@ -746,11 +760,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     superlative: "~ᾰντᾰτος";
     adverb: "~ᾰνως";
     ),
-    // Βαιος: 4 words (πᾰλαιος, βαιος, ἠβαιος, πᾰνημερῐος). Like Λᾰμπρος2, except in 5 cells: dat_f du, dat_n pl, acc_f du, voc_f du, voc_f pl.
+    // Βαιος: 4 words (πᾰλαιος, βαιος, ἠβαιος, πᾰνημερῐος). Like Λᾰμπρος2, except in 4 cells: dat_f du, acc_f du, voc_f du, voc_f pl.
     declension!("βαιος", 4, "~ος", like Λᾰμπρος2;
     stem adjective_nom_f_sg: "~- like ὑστερος";
     dat_f: _, derived, _;
-    dat_n: _, _, derived;
     acc_f: _, derived, _;
     voc_f: _, derived, derived;
     ),
@@ -758,42 +771,37 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     declension!("θηλῠς", 4, "~ῠς", like Τρᾱχῠς;
     nom_n: _, _, "~η|~εᾰ";
     ),
-    // Μωλῠς: 4 words (νεκῠς, εὐϊχθῠς, πολῠϊχθῠς, μωλῠς). Like Τρᾱχῠς, except in 21 cells: nom_m du, nom_m pl, nom_f sg, nom_f du, nom_f pl, nom_n pl, ….
+    // Μωλῠς: 4 words (νεκῠς, εὐϊχθῠς, πολῠϊχθῠς, μωλῠς). Like Τρᾱχῠς, except in 20 cells: nom_m du, nom_m pl, nom_f sg, nom_f du, nom_f pl, nom_n pl, ….
     declension!("μωλῠς", 4, "~ῠς", like Τρᾱχῠς;
+    stem adjective_dat_pl: "~ῠσῐ- like ἀτελης";
     nom_m: _, "~ῠε|~ῡ", "~ῠες|~ῡς";
     nom_f: "~ῠς", "~ῠε|~ῡ", "~ῠες|~ῡς";
     nom_n: _, _, "~ῠᾰ";
     gen_m: "~ῠος", "~ῠοιν", "~ῠων";
     gen_f: "~ῠος", "~ῠοιν", "~ῠων";
-    dat_m: "~ῠϊ|~υι", _, "~ῠσῐ|~ῠσῐν";
-    dat_f: "~ῠϊ|~υι", _, "~ῠσῐ|~ῠσῐν";
+    dat_m: "~ῠϊ|~υι", _, _;
+    dat_f: "~ῠϊ|~υι", _, _;
+    dat_n: _, _, derived;
     acc_m: _, _, "~ῡς|~ῠᾰς";
     acc_f: "~ῠν", _, "~ῡς|~ῠᾰς";
     voc_f: "~ῠ", _, _;
     adverb: "~ῠως";
     ),
+    // Δους: 4 words (δους, βῐους, δῐδους, γνους). Like Πληγεις, except in 7 cells: nom_m sg, dat_f du, dat_n pl, acc_f du, voc_m sg, voc_f du, ….
+    declension!("δους", 4, "~υς", like Πληγεις;
+    stem adjective_nom_f_sg: "~- like προσηκων";
+    stem adjective_dat_pl: "~υσ- like προσηκων";
+    nom_m: "~υς", _, _;
+    dat_f: _, derived, _;
+    dat_n: _, _, derived;
+    acc_f: _, derived, _;
+    voc_m: "~υς", _, _;
+    voc_f: _, derived, derived;
+    ),
     // Ἀπους: 4 words (πολυπους, ἀπους, χειμαρρους, δῐπους). Like Τρῐπους, except in 2 cells: acc_m sg, acc_f sg.
     declension!("ἀπους", 4, "~υς", like Τρῐπους;
     acc_m: "~υν", _, _;
     acc_f: "~υν", _, _;
-    ),
-    // Βοτηρ: 4 words (ἀρρην, βοτηρ, κᾰρτεροχειρ, ἑκτωρ). Like Εὐελπῐς, except in 25 cells: nom_m sg, nom_f sg, nom_f du, nom_f pl, nom_n du, gen_f sg, ….
-    declension!("βοτηρ", 4, "~", like Εὐελπῐς;
-    stem adjective_nom_m_du: "~- like προσηκων";
-    nom_m: "~", _, _;
-    nom_f: "~", "~ε", "~ες";
-    nom_n: _, derived, _;
-    gen_f: "~ος", "~οιν", "~ων";
-    gen_n: derived, derived, derived;
-    dat_m: _, derived, _;
-    dat_f: "~ῐ", _, _;
-    dat_n: derived, derived, _;
-    acc_m: _, derived, _;
-    acc_f: "~ᾰ", _, "~ᾰς";
-    acc_n: _, derived, derived;
-    voc_m: _, derived, derived;
-    voc_n: _, derived, derived;
-    adverb: "~ως";
     ),
     // Δεξῐος: 3 words (δεξῐος, ἀρῐστερος, φεριστος). Like Λᾰμπρος, except in 3 cells: comparative, superlative, adverb.
     declension!("δεξῐος", 3, "~ος", like Λᾰμπρος;
@@ -806,18 +814,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     nom_n: "~ο", _, _;
     adverb: "~ο";
     ),
-    // Ἀντῐπαις: 3 words (ὀκρῐς, ἀντῐπαις, ἀλκῠονῐς). Like Εὐελπῐς, except in 15 cells: nom_n du, gen_n sg, gen_n du, gen_n pl, dat_m du, dat_n sg, ….
+    // Ἀντῐπαις: 3 words (ὀκρῐς, ἀντῐπαις, ἀλκῠονῐς). Like Εὐελπῐς, except in 2 cells: acc_m sg, acc_f sg.
     declension!("ἀντῐπαις", 3, "~ς", like Εὐελπῐς;
-    stem adjective_nom_m_du: "~δ- like προσηκων";
-    nom_n: _, derived, _;
-    gen_n: derived, derived, derived;
-    dat_m: _, derived, _;
-    dat_n: derived, derived, _;
-    acc_m: _, derived, _;
+    acc_m: "~δᾰ", _, _;
     acc_f: "~δᾰ", _, _;
-    acc_n: _, derived, derived;
-    voc_m: _, derived, derived;
-    voc_n: _, derived, derived;
     ),
     // Τοιοσδε: 3 words (τοιοσδε, τοσοσδε, τηλῐκοσδε).
     declension!("τοιοσδε", 3, "~οσ~";
@@ -831,7 +831,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     acc_m: "~ον~", _, "~ουσ~";
     acc_f: "~ην~", _, "~ᾱσ~";
     ),
-    // Μωνῠξ: 3 words (μωνῠξ, γᾰμψωνῠξ, κρᾰτερωνῠξ). Like Ὁμηλῐξ, except in 25 cells: nom_f du, nom_f pl, nom_n du, gen_f sg, gen_f du, gen_f pl, ….
+    // Μωνῠξ: 3 words (μωνῠξ, γᾰμψωνῠξ, κρᾰτερωνῠξ). Like Ὁμηλῐξ, except in 26 cells: nom_f du, nom_f pl, nom_n du, gen_f sg, gen_f du, gen_f pl, ….
     declension!("μωνῠξ", 3, "~ξ", like Ὁμηλῐξ;
     stem adjective_nom_m_du: "~χ- like προσηκων";
     nom_f: _, "~χε", "~χες";
@@ -841,7 +841,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     dat_m: _, derived, _;
     dat_f: "~χῐ", _, _;
     dat_n: derived, derived, _;
-    acc_m: _, derived, _;
+    acc_m: "~χᾰ", derived, _;
     acc_f: "~χᾰ", _, "~χᾰς";
     acc_n: _, derived, derived;
     voc_m: _, derived, derived;
@@ -854,7 +854,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     declension!("νηποινος", 3, "~ος", like Ἀσημος;
     adverb: "~ον";
     ),
-    // Ἱερος: 1 words (ἱερος).
+    // Ἱερος: 1 word (ἱερος).
     declension!("ἱερος", 1, "ἱ~ος";
     nom_m: "ῐ̔~ος", "ῐ̔~ω", "ῐ̔~οι";
     nom_f: "ῐ̔~ᾱ", "ῐ̔~ᾱ", "ῐ̔~αι";
@@ -871,7 +871,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     superlative: "ῐ̔~ωτᾰτος";
     adverb: "ῐ̔~ως";
     ),
-    // Χερηα: 1 words (χερηα).
+    // Χερηα: 1 word (χερηα).
     declension!("χερηα", 1, "~ηα";
     nom_m: "~ηα", _, "~ηες";
     nom_f: _, _, "~ηες";
@@ -881,19 +881,20 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 46] = [
     acc_m: "~ηα|~εια", _, _;
     acc_f: "~ηα|~εια", _, _;
     ),
-    // Ἀειμακαριστος: 1 words (ἀειμακαριστος).
+    // Ἀειμακαριστος: 1 word (ἀειμακαριστος).
     declension!("ἀειμακαριστος", 1, "ἀ~α~α~ι~ος";
+    stem lemma: "~ᾰ~ᾰ~ῐ~- like ἀειμακαριστος";
     stem adjective_nom_f_sg: "~ᾰ~ᾰ~ῐ~- like ἀειμακαριστος";
-    nom_m: "ᾰ̓~ᾰ~ᾰ~ῐ~ος", "ᾰ̓~ᾰ~ᾰ~ῐ~ω", "ᾰ̓~ᾰ~ᾰ~ῐ~οι";
-    nom_n: "ᾰ̓~ᾰ~ᾰ~ῐ~ον", _, "ᾰ̓~ᾰ~ᾰ~ῐ~ᾰ";
+    nom_m: _, "ᾰ̓~ᾰ~ᾰ~ῐ~ω", "ᾰ̓~ᾰ~ᾰ~ῐ~οι";
+    nom_n: _, _, "ᾰ̓~ᾰ~ᾰ~ῐ~ᾰ";
     gen_m: "ᾰ̓~ᾰ~ᾰ~ῐ~ου", "ᾰ̓~ᾰ~ᾰ~ῐ~οιν", "ᾰ̓~ᾰ~ᾰ~ῐ~ων";
-    dat_m: "ᾰ̓~ᾰ~ᾰ~ῐ~ῳ", _, _;
-    dat_f: _, derived, _;
-    dat_n: _, _, derived;
-    acc_m: "ᾰ̓~ᾰ~ᾰ~ῐ~ον", _, "ᾰ̓~ᾰ~ᾰ~ῐ~ους";
+    dat_m: "ᾰ̓~ᾰ~ᾰ~ῐ~ῳ", _, "ᾰ̓~ᾰ~ᾰ~ῐ~οις";
+    dat_f: _, derived, "ᾰ̓~ᾰ~ᾰ~ῐ~αις";
+    acc_m: _, _, "ᾰ̓~ᾰ~ᾰ~ῐ~ους";
     acc_f: _, derived, _;
-    voc_m: "ᾰ̓~ᾰ~ᾰ~ῐ~ε", _, _;
+    acc_n: derived, _, _;
     voc_f: _, derived, derived;
+    voc_n: derived, _, _;
     comparative: "ᾰ̓~ᾰ~ᾰ~ῐ~οτερος";
     superlative: "ᾰ̓~ᾰ~ᾰ~ῐ~οτᾰτος";
     ),

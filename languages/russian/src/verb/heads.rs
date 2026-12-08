@@ -4,17 +4,6 @@
 
 use std::borrow::Cow;
 
-/// 11 words.
-pub(super) static HEADS: &[Cow<'static, str>] = flexion::words![
-    "ебти",
-    "лгать",
-    "нудить",
-    "оплескать",
-    "плескать",
-    "потрошить",
-    "разить",
-    "слать",
-    "стегнуть",
-    "стелиться",
-    "черкнуться",
-];
+/// 5 words.
+pub(super) static HEADS: &[Cow<'static, str>] =
+    flexion::words!["ебти", "лгать", "слать", "стегнуть", "стелиться",];

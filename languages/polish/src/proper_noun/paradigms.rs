@@ -1,8 +1,10 @@
 //! The declensions, commonest first, each named after a word that follows it.
 //!
-//! A pattern is the form with `~` where the stem goes (`~a`, `dąbrowa`: the stem and `a`). A stem in two pieces (`~ó~`, `aleksandrów`) has
+//! A pattern is the form with `~` where the stem goes (`~a`, `dąbrowa`: the stem and `a`). A stem in two pieces (`~e~`, `malec`) has
 //! letters between them that other forms may drop or change.
-//! Alternatives are separated by `|`, the usual one first. A `ˇ` ends
+//! Alternatives are separated by `|`, the usual one first. A capital (`I`)
+//! is a class letter: a harmony law in `laws.rs` writes it, by the
+//! letter before it. A `ˇ` ends
 //! the patterns of a declension whose stems alternate: the laws in `laws.rs`
 //! for alternating stems change them (`~ˇ`: `melchizedek`).
 
@@ -12,7 +14,7 @@ use flexion::Paradigm;
 /// the lemma's pattern, its words' inherent features (if they share them),
 /// the declension it is like (if any), the stem slots it states with a stem and an
 /// ending table
-/// (`stem lemma: \"~- like zachariasz\"`: the slot's cells are `zachariasz`'s table's patterns
+/// (`stem gen_sg: \"~- like zachariasz\"`: the slot's cells are `zachariasz`'s table's patterns
 /// with `~` for their `~`) (see `stems.rs`), then a row of patterns per line
 /// (`derived`: the form comes from another cell's, see `relations.rs`; `_`,
 /// or a row left out: the form is its stem slot's, or the declension's it is
@@ -26,7 +28,7 @@ use flexion::Paradigm;
 /// `voc` (sg, pl)
 macro_rules! declension {
     ($name:literal, $words:literal, $lemma:literal $(, [$($f:ident: $v:ident),*])? $(, like $parent:ident $(as $view:ident)? $(with $affix:literal $(, $other:literal after $letters:literal)?)?)?;
-     $(stem lemma: $s0:tt;)?
+     $(stem nom_sg: $s0:tt;)?
      $(stem pl: $s1:tt;)?
      $(stem gen_sg: $s2:tt;)?
      $(nom: $c0:tt, $c1:tt;)?
@@ -122,232 +124,218 @@ const ACC_AS_GEN: [u16; 14] = [0, 1, 2, 3, 4, 5, 2, 3, 8, 9, 10, 11, 12, 13];
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `zachariasz`: 6,621 words.
+    /// Like `zachariasz`: 6,577 words.
     Zachariasz,
-    /// Like `dąbrowa`: 1,590 words.
+    /// Like `dąbrowa`: 1,575 words.
     Dąbrowa,
     /// Like `zełenski`: 1,212 words.
     Zełenski,
-    /// Like `melchizedek`: 508 words.
+    /// Like `melchizedek`: 571 words.
     Melchizedek,
+    /// Like `pegaz`: 516 words.
+    Pegaz,
     /// Like `grabowiecka`: 488 words.
     Grabowiecka,
-    /// Like `pegaz`: 466 words.
-    Pegaz,
     /// Like `goń`: 439 words.
     Goń,
     /// Like `wituś`: 339 words.
     Wituś,
     /// Like `filadelfia`: 314 words.
     Filadelfia,
-    /// Like `birmingham`: 295 words.
+    /// Like `birmingham`: 298 words.
     Birmingham,
-    /// Like `żubr`: 294 words.
+    /// Like `żubr`: 293 words.
     Żubr,
-    /// Like `wit`: 290 words.
+    /// Like `wit`: 281 words.
     Wit,
-    /// Like `polana`: 245 words.
+    /// Like `polana`: 246 words.
     Polana,
     /// Like `lipowiec`: 203 words.
     Lipowiec,
     /// Like `boniec`: 153 words.
     Boniec,
-    /// Like `juda`: 139 words.
+    /// Like `juda`: 144 words.
     Juda,
-    /// Like `grodzisk`: 124 words.
-    Grodzisk,
-    /// Like `aleksandrów`: 120 words.
-    Aleksandrów,
-    /// Like `góra`: 118 words.
+    /// Like `góra`: 130 words.
     Góra,
-    /// Like `natolin`: 93 words.
+    /// Like `kraków`: 116 words.
+    Kraków,
+    /// Like `natolin`: 112 words.
     Natolin,
+    /// Like `grodzisk`: 91 words.
+    Grodzisk,
     /// Like `bać`: 86 words.
     Bać,
+    /// Like `rak`: 69 words.
+    Rak,
     /// Like `bagno`: 68 words.
     Bagno,
-    /// Like `rak`: 66 words.
-    Rak,
+    /// Like `racławice`: 62 words.
+    Racławice,
     /// Like `lipiny`: 61 words.
     Lipiny,
-    /// Like `racławice`: 60 words.
-    Racławice,
     /// Like `jabłonka`: 60 words.
     Jabłonka,
     /// Like `buk`: 55 words.
     Buk,
-    /// Like `liverpool`: 52 words.
+    /// Like `mróz`: 47 words.
+    Mróz,
+    /// Like `liverpool`: 46 words.
     Liverpool,
     /// Like `horacy`: 44 words.
     Horacy,
-    /// Like `idec`: 41 words.
-    Idec,
-    /// Like `głów`: 38 words.
-    Głów,
     /// Like `depo`: 38 words.
     Depo,
-    /// Like `róg`: 36 words.
-    Róg,
-    /// Like `guzy`: 36 words.
-    Guzy,
+    /// Like `modlibóg`: 36 words.
+    Modlibóg,
     /// Like `łabędź`: 35 words.
     Łabędź,
+    /// Like `piór`: 34 words.
+    Piór,
     /// Like `września`: 33 words.
     Września,
-    /// Like `mól`: 33 words.
-    Mól,
+    /// Like `guzy`: 33 words.
+    Guzy,
     /// Like `tatary`: 32 words.
     Tatary,
-    /// Like `oleśnica`: 32 words.
-    Oleśnica,
+    /// Like `annopol`: 31 words.
+    Annopol,
     /// Like `dąbie`: 31 words.
     Dąbie,
     /// Like `kamień`: 30 words.
     Kamień,
-    /// Like `piór`: 28 words.
-    Piór,
     /// Like `kryszna`: 27 words.
     Kryszna,
     /// Like `drost`: 26 words.
     Drost,
+    /// Like `wola`: 26 words.
+    Wola,
     /// Like `leja`: 25 words.
     Leja,
     /// Like `kościuszko`: 23 words.
     Kościuszko,
+    /// Like `oleśnica`: 23 words.
+    Oleśnica,
     /// Like `bolko`: 23 words.
     Bolko,
     /// Like `tosia`: 22 words.
     Tosia,
     /// Like `biskaja`: 21 words.
     Biskaja,
+    /// Like `anula`: 21 words.
+    Anula,
     /// Like `grodzisko`: 19 words.
     Grodzisko,
     /// Like `stoczek`: 19 words.
     Stoczek,
-    /// Like `annopol`: 18 words.
-    Annopol,
     /// Like `świętokrzyskie`: 18 words.
     Świętokrzyskie,
-    /// Like `anula`: 18 words.
-    Anula,
     /// Like `wąż`: 17 words.
     Wąż,
-    /// Like `wola`: 17 words.
-    Wola,
+    /// Like `liberec`: 17 words.
+    Liberec,
+    /// Like `malec`: 17 words.
+    Malec,
     /// Like `pcim`: 16 words.
     Pcim,
-    /// Like `malec`: 16 words.
-    Malec,
-    /// Like `wsół`: 15 words.
-    Wsół,
     /// Like `wesoła`: 15 words.
     Wesoła,
+    /// Like `głód`: 15 words.
+    Głód,
+    /// Like `ostrowiec`: 15 words.
+    Ostrowiec,
     /// Like `magda`: 14 words.
     Magda,
-    /// Like `ostrowiec`: 14 words.
-    Ostrowiec,
+    /// Like `knefel`: 14 words.
+    Knefel,
     /// Like `naaman`: 14 words.
     Naaman,
-    /// Like `obed`: 11 words.
-    Obed,
     /// Like `powązki`: 11 words.
     Powązki,
-    /// Like `głód`: 11 words.
-    Głód,
+    /// Like `wyszogród`: 11 words.
+    Wyszogród,
+    /// Like `obed`: 10 words.
+    Obed,
     /// Like `noe`: 10 words.
     Noe,
-    /// Like `apacz`: 10 words.
-    Apacz,
-    /// Like `wyszogród`: 10 words.
-    Wyszogród,
     /// Like `tola`: 10 words.
     Tola,
-    /// Like `knefel`: 10 words.
-    Knefel,
+    /// Like `apacz`: 10 words.
+    Apacz,
     /// Like `piaseczno`: 10 words.
     Piaseczno,
-    /// Like `liberec`: 9 words.
-    Liberec,
+    /// Like `aleksandrów`: 10 words.
+    Aleksandrów,
     /// Like `ania`: 9 words.
     Ania,
     /// Like `lewi`: 8 words.
     Lewi,
     /// Like `bugiel`: 8 words.
     Bugiel,
-    /// Like `pompeje`: 7 words.
-    Pompeje,
+    /// Like `sokół`: 8 words.
+    Sokół,
+    /// Like `wsół`: 7 words.
+    Wsół,
     /// Like `stasiek`: 7 words.
     Stasiek,
-    /// Like `cpn`: 7 words.
-    Cpn,
     /// Like `koziec`: 7 words.
     Koziec,
-    /// Like `zwierzyniec`: 7 words.
-    Zwierzyniec,
     /// Like `aśka`: 7 words.
     Aśka,
+    /// Like `pompeje`: 7 words.
+    Pompeje,
+    /// Like `cpn`: 7 words.
+    Cpn,
     /// Like `błonie`: 7 words.
     Błonie,
-    /// Like `japet`: 7 words.
-    Japet,
+    /// Like `zwierzyniec`: 7 words.
+    Zwierzyniec,
+    /// Like `głów`: 7 words.
+    Głów,
+    /// Like `indie`: 6 words.
+    Indie,
     /// Like `szerlok`: 6 words.
     Szerlok,
-    /// Like `aleksander`: 6 words.
-    Aleksander,
-    /// Like `triest`: 6 words.
-    Triest,
-    /// Like `grójec`: 6 words.
-    Grójec,
+    /// Like `japet`: 6 words.
+    Japet,
+    /// Like `idec`: 6 words.
+    Idec,
     /// Like `bydgoszcz`: 6 words.
     Bydgoszcz,
-    /// Like `śnieżka`: 5 words.
-    Śnieżka,
-    /// Like `rudy`: 5 words.
-    Rudy,
-    /// Like `myślibórz`: 5 words.
-    Myślibórz,
-    /// Like `ali`: 5 words.
-    Ali,
-    /// Like `indie`: 5 words.
-    Indie,
     /// Like `tadeusz`: 5 words.
     Tadeusz,
+    /// Like `stary`: 5 words.
+    Stary,
+    /// Like `cały`: 5 words.
+    Cały,
+    /// Like `ali`: 5 words.
+    Ali,
     /// Like `stambuł`: 5 words.
     Stambuł,
+    /// Like `jacuś`: 5 words.
+    Jacuś,
     /// Like `woźniki`: 5 words.
     Woźniki,
     /// Like `biniek`: 5 words.
     Biniek,
-    /// Like `stary`: 5 words.
-    Stary,
-    /// Like `wywrót`: 5 words.
-    Wywrót,
-    /// Like `jacuś`: 5 words.
-    Jacuś,
-    /// Like `kokot`: 5 words.
-    Kokot,
-    /// Like `gąsiorów`: 5 words.
-    Gąsiorów,
-    /// Like `lipnica`: 5 words.
-    Lipnica,
-    /// Like `fiszer`: 4 words.
-    Fiszer,
-    /// Like `prypeć`: 4 words.
-    Prypeć,
+    /// Like `triest`: 5 words.
+    Triest,
     /// Like `józia`: 4 words.
     Józia,
     /// Like `witek`: 4 words.
     Witek,
     /// Like `nykiel`: 4 words.
     Nykiel,
+    /// Like `fiszer`: 4 words.
+    Fiszer,
+    /// Like `szaweł`: 4 words.
+    Szaweł,
+    /// Like `prypeć`: 4 words.
+    Prypeć,
     /// Like `kieś`: 4 words.
     Kieś,
     /// Like `borki`: 4 words.
     Borki,
-    /// Like `szaweł`: 4 words.
-    Szaweł,
-    /// Like `drozd`: 4 words.
-    Drozd,
     /// Like `borek`: 4 words.
     Borek,
     /// Like `becia`: 4 words.
@@ -356,18 +344,12 @@ pub enum Declension {
     Estera,
     /// Like `maryja`: 4 words.
     Maryja,
-    /// Like `landau`: 3 words.
-    Landau,
     /// Like `iwo`: 3 words.
     Iwo,
     /// Like `węgry`: 3 words.
     Węgry,
     /// Like `ariel`: 3 words.
     Ariel,
-    /// Like `idzi`: 3 words.
-    Idzi,
-    /// Like `puchacze`: 3 words.
-    Puchacze,
     /// Like `bysiec`: 3 words.
     Bysiec,
     /// Like `jawor`: 3 words.
@@ -380,33 +362,41 @@ pub enum Declension {
     Jagiełło,
     /// Like `kiec`: 3 words.
     Kiec,
-    /// Like `prl`: 3 words.
-    Prl,
+    /// Like `barycza`: 3 words.
+    Barycza,
     /// Like `natalli`: 3 words.
     Natalli,
     /// Like `dauha`: 3 words.
     Dauha,
-    /// Like `cło`: 3 words.
-    Cło,
+    /// Like `idzi`: 3 words.
+    Idzi,
+    /// Like `prl`: 3 words.
+    Prl,
     /// Like `iruś`: 3 words.
     Iruś,
-    /// Like `bbwr`: 3 words.
-    Bbwr,
+    /// Like `gąsiorów`: 3 words.
+    Gąsiorów,
+    /// Like `cło`: 3 words.
+    Cło,
+    /// Like `hur`: 3 words.
+    Hur,
     /// Like `guzda`: 3 words.
     Guzda,
+    /// Like `kuty`: 3 words.
+    Kuty,
     /// Like `świder`: 3 words.
     Świder,
 }
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 137] = [
+    pub const ALL: [Declension; 131] = [
         Declension::Zachariasz,
         Declension::Dąbrowa,
         Declension::Zełenski,
         Declension::Melchizedek,
-        Declension::Grabowiecka,
         Declension::Pegaz,
+        Declension::Grabowiecka,
         Declension::Goń,
         Declension::Wituś,
         Declension::Filadelfia,
@@ -417,126 +407,120 @@ impl Declension {
         Declension::Lipowiec,
         Declension::Boniec,
         Declension::Juda,
-        Declension::Grodzisk,
-        Declension::Aleksandrów,
         Declension::Góra,
+        Declension::Kraków,
         Declension::Natolin,
+        Declension::Grodzisk,
         Declension::Bać,
-        Declension::Bagno,
         Declension::Rak,
-        Declension::Lipiny,
+        Declension::Bagno,
         Declension::Racławice,
+        Declension::Lipiny,
         Declension::Jabłonka,
         Declension::Buk,
+        Declension::Mróz,
         Declension::Liverpool,
         Declension::Horacy,
-        Declension::Idec,
-        Declension::Głów,
         Declension::Depo,
-        Declension::Róg,
-        Declension::Guzy,
+        Declension::Modlibóg,
         Declension::Łabędź,
+        Declension::Piór,
         Declension::Września,
-        Declension::Mól,
+        Declension::Guzy,
         Declension::Tatary,
-        Declension::Oleśnica,
+        Declension::Annopol,
         Declension::Dąbie,
         Declension::Kamień,
-        Declension::Piór,
         Declension::Kryszna,
         Declension::Drost,
+        Declension::Wola,
         Declension::Leja,
         Declension::Kościuszko,
+        Declension::Oleśnica,
         Declension::Bolko,
         Declension::Tosia,
         Declension::Biskaja,
+        Declension::Anula,
         Declension::Grodzisko,
         Declension::Stoczek,
-        Declension::Annopol,
         Declension::Świętokrzyskie,
-        Declension::Anula,
         Declension::Wąż,
-        Declension::Wola,
-        Declension::Pcim,
-        Declension::Malec,
-        Declension::Wsół,
-        Declension::Wesoła,
-        Declension::Magda,
-        Declension::Ostrowiec,
-        Declension::Naaman,
-        Declension::Obed,
-        Declension::Powązki,
-        Declension::Głód,
-        Declension::Noe,
-        Declension::Apacz,
-        Declension::Wyszogród,
-        Declension::Tola,
-        Declension::Knefel,
-        Declension::Piaseczno,
         Declension::Liberec,
+        Declension::Malec,
+        Declension::Pcim,
+        Declension::Wesoła,
+        Declension::Głód,
+        Declension::Ostrowiec,
+        Declension::Magda,
+        Declension::Knefel,
+        Declension::Naaman,
+        Declension::Powązki,
+        Declension::Wyszogród,
+        Declension::Obed,
+        Declension::Noe,
+        Declension::Tola,
+        Declension::Apacz,
+        Declension::Piaseczno,
+        Declension::Aleksandrów,
         Declension::Ania,
         Declension::Lewi,
         Declension::Bugiel,
-        Declension::Pompeje,
+        Declension::Sokół,
+        Declension::Wsół,
         Declension::Stasiek,
-        Declension::Cpn,
         Declension::Koziec,
-        Declension::Zwierzyniec,
         Declension::Aśka,
+        Declension::Pompeje,
+        Declension::Cpn,
         Declension::Błonie,
-        Declension::Japet,
-        Declension::Szerlok,
-        Declension::Aleksander,
-        Declension::Triest,
-        Declension::Grójec,
-        Declension::Bydgoszcz,
-        Declension::Śnieżka,
-        Declension::Rudy,
-        Declension::Myślibórz,
-        Declension::Ali,
+        Declension::Zwierzyniec,
+        Declension::Głów,
         Declension::Indie,
+        Declension::Szerlok,
+        Declension::Japet,
+        Declension::Idec,
+        Declension::Bydgoszcz,
         Declension::Tadeusz,
+        Declension::Stary,
+        Declension::Cały,
+        Declension::Ali,
         Declension::Stambuł,
+        Declension::Jacuś,
         Declension::Woźniki,
         Declension::Biniek,
-        Declension::Stary,
-        Declension::Wywrót,
-        Declension::Jacuś,
-        Declension::Kokot,
-        Declension::Gąsiorów,
-        Declension::Lipnica,
-        Declension::Fiszer,
-        Declension::Prypeć,
+        Declension::Triest,
         Declension::Józia,
         Declension::Witek,
         Declension::Nykiel,
+        Declension::Fiszer,
+        Declension::Szaweł,
+        Declension::Prypeć,
         Declension::Kieś,
         Declension::Borki,
-        Declension::Szaweł,
-        Declension::Drozd,
         Declension::Borek,
         Declension::Becia,
         Declension::Estera,
         Declension::Maryja,
-        Declension::Landau,
         Declension::Iwo,
         Declension::Węgry,
         Declension::Ariel,
-        Declension::Idzi,
-        Declension::Puchacze,
         Declension::Bysiec,
         Declension::Jawor,
         Declension::Azor,
         Declension::Wlazło,
         Declension::Jagiełło,
         Declension::Kiec,
-        Declension::Prl,
+        Declension::Barycza,
         Declension::Natalli,
         Declension::Dauha,
-        Declension::Cło,
+        Declension::Idzi,
+        Declension::Prl,
         Declension::Iruś,
-        Declension::Bbwr,
+        Declension::Gąsiorów,
+        Declension::Cło,
+        Declension::Hur,
         Declension::Guzda,
+        Declension::Kuty,
         Declension::Świder,
     ];
 
@@ -555,26 +539,29 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 137] = [
-    // Zachariasz: 6,621 words (achilles, czech, daniel, allah, zeus, adonis).
-    declension!("zachariasz", 6621, "~", [gender: MasculinePersonal];
-    stem lemma: "~- like zachariasz";
+pub(super) static DECLENSIONS: [Paradigm<'static>; 131] = [
+    // Zachariasz: 6,577 words (achilles, czech, daniel, allah, zeus, adonis).
+    declension!("zachariasz", 6577, "~", [gender: MasculinePersonal];
     stem gen_sg: "~- like zachariasz";
-    nom: _, "~owie";
+    nom: "~", "~owie";
     ),
-    // Dąbrowa: 1,590 words (angola, malta, panama, uganda, abdera, manitoba). Like Zachariasz.
-    declension!("dąbrowa", 1590, "~a", like Zachariasz;
-    stem lemma: "~- like dąbrowa";
+    // Dąbrowa: 1,575 words (angola, malta, panama, uganda, abdera, manitoba). Like Zachariasz, except in 1 cell: nom sg.
+    declension!("dąbrowa", 1575, "~a", like Zachariasz;
     stem gen_sg: "~- like dąbrowa";
+    nom: "~a", _;
     ),
     // Zełenski: 1,212 words (wierzbowski, loki, kowalski, zamojski, owczarkowski, wiśniewski).
     declension!("zełenski", 1212, "~ki", [gender: MasculinePersonal];
     stem gen_sg: "~ki- like zełenski";
     nom: "~ki", "~cy";
-    acc: "~kiego", _;
     ),
-    // Melchizedek: 508 words (melchizedek, marek, janek, radek, strzelec, jacek). Like Zachariasz with `ˇ` after each pattern.
-    declension!("melchizedek", 508, "~ˇ", [gender: MasculinePersonal], like Zachariasz with "ˇ";
+    // Melchizedek: 571 words (melchizedek, marek, janek, radek, strzelec, jacek). Like Zachariasz with `ˇ` after each pattern.
+    declension!("melchizedek", 571, "~ˇ", [gender: MasculinePersonal], like Zachariasz with "ˇ";
+    ),
+    // Pegaz: 516 words (fabian, edward, darwin, leon, milan, jan). Like Zachariasz, except in 2 cells: loc sg, voc sg.
+    declension!("pegaz", 516, "~", [gender: MasculinePersonal], like Zachariasz;
+    loc: "~ie", _;
+    voc: "~ie", _;
     ),
     // Grabowiecka: 488 words (kowalska, wiśniewska, racka, rzeczpospolita, wróblewska, szymańska).
     declension!("grabowiecka", 488, "~a", [gender: Feminine];
@@ -586,23 +573,17 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 137] = [
     loc: "~iej", "~ich";
     voc: "~a", _;
     ),
-    // Pegaz: 466 words (fabian, edward, darwin, leon, milan, jan). Like Zachariasz.
-    declension!("pegaz", 466, "~", [gender: MasculinePersonal], like Zachariasz;
-    stem gen_sg: "~- like pegaz";
-    ),
     // Goń: 439 words (gwiazdoń, dereń, jeleń, cichoń, szerszeń, korzeń).
     declension!("goń", 439, "~ń", [gender: MasculinePersonal];
-    stem gen_sg: "~ni- like zachariasz";
+    stem gen_sg: "~ni- like goń";
     nom: "~ń", "~niowie";
-    acc: "~nia", _;
     ),
     // Wituś: 339 words (łoś, adaś, kubuś, grześ, jaś, krzyś).
     declension!("wituś", 339, "~ś", [gender: MasculinePersonal];
-    stem gen_sg: "~si- like zachariasz";
+    stem gen_sg: "~si- like goń";
     nom: "~ś", "~siowie";
-    acc: "~sia", _;
     ),
-    // Filadelfia: 314 words (estonia, austria, albania, armenia, gambia, liberia). Like Dąbrowa, except in 6 cells: nom pl, gen_ sg, gen_ pl, dat sg, acc pl, loc sg.
+    // Filadelfia: 314 words (estonia, austria, albania, armenia, gambia, liberia). Like Dąbrowa, except in 6 cells: nom pl, gen sg, gen pl, dat sg, acc pl, loc sg.
     declension!("filadelfia", 314, "~a", [gender: Feminine], like Dąbrowa;
     nom: _, "~e";
     gen_: "~i", "~i";
@@ -610,72 +591,76 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 137] = [
     acc: _, "~e";
     loc: "~i", _;
     ),
-    // Birmingham: 295 words (bhutan, gabon, honduras, iran, laos, liechtenstein). Like Pegaz, except in 2 cells: nom pl, acc sg.
-    declension!("birmingham", 295, "~", [gender: MasculineInanimate], like Pegaz;
-    stem gen_sg: "~- like birmingham";
+    // Birmingham: 298 words (bhutan, gabon, honduras, iran, laos, liechtenstein). Like Pegaz, except in 4 cells: nom pl, gen sg, acc sg, acc pl.
+    declension!("birmingham", 298, "~", [gender: MasculineInanimate], like Pegaz;
     nom: _, "~y";
-    acc: "~", _;
+    gen_: "~I", _;
+    acc: "~", "~y";
     ),
-    // Żubr: 294 words (jupiter, hitler, bor, car, minotaur, singer). Like Zachariasz, except in 2 cells: loc sg, voc sg.
-    declension!("żubr", 294, "~", [gender: MasculinePersonal], like Zachariasz;
+    // Żubr: 293 words (jupiter, hitler, bor, car, minotaur, singer). Like Zachariasz, except in 2 cells: loc sg, voc sg.
+    declension!("żubr", 293, "~", [gender: MasculinePersonal], like Zachariasz;
     loc: "~ze", _;
     voc: "~ze", _;
     ),
-    // Wit: 290 words (albert, robert, herbert, gnat, gut, lot).
-    declension!("wit", 290, "~t", [gender: MasculinePersonal];
-    stem lemma: "~t- like zachariasz";
-    stem gen_sg: "~- like wit";
-    nom: _, "~towie";
+    // Wit: 281 words (albert, robert, herbert, gnat, gut, lot).
+    declension!("wit", 281, "~t", [gender: MasculinePersonal];
+    nom: "~t", "~towie";
+    gen_: "~ta", "~tów";
+    dat: "~towi", "~tom";
+    acc: "~ta", "~tów";
+    ins: "~tem", "~tami";
+    loc: "~cie", "~tach";
+    voc: "~cie", _;
     ),
-    // Polana: 245 words (botswana, ghana, rwanda, grenada, alberta, laura). Like Dąbrowa, except in 3 cells: nom pl, gen_ pl, acc pl.
-    declension!("polana", 245, "~a", [gender: Feminine], like Dąbrowa;
+    // Polana: 246 words (botswana, ghana, rwanda, grenada, alberta, laura). Like Dąbrowa, except in 3 cells: nom pl, gen pl, acc pl.
+    declension!("polana", 246, "~a", [gender: Feminine], like Dąbrowa;
     nom: _, "~y";
     gen_: _, "~";
     acc: _, "~y";
     ),
     // Lipowiec: 203 words (niemiec, krawiec, kupiec, samiec, mrowiec, borowiec).
     declension!("lipowiec", 203, "~iec", [gender: MasculinePersonal];
-    stem lemma: "~- like lipowiec";
     stem gen_sg: "~c- like lipowiec";
-    nom: _, "~cowie";
+    nom: "~iec", "~cowie";
     ),
     // Boniec: 153 words (chowaniec, marciniec, szymaniec, wawrzyniec, szafraniec, boniec).
     declension!("boniec", 153, "~niec", [gender: MasculinePersonal];
-    stem gen_sg: "~ńc- like lipowiec";
+    stem gen_sg: "~ńc- like boniec";
     nom: "~niec", "~ńcowie";
-    acc: "~ńca", _;
     ),
-    // Juda: 139 words (lusaka, polska, alaska, nebraska, dhaka, osaka). Like Dąbrowa, except in 2 cells: dat sg, loc sg.
-    declension!("juda", 139, "~a", like Dąbrowa;
+    // Juda: 144 words (lusaka, polska, alaska, nebraska, dhaka, osaka). Like Dąbrowa, except in 2 cells: dat sg, loc sg.
+    declension!("juda", 144, "~a", like Dąbrowa;
     dat: "~zie", _;
     loc: "~zie", _;
     ),
-    // Grodzisk: 124 words (johannesburg, hamburg, gdańsk, strasburg, wikisłownik, paryż). Like Zachariasz, except in 4 cells: nom pl, acc sg, acc pl, ins sg.
-    declension!("grodzisk", 124, "~", [gender: MasculineInanimate], like Zachariasz;
-    nom: _, "~i";
-    acc: "~", "~i";
-    ins: "~iem", _;
-    ),
-    // Aleksandrów: 120 words (kraków, kijów, kościół, rzeszów, tarnów, chorzów).
-    declension!("aleksandrów", 120, "~ó~", [gender: MasculineInanimate];
-    stem lemma: "~ó~- like birmingham";
-    stem gen_sg: "~o~- like aleksandrów";
-    nom: _, "~o~y";
-    ),
-    // Góra: 118 words (spica, podgorica, kambodża, legnica, wołga, norymberga). Like Dąbrowa, except in 2 cells: dat sg, loc sg.
-    declension!("góra", 118, "~a", like Dąbrowa;
+    // Góra: 130 words (spica, podgorica, kambodża, legnica, norymberga, pilica). Like Dąbrowa, except in 2 cells: dat sg, loc sg.
+    declension!("góra", 130, "~a", like Dąbrowa;
     dat: "~ze", _;
     loc: "~ze", _;
     ),
-    // Natolin: 93 words (berlin, dublin, tallinn, ursus, tetris, będzin). Like Birmingham.
-    declension!("natolin", 93, "~", [gender: MasculineInanimate], like Birmingham;
-    stem gen_sg: "~- like aleksandrów";
+    // Kraków: 116 words (kraków, kijów, kot, rzeszów, tarnów, chorzów). Like Natolin with `ˇ` after each pattern.
+    declension!("kraków", 116, "~ˇ", [gender: MasculineInanimate], like Natolin with "ˇ";
+    ),
+    // Natolin: 112 words (berlin, dublin, tallinn, ursus, będzin, szczecin). Like Birmingham, except in 1 cell: gen sg.
+    declension!("natolin", 112, "~", [gender: MasculineInanimate], like Birmingham;
+    gen_: "~a", _;
+    ),
+    // Grodzisk: 91 words (johannesburg, hamburg, gdańsk, strasburg, wikisłownik, petersburg). Like Natolin, except in 5 cells: nom pl, acc pl, ins sg, loc sg, voc sg.
+    declension!("grodzisk", 91, "~", [gender: MasculineInanimate], like Natolin;
+    nom: _, "~i";
+    acc: _, "~i";
+    ins: "~iem", _;
+    loc: "~u", _;
+    voc: "~u", _;
     ),
     // Bać: 86 words (zamość, kopeć, kuć, steć, pyć, nogieć).
     declension!("bać", 86, "~ć", [gender: MasculinePersonal];
-    stem gen_sg: "~ci- like zachariasz";
+    stem gen_sg: "~ci- like goń";
     nom: "~ć", "~ciowie";
-    acc: "~cia", _;
+    ),
+    // Rak: 69 words (balzac, oleg, habsburg, delong, hennig, kulig). Like Zachariasz, except in 1 cell: ins sg.
+    declension!("rak", 69, "~", [gender: MasculinePersonal], like Zachariasz;
+    ins: "~iem", _;
     ),
     // Bagno: 68 words (brno, gestapo, kosowo, wilno, berno, sarajewo). Like Annopol with `` after each pattern (`o` after ~), except in 3 cells: dat sg, loc sg, voc sg.
     declension!("bagno", 68, "~o", [gender: Neuter], like Annopol with "", "o" after "~";
@@ -683,115 +668,95 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 137] = [
     loc: "~ie", _;
     voc: "~o", _;
     ),
-    // Rak: 66 words (balzac, oleg, habsburg, delong, śnieg, maciąg). Like Zachariasz.
-    declension!("rak", 66, "~", [gender: MasculinePersonal], like Zachariasz;
-    stem gen_sg: "~- like rak";
-    ),
-    // Lipiny: 61 words (włochy, czechy, chiny, alpy, tatry, karpaty). Like Polana, except in 7 cells: nom sg, gen_ sg, dat sg, acc sg, ins sg, loc sg, ….
-    declension!("lipiny", 61, "~y", like Polana;
-    nom: "~y", _;
-    gen_: derived, _;
-    dat: derived, _;
-    acc: derived, _;
-    ins: derived, _;
-    loc: derived, _;
-    voc: derived, _;
-    ),
-    // Racławice: 60 words (katowice, kielce, gliwice, łużyce, police, pardubice). Like Lipiny, except in 3 cells: nom sg, nom pl, acc pl.
-    declension!("racławice", 60, "~e", like Lipiny;
+    // Racławice: 62 words (katowice, kielce, gliwice, łużyce, police, pardubice).
+    declension!("racławice", 62, "~e";
     nom: "~e", "~e";
+    gen_: _, "~";
+    dat: _, "~om";
     acc: _, "~e";
+    ins: _, "~ami";
+    loc: _, "~ach";
+    ),
+    // Lipiny: 61 words (włochy, czechy, chiny, alpy, tatry, karpaty). Like Racławice, except in 3 cells: nom sg, nom pl, acc pl.
+    declension!("lipiny", 61, "~y", like Racławice;
+    nom: "~y", "~y";
+    acc: _, "~y";
     ),
     // Jabłonka: 60 words (blanka, danka, bianka, anka, agnieszka, franciszka).
     declension!("jabłonka", 60, "~ka", [gender: Feminine];
-    stem lemma: "~k- like dąbrowa";
-    nom: _, "~ki";
+    nom: "~ka", "~ki";
     gen_: "~ki", "~ek";
     dat: "~ce", "~kom";
-    acc: _, "~ki";
+    acc: "~kę", "~ki";
     ins: "~ką", "~kami";
     loc: "~ce", "~kach";
     voc: "~ko", _;
     ),
-    // Buk: 55 words (quebec, bangkok, salzburg, reykjavik, reykjavík, irak). Like Grodzisk, except in 6 cells: nom pl, gen_ pl, dat pl, acc pl, ins pl, loc pl.
+    // Buk: 55 words (quebec, bangkok, salzburg, reykjavik, reykjavík, irak). Like Grodzisk, except in 7 cells: nom pl, gen sg, gen pl, dat pl, acc pl, ins pl, ….
     declension!("buk", 55, "~", [gender: MasculineInanimate], like Grodzisk;
-    stem gen_sg: "~- like buk";
     nom: _, derived;
-    gen_: _, derived;
+    gen_: "~u", derived;
     dat: _, derived;
     acc: _, derived;
     ins: _, derived;
     loc: _, derived;
     ),
-    // Liverpool: 52 words (nepal, senegal, montreal, kabul, liverpool, tanach). Like Zachariasz, except in 5 cells: nom pl, gen_ sg, gen_ pl, acc sg, acc pl.
-    declension!("liverpool", 52, "~", [gender: MasculineInanimate], like Zachariasz;
+    // Mróz: 47 words (mróz, porzybót, szymków, parzybót, rzeszót, zamróz). Like Pegaz with `ˇ` after each pattern.
+    declension!("mróz", 47, "~ˇ", [gender: MasculinePersonal], like Pegaz with "ˇ";
+    ),
+    // Liverpool: 46 words (nepal, senegal, montreal, kabul, liverpool, tanach). Like Zachariasz, except in 5 cells: nom pl, gen sg, gen pl, acc sg, acc pl.
+    declension!("liverpool", 46, "~", [gender: MasculineInanimate], like Zachariasz;
     nom: _, "~e";
-    gen_: "~u", "~i";
+    gen_: "~I", "~i";
     acc: "~", "~e";
     ),
     // Horacy: 44 words (hilary, merkury, jerzy, grozny, ksawery, maurycy).
     declension!("horacy", 44, "~y", [gender: MasculinePersonal];
+    stem gen_sg: "~- like horacy";
     nom: "~y", "~owie";
-    gen_: "~ego", "~ych";
-    dat: "~emu", "~ym";
-    acc: "~ego", "~ych";
-    ins: "~ym", "~ymi";
-    loc: "~ym", "~ych";
-    voc: "~y", _;
     ),
-    // Idec: 41 words (vogel, nobel, riedel, hegel, fogel, wróbel).
-    declension!("idec", 41, "~e~", [gender: MasculinePersonal];
-    stem gen_sg: "~~- like zachariasz";
-    nom: "~e~", "~~owie";
-    acc: "~~a", _;
-    ),
-    // Głów: 38 words (mróz, mosór, szymków, zamróz, tomków, głów). Like Aleksandrów, except in 1 cell: nom pl.
-    declension!("głów", 38, "~ó~", [gender: MasculinePersonal], like Aleksandrów as ACC_AS_GEN;
-    nom: _, "~o~owie";
-    ),
-    // Depo: 38 words (ziobro, nabagło, namysło, czuryło, wojdyło, wojtyło). Like Dąbrowa.
+    // Depo: 38 words (ziobro, nabagło, namysło, czuryło, wojdyło, wojtyło). Like Dąbrowa, except in 1 cell: nom sg.
     declension!("depo", 38, "~o", [gender: MasculinePersonal], like Dąbrowa;
-    stem lemma: "~- like szczerbo";
+    nom: "~o", _;
     ),
-    // Róg: 36 words (bóg, modlibóg, koziróg, jamróg, barłóg, zbróg). Like Głów.
-    declension!("róg", 36, "~ó~", [gender: MasculinePersonal], like Głów;
-    stem gen_sg: "~o~- like rak";
-    ),
-    // Guzy: 36 words (rudy, konieczny, chudy, zimny, tłusty, kościelny). Like Horacy, except in 1 cell: nom pl.
-    declension!("guzy", 36, "~y", [gender: MasculinePersonal], like Horacy;
-    nom: _, "~i";
+    // Modlibóg: 36 words (bóg, modlibóg, koziróg, jamróg, barłóg, zbróg). Like Rak with `ˇ` after each pattern.
+    declension!("modlibóg", 36, "~ˇ", [gender: MasculinePersonal], like Rak with "ˇ";
     ),
     // Łabędź: 35 words (łabędź, niedźwiedź, żołądź, wlaź, śliź, paź).
     declension!("łabędź", 35, "~ź", [gender: MasculinePersonal];
-    stem gen_sg: "~zi- like zachariasz";
+    stem gen_sg: "~zi- like goń";
     nom: "~ź", "~ziowie";
-    acc: "~zia", _;
     ),
-    // Września: 33 words (praia, ziemia, gdynia, bośnia, bogatynia, rędzia). Like Dąbrowa, except in 3 cells: gen_ sg, dat sg, loc sg.
+    // Piór: 34 words (aleksander, zoroaster, sylwester, luter, szczypiór, stompór). Like Żubr with `ˇ` after each pattern.
+    declension!("piór", 34, "~ˇ", [gender: MasculinePersonal], like Żubr with "ˇ";
+    ),
+    // Września: 33 words (praia, ziemia, gdynia, bośnia, bogatynia, rędzia). Like Dąbrowa, except in 3 cells: gen sg, dat sg, loc sg.
     declension!("września", 33, "~a", like Dąbrowa;
     gen_: "~", _;
     dat: "~", _;
     loc: "~", _;
     ),
-    // Mól: 33 words (soból, zagój, zagól, kozdrój, niestrój, rogóż). Like Róg.
-    declension!("mól", 33, "~ó~", [gender: MasculinePersonal], like Róg;
-    stem gen_sg: "~o~- like zachariasz";
+    // Guzy: 33 words (rudy, konieczny, chudy, zimny, tłusty, kościelny). Like Horacy, except in 1 cell: nom pl.
+    declension!("guzy", 33, "~y", [gender: MasculinePersonal], like Horacy;
+    nom: _, "~i";
     ),
-    // Tatary: 32 words (andy, bahamy, falklandy, sudety, malediwy, tychy). Like Lipiny, except in 1 cell: gen_ pl.
+    // Tatary: 32 words (andy, bahamy, falklandy, sudety, malediwy, tychy). Like Lipiny, except in 1 cell: gen pl.
     declension!("tatary", 32, "~y", [gender: MasculineInanimate], like Lipiny;
     gen_: _, "~ów";
     ),
-    // Oleśnica: 32 words (kulesza, malesza, kieca, małysza, rząca, kościesza). Like Dąbrowa, except in 2 cells: dat sg, loc sg.
-    declension!("oleśnica", 32, "~a", like Dąbrowa;
-    dat: "~y", _;
-    loc: "~y", _;
+    // Annopol: 31 words (paryż, izrael, kreml, konstantynopol, wałbrzych, grudziądz). Like Buk, except in 4 cells: gen sg, ins sg, loc sg, voc sg.
+    declension!("annopol", 31, "~", [gender: MasculineInanimate], like Buk;
+    gen_: "~a", _;
+    ins: "~em", _;
+    loc: "~I", _;
+    voc: "~I", _;
     ),
     // Dąbie: 31 words (słońce, google, naddniestrze, zabrze, opole, skopie). Like Annopol with `` after each pattern (`e` after ~), except in 2 cells: dat sg, voc sg.
     declension!("dąbie", 31, "~e", [gender: Neuter], like Annopol with "", "e" after "~";
-    dat: "~u", _;
+    dat: "~I", _;
     voc: "~e", _;
     ),
-    // Kamień: 30 words (poznań, erywań, toruń, kazań, kamień, zwoleń). Like Goń, except in 7 cells: nom pl, gen_ pl, dat pl, acc sg, acc pl, ins pl, ….
+    // Kamień: 30 words (poznań, erywań, toruń, kazań, kamień, zwoleń). Like Goń, except in 7 cells: nom pl, gen pl, dat pl, acc sg, acc pl, ins pl, ….
     declension!("kamień", 30, "~ń", [gender: MasculineInanimate], like Goń;
     nom: _, derived;
     gen_: _, derived;
@@ -800,61 +765,67 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 137] = [
     ins: _, derived;
     loc: _, derived;
     ),
-    // Piór: 28 words (szczypiór, stompór, stąpór, topór, wiór, pagór). Like Głów, except in 2 cells: loc sg, voc sg.
-    declension!("piór", 28, "~ó~", [gender: MasculinePersonal], like Głów;
-    loc: "~o~ze", _;
-    voc: "~o~ze", _;
-    ),
     // Kryszna: 27 words (westa, basta, starosta, kapusta, chrapusta, bembnista). Like Dąbrowa with `ˇ` after each pattern.
     declension!("kryszna", 27, "~aˇ", like Dąbrowa with "ˇ";
     ),
     // Drost: 26 words (ernest, august, drost, chwast, świst, miensopust).
     declension!("drost", 26, "~st", [gender: MasculinePersonal];
-    stem lemma: "~st- like zachariasz";
-    nom: _, "~stowie";
+    nom: "~st", "~stowie";
     gen_: "~sta", "~stów";
-    dat: "~stowi", "~stom";
-    acc: _, "~stów";
+    dat: "~stowI", "~stom";
+    acc: "~sta", "~stów";
     ins: "~stem", "~stami";
     loc: "~ście", "~stach";
     voc: "~ście", _;
     ),
+    // Wola: 26 words (toskania, zorza, bitynia, kania, kulesza, głowania). Like Dąbrowa, except in 3 cells: gen sg, dat sg, loc sg.
+    declension!("wola", 26, "~a", like Dąbrowa;
+    gen_: "~i", _;
+    dat: "~i", _;
+    loc: "~i", _;
+    ),
     // Leja: 25 words (freja, adygeja, leja, deja, śmieja, smieja). Like Września with `ˇ` after each pattern (`iˇ` after ~).
     declension!("leja", 25, "~aˇ", like Września with "ˇ", "iˇ" after "~";
     ),
-    // Kościuszko: 23 words (legutko, adaśko, szyszko, żelazko, kołodko, pietraszko). Like Jabłonka, except in 3 cells: nom pl, gen_ pl, acc pl.
+    // Kościuszko: 23 words (legutko, adaśko, szyszko, żelazko, kołodko, pietraszko). Like Jabłonka, except in 4 cells: nom sg, nom pl, gen pl, acc pl.
     declension!("kościuszko", 23, "~ko", [gender: MasculinePersonal], like Jabłonka;
-    stem lemma: "~k- like szczerbo";
-    nom: _, "~kowie";
+    nom: "~ko", "~kowie";
     gen_: _, "~ków";
     acc: _, "~ków";
+    ),
+    // Oleśnica: 23 words (kieca, rząca, rzońca, grzeca, gaca, nieróbca). Like Dąbrowa, except in 2 cells: dat sg, loc sg.
+    declension!("oleśnica", 23, "~a", like Dąbrowa;
+    dat: "~y", _;
+    loc: "~y", _;
     ),
     // Bolko: 23 words (romeo, apollo, janko, mieszko, łemko, stanko). Like Zachariasz with `` after each pattern (`o` after ~).
     declension!("bolko", 23, "~o", [gender: MasculinePersonal], like Zachariasz with "", "o" after "~";
     ),
     // Tosia: 22 words (asia, basia, agusia, gosia, małgosia, joasia).
     declension!("tosia", 22, "~sia", [gender: Feminine];
-    stem lemma: "~si- like dąbrowa";
-    nom: _, "~sie";
+    nom: "~sia", "~sie";
     gen_: "~si", "~ś";
     dat: "~si", "~siom";
-    acc: _, "~sie";
+    acc: "~się", "~sie";
     ins: "~sią", "~siami";
     loc: "~si", "~siach";
-    voc: "~siu", _;
+    voc: "~siI", _;
     ),
     // Biskaja: 21 words (soja, troja, gaja, czaja, żmija, ziaja).
     declension!("biskaja", 21, "~ja";
-    stem lemma: "~j- like dąbrowa";
-    nom: _, "~jowie";
+    nom: "~ja", "~jowie";
     gen_: "~i", "~jów";
     dat: "~i", "~jom";
-    acc: _, "~jów";
+    acc: "~ję", "~jów";
     ins: "~ją", "~jami";
     loc: "~i", "~jach";
     voc: "~jo", _;
     ),
-    // Grodzisko: 19 words (kongo, maroko, portoryko, lipsko, bielsko, giżycko). Like Buk with `` after each pattern (`o` after ~), except in 3 cells: gen_ sg, dat sg, voc sg.
+    // Anula: 21 words (manila, daniela, pamela, gabriela, nikola, kamila). Like Filadelfia, except in 1 cell: gen pl.
+    declension!("anula", 21, "~a", [gender: Feminine], like Filadelfia;
+    gen_: _, "~";
+    ),
+    // Grodzisko: 19 words (kongo, maroko, portoryko, lipsko, bielsko, giżycko). Like Buk with `` after each pattern (`o` after ~), except in 3 cells: gen sg, dat sg, voc sg.
     declension!("grodzisko", 19, "~o", [gender: Neuter], like Buk with "", "o" after "~";
     gen_: "~a", _;
     dat: "~u", _;
@@ -863,68 +834,64 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 137] = [
     // Stoczek: 19 words (turek, włocławek, targówek, zbyszek, lądek, ozimek). Like Grodzisk with `ˇ` after each pattern.
     declension!("stoczek", 19, "~ˇ", like Grodzisk with "ˇ";
     ),
-    // Annopol: 18 words (izrael, kreml, konstantynopol, wałbrzych, czarnobyl, graal). Like Buk.
-    declension!("annopol", 18, "~", [gender: MasculineInanimate], like Buk;
-    stem gen_sg: "~- like kamień";
-    ),
     // Świętokrzyskie: 18 words (stare, komory, zakopane, świętokrzyskie, równe, ateneum). Like Buk.
     declension!("świętokrzyskie", 18, "~", like Buk;
     stem gen_sg: "~- like świętokrzyskie";
     ),
-    // Anula: 18 words (manila, daniela, pamela, gabriela, nikola, kamila). Like Filadelfia, except in 1 cell: gen_ pl.
-    declension!("anula", 18, "~a", [gender: Feminine], like Filadelfia;
-    gen_: _, "~";
-    ),
-    // Wąż: 17 words (gabriel, anatol, wikłacz, babicz, motyl, wąż). Like Zachariasz, except in 2 cells: gen_ pl, acc pl.
+    // Wąż: 17 words (gabriel, anatol, wikłacz, babicz, motyl, wąż). Like Zachariasz, except in 2 cells: gen pl, acc pl.
     declension!("wąż", 17, "~", [gender: MasculinePersonal], like Zachariasz;
     gen_: _, "~y";
     acc: _, "~y";
     ),
-    // Wola: 17 words (toskania, zorza, bitynia, kania, głowania, matynia). Like Dąbrowa, except in 3 cells: gen_ sg, dat sg, loc sg.
-    declension!("wola", 17, "~a", like Dąbrowa;
-    gen_: "~i", _;
-    dat: "~i", _;
-    loc: "~i", _;
+    // Liberec: 17 words (liberec, homel, dunajec, zgorzelec, racibórz, mielec). Like Annopol with `ˇ` after each pattern.
+    declension!("liberec", 17, "~ˇ", [gender: MasculineInanimate], like Annopol with "ˇ";
     ),
-    // Pcim: 16 words (wrocław, zagrzeb, radom, bytom, oświęcim, jarząb). Like Buk.
+    // Malec: 17 words (niger, lew, niemen, malec, michalec, pawelec).
+    declension!("malec", 17, "~e~";
+    stem gen_sg: "~~- like malec";
+    nom: "~e~", "~~owie";
+    ),
+    // Pcim: 16 words (wrocław, zagrzeb, radom, bytom, oświęcim, jarząb). Like Buk, except in 4 cells: gen sg, dat sg, loc sg, voc sg.
     declension!("pcim", 16, "~", like Buk;
-    stem gen_sg: "~i- like kamień";
-    ),
-    // Malec: 16 words (niger, malec, michalec, pawelec, kawalec, wujec). Like Idec.
-    declension!("malec", 16, "~e~", like Idec;
-    stem gen_sg: "~~- like lipowiec";
-    ),
-    // Wsół: 15 words (sokół, popiół, bawół, suchodół, sudół, gocół).
-    declension!("wsół", 15, "~ół";
-    stem gen_sg: "~o- like wsół";
-    nom: "~ół", "~ołowie";
-    acc: "~oła", _;
+    gen_: "~ia", _;
+    dat: "~iowi", _;
+    loc: "~iI", _;
+    voc: "~iI", _;
     ),
     // Wesoła: 15 words (szczęsna, wolna, górna, biała, fiszerowa, dubna).
     declension!("wesoła", 15, "~a", [gender: Feminine];
-    stem gen_sg: "~- like wesoła";
     nom: "~a", "~e";
-    acc: "~ą", _;
+    gen_: "~ej", "~ych";
+    dat: "~ej", "~ym";
+    acc: "~ą", "~e";
+    ins: "~ą", "~ymi";
+    loc: "~ej", "~ych";
+    voc: "~a", _;
+    ),
+    // Głód: 15 words (drozd, zaród, mrzygłód, pogłód, wrzód, ziemichód). Like Obed with `ˇ` after each pattern.
+    declension!("głód", 15, "~ˇ", [gender: MasculinePersonal], like Obed with "ˇ";
+    ),
+    // Ostrowiec: 15 words (sosnowiec, królewiec, żywiec, śmigiel, drzewiec, bolesławiec). Like Malec, except in 5 cells: nom sg, nom pl, acc sg, acc pl, voc sg.
+    declension!("ostrowiec", 15, "~ie~", like Malec;
+    nom: "~ie~", "~~e";
+    acc: "~ie~", "~~e";
+    voc: "~~I", _;
     ),
     // Magda: 14 words (rebeka, monika, marika, angelika, dominika, ameryka). Like Polana, except in 2 cells: dat sg, loc sg.
     declension!("magda", 14, "~a", [gender: Feminine], like Polana;
     dat: "~zie", _;
     loc: "~zie", _;
     ),
-    // Ostrowiec: 14 words (sosnowiec, królewiec, żywiec, śmigiel, drzewiec, bolesławiec). Like Idec, except in 1 cell: nom pl.
-    declension!("ostrowiec", 14, "~ie~", [gender: MasculineInanimate], like Idec;
-    stem lemma: "~ie~- like birmingham";
-    stem gen_sg: "~~- like ostrowiec";
-    nom: _, "~~e";
+    // Knefel: 14 words (narew, skrzek, kurdziel, grądziel, grondziel, ćwiek). Like Malec, except in 4 cells: nom pl, gen pl, acc pl, voc sg.
+    declension!("knefel", 14, "~e~", like Malec;
+    nom: _, "~e~owie";
+    gen_: _, "~e~ów";
+    acc: _, "~e~ów";
+    voc: "~~I", _;
     ),
     // Naaman: 14 words (charon, alfred, bernard, enceladus, oberon, kain). Like Pegaz, except in 1 cell: nom pl.
     declension!("naaman", 14, "~", [gender: MasculinePersonal], like Pegaz;
     nom: _, "~i";
-    ),
-    // Obed: 11 words (freud, oswald, romuald, barud, marud, brud). Like Zachariasz, except in 2 cells: loc sg, voc sg.
-    declension!("obed", 11, "~", [gender: MasculinePersonal], like Zachariasz;
-    loc: "~zie", _;
-    voc: "~zie", _;
     ),
     // Powązki: 11 words (helsinki, murcki, zaduszki, ząbki, błaszki, koluszki).
     declension!("powązki", 11, "~~i", [gender: Feminine];
@@ -935,41 +902,37 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 137] = [
     ins: _, "~~ami";
     loc: _, "~~ach";
     ),
-    // Głód: 11 words (zaród, mrzygłód, pogłód, wrzód, ziemichód, głód). Like Głów, except in 2 cells: loc sg, voc sg.
-    declension!("głód", 11, "~ó~", [gender: MasculinePersonal], like Głów;
-    loc: "~o~zie", _;
-    voc: "~o~zie", _;
-    ),
-    // Noe: 10 words (dante, goethe, noe, lange, nietzsche, jozue). Like Zachariasz, except in 4 cells: gen_ sg, dat sg, loc sg, voc sg.
-    declension!("noe", 10, "~e", [gender: MasculinePersonal], like Zachariasz;
-    stem lemma: "~e- like noe";
-    gen_: "~ego", _;
-    dat: "~emu", _;
-    loc: "~em", _;
-    voc: "~e", _;
-    ),
-    // Apacz: 10 words (mateusz, judasz, arkadiusz, remigiusz, klaudiusz, apacz). Like Wąż, except in 1 cell: nom pl.
-    declension!("apacz", 10, "~", [gender: MasculinePersonal], like Wąż;
-    nom: _, "~e";
-    ),
-    // Wyszogród: 10 words (siedmiogród, zachód, kaczogród, carogród, piotrogród, wschód).
-    declension!("wyszogród", 10, "~ó~", [gender: MasculineInanimate];
-    stem lemma: "~ó~- like birmingham";
-    gen_: "~o~u", _;
+    // Wyszogród: 11 words (bóbr, siedmiogród, zachód, kaczogród, carogród, piotrogród).
+    declension!("wyszogród", 11, "~ó~", [gender: MasculineInanimate];
+    nom: "~ó~", _;
+    gen_: "~o~I", _;
     dat: "~o~owi", _;
+    acc: "~ó~", _;
     ins: "~o~em", _;
     loc: "~o~zie", _;
     voc: "~o~zie", _;
     ),
+    // Obed: 10 words (freud, oswald, romuald, barud, marud, brud). Like Zachariasz, except in 2 cells: loc sg, voc sg.
+    declension!("obed", 10, "~", [gender: MasculinePersonal], like Zachariasz;
+    loc: "~zie", _;
+    voc: "~zie", _;
+    ),
+    // Noe: 10 words (dante, goethe, noe, lange, nietzsche, jozue). Like Zachariasz, except in 6 cells: nom sg, gen sg, dat sg, acc sg, loc sg, voc sg.
+    declension!("noe", 10, "~e", [gender: MasculinePersonal], like Zachariasz;
+    nom: "~e", _;
+    gen_: "~ego", _;
+    dat: "~emI", _;
+    acc: "~ego", _;
+    loc: "~em", _;
+    voc: "~e", _;
+    ),
     // Tola: 10 words (ala, ela, ola, lola, madzia, pola). Like Anula, except in 1 cell: voc sg.
     declension!("tola", 10, "~a", [gender: Feminine], like Anula;
-    voc: "~u", _;
+    voc: "~I", _;
     ),
-    // Knefel: 10 words (skrzek, kurdziel, grądziel, grondziel, ćwiek, suchmiel). Like Idec, except in 3 cells: nom pl, gen_ pl, acc pl.
-    declension!("knefel", 10, "~e~", [gender: MasculinePersonal], like Idec;
-    nom: _, "~e~owie";
-    gen_: _, "~e~ów";
-    acc: _, "~e~ów";
+    // Apacz: 10 words (mateusz, judasz, arkadiusz, remigiusz, klaudiusz, apacz). Like Wąż, except in 1 cell: nom pl.
+    declension!("apacz", 10, "~", [gender: MasculinePersonal], like Wąż;
+    nom: _, "~e";
     ),
     // Piaseczno: 10 words (jaworzno, drezno, gniezno, leszno, debrzno, tuczno). Like Annopol with `ˇ` after each pattern (`oˇ` after ~), except in 3 cells: dat sg, loc sg, voc sg.
     declension!("piaseczno", 10, "~oˇ", [gender: Neuter], like Annopol with "ˇ", "oˇ" after "~";
@@ -977,237 +940,33 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 137] = [
     loc: "~ieˇ", _;
     voc: "~oˇ", _;
     ),
-    // Liberec: 9 words (liberec, dunajec, zgorzelec, mielec, popielec, grójec). Like Annopol with `ˇ` after each pattern.
-    declension!("liberec", 9, "~ˇ", [gender: MasculineInanimate], like Annopol with "ˇ";
+    // Aleksandrów: 10 words (kościół, żyrardów, czarnogłów, jeżów, leonardów, syców).
+    declension!("aleksandrów", 10, "~ó~", [gender: MasculineInanimate];
+    nom: "~ó~", "~o~y";
+    gen_: "~o~a", "~o~ów";
+    dat: "~o~owi", "~o~om";
+    acc: "~ó~", "~o~y";
+    ins: "~o~em", "~o~ami";
+    loc: "~o~Ie", "~o~ach";
+    voc: "~o~Ie", _;
     ),
     // Ania: 9 words (hania, tania, ania, mania, monia, ksenia).
     declension!("ania", 9, "~nia", [gender: Feminine];
-    stem lemma: "~ni- like dąbrowa";
-    nom: _, "~nie";
-    gen_: "~ni", "~ń";
-    dat: "~ni", "~niom";
-    acc: _, "~nie";
-    ins: "~nią", "~niami";
-    loc: "~ni", "~niach";
-    voc: "~niu", _;
+    stem gen_sg: "~- like ania";
+    nom: "~nia", "~nie";
     ),
     // Lewi: 8 words (bliźnięta, lewi, vivaldi, dostatni, wyszkoni, nędzi).
     declension!("lewi", 8, "~";
     stem gen_sg: "~- like zełenski";
     nom: "~", "~|~owie";
-    acc: "~ego", _;
     ),
     // Bugiel: 8 words (kukiel, bugiel, smykiel, pęgiel, pengiel, fogiel).
     declension!("bugiel", 8, "~iel", [gender: MasculinePersonal];
     stem gen_sg: "~l- like zachariasz";
     nom: "~iel", "~lowie";
-    acc: "~la", _;
     ),
-    // Pompeje: 7 words (himalaje, pireneje, hawaje, międzyzdroje, czerniowce, pompeje). Like Racławice, except in 1 cell: gen_ pl.
-    declension!("pompeje", 7, "~e", like Racławice;
-    gen_: _, "~ów";
-    ),
-    // Stasiek: 7 words (adasiek, wiesiek, jasiek, grzesiek, mgłosiek, bosiek).
-    declension!("stasiek", 7, "~siek", [gender: MasculinePersonal];
-    stem gen_sg: "~śk- like rak";
-    nom: "~siek", "~śkowie";
-    acc: "~śka", _;
-    ),
-    // Cpn: 7 words (cpn, pis, mops, mon, pwn, zbowid).
-    declension!("cpn", 7, "~";
-    stem lemma: "~- like birmingham";
-    stem gen_sg: "~-- like birmingham";
-    nom: _, "~-y";
-    ),
-    // Koziec: 7 words (dudziec, chudziec, koziec, gryziec, maziec, hudziec).
-    declension!("koziec", 7, "~ziec", [gender: MasculinePersonal];
-    stem gen_sg: "~źc- like lipowiec";
-    nom: "~ziec", "~źcowie";
-    acc: "~źca", _;
-    ),
-    // Zwierzyniec: 7 words (ołomuniec, kozieniec, zwierzyniec, złocieniec, trzyniec, horyniec).
-    declension!("zwierzyniec", 7, "~nie~", [gender: MasculineInanimate];
-    stem lemma: "~nie~- like birmingham";
-    stem gen_sg: "~ń~- like ostrowiec";
-    nom: _, "~ń~e";
-    ),
-    // Aśka: 7 words (zośka, gośka, baśka, kaśka, joaśka, aśka).
-    declension!("aśka", 7, "~śka", [gender: Feminine];
-    stem lemma: "~śk- like dąbrowa";
-    nom: _, "~śki";
-    gen_: "~śki", "~siek";
-    dat: "~śce", "~śkom";
-    acc: _, "~śki";
-    ins: "~śką", "~śkami";
-    loc: "~śce", "~śkach";
-    voc: "~śko", _;
-    ),
-    // Błonie: 7 words (odrodzenie, wniebowstąpienie, zmartwychwstanie, błonie, ustronie, zwiastowanie). Like Goń, except in 5 cells: nom pl, gen_ pl, dat sg, acc pl, voc sg.
-    declension!("błonie", 7, "~nie", [gender: Neuter], like Goń;
-    stem lemma: "~nie- like birmingham";
-    nom: _, "~nia";
-    gen_: _, "~ń";
-    dat: "~niu", _;
-    acc: _, "~nia";
-    voc: "~nie", _;
-    ),
-    // Japet: 7 words (hamlet, hubert, lew, kohelet, paraklet, japet). Like Naaman with `ˇ` after each pattern.
-    declension!("japet", 7, "~ˇ", like Naaman with "ˇ";
-    ),
-    // Szerlok: 6 words (ludwik, krzyżak, krawczuk, głombik, błaszak, szerlok).
-    declension!("szerlok", 6, "~k", [gender: MasculinePersonal];
-    stem lemma: "~k- like zachariasz";
-    stem gen_sg: "~k- like rak";
-    nom: _, "~cy";
-    ),
-    // Aleksander: 6 words (aleksander, zoroaster, sylwester, luter, kacper, chaber). Like Żubr with `ˇ` after each pattern.
-    declension!("aleksander", 6, "~ˇ", [gender: MasculinePersonal], like Żubr with "ˇ";
-    ),
-    // Triest: 6 words (belfast, holocaust, triest, holokaust, babimost, zawichost).
-    declension!("triest", 6, "~tˇ", [gender: MasculineInanimate];
-    stem lemma: "~tˇ- like birmingham";
-    nom: _, "~tyˇ";
-    gen_: "~tuˇ", "~tówˇ";
-    dat: "~towiˇ", "~tomˇ";
-    acc: _, "~tyˇ";
-    ins: "~temˇ", "~tamiˇ";
-    loc: "~cieˇ", "~tachˇ";
-    voc: "~cieˇ", _;
-    ),
-    // Grójec: 6 words (niemen, homel, kowel, rewel, chociwel, reszel). Like Idec, except in 7 cells: nom pl, gen_ pl, dat pl, acc sg, acc pl, ins pl, ….
-    declension!("grójec", 6, "~e~", [gender: MasculineInanimate], like Idec;
-    nom: _, derived;
-    gen_: _, derived;
-    dat: _, derived;
-    acc: "~e~", derived;
-    ins: _, derived;
-    loc: _, derived;
-    ),
-    // Bydgoszcz: 6 words (bydgoszcz, choroszcz, mokosz, supraśl, gołańcz, chodzież). Like Buk.
-    declension!("bydgoszcz", 6, "~", [gender: Feminine], like Buk;
-    stem gen_sg: "~- like bydgoszcz";
-    ),
-    // Śnieżka: 5 words (mońka, miśka, pogródka, zawadka, bańka). Like Kościuszko.
-    declension!("śnieżka", 5, "~ka", [gender: MasculinePersonal], like Kościuszko;
-    stem lemma: "~k- like dąbrowa";
-    ),
-    // Rudy: 5 words (ciepły, cały, goły, rychły, obiegły). Like Horacy, except in 1 cell: nom pl.
-    declension!("rudy", 5, "~y", [gender: MasculinePersonal], like Horacy;
-    nom: _, "~zi";
-    ),
-    // Myślibórz: 5 words (racibórz, myślibórz, przedbórz, wolbórz, zdrój). Like Wyszogród.
-    declension!("myślibórz", 5, "~ó~", [gender: MasculineInanimate], like Wyszogród;
-    stem gen_sg: "~o~- like kamień";
-    ),
-    // Ali: 5 words (ali, aureli, marceli, bazyli, wasyli).
-    declension!("ali", 5, "~i", [gender: MasculinePersonal];
-    nom: "~i", "~owie";
-    gen_: "~ego", "~ich";
-    dat: "~emu", "~im";
-    acc: "~ego", "~ich";
-    ins: "~im", "~imi";
-    loc: "~im", "~ich";
-    voc: "~i", _;
-    ),
-    // Indie: 5 words (indie, seszele, antyle, dardanele, szawle). Like Racławice, except in 1 cell: gen_ pl.
-    declension!("indie", 5, "~e", like Racławice;
-    gen_: _, "~i";
-    ),
-    // Tadeusz: 5 words (tadeusz, andrzej, smalcjusz, zenobiusz, lukianusz). Like Zachariasz, except in 1 cell: nom pl.
-    declension!("tadeusz", 5, "~", [gender: MasculinePersonal], like Zachariasz;
-    nom: _, "~e|~owie";
-    ),
-    // Stambuł: 5 words (bajkał, komsomoł, stambuł, istambuł, kaguł). Like Bagno, except in 5 cells: gen_ sg, dat sg, ins sg, loc sg, voc sg.
-    declension!("stambuł", 5, "~ł", [gender: MasculineInanimate], like Bagno;
-    stem lemma: "~ł- like birmingham";
-    gen_: "~łu", _;
-    dat: "~łowi", _;
-    ins: "~łem", _;
-    loc: "~le", _;
-    voc: "~le", _;
-    ),
-    // Woźniki: 5 words (saloniki, suwałki, oborniki, panewniki, woźniki). Like Lipiny, except in 3 cells: nom sg, nom pl, acc pl.
-    declension!("woźniki", 5, "~i", [gender: Feminine], like Lipiny;
-    nom: "~i", "~i";
-    acc: _, "~i";
-    ),
-    // Biniek: 5 words (bieniek, staniek, heniek, biniek, maniek).
-    declension!("biniek", 5, "~niek", [gender: MasculinePersonal];
-    stem gen_sg: "~ńk- like rak";
-    nom: "~niek", "~ńkowie";
-    acc: "~ńka", _;
-    ),
-    // Stary: 5 words (stary, szczodry, szary, chytry, makary). Like Horacy, except in 1 cell: nom pl.
-    declension!("stary", 5, "~y", [gender: MasculinePersonal], like Horacy;
-    nom: _, "~zy";
-    ),
-    // Wywrót: 5 words (porzybót, parzybót, rzeszót, wywrót, skorzybót).
-    declension!("wywrót", 5, "~ót", [gender: MasculinePersonal];
-    stem gen_sg: "~o- like wit";
-    nom: "~ót", "~otowie";
-    acc: "~ota", _;
-    ),
-    // Jacuś: 5 words (jaruś, piotruś, jacuś, miruś, aguś). Like Wituś, except in 1 cell: nom pl.
-    declension!("jacuś", 5, "~ś", [gender: MasculinePersonal], like Wituś;
-    nom: _, "~sie|~siowie";
-    ),
-    // Kokot: 5 words (kot, tyber, kokot, łańcut, łobez). Like Natolin with `ˇ` after each pattern.
-    declension!("kokot", 5, "~ˇ", [gender: MasculineInanimate], like Natolin with "ˇ";
-    ),
-    // Gąsiorów: 5 words (bóbr, przewodów, biskupów, krzyżtopór, gąsiorów). Like Wyszogród, except in 2 cells: loc sg, voc sg.
-    declension!("gąsiorów", 5, "~ó~", [gender: MasculineInanimate], like Wyszogród;
-    loc: "~o~ie", _;
-    voc: "~o~ie", _;
-    ),
-    // Lipnica: 5 words (róża, olsza, stepnica, lipnica, stopnica). Like Oleśnica, except in 3 cells: nom pl, gen_ pl, acc pl.
-    declension!("lipnica", 5, "~a", like Oleśnica;
-    nom: _, "~e";
-    gen_: _, "~";
-    acc: _, "~e";
-    ),
-    // Fiszer: 4 words (melchior, fiszer, krzysztofor, treder). Like Żubr, except in 1 cell: nom pl.
-    declension!("fiszer", 4, "~", [gender: MasculinePersonal], like Żubr;
-    nom: _, "~zy";
-    ),
-    // Prypeć: 4 words (noteć, prypeć, pakość, solidarność). Like Bagno.
-    declension!("prypeć", 4, "~ć", [gender: Feminine], like Bagno;
-    stem lemma: "~ć- like birmingham";
-    stem gen_sg: "~ci- like prypeć";
-    ),
-    // Józia: 4 words (zuzia, jadzia, kazia, józia).
-    declension!("józia", 4, "~zia", [gender: Feminine];
-    stem lemma: "~zi- like dąbrowa";
-    nom: _, "~zie";
-    gen_: "~zi", "~ź";
-    dat: "~zi", "~ziom";
-    acc: _, "~zie";
-    ins: "~zią", "~ziami";
-    loc: "~zi", "~ziach";
-    voc: "~ziu", _;
-    ),
-    // Witek: 4 words (witek, adamek, stefanek, antek). Like Idec, except in 1 cell: nom pl.
-    declension!("witek", 4, "~e~", [gender: MasculinePersonal], like Idec;
-    stem gen_sg: "~~- like rak";
-    nom: _, "~~i|~~owie";
-    ),
-    // Nykiel: 4 words (nykiel, brongiel, brągiel, miszkiel). Like Idec, except in 4 cells: nom sg, nom pl, gen_ pl, acc pl.
-    declension!("nykiel", 4, "~ie~", [gender: MasculinePersonal], like Idec;
-    nom: "~ie~", "~ie~owie";
-    gen_: _, "~ie~ów";
-    acc: _, "~ie~ów";
-    ),
-    // Kieś: 4 words (białoruś, oś, kieś, wszechruś). Like Tosia, except in 2 cells: gen_ pl, voc sg.
-    declension!("kieś", 4, "~ś", like Tosia;
-    stem lemma: "~ś- like birmingham";
-    gen_: _, "~si";
-    voc: "~si", _;
-    ),
-    // Borki: 4 words (białobrzegi, bobrowniki, beatlesi, borki). Like Woźniki, except in 1 cell: gen_ pl.
-    declension!("borki", 4, "~i", [gender: MasculineInanimate], like Woźniki;
-    gen_: _, "~ów";
-    ),
-    // Szaweł: 4 words (paweł, gaweł, dybeł, szaweł).
-    declension!("szaweł", 4, "~łˇ", [gender: MasculinePersonal];
+    // Sokół: 8 words (sokół, popiół, bawół, wszół, chochół, gogół).
+    declension!("sokół", 8, "~łˇ", [gender: MasculinePersonal];
     nom: "~łˇ", "~łowieˇ";
     gen_: "~łaˇ", "~łówˇ";
     dat: "~łowiˇ", "~łomˇ";
@@ -1216,94 +975,264 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 137] = [
     loc: "~leˇ", "~łachˇ";
     voc: "~leˇ", _;
     ),
-    // Drozd: 4 words (drozd, gorazd, gwizd, druzd). Like Obed with `ˇ` after each pattern.
-    declension!("drozd", 4, "~ˇ", [gender: MasculinePersonal], like Obed with "ˇ";
+    // Wsół: 7 words (suchodół, sudół, gocół, wsół, rosół, prosół).
+    declension!("wsół", 7, "~ół";
+    stem gen_sg: "~o- like wsół";
+    nom: "~ół", "~ołowie";
+    ),
+    // Stasiek: 7 words (adasiek, wiesiek, jasiek, grzesiek, mgłosiek, bosiek).
+    declension!("stasiek", 7, "~siek", [gender: MasculinePersonal];
+    stem gen_sg: "~śk- like stasiek";
+    nom: "~siek", "~śkowie";
+    ),
+    // Koziec: 7 words (dudziec, chudziec, koziec, gryziec, maziec, hudziec).
+    declension!("koziec", 7, "~ziec", [gender: MasculinePersonal];
+    stem gen_sg: "~źc- like boniec";
+    nom: "~ziec", "~źcowie";
+    ),
+    // Aśka: 7 words (zośka, gośka, baśka, kaśka, joaśka, aśka).
+    declension!("aśka", 7, "~śka", [gender: Feminine];
+    nom: "~śka", "~śki";
+    gen_: "~śki", "~siek";
+    dat: "~śce", "~śkom";
+    acc: "~śkę", "~śki";
+    ins: "~śką", "~śkami";
+    loc: "~śce", "~śkach";
+    voc: "~śko", _;
+    ),
+    // Pompeje: 7 words (himalaje, pireneje, hawaje, międzyzdroje, czerniowce, pompeje). Like Racławice, except in 1 cell: gen pl.
+    declension!("pompeje", 7, "~e", like Racławice;
+    gen_: _, "~ów";
+    ),
+    // Cpn: 7 words (cpn, pis, mops, mon, pwn, zbowid).
+    declension!("cpn", 7, "~";
+    nom: "~", "~-y";
+    gen_: "~-u", "~-ów";
+    dat: "~-owi", "~-om";
+    acc: "~", "~-y";
+    ins: "~-em", "~-ami";
+    loc: "~-ie", "~-ach";
+    voc: "~-ie", _;
+    ),
+    // Błonie: 7 words (odrodzenie, wniebowstąpienie, zmartwychwstanie, błonie, ustronie, zwiastowanie). Like Goń, except in 7 cells: nom sg, nom pl, gen pl, dat sg, acc sg, acc pl, ….
+    declension!("błonie", 7, "~nie", [gender: Neuter], like Goń;
+    nom: "~nie", "~nia";
+    gen_: _, "~ń";
+    dat: "~niI", _;
+    acc: "~nie", "~nia";
+    voc: "~nie", _;
+    ),
+    // Zwierzyniec: 7 words (ołomuniec, kozieniec, zwierzyniec, złocieniec, trzyniec, horyniec).
+    declension!("zwierzyniec", 7, "~nie~", [gender: MasculineInanimate];
+    nom: "~nie~", "~ń~e";
+    gen_: "~ń~a", "~ń~ów";
+    dat: "~ń~owi", "~ń~om";
+    acc: "~nie~", "~ń~e";
+    ins: "~ń~em", "~ń~ami";
+    loc: "~ń~u", "~ń~ach";
+    voc: "~ń~u", _;
+    ),
+    // Głów: 7 words (kocój, mosór, stós, krawców, szewców, kozdój). Like Aleksandrów, except in 1 cell: nom pl.
+    declension!("głów", 7, "~ó~", [gender: MasculinePersonal], like Aleksandrów as ACC_AS_GEN;
+    stem gen_sg: "~o~- like głów";
+    nom: _, "~o~owie";
+    ),
+    // Indie: 6 words (indie, seszele, antyle, karkonosze, dardanele, szawle). Like Racławice, except in 1 cell: gen pl.
+    declension!("indie", 6, "~e", like Racławice;
+    gen_: _, "~i";
+    ),
+    // Szerlok: 6 words (ludwik, krzyżak, krawczuk, głombik, błaszak, szerlok).
+    declension!("szerlok", 6, "~k", [gender: MasculinePersonal];
+    stem gen_sg: "~k- like szerlok";
+    nom: "~k", "~cy";
+    ),
+    // Japet: 6 words (hamlet, hubert, kohelet, paraklet, japet, deputat). Like Naaman with `ˇ` after each pattern.
+    declension!("japet", 6, "~ˇ", [gender: MasculinePersonal], like Naaman with "ˇ";
+    ),
+    // Idec: 6 words (vogel, hegel, fogel, lofek, gruchel, suseł). Like Malec.
+    declension!("idec", 6, "~e~", [gender: MasculinePersonal], like Malec;
+    stem gen_sg: "~~- like goń";
+    ),
+    // Bydgoszcz: 6 words (bydgoszcz, choroszcz, mokosz, supraśl, gołańcz, chodzież). Like Buk.
+    declension!("bydgoszcz", 6, "~", [gender: Feminine], like Buk;
+    stem gen_sg: "~- like bydgoszcz";
+    ),
+    // Tadeusz: 5 words (tadeusz, andrzej, smalcjusz, zenobiusz, lukianusz). Like Zachariasz, except in 1 cell: nom pl.
+    declension!("tadeusz", 5, "~", [gender: MasculinePersonal], like Zachariasz;
+    nom: _, "~e|~owie";
+    ),
+    // Stary: 5 words (stary, szczodry, szary, chytry, makary). Like Horacy, except in 1 cell: nom pl.
+    declension!("stary", 5, "~y", [gender: MasculinePersonal], like Horacy;
+    nom: _, "~zy";
+    ),
+    // Cały: 5 words (ciepły, cały, goły, rychły, obiegły).
+    declension!("cały", 5, "~ły", [gender: MasculinePersonal];
+    stem gen_sg: "~ł- like horacy";
+    nom: "~ły", "~li";
+    ),
+    // Ali: 5 words (ali, aureli, marceli, bazyli, wasyli).
+    declension!("ali", 5, "~i", [gender: MasculinePersonal];
+    nom: "~i", "~owie";
+    gen_: "~ego", "~ich";
+    dat: "~emI", "~im";
+    acc: "~ego", "~ich";
+    ins: "~im", "~imi";
+    loc: "~im", "~ich";
+    voc: "~i", _;
+    ),
+    // Stambuł: 5 words (bajkał, komsomoł, stambuł, istambuł, kaguł). Like Bagno, except in 7 cells: nom sg, gen sg, dat sg, acc sg, ins sg, loc sg, ….
+    declension!("stambuł", 5, "~ł", [gender: MasculineInanimate], like Bagno;
+    nom: "~ł", _;
+    gen_: "~łI", _;
+    dat: "~łowi", _;
+    acc: "~ł", _;
+    ins: "~łem", _;
+    loc: "~le", _;
+    voc: "~le", _;
+    ),
+    // Jacuś: 5 words (jaruś, piotruś, jacuś, miruś, aguś). Like Wituś, except in 1 cell: nom pl.
+    declension!("jacuś", 5, "~ś", [gender: MasculinePersonal], like Wituś;
+    nom: _, "~sie|~siowie";
+    ),
+    // Woźniki: 5 words (saloniki, suwałki, oborniki, panewniki, woźniki). Like Racławice, except in 3 cells: nom sg, nom pl, acc pl.
+    declension!("woźniki", 5, "~i", [gender: Feminine], like Racławice;
+    nom: "~i", "~i";
+    acc: _, "~i";
+    ),
+    // Biniek: 5 words (bieniek, staniek, heniek, biniek, maniek).
+    declension!("biniek", 5, "~niek", [gender: MasculinePersonal];
+    stem gen_sg: "~ńk- like stasiek";
+    nom: "~niek", "~ńkowie";
+    ),
+    // Triest: 5 words (belfast, holocaust, triest, holokaust, babimost).
+    declension!("triest", 5, "~tˇ", [gender: MasculineInanimate];
+    nom: "~tˇ", "~tyˇ";
+    gen_: "~tIˇ", "~tówˇ";
+    dat: "~towiˇ", "~tomˇ";
+    acc: "~tˇ", "~tyˇ";
+    ins: "~temˇ", "~tamiˇ";
+    loc: "~cieˇ", "~tachˇ";
+    voc: "~cieˇ", _;
+    ),
+    // Józia: 4 words (zuzia, jadzia, kazia, józia).
+    declension!("józia", 4, "~zia", [gender: Feminine];
+    nom: "~zia", "~zie";
+    gen_: "~zi", "~ź";
+    dat: "~zi", "~ziom";
+    acc: "~zię", "~zie";
+    ins: "~zią", "~ziami";
+    loc: "~zi", "~ziach";
+    voc: "~ziI", _;
+    ),
+    // Witek: 4 words (witek, adamek, stefanek, antek). Like Idec, except in 1 cell: nom pl.
+    declension!("witek", 4, "~e~", [gender: MasculinePersonal], like Idec;
+    stem gen_sg: "~~- like szerlok";
+    nom: _, "~~i|~~owie";
+    ),
+    // Nykiel: 4 words (nykiel, brongiel, brągiel, miszkiel). Like Ostrowiec, except in 4 cells: nom pl, gen pl, acc sg, acc pl.
+    declension!("nykiel", 4, "~ie~", [gender: MasculinePersonal], like Ostrowiec;
+    nom: _, "~ie~owie";
+    gen_: _, "~ie~ów";
+    acc: "~~a", "~ie~ów";
+    ),
+    // Fiszer: 4 words (melchior, fiszer, krzysztofor, treder). Like Żubr, except in 1 cell: nom pl.
+    declension!("fiszer", 4, "~", [gender: MasculinePersonal], like Żubr;
+    nom: _, "~zy";
+    ),
+    // Szaweł: 4 words (paweł, gaweł, dybeł, szaweł).
+    declension!("szaweł", 4, "~eł", [gender: MasculinePersonal];
+    stem gen_sg: "~- like wsół";
+    nom: "~eł", "~łowie";
+    ),
+    // Prypeć: 4 words (noteć, prypeć, pakość, solidarność). Like Bagno, except in 7 cells: nom sg, gen sg, dat sg, acc sg, ins sg, loc sg, ….
+    declension!("prypeć", 4, "~ć", [gender: Feminine], like Bagno;
+    nom: "~ć", _;
+    gen_: "~ci", _;
+    dat: "~ci", _;
+    acc: "~ć", _;
+    ins: "~cią", _;
+    loc: "~ci", _;
+    voc: "~ci", _;
+    ),
+    // Kieś: 4 words (białoruś, oś, kieś, wszechruś). Like Tosia, except in 4 cells: nom sg, gen pl, acc sg, voc sg.
+    declension!("kieś", 4, "~ś", like Tosia;
+    nom: "~ś", _;
+    gen_: _, "~si";
+    acc: "~ś", _;
+    voc: "~si", _;
+    ),
+    // Borki: 4 words (białobrzegi, bobrowniki, beatlesi, borki). Like Woźniki, except in 1 cell: gen pl.
+    declension!("borki", 4, "~i", [gender: MasculineInanimate], like Woźniki;
+    gen_: _, "~ów";
     ),
     // Borek: 4 words (damaszek, borek, szadek, łek). Like Buk with `ˇ` after each pattern.
     declension!("borek", 4, "~ˇ", [gender: MasculineInanimate], like Buk with "ˇ";
     ),
-    // Becia: 4 words (tonia, ewunia, becia, rysia). Like Tola, except in 3 cells: gen_ sg, dat sg, loc sg.
+    // Becia: 4 words (tonia, ewunia, becia, rysia). Like Tola, except in 3 cells: gen sg, dat sg, loc sg.
     declension!("becia", 4, "~a", [gender: Feminine], like Tola;
     gen_: "~", _;
     dat: "~", _;
     loc: "~", _;
     ),
-    // Estera: 4 words (kinga, olga, helga, tybinga). Like Polana, except in 2 cells: dat sg, loc sg.
+    // Estera: 4 words (kinga, jadwiga, iga, tybinga). Like Polana, except in 2 cells: dat sg, loc sg.
     declension!("estera", 4, "~a", [gender: Feminine], like Polana;
     dat: "~ze", _;
     loc: "~ze", _;
     ),
-    // Maryja: 4 words (maja, kaja, maryja, biskaja). Like Biskaja, except in 3 cells: nom pl, gen_ pl, acc pl.
+    // Maryja: 4 words (maja, kaja, maryja, biskaja). Like Biskaja, except in 3 cells: nom pl, gen pl, acc pl.
     declension!("maryja", 4, "~ja", [gender: Feminine], like Biskaja;
     nom: _, "~je";
     gen_: _, "~i";
     acc: _, "~je";
     ),
-    // Landau: 3 words (landau, turnau, strehlau). Like Zachariasz, except in 2 cells: loc sg, voc sg.
-    declension!("landau", 3, "~", [gender: MasculinePersonal], like Zachariasz;
-    loc: "~", _;
-    voc: "~", _;
-    ),
     // Iwo: 3 words (otto, hugo, iwo).
     declension!("iwo", 3, "~", [gender: MasculinePersonal];
-    stem gen_sg: "~n- like pegaz";
+    stem gen_sg: "~n- like głów";
     nom: "~", "~nowie";
-    acc: "~na", _;
     ),
-    // Węgry: 3 words (niemcy, węgry, austro-węgry). Like Powązki, except in 5 cells: nom sg, nom pl, gen_ pl, acc pl, loc pl.
+    // Węgry: 3 words (niemcy, węgry, austro-węgry). Like Powązki, except in 5 cells: nom sg, nom pl, gen pl, acc pl, loc pl.
     declension!("węgry", 3, "~~y", like Powązki;
     nom: "~~y", "~~y";
     gen_: _, "~ie~";
     acc: _, "~~y";
     loc: _, "~~zech";
     ),
-    // Ariel: 3 words (abel, ariel, umbriel). Like Idec, except in 3 cells: nom pl, gen_ pl, acc pl.
-    declension!("ariel", 3, "~e~", [gender: MasculinePersonal], like Idec;
+    // Ariel: 3 words (abel, ariel, umbriel). Like Knefel, except in 3 cells: nom pl, gen pl, acc pl.
+    declension!("ariel", 3, "~e~", [gender: MasculinePersonal], like Knefel;
     nom: _, "~e~e";
     gen_: _, "~~i";
     acc: _, "~~i";
     ),
-    // Idzi: 3 words (antoni, bruzi, idzi). Like Lewi, except in 1 cell: nom pl.
-    declension!("idzi", 3, "~", [gender: MasculinePersonal], like Lewi;
-    nom: _, "~owie";
-    ),
-    // Puchacze: 3 words (karkonosze, puchacze, barszcze). Like Racławice, except in 1 cell: gen_ pl.
-    declension!("puchacze", 3, "~e", [gender: MasculineInanimate], like Racławice;
-    gen_: _, "~y";
-    ),
     // Bysiec: 3 words (bysiec, kosiec, misiec).
     declension!("bysiec", 3, "~siec", [gender: MasculinePersonal];
-    stem gen_sg: "~śc- like lipowiec";
+    stem gen_sg: "~śc- like boniec";
     nom: "~siec", "~ścowie";
-    acc: "~śca", _;
     ),
     // Jawor: 3 words (arktur, twitter, jawor). Like Annopol, except in 2 cells: loc sg, voc sg.
     declension!("jawor", 3, "~", like Annopol;
     loc: "~ze", _;
     voc: "~ze", _;
     ),
-    // Azor: 3 words (tytus, azor, justyn). Like Natolin.
+    // Azor: 3 words (tytus, azor, justyn). Like Natolin, except in 1 cell: acc sg.
     declension!("azor", 3, "~", like Natolin;
-    stem lemma: "~- like zachariasz";
+    acc: "~a", _;
     ),
     // Wlazło: 3 words (wlazło, wlizło, oślizło).
     declension!("wlazło", 3, "~zło", [gender: MasculinePersonal];
-    stem lemma: "~zł- like szczerbo";
-    nom: _, "~złowie";
+    nom: "~zło", "~złowie";
     gen_: "~zły", "~złów";
     dat: "~źle", "~złom";
-    acc: _, "~złów";
+    acc: "~złę", "~złów";
     ins: "~złą", "~złami";
     loc: "~źle", "~złach";
     voc: "~zło", _;
     ),
     // Jagiełło: 3 words (jagiełło, skirgiełło, dowgiałło).
     declension!("jagiełło", 3, "~łło", [gender: MasculinePersonal];
-    stem lemma: "~łł- like szczerbo";
-    nom: _, "~łłowie";
+    nom: "~łło", "~łłowie";
     gen_: "~łły", "~łłów";
     dat: "~lle", "~łłom";
-    acc: _, "~łłów";
+    acc: "~łłę", "~łłów";
     ins: "~łłą", "~łłami";
     loc: "~lle", "~łłach";
     voc: "~łło", _;
@@ -1312,13 +1241,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 137] = [
     declension!("kiec", 3, "~ie~", [gender: MasculinePersonal], like Nykiel;
     voc: "~~ze", _;
     ),
-    // Prl: 3 words (sok, prl, zus). Like Buk, except in 5 cells: gen_ sg, dat sg, ins sg, loc sg, voc sg.
-    declension!("prl", 3, "~", [gender: MasculineInanimate], like Buk;
-    gen_: "~-u", _;
-    dat: "~-owi", _;
-    ins: "~-em", _;
-    loc: "~-u", _;
-    voc: "~-u", _;
+    // Barycza: 3 words (jessica, barycza, maciesza). Like Dąbrowa, except in 2 cells: dat sg, loc sg.
+    declension!("barycza", 3, "~a", like Dąbrowa;
+    dat: "~e", _;
+    loc: "~e", _;
     ),
     // Natalli: 3 words (natalli, bacciarelli, tekieli). Like Ali, except in 1 cell: nom pl.
     declension!("natalli", 3, "~i", [gender: MasculinePersonal], like Ali;
@@ -1326,33 +1252,53 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 137] = [
     ),
     // Dauha: 3 words (ad-dauha, dauha, sapieha).
     declension!("dauha", 3, "~ha";
-    stem lemma: "~h- like dąbrowa";
-    nom: _, "~howie";
+    nom: "~ha", "~howie";
     gen_: "~hy", "~hów";
     dat: "~sze|~że", "~hom";
-    acc: _, "~hów";
+    acc: "~hę", "~hów";
     ins: "~hą", "~hami";
     loc: "~sze|~że", "~hach";
     voc: "~ho", _;
     ),
-    // Cło: 3 words (kadzidło, cło, gopło). Like Stambuł with `` after each pattern (`o` after ł), except in 3 cells: gen_ sg, dat sg, voc sg.
-    declension!("cło", 3, "~ło", [gender: Neuter], like Stambuł with "", "o" after "ł";
-    gen_: "~ła", _;
-    dat: "~łu", _;
-    voc: "~ło", _;
+    // Idzi: 3 words (antoni, bruzi, idzi). Like Lewi, except in 1 cell: nom pl.
+    declension!("idzi", 3, "~", [gender: MasculinePersonal], like Lewi;
+    nom: _, "~owie";
     ),
-    // Iruś: 3 words (antoś, iruś, jorguś). Like Jacuś, except in 2 cells: gen_ pl, acc pl.
+    // Prl: 3 words (sok, prl, zus). Like Buk, except in 5 cells: gen sg, dat sg, ins sg, loc sg, voc sg.
+    declension!("prl", 3, "~", [gender: MasculineInanimate], like Buk;
+    gen_: "~-I", _;
+    dat: "~-owi", _;
+    ins: "~-em", _;
+    loc: "~-I", _;
+    voc: "~-I", _;
+    ),
+    // Iruś: 3 words (antoś, iruś, jorguś). Like Jacuś, except in 2 cells: gen pl, acc pl.
     declension!("iruś", 3, "~ś", [gender: MasculinePersonal], like Jacuś;
     gen_: _, "~si";
     acc: _, "~si";
     ),
-    // Bbwr: 3 words (zbir, hur, bbwr). Like Prl, except in 2 cells: loc sg, voc sg.
-    declension!("bbwr", 3, "~", [gender: MasculineInanimate], like Prl;
+    // Gąsiorów: 3 words (przewodów, biskupów, gąsiorów). Like Wyszogród, except in 3 cells: gen sg, loc sg, voc sg.
+    declension!("gąsiorów", 3, "~ó~", [gender: MasculineInanimate], like Wyszogród;
+    gen_: "~o~u", _;
+    loc: "~o~Ie", _;
+    voc: "~o~Ie", _;
+    ),
+    // Cło: 3 words (kadzidło, cło, gopło). Like Stambuł with `` after each pattern (`o` after ł), except in 3 cells: gen sg, dat sg, voc sg.
+    declension!("cło", 3, "~ło", [gender: Neuter], like Stambuł with "", "o" after "ł";
+    gen_: "~ła", _;
+    dat: "~łI", _;
+    voc: "~ło", _;
+    ),
+    // Hur: 3 words (zbir, hur, bbwr). Like Prl, except in 2 cells: loc sg, voc sg.
+    declension!("hur", 3, "~", [gender: MasculineInanimate], like Prl;
     loc: "~-ze", _;
     voc: "~-ze", _;
     ),
     // Guzda: 3 words (guzda, zagozda, gwiozda). Like Juda with `ˇ` after each pattern.
     declension!("guzda", 3, "~aˇ", [gender: MasculinePersonal], like Juda with "ˇ";
+    ),
+    // Kuty: 3 words (luty, kuty, pyskaty). Like Guzy with `ˇ` after each pattern.
+    declension!("kuty", 3, "~yˇ", [gender: MasculinePersonal], like Guzy with "ˇ";
     ),
     // Świder: 3 words (świder, wawer, skamander). Like Jawor with `ˇ` after each pattern.
     declension!("świder", 3, "~ˇ", [gender: MasculineInanimate], like Jawor with "ˇ";

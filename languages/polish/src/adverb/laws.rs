@@ -26,5 +26,9 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law3: "r+i" => "r+z";
         // g+e → +że: 5 words (drogo, długo, ubogo, srogo), 0 forms wrong.
         law4: "g+e" => "+że";
+        // ch+e → +sze: 4 words (sucho, cicho, krucho, głucho), 0 forms wrong.
+        law5: "ch+e" => "+sze";
+        // d+i → d+zi: 4 words (twardo, blado, hardo, młodo), 0 forms wrong.
+        law6: "d+i" => "d+zi";
     }
 };

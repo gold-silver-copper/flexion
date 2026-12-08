@@ -121,7 +121,7 @@ pub(super) static SLOTS: [Slot<'static>; 3] = [
         ]),
     },
     Slot {
-        name: Cow::Borrowed("predicative_sup"),
+        name: Cow::Borrowed("superlative"),
         cells: Cow::Borrowed(&[
             SUPERLATIVE_STRONG_NOM_M,
             SUPERLATIVE_STRONG_NOM_F,
@@ -171,7 +171,6 @@ pub(super) static SLOTS: [Slot<'static>; 3] = [
             SUPERLATIVE_MIXED_ACC_F,
             SUPERLATIVE_MIXED_ACC_N,
             SUPERLATIVE_MIXED_ACC_PL,
-            PREDICATIVE_SUP,
         ]),
     },
 ];
@@ -262,7 +261,7 @@ pub(super) static TABLES: [EndingTable<'static>; 7] = [
             "ä~\t",
         )),
     },
-    // predicative_sup like veraltet: 14,854 words.
+    // superlative like veraltet: 14,854 words.
     EndingTable {
         name: Cow::Borrowed("veraltet"),
         words: 14854,
@@ -280,10 +279,9 @@ pub(super) static TABLES: [EndingTable<'static>; 7] = [
             "~n\t~n\t~n\t~n\t",
             "~n\t~n\t~n\t~n\t",
             "~n\t~\t~s\t~n\t",
-            "\t",
         )),
     },
-    // predicative_sup like arg: 3 words.
+    // superlative like arg: 3 words.
     EndingTable {
         name: Cow::Borrowed("arg"),
         words: 3,
@@ -301,28 +299,26 @@ pub(super) static TABLES: [EndingTable<'static>; 7] = [
             "ä~n\tä~n\tä~n\tä~n\t",
             "ä~n\tä~n\tä~n\tä~n\t",
             "ä~n\tä~\tä~s\tä~n\t",
-            "\t",
         )),
     },
-    // predicative_sup like gutbesucht: 3 words.
+    // superlative like gutbesucht: 3 words.
     EndingTable {
         name: Cow::Borrowed("gutbesucht"),
         words: 3,
         slot: 2,
         table: Cow::Borrowed(concat!(
-            "best~er\t\t\tbest~e\t",
-            "\tbest~er\tbest~en\tbest~er\t",
-            "\tbest~er\tbest~em\tbest~en\t",
-            "best~en\tbest~e\tbest~es\tbest~e\t",
-            "best~e\tbest~e\tbest~e\tbest~en\t",
-            "best~en\tbest~en\tbest~en\tbest~en\t",
-            "best~en\tbest~en\tbest~en\tbest~en\t",
-            "best~en\tbest~e\tbest~e\tbest~en\t",
-            "best~er\tbest~e\tbest~es\tbest~en\t",
-            "best~en\tbest~en\tbest~en\tbest~en\t",
-            "best~en\tbest~en\tbest~en\tbest~en\t",
-            "best~en\tbest~e\tbest~es\tbest~en\t",
-            "am besten ~\t",
+            "best~r\t\t\tbest~\t",
+            "\tbest~r\tbest~n\tbest~r\t",
+            "\tbest~r\tbest~m\tbest~n\t",
+            "best~n\tbest~\tbest~s\tbest~\t",
+            "best~\tbest~\tbest~\tbest~n\t",
+            "best~n\tbest~n\tbest~n\tbest~n\t",
+            "best~n\tbest~n\tbest~n\tbest~n\t",
+            "best~n\tbest~\tbest~\tbest~n\t",
+            "best~r\tbest~\tbest~s\tbest~n\t",
+            "best~n\tbest~n\tbest~n\tbest~n\t",
+            "best~n\tbest~n\tbest~n\tbest~n\t",
+            "best~n\tbest~\tbest~s\tbest~n\t",
         )),
     },
 ];

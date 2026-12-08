@@ -1,5 +1,5 @@
 //! Which conjugation a word takes. The rule with the longest ending the word has
-//! decides (`#` is the word's start: `#lux` is the word `lux`), giving each
+//! decides (`#` is the word's start: `#abarquillarse` is the word `abarquillarse`), giving each
 //! conjugation with how many of the dictionary's words with that ending follow it; the words no rule gets right are listed. A rule is
 //! kept only when it pays for itself: it must describe the words it covers
 //! in fewer bits than the broader rule does, by more than the rule costs.
@@ -7,12 +7,12 @@
 use super::paradigms::Conjugation::{self, *};
 use flexion::Choice;
 
-/// 1,095 rules and 798 listed words.
+/// 1,091 rules and 830 listed words.
 pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
     rules {
-        "" => [Echar 9717, Realizar 1211, Incautarse 724, Acomodarse 589, Quejarse 568, Rilarse 548, Atipujarse 399, Regodearse 360, Conocer 330, Curtir 324, Sacar 251, Fosilizarse 249, Autoabastecerse 175, Meter 146, Osificarse 134, Recalentar 132, Agacharse 115, Desviar 109, Instruir 105, Sonar 78, Atravesarse 70, Sentir 57, Situar 57, Desencontrarse 54, Musirse 54, Dirigir 47, Volar 40, Resfriarse 40, Suponer 37, Fraguar 32, Rendir 32, Descocarse 31, Desvivirse 30, Situarse 27, Embazarse 27, Destoserse 27, Trasegar 25, Convenir 24, Reducir 23, Escribir 23, Sacarse 23, Meliar 23, Recoger 22, Descomponerse 22, Ahijar 22, Enderezarse 22, Entremeterse 21, Inmiscuirse 21, Aunar 20, Abatirse 20, Chuzarse 19, Resentirse 19, Fruncir 18, Calzarse 18, Desentenderse 17, Creer 17, Traer 16, Entecarse 16, Aborrascarse 14, Revolver 14, Rozarse 14, Vencer 13, Mantener 13, Ceñir 13, Enfoscarse 12, Enraizar 12, Ahilarse 12, Armarse 12, Hacer 12, Moler 11, Escabullirse 11, Apanucarse 11, Suscribirse 10, Retraerse 10, Lucir 10, Enamoriscarse 9, Apuñuscarse 9, Abrir 9, Trocar 9, Resolverse 9, Detenerse 9, Santiguarse 9, Refreír 9, Guiar 8, Reducirse 8, Desmedirse 8, Creerse 8, Deshacerse 8, Empezar 7, Regir 7, Prever 7, Tañer 7, Ahumarse 7, Venirse 7, Aterirse 7, Jetiarse 7, Relamerse 7, Mover 7, Seguir 6, Recogerse 6, Oír 6, Desdecir 6, Entredormirse 6, Tender 5, Caer 5, Querer 5, Huir 5, Cocer 5, Delinquir 5, Afligirse 5, Reconocerse 5, Cernir 5, Teñirse 5, Trocarse 5, Revestirse 5, Desleírse 5, Dormir 5, Salir 5, Interdecir 5, Agorar 4, Saber 4, Forzar 4, Adquirir 4, Cohibir 4, Morir 4, Distinguir 4, Torcer 4, Desforzarse 4, Regirse 4, Fraguarse 4, Moverse 4, Reverse 4, Criarse 4, Punzarse 4, Traslucirse 4, Torcerse 4, Henchirse 4, Comenzar 4, Vencerse 4, Adyacer 3, Argüir 3, Jugar 3, Romper 3, Valer 3, Enraizarse 3, Escocerse 3, Seguirse 3, Azoarse 3, Nacerse 3, Trenzarse 3, Cubrirse 3, Derretirse 3, Fingirse 3, Azonzarse 3, Asirse 2, Reírse 1, Ir 1, Ingrirse 1, Irse 1, Unirse 1],
-        "e" => [Incautarse 724, Acomodarse 589, Quejarse 568, Rilarse 548, Atipujarse 399, Regodearse 360, Fosilizarse 249, Autoabastecerse 175, Osificarse 134, Agacharse 115, Atravesarse 70, Desencontrarse 54, Musirse 54, Resfriarse 40, Descocarse 31, Desvivirse 30, Situarse 27, Embazarse 27, Destoserse 27, Sacarse 23, Descomponerse 22, Enderezarse 22, Entremeterse 21, Inmiscuirse 21, Abatirse 20, Chuzarse 19, Resentirse 19, Calzarse 18, Desentenderse 17, Entecarse 16, Aborrascarse 14, Rozarse 14, Enfoscarse 12, Ahilarse 12, Armarse 12, Escabullirse 11, Apanucarse 11, Suscribirse 10, Retraerse 10, Enamoriscarse 9, Apuñuscarse 9, Resolverse 9, Detenerse 9, Santiguarse 9, Reducirse 8, Desmedirse 8, Creerse 8, Deshacerse 8, Ahumarse 7, Venirse 7, Aterirse 7, Jetiarse 7, Relamerse 7, Recogerse 6, Entredormirse 6, Afligirse 5, Reconocerse 5, Teñirse 5, Trocarse 5, Revestirse 5, Desleírse 5, Desforzarse 4, Regirse 4, Fraguarse 4, Moverse 4, Reverse 4, Criarse 4, Punzarse 4, Traslucirse 4, Torcerse 4, Henchirse 4, Vencerse 4, Enraizarse 3, Escocerse 3, Seguirse 3, Azoarse 3, Nacerse 3, Trenzarse 3, Cubrirse 3, Derretirse 3, Fingirse 3, Azonzarse 3, Asirse 2, Reírse 1, Ingrirse 1, Irse 1, Unirse 1] regular,
-        "arse" => [Incautarse 724, Acomodarse 589, Quejarse 568, Rilarse 548, Atipujarse 399, Regodearse 360, Fosilizarse 249, Osificarse 134, Agacharse 115, Atravesarse 70, Desencontrarse 54, Resfriarse 40, Descocarse 31, Situarse 27, Embazarse 27, Sacarse 23, Enderezarse 22, Chuzarse 19, Calzarse 18, Entecarse 16, Aborrascarse 14, Rozarse 14, Enfoscarse 12, Ahilarse 12, Armarse 12, Apanucarse 11, Enamoriscarse 9, Apuñuscarse 9, Santiguarse 9, Ahumarse 7, Jetiarse 7, Trocarse 5, Desforzarse 4, Fraguarse 4, Criarse 4, Punzarse 4, Enraizarse 3, Azoarse 3, Trenzarse 3, Azonzarse 3] regular,
+        "" => [Echar 9749, Realizar 1211, Incautarse 728, Acomodarse 589, Quejarse 568, Rilarse 557, Atipujarse 399, Regodearse 360, Conocer 330, Curtir 324, Sacar 251, Fosilizarse 249, Autoabastecerse 175, Meter 146, Osificarse 134, Recalentar 132, Agacharse 115, Desviar 109, Instruir 105, Sonar 71, Atravesarse 70, Sentir 57, Situar 57, Desencontrarse 54, Musirse 54, Dirigir 47, Volar 45, Resfriarse 40, Suponer 37, Rendir 32, Descocarse 31, Desvivirse 30, Situarse 27, Embazarse 27, Destoserse 27, Trasegar 25, Convenir 24, Reducir 23, Escribir 23, Sacarse 23, Meliar 23, Recoger 22, Descomponerse 22, Ahijar 22, Enderezarse 22, Entremeterse 21, Inmiscuirse 21, Aunar 20, Abatirse 20, Chuzarse 19, Resentirse 19, Fruncir 18, Calzarse 18, Desentenderse 17, Creer 17, Traer 16, Entecarse 16, Aborrascarse 14, Revolver 14, Rozarse 14, Vencer 13, Mantener 13, Ceñir 13, Enfoscarse 12, Enraizar 12, Ahilarse 12, Armarse 12, Hacer 12, Moler 11, Escabullirse 11, Apanucarse 11, Suscribirse 10, Retraerse 10, Lucir 10, Enamoriscarse 9, Apuñuscarse 9, Abrir 9, Trocar 9, Resolverse 9, Detenerse 9, Refreír 9, Guiar 8, Reducirse 8, Desmedirse 8, Creerse 8, Deshacerse 8, Empezar 7, Regir 7, Prever 7, Tañer 7, Ahumarse 7, Venirse 7, Aterirse 7, Jetiarse 7, Relamerse 7, Mover 7, Seguir 6, Agorar 6, Recogerse 6, Oír 6, Desdecir 6, Entredormirse 6, Tender 5, Caer 5, Querer 5, Huir 5, Cocer 5, Delinquir 5, Afligirse 5, Reconocerse 5, Cernir 5, Teñirse 5, Trocarse 5, Revestirse 5, Desleírse 5, Dormir 5, Salir 5, Interdecir 5, Saber 4, Forzar 4, Adquirir 4, Cohibir 4, Morir 4, Distinguir 4, Torcer 4, Desforzarse 4, Regirse 4, Moverse 4, Reverse 4, Criarse 4, Punzarse 4, Traslucirse 4, Torcerse 4, Henchirse 4, Comenzar 4, Vencerse 4, Adyacer 3, Argüir 3, Jugar 3, Romper 3, Valer 3, Enraizarse 3, Escocerse 3, Seguirse 3, Azoarse 3, Nacerse 3, Trenzarse 3, Cubrirse 3, Derretirse 3, Fingirse 3, Azonzarse 3, Asirse 2, Reírse 1, Ir 1, Ingrirse 1, Irse 1, Unirse 1],
+        "e" => [Incautarse 728, Acomodarse 589, Quejarse 568, Rilarse 557, Atipujarse 399, Regodearse 360, Fosilizarse 249, Autoabastecerse 175, Osificarse 134, Agacharse 115, Atravesarse 70, Desencontrarse 54, Musirse 54, Resfriarse 40, Descocarse 31, Desvivirse 30, Situarse 27, Embazarse 27, Destoserse 27, Sacarse 23, Descomponerse 22, Enderezarse 22, Entremeterse 21, Inmiscuirse 21, Abatirse 20, Chuzarse 19, Resentirse 19, Calzarse 18, Desentenderse 17, Entecarse 16, Aborrascarse 14, Rozarse 14, Enfoscarse 12, Ahilarse 12, Armarse 12, Escabullirse 11, Apanucarse 11, Suscribirse 10, Retraerse 10, Enamoriscarse 9, Apuñuscarse 9, Resolverse 9, Detenerse 9, Reducirse 8, Desmedirse 8, Creerse 8, Deshacerse 8, Ahumarse 7, Venirse 7, Aterirse 7, Jetiarse 7, Relamerse 7, Recogerse 6, Entredormirse 6, Afligirse 5, Reconocerse 5, Teñirse 5, Trocarse 5, Revestirse 5, Desleírse 5, Desforzarse 4, Regirse 4, Moverse 4, Reverse 4, Criarse 4, Punzarse 4, Traslucirse 4, Torcerse 4, Henchirse 4, Vencerse 4, Enraizarse 3, Escocerse 3, Seguirse 3, Azoarse 3, Nacerse 3, Trenzarse 3, Cubrirse 3, Derretirse 3, Fingirse 3, Azonzarse 3, Asirse 2, Reírse 1, Ingrirse 1, Irse 1, Unirse 1] regular,
+        "arse" => [Incautarse 728, Acomodarse 589, Quejarse 568, Rilarse 557, Atipujarse 399, Regodearse 360, Fosilizarse 249, Osificarse 134, Agacharse 115, Atravesarse 70, Desencontrarse 54, Resfriarse 40, Descocarse 31, Situarse 27, Embazarse 27, Sacarse 23, Enderezarse 22, Chuzarse 19, Calzarse 18, Entecarse 16, Aborrascarse 14, Rozarse 14, Enfoscarse 12, Ahilarse 12, Armarse 12, Apanucarse 11, Enamoriscarse 9, Apuñuscarse 9, Ahumarse 7, Jetiarse 7, Trocarse 5, Desforzarse 4, Criarse 4, Punzarse 4, Enraizarse 3, Azoarse 3, Trenzarse 3, Azonzarse 3] regular,
         "barse" => [Incautarse 19, Acomodarse 17, Atipujarse 12, Rilarse 9, Quejarse 6, Desencontrarse 1, Armarse 1] regular,
         "abarse" => [Incautarse 13, Armarse 1] regular,
         "ebarse" => [Quejarse 3] regular,
@@ -393,11 +393,11 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         "utarse" => [Atipujarse 16, Incautarse 2] regular,
         "autarse" => [Incautarse 2] regular,
         "putarse" => [Atipujarse 5] regular,
-        "uarse" => [Situarse 27, Santiguarse 9, Fraguarse 4, Incautarse 1, Quejarse 1, Armarse 1] regular,
+        "uarse" => [Situarse 27, Rilarse 9, Incautarse 5, Quejarse 1, Armarse 1] regular,
         "icuarse" => [Situarse 3] regular,
-        "guarse" => [Santiguarse 9, Fraguarse 4, Quejarse 1, Armarse 1] regular,
-        "aguarse" => [Fraguarse 4, Armarse 1] regular,
-        "iguarse" => [Santiguarse 7] regular,
+        "guarse" => [Rilarse 9, Incautarse 4, Quejarse 1, Armarse 1] regular,
+        "aguarse" => [Incautarse 4, Armarse 1] regular,
+        "iguarse" => [Rilarse 7] regular,
         "luarse" => [Situarse 3] regular,
         "nuarse" => [Situarse 4] regular,
         "tuarse" => [Situarse 14] regular,
@@ -577,8 +577,8 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         "uñirse" => [Escabullirse 2] regular,
         "írse" => [Desleírse 5, Reírse 1] regular,
         "eírse" => [Desleírse 5] regular,
-        "r" => [Echar 9717, Realizar 1211, Conocer 330, Curtir 324, Sacar 251, Meter 146, Recalentar 132, Desviar 109, Instruir 105, Sonar 78, Sentir 57, Situar 57, Dirigir 47, Volar 40, Suponer 37, Fraguar 32, Rendir 32, Trasegar 25, Convenir 24, Reducir 23, Escribir 23, Meliar 23, Recoger 22, Ahijar 22, Aunar 20, Fruncir 18, Creer 17, Traer 16, Revolver 14, Vencer 13, Mantener 13, Ceñir 13, Enraizar 12, Hacer 12, Moler 11, Lucir 10, Abrir 9, Trocar 9, Refreír 9, Guiar 8, Empezar 7, Regir 7, Prever 7, Tañer 7, Mover 7, Seguir 6, Oír 6, Desdecir 6, Tender 5, Caer 5, Querer 5, Huir 5, Cocer 5, Delinquir 5, Cernir 5, Dormir 5, Salir 5, Interdecir 5, Agorar 4, Saber 4, Forzar 4, Adquirir 4, Cohibir 4, Morir 4, Distinguir 4, Torcer 4, Comenzar 4, Adyacer 3, Argüir 3, Jugar 3, Romper 3, Valer 3, Ir 1],
-        "ar" => [Echar 9717, Realizar 1211, Sacar 251, Recalentar 132, Desviar 109, Sonar 78, Situar 57, Volar 40, Fraguar 32, Trasegar 25, Meliar 23, Ahijar 22, Aunar 20, Enraizar 12, Trocar 9, Guiar 8, Empezar 7, Agorar 4, Forzar 4, Comenzar 4, Jugar 3],
+        "r" => [Echar 9749, Realizar 1211, Conocer 330, Curtir 324, Sacar 251, Meter 146, Recalentar 132, Desviar 109, Instruir 105, Sonar 71, Sentir 57, Situar 57, Dirigir 47, Volar 45, Suponer 37, Rendir 32, Trasegar 25, Convenir 24, Reducir 23, Escribir 23, Meliar 23, Recoger 22, Ahijar 22, Aunar 20, Fruncir 18, Creer 17, Traer 16, Revolver 14, Vencer 13, Mantener 13, Ceñir 13, Enraizar 12, Hacer 12, Moler 11, Lucir 10, Abrir 9, Trocar 9, Refreír 9, Guiar 8, Empezar 7, Regir 7, Prever 7, Tañer 7, Mover 7, Seguir 6, Agorar 6, Oír 6, Desdecir 6, Tender 5, Caer 5, Querer 5, Huir 5, Cocer 5, Delinquir 5, Cernir 5, Dormir 5, Salir 5, Interdecir 5, Saber 4, Forzar 4, Adquirir 4, Cohibir 4, Morir 4, Distinguir 4, Torcer 4, Comenzar 4, Adyacer 3, Argüir 3, Jugar 3, Romper 3, Valer 3, Ir 1],
+        "ar" => [Echar 9749, Realizar 1211, Sacar 251, Recalentar 132, Desviar 109, Sonar 71, Situar 57, Volar 45, Trasegar 25, Meliar 23, Ahijar 22, Aunar 20, Enraizar 12, Trocar 9, Guiar 8, Empezar 7, Agorar 6, Forzar 4, Comenzar 4, Jugar 3],
         "bar" => [Echar 141, Sonar 6, Recalentar 2] regular,
         "abar" => [Echar 29] regular,
         "ibar" => [Echar 20] regular,
@@ -609,16 +609,15 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         "scar" => [Sacar 82] regular,
         "ucar" => [Sacar 38] regular,
         "zcar" => [Echar 8],
-        "dar" => [Echar 342, Recalentar 15, Sonar 15, Volar 2] regular,
+        "dar" => [Echar 342, Recalentar 15, Sonar 11, Volar 5, Agorar 1] regular,
         "adar" => [Echar 38] regular,
         "edar" => [Echar 32] regular,
         "idar" => [Echar 44] regular,
         "aldar" => [Echar 12] regular,
         "eldar" => [Echar 4, Recalentar 3] regular,
         "beldar" => [Recalentar 3] regular,
-        "oldar" => [Echar 11, Sonar 4] regular,
-        "moldar" => [Echar 5] regular,
-        "soldar" => [Sonar 3, Echar 1] regular,
+        "oldar" => [Echar 11, Volar 3, Agorar 1] regular,
+        "soldar" => [Volar 3, Echar 1] regular,
         "ndar" => [Echar 79, Recalentar 10] regular,
         "andar" => [Echar 21] regular,
         "endar" => [Echar 14, Recalentar 10] regular,
@@ -692,7 +691,7 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         "ejar" => [Echar 78] regular,
         "ijar" => [Echar 37, Ahijar 3] regular,
         "hijar" => [Ahijar 3, Echar 1] regular,
-        "lar" => [Echar 1024, Sonar 31, Ahijar 9, Recalentar 8, Volar 6, Aunar 4] regular,
+        "lar" => [Echar 1024, Sonar 30, Ahijar 9, Recalentar 8, Volar 6, Aunar 4, Agorar 1] regular,
         "alar" => [Echar 103] regular,
         "blar" => [Echar 42, Sonar 7, Recalentar 3] regular,
         "ablar" => [Echar 10] regular,
@@ -713,9 +712,7 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         "illar" => [Echar 176, Ahijar 3] regular,
         "aillar" => [Ahijar 3] regular,
         "raillar" => [Ahijar 3] regular,
-        "ollar" => [Echar 48, Sonar 5, Volar 2] regular,
         "hollar" => [Volar 2, Echar 1] regular,
-        "rollar" => [Echar 10] regular,
         "sollar" => [Sonar 2, Echar 1] regular,
         "ullar" => [Echar 38, Aunar 2] regular,
         "aullar" => [Aunar 2] regular,
@@ -794,7 +791,7 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         "ostrar" => [Echar 11, Volar 4] regular,
         "mostrar" => [Volar 4, Echar 1] regular,
         "urar" => [Echar 121] regular,
-        "sar" => [Echar 292, Recalentar 9, Aunar 5, Sonar 2] regular,
+        "sar" => [Echar 292, Recalentar 9, Aunar 5, Volar 2] regular,
         "asar" => [Echar 53] regular,
         "esar" => [Echar 70, Recalentar 4] regular,
         "resar" => [Echar 19] regular,
@@ -804,8 +801,8 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         "lsar" => [Echar 20] regular,
         "nsar" => [Echar 29, Recalentar 5] regular,
         "pensar" => [Echar 5, Recalentar 4] regular,
-        "osar" => [Echar 34, Sonar 2] regular,
-        "grosar" => [Sonar 2] regular,
+        "osar" => [Echar 34, Volar 2] regular,
+        "grosar" => [Volar 2] regular,
         "usar" => [Echar 25, Aunar 5] regular,
         "eusar" => [Aunar 2] regular,
         "husar" => [Aunar 3] regular,
@@ -857,11 +854,10 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         "tostar" => [Sonar 2] regular,
         "ustar" => [Echar 16, Aunar 2] regular,
         "utar" => [Echar 60] regular,
-        "uar" => [Situar 57, Fraguar 32, Echar 12] regular,
+        "uar" => [Situar 57, Echar 44] regular,
         "cuar" => [Echar 8, Situar 2] regular,
         "duar" => [Situar 4] regular,
-        "guar" => [Fraguar 32] regular,
-        "iguar" => [Fraguar 17] regular,
+        "guar" => [Echar 32] regular,
         "luar" => [Situar 7, Echar 1] regular,
         "nuar" => [Situar 6] regular,
         "ruar" => [Situar 5] regular,
@@ -1128,18 +1124,19 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         Incautarse => [
             "#aflautarse", "#agraviarse", "#amainarse", "#arraigarse", "#asocairarse",
             "#autoevacuarse", "#avaharse", "#bailarse", "#causarse", "#contagiarse",
-            "#desahuciarse", "#enfrailarse", "#engarfiarse", "#engaviarse", "#enjaularse",
-            "#gazmiarse", "#incautarse", "#taimarse", "#traumarse",
+            "#desahuciarse", "#enclaustrarse", "#enfrailarse", "#engarfiarse", "#engaviarse",
+            "#enjaularse", "#exclaustrarse", "#gazmiarse", "#incautarse", "#taimarse", "#traumarse",
         ],
         Acomodarse => [
-            "#acorcharse", "#apoltronarse", "#autoparodiarse", "#autorrenovarse", "#comescolarse",
-            "#emparanoiarse", "#enconcharse", "#endemoniarse", "#engorarse", "#engordarse",
-            "#ennoviarse", "#exfoliarse", "#tornasolarse", "#vanagloriarse",
+            "#acorcharse", "#aparroquiarse", "#apoltronarse", "#autoparodiarse", "#autorrenovarse",
+            "#comescolarse", "#emparanoiarse", "#enconcharse", "#endemoniarse", "#engorarse",
+            "#engordarse", "#ennoviarse", "#exfoliarse", "#tornasolarse", "#vanagloriarse",
         ],
         Quejarse => [
-            "#abreviarse", "#aferrarse", "#agremiarse", "#anieblarse", "#aperrarse", "#arriesgarse",
-            "#aterrarse", "#colegiarse", "#deslenguarse", "#desvendarse", "#emperrarse",
-            "#emprendarse", "#herniarse", "#incendiarse", "#inebriarse", "#ingeniarse",
+            "#abreviarse", "#adeudarse", "#afeitarse", "#aferrarse", "#agremiarse", "#aleudarse",
+            "#aperrarse", "#aterrarse", "#colegiarse", "#deleitarse", "#deslenguarse",
+            "#desvendarse", "#emperrarse", "#emprendarse", "#enaceitarse", "#endeudarse",
+            "#herniarse", "#incendiarse", "#inebriarse", "#ingeniarse", "#leudarse",
             "#patiquebrarse", "#peinarse", "#prebendarse", "#prendarse", "#sotaventarse",
         ],
         Rilarse => [
@@ -1147,9 +1144,15 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
             "#enchicharse", "#encompincharse", "#lisiarse", "#pifiarse",
         ],
         Atipujarse => [
-            "#acurcucharse", "#arruncharse", "#columpiarse", "#encolumnarse", "#enfuriarse",
-            "#equiparse", "#escagarruciarse", "#espeluznarse", "#esquivarse", "#guisarse",
-            "#guiñarse", "#industriarse", "#jugarse", "#refugiarse", "#repugnarse",
+            "#abarquillarse", "#acoquinarse", "#acuitarse", "#acurcucharse", "#ahorquillarse",
+            "#ajuiciarse", "#alquilarse", "#amezquindarse", "#amosquilarse", "#aniquilarse",
+            "#apajuilarse", "#arruinarse", "#arruncharse", "#atarquinarse", "#cortocircuitarse",
+            "#cuidarse", "#desquiciarse", "#encasquillarse", "#encuitarse", "#enfuriarse",
+            "#enjorguinarse", "#enquiciarse", "#enquistarse", "#entaquillarse", "#equiparse",
+            "#esguilarse", "#esquinarse", "#esquivarse", "#guillarse", "#guindarse", "#guisarse",
+            "#guiñarse", "#industriarse", "#inquinarse", "#jugarse", "#liquidarse", "#maquillarse",
+            "#prejuiciarse", "#quistarse", "#quitarse", "#refugiarse", "#ruinarse", "#tranquilarse",
+            "#trasquilarse",
         ],
         Regodearse => [
             "#entrarse", "#errarse", "#inflarse", "#ociarse", "#ornarse", "#untarse", "#usarse",
@@ -1214,10 +1217,9 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         ],
         Sonar => [
             "#acornar", "#afollar", "#amoblar", "#amolar", "#apostar", "#asonar", "#atronar",
-            "#colar", "#consonar", "#dedolar", "#degollar", "#desamoblar", "#descollar",
-            "#descornar", "#desollar", "#disonar", "#dolar", "#engrosar", "#escolar",
-            "#grandisonar", "#mancornar", "#recolar", "#regoldar", "#resollar", "#resonar",
-            "#retronar", "#sonar", "#trascolar", "#tronar",
+            "#colar", "#consonar", "#dedolar", "#desamoblar", "#descollar", "#descornar",
+            "#desollar", "#disonar", "#dolar", "#escolar", "#grandisonar", "#mancornar", "#recolar",
+            "#resollar", "#resonar", "#retronar", "#sonar", "#trascolar", "#tronar",
         ],
         Atravesarse => [
             "#abnegarse", "#acimentarse", "#acrecentarse", "#adormentarse", "#alebrarse",
@@ -1247,12 +1249,12 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         ],
         Volar => [
             "#abuñolar", "#alcahotar", "#almorçar", "#alongar", "#azolar", "#denostar",
-            "#desaforar", "#desencovar", "#emporcar", "#encorar", "#enrodar", "#entortar",
-            "#hollar", "#logar", "#rehollar", "#renovar", "#rodar", "#rogar", "#soltar",
+            "#desaforar", "#desencovar", "#emporcar", "#encorar", "#engrosar", "#enrodar",
+            "#entortar", "#hollar", "#logar", "#rehollar", "#renovar", "#rodar", "#rogar",
+            "#soltar",
         ],
         Resfriarse => [
-            "#amelarchiarse", "#averiarse", "#demasiarse", "#ejecutoriarse", "#gloriarse",
-            "#guiarse", "#vaciarse",
+            "#amelarchiarse", "#averiarse", "#ejecutoriarse", "#gloriarse", "#guiarse", "#vaciarse",
         ],
         Suponer => [
             "#poner",
@@ -1264,7 +1266,7 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
             "#cohibirse", "#distinguirse", "#extinguirse", "#resistirse",
         ],
         Destoserse => [
-            "#condolerse", "#dolerse", "#morderse", "#reabsorberse", "#remorderse", "#romperse",
+            "#condolerse", "#dolerse", "#morderse", "#remorderse", "#romperse",
         ],
         Trasegar => [
             "#aplegar", "#cegar", "#denegar", "#desplegar", "#estregar", "#fregar", "#negar",
@@ -1299,7 +1301,7 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
             "#embaular", "#entreuntar", "#maullar", "#reuntar", "#reusar", "#sobreusar",
         ],
         Abatirse => [
-            "#esparcirse", "#guarirse", "#plañirse", "#reabrirse", "#resarcirse", "#salirse",
+            "#esparcirse", "#plañirse", "#reabrirse", "#resarcirse", "#salirse",
         ],
         Resentirse => [
             "#contradecirse", "#desdecirse",
@@ -1328,7 +1330,7 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
             "#desainarse", "#enzainarse",
         ],
         Armarse => [
-            "#aguarse", "#andarse",
+            "#andarse",
         ],
         Hacer => [
             "#contrahacer", "#jacer", "#rehacer", "#satisfacer",
@@ -1361,7 +1363,7 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
             "#creyer", "#empeller", "#jier", "#toller",
         ],
         Ahumarse => [
-            "#ahumarse", "#aunarse", "#auparse", "#rehurtarse", "#rehusarse", "#sahumarse",
+            "#ahumarse", "#aunarse", "#auparse", "#rehurtarse", "#sahumarse",
         ],
         Aterirse => [
             "#arrecirse", "#aterirse", "#cernirse", "#denegrirse", "#hespirse", "#sumergirse",
@@ -1371,6 +1373,9 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         ],
         Relamerse => [
             "#haberse", "#precaverse", "#prevalerse", "#valerse",
+        ],
+        Agorar => [
+            "#agorar", "#cogolmar", "#degollar", "#engorar", "#gorar", "#regoldar",
         ],
         Oír => [
             "#desvaír",
@@ -1407,9 +1412,6 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         ],
         Interdecir => [
             "#antedecir", "#decir", "#entredecir", "#interdecir", "#redecir",
-        ],
-        Agorar => [
-            "#agorar", "#cogolmar", "#engorar", "#gorar",
         ],
         Saber => [
             "#caber", "#haber",

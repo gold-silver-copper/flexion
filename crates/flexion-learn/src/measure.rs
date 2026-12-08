@@ -574,7 +574,7 @@ mod tests {
     }
 
     const LATIN: flexion::Orthography<'static> = flexion::Orthography {
-        lowercase: true,
+        case: Some(&[]),
         vowels: "aeiouyāēīōūȳ",
         stress_marks: "",
         stressed: &[],
@@ -595,7 +595,7 @@ mod tests {
     };
 
     const RUSSIAN: flexion::Orthography<'static> = flexion::Orthography {
-        lowercase: true,
+        case: Some(&[]),
         vowels: "аеёиоуыэюя",
         stress_marks: "",
         stressed: &[],
@@ -620,7 +620,7 @@ mod tests {
         // Devanagari: a vowel sign (`ी` against `ा`) is a letter, though
         // Unicode calls it a combining mark: a feminine in -ī for one in -ā.
         let sanskrit = flexion::Orthography {
-            lowercase: false,
+            case: None,
             vowels: "अआइईउऊऋॠऌॡएऐओऔ",
             folded: &[],
             dropped: "\u{951}\u{952}",

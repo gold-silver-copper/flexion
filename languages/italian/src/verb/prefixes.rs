@@ -9,7 +9,7 @@ use flexion::Placement::*;
 use flexion::{Prefix, Prefixes, Separation};
 use std::borrow::Cow;
 
-/// 1 prefixes and 2 words that go against most with theirs.
+/// 1 prefix and 2 words that go against most with theirs.
 pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
     prefixes: Cow::Borrowed(&[Prefix {
         letters: Cow::Borrowed("ri"),

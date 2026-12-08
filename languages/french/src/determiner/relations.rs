@@ -15,31 +15,31 @@ use flexion::{Relation, relation};
 // words' forms, and the pair of cells it is by analogy with.
 pub(super) static RELATIONS: [Relation<'static>; 3] = [
     // M_PL, from F_PL.
-    relation!(M_PL, [F_PL], [("~", "~"), ("~es", "~s"), ("~les", "~s")], rules {
-        "" => [1 17, 0 7, 2 2],
+    relation!(M_PL, [F_PL], [("~les", "~s"), ("~es", "~s"), ("~", "~")], rules {
+        "" => [1 17, 2 7, 0 2],
         "ites" => [1 13],
     } listed {
-        0 => [
+        2 => [
             "ces", "des", "les", "tes",
         ],
     }, true, None),
     // F_SG, from M_SG.
-    relation!(F_SG, [M_SG], [("~", "~e"), ("~", "~le"), ("~on", "~a")], rules {
-        "" => [0 17, 2 4, 1 3],
-        "l" => [1 3],
-        "on" => [2 4],
-        "un" => [0 11],
+    relation!(F_SG, [M_SG], [("~on", "~a"), ("~", "~e"), ("~", "~le")], rules {
+        "" => [1 17, 0 4, 2 3],
+        "l" => [2 3],
+        "on" => [0 4],
+        "un" => [1 11],
     } listed {}, true, None),
     // F_PL, from M_SG.
-    relation!(F_PL, [M_SG], [("mon~", "mes~es"), ("son~", "ses~es"), ("ton~", "tes~es"), ("~", "~es"), ("~", "~les"), ("~", "~s"), ("~dit", "~sdites"), ("~on", "~es"), ("~s", "~es"), ("~tredit", "~sdites")], rules {
-        "" => [8 6, 3 5, 9 4, 7 3, 0 2, 1 2, 2 2, 4 2, 5 2, 6 2],
-        "e" => [5 2],
-        "l" => [4 2],
-        "n" => [3 3, 7 3],
-        "s" => [8 6],
-        "edit" => [9 4],
+    relation!(F_PL, [M_SG], [("~tredit", "~sdites"), ("mon~", "mes~es"), ("son~", "ses~es"), ("ton~", "tes~es"), ("~dit", "~sdites"), ("~on", "~es"), ("~s", "~es"), ("~", "~es"), ("~", "~les"), ("~", "~s")], rules {
+        "" => [6 6, 7 5, 0 4, 5 3, 1 2, 2 2, 3 2, 4 2, 8 2, 9 2],
+        "e" => [9 2],
+        "l" => [8 2],
+        "n" => [5 3, 7 3],
+        "s" => [6 6],
+        "edit" => [0 4],
     } listed {
-        7 => [
+        5 => [
             "ton",
         ],
     }, true, None),

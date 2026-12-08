@@ -15,14 +15,17 @@ use flexion::sound_law::Program;
 /// The laws, in order.
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
+    agreements {
+        law0 = [("M", "b") => "b", ("M", "d") => "d", ("M", "g") => "g", ("M", "k") => "k", ("M", "l") => "l", ("M", "m") => "m", ("M", "n") => "n", ("M", "p") => "p", ("M", "t") => "t", ("M", "") => "m"];
+    }
     rules {
-        // y+e → +ie: 1,866 words (craggy, country, early, baby), 30 forms wrong.
-        law0: "y+e" => "+ie";
-        // e+e → e+: 252 words (free, minute, able, abstruse), 0 forms wrong.
-        law1: "e+e" => "e+";
-        // e+i → +i: 120 words (smiley, horsey, dykey, limey), 4 forms wrong.
-        law2: "e+i" => "+i";
-        // b+l → b+b: 5 words (fab, sib, drab, glib), 0 forms wrong.
-        law3: "b+l" => "b+b";
+        // M → that letter; m after none (the letter just before it, if one of b, d, g, k, l, m, n, p, t): 70 words (crap, big, thin, red), 0 forms wrong.
+        law0[iterative]: "{x:[M]}" => "{x|law0[t]}" / "{t:[b|d|g|k|l|m|n|p|t]?}{g:[+|ˇ|¦|°|‹]*}" _ "";
+        // y+e → +ie: 1,044 words (craggy, country, early, baby), 26 forms wrong.
+        law1: "y+e" => "+ie";
+        // e+e → e+: 195 words (free, minute, able, abstruse), 0 forms wrong.
+        law2: "e+e" => "e+";
+        // e+i → +i: 34 words (smiley, horsey, dykey, limey), 2 forms wrong.
+        law3: "e+i" => "+i";
     }
 };

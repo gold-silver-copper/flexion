@@ -480,7 +480,7 @@ pub fn run(
         .as_ref()
         .map(|l| l.spelling.clone())
         .unwrap_or_default();
-    spelling.fold_case = false;
+    spelling.case = None;
     let inferred = if spelling.vowels.is_empty() {
         script::infer_vowels(train.iter().map(|r| r.lemma.as_str()), false)
     } else {

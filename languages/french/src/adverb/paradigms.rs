@@ -62,9 +62,9 @@ macro_rules! view {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `bien`: 1 words.
+    /// Like `bien`: 1 word.
     Bien,
-    /// Like `peu`: 1 words.
+    /// Like `peu`: 1 word.
     Peu,
 }
 
@@ -88,11 +88,11 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 2] = [
-    // Bien: 1 words (bien).
+    // Bien: 1 word (bien).
     declension!("bien", 1, "b~n";
     adverb: "b~n", "m~ux", _;
     ),
-    // Peu: 1 words (peu).
+    // Peu: 1 word (peu).
     declension!("peu", 1, "peu";
     adverb: "peu", "moins", _;
     ),

@@ -208,15 +208,15 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `wolny`: 8,038 words.
+    /// Like `wolny`: 8,031 words.
     Wolny,
-    /// Like `słaby`: 1,655 words.
+    /// Like `słaby`: 1,648 words.
     Słaby,
-    /// Like `niski`: 1,338 words.
+    /// Like `niski`: 1,330 words.
     Niski,
-    /// Like `party`: 1,075 words.
+    /// Like `party`: 1,071 words.
     Party,
-    /// Like `ciężki`: 601 words.
+    /// Like `ciężki`: 598 words.
     Ciężki,
     /// Like `odpowiedni`: 238 words.
     Odpowiedni,
@@ -291,8 +291,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 20] = [
-    // Wolny: 8,038 words (wolny, jenny, bury, bezwstydny, homoseksualny, uszny).
-    declension!("wolny", 8038, "~y";
+    // Wolny: 8,031 words (wolny, jenny, bury, bezwstydny, homoseksualny, uszny).
+    declension!("wolny", 8031, "~y";
     stem lemma: "~- like wolny";
     stem adjective_nom_vir_anim: "~i- like wolny";
     nom_f: _, derived;
@@ -315,12 +315,12 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 20] = [
     loc_vir: derived, derived;
     loc_nvir: derived, derived;
     ),
-    // Słaby: 1,655 words (mulczujący, różowy, żółty, chory, stary, ciepły). Like Wart with `` after each pattern (`y` after ~), except in 1 cell: comparative.
-    declension!("słaby", 1655, "~y", like Wart with "", "y" after "~";
+    // Słaby: 1,648 words (mulczujący, różowy, żółty, chory, stary, ciepły). Like Wart with `` after each pattern (`y` after ~), except in 1 cell: comparative.
+    declension!("słaby", 1648, "~y", like Wart with "", "y" after "~";
     comparative: "~szy";
     ),
-    // Niski: 1,338 words (polski, rosyjski, norweski, ruski, łaciński, morski).
-    declension!("niski", 1338, "~~ki";
+    // Niski: 1,330 words (polski, rosyjski, norweski, ruski, łaciński, morski).
+    declension!("niski", 1330, "~~ki";
     stem lemma: "~~k- like lekki";
     nom_f: _, derived;
     nom_n: _, derived;
@@ -343,11 +343,11 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 20] = [
     loc_nvir: derived, derived;
     comparative: "~ż~zy";
     ),
-    // Party: 1,075 words (party, złoty, pity, ciasny, czwarty, piąty). Like Wolny with `ˇ` after each pattern.
-    declension!("party", 1075, "~yˇ", like Wolny with "ˇ";
+    // Party: 1,071 words (party, złoty, pity, ciasny, czwarty, piąty). Like Wolny with `ˇ` after each pattern.
+    declension!("party", 1071, "~yˇ", like Wolny with "ˇ";
     ),
-    // Ciężki: 601 words (słodki, jaki, malutki, niderlandzki, niemiecki, ciężki). Like Słaby, except in 30 cells: nom_f inan, nom_n inan, nom_vir anim, nom_nvir anim, nom_nvir inan, gen_m inan, ….
-    declension!("ciężki", 601, "~ki", like Słaby;
+    // Ciężki: 598 words (słodki, jaki, malutki, niderlandzki, niemiecki, ciężki). Like Słaby, except in 30 cells: nom_f inan, nom_n inan, nom_vir anim, nom_nvir anim, nom_nvir inan, gen_m inan, ….
+    declension!("ciężki", 598, "~ki", like Słaby;
     stem lemma: "~k- like lekki";
     nom_f: _, derived;
     nom_n: _, derived;

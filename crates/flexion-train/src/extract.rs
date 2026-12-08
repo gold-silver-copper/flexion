@@ -525,14 +525,7 @@ fn lexeme(
     audit: &mut Audit,
 ) -> Option<Lexeme> {
     let (cells, lemma_cell) = (&resolved.cells, resolved.lemma);
-    let fold = |s: &str| {
-        let s = if lang.spelling.fold_case {
-            s.to_lowercase()
-        } else {
-            s.to_string()
-        };
-        spelling.initial_only(&s)
-    };
+    let fold = |s: &str| spelling.initial_only(&spelling.lowercase_str(s));
     let lemma = fold(&entry.word);
     // The model writes an edit's strings' lengths in a byte, and no word
     // comes near 255 bytes.

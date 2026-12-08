@@ -30,33 +30,34 @@ impl Number {
     /// Every value, in order.
     pub const ALL: [Number; 2] = [Number::Singular, Number::Plural];
 
+    const fn labels(self) -> (&'static str, &'static str) {
+        match self {
+            Number::Singular => ("singular", "sg"),
+            Number::Plural => ("plural", "pl"),
+        }
+    }
+
     /// Short name, as in cell names.
     pub const fn short(self) -> &'static str {
-        match self {
-            Number::Singular => "sg",
-            Number::Plural => "pl",
-        }
+        self.labels().1
     }
 }
 
 impl std::fmt::Display for Number {
-    /// Its name in lowercase: `genitive`.
+    /// Its name in lowercase: `singular`.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Number::Singular => "singular",
-            Number::Plural => "plural",
-        })
+        f.write_str(self.labels().0)
     }
 }
 
 impl std::str::FromStr for Number {
     type Err = flexion::UnknownValue;
 
-    /// By its name (`genitive`) or its short name (`gen`).
+    /// By its name (`singular`) or its short name (`sg`).
     fn from_str(name: &str) -> Result<Self, Self::Err> {
         Self::ALL
             .into_iter()
-            .find(|v| v.short() == name || v.to_string() == name)
+            .find(|v| matches!(v.labels(), (l, s) if s == name || l == name))
             .ok_or_else(|| flexion::UnknownValue {
                 feature: "Number",
                 name: name.to_string(),
@@ -93,39 +94,37 @@ impl VerbForm {
         VerbForm::PastParticiple,
     ];
 
+    const fn labels(self) -> (&'static str, &'static str) {
+        match self {
+            VerbForm::Infinitive => ("infinitive", "inf"),
+            VerbForm::ThirdSingular => ("third_singular", "3sg"),
+            VerbForm::Past => ("past", "past"),
+            VerbForm::PresentParticiple => ("present_participle", "prp"),
+            VerbForm::PastParticiple => ("past_participle", "pp"),
+        }
+    }
+
     /// Short name, as in cell names.
     pub const fn short(self) -> &'static str {
-        match self {
-            VerbForm::Infinitive => "inf",
-            VerbForm::ThirdSingular => "3sg",
-            VerbForm::Past => "past",
-            VerbForm::PresentParticiple => "prp",
-            VerbForm::PastParticiple => "pp",
-        }
+        self.labels().1
     }
 }
 
 impl std::fmt::Display for VerbForm {
-    /// Its name in lowercase: `genitive`.
+    /// Its name in lowercase: `infinitive`.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            VerbForm::Infinitive => "infinitive",
-            VerbForm::ThirdSingular => "thirdsingular",
-            VerbForm::Past => "past",
-            VerbForm::PresentParticiple => "presentparticiple",
-            VerbForm::PastParticiple => "pastparticiple",
-        })
+        f.write_str(self.labels().0)
     }
 }
 
 impl std::str::FromStr for VerbForm {
     type Err = flexion::UnknownValue;
 
-    /// By its name (`genitive`) or its short name (`gen`).
+    /// By its name (`infinitive`) or its short name (`inf`).
     fn from_str(name: &str) -> Result<Self, Self::Err> {
         Self::ALL
             .into_iter()
-            .find(|v| v.short() == name || v.to_string() == name)
+            .find(|v| matches!(v.labels(), (l, s) if s == name || l == name))
             .ok_or_else(|| flexion::UnknownValue {
                 feature: "VerbForm",
                 name: name.to_string(),
@@ -154,35 +153,35 @@ impl Degree {
     /// Every value, in order.
     pub const ALL: [Degree; 3] = [Degree::Positive, Degree::Comparative, Degree::Superlative];
 
+    const fn labels(self) -> (&'static str, &'static str) {
+        match self {
+            Degree::Positive => ("positive", "pos"),
+            Degree::Comparative => ("comparative", "comp"),
+            Degree::Superlative => ("superlative", "sup"),
+        }
+    }
+
     /// Short name, as in cell names.
     pub const fn short(self) -> &'static str {
-        match self {
-            Degree::Positive => "pos",
-            Degree::Comparative => "comp",
-            Degree::Superlative => "sup",
-        }
+        self.labels().1
     }
 }
 
 impl std::fmt::Display for Degree {
-    /// Its name in lowercase: `genitive`.
+    /// Its name in lowercase: `positive`.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Degree::Positive => "positive",
-            Degree::Comparative => "comparative",
-            Degree::Superlative => "superlative",
-        })
+        f.write_str(self.labels().0)
     }
 }
 
 impl std::str::FromStr for Degree {
     type Err = flexion::UnknownValue;
 
-    /// By its name (`genitive`) or its short name (`gen`).
+    /// By its name (`positive`) or its short name (`pos`).
     fn from_str(name: &str) -> Result<Self, Self::Err> {
         Self::ALL
             .into_iter()
-            .find(|v| v.short() == name || v.to_string() == name)
+            .find(|v| matches!(v.labels(), (l, s) if s == name || l == name))
             .ok_or_else(|| flexion::UnknownValue {
                 feature: "Degree",
                 name: name.to_string(),

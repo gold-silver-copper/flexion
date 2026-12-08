@@ -15,7 +15,7 @@ pub(super) type Answers = (Vec<Option<Option<String>>>, Vec<PosData>);
 type Prepared<'l, 'a> = (Vec<PosData>, Vec<Mapped<'l, 'a>>, Option<LanguageMarks>);
 
 pub(super) fn key_of(o: &Orthography<'_>, w: &str) -> String {
-    let low = o.lowercase.then(|| w.to_lowercase());
+    let low = o.folds_case().then(|| o.lowercase_str(w));
     o.key(&o.read(&o.initial_only(low.as_deref().unwrap_or(w))).letters)
 }
 
@@ -238,8 +238,11 @@ pub(super) mod tests {
 
     #[test]
     fn choose_cells_ranks_by_rows_then_exact_then_cell_and_flags_narrow() {
-        let mut sp = Spelling::default();
-        (sp.fold_case, sp.vowels) = (true, "aeiou");
+        let sp = Spelling {
+            case: Some(&[]),
+            vowels: "aeiou",
+            ..Spelling::default()
+        };
         let s = script::Script::new(&sp);
         let ls = [
             lex("walk", &["walk", "walked", "walked"], Of::Own),

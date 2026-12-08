@@ -832,7 +832,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         word.letters = letters;
         let casing = if self.capitalized {
             Casing::Title
-        } else if !self.orthography.lowercase {
+        } else if !self.orthography.folds_case() {
             // Case was not folded on input, so letters already carry their
             // original casing and suffixes must not be forced uppercase
             // (e.g. `RV` + `ed` -> `RVed`, not `RVED`).
@@ -889,12 +889,15 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 },
             );
             if let Some(lists) = lists {
-                let preserve_case = !self.orthography.lowercase && !self.capitalized;
+                let preserve_case = !self.orthography.folds_case() && !self.capitalized;
                 let joined = |form: &str| {
                     if preserve_case {
                         format!("{front}{form}")
                     } else {
-                        crate::recase(&format!("{front}{}", form.to_lowercase()), casing)
+                        self.orthography.recase(
+                            &format!("{front}{}", self.orthography.lowercase_str(form)),
+                            casing,
+                        )
                     }
                 };
                 return lists
@@ -1125,7 +1128,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 lists.push(match found {
                     LineCell::Spellings(forms) => {
                         let mut spellings =
-                            pattern::variants(forms).map(|f| crate::recase(f, casing));
+                            pattern::variants(forms).map(|f| self.orthography.recase(f, casing));
                         let form = spellings.next().unwrap_or_default();
                         vec![Candidate {
                             also: spellings.collect(),
@@ -1371,7 +1374,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         }
         let casing = if self.capitalized {
             Casing::Title
-        } else if !self.orthography.lowercase {
+        } else if !self.orthography.folds_case() {
             Casing::Lower
         } else {
             written.casing
@@ -2498,7 +2501,7 @@ mod tests {
         // (`vowel: 1`) on the lemma `αβάβω`, while a short-final cell
         // (`-ος`) keeps the two distinct (`άβαβος` vs `αβάβος`).
         let o = Orthography {
-            lowercase: true,
+            case: Some(&[]),
             vowels: "αεηιουω",
             stress_marks: "\u{301}",
             stressed: &[('ά', 'α', 0)],
@@ -3035,7 +3038,7 @@ mod tests {
         };
         let mut g: Grammar<'_, u8, u8, u8> = Grammar {
             orthography: Orthography {
-                lowercase: true,
+                case: Some(&[]),
                 vowels: "аеиоуыя",
                 ..Orthography::default()
             },
@@ -3114,7 +3117,7 @@ mod tests {
         };
         let g: Grammar<'_, u8, u8, u8> = Grammar {
             orthography: Orthography {
-                lowercase: true,
+                case: Some(&[]),
                 vowels: "aeiouáéíóú",
                 ..Orthography::default()
             },
@@ -3205,7 +3208,7 @@ mod tests {
         };
         let gi: Grammar<'_, u8, u8, u8> = Grammar {
             orthography: Orthography {
-                lowercase: true,
+                case: Some(&[]),
                 vowels: "aeiouáéíóú",
                 ..Orthography::default()
             },
@@ -3242,7 +3245,7 @@ mod tests {
         };
         let g: Grammar<'_, u8, u8, u8> = Grammar {
             orthography: Orthography {
-                lowercase: false,
+                case: None,
                 vowels: "aeiouAEIOU",
                 ..Orthography::default()
             },
@@ -3258,7 +3261,7 @@ mod tests {
         };
         assert_eq!(g.candidates("RV", 1, &Known::default())[0].form, "RVed");
         // Compound head joining also preserves the head's uppercase letters
-        // when `lowercase: false, capitalized: false`.
+        // when `case: None, capitalized: false`.
         let g_head: Grammar<'_, u8, u8, u8> = Grammar {
             heads: crate::Heads {
                 words: Cow::Borrowed(&[Cow::Borrowed("RV")]),
@@ -3285,7 +3288,7 @@ mod tests {
             circumflex: 1,
         };
         let orthography = Orthography {
-            lowercase: true,
+            case: Some(&[]),
             vowels: "αεηιουωϊϋ",
             stress_marks: "\u{301}\u{342}",
             stressed: &[('ά', 'α', 0), ('ό', 'ο', 0)],

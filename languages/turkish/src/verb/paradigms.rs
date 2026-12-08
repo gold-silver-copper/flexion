@@ -16,142 +16,142 @@ use flexion::Paradigm;
 /// (`derived`: the form comes from another cell's, see `relations.rs`; `_`,
 /// or a row left out: the form is its stem slot's, or the conjugation's it is
 /// like, or, in a conjugation like no other, derived):
-/// `pos_plain_aor__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_aor_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_aor_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_aor_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_prog__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_prog_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_prog_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_prog_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_evid__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_evid_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_evid_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_evid_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_fut__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_fut_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_fut_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_fut_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_cont__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_cont_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_cont_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_cont_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_necess__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_necess_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_necess_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_plain_necess_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_aor__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_aor_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_aor_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_aor_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_prog__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_prog_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_prog_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_prog_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_evid__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_evid_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_evid_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_evid_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_fut__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_fut_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_fut_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_fut_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_cont__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_cont_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_cont_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_cont_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_necess__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_necess_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_necess_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `pos_abil_necess_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_aor__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_aor_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_aor_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_aor_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_prog__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_prog_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_prog_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_prog_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_evid__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_evid_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_evid_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_evid_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_fut__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_fut_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_fut_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_fut_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_cont__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_cont_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_cont_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_cont_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_necess__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_necess_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_necess_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_plain_necess_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_aor__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_aor_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_aor_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_aor_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_prog__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_prog_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_prog_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_prog_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_evid__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_evid_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_evid_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_evid_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_fut__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_fut_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_fut_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_fut_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_cont__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_cont_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_cont_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_cont_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_necess__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_necess_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_necess_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `neg_abil_necess_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `past_pos_plain__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `past_pos_plain_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `past_pos_plain_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `past_pos_abil__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `past_pos_abil_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `past_pos_abil_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `past_neg_plain__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `past_neg_plain_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `past_neg_plain_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `past_neg_abil__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `past_neg_abil_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `past_neg_abil_cond` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `conditional_pos_plain__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `conditional_pos_plain_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `conditional_pos_plain_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `conditional_pos_abil__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `conditional_pos_abil_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `conditional_pos_abil_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `conditional_neg_plain__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `conditional_neg_plain_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `conditional_neg_plain_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `conditional_neg_abil__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `conditional_neg_abil_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `conditional_neg_abil_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `optative_pos_plain__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `optative_pos_plain_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `optative_pos_plain_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `optative_pos_abil__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `optative_pos_abil_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `optative_pos_abil_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `optative_neg_plain__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `optative_neg_plain_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `optative_neg_plain_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `optative_neg_abil__` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `optative_neg_abil_evid` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `optative_neg_abil_past` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `imperative_pos_plain` (_2sg, _3sg, _2pl, _3pl, _2sg_formal, _2pl_formal, _2sg_urging, _2pl_urging)
-/// `imperative_pos_abil` (_2sg, _3sg, _2pl, _3pl, _2sg_formal, _2pl_formal, _2sg_urging, _2pl_urging)
-/// `imperative_neg_plain` (_2sg, _3sg, _2pl, _3pl, _2sg_formal, _2pl_formal, _2sg_urging, _2pl_urging)
-/// `imperative_neg_abil` (_2sg, _3sg, _2pl, _3pl, _2sg_formal, _2pl_formal, _2sg_urging, _2pl_urging)
+/// `pos_plain_aor__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_aor_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_aor_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_aor_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_prog__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_prog_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_prog_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_prog_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_evid__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_evid_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_evid_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_evid_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_fut__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_fut_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_fut_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_fut_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_cont__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_cont_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_cont_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_cont_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_necess__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_necess_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_necess_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_plain_necess_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_aor__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_aor_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_aor_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_aor_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_prog__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_prog_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_prog_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_prog_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_evid__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_evid_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_evid_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_evid_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_fut__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_fut_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_fut_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_fut_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_cont__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_cont_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_cont_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_cont_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_necess__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_necess_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_necess_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `pos_abil_necess_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_aor__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_aor_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_aor_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_aor_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_prog__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_prog_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_prog_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_prog_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_evid__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_evid_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_evid_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_evid_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_fut__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_fut_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_fut_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_fut_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_cont__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_cont_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_cont_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_cont_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_necess__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_necess_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_necess_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_plain_necess_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_aor__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_aor_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_aor_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_aor_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_prog__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_prog_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_prog_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_prog_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_evid__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_evid_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_evid_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_evid_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_fut__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_fut_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_fut_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_fut_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_cont__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_cont_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_cont_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_cont_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_necess__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_necess_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_necess_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `neg_abil_necess_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `past_pos_plain__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `past_pos_plain_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `past_pos_plain_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `past_pos_abil__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `past_pos_abil_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `past_pos_abil_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `past_neg_plain__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `past_neg_plain_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `past_neg_plain_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `past_neg_abil__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `past_neg_abil_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `past_neg_abil_cond` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `conditional_pos_plain__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `conditional_pos_plain_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `conditional_pos_plain_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `conditional_pos_abil__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `conditional_pos_abil_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `conditional_pos_abil_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `conditional_neg_plain__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `conditional_neg_plain_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `conditional_neg_plain_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `conditional_neg_abil__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `conditional_neg_abil_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `conditional_neg_abil_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `optative_pos_plain__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `optative_pos_plain_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `optative_pos_plain_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `optative_pos_abil__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `optative_pos_abil_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `optative_pos_abil_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `optative_neg_plain__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `optative_neg_plain_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `optative_neg_plain_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `optative_neg_abil__` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `optative_neg_abil_evid` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `optative_neg_abil_past` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `imperative_pos_plain` (2sg, 3sg, 2pl, 3pl, 2sg.formal, 2pl.formal, 2sg.urging, 2pl.urging)
+/// `imperative_pos_abil` (2sg, 3sg, 2pl, 3pl, 2sg.formal, 2pl.formal, 2sg.urging, 2pl.urging)
+/// `imperative_neg_plain` (2sg, 3sg, 2pl, 3pl, 2sg.formal, 2pl.formal, 2sg.urging, 2pl.urging)
+/// `imperative_neg_abil` (2sg, 3sg, 2pl, 3pl, 2sg.formal, 2pl.formal, 2sg.urging, 2pl.urging)
 /// `infinitive_pos` (plain, abil)
 /// `infinitive_neg` (plain, abil)
 /// `verbal_noun_pos` (plain, abil)
@@ -160,14 +160,14 @@ use flexion::Paradigm;
 /// `participle_pos_abil` (an, miş, acak)
 /// `participle_neg_plain` (an, miş, acak)
 /// `participle_neg_abil` (an, miş, acak)
-/// `relative_pos_plain_dik` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `relative_pos_plain_acak` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `relative_pos_abil_dik` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `relative_pos_abil_acak` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `relative_neg_plain_dik` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `relative_neg_plain_acak` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `relative_neg_abil_dik` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `relative_neg_abil_acak` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
+/// `relative_pos_plain_dik` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `relative_pos_plain_acak` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `relative_pos_abil_dik` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `relative_pos_abil_acak` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `relative_neg_plain_dik` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `relative_neg_plain_acak` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `relative_neg_abil_dik` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `relative_neg_abil_acak` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
 /// `converb_pos_plain` (ken, ince, ip, eli, esiye, dikçe, erek, doubled, cesine)
 /// `converb_pos_abil` (ken, ince, ip, eli, esiye, dikçe, erek, doubled, cesine)
 /// `converb_neg_plain` (ken, ince, ip, eli, esiye, dikçe, erek, doubled, cesine)
@@ -1305,19 +1305,19 @@ macro_rules! view {
 /// Every conjugation learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Conjugation {
-    /// Like `ayırmak`: 738 words.
+    /// Like `ayırmak`: 736 words.
     Ayırmak,
-    /// Like `vermek`: 484 words.
+    /// Like `vermek`: 488 words.
     Vermek,
-    /// Like `patlamak`: 267 words.
+    /// Like `patlamak`: 266 words.
     Patlamak,
     /// Like `takip etmek`: 186 words.
     Takipetmek,
-    /// Like `beslemek`: 150 words.
+    /// Like `beslemek`: 149 words.
     Beslemek,
-    /// Like `açmak`: 126 words.
+    /// Like `açmak`: 124 words.
     Açmak,
-    /// Like `silmek`: 107 words.
+    /// Like `silmek`: 100 words.
     Silmek,
     /// Like `gitmek`: 53 words.
     Gitmek,
@@ -1335,7 +1335,7 @@ pub enum Conjugation {
     Yürümek,
     /// Like `aşk yapmak`: 15 words.
     Aşkyapmak,
-    /// Like `tekme atmak`: 13 words.
+    /// Like `tekme atmak`: 12 words.
     Tekmeatmak,
     /// Like `imana gelmek`: 12 words.
     Imanagelmek,
@@ -1357,6 +1357,8 @@ pub enum Conjugation {
     Maytapgeçmek,
     /// Like `kafa tutmak`: 4 words.
     Kafatutmak,
+    /// Like `çekmek`: 3 words.
+    Çekmek,
     /// Like `bükmek`: 3 words.
     Bükmek,
     /// Like `fındık kırmak`: 3 words.
@@ -1379,7 +1381,7 @@ pub enum Conjugation {
 
 impl Conjugation {
     /// Every conjugation, in order.
-    pub const ALL: [Conjugation; 35] = [
+    pub const ALL: [Conjugation; 36] = [
         Conjugation::Ayırmak,
         Conjugation::Vermek,
         Conjugation::Patlamak,
@@ -1406,6 +1408,7 @@ impl Conjugation {
         Conjugation::Yolaçmak,
         Conjugation::Maytapgeçmek,
         Conjugation::Kafatutmak,
+        Conjugation::Çekmek,
         Conjugation::Bükmek,
         Conjugation::Fındıkkırmak,
         Conjugation::Geçkalmak,
@@ -1432,286 +1435,117 @@ impl flexion::Label for Conjugation {
     }
 }
 
-pub(super) static CONJUGATIONS: [Paradigm<'static>; 35] = [
-    // Ayırmak: 738 words (kazanmak, cezalandırmak, yapışmak, azaltmak, bırakmak, boşalmak).
-    conjugation!("ayırmak", 738, "~mak";
+pub(super) static CONJUGATIONS: [Paradigm<'static>; 36] = [
+    // Ayırmak: 736 words (kazanmak, cezalandırmak, yapışmak, azaltmak, bırakmak, boşalmak).
+    conjugation!("ayırmak", 736, "~mak";
     stem converb_neg_plain_doubled: "~maya ~maya- like ayırmak";
     stem converb_neg_abil_doubled: "~amaya ~amaya- like ayırmak";
-    pos_plain_aor__: "~IrIm", "~IrsIn", "~Ir", _, "~IrsInIz", "~IrlEr";
-    pos_plain_aor_evid: "~IrmIşIm", "~IrmIşsIn", "~IrmIş", "~IrmIşIz", "~IrmIşsInIz", "~IrlErmIş";
-    pos_plain_aor_past: "~IrdIm", "~IrdIn", "~IrdI", "~IrdIk", "~IrdInIz", "~IrlErdI";
-    pos_plain_aor_cond: "~IrsEm", "~IrsEn", "~IrsE", "~IrsEk", "~IrsEnIz", "~IrlErsE";
+    pos_plain_aor__: "~IrIm", _, _, _, _, _;
     pos_plain_prog__: "~Iyorum", _, _, _, _, _;
-    pos_plain_evid__: _, "~mIşsIn", "~mIş", _, "~mIşsInIz", "~mIşlEr";
-    pos_plain_evid_evid: "~mIşmIşIm", "~mIşmIşsIn", "~mIşmIş", "~mIşmIşIz", "~mIşmIşsInIz", "~mIşlErmIş";
-    pos_plain_evid_past: "~mIştIm", "~mIştIn", "~mIştI", "~mIştIk", "~mIştInIz", "~mIşlErdI";
-    pos_plain_evid_cond: "~mIşsEm", "~mIşsEn", "~mIşsE", "~mIşsEk", "~mIşsEnIz", "~mIşlErsE";
-    pos_plain_fut__: "~EcEğIm", "~EcEksIn", "~EcEk", _, "~EcEksInIz", "~EcEklEr";
-    pos_plain_fut_evid: "~EcEkmIşIm", "~EcEkmIşsIn", "~EcEkmIş", "~EcEkmIşIz", "~EcEkmIşsInIz", "~EcEklErmIş";
-    pos_plain_fut_past: "~EcEktIm", "~EcEktIn", "~EcEktI", "~EcEktIk", "~EcEktInIz", "~EcEklErdI";
-    pos_plain_fut_cond: "~EcEksEm", "~EcEksEn", "~EcEksE", "~EcEksEk", "~EcEksEnIz", "~EcEklErsE";
-    pos_abil_aor__: "~Ebilirim", "~Ebilirsin", "~Ebilir", "~Ebiliriz", "~Ebilirsiniz", "~Ebilirler";
-    pos_abil_aor_evid: "~Ebilirmişim", "~Ebilirmişsin", "~Ebilirmiş", "~Ebilirmişiz", "~Ebilirmişsiniz", "~Ebilirlermiş";
-    pos_abil_aor_past: "~Ebilirdim", "~Ebilirdin", "~Ebilirdi", "~Ebilirdik", "~Ebilirdiniz", "~Ebilirlerdi";
-    pos_abil_aor_cond: "~Ebilirsem", "~Ebilirsen", "~Ebilirse", "~Ebilirsek", "~Ebilirseniz", "~Ebilirlerse";
-    pos_abil_prog__: "~Ebiliyorum", "~Ebiliyorsun", "~Ebiliyor", "~Ebiliyoruz", "~Ebiliyorsunuz", "~Ebiliyorlar";
-    pos_abil_prog_evid: "~Ebiliyormuşum", "~Ebiliyormuşsun", "~Ebiliyormuş", "~Ebiliyormuşuz", "~Ebiliyormuşsunuz", "~Ebiliyorlarmış";
-    pos_abil_prog_past: "~Ebiliyordum", "~Ebiliyordun", "~Ebiliyordu", "~Ebiliyorduk", "~Ebiliyordunuz", "~Ebiliyorlardı";
-    pos_abil_prog_cond: "~Ebiliyorsam", "~Ebiliyorsan", "~Ebiliyorsa", "~Ebiliyorsak", "~Ebiliyorsanız", "~Ebiliyorlarsa";
-    pos_abil_evid__: "~Ebilmişim", "~Ebilmişsin", "~Ebilmiş", "~Ebilmişiz", "~Ebilmişsiniz", "~Ebilmişler";
-    pos_abil_evid_evid: "~Ebilmişmişim", "~Ebilmişmişsin", "~Ebilmişmiş", "~Ebilmişmişiz", "~Ebilmişmişsiniz", "~Ebilmişlermiş";
-    pos_abil_evid_past: "~Ebilmiştim", "~Ebilmiştin", "~Ebilmişti", "~Ebilmiştik", "~Ebilmiştiniz", "~Ebilmişlerdi";
-    pos_abil_evid_cond: "~Ebilmişsem", "~Ebilmişsen", "~Ebilmişse", "~Ebilmişsek", "~Ebilmişseniz", "~Ebilmişlerse";
-    pos_abil_fut__: "~Ebileceğim", "~Ebileceksin", "~Ebilecek", "~Ebileceğiz", "~Ebileceksiniz", "~Ebilecekler";
-    pos_abil_fut_evid: "~Ebilecekmişim", "~Ebilecekmişsin", "~Ebilecekmiş", "~Ebilecekmişiz", "~Ebilecekmişsiniz", "~Ebileceklermiş";
-    pos_abil_fut_past: "~Ebilecektim", "~Ebilecektin", "~Ebilecekti", "~Ebilecektik", "~Ebilecektiniz", "~Ebileceklerdi";
-    pos_abil_fut_cond: "~Ebileceksem", "~Ebileceksen", "~Ebilecekse", "~Ebileceksek", "~Ebilecekseniz", "~Ebileceklerse";
-    pos_abil_cont__: "~Ebilmekteyim", "~Ebilmektesin", "~Ebilmekte", "~Ebilmekteyiz", "~Ebilmektesiniz", "~Ebilmekteler";
-    pos_abil_cont_evid: "~Ebilmekteymişim", "~Ebilmekteymişsin", "~Ebilmekteymiş", "~Ebilmekteymişiz", "~Ebilmekteymişsiniz", "~Ebilmektelermiş";
-    pos_abil_cont_past: "~Ebilmekteydim", "~Ebilmekteydin", "~Ebilmekteydi", "~Ebilmekteydik", "~Ebilmekteydiniz", "~Ebilmektelerdi";
-    pos_abil_cont_cond: "~Ebilmekteysem", "~Ebilmekteysen", "~Ebilmekteyse", "~Ebilmekteysek", "~Ebilmekteyseniz", "~Ebilmektelerse";
-    pos_abil_necess__: "~Ebilmeliyim", "~Ebilmelisin", "~Ebilmeli", "~Ebilmeliyiz", "~Ebilmelisiniz", "~Ebilmeliler";
-    pos_abil_necess_evid: "~Ebilmeliymişim", "~Ebilmeliymişsin", "~Ebilmeliymiş", "~Ebilmeliymişiz", "~Ebilmeliymişsiniz", "~Ebilmelilermiş";
-    pos_abil_necess_past: "~Ebilmeliydim", "~Ebilmeliydin", "~Ebilmeliydi", "~Ebilmeliydik", "~Ebilmeliydiniz", "~Ebilmelilerdi";
-    pos_abil_necess_cond: "~Ebilmeliysem", "~Ebilmeliysen", "~Ebilmeliyse", "~Ebilmeliysek", "~Ebilmeliyseniz", "~Ebilmelilerse";
-    neg_plain_prog__: "~mIyorum", "~mIyorsun", "~mIyor", "~mIyoruz", "~mIyorsunuz", "~mIyorlar";
-    neg_plain_prog_evid: "~mIyormuşum", "~mIyormuşsun", "~mIyormuş", "~mIyormuşuz", "~mIyormuşsunuz", "~mIyorlarmış";
-    neg_plain_prog_past: "~mIyordum", "~mIyordun", "~mIyordu", "~mIyorduk", "~mIyordunuz", "~mIyorlardı";
-    neg_plain_prog_cond: "~mIyorsam", "~mIyorsan", "~mIyorsa", "~mIyorsak", "~mIyorsanız", "~mIyorlarsa";
-    neg_abil_aor__: "~EmEm", "~EmEzsIn", "~EmEz", "~EmEyIz", "~EmEzsInIz", "~EmEzlEr";
-    neg_abil_aor_evid: "~EmEzmIşIm", "~EmEzmIşsIn", "~EmEzmIş", "~EmEzmIşIz", "~EmEzmIşsInIz", "~EmEzlErmIş";
-    neg_abil_aor_past: "~EmEzdIm", "~EmEzdIn", "~EmEzdI", "~EmEzdIk", "~EmEzdInIz", "~EmEzlErdI";
-    neg_abil_aor_cond: "~EmEzsEm", "~EmEzsEn", "~EmEzsE", "~EmEzsEk", "~EmEzsEnIz", "~EmEzlErsE";
-    neg_abil_prog__: "~EmIyorum", "~EmIyorsun", "~EmIyor", "~EmIyoruz", "~EmIyorsunuz", "~EmIyorlar";
-    neg_abil_prog_evid: "~EmIyormuşum", "~EmIyormuşsun", "~EmIyormuş", "~EmIyormuşuz", "~EmIyormuşsunuz", "~EmIyorlarmış";
-    neg_abil_prog_past: "~EmIyordum", "~EmIyordun", "~EmIyordu", "~EmIyorduk", "~EmIyordunuz", "~EmIyorlardı";
-    neg_abil_prog_cond: "~EmIyorsam", "~EmIyorsan", "~EmIyorsa", "~EmIyorsak", "~EmIyorsanız", "~EmIyorlarsa";
-    neg_abil_evid__: "~EmEmIşIm", "~EmEmIşsIn", "~EmEmIş", "~EmEmIşIz", "~EmEmIşsInIz", "~EmEmIşlEr";
-    neg_abil_evid_evid: "~EmEmIşmIşIm", "~EmEmIşmIşsIn", "~EmEmIşmIş", "~EmEmIşmIşIz", "~EmEmIşmIşsInIz", "~EmEmIşlErmIş";
-    neg_abil_evid_past: "~EmEmIştIm", "~EmEmIştIn", "~EmEmIştI", "~EmEmIştIk", "~EmEmIştInIz", "~EmEmIşlErdI";
-    neg_abil_evid_cond: "~EmEmIşsEm", "~EmEmIşsEn", "~EmEmIşsE", "~EmEmIşsEk", "~EmEmIşsEnIz", "~EmEmIşlErsE";
-    neg_abil_fut__: "~EmEyEcEğIm", "~EmEyEcEksIn", "~EmEyEcEk", "~EmEyEcEğIz", "~EmEyEcEksInIz", "~EmEyEcEklEr";
-    neg_abil_fut_evid: "~EmEyEcEkmIşIm", "~EmEyEcEkmIşsIn", "~EmEyEcEkmIş", "~EmEyEcEkmIşIz", "~EmEyEcEkmIşsInIz", "~EmEyEcEklErmIş";
-    neg_abil_fut_past: "~EmEyEcEktIm", "~EmEyEcEktIn", "~EmEyEcEktI", "~EmEyEcEktIk", "~EmEyEcEktInIz", "~EmEyEcEklErdI";
-    neg_abil_fut_cond: "~EmEyEcEksEm", "~EmEyEcEksEn", "~EmEyEcEksE", "~EmEyEcEksEk", "~EmEyEcEksEnIz", "~EmEyEcEklErsE";
-    neg_abil_cont__: "~EmEmEktEyIm", "~EmEmEktEsIn", "~EmEmEktE", "~EmEmEktEyIz", "~EmEmEktEsInIz", "~EmEmEktElEr";
-    neg_abil_cont_evid: "~EmEmEktEymIşIm", "~EmEmEktEymIşsIn", "~EmEmEktEymIş", "~EmEmEktEymIşIz", "~EmEmEktEymIşsInIz", "~EmEmEktElErmIş";
-    neg_abil_cont_past: "~EmEmEktEydIm", "~EmEmEktEydIn", "~EmEmEktEydI", "~EmEmEktEydIk", "~EmEmEktEydInIz", "~EmEmEktElErdI";
-    neg_abil_cont_cond: "~EmEmEktEysEm", "~EmEmEktEysEn", "~EmEmEktEysE", "~EmEmEktEysEk", "~EmEmEktEysEnIz", "~EmEmEktElErsE";
-    neg_abil_necess__: "~EmEmElIyIm", "~EmEmElIsIn", "~EmEmElI", "~EmEmElIyIz", "~EmEmElIsInIz", "~EmEmElIlEr";
-    neg_abil_necess_evid: "~EmEmElIymIşIm", "~EmEmElIymIşsIn", "~EmEmElIymIş", "~EmEmElIymIşIz", "~EmEmElIymIşsInIz", "~EmEmElIlErmIş";
-    neg_abil_necess_past: "~EmEmElIydIm", "~EmEmElIydIn", "~EmEmElIydI", "~EmEmElIydIk", "~EmEmElIydInIz", "~EmEmElIlErdI";
-    neg_abil_necess_cond: "~EmEmElIysEm", "~EmEmElIysEn", "~EmEmElIysE", "~EmEmElIysEk", "~EmEmElIysEnIz", "~EmEmElIlErsE";
+    pos_plain_fut__: "~EcEğIm", _, _, _, _, _;
+    pos_abil_prog_evid: _, _, _, _, "~Ebiliyormuşsunuz", _;
+    pos_abil_prog_cond: _, _, _, _, _, "~Ebiliyorlarsa";
+    pos_abil_fut_evid: _, _, _, _, "~Ebilecekmişsiniz", _;
+    pos_abil_cont_evid: _, _, _, _, "~Ebilmekteymişsiniz", _;
+    pos_abil_necess_evid: _, _, _, _, "~Ebilmeliymişsiniz", _;
     past_pos_plain__: "~dIm", _, _, _, _, _;
-    past_pos_abil__: "~Ebildim", "~Ebildin", "~Ebildi", "~Ebildik", "~Ebildiniz", "~Ebildiler";
-    past_pos_abil_past: "~Ebildiydim", "~Ebildiydin", "~Ebildiydi", "~Ebildiydik", "~Ebildiydiniz", "~Ebildilerdi";
-    past_pos_abil_cond: "~Ebildiysem", "~Ebildiysen", "~Ebildiyse", "~Ebildiysek", "~Ebildiyseniz", "~Ebildilerse";
-    past_neg_abil__: "~EmEdIm", "~EmEdIn", "~EmEdI", "~EmEdIk", "~EmEdInIz", "~EmEdIlEr";
-    past_neg_abil_past: "~EmEdIydIm", "~EmEdIydIn", "~EmEdIydI", "~EmEdIydIk", "~EmEdIydInIz", "~EmEdIlErdI";
-    past_neg_abil_cond: "~EmEdIysEm", "~EmEdIysEn", "~EmEdIysE", "~EmEdIysEk", "~EmEdIysEnIz", "~EmEdIlErsE";
-    conditional_pos_plain__: "~sEm", "~sEn", "~sE", "~sEk", "~sEnIz", "~sElEr";
-    conditional_pos_plain_evid: "~sEymIşIm", "~sEymIşsIn", "~sEymIş", "~sEymIşIz", "~sEymIşsInIz", "~sElErmIş";
-    conditional_pos_plain_past: "~sEydIm", "~sEydIn", "~sEydI", "~sEydIk", "~sEydInIz", "~sElErdI";
-    conditional_pos_abil__: "~Ebilsem", "~Ebilsen", "~Ebilse", "~Ebilsek", "~Ebilseniz", "~Ebilseler";
-    conditional_pos_abil_evid: "~Ebilseymişim", "~Ebilseymişsin", "~Ebilseymiş", "~Ebilseymişiz", "~Ebilseymişsiniz", "~Ebilselermiş";
-    conditional_pos_abil_past: "~Ebilseydim", "~Ebilseydin", "~Ebilseydi", "~Ebilseydik", "~Ebilseydiniz", "~Ebilselerdi";
-    conditional_neg_abil__: "~EmEsEm", "~EmEsEn", "~EmEsE", "~EmEsEk", "~EmEsEnIz", "~EmEsElEr";
-    conditional_neg_abil_evid: "~EmEsEymIşIm", "~EmEsEymIşsIn", "~EmEsEymIş", "~EmEsEymIşIz", "~EmEsEymIşsInIz", "~EmEsElErmIş";
-    conditional_neg_abil_past: "~EmEsEydIm", "~EmEsEydIn", "~EmEsEydI", "~EmEsEydIk", "~EmEsEydInIz", "~EmEsElErdI";
-    optative_pos_plain__: "~EyIm", "~EsIn", "~E", "~ElIm", "~EsInIz", "~ElEr";
-    optative_pos_plain_evid: "~EymIşIm", "~EymIşsIn", "~EymIş", "~EymIşIz", "~EymIşsInIz", "~ElErmIş";
-    optative_pos_plain_past: "~EydIm", "~EydIn", "~EydI", "~EydIk", "~EydInIz", "~ElErdI";
-    optative_pos_abil__: "~Ebileyim", "~Ebilesin", "~Ebile", "~Ebilelim", "~Ebilesiniz", "~Ebileler";
-    optative_pos_abil_evid: "~Ebileymişim", "~Ebileymişsin", "~Ebileymiş", "~Ebileymişiz", "~Ebileymişsiniz", "~Ebilelermiş";
-    optative_pos_abil_past: "~Ebileydim", "~Ebileydin", "~Ebileydi", "~Ebileydik", "~Ebileydiniz", "~Ebilelerdi";
-    optative_neg_abil__: "~EmEyEyIm", "~EmEyEsIn", "~EmEyE", "~EmEyElIm", "~EmEyEsInIz", "~EmEyElEr";
-    optative_neg_abil_evid: "~EmEyEymIşIm", "~EmEyEymIşsIn", "~EmEyEymIş", "~EmEyEymIşIz", "~EmEyEymIşsInIz", "~EmEyElErmIş";
-    optative_neg_abil_past: "~EmEyEydIm", "~EmEyEydIn", "~EmEyEydI", "~EmEyEydIk", "~EmEyEydInIz", "~EmEyElErdI";
-    imperative_pos_plain: "~", "~sIn", "~In", "~sInlEr", _, "~InIz", "~sEnE", "~sEnIzE";
-    imperative_pos_abil: "~Ebil", "~Ebilsin", "~Ebilin", "~Ebilsinler", "~Ebiliniz", _, "~Ebilsene", "~Ebilsenize";
+    imperative_pos_plain: _, _, "~In", _, _, "~InIz", _, _;
+    imperative_pos_abil: _, _, _, _, _, "~Ebiliniz", _, _;
     imperative_neg_plain: _, _, _, _, _, "~mEyInIz", _, _;
-    imperative_neg_abil: "~EmE", "~EmEsIn", "~EmEyIn", "~EmEsInlEr", "~EmEyInIz", _, "~EmEsEnE", "~EmEsEnIzE";
-    infinitive_pos: "~mak", "~Ebilmek";
-    infinitive_neg: _, "~EmEmEk";
-    verbal_noun_pos: "~mE", "~Ebilme";
-    verbal_noun_neg: _, "~EmEmE";
-    participle_pos_plain: "~En", _, _;
-    participle_pos_abil: "~Ebilen", _, _;
+    imperative_neg_abil: _, _, _, _, _, "~EmEyInIz", _, _;
+    infinitive_pos: "~mak", _;
+    verbal_noun_pos: "~mE", _;
+    participle_pos_plain: _, "~mIş", "~EcEk";
+    participle_pos_abil: _, "~Ebilmiş", "~Ebilecek";
     participle_neg_plain: _, "~mEmIş", "~mEyEcEk";
-    participle_neg_abil: "~EmEyEn", _, _;
-    relative_pos_plain_acak: _, _, _, _, _, "~EcEklErI";
-    relative_pos_abil_dik: "~Ebildiğim", "~Ebildiğin", "~Ebildiği", "~Ebildiğimiz", "~Ebildiğiniz", "~Ebildikleri";
-    relative_pos_abil_acak: _, "~Ebileceğin", "~Ebileceği", "~Ebileceğimiz", "~Ebileceğiniz", "~Ebilecekleri";
+    participle_neg_abil: _, "~EmEmIş", "~EmEyEcEk";
+    relative_pos_abil_acak: "~Ebileceğim", _, _, _, _, _;
     relative_neg_plain_acak: "~mEyEcEğIm", _, _, _, _, _;
-    relative_neg_abil_dik: "~EmEdIğIm", "~EmEdIğIn", "~EmEdIğI", "~EmEdIğImIz", "~EmEdIğInIz", "~EmEdIklErI";
-    relative_neg_abil_acak: _, "~EmEyEcEğIn", "~EmEyEcEğI", "~EmEyEcEğImIz", "~EmEyEcEğInIz", "~EmEyEcEklErI";
-    converb_pos_plain: "~Irken", _, _, "~ElI", "~EsIyE", _, "~ErEk", "~a ~a", "~IrcEsInE";
-    converb_pos_abil: "~EbilIrken", "~Ebilince", "~Ebilip", "~Ebileli", "~Ebilesiye", "~Ebildikçe", "~Ebilerek", "~abile ~abile", _;
-    converb_neg_abil: "~EmEzken", "~EmEyIncE", "~EmEyIp", "~EmEyElI", "~EmEyEsIyE", "~EmEdIkçE", "~EmEyErEk", _, "~EmEzcEsInE";
+    relative_neg_abil_acak: "~EmEyEcEğIm", _, _, _, _, _;
+    converb_pos_plain: _, _, _, _, _, _, _, "~a ~a", _;
+    converb_pos_abil: "~EbilIrken", _, _, _, _, _, _, "~abile ~abile", _;
     ),
-    // Vermek: 484 words (çizmek, direnmek, tüketmek, bilmek, vermek, gelmek). Like Ayırmak, except in 3 cells: infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("vermek", 484, "~mek", like Ayırmak;
+    // Vermek: 488 words (çizmek, direnmek, tüketmek, bilmek, vermek, sevmek). Like Ayırmak, except in 3 cells: infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("vermek", 488, "~mek", like Ayırmak;
     stem converb_neg_plain_doubled: "~meye ~meye- like ayırmak";
     stem converb_neg_abil_doubled: "~emeye ~emeye- like ayırmak";
     infinitive_pos: "~mek", _;
     converb_pos_plain: _, _, _, _, _, _, _, "~e ~e", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~ebile ~ebile", _;
     ),
-    // Patlamak: 267 words (oynamak, ağlamak, zorlamak, sağlamak, atlamak, kapamak).
-    conjugation!("patlamak", 267, "~amak";
+    // Patlamak: 266 words (oynamak, ağlamak, zorlamak, sağlamak, atlamak, kapamak). Like Ayırmak, except in 29 cells: pos_plain_aor__ 1sg, pos_plain_fut__ 1sg, pos_abil_prog_evid 2pl, pos_abil_prog_cond 3pl, pos_abil_fut_evid 2pl, pos_abil_cont_evid 2pl, ….
+    conjugation!("patlamak", 266, "~amak", like Ayırmak;
     stem converb_neg_plain_doubled: "~amaya ~amaya- like ayırmak";
     stem converb_neg_abil_doubled: "~ayamaya ~ayamaya- like ayırmak";
-    pos_plain_aor__: "~ErIm", "~ErsIn", "~Er", _, "~ErsInIz", "~ErlEr";
-    pos_plain_aor_evid: "~ErmIşIm", "~ErmIşsIn", "~ErmIş", "~ErmIşIz", "~ErmIşsInIz", "~ErlErmIş";
-    pos_plain_aor_past: "~ErdIm", "~ErdIn", "~ErdI", "~ErdIk", "~ErdInIz", "~ErlErdI";
-    pos_plain_aor_cond: "~ErsEm", "~ErsEn", "~ErsE", "~ErsEk", "~ErsEnIz", "~ErlErsE";
-    pos_plain_prog__: "~Iyorum", _, _, _, _, _;
-    pos_plain_evid__: _, "~EmIşsIn", "~EmIş", _, "~EmIşsInIz", "~EmIşlEr";
-    pos_plain_evid_evid: "~EmIşmIşIm", "~EmIşmIşsIn", "~EmIşmIş", "~EmIşmIşIz", "~EmIşmIşsInIz", "~EmIşlErmIş";
-    pos_plain_evid_past: "~EmIştIm", "~EmIştIn", "~EmIştI", "~EmIştIk", "~EmIştInIz", "~EmIşlErdI";
-    pos_plain_evid_cond: "~EmIşsEm", "~EmIşsEn", "~EmIşsE", "~EmIşsEk", "~EmIşsEnIz", "~EmIşlErsE";
-    pos_plain_fut__: "~EyEcEğIm", "~EyEcEksIn", "~EyEcEk", _, "~EyEcEksInIz", "~EyEcEklEr";
-    pos_plain_fut_evid: "~EyEcEkmIşIm", "~EyEcEkmIşsIn", "~EyEcEkmIş", "~EyEcEkmIşIz", "~EyEcEkmIşsInIz", "~EyEcEklErmIş";
-    pos_plain_fut_past: "~EyEcEktIm", "~EyEcEktIn", "~EyEcEktI", "~EyEcEktIk", "~EyEcEktInIz", "~EyEcEklErdI";
-    pos_plain_fut_cond: "~EyEcEksEm", "~EyEcEksEn", "~EyEcEksE", "~EyEcEksEk", "~EyEcEksEnIz", "~EyEcEklErsE";
-    pos_abil_aor__: "~EyEbilirim", "~EyEbilirsin", "~EyEbilir", "~EyEbiliriz", "~EyEbilirsiniz", "~EyEbilirler";
-    pos_abil_aor_evid: "~EyEbilirmişim", "~EyEbilirmişsin", "~EyEbilirmiş", "~EyEbilirmişiz", "~EyEbilirmişsiniz", "~EyEbilirlermiş";
-    pos_abil_aor_past: "~EyEbilirdim", "~EyEbilirdin", "~EyEbilirdi", "~EyEbilirdik", "~EyEbilirdiniz", "~EyEbilirlerdi";
-    pos_abil_aor_cond: "~EyEbilirsem", "~EyEbilirsen", "~EyEbilirse", "~EyEbilirsek", "~EyEbilirseniz", "~EyEbilirlerse";
-    pos_abil_prog__: "~EyEbiliyorum", "~EyEbiliyorsun", "~EyEbiliyor", "~EyEbiliyoruz", "~EyEbiliyorsunuz", "~EyEbiliyorlar";
-    pos_abil_prog_evid: "~EyEbiliyormuşum", "~EyEbiliyormuşsun", "~EyEbiliyormuş", "~EyEbiliyormuşuz", "~EyEbiliyormuşsunuz", "~EyEbiliyorlarmış";
-    pos_abil_prog_past: "~EyEbiliyordum", "~EyEbiliyordun", "~EyEbiliyordu", "~EyEbiliyorduk", "~EyEbiliyordunuz", "~EyEbiliyorlardı";
-    pos_abil_prog_cond: "~EyEbiliyorsam", "~EyEbiliyorsan", "~EyEbiliyorsa", "~EyEbiliyorsak", "~EyEbiliyorsanız", "~EyEbiliyorlarsa";
-    pos_abil_evid__: "~EyEbilmişim", "~EyEbilmişsin", "~EyEbilmiş", "~EyEbilmişiz", "~EyEbilmişsiniz", "~EyEbilmişler";
-    pos_abil_evid_evid: "~EyEbilmişmişim", "~EyEbilmişmişsin", "~EyEbilmişmiş", "~EyEbilmişmişiz", "~EyEbilmişmişsiniz", "~EyEbilmişlermiş";
-    pos_abil_evid_past: "~EyEbilmiştim", "~EyEbilmiştin", "~EyEbilmişti", "~EyEbilmiştik", "~EyEbilmiştiniz", "~EyEbilmişlerdi";
-    pos_abil_evid_cond: "~EyEbilmişsem", "~EyEbilmişsen", "~EyEbilmişse", "~EyEbilmişsek", "~EyEbilmişseniz", "~EyEbilmişlerse";
-    pos_abil_fut__: "~EyEbileceğim", "~EyEbileceksin", "~EyEbilecek", "~EyEbileceğiz", "~EyEbileceksiniz", "~EyEbilecekler";
-    pos_abil_fut_evid: "~EyEbilecekmişim", "~EyEbilecekmişsin", "~EyEbilecekmiş", "~EyEbilecekmişiz", "~EyEbilecekmişsiniz", "~EyEbileceklermiş";
-    pos_abil_fut_past: "~EyEbilecektim", "~EyEbilecektin", "~EyEbilecekti", "~EyEbilecektik", "~EyEbilecektiniz", "~EyEbileceklerdi";
-    pos_abil_fut_cond: "~EyEbileceksem", "~EyEbileceksen", "~EyEbilecekse", "~EyEbileceksek", "~EyEbilecekseniz", "~EyEbileceklerse";
-    pos_abil_cont__: "~EyEbilmekteyim", "~EyEbilmektesin", "~EyEbilmekte", "~EyEbilmekteyiz", "~EyEbilmektesiniz", "~EyEbilmekteler";
-    pos_abil_cont_evid: "~EyEbilmekteymişim", "~EyEbilmekteymişsin", "~EyEbilmekteymiş", "~EyEbilmekteymişiz", "~EyEbilmekteymişsiniz", "~EyEbilmektelermiş";
-    pos_abil_cont_past: "~EyEbilmekteydim", "~EyEbilmekteydin", "~EyEbilmekteydi", "~EyEbilmekteydik", "~EyEbilmekteydiniz", "~EyEbilmektelerdi";
-    pos_abil_cont_cond: "~EyEbilmekteysem", "~EyEbilmekteysen", "~EyEbilmekteyse", "~EyEbilmekteysek", "~EyEbilmekteyseniz", "~EyEbilmektelerse";
-    pos_abil_necess__: "~EyEbilmeliyim", "~EyEbilmelisin", "~EyEbilmeli", "~EyEbilmeliyiz", "~EyEbilmelisiniz", "~EyEbilmeliler";
-    pos_abil_necess_evid: "~EyEbilmeliymişim", "~EyEbilmeliymişsin", "~EyEbilmeliymiş", "~EyEbilmeliymişiz", "~EyEbilmeliymişsiniz", "~EyEbilmelilermiş";
-    pos_abil_necess_past: "~EyEbilmeliydim", "~EyEbilmeliydin", "~EyEbilmeliydi", "~EyEbilmeliydik", "~EyEbilmeliydiniz", "~EyEbilmelilerdi";
-    pos_abil_necess_cond: "~EyEbilmeliysem", "~EyEbilmeliysen", "~EyEbilmeliyse", "~EyEbilmeliysek", "~EyEbilmeliyseniz", "~EyEbilmelilerse";
-    neg_plain_prog__: "~EmIyorum", "~EmIyorsun", "~EmIyor", "~EmIyoruz", "~EmIyorsunuz", "~EmIyorlar";
-    neg_plain_prog_evid: "~EmIyormuşum", "~EmIyormuşsun", "~EmIyormuş", "~EmIyormuşuz", "~EmIyormuşsunuz", "~EmIyorlarmış";
-    neg_plain_prog_past: "~EmIyordum", "~EmIyordun", "~EmIyordu", "~EmIyorduk", "~EmIyordunuz", "~EmIyorlardı";
-    neg_plain_prog_cond: "~EmIyorsam", "~EmIyorsan", "~EmIyorsa", "~EmIyorsak", "~EmIyorsanız", "~EmIyorlarsa";
-    neg_abil_aor__: "~EyEmEm", "~EyEmEzsIn", "~EyEmEz", "~EyEmEyIz", "~EyEmEzsInIz", "~EyEmEzlEr";
-    neg_abil_aor_evid: "~EyEmEzmIşIm", "~EyEmEzmIşsIn", "~EyEmEzmIş", "~EyEmEzmIşIz", "~EyEmEzmIşsInIz", "~EyEmEzlErmIş";
-    neg_abil_aor_past: "~EyEmEzdIm", "~EyEmEzdIn", "~EyEmEzdI", "~EyEmEzdIk", "~EyEmEzdInIz", "~EyEmEzlErdI";
-    neg_abil_aor_cond: "~EyEmEzsEm", "~EyEmEzsEn", "~EyEmEzsE", "~EyEmEzsEk", "~EyEmEzsEnIz", "~EyEmEzlErsE";
-    neg_abil_prog__: "~EyEmIyorum", "~EyEmIyorsun", "~EyEmIyor", "~EyEmIyoruz", "~EyEmIyorsunuz", "~EyEmIyorlar";
-    neg_abil_prog_evid: "~EyEmIyormuşum", "~EyEmIyormuşsun", "~EyEmIyormuş", "~EyEmIyormuşuz", "~EyEmIyormuşsunuz", "~EyEmIyorlarmış";
-    neg_abil_prog_past: "~EyEmIyordum", "~EyEmIyordun", "~EyEmIyordu", "~EyEmIyorduk", "~EyEmIyordunuz", "~EyEmIyorlardı";
-    neg_abil_prog_cond: "~EyEmIyorsam", "~EyEmIyorsan", "~EyEmIyorsa", "~EyEmIyorsak", "~EyEmIyorsanız", "~EyEmIyorlarsa";
-    neg_abil_evid__: "~EyEmEmIşIm", "~EyEmEmIşsIn", "~EyEmEmIş", "~EyEmEmIşIz", "~EyEmEmIşsInIz", "~EyEmEmIşlEr";
-    neg_abil_evid_evid: "~EyEmEmIşmIşIm", "~EyEmEmIşmIşsIn", "~EyEmEmIşmIş", "~EyEmEmIşmIşIz", "~EyEmEmIşmIşsInIz", "~EyEmEmIşlErmIş";
-    neg_abil_evid_past: "~EyEmEmIştIm", "~EyEmEmIştIn", "~EyEmEmIştI", "~EyEmEmIştIk", "~EyEmEmIştInIz", "~EyEmEmIşlErdI";
-    neg_abil_evid_cond: "~EyEmEmIşsEm", "~EyEmEmIşsEn", "~EyEmEmIşsE", "~EyEmEmIşsEk", "~EyEmEmIşsEnIz", "~EyEmEmIşlErsE";
-    neg_abil_fut__: "~EyEmEyEcEğIm", "~EyEmEyEcEksIn", "~EyEmEyEcEk", "~EyEmEyEcEğIz", "~EyEmEyEcEksInIz", "~EyEmEyEcEklEr";
-    neg_abil_fut_evid: "~EyEmEyEcEkmIşIm", "~EyEmEyEcEkmIşsIn", "~EyEmEyEcEkmIş", "~EyEmEyEcEkmIşIz", "~EyEmEyEcEkmIşsInIz", "~EyEmEyEcEklErmIş";
-    neg_abil_fut_past: "~EyEmEyEcEktIm", "~EyEmEyEcEktIn", "~EyEmEyEcEktI", "~EyEmEyEcEktIk", "~EyEmEyEcEktInIz", "~EyEmEyEcEklErdI";
-    neg_abil_fut_cond: "~EyEmEyEcEksEm", "~EyEmEyEcEksEn", "~EyEmEyEcEksE", "~EyEmEyEcEksEk", "~EyEmEyEcEksEnIz", "~EyEmEyEcEklErsE";
-    neg_abil_cont__: "~EyEmEmEktEyIm", "~EyEmEmEktEsIn", "~EyEmEmEktE", "~EyEmEmEktEyIz", "~EyEmEmEktEsInIz", "~EyEmEmEktElEr";
-    neg_abil_cont_evid: "~EyEmEmEktEymIşIm", "~EyEmEmEktEymIşsIn", "~EyEmEmEktEymIş", "~EyEmEmEktEymIşIz", "~EyEmEmEktEymIşsInIz", "~EyEmEmEktElErmIş";
-    neg_abil_cont_past: "~EyEmEmEktEydIm", "~EyEmEmEktEydIn", "~EyEmEmEktEydI", "~EyEmEmEktEydIk", "~EyEmEmEktEydInIz", "~EyEmEmEktElErdI";
-    neg_abil_cont_cond: "~EyEmEmEktEysEm", "~EyEmEmEktEysEn", "~EyEmEmEktEysE", "~EyEmEmEktEysEk", "~EyEmEmEktEysEnIz", "~EyEmEmEktElErsE";
-    neg_abil_necess__: "~EyEmEmElIyIm", "~EyEmEmElIsIn", "~EyEmEmElI", "~EyEmEmElIyIz", "~EyEmEmElIsInIz", "~EyEmEmElIlEr";
-    neg_abil_necess_evid: "~EyEmEmElIymIşIm", "~EyEmEmElIymIşsIn", "~EyEmEmElIymIş", "~EyEmEmElIymIşIz", "~EyEmEmElIymIşsInIz", "~EyEmEmElIlErmIş";
-    neg_abil_necess_past: "~EyEmEmElIydIm", "~EyEmEmElIydIn", "~EyEmEmElIydI", "~EyEmEmElIydIk", "~EyEmEmElIydInIz", "~EyEmEmElIlErdI";
-    neg_abil_necess_cond: "~EyEmEmElIysEm", "~EyEmEmElIysEn", "~EyEmEmElIysE", "~EyEmEmElIysEk", "~EyEmEmElIysEnIz", "~EyEmEmElIlErsE";
+    pos_plain_aor__: "~ErIm", _, _, _, _, _;
+    pos_plain_fut__: "~EyEcEğIm", _, _, _, _, _;
+    pos_abil_prog_evid: _, _, _, _, "~EyEbiliyormuşsunuz", _;
+    pos_abil_prog_cond: _, _, _, _, _, "~EyEbiliyorlarsa";
+    pos_abil_fut_evid: _, _, _, _, "~EyEbilecekmişsiniz", _;
+    pos_abil_cont_evid: _, _, _, _, "~EyEbilmekteymişsiniz", _;
+    pos_abil_necess_evid: _, _, _, _, "~EyEbilmeliymişsiniz", _;
     past_pos_plain__: "~EdIm", _, _, _, _, _;
-    past_pos_abil__: "~EyEbildim", "~EyEbildin", "~EyEbildi", "~EyEbildik", "~EyEbildiniz", "~EyEbildiler";
-    past_pos_abil_past: "~EyEbildiydim", "~EyEbildiydin", "~EyEbildiydi", "~EyEbildiydik", "~EyEbildiydiniz", "~EyEbildilerdi";
-    past_pos_abil_cond: "~EyEbildiysem", "~EyEbildiysen", "~EyEbildiyse", "~EyEbildiysek", "~EyEbildiyseniz", "~EyEbildilerse";
-    past_neg_abil__: "~EyEmEdIm", "~EyEmEdIn", "~EyEmEdI", "~EyEmEdIk", "~EyEmEdInIz", "~EyEmEdIlEr";
-    past_neg_abil_past: "~EyEmEdIydIm", "~EyEmEdIydIn", "~EyEmEdIydI", "~EyEmEdIydIk", "~EyEmEdIydInIz", "~EyEmEdIlErdI";
-    past_neg_abil_cond: "~EyEmEdIysEm", "~EyEmEdIysEn", "~EyEmEdIysE", "~EyEmEdIysEk", "~EyEmEdIysEnIz", "~EyEmEdIlErsE";
-    conditional_pos_plain__: "~EsEm", "~EsEn", "~EsE", "~EsEk", "~EsEnIz", "~EsElEr";
-    conditional_pos_plain_evid: "~EsEymIşIm", "~EsEymIşsIn", "~EsEymIş", "~EsEymIşIz", "~EsEymIşsInIz", "~EsElErmIş";
-    conditional_pos_plain_past: "~EsEydIm", "~EsEydIn", "~EsEydI", "~EsEydIk", "~EsEydInIz", "~EsElErdI";
-    conditional_pos_abil__: "~EyEbilsem", "~EyEbilsen", "~EyEbilse", "~EyEbilsek", "~EyEbilseniz", "~EyEbilseler";
-    conditional_pos_abil_evid: "~EyEbilseymişim", "~EyEbilseymişsin", "~EyEbilseymiş", "~EyEbilseymişiz", "~EyEbilseymişsiniz", "~EyEbilselermiş";
-    conditional_pos_abil_past: "~EyEbilseydim", "~EyEbilseydin", "~EyEbilseydi", "~EyEbilseydik", "~EyEbilseydiniz", "~EyEbilselerdi";
-    conditional_neg_abil__: "~EyEmEsEm", "~EyEmEsEn", "~EyEmEsE", "~EyEmEsEk", "~EyEmEsEnIz", "~EyEmEsElEr";
-    conditional_neg_abil_evid: "~EyEmEsEymIşIm", "~EyEmEsEymIşsIn", "~EyEmEsEymIş", "~EyEmEsEymIşIz", "~EyEmEsEymIşsInIz", "~EyEmEsElErmIş";
-    conditional_neg_abil_past: "~EyEmEsEydIm", "~EyEmEsEydIn", "~EyEmEsEydI", "~EyEmEsEydIk", "~EyEmEsEydInIz", "~EyEmEsElErdI";
-    optative_pos_plain__: "~EyEyIm", "~EyEsIn", "~EyE", "~EyElIm", "~EyEsInIz", "~EyElEr";
-    optative_pos_plain_evid: "~EyEymIşIm", "~EyEymIşsIn", "~EyEymIş", "~EyEymIşIz", "~EyEymIşsInIz", "~EyElErmIş";
-    optative_pos_plain_past: "~EyEydIm", "~EyEydIn", "~EyEydI", "~EyEydIk", "~EyEydInIz", "~EyElErdI";
-    optative_pos_abil__: "~EyEbileyim", "~EyEbilesin", "~EyEbile", "~EyEbilelim", "~EyEbilesiniz", "~EyEbileler";
-    optative_pos_abil_evid: "~EyEbileymişim", "~EyEbileymişsin", "~EyEbileymiş", "~EyEbileymişiz", "~EyEbileymişsiniz", "~EyEbilelermiş";
-    optative_pos_abil_past: "~EyEbileydim", "~EyEbileydin", "~EyEbileydi", "~EyEbileydik", "~EyEbileydiniz", "~EyEbilelerdi";
-    optative_neg_abil__: "~EyEmEyEyIm", "~EyEmEyEsIn", "~EyEmEyE", "~EyEmEyElIm", "~EyEmEyEsInIz", "~EyEmEyElEr";
-    optative_neg_abil_evid: "~EyEmEyEymIşIm", "~EyEmEyEymIşsIn", "~EyEmEyEymIş", "~EyEmEyEymIşIz", "~EyEmEyEymIşsInIz", "~EyEmEyElErmIş";
-    optative_neg_abil_past: "~EyEmEyEydIm", "~EyEmEyEydIn", "~EyEmEyEydI", "~EyEmEyEydIk", "~EyEmEyEydInIz", "~EyEmEyElErdI";
-    imperative_pos_plain: "~E", "~EsIn", "~EyIn", "~EsInlEr", _, "~EyInIz", "~EsEnE", "~EsEnIzE";
-    imperative_pos_abil: "~EyEbil", "~EyEbilsin", "~EyEbilin", "~EyEbilsinler", "~EyEbiliniz", _, "~EyEbilsene", "~EyEbilsenize";
+    imperative_pos_plain: _, _, "~EyIn", _, _, "~EyInIz", _, _;
+    imperative_pos_abil: _, _, _, _, _, "~EyEbiliniz", _, _;
     imperative_neg_plain: _, _, _, _, _, "~EmEyInIz", _, _;
-    imperative_neg_abil: "~EyEmE", "~EyEmEsIn", "~EyEmEyIn", "~EyEmEsInlEr", "~EyEmEyInIz", _, "~EyEmEsEnE", "~EyEmEsEnIzE";
-    infinitive_pos: "~amak", "~EyEbilmek";
-    infinitive_neg: _, "~EyEmEmEk";
-    verbal_noun_pos: "~EmE", "~EyEbilme";
-    verbal_noun_neg: _, "~EyEmEmE";
-    participle_pos_plain: "~EyEn", _, _;
-    participle_pos_abil: "~EyEbilen", _, _;
+    imperative_neg_abil: _, _, _, _, _, "~EyEmEyInIz", _, _;
+    infinitive_pos: "~amak", _;
+    verbal_noun_pos: "~EmE", _;
+    participle_pos_plain: _, "~EmIş", "~EyEcEk";
+    participle_pos_abil: _, "~EyEbilmiş", "~EyEbilecek";
     participle_neg_plain: _, "~EmEmIş", "~EmEyEcEk";
-    participle_neg_abil: "~EyEmEyEn", _, _;
-    relative_pos_plain_acak: _, _, _, _, _, "~EyEcEklErI";
-    relative_pos_abil_dik: "~EyEbildiğim", "~EyEbildiğin", "~EyEbildiği", "~EyEbildiğimiz", "~EyEbildiğiniz", "~EyEbildikleri";
-    relative_pos_abil_acak: _, "~EyEbileceğin", "~EyEbileceği", "~EyEbileceğimiz", "~EyEbileceğiniz", "~EyEbilecekleri";
+    participle_neg_abil: _, "~EyEmEmIş", "~EyEmEyEcEk";
+    relative_pos_abil_acak: "~EyEbileceğim", _, _, _, _, _;
     relative_neg_plain_acak: "~EmEyEcEğIm", _, _, _, _, _;
-    relative_neg_abil_dik: "~EyEmEdIğIm", "~EyEmEdIğIn", "~EyEmEdIğI", "~EyEmEdIğImIz", "~EyEmEdIğInIz", "~EyEmEdIklErI";
-    relative_neg_abil_acak: _, "~EyEmEyEcEğIn", "~EyEmEyEcEğI", "~EyEmEyEcEğImIz", "~EyEmEyEcEğInIz", "~EyEmEyEcEklErI";
-    converb_pos_plain: "~Erken", _, _, "~EyElI", "~EyEsIyE", _, "~EyErEk", "~aya ~aya", "~ErcEsInE";
-    converb_pos_abil: "~EyEbilIrken", "~EyEbilince", "~EyEbilip", "~EyEbileli", "~EyEbilesiye", "~EyEbildikçe", "~EyEbilerek", "~ayabile ~ayabile", _;
-    converb_neg_abil: "~EyEmEzken", "~EyEmEyIncE", "~EyEmEyIp", "~EyEmEyElI", "~EyEmEyEsIyE", "~EyEmEdIkçE", "~EyEmEyErEk", _, "~EyEmEzcEsInE";
+    relative_neg_abil_acak: "~EyEmEyEcEğIm", _, _, _, _, _;
+    converb_pos_plain: _, _, _, _, _, _, _, "~aya ~aya", _;
+    converb_pos_abil: "~EyEbilIrken", _, _, _, _, _, _, "~ayabile ~ayabile", _;
     ),
-    // Takipetmek: 186 words (terk etmek, nefret etmek, kabul etmek, tahliye etmek, itiraf etmek, taklit etmek).
-    conjugation!("takip etmek", 186, "~tmek";
-    stem lemma: "~- like takip etmek";
+    // Takipetmek: 186 words (terk etmek, nefret etmek, kabul etmek, tahliye etmek, itiraf etmek, taklit etmek). Like Ayırmak, except in 30 cells: pos_plain_aor__ 1sg, pos_plain_prog__ 1sg, pos_plain_fut__ 1sg, pos_abil_prog_evid 2pl, pos_abil_prog_cond 3pl, pos_abil_fut_evid 2pl, ….
+    conjugation!("takip etmek", 186, "~tmek", like Ayırmak;
     stem converb_neg_plain_doubled: "~tmeye Etmeye- like ayırmak";
     stem converb_neg_abil_doubled: "~demeye edemeye- like ayırmak";
-    imperative_pos_abil: _, _, _, _, _, derived, _, _;
-    imperative_neg_abil: _, _, _, _, _, derived, _, _;
-    participle_pos_plain: _, derived, derived;
-    participle_pos_abil: _, derived, derived;
-    participle_neg_abil: _, derived, derived;
-    relative_pos_plain_acak: derived, _, _, _, _, _;
-    relative_pos_abil_acak: derived, _, _, _, _, _;
-    relative_neg_abil_acak: derived, _, _, _, _, _;
+    pos_plain_aor__: "~dErIm", _, _, _, _, _;
+    pos_plain_prog__: "~dIyorum", _, _, _, _, _;
+    pos_plain_fut__: "~dEcEğIm", _, _, _, _, _;
+    pos_abil_prog_evid: _, _, _, _, "~dEbiliyormuşsunuz", _;
+    pos_abil_prog_cond: _, _, _, _, _, "~dEbiliyorlarsa";
+    pos_abil_fut_evid: _, _, _, _, "~dEbilecekmişsiniz", _;
+    pos_abil_cont_evid: _, _, _, _, "~dEbilmekteymişsiniz", _;
+    pos_abil_necess_evid: _, _, _, _, "~dEbilmeliymişsiniz", _;
+    past_pos_plain__: "~ttIm", _, _, _, _, _;
+    imperative_pos_plain: _, _, "~dIn", _, _, "~dInIz", _, _;
+    imperative_pos_abil: _, _, _, _, _, "~dEbiliniz", _, _;
+    imperative_neg_plain: _, _, _, _, _, "~tmEyInIz", _, _;
+    imperative_neg_abil: _, _, _, _, _, "~dEmEyInIz", _, _;
+    infinitive_pos: "~tmek", _;
+    verbal_noun_pos: "~tmE", _;
+    participle_pos_plain: _, "~tmIş", "~dEcEk";
+    participle_pos_abil: _, "~dEbilmiş", "~dEbilecek";
+    participle_neg_plain: _, "~tmEmIş", "~tmEyEcEk";
+    participle_neg_abil: _, "~dEmEmIş", "~dEmEyEcEk";
+    relative_pos_abil_acak: "~dEbileceğim", _, _, _, _, _;
+    relative_neg_plain_acak: "~tmEyEcEğIm", _, _, _, _, _;
+    relative_neg_abil_acak: "~dEmEyEcEğIm", _, _, _, _, _;
+    converb_pos_plain: _, _, _, _, _, _, _, "~de ede", _;
+    converb_pos_abil: "~dEbilirken", _, _, _, _, _, _, "~debile edebile", _;
     ),
-    // Beslemek: 150 words (ezberlemek, gülümsemek, titremek, ertelemek, istemek, bellemek). Like Patlamak, except in 3 cells: infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("beslemek", 150, "~emek", like Patlamak;
+    // Beslemek: 149 words (ezberlemek, gülümsemek, titremek, ertelemek, istemek, bellemek). Like Patlamak, except in 3 cells: infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("beslemek", 149, "~emek", like Patlamak;
     stem converb_neg_plain_doubled: "~emeye ~emeye- like ayırmak";
     stem converb_neg_abil_doubled: "~eyemeye ~eyemeye- like ayırmak";
     infinitive_pos: "~emek", _;
     converb_pos_plain: _, _, _, _, _, _, _, "~eye ~eye", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~eyebile ~eyebile", _;
     ),
-    // Açmak: 126 words (batmak, koşmak, atmak, yazmak, kurmak, yakmak). Like Ayırmak, except in 26 cells: pos_plain_aor__ _1sg, pos_plain_aor__ _2sg, pos_plain_aor__ _3sg, pos_plain_aor__ _2pl, pos_plain_aor__ _3pl, pos_plain_aor_evid _1sg, ….
-    conjugation!("açmak", 126, "~mak", like Ayırmak;
-    pos_plain_aor__: "~ErIm", "~ErsIn", "~Er", _, "~ErsInIz", "~ErlEr";
-    pos_plain_aor_evid: "~ErmIşIm", "~ErmIşsIn", "~ErmIş", "~ErmIşIz", "~ErmIşsInIz", "~ErlErmIş";
-    pos_plain_aor_past: "~ErdIm", "~ErdIn", "~ErdI", "~ErdIk", "~ErdInIz", "~ErlErdI";
-    pos_plain_aor_cond: "~ErsEm", "~ErsEn", "~ErsE", "~ErsEk", "~ErsEnIz", "~ErlErsE";
+    // Açmak: 124 words (batmak, koşmak, atmak, yazmak, kurmak, yakmak). Like Ayırmak, except in 2 cells: pos_plain_aor__ 1sg, past_pos_plain__ 1sg.
+    conjugation!("açmak", 124, "~mak", like Ayırmak;
+    pos_plain_aor__: "~ErIm", _, _, _, _, _;
     past_pos_plain__: "~tIm", _, _, _, _, _;
-    converb_pos_plain: "~Erken", _, _, _, _, _, _, _, "~ErcEsInE";
     ),
-    // Silmek: 107 words (ekmek, silmek, gülmek, bitmek, vazgeçmek, yenmek). Like Açmak, except in 4 cells: past_pos_plain__ _1sg, infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("silmek", 107, "~mek", like Açmak;
-    stem converb_neg_plain_doubled: "~meye ~meye- like ayırmak";
-    stem converb_neg_abil_doubled: "~emeye ~emeye- like ayırmak";
-    past_pos_plain__: "~dIm", _, _, _, _, _;
-    infinitive_pos: "~mek", _;
-    converb_pos_plain: _, _, _, _, _, _, _, "~e ~e", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~ebile ~ebile", _;
+    // Silmek: 100 words (silmek, gülmek, bitmek, vazgeçmek, yenmek, itmek). Like Vermek, except in 1 cell: pos_plain_aor__ 1sg.
+    conjugation!("silmek", 100, "~mek", like Vermek;
+    pos_plain_aor__: "~ErIm", _, _, _, _, _;
     ),
     // Gitmek: 53 words (reddetmek, gitmek, etmek, affetmek, seyretmek, keşfetmek). Like Takipetmek, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
     conjugation!("gitmek", 53, "~tmek", like Takipetmek;
@@ -1727,132 +1561,34 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 35] = [
     converb_pos_plain: _, _, _, _, _, _, _, "~E vErE", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~Ebile vErEbile", _;
     ),
-    // Varolmak: 31 words (pişman olmak, tıraş olmak, bir avuç toprak olmak, rahmetli olmak, helak olmak, toprak olmak). Like Ayırmak, except in 27 cells: pos_abil_aor__ _1sg, pos_abil_aor__ _2sg, pos_abil_aor__ _3sg, pos_abil_aor__ _1pl, pos_abil_aor__ _2pl, pos_abil_aor__ _3pl, ….
+    // Varolmak: 31 words (pişman olmak, tıraş olmak, bir avuç toprak olmak, rahmetli olmak, helak olmak, toprak olmak). Like Ayırmak, except in 3 cells: converb_pos_plain doubled, converb_pos_abil ken, converb_pos_abil doubled.
     conjugation!("var olmak", 31, "~mak", like Ayırmak;
     stem converb_neg_plain_doubled: "~mEyE AlmEyE- like ayırmak";
     stem converb_neg_abil_doubled: "~EmEyE AlEmEyE- like ayırmak";
-    pos_abil_aor__: derived, derived, derived, derived, derived, derived;
-    pos_abil_aor_evid: derived, derived, derived, derived, derived, derived;
-    pos_abil_aor_past: derived, derived, derived, derived, derived, derived;
-    pos_abil_aor_cond: derived, derived, derived, derived, derived, derived;
     converb_pos_plain: _, _, _, _, _, _, _, "~E AlE", _;
     converb_pos_abil: "~Ebilurken", _, _, _, _, _, _, "~Ebile AlEbile", _;
     ),
-    // Taşımak: 25 words (acımak, ağrımak, solumak, tanımak, okumak, korumak).
-    conjugation!("taşımak", 25, "~mak";
-    stem converb_neg_plain_doubled: "~maya ~maya- like ayırmak";
+    // Taşımak: 25 words (acımak, ağrımak, solumak, tanımak, okumak, korumak). Like Ayırmak, except in 22 cells: pos_plain_aor__ 1sg, pos_plain_prog__ 1sg, pos_plain_fut__ 1sg, pos_abil_prog_evid 2pl, pos_abil_prog_cond 3pl, pos_abil_fut_evid 2pl, ….
+    conjugation!("taşımak", 25, "~mak", like Ayırmak;
     stem converb_neg_abil_doubled: "~yamaya ~yamaya- like ayırmak";
-    pos_plain_aor__: "~rIm", "~rsIn", "~r", _, "~rsInIz", "~rlEr";
-    pos_plain_aor_evid: "~rmIşIm", "~rmIşsIn", "~rmIş", "~rmIşIz", "~rmIşsInIz", "~rlErmIş";
-    pos_plain_aor_past: "~rdIm", "~rdIn", "~rdI", "~rdIk", "~rdInIz", "~rlErdI";
-    pos_plain_aor_cond: "~rsEm", "~rsEn", "~rsE", "~rsEk", "~rsEnIz", "~rlErsE";
+    pos_plain_aor__: "~rIm", _, _, _, _, _;
     pos_plain_prog__: "~yorum", _, _, _, _, _;
-    pos_plain_evid__: _, "~mIşsIn", "~mIş", _, "~mIşsInIz", "~mIşlEr";
-    pos_plain_evid_evid: "~mIşmIşIm", "~mIşmIşsIn", "~mIşmIş", "~mIşmIşIz", "~mIşmIşsInIz", "~mIşlErmIş";
-    pos_plain_evid_past: "~mIştIm", "~mIştIn", "~mIştI", "~mIştIk", "~mIştInIz", "~mIşlErdI";
-    pos_plain_evid_cond: "~mIşsEm", "~mIşsEn", "~mIşsE", "~mIşsEk", "~mIşsEnIz", "~mIşlErsE";
-    pos_plain_fut__: "~yEcEğIm", "~yEcEksIn", "~yEcEk", _, "~yEcEksInIz", "~yEcEklEr";
-    pos_plain_fut_evid: "~yEcEkmIşIm", "~yEcEkmIşsIn", "~yEcEkmIş", "~yEcEkmIşIz", "~yEcEkmIşsInIz", "~yEcEklErmIş";
-    pos_plain_fut_past: "~yEcEktIm", "~yEcEktIn", "~yEcEktI", "~yEcEktIk", "~yEcEktInIz", "~yEcEklErdI";
-    pos_plain_fut_cond: "~yEcEksEm", "~yEcEksEn", "~yEcEksE", "~yEcEksEk", "~yEcEksEnIz", "~yEcEklErsE";
-    pos_abil_aor__: "~yEbilirim", "~yEbilirsin", "~yEbilir", "~yEbiliriz", "~yEbilirsiniz", "~yEbilirler";
-    pos_abil_aor_evid: "~yEbilirmişim", "~yEbilirmişsin", "~yEbilirmiş", "~yEbilirmişiz", "~yEbilirmişsiniz", "~yEbilirlermiş";
-    pos_abil_aor_past: "~yEbilirdim", "~yEbilirdin", "~yEbilirdi", "~yEbilirdik", "~yEbilirdiniz", "~yEbilirlerdi";
-    pos_abil_aor_cond: "~yEbilirsem", "~yEbilirsen", "~yEbilirse", "~yEbilirsek", "~yEbilirseniz", "~yEbilirlerse";
-    pos_abil_prog__: "~yEbiliyorum", "~yEbiliyorsun", "~yEbiliyor", "~yEbiliyoruz", "~yEbiliyorsunuz", "~yEbiliyorlar";
-    pos_abil_prog_evid: "~yEbiliyormuşum", "~yEbiliyormuşsun", "~yEbiliyormuş", "~yEbiliyormuşuz", "~yEbiliyormuşsunuz", "~yEbiliyorlarmış";
-    pos_abil_prog_past: "~yEbiliyordum", "~yEbiliyordun", "~yEbiliyordu", "~yEbiliyorduk", "~yEbiliyordunuz", "~yEbiliyorlardı";
-    pos_abil_prog_cond: "~yEbiliyorsam", "~yEbiliyorsan", "~yEbiliyorsa", "~yEbiliyorsak", "~yEbiliyorsanız", "~yEbiliyorlarsa";
-    pos_abil_evid__: "~yEbilmişim", "~yEbilmişsin", "~yEbilmiş", "~yEbilmişiz", "~yEbilmişsiniz", "~yEbilmişler";
-    pos_abil_evid_evid: "~yEbilmişmişim", "~yEbilmişmişsin", "~yEbilmişmiş", "~yEbilmişmişiz", "~yEbilmişmişsiniz", "~yEbilmişlermiş";
-    pos_abil_evid_past: "~yEbilmiştim", "~yEbilmiştin", "~yEbilmişti", "~yEbilmiştik", "~yEbilmiştiniz", "~yEbilmişlerdi";
-    pos_abil_evid_cond: "~yEbilmişsem", "~yEbilmişsen", "~yEbilmişse", "~yEbilmişsek", "~yEbilmişseniz", "~yEbilmişlerse";
-    pos_abil_fut__: "~yEbileceğim", "~yEbileceksin", "~yEbilecek", "~yEbileceğiz", "~yEbileceksiniz", "~yEbilecekler";
-    pos_abil_fut_evid: "~yEbilecekmişim", "~yEbilecekmişsin", "~yEbilecekmiş", "~yEbilecekmişiz", "~yEbilecekmişsiniz", "~yEbileceklermiş";
-    pos_abil_fut_past: "~yEbilecektim", "~yEbilecektin", "~yEbilecekti", "~yEbilecektik", "~yEbilecektiniz", "~yEbileceklerdi";
-    pos_abil_fut_cond: "~yEbileceksem", "~yEbileceksen", "~yEbilecekse", "~yEbileceksek", "~yEbilecekseniz", "~yEbileceklerse";
-    pos_abil_cont__: "~yEbilmekteyim", "~yEbilmektesin", "~yEbilmekte", "~yEbilmekteyiz", "~yEbilmektesiniz", "~yEbilmekteler";
-    pos_abil_cont_evid: "~yEbilmekteymişim", "~yEbilmekteymişsin", "~yEbilmekteymiş", "~yEbilmekteymişiz", "~yEbilmekteymişsiniz", "~yEbilmektelermiş";
-    pos_abil_cont_past: "~yEbilmekteydim", "~yEbilmekteydin", "~yEbilmekteydi", "~yEbilmekteydik", "~yEbilmekteydiniz", "~yEbilmektelerdi";
-    pos_abil_cont_cond: "~yEbilmekteysem", "~yEbilmekteysen", "~yEbilmekteyse", "~yEbilmekteysek", "~yEbilmekteyseniz", "~yEbilmektelerse";
-    pos_abil_necess__: "~yEbilmeliyim", "~yEbilmelisin", "~yEbilmeli", "~yEbilmeliyiz", "~yEbilmelisiniz", "~yEbilmeliler";
-    pos_abil_necess_evid: "~yEbilmeliymişim", "~yEbilmeliymişsin", "~yEbilmeliymiş", "~yEbilmeliymişiz", "~yEbilmeliymişsiniz", "~yEbilmelilermiş";
-    pos_abil_necess_past: "~yEbilmeliydim", "~yEbilmeliydin", "~yEbilmeliydi", "~yEbilmeliydik", "~yEbilmeliydiniz", "~yEbilmelilerdi";
-    pos_abil_necess_cond: "~yEbilmeliysem", "~yEbilmeliysen", "~yEbilmeliyse", "~yEbilmeliysek", "~yEbilmeliyseniz", "~yEbilmelilerse";
-    neg_plain_prog__: "~mIyorum", "~mIyorsun", "~mIyor", "~mIyoruz", "~mIyorsunuz", "~mIyorlar";
-    neg_plain_prog_evid: "~mIyormuşum", "~mIyormuşsun", "~mIyormuş", "~mIyormuşuz", "~mIyormuşsunuz", "~mIyorlarmış";
-    neg_plain_prog_past: "~mIyordum", "~mIyordun", "~mIyordu", "~mIyorduk", "~mIyordunuz", "~mIyorlardı";
-    neg_plain_prog_cond: "~mIyorsam", "~mIyorsan", "~mIyorsa", "~mIyorsak", "~mIyorsanız", "~mIyorlarsa";
-    neg_abil_aor__: "~yEmEm", "~yEmEzsIn", "~yEmEz", "~yEmEyIz", "~yEmEzsInIz", "~yEmEzlEr";
-    neg_abil_aor_evid: "~yEmEzmIşIm", "~yEmEzmIşsIn", "~yEmEzmIş", "~yEmEzmIşIz", "~yEmEzmIşsInIz", "~yEmEzlErmIş";
-    neg_abil_aor_past: "~yEmEzdIm", "~yEmEzdIn", "~yEmEzdI", "~yEmEzdIk", "~yEmEzdInIz", "~yEmEzlErdI";
-    neg_abil_aor_cond: "~yEmEzsEm", "~yEmEzsEn", "~yEmEzsE", "~yEmEzsEk", "~yEmEzsEnIz", "~yEmEzlErsE";
-    neg_abil_prog__: "~yEmIyorum", "~yEmIyorsun", "~yEmIyor", "~yEmIyoruz", "~yEmIyorsunuz", "~yEmIyorlar";
-    neg_abil_prog_evid: "~yEmIyormuşum", "~yEmIyormuşsun", "~yEmIyormuş", "~yEmIyormuşuz", "~yEmIyormuşsunuz", "~yEmIyorlarmış";
-    neg_abil_prog_past: "~yEmIyordum", "~yEmIyordun", "~yEmIyordu", "~yEmIyorduk", "~yEmIyordunuz", "~yEmIyorlardı";
-    neg_abil_prog_cond: "~yEmIyorsam", "~yEmIyorsan", "~yEmIyorsa", "~yEmIyorsak", "~yEmIyorsanız", "~yEmIyorlarsa";
-    neg_abil_evid__: "~yEmEmIşIm", "~yEmEmIşsIn", "~yEmEmIş", "~yEmEmIşIz", "~yEmEmIşsInIz", "~yEmEmIşlEr";
-    neg_abil_evid_evid: "~yEmEmIşmIşIm", "~yEmEmIşmIşsIn", "~yEmEmIşmIş", "~yEmEmIşmIşIz", "~yEmEmIşmIşsInIz", "~yEmEmIşlErmIş";
-    neg_abil_evid_past: "~yEmEmIştIm", "~yEmEmIştIn", "~yEmEmIştI", "~yEmEmIştIk", "~yEmEmIştInIz", "~yEmEmIşlErdI";
-    neg_abil_evid_cond: "~yEmEmIşsEm", "~yEmEmIşsEn", "~yEmEmIşsE", "~yEmEmIşsEk", "~yEmEmIşsEnIz", "~yEmEmIşlErsE";
-    neg_abil_fut__: "~yEmEyEcEğIm", "~yEmEyEcEksIn", "~yEmEyEcEk", "~yEmEyEcEğIz", "~yEmEyEcEksInIz", "~yEmEyEcEklEr";
-    neg_abil_fut_evid: "~yEmEyEcEkmIşIm", "~yEmEyEcEkmIşsIn", "~yEmEyEcEkmIş", "~yEmEyEcEkmIşIz", "~yEmEyEcEkmIşsInIz", "~yEmEyEcEklErmIş";
-    neg_abil_fut_past: "~yEmEyEcEktIm", "~yEmEyEcEktIn", "~yEmEyEcEktI", "~yEmEyEcEktIk", "~yEmEyEcEktInIz", "~yEmEyEcEklErdI";
-    neg_abil_fut_cond: "~yEmEyEcEksEm", "~yEmEyEcEksEn", "~yEmEyEcEksE", "~yEmEyEcEksEk", "~yEmEyEcEksEnIz", "~yEmEyEcEklErsE";
-    neg_abil_cont__: "~yEmEmEktEyIm", "~yEmEmEktEsIn", "~yEmEmEktE", "~yEmEmEktEyIz", "~yEmEmEktEsInIz", "~yEmEmEktElEr";
-    neg_abil_cont_evid: "~yEmEmEktEymIşIm", "~yEmEmEktEymIşsIn", "~yEmEmEktEymIş", "~yEmEmEktEymIşIz", "~yEmEmEktEymIşsInIz", "~yEmEmEktElErmIş";
-    neg_abil_cont_past: "~yEmEmEktEydIm", "~yEmEmEktEydIn", "~yEmEmEktEydI", "~yEmEmEktEydIk", "~yEmEmEktEydInIz", "~yEmEmEktElErdI";
-    neg_abil_cont_cond: "~yEmEmEktEysEm", "~yEmEmEktEysEn", "~yEmEmEktEysE", "~yEmEmEktEysEk", "~yEmEmEktEysEnIz", "~yEmEmEktElErsE";
-    neg_abil_necess__: "~yEmEmElIyIm", "~yEmEmElIsIn", "~yEmEmElI", "~yEmEmElIyIz", "~yEmEmElIsInIz", "~yEmEmElIlEr";
-    neg_abil_necess_evid: "~yEmEmElIymIşIm", "~yEmEmElIymIşsIn", "~yEmEmElIymIş", "~yEmEmElIymIşIz", "~yEmEmElIymIşsInIz", "~yEmEmElIlErmIş";
-    neg_abil_necess_past: "~yEmEmElIydIm", "~yEmEmElIydIn", "~yEmEmElIydI", "~yEmEmElIydIk", "~yEmEmElIydInIz", "~yEmEmElIlErdI";
-    neg_abil_necess_cond: "~yEmEmElIysEm", "~yEmEmElIysEn", "~yEmEmElIysE", "~yEmEmElIysEk", "~yEmEmElIysEnIz", "~yEmEmElIlErsE";
-    past_pos_plain__: "~dIm", _, _, _, _, _;
-    past_pos_abil__: "~yEbildim", "~yEbildin", "~yEbildi", "~yEbildik", "~yEbildiniz", "~yEbildiler";
-    past_pos_abil_past: "~yEbildiydim", "~yEbildiydin", "~yEbildiydi", "~yEbildiydik", "~yEbildiydiniz", "~yEbildilerdi";
-    past_pos_abil_cond: "~yEbildiysem", "~yEbildiysen", "~yEbildiyse", "~yEbildiysek", "~yEbildiyseniz", "~yEbildilerse";
-    past_neg_abil__: "~yEmEdIm", "~yEmEdIn", "~yEmEdI", "~yEmEdIk", "~yEmEdInIz", "~yEmEdIlEr";
-    past_neg_abil_past: "~yEmEdIydIm", "~yEmEdIydIn", "~yEmEdIydI", "~yEmEdIydIk", "~yEmEdIydInIz", "~yEmEdIlErdI";
-    past_neg_abil_cond: "~yEmEdIysEm", "~yEmEdIysEn", "~yEmEdIysE", "~yEmEdIysEk", "~yEmEdIysEnIz", "~yEmEdIlErsE";
-    conditional_pos_plain__: "~sEm", "~sEn", "~sE", "~sEk", "~sEnIz", "~sElEr";
-    conditional_pos_plain_evid: "~sEymIşIm", "~sEymIşsIn", "~sEymIş", "~sEymIşIz", "~sEymIşsInIz", "~sElErmIş";
-    conditional_pos_plain_past: "~sEydIm", "~sEydIn", "~sEydI", "~sEydIk", "~sEydInIz", "~sElErdI";
-    conditional_pos_abil__: "~yEbilsem", "~yEbilsen", "~yEbilse", "~yEbilsek", "~yEbilseniz", "~yEbilseler";
-    conditional_pos_abil_evid: "~yEbilseymişim", "~yEbilseymişsin", "~yEbilseymiş", "~yEbilseymişiz", "~yEbilseymişsiniz", "~yEbilselermiş";
-    conditional_pos_abil_past: "~yEbilseydim", "~yEbilseydin", "~yEbilseydi", "~yEbilseydik", "~yEbilseydiniz", "~yEbilselerdi";
-    conditional_neg_abil__: "~yEmEsEm", "~yEmEsEn", "~yEmEsE", "~yEmEsEk", "~yEmEsEnIz", "~yEmEsElEr";
-    conditional_neg_abil_evid: "~yEmEsEymIşIm", "~yEmEsEymIşsIn", "~yEmEsEymIş", "~yEmEsEymIşIz", "~yEmEsEymIşsInIz", "~yEmEsElErmIş";
-    conditional_neg_abil_past: "~yEmEsEydIm", "~yEmEsEydIn", "~yEmEsEydI", "~yEmEsEydIk", "~yEmEsEydInIz", "~yEmEsElErdI";
-    optative_pos_plain__: "~yEyIm", "~yEsIn", "~yE", "~yElIm", "~yEsInIz", "~yElEr";
-    optative_pos_plain_evid: "~yEymIşIm", "~yEymIşsIn", "~yEymIş", "~yEymIşIz", "~yEymIşsInIz", "~yElErmIş";
-    optative_pos_plain_past: "~yEydIm", "~yEydIn", "~yEydI", "~yEydIk", "~yEydInIz", "~yElErdI";
-    optative_pos_abil__: "~yEbileyim", "~yEbilesin", "~yEbile", "~yEbilelim", "~yEbilesiniz", "~yEbileler";
-    optative_pos_abil_evid: "~yEbileymişim", "~yEbileymişsin", "~yEbileymiş", "~yEbileymişiz", "~yEbileymişsiniz", "~yEbilelermiş";
-    optative_pos_abil_past: "~yEbileydim", "~yEbileydin", "~yEbileydi", "~yEbileydik", "~yEbileydiniz", "~yEbilelerdi";
-    optative_neg_abil__: "~yEmEyEyIm", "~yEmEyEsIn", "~yEmEyE", "~yEmEyElIm", "~yEmEyEsInIz", "~yEmEyElEr";
-    optative_neg_abil_evid: "~yEmEyEymIşIm", "~yEmEyEymIşsIn", "~yEmEyEymIş", "~yEmEyEymIşIz", "~yEmEyEymIşsInIz", "~yEmEyElErmIş";
-    optative_neg_abil_past: "~yEmEyEydIm", "~yEmEyEydIn", "~yEmEyEydI", "~yEmEyEydIk", "~yEmEyEydInIz", "~yEmEyElErdI";
-    imperative_pos_plain: "~", "~sIn", "~yIn", "~sInlEr", _, "~yInIz", "~sEnE", "~sEnIzE";
-    imperative_pos_abil: "~yEbil", "~yEbilsin", "~yEbilin", "~yEbilsinler", "~yEbiliniz", _, "~yEbilsene", "~yEbilsenize";
-    imperative_neg_plain: _, _, _, _, _, "~mEyInIz", _, _;
-    imperative_neg_abil: "~yEmE", "~yEmEsIn", "~yEmEyIn", "~yEmEsInlEr", "~yEmEyInIz", _, "~yEmEsEnE", "~yEmEsEnIzE";
-    infinitive_pos: "~mak", "~yEbilmek";
-    infinitive_neg: _, "~yEmEmEk";
-    verbal_noun_pos: "~mE", "~yEbilme";
-    verbal_noun_neg: _, "~yEmEmE";
-    participle_pos_plain: "~yEn", _, _;
-    participle_pos_abil: "~yEbilen", _, _;
-    participle_neg_plain: _, "~mEmIş", "~mEyEcEk";
-    participle_neg_abil: "~yEmEyEn", _, _;
-    relative_pos_plain_acak: _, _, _, _, _, "~yEcEklErI";
-    relative_pos_abil_dik: "~yEbildiğim", "~yEbildiğin", "~yEbildiği", "~yEbildiğimiz", "~yEbildiğiniz", "~yEbildikleri";
-    relative_pos_abil_acak: _, "~yEbileceğin", "~yEbileceği", "~yEbileceğimiz", "~yEbileceğiniz", "~yEbilecekleri";
-    relative_neg_plain_acak: "~mEyEcEğIm", _, _, _, _, _;
-    relative_neg_abil_dik: "~yEmEdIğIm", "~yEmEdIğIn", "~yEmEdIğI", "~yEmEdIğImIz", "~yEmEdIğInIz", "~yEmEdIklErI";
-    relative_neg_abil_acak: _, "~yEmEyEcEğIn", "~yEmEyEcEğI", "~yEmEyEcEğImIz", "~yEmEyEcEğInIz", "~yEmEyEcEklErI";
-    converb_pos_plain: "~rken", _, _, "~yElI", "~yEsIyE", _, "~yErEk", "~ya ~ya", "~rcEsInE";
-    converb_pos_abil: "~yEbilirken", "~yEbilince", "~yEbilip", "~yEbileli", "~yEbilesiye", "~yEbildikçe", "~yEbilerek", "~yabile ~yabile", _;
-    converb_neg_abil: "~yEmEzken", "~yEmEyIncE", "~yEmEyIp", "~yEmEyElI", "~yEmEyEsIyE", "~yEmEdIkçE", "~yEmEyErEk", _, "~yEmEzcEsInE";
+    pos_plain_fut__: "~yEcEğIm", _, _, _, _, _;
+    pos_abil_prog_evid: _, _, _, _, "~yEbiliyormuşsunuz", _;
+    pos_abil_prog_cond: _, _, _, _, _, "~yEbiliyorlarsa";
+    pos_abil_fut_evid: _, _, _, _, "~yEbilecekmişsiniz", _;
+    pos_abil_cont_evid: _, _, _, _, "~yEbilmekteymişsiniz", _;
+    pos_abil_necess_evid: _, _, _, _, "~yEbilmeliymişsiniz", _;
+    imperative_pos_plain: _, _, "~yIn", _, _, "~yInIz", _, _;
+    imperative_pos_abil: _, _, _, _, _, "~yEbiliniz", _, _;
+    imperative_neg_abil: _, _, _, _, _, "~yEmEyInIz", _, _;
+    participle_pos_plain: _, _, "~yEcEk";
+    participle_pos_abil: _, "~yEbilmiş", "~yEbilecek";
+    participle_neg_abil: _, "~yEmEmIş", "~yEmEyEcEk";
+    relative_pos_abil_acak: "~yEbileceğim", _, _, _, _, _;
+    relative_neg_abil_acak: "~yEmEyEcEğIm", _, _, _, _, _;
+    converb_pos_plain: _, _, _, _, _, _, _, "~ya ~ya", _;
+    converb_pos_abil: "~yEbilirken", _, _, _, _, _, _, "~yabile ~yabile", _;
     ),
     // Filmçekmek: 17 words (fotoğraf çekmek, otuz bir çekmek, zartayı çekmek, mortoyu çekmek, cızlamı çekmek, cartayı çekmek). Like Açmak, except in 3 cells: infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil doubled.
     conjugation!("film çekmek", 17, "~mek", like Açmak;
@@ -1862,8 +1598,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 35] = [
     converb_pos_plain: _, _, _, _, _, _, _, "~E çEkE", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~Ebile çEkEbile", _;
     ),
-    // Koynunaalmak: 16 words (almak, nefes almak, duş almak, satın almak, farkına varmak, koynuna almak). Like Varolmak, except in 3 cells: converb_pos_plain doubled, converb_pos_abil ken, converb_pos_abil doubled.
-    conjugation!("koynuna almak", 16, "~mak", like Varolmak;
+    // Koynunaalmak: 16 words (almak, nefes almak, duş almak, satın almak, farkına varmak, koynuna almak). Like Ayırmak, except in 3 cells: converb_pos_plain doubled, converb_pos_abil ken, converb_pos_abil doubled.
+    conjugation!("koynuna almak", 16, "~mak", like Ayırmak;
     stem converb_neg_plain_doubled: "~mEyE almEyE- like ayırmak";
     stem converb_neg_abil_doubled: "~EmEyE alEmEyE- like ayırmak";
     converb_pos_plain: _, _, _, _, _, _, _, "~E alE", _;
@@ -1884,8 +1620,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 35] = [
     converb_pos_plain: _, _, _, _, _, _, _, "~E yapE", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~Ebile yapEbile", _;
     ),
-    // Tekmeatmak: 13 words (havlu atmak, hava atmak, aşık atmak, feyk atmak, kazık atmak, göz atmak). Like Açmak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("tekme atmak", 13, "~mak", like Açmak;
+    // Tekmeatmak: 12 words (havlu atmak, hava atmak, aşık atmak, kazık atmak, göz atmak, tekme atmak). Like Açmak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("tekme atmak", 12, "~mak", like Açmak;
     stem converb_neg_plain_doubled: "~mEyE atmEyE- like ayırmak";
     stem converb_neg_abil_doubled: "~EmEyE atEmEyE- like ayırmak";
     converb_pos_plain: _, _, _, _, _, _, _, "~E atE", _;
@@ -1919,29 +1655,33 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 35] = [
     converb_pos_plain: _, _, _, _, _, _, _, "~E çıkErE", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~Ebile çıkErEbile", _;
     ),
-    // Almak: 7 words (azmak, kalmak, varmak, sanmak, yammak, çırpmak). Like Koynunaalmak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("almak", 7, "~mak", like Koynunaalmak;
-    stem converb_neg_plain_doubled: "~maya ~maya- like ayırmak";
-    stem converb_neg_abil_doubled: "~amaya ~amaya- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~a ~a", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~abile ~abile", _;
+    // Almak: 7 words (azmak, kalmak, varmak, sanmak, yammak, çırpmak). Like Ayırmak, except in 1 cell: converb_pos_abil ken.
+    conjugation!("almak", 7, "~mak", like Ayırmak;
+    converb_pos_abil: "~Ebilırken", _, _, _, _, _, _, _, _;
     ),
-    // Yemek: 6 words (demek, yemek, dayak yemek, kazık yemek, rüşvet yemek, aklını peynir ekmekle yemek).
-    conjugation!("yemek", 6, "~emek";
-    stem lemma: "~- like yemek";
+    // Yemek: 6 words (demek, yemek, dayak yemek, kazık yemek, rüşvet yemek, aklını peynir ekmekle yemek). Like Beslemek, except in 20 cells: pos_plain_fut__ 1sg, pos_abil_prog_evid 2pl, pos_abil_prog_cond 3pl, pos_abil_fut_evid 2pl, pos_abil_cont_evid 2pl, pos_abil_necess_evid 2pl, ….
+    conjugation!("yemek", 6, "~emek", like Beslemek;
     stem converb_neg_plain_doubled: "~Emeye yEmeye- like ayırmak";
     stem converb_neg_abil_doubled: "~iyemeye yiyemeye- like ayırmak";
-    imperative_pos_abil: _, _, _, _, _, derived, _, _;
-    imperative_neg_abil: _, _, _, _, _, derived, _, _;
-    participle_pos_plain: _, derived, derived;
-    participle_pos_abil: _, derived, derived;
-    participle_neg_abil: _, derived, derived;
-    relative_pos_plain_acak: derived, _, _, _, _, _;
-    relative_pos_abil_acak: derived, _, _, _, _, _;
-    relative_neg_abil_acak: derived, _, _, _, _, _;
+    pos_plain_fut__: "~IyEcEğIm", _, _, _, _, _;
+    pos_abil_prog_evid: _, _, _, _, "~IyEbiliyormuşsunuz", _;
+    pos_abil_prog_cond: _, _, _, _, _, "~IyEbiliyorlarsa";
+    pos_abil_fut_evid: _, _, _, _, "~IyEbilecekmişsiniz", _;
+    pos_abil_cont_evid: _, _, _, _, "~IyEbilmekteymişsiniz", _;
+    pos_abil_necess_evid: _, _, _, _, "~IyEbilmeliymişsiniz", _;
+    imperative_pos_plain: _, _, "~IyIn", _, _, "~IyInIz", _, _;
+    imperative_pos_abil: _, _, _, _, _, "~IyEbiliniz", _, _;
+    imperative_neg_abil: _, _, _, _, _, "~IyEmEyInIz", _, _;
+    participle_pos_plain: _, _, "~IyEcEk";
+    participle_pos_abil: _, "~IyEbilmiş", "~IyEbilecek";
+    participle_neg_abil: _, "~IyEmEmIş", "~IyEmEyEcEk";
+    relative_pos_abil_acak: "~IyEbileceğim", _, _, _, _, _;
+    relative_neg_abil_acak: "~IyEmEyEcEğIm", _, _, _, _, _;
+    converb_pos_plain: _, _, _, _, _, _, _, "~iye yiye", _;
+    converb_pos_abil: "~IyEbilIrken", _, _, _, _, _, _, "~iyebile yiyebile", _;
     ),
-    // Vurmak: 5 words (olmak, vurmak, durmak, bulmak, bulundurmak). Like Almak, except in 1 cell: converb_pos_abil ken.
-    conjugation!("vurmak", 5, "~mak", like Almak;
+    // Vurmak: 5 words (olmak, vurmak, durmak, bulmak, bulundurmak). Like Ayırmak, except in 1 cell: converb_pos_abil ken.
+    conjugation!("vurmak", 5, "~mak", like Ayırmak;
     converb_pos_abil: "~Ebilurken", _, _, _, _, _, _, _, _;
     ),
     // Yolaçmak: 5 words (ateş açmak, yol açmak, iç açmak, kanat açmak, çiçek açmak). Like Açmak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
@@ -1965,20 +1705,19 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 35] = [
     converb_pos_plain: _, _, _, _, _, _, _, "~E tutE", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~Ebile tutEbile", _;
     ),
-    // Bükmek: 3 words (bükmek, ölçmek, gömmek). Like Vermek, except in 26 cells: pos_plain_aor__ _1sg, pos_plain_aor__ _2sg, pos_plain_aor__ _3sg, pos_plain_aor__ _2pl, pos_plain_aor__ _3pl, pos_plain_aor_evid _1sg, ….
-    conjugation!("bükmek", 3, "~mek", like Vermek;
-    pos_plain_aor__: "~irIm", "~irsIn", "~ir", _, "~irsInIz", "~irlEr";
-    pos_plain_aor_evid: "~irmIşIm", "~irmIşsIn", "~irmIş", "~irmIşIz", "~irmIşsInIz", "~irlErmIş";
-    pos_plain_aor_past: "~irdIm", "~irdIn", "~irdI", "~irdIk", "~irdInIz", "~irlErdI";
-    pos_plain_aor_cond: "~irsEm", "~irsEn", "~irsE", "~irsEk", "~irsEnIz", "~irlErsE";
+    // Çekmek: 3 words (ekmek, sekmek, çekmek). Like Silmek, except in 1 cell: past_pos_plain__ 1sg.
+    conjugation!("çekmek", 3, "~mek", like Silmek;
     past_pos_plain__: "~tIm", _, _, _, _, _;
-    converb_pos_plain: "~irken", _, _, _, _, _, _, _, "~ircEsInE";
     ),
-    // Fındıkkırmak: 3 words (fındık kırmak, iki lafın belini kırmak, pot kırmak). Like Açmak, except in 3 cells: past_pos_plain__ _1sg, converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("fındık kırmak", 3, "~mak", like Açmak;
+    // Bükmek: 3 words (bükmek, ölçmek, gömmek). Like Çekmek, except in 1 cell: pos_plain_aor__ 1sg.
+    conjugation!("bükmek", 3, "~mek", like Çekmek;
+    pos_plain_aor__: "~irIm", _, _, _, _, _;
+    ),
+    // Fındıkkırmak: 3 words (fındık kırmak, iki lafın belini kırmak, pot kırmak). Like Ayırmak, except in 3 cells: pos_plain_aor__ 1sg, converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("fındık kırmak", 3, "~mak", like Ayırmak;
     stem converb_neg_plain_doubled: "~mEyE kırmEyE- like ayırmak";
     stem converb_neg_abil_doubled: "~EmEyE kırEmEyE- like ayırmak";
-    past_pos_plain__: "~dIm", _, _, _, _, _;
+    pos_plain_aor__: "~ErIm", _, _, _, _, _;
     converb_pos_plain: _, _, _, _, _, _, _, "~E kırE", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~Ebile kırEbile", _;
     ),
@@ -1989,7 +1728,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 35] = [
     converb_pos_plain: _, _, _, _, _, _, _, "~E kAlE", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~Ebile kAlEbile", _;
     ),
-    // Serbestbırakmak: 3 words (silah bırakmak, tadında bırakmak, serbest bırakmak). Like Ayırmak, except in 3 cells: past_pos_plain__ _1sg, converb_pos_plain doubled, converb_pos_abil doubled.
+    // Serbestbırakmak: 3 words (silah bırakmak, tadında bırakmak, serbest bırakmak). Like Ayırmak, except in 3 cells: past_pos_plain__ 1sg, converb_pos_plain doubled, converb_pos_abil doubled.
     conjugation!("serbest bırakmak", 3, "~mak", like Ayırmak;
     stem converb_neg_plain_doubled: "~mEyE bırEkmEyE- like ayırmak";
     stem converb_neg_abil_doubled: "~EmEyE bırEkEmEyE- like ayırmak";
@@ -1997,11 +1736,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 35] = [
     converb_pos_plain: _, _, _, _, _, _, _, "~E bırEkE", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~Ebile bırEkEbile", _;
     ),
-    // Görmek: 3 words (görmek, mazur görmek, görüm görmek). Like Varolmak, except in 4 cells: infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil ken, converb_pos_abil doubled.
-    conjugation!("görmek", 3, "~mek", like Varolmak;
+    // Görmek: 3 words (görmek, mazur görmek, görüm görmek). Like Vermek, except in 3 cells: converb_pos_plain doubled, converb_pos_abil ken, converb_pos_abil doubled.
+    conjugation!("görmek", 3, "~mek", like Vermek;
     stem converb_neg_plain_doubled: "~mEyE görmEyE- like ayırmak";
     stem converb_neg_abil_doubled: "~EmEyE görEmEyE- like ayırmak";
-    infinitive_pos: "~mek", _;
     converb_pos_plain: _, _, _, _, _, _, _, "~E görE", _;
     converb_pos_abil: "~Ebilürken", _, _, _, _, _, _, "~Ebile görEbile", _;
     ),
@@ -2026,14 +1764,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 35] = [
     converb_pos_plain: _, _, _, _, _, _, _, "~E bulE", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~Ebile bulEbile", _;
     ),
-    // Seskasmak: 3 words (ses kasmak, amuda kalkmak, duyar kasmak). Like Açmak, except in 27 cells: pos_abil_aor__ _1sg, pos_abil_aor__ _2sg, pos_abil_aor__ _3sg, pos_abil_aor__ _1pl, pos_abil_aor__ _2pl, pos_abil_aor__ _3pl, ….
+    // Seskasmak: 3 words (ses kasmak, amuda kalkmak, duyar kasmak). Like Açmak, except in 3 cells: converb_pos_plain doubled, converb_pos_abil ken, converb_pos_abil doubled.
     conjugation!("ses kasmak", 3, "~mak", like Açmak;
     stem converb_neg_plain_doubled: "~mEyE kAsmEyE- like ayırmak";
     stem converb_neg_abil_doubled: "~EmEyE kAsEmEyE- like ayırmak";
-    pos_abil_aor__: derived, derived, derived, derived, derived, derived;
-    pos_abil_aor_evid: derived, derived, derived, derived, derived, derived;
-    pos_abil_aor_past: derived, derived, derived, derived, derived, derived;
-    pos_abil_aor_cond: derived, derived, derived, derived, derived, derived;
     converb_pos_plain: _, _, _, _, _, _, _, "~E kAsE", _;
     converb_pos_abil: "~EbilArken", _, _, _, _, _, _, "~Ebile kAsEbile", _;
     ),

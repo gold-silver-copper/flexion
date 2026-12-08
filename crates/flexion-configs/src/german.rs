@@ -143,7 +143,7 @@ pub fn language() -> Language {
             },
             PartOfSpeech {
                 name: "verb",
-                doc: "Verbs. A separable verb's finite forms in a main clause are two words (`fängt an`); [`subordinate`] gives the joined form (`dass er anfängt`).",
+                doc: "Verbs. A separable verb's finite forms in a main clause are two words (`fängt an`); [`crate::subordinate`] gives the joined form (`dass er anfängt`).",
                 wiktionary: vec!["verb"],
                 templates: vec!["de-conj"],
                 forms: FormSource::Tables,
@@ -162,7 +162,7 @@ pub fn language() -> Language {
                     ),
                     Group::new(
                         "subordinate",
-                        "A finite form as in a subordinate clause (`dass er anfängt`): the same as [`verb`] except for separable verbs.",
+                        "A finite form as in a subordinate clause (`dass er anfängt`): the same as [`crate::verb()`] except for separable verbs.",
                         &["Tense", "Person", "Number"],
                         &["subordinate-clause"],
                         &["imperative", "participle", "infinitive"],
@@ -224,7 +224,7 @@ pub fn language() -> Language {
             },
         ],
         spelling: Spelling {
-            fold_case: true,
+            case: Some(&[]),
             vowels: "aeiouyäöü",
             ..Spelling::default()
         },

@@ -39,37 +39,36 @@ impl Case {
         Case::Accusative,
     ];
 
+    const fn labels(self) -> (&'static str, &'static str) {
+        match self {
+            Case::Nominative => ("nominative", "nom"),
+            Case::Genitive => ("genitive", "gen"),
+            Case::Dative => ("dative", "dat"),
+            Case::Accusative => ("accusative", "acc"),
+        }
+    }
+
     /// Short name, as in cell names.
     pub const fn short(self) -> &'static str {
-        match self {
-            Case::Nominative => "nom",
-            Case::Genitive => "gen",
-            Case::Dative => "dat",
-            Case::Accusative => "acc",
-        }
+        self.labels().1
     }
 }
 
 impl std::fmt::Display for Case {
-    /// Its name in lowercase: `genitive`.
+    /// Its name in lowercase: `nominative`.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Case::Nominative => "nominative",
-            Case::Genitive => "genitive",
-            Case::Dative => "dative",
-            Case::Accusative => "accusative",
-        })
+        f.write_str(self.labels().0)
     }
 }
 
 impl std::str::FromStr for Case {
     type Err = flexion::UnknownValue;
 
-    /// By its name (`genitive`) or its short name (`gen`).
+    /// By its name (`nominative`) or its short name (`nom`).
     fn from_str(name: &str) -> Result<Self, Self::Err> {
         Self::ALL
             .into_iter()
-            .find(|v| v.short() == name || v.to_string() == name)
+            .find(|v| matches!(v.labels(), (l, s) if s == name || l == name))
             .ok_or_else(|| flexion::UnknownValue {
                 feature: "Case",
                 name: name.to_string(),
@@ -97,33 +96,34 @@ impl Number {
     /// Every value, in order.
     pub const ALL: [Number; 2] = [Number::Singular, Number::Plural];
 
+    const fn labels(self) -> (&'static str, &'static str) {
+        match self {
+            Number::Singular => ("singular", "sg"),
+            Number::Plural => ("plural", "pl"),
+        }
+    }
+
     /// Short name, as in cell names.
     pub const fn short(self) -> &'static str {
-        match self {
-            Number::Singular => "sg",
-            Number::Plural => "pl",
-        }
+        self.labels().1
     }
 }
 
 impl std::fmt::Display for Number {
-    /// Its name in lowercase: `genitive`.
+    /// Its name in lowercase: `singular`.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Number::Singular => "singular",
-            Number::Plural => "plural",
-        })
+        f.write_str(self.labels().0)
     }
 }
 
 impl std::str::FromStr for Number {
     type Err = flexion::UnknownValue;
 
-    /// By its name (`genitive`) or its short name (`gen`).
+    /// By its name (`singular`) or its short name (`sg`).
     fn from_str(name: &str) -> Result<Self, Self::Err> {
         Self::ALL
             .into_iter()
-            .find(|v| v.short() == name || v.to_string() == name)
+            .find(|v| matches!(v.labels(), (l, s) if s == name || l == name))
             .ok_or_else(|| flexion::UnknownValue {
                 feature: "Number",
                 name: name.to_string(),
@@ -152,35 +152,35 @@ impl Gender {
     /// Every value, in order.
     pub const ALL: [Gender; 3] = [Gender::Masculine, Gender::Feminine, Gender::Neuter];
 
+    const fn labels(self) -> (&'static str, &'static str) {
+        match self {
+            Gender::Masculine => ("masculine", "m"),
+            Gender::Feminine => ("feminine", "f"),
+            Gender::Neuter => ("neuter", "n"),
+        }
+    }
+
     /// Short name, as in cell names.
     pub const fn short(self) -> &'static str {
-        match self {
-            Gender::Masculine => "m",
-            Gender::Feminine => "f",
-            Gender::Neuter => "n",
-        }
+        self.labels().1
     }
 }
 
 impl std::fmt::Display for Gender {
-    /// Its name in lowercase: `genitive`.
+    /// Its name in lowercase: `masculine`.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Gender::Masculine => "masculine",
-            Gender::Feminine => "feminine",
-            Gender::Neuter => "neuter",
-        })
+        f.write_str(self.labels().0)
     }
 }
 
 impl std::str::FromStr for Gender {
     type Err = flexion::UnknownValue;
 
-    /// By its name (`genitive`) or its short name (`gen`).
+    /// By its name (`masculine`) or its short name (`m`).
     fn from_str(name: &str) -> Result<Self, Self::Err> {
         Self::ALL
             .into_iter()
-            .find(|v| v.short() == name || v.to_string() == name)
+            .find(|v| matches!(v.labels(), (l, s) if s == name || l == name))
             .ok_or_else(|| flexion::UnknownValue {
                 feature: "Gender",
                 name: name.to_string(),
@@ -215,37 +215,36 @@ impl Agreement {
         Agreement::Plural,
     ];
 
+    const fn labels(self) -> (&'static str, &'static str) {
+        match self {
+            Agreement::Masculine => ("masculine", "m"),
+            Agreement::Feminine => ("feminine", "f"),
+            Agreement::Neuter => ("neuter", "n"),
+            Agreement::Plural => ("plural", "pl"),
+        }
+    }
+
     /// Short name, as in cell names.
     pub const fn short(self) -> &'static str {
-        match self {
-            Agreement::Masculine => "m",
-            Agreement::Feminine => "f",
-            Agreement::Neuter => "n",
-            Agreement::Plural => "pl",
-        }
+        self.labels().1
     }
 }
 
 impl std::fmt::Display for Agreement {
-    /// Its name in lowercase: `genitive`.
+    /// Its name in lowercase: `masculine`.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Agreement::Masculine => "masculine",
-            Agreement::Feminine => "feminine",
-            Agreement::Neuter => "neuter",
-            Agreement::Plural => "plural",
-        })
+        f.write_str(self.labels().0)
     }
 }
 
 impl std::str::FromStr for Agreement {
     type Err = flexion::UnknownValue;
 
-    /// By its name (`genitive`) or its short name (`gen`).
+    /// By its name (`masculine`) or its short name (`m`).
     fn from_str(name: &str) -> Result<Self, Self::Err> {
         Self::ALL
             .into_iter()
-            .find(|v| v.short() == name || v.to_string() == name)
+            .find(|v| matches!(v.labels(), (l, s) if s == name || l == name))
             .ok_or_else(|| flexion::UnknownValue {
                 feature: "Agreement",
                 name: name.to_string(),
@@ -274,35 +273,35 @@ impl Declension {
     /// Every value, in order.
     pub const ALL: [Declension; 3] = [Declension::Strong, Declension::Weak, Declension::Mixed];
 
+    const fn labels(self) -> (&'static str, &'static str) {
+        match self {
+            Declension::Strong => ("strong", "strong"),
+            Declension::Weak => ("weak", "weak"),
+            Declension::Mixed => ("mixed", "mixed"),
+        }
+    }
+
     /// Short name, as in cell names.
     pub const fn short(self) -> &'static str {
-        match self {
-            Declension::Strong => "strong",
-            Declension::Weak => "weak",
-            Declension::Mixed => "mixed",
-        }
+        self.labels().1
     }
 }
 
 impl std::fmt::Display for Declension {
-    /// Its name in lowercase: `genitive`.
+    /// Its name in lowercase: `strong`.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Declension::Strong => "strong",
-            Declension::Weak => "weak",
-            Declension::Mixed => "mixed",
-        })
+        f.write_str(self.labels().0)
     }
 }
 
 impl std::str::FromStr for Declension {
     type Err = flexion::UnknownValue;
 
-    /// By its name (`genitive`) or its short name (`gen`).
+    /// By its name (`strong`) or its short name (`strong`).
     fn from_str(name: &str) -> Result<Self, Self::Err> {
         Self::ALL
             .into_iter()
-            .find(|v| v.short() == name || v.to_string() == name)
+            .find(|v| matches!(v.labels(), (l, s) if s == name || l == name))
             .ok_or_else(|| flexion::UnknownValue {
                 feature: "Declension",
                 name: name.to_string(),
@@ -331,35 +330,35 @@ impl Degree {
     /// Every value, in order.
     pub const ALL: [Degree; 3] = [Degree::Positive, Degree::Comparative, Degree::Superlative];
 
+    const fn labels(self) -> (&'static str, &'static str) {
+        match self {
+            Degree::Positive => ("positive", "pos"),
+            Degree::Comparative => ("comparative", "comp"),
+            Degree::Superlative => ("superlative", "sup"),
+        }
+    }
+
     /// Short name, as in cell names.
     pub const fn short(self) -> &'static str {
-        match self {
-            Degree::Positive => "pos",
-            Degree::Comparative => "comp",
-            Degree::Superlative => "sup",
-        }
+        self.labels().1
     }
 }
 
 impl std::fmt::Display for Degree {
-    /// Its name in lowercase: `genitive`.
+    /// Its name in lowercase: `positive`.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Degree::Positive => "positive",
-            Degree::Comparative => "comparative",
-            Degree::Superlative => "superlative",
-        })
+        f.write_str(self.labels().0)
     }
 }
 
 impl std::str::FromStr for Degree {
     type Err = flexion::UnknownValue;
 
-    /// By its name (`genitive`) or its short name (`gen`).
+    /// By its name (`positive`) or its short name (`pos`).
     fn from_str(name: &str) -> Result<Self, Self::Err> {
         Self::ALL
             .into_iter()
-            .find(|v| v.short() == name || v.to_string() == name)
+            .find(|v| matches!(v.labels(), (l, s) if s == name || l == name))
             .ok_or_else(|| flexion::UnknownValue {
                 feature: "Degree",
                 name: name.to_string(),
@@ -394,37 +393,36 @@ impl Tense {
         Tense::SubjunctiveII,
     ];
 
+    const fn labels(self) -> (&'static str, &'static str) {
+        match self {
+            Tense::Present => ("present", "pres"),
+            Tense::Preterite => ("preterite", "pret"),
+            Tense::SubjunctiveI => ("subjunctive_i", "subj1"),
+            Tense::SubjunctiveII => ("subjunctive_i_i", "subj2"),
+        }
+    }
+
     /// Short name, as in cell names.
     pub const fn short(self) -> &'static str {
-        match self {
-            Tense::Present => "pres",
-            Tense::Preterite => "pret",
-            Tense::SubjunctiveI => "subj1",
-            Tense::SubjunctiveII => "subj2",
-        }
+        self.labels().1
     }
 }
 
 impl std::fmt::Display for Tense {
-    /// Its name in lowercase: `genitive`.
+    /// Its name in lowercase: `present`.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Tense::Present => "present",
-            Tense::Preterite => "preterite",
-            Tense::SubjunctiveI => "subjunctivei",
-            Tense::SubjunctiveII => "subjunctiveii",
-        })
+        f.write_str(self.labels().0)
     }
 }
 
 impl std::str::FromStr for Tense {
     type Err = flexion::UnknownValue;
 
-    /// By its name (`genitive`) or its short name (`gen`).
+    /// By its name (`present`) or its short name (`pres`).
     fn from_str(name: &str) -> Result<Self, Self::Err> {
         Self::ALL
             .into_iter()
-            .find(|v| v.short() == name || v.to_string() == name)
+            .find(|v| matches!(v.labels(), (l, s) if s == name || l == name))
             .ok_or_else(|| flexion::UnknownValue {
                 feature: "Tense",
                 name: name.to_string(),
@@ -453,35 +451,35 @@ impl Person {
     /// Every value, in order.
     pub const ALL: [Person; 3] = [Person::First, Person::Second, Person::Third];
 
+    const fn labels(self) -> (&'static str, &'static str) {
+        match self {
+            Person::First => ("first", "1"),
+            Person::Second => ("second", "2"),
+            Person::Third => ("third", "3"),
+        }
+    }
+
     /// Short name, as in cell names.
     pub const fn short(self) -> &'static str {
-        match self {
-            Person::First => "1",
-            Person::Second => "2",
-            Person::Third => "3",
-        }
+        self.labels().1
     }
 }
 
 impl std::fmt::Display for Person {
-    /// Its name in lowercase: `genitive`.
+    /// Its name in lowercase: `first`.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Person::First => "first",
-            Person::Second => "second",
-            Person::Third => "third",
-        })
+        f.write_str(self.labels().0)
     }
 }
 
 impl std::str::FromStr for Person {
     type Err = flexion::UnknownValue;
 
-    /// By its name (`genitive`) or its short name (`gen`).
+    /// By its name (`first`) or its short name (`1`).
     fn from_str(name: &str) -> Result<Self, Self::Err> {
         Self::ALL
             .into_iter()
-            .find(|v| v.short() == name || v.to_string() == name)
+            .find(|v| matches!(v.labels(), (l, s) if s == name || l == name))
             .ok_or_else(|| flexion::UnknownValue {
                 feature: "Person",
                 name: name.to_string(),
@@ -509,33 +507,34 @@ impl Participle {
     /// Every value, in order.
     pub const ALL: [Participle; 2] = [Participle::Present, Participle::Past];
 
+    const fn labels(self) -> (&'static str, &'static str) {
+        match self {
+            Participle::Present => ("present", "pres"),
+            Participle::Past => ("past", "past"),
+        }
+    }
+
     /// Short name, as in cell names.
     pub const fn short(self) -> &'static str {
-        match self {
-            Participle::Present => "pres",
-            Participle::Past => "past",
-        }
+        self.labels().1
     }
 }
 
 impl std::fmt::Display for Participle {
-    /// Its name in lowercase: `genitive`.
+    /// Its name in lowercase: `present`.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Participle::Present => "present",
-            Participle::Past => "past",
-        })
+        f.write_str(self.labels().0)
     }
 }
 
 impl std::str::FromStr for Participle {
     type Err = flexion::UnknownValue;
 
-    /// By its name (`genitive`) or its short name (`gen`).
+    /// By its name (`present`) or its short name (`pres`).
     fn from_str(name: &str) -> Result<Self, Self::Err> {
         Self::ALL
             .into_iter()
-            .find(|v| v.short() == name || v.to_string() == name)
+            .find(|v| matches!(v.labels(), (l, s) if s == name || l == name))
             .ok_or_else(|| flexion::UnknownValue {
                 feature: "Participle",
                 name: name.to_string(),
@@ -563,33 +562,34 @@ impl Auxiliary {
     /// Every value, in order.
     pub const ALL: [Auxiliary; 2] = [Auxiliary::Haben, Auxiliary::Sein];
 
+    const fn labels(self) -> (&'static str, &'static str) {
+        match self {
+            Auxiliary::Haben => ("haben", "haben"),
+            Auxiliary::Sein => ("sein", "sein"),
+        }
+    }
+
     /// Short name, as in cell names.
     pub const fn short(self) -> &'static str {
-        match self {
-            Auxiliary::Haben => "haben",
-            Auxiliary::Sein => "sein",
-        }
+        self.labels().1
     }
 }
 
 impl std::fmt::Display for Auxiliary {
-    /// Its name in lowercase: `genitive`.
+    /// Its name in lowercase: `haben`.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Auxiliary::Haben => "haben",
-            Auxiliary::Sein => "sein",
-        })
+        f.write_str(self.labels().0)
     }
 }
 
 impl std::str::FromStr for Auxiliary {
     type Err = flexion::UnknownValue;
 
-    /// By its name (`genitive`) or its short name (`gen`).
+    /// By its name (`haben`) or its short name (`haben`).
     fn from_str(name: &str) -> Result<Self, Self::Err> {
         Self::ALL
             .into_iter()
-            .find(|v| v.short() == name || v.to_string() == name)
+            .find(|v| matches!(v.labels(), (l, s) if s == name || l == name))
             .ok_or_else(|| flexion::UnknownValue {
                 feature: "Auxiliary",
                 name: name.to_string(),
@@ -664,7 +664,7 @@ pub fn verb(lemma: &str, tense: Tense, person: Person, number: Number) -> String
     verb::Verb::new(lemma).form(verb::Cell::Form(tense, person, number))
 }
 
-/// A finite form as in a subordinate clause (`dass er anfängt`): the same as [`verb`] except for separable verbs.
+/// A finite form as in a subordinate clause (`dass er anfängt`): the same as [`crate::verb()`] except for separable verbs.
 #[must_use]
 pub fn subordinate(lemma: &str, tense: Tense, person: Person, number: Number) -> String {
     verb::Verb::new(lemma).form(verb::Cell::Subordinate(tense, person, number))

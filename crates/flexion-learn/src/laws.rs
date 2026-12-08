@@ -4334,7 +4334,7 @@ mod tests {
     }
 
     const SAMPLE_ORTHOGRAPHY: Orthography<'static> = Orthography {
-        lowercase: true,
+        case: Some(&[]),
         vowels: "aeiouyäöаеиоуы",
         stress_marks: "",
         stressed: &[],
@@ -4376,7 +4376,7 @@ mod tests {
         // for the harmony class if only discovery words are considered.
         lexicon.push(("Atak".into(), "Atakssa".into(), 1));
         let orthography = Orthography {
-            lowercase: false,
+            case: None,
             ..SAMPLE_ORTHOGRAPHY
         };
         let words: Vec<_> = lexicon

@@ -19,14 +19,14 @@ pub(super) static RELATIONS: [Relation<'static>; 47] = [
         "" => [0 33],
     } listed {}, true, None),
     // NOM_F_ANIM, from NOM_N_ANIM.
-    relation!(NOM_F_ANIM, [NOM_N_ANIM], [("~е", "~а"), ("~е", "~я"), ("~о", "~а"), ("~ое", "~ая"), ("~ё", "~я")], rules {
-        "" => [3 18, 4 6, 1 3, 2 3, 0 2],
-        "е" => [3 18, 1 3, 0 2],
-        "ше" => [0 2],
-        "о" => [2 3],
+    relation!(NOM_F_ANIM, [NOM_N_ANIM], [("~ое", "~ая"), ("~е", "~а"), ("~е", "~я"), ("~о", "~а"), ("~ё", "~я")], rules {
+        "" => [0 18, 4 6, 2 3, 3 3, 1 2],
+        "е" => [0 18, 2 3, 1 2],
+        "ше" => [1 2],
+        "о" => [3 3],
         "ё" => [4 6],
     } listed {
-        1 => [
+        2 => [
             "кое", "никое",
         ],
     }, true, None),
@@ -83,11 +83,11 @@ pub(super) static RELATIONS: [Relation<'static>; 47] = [
     // ACC_M_INAN, from NOM_M_ANIM.
     relation!(ACC_M_INAN, [NOM_M_ANIM], [], none, true, None),
     // ACC_F_ANIM, from NOM_F_ANIM.
-    relation!(ACC_F_ANIM, [NOM_F_ANIM], [("~а", "~у"), ("~ая", "~ую"), ("~я", "~ю")], rules {
-        "" => [1 18, 2 9, 0 5],
-        "а" => [0 5],
-        "я" => [1 18, 2 9],
-        "ая" => [1 18],
+    relation!(ACC_F_ANIM, [NOM_F_ANIM], [("~ая", "~ую"), ("~а", "~у"), ("~я", "~ю")], rules {
+        "" => [0 18, 2 9, 1 5],
+        "а" => [1 5],
+        "я" => [0 18, 2 9],
+        "ая" => [0 18],
         "оя" => [2 5],
     } listed {}, true, None),
     // ACC_F_INAN, from ACC_F_ANIM.

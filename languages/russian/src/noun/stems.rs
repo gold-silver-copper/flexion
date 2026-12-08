@@ -34,7 +34,7 @@ pub(super) static SLOTS: [Slot<'static>; 3] = [
 ];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 35] = [
+pub(super) static TABLES: [EndingTable<'static>; 36] = [
     // lemma like полнота: 23,094 words.
     EndingTable {
         name: Cow::Borrowed("полнота"),
@@ -42,10 +42,10 @@ pub(super) static TABLES: [EndingTable<'static>; 35] = [
         slot: 0,
         table: Cow::Borrowed(concat!("~а\t", "~у\t",)),
     },
-    // lemma like скопление: 9,498 words.
+    // lemma like скопление: 9,443 words.
     EndingTable {
         name: Cow::Borrowed("скопление"),
-        words: 9498,
+        words: 9443,
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~\t",)),
     },
@@ -56,24 +56,24 @@ pub(super) static TABLES: [EndingTable<'static>; 35] = [
         slot: 0,
         table: Cow::Borrowed(concat!("~я\t", "~ю\t",)),
     },
-    // pl like приём: 38,481 words.
+    // pl like приём: 38,369 words.
     EndingTable {
         name: Cow::Borrowed("приём"),
-        words: 38481,
+        words: 38369,
         slot: 1,
         table: Cow::Borrowed(concat!("~ы\t", "~ов\t", "~ам\t", "\t", "~ами\t", "~ах\t",)),
     },
-    // pl like полнота: 13,019 words.
+    // pl like полнота: 13,098 words.
     EndingTable {
         name: Cow::Borrowed("полнота"),
-        words: 13019,
+        words: 13098,
         slot: 1,
         table: Cow::Borrowed(concat!("~ы\t", "~\t", "~ам\t", "\t", "~ами\t", "~ах\t",)),
     },
-    // pl like склонность: 10,261 words.
+    // pl like склонность: 10,278 words.
     EndingTable {
         name: Cow::Borrowed("склонность"),
-        words: 10261,
+        words: 10278,
         slot: 1,
         table: Cow::Borrowed(concat!("~и\t", "~ей\t", "~ям\t", "\t", "~ями\t", "~ях\t",)),
     },
@@ -105,17 +105,17 @@ pub(super) static TABLES: [EndingTable<'static>; 35] = [
         slot: 1,
         table: Cow::Borrowed(concat!("~е\t", "~х\t", "~м\t", "\t", "~ми\t", "~х\t",)),
     },
-    // pl like товарищ: 1,370 words.
+    // pl like товарищ: 1,353 words.
     EndingTable {
         name: Cow::Borrowed("товарищ"),
-        words: 1370,
+        words: 1353,
         slot: 1,
         table: Cow::Borrowed(concat!("~и\t", "~ей\t", "~ам\t", "\t", "~ами\t", "~ах\t",)),
     },
-    // pl like жнивьё: 71 words.
+    // pl like жнивьё: 122 words.
     EndingTable {
         name: Cow::Borrowed("жнивьё"),
-        words: 71,
+        words: 122,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ья\t",
@@ -126,10 +126,10 @@ pub(super) static TABLES: [EndingTable<'static>; 35] = [
             "~ьях\t",
         )),
     },
-    // pl like устье: 67 words.
+    // pl like клин: 65 words.
     EndingTable {
-        name: Cow::Borrowed("устье"),
-        words: 67,
+        name: Cow::Borrowed("клин"),
+        words: 65,
         slot: 1,
         table: Cow::Borrowed(concat!("~я\t", "~ев\t", "~ям\t", "\t", "~ями\t", "~ях\t",)),
     },
@@ -175,6 +175,13 @@ pub(super) static TABLES: [EndingTable<'static>; 35] = [
         slot: 1,
         table: Cow::Borrowed(concat!("~\t", "~х\t", "~м\t", "\t", "~ми\t", "~х\t",)),
     },
+    // pl like остриё: 4 words.
+    EndingTable {
+        name: Cow::Borrowed("остриё"),
+        words: 4,
+        slot: 1,
+        table: Cow::Borrowed(concat!("~я\t", "~ёв\t", "~ям\t", "\t", "~ями\t", "~ях\t",)),
+    },
     // pl like сынуля: 4 words.
     EndingTable {
         name: Cow::Borrowed("сынуля"),
@@ -210,17 +217,17 @@ pub(super) static TABLES: [EndingTable<'static>; 35] = [
         slot: 2,
         table: Cow::Borrowed(concat!("~а\t", "~у\t", "~ом\t", "~е\t", "~у\t~у\t",)),
     },
-    // gen_sg like полнота: 12,756 words.
+    // gen_sg like полнота: 12,520 words.
     EndingTable {
         name: Cow::Borrowed("полнота"),
-        words: 12756,
+        words: 12520,
         slot: 2,
         table: Cow::Borrowed(concat!("~ы\t", "~е\t", "~ой|~ою\t", "~е\t", "\t\t",)),
     },
-    // gen_sg like стрелка: 10,025 words.
+    // gen_sg like стрелка: 10,028 words.
     EndingTable {
         name: Cow::Borrowed("стрелка"),
-        words: 10025,
+        words: 10028,
         slot: 2,
         table: Cow::Borrowed(concat!("~и\t", "~е\t", "~ой|~ою\t", "~е\t", "\t\t",)),
     },
@@ -245,10 +252,10 @@ pub(super) static TABLES: [EndingTable<'static>; 35] = [
         slot: 2,
         table: Cow::Borrowed(concat!("~а\t", "~у\t", "~ем\t", "~е\t", "\t\t",)),
     },
-    // gen_sg like сходство: 3,777 words.
+    // gen_sg like сходство: 3,759 words.
     EndingTable {
         name: Cow::Borrowed("сходство"),
-        words: 3777,
+        words: 3759,
         slot: 2,
         table: Cow::Borrowed(concat!("~а\t", "~у\t", "~ом\t", "~е\t", "\t\t",)),
     },
@@ -259,17 +266,17 @@ pub(super) static TABLES: [EndingTable<'static>; 35] = [
         slot: 2,
         table: Cow::Borrowed(concat!("~\t", "~\t", "~\t", "~\t", "\t\t",)),
     },
-    // gen_sg like медведь: 2,774 words.
+    // gen_sg like медведь: 2,743 words.
     EndingTable {
         name: Cow::Borrowed("медведь"),
-        words: 2774,
+        words: 2743,
         slot: 2,
         table: Cow::Borrowed(concat!("~я\t", "~ю\t", "~ем\t", "~е\t", "~ю\t\t",)),
     },
-    // gen_sg like баня: 1,019 words.
+    // gen_sg like баня: 941 words.
     EndingTable {
         name: Cow::Borrowed("баня"),
-        words: 1019,
+        words: 941,
         slot: 2,
         table: Cow::Borrowed(concat!("~и\t", "~е\t", "~ей|~ею\t", "~е\t", "\t\t",)),
     },
@@ -294,10 +301,10 @@ pub(super) static TABLES: [EndingTable<'static>; 35] = [
         slot: 2,
         table: Cow::Borrowed(concat!("~и\t", "~е\t", "~ёй|~ёю\t", "~е\t", "\t\t",)),
     },
-    // gen_sg like кормчий: 146 words.
+    // gen_sg like кормчий: 121 words.
     EndingTable {
         name: Cow::Borrowed("кормчий"),
-        words: 146,
+        words: 121,
         slot: 2,
         table: Cow::Borrowed(concat!("~его\t", "~ему\t", "~им\t", "~ем\t", "\t\t",)),
     },

@@ -15,446 +15,407 @@ use flexion::{Relation, relation};
 // words' forms, and the pair of cells it is by analogy with.
 pub(super) static RELATIONS: [Relation<'static>; 27] = [
     // NOM_PL, from GEN_SG.
-    relation!(NOM_PL, [GEN_SG], [("~n", "~t"), ("~nkolmatta", "~tkolmatta"), ("~nkymmenen", "~tkymmenet"), ("~ntoista", "~ttoista"), ("~ntuhannen", "~ttuhannet")], rules {
-        "" => [0 36, 2 11, 3 11, 4 9, 1 3],
-        "a" => [3 11, 1 3],
+    relation!(NOM_PL, [GEN_SG], [("~nkolmAttA", "~tkolmAttA"), ("~nkymmenen", "~tkymmenet"), ("~ntuhAnnen", "~ttuhAnnet"), ("~ntoistA", "~ttoistA"), ("~n", "~t")], rules {
+        "" => [4 36, 1 11, 3 11, 2 9, 0 3],
+        "a" => [3 11, 0 3],
         "sta" => [3 11],
-        "tta" => [1 3],
-        "n" => [0 36, 2 11, 4 9],
-        "an" => [0 18],
-        "en" => [2 11, 4 9, 0 8],
-        "enen" => [2 11, 0 1],
-        "nnen" => [4 9, 0 2],
-        "än" => [0 7],
+        "tta" => [0 3],
+        "n" => [4 36, 1 11, 2 9],
+        "an" => [4 18],
+        "en" => [1 11, 2 9, 4 8],
+        "enen" => [1 11, 4 1],
+        "nnen" => [2 9, 4 2],
+        "än" => [4 7],
     } listed {}, true, None),
     // GEN_SG, from NOM_SG.
     relation!(GEN_SG, [NOM_SG], [], none, true, None),
     // GEN_PL, from COM_PL.
-    relation!(GEN_PL, [COM_PL], [("~eine", "~ien"), ("~ne", "~en"), ("~nekolmatta", "~enkolmatta"), ("~nekymmenine", "~enkymmenien"), ("~netoista", "~entoista"), ("~netuhansine", "~entuhansien")], rules {
-        "" => [1 29, 4 10, 3 8, 5 7, 0 3, 2 2],
-        "a" => [4 10, 2 2],
-        "e" => [1 29, 3 8, 5 7, 0 3],
-        "eine" => [0 3],
-        "nine" => [1 14, 3 8],
-        "enine" => [3 8, 1 1],
-        "onine" => [1 13],
+    relation!(GEN_PL, [COM_PL], [("~nekymmenine", "~enkymmenien"), ("~netuhAnsine", "~entuhAnsien"), ("~nekolmAttA", "~enkolmAttA"), ("~netoistA", "~entoistA"), ("~eine", "~ien"), ("~ne", "~en")], rules {
+        "" => [5 29, 3 10, 0 8, 1 7, 4 3, 2 2],
+        "a" => [3 10, 2 2],
+        "e" => [5 29, 0 8, 1 7, 4 3],
+        "eine" => [4 3],
+        "nine" => [5 14, 0 8],
+        "enine" => [0 8, 5 1],
+        "onine" => [5 13],
         "sine" => [1 7, 5 7],
     } listed {
-        5 => [
+        1 => [
             "kahdeksinetuhansine", "kaksinetuhansine", "kolminetuhansine", "kuusinetuhansine",
             "neljinetuhansine", "viisinetuhansine",
         ],
     }, true, None),
     // PAR_SG, from ILL_SG.
-    relation!(PAR_SG, [ILL_SG], [("~een", "~a"), ("~een", "~tä"), ("~eenkymmeneen", "~takymmentä"), ("~eentoista", "~tatoista"), ("~eentuhanteen", "~tätuhatta"), ("~in", "~a"), ("~n", "~"), ("~nkymmeneen", "~kymmentä"), ("~ntoista", "~toista"), ("~ntuhanteen", "~tuhatta")], rules {
-        "" => [6 24, 7 5, 8 4, 5 3, 9 3, 0 2, 1 2, 2 2, 3 2, 4 2],
-        "a" => [8 4, 3 2],
-        "an" => [6 18],
-        "en" => [7 5, 9 3, 0 2, 1 2, 2 2, 4 2],
-        "in" => [5 3],
-        "än" => [6 6],
+    relation!(PAR_SG, [ILL_SG], [("~eenkymmeneen", "~tAkymmentA"), ("~eentuhAnteen", "~tAtuhAttA"), ("~eenkolmAttA", "~tAkolmAttA"), ("~nkymmeneen", "~kymmentA"), ("~ntuhAnteen", "~tuhAttA"), ("~eentoistA", "~AtoistA"), ("~eentoistA", "~tAtoistA"), ("~ntoistA", "~toistA"), ("~nteen", "~ttA"), ("~een", "~A"), ("~een", "~tA"), ("~in", "~A"), ("~n", "~")], rules {
+        "" => [12 24, 3 5, 7 4, 0 3, 1 3, 4 3, 6 3, 10 3, 11 3, 2 2, 5 2, 8 2, 9 2],
+        "a" => [7 4, 6 3, 2 2, 5 2],
+        "an" => [12 18],
+        "en" => [3 5, 0 3, 1 3, 4 3, 10 3, 8 2, 9 2],
+        "neen" => [3 5, 0 3, 10 1],
+        "in" => [11 3],
+        "än" => [12 6],
     } listed {
         0 => [
+            "kuuteenkymmeneen", "viiteenkymmeneen",
+        ],
+        5 => [
+            "kahteentoista", "yhteentoista",
+        ],
+        6 => [
+            "kuuteentoista", "puoleentoista",
+        ],
+        9 => [
             "kahteen",
-        ],
-        2 => [
-            "kuuteenkymmeneen",
-        ],
-        3 => [
-            "puoleentoista",
-        ],
-        4 => [
-            "kymmeneentuhanteen", "viiteentuhanteen",
         ],
     }, true, None),
     // PAR_PL, from INE_PL.
-    relation!(PAR_PL, [INE_PL], [("~issa", "~ja"), ("~nissa", "~tia"), ("~ssa", "~a"), ("~ssakymmenissä", "~akymmeniä"), ("~ssatoista", "~atoista"), ("~ssatuhansissa", "~atuhansia"), ("~ssä", "~ä"), ("~ssäkolmatta", "~äkolmatta"), ("~ssäkymmenissä", "~äkymmeniä"), ("~ssätoista", "~ätoista"), ("~ssätuhansissa", "~ätuhansia")], rules {
-        "" => [2 20, 6 9, 9 6, 3 5, 4 5, 5 4, 8 4, 0 3, 10 3, 1 2, 7 2],
-        "a" => [2 20, 9 6, 4 5, 5 4, 0 3, 10 3, 1 2, 7 2],
-        "sa" => [2 20, 5 4, 0 3, 10 3, 1 2],
-        "eissa" => [0 3],
-        "onissa" => [2 13],
-        "nsissa" => [5 4, 10 3, 2 1],
-        "ta" => [9 6, 4 5, 7 2],
-        "ä" => [6 9, 3 5, 8 4],
+    relation!(PAR_PL, [INE_PL], [("~ssAkymmenissA", "~AkymmeniA"), ("~ssAtuhAnsissA", "~AtuhAnsiA"), ("~ssAkolmAttA", "~AkolmAttA"), ("~ssAtoistA", "~AtoistA"), ("~nissA", "~tiA"), ("~issA", "~jA"), ("~ssA", "~A")], rules {
+        "" => [6 29, 3 11, 0 9, 1 7, 2 3, 5 3, 4 2],
+        "sa" => [6 20, 1 7, 5 3, 4 2],
+        "eissa" => [5 3],
+        "onissa" => [6 13],
+        "nsissa" => [1 7, 6 1],
+        "ta" => [3 11, 2 3],
+        "sta" => [3 11],
+        "tta" => [2 3],
+        "ä" => [0 9, 6 9],
     } listed {
-        1 => [
+        0 => [
+            "kaksissakymmenissä", "kolmissakymmenissä", "kuusissakymmenissä", "viisissäkymmenissä",
+        ],
+        4 => [
             "kymmenkunnissa", "tuhatkunnissa",
-        ],
-        3 => [
-            "kaksissakymmenissä", "kolmissakymmenissä", "kuusissakymmenissä",
-        ],
-        8 => [
-            "viisissäkymmenissä",
         ],
     }, true, None),
     // INE_SG, from GEN_SG.
-    relation!(INE_SG, [GEN_SG], [("~n", "~ssa"), ("~n", "~ssä"), ("~nkolmatta", "~ssäkolmatta"), ("~nkymmenen", "~ssakymmenessä"), ("~nkymmenen", "~ssäkymmenessä"), ("~ntoista", "~ssatoista"), ("~ntoista", "~ssätoista"), ("~ntuhannen", "~ssatuhannessa"), ("~ntuhannen", "~ssätuhannessa")], rules {
-        "" => [0 26, 1 10, 3 7, 6 6, 7 6, 5 5, 4 4, 8 3, 2 2],
-        "a" => [6 6, 5 5, 2 2],
-        "n" => [0 26, 1 10, 3 7, 7 6, 4 4, 8 3],
-        "an" => [0 18],
-        "en" => [3 7, 7 6, 0 5, 4 4, 1 3, 8 3],
-        "enen" => [3 7, 4 4, 1 1],
-        "nnen" => [7 6, 8 3, 0 1, 1 1],
-        "än" => [1 7],
-    } listed {
-        4 => [
-            "viidenkymmenen",
-        ],
-        5 => [
-            "kahdeksantoista", "kahdentoista", "kolmentoista", "puolentoista",
-        ],
-        8 => [
-            "kymmenentuhannen", "neljäntuhannen", "viidentuhannen",
-        ],
-    }, true, None),
+    relation!(INE_SG, [GEN_SG], [("~nkolmAttA", "~ssAkolmAttA"), ("~nkymmenen", "~ssAkymmenessA"), ("~ntuhAnnen", "~ssAtuhAnnessA"), ("~ntoistA", "~ssAtoistA"), ("~n", "~ssA")], rules {
+        "" => [4 36, 1 11, 3 11, 2 9, 0 3],
+        "a" => [3 11, 0 3],
+        "sta" => [3 11],
+        "tta" => [0 3],
+        "n" => [4 36, 1 11, 2 9],
+        "an" => [4 18],
+        "en" => [1 11, 2 9, 4 8],
+        "enen" => [1 11, 4 1],
+        "nnen" => [2 9, 4 2],
+        "än" => [4 7],
+    } listed {}, true, None),
     // INE_PL, from GEN_SG.
-    relation!(INE_PL, [GEN_SG], [("~an", "~issa"), ("~enkymmenen", "~issakymmenissä"), ("~entoista", "~issatoista"), ("~in", "~eissa"), ("~än", "~issä"), ("~änkymmenen", "~issäkymmenissä"), ("~äntoista", "~issätoista")], rules {
-        "" => [0 17, 4 6, 6 4, 3 3, 5 3, 1 2, 2 2],
-        "a" => [6 4, 2 2],
-        "an" => [0 17],
-        "en" => [5 3, 1 2],
-        "in" => [3 3],
-        "än" => [4 6],
+    relation!(INE_PL, [GEN_SG], [("~denkymmenen", "~sissAkymmenissA"), ("~dentuhAnnen", "~sissAtuhAnsissA"), ("~Ankymmenen", "~issAkymmenissA"), ("~AntuhAnnen", "~issAtuhAnsissA"), ("~enkymmenen", "~issAkymmenissA"), ("~entuhAnnen", "~issAtuhAnsissA"), ("~hdentoistA", "~ksissAtoistA"), ("~dentoistA", "~sissAtoistA"), ("~AntoistA", "~issAtoistA"), ("~entoistA", "~issAtoistA"), ("~den", "~sissA"), ("~nen", "~sissA"), ("~An", "~issA"), ("~en", "~issA"), ("~in", "~eissA")], rules {
+        "" => [12 23, 8 5, 2 4, 14 3, 0 2, 1 2, 3 2, 4 2, 5 2, 6 2, 7 2, 9 2, 10 2, 11 2, 13 2],
+        "a" => [8 5, 6 2, 7 2, 9 2],
+        "an" => [12 17],
+        "en" => [2 4, 0 2, 1 2, 3 2, 4 2, 5 2, 10 2, 11 2, 13 2],
+        "in" => [14 3],
+        "än" => [12 6],
     } listed {}, true, None),
     // ELA_SG, from INE_SG.
-    relation!(ELA_SG, [INE_SG], [("~sa", "~ta"), ("~sakymmenessä", "~takymmenestä"), ("~satoista", "~tatoista"), ("~satuhannessa", "~tatuhannesta"), ("~sä", "~tä"), ("~säkolmatta", "~täkolmatta"), ("~säkymmenessä", "~täkymmenestä"), ("~sätoista", "~tätoista"), ("~sätuhannessa", "~tätuhannesta")], rules {
-        "" => [0 26, 4 10, 1 7, 3 6, 7 6, 2 5, 6 4, 8 3, 5 2],
-        "a" => [0 26, 3 6, 7 6, 2 5, 8 3, 5 2],
-        "sa" => [0 26, 3 6, 8 3],
-        "assa" => [0 18],
-        "nessa" => [3 6, 8 3, 0 1],
-        "ta" => [7 6, 2 5, 5 2],
-        "ä" => [4 10, 1 7, 6 4],
+    relation!(ELA_SG, [INE_SG], [("~sAkymmenessA", "~tAkymmenestA"), ("~sAtuhAnnessA", "~tAtuhAnnestA"), ("~sAkolmAttA", "~tAkolmAttA"), ("~sAtoistA", "~tAtoistA"), ("~sA", "~tA")], rules {
+        "" => [4 36, 0 11, 3 11, 1 9, 2 3],
+        "a" => [4 26, 3 11, 1 9, 2 3],
+        "sa" => [4 26, 1 9],
+        "assa" => [4 18],
+        "essa" => [1 9, 4 5],
+        "ta" => [3 11, 2 3],
+        "sta" => [3 11],
+        "tta" => [2 3],
+        "ä" => [0 11, 4 10],
         "ässä" => [4 7],
     } listed {
-        1 => [
-            "kahdessakymmenessä", "kolmessakymmenessä", "kuudessakymmenessä",
-        ],
-        6 => [
-            "viidessäkymmenessä",
-        ],
-        8 => [
-            "kymmenessätuhannessa", "neljässätuhannessa", "viidessätuhannessa",
+        0 => [
+            "kahdessakymmenessä", "kolmessakymmenessä", "kuudessakymmenessä", "viidessäkymmenessä",
         ],
     }, true, None),
     // ELA_PL, from INE_PL.
-    relation!(ELA_PL, [INE_PL], [("~sa", "~ta"), ("~sakymmenissä", "~takymmenistä"), ("~satoista", "~tatoista"), ("~satuhansissa", "~tatuhansista"), ("~sä", "~tä"), ("~säkolmatta", "~täkolmatta"), ("~säkymmenissä", "~täkymmenistä"), ("~sätoista", "~tätoista"), ("~sätuhansissa", "~tätuhansista")], rules {
-        "" => [0 26, 4 10, 1 7, 3 6, 7 6, 2 5, 6 4, 8 3, 5 2],
-        "a" => [0 26, 3 6, 7 6, 2 5, 8 3, 5 2],
-        "sa" => [0 26, 3 6, 8 3],
-        "nsissa" => [3 6, 8 3, 0 1],
-        "ta" => [7 6, 2 5, 5 2],
-        "ä" => [4 10, 1 7, 6 4],
+    relation!(ELA_PL, [INE_PL], [("~sAkymmenissA", "~tAkymmenistA"), ("~sAtuhAnsissA", "~tAtuhAnsistA"), ("~sAkolmAttA", "~tAkolmAttA"), ("~sAtoistA", "~tAtoistA"), ("~sA", "~tA")], rules {
+        "" => [4 36, 0 11, 3 11, 1 9, 2 3],
+        "a" => [4 26, 3 11, 1 9, 2 3],
+        "sa" => [4 26, 1 9],
+        "nsissa" => [1 9, 4 1],
+        "ta" => [3 11, 2 3],
+        "sta" => [3 11],
+        "tta" => [2 3],
+        "ä" => [0 11, 4 10],
+        "nissä" => [0 11, 4 1],
+    } listed {}, true, None),
+    // ILL_SG, from PAR_PL.
+    relation!(ILL_SG, [PAR_PL], [("~siAkymmeniA", "~teenkymmeneen"), ("~siAtuhAnsiA", "~teentuhAnteen"), ("~iAkymmeniA", "~AAnkymmeneen"), ("~iAkymmeniA", "~eenkymmeneen"), ("~iAtuhAnsiA", "~AAntuhAnteen"), ("~iAtuhAnsiA", "~eentuhAnteen"), ("~ksiAtoistA", "~hteentoistA"), ("~siAtoistA", "~teentoistA"), ("~iAtoistA", "~AAntoistA"), ("~iAtoistA", "~eentoistA"), ("~ksiA", "~hteen"), ("~ejA", "~iin"), ("~ojA", "~AAn"), ("~siA", "~teen"), ("~iA", "~AAn"), ("~iA", "~een")], rules {
+        "" => [14 23, 8 5, 2 4, 13 4, 11 3, 0 2, 1 2, 3 2, 4 2, 5 2, 6 2, 7 2, 9 2, 10 2, 15 2, 12 1],
+        "nia" => [14 13],
+        "sia" => [1 2, 4 2, 5 2, 10 2, 13 2, 14 1],
+        "ja" => [11 3, 12 1],
+        "ta" => [8 5, 6 2, 7 2, 9 2],
+        "niä" => [2 4, 0 2, 3 2, 15 1],
     } listed {
+        0 => [
+            "kuusiakymmeniä", "viisiäkymmeniä",
+        ],
         1 => [
-            "kaksissakymmenissä", "kolmissakymmenissä", "kuusissakymmenissä",
+            "kuusiatuhansia", "viisiätuhansia",
+        ],
+        3 => [
+            "kolmiakymmeniä",
+        ],
+        4 => [
+            "kahdeksiatuhansia", "neljiätuhansia",
+        ],
+        5 => [
+            "kolmiatuhansia", "kymmeniätuhansia",
         ],
         6 => [
-            "viisissäkymmenissä",
+            "kaksiatoista", "yksiätoista",
         ],
-        8 => [
-            "kymmenissätuhansissa", "neljissätuhansissa", "viisissätuhansissa",
+        7 => [
+            "kuusiatoista",
         ],
-    }, true, None),
-    // ILL_SG, from PAR_PL.
-    relation!(ILL_SG, [PAR_PL], [("~eja", "~iin"), ("~ia", "~aan"), ("~iakymmeniä", "~eenkymmeneen"), ("~iatoista", "~eentoista"), ("~iä", "~ään"), ("~iäkymmeniä", "~äänkymmeneen"), ("~iätoista", "~ääntoista"), ("~ksia", "~hteen"), ("~sia", "~teen"), ("~siä", "~teen")], rules {
-        "" => [1 17, 4 6, 6 4, 0 3, 5 3, 2 2, 3 2, 7 2, 8 2, 9 2],
-        "a" => [1 17, 6 4, 0 3, 3 2, 7 2, 8 2],
-        "ia" => [1 17, 7 2, 8 2],
-        "ja" => [0 3],
-        "ta" => [6 4, 3 2],
-        "ä" => [4 6, 5 3, 2 2, 9 2],
-    } listed {
-        2 => [
-            "kolmiakymmeniä",
+        9 => [
+            "kolmiatoista", "puoliatoista",
         ],
     }, true, None),
     // ILL_PL, from GEN_PL.
     relation!(ILL_PL, [GEN_PL], [], none, false, None),
     // ADE_SG, from INE_SG.
-    relation!(ADE_SG, [INE_SG], [("~ssa", "~lla"), ("~ssakymmenessä", "~llakymmenellä"), ("~ssatoista", "~llatoista"), ("~ssatuhannessa", "~llatuhannella"), ("~ssä", "~llä"), ("~ssäkolmatta", "~lläkolmatta"), ("~ssäkymmenessä", "~lläkymmenellä"), ("~ssätoista", "~llätoista"), ("~ssätuhannessa", "~llätuhannella")], rules {
-        "" => [0 26, 4 10, 1 7, 3 6, 7 6, 2 5, 6 4, 8 3, 5 2],
-        "a" => [0 26, 3 6, 7 6, 2 5, 8 3, 5 2],
-        "sa" => [0 26, 3 6, 8 3],
-        "assa" => [0 18],
-        "nessa" => [3 6, 8 3, 0 1],
-        "ta" => [7 6, 2 5, 5 2],
-        "ä" => [4 10, 1 7, 6 4],
+    relation!(ADE_SG, [INE_SG], [("~ssAkymmenessA", "~llAkymmenellA"), ("~ssAtuhAnnessA", "~llAtuhAnnellA"), ("~ssAkolmAttA", "~llAkolmAttA"), ("~ssAtoistA", "~llAtoistA"), ("~ssA", "~llA")], rules {
+        "" => [4 36, 0 11, 3 11, 1 9, 2 3],
+        "a" => [4 26, 3 11, 1 9, 2 3],
+        "sa" => [4 26, 1 9],
+        "assa" => [4 18],
+        "essa" => [1 9, 4 5],
+        "ta" => [3 11, 2 3],
+        "sta" => [3 11],
+        "tta" => [2 3],
+        "ä" => [0 11, 4 10],
         "ässä" => [4 7],
     } listed {
-        1 => [
-            "kahdessakymmenessä", "kolmessakymmenessä", "kuudessakymmenessä",
-        ],
-        6 => [
-            "viidessäkymmenessä",
-        ],
-        8 => [
-            "kymmenessätuhannessa", "neljässätuhannessa", "viidessätuhannessa",
+        0 => [
+            "kahdessakymmenessä", "kolmessakymmenessä", "kuudessakymmenessä", "viidessäkymmenessä",
         ],
     }, true, None),
     // ADE_PL, from INE_PL.
-    relation!(ADE_PL, [INE_PL], [("~ssa", "~lla"), ("~ssakymmenissä", "~llakymmenillä"), ("~ssatoista", "~llatoista"), ("~ssatuhansissa", "~llatuhansilla"), ("~ssä", "~llä"), ("~ssäkolmatta", "~lläkolmatta"), ("~ssäkymmenissä", "~lläkymmenillä"), ("~ssätoista", "~llätoista"), ("~ssätuhansissa", "~llätuhansilla")], rules {
-        "" => [0 26, 4 10, 1 7, 3 6, 7 6, 2 5, 6 4, 8 3, 5 2],
-        "a" => [0 26, 3 6, 7 6, 2 5, 8 3, 5 2],
-        "sa" => [0 26, 3 6, 8 3],
-        "nsissa" => [3 6, 8 3, 0 1],
-        "ta" => [7 6, 2 5, 5 2],
-        "ä" => [4 10, 1 7, 6 4],
-    } listed {
-        1 => [
-            "kaksissakymmenissä", "kolmissakymmenissä", "kuusissakymmenissä",
-        ],
-        6 => [
-            "viisissäkymmenissä",
-        ],
-        8 => [
-            "kymmenissätuhansissa", "neljissätuhansissa", "viisissätuhansissa",
-        ],
-    }, true, None),
+    relation!(ADE_PL, [INE_PL], [("~ssAkymmenissA", "~llAkymmenillA"), ("~ssAtuhAnsissA", "~llAtuhAnsillA"), ("~ssAkolmAttA", "~llAkolmAttA"), ("~ssAtoistA", "~llAtoistA"), ("~ssA", "~llA")], rules {
+        "" => [4 36, 0 11, 3 11, 1 9, 2 3],
+        "a" => [4 26, 3 11, 1 9, 2 3],
+        "sa" => [4 26, 1 9],
+        "nsissa" => [1 9, 4 1],
+        "ta" => [3 11, 2 3],
+        "sta" => [3 11],
+        "tta" => [2 3],
+        "ä" => [0 11, 4 10],
+        "nissä" => [0 11, 4 1],
+    } listed {}, true, None),
     // ABL_SG, from INE_SG.
-    relation!(ABL_SG, [INE_SG], [("~ssa", "~lta"), ("~ssakymmenessä", "~ltakymmeneltä"), ("~ssatoista", "~ltatoista"), ("~ssatuhannessa", "~ltatuhannelta"), ("~ssä", "~ltä"), ("~ssäkolmatta", "~ltäkolmatta"), ("~ssäkymmenessä", "~ltäkymmeneltä"), ("~ssätoista", "~ltätoista"), ("~ssätuhannessa", "~ltätuhannelta")], rules {
-        "" => [0 26, 4 10, 1 7, 3 6, 7 6, 2 5, 6 4, 8 3, 5 2],
-        "a" => [0 26, 3 6, 7 6, 2 5, 8 3, 5 2],
-        "sa" => [0 26, 3 6, 8 3],
-        "assa" => [0 18],
-        "nessa" => [3 6, 8 3, 0 1],
-        "ta" => [7 6, 2 5, 5 2],
-        "ä" => [4 10, 1 7, 6 4],
+    relation!(ABL_SG, [INE_SG], [("~ssAkymmenessA", "~ltAkymmeneltA"), ("~ssAtuhAnnessA", "~ltAtuhAnneltA"), ("~ssAkolmAttA", "~ltAkolmAttA"), ("~ssAtoistA", "~ltAtoistA"), ("~ssA", "~ltA")], rules {
+        "" => [4 36, 0 11, 3 11, 1 9, 2 3],
+        "a" => [4 26, 3 11, 1 9, 2 3],
+        "sa" => [4 26, 1 9],
+        "assa" => [4 18],
+        "essa" => [1 9, 4 5],
+        "ta" => [3 11, 2 3],
+        "sta" => [3 11],
+        "tta" => [2 3],
+        "ä" => [0 11, 4 10],
         "ässä" => [4 7],
     } listed {
-        1 => [
-            "kahdessakymmenessä", "kolmessakymmenessä", "kuudessakymmenessä",
-        ],
-        6 => [
-            "viidessäkymmenessä",
-        ],
-        8 => [
-            "kymmenessätuhannessa", "neljässätuhannessa", "viidessätuhannessa",
+        0 => [
+            "kahdessakymmenessä", "kolmessakymmenessä", "kuudessakymmenessä", "viidessäkymmenessä",
         ],
     }, true, None),
     // ABL_PL, from INE_PL.
-    relation!(ABL_PL, [INE_PL], [("~ssa", "~lta"), ("~ssakymmenissä", "~ltakymmeniltä"), ("~ssatoista", "~ltatoista"), ("~ssatuhansissa", "~ltatuhansilta"), ("~ssä", "~ltä"), ("~ssäkolmatta", "~ltäkolmatta"), ("~ssäkymmenissä", "~ltäkymmeniltä"), ("~ssätoista", "~ltätoista"), ("~ssätuhansissa", "~ltätuhansilta")], rules {
-        "" => [0 26, 4 10, 1 7, 3 6, 7 6, 2 5, 6 4, 8 3, 5 2],
-        "a" => [0 26, 3 6, 7 6, 2 5, 8 3, 5 2],
-        "sa" => [0 26, 3 6, 8 3],
-        "nsissa" => [3 6, 8 3, 0 1],
-        "ta" => [7 6, 2 5, 5 2],
-        "ä" => [4 10, 1 7, 6 4],
-    } listed {
-        1 => [
-            "kaksissakymmenissä", "kolmissakymmenissä", "kuusissakymmenissä",
-        ],
-        6 => [
-            "viisissäkymmenissä",
-        ],
-        8 => [
-            "kymmenissätuhansissa", "neljissätuhansissa", "viisissätuhansissa",
-        ],
-    }, true, None),
-    // ALL_SG, from GEN_SG.
-    relation!(ALL_SG, [GEN_SG], [("~n", "~lle"), ("~nkolmatta", "~llekolmatta"), ("~nkymmenen", "~llekymmenelle"), ("~ntoista", "~lletoista"), ("~ntuhannen", "~lletuhannelle")], rules {
-        "" => [0 36, 2 11, 3 11, 4 9, 1 3],
-        "a" => [3 11, 1 3],
+    relation!(ABL_PL, [INE_PL], [("~ssAkymmenissA", "~ltAkymmeniltA"), ("~ssAtuhAnsissA", "~ltAtuhAnsiltA"), ("~ssAkolmAttA", "~ltAkolmAttA"), ("~ssAtoistA", "~ltAtoistA"), ("~ssA", "~ltA")], rules {
+        "" => [4 36, 0 11, 3 11, 1 9, 2 3],
+        "a" => [4 26, 3 11, 1 9, 2 3],
+        "sa" => [4 26, 1 9],
+        "nsissa" => [1 9, 4 1],
+        "ta" => [3 11, 2 3],
         "sta" => [3 11],
-        "tta" => [1 3],
-        "n" => [0 36, 2 11, 4 9],
-        "an" => [0 18],
-        "en" => [2 11, 4 9, 0 8],
-        "enen" => [2 11, 0 1],
-        "nnen" => [4 9, 0 2],
-        "än" => [0 7],
+        "tta" => [2 3],
+        "ä" => [0 11, 4 10],
+        "nissä" => [0 11, 4 1],
+    } listed {}, true, None),
+    // ALL_SG, from GEN_SG.
+    relation!(ALL_SG, [GEN_SG], [("~nkolmAttA", "~llekolmAttA"), ("~nkymmenen", "~llekymmenelle"), ("~ntuhAnnen", "~lletuhAnnelle"), ("~ntoistA", "~lletoistA"), ("~n", "~lle")], rules {
+        "" => [4 36, 1 11, 3 11, 2 9, 0 3],
+        "a" => [3 11, 0 3],
+        "sta" => [3 11],
+        "tta" => [0 3],
+        "n" => [4 36, 1 11, 2 9],
+        "an" => [4 18],
+        "en" => [1 11, 2 9, 4 8],
+        "enen" => [1 11, 4 1],
+        "nnen" => [2 9, 4 2],
+        "än" => [4 7],
     } listed {}, true, None),
     // ALL_PL, from INE_PL.
-    relation!(ALL_PL, [INE_PL], [("~ssa", "~lle"), ("~ssakymmenissä", "~llekymmenille"), ("~ssatoista", "~lletoista"), ("~ssatuhansissa", "~lletuhansille"), ("~ssä", "~lle"), ("~ssäkolmatta", "~llekolmatta"), ("~ssäkymmenissä", "~llekymmenille"), ("~ssätoista", "~lletoista"), ("~ssätuhansissa", "~lletuhansille")], rules {
-        "" => [0 26, 4 10, 1 7, 3 6, 7 6, 2 5, 6 4, 8 3, 5 2],
-        "a" => [0 26, 3 6, 7 6, 2 5, 8 3, 5 2],
-        "sa" => [0 26, 3 6, 8 3],
-        "nsissa" => [3 6, 8 3, 0 1],
-        "ta" => [7 6, 2 5, 5 2],
-        "ä" => [4 10, 1 7, 6 4],
-    } listed {
-        1 => [
-            "kaksissakymmenissä", "kolmissakymmenissä", "kuusissakymmenissä",
-        ],
-        6 => [
-            "viisissäkymmenissä",
-        ],
-        8 => [
-            "kymmenissätuhansissa", "neljissätuhansissa", "viisissätuhansissa",
-        ],
-    }, true, None),
+    relation!(ALL_PL, [INE_PL], [("~ssAkymmenissA", "~llekymmenille"), ("~ssAtuhAnsissA", "~lletuhAnsille"), ("~ssAkolmAttA", "~llekolmAttA"), ("~ssAtoistA", "~lletoistA"), ("~ssA", "~lle")], rules {
+        "" => [4 36, 0 11, 3 11, 1 9, 2 3],
+        "a" => [4 26, 3 11, 1 9, 2 3],
+        "sa" => [4 26, 1 9],
+        "nsissa" => [1 9, 4 1],
+        "ta" => [3 11, 2 3],
+        "sta" => [3 11],
+        "tta" => [2 3],
+        "ä" => [0 11, 4 10],
+        "nissä" => [0 11, 4 1],
+    } listed {}, true, None),
     // ESS_SG, from INE_SG.
-    relation!(ESS_SG, [INE_SG], [("~dessa", "~tena"), ("~dessakymmenessä", "~tenakymmenenä"), ("~dessatoista", "~tenatoista"), ("~dessatuhannessa", "~tenatuhantena"), ("~dessäkolmatta", "~tenäkolmatta"), ("~dessätoista", "~tenätoista"), ("~nassa", "~tana"), ("~ssa", "~na"), ("~ssakymmenessä", "~nakymmenenä"), ("~ssatoista", "~natoista"), ("~ssatuhannessa", "~natuhantena"), ("~ssä", "~nä"), ("~ssäkymmenessä", "~näkymmenenä"), ("~ssätoista", "~nätoista"), ("~ssätuhannessa", "~nätuhantena")], rules {
-        "" => [7 19, 11 7, 8 4, 13 4, 9 3, 10 3, 12 3, 0 2, 1 2, 2 2, 3 2, 4 2, 5 2, 6 2, 14 2],
-        "sa" => [7 19, 10 3, 0 2, 3 2, 6 2, 14 2],
-        "assa" => [7 15, 6 2],
-        "nessa" => [10 3, 3 2, 14 2],
-        "ta" => [13 4, 9 3, 2 2, 4 2, 5 2],
-        "ä" => [11 7, 8 4, 12 3, 1 2],
-        "ässä" => [11 6],
+    relation!(ESS_SG, [INE_SG], [("~dessAkymmenessA", "~tenAkymmenenA"), ("~dessAtuhAnnessA", "~tenAtuhAntenA"), ("~dessAkolmAttA", "~tenAkolmAttA"), ("~ssAkymmenessA", "~nAkymmenenA"), ("~ssAtuhAnnessA", "~nAtuhAntenA"), ("~dessAtoistA", "~tenAtoistA"), ("~ssAtoistA", "~nAtoistA"), ("~dessA", "~tenA"), ("~nAssA", "~tAnA"), ("~nessA", "~tenA"), ("~ssA", "~nA")], rules {
+        "" => [10 26, 3 7, 6 7, 4 5, 5 4, 0 3, 1 3, 7 3, 2 2, 8 2, 9 2],
+        "sa" => [10 19, 4 5, 1 3, 7 2, 8 2, 9 1],
+        "assa" => [10 15, 8 2],
+        "essa" => [4 5, 1 3, 7 2, 9 1, 10 1],
+        "ta" => [6 7, 5 4, 2 2],
+        "ä" => [3 7, 10 7, 0 3, 7 1, 9 1],
+        "ässä" => [10 6],
     } listed {
         0 => [
-            "kahdessa",
+            "kahdessakymmenessä", "kuudessakymmenessä", "viidessäkymmenessä",
         ],
         1 => [
-            "kahdessakymmenessä", "kuudessakymmenessä",
-        ],
-        2 => [
-            "kahdessatoista", "kuudessatoista",
+            "kahdessatuhannessa", "kuudessatuhannessa", "viidessätuhannessa",
         ],
         3 => [
-            "kahdessatuhannessa", "kuudessatuhannessa",
-        ],
-        5 => [
-            "yhdessätoista",
-        ],
-        6 => [
-            "kymmenkunnassa", "tuhatkunnassa",
-        ],
-        8 => [
             "kolmessakymmenessä",
         ],
-        14 => [
-            "kymmenessätuhannessa", "neljässätuhannessa",
+        5 => [
+            "kahdessatoista", "kuudessatoista", "yhdessätoista",
+        ],
+        7 => [
+            "kahdessa",
+        ],
+        8 => [
+            "kymmenkunnassa", "tuhatkunnassa",
         ],
     }, true, None),
     // ESS_PL, from PAR_PL.
-    relation!(ESS_PL, [PAR_PL], [("~a", "~na"), ("~akymmeniä", "~nakymmeninä"), ("~atoista", "~natoista"), ("~atuhansia", "~natuhansina"), ("~ja", "~ina"), ("~jakymmeniä", "~inakymmeninä"), ("~jatuhansia", "~inatuhansina"), ("~ä", "~nä"), ("~äkolmatta", "~näkolmatta"), ("~äkymmeniä", "~näkymmeninä"), ("~ätoista", "~nätoista"), ("~ätuhansia", "~nätuhansina")], rules {
-        "" => [0 22, 7 9, 10 6, 1 5, 2 5, 3 4, 4 4, 9 4, 11 3, 5 2, 6 2, 8 2],
-        "a" => [0 22, 10 6, 2 5, 3 4, 4 4, 11 3, 6 2, 8 2],
-        "ia" => [0 22, 3 4, 11 3, 6 2],
-        "nia" => [0 13],
-        "nsia" => [3 4, 11 3, 6 2, 0 1],
-        "ja" => [4 4],
-        "ta" => [10 6, 2 5, 8 2],
-        "ä" => [7 9, 1 5, 9 4, 5 2],
+    relation!(ESS_PL, [PAR_PL], [("~jAkymmeniA", "~inAkymmeninA"), ("~jAtuhAnsiA", "~inAtuhAnsinA"), ("~AkolmAttA", "~nAkolmAttA"), ("~AkymmeniA", "~nAkymmeninA"), ("~AtuhAnsiA", "~nAtuhAnsinA"), ("~AtoistA", "~nAtoistA"), ("~jA", "~inA"), ("~a", "~nA"), ("~ä", "~nA")], rules {
+        "" => [7 22, 5 11, 3 9, 8 9, 4 7, 6 4, 2 3, 0 2, 1 2],
+        "a" => [7 22, 5 11, 4 7, 6 4, 2 3, 1 2],
+        "ia" => [7 22, 4 7, 1 2],
+        "nia" => [7 13],
+        "nsia" => [4 7, 1 2, 7 1],
+        "ja" => [6 4],
+        "ta" => [5 11, 2 3],
+        "sta" => [5 11],
+        "tta" => [2 3],
+        "ä" => [3 9, 8 9, 0 2],
+        "niä" => [3 9, 0 2, 8 1],
     } listed {
         1 => [
-            "kaksiakymmeniä", "kolmiakymmeniä", "kuusiakymmeniä",
-        ],
-        6 => [
             "parejatuhansia", "satojatuhansia",
-        ],
-        9 => [
-            "viisiäkymmeniä",
-        ],
-        11 => [
-            "kymmeniätuhansia", "neljiätuhansia", "viisiätuhansia",
         ],
     }, true, None),
     // TRA_SG, from ALL_SG.
-    relation!(TRA_SG, [ALL_SG], [("~lle", "~ksi"), ("~llekolmatta", "~ksikolmatta"), ("~llekymmenelle", "~ksikymmeneksi"), ("~lletoista", "~ksitoista"), ("~lletuhannelle", "~ksituhanneksi")], rules {
-        "" => [0 36, 2 11, 3 11, 4 9, 1 3],
-        "a" => [3 11, 1 3],
+    relation!(TRA_SG, [ALL_SG], [("~llekymmenelle", "~ksikymmeneksi"), ("~lletuhAnnelle", "~ksituhAnneksi"), ("~llekolmAttA", "~ksikolmAttA"), ("~lletoistA", "~ksitoistA"), ("~lle", "~ksi")], rules {
+        "" => [4 36, 0 11, 3 11, 1 9, 2 3],
+        "a" => [3 11, 2 3],
         "sta" => [3 11],
-        "tta" => [1 3],
-        "e" => [0 36, 2 11, 4 9],
-        "alle" => [0 18],
-        "elle" => [2 11, 4 9, 0 8],
-        "enelle" => [2 11, 0 1],
-        "nnelle" => [4 9, 0 2],
+        "tta" => [2 3],
+        "e" => [4 36, 0 11, 1 9],
+        "alle" => [4 18],
+        "elle" => [0 11, 1 9, 4 8],
+        "enelle" => [0 11, 4 1],
+        "nnelle" => [1 9, 4 2],
     } listed {}, true, None),
     // TRA_PL, from ALL_PL.
-    relation!(TRA_PL, [ALL_PL], [("~lle", "~ksi"), ("~llekolmatta", "~ksikolmatta"), ("~llekymmenille", "~ksikymmeniksi"), ("~lletoista", "~ksitoista"), ("~lletuhansille", "~ksituhansiksi")], rules {
-        "" => [0 36, 2 11, 3 11, 4 9, 1 3],
-        "a" => [3 11, 1 3],
+    relation!(TRA_PL, [ALL_PL], [("~llekymmenille", "~ksikymmeniksi"), ("~lletuhAnsille", "~ksituhAnsiksi"), ("~llekolmAttA", "~ksikolmAttA"), ("~lletoistA", "~ksitoistA"), ("~lle", "~ksi")], rules {
+        "" => [4 36, 0 11, 3 11, 1 9, 2 3],
+        "a" => [3 11, 2 3],
         "sta" => [3 11],
-        "tta" => [1 3],
-        "e" => [0 36, 2 11, 4 9],
-        "nille" => [0 16, 2 11],
-        "enille" => [2 11, 0 1],
-        "onille" => [0 13],
-        "sille" => [4 9, 0 8],
+        "tta" => [2 3],
+        "e" => [4 36, 0 11, 1 9],
+        "nille" => [4 16, 0 11],
+        "enille" => [0 11, 4 1],
+        "onille" => [4 13],
+        "sille" => [1 9, 4 8],
     } listed {
-        4 => [
+        1 => [
             "kahdeksilletuhansille", "kaksilletuhansille", "kolmilletuhansille",
             "kuusilletuhansille", "kymmenilletuhansille", "neljilletuhansille",
             "pareilletuhansille", "sadoilletuhansille", "viisilletuhansille",
         ],
     }, true, None),
     // ABE_SG, from INE_SG.
-    relation!(ABE_SG, [INE_SG], [("~ssa", "~tta"), ("~ssakymmenessä", "~ttakymmenettä"), ("~ssatoista", "~ttatoista"), ("~ssatuhannessa", "~ttatuhannetta"), ("~ssä", "~ttä"), ("~ssäkolmatta", "~ttäkolmatta"), ("~ssäkymmenessä", "~ttäkymmenettä"), ("~ssätoista", "~ttätoista"), ("~ssätuhannessa", "~ttätuhannetta")], rules {
-        "" => [0 25, 4 10, 1 7, 3 6, 7 6, 2 5, 6 4, 8 3, 5 2],
-        "a" => [0 25, 3 6, 7 6, 2 5, 8 3, 5 2],
-        "sa" => [0 25, 3 6, 8 3],
-        "assa" => [0 18],
-        "essa" => [3 6, 0 4, 8 3],
-        "ta" => [7 6, 2 5, 5 2],
-        "ä" => [4 10, 1 7, 6 4],
+    relation!(ABE_SG, [INE_SG], [("~ssAkymmenessA", "~ttAkymmenettA"), ("~ssAtuhAnnessA", "~ttAtuhAnnettA"), ("~ssAkolmAttA", "~ttAkolmAttA"), ("~ssAtoistA", "~ttAtoistA"), ("~ssA", "~ttA")], rules {
+        "" => [4 35, 0 11, 3 11, 1 9, 2 3],
+        "a" => [4 25, 3 11, 1 9, 2 3],
+        "sa" => [4 25, 1 9],
+        "assa" => [4 18],
+        "essa" => [1 9, 4 4],
+        "ta" => [3 11, 2 3],
+        "sta" => [3 11],
+        "tta" => [2 3],
+        "ä" => [0 11, 4 10],
         "ässä" => [4 7],
     } listed {
-        1 => [
-            "kahdessakymmenessä", "kolmessakymmenessä", "kuudessakymmenessä",
-        ],
-        6 => [
-            "viidessäkymmenessä",
-        ],
-        8 => [
-            "kymmenessätuhannessa", "neljässätuhannessa", "viidessätuhannessa",
+        0 => [
+            "kahdessakymmenessä", "kolmessakymmenessä", "kuudessakymmenessä", "viidessäkymmenessä",
         ],
     }, true, None),
     // ABE_PL, from INE_PL.
-    relation!(ABE_PL, [INE_PL], [("~ssa", "~tta"), ("~ssakymmenissä", "~ttakymmenittä"), ("~ssatoista", "~ttatoista"), ("~ssatuhansissa", "~ttatuhansitta"), ("~ssä", "~ttä"), ("~ssäkolmatta", "~ttäkolmatta"), ("~ssäkymmenissä", "~ttäkymmenittä"), ("~ssätoista", "~ttätoista"), ("~ssätuhansissa", "~ttätuhansitta")], rules {
-        "" => [0 25, 4 10, 1 7, 3 6, 7 6, 2 5, 6 4, 8 3, 5 2],
-        "a" => [0 25, 3 6, 7 6, 2 5, 8 3, 5 2],
-        "sa" => [0 25, 3 6, 8 3],
-        "nsissa" => [3 6, 8 3, 0 1],
-        "ta" => [7 6, 2 5, 5 2],
-        "ä" => [4 10, 1 7, 6 4],
-    } listed {
-        1 => [
-            "kaksissakymmenissä", "kolmissakymmenissä", "kuusissakymmenissä",
-        ],
-        6 => [
-            "viisissäkymmenissä",
-        ],
-        8 => [
-            "kymmenissätuhansissa", "neljissätuhansissa", "viisissätuhansissa",
-        ],
-    }, true, None),
+    relation!(ABE_PL, [INE_PL], [("~ssAkymmenissA", "~ttAkymmenittA"), ("~ssAtuhAnsissA", "~ttAtuhAnsittA"), ("~ssAkolmAttA", "~ttAkolmAttA"), ("~ssAtoistA", "~ttAtoistA"), ("~ssA", "~ttA")], rules {
+        "" => [4 35, 0 11, 3 11, 1 9, 2 3],
+        "a" => [4 25, 3 11, 1 9, 2 3],
+        "sa" => [4 25, 1 9],
+        "nissa" => [4 15],
+        "sissa" => [1 9, 4 4],
+        "ta" => [3 11, 2 3],
+        "sta" => [3 11],
+        "tta" => [2 3],
+        "ä" => [0 11, 4 10],
+        "nissä" => [0 11, 4 1],
+    } listed {}, true, None),
     // INS_SG, from GEN_SG.
     relation!(INS_SG, [GEN_SG], [("~", "~")], rules {
         "" => [0 2],
     } listed {}, true, None),
     // INS_PL, from ALL_PL.
-    relation!(INS_PL, [ALL_PL], [("~lle", "~n"), ("~llekolmatta", "~nkolmatta"), ("~llekymmenille", "~nkymmenin"), ("~lletoista", "~ntoista"), ("~lletuhansille", "~ntuhansin")], rules {
-        "" => [0 36, 2 11, 3 11, 4 9, 1 3],
-        "a" => [3 11, 1 3],
+    relation!(INS_PL, [ALL_PL], [("~llekymmenille", "~nkymmenin"), ("~lletuhAnsille", "~ntuhAnsin"), ("~llekolmAttA", "~nkolmAttA"), ("~lletoistA", "~ntoistA"), ("~lle", "~n")], rules {
+        "" => [4 36, 0 11, 3 11, 1 9, 2 3],
+        "a" => [3 11, 2 3],
         "sta" => [3 11],
-        "tta" => [1 3],
-        "e" => [0 36, 2 11, 4 9],
-        "nille" => [0 16, 2 11],
-        "enille" => [2 11, 0 1],
-        "onille" => [0 13],
-        "sille" => [4 9, 0 8],
+        "tta" => [2 3],
+        "e" => [4 36, 0 11, 1 9],
+        "nille" => [4 16, 0 11],
+        "enille" => [0 11, 4 1],
+        "onille" => [4 13],
+        "sille" => [1 9, 4 8],
     } listed {
-        4 => [
+        1 => [
             "kahdeksilletuhansille", "kaksilletuhansille", "kolmilletuhansille",
             "kuusilletuhansille", "kymmenilletuhansille", "neljilletuhansille",
             "pareilletuhansille", "sadoilletuhansille", "viisilletuhansille",
         ],
     }, true, None),
-    // COM_SG, from NOM_SG. Few or no words have it: as it is.
-    relation!(COM_SG, [NOM_SG], [], none, true, Some((NOM_SG, NOM_SG))),
+    // COM_SG, from ILL_SG. Few or no words have it: changed as ILL_PL is into COM_PL.
+    relation!(COM_SG, [ILL_SG], [("~hinkymmeniin", "~nekymmenine"), ("~hintuhAnsiin", "~netuhAnsine"), ("~inkymmeniin", "~nekymmenine"), ("~intuhAnsiin", "~netuhAnsine"), ("~inkolmAttA", "~nekolmAttA"), ("~intoistA", "~netoistA"), ("~hin", "~ne"), ("~in", "~ne")], rules {
+        "" => [7 29, 5 11, 2 9, 3 7, 6 4, 4 3, 0 2, 1 2],
+        "a" => [5 11, 4 3],
+        "sta" => [5 11],
+        "tta" => [4 3],
+        "n" => [7 29, 2 9, 3 7, 6 4, 0 2, 1 2],
+        "hin" => [6 4],
+        "niin" => [7 14, 2 9, 0 2],
+        "eniin" => [2 9, 0 2, 7 1],
+        "oniin" => [7 13],
+        "siin" => [3 7, 7 7, 1 2],
+    } listed {}, true, Some((ILL_PL, COM_PL))),
     // COM_PL, from ALL_PL.
-    relation!(COM_PL, [ALL_PL], [("~lle", "~ne"), ("~llekolmatta", "~nekolmatta"), ("~llekymmenille", "~nekymmenine"), ("~lletoista", "~netoista"), ("~lletuhansille", "~netuhansine"), ("~nille", "~tine")], rules {
-        "" => [0 30, 3 11, 2 10, 4 8, 1 3, 5 2],
-        "a" => [3 11, 1 3],
+    relation!(COM_PL, [ALL_PL], [("~llekymmenille", "~nekymmenine"), ("~lletuhAnsille", "~netuhAnsine"), ("~llekolmAttA", "~nekolmAttA"), ("~lletoistA", "~netoistA"), ("~nille", "~tine"), ("~lle", "~ne")], rules {
+        "" => [5 30, 3 11, 0 10, 1 8, 2 3, 4 2],
+        "a" => [3 11, 2 3],
         "sta" => [3 11],
-        "tta" => [1 3],
-        "e" => [0 30, 2 10, 4 8, 5 2],
-        "enille" => [2 10, 0 1],
-        "onille" => [0 13],
-        "sille" => [4 8, 0 7],
+        "tta" => [2 3],
+        "e" => [5 30, 0 10, 1 8, 4 2],
+        "enille" => [0 10, 5 1],
+        "onille" => [5 13],
+        "sille" => [1 8, 5 7],
     } listed {
-        4 => [
+        1 => [
             "kahdeksilletuhansille", "kaksilletuhansille", "kolmilletuhansille",
             "kuusilletuhansille", "kymmenilletuhansille", "neljilletuhansille",
             "pareilletuhansille", "viisilletuhansille",
         ],
-        5 => [
+        4 => [
             "kymmenkunnille", "tuhatkunnille",
         ],
     }, true, None),

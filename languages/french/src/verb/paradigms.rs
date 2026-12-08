@@ -185,7 +185,7 @@ macro_rules! affix {
 /// Every conjugation learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Conjugation {
-    /// Like `passer`: 5,886 words.
+    /// Like `passer`: 5,866 words.
     Passer,
     /// Like `badger`: 492 words.
     Badger,
@@ -293,9 +293,9 @@ pub enum Conjugation {
     Luire,
     /// Like `redevoir`: 3 words.
     Redevoir,
-    /// Like `haïr`: 1 words.
+    /// Like `haïr`: 1 word.
     Haïr,
-    /// Like `arguër`: 1 words.
+    /// Like `arguër`: 1 word.
     Arguër,
 }
 
@@ -376,8 +376,8 @@ impl flexion::Label for Conjugation {
 }
 
 pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
-    // Passer: 5,886 words (abhorrer, abjurer, absconder, absenter, absorber, abuser).
-    conjugation!("passer", 5886, "~er";
+    // Passer: 5,866 words (abhorrer, abjurer, absconder, absenter, absorber, abuser).
+    conjugation!("passer", 5866, "~er";
     stem verb_pres_1_sg: "~e- like passer";
     stem verb_pres_1_pl: "~- like passer";
     stem verb_: "~e- like passer";
@@ -1010,7 +1010,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     imperative: _, derived, derived;
     infinitive: "~evoir";
     ),
-    // Haïr: 1 words (haïr). Like Établir, except in 7 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative nous, imperative vous, ….
+    // Haïr: 1 word (haïr). Like Établir, except in 7 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative nous, imperative vous, ….
     conjugation!("haïr", 1, "~ïr", like Établir;
     stem verb_pres_1_pl: "~ïss- like passer";
     stem verb_: "~ïsse- like passer";
@@ -1022,7 +1022,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     imperative: _, derived, derived;
     infinitive: "~ïr";
     ),
-    // Arguër: 1 words (arguër).
+    // Arguër: 1 word (arguër).
     conjugation!("arguër", 1, "~uër";
     stem verb_pres_1_sg: "~uë- like passer";
     stem verb_: "~uë- like passer";

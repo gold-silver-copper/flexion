@@ -10,20 +10,20 @@ use std::borrow::Cow;
 /// 0 stems, 16 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
-        r#"bad	2	worst
-badly	2	worst
-big	2	biggest
-far	2	farthest
-good	2	best
-hot	2	hottest
-ill	2	worst
-kway	2	kwayest
+        r#"bad	1	worse
+badly	1	worse
+big	1	bigger
+far	1	farther
+good	1	better
+hot	1	hotter
+ill	1	worse
+kway	1	kwayer
 little	1	less	2	least
 much	1	more	2	most
-quay	2	quayest
-qway	2	qwayest
-stay	2	stayest
-well	2	best
+quay	1	quayer
+qway	1	qwayer
+stay	1	stayer
+well	1	better
 "#,
     ),
 };

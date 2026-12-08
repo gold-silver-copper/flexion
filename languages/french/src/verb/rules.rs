@@ -1,5 +1,5 @@
 //! Which conjugation a word takes. The rule with the longest ending the word has
-//! decides (`#` is the word's start: `#lux` is the word `lux`), giving each
+//! decides (`#` is the word's start: `#abêtir` is the word `abêtir`), giving each
 //! conjugation with how many of the dictionary's words with that ending follow it; the words no rule gets right are listed. A rule is
 //! kept only when it pays for itself: it must describe the words it covers
 //! in fewer bits than the broader rule does, by more than the rule costs.
@@ -10,7 +10,7 @@ use flexion::Choice;
 /// 292 rules and 147 listed words.
 pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
     rules {
-        "" => [Passer 5886, Badger 492, Établir 326, Rendre 60, Appuyer 59, Réduire 48, Appeler 41, Jeter 35, Tenir 31, Poindre 30, Remettre 18, Récupérer 16, Connaître 15, Paitre 15, Confire 15, Faire 12, Soustraire 12, Prendre 12, Rabattre 12, Courir 11, Ouvrir 10, Revêtir 10, Recueillir 9, Sentir 8, Concevoir 7, Dissoudre 7, Éclore 6, Requérir 6, Resver 6, Promouvoir 6, Prévoir 5, Valoir 5, Pourvoir 5, Rompre 5, Inclure 5, Havoir 5, Endormir 4, Lire 4, Plaire 4, Vouloir 4, Moudre 4, Ouïr 4, Accroitre 4, Asseoir 4, Emboire 3, Survivre 3, Servir 3, Fuir 3, Poursuivre 3, Croire 3, Recoudre 3, Bouillir 3, Luire 3, Redevoir 3, Haïr 1, Arguër 1],
+        "" => [Passer 5866, Badger 492, Établir 326, Rendre 60, Appuyer 59, Réduire 48, Appeler 41, Jeter 35, Tenir 31, Poindre 30, Remettre 18, Récupérer 16, Connaître 15, Paitre 15, Confire 15, Faire 12, Soustraire 12, Prendre 12, Rabattre 12, Courir 11, Ouvrir 10, Revêtir 10, Recueillir 9, Sentir 8, Concevoir 7, Dissoudre 7, Éclore 6, Requérir 6, Resver 6, Promouvoir 6, Prévoir 5, Valoir 5, Pourvoir 5, Rompre 5, Inclure 5, Havoir 5, Endormir 4, Lire 4, Plaire 4, Vouloir 4, Moudre 4, Ouïr 4, Accroitre 4, Asseoir 4, Emboire 3, Survivre 3, Servir 3, Fuir 3, Poursuivre 3, Croire 3, Recoudre 3, Bouillir 3, Luire 3, Redevoir 3, Haïr 1, Arguër 1],
         "e" => [Rendre 60, Réduire 48, Poindre 30, Remettre 18, Connaître 15, Paitre 15, Confire 15, Faire 12, Soustraire 12, Prendre 12, Rabattre 12, Dissoudre 7, Éclore 6, Rompre 5, Inclure 5, Lire 4, Plaire 4, Moudre 4, Accroitre 4, Emboire 3, Survivre 3, Poursuivre 3, Croire 3, Recoudre 3, Luire 3],
         "cre" => [Rendre 2],
         "dre" => [Rendre 50, Poindre 30, Prendre 12, Dissoudre 7, Moudre 4, Recoudre 3],
@@ -71,16 +71,16 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         "vre" => [Survivre 3, Poursuivre 3] regular,
         "uivre" => [Poursuivre 3] regular,
         "vivre" => [Survivre 3] regular,
-        "r" => [Passer 5886, Badger 492, Établir 326, Appuyer 59, Appeler 41, Jeter 35, Tenir 31, Récupérer 16, Courir 11, Ouvrir 10, Revêtir 10, Recueillir 9, Sentir 8, Concevoir 7, Requérir 6, Resver 6, Promouvoir 6, Prévoir 5, Valoir 5, Pourvoir 5, Havoir 5, Endormir 4, Vouloir 4, Ouïr 4, Asseoir 4, Servir 3, Fuir 3, Bouillir 3, Redevoir 3, Haïr 1, Arguër 1],
-        "er" => [Passer 5886, Badger 492, Appuyer 59, Appeler 41, Jeter 35, Récupérer 16, Resver 6] regular,
+        "r" => [Passer 5866, Badger 492, Établir 326, Appuyer 59, Appeler 41, Jeter 35, Tenir 31, Récupérer 16, Courir 11, Ouvrir 10, Revêtir 10, Recueillir 9, Sentir 8, Concevoir 7, Requérir 6, Resver 6, Promouvoir 6, Prévoir 5, Valoir 5, Pourvoir 5, Havoir 5, Endormir 4, Vouloir 4, Ouïr 4, Asseoir 4, Servir 3, Fuir 3, Bouillir 3, Redevoir 3, Haïr 1, Arguër 1],
+        "er" => [Passer 5866, Badger 492, Appuyer 59, Appeler 41, Jeter 35, Récupérer 16, Resver 6] regular,
         "ber" => [Passer 61] regular,
         "cer" => [Passer 122, Badger 2] regular,
         "ecer" => [Badger 2, Passer 1] regular,
         "ncer" => [Passer 64] regular,
-        "der" => [Passer 254, Badger 16, Récupérer 1] regular,
+        "der" => [Passer 253, Badger 16, Récupérer 1] regular,
         "ader" => [Passer 33] regular,
         "ider" => [Passer 38] regular,
-        "nder" => [Passer 55] regular,
+        "nder" => [Passer 54] regular,
         "oder" => [Passer 18] regular,
         "rder" => [Passer 70] regular,
         "uder" => [Passer 31] regular,
@@ -99,7 +99,7 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         "ocher" => [Passer 46] regular,
         "ucher" => [Passer 40] regular,
         "écher" => [Badger 11, Passer 1] regular,
-        "ier" => [Passer 354] regular,
+        "ier" => [Passer 351] regular,
         "ker" => [Passer 30] regular,
         "ler" => [Passer 714, Appeler 41, Badger 31, Récupérer 2, Resver 2] regular,
         "aler" => [Passer 38] regular,
@@ -130,13 +130,13 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         "rmer" => [Passer 34] regular,
         "umer" => [Passer 36] regular,
         "émer" => [Récupérer 3] regular,
-        "ner" => [Passer 691, Badger 38, Resver 1] regular,
+        "ner" => [Passer 690, Badger 38, Resver 1] regular,
         "aner" => [Passer 23] regular,
         "ener" => [Badger 19, Passer 1] regular,
         "mener" => [Badger 9] regular,
         "égner" => [Badger 2] regular,
         "iner" => [Passer 218] regular,
-        "nner" => [Passer 283] regular,
+        "nner" => [Passer 282] regular,
         "oner" => [Passer 20] regular,
         "rner" => [Passer 48] regular,
         "éner" => [Badger 17] regular,
@@ -163,10 +163,10 @@ pub(super) const CONJUGATION: Choice<'static, Conjugation> = flexion::choice! {
         "érer" => [Badger 99, Récupérer 4] regular,
         "férer" => [Badger 15] regular,
         "vérer" => [Récupérer 3] regular,
-        "ser" => [Passer 1173, Badger 11, Resver 1] regular,
+        "ser" => [Passer 1158, Badger 11, Resver 1] regular,
         "eser" => [Badger 4] regular,
         "peser" => [Badger 4] regular,
-        "iser" => [Passer 804] regular,
+        "iser" => [Passer 789] regular,
         "sser" => [Passer 193] regular,
         "éser" => [Badger 7] regular,
         "léser" => [Badger 5] regular,

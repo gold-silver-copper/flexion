@@ -37,17 +37,17 @@ pub(super) static SLOTS: [Slot<'static>; 2] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 11] = [
-    // lemma like flāndria: 5,188 words.
+    // lemma like flāndria: 5,176 words.
     EndingTable {
         name: Cow::Borrowed("flāndria"),
-        words: 5188,
+        words: 5176,
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~\t",)),
     },
-    // lemma like hylās: 253 words.
+    // lemma like hylās: 252 words.
     EndingTable {
         name: Cow::Borrowed("hylās"),
-        words: 253,
+        words: 252,
         slot: 0,
         table: Cow::Borrowed(concat!("~s\t", "~\t",)),
     },
@@ -58,10 +58,25 @@ pub(super) static TABLES: [EndingTable<'static>; 11] = [
         slot: 0,
         table: Cow::Borrowed(concat!("~s\t", "~s|~\t",)),
     },
-    // gen_sg like hērōdēs: 765 words.
+    // gen_sg like hērōdēs: 360 words.
     EndingTable {
         name: Cow::Borrowed("hērōdēs"),
-        words: 765,
+        words: 360,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~ēs\t",
+            "~is\t~um\t",
+            "~ī\t~ibus\t",
+            "~em\t~ēs\t",
+            "~e\t~ibus\t",
+            "~ēs\t",
+            "~ī|~e\t~ibus\t",
+        )),
+    },
+    // gen_sg like alcō: 313 words.
+    EndingTable {
+        name: Cow::Borrowed("alcō"),
+        words: 313,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ēs\t",
@@ -73,25 +88,10 @@ pub(super) static TABLES: [EndingTable<'static>; 11] = [
             "\t\t",
         )),
     },
-    // gen_sg like hippō: 433 words.
-    EndingTable {
-        name: Cow::Borrowed("hippō"),
-        words: 433,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "\t",
-            "~is\t\t",
-            "~ī\t\t",
-            "~em\t\t",
-            "~e\t\t",
-            "\t",
-            "~ī|~e\t\t",
-        )),
-    },
-    // gen_sg like eurymedōn: 24 words.
+    // gen_sg like eurymedōn: 26 words.
     EndingTable {
         name: Cow::Borrowed("eurymedōn"),
-        words: 24,
+        words: 26,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "\t", "~is\t\t", "~ī\t\t", "~em\t\t", "~e\t\t", "\t", "~ī\t\t",

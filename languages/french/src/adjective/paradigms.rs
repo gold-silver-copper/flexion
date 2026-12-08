@@ -95,21 +95,21 @@ const PL_AS_SG: [u16; 5] = [0, 0, 2, 2, 4];
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `simple`: 9,050 words.
+    /// Like `simple`: 9,031 words.
     Simple,
-    /// Like `chaud`: 4,615 words.
+    /// Like `chaud`: 4,607 words.
     Chaud,
-    /// Like `moyen`: 1,309 words.
+    /// Like `moyen`: 1,295 words.
     Moyen,
-    /// Like `trivial`: 891 words.
+    /// Like `trivial`: 888 words.
     Trivial,
-    /// Like `chaleureux`: 585 words.
+    /// Like `chaleureux`: 583 words.
     Chaleureux,
     /// Like `vif`: 543 words.
     Vif,
     /// Like `manuel`: 367 words.
     Manuel,
-    /// Like `dar`: 236 words.
+    /// Like `dar`: 230 words.
     Dar,
     /// Like `régulier`: 220 words.
     Régulier,
@@ -169,25 +169,25 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 17] = [
-    // Simple: 9,050 words (gratis, abaxial, abominable, absorbable, acceptable, accessible).
-    declension!("simple", 9050, "~";
+    // Simple: 9,031 words (gratis, abaxial, abominable, absorbable, acceptable, accessible).
+    declension!("simple", 9031, "~";
     stem adjective_m: "~- like simple";
     stem adjective_f_sg: "~- like simple";
     ),
-    // Chaud: 4,615 words (gratuit, aberrant, abject, abrupt, nu, absent). Like Simple.
-    declension!("chaud", 4615, "~", like Simple;
+    // Chaud: 4,607 words (gratuit, aberrant, abject, abrupt, nu, absent). Like Simple.
+    declension!("chaud", 4607, "~", like Simple;
     stem adjective_f_sg: "~e- like simple";
     ),
-    // Moyen: 1,309 words (chien, sot, moron, con, tien, mien). Like Simple.
-    declension!("moyen", 1309, "~", like Simple;
+    // Moyen: 1,295 words (chien, sot, moron, con, tien, mien). Like Simple.
+    declension!("moyen", 1295, "~", like Simple;
     stem adjective_f_sg: "~ne- like simple";
     ),
-    // Trivial: 891 words (adjectival, abbatial, abdominal, abnormal, abyssal, plural). Like Manuel with `` after each pattern (`l` after ~), except in 1 cell: m pl.
-    declension!("trivial", 891, "~l", like Manuel with "", "l" after "~";
+    // Trivial: 888 words (adjectival, abbatial, abdominal, abnormal, abyssal, plural). Like Manuel with `` after each pattern (`l` after ~), except in 1 cell: m pl.
+    declension!("trivial", 888, "~l", like Manuel with "", "l" after "~";
     m: _, "~ux";
     ),
-    // Chaleureux: 585 words (gueux, heureux, paresseux, nuageux, douteux, merdeux).
-    declension!("chaleureux", 585, "~x";
+    // Chaleureux: 583 words (gueux, heureux, paresseux, nuageux, douteux, merdeux).
+    declension!("chaleureux", 583, "~x";
     stem adjective_f_sg: "~se- like simple";
     m: "~x", "~x";
     ),
@@ -200,8 +200,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 17] = [
     declension!("manuel", 367, "~", like Simple;
     stem adjective_f_sg: "~le- like simple";
     ),
-    // Dar: 236 words (orange, bio, poison, dar, nickel, cool). Like Simple.
-    declension!("dar", 236, "~", like Simple as PL_AS_SG;
+    // Dar: 230 words (orange, bio, poison, dar, nickel, cool). Like Simple.
+    declension!("dar", 230, "~", like Simple as PL_AS_SG;
     ),
     // Régulier: 220 words (secret, quiet, fier, premier, cher, léger).
     declension!("régulier", 220, "~e~";

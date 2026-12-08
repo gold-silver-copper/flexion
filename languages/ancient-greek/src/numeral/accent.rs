@@ -126,9 +126,9 @@ pub enum AccentClass {
     Δῠο,
     /// Pattern `δευτερος`, the stem accented on its syllable 3 from the end: 4 words.
     Δευτερος,
-    /// Pattern `δευτερος`, never on the stem: 1 words.
+    /// Pattern `δευτερος`, never on the stem: 1 word.
     Τρεις,
-    /// Pattern `δευτερος`, the stem accented on the lemma's last syllable: 1 words.
+    /// Pattern `δευτερος`, the stem accented on the lemma's last syllable: 1 word.
     Εἱς,
 }
 

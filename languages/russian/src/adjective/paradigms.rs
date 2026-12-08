@@ -177,7 +177,7 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `сведущий`: 24,421 words.
+    /// Like `сведущий`: 24,404 words.
     Сведущий,
     /// Like `уместный`: 10,915 words.
     Уместный,
@@ -207,18 +207,18 @@ pub enum Declension {
     Средний,
     /// Like `горький`: 132 words.
     Горький,
-    /// Like `иродов`: 64 words.
+    /// Like `иродов`: 76 words.
     Иродов,
     /// Like `бойкий`: 24 words.
     Бойкий,
+    /// Like `высокий`: 20 words.
+    Высокий,
     /// Like `куцый`: 19 words.
     Куцый,
     /// Like `дядин`: 15 words.
     Дядин,
     /// Like `синий`: 13 words.
     Синий,
-    /// Like `рад`: 12 words.
-    Рад,
     /// Like `острый`: 10 words.
     Острый,
     /// Like `тяжёлый`: 9 words.
@@ -243,8 +243,6 @@ pub enum Declension {
     Зелёный,
     /// Like `достойный`: 4 words.
     Достойный,
-    /// Like `высокий`: 3 words.
-    Высокий,
     /// Like `дешёвый`: 3 words.
     Дешёвый,
     /// Like `катин`: 3 words.
@@ -257,15 +255,15 @@ pub enum Declension {
     Сукотая,
     /// Like `трёхгодовой`: 2 words.
     Трёхгодовой,
-    /// Like `прищепленный`: 1 words.
+    /// Like `прищепленный`: 1 word.
     Прищепленный,
-    /// Like `трёхоперационный`: 1 words.
+    /// Like `трёхоперационный`: 1 word.
     Трёхоперационный,
 }
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 42] = [
+    pub const ALL: [Declension; 41] = [
         Declension::Сведущий,
         Declension::Уместный,
         Declension::Устарелый,
@@ -283,10 +281,10 @@ impl Declension {
         Declension::Горький,
         Declension::Иродов,
         Declension::Бойкий,
+        Declension::Высокий,
         Declension::Куцый,
         Declension::Дядин,
         Declension::Синий,
-        Declension::Рад,
         Declension::Острый,
         Declension::Тяжёлый,
         Declension::Длинношеий,
@@ -299,7 +297,6 @@ impl Declension {
         Declension::Лёгкий,
         Declension::Зелёный,
         Declension::Достойный,
-        Declension::Высокий,
         Declension::Дешёвый,
         Declension::Катин,
         Declension::Крутенек,
@@ -325,9 +322,9 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
-    // Сведущий: 24,421 words (деревообрабатывающий, близорукий, великий, будущий, лесообрабатывающий, настоящий).
-    declension!("сведущий", 24421, "~ий";
+pub(super) static DECLENSIONS: [Paradigm<'static>; 41] = [
+    // Сведущий: 24,404 words (деревообрабатывающий, близорукий, великий, будущий, лесообрабатывающий, настоящий).
+    declension!("сведущий", 24404, "~ий";
     nom_m: _, "~ий";
     nom_f: "~ая", _;
     nom_n: "~ее", _;
@@ -479,8 +476,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
     prep_m: "~й~ом", _;
     short_adjective: _, "~й~а", "~й~о", "~й~ы";
     ),
-    // Лисий: 224 words (бабий, лесничий, третий, собачий, заячий, рыбий). Like Иродов with `ий` after each pattern, except in 13 cells: nom_f anim, nom_n anim, nom_pl anim, gen_m anim, gen_f anim, gen_pl anim, ….
-    declension!("лисий", 224, "~ий", like Иродов with "ий";
+    // Лисий: 224 words (бабий, лесничий, третий, собачий, заячий, рыбий). Like Дядин with `ий` after each pattern, except in 13 cells: nom_f anim, nom_n anim, nom_pl anim, gen_m anim, gen_f anim, gen_pl anim, ….
+    declension!("лисий", 224, "~ий", like Дядин with "ий";
     nom_f: "~ья", _;
     nom_n: "~ье", _;
     nom_pl: "~ьи", _;
@@ -515,8 +512,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
     ins_pl: "~ь~ими", _;
     short_adjective: _, _, _, "~ь~и";
     ),
-    // Иродов: 64 words (сукин, христов, адамов, хуев, булев, отцов). Like Устарелый, except in 12 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, gen_m anim, dat_m anim, ….
-    declension!("иродов", 64, "~", like Устарелый;
+    // Иродов: 76 words (сукин, христов, адамов, хуев, булев, отцов). Like Устарелый, except in 8 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, gen_m anim, dat_m anim, ….
+    declension!("иродов", 76, "~", like Устарелый;
     nom_m: _, "~";
     nom_f: "~а", _;
     nom_n: "~о", _;
@@ -525,7 +522,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
     dat_m: "~у", _;
     acc_m: _, "~";
     acc_f: "~у", _;
-    short_adjective: derived, derived, derived, derived;
     ),
     // Бойкий: 24 words (бойкий, клейкий, стойкий, износостойкий, огнестойкий, морозостойкий). Like Тайный, except in 7 cells: nom_m inan, nom_pl anim, gen_pl anim, dat_pl anim, acc_m inan, ins_pl anim, ….
     declension!("бойкий", 24, "~й~ий", like Тайный;
@@ -537,43 +533,43 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
     ins_pl: "~й~ими", _;
     short_adjective: _, _, _, "~й~и";
     ),
-    // Куцый: 19 words (бледнолицый, куцый, круглолицый, пухлолицый, багроволицый, белолицый). Like Сведущий, except in 7 cells: nom_m inan, nom_pl anim, gen_pl anim, dat_pl anim, acc_m inan, ins_pl anim, ….
-    declension!("куцый", 19, "~ый", like Сведущий;
-    nom_m: _, "~ый";
-    nom_pl: "~ые", _;
-    gen_pl: "~ых", _;
-    dat_pl: "~ым", _;
-    acc_m: _, "~ый";
-    ins_pl: "~ыми", _;
-    short_adjective: _, _, _, "~ы";
+    // Высокий: 20 words (тихий, желтобрюхий, ветхий, шерохий, бороздчатобрюхий, безухий). Like Иродов with `` after each pattern (`ий` after ~), except in 11 cells: nom_f anim, nom_n anim, nom_pl anim, gen_m anim, gen_pl anim, dat_m anim, ….
+    declension!("высокий", 20, "~ий", like Иродов with "", "ий" after "~";
+    nom_f: "~ая", _;
+    nom_n: "~ое", _;
+    nom_pl: "~ие", _;
+    gen_m: "~ого", _;
+    gen_pl: "~их", _;
+    dat_m: "~ому", _;
+    dat_pl: "~им", _;
+    acc_f: "~ую", _;
+    ins_pl: "~ими", _;
+    short_adjective: "~", _, _, "~и";
     ),
-    // Дядин: 15 words (мамин, женин, никитин, дядин, бабушкин, папин). Like Иродов, except in 2 cells: gen_m anim, dat_m anim.
+    // Куцый: 19 words (бледнолицый, куцый, круглолицый, пухлолицый, багроволицый, белолицый). Like Иродов with `` after each pattern (`ый` after ~), except in 12 cells: nom_f anim, nom_n anim, nom_pl anim, gen_m anim, gen_f anim, dat_m anim, ….
+    declension!("куцый", 19, "~ый", like Иродов with "", "ый" after "~";
+    nom_f: "~ая", _;
+    nom_n: "~ее", _;
+    nom_pl: "~ые", _;
+    gen_m: "~его", _;
+    gen_f: "~ей", _;
+    dat_m: "~ему", _;
+    acc_f: "~ую", _;
+    ins_f: "~ей|~ею", "~ей|~ею";
+    prep_m: "~ем", _;
+    short_adjective: "~", _, "~е", _;
+    ),
+    // Дядин: 15 words (мамин, женин, никитин, дядин, бабушкин, папин). Like Иродов, except in 6 cells: gen_m anim, dat_m anim, short_adjective m, short_adjective f, short_adjective n, short_adjective pl.
     declension!("дядин", 15, "~", like Иродов;
     gen_m: "~ого", _;
     dat_m: "~ому", _;
+    short_adjective: derived, derived, derived, derived;
     ),
     // Синий: 13 words (синий, дальний, лососий, тёмно-синий, крокодилий, сверхдальний). Like Сведущий, except in 4 cells: nom_f anim, acc_f anim, short_adjective m, short_adjective f.
     declension!("синий", 13, "~ий", like Сведущий;
     nom_f: "~яя", _;
     acc_f: "~юю", _;
     short_adjective: "~ь", "~я", _, _;
-    ),
-    // Рад: 12 words (широк, мал, рад, велик, намерен, наслышан). Like Устарелый, except in 15 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, gen_m anim, gen_f anim, ….
-    declension!("рад", 12, "~", like Устарелый;
-    nom_m: _, "~";
-    nom_f: derived, _;
-    nom_n: derived, _;
-    nom_pl: derived, _;
-    gen_m: derived, _;
-    gen_f: derived, _;
-    gen_pl: derived, _;
-    dat_m: derived, _;
-    dat_pl: derived, _;
-    acc_m: _, "~";
-    acc_f: derived, _;
-    ins_f: derived, derived;
-    ins_pl: derived, _;
-    prep_m: derived, _;
     ),
     // Острый: 10 words (острый, неумный, умный, хитрый, шустрый, нехитрый). Like Уместный, except in 3 cells: short_adjective m, short_adjective n, short_adjective pl.
     declension!("острый", 10, "~~ый", like Уместный;
@@ -634,10 +630,22 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
     declension!("горячий", 6, "~ий", like Сведущий;
     short_adjective: _, _, "~о", _;
     ),
-    // Должен: 5 words (должен, тесен, грешен, длинен, годен). Like Рад with `е~` after each pattern, except in 4 cells: acc_m inan, short_adjective f, short_adjective n, short_adjective pl.
-    declension!("должен", 5, "~е~", like Рад with "е~";
+    // Должен: 5 words (должен, тесен, грешен, длинен, годен). Like Показной, except in 15 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, gen_m anim, gen_f anim, ….
+    declension!("должен", 5, "~е~", like Показной;
+    nom_m: _, "~е~";
+    nom_f: derived, _;
+    nom_n: derived, _;
+    nom_pl: derived, _;
+    gen_m: derived, _;
+    gen_f: derived, _;
+    gen_pl: derived, _;
+    dat_m: derived, _;
+    dat_pl: derived, _;
     acc_m: _, derived;
-    short_adjective: _, "~~а", "~~о|~~о", "~~ы|~~ы";
+    acc_f: derived, _;
+    ins_pl: derived, _;
+    prep_m: derived, _;
+    short_adjective: _, _, "~~о|~~о", "~~ы|~~ы";
     ),
     // Тяжкий: 5 words (тяжкий, лёжкий, нелёжкий, нетяжкий, сторожкий). Like Пылкий, except in 3 cells: ins_f anim, ins_f inan, short_adjective m.
     declension!("тяжкий", 5, "~~ий", like Пылкий;
@@ -662,17 +670,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
     declension!("достойный", 4, "~й~ый", like Тайный;
     short_adjective: "~и~", _, _, _;
     ),
-    // Высокий: 3 words (противосвёртывающий, всемилостивейший, бывалошний). Like Дядин with `` after each pattern (`ий` after ~), except in 11 cells: nom_f anim, nom_n anim, nom_pl anim, gen_pl anim, dat_pl anim, acc_f anim, ….
-    declension!("высокий", 3, "~ий", like Дядин with "", "ий" after "~";
-    nom_f: "~ая", _;
-    nom_n: "~ое", _;
-    nom_pl: "~ие", _;
-    gen_pl: "~их", _;
-    dat_pl: "~им", _;
-    acc_f: "~ую", _;
-    ins_pl: "~ими", _;
-    short_adjective: "~", "~а", "~о", "~и";
-    ),
     // Дешёвый: 3 words (дешёвый, недешёвый, ультрадешёвый). Like Уместный, except in 19 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, gen_m anim, gen_f anim, ….
     declension!("дешёвый", 3, "~ешё~ый", like Уместный;
     nom_m: _, "~ешё~ый";
@@ -691,16 +688,19 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
     prep_m: "~ешё~ом", _;
     short_adjective: "~ёше~", "~еше~а", "~ёше~о", "~ёше~ы";
     ),
-    // Катин: 3 words (сашин, катин, танин). Like Иродов, except in 6 cells: nom_n anim, acc_m inan, acc_pl inan, ins_f anim, ins_f inan, prep_m anim.
-    declension!("катин", 3, "~", like Иродов;
+    // Катин: 3 words (сашин, катин, танин). Like Дядин, except in 8 cells: nom_n anim, gen_m anim, dat_m anim, acc_m inan, acc_pl inan, ins_f anim, ….
+    declension!("катин", 3, "~", like Дядин;
     nom_n: derived, _;
+    gen_m: "~а", _;
+    dat_m: "~у", _;
     acc_m: _, "~а";
     acc_pl: _, "~ых";
     ins_f: derived, derived;
     prep_m: "~е", _;
     ),
-    // Крутенек: 3 words (крутенек, радёхонек, радёшенек). Like Рад with `е~` after each pattern, except in 3 cells: short_adjective f, short_adjective n, short_adjective pl.
-    declension!("крутенек", 3, "~е~", like Рад with "е~";
+    // Крутенек: 3 words (крутенек, радёхонек, радёшенек). Like Должен, except in 4 cells: acc_m inan, short_adjective f, short_adjective n, short_adjective pl.
+    declension!("крутенек", 3, "~е~", like Должен;
+    acc_m: _, "~е~";
     short_adjective: _, "~ь~а", "~ь~о", "~ь~и";
     ),
     // Жерёбый: 3 words (успешливый, посажёный, жерёбый). Like Устарелый, except in 2 cells: acc_m inan, acc_pl inan.
@@ -718,7 +718,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
     acc_m: _, derived;
     acc_f: "~ую", _;
     prep_m: derived, _;
-    short_adjective: _, "~а", _, "~ы";
+    short_adjective: derived, _, derived, _;
     ),
     // Трёхгодовой: 2 words (трёхгодовой, трёхчасовой). Like Снижающийся, except in 15 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, gen_m anim, gen_f anim, ….
     declension!("трёхгодовой", 2, "~ё~ой", like Снижающийся;
@@ -737,12 +737,12 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
     ins_pl: "~е~ыми", _;
     prep_m: "~е~ом", _;
     ),
-    // Прищепленный: 1 words (прищепленный). Like Казнённый, except in 5 cells: ins_f anim, ins_f inan, short_adjective f, short_adjective n, short_adjective pl.
+    // Прищепленный: 1 word (прищепленный). Like Казнённый, except in 5 cells: ins_f anim, ins_f inan, short_adjective f, short_adjective n, short_adjective pl.
     declension!("прищепленный", 1, "~е~ный", like Казнённый;
     ins_f: derived, derived;
     short_adjective: _, "~ё~а", "~ё~о", "~ё~ы";
     ),
-    // Трёхоперационный: 1 words (трёхоперационный). Like Трёхгодовой, except in 2 cells: nom_m inan, acc_m inan.
+    // Трёхоперационный: 1 word (трёхоперационный). Like Трёхгодовой, except in 2 cells: nom_m inan, acc_m inan.
     declension!("трёхоперационный", 1, "~ё~ый", like Трёхгодовой;
     nom_m: _, "~е~ый";
     acc_m: _, "~е~ый";

@@ -6,10 +6,11 @@
 use flexion::Choice;
 use flexion::Compound::{self, *};
 
-/// 1 rules and 0 listed first parts.
+/// 2 rules and 0 listed first parts.
 pub(super) const COMPOUND: Choice<'static, Compound> = flexion::choice! {
     rules {
-        "" => [Each 1],
+        " " => [Last 1],
+        "-" => [Each 1],
     }
     listed {
     }

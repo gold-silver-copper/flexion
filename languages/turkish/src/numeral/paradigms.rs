@@ -1,7 +1,9 @@
 //! The declensions, commonest first, each named after a word that follows it.
 //!
 //! A pattern is the form with `~` where the stem goes.
-//! Alternatives are separated by `|`, the usual one first.
+//! Alternatives are separated by `|`, the usual one first. A capital (`A`)
+//! is a class letter: a harmony law in `laws.rs` writes it, by the
+//! letter before it.
 
 use flexion::Paradigm;
 
@@ -109,20 +111,15 @@ impl flexion::Label for Declension {
 pub(super) static DECLENSIONS: [Paradigm<'static>; 2] = [
     // Milyon: 4 words (on, altmış, milyon, sekstilyon).
     declension!("milyon", 4, "~";
-    nom: "~", "~lar";
-    acc: "~u", "~ları";
-    dat: "~a", "~lara";
-    loc: "~da", "~larda";
-    abl: _, "~lardan";
-    gen_: _, "~ların";
+    nom: "~", _;
+    acc: "~u", "~lArı";
+    loc: "~dA", _;
+    gen_: _, "~lArın";
     ),
-    // Beş: 3 words (bin, dört, beş).
-    declension!("beş", 3, "~";
-    nom: "~", "~ler";
-    acc: "~i", "~leri";
-    dat: "~e", "~lere";
-    loc: "~te", "~lerde";
-    abl: _, "~lerden";
-    gen_: _, "~lerin";
+    // Beş: 3 words (bin, dört, beş). Like Milyon, except in 4 cells: acc sg, acc pl, loc sg, gen pl.
+    declension!("beş", 3, "~", like Milyon;
+    acc: "~i", "~lAri";
+    loc: "~tA", _;
+    gen_: _, "~lArin";
     ),
 ];

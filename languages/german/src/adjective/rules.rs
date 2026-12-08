@@ -1,5 +1,5 @@
 //! Which declension a word takes. The rule with the longest ending the word has
-//! decides (`#` is the word's start: `#lux` is the word `lux`), giving each
+//! decides (`#` is the word's start: `#abgemildert` is the word `abgemildert`), giving each
 //! declension with how many of the dictionary's words with that ending follow it; the words no rule gets right are listed. A rule is
 //! kept only when it pays for itself: it must describe the words it covers
 //! in fewer bits than the broader rule does, by more than the rule costs.
@@ -7,24 +7,22 @@
 use super::paradigms::Declension::{self, *};
 use flexion::Choice;
 
-/// 451 rules and 179 listed words.
+/// 453 rules and 177 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
-        "" => [Veraltet 13159, Glatt 1350, Edel 101, Scharf 100, Träge 24, Mittel 24, Schwarz 15, Dumm 13, Kurz 12, Groß 11, Oberer 8, Roth 7, Grob 7, Lila 6, Hoch 6, Naß 6, Zeitnah 5, Arg 3, Gutbesucht 3, Klageweise 1, Kaufweise 1, Pachtweise 1] regular,
+        "" => [Veraltet 13188, Glatt 1321, Edel 101, Scharf 100, Träge 24, Mittel 24, Kurz 18, Schwarz 15, Groß 11, Oberer 8, Roth 7, Grob 7, Dumm 7, Lila 6, Hoch 6, Naß 6, Zeitnah 5, Arg 3, Gutbesucht 3, Klageweise 1, Kaufweise 1, Pachtweise 1] regular,
         "a" => [Lila 6, Veraltet 2] regular,
         "b" => [Veraltet 49, Grob 4] regular,
         "lb" => [Veraltet 28] regular,
         "ob" => [Veraltet 6, Grob 4] regular,
         "hob" => [Veraltet 6] regular,
         "rob" => [Grob 4] regular,
-        "d" => [Veraltet 951, Glatt 69, Kurz 6] regular,
+        "d" => [Veraltet 957, Glatt 63, Kurz 6] regular,
         "ad" => [Glatt 6] regular,
         "id" => [Veraltet 22, Glatt 12] regular,
         "ploid" => [Glatt 3] regular,
         "rid" => [Veraltet 4] regular,
         "uid" => [Glatt 3] regular,
-        "ld" => [Glatt 6] regular,
-        "md" => [Veraltet 12] regular,
         "nd" => [Veraltet 916, Glatt 36, Kurz 6] regular,
         "end" => [Veraltet 831, Glatt 7] regular,
         "gend" => [Veraltet 121] regular,
@@ -52,12 +50,12 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "ere" => [Träge 4] regular,
         "te" => [Veraltet 177],
         "if" => [Veraltet 23] regular,
-        "g" => [Veraltet 2732, Dumm 8, Scharf 2, Arg 1] regular,
+        "g" => [Veraltet 2732, Kurz 6, Scharf 2, Dumm 2, Arg 1] regular,
         "ig" => [Veraltet 2700] regular,
         "ng" => [Veraltet 22, Scharf 2, Dumm 2] regular,
         "ung" => [Dumm 2] regular,
-        "ug" => [Dumm 6] regular,
-        "lug" => [Dumm 5] regular,
+        "ug" => [Kurz 6] regular,
+        "lug" => [Kurz 5] regular,
         "h" => [Veraltet 4152, Glatt 53, Scharf 16, Roth 6, Hoch 6, Zeitnah 5] regular,
         "ah" => [Scharf 12, Zeitnah 5, Veraltet 3] regular,
         "nnah" => [Zeitnah 4] regular,
@@ -209,7 +207,7 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "rös" => [Veraltet 15] regular,
         "tös" => [Glatt 6, Veraltet 3] regular,
         "atös" => [Glatt 6] regular,
-        "t" => [Veraltet 1409, Glatt 1046, Scharf 15, Schwarz 8, Gutbesucht 2, Roth 1, Arg 1],
+        "t" => [Veraltet 1432, Glatt 1023, Scharf 15, Schwarz 8, Gutbesucht 2, Roth 1, Arg 1],
         "at" => [Veraltet 15] regular,
         "bt" => [Veraltet 31, Glatt 11] regular,
         "habt" => [Glatt 3] regular,
@@ -219,7 +217,6 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "raubt" => [Glatt 2] regular,
         "rübt" => [Glatt 2] regular,
         "dt" => [Veraltet 15] regular,
-        "ndt" => [Veraltet 13] regular,
         "et" => [Veraltet 211, Glatt 5] regular,
         "det" => [Veraltet 57] regular,
         "net" => [Veraltet 30] regular,
@@ -281,8 +278,8 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "sweit" => [Glatt 3],
         "nit" => [Glatt 3],
         "zit" => [Glatt 3],
-        "kt" => [Veraltet 71, Glatt 42] regular,
-        "akt" => [Veraltet 4] regular,
+        "akt" => [Veraltet 4],
+        "ckt" => [Veraltet 51, Glatt 23] regular,
         "nackt" => [Glatt 9, Veraltet 3] regular,
         "rnackt" => [Glatt 4] regular,
         "tdeckt" => [Glatt 3] regular,
@@ -291,9 +288,9 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "ockt" => [Veraltet 4] regular,
         "erückt" => [Glatt 3] regular,
         "ekt" => [Veraltet 7] regular,
-        "lkt" => [Glatt 4] regular,
-        "inkt" => [Veraltet 4] regular,
-        "rkt" => [Glatt 7] regular,
+        "lkt" => [Glatt 4],
+        "inkt" => [Veraltet 4],
+        "rkt" => [Glatt 7],
         "lt" => [Veraltet 111, Glatt 54, Scharf 15, Schwarz 4, Arg 1],
         "alt" => [Scharf 15, Schwarz 4, Arg 1] regular,
         "ekalt" => [Schwarz 2] regular,
@@ -350,7 +347,12 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "rnt" => [Veraltet 8] regular,
         "bunt" => [Veraltet 5] regular,
         "äunt" => [Glatt 2] regular,
-        "ot" => [Glatt 49, Roth 1] regular,
+        "ot" => [Glatt 35, Veraltet 14, Roth 1] regular,
+        "hrot" => [Glatt 4] regular,
+        "lrot" => [Glatt 4] regular,
+        "nrot" => [Glatt 6] regular,
+        "errot" => [Glatt 5] regular,
+        "trot" => [Glatt 4] regular,
         "rt" => [Glatt 516, Veraltet 88, Schwarz 4] regular,
         "art" => [Glatt 12, Schwarz 4] regular,
         "ert" => [Glatt 425, Veraltet 88] regular,
@@ -424,7 +426,7 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "genutzt" => [Veraltet 4] regular,
         "hützt" => [Veraltet 5] regular,
         "tützt" => [Glatt 3] regular,
-        "ßt" => [Glatt 9],
+        "ßt" => [Veraltet 9],
         "ät" => [Glatt 3],
         "u" => [Veraltet 55, Glatt 38] regular,
         "au" => [Glatt 34, Veraltet 27] regular,
@@ -468,10 +470,10 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
             "#belemmert", "#belämmert", "#bewandert", "#blassrosa", "#bloß", "#dunkelrosa",
             "#einwohnerarm", "#erdnah", "#fit", "#flächengross", "#gefeiert", "#gefiedert",
             "#gefühlsarm", "#geheuer", "#gel", "#gelackmeiert", "#gepanzert", "#gerädert",
-            "#geräuscharm", "#gesondert", "#gut", "#helle", "#hip", "#hochgeschleudert", "#jäh",
+            "#geräuscharm", "#gesondert", "#gut", "#helle", "#hip", "#hochgeschleudert",
             "#kontrastarm", "#krisenerschüttert", "#lütt", "#nahe", "#praxisnah", "#rank", "#raß",
             "#scheel", "#schwank", "#spinnert", "#suchtkrank", "#sündteuer", "#töricht",
-            "#verdattert", "#verwildert", "#wach", "#zäh",
+            "#verdattert", "#verwildert", "#wach",
         ],
         Glatt => [
             "#abgeneigt", "#absurd", "#antideutsch", "#barsch", "#behend", "#behänd", "#bescheuert",
@@ -498,14 +500,11 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
             "#ignobel", "#illuster", "#integer", "#kotzübel", "#lützel", "#makaber", "#schofel",
             "#solubel", "#speiübel", "#stockdunkel", "#unedel", "#unendlichviel", "#zappenduster",
         ],
-        Schwarz => [
-            "#diamanthart", "#hart", "#knallhart", "#ultrahart",
-        ],
-        Dumm => [
-            "#blutjung", "#dumm", "#grottendumm", "#jung", "#saudumm", "#stockdumm", "#strohdumm",
-        ],
         Kurz => [
             "#kurtz",
+        ],
+        Schwarz => [
+            "#diamanthart", "#hart", "#knallhart", "#ultrahart",
         ],
         Groß => [
             "#gross",
@@ -518,6 +517,9 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         ],
         Grob => [
             "#storr",
+        ],
+        Dumm => [
+            "#blutjung", "#dumm", "#grottendumm", "#jung", "#saudumm", "#stockdumm", "#strohdumm",
         ],
         Hoch => [
             "#halbhoch", "#himmelhoch", "#hoch", "#hüfthoch", "#ranghoch", "#wolkenhoch",

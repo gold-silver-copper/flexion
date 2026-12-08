@@ -4,7 +4,7 @@
 //! letters between them that other forms may drop or change.
 //! Alternatives are separated by `|`, the usual one first. A `%`
 //! is the first letter of the stem piece after it (reduplication: `~nnes%ä~~`, of
-//! `yhdestoista`), as the copy laws in `laws.rs` change it. A capital (`A`, `V`)
+//! `yhdestoista`), as the copy laws in `laws.rs` change it. A capital (`A`, `O`, `V`)
 //! is a class letter: a harmony law in `laws.rs` writes it, by the
 //! letter before it. A `ˇ` ends
 //! the patterns of a declension whose stems alternate: the laws in `laws.rs`
@@ -41,7 +41,7 @@ macro_rules! declension {
     ($name:literal, $words:literal, $lemma:literal $(, like $parent:ident $(as $view:ident)? $(with $affix:literal $(, $other:literal after $letters:literal)?)?)?;
      $(stem adjective_nom_sg: $s0:tt;)?
      $(stem adjective_nom_pl: $s1:tt;)?
-     $(stem adjective_pl: $s2:tt;)?
+     $(stem adjective: $s2:tt;)?
      $(nom: $c0:tt, $c1:tt;)?
      $(gen_: $c2:tt, $c3:tt;)?
      $(par: $c4:tt, $c5:tt;)?
@@ -149,25 +149,25 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `tasainen`: 8,513 words.
+    /// Like `tasainen`: 8,501 words.
     Tasainen,
-    /// Like `kansainvälinen`: 2,921 words.
+    /// Like `kansainvälinen`: 2,919 words.
     Kansainvälinen,
-    /// Like `laiton`: 979 words.
+    /// Like `laiton`: 976 words.
     Laiton,
-    /// Like `matala`: 810 words.
+    /// Like `matala`: 809 words.
     Matala,
-    /// Like `kummempi`: 482 words.
+    /// Like `kummempi`: 479 words.
     Kummempi,
-    /// Like `arin`: 459 words.
-    Arin,
-    /// Like `terävä`: 414 words.
+    /// Like `terävä`: 419 words.
     Terävä,
-    /// Like `varattu`: 342 words.
+    /// Like `varattu`: 391 words.
     Varattu,
+    /// Like `arin`: 336 words.
+    Arin,
     /// Like `rikas`: 276 words.
     Rikas,
-    /// Like `huono`: 235 words.
+    /// Like `huono`: 229 words.
     Huono,
     /// Like `oikea`: 178 words.
     Oikea,
@@ -175,15 +175,17 @@ pub enum Declension {
     Pehmeä,
     /// Like `sammunut`: 162 words.
     Sammunut,
-    /// Like `paljas`: 146 words.
+    /// Like `paljas`: 147 words.
     Paljas,
     /// Like `abstrakti`: 144 words.
     Abstrakti,
-    /// Like `kuiva`: 96 words.
-    Kuiva,
+    /// Like `ylin`: 123 words.
+    Ylin,
     /// Like `selvä`: 96 words.
     Selvä,
-    /// Like `violetti`: 90 words.
+    /// Like `kuiva`: 96 words.
+    Kuiva,
+    /// Like `violetti`: 89 words.
     Violetti,
     /// Like `räjähtänyt`: 85 words.
     Räjähtänyt,
@@ -191,26 +193,24 @@ pub enum Declension {
     Alvari,
     /// Like `villi`: 62 words.
     Villi,
-    /// Like `hopeoitu`: 58 words.
-    Hopeoitu,
     /// Like `vahva`: 56 words.
     Vahva,
     /// Like `vapaa`: 49 words.
     Vapaa,
     /// Like `tanakka`: 39 words.
     Tanakka,
-    /// Like `mykkä`: 38 words.
-    Mykkä,
     /// Like `tiukka`: 38 words.
     Tiukka,
+    /// Like `mykkä`: 38 words.
+    Mykkä,
     /// Like `valmis`: 29 words.
     Valmis,
-    /// Like `nätti`: 26 words.
+    /// Like `nätti`: 22 words.
     Nätti,
-    /// Like `sähäkkä`: 19 words.
-    Sähäkkä,
     /// Like `kahes`: 19 words.
     Kahes,
+    /// Like `sähäkkä`: 19 words.
+    Sähäkkä,
     /// Like `suuri`: 17 words.
     Suuri,
     /// Like `tuore`: 17 words.
@@ -225,10 +225,10 @@ pub enum Declension {
     Voipa,
     /// Like `kevyt`: 9 words.
     Kevyt,
-    /// Like `kavokki`: 9 words.
-    Kavokki,
     /// Like `puhdas`: 9 words.
     Puhdas,
+    /// Like `kavokki`: 9 words.
+    Kavokki,
     /// Like `autio`: 9 words.
     Autio,
     /// Like `tiivis`: 8 words.
@@ -237,6 +237,8 @@ pub enum Declension {
     Tosi,
     /// Like `lämmin`: 8 words.
     Lämmin,
+    /// Like `hopeoitu`: 8 words.
+    Hopeoitu,
     /// Like `epis`: 8 words.
     Epis,
     /// Like `haurea`: 8 words.
@@ -253,6 +255,8 @@ pub enum Declension {
     Veiterä,
     /// Like `joltinenkin`: 6 words.
     Joltinenkin,
+    /// Like `diskreetti`: 5 words.
+    Diskreetti,
     /// Like `mätä`: 5 words.
     Mätä,
     /// Like `hoikka`: 5 words.
@@ -261,8 +265,6 @@ pub enum Declension {
     Kahdeskymmenes,
     /// Like `ohut`: 4 words.
     Ohut,
-    /// Like `tuhti`: 4 words.
-    Tuhti,
     /// Like `kahdestoista`: 4 words.
     Kahdestoista,
     /// Like `avoin`: 4 words.
@@ -275,6 +277,8 @@ pub enum Declension {
     Vihanta,
     /// Like `kahdessadas`: 4 words.
     Kahdessadas,
+    /// Like `akuutti`: 3 words.
+    Akuutti,
     /// Like `orpo`: 3 words.
     Orpo,
     /// Like `taaja`: 3 words.
@@ -295,15 +299,15 @@ pub enum Declension {
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 71] = [
+    pub const ALL: [Declension; 73] = [
         Declension::Tasainen,
         Declension::Kansainvälinen,
         Declension::Laiton,
         Declension::Matala,
         Declension::Kummempi,
-        Declension::Arin,
         Declension::Terävä,
         Declension::Varattu,
+        Declension::Arin,
         Declension::Rikas,
         Declension::Huono,
         Declension::Oikea,
@@ -311,22 +315,22 @@ impl Declension {
         Declension::Sammunut,
         Declension::Paljas,
         Declension::Abstrakti,
-        Declension::Kuiva,
+        Declension::Ylin,
         Declension::Selvä,
+        Declension::Kuiva,
         Declension::Violetti,
         Declension::Räjähtänyt,
         Declension::Alvari,
         Declension::Villi,
-        Declension::Hopeoitu,
         Declension::Vahva,
         Declension::Vapaa,
         Declension::Tanakka,
-        Declension::Mykkä,
         Declension::Tiukka,
+        Declension::Mykkä,
         Declension::Valmis,
         Declension::Nätti,
-        Declension::Sähäkkä,
         Declension::Kahes,
+        Declension::Sähäkkä,
         Declension::Suuri,
         Declension::Tuore,
         Declension::Heikko,
@@ -334,12 +338,13 @@ impl Declension {
         Declension::Hatara,
         Declension::Voipa,
         Declension::Kevyt,
-        Declension::Kavokki,
         Declension::Puhdas,
+        Declension::Kavokki,
         Declension::Autio,
         Declension::Tiivis,
         Declension::Tosi,
         Declension::Lämmin,
+        Declension::Hopeoitu,
         Declension::Epis,
         Declension::Haurea,
         Declension::Käypä,
@@ -348,17 +353,18 @@ impl Declension {
         Declension::Yhdestoista,
         Declension::Veiterä,
         Declension::Joltinenkin,
+        Declension::Diskreetti,
         Declension::Mätä,
         Declension::Hoikka,
         Declension::Kahdeskymmenes,
         Declension::Ohut,
-        Declension::Tuhti,
         Declension::Kahdestoista,
         Declension::Avoin,
         Declension::Neljäskymmenes,
         Declension::Neljässadas,
         Declension::Vihanta,
         Declension::Kahdessadas,
+        Declension::Akuutti,
         Declension::Orpo,
         Declension::Taaja,
         Declension::Rento,
@@ -384,118 +390,103 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 71] = [
-    // Tasainen: 8,513 words (suomalainen, valkoinen, punainen, keltainen, graafinen, iloinen).
-    declension!("tasainen", 8513, "~nen";
+pub(super) static DECLENSIONS: [Paradigm<'static>; 73] = [
+    // Tasainen: 8,501 words (suomalainen, valkoinen, punainen, keltainen, graafinen, iloinen).
+    declension!("tasainen", 8501, "~nen";
     stem adjective_nom_pl: "~s- like tasainen";
-    stem adjective_pl: "~s- like tasainen";
+    stem adjective: "~s- like tasainen";
     nom: "~nen", _;
     superlative: derived;
     ),
-    // Kansainvälinen: 2,921 words (sininen, ensimmäinen, yksinäinen, täydellinen, öinen, alkuperäinen). Like Tasainen, except in 14 cells: par sg, par pl, ine sg, ine pl, ela sg, ela pl, ….
-    declension!("kansainvälinen", 2921, "~nen", like Tasainen;
+    // Kansainvälinen: 2,919 words (sininen, ensimmäinen, yksinäinen, täydellinen, öinen, alkuperäinen). Like Tasainen, except in 5 cells: par sg, par pl, ess sg, ess pl, superlative.
+    declension!("kansainvälinen", 2919, "~nen", like Tasainen;
+    stem adjective_nom_pl: "~s- like kansainvälinen";
     par: "~stä", "~siä";
-    ine: "~sessä", "~sissä";
-    ela: "~sestä", "~sistä";
-    ade: "~sellä", "~sillä";
-    abl: "~seltä", "~siltä";
     ess: "~senä", "~sinä";
-    abe: "~settä", "~sittä";
+    superlative: derived;
     ),
-    // Laiton: 979 words (peloton, kuolematon, ääretön, suunnaton, nimetön, uskomaton).
-    declension!("laiton", 979, "~~n";
-    stem adjective_pl: "~t~mi- like laiton";
-    nom: "~~n", "~t~mAt";
-    gen_: "~t~mAn", _;
+    // Laiton: 976 words (peloton, kuolematon, ääretön, suunnaton, nimetön, uskomaton).
+    declension!("laiton", 976, "~~n";
+    stem adjective_nom_pl: "~t~m- like laiton";
+    nom: "~~n", _;
+    gen_: _, "~t~mien";
     par: "~~ntA", "~t~miA";
-    ine: "~t~mAssA", "~t~missA";
-    ela: "~t~mAstA", "~t~mistA";
-    ill: "~t~mAAn", _;
-    ade: "~t~mAllA", "~t~millA";
-    abl: "~t~mAltA", "~t~miltA";
-    all: "~t~mAlle", "~t~mille";
+    ill: "~t~mAAn", "~t~miin";
     ess: "~t~mAnA", "~t~minA";
-    tra: "~t~mAksi", "~t~miksi";
-    abe: "~t~mAttA", "~t~mittA";
-    ins: _, "~t~min";
-    comparative: "~t~mAmpi";
+    com: _, "~t~mine";
+    superlative: derived;
     ),
-    // Matala: 810 words (painava, lihava, matala, avara, kamala, ankara).
-    declension!("matala", 810, "~a";
+    // Matala: 809 words (painava, lihava, matala, avara, kamala, ankara).
+    declension!("matala", 809, "~a";
     stem adjective_nom_pl: "~- like matala";
-    stem adjective_pl: "~i- like laiton";
+    stem adjective: "~- like matala";
     nom: "~a", _;
     superlative: derived;
     ),
-    // Kummempi: 482 words (vanhempi, vasempi, rannempi, enempi, helpompi, alempi).
-    declension!("kummempi", 482, "~pi";
-    stem adjective_nom_pl: "~- like kummempi";
-    stem adjective_pl: "~pi- like laiton";
+    // Kummempi: 479 words (vanhempi, vasempi, rannempi, enempi, helpompi, alempi).
+    declension!("kummempi", 479, "~pi";
+    stem adjective_nom_pl: "~m- like kummempi";
+    stem adjective: "~p- like kummempi";
     nom: "~pi", _;
     ),
-    // Arin: 459 words (pisin, vasen, herein, villein, arin, väärin).
-    declension!("arin", 459, "~n";
-    stem adjective_nom_pl: "~- like arin";
-    nom: "~n", _;
-    gen_: _, "~mpVen|~nten";
-    ill: _, "~mpVin";
-    com: _, "~mpine";
-    ),
-    // Terävä: 414 words (pitkä, hyvä, terävä, säälittävä, vedenpitävä, läpinäkyvä). Like Matala, except in 14 cells: nom sg, nom pl, gen_ sg, par sg, ine sg, ela sg, ….
-    declension!("terävä", 414, "~ä", like Matala;
+    // Terävä: 419 words (pitkä, hyvä, terävä, säälittävä, vedenpitävä, läpinäkyvä). Like Matala, except in 11 cells: nom sg, nom pl, gen sg, ine sg, ela sg, ade sg, ….
+    declension!("terävä", 419, "~ä", like Matala;
+    stem adjective: "~- like hyvä";
     nom: "~ä", "~ät";
     gen_: "~än", _;
-    par: "~äA", _;
     ine: "~ässA", _;
     ela: "~ästA", _;
-    ill: "~äAn", _;
     ade: "~ällA", _;
     abl: "~ältA", _;
     all: "~älle", _;
-    ess: "~änA", _;
     tra: "~äksi", _;
     abe: "~ättA", _;
     comparative: "~ämpi";
     ),
-    // Varattu: 342 words (halal, rutto, matta, poppa, loppu, haram). Like Huono with `ˇ` after each pattern.
-    declension!("varattu", 342, "~ˇ", like Huono with "ˇ";
+    // Varattu: 391 words (halal, rutto, matta, poppa, loppu, haram). Like Huono with `ˇ` after each pattern.
+    declension!("varattu", 391, "~ˇ", like Huono with "ˇ";
+    ),
+    // Arin: 336 words (vasen, arin, oikein, voisin, usein, takaisin).
+    declension!("arin", 336, "~n";
+    stem adjective_nom_pl: "~mm- like kummempi";
+    nom: "~n", _;
+    gen_: _, "~mpVen|~nten";
+    par: "~ntA", "~mpVA";
+    ill: "~mpAAn", "~mpVin";
+    ess: "~mpAnA", "~mpinA";
+    com: _, "~mpine";
     ),
     // Rikas: 276 words (sees, voimakas, rikas, tehokas, kirkas, mehukas).
     declension!("rikas", 276, "~~s";
-    stem adjective_pl: "~k~i- like rikas";
-    nom: "~~s", "~k~At";
-    gen_: "~k~An", _;
+    stem adjective_nom_pl: "~k~- like laiton";
+    nom: "~~s", _;
+    gen_: _, "~k~iden|~k~itten";
     par: "~~stA", "~k~itA";
-    ine: "~k~AssA", "~k~issA";
-    ela: "~k~AstA", "~k~istA";
-    ill: "~k~Aseen", _;
-    ade: "~k~AllA", "~k~illA";
-    abl: "~k~AltA", "~k~iltA";
-    all: "~k~Alle", "~k~ille";
+    ill: "~k~Aseen", "~k~isiin";
     ess: "~k~AnA", "~k~inA";
-    tra: "~k~Aksi", "~k~iksi";
-    abe: "~k~AttA", "~k~ittA";
-    ins: _, "~k~in";
-    comparative: "~k~Ampi";
+    com: _, "~k~ine";
+    superlative: derived;
     ),
-    // Huono: 235 words (beige, indigo, iso, paksu, huono, vino).
-    declension!("huono", 235, "~";
+    // Huono: 229 words (beige, indigo, iso, paksu, huono, vino).
+    declension!("huono", 229, "~";
     stem adjective_nom_pl: "~- like huono";
-    stem adjective_pl: "~- like huono";
+    stem adjective: "~- like huono";
     nom: "~", _;
     superlative: derived;
     ),
-    // Oikea: 178 words (valkea, ruskea, vaalea, kapea, korkea, nopea). Like Matala, except in 2 cells: par sg, par pl.
+    // Oikea: 178 words (valkea, ruskea, vaalea, kapea, korkea, nopea). Like Matala, except in 4 cells: gen pl, par sg, par pl, ill pl.
     declension!("oikea", 178, "~a", like Matala;
-    stem adjective_pl: "~i- like oikea";
+    gen_: _, "~iden|~itten";
     par: "~aA|~atA", "~itA";
+    ill: _, "~isVin|~ihin";
     ),
-    // Pehmeä: 167 words (leveä, vihreä, pyöreä, pehmeä, kirpeä, tärkeä). Like Terävä, except in 8 cells: par sg, par pl, ine pl, ela pl, ade pl, abl pl, ….
+    // Pehmeä: 167 words (leveä, vihreä, pyöreä, pehmeä, kirpeä, tärkeä). Like Terävä, except in 10 cells: gen pl, par sg, par pl, ine pl, ela pl, ill pl, ….
     declension!("pehmeä", 167, "~ä", like Terävä;
-    stem adjective_pl: "~i- like oikea";
+    gen_: _, "~iden|~itten";
     par: "~äA|~ätA", "~itä";
     ine: _, "~issä";
     ela: _, "~istä";
+    ill: _, "~isVin|~ihin";
     ade: _, "~illä";
     abl: _, "~iltä";
     ess: _, "~inä";
@@ -503,97 +494,73 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 71] = [
     ),
     // Sammunut: 162 words (vittuuntunut, masentunut, kuollut, oppinut, kulunut, kadonnut).
     declension!("sammunut", 162, "~ut";
-    stem adjective_nom_pl: "~- like sammunut";
-    stem adjective_pl: "~ei- like oikea";
+    stem adjective_nom_pl: "~e- like sammunut";
     nom: "~ut", _;
+    gen_: _, "~eiden|~eitten";
+    par: "~uttA", "~eitA";
+    ill: "~eeseen", "~eisVin|~eihin";
+    ess: "~eVnA", "~einA";
+    com: _, "~eine";
     superlative: derived;
     ),
-    // Paljas: 146 words (raskas, sairas, viisas, vanhurskas, kuolemansairas, kohtelias). Like Oikea, except in 15 cells: nom sg, nom pl, gen_ sg, par sg, ine sg, ela sg, ….
-    declension!("paljas", 146, "~s", like Oikea;
-    nom: "~s", "~At";
-    gen_: "~An", _;
-    par: "~stA", _;
-    ine: "~AssA", _;
-    ela: "~AstA", _;
-    ill: "~AseVn", "~isVin";
-    ade: "~AllA", _;
-    abl: "~AltA", _;
-    all: "~Alle", _;
-    ess: "~AnA", _;
-    tra: "~Aksi", _;
-    abe: "~AttA", _;
-    comparative: "~Ampi";
+    // Paljas: 147 words (raskas, sairas, viisas, vanhurskas, kuolemansairas, kohtelias). Like Oikea, except in 2 cells: nom sg, superlative.
+    declension!("paljas", 147, "~s", like Oikea;
+    stem adjective_nom_pl: "~- like laiton";
+    stem adjective: "~- like paljas";
+    nom: "~s", _;
+    superlative: derived;
     ),
     // Abstrakti: 144 words (khaki, syaani, radikaali, oranssi, turski, lokaali).
     declension!("abstrakti", 144, "~i";
     stem adjective_nom_pl: "~- like abstrakti";
-    stem adjective_pl: "~- like abstrakti";
+    stem adjective: "~- like abstrakti";
     nom: "~i", _;
     superlative: derived;
     ),
-    // Kuiva: 96 words (musta, ruma, kuuma, kuiva, soma, kova). Like Matala, except in 1 cell: comparative.
-    declension!("kuiva", 96, "~a", like Matala;
-    comparative: "~empi";
+    // Ylin: 123 words (pisin, herein, villein, väärin, täysin, söpöin).
+    declension!("ylin", 123, "~n";
+    stem adjective_nom_pl: "~mm- like ylin";
+    nom: "~n", _;
+    gen_: _, "~mpVen|~nten";
+    par: "~ntä", "~mpVä";
+    ill: "~mpäAn", "~mpVin";
+    ess: "~mpänA", "~mpinä";
+    com: _, "~mpine";
     ),
     // Selvä: 96 words (köyhä, kylmä, väärä, tyhmä, pyhä, syvä). Like Terävä, except in 1 cell: comparative.
     declension!("selvä", 96, "~ä", like Terävä;
     comparative: "~empi";
     ),
-    // Violetti: 90 words (violetti, akuutti, ultravioletti, elegantti, ekvivalentti, irrelevantti). Like Abstrakti with `ˇ` after each pattern.
-    declension!("violetti", 90, "~iˇ", like Abstrakti with "ˇ";
+    // Kuiva: 96 words (musta, ruma, kuuma, kuiva, soma, kova). Like Matala, except in 1 cell: comparative.
+    declension!("kuiva", 96, "~a", like Matala;
+    comparative: "~empi";
+    ),
+    // Violetti: 89 words (violetti, mahti, akuutti, ultravioletti, elegantti, ekvivalentti). Like Abstrakti with `ˇ` after each pattern.
+    declension!("violetti", 89, "~iˇ", like Abstrakti with "ˇ";
     ),
     // Räjähtänyt: 85 words (eristäytynyt, kyrpiintynyt, kyllästynyt, alikehittynyt, hävinnyt, ärsyyntynyt). Like Sammunut, except in 2 cells: nom sg, par sg.
     declension!("räjähtänyt", 85, "~yt", like Sammunut;
     nom: "~yt", _;
     par: "~yttA", _;
     ),
-    // Alvari: 63 words (versaali, abnormaali, normaali, humaani, globaali, neutraali). Like Abstrakti, except in 2 cells: gen_ pl, par pl.
+    // Alvari: 63 words (versaali, abnormaali, normaali, humaani, globaali, neutraali). Like Abstrakti, except in 2 cells: gen pl, par pl.
     declension!("alvari", 63, "~i", like Abstrakti;
     gen_: _, "~ien|~eiden|~eitten";
     par: _, "~eitA|~ejA";
     ),
-    // Villi: 62 words (vissi, eri, villi, riski, läski, rigidi). Like Abstrakti, except in 14 cells: par sg, par pl, ine sg, ine pl, ela sg, ela pl, ….
+    // Villi: 62 words (vissi, eri, villi, riski, läski, rigidi). Like Abstrakti, except in 10 cells: ine sg, ine pl, ela sg, ela pl, ade sg, ade pl, ….
     declension!("villi", 62, "~i", like Abstrakti;
-    par: "~iä", "~ejä";
+    stem adjective: "~- like villi";
     ine: "~issä", "~eissä";
     ela: "~istä", "~eistä";
     ade: "~illä", "~eillä";
     abl: "~iltä", "~eiltä";
-    ess: "~inä", "~einä";
     abe: "~ittä", "~eittä";
     ),
-    // Hopeoitu: 58 words (mieto, outo, aito, panssaroitu, sertifioitu, laiminlyöty).
-    declension!("hopeoitu", 58, "~t~";
-    stem adjective_pl: "~t~- like huono";
-    nom: "~t~", "~d~t";
-    gen_: "~d~n", _;
-    par: "~t~A", "~t~jA";
-    ine: "~d~ssA", "~d~issA";
-    ela: "~d~stA", "~d~istA";
-    ill: "~t~Vn", _;
-    ade: "~d~llA", "~d~illA";
-    abl: "~d~ltA", "~d~iltA";
-    all: "~d~lle", "~d~ille";
-    ess: "~t~nA", "~t~inA";
-    tra: "~d~ksi", "~d~iksi";
-    abe: "~d~ttA", "~d~ittA";
-    ins: _, "~d~in";
-    comparative: "~d~mpi";
-    ),
-    // Vahva: 56 words (vanha, vahva, hauska, laiha, paha, ikivanha). Like Kuiva, except in 11 cells: par pl, ine pl, ela pl, ade pl, abl pl, all pl, ….
+    // Vahva: 56 words (vanha, vahva, hauska, laiha, paha, ikivanha). Like Kuiva.
     declension!("vahva", 56, "~a", like Kuiva;
-    stem adjective_pl: "~o- like huono";
-    par: _, "~ojA";
-    ine: _, "~oissA";
-    ela: _, "~oistA";
-    ade: _, "~oillA";
-    abl: _, "~oiltA";
-    all: _, "~oille";
-    ess: _, "~oinA";
-    tra: _, "~oiksi";
-    abe: _, "~oittA";
-    ins: _, "~oin";
-    superlative: "~in";
+    stem adjective_nom_pl: "~- like vahva";
+    stem adjective: "~- like vahva";
     ),
     // Vapaa: 49 words (vapaa, harmaa, vakaa, epävakaa, vajaa, tummanharmaa). Like Oikea, except in 3 cells: par sg, ill sg, ill pl.
     declension!("vapaa", 49, "~a", like Oikea;
@@ -604,177 +571,148 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 71] = [
     declension!("tanakka", 39, "~ka";
     stem adjective_nom_pl: "~- like tanakka";
     nom: "~ka", _;
-    gen_: _, "~oiden|~oitten|~kojen";
-    ill: _, "~oihin|~koihin";
-    com: _, "~koine";
+    gen_: _, "~Oiden|~Oitten|~kojen";
+    par: "~kaA", "~OitA|~kojA";
+    ill: "~kaAn", "~Oihin|~kOihin";
+    ess: "~kanA", "~kOinA";
+    com: _, "~kOine";
     ),
-    // Mykkä: 38 words (märkä, läpimärkä, jyrkkä, jäykkä, synkkä, mykkä). Like Pehmeä, except in 7 cells: nom sg, par sg, par pl, ill sg, ess sg, ess pl, ….
-    declension!("mykkä", 38, "~kä", like Pehmeä;
-    stem adjective_pl: "~ki- like laiton";
-    nom: "~kä", _;
-    par: "~käA", "~kiä";
-    ill: "~käAn", _;
-    ess: "~känA", "~kinä";
-    comparative: "~empi";
-    ),
-    // Tiukka: 38 words (tarkka, vaka, arka, raaka, liika, sanatarkka). Like Vahva, except in 6 cells: nom sg, par sg, par pl, ill sg, ess sg, ess pl.
+    // Tiukka: 38 words (tarkka, vaka, arka, raaka, liika, sanatarkka). Like Vahva, except in 1 cell: nom sg.
     declension!("tiukka", 38, "~ka", like Vahva;
-    stem adjective_pl: "~ko- like huono";
+    stem adjective: "~k- like vahva";
     nom: "~ka", _;
-    par: "~kaA", "~kojA";
-    ill: "~kaAn", _;
-    ess: "~kanA", "~koinA";
+    ),
+    // Mykkä: 38 words (märkä, läpimärkä, jyrkkä, jäykkä, synkkä, mykkä). Like Pehmeä, except in 2 cells: nom sg, comparative.
+    declension!("mykkä", 38, "~kä", like Pehmeä;
+    stem adjective: "~k- like mykkä";
+    nom: "~kä", _;
+    comparative: "~empi";
     ),
     // Valmis: 29 words (kaunis, kallis, aulis, valmis, patavalmis, kullankallis).
     declension!("valmis", 29, "~~s";
+    stem adjective: "~~- like valmis";
     nom: "~~s", "~~it";
-    gen_: "~~in", "~~iden";
-    par: "~~stA", "~~itA";
+    gen_: "~~in", _;
     ine: "~~issA", "~~issA";
     ela: "~~istA", "~~istA";
-    ill: "~~iseen", "~~isiin";
     ade: "~~illA", "~~illA";
     abl: "~~iltA", "~~iltA";
     all: "~~ille", "~~ille";
-    ess: "~~inA", "~~inA";
     tra: "~~iksi", "~~iksi";
     abe: "~~ittA", "~~ittA";
     ins: _, "~~in";
-    com: _, "~~ine";
     comparative: "~~impi";
     superlative: "~e~n";
     ),
-    // Nätti: 26 words (nätti, ekstrovertti, resistentti, introvertti, definiitti, diskreetti). Like Villi with `ˇ` after each pattern.
-    declension!("nätti", 26, "~iˇ", like Villi with "ˇ";
-    ),
-    // Sähäkkä: 19 words (ärhäkkä, tömäkkä, jämäkkä, räväkkä, sähäkkä, möräkkä).
-    declension!("sähäkkä", 19, "~kä";
-    stem adjective_nom_pl: "~- like sähäkkä";
-    nom: "~kä", _;
-    gen_: _, "~öiden|~öitten|~köjen";
-    ill: _, "~öihin|~köihin";
-    com: _, "~köine";
+    // Nätti: 22 words (nätti, ekstrovertti, resistentti, introvertti, diskreetti, inertti). Like Villi with `ˇ` after each pattern.
+    declension!("nätti", 22, "~iˇ", like Villi with "ˇ";
     ),
     // Kahes: 19 words (viides, yhdeksäs, kymmenes, kuudes, seitsemäs, kahdeksas).
     declension!("kahes", 19, "~s";
-    stem adjective_nom_pl: "~- like kahes";
-    stem adjective_pl: "~nsi- like laiton";
+    stem adjective_nom_pl: "~n- like kahes";
     nom: "~s", _;
+    gen_: _, "~nsien";
+    par: "~ttA", "~nsiA";
+    ill: "~nteVn", "~nsiin";
+    ess: "~ntenA", "~nsinA";
+    com: _, "~nsine";
     ),
-    // Suuri: 17 words (nuori, pieni, suuri, puoli, tyyni, pienenpieni). Like Kuiva, except in 13 cells: nom sg, nom pl, gen_ sg, par sg, ine sg, ela sg, ….
-    declension!("suuri", 17, "~i", like Kuiva;
-    stem adjective_pl: "~- like tasainen";
-    nom: "~i", "~et";
-    gen_: "~en", _;
+    // Sähäkkä: 19 words (ärhäkkä, tömäkkä, jämäkkä, räväkkä, sähäkkä, möräkkä). Like Tanakka, except in 7 cells: nom sg, gen pl, par sg, par pl, ill sg, ess sg, ….
+    declension!("sähäkkä", 19, "~kä", like Tanakka;
+    nom: "~kä", _;
+    gen_: _, "~Oiden|~Oitten|~köjen";
+    par: "~käA", "~OitA|~köjA";
+    ill: "~käAn", _;
+    ess: "~känA", _;
+    superlative: "~in";
+    ),
+    // Suuri: 17 words (nuori, pieni, suuri, puoli, tyyni, pienenpieni). Like Selvä, except in 6 cells: nom sg, gen pl, par sg, ill sg, ess sg, superlative.
+    declension!("suuri", 17, "~i", like Selvä;
+    stem adjective_nom_pl: "~- like tasainen";
+    nom: "~i", _;
+    gen_: _, "~ten|~ien";
     par: "~tA", _;
-    ine: "~essA", _;
-    ela: "~estA", _;
     ill: "~eVn", _;
-    ade: "~ellA", _;
-    abl: "~eltA", _;
-    all: "~elle", _;
     ess: "~enA", _;
-    tra: "~eksi", _;
-    abe: "~ettA", _;
+    superlative: derived;
     ),
-    // Tuore: 17 words (terve, chic, perkele, tuore, ahne, kade). Like Oikea, except in 14 cells: nom sg, nom pl, gen_ sg, par sg, ine sg, ela sg, ….
+    // Tuore: 17 words (terve, chic, perkele, tuore, ahne, kade). Like Oikea, except in 5 cells: nom sg, par sg, ill sg, ess sg, superlative.
     declension!("tuore", 17, "~", like Oikea;
-    nom: "~", "~Vt";
-    gen_: "~Vn", _;
+    stem adjective_nom_pl: "~- like sammunut";
+    nom: "~", _;
     par: "~ttA", _;
-    ine: "~VssA", _;
-    ela: "~VstA", _;
     ill: "~eseen", _;
-    ade: "~VllA", _;
-    abl: "~VltA", _;
-    all: "~Vlle", _;
     ess: "~VnA", _;
-    tra: "~Vksi", _;
-    abe: "~VttA", _;
-    comparative: "~Vmpi";
+    superlative: derived;
     ),
     // Heikko: 16 words (heikko, välkky, kolkko, säikky, tykky, kökkö).
     declension!("heikko", 16, "~k~";
-    stem adjective_pl: "~k~- like huono";
-    nom: "~k~", "~~t";
-    gen_: "~~n", _;
-    par: "~k~A", "~k~jA";
-    ine: "~~ssA", "~~issA";
-    ela: "~~stA", "~~istA";
-    ill: "~k~Vn", _;
-    ade: "~~llA", "~~illA";
-    abl: "~~ltA", "~~iltA";
-    all: "~~lle", "~~ille";
-    ess: "~k~nA", "~k~inA";
-    tra: "~~ksi", "~~iksi";
-    abe: "~~ttA", "~~ittA";
-    ins: _, "~~in";
-    comparative: "~~mpi";
+    stem adjective_nom_pl: "~~- like huono";
+    stem adjective: "~k~- like huono";
+    nom: "~k~", _;
+    superlative: derived;
     ),
     // Altis: 13 words (raitis, altis, rietas, riskialtis, raivoraitis, vaikutusaltis).
     declension!("altis", 13, "~~s";
-    stem adjective_pl: "~t~i- like rikas";
     nom: "~~s", "~t~it";
-    gen_: "~t~in", _;
+    gen_: "~t~in", "~t~iden|~t~itten";
     par: "~~stA", "~t~itA";
-    ine: "~t~issa", "~t~issa";
-    ela: "~t~ista", "~t~ista";
-    ill: "~t~iseen", _;
-    ade: "~t~illa", "~t~illa";
-    abl: "~t~ilta", "~t~ilta";
+    ine: "~t~issA", "~t~issA";
+    ela: "~t~istA", "~t~istA";
+    ill: "~t~iseen", "~t~isiin";
+    ade: "~t~illA", "~t~illA";
+    abl: "~t~iltA", "~t~iltA";
     all: "~t~ille", "~t~ille";
-    ess: "~t~ina", "~t~ina";
+    ess: "~t~ina", "~t~inA";
     tra: "~t~iksi", "~t~iksi";
-    abe: "~t~itta", "~t~itta";
+    abe: "~t~ittA", "~t~ittA";
     ins: _, "~t~in";
+    com: _, "~t~ine";
     comparative: "~t~impi";
     superlative: "~te~n";
     ),
-    // Hatara: 12 words (hatara, kihara, itara, hutera, sikkara, tomera). Like Matala, except in 14 cells: gen_ pl, par pl, ine pl, ela pl, ill pl, ade pl, ….
+    // Hatara: 12 words (hatara, kihara, itara, hutera, sikkara, tomera). Like Matala, except in 14 cells: gen pl, par pl, ine pl, ela pl, ill pl, ade pl, ….
     declension!("hatara", 12, "~a", like Matala;
-    gen_: _, "~ien|~oiden|~oitten";
-    par: _, "~iA|~oitA";
-    ine: _, "~oissA|~issA";
-    ela: _, "~oistA|~istA";
-    ill: _, "~iin|~oihin";
-    ade: _, "~oillA|~illA";
-    abl: _, "~oiltA|~iltA";
-    all: _, "~oille|~ille";
-    ess: _, "~oinA|~inA";
-    tra: _, "~oiksi|~iksi";
-    abe: _, "~oittA|~ittA";
-    ins: _, "~oin|~in";
-    com: _, "~oine|~ine";
+    gen_: _, "~ien|~Oiden|~Oitten";
+    par: _, "~iA|~OitA";
+    ine: _, "~OissA|~issA";
+    ela: _, "~OistA|~istA";
+    ill: _, "~iin|~Oihin";
+    ade: _, "~OillA|~illA";
+    abl: _, "~OiltA|~iltA";
+    all: _, "~Oille|~ille";
+    ess: _, "~OinA|~inA";
+    tra: _, "~Oiksi|~iksi";
+    abe: _, "~OittA|~ittA";
+    ins: _, "~Oin|~in";
+    com: _, "~Oine|~ine";
     superlative: "~in";
     ),
     // Voipa: 11 words (halpa, kaikkivoipa, hyvinvoipa, hyvänsuopa, hupa, aikaansaapa).
     declension!("voipa", 11, "~pa";
-    stem adjective_nom_pl: "~- like voipa";
-    stem adjective_pl: "~pi- like laiton";
+    stem adjective_nom_pl: "~v- like voipa";
+    stem adjective: "~p- like matala";
     nom: "~pa", _;
     superlative: derived;
     ),
-    // Kevyt: 9 words (kevyt, lyhyt, ehyt, pehmyt, höyhenenkevyt, ultrakevyt). Like Suuri, except in 2 cells: nom sg, superlative.
+    // Kevyt: 9 words (kevyt, lyhyt, ehyt, pehmyt, höyhenenkevyt, ultrakevyt). Like Suuri, except in 5 cells: nom sg, gen pl, par sg, par pl, ill pl.
     declension!("kevyt", 9, "~t", like Suuri;
-    stem adjective_nom_pl: "~- like kevyt";
-    stem adjective_pl: "~i- like oikea";
     nom: "~t", _;
-    superlative: derived;
-    ),
-    // Kavokki: 9 words (pinkki, antiikki, uniikki, opaakki, ubiikki, feikki). Like Abstrakti, except in 6 cells: nom sg, par sg, par pl, ill sg, ess sg, ess pl.
-    declension!("kavokki", 9, "~ki", like Abstrakti;
-    stem adjective_pl: "~k- like abstrakti";
-    nom: "~ki", _;
-    par: "~kiA", "~kejA";
-    ill: "~kiVn", _;
-    ess: "~kinA", "~keinA";
+    gen_: _, "~iden|~itten";
+    par: "~ttA", "~itA";
+    ill: _, "~isVin|~ihin";
     ),
     // Puhdas: 9 words (hidas, puhdas, ahdas, epäpuhdas, putipuhdas, tyylipuhdas). Like Paljas with `ˇ` after each pattern.
     declension!("puhdas", 9, "~sˇ", like Paljas with "ˇ";
     ),
-    // Autio: 9 words (pro, tax-free, handsfree, okei, autio, gurmee). Like Huono, except in 2 cells: par sg, par pl.
+    // Kavokki: 9 words (pinkki, antiikki, uniikki, opaakki, ubiikki, feikki). Like Abstrakti, except in 1 cell: nom sg.
+    declension!("kavokki", 9, "~ki", like Abstrakti;
+    stem adjective: "~k- like abstrakti";
+    nom: "~ki", _;
+    ),
+    // Autio: 9 words (pro, tax-free, handsfree, okei, autio, gurmee). Like Huono, except in 3 cells: gen pl, par sg, par pl.
     declension!("autio", 9, "~", like Huono;
-    stem adjective_pl: "~i- like pro";
+    gen_: _, "~iden|~itten";
     par: "~tA", "~itA";
     ),
     // Tiivis: 8 words (tiivis, tyyris, ilmatiivis, vesitiivis, kaasutiivis, äänitiivis). Like Valmis, except in 14 cells: par sg, par pl, ine sg, ine pl, ela sg, ela pl, ….
@@ -787,11 +725,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 71] = [
     ess: "~~inä", "~~inä";
     abe: "~~ittä", "~~ittä";
     ),
-    // Tosi: 8 words (uusi, täysi, tosi, epätosi, upouusi, täpötäysi). Like Tasainen, except in 14 cells: nom sg, nom pl, gen_ sg, par sg, ine sg, ela sg, ….
+    // Tosi: 8 words (uusi, täysi, tosi, epätosi, upouusi, täpötäysi). Like Tasainen, except in 15 cells: nom sg, nom pl, gen sg, gen pl, par sg, ine sg, ….
     declension!("tosi", 8, "~si", like Tasainen;
-    stem adjective_pl: "~si- like laiton";
     nom: "~si", "~det";
-    gen_: "~den", _;
+    gen_: "~den", "~sien";
     par: "~ttA", _;
     ine: "~dessA", _;
     ela: "~destA", _;
@@ -807,36 +744,44 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 71] = [
     // Lämmin: 8 words (lämmin, uunilämmin, käyttölämmin, lypsylämmin, talvilämmin, tasalämmin). Like Alaston with `ˇ` after each pattern.
     declension!("lämmin", 8, "~nˇ", like Alaston with "ˇ";
     ),
+    // Hopeoitu: 8 words (mieto, outo, laiminlyöty, suoti, leuto, uppo-outo).
+    declension!("hopeoitu", 8, "~t~";
+    stem adjective_nom_pl: "~d~- like huono";
+    stem adjective: "~t~- like huono";
+    nom: "~t~", _;
+    superlative: derived;
+    ),
     // Epis: 8 words (epis, veres, mustis, symppis, liikkis, gimis).
     declension!("epis", 8, "~~";
-    nom: "~~", "~k~et";
-    gen_: "~k~en", "~~ten|~k~ien";
+    stem adjective_nom_pl: "~k~- like kansainvälinen";
+    nom: "~~", _;
+    gen_: _, "~~ten|~k~ien";
     par: "~~tä", "~k~iä";
-    ine: "~k~essä", "~k~issä";
-    ela: "~k~estä", "~k~istä";
     ill: "~k~een", "~k~iin";
-    ade: "~k~ellä", "~k~illä";
-    abl: "~k~eltä", "~k~iltä";
-    all: "~k~elle", "~k~ille";
     ess: "~k~enä", "~k~inä";
-    tra: "~k~eksi", "~k~iksi";
-    abe: "~k~että", "~k~ittä";
-    ins: _, "~k~in";
     com: _, "~k~ine";
-    comparative: "~k~empi";
+    superlative: derived;
     ),
-    // Haurea: 8 words (purppura, sikkura, kikkara, kompura, kampura, kintsana). Like Vahva, except in 2 cells: par pl, comparative.
-    declension!("haurea", 8, "~a", like Vahva;
-    stem adjective_pl: "~oi- like pro";
-    par: _, "~oitA";
-    comparative: "~ampi";
+    // Haurea: 8 words (purppura, sikkura, kikkara, kompura, kampura, kintsana). Like Hatara, except in 13 cells: gen pl, par pl, ine pl, ela pl, ill pl, ade pl, ….
+    declension!("haurea", 8, "~a", like Hatara;
+    gen_: _, "~Oiden|~Oitten";
+    par: _, "~OitA";
+    ine: _, "~OissA";
+    ela: _, "~OistA";
+    ill: _, "~Oihin";
+    ade: _, "~OillA";
+    abl: _, "~OiltA";
+    all: _, "~Oille";
+    ess: _, "~OinA";
+    tra: _, "~Oiksi";
+    abe: _, "~OittA";
+    ins: _, "~Oin";
+    com: _, "~Oine";
     ),
-    // Käypä: 7 words (käypä, järkeenkäypä, päällekäypä, sydämeenkäypä, edelläkäypä, laatuunkäypä). Like Voipa, except in 4 cells: nom sg, par sg, ill sg, ess sg.
+    // Käypä: 7 words (käypä, järkeenkäypä, päällekäypä, sydämeenkäypä, edelläkäypä, laatuunkäypä). Like Voipa, except in 1 cell: nom sg.
     declension!("käypä", 7, "~pä", like Voipa;
+    stem adjective: "~p- like hyvä";
     nom: "~pä", _;
-    par: "~päA", _;
-    ill: "~päAn", _;
-    ess: "~pänA", _;
     ),
     // Kiva: 7 words (kiva, risa, lila, nasta, liila, vinha). Like Vahva, except in 2 cells: comparative, superlative.
     declension!("kiva", 7, "~a", like Vahva;
@@ -876,21 +821,21 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 71] = [
     ins: _, "~nsin~~";
     com: _, "~nsine~~";
     ),
-    // Veiterä: 6 words (säkkärä, lättänä, kiverä, veiterä, kähärä, niverä). Like Terävä, except in 14 cells: gen_ pl, par pl, ine pl, ela pl, ill pl, ade pl, ….
+    // Veiterä: 6 words (säkkärä, lättänä, kiverä, veiterä, kähärä, niverä). Like Terävä, except in 14 cells: gen pl, par pl, ine pl, ela pl, ill pl, ade pl, ….
     declension!("veiterä", 6, "~ä", like Terävä;
-    gen_: _, "~ien|~öiden|~öitten";
-    par: _, "~iA|~öitA";
-    ine: _, "~öissA|~issA";
-    ela: _, "~öistA|~istA";
-    ill: _, "~iin|~öihin";
-    ade: _, "~öillA|~illA";
-    abl: _, "~öiltA|~iltA";
-    all: _, "~öille|~ille";
-    ess: _, "~öinA|~inA";
-    tra: _, "~öiksi|~iksi";
-    abe: _, "~öittA|~ittA";
-    ins: _, "~öin|~in";
-    com: _, "~öine|~ine";
+    gen_: _, "~ien|~Oiden|~Oitten";
+    par: _, "~iA|~OitA";
+    ine: _, "~OissA|~issA";
+    ela: _, "~OistA|~istA";
+    ill: _, "~iin|~Oihin";
+    ade: _, "~OillA|~illA";
+    abl: _, "~OiltA|~iltA";
+    all: _, "~Oille|~ille";
+    ess: _, "~OinA|~inA";
+    tra: _, "~Oiksi|~iksi";
+    abe: _, "~OittA|~ittA";
+    ins: _, "~Oin|~in";
+    com: _, "~Oine|~ine";
     superlative: "~in";
     ),
     // Joltinenkin: 6 words (ensimmäinenkolmatta, toinenkolmatta, kulloinenkin, joltinenkin, jommoinenkin, kumpainenkin).
@@ -898,95 +843,91 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 71] = [
     nom: "~nen~", "~set~";
     gen_: "~sen~", "~sten~|~sien~";
     par: "~sta~", "~sia~";
-    ine: "~ses%a~", "~sis%a~";
-    ela: "~ses%a~", "~sis%a~";
+    ine: "~sessa~", "~sissa~";
+    ela: "~sesta~", "~sista~";
     ill: "~seen~", "~siin~";
     ade: "~sella~", "~silla~";
-    abl: "~sel%a~", "~sil%a~";
+    abl: "~selta~", "~silta~";
     all: "~selle~", "~sille~";
     ess: "~sena~", "~sina~";
-    tra: "~sek%i~", "~sik%i~";
-    abe: "~set%a~", "~sit%a~";
+    tra: "~seksi~", "~siksi~";
+    abe: "~setta~", "~sitta~";
     ins: _, "~sin~";
     com: _, "~sine~";
     ),
+    // Diskreetti: 5 words (kiltti, definiitti, indefiniitti, negatiividefiniitti, positiividefiniitti). Like Villi, except in 1 cell: nom sg.
+    declension!("diskreetti", 5, "~ti", like Villi;
+    stem adjective: "~t- like villi";
+    nom: "~ti", _;
+    ),
     // Mätä: 5 words (mätä, märkämätä, puolimätä, tyvimätä, läpimätä).
     declension!("mätä", 5, "~tä";
-    stem adjective_nom_pl: "~- like mätä";
-    stem adjective_pl: "~ti- like laiton";
+    stem adjective_nom_pl: "~d- like voipa";
+    stem adjective: "~t- like hyvä";
     nom: "~tä", _;
     superlative: derived;
     ),
-    // Hoikka: 5 words (hoikka, tasasoukka, soukka, kuukka, erikoishoikka). Like Paljas, except in 7 cells: nom sg, par sg, par pl, ill sg, ess sg, ess pl, ….
+    // Hoikka: 5 words (hoikka, tasasoukka, soukka, kuukka, erikoishoikka). Like Paljas, except in 2 cells: nom sg, superlative.
     declension!("hoikka", 5, "~ka", like Paljas;
-    stem adjective_pl: "~ki- like laiton";
+    stem adjective_nom_pl: "~- like voipa";
+    stem adjective: "~k- like matala";
     nom: "~ka", _;
-    par: "~kaA", "~kiA";
-    ill: "~kaAn", _;
-    ess: "~kanA", "~kinA";
-    comparative: "~empi";
+    superlative: derived;
     ),
     // Kahdeskymmenes: 5 words (kahdeskymmenes, kolmaskymmenes, kahdeksaskymmenes, kuudeskymmenes, viidestuhannes).
     declension!("kahdeskymmenes", 5, "~s~s";
     nom: "~s~s", "~nnet~nnet";
     gen_: "~nnen~nnen", "~nsien~nsien";
     par: "~tta~ttä", "~nsia~nsiä";
-    ine: "~nnes%a~nnessä", "~nsis%a~nsissä";
-    ela: "~nnes%a~nnestä", "~nsis%a~nsistä";
+    ine: "~nnessa~nnessä", "~nsissa~nsissä";
+    ela: "~nnesta~nnestä", "~nsista~nsistä";
     ill: "~nteen~nteen", "~nsiin~nsiin";
     ade: "~nnella~nnellä", "~nsilla~nsillä";
-    abl: "~nnel%a~nneltä", "~nsil%a~nsiltä";
+    abl: "~nnelta~nneltä", "~nsilta~nsiltä";
     all: "~nnelle~nnelle", "~nsille~nsille";
     ess: "~ntena~ntenä", "~nsina~nsinä";
-    tra: "~nnek%i~nneksi", "~nsik%i~nsiksi";
-    abe: "~nnet%a~nnettä", "~nsit%a~nsittä";
+    tra: "~nneksi~nneksi", "~nsiksi~nsiksi";
+    abe: "~nnetta~nnettä", "~nsitta~nsittä";
     ins: _, "~nsin~nsin";
     com: _, "~nsine~nsine";
     ),
     // Ohut: 4 words (ohut, ainut, seitinohut, paperinohut).
     declension!("ohut", 4, "~ut";
-    stem adjective_nom_pl: "~u- like kevyt";
+    stem adjective_nom_pl: "~u- like tasainen";
+    stem adjective: "~u- like ohut";
     nom: "~ut", _;
-    gen_: _, "~uiden";
-    ill: _, "~uisVin";
-    com: _, "~uine";
-    superlative: derived;
-    ),
-    // Tuhti: 4 words (mahti, suoti, rehti, tuhti).
-    declension!("tuhti", 4, "~ti";
-    stem adjective_nom_pl: "~- like tuhti";
-    stem adjective_pl: "~t- like abstrakti";
-    nom: "~ti", _;
     superlative: derived;
     ),
     // Kahdestoista: 4 words (kahdestoista, kolmastoista, kuudestoista, kahdeksastoista). Like Yhdestoista, except in 14 cells: par sg, par pl, ine sg, ine pl, ela sg, ela pl, ….
     declension!("kahdestoista", 4, "~s~~", like Yhdestoista;
     par: "~~tat~", "~nsia~~";
     ine: "~nnessa~~", "~nsissa~~";
-    ela: "~nnes%a~~", "~nsis%a~~";
+    ela: "~nnesta~~", "~nsista~~";
     ade: "~nnella~~", "~nsilla~~";
-    abl: "~nnel%a~~", "~nsil%a~~";
+    abl: "~nnelta~~", "~nsilta~~";
     ess: "~ntena~~", "~nsina~~";
-    abe: "~nnet%a~~", "~nsit%a~~";
+    abe: "~nnetta~~", "~nsitta~~";
     ),
     // Avoin: 4 words (avoin, valtoin, irtain, puoliavoin).
     declension!("avoin", 4, "~n";
-    stem adjective_nom_pl: "~- like avoin";
+    stem adjective_nom_pl: "~m- like tasainen";
     nom: "~n", _;
     gen_: _, "~mVen|~nten";
-    ill: _, "~mVin";
+    par: "~ntA", "~mVA";
+    ill: "~meVn", "~mVin";
+    ess: "~menA", "~minA";
     com: _, "~mine";
     superlative: derived;
     ),
     // Neljäskymmenes: 4 words (yhdeksäskymmenes, neljäskymmenes, seitsemäskymmenes, viideskymmenes). Like Kahdeskymmenes, except in 14 cells: par sg, par pl, ine sg, ine pl, ela sg, ela pl, ….
     declension!("neljäskymmenes", 4, "~s~s", like Kahdeskymmenes;
     par: "~ttä~ttä", "~nsiä~nsiä";
-    ine: "~nnes%ä~nnessä", "~nsis%ä~nsissä";
-    ela: "~nnes%ä~nnestä", "~nsis%ä~nsistä";
+    ine: "~nnessä~nnessä", "~nsissä~nsissä";
+    ela: "~nnestä~nnestä", "~nsistä~nsistä";
     ade: "~nnellä~nnellä", "~nsillä~nsillä";
-    abl: "~nnel%ä~nneltä", "~nsil%ä~nsiltä";
+    abl: "~nneltä~nneltä", "~nsiltä~nsiltä";
     ess: "~ntenä~ntenä", "~nsinä~nsinä";
-    abe: "~nnet%ä~nnettä", "~nsit%ä~nsittä";
+    abe: "~nnettä~nnettä", "~nsittä~nsittä";
     ),
     // Neljässadas: 4 words (yhdeksässadas, seitsemässadas, neljässadas, viidessadas).
     declension!("neljässadas", 4, "~~s~s";
@@ -1000,44 +941,38 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 71] = [
     abl: "~nneltä~~nnelta", "~nsiltä~~nsilta";
     all: "~nnelle~~nnelle", "~nsille~~nsille";
     ess: "~ntenä~~ntena", "~nsinä~~nsina";
-    tra: "~nnek%i~~nneksi", "~nsik%i~~nsiksi";
+    tra: "~nneksi~~nneksi", "~nsiksi~~nsiksi";
     abe: "~nnettä~~nnetta", "~nsittä~~nsitta";
     ins: _, "~nsin~~nsin";
     com: _, "~nsine~~nsine";
     ),
     // Vihanta: 4 words (ikivihanta, vihanta, ainavihanta, kesävihanta).
     declension!("vihanta", 4, "~ta";
-    stem adjective_nom_pl: "~- like vihanta";
-    stem adjective_pl: "~t- like vihanta";
+    stem adjective_nom_pl: "~n- like vihanta";
+    stem adjective: "~t- like vihanta";
     nom: "~ta", _;
     ),
     // Kahdessadas: 4 words (kolmassadas, kahdessadas, kuudessadas, kahdeksassadas). Like Neljässadas, except in 14 cells: par sg, par pl, ine sg, ine pl, ela sg, ela pl, ….
     declension!("kahdessadas", 4, "~~s~s", like Neljässadas;
     par: "~tta~~tta", "~nsia~~nsia";
-    ine: "~nnes%a~~nnessa", "~nsis%a~~nsissa";
+    ine: "~nnessa~~nnessa", "~nsissa~~nsissa";
     ela: "~nnesta~~nnesta", "~nsista~~nsista";
     ade: "~nnella~~nnella", "~nsilla~~nsilla";
     abl: "~nnelta~~nnelta", "~nsilta~~nsilta";
     ess: "~ntena~~ntena", "~nsina~~nsina";
     abe: "~nnetta~~nnetta", "~nsitta~~nsitta";
     ),
+    // Akuutti: 3 words (kuitti, suupaltti, efferentti). Like Abstrakti, except in 1 cell: nom sg.
+    declension!("akuutti", 3, "~ti", like Abstrakti;
+    stem adjective: "~t- like abstrakti";
+    nom: "~ti", _;
+    ),
     // Orpo: 3 words (orpo, epäkelpo, kelpo).
     declension!("orpo", 3, "~p~";
-    stem adjective_pl: "~p~- like huono";
-    nom: "~p~", "~v~t";
-    gen_: "~v~n", _;
-    par: "~p~A", "~p~jA";
-    ine: "~v~ssa", "~v~issa";
-    ela: "~v~sta", "~v~ista";
-    ill: "~p~Vn", _;
-    ade: "~v~lla", "~v~illa";
-    abl: "~v~lta", "~v~ilta";
-    all: "~v~lle", "~v~ille";
-    ess: "~p~nA", "~p~inA";
-    tra: "~v~ksi", "~v~iksi";
-    abe: "~v~tta", "~v~itta";
-    ins: _, "~v~in";
-    comparative: "~v~mpi";
+    stem adjective_nom_pl: "~v~- like rento";
+    stem adjective: "~p~- like huono";
+    nom: "~p~", _;
+    superlative: derived;
     ),
     // Taaja: 3 words (sekunda, taaja, moittiva). Like Vahva, except in 1 cell: comparative.
     declension!("taaja", 3, "~a", like Vahva;
@@ -1045,74 +980,60 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 71] = [
     ),
     // Rento: 3 words (rento, hento, kokoonpantu).
     declension!("rento", 3, "~t~";
-    stem adjective_pl: "~t~- like huono";
-    nom: "~t~", "~n~t";
-    gen_: "~n~n", _;
-    par: "~t~A", "~t~jA";
-    ine: "~n~ssa", "~n~issa";
-    ela: "~n~sta", "~n~ista";
-    ill: "~t~Vn", _;
-    ade: "~n~lla", "~n~illa";
-    abl: "~n~lta", "~n~ilta";
-    all: "~n~lle", "~n~ille";
-    ess: "~t~nA", "~t~inA";
-    tra: "~n~ksi", "~n~iksi";
-    abe: "~n~tta", "~n~itta";
-    ins: _, "~n~in";
-    comparative: "~n~mpi";
+    stem adjective_nom_pl: "~n~- like rento";
+    stem adjective: "~t~- like huono";
+    nom: "~t~", _;
+    superlative: derived;
     ),
-    // Alaston: 3 words (alaston, ilkialaston, puolialaston). Like Kummempi, except in 7 cells: nom sg, par sg, par pl, ill sg, ess sg, ess pl, ….
+    // Alaston: 3 words (alaston, ilkialaston, puolialaston). Like Kummempi, except in 10 cells: nom sg, gen pl, par sg, par pl, ill sg, ill pl, ….
     declension!("alaston", 3, "~n", like Kummempi;
-    stem adjective_pl: "~mi- like laiton";
+    stem adjective_nom_pl: "~m- like laiton";
     nom: "~n", _;
+    gen_: _, "~mien";
     par: "~ntA", "~miA";
-    ill: "~mAAn", _;
+    ill: "~mAAn", "~miin";
     ess: "~mAnA", "~minA";
-    comparative: "~mAmpi";
+    com: _, "~mine";
+    superlative: derived;
     ),
     // Ehta: 3 words (ehta, kaita, saita).
     declension!("ehta", 3, "~ta";
-    stem adjective_nom_pl: "~- like ehta";
-    stem adjective_pl: "~to- like huono";
+    stem adjective_nom_pl: "~d- like ehta";
+    stem adjective: "~t- like vahva";
     nom: "~ta", _;
     ),
     // Reipas: 3 words (reipas, valpas, vilpas).
     declension!("reipas", 3, "~~s";
-    stem adjective_pl: "~p~i- like rikas";
-    nom: "~~s", "~p~at";
-    gen_: "~p~an", _;
+    stem adjective_nom_pl: "~p~- like reipas";
+    nom: "~~s", _;
+    gen_: _, "~p~iden|~p~itten";
     par: "~~stA", "~p~ita";
-    ine: "~p~assa", "~p~issa";
-    ela: "~p~asta", "~p~ista";
-    ill: "~p~aseen", _;
-    ade: "~p~alla", "~p~illa";
-    abl: "~p~alta", "~p~ilta";
-    all: "~p~alle", "~p~ille";
-    ess: "~p~ana", "~p~ina";
-    tra: "~p~aksi", "~p~iksi";
-    abe: "~p~atta", "~p~itta";
-    ins: _, "~p~in";
-    comparative: "~p~ampi";
+    ill: "~p~aseen", "~p~isiin";
+    ess: "~p~ana", "~p~inA";
+    com: _, "~p~ine";
+    superlative: derived;
     ),
     // Vähäläntä: 3 words (lyhyenläntä, vähänläntä, vähäläntä).
     declension!("vähäläntä", 3, "~tä";
-    stem adjective_nom_pl: "~- like vähäläntä";
-    stem adjective_pl: "~ti- like laiton";
+    stem adjective_nom_pl: "~n- like voipa";
+    stem adjective: "~t- like hyvä";
     nom: "~tä", _;
     superlative: derived;
     ),
-    // Vänkyrä: 3 words (känttyrä, vänkyrä, viheriä). Like Veiterä, except in 10 cells: par pl, ine pl, ela pl, ade pl, abl pl, all pl, ….
+    // Vänkyrä: 3 words (känttyrä, vänkyrä, viheriä). Like Veiterä, except in 13 cells: gen pl, par pl, ine pl, ela pl, ill pl, ade pl, ….
     declension!("vänkyrä", 3, "~ä", like Veiterä;
-    stem adjective_pl: "~öi- like pro";
-    par: _, "~öitA";
-    ine: _, "~öissA";
-    ela: _, "~öistA";
-    ade: _, "~öillA";
-    abl: _, "~öiltA";
-    all: _, "~öille";
-    ess: _, "~öinA";
-    tra: _, "~öiksi";
-    abe: _, "~öittA";
-    ins: _, "~öin";
+    gen_: _, "~Oiden|~Oitten";
+    par: _, "~OitA";
+    ine: _, "~OissA";
+    ela: _, "~OistA";
+    ill: _, "~Oihin";
+    ade: _, "~OillA";
+    abl: _, "~OiltA";
+    all: _, "~Oille";
+    ess: _, "~OinA";
+    tra: _, "~Oiksi";
+    abe: _, "~OittA";
+    ins: _, "~Oin";
+    com: _, "~Oine";
     ),
 ];

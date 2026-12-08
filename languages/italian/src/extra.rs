@@ -10,7 +10,7 @@
 use crate::{Gender, Number, Participle, Person, participle, past_participle};
 
 /// Where a personal pronoun stands.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum PronounCase {
     /// The subject (`io`, `lei`).
     Subject,
@@ -63,7 +63,7 @@ pub fn personal_pronoun(
 }
 
 /// A verb's past participle agreeing in gender and number (`prendere` →
-/// `prese`): [`participle`] in the masculine singular, then
+/// `prese`): [`participle()`] in the masculine singular, then
 /// [`past_participle`].
 ///
 /// ```
@@ -88,11 +88,11 @@ enum Onset {
 }
 
 fn onset(next: &str) -> Onset {
-    let lower = next.to_lowercase();
+    let lower = crate::orthography::ORTHOGRAPHY.lowercase_str(next);
     let mut chars = lower.chars();
     let first = chars.next();
     let second = chars.next();
-    let vowel = |c: char| "aeiouàèéìòóù".contains(c);
+    let vowel = |c: char| crate::orthography::ORTHOGRAPHY.is_vowel(c);
     match (first, second) {
         (Some('i' | 'j'), Some(s)) if vowel(s) => Onset::Impure,
         (Some(f), _) if vowel(f) || (f == 'h' && second.is_some_and(vowel)) => Onset::Vowel,

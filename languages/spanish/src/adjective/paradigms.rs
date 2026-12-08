@@ -4,7 +4,7 @@
 //! letters between them that other forms may drop or change.
 //! Alternatives are separated by `|`, the usual one first. A `ˇ` ends
 //! the patterns of a declension whose stems alternate: the laws in `laws.rs`
-//! for alternating stems change them (`~ˇ`: `santiagués`).
+//! for alternating stems change them (`~ˇ`: `chingón`).
 
 use flexion::Paradigm;
 
@@ -107,54 +107,75 @@ const F_AS_M: [u16; 6] = [0, 1, 0, 1, 4, 5];
 pub enum Declension {
     /// Like `duro`: 14,477 words.
     Duro,
-    /// Like `natural`: 6,601 words.
+    /// Like `natural`: 6,569 words.
     Natural,
     /// Like `simple`: 1,143 words.
     Simple,
-    /// Like `entrador`: 983 words.
+    /// Like `entrador`: 982 words.
     Entrador,
-    /// Like `santiagués`: 553 words.
-    Santiagués,
-    /// Like `tuanis`: 494 words.
+    /// Like `tuanis`: 488 words.
     Tuanis,
-    /// Like `piola`: 127 words.
+    /// Like `chingón`: 283 words.
+    Chingón,
+    /// Like `piola`: 156 words.
     Piola,
-    /// Like `rapaz`: 61 words.
-    Rapaz,
+    /// Like `santiagués`: 137 words.
+    Santiagués,
+    /// Like `pelón`: 112 words.
+    Pelón,
     /// Like `verde`: 51 words.
     Verde,
+    /// Like `rapaz`: 41 words.
+    Rapaz,
     /// Like `catrín`: 31 words.
     Catrín,
     /// Like `fácil`: 27 words.
     Fácil,
+    /// Like `bacán`: 22 words.
+    Bacán,
     /// Like `loco`: 21 words.
     Loco,
+    /// Like `sagaz`: 18 words.
+    Sagaz,
     /// Like `dejao`: 14 words.
     Dejao,
     /// Like `grandote`: 11 words.
     Grandote,
-    /// Like `tontolaba`: 9 words.
+    /// Like `común`: 6 words.
+    Común,
+    /// Like `tontolaba`: 6 words.
     Tontolaba,
+    /// Like `afín`: 5 words.
+    Afín,
+    /// Like `ambos`: 3 words.
+    Ambos,
 }
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 15] = [
+    pub const ALL: [Declension; 22] = [
         Declension::Duro,
         Declension::Natural,
         Declension::Simple,
         Declension::Entrador,
-        Declension::Santiagués,
         Declension::Tuanis,
+        Declension::Chingón,
         Declension::Piola,
-        Declension::Rapaz,
+        Declension::Santiagués,
+        Declension::Pelón,
         Declension::Verde,
+        Declension::Rapaz,
         Declension::Catrín,
         Declension::Fácil,
+        Declension::Bacán,
         Declension::Loco,
+        Declension::Sagaz,
         Declension::Dejao,
         Declension::Grandote,
+        Declension::Común,
         Declension::Tontolaba,
+        Declension::Afín,
+        Declension::Ambos,
     ];
 
     /// Its table.
@@ -172,15 +193,16 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 15] = [
+pub(super) static DECLENSIONS: [Paradigm<'static>; 22] = [
     // Duro: 14,477 words (chiapaneco, perro, centavo, derecho, monetario, paceño).
     declension!("duro", 14477, "~o";
     m: "~o", "~os";
     f: "~a", "~as";
     superlative: "~ísimo";
+    before_noun: "~";
     ),
-    // Natural: 6,601 words (deal, abactinal, abaxial, abdominal, aboral, accidental).
-    declension!("natural", 6601, "~";
+    // Natural: 6,569 words (deal, abactinal, abaxial, abdominal, aboral, accidental).
+    declension!("natural", 6569, "~";
     stem lemma: "~- like natural";
     stem adjective_pl: "~es- like natural";
     superlative: "~ísimo";
@@ -191,33 +213,47 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 15] = [
     stem adjective_pl: "~~es- like natural";
     superlative: "~d~ísimo";
     ),
-    // Entrador: 983 words (accelerator, bel, español, tractor, semiconductor, computador). Like Duro, except in 3 cells: m sg, m pl, superlative.
-    declension!("entrador", 983, "~", like Duro;
-    m: "~", "~es";
+    // Entrador: 982 words (accelerator, bel, español, tractor, semiconductor, computador). Like Natural, except in 2 cells: f sg, superlative.
+    declension!("entrador", 982, "~", like Natural;
+    stem adjective_pl: "~- like entrador";
+    f: "~a", _;
     superlative: derived;
     ),
-    // Santiagués: 553 words (chingón, catalán, japonés, luxemburgués, inglés, francés). Like Entrador with `ˇ` after each pattern.
-    declension!("santiagués", 553, "~ˇ", like Entrador with "ˇ";
+    // Tuanis: 488 words (gratis, tao, bio, beige, magenta, hot). Like Natural.
+    declension!("tuanis", 488, "~", like Natural as PL_AS_SG;
     ),
-    // Tuanis: 494 words (gratis, acid, tao, bio, beige, magenta). Like Natural.
-    declension!("tuanis", 494, "~", like Natural as PL_AS_SG;
+    // Chingón: 283 words (chingón, catalán, japonés, luxemburgués, inglés, francés). Like Entrador with `ˇ` after each pattern.
+    declension!("chingón", 283, "~ˇ", like Entrador with "ˇ";
     ),
-    // Piola: 127 words (touch, fit, heavy, teen, gourmet, pop). Like Natural, except in 1 cell: superlative.
-    declension!("piola", 127, "~", like Natural;
+    // Piola: 156 words (acid, god, touch, hard, fit, heavy). Like Natural, except in 1 cell: superlative.
+    declension!("piola", 156, "~", like Natural;
     stem adjective_pl: "~s- like natural";
     superlative: "~lísimo";
     ),
-    // Rapaz: 61 words (rapaz, fugaz, feliz, locuaz, capaz, cortés). Like Santiagués, except in 1 cell: superlative.
-    declension!("rapaz", 61, "~ˇ", like Santiagués as F_AS_M;
-    superlative: "~ísimoˇ";
+    // Santiagués: 137 words (bumangués, martiniqués, limburgués, anglofrancés, annobonés, piamontés).
+    declension!("santiagués", 137, "~é~";
+    stem adjective_pl: "~e~- like entrador";
+    m: "~é~", _;
+    f: "~e~a", _;
+    ),
+    // Pelón: 112 words (simpaticón, comelón, gigantón, renegón, gordiflón, cachetón).
+    declension!("pelón", 112, "~ó~";
+    stem adjective_pl: "~o~- like entrador";
+    m: "~ó~", _;
+    f: "~o~a", _;
     ),
     // Verde: 51 words (padre, breve, fome, triste, grave, grande). Like Natural with `` after each pattern (`e` after ~).
     declension!("verde", 51, "~e", like Natural with "", "e" after "~";
     ),
+    // Rapaz: 41 words (rapaz, fugaz, feliz, locuaz, capaz, cortés). Like Chingón, except in 1 cell: superlative.
+    declension!("rapaz", 41, "~ˇ", like Chingón as F_AS_M;
+    superlative: "~ísimoˇ";
+    ),
     // Catrín: 31 words (parlanchín, chiquitín, comodín, bailarín, borrachín, pequeñín).
     declension!("catrín", 31, "~í~";
-    m: "~í~", "~i~es";
-    f: "~i~a", "~i~as";
+    stem adjective_pl: "~i~- like entrador";
+    m: "~í~", _;
+    f: "~i~a", _;
     ),
     // Fácil: 27 words (grácil, versátil, hábil, fácil, estándar, frágil).
     declension!("fácil", 27, "~á~";
@@ -225,11 +261,23 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 15] = [
     stem adjective_pl: "~á~es- like natural";
     superlative: "~a~ísimo";
     ),
+    // Bacán: 22 words (talibán, francoalemán, alamán, chimán, jayán, caxcán).
+    declension!("bacán", 22, "~á~";
+    stem adjective_pl: "~a~- like entrador";
+    m: "~á~", _;
+    f: "~a~a", _;
+    ),
     // Loco: 21 words (loco, seco, macaco, choco, flaco, foco).
     declension!("loco", 21, "~co";
     m: "~co", "~cos";
     f: "~ca", "~cas";
     superlative: "~quísimo";
+    ),
+    // Sagaz: 18 words (precoz, veloz, atroz, feroz, soez, psicomotriz).
+    declension!("sagaz", 18, "~z";
+    stem lemma: "~z- like natural";
+    stem adjective_pl: "~ces- like natural";
+    superlative: "~císimo";
     ),
     // Dejao: 14 words (culiao, pringao, aweonao, ahueonao, deguabinao, pelao).
     declension!("dejao", 14, "~ao";
@@ -239,9 +287,23 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 15] = [
     // Grandote: 11 words (grandote, cerote, chilote, regordete, franchute, hugonote). Like Entrador with `` after each pattern (`e` after ~).
     declension!("grandote", 11, "~e", like Entrador with "", "e" after "~";
     ),
-    // Tontolaba: 9 words (ambos, tropecientos, entrambos, tontolaba, cuchucientos, sopotocientos).
-    declension!("tontolaba", 9, "~o~";
+    // Común: 6 words (incomún, cajún, bidún, putún, tungús, fiacún).
+    declension!("común", 6, "~ú~";
+    stem lemma: "~ú~- like natural";
+    stem adjective_pl: "~u~es- like natural";
+    ),
+    // Tontolaba: 6 words (tropecientos, tontolaba, cuchucientos, sopotocientos, chorrocientos, tontolava).
+    declension!("tontolaba", 6, "~o~";
     m: "~o~", "~o~s";
     f: "~a~", "~a~s";
+    ),
+    // Afín: 5 words (machín, argentafín, cinzolín, coronigrís, carigrís). Like Catrín, except in 2 cells: f sg, f pl.
+    declension!("afín", 5, "~í~", like Catrín;
+    f: "~í~", "~i~es";
+    ),
+    // Ambos: 3 words (ambos, entrambos, entreambos). Like Tontolaba, except in 3 cells: m pl, f sg, f pl.
+    declension!("ambos", 3, "~o~", like Tontolaba;
+    m: _, derived;
+    f: derived, "~a~";
     ),
 ];

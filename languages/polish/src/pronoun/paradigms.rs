@@ -208,9 +208,9 @@ pub enum Declension {
     Taki,
     /// Like `mój`: 3 words.
     Mój,
-    /// Like `ile`: 1 words.
+    /// Like `ile`: 1 word.
     Ile,
-    /// Like `ilekolwiek`: 1 words.
+    /// Like `ilekolwiek`: 1 word.
     Ilekolwiek,
 }
 
@@ -288,7 +288,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 6] = [
     acc_f: "~oją", _;
     ins_vir: "~oimi", _;
     ),
-    // Ile: 1 words (ile). Like On with `` after each pattern (`e` after ~), except in 13 cells: nom_f anim, nom_n anim, nom_vir anim, gen_m anim, gen_f anim, gen_vir anim, ….
+    // Ile: 1 word (ile). Like On with `` after each pattern (`e` after ~), except in 13 cells: nom_f anim, nom_n anim, nom_vir anim, gen_m anim, gen_f anim, gen_vir anim, ….
     declension!("ile", 1, "~e", like On with "", "e" after "~";
     nom_f: derived, _;
     nom_n: derived, _;
@@ -303,7 +303,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 6] = [
     acc_vir: "~u", "~u";
     ins_vir: derived, _;
     ),
-    // Ilekolwiek: 1 words (ilekolwiek). Like On with `e~` after each pattern (`~` after e), except in 13 cells: nom_f anim, nom_n anim, nom_vir anim, gen_m anim, gen_f anim, gen_vir anim, ….
+    // Ilekolwiek: 1 word (ilekolwiek). Like On with `e~` after each pattern (`~` after e), except in 13 cells: nom_f anim, nom_n anim, nom_vir anim, gen_m anim, gen_f anim, gen_vir anim, ….
     declension!("ilekolwiek", 1, "~e~", like On with "e~", "~" after "e";
     nom_f: derived, _;
     nom_n: derived, _;

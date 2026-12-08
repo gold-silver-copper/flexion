@@ -36,18 +36,18 @@ pub(super) static SLOTS: [Slot<'static>; 2] = [
 ];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 15] = [
-    // lemma like lingua: 13,158 words.
+pub(super) static TABLES: [EndingTable<'static>; 8] = [
+    // lemma like lingua: 13,102 words.
     EndingTable {
         name: Cow::Borrowed("lingua"),
-        words: 13158,
+        words: 13102,
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~\t",)),
     },
-    // gen_sg like ratiō: 4,132 words.
+    // gen_sg like ratiō: 4,121 words.
     EndingTable {
         name: Cow::Borrowed("ratiō"),
-        words: 4132,
+        words: 4121,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ēs\t",
@@ -59,25 +59,10 @@ pub(super) static TABLES: [EndingTable<'static>; 15] = [
             "\t\t",
         )),
     },
-    // gen_sg like iugum: 2,621 words.
-    EndingTable {
-        name: Cow::Borrowed("iugum"),
-        words: 2621,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~a\t",
-            "~ī\t~ōrum\t",
-            "~ō\t~īs\t",
-            "~um\t~a\t",
-            "~ō\t~īs\t",
-            "~a\t",
-            "~ī\t\t",
-        )),
-    },
-    // gen_sg like cōs: 864 words.
+    // gen_sg like cōs: 862 words.
     EndingTable {
         name: Cow::Borrowed("cōs"),
-        words: 864,
+        words: 862,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ēsˇ\t",
@@ -104,25 +89,10 @@ pub(super) static TABLES: [EndingTable<'static>; 15] = [
             "~ī\t~ibus\t",
         )),
     },
-    // gen_sg like lēmma: 148 words.
-    EndingTable {
-        name: Cow::Borrowed("lēmma"),
-        words: 148,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~ta\t",
-            "~tis\t~tum\t",
-            "~tī\t~tibus\t",
-            "~\t~ta\t",
-            "~te\t~tibus\t",
-            "~ta\t",
-            "\t\t",
-        )),
-    },
-    // gen_sg like mōlēs: 118 words.
+    // gen_sg like mōlēs: 117 words.
     EndingTable {
         name: Cow::Borrowed("mōlēs"),
-        words: 118,
+        words: 117,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ēs\t",
@@ -131,21 +101,6 @@ pub(super) static TABLES: [EndingTable<'static>; 15] = [
             "~em\t~ēs|~īs\t",
             "~e\t~ibus\t",
             "~ēs\t",
-            "\t\t",
-        )),
-    },
-    // gen_sg like commūne: 111 words.
-    EndingTable {
-        name: Cow::Borrowed("commūne"),
-        words: 111,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~ia\t",
-            "~is\t~ium\t",
-            "~ī\t~ibus\t",
-            "~e\t~ia\t",
-            "~ī\t~ibus\t",
-            "~ia\t",
             "\t\t",
         )),
     },
@@ -158,25 +113,10 @@ pub(super) static TABLES: [EndingTable<'static>; 15] = [
             "~a\t", "\t~um\t", "\t~bus\t", "\t~a\t", "\t~bus\t", "~a\t", "\t\t",
         )),
     },
-    // gen_sg like vās: 41 words.
-    EndingTable {
-        name: Cow::Borrowed("vās"),
-        words: 41,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~a\t",
-            "~is\t~um\t",
-            "~ī\t~ibus\t",
-            "~\t~a\t",
-            "~e\t~ibus\t",
-            "~a\t",
-            "\t\t",
-        )),
-    },
-    // gen_sg like trēsvirī: 41 words.
+    // gen_sg like trēsvirī: 40 words.
     EndingTable {
         name: Cow::Borrowed("trēsvirī"),
-        words: 41,
+        words: 40,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ī\t",
@@ -188,52 +128,7 @@ pub(super) static TABLES: [EndingTable<'static>; 15] = [
             "\t\t",
         )),
     },
-    // gen_sg like ōs: 31 words.
-    EndingTable {
-        name: Cow::Borrowed("ōs"),
-        words: 31,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~raˇ\t",
-            "~risˇ\t~rumˇ\t",
-            "~rīˇ\t~ribusˇ\t",
-            "~ˇ\t~raˇ\t",
-            "~reˇ\t~ribusˇ\t",
-            "~raˇ\t",
-            "\t\t",
-        )),
-    },
-    // gen_sg like corpus: 22 words.
-    EndingTable {
-        name: Cow::Borrowed("corpus"),
-        words: 22,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~ora\t",
-            "~oris\t~orum\t",
-            "~orī\t~oribus\t",
-            "~us\t~ora\t",
-            "~ore\t~oribus\t",
-            "~ora\t",
-            "~orī\t~oribus\t",
-        )),
-    },
-    // gen_sg like aegis: 20 words.
-    EndingTable {
-        name: Cow::Borrowed("aegis"),
-        words: 20,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~es|~ēs\t",
-            "~os|~is\t~um\t",
-            "~ī\t~ibus\t",
-            "~a|~em\t~as|~ēs\t",
-            "~e\t~ibus\t",
-            "~es|~ēs\t",
-            "\t\t",
-        )),
-    },
-    // gen_sg like tetraedrum: 1 words.
+    // gen_sg like tetraedrum: 1 word.
     EndingTable {
         name: Cow::Borrowed("tetraedrum"),
         words: 1,
