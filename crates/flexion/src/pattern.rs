@@ -126,8 +126,19 @@ fn place<'w>(
         let (Some(head), Some(after)) = (text.get(..at), text.get(end..)) else {
             continue;
         };
-        // The stem piece after the literal is never empty.
-        if after.is_empty() {
+        // The stem piece after the literal is never empty, and any copy mark
+        // in `lit` must match that stem piece's first letter so multi-piece
+        // patterns like `~%~` backtrack to the true copy split.
+        let Some(next) = after.chars().next() else {
+            continue;
+        };
+        if lit.contains(COPY)
+            && !text.get(at..end).is_some_and(|m| {
+                m.chars()
+                    .zip(lit.chars())
+                    .all(|(c, l)| l != COPY || same(c, next))
+            })
+        {
             continue;
         }
         let mark = out.len();
@@ -277,6 +288,13 @@ mod tests {
         assert_eq!(bind("%ε~κα", "πεπαιδευκα"), Some(vec!["παιδευ"]));
         assert_eq!(bind("%ε~κα", "πεπαιδευκ"), None);
         assert_eq!(bind("%ε~κα", "τεπαιδευκα"), None);
+        // Adjacent reduplication `%~` and multi-piece `~%~` round-trip cleanly.
+        assert_eq!(fill("%~", &["पत"]), "पपत");
+        assert_eq!(bind("%~", "पपत"), Some(vec!["पत"]));
+        assert_eq!(bind("%~", "तपत"), None);
+        assert_eq!(bind("~%~ुः", "प्रपपतुः"), Some(vec!["प्र", "पत"]));
+        assert_eq!(bind("~%~", "abppdd"), Some(vec!["abpp", "d"]));
+        assert_eq!(bind("~%~", "abppd"), Some(vec!["ab", "pd"]));
         // Marked for sound laws: where the stem ends, and what was copied.
         // and where a literal before the stem meets it.
         assert_eq!(fill_marked("ἐ%ε~κη", &["φιλη"]), "ἐ°φε‹φιλη+κη");
