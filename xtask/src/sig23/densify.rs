@@ -27,13 +27,21 @@ enum Imputer {
 const IMPUTERS: [Imputer; 2] = [Imputer::InSample, Imputer::CrossFit];
 
 /// The rows `grammar` adds to `rows`: per lemma whose bare table gives every
-/// form it has first, each cell of `cells` it has no form in, filled with
-/// the likeliest form given the forms it has, where at least `MIN_P` likely.
+/// form it has first (and whose every attested cell is present in `cells`),
+/// each cell of `cells` it has no form in, filled with the likeliest form
+/// given the forms it has, where at least `MIN_P` likely.
 fn impute(grammar: &Grammar<'_>, cells: &BTreeMap<String, usize>, rows: &[&Row]) -> Vec<Row> {
-    let mut tables: BTreeMap<&str, Vec<(usize, &str)>> = BTreeMap::new();
+    let mut tables: BTreeMap<&str, Option<Vec<(usize, &str)>>> = BTreeMap::new();
     for r in rows {
+        let entry = tables.entry(&r.lemma).or_insert_with(|| Some(Vec::new()));
         if let Some(&at) = cells.get(&r.bundle.canonical) {
-            tables.entry(&r.lemma).or_default().push((at, &r.form));
+            if let Some(forms) = entry {
+                forms.push((at, &r.form));
+            }
+        } else {
+            // An attested cell outside `cells` cannot be checked against
+            // `grammar`, so skip the entire lemma.
+            *entry = None;
         }
     }
     let known = |forms| flexion::Known {
@@ -42,7 +50,10 @@ fn impute(grammar: &Grammar<'_>, cells: &BTreeMap<String, usize>, rows: &[&Row])
         full: true,
     };
     let mut out = Vec::new();
-    for (lemma, forms) in &tables {
+    for (lemma, maybe_forms) in &tables {
+        let Some(forms) = maybe_forms else {
+            continue;
+        };
         let bare = grammar.table(lemma, &known(&[]));
         let first = |at: usize| {
             bare.get(at)
@@ -76,10 +87,22 @@ fn impute(grammar: &Grammar<'_>, cells: &BTreeMap<String, usize>, rows: &[&Row])
     out
 }
 
+/// Build the orthography for one `CrossFit` training half: when vowels are
+/// inferred, derive them strictly from `train` lemmas so fill-half spellings
+/// never influence the training half's imputer.
+fn half_script(infer: Option<&script::Spelling>, train: &[&Row]) -> Option<script::Script> {
+    infer.map(|spelling| {
+        let inf = script::infer_vowels(train.iter().map(|r| r.lemma.as_str()), false);
+        script::Script::with_inferred_vowels(spelling, &inf)
+    })
+}
+
 /// The flat grammar of `rows` learned again with their missing cells filled
 /// by `imputer`; `cells` and `grammar` are the flat grammar of `rows`.
+#[allow(clippy::too_many_arguments)]
 fn relearn<'s>(
     orthography: flexion::Orthography<'s>,
+    infer: Option<&script::Spelling>,
     part: &str,
     rows: &[&Row],
     cells: &BTreeMap<String, usize>,
@@ -98,7 +121,11 @@ fn relearn<'s>(
                 if train.is_empty() || fill.is_empty() {
                     continue;
                 }
-                let (c, half) = learn_flat(orthography, part, train, false)?;
+                let script = half_script(infer, train);
+                let half_orth = script
+                    .as_ref()
+                    .map_or(orthography, script::Script::orthography);
+                let (c, half) = learn_flat(half_orth, part, train, false)?;
                 // Only cells `rows` has, so the cell set stays put.
                 extra.extend(
                     impute(&half.grammar, &c, fill)
@@ -181,7 +208,7 @@ pub(super) fn select<'s>(
             let (cells, out) = learn_flat(orth, part, &fit, false)?;
             let mut dense = Vec::new();
             for &imputer in &active {
-                let learned = relearn(orth, part, &fit, &cells, &out.grammar, imputer, div)?;
+                let learned = relearn(orth, infer, part, &fit, &cells, &out.grammar, imputer, div)?;
                 dense.push((imputer, flat_right(part, learned, &held)));
             }
             let base = flat_right(part, (cells, out.grammar, out.laws), &held);
@@ -208,6 +235,7 @@ pub(super) fn select<'s>(
         {
             let (cells, grammar, laws) = relearn(
                 orthography,
+                infer,
                 part,
                 part_rows,
                 &l.cells,
@@ -263,6 +291,49 @@ mod tests {
         ];
         let other: Vec<&Row> = other.iter().collect();
         assert!(impute(&out.grammar, &cells, &other).is_empty());
+        // Three-cell CrossFit edge case: grammar knows A (NOM;SG) and C (NOM;PL)
+        // only; fill lemma has attested A and unmapped B (DAT;SG). Because B is
+        // unmapped, the entire lemma must be rejected and C must not be filled.
+        let mut ac_owned = Vec::new();
+        for stem in [
+            "mand", "sand", "tand", "vand", "band", "hand", "kand", "rand",
+        ] {
+            ac_owned.push(row(stem, "N;NOM(SG)", stem));
+            ac_owned.push(row(stem, "N;NOM(PL)", &format!("{stem}en")));
+        }
+        let ac_rows: Vec<&Row> = ac_owned.iter().collect();
+        let (ac_cells, ac_out) =
+            learn_flat(flexion::Orthography::default(), "N", &ac_rows, false).unwrap();
+        let fill_ab = [
+            row("land", "N;NOM(SG)", "land"),
+            row("land", "N;DAT(SG)", "lande"),
+        ];
+        let fill_ab_refs: Vec<&Row> = fill_ab.iter().collect();
+        assert!(impute(&ac_out.grammar, &ac_cells, &fill_ab_refs).is_empty());
+    }
+
+    #[test]
+    fn crossfit_half_script_uses_only_training_half_lemmas() {
+        let spelling = script::Spelling {
+            vowels: "",
+            ..Default::default()
+        };
+        let train_owned = [
+            row("pata", "N;NOM(SG)", "pata"),
+            row("tapa", "N;NOM(SG)", "tapa"),
+            row("kaba", "N;NOM(SG)", "kaba"),
+            row("bada", "N;NOM(SG)", "bada"),
+            row("daka", "N;NOM(SG)", "daka"),
+            row("paka", "N;NOM(SG)", "paka"),
+        ];
+        let train: Vec<&Row> = train_owned.iter().collect();
+        let script = half_script(Some(&spelling), &train).expect("inferred script");
+        let orth = script.orthography();
+        assert!(orth.is_vowel('a'));
+        // Vowels present only in a hypothetical fill half ('o', 'u') are absent
+        // because `half_script` never sees fill-half lemmas.
+        assert!(!orth.is_vowel('o'));
+        assert!(!orth.is_vowel('u'));
     }
 
     #[test]
