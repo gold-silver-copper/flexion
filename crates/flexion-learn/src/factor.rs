@@ -1130,17 +1130,21 @@ fn harmonic_template(
 }
 
 fn strip_ending<'a>(form: &'a str, ending: &str, program: Option<&Program<'_>>) -> Option<&'a str> {
-    if let Some(stem) = form.strip_suffix(ending) {
-        return Some(stem);
-    }
-    let program = program?;
-    // Harmony replaces scalars one for one. The surface prefix is a stem
-    // candidate, not an inverse rewrite of the whole word.
-    let (at, _) = form
-        .char_indices()
-        .rev()
-        .nth(ending.chars().count().checked_sub(1)?)?;
-    let stem = form.get(..at)?;
+    let Some(program) = program else {
+        return form.strip_suffix(ending);
+    };
+    // Harmony replaces scalars one for one. Always verify the forward
+    // round-trip so a surface literal colliding with a class symbol cannot
+    // bypass the active program.
+    let stem = if ending.is_empty() {
+        form
+    } else {
+        let (at, _) = form
+            .char_indices()
+            .rev()
+            .nth(ending.chars().count().checked_sub(1)?)?;
+        form.get(..at)?
+    };
     (nfc(&flexion::join_stem_ending(stem, ending, Some(program))) == form).then_some(stem)
 }
 
@@ -1545,6 +1549,20 @@ mod tests {
             harmonic.endings.combine("V", "D(0)", "bet99").as_deref(),
             Some("bet99fe")
         );
+        // Surface literal colliding with the harmony class symbol (`A`) must not
+        // bypass the active program's round-trip check.
+        let prog = laws::compile(&[Change::Harmony {
+            tier: vec!['a', 'e'],
+            map: vec![
+                ('A', None, 'a'),
+                ('A', Some('a'), 'a'),
+                ('A', Some('e'), 'e'),
+            ],
+            adjacent: false,
+        }])
+        .expect("compile harmony");
+        assert_eq!(strip_ending("bete", "A", Some(&prog)), Some("bet"));
+        assert_eq!(strip_ending("betA", "A", Some(&prog)), None);
     }
 
     #[test]
