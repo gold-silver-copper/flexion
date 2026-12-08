@@ -2470,7 +2470,7 @@ fn before(pattern: &[char], stems: &[String]) -> Vec<(usize, char, usize, Option
     }
     let letter = |at: usize| {
         let c = *pattern.get(at)?;
-        (c != '~' && c != pattern::COPY).then_some(c)
+        (c != '~' && c != pattern::COPY && !c.is_whitespace()).then_some(c)
     };
     let mut out = Vec::new();
     let pieces = pattern.iter().enumerate().filter(|&(_, &c)| c == '~');
@@ -6330,27 +6330,43 @@ mod tests {
             assert_eq!(a.cells[0].as_deref(), Some("रु~"));
         }
 
-        // Doubled forms (`p~ p~` with a single stem piece) cycle `stems` and
-        // rewrite BOTH `~` occurrences to `%~ %~`.
-        let mut doubled = vec![
-            Analyzed {
-                lemma: "~".into(),
-                stems: vec!["pa".into()],
-                cells: vec![Some("p~ p~".into())],
-            },
-            Analyzed {
-                lemma: "~".into(),
-                stems: vec!["ta".into()],
-                cells: vec![Some("t~".into())],
-            },
-            Analyzed {
-                lemma: "~".into(),
-                stems: vec!["ka".into()],
-                cells: vec![Some("k~".into())],
-            },
-        ];
+        // Doubled forms (`p~ p~` and mapped `च~ च~` with a single stem piece)
+        // cycle `stems`, treat whitespace as a word boundary, and rewrite BOTH
+        // `~` occurrences to `%~ %~`.
+        let mut doubled: Vec<Analyzed> = ["pa", "ta", "ka", "ma", "na"]
+            .into_iter()
+            .enumerate()
+            .map(|(i, st)| {
+                let first = st.chars().next().unwrap();
+                let pat = if i == 0 {
+                    format!("{first}~ {first}~")
+                } else {
+                    format!("{first}~")
+                };
+                Analyzed {
+                    lemma: "~".into(),
+                    stems: vec![st.into()],
+                    cells: vec![Some(pat)],
+                }
+            })
+            .chain(
+                ["कण", "कम", "कर", "कल", "कष"]
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, st)| Analyzed {
+                        lemma: "~".into(),
+                        stems: vec![st.into()],
+                        cells: vec![Some(if i == 0 {
+                            "च~ च~".into()
+                        } else {
+                            "च~".into()
+                        })],
+                    }),
+            )
+            .collect();
         reduplicate(&mut doubled, 1);
         assert_eq!(doubled[0].cells[0].as_deref(), Some("%~ %~"));
+        assert_eq!(doubled[5].cells[0].as_deref(), Some("%~ %~"));
 
         // A single multi-piece word cannot satisfy `Copying::usual`'s distinct-
         // word threshold (`MIN_WORDS`) to unlock mapped copies.
