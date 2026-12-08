@@ -945,7 +945,13 @@ fn learn_all<'r, 's>(
             }
         }
     }
-    heads::select(orthography, infer_spelling, rows, &mut learned)?;
+    heads::select(
+        orthography,
+        infer_spelling,
+        rows,
+        &copy_promoted,
+        &mut learned,
+    )?;
     Ok(learned)
 }
 

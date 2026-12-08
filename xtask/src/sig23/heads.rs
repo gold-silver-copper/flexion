@@ -93,6 +93,7 @@ pub(super) fn select(
     orth: flexion::Orthography<'_>,
     infer: Option<&script::Spelling>,
     rows: &[&Row],
+    copy_promoted: &BTreeSet<&str>,
     learned: &mut BTreeMap<&str, Learned<'_>>,
 ) -> Result<(), String> {
     let mut evidence = BTreeMap::<(&str, Policy), Evidence>::new();
@@ -109,14 +110,19 @@ pub(super) fn select(
         });
         let orth = inventory.as_ref().map_or(orth, script::Script::orthography);
         let policies = inventories(orth, &fit);
-        for (&part, _) in learned.iter().filter(|(_, m)| !m.factored_primary) {
+        if policies.values().all(BTreeSet::is_empty) {
+            continue;
+        }
+        for (&part, _) in learned
+            .iter()
+            .filter(|&(&p, m)| !m.factored_primary && !copy_promoted.contains(p))
+        {
+            // Score every held-out lemma (including hyphenated/multi-word
+            // compounds whose components `Grammar::table` inflects recursively)
+            // so no losing lemma can be masked by a whole-word suffix filter.
             let mut probes = BTreeMap::<&str, Vec<&Row>>::new();
             for r in held.iter().filter(|r| r.bundle.part == part) {
-                if splits(&orth.key(&orth.read(&r.lemma).letters))
-                    .any(|(_, h)| policies.values().any(|n| n.contains(h)))
-                {
-                    probes.entry(&r.lemma).or_default().push(r);
-                }
+                probes.entry(&r.lemma).or_default().push(r);
             }
             let train: Vec<_> = fit
                 .iter()
@@ -136,6 +142,7 @@ pub(super) fn select(
                         .collect();
                     (lemma, score(&out.grammar, lemma, &rs), rs)
                 })
+                .filter(|(_, _, rs)| !rs.is_empty())
                 .collect();
             let original = out.grammar.heads.clone();
             for (&policy, names) in &policies {
@@ -156,7 +163,7 @@ pub(super) fn select(
     }
     let full = inventories(orth, rows);
     for (&part, model) in learned {
-        if model.factored_primary {
+        if model.factored_primary || copy_promoted.contains(part) {
             continue;
         }
         let mut best = None;
@@ -238,5 +245,126 @@ mod tests {
         assert_eq!(g.heads.words.as_ref(), &["listed", "zebra"]);
         apply(g, Policy::Simplex, &names);
         assert_eq!(g.heads.words.as_ref(), &["listed", "unlisted", "zebra"]);
+    }
+
+    #[test]
+    fn select_skips_copy_promoted_and_scores_joined_compound_losses() {
+        let orth = flexion::Orthography::default();
+        // Regular `-en` nouns covering four final bigrams (`-nd`, `-ov`, `-lt`,
+        // `-as`), plus space-joined compounds so `Grammar` learns the
+        // `Compound::First` (` `) pattern.
+        let mut owned = Vec::new();
+        for (idx, stem) in [
+            "mand", "sand", "tand", "vand", "band", "hand", "stov", "grov", "plov", "trov", "hrov",
+            "drov", "telt", "felt", "belt", "selt", "melt", "kelt", "glas", "klas", "blas", "plas",
+            "flas", "tras",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let tail = format!("p{}", char::from(b'a' + (idx as u8)));
+            owned.push(mk_row(stem, "N;NOM(SG)", stem));
+            owned.push(mk_row(stem, "N;NOM(PL)", &format!("{stem}en")));
+            owned.push(mk_row(
+                &format!("{stem} {tail}"),
+                "N;NOM(SG)",
+                &format!("{stem} {tail}"),
+            ));
+            owned.push(mk_row(
+                &format!("{stem} {tail}"),
+                "N;NOM(PL)",
+                &format!("{stem}en {tail}"),
+            ));
+        }
+        // Distinct irregular listed heads (each with its own irregular plural),
+        // each with one compound so `learn_flat` keeps the heads listed on both
+        // fold and full fits while `Policy::Listed` fixes held-out compounds.
+        for (head, head_pl, comp, comp_pl) in [
+            ("land", "lond", "sommerland", "sommerlond"),
+            ("skov", "skuv", "vinterskov", "vinterskuv"),
+            ("holt", "hult", "morgenholt", "morgenhult"),
+            ("gras", "grus", "aftengras", "aftengrus"),
+        ] {
+            owned.push(mk_row(head, "N;NOM(SG)", head));
+            owned.push(mk_row(head, "N;NOM(PL)", head_pl));
+            owned.push(mk_row(comp, "N;NOM(SG)", comp));
+            owned.push(mk_row(comp, "N;NOM(PL)", comp_pl));
+        }
+        let refs: Vec<&Row> = owned.iter().collect();
+
+        // 1. Positive control: without conflicting hyphenated compounds and
+        // without `copy_promoted`, `Policy::Listed` wins and adds heads.
+        let (cells0, out0) = learn_flat(orth, "N", &refs, false).expect("learn flat 0");
+        let before0 = out0.grammar.heads.words.clone();
+        let mut learned0 = BTreeMap::from([(
+            "N",
+            Learned {
+                cells: cells0,
+                grammar: out0.grammar,
+                laws: out0.laws,
+                factored: None,
+                factored_primary: false,
+                factored_gate: None,
+                flat_is_fit: false,
+            },
+        )]);
+        let empty = BTreeSet::new();
+        select(orth, None, &refs, &empty, &mut learned0).expect("select positive");
+        assert!(
+            learned0.get("N").expect("N").grammar.heads.words.len() > before0.len(),
+            "positive control must promote at least one listed head"
+        );
+
+        // 2. Copy-promoted POS is skipped cleanly without mutating `heads.words`.
+        let (cells, out) = learn_flat(orth, "N", &refs, false).expect("learn flat");
+        let before_heads = out.grammar.heads.words.clone();
+        let mut learned = BTreeMap::from([(
+            "N",
+            Learned {
+                cells,
+                grammar: out.grammar,
+                laws: out.laws,
+                factored: None,
+                factored_primary: false,
+                factored_gate: None,
+                flat_is_fit: false,
+            },
+        )]);
+        let promoted = BTreeSet::from(["N"]);
+        select(orth, None, &refs, &promoted, &mut learned).expect("select skipped");
+        assert_eq!(
+            learned.get("N").expect("N").grammar.heads.words,
+            before_heads
+        );
+
+        // 3. Adding space-joined compounds whose first member disagrees with
+        // the listed heads must prevent promotion (scored across all held-out lemmas).
+        for (bad, tail) in [
+            ("nordland", "qa"),
+            ("sydskov", "qb"),
+            ("vestholt", "qc"),
+            ("ostgras", "qd"),
+        ] {
+            let lemma = format!("{bad} {tail}");
+            owned.push(mk_row(&lemma, "N;NOM(SG)", &lemma));
+            owned.push(mk_row(&lemma, "N;NOM(PL)", &format!("{bad}en {tail}")));
+        }
+        let refs2: Vec<&Row> = owned.iter().collect();
+        let (cells2, out2) = learn_flat(orth, "N", &refs2, false).expect("learn flat 2");
+        let before2 = out2.grammar.heads.words.clone();
+        let mut learned2 = BTreeMap::from([(
+            "N",
+            Learned {
+                cells: cells2,
+                grammar: out2.grammar,
+                laws: out2.laws,
+                factored: None,
+                factored_primary: false,
+                factored_gate: None,
+                flat_is_fit: false,
+            },
+        )]);
+        select(orth, None, &refs2, &empty, &mut learned2).expect("select guarded");
+        assert_eq!(learned2.get("N").expect("N").grammar.heads.words, before2);
     }
 }
