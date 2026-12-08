@@ -434,14 +434,12 @@ fn load(lang: &Language) -> Result<Vec<PosData>, String> {
 }
 
 /// The cache's sidecar of the editors' analyses
-/// (`~/.cache/flexion/grammar/<lang>.editors.json`): per part of speech,
-/// `(source, order, editors)` of each lexeme, matched to the cache's by
-/// source and order. Written by `extract --editors`, so the analyses come
+/// (`~/.cache/flexion/grammar/v2/<cache-stem>.editors.json`): per part of
+/// speech, `(source, order, editors)` of each lexeme, matched to the cache's
+/// by source and order. Written by `extract --editors`, so the analyses come
 /// to a cache without rewriting it.
 fn editors_file(lang: &Language) -> PathBuf {
-    home()
-        .join(".cache/flexion/grammar")
-        .join(format!("{}.editors.json", lang.name))
+    cache(lang).with_extension("editors.json")
 }
 
 /// What `try` does besides learning on nine tenths and scoring the tenth.
@@ -2364,19 +2362,35 @@ mod tests {
     #[test]
     fn cache_path_versions_all_languages_and_tags_case_pair_overrides() {
         let mut tr_lang = flexion_configs::turkish::language();
+        let en_lang = flexion_configs::english::language();
+        let grc_lang = flexion_configs::ancient_greek::language();
         let tr = super::cache(&tr_lang);
-        let en = super::cache(&flexion_configs::english::language());
-        let grc = super::cache(&flexion_configs::ancient_greek::language());
+        let en = super::cache(&en_lang);
+        let grc = super::cache(&grc_lang);
         assert!(en.ends_with(".cache/flexion/grammar/v2/english.json"));
         assert!(grc.ends_with(".cache/flexion/grammar/v2/ancient-greek.json"));
         assert!(tr.ends_with(".cache/flexion/grammar/v2/turkish-130_69-49_131.json"));
-        // Legacy unversioned caches under `grammar/<lang>.json` are never loaded.
-        assert!(!en.ends_with(".cache/flexion/grammar/english.json"));
-        assert!(!grc.ends_with(".cache/flexion/grammar/ancient-greek.json"));
-        // Changing a case pair changes the cache path.
+        // Sidecars inherit both `v2/` and the case-pair tag.
+        assert!(
+            super::editors_file(&en_lang)
+                .ends_with(".cache/flexion/grammar/v2/english.editors.json")
+        );
+        assert!(
+            super::editors_file(&tr_lang)
+                .ends_with(".cache/flexion/grammar/v2/turkish-130_69-49_131.editors.json")
+        );
+        // Changing a case pair changes both cache and sidecar paths.
         tr_lang.spelling.case = Some(&[('İ', 'i')]);
         let tr_alt = super::cache(&tr_lang);
         assert!(tr_alt.ends_with(".cache/flexion/grammar/v2/turkish-130_69.json"));
+        assert!(
+            super::editors_file(&tr_lang)
+                .ends_with(".cache/flexion/grammar/v2/turkish-130_69.editors.json")
+        );
         assert_ne!(tr, tr_alt);
+        assert_ne!(
+            super::editors_file(&flexion_configs::turkish::language()),
+            super::editors_file(&tr_lang)
+        );
     }
 }

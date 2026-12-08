@@ -364,12 +364,17 @@ impl Orthography<'_> {
     /// `word` without the [`Orthography::initial`] marks written behind a
     /// consonant of it.
     pub fn initial_only(&self, word: &str) -> String {
-        if self.initial.is_empty() || !word.nfd().any(|c| self.initial.contains(c)) {
-            return nfc(word);
+        let composed = nfc(word);
+        if self.initial.is_empty() || !composed.nfd().any(|c| self.initial.contains(c)) {
+            return composed;
         }
-        let (mut letters, mut consonant) = (0, false);
-        let mut out = String::with_capacity(word.len());
-        for c in word.nfd() {
+        let is_v = |ch: char| match self.case {
+            Some(_) => self.is_vowel(self.lower_char(ch)),
+            None => self.is_vowel(ch) || self.is_vowel(lower(ch)),
+        };
+        let (mut letters, mut consonant) = (0usize, false);
+        let mut out = String::with_capacity(composed.len());
+        for c in composed.chars() {
             if unicode_normalization::char::is_combining_mark(c) {
                 if !(self.initial.contains(c) && consonant && letters > 1) {
                     out.push(c);
@@ -378,15 +383,21 @@ impl Orthography<'_> {
             }
             if c.is_alphabetic() {
                 letters += 1;
-                let is_vowel = match self.case {
-                    Some(_) => self.is_vowel(self.lower_char(c)),
-                    None => self.is_vowel(c) || self.is_vowel(lower(c)),
+                let has_override = self.case.is_some_and(|p| p.iter().any(|&(up, _)| up == c));
+                let vowel = if has_override {
+                    is_v(c)
+                } else {
+                    is_v(c) || is_v(c.nfd().next().unwrap_or(c))
                 };
-                consonant |= !is_vowel;
+                consonant |= !vowel;
             } else {
                 (letters, consonant) = (0, false);
             }
-            out.push(c);
+            if consonant && letters > 1 {
+                out.extend(c.nfd().filter(|m| !self.initial.contains(*m)));
+            } else {
+                out.push(c);
+            }
         }
         out.nfc().collect()
     }
@@ -717,6 +728,17 @@ mod tests {
         assert_eq!(greek.read("ᾰ\u{313}").letters, "ἀ");
         assert_eq!(greek.read("Ᾰ\u{313}").letters, "ἀ");
         assert_eq!(greek.key(&greek.read("Ᾰ\u{313}").letters), "α");
+        // Recension::normalize matches read_with on uppercase/lowercase `Ᾰ\u{313}` / `ᾰ\u{313}`.
+        let rec = Recension {
+            name: "grc",
+            orthography: greek,
+            to_surface: sound_law::Program::from_rules(&[]),
+            from_surface: sound_law::Program::from_rules(&[]),
+            abbreviations: &[],
+            overrides: &[],
+        };
+        assert_eq!(rec.normalize("Ᾰ\u{313}"), vec!["ἀ"]);
+        assert_eq!(rec.normalize("ᾰ\u{313}"), vec!["ἀ"]);
         // Whole-string Unicode lowercasing keeps final sigma and multi-scalar `İ`.
         assert_eq!(greek.lowercase_str("ΛΟΓΟΣ"), "λογος");
         assert_eq!(greek.read("ΛΟΓΟΣ").letters, "λογος");
@@ -729,14 +751,17 @@ mod tests {
         };
         assert_eq!(greek_cased.initial_only("Αἰ"), "Αἰ");
         assert_eq!(greek_cased.initial_only("Κἰ"), "Κι");
-        // When case overrides map `I` to a non-vowel `ı`, `initial_only` honors
-        // the override instead of Unicode's default `I` -> `i`.
-        let override_non_vowel = Orthography {
-            case: Some(&[('I', 'ı')]),
+        // Case overrides apply to precomposed/decomposed NFC capitals before mark
+        // stripping: `İ` -> `i` (vowel) retains U+0313 in both NFC and NFD, while
+        // dotless `I` -> `ı` (non-vowel here) drops U+0313.
+        let override_tr = Orthography {
+            case: Some(&[('İ', 'i'), ('I', 'ı')]),
             vowels: "i",
             initial: "\u{313}",
             ..Orthography::default()
         };
-        assert_eq!(override_non_vowel.initial_only("Ii\u{313}"), "Ii");
+        assert_eq!(override_tr.initial_only("İi\u{313}"), "İi\u{313}");
+        assert_eq!(override_tr.initial_only("I\u{307}i\u{313}"), "İi\u{313}");
+        assert_eq!(override_tr.initial_only("Ii\u{313}"), "Ii");
     }
 }
