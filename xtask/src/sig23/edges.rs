@@ -61,20 +61,33 @@ impl CellRules {
     }
 }
 
+/// Per-(edge, part) 5-fold CV records: `deltas` are gains over the fold's
+/// deployed `answer_b`, while `flat_deltas` are gains of `edge` (with flat
+/// fallback) over the fold's pure flat grammar — matching the baseline used by
+/// `heads::select`.
+#[derive(Default)]
+struct PartScore {
+    deltas: Vec<i64>,
+    flat_deltas: Vec<i64>,
+}
+
 /// Select one direction for the dataset. A POS alone may look persuasive
 /// on rows from just a few large paradigms. Require a net corpus-wide win
 /// on every lemma fold *before* retaining the grammar on parts where it won every fold.
 #[derive(Default)]
-pub(super) struct Trials<'a>(BTreeMap<Edge, BTreeMap<&'a str, Vec<i64>>>);
+pub(super) struct Trials<'a>(BTreeMap<Edge, BTreeMap<&'a str, PartScore>>);
 
 impl<'a> Trials<'a> {
     /// Score both edge orientations on `held` using the exact deployed policy
     /// of `answer_b`: an edge answer overrides `base_answers[i]`, while an edge
     /// abstention (e.g. on an unseen bundle) falls back to `base_answers[i]`.
+    /// Also records gains relative to `flat_answers` so parts with an installed
+    /// head policy compare held-out accuracy on the exact same flat baseline.
     pub(super) fn score(
         &mut self,
         part: &'a str,
         base_answers: &[Option<String>],
+        flat_answers: &[Option<String>],
         fit: &[&Row],
         held: &[&Row],
     ) {
@@ -83,27 +96,31 @@ impl<'a> Trials<'a> {
             .zip(held)
             .filter(|(a, r)| super::right(a.as_deref(), &r.form))
             .count();
+        let flat_before = flat_answers
+            .iter()
+            .zip(held)
+            .filter(|(a, r)| super::right(a.as_deref(), &r.form))
+            .count();
         for edge in [Edge::Suffix, Edge::Prefix] {
             let rules = CellRules::learn(edge, fit);
-            let after = base_answers
-                .iter()
-                .zip(held)
-                .filter(|(base, r)| {
-                    let ans = rules
-                        .predict(&r.bundle, &r.lemma)
-                        .or_else(|| (*base).clone());
-                    super::right(ans.as_deref(), &r.form)
-                })
-                .count();
+            let mut after = 0usize;
+            let mut flat_after = 0usize;
+            for ((base, flat), r) in base_answers.iter().zip(flat_answers).zip(held) {
+                let pred = rules.predict(&r.bundle, &r.lemma);
+                let with_base = pred.as_deref().or(base.as_deref());
+                let with_flat = pred.as_deref().or(flat.as_deref());
+                after += usize::from(super::right(with_base, &r.form));
+                flat_after += usize::from(super::right(with_flat, &r.form));
+            }
             let delta = i64::try_from(after)
                 .unwrap_or(i64::MAX)
                 .saturating_sub(i64::try_from(before).unwrap_or(i64::MAX));
-            self.0
-                .entry(edge)
-                .or_default()
-                .entry(part)
-                .or_default()
-                .push(delta);
+            let flat_delta = i64::try_from(flat_after)
+                .unwrap_or(i64::MAX)
+                .saturating_sub(i64::try_from(flat_before).unwrap_or(i64::MAX));
+            let entry = self.0.entry(edge).or_default().entry(part).or_default();
+            entry.deltas.push(delta);
+            entry.flat_deltas.push(flat_delta);
         }
     }
 
@@ -121,7 +138,7 @@ impl<'a> Trials<'a> {
             self.0
                 .get(&edge)
                 .and_then(|p| p.get(part))
-                .is_none_or(|gs| gs.iter().all(|&g| g > 0))
+                .is_none_or(|s| s.deltas.iter().all(|&g| g > 0))
         })
     }
 
@@ -133,8 +150,8 @@ impl<'a> Trials<'a> {
             .iter()
             .filter_map(|(&edge, parts)| {
                 let mut folds = [0i64; 5];
-                for gains in parts.values().filter(|g| g.len() == 5) {
-                    for (total, &gain) in folds.iter_mut().zip(gains) {
+                for s in parts.values().filter(|s| s.deltas.len() == 5) {
+                    for (total, &gain) in folds.iter_mut().zip(&s.deltas) {
                         *total = total.saturating_add(gain);
                     }
                 }
@@ -153,14 +170,28 @@ impl<'a> Trials<'a> {
         self.0
             .get(&edge)
             .and_then(|p| p.get(part))
-            .is_some_and(|g| g.len() == 5 && g.iter().all(|&d| d > 0))
+            .is_some_and(|s| s.deltas.len() == 5 && s.deltas.iter().all(|&d| d > 0))
     }
 
-    pub(super) fn total_gain(&self, edge: Edge, part: &str) -> i64 {
-        self.0
-            .get(&edge)
-            .and_then(|p| p.get(part))
-            .map_or(0, |g| g.iter().copied().fold(0i64, i64::saturating_add))
+    /// Whether `edge` should be installed on `part`, given an optional 5-fold
+    /// flat-baseline gain for an already-selected head policy. Because both
+    /// `flat_deltas` and `head_gain` are measured relative to the same 5-fold
+    /// flat grammar, `edge_flat_gain > head_gain` holds iff `edge + flat`
+    /// achieved strictly more held-out exact matches than `flat + head`.
+    pub(super) fn beats_head(&self, edge: Edge, part: &str, head_gain: Option<i64>) -> bool {
+        if !self.applies(edge, part) {
+            return false;
+        }
+        let Some(head_gain) = head_gain else {
+            return true;
+        };
+        let edge_flat_gain = self.0.get(&edge).and_then(|p| p.get(part)).map_or(0, |s| {
+            s.flat_deltas
+                .iter()
+                .copied()
+                .fold(0i64, i64::saturating_add)
+        });
+        edge_flat_gain > head_gain
     }
 }
 
@@ -168,18 +199,25 @@ impl<'a> Trials<'a> {
 mod tests {
     use super::*;
 
+    fn score_with(deltas: Vec<i64>, flat_deltas: Vec<i64>) -> PartScore {
+        PartScore {
+            deltas,
+            flat_deltas,
+        }
+    }
+
     #[test]
     fn promotion_needs_a_win_in_each_complete_fold() {
         let mut trials = Trials::default();
         let parts = trials.0.entry(Edge::Prefix).or_default();
-        parts.insert("V", vec![5, 5, 5, 5, 1]);
-        parts.insert("N", vec![-1; 5]);
-        parts.insert("ADJ", vec![1]);
+        parts.insert("V", score_with(vec![5, 5, 5, 5, 1], vec![5, 5, 5, 5, 1]));
+        parts.insert("N", score_with(vec![-1; 5], vec![-1; 5]));
+        parts.insert("ADJ", score_with(vec![1], vec![1]));
         assert_eq!(trials.winner(), None); // One tied corpus fold.
         let parts = trials.0.entry(Edge::Prefix).or_default();
-        parts.insert("V", vec![10; 5]);
-        parts.insert("MIXED", vec![-4, -4, -4, -4, 0]);
-        parts.insert("TIED", vec![0; 5]);
+        parts.insert("V", score_with(vec![10; 5], vec![10; 5]));
+        parts.insert("MIXED", score_with(vec![-4, -4, -4, -4, 0], vec![-4; 5]));
+        parts.insert("TIED", score_with(vec![0; 5], vec![0; 5]));
         assert_eq!(trials.winner(), Some(Edge::Prefix));
         assert!(trials.applies(Edge::Prefix, "V"));
         assert!(!trials.applies(Edge::Prefix, "N"));
@@ -191,8 +229,34 @@ mod tests {
             .0
             .entry(Edge::Suffix)
             .or_default()
-            .insert("N", vec![-1; 5]);
+            .insert("N", score_with(vec![-1; 5], vec![-1; 5]));
         assert!(!trials.any_positive_on("N"));
+    }
+
+    #[test]
+    fn edge_vs_head_compares_flat_baseline_gains_not_factored_deltas() {
+        let mut trials = Trials::default();
+        // Fold factored scored 60, edge+flat scored 68 (delta +8/fold = +40),
+        // flat scored 70 (flat_delta -2/fold = -10), flat+head scored 76
+        // (head_gain +6/fold = +30). Even though edge's factored delta (+40)
+        // exceeds head_gain (+30), flat+head beats edge+flat (76 vs 68/fold),
+        // so head must be retained.
+        trials
+            .0
+            .entry(Edge::Suffix)
+            .or_default()
+            .insert("N", score_with(vec![8; 5], vec![-2; 5]));
+        assert!(trials.beats_head(Edge::Suffix, "N", None));
+        assert!(!trials.beats_head(Edge::Suffix, "N", Some(30)));
+        // When edge+flat beats flat by +6/fold (+30 total): tie keeps head,
+        // strictly stronger edge (+31 vs +30) wins.
+        trials
+            .0
+            .entry(Edge::Suffix)
+            .or_default()
+            .insert("ADJ", score_with(vec![8; 5], vec![6; 5]));
+        assert!(!trials.beats_head(Edge::Suffix, "ADJ", Some(30)));
+        assert!(trials.beats_head(Edge::Suffix, "ADJ", Some(29)));
     }
 
     #[test]
@@ -215,9 +279,12 @@ mod tests {
         let fit: Vec<&Row> = fit_owned.iter().collect();
         let held: Vec<&Row> = held_owned.iter().collect();
         let base_answers = vec![Some("satax".to_string()), Some("satar".to_string())];
+        let flat_answers = vec![Some("satax".to_string()), None];
         let mut trials = Trials::default();
-        trials.score("V", &base_answers, &fit, &held);
-        assert_eq!(trials.total_gain(Edge::Suffix, "V"), 1);
+        trials.score("V", &base_answers, &flat_answers, &fit, &held);
+        let rec = &trials.0[&Edge::Suffix]["V"];
+        assert_eq!(rec.deltas, vec![1]);
+        assert_eq!(rec.flat_deltas, vec![1]);
     }
 
     #[test]

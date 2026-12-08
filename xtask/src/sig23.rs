@@ -623,8 +623,10 @@ fn learn_all<'r, 's>(
     learn_all_with(orthography, infer_spelling, rows, 1)
 }
 
-/// Nested entry point used by `--combine`, whose outer holdout already excluded
-/// `hash(lemma) % 5 == 0`; shifts inner CV folds by `/ 5`.
+/// Nested entry point used by `--combine`. `combine::split` holds out lemmas
+/// whose normalized W key satisfies `hash(key) % 5 == 0`, which leaves inner
+/// fold 0 empty for lemmas equal to their W key; dividing the inner lemma hash
+/// by 5 shifts inner CV to a separate quotient digit.
 fn learn_all_nested<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer_spelling: Option<&script::Spelling>,
@@ -798,7 +800,7 @@ fn learn_all_with<'r, 's>(
                         .count();
                     (ans, ok)
                 };
-                edge_trials.score(part, &s_ans, &fit, &held);
+                edge_trials.score(part, &s_ans, &s_ans, &fit, &held);
                 fold_scores.push((b_ok, s_ok));
             }
             if promote_seeded_cv(&fold_scores, 5)
@@ -896,7 +898,23 @@ fn learn_all_with<'r, 's>(
                 .zip(&held)
                 .filter(|(a, r)| right(a.as_deref(), &r.form))
                 .count();
-            edge_trials.score(part, &base_answers, &fit, &held);
+            let flat_only = if let Some(target) = scoring.get_mut(part)
+                && target.factored.is_some()
+            {
+                let orig_factored = target.factored.take();
+                let orig_primary = target.factored_primary;
+                target.factored_primary = false;
+                let answers = answer_b(&scoring, &queries);
+                if let Some(target) = scoring.get_mut(part) {
+                    target.factored = orig_factored;
+                    target.factored_primary = orig_primary;
+                }
+                Some(answers)
+            } else {
+                None
+            };
+            let flat_answers = flat_only.as_deref().unwrap_or(&base_answers);
+            edge_trials.score(part, &base_answers, flat_answers, &fit, &held);
             let mut dropped = Vec::new();
             for mode in &active_modes {
                 let count = if let Some(grammar) = fold_candidates.get(mode) {
@@ -980,9 +998,8 @@ fn learn_all_with<'r, 's>(
     )?;
     if let Some(edge) = edge_trials.winner() {
         for (&part, model) in &mut learned {
-            let head_gain = head_gains.get(part).copied().unwrap_or(0);
-            if edge_trials.applies(edge, part)
-                && edge_trials.total_gain(edge, part) > head_gain
+            let head_gain = head_gains.get(part).copied();
+            if edge_trials.beats_head(edge, part, head_gain)
                 && let Some(rs) = parts.get(part)
             {
                 println!("  {part}: aligned {edge:?}");

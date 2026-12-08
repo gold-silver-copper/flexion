@@ -79,8 +79,9 @@ fn held_out<'r>(
         .as_ref()
         .map_or(orthography, script::Script::orthography);
     let infer_spelling = spelling.vowels.is_empty().then_some(&spelling);
-    // `kept` already excluded `hash(lemma) % 5 == 0`; shift inner CV folds by
-    // `/ 5` so fold 0 is never emptied inside `--combine`.
+    // `split` holds out lemmas whose normalized W key has `hash(key) % 5 == 0`,
+    // which leaves inner fold 0 empty when lemmas equal their W key; dividing
+    // the inner lemma hash by 5 shifts inner CV to a separate quotient digit.
     let b_held = answer_b(
         &learn_all_nested(kept_orth, infer_spelling, &kept)?,
         &held_in,
@@ -247,6 +248,66 @@ mod tests {
         assert_eq!(b.last(), Some(&None), "B' learned no verb");
         let mapped: Vec<bool> = w.iter().map(Option::is_some).collect();
         assert_eq!(mapped, [vec![true; nh], vec![false]].concat());
+        Ok(())
+    }
+
+    #[test]
+    fn nested_split_populates_all_five_inner_folds_for_w_key_lemmas() -> Result<(), String> {
+        let latin = flexion_configs::by_name("latin").ok_or("no latin")?;
+        let s = script::Script::new(&latin.spelling);
+        let o = s.orthography();
+        let mut train = Vec::new();
+        let alphabet: [char; 8] = ['b', 'c', 'd', 'f', 'g', 'h', 'k', 'l'];
+        let rules = [('p', "pka"), ('m', "mto"), ('r', "rsu"), ('n', "nfe")];
+        for i in 0..240usize {
+            // Lowercase ASCII lemmas without Latin i/j or u/v folding equal
+            // their normalized W keys. An infix inserted after the initial
+            // consonant (conditioned on it) cannot be expressed as an outer
+            // prefix/suffix by flat induction, while `Edge::Prefix` aligns and
+            // learns it directly from the word start.
+            let a = alphabet[i % 8];
+            let b = alphabet[(i / 8) % 8];
+            let c = alphabet[(i / 64) % 8];
+            let (init, rep) = rules[i % rules.len()];
+            let rest = format!("a{a}e{b}o{c}");
+            let lemma = format!("{init}{rest}");
+            assert_eq!(wiktionary::key_of(&o, &lemma), lemma);
+            let pst = format!("{rep}{rest}");
+            for (raw, f) in [("V;PRS", lemma.clone()), ("V;PST", pst)] {
+                train.push(Row {
+                    lemma: lemma.clone(),
+                    raw: raw.into(),
+                    bundle: super::super::bundle(raw).map_err(|e| e.to_string())?,
+                    form: f,
+                });
+            }
+        }
+        let (kept, _held) = split(&o, &train);
+        let count_folds = |div: u64| {
+            let mut counts = [0usize; 5];
+            for r in &kept {
+                let f = usize::try_from((flexion_learn::eval::hash(&r.lemma) / div) % 5)
+                    .unwrap_or_default();
+                counts[f] += 1;
+            }
+            counts
+        };
+        let unshifted = count_folds(1);
+        assert_eq!(
+            unshifted[0], 0,
+            "outer split empties unshifted inner fold 0"
+        );
+        let shifted = count_folds(5);
+        assert!(
+            shifted.iter().all(|&c| c >= 20),
+            "shifted inner folds should all be populated: {shifted:?}"
+        );
+        // End-to-end: unshifted `learn_all` cannot run all 5 CV folds on `kept`
+        // (fold 0 is empty), whereas `learn_all_nested` completes all 5 folds.
+        let flat = super::super::learn_all(o, None, &kept)?;
+        let nested = learn_all_nested(o, None, &kept)?;
+        assert!(flat["V"].edges.is_none());
+        assert!(nested["V"].edges.is_some());
         Ok(())
     }
 }
