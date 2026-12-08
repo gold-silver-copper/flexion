@@ -13,6 +13,7 @@
 //! [`combine`]).
 
 mod combine;
+mod heads;
 mod wiktionary;
 
 use flexion_learn::baseline::Baseline;
@@ -944,6 +945,13 @@ fn learn_all<'r, 's>(
             }
         }
     }
+    heads::select(
+        orthography,
+        infer_spelling,
+        rows,
+        &copy_promoted,
+        &mut learned,
+    )?;
     Ok(learned)
 }
 
