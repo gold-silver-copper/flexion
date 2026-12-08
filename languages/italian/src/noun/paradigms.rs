@@ -91,23 +91,23 @@ macro_rules! feature {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `mano`: 16,662 words.
+    /// Like `mano`: 16,641 words.
     Mano,
-    /// Like `mercatanzia`: 15,714 words.
+    /// Like `mercatanzia`: 15,708 words.
     Mercatanzia,
-    /// Like `lume`: 13,500 words.
+    /// Like `lume`: 13,481 words.
     Lume,
-    /// Like `autorità`: 7,302 words.
+    /// Like `autorità`: 7,295 words.
     Autorità,
-    /// Like `testimonio`: 3,702 words.
+    /// Like `testimonio`: 3,698 words.
     Testimonio,
-    /// Like `programma`: 2,284 words.
+    /// Like `programma`: 2,282 words.
     Programma,
-    /// Like `mosca`: 1,324 words.
+    /// Like `mosca`: 1,323 words.
     Mosca,
-    /// Like `banco`: 748 words.
+    /// Like `banco`: 746 words.
     Banco,
-    /// Like `traccia`: 291 words.
+    /// Like `traccia`: 290 words.
     Traccia,
     /// Like `capolista`: 86 words.
     Capolista,
@@ -117,7 +117,7 @@ pub enum Declension {
     Mezzaluna,
     /// Like `spoiler`: 32 words.
     Spoiler,
-    /// Like `braccio`: 21 words.
+    /// Like `braccio`: 22 words.
     Braccio,
     /// Like `caposaldo`: 14 words.
     Caposaldo,
@@ -139,13 +139,15 @@ pub enum Declension {
     Capsa,
     /// Like `capocarceriere`: 3 words.
     Capocarceriere,
+    /// Like `vetrofusione`: 3 words.
+    Vetrofusione,
     /// Like `doppiosenso`: 3 words.
     Doppiosenso,
 }
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 25] = [
+    pub const ALL: [Declension; 26] = [
         Declension::Mano,
         Declension::Mercatanzia,
         Declension::Lume,
@@ -170,6 +172,7 @@ impl Declension {
         Declension::Heroon,
         Declension::Capsa,
         Declension::Capocarceriere,
+        Declension::Vetrofusione,
         Declension::Doppiosenso,
     ];
 
@@ -188,41 +191,41 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 25] = [
-    // Mano: 16,662 words (zero, sabato, peso, centavo, libero, euro).
-    declension!("mano", 16662, "~o", [noun_gender: Masculine];
+pub(super) static DECLENSIONS: [Paradigm<'static>; 26] = [
+    // Mano: 16,641 words (zero, sabato, peso, centavo, libero, euro).
+    declension!("mano", 16641, "~o", [noun_gender: Masculine];
     noun: "~o", "~i";
     ),
-    // Mercatanzia: 15,714 words (aquila, acicula, aria, arietta, guerra, acacia).
-    declension!("mercatanzia", 15714, "~a", [noun_gender: Feminine];
+    // Mercatanzia: 15,708 words (aquila, acicula, aria, arietta, guerra, acacia).
+    declension!("mercatanzia", 15708, "~a", [noun_gender: Feminine];
     noun: "~a", "~e";
     ),
-    // Lume: 13,500 words (abate, lente, decade, seme, are, andante). Like Mano, except in 1 cell: noun sg.
-    declension!("lume", 13500, "~e", like Mano;
+    // Lume: 13,481 words (abate, lente, decade, seme, are, andante). Like Mano, except in 1 cell: noun sg.
+    declension!("lume", 13481, "~e", like Mano;
     noun: "~e", _;
     ),
-    // Autorità: 7,302 words (fa, abaca, abracadabra, quiz, nu, robot).
-    declension!("autorità", 7302, "~";
+    // Autorità: 7,295 words (fa, abaca, abracadabra, quiz, nu, robot).
+    declension!("autorità", 7295, "~";
     noun: "~", "~";
     ),
-    // Testimonio: 3,702 words (radio, bancario, curio, scenario, pugio, sorcio). Like Mano, except in 1 cell: noun pl.
-    declension!("testimonio", 3702, "~o", [noun_gender: Masculine], like Mano;
+    // Testimonio: 3,698 words (radio, bancario, curio, scenario, pugio, sorcio). Like Mano, except in 1 cell: noun pl.
+    declension!("testimonio", 3698, "~o", [noun_gender: Masculine], like Mano;
     noun: _, "~";
     ),
-    // Programma: 2,284 words (abada, comma, plasma, miasma, papa, poeta). Like Mercatanzia.
-    declension!("programma", 2284, "~a", like Mercatanzia;
+    // Programma: 2,282 words (abada, comma, plasma, miasma, papa, poeta). Like Mercatanzia.
+    declension!("programma", 2282, "~a", like Mercatanzia;
     stem pl: "~- like programma";
     ),
-    // Mosca: 1,324 words (replica, musica, pesca, riga, vacca, fuga). Like Mercatanzia, except in 1 cell: noun pl.
-    declension!("mosca", 1324, "~a", [noun_gender: Feminine], like Mercatanzia;
+    // Mosca: 1,323 words (replica, musica, pesca, riga, vacca, fuga). Like Mercatanzia, except in 1 cell: noun pl.
+    declension!("mosca", 1323, "~a", [noun_gender: Feminine], like Mercatanzia;
     noun: _, "~he";
     ),
-    // Banco: 748 words (tago, guanaco, bongo, abaco, loco, mango). Like Mano, except in 1 cell: noun pl.
-    declension!("banco", 748, "~o", [noun_gender: Masculine], like Mano;
+    // Banco: 746 words (tago, guanaco, bongo, abaco, loco, mango). Like Mano, except in 1 cell: noun pl.
+    declension!("banco", 746, "~o", [noun_gender: Masculine], like Mano;
     noun: _, "~hi";
     ),
-    // Traccia: 291 words (faccia, pioggia, pronuncia, fascia, lancia, goccia). Like Capsa with `` after each pattern (`ia` after ~).
-    declension!("traccia", 291, "~ia", [noun_gender: Feminine], like Capsa with "", "ia" after "~";
+    // Traccia: 290 words (faccia, pioggia, pronuncia, fascia, lancia, goccia). Like Capsa with `` after each pattern (`ia` after ~).
+    declension!("traccia", 290, "~ia", [noun_gender: Feminine], like Capsa with "", "ia" after "~";
     ),
     // Capolista: 86 words (capotavola, capobranco, caporeparto, capolinea, bagnoschiuma, capogruppo). Like Mano with `~` after each pattern.
     declension!("capolista", 86, "~o~", like Mano with "~";
@@ -238,8 +241,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 25] = [
     declension!("spoiler", 32, "~", like Autorità;
     noun: _, "~s";
     ),
-    // Braccio: 21 words (uovo, labbro, braccio, centinaio, migliaio, ginocchio). Like Mano, except in 1 cell: noun pl.
-    declension!("braccio", 21, "~o", [noun_gender: Masculine], like Mano;
+    // Braccio: 22 words (uovo, labbro, braccio, centinaio, migliaio, ginocchio). Like Mano, except in 1 cell: noun pl.
+    declension!("braccio", 22, "~o", [noun_gender: Masculine], like Mano;
     noun: _, "~a";
     ),
     // Caposaldo: 14 words (altoforno, bassofondo, camposanto, caposaldo, caposcarico, collotorto). Like Mano with `~i` after each pattern (`~o` after o).
@@ -275,6 +278,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 25] = [
     ),
     // Capocarceriere: 3 words (gattomammone, capocarceriere, capotimoniere). Like Mano with `~e` after each pattern (`~i` after i).
     declension!("capocarceriere", 3, "~o~e", [noun_gender: Masculine], like Mano with "~e", "~i" after "i";
+    ),
+    // Vetrofusione: 3 words (capofficina, decanapulazione, vetrofusione). Like Capolista, except in 1 cell: noun sg.
+    declension!("vetrofusione", 3, "~~", like Capolista;
+    noun: "~~", _;
     ),
     // Doppiosenso: 3 words (doppiovetro, occhiogrosso, doppiosenso). Like Testimonio with `~i` after each pattern (`~o` after o).
     declension!("doppiosenso", 3, "~o~o", [noun_gender: Masculine], like Testimonio with "~i", "~o" after "o";

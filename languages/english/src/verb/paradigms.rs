@@ -1,8 +1,8 @@
 //! The conjugations, commonest first, each named after a word that follows it.
 //!
-//! A pattern is the form with `~` where the stem goes (`~e`, `settle`: the stem and `e`). A stem in two pieces (`~e~`, `meet`) has
+//! A pattern is the form with `~` where the stem goes (`~e`, `settle`: the stem and `e`). A stem in two pieces (`~i~e`, `write`) has
 //! letters between them that other forms may drop or change.
-//! Alternatives are separated by `|`, the usual one first. A capital (`T`, `S`)
+//! Alternatives are separated by `|`, the usual one first. A capital (`N`, `S`)
 //! is a class letter: a harmony law in `laws.rs` writes it, by the
 //! letter before it.
 
@@ -17,7 +17,7 @@ use flexion::Paradigm;
 /// (`derived`: the form comes from another cell's, see `relations.rs`; `_`,
 /// or a row left out: the form is its stem slot's, or the conjugation's it is
 /// like, or, in a conjugation like no other, derived):
-/// `verb` (inf, _3sg, past, prp, pp)
+/// `verb` (inf, 3sg, past, prp, pp)
 macro_rules! conjugation {
     ($name:literal, $words:literal, $lemma:literal $(, like $parent:ident $(as $view:ident)? $(with $affix:literal $(, $other:literal after $letters:literal)?)?)?;
      $(stem lemma: $s0:tt;)?
@@ -92,36 +92,38 @@ macro_rules! affix {
 /// like that it reads (`inf_as_pp`: one value read as another).
 const INF_AS_PP: [u16; 5] = [4, 1, 2, 3, 4];
 
+/// A view: per cell (in the cells' order), the cell of the conjugation it is
+/// like that it reads (`pp_as_inf`: one value read as another).
+const PP_AS_INF: [u16; 5] = [0, 1, 2, 3, 0];
+
 /// Every conjugation learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Conjugation {
-    /// Like `settle`: 17,011 words.
+    /// Like `settle`: 16,918 words.
     Settle,
-    /// Like `burn`: 13,713 words.
+    /// Like `burn`: 13,671 words.
     Burn,
-    /// Like `pass`: 2,046 words.
-    Pass,
-    /// Like `carry`: 1,485 words.
-    Carry,
-    /// Like `spot`: 1,471 words.
+    /// Like `spot`: 2,052 words.
     Spot,
-    /// Like `drop`: 593 words.
-    Drop,
-    /// Like `hear`: 399 words.
+    /// Like `pass`: 2,045 words.
+    Pass,
+    /// Like `carry`: 1,477 words.
+    Carry,
+    /// Like `hear`: 376 words.
     Hear,
-    /// Like `set`: 152 words.
+    /// Like `set`: 141 words.
     Set,
-    /// Like `stir`: 131 words.
+    /// Like `stir`: 130 words.
     Stir,
-    /// Like `meet`: 85 words.
-    Meet,
-    /// Like `write`: 85 words.
+    /// Like `write`: 81 words.
     Write,
     /// Like `die`: 62 words.
     Die,
+    /// Like `bleed`: 61 words.
+    Bleed,
     /// Like `bind`: 60 words.
     Bind,
-    /// Like `keep`: 57 words.
+    /// Like `keep`: 56 words.
     Keep,
     /// Like `lay`: 46 words.
     Lay,
@@ -139,42 +141,46 @@ pub enum Conjugation {
     Show,
     /// Like `wring`: 39 words.
     Wring,
+    /// Like `deal`: 28 words.
+    Deal,
     /// Like `wear`: 28 words.
     Wear,
     /// Like `sit`: 28 words.
     Sit,
-    /// Like `hold`: 26 words.
+    /// Like `hold`: 25 words.
     Hold,
+    /// Like `lose`: 25 words.
+    Lose,
     /// Like `quiz`: 24 words.
     Quiz,
+    /// Like `tell`: 23 words.
+    Tell,
     /// Like `stand`: 23 words.
     Stand,
     /// Like `draw`: 23 words.
     Draw,
-    /// Like `make`: 21 words.
-    Make,
     /// Like `backbite`: 21 words.
     Backbite,
     /// Like `spin`: 21 words.
     Spin,
+    /// Like `run`: 18 words.
+    Run,
     /// Like `give`: 18 words.
     Give,
     /// Like `mislead`: 18 words.
     Mislead,
-    /// Like `run`: 18 words.
-    Run,
-    /// Like `shoot`: 18 words.
-    Shoot,
     /// Like `think`: 17 words.
     Think,
+    /// Like `shoot`: 17 words.
+    Shoot,
     /// Like `should`: 17 words.
     Should,
-    /// Like `forbear`: 16 words.
-    Forbear,
     /// Like `unbe`: 16 words.
     Unbe,
     /// Like `overgo`: 16 words.
     Overgo,
+    /// Like `forbear`: 16 words.
+    Forbear,
     /// Like `see`: 15 words.
     See,
     /// Like `become`: 15 words.
@@ -185,34 +191,34 @@ pub enum Conjugation {
     Undo,
     /// Like `slide`: 13 words.
     Slide,
-    /// Like `deal`: 12 words.
-    Deal,
-    /// Like `weave`: 12 words.
-    Weave,
     /// Like `swim`: 12 words.
     Swim,
+    /// Like `weave`: 12 words.
+    Weave,
+    /// Like `rid`: 11 words.
+    Rid,
+    /// Like `rec`: 11 words.
+    Rec,
     /// Like `abide`: 11 words.
     Abide,
     /// Like `buy`: 11 words.
     Buy,
-    /// Like `bring`: 11 words.
-    Bring,
-    /// Like `rec`: 11 words.
-    Rec,
     /// Like `beteach`: 11 words.
     Beteach,
+    /// Like `bring`: 11 words.
+    Bring,
     /// Like `catch`: 10 words.
     Catch,
     /// Like `freeze`: 10 words.
     Freeze,
-    /// Like `hang`: 9 words.
-    Hang,
     /// Like `lie`: 9 words.
     Lie,
-    /// Like `seek`: 9 words.
-    Seek,
     /// Like `strike`: 9 words.
     Strike,
+    /// Like `hang`: 9 words.
+    Hang,
+    /// Like `seek`: 9 words.
+    Seek,
     /// Like `forget`: 8 words.
     Forget,
     /// Like `leave`: 8 words.
@@ -221,53 +227,56 @@ pub enum Conjugation {
     Overeat,
     /// Like `tread`: 8 words.
     Tread,
+    /// Like `drop`: 7 words.
+    Drop,
     /// Like `gas`: 7 words.
     Gas,
     /// Like `light`: 7 words.
     Light,
-    /// Like `win`: 6 words.
-    Win,
-    /// Like `wake`: 6 words.
-    Wake,
-    /// Like `choose`: 6 words.
-    Choose,
-    /// Like `fly`: 6 words.
-    Fly,
     /// Like `larn`: 6 words.
     Larn,
-    /// Like `lose`: 6 words.
-    Lose,
+    /// Like `wake`: 6 words.
+    Wake,
+    /// Like `fly`: 6 words.
+    Fly,
+    /// Like `win`: 6 words.
+    Win,
+    /// Like `choose`: 6 words.
+    Choose,
+    /// Like `dwell`: 5 words.
+    Dwell,
+    /// Like `flee`: 5 words.
+    Flee,
     /// Like `get`: 5 words.
     Get,
-    /// Like `flee`: 4 words.
-    Flee,
+    /// Like `drive`: 4 words.
+    Drive,
     /// Like `might`: 4 words.
     Might,
+    /// Like `braai`: 3 words.
+    Braai,
     /// Like `slay`: 3 words.
     Slay,
     /// Like `swell`: 3 words.
     Swell,
-    /// Like `braai`: 3 words.
-    Braai,
     /// Like `downstrike`: 3 words.
     Downstrike,
 }
 
 impl Conjugation {
     /// Every conjugation, in order.
-    pub const ALL: [Conjugation; 78] = [
+    pub const ALL: [Conjugation; 81] = [
         Conjugation::Settle,
         Conjugation::Burn,
+        Conjugation::Spot,
         Conjugation::Pass,
         Conjugation::Carry,
-        Conjugation::Spot,
-        Conjugation::Drop,
         Conjugation::Hear,
         Conjugation::Set,
         Conjugation::Stir,
-        Conjugation::Meet,
         Conjugation::Write,
         Conjugation::Die,
+        Conjugation::Bleed,
         Conjugation::Bind,
         Conjugation::Keep,
         Conjugation::Lay,
@@ -278,61 +287,65 @@ impl Conjugation {
         Conjugation::Cast,
         Conjugation::Show,
         Conjugation::Wring,
+        Conjugation::Deal,
         Conjugation::Wear,
         Conjugation::Sit,
         Conjugation::Hold,
+        Conjugation::Lose,
         Conjugation::Quiz,
+        Conjugation::Tell,
         Conjugation::Stand,
         Conjugation::Draw,
-        Conjugation::Make,
         Conjugation::Backbite,
         Conjugation::Spin,
+        Conjugation::Run,
         Conjugation::Give,
         Conjugation::Mislead,
-        Conjugation::Run,
-        Conjugation::Shoot,
         Conjugation::Think,
+        Conjugation::Shoot,
         Conjugation::Should,
-        Conjugation::Forbear,
         Conjugation::Unbe,
         Conjugation::Overgo,
+        Conjugation::Forbear,
         Conjugation::See,
         Conjugation::Become,
         Conjugation::Fall,
         Conjugation::Undo,
         Conjugation::Slide,
-        Conjugation::Deal,
-        Conjugation::Weave,
         Conjugation::Swim,
+        Conjugation::Weave,
+        Conjugation::Rid,
+        Conjugation::Rec,
         Conjugation::Abide,
         Conjugation::Buy,
-        Conjugation::Bring,
-        Conjugation::Rec,
         Conjugation::Beteach,
+        Conjugation::Bring,
         Conjugation::Catch,
         Conjugation::Freeze,
-        Conjugation::Hang,
         Conjugation::Lie,
-        Conjugation::Seek,
         Conjugation::Strike,
+        Conjugation::Hang,
+        Conjugation::Seek,
         Conjugation::Forget,
         Conjugation::Leave,
         Conjugation::Overeat,
         Conjugation::Tread,
+        Conjugation::Drop,
         Conjugation::Gas,
         Conjugation::Light,
-        Conjugation::Win,
-        Conjugation::Wake,
-        Conjugation::Choose,
-        Conjugation::Fly,
         Conjugation::Larn,
-        Conjugation::Lose,
-        Conjugation::Get,
+        Conjugation::Wake,
+        Conjugation::Fly,
+        Conjugation::Win,
+        Conjugation::Choose,
+        Conjugation::Dwell,
         Conjugation::Flee,
+        Conjugation::Get,
+        Conjugation::Drive,
         Conjugation::Might,
+        Conjugation::Braai,
         Conjugation::Slay,
         Conjugation::Swell,
-        Conjugation::Braai,
         Conjugation::Downstrike,
     ];
 
@@ -351,67 +364,63 @@ impl flexion::Label for Conjugation {
     }
 }
 
-pub(super) static CONJUGATIONS: [Paradigm<'static>; 78] = [
-    // Settle: 17,011 words (nonsense, minute, trade, adjective, substantive, patronage).
-    conjugation!("settle", 17011, "~e";
+pub(super) static CONJUGATIONS: [Paradigm<'static>; 81] = [
+    // Settle: 16,918 words (nonsense, minute, trade, adjective, substantive, patronage).
+    conjugation!("settle", 16918, "~e";
     stem lemma: "~e- like settle";
     verb: _, _, "~ed", "~ing", _;
     ),
-    // Burn: 13,713 words (portmanteau, word, book, pound, pond, crow). Like Settle, except in 2 cells: verb inf, verb _3sg.
-    conjugation!("burn", 13713, "~", like Settle;
+    // Burn: 13,671 words (portmanteau, word, book, pound, pond, crow). Like Settle, except in 2 cells: verb inf, verb 3sg.
+    conjugation!("burn", 13671, "~", like Settle;
     verb: "~", "~S", _, _, _;
     ),
-    // Pass: 2,046 words (march, abash, abolish, abroach, abscess, absciss). Like Settle, except in 1 cell: verb inf.
-    conjugation!("pass", 2046, "~", like Settle;
+    // Spot: 2,052 words (cat, swap, swop, ab, abet, abut). Like Burn, except in 2 cells: verb past, verb prp.
+    conjugation!("spot", 2052, "~", like Burn;
+    verb: _, _, "~Ned", "~Ning", _;
+    ),
+    // Pass: 2,045 words (march, abash, abolish, abroach, abscess, absciss). Like Settle, except in 1 cell: verb inf.
+    conjugation!("pass", 2045, "~", like Settle;
     verb: "~", _, _, _, _;
     ),
-    // Carry: 1,485 words (dictionary, sky, vivify, nullify, treaty, policy).
-    conjugation!("carry", 1485, "~y";
-    verb: "~y", "~ies", "~ied", "~ying", _;
+    // Carry: 1,477 words (dictionary, sky, vivify, nullify, treaty, policy).
+    conjugation!("carry", 1477, "~y";
+    verb: "~y", "~ies", "~ied", "~yiNg", _;
     ),
-    // Spot: 1,471 words (cat, ab, abet, abut, het, van). Like Burn, except in 2 cells: verb past, verb prp.
-    conjugation!("spot", 1471, "~", like Burn;
-    verb: _, _, "~Ted", "~Ting", _;
-    ),
-    // Drop: 593 words (swap, swop, crap, map, pip, bap). Like Burn, except in 2 cells: verb past, verb prp.
-    conjugation!("drop", 593, "~", like Burn;
-    verb: _, _, "~ped", "~ping", _;
-    ),
-    // Hear: 399 words (free, pie, send, forecast, blue, cast). Like Burn, except in 1 cell: verb past.
-    conjugation!("hear", 399, "~", like Burn;
+    // Hear: 376 words (free, pie, send, forecast, blue, cast). Like Burn, except in 1 cell: verb past.
+    conjugation!("hear", 376, "~", like Burn;
     verb: _, _, "~d", _, _;
     ),
-    // Set: 152 words (offset, yet, bet, bid, cut, hit). Like Spot, except in 1 cell: verb past.
-    conjugation!("set", 152, "~", like Spot;
+    // Set: 141 words (offset, yet, bet, cut, hit, input). Like Spot, except in 1 cell: verb past.
+    conjugation!("set", 141, "~", like Spot;
     verb: _, _, "~", _, _;
     ),
-    // Stir: 131 words (abhor, star, war, defer, upbar, er). Like Burn, except in 2 cells: verb past, verb prp.
-    conjugation!("stir", 131, "~", like Burn;
+    // Stir: 130 words (abhor, star, war, defer, upbar, er). Like Burn, except in 2 cells: verb past, verb prp.
+    conjugation!("stir", 130, "~", like Burn;
     verb: _, _, "~red", "~ring", _;
     ),
-    // Meet: 85 words (upbreed, bleed, breed, feed, foretell, interbreed).
-    conjugation!("meet", 85, "~e~";
-    stem lemma: "~e~- like settle";
-    verb: _, _, "~~", "~e~ing", _;
-    ),
-    // Write: 85 words (write, arise, drive, override, rewrite, ride).
-    conjugation!("write", 85, "~i~e";
+    // Write: 81 words (write, arise, drive, override, rewrite, ride).
+    conjugation!("write", 81, "~i~e";
     stem lemma: "~i~e- like settle";
-    verb: _, _, "~o~e", "~i~ing", "~i~Ten";
+    verb: _, _, "~o~e", "~i~ing", "~i~Nen";
     ),
     // Die: 62 words (die, noogie, tie, sie, auntie, vie).
     conjugation!("die", 62, "~~e";
     stem lemma: "~~e- like settle";
     verb: _, _, "~~ed", "~y~ng", _;
     ),
+    // Bleed: 61 words (upbreed, bleed, breed, feed, interbreed, meet).
+    conjugation!("bleed", 61, "~e~";
+    stem lemma: "~e~- like settle";
+    verb: _, _, "~~", "~e~ing", _;
+    ),
     // Bind: 60 words (upbind, bind, fight, find, grind, rebind).
     conjugation!("bind", 60, "~i~";
     stem lemma: "~i~- like settle";
     verb: _, _, "~ou~", "~i~ing", _;
     ),
-    // Keep: 57 words (creep, feel, keep, kneel, oversleep, sleep). Like Meet, except in 2 cells: verb past, verb pp.
-    conjugation!("keep", 57, "~e~", like Meet;
-    verb: _, _, "~~T", _, "~~t";
+    // Keep: 56 words (creep, feel, keep, kneel, oversleep, sleep). Like Bleed, except in 1 cell: verb past.
+    conjugation!("keep", 56, "~e~", like Bleed;
+    verb: _, _, "~~t", _, _;
     ),
     // Lay: 46 words (say, lay, mislay, overlay, overpay, pay). Like Carry, except in 1 cell: verb past.
     conjugation!("lay", 46, "~y", like Carry;
@@ -444,11 +453,15 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 78] = [
     ),
     // Show: 40 words (shew, mow, sew, show, strew, sow). Like Burn, except in 1 cell: verb pp.
     conjugation!("show", 40, "~", like Burn;
-    verb: _, _, _, _, "~n";
+    verb: _, _, _, _, "~N";
     ),
     // Wring: 39 words (wring, cling, fling, hamstring, sling, sting). Like Bind, except in 1 cell: verb past.
     conjugation!("wring", 39, "~i~", like Bind;
     verb: _, _, "~u~", _, _;
+    ),
+    // Deal: 28 words (deal, born, gar, fix, misdeal, daydream). Like Burn, except in 1 cell: verb past.
+    conjugation!("deal", 28, "~", like Burn;
+    verb: _, _, "~t", _, _;
     ),
     // Wear: 28 words (abear, tear, swear, wear, forswear, foreswear). Like Break.
     conjugation!("wear", 28, "~ea~", like Break;
@@ -456,15 +469,24 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 78] = [
     ),
     // Sit: 28 words (shit, sit, babysit, resit, housesit, birdsit). Like Bind, except in 2 cells: verb past, verb prp.
     conjugation!("sit", 28, "~i~", like Bind;
-    verb: _, _, "~a~", "~i~Ting", _;
+    verb: _, _, "~a~", "~i~Ning", _;
     ),
-    // Hold: 26 words (behold, hold, uphold, withhold, stranglehold, handhold). Like Throw, except in 1 cell: verb pp.
-    conjugation!("hold", 26, "~o~", like Throw;
+    // Hold: 25 words (behold, hold, uphold, withhold, stranglehold, handhold). Like Throw, except in 1 cell: verb pp.
+    conjugation!("hold", 25, "~o~", like Throw;
     verb: _, _, _, _, derived;
+    ),
+    // Lose: 25 words (lose, make, remake, matchmake, unmake, premake). Like Pass with `` after each pattern (`e` after ~), except in 1 cell: verb past.
+    conjugation!("lose", 25, "~e", like Pass with "", "e" after "~";
+    verb: _, _, "~t", _, _;
     ),
     // Quiz: 24 words (quiz, octopus, nonplus, dis, pus, res).
     conjugation!("quiz", 24, "~";
     verb: "~", "~Ses", "~Sed", "~Sing", _;
+    ),
+    // Tell: 23 words (foretell, outsell, oversell, resell, sell, tell).
+    conjugation!("tell", 23, "~e~l";
+    stem lemma: "~e~l- like settle";
+    verb: _, _, "~o~d", "~e~ling", _;
     ),
     // Stand: 23 words (stand, misunderstand, understand, withstand, handstand, headstand).
     conjugation!("stand", 23, "~an~";
@@ -476,18 +498,18 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 78] = [
     stem lemma: "~a~- like settle";
     verb: _, _, "~e~", "~a~ing", "~a~n";
     ),
-    // Make: 21 words (make, remake, matchmake, unmake, premake, merrymake).
-    conjugation!("make", 21, "~ke";
-    stem lemma: "~ke- like settle";
-    verb: _, _, "~de", "~king", _;
-    ),
     // Backbite: 21 words (bite, hide, frostbite, backbite, backslide, overbite). Like Settle, except in 2 cells: verb past, verb pp.
     conjugation!("backbite", 21, "~e", like Settle;
-    verb: _, _, "~", _, "~Ten";
+    verb: _, _, "~", _, "~NeN";
     ),
     // Spin: 21 words (dig, spin, tailspin, backspin, topspin, overspin). Like Wring, except in 1 cell: verb prp.
     conjugation!("spin", 21, "~i~", like Wring;
-    verb: _, _, _, "~i~Ting", _;
+    verb: _, _, _, "~i~Ning", _;
+    ),
+    // Run: 18 words (outrun, overrun, rerun, run, assrun, speedrun). Like Spring, except in 1 cell: verb prp.
+    conjugation!("run", 18, "~u~", like Spring as INF_AS_PP;
+    stem lemma: "~u~- like settle";
+    verb: _, _, _, "~u~Ning", _;
     ),
     // Give: 18 words (give, forgive, upgive, foregive, misgive, regive). Like Write, except in 2 cells: verb past, verb pp.
     conjugation!("give", 18, "~i~e", like Write;
@@ -497,37 +519,32 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 78] = [
     conjugation!("mislead", 18, "~a~", like Draw;
     verb: _, _, "~~", _, derived;
     ),
-    // Run: 18 words (outrun, overrun, rerun, run, assrun, speedrun). Like Spring, except in 1 cell: verb prp.
-    conjugation!("run", 18, "~u~", like Spring as INF_AS_PP;
-    stem lemma: "~u~- like settle";
-    verb: _, _, _, "~u~Ting", _;
-    ),
-    // Shoot: 18 words (overshoot, shoot, troubleshoot, undershoot, reshoot, sharpshoot). Like Hold, except in 1 cell: verb past.
-    conjugation!("shoot", 18, "~o~", like Hold;
-    verb: _, _, "~~", _, _;
-    ),
     // Think: 17 words (think, rethink, doublethink, outthink, crimethink, misthink).
     conjugation!("think", 17, "~ink";
     stem lemma: "~ink- like settle";
     verb: _, _, "~ought", "~inking", _;
     ),
-    // Should: 17 words (may, can, got, will, shall, should). Like Burn, except in 1 cell: verb _3sg.
+    // Shoot: 17 words (overshoot, shoot, troubleshoot, undershoot, reshoot, sharpshoot). Like Hold, except in 1 cell: verb past.
+    conjugation!("shoot", 17, "~o~", like Hold;
+    verb: _, _, "~~", _, _;
+    ),
+    // Should: 17 words (may, can, got, will, shall, should). Like Burn, except in 1 cell: verb 3sg.
     conjugation!("should", 17, "~", like Burn;
     verb: _, "~", _, _, _;
     ),
-    // Forbear: 16 words (upbear, forebear, forbear, overbear, rebear, underbear). Like Break, except in 1 cell: verb pp.
-    conjugation!("forbear", 16, "~ea~", like Break;
-    verb: _, _, _, _, "~o~ne";
-    ),
     // Unbe: 16 words (be, beat, browbeat, eat, wright, tyek). Like Cast, except in 1 cell: verb pp.
     conjugation!("unbe", 16, "~", like Cast;
-    verb: _, _, _, _, "~en";
+    verb: _, _, _, _, "~eN";
     ),
     // Overgo: 16 words (forego, forgo, undergo, togo, outgo, misgo).
     conjugation!("overgo", 16, "~go";
     stem lemma: "~go- like pass";
     stem past: "~- like overgo";
     verb: _, _, _, "~going", _;
+    ),
+    // Forbear: 16 words (upbear, forebear, forbear, overbear, rebear, underbear). Like Break, except in 1 cell: verb pp.
+    conjugation!("forbear", 16, "~ea~", like Break;
+    verb: _, _, _, _, "~o~Ne";
     ),
     // See: 15 words (see, foresee, oversee, forsee, sightsee, unsee).
     conjugation!("see", 15, "~ee";
@@ -546,25 +563,29 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 78] = [
     // Undo: 13 words (do, go, outdo, overdo, redo, undo).
     conjugation!("undo", 13, "~o";
     stem lemma: "~o- like pass";
-    verb: _, _, "~id", "~oing", "~one";
+    verb: _, _, "~id", "~oiNg", "~oNe";
     ),
     // Slide: 13 words (slide, chide, landslide, rede, betide, slite). Like Pass with `` after each pattern (`e` after ~), except in 1 cell: verb past.
     conjugation!("slide", 13, "~e", like Pass with "", "e" after "~";
     verb: _, _, "~", _, _;
     ),
-    // Deal: 12 words (deal, gar, fix, misdeal, daydream, wis). Like Burn, except in 1 cell: verb past.
-    conjugation!("deal", 12, "~", like Burn;
-    verb: _, _, "~t", _, _;
+    // Swim: 12 words (begin, swim, rin, nim, benim, rebegin). Like Spring, except in 1 cell: verb prp.
+    conjugation!("swim", 12, "~i~", like Spring;
+    verb: _, _, _, "~i~Ning", _;
     ),
     // Weave: 12 words (weave, interweave, reweave, forcleave, unweave, tocleave).
     conjugation!("weave", 12, "~~ave";
     stem lemma: "~~ave- like settle";
-    stem past: "~ov~- like break";
+    stem past: "~ov~- like weave";
     verb: _, _, _, "~~aving", _;
     ),
-    // Swim: 12 words (begin, swim, rin, nim, benim, rebegin). Like Spring, except in 1 cell: verb prp.
-    conjugation!("swim", 12, "~i~", like Spring;
-    verb: _, _, _, "~i~Ting", _;
+    // Rid: 11 words (bid, rid, shid, unbid, counterbid, spred). Like Spot, except in 1 cell: verb past.
+    conjugation!("rid", 11, "~", like Spot as PP_AS_INF;
+    verb: _, _, "~|~ded", _, _;
+    ),
+    // Rec: 11 words (sic, floc, tic, vac, proc, fanfic). Like Burn, except in 2 cells: verb past, verb prp.
+    conjugation!("rec", 11, "~", like Burn;
+    verb: _, _, "~ced", "~cing", _;
     ),
     // Abide: 11 words (abide, shine, bestride, outshine, overstride, beshine). Like Write, except in 1 cell: verb pp.
     conjugation!("abide", 11, "~i~e", like Write;
@@ -575,19 +596,15 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 78] = [
     stem lemma: "~~y- like settle";
     verb: _, _, "~o~ght", "~~ying", _;
     ),
-    // Bring: 11 words (bring, upbring, underbring, forthbring, inbring, imbring).
-    conjugation!("bring", 11, "~in~";
-    stem lemma: "~in~- like settle";
-    verb: _, _, "~ou~ht", "~in~ing", _;
-    ),
-    // Rec: 11 words (sic, floc, tic, vac, proc, fanfic). Like Burn, except in 2 cells: verb past, verb prp.
-    conjugation!("rec", 11, "~", like Burn;
-    verb: _, _, "~ced", "~cing", _;
-    ),
     // Beteach: 11 words (teach, reteach, overteach, misteach, beteach, unteach).
     conjugation!("beteach", 11, "~e~c~";
     stem lemma: "~e~c~- like pass";
     verb: _, _, "~~ug~t", "~e~c~ing", _;
+    ),
+    // Bring: 11 words (bring, upbring, underbring, forthbring, inbring, imbring).
+    conjugation!("bring", 11, "~in~";
+    stem lemma: "~in~- like settle";
+    verb: _, _, "~ou~ht", "~in~ing", _;
     ),
     // Catch: 10 words (catch, bycatch, recatch, overcatch, becatch, outcatch).
     conjugation!("catch", 10, "~tc~";
@@ -597,12 +614,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 78] = [
     // Freeze: 10 words (freeze, unfreeze, refreeze, enfreeze, befreeze, prefreeze).
     conjugation!("freeze", 10, "~~eze";
     stem lemma: "~~eze- like settle";
-    stem past: "~oz~- like break";
+    stem past: "~oz~- like weave";
     verb: _, _, _, "~~ezing", _;
-    ),
-    // Hang: 9 words (hang, overhang, uphang, cliffhang, behang, unhang). Like Mislead, except in 1 cell: verb past.
-    conjugation!("hang", 9, "~a~", like Mislead;
-    verb: _, _, "~u~", _, _;
     ),
     // Lie: 9 words (lie, overlie, underlie, belie, superlie, forelie).
     conjugation!("lie", 9, "~ie";
@@ -610,34 +623,42 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 78] = [
     stem past: "~a- like lie";
     verb: _, _, _, "~ying", _;
     ),
+    // Strike: 9 words (strike, airstrike, restrike, counterstrike, overstrike, outstrike). Like Abide, except in 1 cell: verb past.
+    conjugation!("strike", 9, "~i~e", like Abide;
+    verb: _, _, "~uc~", _, _;
+    ),
+    // Hang: 9 words (hang, overhang, uphang, cliffhang, behang, unhang). Like Mislead, except in 1 cell: verb past.
+    conjugation!("hang", 9, "~a~", like Mislead;
+    verb: _, _, "~u~", _, _;
+    ),
     // Seek: 9 words (seek, upseek, beseek, outseek, reseek, misseek).
     conjugation!("seek", 9, "~eek";
     stem lemma: "~eek- like settle";
     verb: _, _, "~ought", "~eeking", _;
     ),
-    // Strike: 9 words (strike, airstrike, restrike, counterstrike, overstrike, outstrike). Like Abide, except in 1 cell: verb past.
-    conjugation!("strike", 9, "~i~e", like Abide;
-    verb: _, _, "~uc~", _, _;
-    ),
     // Forget: 8 words (forget, beget, unbeget, misget, unforget, rebeget).
     conjugation!("forget", 8, "~e~";
     stem lemma: "~e~- like settle";
-    verb: _, _, "~o~", "~e~Ting", "~o~ten";
+    verb: _, _, "~o~", "~e~Ning", "~o~ten";
     ),
     // Leave: 8 words (leave, cleave, beleave, toreave, dreave, forleave).
     conjugation!("leave", 8, "~ave";
     stem lemma: "~ave- like settle";
     verb: _, _, "~ft", "~aving", _;
     ),
-    // Overeat: 8 words (overeat, outeat, undereat, sleepeat, uneat, miseat). Like Meet, except in 2 cells: verb past, verb pp.
-    conjugation!("overeat", 8, "~e~", like Meet;
+    // Overeat: 8 words (overeat, outeat, undereat, sleepeat, uneat, miseat). Like Bleed, except in 2 cells: verb past, verb pp.
+    conjugation!("overeat", 8, "~e~", like Bleed;
     verb: _, _, "~~e", _, "~e~en";
     ),
     // Tread: 8 words (tread, totread, fortread, betread, untread, overtread). Like Break, except in 2 cells: verb past, verb pp.
     conjugation!("tread", 8, "~ea~", like Break;
     verb: _, _, "~o~", _, "~o~den";
     ),
-    // Gas: 7 words (gas, yes, teargas, outgas, degas, regas). Like Quiz, except in 1 cell: verb _3sg.
+    // Drop: 7 words (shiv, rev, nav, improv, chiv, overrev). Like Burn, except in 2 cells: verb past, verb prp.
+    conjugation!("drop", 7, "~", like Burn;
+    verb: _, _, "~ped", "~ping", _;
+    ),
+    // Gas: 7 words (gas, yes, teargas, outgas, degas, regas). Like Quiz, except in 1 cell: verb 3sg.
     conjugation!("gas", 7, "~", like Quiz;
     verb: _, "~es|~ses", _, _, _;
     ),
@@ -646,54 +667,59 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 78] = [
     stem lemma: "~gh~- like settle";
     verb: _, _, "~~|~gh~ed", "~gh~ing", _;
     ),
+    // Larn: 6 words (de, dee, myek, deek, larn, stott). Like Burn, except in 1 cell: verb prp.
+    conjugation!("larn", 6, "~", like Burn;
+    verb: _, _, _, "~iN", _;
+    ),
+    // Wake: 6 words (awake, wake, reawake, forcarve, rewake, outwake). Like Take, except in 2 cells: verb past, verb pp.
+    conjugation!("wake", 6, "~a~e", like Take;
+    verb: _, _, "~o~e|~a~ed", _, "~o~eN|~a~ed";
+    ),
+    // Fly: 6 words (fly, overfly, outfly, refly, befly, upfly). Like Carry, except in 2 cells: verb past, verb pp.
+    conjugation!("fly", 6, "~y", like Carry;
+    verb: _, _, "~ew", _, "~owN";
+    ),
     // Win: 6 words (win, overwin, rewin, outwin, bewin, electrowin). Like Sit, except in 1 cell: verb past.
     conjugation!("win", 6, "~i~", like Sit;
     verb: _, _, "~o~", _, _;
     ),
-    // Wake: 6 words (awake, wake, reawake, forcarve, rewake, outwake). Like Take, except in 2 cells: verb past, verb pp.
-    conjugation!("wake", 6, "~a~e", like Take;
-    verb: _, _, "~o~e|~a~ed", _, "~o~en|~a~ed";
-    ),
     // Choose: 6 words (choose, forechoose, rechoose, mischoose, unchoose, prechoose). Like Become.
     conjugation!("choose", 6, "~o~e", like Become;
-    stem past: "~~e- like break";
+    stem past: "~~e- like weave";
     ),
-    // Fly: 6 words (fly, overfly, outfly, refly, befly, upfly). Like Carry, except in 2 cells: verb past, verb pp.
-    conjugation!("fly", 6, "~y", like Carry;
-    verb: _, _, "~ew", _, "~own";
+    // Dwell: 5 words (dwell, misspell, foresmell, outdwell, bedwell).
+    conjugation!("dwell", 5, "~l";
+    stem lemma: "~l- like settle";
+    verb: _, _, "~t|~led", "~liNg", _;
     ),
-    // Larn: 6 words (de, dee, myek, deek, larn, stott). Like Burn, except in 1 cell: verb prp.
-    conjugation!("larn", 6, "~", like Burn;
-    verb: _, _, _, "~in", _;
-    ),
-    // Lose: 6 words (lose, kape, beclepe, unlose, arede, relose). Like Pass with `` after each pattern (`e` after ~), except in 1 cell: verb past.
-    conjugation!("lose", 6, "~e", like Pass with "", "e" after "~";
-    verb: _, _, "~T", _, _;
+    // Flee: 5 words (flee, shoe, beflee, outflee, arede). Like Settle, except in 2 cells: verb past, verb prp.
+    conjugation!("flee", 5, "~e", like Settle;
+    verb: _, _, "~d", "~eiNg", _;
     ),
     // Get: 5 words (get, reget, unget, overget, underget). Like Forget, except in 1 cell: verb pp.
     conjugation!("get", 5, "~e~", like Forget;
     verb: _, _, _, _, "~o~|~o~ten";
     ),
-    // Flee: 4 words (flee, shoe, beflee, outflee). Like Settle, except in 2 cells: verb past, verb prp.
-    conjugation!("flee", 4, "~e", like Settle;
-    verb: _, _, "~d", "~eing", _;
+    // Drive: 4 words (rize, swike, arize, driue). Like Write, except in 1 cell: verb pp.
+    conjugation!("drive", 4, "~i~e", like Write;
+    verb: _, _, _, _, "~i~en";
     ),
-    // Might: 4 words (might, must, gaf, wfh). Like Set, except in 2 cells: verb _3sg, verb prp.
+    // Might: 4 words (might, must, gaf, wfh). Like Set, except in 2 cells: verb 3sg, verb prp.
     conjugation!("might", 4, "~", like Set;
     verb: _, "~", _, "~", _;
+    ),
+    // Braai: 3 words (braai, luigi, skibidi). Like Burn, except in 1 cell: verb prp.
+    conjugation!("braai", 3, "~", like Burn;
+    verb: _, _, _, "~Ng", _;
     ),
     // Slay: 3 words (slay, foreslay, reslay).
     conjugation!("slay", 3, "~ay";
     stem lemma: "~ay- like settle";
     verb: _, _, "~ew", "~aying", "~ain";
     ),
-    // Swell: 3 words (swell, unswell, reswell). Like Meet, except in 2 cells: verb past, verb pp.
-    conjugation!("swell", 3, "~e~", like Meet;
+    // Swell: 3 words (swell, unswell, reswell). Like Bleed, except in 2 cells: verb past, verb pp.
+    conjugation!("swell", 3, "~e~", like Bleed;
     verb: _, _, "~e~ed", _, "~o~en|~e~ed";
-    ),
-    // Braai: 3 words (braai, luigi, skibidi). Like Burn, except in 1 cell: verb prp.
-    conjugation!("braai", 3, "~", like Burn;
-    verb: _, _, _, "~ng", _;
     ),
     // Downstrike: 3 words (thunderstrike, downstrike, copystrike). Like Strike, except in 1 cell: verb pp.
     conjugation!("downstrike", 3, "~i~e", like Strike;

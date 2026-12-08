@@ -58,8 +58,6 @@ grammar needs of:
 - `rules.rs`: which paradigm a word takes, as rules on its ending, each with how many
   of the dictionary's words with that ending follow each paradigm, and the words no
   rule gets right, listed;
-- `heads.rs`: the words a word ending in one inflects as, its front kept (compounds);
-- `spellings.rs`: the words whose spelling their typed form doesn't show;
 - `stems.rs`: the stem slots (the cells a word builds on one stem, learned from the
   words that put different stems in different cells) and the ending tables paradigms
   share over a slot, each named after its commonest word;
@@ -74,11 +72,11 @@ reason (the rule and its counts).
 
 | | words | paradigms | sound laws | rules | listed words | irregular forms | listed by relations |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| noun | 228669 | 85 | 0 | 2241 | 5748 | 244 | 0 |
-| proper_noun | 42796 | 5 | 0 | 92 | 275 | 20 | 0 |
-| verb | 38386 | 78 | 16 | 1110 | 1344 | 149 | 1 |
-| adjective | 61689 | 13 | 4 | 463 | 2512 | 43 | 1 |
-| adverb | 12633 | 4 | 2 | 81 | 169 | 16 | 1 |
+| noun | 228065 | 84 | 0 | 2233 | 5719 | 242 | 0 |
+| proper_noun | 42526 | 5 | 0 | 93 | 273 | 20 | 0 |
+| verb | 38229 | 81 | 13 | 1107 | 1193 | 148 | 4 |
+| adjective | 61453 | 10 | 4 | 489 | 2915 | 39 | 1 |
+| adverb | 12620 | 4 | 2 | 81 | 169 | 16 | 1 |
 
 *Words*: the dictionary's words the grammar is learned from. *Sound laws*: changes
 where a stem meets its ending (or farther, along a tier). *Rules*: the endings that
@@ -89,8 +87,9 @@ relations' rules get wrong, listed with the change they take.
 ## How well it does
 
 A tenth of the words (by a hash of the word) was held out: the grammar scored here was
-learned from the other nine tenths, and asked for every form the dictionary lists of
-each held-out word, typed as the dictionary's headword. *Top-1*: its first answer is
+learned from eight tenths, calibrated on the remaining tenth, and asked for every form
+the dictionary lists of each held-out word, typed as the dictionary's headword.
+*Top-1*: its first answer is
 right; *top-3*: the right answer is among its first three. *Calibration error*: how far
 its stated probabilities are, on average, from how often it is right (0 is perfect).
 The lemma's own form isn't scored where it is the letters typed (it is the input); where
@@ -122,16 +121,16 @@ developed (changes are judged on another tenth since PR #16). A closed class (pr
 numerals, determiners, adpositions) and a part of speech with fewer than 30 held-out words
 is judged first on its own words: its top-1 is *reproduced*, the shipped grammar's right
 forms of the forms of its own words, then *a new word*, top-1 with each word left out of
-training in turn (a tenth at a time where another part of speech's words teach it). A part
+training in turn (a tenth at a time when more than ten words are asked). A part
 with no held-out words has no other score (–).
 
 | | held-out words | forms | top-1 | top-3 | among the candidates | every cell right | calibration error | log loss | lemma in full | principal parts given | 1 / 2 / 3 forms given | features given | seen cells | unseen cells | floor (unseen) | against the floor | any listed form | homograph ceiling | on a training word / new root | lemma spelling | own / form-of / alt-of | phrases | irregular lines |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| noun | 23796 | 23796 | **97.17%** (97.0–97.4) | 99.67% | 99.77% | 97.17% | 0.003 | 0.234 | 97.17% |  |  |  | 97.17% (23796) |  | 96.76% (0.00%) | +0.40 (+0.24…+0.56) | 97.98% | 99.88% | 98.69% / 95.71% |  | 97.33% (19601) / 90.00% (60) / 96.52% (4135) |  | 0.11% |
-| proper_noun | 4350 | 4350 | **99.36%** (99.1–99.6) | 99.98% | 99.98% | 99.36% | 0.002 | 0.052 | 99.36% |  |  |  | 99.36% (4350) |  | 99.29% (0.00%) | +0.07 (-0.14…+0.25) | 99.68% | 100.00% | 99.48% / 99.34% |  | 99.38% (4340) / – / 90.00% (10) |  | 0.05% |
-| verb | 4168 | 16662 | **97.21%** (96.8–97.6) | 99.73% | 99.75% | 95.01% | 0.006 | 0.185 | 97.21% | 99.57% | 98.70 / 99.26 / 99.71 |  | 97.21% (16662) |  | 97.79% (0.00%) | -0.58 (-0.88…-0.27) | 97.64% | 99.86% | 98.92% / 96.28% |  | 97.20% (3610) / 100.00% (3) / 97.25% (555) |  | 0.38% |
-| adjective | 6262 | 12522 | **95.35%** (94.8–95.9) | 99.95% | 99.97% | 95.34% | 0.005 | 0.176 | 95.35% |  | 99.98 / 0.00 / 0.00 |  | 95.35% (12522) |  | 92.51% (0.00%) | +2.84 (+2.41…+3.29) | 96.29% | 99.94% | 99.05% / 93.61% |  | 95.58% (5592) / 83.33% (6) / 93.51% (664) | 99.05% (11940) | 0.06% |
-| adverb | 1207 | 2414 | **99.01%** (98.4–99.5) | 100.00% | 100.00% | 99.01% | 0.005 | 0.105 | 99.01% |  | 100.00 / 0.00 / 0.00 |  | 99.01% (2414) |  | 98.34% (0.00%) | +0.66 (+0.25…+1.16) | 99.59% | 100.00% | 100.00% / 98.67% |  | 98.95% (1146) / – / 100.00% (61) | 99.67% (2398) | 0.11% |
+| noun | 23732 | 23732 | **97.16%** (96.9–97.4) | 99.68% | 99.77% | 97.16% | 0.003 | 0.237 | 97.16% |  |  |  | 97.16% (23732) |  | 96.80% (0.00%) | +0.36 (+0.21…+0.51) | 97.96% | 99.88% | 98.56% / 96.02% |  | 97.33% (19552) / 90.00% (60) / 96.46% (4120) |  | 0.11% |
+| proper_noun | 4321 | 4321 | **99.38%** (99.1–99.6) | 99.98% | 99.98% | 99.38% | 0.002 | 0.052 | 99.38% |  |  |  | 99.38% (4321) |  | 99.33% (0.00%) | +0.05 (-0.16…+0.23) | 99.70% | 100.00% | 99.61% / 99.34% |  | 99.40% (4311) / – / 90.00% (10) |  | 0.05% |
+| verb | 4151 | 16594 | **97.58%** (97.2–97.9) | 99.73% | 99.76% | 95.59% | 0.005 | 0.176 | 97.58% | 99.57% | 98.81 / 99.32 / 99.71 |  | 97.58% (16594) |  | 97.76% (0.00%) | -0.19 (-0.51…+0.12) | 97.98% | 99.86% | 99.01% / 96.88% |  | 97.65% (3598) / 100.00% (3) / 97.09% (550) |  | 0.38% |
+| adjective | 6239 | 12476 | **96.39%** (95.9–96.9) | 99.97% | 99.98% | 96.38% | 0.006 | 0.154 | 96.39% |  | 99.98 / 0.00 / 0.00 |  | 96.39% (12476) |  | 92.80% (0.00%) | +3.59 (+3.05…+4.15) | 97.19% | 99.94% | 99.63% / 94.97% |  | 96.57% (5574) / 75.00% (4) / 95.00% (661) | 98.34% (11894) | 0.05% |
+| adverb | 1207 | 2414 | **99.01%** (98.4–99.5) | 100.00% | 100.00% | 99.01% | 0.002 | 0.107 | 99.01% |  | 100.00 / 0.00 / 0.00 |  | 99.01% (2414) |  | 98.26% (0.00%) | +0.75 (+0.25…+1.24) | 99.59% | 100.00% | 100.00% / 98.69% |  | 98.95% (1146) / – / 100.00% (61) | 99.67% (2398) | 0.11% |
 
 ## Where the errors are
 
@@ -150,35 +149,35 @@ share with a form.
 
 | | wrong forms | class | marks | accent | stem | ending | variant | homograph | gap | by block | reproduced | complete |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| noun | 674 | 63% | 0% | 0% | 4% | 2% | 29% | 2% | 0% | 97.17% | 100.00% | 100.00% |
-| proper_noun | 28 | 46% | 0% | 0% | 4% | 0% | 50% | 0% | 0% | 99.36% | 100.00% | 100.00% |
-| verb | 465 | 74% | 0% | 0% | 3% | 3% | 15% | 4% | 0% | 97.21% | 100.00% | 100.00% |
-| adjective | 582 | 79% | 0% | 0% | 0% | 0% | 20% | 1% | 0% | 95.35% | 100.00% | 100.00% |
+| noun | 675 | 64% | 0% | 0% | 4% | 2% | 28% | 2% | 0% | 97.16% | 100.00% | 100.00% |
+| proper_noun | 27 | 44% | 0% | 0% | 4% | 0% | 52% | 0% | 0% | 99.38% | 100.00% | 100.00% |
+| verb | 402 | 72% | 0% | 0% | 4% | 2% | 16% | 5% | 0% | 97.58% | 100.00% | 100.00% |
+| adjective | 450 | 76% | 0% | 0% | 0% | 0% | 22% | 1% | 0% | 96.39% | 100.00% | 100.00% |
 | adverb | 24 | 42% | 0% | 0% | 0% | 0% | 58% | 0% | 0% | 99.01% | 100.00% | 100.00% |
 
 ## The shipped grammar and the scored one
 
 The grammar shipped is learned from every word; the one scored above from all but the
-held-out tenth. Their sound laws (each with its tier) and irregular forms, side by side;
-a law one has and the other doesn't is listed below the table.
+test and calibration tenths. Their sound laws (each with its tier) and irregular forms,
+side by side; a law one has and the other doesn't is listed below the table.
 
 | | sound laws, shipped / scored | the same laws | irregular forms, shipped / scored |
 |---|---:|---:|---:|
-| noun | 0 / 0 | 0 | 244 / 232 |
-| proper_noun | 0 / 0 | 0 | 20 / 19 |
-| verb | 16 / 14 | 10 | 149 / 136 |
-| adjective | 4 / 4 | 4 | 43 / 42 |
-| adverb | 2 / 2 | 2 | 16 / 16 |
+| noun | 0 / 0 | 0 | 242 / 212 |
+| proper_noun | 0 / 0 | 0 | 20 / 18 |
+| verb | 13 / 14 | 10 | 148 / 118 |
+| adjective | 4 / 4 | 4 | 39 / 37 |
+| adverb | 2 / 2 | 2 | 16 / 13 |
 
-- verb: only the shipped grammar's: `S → that letter; s after none (the letter just before it, if one of s, x, z)`, `[v|s|z|u|i]+te → +e`, `[c|k]+d → +ked`, `ll+d → l+t`, `p+d → p+t`, `ll+ → +old after [s|t]`. Only the scored grammar's: `[v|s|z|u]+te → +e`, `ll+t → +old`, `l+d → +t`, `[n|l|p|m|x|r]+d → +t`.
+- verb: only the shipped grammar's: `S → that letter; s after none (the letter just before it, if one of s, x, z)`, `[v|s|k]+ne → +e`, `v+p → v+v`. Only the scored grammar's: `S → that letter; s after none (the letter just before it, if one of s, z)`, `v+n → v+`, `ll+t → +old`, `n+d → n+t`.
 
 | | lines of grammar | bytes |
 |---|---:|---:|
-| noun | 4435 | 224865 |
-| proper_noun | 516 | 20604 |
-| verb | 2904 | 118750 |
-| adjective | 1305 | 67266 |
-| adverb | 507 | 19111 |
+| noun | 4400 | 223303 |
+| proper_noun | 502 | 20070 |
+| verb | 2992 | 128177 |
+| adjective | 1386 | 74374 |
+| adverb | 506 | 19611 |
 
 ## Data and license
 

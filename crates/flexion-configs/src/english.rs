@@ -92,7 +92,7 @@ pub fn language() -> Language {
             },
         ],
         spelling: Spelling {
-            fold_case: true,
+            case: Some(&[]),
             vowels: "aeiouy",
             ..Spelling::default()
         },

@@ -256,7 +256,7 @@ pub fn language() -> Language {
             crate::adverb(),
         ],
         spelling: Spelling {
-            fold_case: true,
+            case: Some(&[]),
             vowels: "aeiouyąęó",
             ..Spelling::default()
         },

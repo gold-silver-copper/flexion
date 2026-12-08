@@ -197,7 +197,7 @@ pub fn language() -> Language {
             postposition(),
         ],
         spelling: Spelling {
-            fold_case: true,
+            case: Some(&[]),
             vowels: "aeiouyäöå",
             ..Spelling::default()
         },

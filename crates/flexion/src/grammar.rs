@@ -823,6 +823,18 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         projection: Option<&std::cell::Cell<bool>>,
         top1: bool,
     ) -> Vec<Vec<Candidate<'_>>> {
+        self.unsharpened_cased(lemma, cells, known, projection, top1, self.capitalized)
+    }
+
+    fn unsharpened_cased(
+        &self,
+        lemma: &str,
+        cells: &[usize],
+        known: &Known<'_>,
+        projection: Option<&std::cell::Cell<bool>>,
+        top1: bool,
+        capitalize: bool,
+    ) -> Vec<Vec<Candidate<'_>>> {
         let mut word = self.orthography.read(lemma);
         let key = self.orthography.key(&word.letters);
         // A word typed without some of its marks: as listed (even typed in
@@ -830,9 +842,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // have), or as its letters say.
         let (letters, spelled, otherwise) = self.resolve_spelling(&word.letters, &key, known.full);
         word.letters = letters;
-        let casing = if self.capitalized {
+        let casing = if capitalize {
             Casing::Title
-        } else if !self.orthography.lowercase {
+        } else if !self.orthography.folds_case() {
             // Case was not folded on input, so letters already carry their
             // original casing and suffixes must not be forced uppercase
             // (e.g. `RV` + `ed` -> `RVed`, not `RVED`).
@@ -868,7 +880,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     )
                 },
                 |base| {
-                    let lists = self.unsharpened(&head, cells, base, projection, top1);
+                    let lists = self.unsharpened_cased(&head, cells, base, projection, top1, false);
                     let stress = |lists: &[Vec<Candidate<'_>>], at: usize| {
                         let first = lists.get(at)?.first()?;
                         Some(self.orthography.read(&first.form).stress)
@@ -877,9 +889,17 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         (Some(typed), Some(lemma)) => {
                             let first = match cells.iter().position(|&c| c == lemma) {
                                 Some(at) => stress(&lists, at),
-                                None => {
-                                    stress(&self.unsharpened(&head, &[lemma], base, None, top1), 0)
-                                }
+                                None => stress(
+                                    &self.unsharpened_cased(
+                                        &head,
+                                        &[lemma],
+                                        base,
+                                        None,
+                                        top1,
+                                        false,
+                                    ),
+                                    0,
+                                ),
                             };
                             first == Some(Some(typed))
                         }
@@ -889,12 +909,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 },
             );
             if let Some(lists) = lists {
-                let preserve_case = !self.orthography.lowercase && !self.capitalized;
+                let preserve_case = !self.orthography.folds_case() && !capitalize;
                 let joined = |form: &str| {
                     if preserve_case {
                         format!("{front}{form}")
                     } else {
-                        crate::recase(&format!("{front}{}", form.to_lowercase()), casing)
+                        self.orthography.recase(&format!("{front}{form}"), casing)
                     }
                 };
                 return lists
@@ -1042,10 +1062,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 };
                 let firsts = (each + kept > 0.0).then(|| {
                     let known = if kept > 0.0 { &base } else { &Known::default() };
-                    top(self.unsharpened(first, cells, known, projection, false))
+                    top(self.unsharpened_cased(first, cells, known, projection, false, capitalize))
                 });
-                let rests = (each > 0.0)
-                    .then(|| top(self.unsharpened(rest, cells, known, projection, false)));
+                let rests = (each > 0.0).then(|| {
+                    top(self.unsharpened_cased(rest, cells, known, projection, false, capitalize))
+                });
                 (
                     p(Compound::Last),
                     firsts.map(|firsts| (firsts, rests, joiner, rest, each, kept)),
@@ -1071,7 +1092,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             let rests = with_forms(
                 known,
                 |f| prefixes.unjoin(&key_of, prefix, &self.orthography.read(f).letters),
-                |base| top(self.unsharpened(rest, cells, base, projection, false)),
+                |base| top(self.unsharpened_cased(rest, cells, base, projection, false, false)),
             );
             Some((prefixes, prefix, rest, separable, inseparable, rests))
         });
@@ -1125,7 +1146,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 lists.push(match found {
                     LineCell::Spellings(forms) => {
                         let mut spellings =
-                            pattern::variants(forms).map(|f| crate::recase(f, casing));
+                            pattern::variants(forms).map(|f| self.orthography.recase(f, casing));
                         let form = spellings.next().unwrap_or_default();
                         vec![Candidate {
                             also: spellings.collect(),
@@ -1166,8 +1187,22 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 let drop = prefixes.drops.get(cell).map_or("", |d| d.as_ref());
                 for c in rests.get(i).into_iter().flatten() {
                     let separated = match placement {
-                        Placement::Before => format!("{prefix}{}", c.form),
-                        Placement::After => format!("{} {prefix}", c.form),
+                        Placement::Before => {
+                            let joined = format!("{prefix}{}", c.form);
+                            if capitalize {
+                                self.orthography.recase(&joined, Casing::Title)
+                            } else {
+                                joined
+                            }
+                        }
+                        Placement::After => {
+                            let front = if capitalize {
+                                self.orthography.recase(&c.form, Casing::Title)
+                            } else {
+                                c.form.clone()
+                            };
+                            format!("{front} {prefix}")
+                        }
                     };
                     let kept = self.kept(
                         prefixes,
@@ -1175,6 +1210,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         rest,
                         c.form.strip_prefix(drop).unwrap_or(&c.form),
                         cell,
+                        capitalize,
                     );
                     for (form, p) in [(separated, *separable), (kept, *inseparable)] {
                         if p > 0.0 {
@@ -1276,7 +1312,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // A reading left unbuilt in a cell may build the cells of a cycle in
         // another order than the whole table does, or run out of depth.
         if dominant && gaps && projection.is_none() {
-            return self.unsharpened(lemma, cells, known, None, false);
+            return self.unsharpened_cased(lemma, cells, known, None, false, capitalize);
         }
         // The word spelled the next likeliest ways, as likely as each is.
         for (letters, p) in otherwise {
@@ -1287,7 +1323,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             };
             for (out, more) in lists
                 .iter_mut()
-                .zip(self.unsharpened(&typed, cells, &full, projection, false))
+                .zip(self.unsharpened_cased(&typed, cells, &full, projection, false, capitalize))
             {
                 // A listed form, or one built on a stem the word lists, is the
                 // answer however the word is spelled.
@@ -1322,6 +1358,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         rest: &str,
         form: &str,
         cell: usize,
+        capitalize: bool,
     ) -> String {
         let o = &self.orthography;
         let written = o.read(form);
@@ -1369,9 +1406,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 stress = p.accent(&syllables, wall, p.acute);
             }
         }
-        let casing = if self.capitalized {
+        let casing = if capitalize {
             Casing::Title
-        } else if !self.orthography.lowercase {
+        } else if !self.orthography.folds_case() {
             Casing::Lower
         } else {
             written.casing
@@ -2498,7 +2535,7 @@ mod tests {
         // (`vowel: 1`) on the lemma `αβάβω`, while a short-final cell
         // (`-ος`) keeps the two distinct (`άβαβος` vs `αβάβος`).
         let o = Orthography {
-            lowercase: true,
+            case: Some(&[]),
             vowels: "αεηιουω",
             stress_marks: "\u{301}",
             stressed: &[('ά', 'α', 0)],
@@ -3035,7 +3072,7 @@ mod tests {
         };
         let mut g: Grammar<'_, u8, u8, u8> = Grammar {
             orthography: Orthography {
-                lowercase: true,
+                case: Some(&[]),
                 vowels: "аеиоуыя",
                 ..Orthography::default()
             },
@@ -3114,7 +3151,7 @@ mod tests {
         };
         let g: Grammar<'_, u8, u8, u8> = Grammar {
             orthography: Orthography {
-                lowercase: true,
+                case: Some(&[]),
                 vowels: "aeiouáéíóú",
                 ..Orthography::default()
             },
@@ -3205,7 +3242,7 @@ mod tests {
         };
         let gi: Grammar<'_, u8, u8, u8> = Grammar {
             orthography: Orthography {
-                lowercase: true,
+                case: Some(&[]),
                 vowels: "aeiouáéíóú",
                 ..Orthography::default()
             },
@@ -3242,7 +3279,7 @@ mod tests {
         };
         let g: Grammar<'_, u8, u8, u8> = Grammar {
             orthography: Orthography {
-                lowercase: false,
+                case: None,
                 vowels: "aeiouAEIOU",
                 ..Orthography::default()
             },
@@ -3258,7 +3295,7 @@ mod tests {
         };
         assert_eq!(g.candidates("RV", 1, &Known::default())[0].form, "RVed");
         // Compound head joining also preserves the head's uppercase letters
-        // when `lowercase: false, capitalized: false`.
+        // when `case: None, capitalized: false`.
         let g_head: Grammar<'_, u8, u8, u8> = Grammar {
             heads: crate::Heads {
                 words: Cow::Borrowed(&[Cow::Borrowed("RV")]),
@@ -3285,7 +3322,7 @@ mod tests {
             circumflex: 1,
         };
         let orthography = Orthography {
-            lowercase: true,
+            case: Some(&[]),
             vowels: "αεηιουωϊϋ",
             stress_marks: "\u{301}\u{342}",
             stressed: &[('ά', 'α', 0), ('ό', 'ο', 0)],
@@ -3474,5 +3511,121 @@ mod tests {
             ..Grammar::bare(2)
         };
         assert_eq!(overflow.readings("afrancesar", &k)[0].value, 0);
+    }
+
+    #[test]
+    fn compound_head_joining_strips_recursive_capital_and_honors_case_pairs() {
+        // Default rule produces `~z`; listed heads follow `p_head` (`~s`),
+        // so tests cannot pass unless head selection actually fires.
+        let p_default = Paradigm {
+            name: Cow::Borrowed("def"),
+            words: 10,
+            lemma: Cow::Borrowed("~"),
+            parent: None,
+            inherent: Cow::Borrowed(&[]),
+            table: Cow::Borrowed("~\t~z\t"),
+            stems: Cow::Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let p_head = Paradigm {
+            name: Cow::Borrowed("head"),
+            words: 10,
+            lemma: Cow::Borrowed("~"),
+            parent: None,
+            inherent: Cow::Borrowed(&[]),
+            table: Cow::Borrowed("~\t~s\t"),
+            stems: Cow::Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        // `case: None, capitalized: true`: forced capitalization applies once after
+        // joining — including through inseparable prefixes (`sunreflower` -> `Sunreflowers`,
+        // not `SunReFlowers`) and alternate spellings (`otherwise`), while preserving
+        // ligatures (`Sunﬂowers`) and internal capitals (`SuniPhones`).
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            orthography: Orthography {
+                case: None,
+                vowels: "aeiouō",
+                folded: &[('ō', 'o')],
+                ..Orthography::default()
+            },
+            capitalized: true,
+            paradigms: Cow::Owned(vec![p_default.clone(), p_head.clone()]),
+            paradigm: crate::choice! {
+                rules { "" => [0 10] regular, }
+                listed { 1 => ["#flower", "#iPhone", "#reflower", "#ﬂower"] }
+            },
+            heads: Heads {
+                words: Cow::Borrowed(&[
+                    Cow::Borrowed("flower"),
+                    Cow::Borrowed("iPhone"),
+                    Cow::Borrowed("reflower"),
+                    Cow::Borrowed("ﬂower"),
+                ]),
+                ..Heads::default()
+            },
+            prefixes: Some(Prefixes {
+                prefixes: Cow::Borrowed(&[Prefix {
+                    letters: Cow::Borrowed("re"),
+                    separable: 0,
+                    inseparable: 10,
+                    words: 10,
+                }]),
+                listed: Cow::Borrowed(&[]),
+                placement: Cow::Borrowed(&[Placement::Before, Placement::Before]),
+                drops: Cow::Borrowed(&[Cow::Borrowed(""), Cow::Borrowed("f")]),
+                junctions: Cow::Borrowed(&[]),
+            }),
+            marks: Some(Marks {
+                rules: crate::choice! {
+                    starts { "lo" => ['o' 20, 'ō' 10] }
+                    listed {}
+                },
+                roots: Cow::Borrowed(&[]),
+                part: Cow::Borrowed(""),
+            }),
+            ..Grammar::bare(2)
+        };
+        assert_eq!(g.best("sunflower", 1, &Known::default()), "Sunflowers");
+        assert_eq!(g.best("sunﬂower", 1, &Known::default()), "Sunﬂowers");
+        assert_eq!(g.best("suniPhone", 1, &Known::default()), "SuniPhones");
+        // Prefix `re` drops `f` on cell 1 (`Relowers` at top level, `Sunrelowers`
+        // as a compound head), discriminating the kept-prefix path from direct `#reflower`.
+        assert_eq!(g.best("reflower", 1, &Known::default()), "Relowers");
+        assert_eq!(g.best("sunreflower", 1, &Known::default()), "Sunrelowers");
+        let forms: Vec<String> = g
+            .candidates("sunflower", 1, &Known::default())
+            .into_iter()
+            .map(|c| c.form)
+            .collect();
+        assert!(
+            forms.iter().any(|f| f == "Sunflōwers") && forms.iter().all(|f| !f.contains("Fl")),
+            "expected lowercase `flōwers` on otherwise path without internal capital: {forms:?}"
+        );
+
+        // Turkish `case: Some(&[('İ', 'i'), ('I', 'ı')])`: head joining
+        // preserves `I`/`ı` and `İ`/`i` on both Title and Upper recasing.
+        let tr: Grammar<'_, u8, u8, u8> = Grammar {
+            orthography: Orthography {
+                case: Some(&[('İ', 'i'), ('I', 'ı')]),
+                vowels: "aeıioöuü",
+                ..Orthography::default()
+            },
+            paradigms: Cow::Owned(vec![p_default, p_head]),
+            paradigm: crate::choice! {
+                rules { "" => [0 10] regular, }
+                listed { 1 => ["#ışık"] }
+            },
+            heads: Heads {
+                words: Cow::Borrowed(&[Cow::Borrowed("ışık")]),
+                ..Heads::default()
+            },
+            ..Grammar::bare(2)
+        };
+        assert_eq!(tr.best("Iğdırışık", 1, &Known::default()), "Iğdırışıks");
+        assert_eq!(tr.best("İzmirışık", 1, &Known::default()), "İzmirışıks");
+        assert_eq!(tr.best("IĞDIRIŞIK", 1, &Known::default()), "IĞDIRIŞIKS");
+        assert_eq!(tr.best("İZMİRIŞIK", 1, &Known::default()), "İZMİRIŞIKS");
     }
 }

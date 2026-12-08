@@ -46,10 +46,10 @@ pub(super) static RELATIONS: [Relation<'static>; 15] = [
     // DAT_N, from DAT_M.
     relation!(DAT_N, [DAT_M], [], none, true, None),
     // DAT_PL, from GEN_F.
-    relation!(DAT_PL, [GEN_F], [("der~", "den~"), ("~", "~"), ("~r", "~n")], rules {
-        "" => [2 26, 1 6, 0 2],
-        "n" => [1 6, 0 2],
-        "r" => [2 26],
+    relation!(DAT_PL, [GEN_F], [("der~", "den~"), ("~r", "~n"), ("~", "~")], rules {
+        "" => [1 26, 2 6, 0 2],
+        "n" => [2 6, 0 2],
+        "r" => [1 26],
     } listed {}, true, None),
     // ACC_M, from DAT_PL.
     relation!(ACC_M, [DAT_PL], [], none, true, None),

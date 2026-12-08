@@ -109,7 +109,7 @@ pub enum Declension {
     Madite,
     /// Like `notredite`: 2 words.
     Notredite,
-    /// Like `leurdite`: 1 words.
+    /// Like `leurdite`: 1 word.
     Leurdite,
 }
 
@@ -180,7 +180,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
     stem pl: "~s~- like tes";
     m: "~tre~", _;
     ),
-    // Leurdite: 1 words (leurdite). Like Notredite, except in 1 cell: m sg.
+    // Leurdite: 1 word (leurdite). Like Notredite, except in 1 cell: m sg.
     declension!("leurdite", 1, "~~e", like Notredite;
     m: "~~", _;
     ),

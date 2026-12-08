@@ -7,183 +7,321 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 122 stems, 414 forms.
+/// 92 stems, 386 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"biec	impersonal	bież- like baczyć
-bożyć	38	bóżmy
-braknąć	past_1_f	brakłoby- like mdlić	22	brakłoby	25	brakłoby
-brechać	imperative	breszmy- like trzymać	non_past_1_sg	bresz- like druzgotać	non_past_2_sg	bresz- like druzgotać
-brzechać	imperative	brzeszmy- like trzymać	non_past_1_sg	brzesz- like druzgotać	non_past_2_sg	brzesz- like druzgotać
-być	1	jestem	2	jesteśmy	3	jesteś	5	jest	6	są	44	będący	46	będąc
-bóść	2	bodziemy	6	bodą	10	bodliśmy	43	bodzono	45	bodzony	48	bodzenie
+brechać	2	breszemy
+brzechać	2	brzeszemy
+być	1	jestem	2	jesteśmy	3	jesteś	5	jest	6	są	38	bądźmy	39	bądź	40	bądźcie	44	będący	46	będąc
+bóść	2	bodziemy	7	bodłem	8	bodłam	10	bodliśmy	43	bodzono	45	bodzony	48	bodzenie
 capać	38	capajmy
-chcieć	2	chcemy	6	chcą	48	chcenie
-chlorzyć	38	chlórzmy
-chrzęsnąć	imperative	chrzęśnijmy- like trzymać	impersonal	chrzęśnię- like ogarnąć	non_past_2_sg	chrzęśni- like druzgotać
-chrzęścieć	non_past_1_sg	chrzęszcz- like druzgotać	48	chrzęszczenie
-ciąć	imperative	tnijmy- like trzymać	non_past_1_sg	tn- like druzgotać	non_past_2_sg	tni- like druzgotać
-czeznąć	2	czeźniemy	7	czeznąłem	10	czeźliśmy	38	czeźnijmy	48	czeźnięcie
-czynić	38	czyńmy
-dojść	0	dojść	6	dojdą	38	dojdźmy
+chcieć	2	chcemy
+chichotać	2	chichoczemy
+chrobotać	2	chroboczemy
+chrzęścieć	1	chrzęszczę	48	chrzęszczenie
+chybotać	2	chyboczemy
+chłeptać	2	chłepczemy
+chłodnąć	17	chłódł
+ciąć	2	tniemy
+czeznąć	2	czeźniemy	7	czeznąłem	10	czeźliśmy	17	czeznął	48	czeźnięcie
+deptać	2	depczemy
+doczekiwać	2	doczekujemy
+doczołgiwać	2	doczołgujemy
 dorozumieć	38	dorozummy
-dostroić	non_past_2_sg	dostroj- like druzgotać
+doskakiwać	2	doskakujemy
+dostroić	2	dostrojemy
+doszukiwać	2	doszukujemy
+dosłuchiwać	2	dosłuchujemy
 dosłyszeć	48	dosłyszanie
-dziwować	non_past_1_sg	dziwuj- like druzgotać	non_past_2_sg	dziwuj- like druzgotać
-goreć	imperative	gorejmy- like trzymać	non_past_1_sg	gorej- like druzgotać	non_past_2_sg	gorej- like druzgotać
-grześć	2	grzebiemy	6	grzebą	10	grzebliśmy	38	grzebmy	43	grzebiono	45	grzebiony	48	grzebienie
-grząźć	2	grzęziemy	6	grzęzą	10	grzęźliśmy	43	grzęziono	48	grzęzienie
+dreptać	2	drepczemy
+gdakać	2	gdaczemy
+gruchotać	2	gruchoczemy
+grzechotać	2	grzechoczemy
+grześć	impersonal	grzebi- like baczyć	non_past_1_sg	grzebi- like druzgotać	past_1_f	grzeb- like przyschnąć	past_1_m	grzeb- like trzymać	vir	grzeb- like blednąć	1	grzebę	6	grzebą	38	grzebmy	44	grzebący	46	grzebąc
+grząźć	2	grzęziemy	8	grzęzłam	10	grzęźliśmy	43	grzęziono	48	grzęzienie
 gzić	38	gzijmy
-głuchnąć	8	głuchnąłam
+głuchnąć	past_1_f	głuchną- like przyschnąć
 głębić	38	głąbmy
-iść	10	szliśmy	48	iście
+iść	impersonal	iś- like ogarnąć	past_1_f	sz- like przyschnąć	past_1_m	szed- like trzymać	vir	sz- like blednąć
+krakać	2	kraczemy
 krzywoprzysiąc	impersonal	krzywoprzysięż- like baczyć
-kupać	7	kupåłëm	14	kupało
-kupśéć	45	kupśóny	47	kupśïwsy
-kłóć	imperative	kólmy- like trzymać	non_past_1_sg	kol- like druzgotać	non_past_2_sg	kol- like druzgotać
-lajsnąć	imperative	lajśnijmy- like trzymać	impersonal	lajśnię- like ogarnąć	non_past_2_sg	lajśni- like druzgotać
+kwakać	2	kwaczemy
+kłóć	2	kolemy
 lec	43	lęgnięto
+legiwać	2	legujemy
 mamlać	38	mamlajmy
-miauczeć	vir	miaucza- like przyschnąć
-mieć	2	mamy	6	mają
+miauczeć	vir	miaucza- like blednąć
+mieć	2	mamy	38	miejmy	39	miej	40	miejcie
+moknąć	17	mókł
 nabrzmieć	38	zabrzmijmy
-nadedrzeć	vir	nadedar- like przyschnąć	7	naddarłem	8	naddarłam	9	naddarłom	11	naddarłyśmy	12	naddarłeś	13	naddarłaś	14	naddarłoś	16	naddarłyście	17	naddarł	18	naddarła	19	naddarło	21	naddarły	22	naddarłbym	23	naddarłabym	24	naddarłobym	26	naddarłybyśmy	27	naddarłbyś	28	naddarłabyś	29	naddarłobyś	31	naddarłybyście	32	naddarłby	33	naddarłaby	34	naddarłoby	36	naddarłyby
+nadedrzeć	vir	nadedar- like blednąć
+nadmuchiwać	2	nadmuchujemy
+nadskakiwać	2	nadskakujemy
 nagiąć	47	nagnąwszy
-nagryzmolić	vir	nagryzmo- like przyschnąć	7	nagryzmoliłem	8	nagryzmoliłam	9	nagryzmoliłom	11	nagryzmoliłyśmy	12	nagryzmoliłeś	13	nagryzmoliłaś	14	nagryzmoliłoś	16	nagryzmoliłyście	17	nagryzmolił	18	nagryzmoliła	19	nagryzmoliło	21	nagryzmoliły	22	nagryzmoliłbym	23	nagryzmoliłabym	24	nagryzmoliłobym	26	nagryzmoliłybyśmy	27	nagryzmoliłbyś	28	nagryzmoliłabyś	29	nagryzmoliłobyś	31	nagryzmoliłybyście	32	nagryzmoliłby	33	nagryzmoliłaby	34	nagryzmoliłoby	36	nagryzmoliłyby
+nagryzmolić	vir	nagryzmo- like blednąć
+naobiecywać	2	naobiecujemy
+naskakiwać	2	naskakujemy
+nasłuchiwać	2	nasłuchujemy
 obciec	48	obcieknięcie
-obeschnąć	17	obsechł	47	obsechłszy
-obeżreć	10	obżarliśmy	43	obżarto	45	obżarty	47	obżarłszy	48	obżarcie
+obeschnąć	past_1_m	obsechł- like zakwitnąć	7	obeschłem
+obeżreć	impersonal	obżar- like ogarnąć	past_1_f	obżar- like przyschnąć	past_1_m	obżarł- like zakwitnąć	vir	obżar- like blednąć
+obryzgiwać	2	obryzgujemy
+obsikiwać	2	obsikujemy
 obstąpić	38	dostąpmy
+obszukiwać	2	obszukujemy
+obsługiwać	2	obsługujemy
+obtłukiwać	2	obtłukujemy
 obwisnąć	38	obwisnijmy
-odewrzeć	10	otwarliśmy	45	otwarty	47	otwarłszy	48	otwarcie
+obwąchiwać	2	obwąchujemy
+obłąkiwać	2	obłąkujemy
+obściskiwać	2	obściskujemy
+obślizgiwać	2	obślizgujemy
+oczekiwać	2	oczekujemy
+odbiurokratyzowywać	2	odbiurokratyzowujemy
+odchrząkiwać	non_past_1_sg	odchrząkuj- like druzgotać
+odczekiwać	2	odczekujemy
+odczołgiwać	2	odczołgujemy
+odewrzeć	impersonal	otwar- like ogarnąć	past_1_f	otwar- like przyschnąć	past_1_m	otwarł- like zakwitnąć	vir	otwar- like blednąć
 odkaszleć	10	odkaszlaliśmy	48	odkaszlanie
-odpyskiwać	imperative	odpyskiwujmy- like trzymać	non_past_1_sg	odpyskiwuj- like druzgotać	non_past_2_sg	odpyskiwuj- like druzgotać
-odrosnąć	7	odrósłem
+odkaszliwać	2	odkaszlujemy
+odkochiwać	2	odkochujemy
+odpryskiwać	2	odpryskujemy
+odrosnąć	past_1_m	odrósł- like zakwitnąć
 odrzec	43	odrzeknięto	47	odrzeknąwszy
+odskakiwać	2	odskakujemy
+odszczekiwać	2	odszczekujemy
+odszukiwać	2	odszukujemy
+odtajnić	38	odtajnijmy
+odzyskiwać	2	odzyskujemy
+ofukiwać	2	ofukujemy
+oklaskiwać	2	oklaskujemy
 okrajać	45	okrajanyy
-opleć	past_1_m	opełł- like zakwitnąć
+okrzykiwać	2	okrzykujemy
+opryskiwać	2	opryskujemy
+opukiwać	2	opukujemy
+opłakiwać	2	opłakujemy
+opłukiwać	2	opłukujemy
 oskarżyć	47	oksarżywszy
-ostrzeliwać	imperative	ostrzeliwujmy- like trzymać	non_past_1_sg	ostrzeliwuj- like druzgotać	non_past_2_sg	ostrzeliwuj- like druzgotać
+oszukiwać	2	oszukujemy
+osłuchiwać	2	osłuchujemy
 otworzyć	impersonal	otwar- like ogarnąć
 oślepnąć	45	oślepły
-pachnieć	non_past_2_sg	pachni- like druzgotać
-podeschnąć	17	podsechł	47	podsechłszy
+pachnieć	2	pachniemy
+paplotać	2	paploczemy
+plątać	2	plączemy
+podeschnąć	past_1_m	podsechł- like zakwitnąć	7	podeschłem
+podkochiwać	2	podkochujemy
+podskakiwać	2	podskakujemy
 podżec	6	podżegnią	38	podżeżmy
 pofrunąć	38	pofrunijmy
 pogrzebać	38	pogrzebajmy
-pogrześć	2	pogrzebiemy	6	pogrzebią	10	pogrzebliśmy	38	pogrzebmy	43	pogrzebiono	45	pogrzebiony	47	pogbrzebłszy	48	pogrzebienie
+pogrześć	impersonal	pogrzebi- like baczyć	non_past_1_sg	pogrzebi- like druzgotać	past_1_f	pogrzeb- like przyschnąć	past_1_m	pogrzeb- like trzymać	vir	pogrzeb- like blednąć	38	pogrzebmy	47	pogbrzebłszy
 pojrzeć	38	pójrzmy
+pojękiwać	2	pojękujemy
+pokrzykiwać	2	pokrzykujemy
+pomieszkiwać	2	pomieszkujemy
 pomrzeć	45	pomarły
-popatrzyć	7	popatrzyłem	8	popatrzyłam	9	popatrzyłom	10	popatrzaliśmy	11	popatrzyłyśmy	12	popatrzyłeś	13	popatrzyłaś	14	popatrzyłoś	16	popatrzyłyście	17	popatrzył	18	popatrzyła	19	popatrzyło	21	popatrzyły	22	popatrzyłbym	23	popatrzyłabym	24	popatrzyłobym	26	popatrzyłybyśmy	27	popatrzyłbyś	28	popatrzyłabyś	29	popatrzyłobyś	31	popatrzyłybyście	32	popatrzyłby	33	popatrzyłaby	34	popatrzyłoby	36	popatrzyłyby	43	popatrzano
+popatrzyć	impersonal	popatrz- like mieć	vir	popatrza- like blednąć
 popaść	45	popanięty
+popłakiwać	2	popłakujemy
+posikiwać	2	posikujemy
 posiąść	45	posiądniętyy
-potknąć	imperative	potknijmy- like trzymać	impersonal	potknię- like ogarnąć	non_past_1_sg	potkn- like baczyć	non_past_2_sg	potkni- like druzgotać	vir	potknę- like przyschnąć
+poszczekiwać	2	poszczekujemy
+poszukiwać	2	poszukujemy
+posługiwać	2	posługujemy
+potakiwać	2	potakujemy
+potknąć	2	potkniemy	10	potknęliśmy	43	potknięto	48	potknięcie
 powieść	47	powiódłwszy
 powydawać	47	powydawszy
-powziąć	imperative	poweźmijmy- like trzymać	non_past_1_sg	powezm- like baczyć	non_past_2_sg	poweźmi- like druzgotać
-połazić	vir	opłazi- like przyschnąć	7	połaziłem	8	połaziłam	9	połaziłom	11	połaziłyśmy	12	połaziłeś	13	połaziłaś	14	połaziłoś	16	połaziłyście	17	połaził	18	połaziła	19	połaziło	21	połaziły	22	połaziłbym	23	połaziłabym	24	połaziłobym	26	połaziłybyśmy	27	połaziłbyś	28	połaziłabyś	29	połaziłobyś	31	połaziłybyście	32	połaziłby	33	połaziłaby	34	połaziłoby	36	połaziłyby
-przeboleć	10	przebolałliśmy
-przebóść	2	przebodziemy	6	przebodą	10	przebodliśmy	43	przebodziono	45	przebodziony	48	przebodzenie
+powyłamywać	2	powyłamujemy
+powziąć	2	poweźmiemy
+pozyskiwać	2	pozyskujemy
+połazić	vir	opłazi- like blednąć
+połyskiwać	2	połyskujemy
+poślizgiwać	2	poślizgujemy
+przeboleć	past_1_f	przebolał- like przyschnąć	past_1_m	przebolałł- like delikatnieć	vir	przebolał- like blednąć
+przebóść	2	przebodziemy	7	przebodłem	8	przebodłam	10	przebodliśmy	43	przebodziono	45	przebodziony	48	przebodzenie
+przebąkiwać	2	przebąkujemy
+przebłagiwać	2	przebłagujemy
+przeczekiwać	2	przeczekujemy
+przeczołgiwać	2	przeczołgujemy
+przekrzykiwać	2	przekrzykujemy
 przelecieć	47	przeleciwszy
-przenieść	47	preniósłszy
+przenieść	vir	przenios- like blednąć	47	preniósłszy
 przepaść	45	przepadły
-przeschnąć	17	przesechł	47	przesechłszy
-przestrzeliwać	imperative	przestrzeliwujmy- like trzymać	non_past_1_sg	przestrzeliwuj- like druzgotać	non_past_2_sg	przestrzeliwuj- like druzgotać
+przepłukiwać	2	przepłukujemy
+przeschnąć	past_1_m	przesechł- like zakwitnąć	7	przeschłem
+przeskakiwać	2	przeskakujemy
+przeszukiwać	2	przeszukujemy
 przewidzieć	43	przwidziano
+prześlizgiwać	2	prześlizgujemy
+przyczołgiwać	2	przyczołgujemy
 przygwoździć	38	przygwóźdźmy
-przylać	1	przeleję
-przyozdobić	7	przyozdobiłem	8	przyodzobiłam	12	przyozdobiłeś	17	przyozdobił	22	przyozdobiłbym	27	przyozdobiłbyś	32	przyozdobiłby
-przyrównywać	45	przyrównywanyy
-przyschnąć	17	przysechł	47	przysechłszy
+przyklaskiwać	2	przyklaskujemy
+przylać	1	przeleję	6	przyleją
+przyozdobić	past_1_f	przyodzobi- like przyschnąć
+przyrównywać	2	przyrównujemy	45	przyrównywanyy
+przyschnąć	past_1_m	przysechł- like zakwitnąć	7	przyschłem
 przysiąc	impersonal	przysięż- like baczyć
+przyskakiwać	2	przyskakujemy
+przysługiwać	2	przysługujemy
+przytakiwać	2	przytakujemy
 przytaknąć	47	przytaknąwszy
+przytrzaskiwać	2	przytrzaskujemy
 przywiązać	47	przywiązano
 przyśnić	38	śnijmy
-próć	imperative	pórzmy- like trzymać	non_past_1_sg	porz- like druzgotać	non_past_2_sg	porz- like druzgotać
-pójść	10	poszliśmy	47	poszedłszy
+próć	non_past_1_sg	porz- like druzgotać	38	pórzmy
+pójść	past_1_f	posz- like przyschnąć	past_1_m	poszedł- like zakwitnąć	vir	posz- like blednąć
 pęknąć	47	pęknąwszy
-rozbroić	non_past_2_sg	rozbroj- like druzgotać
-rozejrzeć	vir	rozejrzeli- like przyschnąć	7	rozejrzałem	8	rozejrzałam	9	rozejrzałom	11	rozejrzałyśmy	12	rozejrzałeś	13	rozejrzałaś	14	rozejrzałoś	16	rozejrzałyście	17	rozejrzał	18	rozejrzała	19	rozejrzało	21	rozejrzały	22	rozejrzałbym	23	rozejrzałabym	24	rozejrzałobym	26	rozejrzałybyśmy	27	rozejrzałbyś	28	rozejrzałabyś	29	rozejrzałobyś	31	rozejrzałybyście	32	rozejrzałby	33	rozejrzałaby	34	rozejrzałoby	36	rozejrzałyby
-rozeschnąć	17	rozsechł	47	rozsechłszy
-rozgałęzić	non_past_1_sg	rozgałęzi- like baczyć
+płakać	2	płaczemy
+płukać	2	płuczemy
+rechotać	2	rechoczemy
+rozbroić	2	rozbrojemy
+rozbryzgiwać	2	rozbryzgujemy
+rozbłyskiwać	2	rozbłyskujemy
+rozejrzeć	vir	rozejrzeli- like blednąć
+rozeschnąć	past_1_m	rozsechł- like zakwitnąć	7	rozeschłem
+rozgałęzić	1	rozgałęzię
+rozkochiwać	2	rozkochujemy
+rozlokowywać	2	rozlokowujemy
+rozmoknąć	17	rozmókł	47	rozmókłszy
 rozpiąć	47	pozpiąwszy
-rozstrzeliwać	imperative	rozstrzeliwujmy- like trzymać	non_past_1_sg	rozstrzeliwuj- like druzgotać	non_past_2_sg	rozstrzeliwuj- like druzgotać
+rozpryskiwać	2	rozpryskujemy
+roztrzaskiwać	2	roztrzaskujemy
 roztworzyć	impersonal	roztwar- like ogarnąć
-róść	1	rostę	2	rościemy	6	rostą	7	rósłem	10	rośliśmy	38	rościjmy	48	roście
+róść	1	rostę	2	rościemy	7	rósłem	8	rosłam	10	rośliśmy	17	rósł	48	roście
 schnąć	17	sechł
-sczeznąć	8	szcezłam	10	sczeźliśmy	47	szcezłszy
+sczeznąć	past_1_f	szcez- like przyschnąć	past_1_m	szcezł- like zakwitnąć	vir	sczeź- like blednąć
+skakać	2	skaczemy
 skomleć	38	skomlijmy
 skrzepnąć	38	skzrepnijmy
-snąć	imperative	śnijmy- like trzymać	impersonal	śnię- like ogarnąć	non_past_2_sg	śni- like druzgotać	1	snę
-spać	2	śpimy	6	śpią	38	śpijmy
-spiąć	imperative	zepnijmy- like trzymać	non_past_1_sg	zepn- like baczyć	non_past_2_sg	zepni- like druzgotać
+snąć	1	snę	2	śniemy	6	sną	43	śnięto	44	snący	46	snąc	48	śnięcie
+spać	2	śpimy
+spiąć	2	zepniemy
 spojrzeć	38	spójrzmy
+spryskiwać	2	spryskujemy
 sprząc	47	sprzężywszy
-spuścić	10	spuszczaliśmy
+spuścić	past_1_f	spuszcza- like przyschnąć	past_1_m	spuszczał- like delikatnieć	vir	spuszcza- like blednąć
+spłukiwać	2	spłukujemy
 strząść	38	strzęśmy
-słać	imperative	ślijmy- like trzymać	non_past_1_sg	śl- like druzgotać	non_past_2_sg	śl- like druzgotać
+szczebiotać	2	szczebioczemy
+szeptać	2	szepczemy
+słać	2	ślemy
+słuchiwać	2	słuchujemy
+sługiwać	2	sługujemy
 uaktywnić	38	impuaktywnijmy
+uatrakcyjnić	38	uatrakcyjnijmy
+ubłagiwać	2	ubłagujemy
 uchwalać	38	uchwalmy
 ugiąć	47	ugnąwszy
-ugrząźć	2	ugrzęziemy	6	ugrzęzą	10	ugrzęźliśmy	43	ugrzęziono	48	ugrzęzienie
-ukoić	imperative	ukojmy- like trzymać	impersonal	ukoj- like baczyć	non_past_1_sg	ukoj- like baczyć
+ugrząźć	2	ugrzęziemy	8	ugrzęzłam	10	ugrzęźliśmy	43	ugrzęziono	48	ugrzęzienie
 ukraść	48	ukradnięcie
+umizgiwać	2	umizgujemy
 umrzeć	45	umarły
 upaść	45	upadły
-uschnąć	17	usechł	47	usechłszy
-usłać	imperative	uścielmy- like trzymać	non_past_1_sg	uściel- like baczyć	non_past_2_sg	uściel- like druzgotać
-uwięznąć	imperative	uwięźnijmy- like trzymać	impersonal	uwięźnię- like ogarnąć	non_past_2_sg	uwięźni- like druzgotać	vir	uwięź- like przyschnąć	6	uwiązną
+uschnąć	past_1_m	usechł- like zakwitnąć	7	uschłem
+uskakiwać	2	uskakujemy
+usterkiwać	2	usterkujemy
+uszczykiwać	2	uszczykujemy
+usłać	2	uścielemy
+usługiwać	2	usługujemy
+utajnić	38	utajnijmy
+utyskiwać	2	utyskujemy
+utłukiwać	2	utłukujemy
+uwięznąć	2	uwięźniemy	6	uwiązną	10	uwięźliśmy	43	uwięźnięto	48	uwięźnięcie
+uzyskiwać	2	uzyskujemy
+wczołgiwać	2	wczołgujemy
 weselić	43	wesolono	48	wesolenie
-więznąć	imperative	więźnijmy- like trzymać	impersonal	więźnię- like ogarnąć	non_past_2_sg	więźni- like druzgotać	vir	więź- like przyschnąć
-wklęsnąć	imperative	wklęśnijmy- like trzymać	impersonal	wklęśnię- like ogarnąć	non_past_2_sg	wklęśni- like druzgotać	vir	wklęś- like przyschnąć
-wniść	10	weszliśmy	47	wszedłszy	48	wniście
-wrzeć	imperative	wrzyjmy- like trzymać	non_past_1_sg	wr- like druzgotać
-wskrzesnąć	vir	wskrzes- like przyschnąć
-wspiąć	imperative	wespnijmy- like trzymać	non_past_1_sg	wespn- like baczyć	non_past_2_sg	wespni- like druzgotać
+więznąć	impersonal	więźnię- like ogarnąć	vir	więź- like blednąć	2	więźniemy
+wklęsnąć	past_1_m	wkląsł- like zakwitnąć
+wniść	impersonal	wniś- like ogarnąć	past_1_f	wesz- like przyschnąć	past_1_m	wszedł- like zakwitnąć	vir	wesz- like blednąć
+wrzeć	1	wrę	38	wrzyjmy
+wskakiwać	2	wskakujemy
+wskrzesnąć	vir	wskrzes- like blednąć
+wspiąć	2	wespniemy
+wstrzykiwać	2	wstrzykujemy
 wstąpić	38	spowolnijmy
+wsłuchiwać	2	wsłuchujemy
+wybłyskiwać	2	wybłyskujemy
+wycofywać	2	wycofujemy
+wyczekiwać	2	wyczekujemy
+wyczołgiwać	2	wyczołgujemy
+wydmuchiwać	2	wydmuchujemy
+wydmuchywać	2	wydmuchujemy
 wykląć	47	wyklnąwszy
+wykrzykiwać	2	wykrzykujemy
+wylegiwać	2	wylegujemy
 wylesić	38	wyleśmy
+wymachiwać	2	wymachujemy
+wymigiwać	2	wymigujemy
 wymiętolić	38	miętolmy
 wypomnieć	45	ywomniany
+wypstrykiwać	2	wypstrykujemy
+wypłukiwać	2	wypłukujemy
 wyschnąć	past_1_m	wysechł- like zakwitnąć
-wystrzeliwać	imperative	wystrzeliwujmy- like trzymać	non_past_1_sg	wystrzeliwuj- like druzgotać	non_past_2_sg	wystrzeliwuj- like druzgotać
+wyskakiwać	2	wyskakujemy
+wystukiwać	2	wystukujemy
 wyswobodzić	6	wyswobodzi
 wyszarpać	45	wyszarpanyy
-wzdąć	imperative	wezdmijmy- like trzymać	non_past_1_sg	wezdm- like baczyć	non_past_2_sg	wezdmi- like druzgotać
+wyszczekiwać	2	wyszczekujemy
+wyszukiwać	2	wyszukujemy
+wysłuchiwać	2	wysłuchujemy
+wysługiwać	2	wysługujemy
+wytryskiwać	2	wytryskujemy
+wytłukiwać	2	wytłukujemy
+wywąchiwać	2	wywąchujemy
+wyzyskiwać	2	wyzyskujemy
+wyłgiwać	2	wyłgujemy
+wyłuskiwać	2	wyłuskujemy
+wyślizgiwać	2	wyślizgujemy
+wzdąć	2	wezdmiemy
 wziąć	38	weźmy
-zabraknąć	past_1_f	zabrakłoby- like mdlić	22	zabrakłoby	25	zabrakłoby
-zachrzęścieć	1	zachrzęszczę	6	zachrzęszczą	47	zachrzęściwszy	48	zachrzęszczenie
-zaklęsnąć	imperative	zaklęśnijmy- like trzymać	impersonal	zaklęśnię- like ogarnąć	non_past_2_sg	zaklęśni- like druzgotać	vir	zaklęś- like przyschnąć
+wślizgiwać	2	wślizgujemy
+zachrzęścieć	1	zachrzęszczę	47	zachrzęściwszy	48	zachrzęszczenie
+zająkiwać	2	zająkujemy
+zaklęsnąć	past_1_m	zakląsł- like zakwitnąć
+zakochiwać	2	zakochujemy
+zakrzykiwać	2	zakrzykujemy
 zalesić	38	zaleśmy
 zaląc	45	zalęgnięty	48	zalęgnięcie
+zamachiwać	2	zamachujemy
+zamieszkiwać	2	zamieszkujemy
 zaniknąć	45	zanikły
 zaplątać	43	zaplątono
 zapędzić	45	zapędzonyy
+zapłakiwać	2	zapłakujemy
 zarzec	43	zarzeknięto	47	zarzeknąwszy
 zaschnąć	17	zasechłł	47	zasechłszy
-zawieść	7	zawiódłem
-zbladnąć	imperative	zblednijmy- like trzymać	vir	zbled- like przyschnąć	48	zblednięcie
-zechcieć	2	zechcemy	6	zechcą	48	zechcenie
-zemleć	2	zmielemy	6	zmielą	10	zmełliśmy	38	zmielmy	43	zmielono	45	zmielony	47	zmieliwszy	48	zmielenie
-zeprzeć	10	sparliśmy	43	sparto	45	sparty	47	sparłszy	48	sparcie
+zaskakiwać	2	zaskakujemy
+zasługiwać	2	zasługujemy
+zatrzaskiwać	2	zatrzaskujemy
+zawieść	past_1_m	zawiódł- like zakwitnąć
+zbladnąć	vir	zbled- like blednąć	38	zblednijmy	48	zblednięcie
+zbłąkiwać	2	zbłąkujemy
+zdmuchiwać	2	zdmuchujemy
+zechcieć	2	zechcemy	48	zechcenie
+zemleć	impersonal	zmiel- like baczyć	non_past_1_sg	zmiel- like druzgotać	past_1_f	zmeł- like przyschnąć	past_1_m	zmeł- like trzymać	vir	zmeł- like blednąć	38	zmielmy	47	zmieliwszy
+zeprzeć	impersonal	spar- like ogarnąć	past_1_f	spar- like przyschnąć	past_1_m	sparł- like zakwitnąć	vir	spar- like blednąć
 zepsuć	47	zepsuto
 zeschnąć	past_1_m	zsechł- like zakwitnąć
-zestrzeliwać	imperative	zestrzeliwujmy- like trzymać	non_past_1_sg	zestrzeliwuj- like druzgotać	non_past_2_sg	zestrzeliwuj- like druzgotać
-zeszyć	1	zszyję
-zetrzeć	10	starliśmy	43	starto	45	starty	47	starłszy	48	starcie
+zeskakiwać	2	zeskakujemy
+zeszyć	1	zszyję	6	zeszyją
+zetrzeć	impersonal	star- like ogarnąć	past_1_f	star- like przyschnąć	past_1_m	starł- like zakwitnąć	vir	star- like blednąć
+ześlizgiwać	2	ześlizgujemy
 zgnić	45	zgniły
-zgromadzić	0	zgromadzic	1	zgromadzę	2	zgromadzimy	3	zgromadzisz	4	zgromadzicie	5	zgromadzi	7	zgromadziłem	8	zgromadziłam	9	zgromadziłom	10	zgromadziliśmy	11	zgromadziłyśmy	12	zgromadziłeś	13	zgromadziłaś	14	zgromadziłoś	15	zgromadziliście	16	zgromadziłyście	17	zgromadził	18	zgromadziła	19	zgromadziło	20	zgromadzili	21	zgromadziły	22	zgromadziłbym	23	zgromadziłabym	24	zgromadziłobym	25	zgromadzilibyśmy	26	zgromadziłybyśmy	27	zgromadziłbyś	28	zgromadziłabyś	29	zgromadziłobyś	30	zgromadzilibyście	31	zgromadziłybyście	32	zgromadziłby	33	zgromadziłaby	34	zgromadziłoby	35	zgromadziliby	36	zgromadziłyby	47	zgromadziwszy	48	zgromadzenie
-zląc	2	zlękniemy	6	zlękną	10	zlękliśmy	38	zlęknijmy	43	zlęknięto	45	zlęknięty	48	zlęknięcie
+zgromadzić	0	zgromadzic	1	zgromadzę	2	zgromadzimy	3	zgromadzisz	4	zgromadzicie	5	zgromadzi	6	zgromadzą	7	zgromadziłem	10	zgromadziliśmy	12	zgromadziłeś	15	zgromadziliście	20	zgromadzili	25	zgromadzilibyśmy	30	zgromadzilibyście	35	zgromadziliby	38	zgromadźmy	39	zgromadź	40	zgromadźcie	47	zgromadziwszy	48	zgromadzenie
+zląc	impersonal	zlęknię- like ogarnąć	non_past_1_sg	zlękni- like druzgotać	past_1_f	zlęk- like przyschnąć	vir	zlęk- like blednąć	1	zlęknę	6	zlękną	38	zlęknijmy
 zmartwychpowstać	6	powstaną
-zmoknąć	7	zmókłem
-zolić	impersonal	zol- like baczyć
+zmoknąć	7	zmókłem	17	zmókł	47	zmókłszy
 zrozumieć	38	zrozummy
-zżąć	imperative	zeżnijmy- like trzymać	non_past_1_sg	zeżn- like baczyć	non_past_2_sg	zeżni- like druzgotać
-łómać	non_past_1_sg	łóń- like druzgotać	7	łómåłëm	14	łómało
-ściąć	imperative	zetnijmy- like trzymać	non_past_1_sg	zetn- like baczyć	non_past_2_sg	zetni- like druzgotać
+zyskiwać	2	zyskujemy
+zżąć	2	zeżniemy
+łachotać	2	łachoczemy
+ściąć	2	zetniemy
 śmieć	6	śmią
-świerzbić	10	świerzbieliśmy	43	świerzbiano
-żec	2	żżemy	6	żgą	7	żegłem	10	żgliśmy	12	żegłeś	17	żegł	22	żegłbym	27	żegłbyś	32	żegłby	38	żżyjmy	43	żżono	45	żżony	48	żżenie
+świerzbić	impersonal	świerzbi- like mieć	past_1_f	świerzbia- like przyschnąć	past_1_m	świerzbia- like trzymać	vir	świerzbie- like blednąć
+żec	2	żżemy	8	żgłam	10	żgliśmy	43	żżono	45	żżony	48	żżenie
 "#,
     ),
 };

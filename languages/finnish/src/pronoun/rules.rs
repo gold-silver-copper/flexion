@@ -1,5 +1,5 @@
 //! Which declension a word takes. The rule with the longest ending the word has
-//! decides (`#` is the word's start: `#lux` is the word `lux`), giving each
+//! decides (`#` is the word's start: `#eräs` is the word `eräs`), giving each
 //! declension with how many of the dictionary's words with that ending follow it; the words no rule gets right are listed. A rule is
 //! kept only when it pays for itself: it must describe the words it covers
 //! in fewer bits than the broader rule does, by more than the rule costs.
@@ -7,11 +7,11 @@
 use super::paradigms::Declension::{self, *};
 use flexion::Choice;
 
-/// 16 rules and 62 listed words.
+/// 16 rules and 59 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
-        "" => [Mi 28, Mikään 8, Toinen 7, Meikä 7, He 5, Sama 5, Itseni 5, Meikämanne 5, Mä 4, Jompi 3, Molemmat 1],
-        "a" => [Sama 5, Mi 1, Mikään 1, Meikä 1] regular,
+        "" => [Mi 28, Mikään 8, Toinen 7, Meikä 7, He 5, Itseni 5, Mä 4, Meikämanne 4, Sama 3, Jompi 3, Molemmat 1],
+        "a" => [Sama 3, Mi 1, Mikään 1, Meikä 1] regular,
         "e" => [He 5, Mi 3, Itseni 2, Mikään 1, Meikä 1, Meikämanne 1],
         "i" => [Mi 5, Jompi 3, Meikä 2, Itseni 2],
         "pi" => [Jompi 3, Mi 1] regular,
@@ -31,7 +31,7 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         Mi => [
             "#eräs", "#hän", "#ite", "#itte", "#joku", "#jompikumpi", "#kaikki", "#kenkin", "#kuka",
             "#kukaan", "#kukakin", "#kumpainenkaan", "#kumpikaan", "#kumpikin", "#mie", "#mikäkin",
-            "#mones", "#monesko", "#moni", "#monias", "#muuan", "#muudan", "#mää", "#sää", "#tämä",
+            "#mones", "#monesko", "#moni", "#muu", "#muuan", "#muudan", "#mää", "#sää", "#tämä",
             "#tää", "#yksi",
         ],
         Mikään => [
@@ -43,17 +43,17 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         He => [
             "#he", "#me", "#te", "#toisemme", "#toisenne",
         ],
-        Sama => [
-            "#moniahta", "#monikahta", "#muutama",
-        ],
         Itseni => [
             "#itsemme", "#itseni", "#itsenne", "#itsensä", "#itsesi",
         ],
-        Meikämanne => [
-            "#meikämanne", "#meikäukko", "#muu", "#tuo", "#yks",
-        ],
         Mä => [
             "#minä", "#mä", "#sinä", "#sä",
+        ],
+        Meikämanne => [
+            "#meikämanne", "#meikäukko", "#tuo", "#yks",
+        ],
+        Sama => [
+            "#muutama",
         ],
         Molemmat => [
             "#molemmat",

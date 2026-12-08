@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 82 stems, 204 forms.
+/// 82 stems, 203 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"accroître	verb_	accroisse- like passer	verb_past_1_sg	accr- like paitre	verb_pres_1_pl	accroiss- like passer	verb_pres_1_sg	accro- like connaître
@@ -29,7 +29,7 @@ dire	3	dites
 débriefer	18	débrièferai	35	débrièfent	42	débrièfe
 débugger	12	débuggai	46	débuggant
 décroître	verb_	décroisse- like passer	verb_past_1_sg	décr- like paitre	verb_pres_1_pl	décroiss- like passer	verb_pres_1_sg	décro- like connaître
-envoyer	0	envoie	18	enverrai
+envoyer	18	enverrai
 estre	1	sommes	2	es	3	estes	12	fus	13	fumes	15	fustes	17	furent	18	seroi	31	soyons	33	soyez	34	soit	35	soient	42	sois	43	soyons	44	soyez	47	esté
 exclure	verb_past_1_sg	excl- like paitre
 faillir	18	faudrai

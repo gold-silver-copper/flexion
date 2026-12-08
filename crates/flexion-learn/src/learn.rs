@@ -5478,7 +5478,7 @@ mod tests {
             affix: None,
         };
         let orthography = Orthography {
-            lowercase: true,
+            case: Some(&[]),
             vowels: "aeiou",
             stress_marks: "",
             stressed: &[],
@@ -5724,7 +5724,7 @@ mod tests {
 
     fn noun_orthography() -> Orthography<'static> {
         Orthography {
-            lowercase: true,
+            case: Some(&[]),
             vowels: "аеиоуыэюяё",
             stress_marks: "\u{301}",
             stressed: &[],

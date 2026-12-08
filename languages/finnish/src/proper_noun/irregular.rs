@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 408 stems, 1,395 forms.
+/// 469 stems, 1,269 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"aallotar	abl_sg	aallottarelta- like ilmarinen	ade_sg	aallottarella- like ilmarinen	all_sg	aallottare- like salokannel	ess_sg	aallottarena- like ilmarinen	gen_sg	aallottare- like salokannel	ill_sg	aallottareen- like ilmarinen	ine_sg	aallottar- like ilmarinen	par_pl	aallottar- like lahti	possessive_gen_sg	aallottare- like ilmarinen	tra_sg	aallottare- like salokannel
@@ -16,7 +16,7 @@ aarnio	83	aarnioihini
 aikio	83	aikioihini
 ailio	83	ailioihini
 airio	83	airioihini
-alankomaat	3	alankomaiden	5	alankomaita	11	alankomaihin
+alankomaat	3	alankomaiden	11	alankomaihin
 alavus	par_sg	alavutta- like ilmarinen
 alkio	83	alkioihini
 alpit	par_pl	alpp- like soini
@@ -30,11 +30,10 @@ autio	83	autioihini
 dragsfjärd	2	dragsfjärdin
 dubai	ill_sg	dubaihin- like ilmarinen
 einiö	83	einiöihini
-ely	27	elyineen
 ensio	83	ensioihini
 ensiö	83	ensiöihini
-etyj	all_sg	etyj- like salokannel	27	etyjeineen
-eufrosyne	4	eufrosynea	6	eufrosynessa	52	eufrosyneaan	72	eufrosynestaan	82	eufrosyneensa	92	eufrosynellaan	102	eufrosyneltaan	122	eufrosynenaan
+etyj	all_sg	etyj- like salokannel
+eufrosyne	4	eufrosynea	6	eufrosynessa	18	eufrosynena	52	eufrosyneaan	72	eufrosynestaan	82	eufrosyneensa	92	eufrosynellaan	102	eufrosyneltaan	122	eufrosynenaan
 groznyi	ill_sg	groznyihin- like ilmarinen
 haapio	83	haapioihini
 harkimo	5	harkimoita	83	harkimoihini
@@ -43,15 +42,14 @@ heliö	83	heliöihini
 helkiö	83	helkiöihini
 helle	abl_sg	helteeltä- like ilmarinen	ade_sg	helteellä- like ilmarinen	all_sg	heltee- like salokannel	ess_sg	helte- like hietaniemi	gen_sg	heltee- like salokannel	ill_sg	helteeseen- like ilmarinen	ine_sg	helte- like ilmarinen	par_pl	helte- like roine	possessive_gen_sg	heltee- like ilmarinen	tra_sg	heltee- like salokannel
 hiiri	par_sg	hiirtä- like ilmarinen
-hirsi	abl_sg	hirreltä- like ilmarinen	ade_sg	hirrellä- like ilmarinen	all_sg	hirre- like salokannel	gen_sg	hirre- like salokannel	ine_sg	hirressä- like kainuu	tra_sg	hirre- like salokannel	18	hirtenä	32	hirtensä	37	hirtensä	42	hirtensä	118	hirtenäni	119	hirtenäsi	120	hirtenämme	121	hirtenänne
+hirsi	abl_sg	hirreltä- like ilmarinen	ade_sg	hirrellä- like ilmarinen	all_sg	hirre- like salokannel	gen_sg	hirre- like salokannel	ine_sg	hirressä- like kainuu	tra_sg	hirre- like salokannel
 hki	2	hgin	6	hgissä	16	hgille	20	hgiksi	72	hgistään	92	hgillään	102	hgiltään	112	hgilleen	132	hgikseen
 holappa	11	holapoihin
 hosio	83	hosioihini
-hyvinkää	ill_sg	hyvinkääseen- like ilmarinen
 hyypiö	83	hyypiöihini
 häggman	abl_sg	häggmanilta- like ilmarinen	ade_sg	häggmanilla- like ilmarinen	all_sg	häggmani- like salokannel	ess_sg	häggmanina- like ilmarinen	gen_sg	häggmani- like salokannel	ill_sg	häggmaniin- like ilmarinen	ine_sg	häggman- like soini	par_pl	häggman- like soini	par_sg	häggmania- like ilmarinen	possessive_gen_sg	häggmani- like ilmarinen	tra_sg	häggmani- like salokannel
 häikiö	83	häikiöihini
-härkin	3	härkkimien	5	härkkimiä	6	härkkimessä	10	härkkimeen	16	härkkimelle	20	härkkimeksi	28	härkkimeni	34	härkkimesi	35	härkkimemme	36	härkkimenne	72	härkkimestään	82	härkkimeensä	92	härkkimellään	102	härkkimeltään	112	härkkimelleen	122	härkkimenään	132	härkkimekseen	167	härkkimineen
+härkin	3	härkkimien	5	härkkimiä	6	härkkimessä	10	härkkimeen	16	härkkimelle	18	härkkimenä	20	härkkimeksi	28	härkkimeni	34	härkkimesi	35	härkkimemme	36	härkkimenne	72	härkkimestään	82	härkkimeensä	92	härkkimellään	102	härkkimeltään	112	härkkimelleen	122	härkkimenään	132	härkkimekseen	167	härkkimineen
 ilmatar	abl_sg	ilmattarelta- like ilmarinen	ade_sg	ilmattarella- like ilmarinen	all_sg	ilmattare- like salokannel	ess_sg	ilmattarena- like ilmarinen	gen_sg	ilmattare- like salokannel	ill_sg	ilmattareen- like ilmarinen	ine_sg	ilmattar- like ilmarinen	par_pl	ilmattar- like lahti	possessive_gen_sg	ilmattare- like ilmarinen	tra_sg	ilmattare- like salokannel
 ilpotar	abl_sg	ilpottarelta- like ilmarinen	ade_sg	ilpottarella- like ilmarinen	all_sg	ilpottare- like salokannel	ess_sg	ilpottarena- like ilmarinen	gen_sg	ilpottare- like salokannel	ill_sg	ilpottareen- like ilmarinen	ine_sg	ilpottar- like ilmarinen	par_pl	ilpottar- like lahti	possessive_gen_sg	ilpottare- like ilmarinen	tra_sg	ilpottare- like salokannel
 impiö	83	impiöihini
@@ -59,7 +57,7 @@ iso-britannia	2	ison-britannian	4	isoa-britanniaa	6	isossa-britanniassa	8	isosta
 isokyrö	abl_sg	isoltakyröltä- like ilmarinen	ade_sg	isollakyröllä- like ilmarinen	all_sg	isollekyrö- like salokannel	ess_sg	isonakyrönä- like ilmarinen	gen_sg	isostakyrö- like hietaniemi	ill_sg	isoonkyröön- like ilmarinen	ine_sg	isossakyrö- like kytö	par_sg	isoakyröä- like ilmarinen	possessive_gen_sg	isonkyrö- like ilmarinen	tra_sg	isoksikyrö- like salokannel	2	isonkyrön	22	isottakyröttä	32	isokyrönsä	142	isottakyröttään
 jokio	83	jokioihini
 jokipii	ill_sg	jokipiihin- like hietaniemi
-jokivarsi	2	jokivarren	6	jokivarressa	16	jokivarrelle	20	jokivarreksi	72	jokivarrestaan	92	jokivarrellaan	102	jokivarreltaan	112	jokivarrelleen	132	jokivarrekseen
+jokivarsi	abl_sg	jokivarrelta- like ilmarinen	ade_sg	jokivarrella- like ilmarinen	all_sg	jokivarre- like salokannel	gen_sg	jokivarre- like kainuu	ine_sg	jokivarr- like ilmatar	tra_sg	jokivarre- like salokannel
 jousi	par_sg	jousta- like ilmarinen
 joutsen	ill_sg	joutseneen- like ilmarinen	par_pl	joutsen- like lahti	par_sg	joutsenta- like ilmarinen
 juka	3	jukien	5	jukia	11	jukiin	163	jukineni	167	jukineen
@@ -70,32 +68,32 @@ kailio	83	kailioihini
 kaipio	83	kaipioihini
 kalevanpoika	1	kalevanpojat	6	kalevanpojassa	16	kalevanpojalle	17	kalevanpojille	20	kalevanpojaksi	72	kalevanpojastaan	92	kalevanpojallaan	102	kalevanpojaltaan	112	kalevanpojalleen	132	kalevanpojakseen
 kallio	83	kallioihini
-kallivere	4	kallivereä	6	kalliveressä	52	kallivereään	72	kalliverestään	82	kallivereensä	92	kalliverellään	102	kallivereltään	122	kalliverenään
+kallivere	4	kallivereä	6	kalliveressä	18	kalliverenä	52	kallivereään	72	kalliverestään	82	kallivereensä	92	kalliverellään	102	kallivereltään	122	kalliverenään
 kalpio	83	kalpioihini
 kaltio	83	kaltioihini
 kangasala	abl_sg	kangasalta- like ilmarinen	ade_sg	kangasalla- like ilmarinen	all_sg	kangasa- like salokannel
 kap	abl_sg	kapilta- like ilmarinen	ade_sg	kapilla- like ilmarinen	all_sg	kapi- like salokannel	ess_sg	kapina- like ilmarinen	gen_sg	kapi- like kainuu	ill_sg	kapiin- like ilmarinen	ine_sg	kapi- like altai	par_pl	kap- like soini	par_sg	kapia- like ilmarinen	possessive_gen_sg	kapi- like ilmarinen	tra_sg	kapi- like salokannel
 kapernaum	abl_sg	kapernaumilta- like ilmarinen	ade_sg	kapernaumilla- like ilmarinen	all_sg	kapernaumi- like salokannel	ess_sg	kapernaumina- like ilmarinen	gen_sg	kapernaumi- like kainuu	ill_sg	kapernaumiin- like ilmarinen	ine_sg	kapernaumi- like altai	par_pl	kapernaum- like soini	par_sg	kapernaumia- like ilmarinen	possessive_gen_sg	kapernaumi- like ilmarinen
-kastehelmi	4	kastehelmeä	6	kastehelmessä	52	kastehelmeään	72	kastehelmestään	82	kastehelmeensä	92	kastehelmellään	102	kastehelmeltään	122	kastehelmenään
+kastehelmi	4	kastehelmeä	6	kastehelmessä	18	kastehelmenä	52	kastehelmeään	72	kastehelmestään	82	kastehelmeensä	92	kastehelmellään	102	kastehelmeltään	122	kastehelmenään
 kaulio	83	kaulioihini
 kauttio	83	kauttioihini
-keltainenjoki	2	keltaisenjoen	4	keltaistajokea	6	keltaisessajoessa	8	keltaisestajoesta	10	keltaiseenjokeen	12	keltaisellajoella	14	keltaiseltajoelta	16	keltaisellejoelle	18	keltaisenajokena	20	keltaiseksijoeksi	22	keltaisettajoetta	32	keltainenjokensa	38	keltaisenjokeni	39	keltaisenjokesi	40	keltaisenjokemme	41	keltaisenjokenne	42	keltaisenjokensa	52	keltaistajokeaan	72	keltaisestajoestaan	82	keltaiseenjokeensa	92	keltaisellajoellaan	102	keltaiseltajoeltaan	112	keltaisellejoelleen	122	keltaisenajokenaan	132	keltaiseksijoekseen
+keltainenjoki	abl_sg	keltaiseltajoelta- like ilmarinen	ade_sg	keltaisellajoella- like ilmarinen	all_sg	keltaisellejoe- like salokannel	ess_sg	keltaisenajokena- like ilmarinen	gen_sg	keltaisestajoe- like ilmatar	ill_sg	keltaiseenjokeen- like ilmarinen	ine_sg	keltaisessajo- like ilmatar	par_sg	keltaistajokea- like ilmarinen	possessive_gen_sg	keltaisenjoke- like ilmarinen	tra_sg	keltaiseksijoe- like salokannel	2	keltaisenjoen	22	keltaisettajoetta	32	keltainenjokensa	142	keltaisettajoettaan
 keltainenmeri	abl_sg	keltaiseltamereltä- like ilmarinen	ade_sg	keltaisellamerellä- like ilmarinen	all_sg	keltaisellemere- like salokannel	ess_sg	keltaisenamer- like hietaniemi	gen_sg	keltaisestamere- like hietaniemi	ill_sg	keltaiseenmereen- like hietaniemi	ine_sg	keltaisessamer- like vesimies	par_sg	keltaistamerta- like ilmarinen	possessive_gen_sg	keltaisenmere- like hietaniemi	tra_sg	keltaiseksimere- like salokannel	2	keltaisenmeren	22	keltaisettamerettä	142	keltaisettamerettään
-kentucky	4	kentuckya	6	kentuckyssa	52	kentuckyaan	72	kentuckystaan	82	kentuckyynsa	92	kentuckyllaan	102	kentuckyltaan	122	kentuckynaan
-kilpi	abl_sg	kilveltä- like ilmarinen	ade_sg	kilvellä- like ilmarinen	all_sg	kilve- like salokannel	gen_sg	kilve- like salokannel	ine_sg	kilv- like ilmarinen	tra_sg	kilve- like salokannel	18	kilpenä	32	kilpensä	37	kilpensä	42	kilpensä	118	kilpenäni	119	kilpenäsi	120	kilpenämme	121	kilpenänne
+kentucky	4	kentuckya	6	kentuckyssa	18	kentuckyna	52	kentuckyaan	72	kentuckystaan	82	kentuckyynsa	92	kentuckyllaan	102	kentuckyltaan	122	kentuckynaan
+kilpi	abl_sg	kilveltä- like ilmarinen	ade_sg	kilvellä- like ilmarinen	all_sg	kilve- like salokannel	gen_sg	kilve- like salokannel	ine_sg	kilv- like ilmarinen	tra_sg	kilve- like salokannel	19	kilpinä	123	kilpinäni	124	kilpinäsi	125	kilpinämme	126	kilpinänne	127	kilpinään
 kilpiö	83	kilpiöihini
 kirkkovaltio	83	kirkkovaltioihini
 kitee	ill_sg	kiteeseen- like ilmarinen
 kontio	83	kontioihini
-korkein	2	korkeimman	6	korkeimmassa	10	korkeimpaan	16	korkeimmalle	20	korkeimmaksi	28	korkeimpani	72	korkeimmastaan	82	korkeimpaansa	92	korkeimmallaan	102	korkeimmaltaan	112	korkeimmalleen	122	korkeimpanaan	132	korkeimmakseen
+korkein	2	korkeimman	6	korkeimmassa	10	korkeimpaan	16	korkeimmalle	18	korkeimpana	20	korkeimmaksi	28	korkeimpani	72	korkeimmastaan	82	korkeimpaansa	92	korkeimmallaan	102	korkeimmaltaan	112	korkeimmalleen	122	korkeimpanaan	132	korkeimmakseen
 korsnäs	2	korsnäsin
 korte	ill_sg	kortteeseen- like ilmarinen	par_pl	kortte- like roine	par_sg	kortetta- like ilmarinen
 kortet	abl_sg	kortteelta- like ilmarinen	ade_sg	kortteella- like ilmarinen	all_sg	korttee- like salokannel	ess_sg	kortteena- like ilmarinen	gen_sg	korttee- like salokannel	ill_sg	kortteeseen- like ilmarinen	ine_sg	kortte- like ilmarinen	par_pl	kortte- like roine	possessive_gen_sg	korttee- like ilmarinen	tra_sg	korttee- like salokannel
 kostet	abl_sg	kosteelta- like ilmarinen	ade_sg	kosteella- like ilmarinen	all_sg	kostee- like salokannel	ess_sg	kosteena- like ilmarinen	gen_sg	kostee- like salokannel	ill_sg	kosteeseen- like ilmarinen	ine_sg	koste- like ilmarinen	par_pl	koste- like roine	possessive_gen_sg	kostee- like ilmarinen	tra_sg	kostee- like salokannel
 kouki	ine_sg	kou- like soini	par_pl	kouk- like soini
 kreus	abl_sg	kreulta- like ilmarinen	ade_sg	kreulla- like ilmarinen	all_sg	kreu- like salokannel	ess_sg	kreuna- like ilmarinen	gen_sg	kreu- like salokannel	ill_sg	kreuhun- like ilmarinen	ine_sg	kreu- like salo	par_pl	kreu- like tapio	par_sg	kreuta- like ilmarinen	possessive_gen_sg	kreu- like ilmarinen	tra_sg	kreu- like salokannel	5	kreuita	53	kreuitani	57	kreuitaan	83	kreuihini
-kulmaviivoitin	6	kulmaviivoittimessa	10	kulmaviivoittimeen	16	kulmaviivoittimelle	20	kulmaviivoittimeksi	28	kulmaviivoittimeni	72	kulmaviivoittimestaan	82	kulmaviivoittimeensa	92	kulmaviivoittimellaan	102	kulmaviivoittimeltaan	112	kulmaviivoittimelleen	122	kulmaviivoittimenaan	132	kulmaviivoittimekseen
-kuollutmeri	2	kuolleenmeren	4	kuolluttamerta	6	kuolleessameressä	10	kuolleeseenmereen	16	kuolleellemerelle	20	kuolleeksimereksi	28	kuolleenimereni	29	kuolleesimeresi	30	kuolleemmemeremme	31	kuolleennemerenne	32	kuolleensamerensä	48	kuolluttanimertani	49	kuolluttasimertasi	50	kuolluttammemertamme	51	kuolluttannemertanne	52	kuolluttaanmertaan	58	kuolleessanimeressäni	59	kuolleessasimeressäsi	60	kuolleessammemeressämme	61	kuolleessannemeressänne	62	kuolleessaanmeressään	68	kuolleestanimerestäni	69	kuolleestasimerestäsi	70	kuolleestammemerestämme	71	kuolleestannemerestänne	72	kuolleestaanmerestään	78	kuolleeseenimereeni	79	kuolleeseesimereesi	80	kuolleeseemmemereemme	81	kuolleeseennemereenne	82	kuolleeseensamereensä	88	kuolleellanimerelläni	89	kuolleellasimerelläsi	90	kuolleellammemerellämme	91	kuolleellannemerellänne	92	kuolleellaanmerellään	98	kuolleeltanimereltäni	99	kuolleeltasimereltäsi	100	kuolleeltammemereltämme	101	kuolleeltannemereltänne	102	kuolleeltaanmereltään	108	kuolleellenimerelleni	109	kuolleellesimerellesi	110	kuolleellemmemerellemme	111	kuolleellennemerellenne	112	kuolleelleenmerelleen	118	kuolleenanimerenäni	119	kuolleenasimerenäsi	120	kuolleenammemerenämme	121	kuolleenannemerenänne	122	kuolleenaanmerenään	128	kuolleeksenimerekseni	129	kuolleeksesimereksesi	130	kuolleeksemmemereksemme	131	kuolleeksennemereksenne	132	kuolleekseenmerekseen	138	kuolleettanimerettäni	139	kuolleettasimerettäsi	140	kuolleettammemerettämme	141	kuolleettannemerettänne	142	kuolleettaanmerettään
+kulmaviivoitin	abl_sg	kulmaviivoittimelta- like ilmarinen	ade_sg	kulmaviivoittimella- like ilmarinen	all_sg	kulmaviivoittime- like salokannel	ess_sg	kulmaviivoittimena- like ilmarinen	gen_sg	kulmaviivoittime- like kainuu	ill_sg	kulmaviivoittimeen- like ilmarinen	ine_sg	kulmaviivoittim- like ilmatar	par_pl	kulmaviivoittim- like ilmarinen	possessive_gen_sg	kulmaviivoittime- like ilmarinen	tra_sg	kulmaviivoittime- like salokannel
+kuollutmeri	2	kuolleenmeren	4	kuolluttamerta	6	kuolleessameressä	10	kuolleeseenmereen	16	kuolleellemerelle	18	kuolleenamerenä	20	kuolleeksimereksi	28	kuolleenimereni	29	kuolleesimeresi	30	kuolleemmemeremme	31	kuolleennemerenne	32	kuolleensamerensä	48	kuolluttanimertani	49	kuolluttasimertasi	50	kuolluttammemertamme	51	kuolluttannemertanne	52	kuolluttaanmertaan	58	kuolleessanimeressäni	59	kuolleessasimeressäsi	60	kuolleessammemeressämme	61	kuolleessannemeressänne	62	kuolleessaanmeressään	68	kuolleestanimerestäni	69	kuolleestasimerestäsi	70	kuolleestammemerestämme	71	kuolleestannemerestänne	72	kuolleestaanmerestään	78	kuolleeseenimereeni	79	kuolleeseesimereesi	80	kuolleeseemmemereemme	81	kuolleeseennemereenne	82	kuolleeseensamereensä	88	kuolleellanimerelläni	89	kuolleellasimerelläsi	90	kuolleellammemerellämme	91	kuolleellannemerellänne	92	kuolleellaanmerellään	98	kuolleeltanimereltäni	99	kuolleeltasimereltäsi	100	kuolleeltammemereltämme	101	kuolleeltannemereltänne	102	kuolleeltaanmereltään	108	kuolleellenimerelleni	109	kuolleellesimerellesi	110	kuolleellemmemerellemme	111	kuolleellennemerellenne	112	kuolleelleenmerelleen	118	kuolleenanimerenäni	119	kuolleenasimerenäsi	120	kuolleenammemerenämme	121	kuolleenannemerenänne	122	kuolleenaanmerenään	128	kuolleeksenimerekseni	129	kuolleeksesimereksesi	130	kuolleeksemmemereksemme	131	kuolleeksennemereksenne	132	kuolleekseenmerekseen	138	kuolleettanimerettäni	139	kuolleettasimerettäsi	140	kuolleettammemerettämme	141	kuolleettannemerettänne	142	kuolleettaanmerettään
 kuopio	83	kuopioihini
 kurki	abl_sg	kurjelta- like ilmarinen	ade_sg	kurjella- like ilmarinen	all_sg	kurje- like salokannel	gen_sg	kurje- like salokannel	ine_sg	kurj- like ilmarinen	tra_sg	kurje- like salokannel
 kurttio	83	kurttioihini
@@ -103,9 +101,9 @@ kustaa	83	kustaaseeni
 kuusi	par_sg	kuusta- like ilmarinen
 kuusio	83	kuusioihini
 kytö	82	kytöönsä
-kärki	abl_sg	kärjeltä- like ilmarinen	ade_sg	kärjellä- like ilmarinen	all_sg	kärje- like salokannel	gen_sg	kärje- like salokannel	ine_sg	kärj- like ilmarinen	tra_sg	kärje- like salokannel	18	kärkenä	19	kärkinä	32	kärkensä	37	kärkensä	42	kärkensä	118	kärkenäni	119	kärkenäsi	120	kärkenämme	121	kärkenänne	123	kärkinäni	124	kärkinäsi	125	kärkinämme	126	kärkinänne	127	kärkinään
-käsivarsi	2	käsivarren	6	käsivarressa	16	käsivarrelle	20	käsivarreksi	72	käsivarrestaan	92	käsivarrellaan	102	käsivarreltaan	112	käsivarrelleen	132	käsivarrekseen
-kääpä	1	käävät	6	käävässä	16	käävälle	17	kääville	18	kääpänä	20	kääväksi	32	kääpänsä	37	kääpänsä	42	kääpänsä	72	käävästään	92	käävällään	102	käävältään	112	käävälleen	118	kääpänäni	119	kääpänäsi	120	kääpänämme	121	kääpänänne	132	kääväkseen
+kärki	abl_sg	kärjeltä- like ilmarinen	ade_sg	kärjellä- like ilmarinen	all_sg	kärje- like salokannel	gen_sg	kärje- like salokannel	ine_sg	kärj- like ilmarinen	tra_sg	kärje- like salokannel	19	kärkinä	123	kärkinäni	124	kärkinäsi	125	kärkinämme	126	kärkinänne	127	kärkinään
+käsivarsi	abl_sg	käsivarrelta- like ilmarinen	ade_sg	käsivarrella- like ilmarinen	all_sg	käsivarre- like salokannel	gen_sg	käsivarre- like kainuu	ine_sg	käsivarr- like ilmatar	tra_sg	käsivarre- like salokannel
+kääpä	1	käävät	6	käävässä	16	käävälle	17	kääville	19	kääpinä	20	kääväksi	72	käävästään	92	käävällään	102	käävältään	112	käävälleen	123	kääpinäni	124	kääpinäsi	125	kääpinämme	126	kääpinänne	127	kääpinään	132	kääväkseen
 laapio	83	laapioihini
 lainio	83	lainioihini
 laitio	83	laitioihini
@@ -113,13 +111,14 @@ lampio	83	lampioihini
 lehtiö	83	lehtiöihini
 leiniö	83	leiniöihini
 leskio	83	leskioihini
-liechtenstein	4	liechtensteinia	6	liechtensteinissa	52	liechtensteiniaan	72	liechtensteinistaan	82	liechtensteiniinsa	92	liechtensteinillaan	102	liechtensteiniltaan	122	liechtensteininaan
+liechtenstein	4	liechtensteinia	6	liechtensteinissa	18	liechtensteinina	52	liechtensteiniaan	72	liechtensteinistaan	82	liechtensteiniinsa	92	liechtensteinillaan	102	liechtensteiniltaan	122	liechtensteininaan
 linnunrata	par_sg	linnunrataa- like makedonia
 lohi	par_sg	lohta- like ilmarinen
-loijas	3	loikkaiden	5	loikkaita	6	loikkaassa	10	loikkaaseen	16	loikkaalle	20	loikkaaksi	28	loikkaani	34	loikkaasi	35	loikkaamme	36	loikkaanne	72	loikkaastaan	82	loikkaaseensa	92	loikkaallaan	102	loikkaaltaan	112	loikkaalleen	122	loikkaanaan	132	loikkaakseen	167	loikkaineen
-lovetar	6	lovettaressa	10	lovettareen	16	lovettarelle	20	lovettareksi	28	lovettareni	72	lovettarestaan	82	lovettareensa	92	lovettarellaan	102	lovettareltaan	112	lovettarelleen	122	lovettarenaan	132	lovettarekseen
+loijas	3	loikkaiden	5	loikkaita	6	loikkaassa	10	loikkaaseen	16	loikkaalle	18	loikkaana	20	loikkaaksi	28	loikkaani	34	loikkaasi	35	loikkaamme	36	loikkaanne	72	loikkaastaan	82	loikkaaseensa	92	loikkaallaan	102	loikkaaltaan	112	loikkaalleen	122	loikkaanaan	132	loikkaakseen	167	loikkaineen
+loppukaarre	5	loppukaarteita	11	loppukaarteisiin
+lovetar	abl_sg	lovettarelta- like ilmarinen	ade_sg	lovettarella- like ilmarinen	all_sg	lovettare- like salokannel	ess_sg	lovettarena- like ilmarinen	gen_sg	lovettare- like kainuu	ill_sg	lovettareen- like ilmarinen	ine_sg	lovettar- like ilmatar	par_pl	lovettar- like ilmarinen	possessive_gen_sg	lovettare- like ilmarinen	tra_sg	lovettare- like salokannel
 lumio	83	lumioihini
-lumme	3	lumpeiden	5	lumpeita	6	lumpeessa	10	lumpeeseen	16	lumpeelle	20	lumpeeksi	28	lumpeeni	34	lumpeesi	35	lumpeemme	36	lumpeenne	72	lumpeestaan	82	lumpeeseensa	92	lumpeellaan	102	lumpeeltaan	112	lumpeelleen	122	lumpeenaan	132	lumpeekseen	167	lumpeineen
+lumme	3	lumpeiden	5	lumpeita	6	lumpeessa	10	lumpeeseen	16	lumpeelle	18	lumpeena	20	lumpeeksi	28	lumpeeni	34	lumpeesi	35	lumpeemme	36	lumpeenne	72	lumpeestaan	82	lumpeeseensa	92	lumpeellaan	102	lumpeeltaan	112	lumpeelleen	122	lumpeenaan	132	lumpeekseen	167	lumpeineen
 lumparland	abl_sg	lumparlandilta- like ilmarinen	ade_sg	lumparlandilla- like ilmarinen	all_sg	lumparlandi- like salokannel	ess_sg	lumparlandina- like ilmarinen	gen_sg	lumparlandi- like kainuu	ill_sg	lumparlandiin- like ilmarinen	ine_sg	lumparlandi- like altai	par_pl	lumparland- like soini	par_sg	lumparlandia- like ilmarinen	possessive_gen_sg	lumparlandi- like ilmarinen
 luoteisterritoriot	par_pl	luoteisterritorio- like tapio	83	luoteisterritorioihini
 mainio	83	mainioihini
@@ -128,16 +127,17 @@ moisio	83	moisioihini
 molukit	par_pl	molukk- like soini
 muotio	83	muotioihini
 mustameri	abl_sg	mustaltamereltä- like ilmarinen	ade_sg	mustallamerellä- like ilmarinen	all_sg	mustallemere- like salokannel	ess_sg	mustanamer- like hietaniemi	gen_sg	mustastamere- like hietaniemi	ill_sg	mustaanmereen- like hietaniemi	ine_sg	mustassamer- like vesimies	par_sg	mustaamerta- like ilmarinen	possessive_gen_sg	mustanmere- like hietaniemi	tra_sg	mustaksimere- like salokannel	2	mustanmeren	22	mustattamerettä	32	mustamerensä	142	mustattamerettään
-máni	4	mánia	6	mánissa	52	mániaan	72	mánistaan	82	mániinsa	92	mánillaan	102	mániltaan	122	máninaan
+máni	4	mánia	6	mánissa	18	mánina	52	mániaan	72	mánistaan	82	mániinsa	92	mánillaan	102	mániltaan	122	máninaan
 mäkiö	83	mäkiöihini
 mänty	abl_sg	männyltä- like ilmarinen	ade_sg	männyllä- like ilmarinen	all_sg	männy- like salokannel	gen_sg	männy- like salokannel	ine_sg	männy- like salo	tra_sg	männy- like salokannel
-neitsyt	6	neitsyessä	10	neitsyeen	16	neitsyelle	20	neitsyeksi	28	neitsyeni	72	neitsyestään	82	neitsyeensä	92	neitsyellään	102	neitsyeltään	112	neitsyelleen	122	neitsyenään	132	neitsyekseen
+neitsyt	abl_sg	neitsyeltä- like ilmarinen	ade_sg	neitsyellä- like ilmarinen	all_sg	neitsye- like salokannel	ess_sg	neitsy- like hietaniemi	gen_sg	neitsye- like kainuu	ill_sg	neitsyeen- like ilmarinen	ine_sg	neitsy- like vesimies	par_pl	neitsy- like ilmarinen	possessive_gen_sg	neitsye- like ilmarinen	tra_sg	neitsye- like salokannel
 nepal	abl_sg	nepalilta- like ilmarinen	ade_sg	nepalilla- like ilmarinen	all_sg	nepali- like salokannel	ess_sg	nepalina- like ilmarinen	gen_sg	nepali- like kainuu	ill_sg	nepaliin- like ilmarinen	ine_sg	nepali- like altai	par_pl	nepal- like soini	par_sg	nepalia- like ilmarinen	possessive_gen_sg	nepali- like ilmarinen
-niili	4	niilia	6	niilissa	52	niiliaan	72	niilistaan	82	niiliinsa	92	niilillaan	102	niililtaan	122	niilinaan
+niili	4	niilia	6	niilissa	18	niilina	52	niiliaan	72	niilistaan	82	niiliinsa	92	niilillaan	102	niililtaan	122	niilinaan
 niittyvuopio	83	niittyvuopioihini
-nikupeteri	4	nikupeteriä	5	nikupetereitä	6	nikupeterissä	7	nikupetereissä	47	nikupeteriensä	52	nikupeteriään	72	nikupeteristään	82	nikupeteriinsä	87	nikupetereihinsä	92	nikupeterillään	102	nikupeteriltään	122	nikupeterinään
+nikupeteri	4	nikupeteriä	5	nikupetereitä	6	nikupeterissä	7	nikupetereissä	18	nikupeterinä	47	nikupeteriensä	52	nikupeteriään	72	nikupeteristään	82	nikupeteriinsä	87	nikupetereihinsä	92	nikupeterillään	102	nikupeteriltään	122	nikupeterinään
 nuotio	83	nuotioihini
 nurmio	83	nurmioihini
+nönnönnöö	3	nönnönnöiden	5	nönnönnöitä	11	nönnönnöihin	83	nönnönnööseeni	84	nönnönnööseesi	85	nönnönnööseemme	86	nönnönnööseenne	163	nönnönnöineni	167	nönnönnöineen
 oivio	83	oivioihini
 paasio	83	paasioihini
 palander	abl_sg	palanderilta- like ilmarinen	ade_sg	palanderilla- like ilmarinen	all_sg	palanderi- like salokannel	ess_sg	palanderina- like ilmarinen	gen_sg	palanderi- like salokannel	ill_sg	palanderiin- like ilmarinen	ine_sg	palander- like soini	par_pl	palander- like soini	par_sg	palanderia- like ilmarinen	possessive_gen_sg	palanderi- like ilmarinen	tra_sg	palanderi- like salokannel
@@ -145,17 +145,16 @@ pantsar	abl_sg	pantsarilta- like ilmarinen	ade_sg	pantsarilla- like ilmarinen	al
 papua-uusi-guinea	2	papua-uuden-guinean	4	papua-uutta-guineaa	6	papua-uudessa-guineassa	8	papua-uudesta-guineasta	10	papua-uuteen-guineaan	12	papua-uudella-guinealla	14	papua-uudelta-guinealta	16	papua-uudelle-guinealle	18	papua-uutena-guineana	20	papua-uudeksi-guineaksi	22	papua-uudetta-guineatta	28	papua-uuteni-guineani	29	papua-uutesi-guineasi	30	papua-uutemme-guineamme	31	papua-uutenne-guineanne	32	papua-uutensa-guineansa	38	papua-uuteni-guineani	39	papua-uutesi-guineasi	40	papua-uutemme-guineamme	41	papua-uutenne-guineanne	42	papua-uutensa-guineansa	48	papua-uuttani-guineaani	49	papua-uuttasi-guineaasi	50	papua-uuttamme-guineaamme	51	papua-uuttanne-guineaanne	52	papua-uuttaan-guineaansa	58	papua-uudessani-guineassani	59	papua-uudessasi-guineassasi	60	papua-uudessamme-guineassamme	61	papua-uudessanne-guineassanne	62	papua-uudessaan-guineassaan	68	papua-uudestani-guineastani	69	papua-uudestasi-guineastasi	70	papua-uudestamme-guineastamme	71	papua-uudestanne-guineastanne	72	papua-uudestaan-guineastaan	78	papua-uuteeni-guineaani	79	papua-uuteesi-guineaasi	80	papua-uuteemme-guineaamme	81	papua-uuteenne-guineaanne	82	papua-uuteensa-guineaansa	88	papua-uudellani-guineallani	89	papua-uudellasi-guineallasi	90	papua-uudellamme-guineallamme	91	papua-uudellanne-guineallanne	92	papua-uudellaan-guineallaan	98	papua-uudeltani-guinealtani	99	papua-uudeltasi-guinealtasi	100	papua-uudeltamme-guinealtamme	101	papua-uudeltanne-guinealtanne	102	papua-uudeltaan-guinealtaan	108	papua-uudelleni-guinealleni	109	papua-uudellesi-guineallesi	110	papua-uudellemme-guineallemme	111	papua-uudellenne-guineallenne	112	papua-uudelleen-guinealleen	118	papua-uutenani-guineanani	119	papua-uutenasi-guineanasi	120	papua-uutenamme-guineanamme	121	papua-uutenanne-guineananne	122	papua-uutenaan-guineanaan	128	papua-uudekseni-guineakseni	129	papua-uudeksesi-guineaksesi	130	papua-uudeksemme-guineaksemme	131	papua-uudeksenne-guineaksenne	132	papua-uudekseen-guineakseen	138	papua-uudettani-guineattani	139	papua-uudettasi-guineattasi	140	papua-uudettamme-guineattamme	141	papua-uudettanne-guineattanne	142	papua-uudettaan-guineattaan
 partio	83	partioihini
 paul	abl_sg	paulilta- like ilmarinen	ade_sg	paulilla- like ilmarinen	all_sg	pauli- like salokannel	ess_sg	paulina- like ilmarinen	gen_sg	pauli- like salokannel	ill_sg	pauliin- like ilmarinen	ine_sg	paul- like soini	par_pl	paul- like soini	par_sg	paulia- like ilmarinen	possessive_gen_sg	pauli- like ilmarinen	tra_sg	pauli- like salokannel
-pentateukki	abl_sg	pentateuiilta- like ilmarinen	ade_sg	pentateuiilla- like ilmarinen	all_sg	pentateuii- like salokannel	gen_sg	pentateuii- like kainuu	ine_sg	pentateuii- like altai	tra_sg	pentateuii- like salokannel	18	pentateukkina	32	pentateukkinsa	42	pentateukkinsa	118	pentateukkinani	119	pentateukkinasi	120	pentateukkinamme	121	pentateukkinanne
+pentateukki	abl_sg	pentateuiilta- like ilmarinen	ade_sg	pentateuiilla- like ilmarinen	all_sg	pentateuii- like salokannel	gen_sg	pentateuii- like kainuu	ine_sg	pentateuii- like altai	tra_sg	pentateuii- like salokannel
 perkiö	83	perkiöihini
 perkkiö	83	perkkiöihini
 perth	2	perthin
 pjongjang	abl_sg	pjongjangilta- like ilmarinen	ade_sg	pjongjangilla- like ilmarinen	all_sg	pjongjangi- like salokannel	ess_sg	pjongjangina- like ilmarinen	gen_sg	pjongjangi- like kainuu	ill_sg	pjongjangiin- like ilmarinen	ine_sg	pjongjangi- like altai	par_pl	pjongjang- like soini	par_sg	pjongjangia- like ilmarinen	possessive_gen_sg	pjongjangi- like ilmarinen
-pohjoismaat	3	pohjoismaiden	5	pohjoismaita	11	pohjoismaihin
-porras	3	portaiden	5	portaita	6	portaassa	10	portaaseen	16	portaalle	20	portaaksi	28	portaani	34	portaasi	35	portaamme	36	portaanne	72	portaastaan	82	portaaseensa	92	portaallaan	102	portaaltaan	112	portaalleen	122	portaanaan	132	portaakseen	167	portaineen
+pohjoismaat	3	pohjoismaiden	11	pohjoismaihin
 posio	83	posioihini
 punainenmeri	abl_sg	punaiseltamereltä- like ilmarinen	ade_sg	punaisellamerellä- like ilmarinen	all_sg	punaisellemere- like salokannel	ess_sg	punaisenamer- like hietaniemi	gen_sg	punaisestamere- like hietaniemi	ill_sg	punaiseenmereen- like hietaniemi	ine_sg	punaisessamer- like vesimies	par_sg	punaistamerta- like ilmarinen	possessive_gen_sg	punaisenmere- like hietaniemi	tra_sg	punaiseksimere- like salokannel	2	punaisenmeren	22	punaisettamerettä	142	punaisettamerettään
-punkalaidun	6	punkalaitumessa	10	punkalaitumeen	16	punkalaitumelle	20	punkalaitumeksi	28	punkalaitumeni	72	punkalaitumestaan	82	punkalaitumeensa	92	punkalaitumellaan	102	punkalaitumeltaan	112	punkalaitumelleen	122	punkalaitumenaan	132	punkalaitumekseen
-puolitaival	3	puolitaipalien	5	puolitaipalia	6	puolitaipalessa	10	puolitaipaleeseen	16	puolitaipalelle	20	puolitaipaleksi	28	puolitaipaleni	33	puolitaipaleeni	34	puolitaipaleesi	35	puolitaipaleemme	36	puolitaipaleenne	72	puolitaipalestaan	82	puolitaipaleeseensa	92	puolitaipalellaan	102	puolitaipaleltaan	112	puolitaipalelleen	122	puolitaipalenaan	132	puolitaipalekseen	167	puolitaipalineen
+punkalaidun	abl_sg	punkalaitumelta- like ilmarinen	ade_sg	punkalaitumella- like ilmarinen	all_sg	punkalaitume- like salokannel	ess_sg	punkalaitumena- like ilmarinen	gen_sg	punkalaitume- like kainuu	ill_sg	punkalaitumeen- like ilmarinen	ine_sg	punkalaitum- like ilmatar	par_pl	punkalaitum- like ilmarinen	possessive_gen_sg	punkalaitume- like ilmarinen	tra_sg	punkalaitume- like salokannel
+puolitaival	3	puolitaipalien	5	puolitaipalia	6	puolitaipalessa	10	puolitaipaleeseen	16	puolitaipalelle	18	puolitaipalena	20	puolitaipaleksi	28	puolitaipaleni	33	puolitaipaleeni	34	puolitaipaleesi	35	puolitaipaleemme	36	puolitaipaleenne	72	puolitaipalestaan	82	puolitaipaleeseensa	92	puolitaipalellaan	102	puolitaipaleltaan	112	puolitaipalelleen	122	puolitaipalenaan	132	puolitaipalekseen	167	puolitaipalineen
 puutio	83	puutioihini
 pyreneet	3	pyreneiden	5	pyreneitä	11	pyreneihin
 päiviö	83	päiviöihini
@@ -168,17 +167,17 @@ rainio	83	rainioihini
 raisio	83	raisioihini
 raiskio	83	raiskioihini
 raitio	83	raitioihini
-raitis	3	raittiiden	5	raittiita	6	raittiissa	10	raittiiseen	16	raittiille	20	raittiiksi	28	raittiini	34	raittiisi	35	raittiimme	36	raittiinne	72	raittiistaan	82	raittiiseensa	92	raittiillaan	102	raittiiltaan	112	raittiilleen	122	raittiinaan	132	raittiikseen	167	raittiineen
+raitis	3	raittiiden	5	raittiita	6	raittiissa	10	raittiiseen	16	raittiille	18	raittiina	20	raittiiksi	28	raittiini	34	raittiisi	35	raittiimme	36	raittiinne	72	raittiistaan	82	raittiiseensa	92	raittiillaan	102	raittiiltaan	112	raittiilleen	122	raittiinaan	132	raittiikseen	167	raittiineen
 raivio	83	raivioihini
 rantio	83	rantioihini
 raunio	83	raunioihini
 rautio	83	rautioihini
-rein	4	reinia	6	reinissa	52	reiniaan	72	reinistaan	82	reiniinsa	92	reinillaan	102	reiniltaan	122	reininaan
+rein	4	reinia	6	reinissa	18	reinina	52	reiniaan	72	reinistaan	82	reiniinsa	92	reinillaan	102	reiniltaan	122	reininaan
 renja	5	renjia	7	renjissa	47	renjiensa	87	renjiinsa
 riipi	abl_sg	riiviltä- like ilmarinen	ade_sg	riivillä- like ilmarinen	all_sg	riivi- like salokannel	gen_sg	riivi- like salokannel	ine_sg	riiv- like soini	tra_sg	riivi- like salokannel
 rovio	83	rovioihini
 ruutu	82	ruutuunsä
-ryöppy	abl_sg	ryöpyltä- like ilmarinen	ade_sg	ryöpyllä- like ilmarinen	all_sg	ryöpy- like salokannel	gen_sg	ryöpy- like salokannel	ine_sg	ryöpy- like salo	tra_sg	ryöpy- like salokannel	18	ryöppynä	19	ryöppyinä	32	ryöppynsä	37	ryöppynsä	42	ryöppynsä	118	ryöppynäni	119	ryöppynäsi	120	ryöppynämme	121	ryöppynänne	123	ryöppyinäni	124	ryöppyinäsi	125	ryöppyinämme	126	ryöppyinänne	127	ryöppyinään
+ryöppy	abl_sg	ryöpyltä- like ilmarinen	ade_sg	ryöpyllä- like ilmarinen	all_sg	ryöpy- like salokannel	gen_sg	ryöpy- like salokannel	ine_sg	ryöpy- like salo	tra_sg	ryöpy- like salokannel	19	ryöppyinä	123	ryöppyinäni	124	ryöppyinäsi	125	ryöppyinämme	126	ryöppyinänne	127	ryöppyinään
 rönty	abl_sg	rönnyltä- like ilmarinen	ade_sg	rönnyllä- like ilmarinen	all_sg	rönny- like salokannel	gen_sg	rönny- like salokannel	ine_sg	rönny- like salo	tra_sg	rönny- like salokannel
 röytiö	83	röytiöihini
 saario	83	saarioihini
@@ -191,29 +190,29 @@ sario	83	sarioihini
 savio	83	savioihini
 sengoku-kausi	52	sengoku-kauttaan
 sikiö	83	sikiöihini
-simontaival	3	simontaipalien	5	simontaipalia	6	simontaipalessa	10	simontaipaleeseen	16	simontaipalelle	20	simontaipaleksi	28	simontaipaleni	33	simontaipaleeni	34	simontaipaleesi	35	simontaipaleemme	36	simontaipaleenne	72	simontaipalestaan	82	simontaipaleeseensa	92	simontaipalellaan	102	simontaipaleltaan	112	simontaipalelleen	122	simontaipalenaan	132	simontaipalekseen	167	simontaipalineen
+simontaival	3	simontaipalien	5	simontaipalia	6	simontaipalessa	10	simontaipaleeseen	16	simontaipalelle	18	simontaipalena	20	simontaipaleksi	28	simontaipaleni	33	simontaipaleeni	34	simontaipaleesi	35	simontaipaleemme	36	simontaipaleenne	72	simontaipalestaan	82	simontaipaleeseensa	92	simontaipalellaan	102	simontaipaleltaan	112	simontaipalelleen	122	simontaipalenaan	132	simontaipalekseen	167	simontaipalineen
 sirniö	83	sirniöihini
 sirviö	83	sirviöihini
-siuko	abl_sg	siuvolta- like ilmarinen	ade_sg	siuvolla- like ilmarinen	all_sg	siuvo- like salokannel	gen_sg	siuvo- like salokannel	ine_sg	siuvo- like salo	tra_sg	siuvo- like salokannel	18	siukona	19	siukoina	32	siukonsa	37	siukonsa	42	siukonsa	118	siukonani	119	siukonasi	120	siukonamme	121	siukonanne	123	siukoinani	124	siukoinasi	125	siukoinamme	126	siukoinanne	127	siukoinaan
+siuko	abl_sg	siuvolta- like ilmarinen	ade_sg	siuvolla- like ilmarinen	all_sg	siuvo- like salokannel	gen_sg	siuvo- like salokannel	ine_sg	siuvo- like salo	tra_sg	siuvo- like salokannel	19	siukoina	123	siukoinani	124	siukoinasi	125	siukoinamme	126	siukoinanne	127	siukoinaan
 soinio	83	soinioihini
 soivio	83	soivioihini
 sudeettialueet	par_pl	sudeettialue- like roine
-sukunimetön	3	sukunimettömien	5	sukunimettömiä	6	sukunimettömässä	10	sukunimettömään	16	sukunimettömälle	20	sukunimettömäksi	28	sukunimettömäni	34	sukunimettömäsi	35	sukunimettömämme	36	sukunimettömänne	72	sukunimettömästään	82	sukunimettömäänsä	92	sukunimettömällään	102	sukunimettömältään	112	sukunimettömälleen	122	sukunimettömänään	132	sukunimettömäkseen	167	sukunimettömineen
+sukunimetön	3	sukunimettömien	5	sukunimettömiä	6	sukunimettömässä	10	sukunimettömään	16	sukunimettömälle	18	sukunimettömänä	20	sukunimettömäksi	28	sukunimettömäni	34	sukunimettömäsi	35	sukunimettömämme	36	sukunimettömänne	72	sukunimettömästään	82	sukunimettömäänsä	92	sukunimettömällään	102	sukunimettömältään	112	sukunimettömälleen	122	sukunimettömänään	132	sukunimettömäkseen	167	sukunimettömineen
 suntio	83	suntioihini
 suometar	abl_sg	suomettarelta- like ilmarinen	ade_sg	suomettarella- like ilmarinen	all_sg	suomettare- like salokannel	ess_sg	suomettarena- like ilmarinen	gen_sg	suomettare- like salokannel	ill_sg	suomettareen- like ilmarinen	ine_sg	suomettar- like ilmarinen	par_pl	suomettar- like lahti	possessive_gen_sg	suomettare- like ilmarinen	tra_sg	suomettare- like salokannel
 suonio	83	suonioihini
 susi	par_sg	sutta- like ilmarinen
-susijengi	4	susijengiä	6	susijengissä	52	susijengiään	72	susijengistään	82	susijengiinsä	92	susijengillään	102	susijengiltään	122	susijenginään
+susijengi	4	susijengiä	6	susijengissä	18	susijenginä	52	susijengiään	72	susijengistään	82	susijengiinsä	92	susijengillään	102	susijengiltään	122	susijenginään
 tainio	83	tainioihini
 taipale	5	taipaleita	11	taipaleisiin
 talonpoika	1	talonpojat	6	talonpojassa	16	talonpojalle	17	talonpojille	20	talonpojaksi	72	talonpojastaan	92	talonpojallaan	102	talonpojaltaan	112	talonpojalleen	132	talonpojakseen
 talvio	83	talvioihini
 tampio	83	tampioihini
 tapio	83	tapioihini
-timperi	4	timperia	5	timpereita	6	timperissa	7	timpereissa	47	timperiensa	52	timperiaan	72	timperistaan	82	timperiinsa	87	timpereihinsa	92	timperillaan	102	timperiltaan	122	timperinaan
+timperi	4	timperia	5	timpereita	6	timperissa	7	timpereissa	18	timperina	47	timperiensa	52	timperiaan	72	timperistaan	82	timperiinsa	87	timpereihinsa	92	timperillaan	102	timperiltaan	122	timperinaan
 toivio	83	toivioihini
-tre	4	tretta	6	treessa	52	trettaan	72	treestaan	82	treeseensa	92	treellaan	102	treeltaan	122	treenaan
-tshekki	4	tshekkia	5	tshekkeja	6	tshekissa	7	tshekeissa	47	tshekkiensa	52	tshekkiaan	72	tshekistaan	82	tshekkiinsa	87	tshekkeihinsa	92	tshekillaan	102	tshekiltaan	122	tshekkinaan
+tre	4	tretta	6	treessa	18	treena	52	trettaan	72	treestaan	82	treeseensa	92	treellaan	102	treeltaan	122	treenaan
+tshekki	4	tshekkia	5	tshekkeja	6	tshekissa	7	tshekeissa	18	tshekkina	47	tshekkiensa	52	tshekkiaan	72	tshekistaan	82	tshekkiinsa	87	tshekkeihinsa	92	tshekillaan	102	tshekiltaan	122	tshekkinaan
 tyynimeri	abl_sg	tyyneltämereltä- like ilmarinen	ade_sg	tyynellämerellä- like ilmarinen	all_sg	tyynellemere- like salokannel	ess_sg	tyynenämer- like hietaniemi	gen_sg	tyynestämere- like hietaniemi	ill_sg	tyyneenmereen- like ilmarinen	ine_sg	tyynessämer- like vesimies	par_sg	tyyntämerta- like ilmarinen	possessive_gen_sg	tyynenmere- like ilmarinen	tra_sg	tyyneksimere- like salokannel	2	tyynenmeren	22	tyynettämerettä	32	tyynimerensä	142	tyynettämerettään
 uusi-guinea	2	uuden-guinean	4	uutta-guineaa	6	uudessa-guineassa	8	uudesta-guineasta	10	uuteen-guineaan	12	uudella-guinealla	14	uudelta-guinealta	16	uudelle-guinealle	18	uutena-guineana	20	uudeksi-guineaksi	22	uudetta-guineatta	28	uuteni-guineani	29	uutesi-guineasi	30	uutemme-guineamme	31	uutenne-guineanne	32	uutensa-guineansa	38	uuteni-guineani	39	uutesi-guineasi	40	uutemme-guineamme	41	uutenne-guineanne	42	uutensa-guineansa	48	uuttani-guineaani	49	uuttasi-guineaasi	50	uuttamme-guineaamme	51	uuttanne-guineaanne	52	uuttaan-guineaansa	58	uudessani-guineassani	59	uudessasi-guineassasi	60	uudessamme-guineassamme	61	uudessanne-guineassanne	62	uudessaan-guineassaan	68	uudestani-guineastani	69	uudestasi-guineastasi	70	uudestamme-guineastamme	71	uudestanne-guineastanne	72	uudestaan-guineastaan	78	uuteeni-guineaani	79	uuteesi-guineaasi	80	uuteemme-guineaamme	81	uuteenne-guineaanne	82	uuteensa-guineaansa	88	uudellani-guineallani	89	uudellasi-guineallasi	90	uudellamme-guineallamme	91	uudellanne-guineallanne	92	uudellaan-guineallaan	98	uudeltani-guinealtani	99	uudeltasi-guinealtasi	100	uudeltamme-guinealtamme	101	uudeltanne-guinealtanne	102	uudeltaan-guinealtaan	108	uudelleni-guinealleni	109	uudellesi-guineallesi	110	uudellemme-guineallemme	111	uudellenne-guineallenne	112	uudelleen-guinealleen	118	uutenani-guineanani	119	uutenasi-guineanasi	120	uutenamme-guineanamme	121	uutenanne-guineananne	122	uutenaan-guineanaan	128	uudekseni-guineakseni	129	uudeksesi-guineaksesi	130	uudeksemme-guineaksemme	131	uudeksenne-guineaksenne	132	uudekseen-guineakseen	138	uudettani-guineattani	139	uudettasi-guineattasi	140	uudettamme-guineattamme	141	uudettanne-guineattanne	142	uudettaan-guineattaan
 uusi-kaledonia	2	uuden-kaledonian	4	uutta-kaledoniaa	6	uudessa-kaledoniassa	8	uudesta-kaledoniasta	10	uuteen-kaledoniaan	12	uudella-kaledonialla	14	uudelta-kaledonialta	16	uudelle-kaledonialle	18	uutena-kaledoniana	20	uudeksi-kaledoniaksi	22	uudetta-kaledoniatta	32	uusi-kaledoniansa	38	uuden-kaledoniani	39	uuden-kaledoniasi	40	uuden-kaledoniamme	41	uuden-kaledonianne	42	uuden-kaledoniansa	48	uutta-kaledoniaani	49	uutta-kaledoniaasi	50	uutta-kaledoniaamme	51	uutta-kaledoniaanne	52	uutta-kaledoniaansa	58	uudessa-kaledoniassani	59	uudessa-kaledoniassasi	60	uudessa-kaledoniassamme	61	uudessa-kaledoniassanne	62	uudessa-kaledoniassaan	68	uudesta-kaledoniastani	69	uudesta-kaledoniastasi	70	uudesta-kaledoniastamme	71	uudesta-kaledoniastanne	72	uudesta-kaledoniastaan	78	uuteen-kaledoniaani	79	uuteen-kaledoniaasi	80	uuteen-kaledoniaamme	81	uuteen-kaledoniaanne	82	uuteen-kaledoniaansa	88	uudella-kaledoniallani	89	uudella-kaledoniallasi	90	uudella-kaledoniallamme	91	uudella-kaledoniallanne	92	uudella-kaledoniallaan	98	uudelta-kaledonialtani	99	uudelta-kaledonialtasi	100	uudelta-kaledonialtamme	101	uudelta-kaledonialtanne	102	uudelta-kaledonialtaan	108	uudelle-kaledonialleni	109	uudelle-kaledoniallesi	110	uudelle-kaledoniallemme	111	uudelle-kaledoniallenne	112	uudelle-kaledonialleen	118	uutena-kaledonianani	119	uutena-kaledonianasi	120	uutena-kaledonianamme	121	uutena-kaledoniananne	122	uutena-kaledonianaan	128	uudeksi-kaledoniakseni	129	uudeksi-kaledoniaksesi	130	uudeksi-kaledoniaksemme	131	uudeksi-kaledoniaksenne	132	uudeksi-kaledoniakseen	138	uudetta-kaledoniattani	139	uudetta-kaledoniattasi	140	uudetta-kaledoniattamme	141	uudetta-kaledoniattanne	142	uudetta-kaledoniattaan
@@ -228,7 +227,7 @@ valitusvirret	3	valitusvirsien	5	valitusvirsiä	11	valitusvirsiin	33	valitusvirt
 vanhakaupunki	2	vanhankaupungin	4	vanhaakaupunkia	6	vanhassakaupungissa	10	vanhaankaupunkiin	16	vanhallekaupungille	18	vanhanakaupunkina	20	vanhaksikaupungiksi	28	vanhanikaupunkini	29	vanhasikaupunkisi	30	vanhammekaupunkimme	31	vanhannekaupunkinne	32	vanhansakaupunkinsa	48	vanhaanikaupunkiani	49	vanhaasikaupunkiasi	50	vanhaammekaupunkiamme	51	vanhaannekaupunkianne	52	vanhaansakaupunkiaan	58	vanhassanikaupungissani	59	vanhassasikaupungissasi	60	vanhassammekaupungissamme	61	vanhassannekaupungissanne	62	vanhassaankaupungissaan	68	vanhastanikaupungistani	69	vanhastasikaupungistasi	70	vanhastammekaupungistamme	71	vanhastannekaupungistanne	72	vanhastaankaupungistaan	78	vanhaanikaupunkiini	79	vanhaasikaupunkiisi	80	vanhaammekaupunkiimme	81	vanhaannekaupunkiinne	82	vanhaansakaupunkiinsa	88	vanhallanikaupungillani	89	vanhallasikaupungillasi	90	vanhallammekaupungillamme	91	vanhallannekaupungillanne	92	vanhallaankaupungillaan	98	vanhaltanikaupungiltani	99	vanhaltasikaupungiltasi	100	vanhaltammekaupungiltamme	101	vanhaltannekaupungiltanne	102	vanhaltaankaupungiltaan	108	vanhallenikaupungilleni	109	vanhallesikaupungillesi	110	vanhallemmekaupungillemme	111	vanhallennekaupungillenne	112	vanhalleenkaupungilleen	118	vanhananikaupunkinani	119	vanhanasikaupunkinasi	120	vanhanammekaupunkinamme	121	vanhanannekaupunkinanne	122	vanhanaankaupunkinaan	128	vanhaksenikaupungikseni	129	vanhaksesikaupungiksesi	130	vanhaksemmekaupungiksemme	131	vanhaksennekaupungiksenne	132	vanhakseenkaupungikseen	138	vanhattanikaupungittani	139	vanhattasikaupungittasi	140	vanhattammekaupungittamme	141	vanhattannekaupungittanne	142	vanhattaankaupungittaan
 varkaus	par_sg	varkautta- like ilmarinen
 vartio	83	vartioihini
-varvas	3	varpaiden	5	varpaita	6	varpaassa	10	varpaaseen	16	varpaalle	20	varpaaksi	28	varpaani	34	varpaasi	35	varpaamme	36	varpaanne	72	varpaastaan	82	varpaaseensa	92	varpaallaan	102	varpaaltaan	112	varpaalleen	122	varpaanaan	132	varpaakseen	167	varpaineen
+varvas	3	varpaiden	5	varpaita	6	varpaassa	10	varpaaseen	16	varpaalle	18	varpaana	20	varpaaksi	28	varpaani	34	varpaasi	35	varpaamme	36	varpaanne	72	varpaastaan	82	varpaaseensa	92	varpaallaan	102	varpaaltaan	112	varpaalleen	122	varpaanaan	132	varpaakseen	167	varpaineen
 vihreät	3	vihreiden	5	vihreitä	11	vihreisiin	37	vihreänsä	163	vihreineni	167	vihreineen
 vihti	ill_sg	vihtiin- like ilmarinen
 viio	83	viioihini
@@ -236,7 +235,6 @@ viirret	abl_sg	viirteeltä- like ilmarinen	ade_sg	viirteellä- like ilmarinen	al
 virrat	3	virtain	5	virtoja	11	virtoihin	19	virtoina	27	virtoineen
 voipio	83	voipioihini
 vuohi	par_sg	vuohta- like ilmarinen
-vuokkiniemi	4	vuokkiniemeä	6	vuokkiniemessä	52	vuokkiniemeään	72	vuokkiniemestään	82	vuokkiniemeensä	92	vuokkiniemellään	102	vuokkiniemeltään	122	vuokkiniemenään
 vuolle	abl_sg	vuolteelta- like ilmarinen	ade_sg	vuolteella- like ilmarinen	all_sg	vuoltee- like salokannel	ess_sg	vuolteena- like ilmarinen	gen_sg	vuoltee- like salokannel	ill_sg	vuolteeseen- like ilmarinen	ine_sg	vuolte- like ilmarinen	par_pl	vuolte- like roine	possessive_gen_sg	vuoltee- like ilmarinen	tra_sg	vuoltee- like salokannel
 vuollet	abl_sg	vuolteelta- like ilmarinen	ade_sg	vuolteella- like ilmarinen	all_sg	vuoltee- like salokannel	ess_sg	vuolteena- like ilmarinen	gen_sg	vuoltee- like salokannel	ill_sg	vuolteeseen- like ilmarinen	ine_sg	vuolte- like ilmarinen	par_pl	vuolte- like roine	possessive_gen_sg	vuoltee- like ilmarinen	tra_sg	vuoltee- like salokannel
 vuorio	83	vuorioihini

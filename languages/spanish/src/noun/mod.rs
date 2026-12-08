@@ -5,11 +5,9 @@
 
 mod heads;
 mod irregular;
-mod laws;
 mod paradigms;
 mod relations;
 mod rules;
-mod spellings;
 mod stems;
 
 pub use paradigms::Declension;
@@ -43,8 +41,8 @@ pub static GRAMMAR: Grammar<'static, Declension> = Grammar {
         words: Cow::Borrowed(heads::HEADS),
     },
     accent: None,
-    laws: Some(laws::LAWS),
-    spellings: Cow::Borrowed(spellings::SPELLINGS),
+    laws: None,
+    spellings: Cow::Borrowed(&[]),
     marks: None,
     slots: Cow::Borrowed(&stems::SLOTS),
     tables: Cow::Borrowed(&stems::TABLES),
@@ -52,8 +50,8 @@ pub static GRAMMAR: Grammar<'static, Declension> = Grammar {
     smoothing: 2.0,
     sharpness: 1.0,
     trust: flexion::Trust {
-        regular: 0.99883634,
-        unsettled: 0.97702557,
+        regular: 0.99755955,
+        unsettled: 0.95161045,
         unattested: 1.0,
     },
 };
@@ -87,7 +85,7 @@ impl From<crate::Number> for Cell {
 pub struct Noun<'w> {
     lemma: &'w str,
     given: Vec<(usize, &'w str)>,
-    inherent: Vec<(u8, u8)>,
+    noun_gender: Option<crate::NounGender>,
 }
 
 impl<'w> Noun<'w> {
@@ -97,7 +95,7 @@ impl<'w> Noun<'w> {
         Noun {
             lemma,
             given: Vec::new(),
-            inherent: Vec::new(),
+            noun_gender: None,
         }
     }
 
@@ -109,38 +107,39 @@ impl<'w> Noun<'w> {
         self
     }
 
-    /// Its noungender: only declensions of words of that noungender are read.
+    /// Its noun gender: only declensions of words of that noun gender are read. Calling this again replaces the previous value.
     #[must_use]
     pub fn noun_gender(mut self, noun_gender: crate::NounGender) -> Self {
-        self.inherent.push((0, noun_gender as u8));
+        self.noun_gender = Some(noun_gender);
         self
     }
 
-    fn known(&self) -> Known<'_> {
-        Known {
+    fn with_known<R>(&self, f: impl FnOnce(&Known<'_>) -> R) -> R {
+        let inherent = self.noun_gender.map(|v| (0, v as u8));
+        f(&Known {
             forms: &self.given,
-            inherent: &self.inherent,
+            inherent: inherent.as_slice(),
             full: false,
-        }
+        })
     }
 
     /// Its likeliest form in `cell`.
     #[must_use]
     pub fn form(&self, cell: impl Into<Cell>) -> String {
-        GRAMMAR.best(self.lemma, cell.into().index(), &self.known())
+        self.with_known(|k| GRAMMAR.best(self.lemma, cell.into().index(), k))
     }
 
     /// Every form it may have in `cell`, likeliest first, each with its
     /// probability and why.
     #[must_use]
     pub fn candidates(&self, cell: impl Into<Cell>) -> Vec<Candidate<'static>> {
-        GRAMMAR.candidates(self.lemma, cell.into().index(), &self.known())
+        self.with_known(|k| GRAMMAR.candidates(self.lemma, cell.into().index(), k))
     }
 
     /// The declensions it may follow, likeliest first, each with its probability
     /// and why.
     #[must_use]
     pub fn declension(&self) -> Vec<Reading<'static, 'static, Declension>> {
-        GRAMMAR.readings(self.lemma, &self.known())
+        self.with_known(|k| GRAMMAR.readings(self.lemma, k))
     }
 }

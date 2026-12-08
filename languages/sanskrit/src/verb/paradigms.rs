@@ -2,7 +2,9 @@
 //!
 //! A pattern is the form with `~` where the stem goes (`~ति`, `वहति`: the stem and `ति`). A stem in two pieces (`~~ति`, `धरति`) has
 //! letters between them that other forms may drop or change.
-//! Alternatives are separated by `|`, the usual one first. A capital (`A`, `B`)
+//! Alternatives are separated by `|`, the usual one first. A `%`
+//! is the first letter of the stem piece after it (reduplication: `%~~`, of
+//! `धरति`), as the copy laws in `laws.rs` change it. A capital (`A`, `B`)
 //! is a class letter: a harmony law in `laws.rs` writes it, by the
 //! letter before it.
 
@@ -79,14 +81,13 @@ use flexion::Paradigm;
 macro_rules! conjugation {
     ($name:literal, $words:literal, $lemma:literal $(, [$($f:ident: $v:ident),*])? $(, like $parent:ident $(as $view:ident)? $(with $affix:literal $(, $other:literal after $letters:literal)?)?)?;
      $(stem future_act_3_sg: $s0:tt;)?
-     $(stem perfect_act_3_sg: $s1:tt;)?
-     $(stem present_: $s2:tt;)?
-     $(stem present_ind_act_2_pl: $s3:tt;)?
-     $(stem lemma: $s4:tt;)?
-     $(stem present_ind_mid_1_sg: $s5:tt;)?
-     $(stem present: $s6:tt;)?
-     $(stem imperfect_: $s7:tt;)?
-     $(stem imperfect: $s8:tt;)?
+     $(stem present_ind_act_1_du: $s1:tt;)?
+     $(stem present_ind_act_2_du: $s2:tt;)?
+     $(stem lemma: $s3:tt;)?
+     $(stem perfect_act_3_sg: $s4:tt;)?
+     $(stem present: $s5:tt;)?
+     $(stem imperfect_act_1_sg: $s6:tt;)?
+     $(stem imperfect: $s7:tt;)?
      $(ind_act_1: $c0:tt, $c1:tt, $c2:tt;)?
      $(ind_act_2: $c3:tt, $c4:tt, $c5:tt;)?
      $(ind_act_3: $c6:tt, $c7:tt, $c8:tt;)?
@@ -335,7 +336,6 @@ macro_rules! conjugation {
                 $(flexion::cell!($s5),)? "\t",
                 $(flexion::cell!($s6),)? "\t",
                 $(flexion::cell!($s7),)? "\t",
-                $(flexion::cell!($s8),)? "\t",
             )),
             affix: affix!($($($affix $(, $other, $letters)?)?)?),
         }
@@ -392,48 +392,50 @@ macro_rules! feature {
 pub enum Conjugation {
     /// Like `वहति`: 224 words.
     वहति,
-    /// Like `साधयति`: 160 words.
+    /// Like `साधयति`: 157 words.
     साधयति,
     /// Like `लभते`: 111 words.
     लभते,
-    /// Like `धरति`: 87 words.
+    /// Like `धरति`: 85 words.
     धरति,
-    /// Like `ररंह`: 51 words.
-    ररंह,
-    /// Like `रमते`: 39 words.
+    /// Like `वेश`: 43 words.
+    वेश,
+    /// Like `रमते`: 38 words.
     रमते,
     /// Like `जेष्यति`: 36 words.
     जेषयति,
-    /// Like `चखान`: 23 words.
-    चखान,
     /// Like `आपत्`: 22 words.
     आपत,
+    /// Like `चखान`: 21 words.
+    चखान,
     /// Like `अग्रहीत्`: 21 words.
     अगरहीत,
-    /// Like `जानाति`: 19 words.
-    जानाति,
+    /// Like `दृणाति`: 19 words.
+    दृणाति,
     /// Like `तनोति`: 16 words.
     तनोति,
     /// Like `आजीत्`: 10 words.
     आजीत,
-    /// Like `चकर्ष`: 9 words.
-    चकरष,
     /// Like `शक्नोति`: 8 words.
     शकनोति,
+    /// Like `ररंह`: 8 words.
+    ररंह,
     /// Like `भिनत्ति`: 8 words.
     भिनतति,
-    /// Like `भिषक्ति`: 8 words.
-    भिषकति,
+    /// Like `नक्ति`: 8 words.
+    नकति,
+    /// Like `चकर्ष`: 8 words.
+    चकरष,
     /// Like `भाति`: 7 words.
     भाति,
     /// Like `पिपर्ति`: 7 words.
     पिपरति,
     /// Like `बध्नाति`: 6 words.
     बधनाति,
-    /// Like `ईळे`: 6 words.
-    ईळे,
     /// Like `ददौ`: 6 words.
     ददौ,
+    /// Like `ईळे`: 5 words.
+    ईळे,
     /// Like `भनक्ति`: 5 words.
     भनकति,
     /// Like `तुष्टाव`: 5 words.
@@ -490,57 +492,58 @@ pub enum Conjugation {
     अभोक,
     /// Like `आनट्`: 2 words.
     आनट,
-    /// Like `अमृत`: 1 words.
+    /// Like `अमृत`: 1 word.
     अमृत,
-    /// Like `अलेकिष्यत्`: 1 words.
+    /// Like `अलेकिष्यत्`: 1 word.
     अलेकिषयत,
-    /// Like `अप्राक्`: 1 words.
+    /// Like `अप्राक्`: 1 word.
     अपराक,
-    /// Like `अमौक्`: 1 words.
+    /// Like `अमौक्`: 1 word.
     अमौक,
-    /// Like `अमोक्`: 1 words.
+    /// Like `अमोक्`: 1 word.
     अमोक,
-    /// Like `अमत`: 1 words.
+    /// Like `अमत`: 1 word.
     अमत,
-    /// Like `अवर्क्`: 1 words.
+    /// Like `अवर्क्`: 1 word.
     अवरक,
-    /// Like `अस्वार्`: 1 words.
+    /// Like `अस्वार्`: 1 word.
     असवार,
-    /// Like `अदर्क्`: 1 words.
+    /// Like `अदर्क्`: 1 word.
     अदरक,
-    /// Like `अजनिष्ट`: 1 words.
+    /// Like `अजनिष्ट`: 1 word.
     अजनिषट,
-    /// Like `अपत्त`: 1 words.
+    /// Like `अपत्त`: 1 word.
     अपतत,
-    /// Like `अजुषत्`: 1 words.
+    /// Like `अजुषत्`: 1 word.
     अजुषत,
 }
 
 impl Conjugation {
     /// Every conjugation, in order.
-    pub const ALL: [Conjugation; 62] = [
+    pub const ALL: [Conjugation; 63] = [
         Conjugation::वहति,
         Conjugation::साधयति,
         Conjugation::लभते,
         Conjugation::धरति,
-        Conjugation::ररंह,
+        Conjugation::वेश,
         Conjugation::रमते,
         Conjugation::जेषयति,
-        Conjugation::चखान,
         Conjugation::आपत,
+        Conjugation::चखान,
         Conjugation::अगरहीत,
-        Conjugation::जानाति,
+        Conjugation::दृणाति,
         Conjugation::तनोति,
         Conjugation::आजीत,
-        Conjugation::चकरष,
         Conjugation::शकनोति,
+        Conjugation::ररंह,
         Conjugation::भिनतति,
-        Conjugation::भिषकति,
+        Conjugation::नकति,
+        Conjugation::चकरष,
         Conjugation::भाति,
         Conjugation::पिपरति,
         Conjugation::बधनाति,
-        Conjugation::ईळे,
         Conjugation::ददौ,
+        Conjugation::ईळे,
         Conjugation::भनकति,
         Conjugation::तुषटाव,
         Conjugation::जिगाय,
@@ -598,39 +601,43 @@ impl flexion::Label for Conjugation {
     }
 }
 
-pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
+pub(super) static CONJUGATIONS: [Paradigm<'static>; 63] = [
     // वहति: 224 words (निन्दति, खादति, इच्छति, क्षालयति, बोधति, भवति).
     conjugation!("वहति", 224, "~ति";
     stem lemma: "~- like वहति";
-    stem present_ind_mid_1_sg: "~- like वहति";
     stem present: "~- like वहति";
-    stem imperfect_: "~- like वहति";
+    stem imperfect_act_1_sg: "~- like वहति";
     stem imperfect: "~- like वहति";
     ind_act_1: "~ामि", "~ावः", "~ामः|~ामसि";
-    ind_act_2: "~सि", "~थः", "~थ";
+    ind_act_2: "~सि", "~थः", _;
     ind_act_3: _, _, "~न्ति";
-    ind_mid_2: "~से", _, "~ध्वे";
-    ind_mid_3: "~ते", _, _;
-    imp_act_2: _, _, "~त";
+    ind_mid_1: "~े", "~ावहे", _;
+    ind_mid_2: "~से", "~ेथे", "~ध्वे";
+    ind_mid_3: "~ते", _, "~न्ते";
+    imp_act_2: "~", _, _;
     imp_mid_3: "~ताम्", _, _;
     opt_act_1: "~ेयम्", "~ेव", _;
     opt_act_3: _, _, "~ेयुः";
+    opt_mid_2: _, _, "~ेध्वम्";
     subj_act_1: derived, derived, _;
     future_act_1: "~िष्यामि", _, _;
     conditional_mid_3: "अ~िष्यत", _, _;
     perfect_act_1: "नि~", "नि~िव", _;
-    perfect_act_2: "नि~िथ", "नि~थुः", _;
+    perfect_act_2: "नि~िथ", _, "नि~";
     perfect_act_3: "नि~", _, _;
     perfect_mid_1: "नि~े", "नि~िवहे", _;
+    aorist_act_1: "अ~िषम्", "अ~िष्व", _;
     aorist_act_3: _, _, "अ~िषुः";
     aorist_mid_1: _, "अ~िष्वहि", _;
     aorist_mid_2: "अ~िष्ठाः", "अ~िषाथाम्", _;
     aorist_mid_3: "अ~िष्ट", _, "अ~िषत";
-    participle_pres: "~त्", _;
+    infinitive: "~ितुम्";
+    gerund: "~ित्वा";
+    participle_pres: "~त्", "~माA";
     participle_perf: "नि~्वांस्", _;
     ),
-    // साधयति: 160 words (वयति, बर्हयति, धयति, श्रयति, वर्णयति, दर्शयति). Like वहति, except in 26 cells: future_act_1 pl, perfect_act_1 sg, perfect_act_1 du, perfect_act_1 pl, perfect_act_2 sg, perfect_act_2 du, ….
-    conjugation!("साधयति", 160, "~ति", like वहति;
+    // साधयति: 157 words (वयति, बर्हयति, धयति, श्रयति, वर्णयति, दर्शयति). Like वहति, except in 26 cells: future_act_1 pl, perfect_act_1 sg, perfect_act_1 du, perfect_act_1 pl, perfect_act_2 sg, perfect_act_2 du, ….
+    conjugation!("साधयति", 157, "~ति", like वहति;
     future_act_1: _, _, "~िष्यामः|~िष्यामसि";
     perfect_act_1: "~ामास|~ांचकर", "~ामासिव|~ांचकृव", "~ामासिम|~ांचकृम";
     perfect_act_2: "~ामासिथ|~ांचकर्थ", "~ामासथुः|~ांचक्रथुः", "~ामास|~ांचक्र";
@@ -652,36 +659,39 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     subj_act_3: derived, _, _;
     future_act_1: _, _, derived;
     perfect_act_1: "~ामास", "~ामासिव", derived;
-    perfect_act_2: "~ामासिथ", "~ामासथुः", derived;
+    perfect_act_2: "~ामासिथ", derived, "~ामास";
     perfect_act_3: "~ामास", derived, derived;
     participle_pres: _, "~माA";
     participle_perf: "~ामासिवांस्", _;
     ),
-    // धरति: 87 words (भरति, भुरति, दुष्यति, द्रायति, ओषति, द्रुह्यति).
-    conjugation!("धरति", 87, "~~ति";
-    stem imperfect_: "~~- like वहति";
+    // धरति: 85 words (भरति, भुरति, दुष्यति, द्रायति, ओषति, द्रुह्यति).
+    conjugation!("धरति", 85, "~~ति";
     stem imperfect: "~~- like वहति";
     ind_act_1: "~~ामि", "~~ावः", _;
-    ind_act_2: "~~सि", "~~थः", "~~थ";
+    ind_act_2: "~~सि", "~~थः", _;
     ind_act_3: "~~ति", "~~तः", "~~न्ति";
     ind_mid_1: "~~े", "~~ावहे", _;
     ind_mid_2: "~~से", "~~ेथे", "~~ध्वे";
     ind_mid_3: "~~ते", _, "~~न्ते";
     imp_act_1: "~~ाणि", "~~ाव", _;
-    imp_act_2: "~~", _, "~~त";
+    imp_act_2: "~~", _, _;
     imp_mid_3: "~~ताम्", _, _;
     opt_act_1: "~~ेयम्", "~~ेव", _;
     opt_act_3: _, _, "~~ेयुः";
-    opt_mid_1: "~~ेय", _, _;
+    opt_mid_2: _, _, "~~ेध्वम्";
     subj_act_1: _, _, "~~ाम";
     subj_act_2: "~~ाः", _, _;
     subj_mid_1: "~~ै", "~~ावहै", "~~ामहै";
     subj_mid_2: "~~ासे", _, "~~ाध्वै";
     subj_mid_3: _, _, "~~न्त";
+    imperfect_act_1: "अ~~म्", _, _;
+    imperfect_act_2: _, "अ~~तम्", _;
+    imperfect_mid_2: "अ~~थाः", _, "अ~~ध्वम्";
+    imperfect_mid_3: "अ~~त", _, _;
     future_act_1: "~~िष्यामि", _, _;
     conditional_mid_3: "अ~~िष्यत", _, _;
-    perfect_act_1: "च~~", "~े~िव", _;
-    perfect_act_2: "च~~्थ", "~े~थुः", _;
+    perfect_act_1: "%~~", "~े~िव", _;
+    perfect_act_2: "%~~्थ", _, "~े~";
     perfect_act_3: "~चा~", _, _;
     perfect_mid_1: "~े~े", "~े~िवहे", _;
     aorist_act_1: "अ~ा~िषम्", "अ~ा~िष्व", _;
@@ -695,21 +705,22 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     participle_pres: "~~त्", "~~माण";
     participle_perf: "~े~िवांस्", _;
     ),
-    // ररंह: 51 words (आद, आप, देग्धि, द्वेष्टि, आर, आस). Like लभते, except in 53 cells: ind_act_1 sg, ind_act_1 du, ind_act_2 sg, ind_act_2 du, ind_act_2 pl, ind_act_3 sg, ….
-    conjugation!("ररंह", 51, "~", like लभते;
-    stem present_ind_act_2_pl: "~- like आनाश";
+    // वेश: 43 words (आद, आप, देग्धि, द्वेष्टि, आर, आह). Like लभते, except in 50 cells: ind_act_1 sg, ind_act_1 du, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    conjugation!("वेश", 43, "~", like लभते;
+    stem present_ind_act_1_du: "~- like आनाश";
+    stem perfect_act_3_sg: "~- like आनाश";
     ind_act_1: derived, derived, _;
-    ind_act_2: derived, derived, derived;
+    ind_act_2: derived, derived, _;
     ind_act_3: "~", _, derived;
     ind_mid_1: derived, derived, _;
     ind_mid_2: derived, derived, derived;
     ind_mid_3: derived, _, derived;
     imp_act_1: derived, derived, _;
-    imp_act_2: derived, _, derived;
+    imp_act_2: derived, _, _;
     imp_mid_3: derived, _, _;
     opt_act_1: derived, derived, _;
     opt_act_3: _, _, derived;
-    opt_mid_1: derived, _, _;
+    opt_mid_2: _, _, derived;
     subj_act_1: _, _, derived;
     subj_mid_1: derived, derived, derived;
     subj_mid_2: derived, _, derived;
@@ -724,41 +735,55 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     conditional_mid_3: derived, _, _;
     perfect_act_1: "~", _, _;
     perfect_act_2: "~िथ", _, _;
-    perfect_act_3: "~", _, _;
     perfect_mid_3: derived, _, _;
     infinitive: derived;
     gerund: derived;
     participle_pres: derived, derived;
     ),
-    // रमते: 39 words (म्रियते, भाषते, रमते, परीक्षते, त्रपते, ह्वरते). Like लभते, except in 1 cell: participle_pres mid.
-    conjugation!("रमते", 39, "~ते", like लभते;
+    // रमते: 38 words (म्रियते, भाषते, रमते, परीक्षते, त्रपते, ह्वरते). Like लभते, except in 1 cell: participle_pres mid.
+    conjugation!("रमते", 38, "~ते", like लभते;
     participle_pres: _, "~माण";
     ),
-    // जेषयति: 36 words (करिष्यति, गमिष्यति, पास्यति, भविष्यति, तप्स्यति, भरिष्यति). Like ररंह with `ति` after each pattern, except in 11 cells: future_act_1 sg, future_act_1 pl, conditional_mid_3 sg, perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, ….
-    conjugation!("जेष्यति", 36, "~ति", like ररंह with "ति";
+    // जेषयति: 36 words (करिष्यति, गमिष्यति, पास्यति, भविष्यति, तप्स्यति, भरिष्यति). Like वेश with `ति` after each pattern, except in 11 cells: future_act_1 sg, future_act_1 pl, conditional_mid_3 sg, perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, ….
+    conjugation!("जेष्यति", 36, "~ति", like वेश with "ति";
     future_act_1: "~ामि", _, "~ामः|~ामसि";
     conditional_mid_3: "अ~त", _, _;
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     participle_perf: derived, _;
     ),
-    // चखान: 23 words (जगाम, ससान, तताप, ततान, ददाह, जजान). Like धरति, except in 67 cells: ind_act_1 sg, ind_act_1 du, ind_act_2 sg, ind_act_2 du, ind_act_2 pl, ind_act_3 sg, ….
-    conjugation!("चखान", 23, "~ा~", like धरति;
-    stem present_ind_act_2_pl: "~्~- like इयाज";
+    // आपत: 22 words (अगमत्, अश्रोत्, अभूत्, अवोचत्, अशुचत्, आरत्). Like वेश with `त्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("आपत्", 22, "~त्", like वेश with "त्";
+    perfect_act_1: derived, derived, _;
+    perfect_act_2: derived, _, derived;
+    perfect_act_3: derived, _, _;
+    perfect_mid_1: derived, derived, _;
+    aorist_act_1: "~म्", "~ाव", _;
+    aorist_act_2: "~ः", "~तम्", _;
+    aorist_act_3: "~त्", _, "~न्";
+    aorist_mid_1: "~े", "~ावहि", _;
+    aorist_mid_2: "~थाः", "~ेथाम्", "~ध्वम्";
+    aorist_mid_3: "~त", _, "~न्त";
+    participle_perf: derived, _;
+    ),
+    // चखान: 21 words (जगाम, ससान, तताप, ततान, ददाह, जजान). Like धरति, except in 64 cells: ind_act_1 sg, ind_act_1 du, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 du, ….
+    conjugation!("चखान", 21, "~ा~", like धरति;
+    stem present_ind_act_1_du: "~्~- like आनाश";
+    stem perfect_act_3_sg: "~ा~- like आनाश";
     ind_act_1: derived, derived, _;
-    ind_act_2: derived, derived, derived;
+    ind_act_2: derived, derived, _;
     ind_act_3: "~ा~", derived, derived;
     ind_mid_1: derived, derived, _;
     ind_mid_2: derived, derived, derived;
     ind_mid_3: derived, _, derived;
     imp_act_1: derived, derived, _;
-    imp_act_2: derived, _, derived;
+    imp_act_2: derived, _, _;
     imp_mid_3: derived, _, _;
     opt_act_1: derived, derived, _;
     opt_act_3: _, _, derived;
-    opt_mid_1: derived, _, _;
+    opt_mid_2: _, _, derived;
     subj_act_1: _, _, derived;
     subj_act_2: derived, _, _;
     subj_mid_1: derived, derived, derived;
@@ -774,7 +799,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     conditional_mid_3: derived, _, _;
     perfect_act_1: "~~", _, _;
     perfect_act_2: "~~्थ", _, _;
-    perfect_act_3: "~ा~", _, _;
     perfect_mid_3: derived, _, _;
     aorist_act_1: derived, derived, _;
     aorist_act_2: derived, derived, _;
@@ -786,19 +810,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     gerund: derived;
     participle_pres: derived, derived;
     ),
-    // आपत: 22 words (अगमत्, अश्रोत्, अभूत्, अवोचत्, अशुचत्, आरत्). Like अमत with `` after each pattern (`्` after त), except in 11 cells: aorist_act_1 sg, aorist_act_1 du, aorist_act_2 sg, aorist_act_2 du, aorist_act_3 sg, aorist_act_3 pl, ….
-    conjugation!("आपत्", 22, "~त्", like अमत with "", "्" after "त";
-    aorist_act_1: "~म्", "~ाव", _;
-    aorist_act_2: "~ः", "~तम्", _;
-    aorist_act_3: "~त्", _, "~न्";
-    aorist_mid_1: "~े", "~ावहि", _;
-    aorist_mid_2: _, "~ेथाम्", _;
-    aorist_mid_3: "~त", _, "~न्त";
-    ),
-    // अगरहीत: 21 words (अद्राक्षीत्, अताप्सीत्, अहार्षीत्, अश्रौषीत्, अभार्षीत्, अनौत्सीत्). Like ररंह with `ीत्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("अग्रहीत्", 21, "~ीत्", like ररंह with "ीत्";
+    // अगरहीत: 21 words (अद्राक्षीत्, अताप्सीत्, अहार्षीत्, अश्रौषीत्, अभार्षीत्, अनौत्सीत्). Like वेश with `ीत्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("अग्रहीत्", 21, "~ीत्", like वेश with "ीत्";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_act_1: "~ीBम्|~ैBम्", "~ीB्व", _;
@@ -809,19 +824,20 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_mid_3: "~ीB्ट", _, "~ीBत";
     participle_perf: derived, _;
     ),
-    // जानाति: 19 words (ददाति, दधाति, जानाति, श्रद्दधाति, गृणाति, जहाति). Like लभते, except in 34 cells: ind_act_1 du, ind_act_1 pl, ind_act_2 sg, ind_act_3 sg, ind_act_3 pl, imp_act_1 sg, ….
-    conjugation!("जानाति", 19, "~ाति", like लभते;
-    stem present_: "~ी- like जानाति";
-    stem present_ind_act_2_pl: "~ी- like जानाति";
-    stem present_ind_mid_1_sg: "~- like जानाति";
-    stem imperfect_: "~- like जानाति";
+    // दृणाति: 19 words (ददाति, दधाति, जानाति, श्रद्दधाति, गृणाति, जहाति). Like लभते, except in 38 cells: ind_act_1 du, ind_act_1 pl, ind_act_2 sg, ind_act_3 sg, ind_act_3 pl, ind_mid_1 du, ….
+    conjugation!("दृणाति", 19, "~ाति", like लभते;
+    stem present_ind_act_2_du: "~ी- like जानाति";
+    stem imperfect_act_1_sg: "~- like जानाति";
     ind_act_1: _, "~ीवः", "~ीमः|~ीमसि";
     ind_act_2: "~ाBि", _, _;
     ind_act_3: "~ाति", _, "~A्ति";
+    ind_mid_1: _, "~ीवहे", _;
+    ind_mid_2: _, "~ाथे", _;
+    ind_mid_3: _, _, "~ते";
     imp_act_1: "~ानि", _, _;
-    imp_act_2: "~ीहि", _, _;
     opt_act_1: "~ीयाम्", "~ीयाव", _;
     opt_act_3: _, _, "~ीयुः";
+    opt_mid_2: _, _, derived;
     subj_act_1: "~ानि|~ा", _, _;
     subj_act_2: "~ाः|~ासि", _, _;
     subj_act_3: "~ात्|~ाति", _, _;
@@ -835,23 +851,25 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     future_act_1: derived, _, _;
     conditional_mid_3: derived, _, _;
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     infinitive: derived;
     gerund: derived;
+    participle_pres: _, "~ान";
     participle_perf: derived, _;
     ),
-    // तनोति: 16 words (वृणोति, तनोति, करोति, जुहोति, शृणोति, घृणोति). Like जानाति, except in 25 cells: ind_act_1 sg, ind_act_1 du, ind_act_1 pl, ind_act_2 sg, ind_act_3 sg, ind_act_3 pl, ….
-    conjugation!("तनोति", 16, "~ोति", like जानाति;
-    stem present_: "~ु- like जानाति";
-    stem present_ind_act_2_pl: "~ु- like जानाति";
-    stem present_ind_mid_1_sg: "~्व- like तनोति";
+    // तनोति: 16 words (वृणोति, तनोति, करोति, जुहोति, शृणोति, घृणोति). Like दृणाति, except in 30 cells: ind_act_1 sg, ind_act_1 du, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ….
+    conjugation!("तनोति", 16, "~ोति", like दृणाति;
+    stem perfect_act_3_sg: "~्व- like तनोति";
     stem present: "~व- like तनोति";
     ind_act_1: "~ोमि", "~्वः", derived;
-    ind_act_2: "~ोBि", _, _;
+    ind_act_2: "~ोBि", "~ुथः", _;
     ind_act_3: "~ोति", _, "~्वन्ति";
+    ind_mid_2: "~ुBे", _, "~ुध्वे";
+    ind_mid_3: "~ुते", _, _;
     imp_act_2: "~ु", _, _;
+    imp_mid_3: "~ुताम्", _, _;
     opt_act_1: "~ुयाम्", "~ुयाव", _;
     opt_act_3: _, _, "~ुयुः";
     subj_act_1: _, derived, _;
@@ -864,10 +882,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     imperfect_mid_3: "अ~ुत", _, "अ~्वत";
     participle_pres: "~्वत्", _;
     ),
-    // आजीत: 10 words (अस्वारीत्, आजीत्, अकाषीत्, आञ्चीत्, अलेखीत्, अवेदीत्). Like ररंह with `ीत्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("आजीत्", 10, "~ीत्", like ररंह with "ीत्";
+    // आजीत: 10 words (अस्वारीत्, आजीत्, अकाषीत्, आञ्चीत्, अलेखीत्, अवेदीत्). Like वेश with `ीत्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("आजीत्", 10, "~ीत्", like वेश with "ीत्";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_act_1: "~िBम्", "~िB्व", _;
@@ -878,101 +896,108 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_mid_3: "~िB्ट", _, "~िBत";
     participle_perf: derived, _;
     ),
-    // चकरष: 9 words (ददर्श, ववर्त, पपर्च, जगर्ध, बबर्ह, आनर्च). Like ररंह with `र्~` after each pattern, except in 6 cells: perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_mid_1 sg, perfect_mid_1 du, participle_perf act.
-    conjugation!("चकर्ष", 9, "~र्~", like ररंह with "र्~";
-    perfect_act_1: _, "~ृ~िव", _;
-    perfect_act_2: "~र्~िथ", "~ृ~थुः", _;
-    perfect_mid_1: derived, derived, _;
-    participle_perf: "~ृ~्वांस्", _;
-    ),
-    // शकनोति: 8 words (धृष्णोति, शक्नोति, साध्नोति, आप्नोति, ऋध्नोति, दभ्नोति). Like तनोति, except in 10 cells: ind_act_1 du, ind_act_1 pl, ind_act_3 pl, imp_act_2 sg, imperfect_act_3 pl, imperfect_mid_1 sg, ….
+    // शकनोति: 8 words (धृष्णोति, शक्नोति, साध्नोति, आप्नोति, ऋध्नोति, दभ्नोति). Like तनोति, except in 9 cells: ind_act_1 du, ind_act_1 pl, ind_act_3 pl, imperfect_act_3 pl, imperfect_mid_1 sg, imperfect_mid_1 du, ….
     conjugation!("शक्नोति", 8, "~ोति", [present_class: Class5], like तनोति;
-    stem present_ind_mid_1_sg: "~ुव- like तनोति";
+    stem present_ind_act_2_du: "~ु- like जानाति";
+    stem perfect_act_3_sg: "~ुव- like तनोति";
     ind_act_1: _, "~ुवः", "~ुमः|~ुमसि";
     ind_act_3: _, _, "~ुवन्ति";
-    imp_act_2: "~ुहि", _, _;
     imperfect_act_3: _, _, "अ~ुवन्";
     imperfect_mid_1: "अ~ुवि", "अ~ुवहि", _;
     imperfect_mid_2: _, "अ~ुवाथाम्", _;
     imperfect_mid_3: _, _, "अ~ुवत";
     participle_pres: "~ुवत्", _;
     ),
-    // भिनतति: 8 words (वेत्ति, अत्ति, उनत्ति, भिनत्ति, छिनत्ति, वेवेत्ति). Like जेषयति, except in 38 cells: ind_act_1 sg, ind_act_1 du, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
-    conjugation!("भिनत्ति", 8, "~त्ति", like जेषयति;
-    stem present_ind_act_2_pl: "~्त्- like जानाति";
-    stem present: "~द- like वेत्ति";
+    // ररंह: 8 words (आस, ततक्ष, ररंह, चकाङ्क्ष, जिहीड, जिहिंस). Like वेश, except in 1 cell: participle_perf act.
+    conjugation!("ररंह", 8, "~", like वेश;
+    participle_perf: "~्वांस्", _;
+    ),
+    // भिनतति: 8 words (वेत्ति, अत्ति, उनत्ति, भिनत्ति, छिनत्ति, वेवेत्ति). Like अलेकिषयत with `ति` after each pattern, except in 42 cells: ind_act_1 sg, ind_act_1 du, ind_act_2 sg, ind_act_2 du, ind_act_3 pl, ind_mid_1 sg, ….
+    conjugation!("भिनत्ति", 8, "~त्ति", like अलेकिषयत with "ति";
     ind_act_1: "~द्मि", "~्द्वः", _;
     ind_act_2: "~त्Bि", "~्त्थः", _;
-    ind_act_3: "~त्ति", _, "~्दन्ति";
+    ind_act_3: _, _, "~्दन्ति";
     ind_mid_1: "~्दे", "~्द्वहे", _;
-    ind_mid_2: "~्त्से", "~्दाथे", "~्द्ध्वे";
+    ind_mid_2: "~्त्Bे", "~्दाथे", "~्द्B्वे";
     ind_mid_3: "~्त्ते", _, "~्दते";
-    imp_act_2: "~्द्धि", _, _;
+    imp_act_1: "~दाAि", "~दाव", _;
+    imp_act_2: "~्द्Bि", _, _;
     imp_mid_3: "~्त्ताम्", _, _;
     opt_act_1: "~्द्याम्", "~्द्याव", _;
     opt_act_3: _, _, "~्द्युः";
-    opt_mid_1: "~्दीय", _, _;
-    subj_act_1: derived, derived, _;
+    opt_mid_2: _, _, "~्दीध्वम्";
+    subj_act_1: _, _, "~दाम";
+    subj_mid_1: "~दै", "~दावहै", "~दामहै";
+    subj_mid_2: "~दसे", _, "~दध्वे";
+    subj_mid_3: _, _, "~दन्त";
     imperfect_act_1: "अ~दम्", _, _;
     imperfect_act_2: "अ~त्", "अ~्त्तम्", _;
     imperfect_act_3: "अ~त्", _, "अ~्दन्";
     imperfect_mid_1: "अ~्दि", "अ~्द्वहि", _;
-    imperfect_mid_2: "अ~्त्थाः", "अ~्दाथाम्", "अ~्द्ध्वम्";
+    imperfect_mid_2: "अ~्त्थाः", "अ~्दाथाम्", "अ~्द्B्वम्";
     imperfect_mid_3: "अ~्त्त", _, "अ~्दत";
-    future_act_1: derived, _, derived;
-    conditional_mid_3: derived, _, _;
+    conditional_act_1: derived, _, _;
     participle_pres: "~्दत्", "~्दाA";
     ),
-    // भिषकति: 8 words (रिणक्ति, वक्ति, नेनेक्ति, पृणक्ति, वृणक्ति, भिषक्ति). Like भिनतति, except in 12 cells: ind_act_1 sg, ind_act_1 du, ind_act_2 sg, ind_act_3 sg, ind_act_3 pl, imp_act_2 sg, ….
-    conjugation!("भिषक्ति", 8, "~क्ति", like भिनतति;
-    stem present_: "~- like तक्ति";
-    stem present_ind_act_2_pl: "~क्- like जानाति";
-    stem present_ind_mid_1_sg: "~ज- like तक्ति";
-    stem present: "~ज- like वेत्ति";
-    stem imperfect_: "~- like तक्ति";
-    stem imperfect: "~- like तक्ति";
-    ind_act_1: "~ज्मि", "~ज्वः", _;
+    // नकति: 8 words (रिणक्ति, वक्ति, नेनेक्ति, पृणक्ति, वृणक्ति, भिषक्ति). Like भिनतति, except in 18 cells: ind_act_1 sg, ind_act_1 du, ind_act_2 sg, ind_act_3 sg, ind_act_3 pl, opt_act_1 sg, ….
+    conjugation!("नक्ति", 8, "~क्ति", like भिनतति;
+    stem present_ind_act_2_du: "~- like तक्ति";
+    stem perfect_act_3_sg: "~B- like तक्ति";
+    stem present: "~B- like वेत्ति";
+    stem imperfect_act_1_sg: "~- like तक्ति";
+    ind_act_1: "~B्मि", "~B्वः", _;
     ind_act_2: "~क्Bि", _, _;
-    ind_act_3: "~क्ति", _, "~जन्ति";
-    imp_act_2: "~ग्धि", _, _;
-    opt_act_1: "~ज्याम्", "~ज्याव", _;
-    opt_act_3: _, _, "~ज्युः";
+    ind_act_3: "~क्ति", _, "~Bन्ति";
+    opt_act_1: "~B्याम्", "~B्याव", _;
+    opt_act_3: _, _, "~B्युः";
     subj_act_1: derived, derived, _;
-    participle_pres: "~जत्", _;
+    imperfect_act_2: "अ~क्", _, _;
+    imperfect_act_3: "अ~क्", _, "अ~BA्";
+    imperfect_mid_1: "अ~जि", "अ~B्वहि", _;
+    imperfect_mid_2: _, "अ~जाथाम्", _;
+    imperfect_mid_3: _, _, "अ~जत";
+    participle_pres: "~Bत्", _;
     ),
-    // भाति: 7 words (भाति, द्राति, वाति, पाति, याति, आयाति). Like जानाति, except in 16 cells: ind_act_1 du, ind_act_1 pl, ind_act_3 pl, ind_mid_1 sg, ind_mid_1 du, ind_mid_3 pl, ….
-    conjugation!("भाति", 7, "~ाति", [present_class: Class2], like जानाति;
-    stem present_: "~ा- like जानाति";
-    stem present_ind_act_2_pl: "~ा- like जानाति";
-    stem imperfect_: "~ा- like वहति";
+    // चकरष: 8 words (ददर्श, ववर्त, पपर्च, जगर्ध, बबर्ह, आनर्च). Like असवार with `~` after each pattern, except in 12 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, aorist_act_1 sg, ….
+    conjugation!("चकर्ष", 8, "~र्~", like असवार with "~";
+    perfect_act_1: "~र्~", "~ृ~िव", _;
+    perfect_act_2: "~र्~िथ", _, "~ृ~";
+    perfect_act_3: "~र्~", _, _;
+    aorist_act_1: derived, derived, _;
+    aorist_act_2: derived, derived, _;
+    aorist_act_3: derived, _, derived;
+    participle_perf: "~ृ~्वांस्", _;
+    ),
+    // भाति: 7 words (भाति, द्राति, वाति, पाति, याति, आयाति). Like दृणाति, except in 15 cells: ind_act_1 du, ind_act_1 pl, ind_act_3 pl, ind_mid_1 sg, ind_mid_1 du, ind_mid_3 pl, ….
+    conjugation!("भाति", 7, "~ाति", [present_class: Class2], like दृणाति;
+    stem present_ind_act_2_du: "~ा- like जानाति";
+    stem imperfect_act_1_sg: "~ा- like साधयति";
     ind_act_1: _, "~ावः", "~ामः|~ामसि";
     ind_act_3: _, _, "~ान्ति";
     ind_mid_1: "~ै", "~ावहे", _;
     ind_mid_3: _, _, "~ाते";
-    imp_act_2: "~ाहि", _, _;
     opt_act_1: "~ायाम्", "~ायाव", _;
     opt_act_3: _, _, "~ायुः";
-    opt_mid_1: "~ेय", _, _;
+    opt_mid_2: _, _, "~ेध्वम्";
     imperfect_act_3: _, _, "अ~ुः|अ~ान्";
     imperfect_mid_1: "अ~े", "अ~ावहि", _;
     imperfect_mid_3: _, _, "अ~ात";
     participle_pres: "~ात्", _;
     ),
-    // पिपरति: 7 words (पिपर्ति, जागर्ति, बिभर्ति, जिघर्ति, इयर्ति, सिसर्ति). Like तनोति, except in 30 cells: ind_act_1 sg, ind_act_1 du, ind_act_1 pl, ind_act_2 sg, ind_act_3 sg, ind_act_3 pl, ….
+    // पिपरति: 7 words (पिपर्ति, जागर्ति, बिभर्ति, जिघर्ति, इयर्ति, सिसर्ति). Like तनोति, except in 35 cells: ind_act_1 sg, ind_act_1 du, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ….
     conjugation!("पिपर्ति", 7, "~र्ति", like तनोति;
-    stem present_: "~ृ- like पिपर्ति";
-    stem present_ind_act_2_pl: "~ृ- like जानाति";
     stem present: "~र- like तनोति";
     ind_act_1: "~र्मि", "~ृवः", "~ृमः|~ृमसि";
-    ind_act_2: "~र्Bि", _, _;
+    ind_act_2: "~र्Bि", "~ृथः", _;
     ind_act_3: "~र्ति", _, "~्रति";
     ind_mid_1: "~्रे", "~ृवहे", _;
-    ind_mid_2: _, "~्राथे", _;
-    ind_mid_3: _, _, "~्रते";
+    ind_mid_2: "~ृषे", "~्राथे", "~ृध्वे";
+    ind_mid_3: "~ृते", _, "~्रते";
     imp_act_2: "~ृहि", _, _;
+    imp_mid_3: "~ृताम्", _, _;
     opt_act_1: "~ृयाम्", "~ृयाव", _;
     opt_act_3: _, _, "~ृयुः";
-    opt_mid_1: "~्रीय", _, _;
+    opt_mid_2: _, _, "~्रीध्वम्";
     subj_act_1: _, derived, _;
     imperfect_act_1: "अ~रम्", _, _;
     imperfect_act_2: "अ~ः", "अ~ृतम्", _;
@@ -982,46 +1007,48 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     imperfect_mid_3: "अ~ृत", _, "अ~्रत";
     participle_pres: "~्रत्", "~्राA";
     ),
-    // बधनाति: 6 words (गृभ्णाति, उभ्नाति, गृह्णाति, इष्णाति, बध्नाति, तभ्नाति). Like चकरष, except in 10 cells: ind_act_1 sg, ind_act_3 sg, imp_act_2 sg, subj_act_1 du, perfect_act_1 sg, perfect_act_1 du, ….
+    // बधनाति: 6 words (गृभ्णाति, उभ्नाति, गृह्णाति, इष्णाति, बध्नाति, तभ्नाति). Like चकरष, except in 29 cells: ind_act_1 sg, ind_act_1 du, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ….
     conjugation!("बध्नाति", 6, "~्~ाति", [present_class: Class9], like चकरष;
-    stem perfect_act_3_sg: "~्~- like बध्नाति";
-    stem present_: "~्~ी- like पिपर्ति";
-    stem present_ind_act_2_pl: "~्~ी- like जानाति";
-    stem present_ind_mid_1_sg: "~्~- like जानाति";
     stem present: "~्~- like बध्नाति";
-    stem imperfect_: "~्~- like जानाति";
+    stem imperfect_act_1_sg: "~्~- like जानाति";
     stem imperfect: "~्~- like बध्नाति";
-    ind_act_1: "~्~ामि", _, _;
-    ind_act_3: "~्~ाति", _, _;
+    ind_act_1: "~्~ामि", "~्~ीवः", "~्~ीमः|~्~ीमसि";
+    ind_act_2: "~्~ासि", "~्~ीथः", _;
+    ind_act_3: "~्~ाति", _, "~्~न्ति";
+    ind_mid_1: "~्~े", "~्~ीवहे", _;
+    ind_mid_2: "~्~ीषे", "~्~ाथे", "~्~ीध्वे";
+    ind_mid_3: "~्~ीते", _, "~्~ते";
     imp_act_2: "~ा~", _, _;
+    imp_mid_3: "~्~ीताम्", _, _;
+    opt_act_1: "~्~ीयाम्", "~्~ीयाव", _;
+    opt_act_3: _, _, "~्~ीयुः";
+    opt_mid_1: "~्~ीय", _, _;
     subj_act_1: _, derived, _;
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
+    participle_pres: "~्~त्", "~्~ान";
     participle_perf: derived, _;
     ),
-    // ईळे: 6 words (ईळे, जज्ञे, शश्ये, पस्पशे, चके, बुभुजे). Like ररंह with `` after each pattern (`े` after ~), except in 6 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, participle_perf act.
-    conjugation!("ईळे", 6, "~े", like ररंह with "", "े" after "~";
+    // ददौ: 6 words (तस्थौ, ददौ, पपौ, दधौ, ररौ, पप्रौ). Like वेश with `` after each pattern (`ौ` after ~), except in 2 cells: perfect_act_2 sg, perfect_act_2 pl.
+    conjugation!("ददौ", 6, "~ौ", like वेश with "", "ौ" after "~";
+    perfect_act_2: "~ाथ|~िथ", _, "~";
+    ),
+    // ईळे: 5 words (ईळे, जज्ञे, शश्ये, पस्पशे, चके). Like वेश with `` after each pattern (`े` after ~), except in 6 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, participle_perf act.
+    conjugation!("ईळे", 5, "~े", like वेश with "", "े" after "~";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     participle_perf: derived, _;
     ),
-    // ददौ: 6 words (तस्थौ, ददौ, पपौ, दधौ, ररौ, पप्रौ). Like ररंह with `` after each pattern (`ौ` after ~), except in 2 cells: perfect_act_2 sg, participle_perf act.
-    conjugation!("ददौ", 6, "~ौ", like ररंह with "", "ौ" after "~";
-    perfect_act_2: "~ाथ|~िथ", _, _;
-    participle_perf: "~िवांस्", _;
-    ),
-    // भनकति: 5 words (भनक्ति, युनक्ति, तनक्ति, अनक्ति, भुनक्ति). Like तनोति, except in 24 cells: ind_act_1 sg, ind_act_1 du, ind_act_1 pl, ind_act_2 sg, ind_act_3 sg, ind_act_3 pl, ….
+    // भनकति: 5 words (भनक्ति, युनक्ति, तनक्ति, अनक्ति, भुनक्ति). Like तनोति, except in 23 cells: ind_act_1 sg, ind_act_1 du, ind_act_1 pl, ind_act_2 sg, ind_act_3 sg, ind_act_3 pl, ….
     conjugation!("भनक्ति", 5, "~नक्ति", [present_class: Class7], like तनोति;
-    stem present_: "~ङ्- like तक्ति";
-    stem present_ind_act_2_pl: "~ङ्क्- like जानाति";
-    stem present_ind_mid_1_sg: "~ञ्ज- like तक्ति";
+    stem present_ind_act_2_du: "~ङ्- like तक्ति";
+    stem perfect_act_3_sg: "~ञ्ज- like तक्ति";
     stem present: "~Aज- like तनोति";
     ind_act_1: "~Aज्मि", "~ञ्ज्वः", "~ञ्ज्मः|~ञ्ज्मसि";
     ind_act_2: "~Aक्Bि", _, _;
     ind_act_3: "~नक्ति", _, "~ञ्जन्ति";
-    imp_act_2: "~ङ्ग्धि", _, _;
     opt_act_1: "~ञ्ज्याम्", "~ञ्ज्याव", _;
     opt_act_3: _, _, "~ञ्ज्युः";
     subj_act_1: _, derived, _;
@@ -1033,24 +1060,28 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     imperfect_mid_3: "अ~ङ्क्त", _, "अ~ञ्जत";
     participle_pres: "~ञ्जत्", _;
     ),
-    // तुषटाव: 5 words (दुद्राव, शुश्राव, तुष्टाव, सुस्राव, जुहाव). Like ररंह with `ाव` after each pattern, except in 7 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_mid_1 sg, perfect_mid_1 du, ….
-    conjugation!("तुष्टाव", 5, "~ाव", like ररंह with "ाव";
+    // तुषटाव: 5 words (दुद्राव, शुश्राव, तुष्टाव, सुस्राव, जुहाव). Like वेश, except in 8 cells: ind_act_3 sg, perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_mid_1 sg, ….
+    conjugation!("तुष्टाव", 5, "~ाव", like वेश;
+    stem perfect_act_3_sg: "~ाव- like आनाश";
+    ind_act_3: "~ाव", _, _;
     perfect_act_1: "~व|~ाव", "~ुव", _;
-    perfect_act_2: "~ोथ", "~ुवथुः", _;
+    perfect_act_2: "~ोथ", _, "~ुव";
     perfect_mid_1: "~ुवे", "~ुवहे", _;
     participle_perf: "~ुवांस्", _;
     ),
-    // जिगाय: 5 words (बिभाय, जिगाय, इयाय, जिघाय, निनाय). Like ररंह with `ाय` after each pattern, except in 7 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_mid_1 sg, perfect_mid_1 du, ….
-    conjugation!("जिगाय", 5, "~ाय", like ररंह with "ाय";
+    // जिगाय: 5 words (बिभाय, जिगाय, इयाय, जिघाय, निनाय). Like वेश, except in 8 cells: ind_act_3 sg, perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_mid_1 sg, ….
+    conjugation!("जिगाय", 5, "~ाय", like वेश;
+    stem perfect_act_3_sg: "~ाय- like आनाश";
+    ind_act_3: "~ाय", _, _;
     perfect_act_1: "~य|~ाय", "~्यिव", _;
-    perfect_act_2: "~ेथ|~यिथ", "~्यथुः", _;
+    perfect_act_2: "~ेथ|~यिथ", _, "~्य";
     perfect_mid_1: "~्ये", "~्यिवहे", _;
     participle_perf: "~ीवांस्", _;
     ),
-    // अगात: 5 words (अधात्, अस्थात्, अदात्, अगात्, अपात्). Like ररंह with `ात्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("अगात्", 5, "~ात्", like ररंह with "ात्";
+    // अगात: 5 words (अधात्, अस्थात्, अदात्, अगात्, अपात्). Like वेश with `ात्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("अगात्", 5, "~ात्", like वेश with "ात्";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_act_1: "~ाम्", "~ाव", _;
@@ -1061,17 +1092,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_mid_3: "~ित", _, "~त";
     participle_perf: derived, _;
     ),
-    // अनिति: 5 words (रोदिति, अनिति, श्वसिति, उच्छ्वसिति, वपिति). Like जानाति, except in 25 cells: ind_act_1 sg, ind_act_1 du, ind_act_1 pl, ind_act_2 sg, ind_act_3 sg, ind_mid_1 du, ….
-    conjugation!("अनिति", 5, "~िति", [present_class: Class2], like जानाति;
-    stem present_: "~ि- like जानाति";
-    stem present_ind_act_2_pl: "~ि- like जानाति";
+    // अनिति: 5 words (रोदिति, अनिति, श्वसिति, उच्छ्वसिति, वपिति). Like दृणाति, except in 25 cells: ind_act_1 sg, ind_act_1 du, ind_act_1 pl, ind_act_2 sg, ind_act_3 sg, ind_mid_1 du, ….
+    conjugation!("अनिति", 5, "~िति", [present_class: Class2], like दृणाति;
+    stem present_ind_act_2_du: "~ि- like जानाति";
     ind_act_1: "~िमि", "~िवः", "~िमः|~िमसि";
     ind_act_2: "~िBि", _, _;
     ind_act_3: "~िति", _, _;
     ind_mid_1: _, "~िवहे", _;
-    imp_act_2: "~िहि", _, _;
     opt_act_1: "~्याम्", "~्याव", _;
     opt_act_3: _, _, "~्युः";
+    opt_mid_2: _, _, "~ीध्वम्";
     subj_act_1: derived, _, _;
     subj_act_2: derived, _, _;
     subj_act_3: derived, _, _;
@@ -1084,13 +1114,13 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     imperfect_mid_2: "अ~िथाः", _, "अ~िध्वम्";
     imperfect_mid_3: "अ~ित", _, _;
     ),
-    // असति: 5 words (अस्ति, शास्ति, बभस्ति, हिनस्ति, सस्ति). Like ररंह with `स्ति` after each pattern, except in 28 cells: ind_act_1 sg, ind_act_1 du, ind_act_2 sg, ind_act_2 du, ind_act_2 pl, ind_act_3 pl, ….
-    conjugation!("अस्ति", 5, "~स्ति", like ररंह with "स्ति";
+    // असति: 5 words (अस्ति, शास्ति, बभस्ति, हिनस्ति, सस्ति). Like वेश with `स्ति` after each pattern, except in 26 cells: ind_act_1 sg, ind_act_1 du, ind_act_2 sg, ind_act_2 du, ind_act_3 pl, imp_act_1 sg, ….
+    conjugation!("अस्ति", 5, "~स्ति", like वेश with "स्ति";
     ind_act_1: "~स्मि", "~B्वः", _;
-    ind_act_2: "~स्Bि", "~B्थः", "~B्थ";
+    ind_act_2: "~स्Bि", "~B्थः", _;
     ind_act_3: _, _, "~Bन्ति";
     imp_act_1: "~साAि", "~साव", _;
-    imp_act_2: "~द्Bि", _, "~B्त";
+    imp_act_2: "~द्Bि", _, _;
     opt_act_1: "~B्याम्", "~B्याव", _;
     opt_act_3: _, _, "~B्युः";
     subj_act_1: _, _, "~साम";
@@ -1098,16 +1128,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     imperfect_act_2: "अ~ः", "अ~B्तम्", _;
     imperfect_act_3: "अ~ः", _, "अ~BA्";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     participle_pres: "~Bत्", _;
     participle_perf: derived, _;
     ),
-    // अनंसीत: 4 words (अहासीत्, अतांसीत्, अयासीत्, अनंसीत्). Like ररंह with `सीत्` after each pattern, except in 14 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("अनंसीत्", 4, "~सीत्", like ररंह with "सीत्";
+    // अनंसीत: 4 words (अहासीत्, अतांसीत्, अयासीत्, अनंसीत्). Like वेश with `सीत्` after each pattern, except in 14 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("अनंसीत्", 4, "~सीत्", like वेश with "सीत्";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_act_1: "~सम्", "~स्व", _;
@@ -1115,20 +1145,22 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_act_3: "~सीत्", _, "~सुः";
     participle_perf: derived, _;
     ),
-    // वमति: 4 words (वमति, चमति, नमति, गमति). Like ररंह, except in 35 cells: ind_act_1 sg, ind_act_1 du, ind_act_2 sg, ind_act_2 pl, ind_act_3 pl, imp_act_1 sg, ….
-    conjugation!("वमति", 4, "~मति", [present_class: Class1], like ररंह;
-    stem present_: "~म- like जानाति";
+    // वमति: 4 words (वमति, चमति, नमति, गमति). Like वेश, except in 40 cells: ind_act_1 sg, ind_act_1 du, ind_act_2 sg, ind_act_3 pl, ind_mid_1 sg, ind_mid_1 du, ….
+    conjugation!("वमति", 4, "~मति", [present_class: Class1], like वेश;
+    stem present_ind_act_2_du: "~म- like वमति";
     stem lemma: "~म- like वहति";
-    stem present_ind_mid_1_sg: "~म- like वहति";
-    stem imperfect_: "~म- like वहति";
+    stem imperfect_act_1_sg: "~म- like वहति";
     stem imperfect: "~म- like वमति";
     ind_act_1: "~मामि", "~मावः", _;
-    ind_act_2: "~मBि", _, "~मथ";
+    ind_act_2: "~मBि", _, _;
     ind_act_3: _, _, "~मन्ति";
+    ind_mid_1: "~मे", "~मावहे", _;
+    ind_mid_2: _, "~मेथे", _;
+    ind_mid_3: _, _, "~मन्ते";
     imp_act_1: "~माAि", "~माव", _;
-    imp_act_2: _, _, "~मत";
     opt_act_1: "~मेयम्", "~मेव", _;
     opt_act_3: _, _, "~मेयुः";
+    opt_mid_2: _, _, "~मेध्वम्";
     subj_act_1: _, _, "~माम";
     subj_mid_1: "~मै", "~मावहै", "~मामहै";
     subj_mid_2: "~मासे", _, "~माध्वै";
@@ -1136,18 +1168,19 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     future_act_1: "~मिष्यामि", _, _;
     conditional_mid_3: "अ~मिष्यत", _, _;
     perfect_act_1: "~चम", "~ेमिव", _;
-    perfect_act_2: "~चA्थ", "~ेमथुः", _;
+    perfect_act_2: "~चA्थ", _, "~ेम";
     perfect_act_3: "~चाम", _, _;
     perfect_mid_1: "~ेमे", "~ेमिवहे", _;
-    aorist_act_3: _, _, "अ~मिषुः";
     aorist_mid_1: _, "अ~मिष्वहि", _;
     aorist_mid_2: "अ~मिष्ठाः", "अ~मिषाथाम्", _;
     aorist_mid_3: "अ~मिष्ट", _, "अ~मिषत";
-    participle_pres: "~मत्", _;
+    infinitive: "~मितुम्";
+    gerund: "~मित्वा";
+    participle_pres: "~मत्", "~ममाA";
     participle_perf: "~ेमिवांस्", _;
     ),
-    // वृणीते: 4 words (मिमीते, जानीते, जिहीते, वृणीते). Like ररंह with `ीते` after each pattern, except in 32 cells: ind_mid_1 sg, ind_mid_1 du, ind_mid_2 sg, ind_mid_2 du, ind_mid_2 pl, ind_mid_3 sg, ….
-    conjugation!("वृणीते", 4, "~ीते", like ररंह with "ीते";
+    // वृणीते: 4 words (मिमीते, जानीते, जिहीते, वृणीते). Like वेश with `ीते` after each pattern, except in 32 cells: ind_mid_1 sg, ind_mid_1 du, ind_mid_2 sg, ind_mid_2 du, ind_mid_2 pl, ind_mid_3 sg, ….
+    conjugation!("वृणीते", 4, "~ीते", like वेश with "ीते";
     ind_mid_1: "~े", "~ीवहे", _;
     ind_mid_2: "~ीBे", "~ाथे", "~ीध्वे";
     ind_mid_3: "~ीते", _, "~ते";
@@ -1161,35 +1194,37 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     imperfect_mid_2: "अ~ीथाः", "अ~ाथाम्", "अ~ीध्वम्";
     imperfect_mid_3: "अ~ीत", _, "अ~त";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     participle_pres: _, "~ान";
     participle_perf: derived, _;
     ),
-    // रवति: 4 words (द्रवति, चर्वति, तूर्वति, रवति). Like तनोति, except in 48 cells: ind_act_1 sg, ind_act_1 du, ind_act_2 sg, ind_act_2 pl, ind_act_3 sg, ind_act_3 pl, ….
+    // रवति: 4 words (द्रवति, चर्वति, तूर्वति, रवति). Like तनोति, except in 55 cells: ind_act_1 sg, ind_act_1 du, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
     conjugation!("रवति", 4, "~वति", [present_class: Class1], like तनोति;
-    stem present_: "~व- like जानाति";
-    stem imperfect_: "~व- like वहति";
     stem imperfect: "~व- like वहति";
     ind_act_1: "~वामि", "~वावः", _;
-    ind_act_2: "~वBि", _, "~वथ";
+    ind_act_2: "~वBि", "~वथः", _;
     ind_act_3: "~वति", _, "~वन्ति";
     ind_mid_1: "~वे", "~वावहे", _;
-    ind_mid_2: _, "~वेथे", _;
-    ind_mid_3: _, _, "~वन्ते";
-    imp_act_2: "~व", _, "~वत";
+    ind_mid_2: "~वBे", "~वेथे", "~वध्वे";
+    ind_mid_3: "~वते", _, "~वन्ते";
+    imp_act_2: "~व", _, _;
+    imp_mid_3: "~वताम्", _, _;
     opt_act_1: "~वेयम्", "~वेव", _;
     opt_act_3: _, _, "~वेयुः";
-    opt_mid_1: "~वेय", _, _;
+    opt_mid_2: _, _, "~वेध्वम्";
     subj_act_1: derived, _, _;
     subj_act_2: derived, _, _;
     subj_act_3: derived, _, _;
     subj_mid_2: "~वासे", _, "~वाध्वै";
+    imperfect_act_2: _, "अ~वतम्", _;
+    imperfect_mid_2: "अ~वथाः", _, "अ~वध्वम्";
+    imperfect_mid_3: "अ~वत", _, _;
     future_act_1: "~ोष्यामि", _, _;
     conditional_mid_3: "अ~ोष्यत", _, _;
     perfect_act_1: "दु~व", "दु~ुव", _;
-    perfect_act_2: "दु~ोथ", "दु~ुवथुः", _;
+    perfect_act_2: "दु~ोथ", _, "दु~ुव";
     perfect_act_3: "दु~ाव", _, _;
     perfect_mid_1: "दु~ुवे", "दु~ुवहे", _;
     aorist_act_1: "अ~ुद्रुवम्", "अ~ुद्रुवाव", _;
@@ -1203,18 +1238,20 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     participle_pres: "~वत्", "~वमाA";
     participle_perf: "दु~ुवांस्", _;
     ),
-    // जगार: 4 words (जहार, दधार, जगार, ममार). Like ररंह with `ार` after each pattern, except in 7 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_mid_1 sg, perfect_mid_1 du, ….
-    conjugation!("जगार", 4, "~ार", like ररंह with "ार";
+    // जगार: 4 words (जहार, दधार, जगार, ममार). Like वेश, except in 8 cells: ind_act_3 sg, perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_mid_1 sg, ….
+    conjugation!("जगार", 4, "~ार", like वेश;
+    stem perfect_act_3_sg: "~ार- like आनाश";
+    ind_act_3: "~ार", _, _;
     perfect_act_1: "~र|~ार", "~्रिव", _;
-    perfect_act_2: "~र्थ|~रिथ", "~्रथुः", _;
+    perfect_act_2: "~र्थ|~रिथ", _, "~्र";
     perfect_mid_1: "~्रे", "~्रिवहे", _;
     participle_perf: "~ृवांस्", _;
     ),
-    // उवाप: 4 words (उवाच, उवाह, उवाप, उवाद). Like ररंह, except in 9 cells: ind_act_3 sg, perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, ….
-    conjugation!("उवाप", 4, "उवा~", like ररंह;
+    // उवाप: 4 words (उवाच, उवाह, उवाप, उवाद). Like वेश, except in 9 cells: ind_act_3 sg, perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, ….
+    conjugation!("उवाप", 4, "उवा~", like वेश;
     ind_act_3: "उवा~", _, _;
     perfect_act_1: "उव~", "ऊ~िव", _;
-    perfect_act_2: "उव~्थ", "ऊ~थुः", _;
+    perfect_act_2: "उव~्थ", _, "ऊ~";
     perfect_act_3: "उवा~", _, _;
     perfect_mid_1: "ऊ~े", "ऊ~िवहे", _;
     participle_perf: "ऊ~िवांस्", _;
@@ -1222,23 +1259,22 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     // आनयति: 4 words (आनयति, आगच्छति, आक्रोशति, आमयति). Like लभते, except in 12 cells: ind_act_1 pl, subj_act_1 sg, subj_act_1 du, conditional_mid_3 sg, perfect_act_1 sg, perfect_act_1 du, ….
     conjugation!("आनयति", 4, "~ति", like लभते;
     stem present: "~- like वहति";
-    stem imperfect_: "~- like आनयति";
+    stem imperfect_act_1_sg: "~- like आनयति";
     stem imperfect: "~- like आनयति";
     ind_act_1: _, _, "~ामः|~ामसि";
     subj_act_1: derived, derived, _;
     conditional_mid_3: derived, _, _;
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     participle_perf: derived, _;
     ),
-    // चकार: 3 words (चकार, बभार, जभार). Like ररंह with `ार` after each pattern, except in 7 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_mid_1 sg, perfect_mid_1 du, ….
-    conjugation!("चकार", 3, "~ार", like ररंह with "ार";
-    perfect_act_1: "~र|~ार", "~ृव", _;
-    perfect_act_2: "~र्थ", "~्रथुः", _;
-    perfect_mid_1: "~्रे", "~ृवहे", _;
-    participle_perf: "~ृवांस्", _;
+    // चकार: 3 words (चकार, बभार, जभार). Like जगार, except in 3 cells: perfect_act_1 du, perfect_act_2 sg, perfect_mid_1 du.
+    conjugation!("चकार", 3, "~ार", like जगार;
+    perfect_act_1: _, "~ृव", _;
+    perfect_act_2: "~र्थ", _, _;
+    perfect_mid_1: _, "~ृवहे", _;
     ),
     // आचरति: 3 words (आचरति, पक्षति, यक्षति). Like आनयति, except in 3 cells: future_act_1 sg, infinitive, gerund.
     conjugation!("आचरति", 3, "~ति", like आनयति;
@@ -1246,14 +1282,14 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     infinitive: derived;
     gerund: derived;
     ),
-    // चषटे: 3 words (ईष्टे, चष्टे, प्रचष्टे). Like ररंह with `ष~टे` after each pattern, except in 32 cells: ind_mid_1 sg, ind_mid_1 du, ind_mid_2 sg, ind_mid_2 du, ind_mid_2 pl, ind_mid_3 sg, ….
-    conjugation!("चष्टे", 3, "~ष~टे", [present_class: Class2], like ररंह with "ष~टे";
+    // चषटे: 3 words (ईष्टे, चष्टे, प्रचष्टे). Like वेश with `ष~टे` after each pattern, except in 32 cells: ind_mid_1 sg, ind_mid_1 du, ind_mid_2 sg, ind_mid_2 du, ind_mid_2 pl, ind_mid_3 sg, ….
+    conjugation!("चष्टे", 3, "~ष~टे", [present_class: Class2], like वेश with "ष~टे";
     ind_mid_1: "~क~षे", "~क~ष्वहे", _;
     ind_mid_2: "~क~षे", "~क~षाथे", "~ड~ढ्वे";
     ind_mid_3: "~ष~टे", _, "~क~षते";
     imp_mid_1: "~क~षै", _, _;
     imp_mid_3: "~ष~टाम्", _, _;
-    opt_mid_1: "~क~षीय", _, _;
+    opt_mid_2: _, _, "~क~षीध्वम्";
     subj_mid_1: _, "~क~षावहै", "~क~षामहै";
     subj_mid_2: "~क~षसे|~क~षासै", _, "~क~षध्वे|~क~षाध्वै";
     subj_mid_3: "~क~षते|~क~षातै", _, "~क~षन्त|~क~षान्तै";
@@ -1261,26 +1297,26 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     imperfect_mid_2: "अ~ष~ठाः", "अ~क~षाथाम्", "अ~ड~ढ्वम्";
     imperfect_mid_3: "अ~ष~ट", _, "अ~क~षत";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     participle_pres: _, "~क~षाण";
     participle_perf: derived, _;
     ),
-    // ऋचछति: 3 words (ऋघायति, ऋच्छति, ऋध्यति). Like भिनतति, except in 48 cells: ind_act_1 sg, ind_act_1 du, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_2 pl, ….
+    // ऋचछति: 3 words (ऋघायति, ऋच्छति, ऋध्यति). Like भिनतति, except in 46 cells: ind_act_1 sg, ind_act_1 du, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ….
     conjugation!("ऋच्छति", 3, "ऋ~ति", like भिनतति;
     ind_act_1: "ऋ~ामि", "ऋ~ावः", "ऋ~ामः|ऋ~ामसि";
-    ind_act_2: "ऋ~सि", "ऋ~थः", "ऋ~थ";
+    ind_act_2: "ऋ~सि", "ऋ~थः", _;
     ind_act_3: "ऋ~ति", _, "ऋ~न्ति";
     ind_mid_1: "ऋ~े", "ऋ~ावहे", _;
     ind_mid_2: "ऋ~से", "ऋ~ेथे", "ऋ~ध्वे";
     ind_mid_3: "ऋ~ते", _, "ऋ~न्ते";
     imp_act_1: "ऋ~ानि", "ऋ~ाव", _;
-    imp_act_2: "ऋ~", _, "ऋ~त";
+    imp_act_2: "ऋ~", _, _;
     imp_mid_3: "ऋ~ताम्", _, _;
     opt_act_1: "ऋ~ेयम्", "ऋ~ेव", _;
     opt_act_3: _, _, "ऋ~ेयुः";
-    opt_mid_1: "ऋ~ेय", _, _;
+    opt_mid_2: _, _, "ऋ~ेध्वम्";
     subj_act_1: _, _, "ऋ~ाम";
     subj_act_2: "ऋ~ाः|ऋ~ासि", _, _;
     subj_act_3: "ऋ~ात्|ऋ~ाति", _, _;
@@ -1312,28 +1348,32 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_mid_2: _, "~ाथाम्", _;
     aorist_mid_3: "~त", _, "~न्त";
     ),
-    // रुरोह: 3 words (दुदोह, दुद्रोह, रुरोह). Like ररंह with `ोह` after each pattern, except in 11 cells: perfect_act_1 du, perfect_act_1 pl, perfect_act_2 sg, perfect_act_2 du, perfect_mid_1 sg, perfect_mid_1 du, ….
-    conjugation!("रुरोह", 3, "~ोह", like ररंह with "ोह";
-    perfect_act_1: _, "~ुहिव|~ुह्व", "~ुहिम|~ुह्म";
-    perfect_act_2: "~ोहिथ", "~ुहथुः", _;
+    // रुरोह: 3 words (दुदोह, दुद्रोह, रुरोह). Like वेश, except in 13 cells: ind_act_3 sg, perfect_act_1 sg, perfect_act_1 du, perfect_act_1 pl, perfect_act_2 sg, perfect_act_2 pl, ….
+    conjugation!("रुरोह", 3, "~ोह", like वेश;
+    stem perfect_act_3_sg: "~ोह- like आनाश";
+    ind_act_3: "~ोह", _, _;
+    perfect_act_1: "~ोह", "~ुहिव|~ुह्व", "~ुहिम|~ुह्म";
+    perfect_act_2: "~ोहिथ", _, "~ुह";
     perfect_mid_1: "~ुहे", "~ुहिवहे|~ुह्वहे", "~ुहिमहे|~ुह्महे";
     perfect_mid_2: "~ुहिषे|~ुक्षे", _, "~ुहिध्वे|~ूढ्वे";
     perfect_mid_3: _, _, "~ुहिरे|~ुह्रे";
     participle_perf: "~ुह्वांस्", _;
     ),
-    // विवेद: 3 words (वेद, विवेद, चिच्छेद). Like ररंह with `ेद` after each pattern, except in 11 cells: perfect_act_1 du, perfect_act_1 pl, perfect_act_2 sg, perfect_act_2 du, perfect_mid_1 sg, perfect_mid_1 du, ….
-    conjugation!("विवेद", 3, "~ेद", like ररंह with "ेद";
-    perfect_act_1: _, "~िदिव|~िद्व", "~िदिम|~िद्म";
-    perfect_act_2: "~ेदिथ", "~िदथुः", _;
+    // विवेद: 3 words (वेद, विवेद, चिच्छेद). Like वेश, except in 13 cells: ind_act_3 sg, perfect_act_1 sg, perfect_act_1 du, perfect_act_1 pl, perfect_act_2 sg, perfect_act_2 pl, ….
+    conjugation!("विवेद", 3, "~ेद", like वेश;
+    stem perfect_act_3_sg: "~ेद- like आनाश";
+    ind_act_3: "~ेद", _, _;
+    perfect_act_1: "~ेद", "~िदिव|~िद्व", "~िदिम|~िद्म";
+    perfect_act_2: "~ेदिथ", _, "~िद";
     perfect_mid_1: "~िदे", "~िदिवहे|~िद्वहे", "~िदिमहे|~िद्महे";
     perfect_mid_2: "~िदिषे|~ित्से", _, "~िदिध्वे|~िद्ध्वे";
     perfect_mid_3: _, _, "~िदिरे|~िद्रे";
     participle_perf: "~िद्वांस्", _;
     ),
-    // अचेत: 3 words (अश्रेत्, अचेत्, अहेत्). Like ररंह with `ेत्` after each pattern, except in 14 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("अचेत्", 3, "~ेत्", like ररंह with "ेत्";
+    // अचेत: 3 words (अश्रेत्, अचेत्, अहेत्). Like वेश with `ेत्` after each pattern, except in 14 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("अचेत्", 3, "~ेत्", like वेश with "ेत्";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_act_1: "~यम्", "~ेव", _;
@@ -1349,22 +1389,20 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     imperfect_act_2: "अ~ौः", _, _;
     imperfect_act_3: "अ~ौत्", _, _;
     ),
-    // अवर: 2 words (अकर्, अवर्). Like आपत, except in 12 cells: ind_act_3 sg, aorist_act_1 sg, aorist_act_1 du, aorist_act_2 sg, aorist_act_2 du, aorist_act_3 sg, ….
+    // अवर: 2 words (अकर्, अवर्). Like आपत, except in 9 cells: aorist_act_1 sg, aorist_act_1 du, aorist_act_3 pl, aorist_mid_1 sg, aorist_mid_1 du, aorist_mid_2 sg, ….
     conjugation!("अवर्", 2, "अ~र्", like आपत;
-    stem perfect_act_3_sg: "~्रन्- like अकर्";
-    stem present_ind_mid_1_sg: "~ृध्वम्- like अकर्";
-    ind_act_3: "अ~र्", _, _;
+    stem lemma: "~र्- like अकर्";
+    stem imperfect_act_1_sg: "~ृध्वम्- like अकर्";
     aorist_act_1: "अ~रम्", "अ~र्व", _;
-    aorist_act_2: "अ~र्", "अ~र्तम्", _;
-    aorist_act_3: "अ~र्", _, _;
+    aorist_act_3: _, _, "अ~्रन्";
     aorist_mid_1: "अ~्रि", "अ~ृवहि", _;
     aorist_mid_2: "अ~ृथाः", "अ~्राथाम्", _;
     aorist_mid_3: "अ~ृत", _, "अ~्रत";
     ),
-    // अतन: 2 words (अगन्, अतन्). Like ररंह with `न्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("अतन्", 2, "~न्", like ररंह with "न्";
+    // अतन: 2 words (अगन्, अतन्). Like वेश with `न्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("अतन्", 2, "~न्", like वेश with "न्";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_act_1: "~Aम्", "~न्व", _;
@@ -1375,10 +1413,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_mid_3: "~त", _, "~्Aत";
     participle_perf: derived, _;
     ),
-    // आरत: 2 words (अजन्त, आर्त). Like ररंह with `्त` after each pattern, except in 15 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("आर्त", 2, "~्त", like ररंह with "्त";
+    // आरत: 2 words (अजन्त, आर्त). Like वेश with `्त` after each pattern, except in 15 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("आर्त", 2, "~्त", like वेश with "्त";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_mid_1: "~ि", "~्वहि", _;
@@ -1386,10 +1424,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_mid_3: "~्त", _, "~त";
     participle_perf: derived, _;
     ),
-    // अभोक: 2 words (अयोक्, अभोक्). Like ररंह with `ोक्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("अभोक्", 2, "~ोक्", like ररंह with "ोक्";
+    // अभोक: 2 words (अयोक्, अभोक्). Like वेश with `ोक्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("अभोक्", 2, "~ोक्", like वेश with "ोक्";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_act_1: "~ोजम्", "~ोज्व", _;
@@ -1400,10 +1438,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_mid_3: "~ुक्त", _, "~ुजत";
     participle_perf: derived, _;
     ),
-    // आनट: 2 words (आनट्, अक्रन्). Like ररंह with `~` after each pattern, except in 14 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("आनट्", 2, "~~", like ररंह with "~";
+    // आनट: 2 words (आनट्, अक्रन्). Like वेश with `~` after each pattern, except in 14 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("आनट्", 2, "~~", like वेश with "~";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_act_1: "~~दम्", "~~द्व", _;
@@ -1411,10 +1449,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_act_3: "~~", _, "~द~";
     participle_perf: derived, _;
     ),
-    // अमृत: 1 words (अमृत). Like ररंह with `ृत` after each pattern, except in 15 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("अमृत", 1, "~ृत", like ररंह with "ृत";
+    // अमृत: 1 word (अमृत). Like वेश with `ृत` after each pattern, except in 15 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("अमृत", 1, "~ृत", like वेश with "ृत";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_mid_1: "~्रि", "~ृवहि", _;
@@ -1422,17 +1460,17 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_mid_3: "~ृत", _, "~्रत";
     participle_perf: derived, _;
     ),
-    // अलेकिषयत: 1 words (अलेकिष्यत्). Like अमत with `्` after each pattern, except in 8 cells: conditional_act_1 sg, aorist_mid_1 sg, aorist_mid_1 du, aorist_mid_2 sg, aorist_mid_2 du, aorist_mid_2 pl, ….
+    // अलेकिषयत: 1 word (अलेकिष्यत्). Like अमत with `्` after each pattern, except in 8 cells: conditional_act_1 sg, aorist_mid_1 sg, aorist_mid_1 du, aorist_mid_2 sg, aorist_mid_2 du, aorist_mid_2 pl, ….
     conjugation!("अलेकिष्यत्", 1, "~त्", like अमत with "्";
     conditional_act_1: "~म्", _, _;
     aorist_mid_1: derived, derived, _;
     aorist_mid_2: derived, derived, derived;
     aorist_mid_3: derived, _, derived;
     ),
-    // अपराक: 1 words (अप्राक्). Like ररंह with `~राक्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("अप्राक्", 1, "~~राक्", like ररंह with "~राक्";
+    // अपराक: 1 word (अप्राक्). Like वेश with `~राक्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("अप्राक्", 1, "~~राक्", like वेश with "~राक्";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_act_1: "~~राक्षम्", "~~राक्ष्व", _;
@@ -1443,10 +1481,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_mid_3: "~ृक~त", _, "~ृक~षत";
     participle_perf: derived, _;
     ),
-    // अमौक: 1 words (अमौक्). Like ररंह with `ौक~` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("अमौक्", 1, "~ौक~", like ररंह with "ौक~";
+    // अमौक: 1 word (अमौक्). Like वेश with `ौक~` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("अमौक्", 1, "~ौक~", like वेश with "ौक~";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_act_1: "~ौक~षम्", "~ौक~ष्व", _;
@@ -1457,10 +1495,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_mid_3: "~ुक~त", _, "~ुक~षत";
     participle_perf: derived, _;
     ),
-    // अमोक: 1 words (अमोक्). Like ररंह with `ोक्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("अमोक्", 1, "~ोक्", like ररंह with "ोक्";
+    // अमोक: 1 word (अमोक्). Like वेश with `ोक्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("अमोक्", 1, "~ोक्", like वेश with "ोक्";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_act_1: "~ोचम्", "~ोच्व", _;
@@ -1471,18 +1509,18 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_mid_3: "~ुक्त", _, "~ुचत";
     participle_perf: derived, _;
     ),
-    // अमत: 1 words (अमत). Like ररंह with `त` after each pattern, except in 15 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("अमत", 1, "~त", like ररंह with "त";
+    // अमत: 1 word (अमत). Like वेश with `त` after each pattern, except in 15 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("अमत", 1, "~त", like वेश with "त";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
-    aorist_mid_1: "~्नि", "~न्वहि", _;
-    aorist_mid_2: "~थाः", "~्नाथाम्", "~ध्वम्";
-    aorist_mid_3: "~त", _, "~्नत";
+    aorist_mid_1: "~्Aि", "~न्वहि", _;
+    aorist_mid_2: "~थाः", "~्Aाथाम्", "~ध्वम्";
+    aorist_mid_3: "~त", _, "~्Aत";
     participle_perf: derived, _;
     ),
-    // अवरक: 1 words (अवर्क्). Like असवार with `क्` after each pattern, except in 13 cells: aorist_act_1 sg, aorist_act_1 du, aorist_act_2 sg, aorist_act_2 du, aorist_act_3 sg, aorist_act_3 pl, ….
+    // अवरक: 1 word (अवर्क्). Like असवार with `क्` after each pattern, except in 13 cells: aorist_act_1 sg, aorist_act_1 du, aorist_act_2 sg, aorist_act_2 du, aorist_act_3 sg, aorist_act_3 pl, ….
     conjugation!("अवर्क्", 1, "~र्क्", like असवार with "क्";
     aorist_act_1: "~र्जम्", "~र्ज्व", _;
     aorist_act_2: "~र्क्", "~र्क्तम्", _;
@@ -1491,10 +1529,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_mid_2: "~ृक्थाः", "~ृजाथाम्", "~ृग्ध्वम्";
     aorist_mid_3: "~ृक्त", _, "~ृजत";
     ),
-    // असवार: 1 words (अस्वार्). Like ररंह with `र्` after each pattern, except in 14 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("अस्वार्", 1, "~र्", like ररंह with "र्";
+    // असवार: 1 word (अस्वार्). Like वेश with `र्` after each pattern, except in 14 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("अस्वार्", 1, "~र्", like वेश with "र्";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_act_1: "~र्षम्", "~र्ष्व", _;
@@ -1502,10 +1540,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_act_3: "~ः", _, "~र्षुः";
     participle_perf: derived, _;
     ),
-    // अदरक: 1 words (अदर्क्). Like ररंह with `र~क्` after each pattern, except in 15 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("अदर्क्", 1, "~र~क्", like ररंह with "र~क्";
+    // अदरक: 1 word (अदर्क्). Like वेश with `र~क्` after each pattern, except in 15 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("अदर्क्", 1, "~र~क्", like वेश with "र~क्";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_act_1: "~र~शम्", "~र~श्व", "~र~श्म|~ृश~म";
@@ -1513,10 +1551,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_act_3: "~र~क्", _, "~ृशन~|~र~शुः";
     participle_perf: derived, _;
     ),
-    // अजनिषट: 1 words (अजनिष्ट). Like ररंह with `ष्ट` after each pattern, except in 15 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("अजनिष्ट", 1, "~ष्ट", like ररंह with "ष्ट";
+    // अजनिषट: 1 word (अजनिष्ट). Like वेश with `ष्ट` after each pattern, except in 15 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("अजनिष्ट", 1, "~ष्ट", like वेश with "ष्ट";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_mid_1: "~Bि", "~B्वहि", _;
@@ -1524,10 +1562,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_mid_3: "~ष्ट", _, "~Bत";
     participle_perf: derived, _;
     ),
-    // अपतत: 1 words (अपत्त). Like ररंह with `त्त` after each pattern, except in 17 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("अपत्त", 1, "~त्त", like ररंह with "त्त";
+    // अपतत: 1 word (अपत्त). Like वेश with `त्त` after each pattern, except in 17 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("अपत्त", 1, "~त्त", like वेश with "त्त";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_mid_1: "~दि|~त्सि", "~द्वहि|~त्स्वहि", "~द्महि|~त्स्महि";
@@ -1535,10 +1573,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 62] = [
     aorist_mid_3: "~त्त", "~दाताम्|~त्साताम्", "~दत|~त्सत";
     participle_perf: derived, _;
     ),
-    // अजुषत: 1 words (अजुषत्). Like ररंह with `षत्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 du, perfect_act_3 sg, perfect_mid_1 sg, ….
-    conjugation!("अजुषत्", 1, "~षत्", like ररंह with "षत्";
+    // अजुषत: 1 word (अजुषत्). Like वेश with `षत्` after each pattern, except in 21 cells: perfect_act_1 sg, perfect_act_1 du, perfect_act_2 sg, perfect_act_2 pl, perfect_act_3 sg, perfect_mid_1 sg, ….
+    conjugation!("अजुषत्", 1, "~षत्", like वेश with "षत्";
     perfect_act_1: derived, derived, _;
-    perfect_act_2: derived, derived, _;
+    perfect_act_2: derived, _, derived;
     perfect_act_3: derived, _, _;
     perfect_mid_1: derived, derived, _;
     aorist_act_1: "~सम्", "~साव", _;

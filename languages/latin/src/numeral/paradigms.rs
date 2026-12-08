@@ -140,13 +140,13 @@ pub enum Declension {
     Nōnusdecimus,
     /// Like `mīlle`: 2 words.
     Mīlle,
-    /// Like `trēs`: 1 words.
+    /// Like `trēs`: 1 word.
     Trēs,
-    /// Like `duo`: 1 words.
+    /// Like `duo`: 1 word.
     Duo,
-    /// Like `nūlla`: 1 words.
+    /// Like `nūlla`: 1 word.
     Nūlla,
-    /// Like `milliō`: 1 words.
+    /// Like `milliō`: 1 word.
     Milliō,
 }
 
@@ -238,7 +238,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
     abl_f: "~", _;
     voc_m: "~", _;
     ),
-    // Trēs: 1 words (trēs). Like Sescentī, except in 11 cells: nom_m sg, nom_m pl, nom_f pl, nom_n pl, gen_m pl, gen_f pl, ….
+    // Trēs: 1 word (trēs). Like Sescentī, except in 11 cells: nom_m sg, nom_m pl, nom_f pl, nom_n pl, gen_m pl, gen_f pl, ….
     declension!("trēs", 1, "~ēs", like Sescentī;
     nom_m: "~ēs", "~ēs";
     nom_f: _, "~ēs";
@@ -251,7 +251,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
     acc_n: _, "~ia";
     voc_n: _, "~ia";
     ),
-    // Duo: 1 words (duo). Like Sescentī, except in 10 cells: nom_m sg, nom_m pl, nom_n pl, gen_m pl, dat_m pl, dat_f pl, ….
+    // Duo: 1 word (duo). Like Sescentī, except in 10 cells: nom_m sg, nom_m pl, nom_n pl, gen_m pl, dat_m pl, dat_f pl, ….
     declension!("duo", 1, "~o", like Sescentī;
     nom_m: "~o", "~o";
     nom_n: _, "~o";
@@ -263,7 +263,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
     abl_f: _, "~ābus";
     voc_n: _, "~o";
     ),
-    // Nūlla: 1 words (nūlla). Like Singulus, except in 14 cells: nom_m sg, nom_m pl, nom_n sg, gen_m sg, gen_m pl, gen_f sg, ….
+    // Nūlla: 1 word (nūlla). Like Singulus, except in 14 cells: nom_m sg, nom_m pl, nom_n sg, gen_m sg, gen_m pl, gen_f sg, ….
     declension!("nūlla", 1, "~a", like Singulus;
     nom_m: "~a", "~ae";
     nom_n: "~a", _;
@@ -277,7 +277,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
     abl_n: "~ā", _;
     voc_m: "~a", _;
     ),
-    // Milliō: 1 words (milliō).
+    // Milliō: 1 word (milliō).
     declension!("milliō", 1, "~";
     nom_m: "~", "~nēs";
     nom_f: "~", "~nēs";

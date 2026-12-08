@@ -113,9 +113,9 @@ pub fn pronoun(person: Person, number: Number, gender: Gender, case: Case) -> &'
     }
 }
 
-/// `'s`, or a bare `'` after a final `s` (`dog's`, `dogs'`, `James'`).
+/// `'s`, or a bare `'` after a final `s` (`dog's`, `dogs'`, `James'`, `BOSS'`).
 pub fn add_possessive(word: &str) -> String {
-    if word.ends_with('s') {
+    if word.ends_with(['s', 'S']) {
         format!("{word}'")
     } else {
         format!("{word}'s")

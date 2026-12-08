@@ -338,7 +338,7 @@ mod tests {
     use super::*;
 
     const LATIN: Orthography<'static> = Orthography {
-        lowercase: true,
+        case: Some(&[]),
         vowels: "aeiouēī",
         stress_marks: "",
         stressed: &[],

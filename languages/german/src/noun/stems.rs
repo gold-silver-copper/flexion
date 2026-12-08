@@ -23,46 +23,39 @@ pub(super) static SLOTS: [Slot<'static>; 2] = [
 ];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 10] = [
-    // sg like platte: 63,012 words.
+pub(super) static TABLES: [EndingTable<'static>; 9] = [
+    // sg like platte: 63,017 words.
     EndingTable {
         name: Cow::Borrowed("platte"),
-        words: 63012,
+        words: 63017,
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~\t", "~\t", "~\t",)),
     },
-    // sg like lager: 45,124 words.
+    // sg like lager: 45,716 words.
     EndingTable {
         name: Cow::Borrowed("lager"),
-        words: 45124,
+        words: 45716,
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~s\t", "~\t", "~\t",)),
     },
-    // sg like tag: 29,383 words.
+    // sg like tag: 29,331 words.
     EndingTable {
         name: Cow::Borrowed("tag"),
-        words: 29383,
+        words: 29331,
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~es|~s\t", "~|~e\t", "~\t",)),
     },
-    // sg like pilot: 2,180 words.
+    // sg like pilot: 2,181 words.
     EndingTable {
         name: Cow::Borrowed("pilot"),
-        words: 2180,
+        words: 2181,
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~en\t", "~en\t", "~en\t",)),
     },
-    // sg like hausgenosse: 1,323 words.
-    EndingTable {
-        name: Cow::Borrowed("hausgenosse"),
-        words: 1323,
-        slot: 0,
-        table: Cow::Borrowed(concat!("~\t", "~n\t", "~n\t", "~n\t",)),
-    },
-    // sg like guß: 175 words.
+    // sg like guß: 181 words.
     EndingTable {
         name: Cow::Borrowed("guß"),
-        words: 175,
+        words: 181,
         slot: 0,
         table: Cow::Borrowed(concat!("~ß\t", "~sses\t", "~ß|~sse\t", "~ß\t",)),
     },
@@ -73,17 +66,17 @@ pub(super) static TABLES: [EndingTable<'static>; 10] = [
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~es\t", "~|~e\t", "~\t",)),
     },
-    // pl like platte: 76,231 words.
+    // pl like platte: 79,740 words.
     EndingTable {
         name: Cow::Borrowed("platte"),
-        words: 76231,
+        words: 79740,
         slot: 1,
         table: Cow::Borrowed(concat!("~\t", "~\t", "~\t", "~\t",)),
     },
-    // pl like lager: 67,177 words.
+    // pl like lager: 63,591 words.
     EndingTable {
         name: Cow::Borrowed("lager"),
-        words: 67177,
+        words: 63591,
         slot: 1,
         table: Cow::Borrowed(concat!("~\t", "~\t", "~n\t", "~\t",)),
     },

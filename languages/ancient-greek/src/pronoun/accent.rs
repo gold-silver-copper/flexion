@@ -158,7 +158,7 @@ pub enum AccentClass {
     Αὐτος,
     /// Pattern `σαυτου`, never on the stem: 3 words.
     Σαυτου,
-    /// Pattern `ἑαυτου`, the stem accented on the lemma's last syllable: 1 words.
+    /// Pattern `ἑαυτου`, the stem accented on the lemma's last syllable: 1 word.
     Πᾱς,
 }
 

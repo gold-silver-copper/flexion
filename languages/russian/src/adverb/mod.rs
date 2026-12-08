@@ -7,7 +7,6 @@ mod irregular;
 mod paradigms;
 mod relations;
 mod rules;
-mod spellings;
 mod stems;
 
 pub use paradigms::Declension;
@@ -43,7 +42,7 @@ pub static GRAMMAR: Grammar<'static, Declension> = Grammar {
     },
     accent: None,
     laws: None,
-    spellings: Cow::Borrowed(spellings::SPELLINGS),
+    spellings: Cow::Borrowed(&[]),
     marks: None,
     slots: Cow::Borrowed(&stems::SLOTS),
     tables: Cow::Borrowed(&stems::TABLES),

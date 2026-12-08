@@ -1,9 +1,9 @@
 //! The declensions, commonest first, each named after a word that follows it.
 //!
-//! A pattern is the form with `~` where the stem goes (`~ˇ`, `grubo`: the stem and `ˇ`).
+//! A pattern is the form with `~` where the stem goes (`~ˇ`, `rano`: the stem and `ˇ`).
 //! Alternatives are separated by `|`, the usual one first. A `ˇ` ends
 //! the patterns of a declension whose stems alternate: the laws in `laws.rs`
-//! for alternating stems change them (`~ˇ`: `grubo`).
+//! for alternating stems change them (`~ˇ`: `rano`).
 
 use flexion::Paradigm;
 
@@ -83,20 +83,18 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `pewnie`: 600 words.
+    /// Like `pewnie`: 599 words.
     Pewnie,
-    /// Like `grubo`: 69 words.
-    Grubo,
-    /// Like `mdło`: 12 words.
+    /// Like `rano`: 69 words.
+    Rano,
+    /// Like `mdło`: 16 words.
     Mdło,
     /// Like `mglisto`: 9 words.
     Mglisto,
-    /// Like `głucho`: 4 words.
-    Głucho,
+    /// Like `grubo`: 4 words.
+    Grubo,
     /// Like `gładko`: 4 words.
     Gładko,
-    /// Like `twardo`: 4 words.
-    Twardo,
     /// Like `suto`: 3 words.
     Suto,
     /// Like `śmiało`: 3 words.
@@ -105,14 +103,13 @@ pub enum Declension {
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 9] = [
+    pub const ALL: [Declension; 8] = [
         Declension::Pewnie,
-        Declension::Grubo,
+        Declension::Rano,
         Declension::Mdło,
         Declension::Mglisto,
-        Declension::Głucho,
+        Declension::Grubo,
         Declension::Gładko,
-        Declension::Twardo,
         Declension::Suto,
         Declension::Śmiało,
     ];
@@ -132,33 +129,29 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
-    // Pewnie: 600 words (mile, dobro, lekce, sporo, dobrze, wygodnie).
-    declension!("pewnie", 600, "~";
+pub(super) static DECLENSIONS: [Paradigm<'static>; 8] = [
+    // Pewnie: 599 words (mile, dobro, lekce, sporo, dobrze, wygodnie).
+    declension!("pewnie", 599, "~";
     adverb: "~", "~j", _;
     ),
-    // Grubo: 69 words (rano, bardzo, parno, zimno, skoro, późno). Like Pewnie with `ˇ` after each pattern.
-    declension!("grubo", 69, "~ˇ", like Pewnie with "ˇ";
+    // Rano: 69 words (rano, bardzo, parno, zimno, skoro, późno). Like Pewnie with `ˇ` after each pattern.
+    declension!("rano", 69, "~ˇ", like Pewnie with "ˇ";
     ),
-    // Mdło: 12 words (drogo, ciepło, długo, rychło, ubogo, miło).
-    declension!("mdło", 12, "~oˇ";
+    // Mdło: 16 words (sucho, drogo, ciepło, długo, cicho, rychło).
+    declension!("mdło", 16, "~oˇ";
     adverb: "~oˇ", "~ejˇ", _;
     ),
     // Mglisto: 9 words (często, prosto, czysto, gęsto, tłusto, złocisto).
     declension!("mglisto", 9, "~sto";
     adverb: "~sto", "~ściej", _;
     ),
-    // Głucho: 4 words (sucho, cicho, krucho, głucho).
-    declension!("głucho", 4, "~cho";
-    adverb: "~cho", "~szej", _;
+    // Grubo: 4 words (twardo, blado, hardo, młodo).
+    declension!("grubo", 4, "~o";
+    adverb: "~o", "~iej", _;
     ),
     // Gładko: 4 words (rzadko, gładko, brzydko, słodko).
     declension!("gładko", 4, "~ko";
     adverb: "~ko", "~ziej", _;
-    ),
-    // Twardo: 4 words (twardo, blado, hardo, młodo). Like Gładko, except in 1 cell: adverb pos.
-    declension!("twardo", 4, "~o", like Gładko;
-    adverb: "~o", _, _;
     ),
     // Suto: 3 words (suto, syto, żółto).
     declension!("suto", 3, "~to";

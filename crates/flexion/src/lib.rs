@@ -21,7 +21,7 @@ pub use grammar::{
     Compound, FRONT_LETTERS, Grammar, Heads, Irregular, Known, ListedStem, Marks, Placement,
     Prefix, Prefixes, READINGS, ROOT_LETTERS, Separation, Trust, WORD_END, restore, sharpen,
 };
-pub use orthography::{Casing, Orthography, Recension, Stress, Written, recase};
+pub use orthography::{Casing, Orthography, Recension, Stress, Written};
 pub use paradigm::{Affix, DERIVED, Form, Paradigm, Relation, Space};
 pub use sound_law;
 #[doc(hidden)]

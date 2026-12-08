@@ -11,7 +11,6 @@ mod laws;
 mod paradigms;
 mod relations;
 mod rules;
-mod spellings;
 mod stems;
 
 pub use paradigms::Declension;
@@ -58,7 +57,7 @@ pub static GRAMMAR: Grammar<'static, Declension, u8, crate::Animacy> = Grammar {
     },
     accent: None,
     laws: Some(laws::LAWS),
-    spellings: Cow::Borrowed(spellings::SPELLINGS),
+    spellings: Cow::Borrowed(&[]),
     marks: None,
     slots: Cow::Borrowed(&stems::SLOTS),
     tables: Cow::Borrowed(&stems::TABLES),
@@ -66,8 +65,8 @@ pub static GRAMMAR: Grammar<'static, Declension, u8, crate::Animacy> = Grammar {
     smoothing: 2.0,
     sharpness: 1.0,
     trust: flexion::Trust {
-        regular: 0.9999561,
-        unsettled: 0.9966903,
+        regular: 0.9985549,
+        unsettled: 1.0,
         unattested: 1.0,
     },
 };
@@ -112,7 +111,8 @@ impl From<crate::SecondCase> for Cell {
 pub struct Noun<'w> {
     lemma: &'w str,
     given: Vec<(usize, &'w str)>,
-    inherent: Vec<(u8, u8)>,
+    gender: Option<crate::Gender>,
+    animacy: Option<crate::Animacy>,
 }
 
 impl<'w> Noun<'w> {
@@ -122,7 +122,8 @@ impl<'w> Noun<'w> {
         Noun {
             lemma,
             given: Vec::new(),
-            inherent: Vec::new(),
+            gender: None,
+            animacy: None,
         }
     }
 
@@ -134,46 +135,53 @@ impl<'w> Noun<'w> {
         self
     }
 
-    /// Its gender: only declensions of words of that gender are read.
+    /// Its gender: only declensions of words of that gender are read. Calling this again replaces the previous value.
     #[must_use]
     pub fn gender(mut self, gender: crate::Gender) -> Self {
-        self.inherent.push((0, gender as u8));
+        self.gender = Some(gender);
         self
     }
 
     /// Its animacy, which says which cell some `derived` forms (see its
-    /// declensions) come from.
+    /// declensions) come from. Calling this again replaces the previous value.
     #[must_use]
     pub fn animacy(mut self, animacy: crate::Animacy) -> Self {
-        self.inherent.push((1, animacy as u8));
+        self.animacy = Some(animacy);
         self
     }
 
-    fn known(&self) -> Known<'_> {
-        Known {
+    fn with_known<R>(&self, f: impl FnOnce(&Known<'_>) -> R) -> R {
+        let inherent: Vec<_> = [
+            self.gender.map(|v| (0, v as u8)),
+            self.animacy.map(|v| (1, v as u8)),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        f(&Known {
             forms: &self.given,
-            inherent: &self.inherent,
+            inherent: &inherent,
             full: false,
-        }
+        })
     }
 
     /// Its likeliest form in `cell`.
     #[must_use]
     pub fn form(&self, cell: impl Into<Cell>) -> String {
-        GRAMMAR.best(self.lemma, cell.into().index(), &self.known())
+        self.with_known(|k| GRAMMAR.best(self.lemma, cell.into().index(), k))
     }
 
     /// Every form it may have in `cell`, likeliest first, each with its
     /// probability and why.
     #[must_use]
     pub fn candidates(&self, cell: impl Into<Cell>) -> Vec<Candidate<'static>> {
-        GRAMMAR.candidates(self.lemma, cell.into().index(), &self.known())
+        self.with_known(|k| GRAMMAR.candidates(self.lemma, cell.into().index(), k))
     }
 
     /// The declensions it may follow, likeliest first, each with its probability
     /// and why.
     #[must_use]
     pub fn declension(&self) -> Vec<Reading<'static, 'static, Declension>> {
-        GRAMMAR.readings(self.lemma, &self.known())
+        self.with_known(|k| GRAMMAR.readings(self.lemma, k))
     }
 }

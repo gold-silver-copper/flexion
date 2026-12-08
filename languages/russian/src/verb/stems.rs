@@ -47,11 +47,11 @@ pub(super) static SLOTS: [Slot<'static>; 3] = [
 ];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 34] = [
-    // non_past_1_sg like играть: 16,849 words.
+pub(super) static TABLES: [EndingTable<'static>; 36] = [
+    // non_past_1_sg like играть: 16,987 words.
     EndingTable {
         name: Cow::Borrowed("играть"),
-        words: 16849,
+        words: 16987,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ю\t~ем\t",
@@ -62,10 +62,10 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "~я\t",
         )),
     },
-    // non_past_1_sg like тянуть: 788 words.
+    // non_past_1_sg like тянуть: 752 words.
     EndingTable {
         name: Cow::Borrowed("тянуть"),
-        words: 788,
+        words: 752,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~у\t~ем\t",
@@ -76,10 +76,10 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "\t",
         )),
     },
-    // non_past_1_sg like рвануть: 657 words.
+    // non_past_1_sg like рвануть: 693 words.
     EndingTable {
         name: Cow::Borrowed("рвануть"),
-        words: 657,
+        words: 693,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~у\t~ём\t",
@@ -87,6 +87,34 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "~ёт\t~ут\t",
             "~и\t~ите\t",
             "~ущий\t\t",
+            "\t",
+        )),
+    },
+    // non_past_1_sg like стучать: 443 words.
+    EndingTable {
+        name: Cow::Borrowed("стучать"),
+        words: 443,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~у\t~им\t",
+            "~ишь\t~ите\t",
+            "~ит\t~ат\t",
+            "~и\t~ите\t",
+            "~ащий\t~имый\t",
+            "~а\t",
+        )),
+    },
+    // non_past_1_sg like перевернуть: 414 words.
+    EndingTable {
+        name: Cow::Borrowed("перевернуть"),
+        words: 414,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~у\t~ём\t",
+            "~ёшь\t~ёте\t",
+            "~ёт\t~ут\t",
+            "~и\t~ите\t",
+            "\t\t",
             "\t",
         )),
     },
@@ -104,52 +132,10 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "~а\t",
         )),
     },
-    // non_past_1_sg like перевернуть: 398 words.
-    EndingTable {
-        name: Cow::Borrowed("перевернуть"),
-        words: 398,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~у\t~ём\t",
-            "~ёшь\t~ёте\t",
-            "~ёт\t~ут\t",
-            "~и\t~ите\t",
-            "\t\t",
-            "\t",
-        )),
-    },
-    // non_past_1_sg like завибрировать: 366 words.
-    EndingTable {
-        name: Cow::Borrowed("завибрировать"),
-        words: 366,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~юˇ\t~емˇ\t",
-            "~ешьˇ\t~етеˇ\t",
-            "~етˇ\t~ютˇ\t",
-            "~йˇ\t~йтеˇ\t",
-            "~ющийˇ\t\t",
-            "~яˇ\t",
-        )),
-    },
-    // non_past_1_sg like стучать: 247 words.
-    EndingTable {
-        name: Cow::Borrowed("стучать"),
-        words: 247,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~у\t~им\t",
-            "~ишь\t~ите\t",
-            "~ит\t~ат\t",
-            "~и\t~ите\t",
-            "~ащий\t~имый\t",
-            "~а\t",
-        )),
-    },
-    // non_past_1_sg like засосать: 242 words.
+    // non_past_1_sg like засосать: 249 words.
     EndingTable {
         name: Cow::Borrowed("засосать"),
-        words: 242,
+        words: 249,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~у\t~ём\t",
@@ -160,24 +146,24 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "~я\t",
         )),
     },
-    // non_past_1_sg like подкинуть: 218 words.
+    // non_past_1_sg like завибрировать: 211 words.
     EndingTable {
-        name: Cow::Borrowed("подкинуть"),
-        words: 218,
+        name: Cow::Borrowed("завибрировать"),
+        words: 211,
         slot: 1,
         table: Cow::Borrowed(concat!(
-            "~у\t~ем\t",
-            "~ешь\t~ете\t",
-            "~ет\t~ут\t",
-            "~ь\t~ьте\t",
-            "\t\t",
-            "\t",
+            "~юˇ\t~емˇ\t",
+            "~ешьˇ\t~етеˇ\t",
+            "~етˇ\t~ютˇ\t",
+            "~йˇ\t~йтеˇ\t",
+            "~ющийˇ\t\t",
+            "~яˇ\t",
         )),
     },
-    // non_past_1_sg like пасть: 215 words.
+    // non_past_1_sg like пасть: 206 words.
     EndingTable {
         name: Cow::Borrowed("пасть"),
-        words: 215,
+        words: 206,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~у\t~ём\t",
@@ -188,10 +174,24 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "~я\t",
         )),
     },
-    // non_past_1_sg like заглохнуть: 148 words.
+    // non_past_1_sg like подкинуть: 204 words.
+    EndingTable {
+        name: Cow::Borrowed("подкинуть"),
+        words: 204,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~у\t~ем\t",
+            "~ешь\t~ете\t",
+            "~ет\t~ут\t",
+            "~ь\t~ьте\t",
+            "\t\t",
+            "\t",
+        )),
+    },
+    // non_past_1_sg like заглохнуть: 139 words.
     EndingTable {
         name: Cow::Borrowed("заглохнуть"),
-        words: 148,
+        words: 139,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~у\t~ем\t",
@@ -202,10 +202,10 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "\t",
         )),
     },
-    // non_past_1_sg like клевать: 97 words.
+    // non_past_1_sg like клевать: 90 words.
     EndingTable {
         name: Cow::Borrowed("клевать"),
-        words: 97,
+        words: 90,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ю\t~ём\t",
@@ -286,6 +286,20 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "\t",
         )),
     },
+    // non_past_1_sg like сопрячь: 30 words.
+    EndingTable {
+        name: Cow::Borrowed("сопрячь"),
+        words: 30,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~гу\t~жём\t",
+            "~жёшь\t~жёте\t",
+            "~жёт\t~гут\t",
+            "~ги\t~гите\t",
+            "\t\t",
+            "\t",
+        )),
+    },
     // non_past_1_sg like плакать: 26 words.
     EndingTable {
         name: Cow::Borrowed("плакать"),
@@ -300,20 +314,6 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "~а\t",
         )),
     },
-    // non_past_1_sg like понять: 20 words.
-    EndingTable {
-        name: Cow::Borrowed("понять"),
-        words: 20,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~уˇ\t~ёмˇ\t",
-            "~ёшьˇ\t~ётеˇ\t",
-            "~ётˇ\t~утˇ\t",
-            "~иˇ\t~итеˇ\t",
-            "~ущийˇ\t\t",
-            "\t",
-        )),
-    },
     // non_past_1_sg like сберечь: 16 words.
     EndingTable {
         name: Cow::Borrowed("сберечь"),
@@ -325,6 +325,20 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "~жёт\t~гут\t",
             "~ги\t~гите\t",
             "~гущий\t~гомый\t",
+            "\t",
+        )),
+    },
+    // non_past_1_sg like застлать: 15 words.
+    EndingTable {
+        name: Cow::Borrowed("застлать"),
+        words: 15,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~ю\t~ем\t",
+            "~ешь\t~ете\t",
+            "~ет\t~ют\t",
+            "~и\t~ите\t",
+            "\t\t",
             "\t",
         )),
     },
@@ -342,24 +356,38 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "\t",
         )),
     },
-    // non_past_1_sg like разжечь: 10 words.
+    // non_past_1_sg like понять: 9 words.
     EndingTable {
-        name: Cow::Borrowed("разжечь"),
-        words: 10,
+        name: Cow::Borrowed("понять"),
+        words: 9,
         slot: 1,
         table: Cow::Borrowed(concat!(
-            "~гу\t~жём\t",
-            "~жёшь\t~жёте\t",
-            "~жёт\t~гут\t",
-            "~ги\t~гите\t",
-            "\t\t",
+            "~уˇ\t~ёмˇ\t",
+            "~ёшьˇ\t~ётеˇ\t",
+            "~ётˇ\t~утˇ\t",
+            "~иˇ\t~итеˇ\t",
+            "~ущийˇ\t\t",
             "\t",
         )),
     },
-    // past like играть: 16,575 words.
+    // non_past_1_sg like внимать: 4 words.
+    EndingTable {
+        name: Cow::Borrowed("внимать"),
+        words: 4,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~юˇ\t~емˇ\t",
+            "~ешьˇ\t~етеˇ\t",
+            "~етˇ\t~ютˇ\t",
+            "~иˇ\t~итеˇ\t",
+            "~ющийˇ\t~емыйˇ\t",
+            "~яˇ\t",
+        )),
+    },
+    // past like играть: 16,740 words.
     EndingTable {
         name: Cow::Borrowed("играть"),
-        words: 16575,
+        words: 16740,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~л\t~ла\t~ло\t~ли\t",
@@ -367,10 +395,10 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "~в|~вши\t",
         )),
     },
-    // past like ударить: 2,746 words.
+    // past like ударить: 2,765 words.
     EndingTable {
         name: Cow::Borrowed("ударить"),
-        words: 2746,
+        words: 2765,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~ил\t~ила\t~ило\t~или\t",
@@ -378,10 +406,10 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "~ив|~ивши\t",
         )),
     },
-    // past like раздуть: 2,671 words.
+    // past like раздуть: 2,650 words.
     EndingTable {
         name: Cow::Borrowed("раздуть"),
-        words: 2671,
+        words: 2650,
         slot: 2,
         table: Cow::Borrowed(concat!("~л\t~ла\t~ло\t~ли\t", "~вший\t~тый\t", "~в|~вши\t",)),
     },
@@ -396,10 +424,10 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
             "~вшись\t",
         )),
     },
-    // past like прошипеть: 389 words.
+    // past like прошипеть: 379 words.
     EndingTable {
         name: Cow::Borrowed("прошипеть"),
-        words: 389,
+        words: 379,
         slot: 2,
         table: Cow::Borrowed(concat!("~л\t~ла\t~ло\t~ли\t", "~вший\t\t", "~в|~вши\t",)),
     },
@@ -410,10 +438,10 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
         slot: 2,
         table: Cow::Borrowed(concat!("~\t~ла\t~ло\t~ли\t", "~ший\t\t", "~ши\t",)),
     },
-    // past like сычевать: 161 words.
+    // past like сычевать: 174 words.
     EndingTable {
         name: Cow::Borrowed("сычевать"),
-        words: 161,
+        words: 174,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~евал\t~евала\t~евало\t~евали\t",
@@ -439,10 +467,10 @@ pub(super) static TABLES: [EndingTable<'static>; 34] = [
         slot: 2,
         table: Cow::Borrowed(concat!("~\t~ла\t~ло\t~ли\t", "~ший\t~енный\t", "~ши\t",)),
     },
-    // past like понять: 20 words.
+    // past like помыть: 26 words.
     EndingTable {
-        name: Cow::Borrowed("понять"),
-        words: 20,
+        name: Cow::Borrowed("помыть"),
+        words: 26,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~лˇ\t~лаˇ\t~лоˇ\t~лиˇ\t",

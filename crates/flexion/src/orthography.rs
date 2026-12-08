@@ -8,8 +8,11 @@ use unicode_normalization::UnicodeNormalization;
 /// Built as a `const` in a generated crate; nothing is computed before use.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Orthography<'a> {
-    /// Look words up in lowercase and give answers the caller's casing.
-    pub lowercase: bool,
+    /// Fold case on lookup and restore the caller's casing on output.
+    /// `None` preserves case as written; `Some(&[])` uses Unicode defaults;
+    /// `Some(pairs)` overrides specific `(uppercase, lowercase)` pairs in both
+    /// directions (e.g. Turkish `&[('İ', 'i'), ('I', 'ı')]`).
+    pub case: Option<&'a [(char, char)]>,
     /// Every letter that carries a syllable, with whatever marks it keeps
     /// once stress marks are read off (Greek `ἀ` is a vowel).
     pub vowels: &'a str,
@@ -67,6 +70,71 @@ pub struct Written {
 }
 
 impl Orthography<'_> {
+    /// Whether this orthography folds case on lookup.
+    pub const fn folds_case(&self) -> bool {
+        self.case.is_some()
+    }
+
+    /// Lowercase one scalar according to [`Self::case`].
+    pub fn lower_char(&self, c: char) -> char {
+        let Some(pairs) = self.case else {
+            return c;
+        };
+        if let Some(&(_, low)) = pairs.iter().find(|&&(up, _)| up == c) {
+            return low;
+        }
+        lower(c)
+    }
+
+    fn lower_text(&self, s: &str) -> String {
+        let Some(pairs) = self.case else {
+            return s.to_string();
+        };
+        if pairs.is_empty() || !s.chars().any(|c| pairs.iter().any(|&(up, _)| up == c)) {
+            return s.to_lowercase();
+        }
+        s.chars()
+            .map(|c| {
+                pairs
+                    .iter()
+                    .find(|&&(up, _)| up == c)
+                    .map_or(c, |&(_, low)| low)
+            })
+            .collect::<String>()
+            .to_lowercase()
+    }
+
+    /// NFC-compose `s` and fold case when [`Self::case`] is `Some`.
+    ///
+    /// Unlike [`Self::read`], this preserves dictionary spelling marks and does
+    /// not perform lookup-only letter folding.
+    pub fn lowercase_str(&self, s: &str) -> String {
+        self.lower_text(&nfc(s))
+    }
+
+    /// `word` (lowercase) written in `casing`, honoring [`Self::case`] overrides
+    /// in reverse (`lowercase` → `uppercase`) after NFC composition.
+    pub fn recase(&self, word: &str, casing: Casing) -> String {
+        let pairs = self.case.unwrap_or(&[]);
+        let upper = |c: char| -> String {
+            match pairs.iter().find(|&&(_, low)| low == c) {
+                Some(&(up, _)) => up.to_string(),
+                None => c.to_uppercase().collect(),
+            }
+        };
+        match casing {
+            Casing::Lower => word.to_string(),
+            Casing::Upper => nfc(word).chars().map(upper).collect(),
+            Casing::Title => {
+                let composed = nfc(word);
+                let mut chars = composed.chars();
+                chars.next().map_or_else(String::new, |first| {
+                    format!("{}{}", upper(first), chars.as_str())
+                })
+            }
+        }
+    }
+
     /// Whether `c` carries a syllable.
     pub fn is_vowel(&self, c: char) -> bool {
         self.vowels.contains(c)
@@ -149,29 +217,25 @@ impl Orthography<'_> {
     /// [`Orthography::read`] `word` after `pre_fold` rewrites it, so that a
     /// spelling of several letters (Old Church Slavonic `ꙋ` for `оу`) is
     /// folded before its vowels are counted and its stress placed. Input is
-    /// NFC-composed and (when [`Self::lowercase`]) lowercased before
-    /// `pre_fold` runs, while [`Written::casing`] reflects the original input.
+    /// NFC-composed, lowercased when [`Self::case`] is `Some`, and lookup-composed
+    /// before `pre_fold` runs, while [`Written::casing`] reflects the original input.
     pub fn read_with(&self, word: &str, pre_fold: Option<&sound_law::Program<'_>>) -> Written {
-        let composed = self.composed(word);
-        let casing = casing(&composed);
-        // Lowercased first, so that a capital's stress mark is read as the
-        // lowercase letter's (`Ἄδωνις`) and lowercase pre-fold laws see
-        // capitals (`Ꙋ` → `ꙋ` → `оу`).
-        let lowered = if self.lowercase && !composed.chars().all(|c| lower(c) == c) {
-            composed.chars().map(lower).collect()
-        } else {
-            composed
-        };
+        let original = nfc(word);
+        let casing = casing(&original);
+        // Lowercase first so uppercase letters (including Greek `Ᾰ\u{313}`,
+        // `Ἄδωνις`, and OCS `Ꙋ`) enter lookup composition and pre-fold laws
+        // on the same lowercase footing as lowercase input.
+        let composed = self.composed(&self.lower_text(&original));
         let folded = match pre_fold {
-            Some(program) => self.composed(&program.apply(&lowered)),
-            None => lowered,
+            Some(program) => self.composed(&program.apply(&composed)),
+            None => composed,
         };
         let word: &str = &folded;
         if word.contains(' ') {
             let letters = word
                 .chars()
                 .filter(|&c| !self.dropped.contains(c))
-                .map(|c| if self.lowercase { lower(c) } else { c })
+                .map(|c| self.lower_char(c))
                 .collect();
             return Written {
                 letters,
@@ -211,7 +275,7 @@ impl Orthography<'_> {
                 Some((plain, kind)) => (plain, main.then_some(kind)),
                 None => (c, None),
             };
-            let c = if self.lowercase { lower(c) } else { c };
+            let c = self.lower_char(c);
             letters.push(c);
             if self.is_vowel(c) {
                 if let Some(kind) = kind {
@@ -270,7 +334,7 @@ impl Orthography<'_> {
         if marked.is_none() {
             return match casing {
                 Casing::Lower => self.initial_only(letters),
-                _ => self.initial_only(&recase(letters, casing)),
+                _ => self.initial_only(&self.recase(letters, casing)),
             };
         }
         let mut vowel: u8 = 0;
@@ -294,18 +358,20 @@ impl Orthography<'_> {
                 vowel = vowel.saturating_add(1);
             }
         }
-        self.initial_only(&recase(&out, casing))
+        self.initial_only(&self.recase(&out, casing))
     }
 
     /// `word` without the [`Orthography::initial`] marks written behind a
     /// consonant of it.
     pub fn initial_only(&self, word: &str) -> String {
-        if self.initial.is_empty() || !word.nfd().any(|c| self.initial.contains(c)) {
-            return nfc(word);
+        let composed = nfc(word);
+        if self.initial.is_empty() || !composed.nfd().any(|c| self.initial.contains(c)) {
+            return composed;
         }
-        let (mut letters, mut consonant) = (0, false);
-        let mut out = String::with_capacity(word.len());
-        for c in word.nfd() {
+        let is_v = |ch: char| self.is_vowel(ch) || self.is_vowel(ch.nfd().next().unwrap_or(ch));
+        let (mut letters, mut consonant) = (0usize, false);
+        let mut out = String::with_capacity(composed.len());
+        for c in composed.chars() {
             if unicode_normalization::char::is_combining_mark(c) {
                 if !(self.initial.contains(c) && consonant && letters > 1) {
                     out.push(c);
@@ -314,11 +380,19 @@ impl Orthography<'_> {
             }
             if c.is_alphabetic() {
                 letters += 1;
-                consonant |= !self.is_vowel(lower(c));
+                let vowel = match self.case {
+                    Some(_) => is_v(self.lower_char(c)),
+                    None => is_v(c) || is_v(lower(c)),
+                };
+                consonant |= !vowel;
             } else {
                 (letters, consonant) = (0, false);
             }
-            out.push(c);
+            if consonant && letters > 1 {
+                out.extend(c.nfd().filter(|m| !self.initial.contains(*m)));
+            } else {
+                out.push(c);
+            }
         }
         out.nfc().collect()
     }
@@ -360,21 +434,13 @@ impl Recension<'_> {
 
     /// The normalized forms a surface spelling may stand for: every distinct
     /// expansion of an abbreviation, in order, else its one rewriting. Input
-    /// is NFC-composed and (when [`Orthography::lowercase`]) lowercased before
-    /// abbreviation matching and `from_surface` rewriting; abbreviation
+    /// is NFC-composed and (when [`Orthography::case`] is `Some`) lowercased
+    /// before abbreviation matching and `from_surface` rewriting; abbreviation
     /// matching also ignores stress marks and [`Orthography::dropped`] marks
     /// (keeping titla intact).
     pub fn normalize(&self, surface: &str) -> Vec<String> {
-        let canonical = |s: &str| -> String {
-            let c = self.orthography.composed(s);
-            if self.orthography.lowercase {
-                c.chars().map(lower).collect()
-            } else {
-                c
-            }
-        };
-        let abbrev_key = |s: &str| -> String {
-            canonical(s)
+        let strip = |canonical: &str| -> String {
+            canonical
                 .chars()
                 .filter_map(|c| {
                     if self.orthography.stress_marks.contains(c)
@@ -391,13 +457,17 @@ impl Recension<'_> {
                 })
                 .collect()
         };
+        let canonical = |s: &str| {
+            self.orthography
+                .composed(&self.orthography.lowercase_str(s))
+        };
         let key = canonical(surface);
-        let akey = abbrev_key(surface);
+        let akey = strip(&key);
         let mut out: Vec<String> = Vec::new();
         for &(_, expansion) in self
             .abbreviations
             .iter()
-            .filter(|e| abbrev_key(e.0) == akey)
+            .filter(|e| strip(&canonical(e.0)) == akey)
         {
             if !out.iter().any(|o| o == expansion) {
                 out.push(expansion.to_string());
@@ -449,27 +519,12 @@ fn casing(word: &str) -> Casing {
     }
 }
 
-/// `word` (lowercase) written in `casing`.
-pub fn recase(word: &str, casing: Casing) -> String {
-    match casing {
-        Casing::Lower => word.to_string(),
-        Casing::Upper => word.to_uppercase(),
-        Casing::Title => {
-            let mut chars = word.chars();
-            match chars.next() {
-                Some(first) => first.to_uppercase().chain(chars).collect(),
-                None => String::new(),
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     const RUSSIAN: Orthography<'static> = Orthography {
-        lowercase: true,
+        case: Some(&[]),
         vowels: "аеёиоуыэюя",
         stress_marks: "\u{301}",
         stressed: &[],
@@ -573,7 +628,7 @@ mod tests {
         // Latin `homō̆`, its length unsure: the breve after `ō` goes, and the
         // word is looked up as `homo`, not `homŏ`.
         let latin = Orthography {
-            lowercase: true,
+            case: Some(&[]),
             vowels: "aeiouyāēīōūȳ",
             stress_marks: "",
             stressed: &[],
@@ -595,7 +650,7 @@ mod tests {
         // (`προ` + `οἰσθήσεσθαι`); not the first vowels' (`αἰτέω`), nor
         // another word's (`ὁ ἀνήρ`).
         let greek = Orthography {
-            lowercase: true,
+            case: Some(&[]),
             vowels: "αεηιουω",
             stress_marks: "",
             stressed: &[],
@@ -611,5 +666,107 @@ mod tests {
             ["ὑπἔκρυπτον", "προοἰσθησεσθαι", "αἰτεω", "ῥητωρ", "ὁ ἀνηρ"].map(write),
             ["ὑπέκρυπτον", "προοισθησεσθαι", "αἰτεω", "ῥητωρ", "ὁ ἀνηρ"]
         );
+    }
+
+    #[test]
+    fn turkish_case_pairs_roundtrip_both_i_letters_nfc_and_nfd() {
+        let turkish = Orthography {
+            case: Some(&[('İ', 'i'), ('I', 'ı')]),
+            vowels: "aeıioöuüâîû",
+            ..Orthography::default()
+        };
+        // Precomposed `İ` and decomposed `I + U+0307` both fold to dotted `i`.
+        assert_eq!(turkish.read("İstanbul").letters, "istanbul");
+        assert_eq!(turkish.read("I\u{307}stanbul").letters, "istanbul");
+        assert_eq!(turkish.lowercase_str("I\u{307}zmir"), "izmir");
+        // Dotless capital `I` folds to dotless back vowel `ı`.
+        assert_eq!(turkish.read("Iğdır").letters, "ığdır");
+        assert_eq!(turkish.read("Iraklı").letters, "ıraklı");
+        assert_eq!(turkish.read("IŞIK").letters, "ışık");
+        assert_eq!(turkish.read("IŞIK").casing, Casing::Upper);
+        // Reverse direction uses the exact same table.
+        assert_eq!(turkish.write("istanbul", None, Casing::Title), "İstanbul");
+        assert_eq!(turkish.write("izmir", None, Casing::Upper), "İZMİR");
+        assert_eq!(turkish.write("ığdır", None, Casing::Title), "Iğdır");
+        assert_eq!(turkish.write("ışık", None, Casing::Upper), "IŞIK");
+        // Case-preserving orthography (`case: None`) leaves all letters untouched.
+        let preserved = Orthography {
+            case: None,
+            vowels: "aeiou",
+            ..Orthography::default()
+        };
+        assert_eq!(preserved.read("İstanbul").letters, "İstanbul");
+        assert_eq!(preserved.lowercase_str("RV"), "RV");
+        // NFC/NFD equivalence on recasing Turkish accented `î` (`i` + U+0302 must not become `İ` + U+0302).
+        assert_eq!(turkish.write("î", None, Casing::Upper), "Î");
+        assert_eq!(turkish.write("i\u{302}", None, Casing::Upper), "Î");
+        assert_eq!(
+            turkish.write("i\u{302}stanbul", None, Casing::Title),
+            "Îstanbul"
+        );
+        assert_eq!(turkish.write("îstanbul", None, Casing::Title), "Îstanbul");
+    }
+
+    #[test]
+    fn lowercase_str_preserves_greek_length_final_sigma_and_initial_breathings() {
+        let greek = Orthography {
+            case: Some(&[]),
+            vowels: "αεηιουω",
+            folded: &[('ς', 'σ'), ('ἀ', 'α'), ('ᾰ', 'α'), ('ᾱ', 'α')],
+            initial: "\u{313}\u{314}",
+            ..Orthography::default()
+        };
+        // Dictionary extraction (`lowercase_str`) preserves length + breathing (`ᾰ̓κούω`),
+        // while lookup `read()` composes both lower- and uppercase `ᾰ\u{313}` / `Ᾰ\u{313}` identically.
+        assert_eq!(greek.lowercase_str("ᾰ̓κούω"), "ᾰ̓κούω");
+        assert_eq!(greek.lowercase_str("ᾰ̓γᾰθός"), "ᾰ̓γᾰθός");
+        assert_eq!(greek.read("ᾰ\u{313}").letters, "ἀ");
+        assert_eq!(greek.read("Ᾰ\u{313}").letters, "ἀ");
+        assert_eq!(greek.key(&greek.read("Ᾰ\u{313}").letters), "α");
+        // Recension::normalize matches read_with on uppercase/lowercase `Ᾰ\u{313}` / `ᾰ\u{313}`.
+        let rec = Recension {
+            name: "grc",
+            orthography: greek,
+            to_surface: sound_law::Program::from_rules(&[]),
+            from_surface: sound_law::Program::from_rules(&[]),
+            abbreviations: &[],
+            overrides: &[],
+        };
+        assert_eq!(rec.normalize("Ᾰ\u{313}"), vec!["ἀ"]);
+        assert_eq!(rec.normalize("ᾰ\u{313}"), vec!["ἀ"]);
+        // Whole-string Unicode lowercasing keeps final sigma and multi-scalar `İ`.
+        assert_eq!(greek.lowercase_str("ΛΟΓΟΣ"), "λογος");
+        assert_eq!(greek.read("ΛΟΓΟΣ").letters, "λογος");
+        assert_eq!(greek.lowercase_str("İstanbul"), "i\u{307}stanbul");
+        // Case-preserving `initial_only` still recognizes uppercase Greek vowels
+        // while removing medial breathings after real consonants.
+        let greek_cased = Orthography {
+            case: None,
+            ..greek
+        };
+        assert_eq!(greek_cased.initial_only("Αἰ"), "Αἰ");
+        assert_eq!(greek_cased.initial_only("Κἰ"), "Κι");
+        // Case overrides apply to precomposed/decomposed NFC capitals before mark
+        // stripping: `İ` -> `i` (vowel) retains U+0313 in both NFC and NFD, while
+        // dotless `I` -> `ı` (non-vowel here) drops U+0313.
+        let override_tr = Orthography {
+            case: Some(&[('İ', 'i'), ('I', 'ı')]),
+            vowels: "i",
+            initial: "\u{313}",
+            ..Orthography::default()
+        };
+        assert_eq!(override_tr.initial_only("İi\u{313}"), "İi\u{313}");
+        assert_eq!(override_tr.initial_only("I\u{307}i\u{313}"), "İi\u{313}");
+        assert_eq!(override_tr.initial_only("Ii\u{313}"), "Ii");
+        // An override mapping a decomposable capital to a decomposable vowel (`Ᾰ` -> `ᾰ`)
+        // still checks the mapped lowercase letter's NFD base (`α`).
+        let override_decomposable = Orthography {
+            case: Some(&[('Ᾰ', 'ᾰ')]),
+            vowels: "αι",
+            initial: "\u{313}",
+            ..Orthography::default()
+        };
+        assert_eq!(override_decomposable.initial_only("ᾰἰ"), "ᾰἰ");
+        assert_eq!(override_decomposable.initial_only("Ᾰἰ"), "Ᾰἰ");
     }
 }

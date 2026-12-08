@@ -81,8 +81,8 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `flat`: 12,468 words.
-    Flat,
+    /// Like `handsomely`: 12,455 words.
+    Handsomely,
     /// Like `sharply`: 87 words.
     Sharply,
     /// Like `down`: 41 words.
@@ -94,7 +94,7 @@ pub enum Declension {
 impl Declension {
     /// Every declension, in order.
     pub const ALL: [Declension; 4] = [
-        Declension::Flat,
+        Declension::Handsomely,
         Declension::Sharply,
         Declension::Down,
         Declension::Low,
@@ -116,8 +116,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 4] = [
-    // Flat: 12,468 words (free, abaft, abandonedly, abasedly, abashedly, abeam).
-    declension!("flat", 12468, "~";
+    // Handsomely: 12,455 words (free, abaft, abandonedly, abasedly, abashedly, abeam).
+    declension!("handsomely", 12455, "~";
     adverb: "~", "more ~", "most ~";
     ),
     // Sharply: 87 words (early, silly, quickly, slowly, goodly, easy). Like Low with `ˇ` after each pattern.

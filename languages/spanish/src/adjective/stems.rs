@@ -27,7 +27,7 @@ pub(super) static SLOTS: [Slot<'static>; 3] = [
 ];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 2] = [
+pub(super) static TABLES: [EndingTable<'static>; 3] = [
     // lemma like natural: 8,504 words.
     EndingTable {
         name: Cow::Borrowed("natural"),
@@ -41,5 +41,12 @@ pub(super) static TABLES: [EndingTable<'static>; 2] = [
         words: 8504,
         slot: 1,
         table: Cow::Borrowed(concat!("~\t", "~\t",)),
+    },
+    // adjective_pl like entrador: 1,295 words.
+    EndingTable {
+        name: Cow::Borrowed("entrador"),
+        words: 1295,
+        slot: 1,
+        table: Cow::Borrowed(concat!("~es\t", "~as\t",)),
     },
 ];

@@ -52,7 +52,7 @@ pub fn language() -> Language {
         },
         parts: crate::tables(PARTS, GROUPS),
         spelling: Spelling {
-            fold_case: true,
+            case: Some(&[]),
             vowels: "аеєиіїоуюя",
             strip_marks: "\u{301}\u{300}",
             ..Spelling::default()

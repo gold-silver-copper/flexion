@@ -24,12 +24,4 @@ pub(super) static SLOTS: [Slot<'static>; 1] = [Slot {
 }];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 1] = [
-    // lemma like perään: 3 words.
-    EndingTable {
-        name: Cow::Borrowed("perään"),
-        words: 3,
-        slot: 0,
-        table: Cow::Borrowed("~n\t~ni\t~si\t~mme\t\t~nsä\t"),
-    },
-];
+pub(super) static TABLES: [EndingTable<'static>; 0] = [];

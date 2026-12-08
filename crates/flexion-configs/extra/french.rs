@@ -9,7 +9,7 @@
 use crate::{Gender, Number, Participle, Person, participle, past_participle};
 
 /// Where a personal pronoun stands.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum PronounCase {
     /// The subject (`je`, `elle`).
     Subject,
@@ -56,7 +56,7 @@ pub fn personal_pronoun(person: Person, number: Number, gender: Gender, case: Pr
 }
 
 /// A verb's past participle agreeing in gender and number (`prendre` →
-/// `prises`): [`participle`] in the masculine singular, then
+/// `prises`): [`participle()`] in the masculine singular, then
 /// [`past_participle`].
 ///
 /// ```

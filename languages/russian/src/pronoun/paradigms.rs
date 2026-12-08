@@ -187,9 +187,9 @@ pub enum Declension {
     Наш,
     /// Like `тот`: 2 words.
     Тот,
-    /// Like `сам`: 1 words.
+    /// Like `сам`: 1 word.
     Сам,
-    /// Like `иже`: 1 words.
+    /// Like `иже`: 1 word.
     Иже,
 }
 
@@ -337,7 +337,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 10] = [
     ins_n: "~ем", "~ем";
     ins_pl: _, "~еми";
     ),
-    // Сам: 1 words (сам). Like Другой, except in 6 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, acc_m inan, acc_f anim.
+    // Сам: 1 word (сам). Like Другой, except in 6 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, acc_m inan, acc_f anim.
     declension!("сам", 1, "~", like Другой;
     nom_m: _, "~";
     nom_f: "~а", _;
@@ -346,7 +346,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 10] = [
     acc_m: _, "~";
     acc_f: "~у|~оё", _;
     ),
-    // Иже: 1 words (иже).
+    // Иже: 1 word (иже).
     declension!("иже", 1, "и~";
     nom_m: _, "и~";
     nom_f: "я~", _;

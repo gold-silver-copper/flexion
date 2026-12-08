@@ -16,6 +16,9 @@ pub struct Part<'a, 's> {
     pub learned: &'a Learned<'s>,
 }
 
+const LICENSE_MIT: &str = include_str!("../../../LICENSE-MIT");
+const LICENSE_APACHE: &str = include_str!("../../../LICENSE-APACHE");
+
 /// The files of the crate, `(path under the crate, text)`.
 pub fn files(
     lang: &Language,
@@ -27,6 +30,8 @@ pub fn files(
     let mut out = vec![
         ("Cargo.toml".to_string(), manifest(lang)),
         ("DATA-LICENSE.md".to_string(), data_license(lang)),
+        ("LICENSE-MIT".to_string(), LICENSE_MIT.to_string()),
+        ("LICENSE-APACHE".to_string(), LICENSE_APACHE.to_string()),
         ("src/orthography.rs".to_string(), orthography(script)),
         (
             "src/lib.rs".to_string(),
@@ -41,7 +46,7 @@ pub fn files(
     }
     for part in parts {
         let cells = Cells::new(lang, part.spec)?;
-        out.extend(grammar_files(lang, part.spec, part.learned, &cells));
+        out.extend(grammar_files(lang, part.spec, part.learned, &cells)?);
     }
     out.push((
         "README.md".to_string(),
@@ -132,9 +137,9 @@ fn marks_file(marks: &flexion::Marks<'_>) -> String {
         )
     };
     format!(
-        "//! How a letter typed without its mark is written, for every part of speech.\n//! Each rule reads the letter before it, the letter, the letters after it and,\n//! after the word's end, the part of speech (`#` is the word's start or end):\n//! the longest one that matches decides{}, giving each way of writing the\n//! letter with how many of the dictionary's letters in that place are written\n//! so.{roots_doc}\n\nuse flexion::Choice;{cow}\n\n/// {} rules.\npub(crate) const MARKS: Choice<'static, char> = {}}};\n{roots}",
+        "//! How a letter typed without its mark is written, for every part of speech.\n//! Each rule reads the letter before it, the letter, the letters after it and,\n//! after the word's end, the part of speech (`#` is the word's start or end):\n//! the longest one that matches decides{}, giving each way of writing the\n//! letter with how many of the dictionary's letters in that place are written\n//! so.{roots_doc}\n\nuse flexion::Choice;{cow}\n\n/// {}.\npub(crate) const MARKS: Choice<'static, char> = {}}};\n{roots}",
         examples,
-        thousands(marks.rules.len()),
+        count(marks.rules.len(), "rule", "rules"),
         choice_macro("starts", marks, |c| format!("{c:?}")),
     )
 }
@@ -218,13 +223,15 @@ struct Layout {
 
 struct Row {
     label: String,
-    /// The column headings (the last feature's values), empty for one cell.
+    /// Human-readable row heading for comments (`gen`, `possessive_nom_pl`).
+    heading: String,
+    /// The column headings (the last feature's raw short values), empty for one cell.
     columns: Vec<String>,
     cells: Vec<usize>,
 }
 
 impl Layout {
-    fn new(cells: &Cells<'_>, total: usize) -> Layout {
+    fn new(cells: &Cells<'_>, total: usize) -> Result<Layout, String> {
         let mut rows: Vec<Row> = Vec::new();
         let mut names = vec![String::new(); cells.total];
         let short = |v: &Value| v.short.replace(['.', '-', ' '], "_");
@@ -236,12 +243,13 @@ impl Layout {
                 }
                 rows.push(Row {
                     label,
+                    heading: g.name.to_string(),
                     columns: Vec::new(),
                     cells: vec![g.offset],
                 });
                 continue;
             };
-            let columns: Vec<String> = last.values.iter().map(|v| ident(v.short)).collect();
+            let columns: Vec<String> = last.values.iter().map(|v| v.short.to_string()).collect();
             // The rows: every combination of the other features' values. A
             // group of one feature is one row named after the group; the
             // first group's rows are named by their values alone.
@@ -264,8 +272,10 @@ impl Layout {
                         *slot = const_name(&format!("{}_{}", consts.join("_"), short(v)));
                     }
                 }
+                let heading = parts.join("_");
                 rows.push(Row {
-                    label: ident(&parts.join("_")),
+                    label: ident(&heading),
+                    heading,
                     columns: columns.clone(),
                     cells: row_cells,
                 });
@@ -275,15 +285,25 @@ impl Layout {
             names.push(format!("super::head::HEAD_{k}"));
             rows.push(Row {
                 label: format!("_head_{k}"),
+                heading: format!("head_{k}"),
                 columns: Vec::new(),
                 cells: vec![c],
             });
         }
-        Layout {
+        let mut seen = std::collections::HashSet::with_capacity(cells.total);
+        for (i, name) in names.iter().take(cells.total).enumerate() {
+            if name.is_empty() {
+                return Err(format!("cell {i} has an empty constant name"));
+            }
+            if !seen.insert(name.as_str()) {
+                return Err(format!("duplicate cell constant `{name}`"));
+            }
+        }
+        Ok(Layout {
             rows,
             names,
             public: cells.total,
-        }
+        })
     }
 
     /// A cell's constant.
@@ -337,8 +357,8 @@ impl Layout {
 
 /// Each cell's name: its constant in lowercase, after its group's name
 /// (`present_ind_act_1_sg`, `noun_gen_pl`).
-pub fn cell_names(cells: &Cells<'_>) -> Vec<String> {
-    let mut names: Vec<String> = Layout::new(cells, cells.total)
+pub fn cell_names(cells: &Cells<'_>) -> Result<Vec<String>, String> {
+    let mut names: Vec<String> = Layout::new(cells, cells.total)?
         .names
         .into_iter()
         .map(|n| n.to_lowercase())
@@ -352,12 +372,18 @@ pub fn cell_names(cells: &Cells<'_>) -> Vec<String> {
             }
         }
     }
-    names
+    Ok(names)
 }
 
-/// A cell's constant: `gen_pl` → `GEN_PL`, `non_past_1_sg` → `NON_PAST_1_SG`.
+/// A cell's constant: `gen_pl` → `GEN_PL`, `non_past_1_sg` → `NON_PAST_1_SG`,
+/// collapsing consecutive underscores (`pos_plain_aor___1sg` → `POS_PLAIN_AOR_1SG`).
 fn const_name(s: &str) -> String {
-    let mut out = underscored(s).trim_start_matches('_').to_uppercase();
+    let mut out = underscored(s)
+        .split('_')
+        .filter(|p| !p.is_empty())
+        .collect::<Vec<_>>()
+        .join("_")
+        .to_uppercase();
     if out.chars().next().is_none_or(|c| c.is_ascii_digit()) {
         out.insert(0, 'C');
     }
@@ -439,7 +465,7 @@ pub fn part_bytes(
     learned: &Learned<'_>,
 ) -> Result<Vec<(String, usize)>, String> {
     let cells = Cells::new(lang, spec)?;
-    let mut out: Vec<(String, usize)> = grammar_files(lang, spec, learned, &cells)
+    let mut out: Vec<(String, usize)> = grammar_files(lang, spec, learned, &cells)?
         .into_iter()
         .map(|(path, text)| {
             let file = path.rsplit('/').next().unwrap_or(&path).to_string();
@@ -455,15 +481,15 @@ fn grammar_files(
     spec: &PartOfSpeech,
     learned: &Learned<'_>,
     cells: &Cells<'_>,
-) -> Vec<(String, String)> {
+) -> Result<Vec<(String, String)>, String> {
     let g = &learned.grammar;
-    let layout = &Layout::new(cells, g.total_cells());
+    let layout = &Layout::new(cells, g.total_cells())?;
     let dir = format!("src/{}", spec.name);
-    let doc = format!(
-        "{} {}",
-        lang.display,
-        spec.doc.trim_end_matches('.').to_lowercase()
-    );
+    let mut spec_doc = spec.doc.trim_end_matches('.').chars();
+    let lower_first: String = spec_doc
+        .next()
+        .map_or_else(String::new, |c| c.to_lowercase().chain(spec_doc).collect());
+    let doc = format!("{} {lower_first}", lang.display);
     let (ty, one, many) = kind(spec);
     let variants = unique(g.paradigms.iter().map(|p| variant(&p.name)));
     let name_of = |p: u16| variants.get(usize::from(p)).cloned().unwrap_or_default();
@@ -476,8 +502,11 @@ fn grammar_files(
     let inherent: Vec<&Feature> = spec
         .inherent
         .iter()
-        .filter_map(|n| lang.feature(n))
-        .collect();
+        .map(|n| {
+            lang.feature(n)
+                .ok_or_else(|| format!("unknown inherent feature `{n}` on `{}`", spec.name))
+        })
+        .collect::<Result<_, _>>()?;
     let mut sub: Vec<(String, String, bool)> = Vec::new();
     let mut module = |stem: String, source: String, public: bool| sub.push((stem, source, public));
 
@@ -653,9 +682,9 @@ fn grammar_files(
         .zip(g.paradigms.iter())
         .map(|(v, par)| {
             format!(
-                "    /// Like `{}`: {} words.\n    {v},\n",
+                "    /// Like `{}`: {}.\n    {v},\n",
                 par.name,
-                thousands(par.words)
+                count(par.words, "word", "words")
             )
         })
         .collect();
@@ -725,8 +754,8 @@ fn grammar_files(
                         .find_map(|row| {
                             let at = row.cells.iter().position(|&x| x == c)?;
                             Some(match row.columns.get(at) {
-                                Some(column) => format!("{} {column}", row.label),
-                                None => row.label.clone(),
+                                Some(column) => format!("{} {column}", row.heading),
+                                None => row.heading.clone(),
                             })
                         })
                         .unwrap_or_default()
@@ -762,9 +791,9 @@ fn grammar_files(
         });
         let _ = writeln!(
             p,
-            "    // {}: {} words ({}).{like}",
+            "    // {}: {} ({}).{like}",
             variants.get(i).map_or("", String::as_str),
-            thousands(par.words),
+            count(par.words, "word", "words"),
             examples.join(", "),
         );
         let values: Vec<String> = par
@@ -827,38 +856,45 @@ fn grammar_files(
     module("paradigms".into(), p, false);
 
     // rules.rs
-    let uses = if g.paradigm.rules.is_empty() && g.paradigm.exceptions.is_empty() {
-        ""
-    } else {
-        "::{self, *}"
-    };
+    let uses = choice_glob(&g.paradigm);
+    let start_example = g
+        .paradigm
+        .rules
+        .iter()
+        .map(|r| r.ending.as_ref())
+        .chain(g.paradigm.exceptions.iter().map(|(w, _)| w.as_ref()))
+        .find_map(|s| s.strip_prefix('#').filter(|w| !w.is_empty()))
+        .map_or_else(
+            || "`#` marks the word's start".to_string(),
+            |w| format!("`#` is the word's start: `#{w}` is the word `{w}`"),
+        );
     let r = format!(
-        "//! Which {one} a word takes. The rule with the longest ending the word has\n//! decides (`#` is the word's start: `#lux` is the word `lux`), giving each\n//! {one} with how many of the dictionary's words with that ending follow it; the words no rule gets right are listed. A rule is\n//! kept only when it pays for itself: it must describe the words it covers\n//! in fewer bits than the broader rule does, by more than the rule costs.\n\nuse super::paradigms::{ty}{uses};\nuse flexion::Choice;\n\n{}",
-        choice_const(&one.to_uppercase(), ty, "words", &g.paradigm, name_of)
+        "//! Which {one} a word takes. The rule with the longest ending the word has\n//! decides ({start_example}), giving each\n//! {one} with how many of the dictionary's words with that ending follow it; the words no rule gets right are listed. A rule is\n//! kept only when it pays for itself: it must describe the words it covers\n//! in fewer bits than the broader rule does, by more than the rule costs.\n\nuse super::paradigms::{ty}{uses};\nuse flexion::Choice;\n\n{}",
+        choice_const(
+            &one.to_uppercase(),
+            ty,
+            "word",
+            "words",
+            &g.paradigm,
+            name_of
+        )
     );
     module("rules".into(), r, false);
 
     // The feature relations depend on.
     if let (Some(f), Some((_, choice))) = (feature_name, &g.feature) {
-        let values = lang
-            .feature(f)
-            .map(|x| x.values.as_slice())
-            .unwrap_or_default();
+        let values = lang.feature(f).map_or(&[][..], |x| x.values.as_slice());
         let value = |v: u8| {
             values
                 .get(usize::from(v))
                 .map_or("", |x| x.name)
                 .to_string()
         };
-        let uses = if choice.rules.is_empty() && choice.exceptions.is_empty() {
-            ""
-        } else {
-            "::{self, *}"
-        };
+        let uses = choice_glob(choice);
         let r = format!(
             "//! A word's {lower}, which decides which cell some cells' forms come from\n//! (see `relations.rs`). The rule with the longest ending the word has\n//! decides; the words no rule gets right are listed.\n\nuse crate::{f}{uses};\nuse flexion::Choice;\n\n{}",
-            choice_const(&f.to_uppercase(), f, "words", choice, value),
-            lower = f.to_lowercase()
+            choice_const(&f.to_uppercase(), f, "word", "words", choice, value),
+            lower = words(f)
         );
         module(snake(f), r, false);
     }
@@ -887,9 +923,14 @@ fn grammar_files(
     if let Some(c) = &g.compound {
         let mut r = format!(
             "//! How a word written in parts inflects: only its last part (`Last`), each\n//! part as the word it is (`Each`), or only its first, the rest kept\n//! (`First`). The first part decides, with what joins it (`-` or a\n//! space, last), by its ending (the longest rule it has), or as listed.\n\nuse flexion::Choice;\nuse flexion::Compound::{{self, *}};\n\n{}",
-            choice_const("COMPOUND", "Compound", "first parts", c, |l| format!(
-                "{l:?}"
-            ))
+            choice_const(
+                "COMPOUND",
+                "Compound",
+                "first part",
+                "first parts",
+                c,
+                |l| format!("{l:?}")
+            )
         );
         if !g.kept.is_empty() {
             let _ = writeln!(
@@ -924,8 +965,8 @@ fn grammar_files(
             }
             let _ = write!(
                 r,
-                "\n/// {} words.\npub(super) static {name}: &[Cow<'static, str>] = flexion::words![\n",
-                thousands(words.len())
+                "\n/// {}.\npub(super) static {name}: &[Cow<'static, str>] = flexion::words![\n",
+                count(words.len(), "word", "words")
             );
             for w in words.iter() {
                 let _ = writeln!(r, "    {w:?},");
@@ -935,16 +976,18 @@ fn grammar_files(
         module("heads".into(), r, false);
     }
 
-    // spellings.rs
-    let mut sp = format!(
-        "//! Words whose spelling their key doesn't show, as the dictionary writes\n//! them: a caller who types a word without its marks means this. Marks a\n//! {one} writes itself aren't listed.\n\nuse std::borrow::Cow;\n\n/// {} words.\npub(super) static SPELLINGS: &[(Cow<'static, str>, Cow<'static, str>)] = flexion::spellings! {{\n",
-        thousands(g.spellings.len())
-    );
-    for (k, w) in g.spellings.iter() {
-        let _ = writeln!(sp, "    {} => {},", Lit(k), Lit(w));
+    // spellings.rs (omitted when empty)
+    if !g.spellings.is_empty() {
+        let mut sp = format!(
+            "//! Words whose spelling their key doesn't show, as the dictionary writes\n//! them: a caller who types a word without its marks means this. Marks a\n//! {one} writes itself aren't listed.\n\nuse std::borrow::Cow;\n\n/// {}.\npub(super) static SPELLINGS: &[(Cow<'static, str>, Cow<'static, str>)] = flexion::spellings! {{\n",
+            count(g.spellings.len(), "word", "words")
+        );
+        for (k, w) in g.spellings.iter() {
+            let _ = writeln!(sp, "    {} => {},", Lit(k), Lit(w));
+        }
+        sp.push_str("};\n");
+        module("spellings".into(), sp, false);
     }
-    sp.push_str("};\n");
-    module("spellings".into(), sp, false);
 
     // laws.rs
     if g.laws.is_some() {
@@ -970,10 +1013,10 @@ fn grammar_files(
         for (law, line) in learned.laws.iter().zip(&notation.rules) {
             let _ = writeln!(
                 l,
-                "        // {law}: {} words ({}), {} forms wrong.\n        {line}",
-                thousands(law.words),
+                "        // {law}: {} ({}), {} wrong.\n        {line}",
+                count(law.words, "word", "words"),
                 law.examples.join(", "),
-                thousands(law.breaks),
+                count(law.breaks, "form", "forms"),
             );
         }
         l.push_str("    }\n};\n");
@@ -1001,9 +1044,9 @@ fn grammar_files(
         })
         .unwrap_or_default();
     let ir = format!(
-        "//! What no {one} gives a word, as the dictionary writes it: a line per word,\n//! sorted, the word, then each stem it lists, by its slot (see `stems.rs`):\n//! the slot's name and the stem with the ending table its slot's cells are\n//! built with{listed}, then each listed form, by its cell's number (see\n//! `super::cell`), all tab-separated. They are the answer for that word.\n\nuse flexion::Irregular;\nuse std::borrow::Cow;\n\n/// {} stems, {} forms.\npub(super) const IRREGULAR: Irregular<'static> = Irregular {{\n    table: Cow::Borrowed(\n        r{hashes}\"{table}\"{hashes},\n    ),\n}};\n",
-        thousands(g.irregular.stems()),
-        thousands(g.irregular.len())
+        "//! What no {one} gives a word, as the dictionary writes it: a line per word,\n//! sorted, the word, then each stem it lists, by its slot (see `stems.rs`):\n//! the slot's name and the stem with the ending table its slot's cells are\n//! built with{listed}, then each listed form, by its cell's number (see\n//! `super::cell`), all tab-separated. They are the answer for that word.\n\nuse flexion::Irregular;\nuse std::borrow::Cow;\n\n/// {}, {}.\npub(super) const IRREGULAR: Irregular<'static> = Irregular {{\n    table: Cow::Borrowed(\n        r{hashes}\"{table}\"{hashes},\n    ),\n}};\n",
+        count(g.irregular.stems(), "stem", "stems"),
+        count(g.irregular.len(), "form", "forms")
     );
     module("irregular".into(), ir, false);
     if !g.slots.is_empty() {
@@ -1011,11 +1054,12 @@ fn grammar_files(
     }
 
     // mod.rs, declaring every emitted submodule.
-    let words: u32 = g.paradigms.iter().map(|p| p.words).sum();
+    let words_n: u64 = g.paradigms.iter().map(|p| u64::from(p.words)).sum();
     let mut m = format!(
-        "//! {doc}: {} {many} learned from {} dictionary words, the rules on a\n//! word's ending that choose one, and the forms no {one} gives.\n//!\n//! Generated by flexion-train from Wiktionary; don't edit by hand.\n\n",
-        g.paradigms.len(),
-        thousands(words),
+        "//! {doc}: {} learned from {} dictionary {}, the rules on a\n//! word's ending that choose one, and the forms no {one} gives.\n//!\n//! Generated by flexion-train from Wiktionary; don't edit by hand.\n\n",
+        count(g.paradigms.len(), one, many),
+        thousands(words_n),
+        if words_n == 1 { "word" } else { "words" },
     );
     for (stem, _, public) in &sub {
         let vis = if *public { "pub " } else { "" };
@@ -1057,7 +1101,7 @@ fn grammar_files(
     );
     let _ = writeln!(
         m,
-        "/// The grammar: paradigms, the rules choosing one, irregular forms.\npub static GRAMMAR: Grammar<'static, {ty}{generics}> = Grammar {{\n    orthography: crate::orthography::ORTHOGRAPHY,\n    cells: {},\n    lemma_cell: {:?},\n    capitalized: {},\n    paradigms: Cow::Borrowed(&paradigms::{}),\n    paradigm: rules::{},\n    relations: Cow::Borrowed(&{relations}),\n    feature: {feature},\n    compound: {compound},\n    kept: {kept},\n    prefixes: {prefixes},\n    heads: {heads},\n    accent: {accent},\n    laws: {laws},\n    spellings: Cow::Borrowed(spellings::SPELLINGS),\n    marks: {marks},\n    slots: {slots},\n    tables: {tables},\n    irregular: irregular::IRREGULAR,\n    smoothing: {:?},\n    sharpness: {:?},\n    trust: flexion::Trust {{ regular: {:?}, unsettled: {:?}, unattested: {:?} }},\n}};\n",
+        "/// The grammar: paradigms, the rules choosing one, irregular forms.\npub static GRAMMAR: Grammar<'static, {ty}{generics}> = Grammar {{\n    orthography: crate::orthography::ORTHOGRAPHY,\n    cells: {},\n    lemma_cell: {:?},\n    capitalized: {},\n    paradigms: Cow::Borrowed(&paradigms::{}),\n    paradigm: rules::{},\n    relations: Cow::Borrowed(&{relations}),\n    feature: {feature},\n    compound: {compound},\n    kept: {kept},\n    prefixes: {prefixes},\n    heads: {heads},\n    accent: {accent},\n    laws: {laws},\n    spellings: {spellings},\n    marks: {marks},\n    slots: {slots},\n    tables: {tables},\n    irregular: irregular::IRREGULAR,\n    smoothing: {:?},\n    sharpness: {:?},\n    trust: flexion::Trust {{ regular: {:?}, unsettled: {:?}, unattested: {:?} }},\n}};\n",
         g.cells,
         g.lemma_cell,
         g.capitalized,
@@ -1109,6 +1153,11 @@ fn grammar_files(
             "flexion::Accent {\n        patterns: Cow::Borrowed(&accent::PATTERNS),\n        classes: Cow::Borrowed(&accent::CLASSES),\n        class: accent::CLASS,\n        circumflex: Cow::Borrowed(&accent::CIRCUMFLEX),\n        long_finals: Cow::Borrowed(&accent::LONG_FINALS),\n    }"
         ),
         laws = some(g.laws.is_some(), "laws::LAWS"),
+        spellings = if g.spellings.is_empty() {
+            "Cow::Borrowed(&[])"
+        } else {
+            "Cow::Borrowed(spellings::SPELLINGS)"
+        },
         marks = g.marks.as_ref().map_or("None".to_string(), |m| format!(
             "Some(flexion::Marks {{ rules: crate::marks::MARKS, roots: Cow::Borrowed({}), part: Cow::Borrowed({:?}) }})",
             if m.roots.is_empty() { "&[]" } else { "crate::marks::ROOTS" },
@@ -1123,12 +1172,12 @@ fn grammar_files(
         feature_name,
         &inherent,
     ));
-    std::iter::once((format!("{dir}/mod.rs"), m))
+    Ok(std::iter::once((format!("{dir}/mod.rs"), m))
         .chain(
             sub.into_iter()
                 .map(|(stem, source, _)| (format!("{dir}/{stem}.rs"), source)),
         )
-        .collect()
+        .collect())
 }
 
 /// A part of speech's `relations.rs`.
@@ -1242,10 +1291,10 @@ fn stems_file<P: flexion::Label, A: flexion::Label, F: flexion::Label>(
         };
         let _ = writeln!(
             s,
-            "    // {} like {}: {} words.\n    EndingTable {{\n        name: Cow::Borrowed({:?}),\n        words: {},\n        slot: {},",
+            "    // {} like {}: {}.\n    EndingTable {{\n        name: Cow::Borrowed({:?}),\n        words: {},\n        slot: {},",
             slot.name,
             t.name,
-            thousands(t.words),
+            count(t.words, "word", "words"),
             t.name,
             t.words,
             t.slot
@@ -1298,27 +1347,60 @@ fn thousands(n: impl std::fmt::Display) -> String {
     out
 }
 
+fn choice_glob<L: flexion::Label>(c: &flexion::Choice<'_, L>) -> &'static str {
+    if c.rules.is_empty() && c.exceptions.is_empty() {
+        ""
+    } else {
+        "::{self, *}"
+    }
+}
+
+fn plural<'a>(n: usize, one: &'a str, many: &'a str) -> &'a str {
+    if n == 1 { one } else { many }
+}
+
+fn count(n: impl TryInto<usize> + std::fmt::Display + Copy, one: &str, many: &str) -> String {
+    let unit = plural(n.try_into().unwrap_or(0), one, many);
+    format!("{} {unit}", thousands(n))
+}
+
 fn orthography(script: &Script) -> String {
-    let stressed: Vec<String> = script
-        .stressed
-        .iter()
-        .map(|(c, p, k)| format!("({c:?}, {p:?}, {k})"))
-        .collect();
-    format!(
-        "//! How the language is written: its vowels, and the marks it reads and\n//! writes.\n\nuse flexion::Orthography;\n\npub(crate) const ORTHOGRAPHY: Orthography<'static> = Orthography {{\n    lowercase: {},\n    vowels: {:?},\n    stress_marks: {:?},\n    stressed: &[{}],\n    implicit: {:?},\n    dropped: {:?},\n    mark_monosyllables: {},\n    folded: &[{}],\n    prosody: {},\n    initial: {:?},\n}};\n",
-        script.lowercase,
-        script.vowels,
-        script.stress_marks,
-        stressed.join(", "),
-        script.implicit,
-        script.dropped,
-        script.mark_monosyllables,
+    let join = |xs: Vec<String>| xs.join(", ");
+    let stressed = join(
+        script
+            .stressed
+            .iter()
+            .map(|(c, p, k)| format!("({c:?}, {p:?}, {k})"))
+            .collect(),
+    );
+    let folded = join(
         script
             .folded
             .iter()
             .map(|(a, b)| format!("({a:?}, {b:?})"))
-            .collect::<Vec<_>>()
-            .join(", "),
+            .collect(),
+    );
+    let case = script.case.as_ref().map_or_else(
+        || "None".to_string(),
+        |pairs| {
+            format!(
+                "Some(&[{}])",
+                join(
+                    pairs
+                        .iter()
+                        .map(|(u, l)| format!("({u:?}, {l:?})"))
+                        .collect()
+                )
+            )
+        },
+    );
+    format!(
+        "//! How the language is written: its vowels, and the marks it reads and\n//! writes.\n\nuse flexion::Orthography;\n\npub(crate) const ORTHOGRAPHY: Orthography<'static> = Orthography {{\n    case: {case},\n    vowels: {:?},\n    stress_marks: {:?},\n    stressed: &[{stressed}],\n    implicit: {:?},\n    dropped: {:?},\n    mark_monosyllables: {},\n    folded: &[{folded}],\n    prosody: {},\n    initial: {:?},\n}};\n",
+        script.vowels,
+        script.stress_marks,
+        script.implicit,
+        script.dropped,
+        script.mark_monosyllables,
         script.prosody.as_ref().map_or("None".to_string(), |p| format!(
             "Some(flexion::Prosody {{\n        diphthongs: &{:?},\n        hiatus: {:?},\n        long: {:?},\n        short_finals: &{:?},\n        short_endings: &{:?},\n        acute: {},\n        circumflex: {},\n    }})",
             p.diphthongs, p.hiatus, p.long, p.short_finals, p.short_endings, p.acute, p.circumflex
@@ -1441,9 +1523,9 @@ fn accent_file(
         });
         let _ = writeln!(
             s,
-            "    // {i}, `{}`: {} words.{like}\n    pattern!({}, {}{};",
+            "    // {i}, `{}`: {}.{like}\n    pattern!({}, {}{};",
             p.name,
-            thousands(p.words),
+            count(p.words, "word", "words"),
             Lit(&p.name),
             p.words,
             parent.map_or(String::new(), |(q, _)| format!(", like {q}"))
@@ -1471,9 +1553,9 @@ fn accent_file(
             });
         let _ = writeln!(
             s,
-            "    /// Pattern `{}`, {syllable}: {} words.\n    {v},",
+            "    /// Pattern `{}`, {syllable}: {}.\n    {v},",
             pattern(c),
-            thousands(c.words)
+            count(c.words, "word", "words")
         );
     }
     let _ = writeln!(
@@ -1498,14 +1580,15 @@ fn accent_file(
     let value = |l: u16| names.get(usize::from(l)).cloned().unwrap_or_default();
     let _ = writeln!(
         s,
-        "];\n\n{}/// Which class a word is of: {} rules and {} listed words.\npub const CLASS: Choice<'static, AccentClass> = {}}};\n\n/// Per {}, the cells whose ending takes the circumflex when accented on\n/// its last syllable (`θεοῦ`).\npub static CIRCUMFLEX: [Cow<'static, [u16]>; {}] = [",
-        if a.class.rules.is_empty() && a.class.exceptions.is_empty() {
+        "];\n\n{}/// Which class a word is of: {} and {} listed {}.\npub const CLASS: Choice<'static, AccentClass> = {}}};\n\n/// Per {}, the cells whose ending takes the circumflex when accented on\n/// its last syllable (`θεοῦ`).\npub static CIRCUMFLEX: [Cow<'static, [u16]>; {}] = [",
+        if choice_glob(&a.class).is_empty() {
             ""
         } else {
             "use AccentClass::*;\n\n"
         },
-        thousands(a.class.rules.len()),
+        count(a.class.rules.len(), "rule", "rules"),
         thousands(a.class.exceptions.len()),
+        plural(a.class.exceptions.len(), "word", "words"),
         choice_macro("rules", &a.class, value),
         many.trim_end_matches('s'),
         a.circumflex.len()
@@ -1525,6 +1608,14 @@ fn accent_file(
     s
 }
 
+fn rule_counts<L: flexion::Label>(counts: &[(L, u32)], name: &impl Fn(L) -> String) -> String {
+    counts
+        .iter()
+        .map(|&(l, n)| format!("{} {n}", name(l)))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 /// `choice` as `flexion::choice!` reads it, opening with `block` (`rules` or
 /// `starts`): its rules and its listed words, each value written by `name`,
 /// and the macro left open for the caller to close.
@@ -1541,25 +1632,13 @@ fn choice_macro<L: flexion::Label>(
     if !choice.cues.is_empty() {
         s.push_str("    cues {\n");
         for cue in choice.cues.iter() {
-            let kind = match cue.kind {
-                flexion::CueKind::Start => "Start",
-                flexion::CueKind::Cv => "Cv",
-                flexion::CueKind::Vowels => "Vowels",
-                flexion::CueKind::Stress => "Stress",
-                flexion::CueKind::Phrase => "Phrase",
-            };
-            let _ = writeln!(s, "        {kind} {:?} {{", cue.weight);
+            let _ = writeln!(s, "        {:?} {:?} {{", cue.kind, cue.weight);
             for r in cue.rules.iter() {
-                let counts: Vec<String> = r
-                    .counts
-                    .iter()
-                    .map(|&(l, n)| format!("{} {n}", name(l)))
-                    .collect();
                 let _ = writeln!(
                     s,
                     "            {} => [{}],",
                     Lit(&r.ending),
-                    counts.join(", ")
+                    rule_counts(&r.counts, &name)
                 );
             }
             s.push_str("        },\n");
@@ -1572,20 +1651,18 @@ fn choice_macro<L: flexion::Label>(
 /// A choice's rules as `flexion::choice!` reads them, a line each, each
 /// value written by `name`.
 fn rules<L: flexion::Label>(choice: &flexion::Choice<'_, L>, name: impl Fn(L) -> String) -> String {
-    let rule = |r: &flexion::Rule<'_, L>| {
-        let counts: Vec<String> = r
-            .counts
-            .iter()
-            .map(|&(l, n)| format!("{} {n}", name(l)))
-            .collect();
-        let regular = if r.regular { " regular" } else { "" };
-        format!(
-            "        {} => [{}]{regular},\n",
-            Lit(&r.ending),
-            counts.join(", ")
-        )
-    };
-    choice.rules.iter().map(rule).collect()
+    choice
+        .rules
+        .iter()
+        .map(|r| {
+            let regular = if r.regular { " regular" } else { "" };
+            format!(
+                "        {} => [{}]{regular},\n",
+                Lit(&r.ending),
+                rule_counts(&r.counts, &name)
+            )
+        })
+        .collect()
 }
 
 /// A choice's listed words, grouped by what they are (each value once, its
@@ -1617,18 +1694,20 @@ fn listed<L: flexion::Label>(
 }
 
 /// A choice as a constant `name` of `ty`s, saying how many rules and listed
-/// `words` it has.
+/// items it has.
 fn choice_const<L: flexion::Label>(
     name: &str,
     ty: &str,
-    words: &str,
+    one: &str,
+    many: &str,
     choice: &flexion::Choice<'_, L>,
     value: impl Fn(L) -> String,
 ) -> String {
     format!(
-        "/// {} rules and {} listed {words}.\npub(super) const {name}: Choice<'static, {ty}> = {}}};\n",
-        thousands(choice.rules.len()),
+        "/// {} and {} listed {}.\npub(super) const {name}: Choice<'static, {ty}> = {}}};\n",
+        count(choice.rules.len(), "rule", "rules"),
         thousands(choice.exceptions.len()),
+        plural(choice.exceptions.len(), one, many),
         choice_macro("rules", choice, value)
     )
 }
@@ -1672,9 +1751,9 @@ fn prefixes_file(p: &flexion::Prefixes<'_>, layout: &Layout) -> String {
     );
     let _ = writeln!(
         s,
-        "/// {} prefixes and {} words that go against most with theirs.\npub(super) const PREFIXES: Prefixes<'static> = Prefixes {{\n    prefixes: Cow::Borrowed(&[",
-        p.prefixes.len(),
-        thousands(p.listed.len() as u64)
+        "/// {} and {} that go against most with theirs.\npub(super) const PREFIXES: Prefixes<'static> = Prefixes {{\n    prefixes: Cow::Borrowed(&[",
+        count(p.prefixes.len(), "prefix", "prefixes"),
+        count(p.listed.len(), "word", "words"),
     );
     for x in p.prefixes.iter() {
         let _ = writeln!(
@@ -1844,16 +1923,17 @@ fn api_code(
             ty_ = tuple(&paths(g)),
         );
     }
-    // The word.
-    let (inherent_field, inherent_new, inherent_value) = if inherent.is_empty() {
-        ("", "", "&[]")
-    } else {
-        (
-            "    inherent: Vec<(u8, u8)>,\n",
-            "            inherent: Vec::new(),\n",
-            "&self.inherent",
-        )
-    };
+    // The word: each inherent feature is a typed `Option<Feature>` so
+    // contradictory duplicate hints are unrepresentable and setter order
+    // does not affect equality.
+    let inherent_fields: String = inherent
+        .iter()
+        .map(|f| format!("    {}: Option<crate::{}>,\n", snake(f.name), f.name))
+        .collect();
+    let inherent_new: String = inherent
+        .iter()
+        .map(|f| format!("            {}: None,\n", snake(f.name)))
+        .collect();
     let folds = !learned.grammar.orthography.folded.is_empty();
     let (full_field, full_new, full, spelled_in_full) = if folds {
         (
@@ -1867,33 +1947,65 @@ fn api_code(
     };
     let _ = writeln!(
         s,
-        "/// A {name} to inflect: its lemma, and what you know of it. The more you\n/// tell, the surer its forms.\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct {word}<'w> {{\n    lemma: &'w str,\n    given: Vec<(usize, &'w str)>,\n{inherent_field}{full_field}}}\n\nimpl<'w> {word}<'w> {{\n    /// The {name} `lemma`, as the dictionary writes it.\n    #[must_use]\n    pub fn new(lemma: &'w str) -> Self {{\n        {word} {{\n            lemma,\n            given: Vec::new(),\n{inherent_new}{full_new}        }}\n    }}\n\n    /// One of its forms you know (a principal part): readings that disagree\n    /// with it are dropped.\n    #[must_use]\n    pub fn given(mut self, cell: impl Into<Cell>, form: &'w str) -> Self {{\n        self.given.push((cell.into().index(), form));\n        self\n    }}\n"
+        "/// A {name} to inflect: its lemma, and what you know of it. The more you\n/// tell, the surer its forms.\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct {word}<'w> {{\n    lemma: &'w str,\n    given: Vec<(usize, &'w str)>,\n{inherent_fields}{full_field}}}\n\nimpl<'w> {word}<'w> {{\n    /// The {name} `lemma`, as the dictionary writes it.\n    #[must_use]\n    pub fn new(lemma: &'w str) -> Self {{\n        {word} {{\n            lemma,\n            given: Vec::new(),\n{inherent_new}{full_new}        }}\n    }}\n\n    /// One of its forms you know (a principal part): readings that disagree\n    /// with it are dropped.\n    #[must_use]\n    pub fn given(mut self, cell: impl Into<Cell>, form: &'w str) -> Self {{\n        self.given.push((cell.into().index(), form));\n        self\n    }}\n"
     );
-    for (i, f) in inherent.iter().enumerate() {
+    for f in inherent {
         let field = snake(f.name);
-        let lower = f.name.to_lowercase();
+        let label = words(f.name);
         let doc = if feature == Some(f.name) {
             format!(
-                "Its {lower}, which says which cell some `derived` forms (see its\n    /// {many}) come from."
+                "Its {label}, which says which cell some `derived` forms (see its\n    /// {many}) come from. Calling this again replaces the previous value."
             )
         } else {
-            format!("Its {lower}: only {many} of words of that {lower} are read.")
+            format!(
+                "Its {label}: only {many} of words of that {label} are read. Calling this again replaces the previous value."
+            )
         };
         let _ = writeln!(
             s,
-            "    /// {doc}\n    #[must_use]\n    pub fn {field}(mut self, {field}: crate::{}) -> Self {{\n        self.inherent.push(({i}, {field} as u8));\n        self\n    }}\n",
+            "    /// {doc}\n    #[must_use]\n    pub fn {field}(mut self, {field}: crate::{}) -> Self {{\n        self.{field} = Some({field});\n        self\n    }}\n",
             f.name
         );
     }
+    let known_helper = match inherent {
+        [] => format!(
+            "    fn known(&self) -> Known<'_> {{\n        Known {{ forms: &self.given, inherent: &[], full: {full} }}\n    }}"
+        ),
+        [only] => format!(
+            "    fn with_known<R>(&self, f: impl FnOnce(&Known<'_>) -> R) -> R {{\n        let inherent = self.{}.map(|v| (0, v as u8));\n        f(&Known {{ forms: &self.given, inherent: inherent.as_slice(), full: {full} }})\n    }}",
+            snake(only.name)
+        ),
+        many_f => {
+            let items: Vec<String> = many_f
+                .iter()
+                .enumerate()
+                .map(|(i, f)| format!("self.{}.map(|v| ({i}, v as u8))", snake(f.name)))
+                .collect();
+            format!(
+                "    fn with_known<R>(&self, f: impl FnOnce(&Known<'_>) -> R) -> R {{\n        let inherent: Vec<_> = [{}].into_iter().flatten().collect();\n        f(&Known {{ forms: &self.given, inherent: &inherent, full: {full} }})\n    }}",
+                items.join(", ")
+            )
+        }
+    };
+    let run = |expr: &str| {
+        if inherent.is_empty() {
+            format!("{expr}, &self.known())")
+        } else {
+            format!("self.with_known(|k| {expr}, k))")
+        }
+    };
     let _ = writeln!(
         s,
-        "{spelled_in_full}    fn known(&self) -> Known<'_> {{\n        Known {{\n            forms: &self.given,\n            inherent: {inherent_value},\n            full: {full},\n        }}\n    }}\n\n    /// Its likeliest form in `cell`.\n    #[must_use]\n    pub fn form(&self, cell: impl Into<Cell>) -> String {{\n        GRAMMAR.best(self.lemma, cell.into().index(), &self.known())\n    }}\n\n    /// Every form it may have in `cell`, likeliest first, each with its\n    /// probability and why.\n    #[must_use]\n    pub fn candidates(&self, cell: impl Into<Cell>) -> Vec<Candidate<'static>> {{\n        GRAMMAR.candidates(self.lemma, cell.into().index(), &self.known())\n    }}\n\n    /// The {many} it may follow, likeliest first, each with its probability\n    /// and why.\n    #[must_use]\n    pub fn {one}(&self) -> Vec<Reading<'static, 'static, {ty}>> {{\n        GRAMMAR.readings(self.lemma, &self.known())\n    }}\n}}",
+        "{spelled_in_full}{known_helper}\n\n    /// Its likeliest form in `cell`.\n    #[must_use]\n    pub fn form(&self, cell: impl Into<Cell>) -> String {{\n        {}\n    }}\n\n    /// Every form it may have in `cell`, likeliest first, each with its\n    /// probability and why.\n    #[must_use]\n    pub fn candidates(&self, cell: impl Into<Cell>) -> Vec<Candidate<'static>> {{\n        {}\n    }}\n\n    /// The {many} it may follow, likeliest first, each with its probability\n    /// and why.\n    #[must_use]\n    pub fn {one}(&self) -> Vec<Reading<'static, 'static, {ty}>> {{\n        {}\n    }}\n}}",
+        run("GRAMMAR.best(self.lemma, cell.into().index()"),
+        run("GRAMMAR.candidates(self.lemma, cell.into().index()"),
+        run("GRAMMAR.readings(self.lemma"),
     );
     s
 }
 
-fn snake(name: &str) -> String {
-    let mut out = String::new();
+fn snake_raw(name: &str) -> String {
+    let mut out = String::with_capacity(name.len() + 4);
     for (i, c) in name.chars().enumerate() {
         if c.is_uppercase() {
             if i > 0 {
@@ -1904,27 +2016,39 @@ fn snake(name: &str) -> String {
             out.push(c);
         }
     }
+    out
+}
+
+fn snake(name: &str) -> String {
+    let mut out = snake_raw(name);
     if KEYWORDS.contains(&out.as_str()) {
         out.push('_');
     }
     out
 }
 
+fn words(name: &str) -> String {
+    snake_raw(name).replace('_', " ")
+}
+
 fn feature_enum(s: &mut String, f: &Feature) {
     let n = f.name;
     let each = |line: &dyn Fn(&Value) -> String| f.values.iter().map(line).collect::<String>();
+    let (sample_long, sample_short) = f.values.first().map_or(("value".to_string(), "val"), |v| {
+        (snake_raw(v.name), v.short)
+    });
     let _ = writeln!(
         s,
-        "/// {}\n#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]\npub enum {n} {{\n{}}}\n\nimpl {n} {{\n    /// Every value, in order.\n    pub const ALL: [{n}; {}] = [\n{}    ];\n\n    /// Short name, as in cell names.\n    pub const fn short(self) -> &'static str {{\n        match self {{\n{}        }}\n    }}\n}}\n\nimpl std::fmt::Display for {n} {{\n    /// Its name in lowercase: `genitive`.\n    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {{\n        f.write_str(match self {{\n{}        }})\n    }}\n}}\n\nimpl std::str::FromStr for {n} {{\n    type Err = flexion::UnknownValue;\n\n    /// By its name (`genitive`) or its short name (`gen`).\n    fn from_str(name: &str) -> Result<Self, Self::Err> {{\n        Self::ALL\n            .into_iter()\n            .find(|v| v.short() == name || v.to_string() == name)\n            .ok_or_else(|| flexion::UnknownValue {{\n                feature: {n:?},\n                name: name.to_string(),\n            }})\n    }}\n}}\n",
+        "/// {}\n#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]\npub enum {n} {{\n{}}}\n\nimpl {n} {{\n    /// Every value, in order.\n    pub const ALL: [{n}; {}] = [\n{}    ];\n\n    const fn labels(self) -> (&'static str, &'static str) {{\n        match self {{\n{}        }}\n    }}\n\n    /// Short name, as in cell names.\n    pub const fn short(self) -> &'static str {{\n        self.labels().1\n    }}\n}}\n\nimpl std::fmt::Display for {n} {{\n    /// Its name in lowercase: `{sample_long}`.\n    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {{\n        f.write_str(self.labels().0)\n    }}\n}}\n\nimpl std::str::FromStr for {n} {{\n    type Err = flexion::UnknownValue;\n\n    /// By its name (`{sample_long}`) or its short name (`{sample_short}`).\n    fn from_str(name: &str) -> Result<Self, Self::Err> {{\n        Self::ALL\n            .into_iter()\n            .find(|v| matches!(v.labels(), (l, s) if s == name || l == name))\n            .ok_or_else(|| flexion::UnknownValue {{\n                feature: {n:?},\n                name: name.to_string(),\n            }})\n    }}\n}}\n",
         f.doc,
         each(&|v| format!("    {},\n", v.name)),
         f.values.len(),
         each(&|v| format!("        {n}::{},\n", v.name)),
-        each(&|v| format!("            {n}::{} => \"{}\",\n", v.name, v.short)),
         each(&|v| format!(
-            "            {n}::{} => {:?},\n",
+            "            {n}::{} => ({:?}, {:?}),\n",
             v.name,
-            v.name.to_lowercase()
+            snake_raw(v.name),
+            v.short
         )),
     );
     s.push_str(&label_impl(f.name));
@@ -2108,6 +2232,83 @@ The rest of this crate's source code is licensed under MIT OR Apache-2.0.
 
 #[cfg(test)]
 #[test]
+fn printer_helpers_preserve_names_labels_and_invariants() {
+    use crate::spec::{Feature, Value};
+
+    // Constant names collapse runs of underscores, trim outer ones, and prefix digits.
+    assert_eq!(const_name("pos_plain_aor___1sg"), "POS_PLAIN_AOR_1SG");
+    assert_eq!(const_name("___a__b___"), "A_B");
+    assert_eq!(const_name("1sg"), "C1SG");
+
+    // Singular/plural labels and human-readable feature words.
+    assert_eq!(count(0, "rule", "rules"), "0 rules");
+    assert_eq!(count(1, "rule", "rules"), "1 rule");
+    assert_eq!(count(2, "rule", "rules"), "2 rules");
+    assert_eq!(words("NounGender"), "noun gender");
+    assert_eq!(words("PresentClass"), "present class");
+    assert_eq!(snake_raw("Gen"), "gen");
+    assert_eq!(snake("Gen"), "gen_");
+
+    // Feature enum: single `labels()` table, snake_case Display, zero-alloc FromStr,
+    // and doc comments derived from the enum's own first variant (never hardcoded `genitive`).
+    let feat = Feature {
+        name: "VerbForm",
+        doc: "Form of a verb.",
+        values: vec![
+            Value {
+                name: "PresentParticiple",
+                short: "pres_part",
+                all: vec![],
+                none: vec![],
+            },
+            Value {
+                name: "Gen",
+                short: "gen",
+                all: vec![],
+                none: vec![],
+            },
+        ],
+        unspecified_means_all: false,
+    };
+    let mut rendered = String::new();
+    feature_enum(&mut rendered, &feat);
+    assert!(rendered.contains("const fn labels(self) -> (&'static str, &'static str)"));
+    assert!(
+        rendered.contains("VerbForm::PresentParticiple => (\"present_participle\", \"pres_part\")")
+    );
+    assert!(rendered.contains("VerbForm::Gen => (\"gen\", \"gen\")"));
+    assert!(rendered.contains("/// Its name in lowercase: `present_participle`."));
+    assert!(
+        rendered
+            .contains("/// By its name (`present_participle`) or its short name (`pres_part`).")
+    );
+    assert!(!rendered.contains("genitive"));
+    assert!(!rendered.contains("v.to_string()"));
+
+    // Duplicate public cell constant names after `_`-collapsing are rejected.
+    let dup = ["x__y", "x_y_"].map(|n| crate::spec::Group::new(n, "", &[], &[], &[]));
+    let dup_groups = [0, 1]
+        .map(|i| GroupCells {
+            name: dup[i].name,
+            offset: i,
+            features: vec![],
+            group: &dup[i],
+        })
+        .into();
+    assert!(
+        Layout::new(
+            &Cells {
+                groups: dup_groups,
+                total: 2
+            },
+            2
+        )
+        .is_err()
+    );
+}
+
+#[cfg(test)]
+#[test]
 fn internal_head_uses_qualified_path_without_colliding_with_public_head_0() {
     use crate::spec::Group;
     let gs = ["lemma", "head_0"].map(|n| Group::new(n, "", &[], &[], &[]));
@@ -2119,7 +2320,7 @@ fn internal_head_uses_qualified_path_without_colliding_with_public_head_0() {
             group: &gs[i],
         })
         .into();
-    let layout = Layout::new(&Cells { groups, total: 2 }, 3);
+    let layout = Layout::new(&Cells { groups, total: 2 }, 3).unwrap_or_else(|e| panic!("{e}"));
     let (a, b) = (1, 2);
     let rel = flexion::relation!(a, [b], [("~", "no ~")], none, false, None);
     let rels = relations_file(&[rel], &layout, None, "conjugation");

@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 61 forms.
+/// 0 stems, 60 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abaxial	1	abaxiaux	3	abaxiaux
@@ -58,7 +58,7 @@ touareg	2	touarègue
 tout-puissant	2	toute-puissante	3	toutes-puissantes
 traître	2	traîtresse
 verd	2	verte
-vieux	2	vieille	4	vieil
+vieux	2	vieille
 épais	2	épaisse
 "#,
     ),

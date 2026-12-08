@@ -3,8 +3,8 @@
 //! A pattern is the form with `~` where the stem goes (`~en`, `machen`: the stem and `en`). A stem in two pieces (`~e~n`, `nudeln`) has
 //! letters between them that other forms may drop or change.
 //! Alternatives are separated by `|`, the usual one first. A `%`
-//! is the first letter of the stem piece after it (reduplication: `blie% ~`, of
-//! `bestehenbleiben`), as the copy laws in `laws.rs` change it.
+//! is the first letter of the stem piece after it (reduplication: `~~e|~%~e|~%~`, of
+//! `nudeln`), as the copy laws in `laws.rs` change it.
 
 use flexion::Paradigm;
 
@@ -12,7 +12,7 @@ use flexion::Paradigm;
 /// the lemma's pattern, its words' inherent features (if they share them),
 /// the conjugation it is like (if any), the stem slots it states with a stem and an
 /// ending table
-/// (`stem pl: \"~- like machen\"`: the slot's cells are `machen`'s table's patterns
+/// (`stem sg: \"~- like machen\"`: the slot's cells are `machen`'s table's patterns
 /// with `~` for their `~`) (see `stems.rs`), then a row of patterns per line
 /// (`derived`: the form comes from another cell's, see `relations.rs`; `_`,
 /// or a row left out: the form is its stem slot's, or the conjugation's it is
@@ -47,18 +47,15 @@ use flexion::Paradigm;
 /// `participle` (pres, past)
 macro_rules! conjugation {
     ($name:literal, $words:literal, $lemma:literal $(, [$($f:ident: $v:ident),*])? $(, like $parent:ident $(as $view:ident)?)?;
-     $(stem pres_1_sg: $s0:tt;)?
-     $(stem verb_pl: $s1:tt;)?
+     $(stem sg: $s0:tt;)?
+     $(stem verb_pres_1_pl: $s1:tt;)?
      $(stem verb_pres_3_sg: $s2:tt;)?
      $(stem pl: $s3:tt;)?
      $(stem verb_pret_3_sg: $s4:tt;)?
      $(stem verb: $s5:tt;)?
-     $(stem sg: $s6:tt;)?
+     $(stem lemma: $s6:tt;)?
      $(stem subj2: $s7:tt;)?
-     $(stem lemma: $s8:tt;)?
-     $(stem subordinate_pret: $s9:tt;)?
-     $(stem zu_infinitive: $s10:tt;)?
-     $(stem participle_past: $s11:tt;)?
+     $(stem participle_past: $s8:tt;)?
      $(pres_1: $c0:tt, $c1:tt;)?
      $(pres_2: $c2:tt, $c3:tt;)?
      $(pres_3: $c4:tt, $c5:tt;)?
@@ -161,9 +158,6 @@ macro_rules! conjugation {
                 $(flexion::cell!($s6),)? "\t",
                 $(flexion::cell!($s7),)? "\t",
                 $(flexion::cell!($s8),)? "\t",
-                $(flexion::cell!($s9),)? "\t",
-                $(flexion::cell!($s10),)? "\t",
-                $(flexion::cell!($s11),)? "\t",
             )),
             affix: None,
         }
@@ -201,110 +195,78 @@ macro_rules! feature {
 /// Every conjugation learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Conjugation {
-    /// Like `machen`: 1,996 words.
+    /// Like `machen`: 2,244 words.
     Machen,
-    /// Like `kassieren`: 969 words.
+    /// Like `kassieren`: 979 words.
     Kassieren,
-    /// Like `nudeln`: 828 words.
+    /// Like `nudeln`: 491 words.
     Nudeln,
-    /// Like `richten`: 241 words.
-    Richten,
-    /// Like `öffnen`: 29 words.
+    /// Like `kübeln`: 332 words.
+    Kübeln,
+    /// Like `öffnen`: 33 words.
     Öffnen,
-    /// Like `langmachen`: 27 words.
-    Langmachen,
-    /// Like `schwingen`: 24 words.
+    /// Like `schwingen`: 28 words.
     Schwingen,
-    /// Like `schreiben`: 22 words.
-    Schreiben,
-    /// Like `fahren`: 20 words.
-    Fahren,
-    /// Like `dagegenhalten`: 19 words.
-    Dagegenhalten,
-    /// Like `begeistern`: 18 words.
-    Begeistern,
-    /// Like `bereiten`: 14 words.
-    Bereiten,
-    /// Like `ergeben`: 13 words.
-    Ergeben,
-    /// Like `drangehen`: 12 words.
-    Drangehen,
-    /// Like `werfen`: 12 words.
-    Werfen,
-    /// Like `fliegen`: 11 words.
-    Fliegen,
-    /// Like `wahrnehmen`: 11 words.
-    Wahrnehmen,
-    /// Like `greifen`: 10 words.
+    /// Like `steigen`: 22 words.
+    Steigen,
+    /// Like `melken`: 22 words.
+    Melken,
+    /// Like `altmachen`: 20 words.
+    Altmachen,
+    /// Like `greifen`: 20 words.
     Greifen,
-    /// Like `sehen`: 10 words.
+    /// Like `fahren`: 18 words.
+    Fahren,
+    /// Like `geben`: 16 words.
+    Geben,
+    /// Like `fliegen`: 12 words.
+    Fliegen,
+    /// Like `sehen`: 11 words.
     Sehen,
-    /// Like `liegenlassen`: 9 words.
-    Liegenlassen,
-    /// Like `schmeißen`: 8 words.
-    Schmeißen,
-    /// Like `giessen`: 8 words.
-    Giessen,
+    /// Like `begeistern`: 10 words.
+    Begeistern,
+    /// Like `gaberln`: 10 words.
+    Gaberln,
     /// Like `schießen`: 8 words.
     Schießen,
-    /// Like `wehtun`: 8 words.
+    /// Like `klamüsern`: 8 words.
+    Klamüsern,
+    /// Like `warmhalten`: 8 words.
+    Warmhalten,
+    /// Like `schmeißen`: 8 words.
+    Schmeißen,
+    /// Like `rathen`: 8 words.
+    Rathen,
+    /// Like `bieten`: 7 words.
+    Bieten,
+    /// Like `werfen`: 7 words.
+    Werfen,
+    /// Like `vonstattengehen`: 6 words.
+    Vonstattengehen,
+    /// Like `wehtun`: 6 words.
     Wehtun,
-    /// Like `halten`: 8 words.
-    Halten,
-    /// Like `schwimmen`: 7 words.
-    Schwimmen,
-    /// Like `gegenüberstellen`: 7 words.
-    Gegenüberstellen,
-    /// Like `drankommen`: 7 words.
-    Drankommen,
-    /// Like `einstellen`: 7 words.
-    Einstellen,
-    /// Like `gaberln`: 7 words.
-    Gaberln,
-    /// Like `sprechen`: 7 words.
-    Sprechen,
-    /// Like `beissen`: 6 words.
-    Beissen,
-    /// Like `bestehenbleiben`: 6 words.
-    Bestehenbleiben,
-    /// Like `achthaben`: 6 words.
-    Achthaben,
-    /// Like `melken`: 6 words.
-    Melken,
-    /// Like `ziehen`: 6 words.
-    Ziehen,
+    /// Like `wahrnehmen`: 6 words.
+    Wahrnehmen,
+    /// Like `spinnen`: 6 words.
+    Spinnen,
     /// Like `bestehen`: 6 words.
     Bestehen,
     /// Like `weisen`: 5 words.
     Weisen,
-    /// Like `darüberliegen`: 5 words.
-    Darüberliegen,
-    /// Like `radfahren`: 5 words.
-    Radfahren,
-    /// Like `nesen`: 5 words.
-    Nesen,
+    /// Like `seinlassen`: 5 words.
+    Seinlassen,
+    /// Like `beziehen`: 5 words.
+    Beziehen,
+    /// Like `vierteilen`: 5 words.
+    Vierteilen,
     /// Like `brennen`: 4 words.
     Brennen,
-    /// Like `reiten`: 4 words.
-    Reiten,
+    /// Like `ergeben`: 4 words.
+    Ergeben,
     /// Like `stoßlüften`: 4 words.
     Stoßlüften,
-    /// Like `achtgeben`: 4 words.
-    Achtgeben,
-    /// Like `gegenüberstehen`: 4 words.
-    Gegenüberstehen,
-    /// Like `maßschneidern`: 4 words.
-    Maßschneidern,
-    /// Like `entflechten`: 4 words.
-    Entflechten,
-    /// Like `umhinkönnen`: 4 words.
-    Umhinkönnen,
     /// Like `behalten`: 4 words.
     Behalten,
-    /// Like `verschwimmen`: 4 words.
-    Verschwimmen,
-    /// Like `begegnen`: 4 words.
-    Begegnen,
     /// Like `gären`: 3 words.
     Gären,
     /// Like `glimmen`: 3 words.
@@ -313,99 +275,86 @@ pub enum Conjugation {
     Speien,
     /// Like `schneiden`: 3 words.
     Schneiden,
-    /// Like `scheren`: 3 words.
-    Scheren,
     /// Like `stossen`: 3 words.
     Stossen,
-    /// Like `schmelzen`: 3 words.
-    Schmelzen,
     /// Like `dürfen`: 3 words.
     Dürfen,
     /// Like `schwören`: 3 words.
     Schwören,
     /// Like `salzen`: 3 words.
     Salzen,
-    /// Like `dreinreden`: 3 words.
-    Dreinreden,
-    /// Like `bloßlegen`: 3 words.
-    Bloßlegen,
-    /// Like `vorfallen`: 3 words.
-    Vorfallen,
+    /// Like `einstellen`: 3 words.
+    Einstellen,
+    /// Like `bevorstehen`: 3 words.
+    Bevorstehen,
+    /// Like `maßschneidern`: 3 words.
+    Maßschneidern,
+    /// Like `herüberkommen`: 3 words.
+    Herüberkommen,
+    /// Like `radfahren`: 3 words.
+    Radfahren,
     /// Like `bekennen`: 3 words.
     Bekennen,
+    /// Like `begegnen`: 3 words.
+    Begegnen,
     /// Like `kiesen`: 2 words.
     Kiesen,
 }
 
 impl Conjugation {
     /// Every conjugation, in order.
-    pub const ALL: [Conjugation; 67] = [
+    pub const ALL: [Conjugation; 52] = [
         Conjugation::Machen,
         Conjugation::Kassieren,
         Conjugation::Nudeln,
-        Conjugation::Richten,
+        Conjugation::Kübeln,
         Conjugation::Öffnen,
-        Conjugation::Langmachen,
         Conjugation::Schwingen,
-        Conjugation::Schreiben,
-        Conjugation::Fahren,
-        Conjugation::Dagegenhalten,
-        Conjugation::Begeistern,
-        Conjugation::Bereiten,
-        Conjugation::Ergeben,
-        Conjugation::Drangehen,
-        Conjugation::Werfen,
-        Conjugation::Fliegen,
-        Conjugation::Wahrnehmen,
-        Conjugation::Greifen,
-        Conjugation::Sehen,
-        Conjugation::Liegenlassen,
-        Conjugation::Schmeißen,
-        Conjugation::Giessen,
-        Conjugation::Schießen,
-        Conjugation::Wehtun,
-        Conjugation::Halten,
-        Conjugation::Schwimmen,
-        Conjugation::Gegenüberstellen,
-        Conjugation::Drankommen,
-        Conjugation::Einstellen,
-        Conjugation::Gaberln,
-        Conjugation::Sprechen,
-        Conjugation::Beissen,
-        Conjugation::Bestehenbleiben,
-        Conjugation::Achthaben,
+        Conjugation::Steigen,
         Conjugation::Melken,
-        Conjugation::Ziehen,
+        Conjugation::Altmachen,
+        Conjugation::Greifen,
+        Conjugation::Fahren,
+        Conjugation::Geben,
+        Conjugation::Fliegen,
+        Conjugation::Sehen,
+        Conjugation::Begeistern,
+        Conjugation::Gaberln,
+        Conjugation::Schießen,
+        Conjugation::Klamüsern,
+        Conjugation::Warmhalten,
+        Conjugation::Schmeißen,
+        Conjugation::Rathen,
+        Conjugation::Bieten,
+        Conjugation::Werfen,
+        Conjugation::Vonstattengehen,
+        Conjugation::Wehtun,
+        Conjugation::Wahrnehmen,
+        Conjugation::Spinnen,
         Conjugation::Bestehen,
         Conjugation::Weisen,
-        Conjugation::Darüberliegen,
-        Conjugation::Radfahren,
-        Conjugation::Nesen,
+        Conjugation::Seinlassen,
+        Conjugation::Beziehen,
+        Conjugation::Vierteilen,
         Conjugation::Brennen,
-        Conjugation::Reiten,
+        Conjugation::Ergeben,
         Conjugation::Stoßlüften,
-        Conjugation::Achtgeben,
-        Conjugation::Gegenüberstehen,
-        Conjugation::Maßschneidern,
-        Conjugation::Entflechten,
-        Conjugation::Umhinkönnen,
         Conjugation::Behalten,
-        Conjugation::Verschwimmen,
-        Conjugation::Begegnen,
         Conjugation::Gären,
         Conjugation::Glimmen,
         Conjugation::Speien,
         Conjugation::Schneiden,
-        Conjugation::Scheren,
         Conjugation::Stossen,
-        Conjugation::Schmelzen,
         Conjugation::Dürfen,
         Conjugation::Schwören,
         Conjugation::Salzen,
-        Conjugation::Dreinreden,
-        Conjugation::Bloßlegen,
-        Conjugation::Vorfallen,
+        Conjugation::Einstellen,
+        Conjugation::Bevorstehen,
+        Conjugation::Maßschneidern,
+        Conjugation::Herüberkommen,
+        Conjugation::Radfahren,
         Conjugation::Bekennen,
+        Conjugation::Begegnen,
         Conjugation::Kiesen,
     ];
 
@@ -424,160 +373,306 @@ impl flexion::Label for Conjugation {
     }
 }
 
-pub(super) static CONJUGATIONS: [Paradigm<'static>; 67] = [
-    // Machen: 1,996 words (raven, stricken, landen, nerven, legen, glauben).
-    conjugation!("machen", 1996, "~en", [auxiliary: Haben];
+pub(super) static CONJUGATIONS: [Paradigm<'static>; 52] = [
+    // Machen: 2,244 words (raven, listen, bitten, stricken, rotten, landen).
+    conjugation!("machen", 2244, "~en", [auxiliary: Haben];
+    stem sg: "~- like machen";
     stem pl: "~- like machen";
     stem verb: "~te- like machen";
-    stem sg: "~- like machen";
-    stem zu_infinitive: "~en- like machen";
     stem participle_past: "~t- like machen";
-    pres_1: "~e", "~en";
     pres_2: "~st", _;
     pret_1: "~te", _;
+    pret_2: "~test", _;
     pret_3: _, derived;
-    subj1_3: derived, _;
-    subj2_1: "~te", _;
-    subj2_2: _, "~tet";
+    subj1_1: "~e", _;
+    subj1_2: "~est", _;
+    subj2_1: "~te", derived;
     subj2_3: _, derived;
-    subordinate_pres_3: "~t", _;
+    subordinate_pres_1: derived, _;
+    subordinate_subj2_1: _, "~ten";
     imperative: _, derived;
     infinitive: "~en";
+    zu_infinitive: "zu~en";
     participle: "~end", _;
     ),
-    // Kassieren: 969 words (protegieren, faschieren, urinieren, mikturieren, miauen, gratulieren). Like Machen, except in 1 cell: participle past.
-    conjugation!("kassieren", 969, "~en", [auxiliary: Haben], like Machen;
+    // Kassieren: 979 words (protegieren, faschieren, urinieren, mikturieren, miauen, gratulieren). Like Machen, except in 3 cells: subordinate_subj2_1 pl, subordinate_subj2_3 pl, participle past.
+    conjugation!("kassieren", 979, "~en", [auxiliary: Haben], like Machen;
+    subordinate_subj2_1: _, derived;
+    subordinate_subj2_3: _, "~ten";
     participle: _, "~t";
     ),
-    // Nudeln: 828 words (nebeln, modern, klettern, pinkeln, steuern, tafeln).
-    conjugation!("nudeln", 828, "~e~n", [auxiliary: Haben];
+    // Nudeln: 491 words (modern, klettern, pinkeln, steuern, stochern, ärgern).
+    conjugation!("nudeln", 491, "~e~n", [auxiliary: Haben];
     stem verb: "~e~te- like machen";
-    stem zu_infinitive: "~e~n- like machen";
-    stem participle_past: "~e~t- like machen";
+    stem participle_past: "~%~t- like machen";
     pres_1: "~~e|~e~e|~e~", "~e~n";
     pres_2: "~e~st", "~e~t";
     pret_1: "~e~te", _;
+    pret_2: "~e~test", _;
     pret_3: _, derived;
     subj1_1: "~e~e|~~e", _;
     subj1_2: "~e~est|~~est", "~e~et|~~et";
-    subj2_1: "~e~te", _;
-    subj2_2: _, "~e~tet";
+    subj2_1: "~e~te", derived;
     subj2_3: _, derived;
-    subordinate_pres_3: "~e~t", _;
+    subordinate_pres_1: "~~e|~%~e|~%~", "~%~n";
+    subordinate_pres_2: "~%~st", "~%~t";
+    subordinate_pres_3: "~%~t", "~%~n";
+    subordinate_pret_1: "~%~te", "~%~ten";
+    subordinate_pret_2: "~%~test", "~%~tet";
+    subordinate_pret_3: "~%~te", "~%~ten";
+    subordinate_subj1_1: "~%~e|~~e", "~%~n";
+    subordinate_subj1_2: "~%~est|~~est", "~%~et|~~et";
+    subordinate_subj1_3: "~%~e|~~e", "~%~n";
+    subordinate_subj2_1: "~%~te", _;
+    subordinate_subj2_2: "~%~test", "~%~tet";
+    subordinate_subj2_3: "~%~te", "~%~ten";
     imperative: "~~e|~e~|~e~e", _;
-    infinitive: "~e~n";
-    participle: "~e~nd", _;
+    infinitive: "~%~n";
+    zu_infinitive: "zu~%~n";
+    participle: "~%~nd", _;
     ),
-    // Richten: 241 words (listen, bitten, rotten, arbeiten, kitten, hasten). Like Machen, except in 8 cells: pres_2 sg, pres_2 pl, pret_1 sg, pret_3 pl, subj2_1 sg, subj2_2 pl, ….
-    conjugation!("richten", 241, "~en", [auxiliary: Haben], like Machen;
-    stem verb: "~ete- like machen";
-    stem participle_past: "~et- like machen";
-    pres_2: "~est", "~et";
-    pret_1: "~ete", _;
-    pret_3: _, derived;
-    subj2_1: "~ete", _;
-    subj2_2: _, "~etet";
-    subj2_3: _, derived;
-    subordinate_pres_3: "~et", _;
+    // Kübeln: 332 words (nebeln, tafeln, fladern, schwänzeln, kräuseln, zittern). Like Nudeln, except in 3 cells: subordinate_subj2_1 pl, subordinate_subj2_3 pl, zu_infinitive.
+    conjugation!("kübeln", 332, "~e~n", like Nudeln;
+    subordinate_subj2_1: _, "~%~ten";
+    subordinate_subj2_3: _, derived;
+    zu_infinitive: derived;
     ),
-    // Öffnen: 29 words (regnen, sein, öffnen, atmen, rechnen, leugnen). Like Machen, except in 6 cells: pres_1 sg, pres_1 pl, subj1_2 pl, subj1_3 sg, infinitive, participle pres.
-    conjugation!("öffnen", 29, "~n", like Machen;
+    // Öffnen: 33 words (regnen, sein, öffnen, atmen, rechnen, leugnen). Like Kassieren, except in 7 cells: subj1_1 sg, subj1_2 sg, subj1_2 pl, subordinate_pres_1 sg, infinitive, zu_infinitive, ….
+    conjugation!("öffnen", 33, "~n", like Kassieren;
     stem sg: "~- like sein";
-    stem zu_infinitive: "~n- like machen";
-    pres_1: "~", "~n";
-    subj1_2: _, "~t";
-    subj1_3: derived, _;
+    stem participle_past: "~t- like machen";
+    subj1_1: "~", _;
+    subj1_2: "~st", "~t";
+    subordinate_pres_1: derived, _;
     infinitive: "~n";
+    zu_infinitive: "zu~n";
     participle: "~nd", _;
     ),
-    // Langmachen: 27 words (wiedergutmachen, schlechtmachen, saubermachen, wettmachen, kaltmachen, mobilmachen).
-    conjugation!("langmachen", 27, "~machen", [auxiliary: Haben];
-    stem verb_pl: "~- like langmachen";
-    stem pl: "~- like langmachen";
-    stem verb_pret_3_sg: "~- like langmachen";
-    stem verb: "~- like langmachen";
-    stem sg: "~- like langmachen";
-    stem lemma: "~mach- like machen";
-    stem subordinate_pret: "~machte- like machen";
-    pres_1: "mache ~", _;
-    pres_2: "machst ~", _;
-    pres_3: _, derived;
-    pret_3: derived, derived;
-    subj1_1: _, derived;
-    subj1_3: derived, derived;
-    subj2_1: "machte ~", _;
-    subj2_2: _, "machtet ~";
-    subj2_3: _, derived;
-    subordinate_pres_1: "~mache", _;
-    subordinate_pres_2: "~machst", _;
-    subordinate_pres_3: "~macht", _;
-    subordinate_subj2_1: "~machte", "~machten";
-    subordinate_subj2_2: "~machtest", "~machtet";
-    subordinate_subj2_3: "~machte", "~machten";
-    imperative: _, derived;
-    zu_infinitive: "~zumachen";
-    participle: _, "~gemacht";
-    ),
-    // Schwingen: 24 words (trinken, finden, springen, singen, binden, wringen). Like Nudeln, except in 16 cells: pres_1 sg, pres_1 pl, pres_2 sg, pret_1 sg, pret_1 pl, pret_2 sg, ….
-    conjugation!("schwingen", 24, "~i~en", like Nudeln;
-    stem pl: "~i~- like machen";
+    // Schwingen: 28 words (trinken, finden, springen, singen, binden, wringen).
+    conjugation!("schwingen", 28, "~i~en";
     stem sg: "~i~- like machen";
-    stem zu_infinitive: "~i~en- like machen";
+    stem pl: "~i~- like machen";
     stem participle_past: "~u~en- like machen";
-    pres_1: "~i~e", "~i~en";
     pres_2: "~i~st", _;
     pret_1: "~a~", "~a~en";
     pret_2: "~a~st", "~a~t";
-    subj1_3: derived, _;
+    subj1_1: "~i~e", _;
+    subj1_2: "~i~est", _;
     subj2_1: "~ä~e", "~ä~en";
     subj2_2: "~ä~est|~ä~st", "~ä~et|~ä~t";
-    subordinate_pres_3: "~i~t", _;
+    subj2_3: _, "~ä~en";
+    subordinate_pres_1: derived, _;
+    subordinate_pret_1: "~%~", "~%~en";
+    subordinate_pret_2: "~%~st", "~%~t";
+    subordinate_pret_3: "~%~", "~%~en";
+    subordinate_subj2_3: _, "~ä~en";
     imperative: _, derived;
     infinitive: "~i~en";
+    zu_infinitive: "zu~i~en";
     participle: "~i~end", _;
     ),
-    // Schreiben: 22 words (schreiben, scheinen, meiden, bleiben, scheiden, treiben).
-    conjugation!("schreiben", 22, "~e~~en";
+    // Steigen: 22 words (schreiben, scheinen, meiden, bleiben, scheiden, treiben).
+    conjugation!("steigen", 22, "~e~~en";
     stem pl: "~e~~- like machen";
-    stem verb: "~~e~- like schreiben";
-    stem sg: "~e~~- like machen";
-    stem zu_infinitive: "~e~~en- like machen";
+    stem verb: "~~e~- like steigen";
+    stem subj2: "~~e~e- like machen";
     stem participle_past: "~~e~en- like machen";
     pres_1: "~e~~e", "~e~~en";
     pres_2: "~e~~st", _;
     pret_1: "~~e~", _;
+    pret_2: "~~e~st", _;
     pret_3: _, derived;
-    subj1_3: derived, _;
-    subj2_1: "~~e~e", _;
-    subj2_2: _, "~~e~et|~~e~t";
-    subj2_3: _, derived;
-    subordinate_pres_3: "~e~~t", _;
-    imperative: _, derived;
-    infinitive: "~e~~en";
-    participle: "~e~~end", _;
+    subj1_1: "~e~~e", _;
+    subj1_2: "~e~~est", _;
+    subj2_1: _, derived;
+    subj2_3: derived, derived;
+    subordinate_pres_1: "~%~~e", "~%~~en";
+    subordinate_pres_2: "~%~~st", "~%~~t";
+    subordinate_pres_3: "~%~~t", "~%~~en";
+    subordinate_subj1_1: "~%~~e", "~%~~en";
+    subordinate_subj1_2: "~%~~est", "~%~~et";
+    subordinate_subj1_3: "~%~~e", "~%~~en";
+    subordinate_subj2_1: derived, _;
+    subordinate_subj2_3: derived, derived;
+    imperative: "~e~~|~e~~e", derived;
+    infinitive: "~%~~en";
+    zu_infinitive: "zu~%~~en";
+    participle: "~%~~end", _;
     ),
-    // Fahren: 20 words (fallen, fangen, laden, fahren, laufen, lassen). Like Nudeln, except in 15 cells: pres_1 sg, pres_1 pl, pret_1 sg, pret_1 pl, pret_2 sg, pret_2 pl, ….
-    conjugation!("fahren", 20, "~a~en", like Nudeln;
+    // Melken: 22 words (scheren, heben, fressen, messen, vergessen, schmelzen).
+    conjugation!("melken", 22, "~e~en";
+    stem verb_pres_3_sg: "~i~- like machen";
+    stem pl: "~e~- like machen";
+    stem participle_past: "~o~en- like machen";
+    pres_1: "~e~e", _;
+    pret_1: "~o~", "~o~en";
+    pret_2: "~o~st", "~o~t";
+    subj1_1: "~e~e", _;
+    subj1_2: "~e~est", _;
+    subj2_1: "~ö~e", "~ö~en";
+    subj2_2: "~ö~est|~ö~st", "~ö~et|~ö~t";
+    subj2_3: _, "~ö~en";
+    subordinate_pres_2: derived, _;
+    subordinate_subj2_3: _, "~ö~en";
+    imperative: "~i~", derived;
+    infinitive: "~e~en";
+    zu_infinitive: "zu~e~en";
+    participle: "~e~end", _;
+    ),
+    // Altmachen: 20 words (wiedergutmachen, saubermachen, wettmachen, kaltmachen, mobilmachen, weismachen).
+    conjugation!("altmachen", 20, "~machen", [auxiliary: Haben];
+    stem sg: "~- like altmachen";
+    stem pl: "~- like altmachen";
+    stem verb: "~- like altmachen";
+    pres_1: _, "machen ~";
+    pres_2: "machst ~", _;
+    pret_1: "machte ~", _;
+    pret_2: "machtest ~", _;
+    pret_3: _, derived;
+    subj1_1: "mache ~", _;
+    subj1_2: "machest ~", _;
+    subj2_1: "machte ~", derived;
+    subj2_3: _, derived;
+    subordinate_pres_1: _, "~machen";
+    subordinate_pres_2: "~machst", "~macht";
+    subordinate_pres_3: "~macht", "~machen";
+    subordinate_pret_1: "~machte", "~machten";
+    subordinate_pret_2: "~machtest", "~machtet";
+    subordinate_pret_3: "~machte", "~machten";
+    subordinate_subj1_1: "~mache", "~machen";
+    subordinate_subj1_2: "~machest", "~machet";
+    subordinate_subj1_3: "~mache", "~machen";
+    subordinate_subj2_1: "~machte", "~machten";
+    subordinate_subj2_2: "~machtest", "~machtet";
+    subordinate_subj2_3: "~machte", _;
+    imperative: _, derived;
+    infinitive: "~machen";
+    zu_infinitive: "~zumachen";
+    participle: "~machend", "~gemacht";
+    ),
+    // Greifen: 20 words (scheissen, pfeifen, gleiten, reissen, reiten, greifen).
+    conjugation!("greifen", 20, "~e~en";
+    stem pl: "~e~- like machen";
+    stem verb: "~~f- like steigen";
+    stem participle_past: "~~fen- like machen";
+    pres_1: "~e~e", "~e~en";
+    pres_2: "~e~st", _;
+    pret_1: "~~f", _;
+    pret_2: "~~fst", _;
+    pret_3: _, derived;
+    subj1_1: "~e~e", _;
+    subj1_2: "~e~est", _;
+    subj2_1: "~~fe", derived;
+    subj2_3: _, derived;
+    subordinate_pres_1: "~%~e", "~%~en";
+    subordinate_pres_2: "~%~st", "~%~t";
+    subordinate_pres_3: "~%~t", "~%~en";
+    subordinate_subj1_1: "~%~e", "~%~en";
+    subordinate_subj1_2: "~%~est", "~%~et";
+    subordinate_subj1_3: "~%~e", "~%~en";
+    subordinate_subj2_3: _, "~~fen";
+    imperative: "~e~|~e~e", derived;
+    infinitive: "~%~en";
+    zu_infinitive: "zu~%~en";
+    participle: "~%~end", _;
+    ),
+    // Fahren: 18 words (fallen, fangen, laden, fahren, laufen, lassen). Like Melken, except in 18 cells: pret_1 sg, pret_1 pl, pret_2 sg, pret_2 pl, subj1_1 sg, subj1_2 sg, ….
+    conjugation!("fahren", 18, "~a~en", like Melken;
+    stem sg: "~a~- like machen";
     stem verb_pres_3_sg: "~ä~- like machen";
     stem pl: "~a~- like machen";
-    stem sg: "~a~- like machen";
-    stem zu_infinitive: "~a~en- like machen";
     stem participle_past: "~a~en- like machen";
-    pres_1: "~a~e", "~a~en";
     pret_1: "~u~", "~u~en";
     pret_2: "~u~st", "~u~t";
-    subj1_3: derived, _;
+    subj1_1: "~a~e", _;
+    subj1_2: "~a~est", _;
     subj2_1: "~ü~e", "~ü~en";
     subj2_2: "~ü~est", "~ü~et|~ü~t";
+    subj2_3: _, "~ü~en";
+    subordinate_pres_1: derived, _;
     subordinate_pres_2: derived, _;
+    subordinate_subj2_3: _, "~ü~en";
     imperative: _, derived;
     infinitive: "~a~en";
+    zu_infinitive: "zu~a~en";
     participle: "~a~end", _;
     ),
-    // Dagegenhalten: 19 words (standhalten, warmhalten, maßhalten, masshalten, aneinanderhalten, beieinanderhalten).
-    conjugation!("dagegenhalten", 19, "~halten", [auxiliary: Haben];
-    stem lemma: "~halte- like richten";
-    stem subordinate_pret: "~hielt- like dagegenhalten";
+    // Geben: 16 words (geben, bergen, nehmen, sprechen, brechen, bersten). Like Melken, except in 11 cells: pret_1 sg, pret_1 pl, pret_2 sg, pret_2 pl, subj2_1 sg, subj2_1 pl, ….
+    conjugation!("geben", 16, "~e~en", like Melken;
+    stem participle_past: "~%~en- like machen";
+    pret_1: "~a~", "~a~en";
+    pret_2: "~a~st", "~a~t";
+    subj2_1: "~ä~e", "~ä~en";
+    subj2_2: "~ä~est|~ä~st", "~ä~et|~ä~t";
+    subj2_3: _, "~ä~en";
+    subordinate_subj2_1: _, "~ä~en";
+    subordinate_subj2_3: _, derived;
+    ),
+    // Fliegen: 12 words (biegen, wiegen, fliehen, fliegen, bieten, riechen). Like Melken, except in 10 cells: pres_2 sg, pres_3 sg, subj1_1 sg, subj1_2 sg, subordinate_pres_1 sg, subordinate_pres_3 sg, ….
+    conjugation!("fliegen", 12, "~ie~en", like Melken;
+    stem sg: "~ie~- like machen";
+    stem pl: "~ie~- like machen";
+    pres_2: "~ie~st", _;
+    pres_3: derived, _;
+    subj1_1: "~ie~e", _;
+    subj1_2: "~ie~est", _;
+    subordinate_pres_1: derived, _;
+    subordinate_pres_3: derived, _;
+    imperative: _, derived;
+    infinitive: "~ie~en";
+    zu_infinitive: "zu~ie~en";
+    participle: "~ie~end", _;
+    ),
+    // Sehen: 11 words (sehen, lesen, stehlen, treten, hellsehen, befehlen). Like Geben, except in 4 cells: subj2_2 sg, subj2_2 pl, subordinate_pres_2 sg, imperative sg.
+    conjugation!("sehen", 11, "~e~en", like Geben;
+    stem verb_pres_3_sg: "~ie~- like machen";
+    stem participle_past: "~e~en- like machen";
+    subj2_2: "~ä~est", "~ä~et";
+    subordinate_pres_2: derived, _;
+    imperative: "~ie~", _;
+    ),
+    // Begeistern: 10 words (begeistern, kalfatern, containern, vergewissern, misgendern, menetekeln). Like Nudeln, except in 2 cells: zu_infinitive, participle past.
+    conjugation!("begeistern", 10, "~e~n", [auxiliary: Haben], like Nudeln;
+    zu_infinitive: derived;
+    participle: _, "~%~t";
+    ),
+    // Gaberln: 10 words (tun, fensterln, thun, äußerln, stierln, amtshandeln). Like Kassieren, except in 7 cells: subj1_1 pl, subj1_3 pl, subordinate_subj1_1 pl, subordinate_subj1_3 pl, infinitive, zu_infinitive, ….
+    conjugation!("gaberln", 10, "~n", like Kassieren;
+    stem participle_past: "~t- like machen";
+    subj1_1: _, "~en";
+    subj1_3: _, "~en";
+    subordinate_subj1_1: _, "~en";
+    subordinate_subj1_3: _, "~en";
+    infinitive: "~n";
+    zu_infinitive: derived;
+    participle: "~nd", _;
+    ),
+    // Schießen: 8 words (fließen, gießen, schließen, schießen, sprießen, nießen). Like Kassieren, except in 18 cells: pres_2 sg, pret_1 sg, pret_1 pl, pret_2 sg, pret_2 pl, subj1_1 sg, ….
+    conjugation!("schießen", 8, "~ießen", like Kassieren;
+    stem sg: "~ieß- like machen";
+    stem pl: "~ieß- like machen";
+    stem participle_past: "~ossen- like machen";
+    pres_2: "~ießt", _;
+    pret_1: "~oss", "~ossen";
+    pret_2: "~ossest|~osst", "~osst";
+    subj1_1: "~ieße", _;
+    subj1_2: "~ießest", _;
+    subj2_1: "~össe", "~össen";
+    subj2_2: "~össest|~össt", "~össet|~össt";
+    subj2_3: _, "~össen";
+    subordinate_pres_1: derived, _;
+    subordinate_subj2_3: _, "~össen";
+    imperative: _, derived;
+    infinitive: "~ießen";
+    zu_infinitive: "zu~ießen";
+    participle: "~ießend", _;
+    ),
+    // Klamüsern: 8 words (klamüsern, befördern, behandeln, verhandeln, entwickeln, erobern). Like Nudeln, except in 1 cell: participle past.
+    conjugation!("klamüsern", 8, "~e~n", [auxiliary: Haben], like Nudeln;
+    participle: _, "~%~t";
+    ),
+    // Warmhalten: 8 words (standhalten, warmhalten, beieinanderhalten, daraufhalten, darunterhalten, davorhalten).
+    conjugation!("warmhalten", 8, "~halten", [auxiliary: Haben];
     pres_1: "halte ~", "halten ~";
     pres_2: "hältst ~", "haltet ~";
     pres_3: "hält ~", _;
@@ -585,202 +680,113 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 67] = [
     pret_2: "hieltest ~|hieltst ~", "hieltet ~";
     subj1_1: "halte ~", _;
     subj1_2: "haltest ~", "haltet ~";
-    subj2_1: "hielte ~", "hielten ~";
+    subj2_1: "hielte ~", _;
     subj2_2: "hieltest ~", "hieltet ~";
-    subordinate_pres_1: "~halte", _;
-    subordinate_pres_2: "~hältst", _;
-    subordinate_pres_3: "~hält", _;
+    subordinate_pres_1: "~halte", "~halten";
+    subordinate_pres_2: "~hältst", "~haltet";
+    subordinate_pres_3: "~hält", "~halten";
+    subordinate_pret_1: "~hielt", "~hielten";
+    subordinate_pret_2: "~hieltest|~hieltst", "~hieltet";
+    subordinate_pret_3: "~hielt", "~hielten";
+    subordinate_subj1_1: "~halte", "~halten";
+    subordinate_subj1_2: "~haltest", "~haltet";
+    subordinate_subj1_3: "~halte", "~halten";
     subordinate_subj2_1: "~hielte", "~hielten";
     subordinate_subj2_2: "~hieltest", "~hieltet";
-    subordinate_subj2_3: "~hielte", "~hielten";
-    imperative: "halt ~", _;
+    subordinate_subj2_3: "~hielte", _;
+    imperative: "halt ~|halte ~", _;
+    infinitive: "~halten";
     zu_infinitive: "~zuhalten";
-    participle: _, "~gehalten";
+    participle: "~haltend", "~gehalten";
     ),
-    // Begeistern: 18 words (begeistern, kalfatern, containern, vergewissern, misgendern, menetekeln). Like Nudeln, except in 1 cell: participle past.
-    conjugation!("begeistern", 18, "~e~n", [auxiliary: Haben], like Nudeln;
-    participle: _, "~e~t";
+    // Schmeißen: 8 words (scheißen, beißen, schleißen, reißen, schmeißen, spleißen).
+    conjugation!("schmeißen", 8, "~e~ßen", [auxiliary: Haben];
+    stem pl: "~e~ß- like machen";
+    stem verb: "~~ss- like schmeißen";
+    stem participle_past: "~~ssen- like machen";
+    pres_1: "~e~ße", "~e~ßen";
+    pres_2: "~e~ßt", _;
+    pret_1: "~~ss", _;
+    pret_2: "~~ssest|~~sst", _;
+    pret_3: _, derived;
+    subj1_1: "~e~ße", _;
+    subj1_2: "~e~ßest", _;
+    subj2_1: "~~sse", derived;
+    subj2_3: _, derived;
+    subordinate_pres_1: "~%~ße", "~%~ßen";
+    subordinate_pres_2: "~%~ßt", "~%~ßt";
+    subordinate_pres_3: "~%~ßt", "~%~ßen";
+    subordinate_subj1_1: "~%~ße", "~%~ßen";
+    subordinate_subj1_2: "~%~ßest", "~%~ßet";
+    subordinate_subj1_3: "~%~ße", "~%~ßen";
+    subordinate_subj2_3: _, "~~ssen";
+    imperative: "~e~ß|~e~ße", derived;
+    infinitive: "~%~ßen";
+    zu_infinitive: "zu~%~ßen";
+    participle: "~%~ßend", _;
     ),
-    // Bereiten: 14 words (begleiten, ballasten, bereiten, entgelten, obwalten, promoten). Like Richten, except in 1 cell: participle past.
-    conjugation!("bereiten", 14, "~en", [auxiliary: Haben], like Richten;
-    participle: _, "~et";
-    ),
-    // Ergeben: 13 words (geben, nehmen, vergessen, ergeben, vergeben, umgeben). Like Schwingen, except in 10 cells: pres_1 sg, pres_1 pl, subj1_1 sg, subj1_2 sg, subordinate_pres_2 sg, imperative sg, ….
-    conjugation!("ergeben", 13, "~e~en", [auxiliary: Haben], like Schwingen;
-    stem verb_pres_3_sg: "~i~- like machen";
-    stem pl: "~e~- like machen";
-    stem zu_infinitive: "~e~en- like machen";
-    pres_1: "~e~e", "~e~en";
-    subj1_1: "~e~e", _;
-    subj1_2: "~e~est", _;
+    // Rathen: 8 words (braten, halten, blasen, schlafen, raten, rathen). Like Fahren, except in 9 cells: pres_2 pl, pret_1 sg, pret_2 sg, pret_3 pl, subj2_1 sg, subj2_1 pl, ….
+    conjugation!("rathen", 8, "~a~en", [auxiliary: Haben], like Fahren;
+    stem verb_pres_3_sg: "~ä~- like halten";
+    stem verb: "~ie~e- like machen";
+    pres_2: _, "~a~et";
+    pret_1: "~ie~", _;
+    pret_2: "~ie~est|~ie~st", _;
+    pret_3: _, derived;
+    subj2_1: "~ie~e", derived;
+    subj2_3: _, derived;
     subordinate_pres_2: derived, _;
-    imperative: "~i~", derived;
-    infinitive: "~e~en";
-    participle: "~e~end", "~e~en";
+    subordinate_subj2_3: _, "~ie~en";
     ),
-    // Drangehen: 12 words (spazierengehen, vorübergehen, sichergehen, drangehen, fremdgehen, verlorengehen).
-    conjugation!("drangehen", 12, "~gehen", [auxiliary: Sein];
-    stem lemma: "~geh- like machen";
-    stem subordinate_pret: "~ging- like schwingen";
+    // Bieten: 7 words (schliessen, giessen, fliessen, schiessen, niessen, liessen). Like Fliegen, except in 3 cells: pres_2 sg, pret_2 sg, subj2_2 sg.
+    conjugation!("bieten", 7, "~ie~en", like Fliegen;
+    pres_2: "~ie~t", _;
+    pret_2: "~o~est|~o~t", _;
+    subj2_2: "~ö~est|~ö~t", _;
+    ),
+    // Werfen: 7 words (helfen, werden, werfen, sterben, werben, zuteilwerden). Like Greifen, except in 13 cells: pret_1 sg, pret_1 pl, pret_2 sg, pret_2 pl, subj2_1 sg, subj2_1 pl, ….
+    conjugation!("werfen", 7, "~e~en", like Greifen;
+    stem verb_pres_3_sg: "~i~- like machen";
+    stem participle_past: "~o~en- like machen";
+    pret_1: "~a~", "~a~en";
+    pret_2: "~a~st", "~a~t";
+    subj2_1: "~ü~e", "~ü~en";
+    subj2_2: "~ü~est|~ü~st", "~ü~et|~ü~t";
+    subj2_3: _, "~ü~en";
+    subordinate_pres_2: derived, _;
+    subordinate_subj2_1: _, "~ü~en";
+    subordinate_subj2_3: _, derived;
+    imperative: "~i~", _;
+    ),
+    // Vonstattengehen: 6 words (spazierengehen, verlorengehen, vonstattengehen, rundgehen, hindurchgehen, bankrottgehen).
+    conjugation!("vonstattengehen", 6, "~gehen", [auxiliary: Sein];
     pres_1: "gehe ~", "gehen ~";
     pres_2: "gehst ~", "geht ~";
     pret_1: "ging ~", "gingen ~";
     pret_2: "gingst ~", "gingt ~";
     subj1_1: "gehe ~", _;
     subj1_2: "gehest ~", "gehet ~";
-    subj2_1: "ginge ~", "gingen ~";
+    subj2_1: "ginge ~", _;
     subj2_2: "gingest ~|gingst ~", "ginget ~|gingt ~";
-    subordinate_pres_1: "~gehe", _;
-    subordinate_pres_2: "~gehst", _;
-    subordinate_pres_3: "~geht", _;
+    subordinate_pres_1: "~gehe", "~gehen";
+    subordinate_pres_2: "~gehst", "~geht";
+    subordinate_pres_3: "~geht", "~gehen";
+    subordinate_pret_1: "~ging", "~gingen";
+    subordinate_pret_2: "~gingst", "~gingt";
+    subordinate_pret_3: "~ging", "~gingen";
+    subordinate_subj1_1: "~gehe", "~gehen";
+    subordinate_subj1_2: "~gehest", "~gehet";
+    subordinate_subj1_3: "~gehe", "~gehen";
     subordinate_subj2_1: "~ginge", "~gingen";
     subordinate_subj2_2: "~gingest|~gingst", "~ginget|~gingt";
-    subordinate_subj2_3: "~ginge", "~gingen";
-    imperative: "geh ~", _;
+    subordinate_subj2_3: "~ginge", _;
+    imperative: "geh ~|gehe ~", _;
+    infinitive: "~gehen";
     zu_infinitive: "~zugehen";
-    participle: _, "~gegangen";
+    participle: "~gehend", "~gegangen";
     ),
-    // Werfen: 12 words (helfen, werden, fressen, werfen, sterben, messen). Like Ergeben, except in 4 cells: subj2_1 sg, subj2_1 pl, subj2_2 sg, subj2_2 pl.
-    conjugation!("werfen", 12, "~e~en", like Ergeben;
-    stem participle_past: "~o~en- like machen";
-    subj2_1: "~ü~e", "~ü~en";
-    subj2_2: "~ü~est|~ü~st", "~ü~et|~ü~t";
-    ),
-    // Fliegen: 11 words (biegen, wiegen, fliehen, fliegen, riechen, frieren). Like Nudeln, except in 16 cells: pres_1 sg, pres_1 pl, pres_2 sg, pret_1 sg, pret_1 pl, pret_2 sg, ….
-    conjugation!("fliegen", 11, "~ie~en", like Nudeln;
-    stem pl: "~ie~- like machen";
-    stem sg: "~ie~- like machen";
-    stem zu_infinitive: "~ie~en- like machen";
-    stem participle_past: "~o~en- like machen";
-    pres_1: "~ie~e", "~ie~en";
-    pres_2: "~ie~st", _;
-    pret_1: "~o~", "~o~en";
-    pret_2: "~o~st", "~o~t";
-    subj1_3: derived, _;
-    subj2_1: "~ö~e", "~ö~en";
-    subj2_2: "~ö~est|~ö~st", "~ö~et|~ö~t";
-    subordinate_pres_3: "~ie~t", _;
-    imperative: _, derived;
-    infinitive: "~ie~en";
-    participle: "~ie~end", _;
-    ),
-    // Wahrnehmen: 11 words (teilnehmen, wahrnehmen, vorwegnehmen, vorliebnehmen, wundernehmen, überhandnehmen).
-    conjugation!("wahrnehmen", 11, "~nehmen", [auxiliary: Haben];
-    stem lemma: "~nehm- like machen";
-    stem subordinate_pret: "~nahm- like schwingen";
-    pres_1: "nehme ~", "nehmen ~";
-    pres_2: "nimmst ~", "nehmt ~";
-    pres_3: "nimmt ~", _;
-    pret_1: "nahm ~", "nahmen ~";
-    pret_2: "nahmst ~", "nahmt ~";
-    subj1_1: "nehme ~", _;
-    subj1_2: "nehmest ~", "nehmet ~";
-    subj2_1: "nähme ~", "nähmen ~";
-    subj2_2: "nähmest ~", "nähmet ~";
-    subordinate_pres_1: "~nehme", _;
-    subordinate_pres_2: "~nimmst", _;
-    subordinate_pres_3: "~nimmt", _;
-    subordinate_subj2_1: "~nähme", "~nähmen";
-    subordinate_subj2_2: "~nähmest", "~nähmet";
-    subordinate_subj2_3: "~nähme", "~nähmen";
-    imperative: "nimm ~", _;
-    zu_infinitive: "~zunehmen";
-    participle: _, "~genommen";
-    ),
-    // Greifen: 10 words (pfeifen, greifen, kneifen, weichen, schleichen, schleifen). Like Ergeben, except in 9 cells: pres_2 sg, pres_3 sg, pret_1 sg, pret_3 pl, subj1_3 sg, subj2_1 sg, ….
-    conjugation!("greifen", 10, "~e~en", like Ergeben;
-    stem verb: "~~f- like schreiben";
-    stem sg: "~e~- like machen";
-    stem participle_past: "~~fen- like machen";
-    pres_2: "~e~st", _;
-    pres_3: derived, _;
-    pret_1: "~~f", _;
-    pret_3: _, derived;
-    subj1_3: derived, _;
-    subj2_1: "~~fe", _;
-    subj2_2: _, "~~fet|~~ft";
-    subj2_3: _, derived;
-    subordinate_pres_3: "~e~t", _;
-    ),
-    // Sehen: 10 words (sehen, stehlen, treten, hellsehen, befehlen, empfehlen). Like Ergeben, except in 4 cells: subj2_2 sg, subj2_2 pl, subordinate_pres_2 sg, imperative sg.
-    conjugation!("sehen", 10, "~e~en", like Ergeben;
-    stem verb_pres_3_sg: "~ie~- like machen";
-    stem participle_past: "~e~en- like machen";
-    subj2_2: "~ä~est", "~ä~et";
-    subordinate_pres_2: derived, _;
-    imperative: "~ie~", _;
-    ),
-    // Liegenlassen: 9 words (liegenlassen, stehenlassen, alleinlassen, fallenlassen, seinlassen, bleibenlassen).
-    conjugation!("liegenlassen", 9, "~lassen", [auxiliary: Haben];
-    stem lemma: "~lass- like machen";
-    stem subordinate_pret: "~ließ- like hängenlassen";
-    pres_1: "lasse ~", "lassen ~";
-    pres_2: "lässt ~", "lasst ~";
-    pres_3: "lässt ~", _;
-    pret_1: "ließ ~", "ließen ~";
-    pret_2: "ließest ~", "ließt ~";
-    subj1_1: "lasse ~", _;
-    subj1_2: "lassest ~", "lasset ~";
-    subj2_1: "ließe ~", "ließen ~";
-    subj2_2: "ließest ~", "ließet ~";
-    subordinate_pres_1: "~lasse", _;
-    subordinate_pres_2: "~lässt", _;
-    subordinate_pres_3: "~lässt", _;
-    subordinate_subj2_1: "~ließe", "~ließen";
-    subordinate_subj2_2: "~ließest", "~ließet";
-    subordinate_subj2_3: "~ließe", "~ließen";
-    imperative: "lass ~", _;
-    zu_infinitive: "~zulassen";
-    participle: _, "~lassen";
-    ),
-    // Schmeißen: 8 words (scheißen, beißen, schleißen, reißen, schmeißen, spleißen). Like Nudeln, except in 13 cells: pres_1 sg, pres_1 pl, pres_2 sg, pret_1 sg, pret_3 pl, subj1_3 sg, ….
-    conjugation!("schmeißen", 8, "~e~ßen", [auxiliary: Haben], like Nudeln;
-    stem pl: "~e~ß- like machen";
-    stem verb: "~~ss- like schmeißen";
-    stem sg: "~e~ß- like machen";
-    stem zu_infinitive: "~e~ßen- like machen";
-    stem participle_past: "~~ssen- like machen";
-    pres_1: "~e~ße", "~e~ßen";
-    pres_2: "~e~ßt", _;
-    pret_1: "~~ss", _;
-    pret_3: _, derived;
-    subj1_3: derived, _;
-    subj2_1: "~~sse", _;
-    subj2_2: _, "~~sset|~~sst";
-    subj2_3: _, derived;
-    subordinate_pres_3: "~e~ßt", _;
-    imperative: _, derived;
-    infinitive: "~e~ßen";
-    participle: "~e~ßend", _;
-    ),
-    // Giessen: 8 words (schliessen, giessen, fliessen, bieten, schiessen, niessen). Like Fliegen, except in 3 cells: pres_2 sg, pret_2 sg, subj2_2 sg.
-    conjugation!("giessen", 8, "~ie~en", like Fliegen;
-    pres_2: "~ie~t", _;
-    pret_2: "~o~est|~o~t", _;
-    subj2_2: "~ö~est|~ö~t", _;
-    ),
-    // Schießen: 8 words (fließen, gießen, schließen, schießen, sprießen, nießen). Like Machen, except in 16 cells: pres_1 sg, pres_1 pl, pres_2 sg, pret_1 sg, pret_1 pl, pret_2 sg, ….
-    conjugation!("schießen", 8, "~ießen", like Machen;
-    stem pl: "~ieß- like machen";
-    stem sg: "~ieß- like machen";
-    stem zu_infinitive: "~ießen- like machen";
-    stem participle_past: "~ossen- like machen";
-    pres_1: "~ieße", "~ießen";
-    pres_2: "~ießt", _;
-    pret_1: "~oss", "~ossen";
-    pret_2: "~ossest|~osst", "~osst";
-    subj1_3: derived, _;
-    subj2_1: "~össe", "~össen";
-    subj2_2: "~össest|~össt", "~össet|~össt";
-    subordinate_pres_3: "~ießt", _;
-    imperative: _, derived;
-    infinitive: "~ießen";
-    participle: "~ießend", _;
-    ),
-    // Wehtun: 8 words (wehtun, leidtun, heimlichtun, schwertun, nottun, wichtigtun).
-    conjugation!("wehtun", 8, "~tun", [auxiliary: Haben];
-    stem lemma: "~tu- like wehtun";
-    stem subordinate_pret: "~tat- like dagegenhalten";
+    // Wehtun: 6 words (wehtun, leidtun, heimlichtun, schwertun, nottun, genugtun).
+    conjugation!("wehtun", 6, "~tun", [auxiliary: Haben];
     pres_1: "tue ~", "tun ~";
     pres_2: "tust ~", "tut ~";
     pret_1: "tat ~", "taten ~";
@@ -790,339 +796,370 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 67] = [
     subj1_3: _, "tuen ~";
     subj2_1: "täte ~", "täten ~";
     subj2_2: "tätest ~", "tätet ~";
-    subordinate_pres_1: "~tue", _;
-    subordinate_pres_2: "~tust", _;
-    subordinate_pres_3: "~tut", _;
+    subj2_3: _, "täten ~";
+    subordinate_pres_1: "~tue", "~tun";
+    subordinate_pres_2: "~tust", "~tut";
+    subordinate_pres_3: "~tut", "~tun";
+    subordinate_pret_1: "~tat", "~taten";
+    subordinate_pret_2: "~tatest|~tatst", "~tatet";
+    subordinate_pret_3: "~tat", "~taten";
+    subordinate_subj1_1: "~tue", "~tuen";
+    subordinate_subj1_2: "~tuest", "~tuet";
+    subordinate_subj1_3: "~tue", "~tuen";
     subordinate_subj2_1: "~täte", "~täten";
     subordinate_subj2_2: "~tätest", "~tätet";
-    subordinate_subj2_3: "~täte", "~täten";
-    imperative: "tu ~", _;
+    subordinate_subj2_3: "~täte", _;
+    imperative: "tu ~|tue ~", _;
+    infinitive: "~tun";
     zu_infinitive: "~zutun";
-    participle: _, "~getan";
+    participle: "~tuend", "~getan";
     ),
-    // Halten: 8 words (braten, halten, blasen, schlafen, raten, rathen). Like Fahren, except in 7 cells: pres_2 pl, pret_1 sg, pret_3 pl, subj2_1 sg, subj2_2 pl, subj2_3 pl, ….
-    conjugation!("halten", 8, "~a~en", [auxiliary: Haben], like Fahren;
-    stem verb_pres_3_sg: "~ä~- like halten";
-    stem verb: "~ie~- like halten";
-    pres_2: _, "~a~et";
-    pret_1: "~ie~", _;
-    pret_3: _, derived;
-    subj2_1: "~ie~e", _;
-    subj2_2: _, "~ie~et";
-    subj2_3: _, derived;
-    subordinate_pres_2: derived, _;
+    // Wahrnehmen: 6 words (wahrnehmen, vorwegnehmen, vorliebnehmen, wundernehmen, überhandnehmen, malnehmen).
+    conjugation!("wahrnehmen", 6, "~nehmen", [auxiliary: Haben];
+    pres_1: "nehme ~", "nehmen ~";
+    pres_2: "nimmst ~", "nehmt ~";
+    pres_3: "nimmt ~", _;
+    pret_1: "nahm ~", "nahmen ~";
+    pret_2: "nahmst ~", "nahmt ~";
+    subj1_1: "nehme ~", _;
+    subj1_2: "nehmest ~", "nehmet ~";
+    subj2_1: "nähme ~", "nähmen ~";
+    subj2_2: "nähmest ~", "nähmet ~";
+    subj2_3: _, "nähmen ~";
+    subordinate_pres_1: "~nehme", "~nehmen";
+    subordinate_pres_2: "~nimmst", "~nehmt";
+    subordinate_pres_3: "~nimmt", "~nehmen";
+    subordinate_pret_1: "~nahm", "~nahmen";
+    subordinate_pret_2: "~nahmst", "~nahmt";
+    subordinate_pret_3: "~nahm", "~nahmen";
+    subordinate_subj1_1: "~nehme", "~nehmen";
+    subordinate_subj1_2: "~nehmest", "~nehmet";
+    subordinate_subj1_3: "~nehme", "~nehmen";
+    subordinate_subj2_1: "~nähme", "~nähmen";
+    subordinate_subj2_2: "~nähmest", "~nähmet";
+    subordinate_subj2_3: "~nähme", _;
+    imperative: "nimm ~", _;
+    infinitive: "~nehmen";
+    zu_infinitive: "~zunehmen";
+    participle: "~nehmend", "~genommen";
     ),
-    // Schwimmen: 7 words (schwimmen, spinnen, sinnen, rinnen, brinnen, ginnen). Like Schwingen, except in 4 cells: subj2_1 sg, subj2_1 pl, subj2_2 sg, subj2_2 pl.
-    conjugation!("schwimmen", 7, "~i~en", like Schwingen;
+    // Spinnen: 6 words (schwimmen, spinnen, sinnen, rinnen, brinnen, winnen). Like Schwingen, except in 7 cells: subj2_1 sg, subj2_1 pl, subj2_2 sg, subj2_2 pl, subj2_3 pl, subordinate_subj2_1 pl, ….
+    conjugation!("spinnen", 6, "~i~en", like Schwingen;
     stem participle_past: "~o~en- like machen";
     subj2_1: "~ä~e|~ö~e", "~ä~en|~ö~en";
     subj2_2: "~ä~est|~ä~st|~ö~est|~ö~st", "~ä~et|~ä~t|~ö~et|~ö~t";
+    subj2_3: _, "~ä~en|~ö~en";
+    subordinate_subj2_1: _, "~ä~en|~ö~en";
+    subordinate_subj2_3: _, derived;
     ),
-    // Gegenüberstellen: 7 words (zufriedenstellen, wiederherstellen, sicherstellen, gegenüberstellen, bloßstellen, besserstellen).
-    conjugation!("gegenüberstellen", 7, "~stellen", [auxiliary: Haben];
-    stem verb_pl: "~- like gegenüberstellen";
-    stem pl: "~- like gegenüberstellen";
-    stem verb_pret_3_sg: "~- like gegenüberstellen";
-    stem verb: "~- like gegenüberstellen";
-    stem sg: "~- like gegenüberstellen";
-    stem lemma: "~stell- like machen";
-    stem subordinate_pret: "~stellte- like machen";
-    pres_1: "stelle ~", _;
-    pres_2: "stellst ~", _;
-    pres_3: _, derived;
-    pret_3: derived, derived;
-    subj1_1: _, derived;
-    subj1_3: derived, derived;
-    subj2_1: "stellte ~", _;
-    subj2_2: _, "stelltet ~";
+    // Bestehen: 6 words (stehen, wiederauferstehen, verstehen, erstehen, gestehen, bestehen). Like Machen, except in 25 cells: pres_1 sg, pres_2 sg, pret_1 sg, pret_1 pl, pret_2 sg, pret_2 pl, ….
+    conjugation!("bestehen", 6, "~ehen", like Machen;
+    stem pl: "~eh- like machen";
+    pres_1: "~ehe", _;
+    pres_2: "~ehst", _;
+    pret_1: "~and", "~anden";
+    pret_2: "~andest", "~andet";
+    subj1_1: "~ehe", _;
+    subj1_2: "~ehest", _;
+    subj2_1: "~ände", "~änden";
+    subj2_2: "~ändest", "~ändet";
+    subj2_3: _, "~änden";
+    subordinate_pret_2: "~andest|~andst", _;
+    subordinate_subj2_1: "~ände|~ünde", "~änden|~ünden";
+    subordinate_subj2_2: "~ändest|~ündest", "~ändet|~ündet";
+    subordinate_subj2_3: "~ände|~ünde", _;
+    imperative: "~eh", derived;
+    infinitive: "~ehen";
+    zu_infinitive: "zu~ehen";
+    participle: "~ehend", "~anden";
+    ),
+    // Weisen: 5 words (heißen, weisen, preisen, zwangseinweisen, überweisen). Like Steigen, except in 10 cells: pres_2 sg, pret_2 sg, pret_3 pl, subj2_1 pl, subj2_3 pl, subordinate_pres_2 sg, ….
+    conjugation!("weisen", 5, "~e~~en", [auxiliary: Haben], like Steigen;
+    stem verb: "~~e~- like schmeißen";
+    pres_2: "~e~~t", _;
+    pret_2: "~~e~est|~~e~t", _;
+    pret_3: _, derived;
+    subj2_1: _, derived;
     subj2_3: _, derived;
-    subordinate_pres_1: "~stelle", _;
-    subordinate_pres_2: "~stellst", _;
-    subordinate_pres_3: "~stellt", _;
-    subordinate_subj2_1: "~stellte", "~stellten";
-    subordinate_subj2_2: "~stelltest", "~stelltet";
-    subordinate_subj2_3: "~stellte", "~stellten";
+    subordinate_pres_2: "~%~~t", _;
+    subordinate_subj2_1: _, derived;
+    subordinate_subj2_2: derived, derived;
+    subordinate_subj2_3: _, "~~e~en";
+    ),
+    // Seinlassen: 5 words (alleinlassen, fallenlassen, seinlassen, bleibenlassen, hängenlassen).
+    conjugation!("seinlassen", 5, "~lassen", [auxiliary: Haben];
+    pres_1: "lasse ~", "lassen ~";
+    pres_2: "lässt ~", "lasst ~";
+    pres_3: "lässt ~", _;
+    pret_1: "ließ ~", "ließen ~";
+    pret_2: "ließest ~", "ließt ~";
+    subj1_1: "lasse ~", _;
+    subj1_2: "lassest ~", "lasset ~";
+    subj2_1: "ließe ~", _;
+    subj2_2: "ließest ~", "ließet ~";
+    subordinate_pres_1: "~lasse", "~lassen";
+    subordinate_pres_2: "~lässt", "~lasst";
+    subordinate_pres_3: "~lässt", "~lassen";
+    subordinate_pret_1: "~ließ", "~ließen";
+    subordinate_pret_2: "~ließest", "~ließt";
+    subordinate_pret_3: "~ließ", "~ließen";
+    subordinate_subj1_1: "~lasse", "~lassen";
+    subordinate_subj1_2: "~lassest", "~lasset";
+    subordinate_subj1_3: "~lasse", "~lassen";
+    subordinate_subj2_1: "~ließe", "~ließen";
+    subordinate_subj2_2: "~ließest", "~ließet";
+    subordinate_subj2_3: "~ließe", _;
+    imperative: "lass ~", _;
+    infinitive: "~lassen";
+    zu_infinitive: "~zulassen";
+    participle: "~lassend", "~lassen";
+    ),
+    // Beziehen: 5 words (ziehen, blankziehen, erziehen, vollziehen, beziehen). Like Machen, except in 14 cells: pres_2 sg, pret_1 sg, pret_2 sg, pret_3 pl, subj1_1 sg, subj1_2 sg, ….
+    conjugation!("beziehen", 5, "~iehen", [auxiliary: Haben], like Machen;
+    stem sg: "~ieh- like machen";
+    stem pl: "~ieh- like machen";
+    stem verb: "~- like ziehen";
+    pres_2: "~iehst", _;
+    pret_1: "~og", _;
+    pret_2: "~ogst", _;
+    pret_3: _, derived;
+    subj1_1: "~iehe", _;
+    subj1_2: "~iehest", _;
+    subj2_1: "~öge", _;
+    subordinate_pres_1: derived, _;
+    subordinate_subj2_1: _, "~ögen";
     imperative: _, derived;
-    zu_infinitive: "~zustellen";
-    participle: _, "~gestellt";
+    infinitive: "~iehen";
+    zu_infinitive: "zu~iehen";
+    participle: "~iehend", "~ogen";
     ),
-    // Drankommen: 7 words (drankommen, zupasskommen, abhandenkommen, zugutekommen, hierherkommen, dahinterkommen).
-    conjugation!("drankommen", 7, "~kommen", [auxiliary: Sein];
-    stem lemma: "~komm- like machen";
-    stem subordinate_pret: "~kam- like schwingen";
-    pres_1: "komme ~", "kommen ~";
-    pres_2: "kommst ~", "kommt ~";
-    pret_1: "kam ~", "kamen ~";
-    pret_2: "kamst ~", "kamt ~";
-    subj1_1: "komme ~", _;
-    subj1_2: "kommest ~", "kommet ~";
-    subj2_1: "käme ~", "kämen ~";
-    subj2_2: "kämest ~|kämst ~", "kämet ~|kämt ~";
-    subordinate_pres_1: "~komme", _;
-    subordinate_pres_2: "~kommst", _;
-    subordinate_pres_3: "~kommt", _;
-    subordinate_subj2_1: "~käme", "~kämen";
-    subordinate_subj2_2: "~kämest|~kämst", "~kämet|~kämt";
-    subordinate_subj2_3: "~käme", "~kämen";
-    imperative: "komm ~|komme ~", _;
-    zu_infinitive: "~zukommen";
-    participle: _, "~gekommen";
-    ),
-    // Einstellen: 7 words (wechselwirken, lobsagen, vierteilen, machinieren, mausrutschen, einstellen). Like Nudeln, except in 15 cells: pres_1 sg, pres_1 pl, pres_2 sg, pret_1 sg, pret_3 pl, subj1_3 sg, ….
-    conjugation!("einstellen", 7, "~~en", like Nudeln;
+    // Vierteilen: 5 words (wechselwirken, lobsagen, vierteilen, machinieren, mausrutschen). Like Fliegen, except in 17 cells: pres_2 sg, pret_1 sg, pret_2 sg, pret_3 pl, subj1_1 sg, subj1_2 sg, ….
+    conjugation!("vierteilen", 5, "~~en", like Fliegen;
+    stem sg: "~~- like machen";
     stem pl: "~~- like machen";
     stem verb: "~~te- like machen";
-    stem sg: "~~- like machen";
-    pres_1: "~~e", "~~en";
     pres_2: "~~st", _;
     pret_1: "~~te", _;
+    pret_2: "~~test", _;
     pret_3: _, derived;
-    subj1_3: derived, _;
-    subj2_1: "~~te", _;
-    subj2_2: _, "~~tet";
+    subj1_1: "~~e", _;
+    subj1_2: "~~est", _;
+    subj2_1: "~~te", derived;
     subj2_3: _, derived;
-    subordinate_pres_3: "~~t", _;
+    subordinate_pres_1: derived, _;
+    subordinate_subj2_1: _, "~~ten";
+    subordinate_subj2_3: _, derived;
     imperative: _, derived;
     infinitive: "~~en";
     zu_infinitive: derived;
     participle: "~~end", "~ge~t";
     ),
-    // Gaberln: 7 words (tun, fensterln, thun, äußerln, stierln, flankerln). Like Machen, except in 6 cells: pres_3 pl, subordinate_subj1_1 pl, subordinate_subj1_3 pl, infinitive, zu_infinitive, participle pres.
-    conjugation!("gaberln", 7, "~n", [auxiliary: Haben], like Machen;
-    stem verb_pl: "~- like gaberln";
-    pres_3: _, derived;
-    subordinate_subj1_1: _, "~en";
-    subordinate_subj1_3: _, "~en";
-    infinitive: "~n";
-    zu_infinitive: derived;
-    participle: "~nd", _;
-    ),
-    // Sprechen: 7 words (bergen, sprechen, brechen, bersten, gelten, schelten). Like Ergeben.
-    conjugation!("sprechen", 7, "~e~en", like Ergeben;
-    stem participle_past: "~o~en- like machen";
-    ),
-    // Beissen: 6 words (scheissen, reissen, beissen, schmeissen, fleissen, leissen). Like Greifen, except in 6 cells: pres_2 sg, pret_1 sg, pret_3 pl, subj2_1 sg, subj2_2 pl, subj2_3 pl.
-    conjugation!("beissen", 6, "~e~en", like Greifen;
-    stem verb: "~~- like schmeißen";
-    stem participle_past: "~~en- like machen";
-    pres_2: "~e~t", _;
-    pret_1: "~~", _;
-    pret_3: _, derived;
-    subj2_1: "~~e", _;
-    subj2_2: _, "~~et|~~t";
-    subj2_3: _, derived;
-    ),
-    // Bestehenbleiben: 6 words (sitzenbleiben, liegenbleiben, stehenbleiben, steckenbleiben, hierbleiben, bestehenbleiben).
-    conjugation!("bestehenbleiben", 6, "~bleiben", [auxiliary: Sein];
-    stem lemma: "~bleib- like machen";
-    stem subordinate_pret: "~blieb- like schwingen";
-    pres_1: "bleibe ~", "bleiben ~";
-    pres_2: "bleibst ~", "bleibt ~";
-    pret_1: "blie% ~", "blieben ~";
-    pret_2: "bliebst ~", "bliebt ~";
-    subj1_1: "bleibe ~", _;
-    subj1_2: "bleibest ~", "bleibet ~";
-    subj2_1: "bliebe ~", "blieben ~";
-    subj2_2: "bliebest ~", "bliebet ~";
-    subordinate_pres_1: "~bleibe", _;
-    subordinate_pres_2: "~bleibst", _;
-    subordinate_pres_3: "~bleibt", _;
-    subordinate_subj2_1: "~bliebe", "~blieben";
-    subordinate_subj2_2: "~bliebest", "~bliebet";
-    subordinate_subj2_3: "~bliebe", "~blieben";
-    imperative: "blei% ~", _;
-    zu_infinitive: "~zubleiben";
-    participle: _, "~geblieben";
-    ),
-    // Achthaben: 6 words (liebhaben, teilhaben, gernhaben, satthaben, achthaben, theilhaben).
-    conjugation!("achthaben", 6, "~haben", [auxiliary: Haben];
-    stem lemma: "~hab- like machen";
-    stem subordinate_pret: "~hatte- like machen";
-    pres_1: "habe ~", "haben ~";
-    pres_2: "hast ~", "habt ~";
-    pres_3: "hat ~", _;
-    pret_1: "hatte ~", "hatten ~";
-    pret_2: "hattest ~", "hattet ~";
-    subj1_1: "habe ~", _;
-    subj1_2: "habest ~", "habet ~";
-    subj2_1: "hätte ~", "hätten ~";
-    subj2_2: "hättest ~", "hättet ~";
-    subordinate_pres_1: "~habe", _;
-    subordinate_pres_2: "~hast", _;
-    subordinate_pres_3: "~hat", _;
-    subordinate_subj2_1: "~hätte", "~hätten";
-    subordinate_subj2_2: "~hättest", "~hättet";
-    subordinate_subj2_3: "~hätte", "~hätten";
-    imperative: "hab ~", _;
-    zu_infinitive: "~zuhaben";
-    participle: _, "~gehabt";
-    ),
-    // Melken: 6 words (dreschen, melken, schwellen, quellen, kahlscheren, leschen). Like Werfen, except in 8 cells: pret_1 sg, pret_1 pl, pret_2 sg, pret_2 pl, subj2_1 sg, subj2_1 pl, ….
-    conjugation!("melken", 6, "~e~en", like Werfen;
-    pret_1: "~o~", "~o~en";
-    pret_2: "~o~st", "~o~t";
-    subj2_1: "~ö~e", "~ö~en";
-    subj2_2: "~ö~est|~ö~st", "~ö~et|~ö~t";
-    ),
-    // Ziehen: 6 words (ziehen, großziehen, blankziehen, erziehen, vollziehen, beziehen). Like Machen, except in 13 cells: pres_1 sg, pres_1 pl, pres_2 sg, pret_1 sg, pret_3 pl, subj1_3 sg, ….
-    conjugation!("ziehen", 6, "~iehen", [auxiliary: Haben], like Machen;
-    stem pl: "~ieh- like machen";
-    stem verb: "~- like ziehen";
-    stem sg: "~ieh- like ziehen";
-    stem zu_infinitive: "~iehen- like machen";
-    stem participle_past: "~ogen- like machen";
-    pres_1: "~iehe", "~iehen";
-    pres_2: "~iehst", _;
-    pret_1: "~og", _;
-    pret_3: _, derived;
-    subj1_3: derived, _;
-    subj2_1: "~öge", _;
-    subj2_2: _, "~öget";
-    subj2_3: _, derived;
-    subordinate_pres_3: "~ieht", _;
-    imperative: _, derived;
-    infinitive: "~iehen";
-    participle: "~iehend", _;
-    ),
-    // Bestehen: 6 words (stehen, wiederauferstehen, verstehen, erstehen, gestehen, bestehen).
-    conjugation!("bestehen", 6, "~ehen";
-    stem pl: "~eh- like machen";
-    stem sg: "~eh- like ziehen";
-    stem zu_infinitive: "~ehen- like machen";
-    pres_1: "~ehe", "~ehen";
-    pres_2: "~ehst", _;
-    pret_1: "~and", "~anden";
-    pret_2: "~andest", "~andet";
-    subj1_3: derived, _;
-    subj2_1: "~ände", "~änden";
-    subj2_2: "~ändest", "~ändet";
-    subordinate_pres_3: "~eht", _;
-    subordinate_pret_2: "~andest|~andst", _;
-    subordinate_subj2_1: "~ände|~ünde", "~änden|~ünden";
-    subordinate_subj2_2: "~ändest|~ündest", "~ändet|~ündet";
-    subordinate_subj2_3: "~ände|~ünde", "~änden|~ünden";
-    imperative: _, derived;
-    infinitive: "~ehen";
-    participle: "~ehend", "~anden";
-    ),
-    // Weisen: 5 words (heißen, weisen, preisen, zwangseinweisen, überweisen). Like Schreiben, except in 3 cells: pres_2 sg, pret_3 pl, subj2_3 pl.
-    conjugation!("weisen", 5, "~e~~en", [auxiliary: Haben], like Schreiben;
-    stem verb: "~~e~- like schmeißen";
-    pres_2: "~e~~t", _;
-    pret_3: _, derived;
-    subj2_3: _, derived;
-    ),
-    // Darüberliegen: 5 words (darüberliegen, darniederliegen, falschliegen, richtigliegen, brachliegen).
-    conjugation!("darüberliegen", 5, "~liegen", [auxiliary: Haben];
-    stem lemma: "~lieg- like machen";
-    stem subordinate_pret: "~lag- like schwingen";
-    pres_1: "liege ~", "liegen ~";
-    pres_2: "liegst ~", "liegt ~";
-    pret_1: "lag ~", "lagen ~";
-    pret_2: "lagst ~", "lagt ~";
-    subj1_1: "liege ~", _;
-    subj1_2: "liegest ~", "lieget ~";
-    subj2_1: "läge ~", "lägen ~";
-    subj2_2: "lägest ~|lägst ~", "läget ~|lägt ~";
-    subordinate_pres_1: "~liege", _;
-    subordinate_pres_2: "~liegst", _;
-    subordinate_pres_3: "~liegt", _;
-    subordinate_subj2_1: "~läge", "~lägen";
-    subordinate_subj2_2: "~lägest|~lägst", "~läget|~lägt";
-    subordinate_subj2_3: "~läge", "~lägen";
-    imperative: "lieg ~|liege ~", _;
-    zu_infinitive: "~zuliegen";
-    participle: _, "~gelegen";
-    ),
-    // Radfahren: 5 words (radfahren, entlangfahren, vorüberfahren, rückwärtsfahren, probefahren).
-    conjugation!("radfahren", 5, "~fahren";
-    stem lemma: "~fahr- like machen";
-    stem subordinate_pret: "~fuhr- like schwingen";
-    pres_1: "fahre ~", "fahren ~";
-    pres_2: "fährst ~", "fahrt ~";
-    pres_3: "fährt ~", _;
-    pret_1: "fuhr ~", "fuhren ~";
-    pret_2: "fuhrst ~", "fuhrt ~";
-    subj1_1: "fahre ~", _;
-    subj1_2: "fahrest ~", "fahret ~";
-    subj2_1: "führe ~", "führen ~";
-    subj2_2: "führest ~|führst ~", "führet ~|führt ~";
-    subordinate_pres_1: "~fahre", _;
-    subordinate_pres_2: "~fährst", _;
-    subordinate_pres_3: "~fährt", _;
-    subordinate_subj2_1: "~führe", "~führen";
-    subordinate_subj2_2: "~führest|~führst", "~führet|~führt";
-    subordinate_subj2_3: "~führe", "~führen";
-    imperative: "fahr ~", _;
-    zu_infinitive: "~zufahren";
-    participle: _, "~gefahren";
-    ),
-    // Nesen: 5 words (lesen, kürzertreten, breittreten, nesen, erlesen). Like Sehen, except in 5 cells: pres_2 sg, pret_2 sg, subj2_2 sg, subj2_2 pl, participle past.
-    conjugation!("nesen", 5, "~e~en", like Sehen;
-    pres_2: "~ie~t", _;
-    pret_2: "~a~est|~a~t", _;
-    subj2_2: "~ä~est|~ä~t", "~ä~et|~ä~t";
-    participle: _, "~e~en";
-    ),
-    // Brennen: 4 words (rennen, nennen, kennen, brennen). Like Greifen, except in 8 cells: pret_1 sg, pret_1 pl, pret_2 sg, pret_2 pl, subj2_1 sg, subj2_1 pl, ….
-    conjugation!("brennen", 4, "~e~en", [auxiliary: Haben], like Greifen;
-    stem participle_past: "~a~t- like machen";
+    // Brennen: 4 words (rennen, nennen, kennen, brennen). Like Melken, except in 20 cells: pres_2 sg, pres_3 sg, pret_1 sg, pret_1 pl, pret_2 sg, pret_2 pl, ….
+    conjugation!("brennen", 4, "~e~en", [auxiliary: Haben], like Melken;
+    stem sg: "~e~- like machen";
+    stem participle_past: "~%~t- like machen";
+    pres_2: "~e~st", _;
+    pres_3: derived, _;
     pret_1: "~a~te", "~a~ten";
     pret_2: "~a~test", "~a~tet";
     subj2_1: "~e~te", "~e~ten";
     subj2_2: "~e~test", "~e~tet";
+    subj2_3: _, "~e~ten";
+    subordinate_pres_1: derived, _;
+    subordinate_pres_3: derived, _;
+    subordinate_pret_1: "~%~te", "~%~ten";
+    subordinate_pret_2: "~%~test", "~%~tet";
+    subordinate_pret_3: "~%~te", "~%~ten";
+    subordinate_subj2_3: _, "~e~ten";
     ),
-    // Reiten: 4 words (gleiten, reiten, streiten, schreiten). Like Greifen, except in 8 cells: pres_2 sg, pres_2 pl, pret_1 sg, pret_3 pl, subj2_1 sg, subj2_2 pl, ….
-    conjugation!("reiten", 4, "~e~en", like Greifen;
-    stem verb: "~~t- like halten";
-    stem participle_past: "~~ten- like machen";
-    pres_2: "~e~est", "~e~et";
-    pret_1: "~~t", _;
-    pret_3: _, derived;
-    subj2_1: "~~te", _;
-    subj2_2: _, "~~tet";
-    subj2_3: _, derived;
-    subordinate_pres_3: "~e~et", _;
+    // Ergeben: 4 words (ergeben, vergeben, umgeben, übergeben). Like Werfen, except in 9 cells: subj2_1 sg, subj2_1 pl, subj2_2 sg, subj2_2 pl, subj2_3 pl, subordinate_subj2_1 pl, ….
+    conjugation!("ergeben", 4, "~e~en", [auxiliary: Haben], like Werfen;
+    subj2_1: "~ä~e", "~ä~en";
+    subj2_2: "~ä~est|~ä~st", "~ä~et|~ä~t";
+    subj2_3: _, "~ä~en";
+    subordinate_subj2_1: _, derived;
+    subordinate_subj2_3: _, "~ä~en";
+    zu_infinitive: derived;
+    participle: _, "~%~en";
     ),
-    // Stoßlüften: 4 words (notlanden, bauchreden, stoßlüften, stosslüften). Like Einstellen, except in 9 cells: pres_2 sg, pres_2 pl, pret_1 sg, pret_3 pl, subj2_1 sg, subj2_2 pl, ….
-    conjugation!("stoßlüften", 4, "~~en", [auxiliary: Haben], like Einstellen;
+    // Stoßlüften: 4 words (notlanden, bauchreden, stoßlüften, stosslüften). Like Vierteilen, except in 11 cells: pres_2 sg, pres_2 pl, pret_1 sg, pret_2 sg, pret_3 pl, subj2_1 sg, ….
+    conjugation!("stoßlüften", 4, "~~en", [auxiliary: Haben], like Vierteilen;
     stem verb: "~~ete- like machen";
     pres_2: "~~est", "~~et";
     pret_1: "~~ete", _;
+    pret_2: "~~etest", _;
     pret_3: _, derived;
-    subj2_1: "~~ete", _;
-    subj2_2: _, "~~etet";
+    subj2_1: "~~ete", derived;
     subj2_3: _, derived;
-    subordinate_pres_3: "~~et", _;
+    subordinate_subj2_1: _, derived;
+    subordinate_subj2_3: _, "~~eten";
     participle: _, "~ge~et";
     ),
-    // Achtgeben: 4 words (preisgeben, achtgeben, bekanntgeben, zufriedengeben).
-    conjugation!("achtgeben", 4, "~geben", [auxiliary: Haben];
-    stem lemma: "~geb- like machen";
-    stem subordinate_pret: "~gab- like schwingen";
-    pres_1: "gebe ~", "geben ~";
-    pres_2: "gibst ~", "gebt ~";
-    pres_3: "gibt ~", _;
-    pret_1: "gab ~", "gaben ~";
-    pret_2: "gabst ~", "gabt ~";
-    subj1_1: "gebe ~", _;
-    subj1_2: "gebest ~", "gebet ~";
-    subj2_1: "gäbe ~", "gäben ~";
-    subj2_2: "gäbest ~|gäbst ~", "gäbet ~|gäbt ~";
-    subordinate_pres_1: "~gebe", _;
-    subordinate_pres_2: "~gibst", _;
-    subordinate_pres_3: "~gibt", _;
-    subordinate_subj2_1: "~gäbe", "~gäben";
-    subordinate_subj2_2: "~gäbest|~gäbst", "~gäbet|~gäbt";
-    subordinate_subj2_3: "~gäbe", "~gäben";
-    imperative: "gib ~", _;
-    zu_infinitive: "~zugeben";
-    participle: _, "~gegeben";
+    // Behalten: 4 words (aufrechterhalten, geraten, behalten, enthalten). Like Rathen, except in 3 cells: subordinate_subj2_1 pl, subordinate_subj2_3 pl, participle past.
+    conjugation!("behalten", 4, "~a~en", like Rathen;
+    subordinate_subj2_1: _, "~ie~en";
+    subordinate_subj2_3: _, derived;
+    participle: _, "~a~en";
     ),
-    // Gegenüberstehen: 4 words (strammstehen, bevorstehen, gegenüberstehen, umeinanderstehen).
-    conjugation!("gegenüberstehen", 4, "~stehen", [auxiliary: Haben];
-    stem lemma: "~steh- like machen";
-    stem subordinate_pret: "~stand- like dagegenhalten";
+    // Gären: 3 words (wägen, gären, bären). Like Fliegen, except in 10 cells: pres_2 sg, subj1_1 sg, subj1_2 sg, subj2_2 sg, subj2_2 pl, subordinate_pres_1 sg, ….
+    conjugation!("gären", 3, "~ä~en", [auxiliary: Haben], like Fliegen;
+    stem sg: "~ä~- like machen";
+    stem pl: "~ä~- like machen";
+    pres_2: "~ä~st", _;
+    subj1_1: "~ä~e", _;
+    subj1_2: "~ä~est", _;
+    subj2_2: "~ö~est", "~ö~et";
+    subordinate_pres_1: derived, _;
+    imperative: _, derived;
+    infinitive: "~ä~en";
+    zu_infinitive: "zu~ä~en";
+    participle: "~ä~end", _;
+    ),
+    // Glimmen: 3 words (klimmen, glimmen, beklimmen). Like Schwingen, except in 11 cells: pret_1 sg, pret_1 pl, pret_2 sg, pret_2 pl, subj2_1 sg, subj2_1 pl, ….
+    conjugation!("glimmen", 3, "~i~en", like Schwingen;
+    stem participle_past: "~%~en- like machen";
+    pret_1: "~o~", "~o~en";
+    pret_2: "~o~st", "~o~t";
+    subj2_1: "~ö~e", "~ö~en";
+    subj2_2: "~ö~est", "~ö~et";
+    subj2_3: _, "~ö~en";
+    subordinate_subj2_3: _, "~ö~en";
+    zu_infinitive: derived;
+    ),
+    // Speien: 3 words (schreien, speien, reien). Like Greifen, except in 7 cells: pret_1 sg, pret_2 sg, pret_3 pl, subj2_1 sg, subj2_1 pl, subj2_3 pl, ….
+    conjugation!("speien", 3, "~e~en", [auxiliary: Haben], like Greifen;
+    stem verb: "~~e- like machen";
+    stem participle_past: "~~en- like machen";
+    pret_1: "~~e", _;
+    pret_2: "~~est", _;
+    pret_3: _, derived;
+    subj2_1: "~~e", derived;
+    subj2_3: _, derived;
+    subordinate_subj2_3: _, "~~en";
+    ),
+    // Schneiden: 3 words (leiden, schneiden, verschneiden).
+    conjugation!("schneiden", 3, "~e~den", [auxiliary: Haben];
+    stem pl: "~e~det- like sein";
+    stem verb: "~~tte- like machen";
+    stem participle_past: "~~tten- like machen";
+    pres_1: "~e~de", "~e~den";
+    pres_2: "~e~dest", _;
+    pret_1: "~~tt", _;
+    pret_2: "~~ttest|~~ttst", _;
+    pret_3: _, derived;
+    subj1_1: "~e~de", _;
+    subj1_2: "~e~dest", _;
+    subj2_1: "~~tte", derived;
+    subj2_3: _, derived;
+    subordinate_pres_1: "~%~de", "~%~den";
+    subordinate_pres_2: "~%~dest", "~%~det";
+    subordinate_pres_3: "~%~det", "~%~den";
+    subordinate_subj1_1: "~%~de", "~%~den";
+    subordinate_subj1_2: "~%~dest", "~%~det";
+    subordinate_subj1_3: "~%~de", "~%~den";
+    subordinate_subj2_3: _, "~~tten";
+    imperative: "~e~d|~e~de", derived;
+    infinitive: "~%~den";
+    zu_infinitive: "zu~%~den";
+    participle: "~%~dend", _;
+    ),
+    // Stossen: 3 words (stoßen, verstoßen, stossen). Like Rathen, except in 14 cells: pres_2 sg, pres_3 sg, pret_2 sg, pret_3 pl, subj1_1 sg, subj1_2 sg, ….
+    conjugation!("stossen", 3, "~o~en", [auxiliary: Haben], like Rathen;
+    stem sg: "~o~- like machen";
+    stem pl: "~o~- like machen";
+    stem verb: "~ie~- like schmeißen";
+    stem participle_past: "~o~en- like machen";
+    pres_2: "~ö~t", _;
+    pres_3: "~ö~t", _;
+    pret_2: "~ie~est|~ie~t", _;
+    pret_3: _, derived;
+    subj1_1: "~o~e", _;
+    subj1_2: "~o~est", _;
+    subj2_1: _, derived;
+    subj2_3: _, derived;
+    subordinate_pres_1: derived, _;
+    subordinate_pres_3: "~ö~t", _;
+    imperative: _, derived;
+    infinitive: "~o~en";
+    zu_infinitive: "zu~o~en";
+    participle: "~o~end", _;
+    ),
+    // Dürfen: 3 words (müssen, dürfen, thüren). Like Melken, except in 19 cells: pres_1 sg, pret_1 sg, pret_1 pl, pret_2 sg, pret_2 pl, subj1_1 sg, ….
+    conjugation!("dürfen", 3, "~ü~en", [auxiliary: Haben], like Melken;
+    stem verb_pres_3_sg: "~a~- like halten";
+    stem pl: "~ü~- like machen";
+    stem participle_past: "~u~t- like machen";
+    pres_1: "~a~", _;
+    pret_1: "~u~te", "~u~ten";
+    pret_2: "~u~test", "~u~tet";
+    subj1_1: "~ü~e", _;
+    subj1_2: "~ü~est", _;
+    subj2_1: "~ü~te", "~ü~ten";
+    subj2_2: "~ü~test", "~ü~tet";
+    subj2_3: _, "~ü~ten";
+    subordinate_pres_2: derived, _;
+    subordinate_subj2_3: _, "~ü~ten";
+    imperative: derived, derived;
+    infinitive: "~ü~en";
+    zu_infinitive: "zu~ü~en";
+    participle: "~ü~end", _;
+    ),
+    // Schwören: 3 words (schwören, wören, beschwören). Like Fliegen, except in 15 cells: pres_2 sg, subj1_1 sg, subj1_2 sg, subj2_1 sg, subj2_1 pl, subj2_2 sg, ….
+    conjugation!("schwören", 3, "~ö~en", [auxiliary: Haben], like Fliegen;
+    stem sg: "~ö~- like machen";
+    stem pl: "~ö~- like machen";
+    pres_2: "~ö~st", _;
+    subj1_1: "~ö~e", _;
+    subj1_2: "~ö~est", _;
+    subj2_1: "~ö~e|~ü~e", "~ö~en|~ü~en";
+    subj2_2: "~ö~est|~ö~st|~ü~est|~ü~st", "~ö~et|~ö~t|~ü~et|~ü~t";
+    subj2_3: _, "~ö~en|~ü~en";
+    subordinate_pres_1: derived, _;
+    subordinate_subj2_1: _, "~ö~en|~ü~en";
+    subordinate_subj2_3: _, derived;
+    imperative: _, derived;
+    infinitive: "~ö~en";
+    zu_infinitive: "zu~ö~en";
+    participle: "~ö~end", _;
+    ),
+    // Salzen: 3 words (heissen, salzen, heyßen). Like Kassieren, except in 2 cells: pres_2 sg, imperative sg.
+    conjugation!("salzen", 3, "~en", [auxiliary: Haben], like Kassieren;
+    stem participle_past: "~en- like machen";
+    pres_2: "~t", _;
+    imperative: "~", _;
+    ),
+    // Einstellen: 3 words (wiederherstellen, besserstellen, einstellen).
+    conjugation!("einstellen", 3, "~~stellen", [auxiliary: Haben];
+    stem pl: "~ ~- like wiederherstellen";
+    stem verb: "~ ~- like wiederherstellen";
+    pres_1: "stelle ~ ~", "stellen ~ ~";
+    pres_2: "stellst ~ ~", _;
+    pret_1: "stellte ~ ~", _;
+    pret_2: "stelltest ~ ~", _;
+    pret_3: _, derived;
+    subj1_1: "stelle ~ ~", _;
+    subj1_2: "stellest ~ ~", _;
+    subj2_1: "stellte ~ ~", derived;
+    subj2_3: _, derived;
+    subordinate_pres_1: "~~stelle", "~~stellen";
+    subordinate_pres_2: "~~stellst", "~~stellt";
+    subordinate_pres_3: "~~stellt", "~~stellen";
+    subordinate_pret_1: "~~stellte", "~~stellten";
+    subordinate_pret_2: "~~stelltest", "~~stelltet";
+    subordinate_pret_3: "~~stellte", "~~stellten";
+    subordinate_subj1_1: "~~stelle", "~~stellen";
+    subordinate_subj1_2: "~~stellest", "~~stellet";
+    subordinate_subj1_3: "~~stelle", "~~stellen";
+    subordinate_subj2_1: "~~stellte", "~~stellten";
+    subordinate_subj2_2: "~~stelltest", "~~stelltet";
+    subordinate_subj2_3: "~~stellte", _;
+    imperative: "stell ~ ~", derived;
+    infinitive: "~~stellen";
+    zu_infinitive: "~~zustellen";
+    participle: "~~stellend", "~~gestellt";
+    ),
+    // Bevorstehen: 3 words (strammstehen, bevorstehen, umeinanderstehen).
+    conjugation!("bevorstehen", 3, "~stehen", [auxiliary: Haben];
     pres_1: "stehe ~", "stehen ~";
     pres_2: "stehst ~", "steht ~";
     pret_1: "stand ~", "standen ~";
@@ -1131,276 +1168,122 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 67] = [
     subj1_2: "stehest ~", "stehet ~";
     subj2_1: "stände ~|stünde ~", "ständen ~|stünden ~";
     subj2_2: "ständest ~|stündest ~", "ständet ~|stündet ~";
-    subordinate_pres_1: "~stehe", _;
-    subordinate_pres_2: "~stehst", _;
-    subordinate_pres_3: "~steht", _;
+    subj2_3: _, "ständen ~|stünden ~";
+    subordinate_pres_1: "~stehe", "~stehen";
+    subordinate_pres_2: "~stehst", "~steht";
+    subordinate_pres_3: "~steht", "~stehen";
+    subordinate_pret_1: "~stand", "~standen";
+    subordinate_pret_2: "~standest|~standst", "~standet";
+    subordinate_pret_3: "~stand", "~standen";
+    subordinate_subj1_1: "~stehe", "~stehen";
+    subordinate_subj1_2: "~stehest", "~stehet";
+    subordinate_subj1_3: "~stehe", "~stehen";
     subordinate_subj2_1: "~stände|~stünde", "~ständen|~stünden";
     subordinate_subj2_2: "~ständest|~stündest", "~ständet|~stündet";
-    subordinate_subj2_3: "~stände|~stünde", "~ständen|~stünden";
-    imperative: "steh ~", _;
+    subordinate_subj2_3: "~stände|~stünde", _;
+    imperative: "steh ~|stehe ~", _;
+    infinitive: "~stehen";
     zu_infinitive: "~zustehen";
-    participle: _, "~gestanden";
+    participle: "~stehend", "~gestanden";
     ),
-    // Maßschneidern: 4 words (endlagern, einleuchten, maßschneidern, massschneidern). Like Schreiben, except in 18 cells: pres_1 sg, pres_1 pl, pres_2 sg, pres_2 pl, pret_1 sg, pret_3 pl, ….
-    conjugation!("maßschneidern", 4, "~~e~n", [auxiliary: Haben], like Schreiben;
+    // Maßschneidern: 3 words (endlagern, maßschneidern, massschneidern).
+    conjugation!("maßschneidern", 3, "~~e~n", [auxiliary: Haben];
     stem verb: "~~e~te- like machen";
     pres_1: "~~~e|~~e~e|~~e~", "~~e~n";
     pres_2: "~~e~st", "~~e~t";
     pret_1: "~~e~te", _;
+    pret_2: "~~e~test", _;
     pret_3: _, derived;
     subj1_1: "~~e~e|~~~e", _;
     subj1_2: "~~e~est|~~~est", "~~e~et|~~~et";
-    subj2_1: "~~e~te", _;
-    subj2_2: _, "~~e~tet";
+    subj2_1: "~~e~te", derived;
     subj2_3: _, derived;
-    subordinate_pres_3: "~~e~t", _;
+    subordinate_pres_1: "~~~e|~~%~e|~~%~", "~~%~n";
+    subordinate_pres_2: "~~%~st", "~~%~t";
+    subordinate_pres_3: "~~%~t", "~~%~n";
+    subordinate_pret_1: "~~%~te", "~~%~ten";
+    subordinate_pret_2: "~~%~test", "~~%~tet";
+    subordinate_pret_3: "~~%~te", "~~%~ten";
+    subordinate_subj1_1: "~~%~e|~~~e", "~~%~n";
+    subordinate_subj1_2: "~~%~est|~~~est", "~~%~et|~~~et";
+    subordinate_subj1_3: "~~%~e|~~~e", "~~%~n";
+    subordinate_subj2_1: "~~%~te", _;
+    subordinate_subj2_2: "~~%~test", "~~%~tet";
+    subordinate_subj2_3: "~~%~te", "~~%~ten";
     imperative: "~~~e|~~e~|~~e~e", _;
-    infinitive: "~~e~n";
-    zu_infinitive: derived;
-    participle: "~~e~nd", "~ge~e~t";
+    infinitive: "~~%~n";
+    participle: "~~%~nd", "~ge~%~t";
     ),
-    // Entflechten: 4 words (fechten, verfechten, verflechten, entflechten). Like Melken, except in 8 cells: pres_2 pl, pret_2 sg, pret_2 pl, subj2_2 sg, subj2_2 pl, subordinate_pres_2 sg, ….
-    conjugation!("entflechten", 4, "~e~en", [auxiliary: Haben], like Melken;
-    stem verb_pres_3_sg: "~i~- like halten";
-    pres_2: _, "~e~et";
-    pret_2: "~o~est|~o~st", "~o~et";
-    subj2_2: "~ö~est", "~ö~et";
-    subordinate_pres_2: derived, _;
-    zu_infinitive: derived;
-    participle: _, "~o~en";
+    // Herüberkommen: 3 words (zupasskommen, abhandenkommen, herüberkommen).
+    conjugation!("herüberkommen", 3, "~kommen", [auxiliary: Sein];
+    pres_1: "komme ~", "kommen ~";
+    pres_2: "kommst ~", "kommt ~";
+    pret_1: "kam ~", "kamen ~";
+    pret_2: "kamst ~", "kamt ~";
+    subj1_1: "komme ~", _;
+    subj1_2: "kommest ~", "kommet ~";
+    subj2_1: "käme ~", "kämen ~";
+    subj2_2: "kämest ~|kämst ~", "kämet ~|kämt ~";
+    subj2_3: _, "kämen ~";
+    subordinate_pres_1: "~komme", "~kommen";
+    subordinate_pres_2: "~kommst", "~kommt";
+    subordinate_pres_3: "~kommt", "~kommen";
+    subordinate_pret_1: "~kam", "~kamen";
+    subordinate_pret_2: "~kamst", "~kamt";
+    subordinate_pret_3: "~kam", "~kamen";
+    subordinate_subj1_1: "~komme", "~kommen";
+    subordinate_subj1_2: "~kommest", "~kommet";
+    subordinate_subj1_3: "~komme", "~kommen";
+    subordinate_subj2_1: "~käme", "~kämen";
+    subordinate_subj2_2: "~kämest|~kämst", "~kämet|~kämt";
+    subordinate_subj2_3: "~käme", _;
+    imperative: "komm ~|komme ~", _;
+    infinitive: "~kommen";
+    zu_infinitive: "~zukommen";
+    participle: "~kommend", "~gekommen";
     ),
-    // Umhinkönnen: 4 words (umhinkönnen, drüberkönnen, drunterkönnen, hinüberkönnen).
-    conjugation!("umhinkönnen", 4, "~können", [auxiliary: Haben];
-    stem lemma: "~könn- like machen";
-    stem subordinate_pret: "~konnte- like machen";
-    pres_1: "kann ~", "können ~";
-    pres_2: "kannst ~", "könnt ~";
-    pres_3: "kann ~", _;
-    pret_1: "konnte ~", "konnten ~";
-    pret_2: "konntest ~", "konntet ~";
-    subj1_1: "könne ~", _;
-    subj1_2: "könnest ~", "könnet ~";
-    subj2_1: "könnte ~", "könnten ~";
-    subj2_2: "könntest ~", "könntet ~";
-    subordinate_pres_1: "~kann", _;
-    subordinate_pres_2: "~kannst", _;
-    subordinate_pres_3: "~kann", _;
-    subordinate_subj2_1: "~könnte", "~könnten";
-    subordinate_subj2_2: "~könntest", "~könntet";
-    subordinate_subj2_3: "~könnte", "~könnten";
-    zu_infinitive: "~zukönnen";
-    participle: _, "~gekonnt";
-    ),
-    // Behalten: 4 words (aufrechterhalten, geraten, behalten, enthalten). Like Halten, except in 1 cell: participle past.
-    conjugation!("behalten", 4, "~a~en", like Halten;
-    participle: _, "~a~en";
-    ),
-    // Verschwimmen: 4 words (verschwimmen, liebgewinnen, gewinnen, besinnen). Like Schwimmen, except in 1 cell: participle past.
-    conjugation!("verschwimmen", 4, "~i~en", like Schwimmen;
-    participle: _, "~o~en";
-    ),
-    // Begegnen: 4 words (begegnen, entgegnen, unterzeichnen, berechnen). Like Öffnen, except in 1 cell: participle past.
-    conjugation!("begegnen", 4, "~n", like Öffnen;
-    participle: _, "~t";
-    ),
-    // Gären: 3 words (wägen, gären, bären). Like Fliegen, except in 10 cells: pres_1 sg, pres_1 pl, pres_2 sg, subj1_3 sg, subj2_2 sg, subj2_2 pl, ….
-    conjugation!("gären", 3, "~ä~en", [auxiliary: Haben], like Fliegen;
-    stem pl: "~ä~- like machen";
-    stem sg: "~ä~- like machen";
-    stem zu_infinitive: "~ä~en- like machen";
-    pres_1: "~ä~e", "~ä~en";
-    pres_2: "~ä~st", _;
-    subj1_3: derived, _;
-    subj2_2: "~ö~est", "~ö~et";
-    subordinate_pres_3: "~ä~t", _;
-    imperative: _, derived;
-    infinitive: "~ä~en";
-    participle: "~ä~end", _;
-    ),
-    // Glimmen: 3 words (klimmen, glimmen, beklimmen). Like Schwimmen, except in 9 cells: pret_1 sg, pret_1 pl, pret_2 sg, pret_2 pl, subj2_1 sg, subj2_1 pl, ….
-    conjugation!("glimmen", 3, "~i~en", like Schwimmen;
-    pret_1: "~o~", "~o~en";
-    pret_2: "~o~st", "~o~t";
-    subj2_1: "~ö~e", "~ö~en";
-    subj2_2: "~ö~est", "~ö~et";
-    zu_infinitive: derived;
-    ),
-    // Speien: 3 words (schreien, speien, reien). Like Beissen, except in 5 cells: pres_2 sg, pret_1 sg, pret_3 pl, subj2_2 pl, subj2_3 pl.
-    conjugation!("speien", 3, "~e~en", [auxiliary: Haben], like Beissen;
-    stem verb: "~~e- like machen";
-    pres_2: "~e~st", _;
-    pret_1: "~~e", _;
-    pret_3: _, derived;
-    subj2_2: _, "~~et";
-    subj2_3: _, derived;
-    ),
-    // Schneiden: 3 words (leiden, schneiden, verschneiden). Like Nudeln, except in 13 cells: pres_1 sg, pres_1 pl, pres_2 sg, pret_1 sg, pret_3 pl, subj1_3 sg, ….
-    conjugation!("schneiden", 3, "~e~den", [auxiliary: Haben], like Nudeln;
-    stem pl: "~e~det- like richten";
-    stem verb: "~~tt- like halten";
-    stem sg: "~e~d- like machen";
-    stem zu_infinitive: "~e~den- like machen";
-    stem participle_past: "~~tten- like machen";
-    pres_1: "~e~de", "~e~den";
-    pres_2: "~e~dest", _;
-    pret_1: "~~tt", _;
-    pret_3: _, derived;
-    subj1_3: derived, _;
-    subj2_1: "~~tte", _;
-    subj2_2: _, "~~ttet";
-    subj2_3: _, derived;
-    subordinate_pres_3: "~e~det", _;
-    imperative: _, derived;
-    infinitive: "~e~den";
-    participle: "~e~dend", _;
-    ),
-    // Scheren: 3 words (scheren, heben, wegen). Like Melken, except in 4 cells: pres_2 sg, pres_3 sg, subj1_3 sg, subordinate_pres_3 sg.
-    conjugation!("scheren", 3, "~e~en", [auxiliary: Haben], like Melken;
-    stem sg: "~e~- like machen";
-    pres_2: "~e~st", _;
-    pres_3: derived, _;
-    subj1_3: derived, _;
-    subordinate_pres_3: "~e~t", _;
-    ),
-    // Stossen: 3 words (stoßen, verstoßen, stossen). Like Halten, except in 12 cells: pres_1 sg, pres_1 pl, pres_2 sg, pres_3 sg, pret_3 pl, subj1_3 sg, ….
-    conjugation!("stossen", 3, "~o~en", [auxiliary: Haben], like Halten;
-    stem pl: "~o~- like machen";
-    stem verb: "~ie~- like schmeißen";
-    stem sg: "~o~- like machen";
-    stem zu_infinitive: "~o~en- like machen";
-    stem participle_past: "~o~en- like machen";
-    pres_1: "~o~e", "~o~en";
-    pres_2: "~ö~t", _;
-    pres_3: "~ö~t", _;
-    pret_3: _, derived;
-    subj1_3: derived, _;
-    subj2_2: _, "~ie~et|~ie~t";
-    subj2_3: _, derived;
-    subordinate_pres_3: "~ö~t", _;
-    imperative: _, derived;
-    infinitive: "~o~en";
-    participle: "~o~end", _;
-    ),
-    // Schmelzen: 3 words (schmelzen, umschmelzen, melzen). Like Melken, except in 3 cells: pres_2 sg, pret_2 sg, subj2_2 sg.
-    conjugation!("schmelzen", 3, "~e~en", [auxiliary: Haben], like Melken;
-    pres_2: "~i~t", _;
-    pret_2: "~o~est|~o~t", _;
-    subj2_2: "~ö~est|~ö~t", _;
-    ),
-    // Dürfen: 3 words (müssen, dürfen, thüren). Like Nudeln, except in 17 cells: pres_1 sg, pres_1 pl, pret_1 sg, pret_1 pl, pret_2 sg, pret_2 pl, ….
-    conjugation!("dürfen", 3, "~ü~en", [auxiliary: Haben], like Nudeln;
-    stem verb_pres_3_sg: "~a~- like halten";
-    stem pl: "~ü~- like machen";
-    stem zu_infinitive: "~ü~en- like machen";
-    stem participle_past: "~u~t- like machen";
-    pres_1: "~a~", "~ü~en";
-    pret_1: "~u~te", "~u~ten";
-    pret_2: "~u~test", "~u~tet";
-    subj1_1: "~ü~e", _;
-    subj1_2: "~ü~est", _;
-    subj2_1: "~ü~te", "~ü~ten";
-    subj2_2: "~ü~test", "~ü~tet";
-    subordinate_pres_2: derived, _;
-    imperative: derived, derived;
-    infinitive: "~ü~en";
-    participle: "~ü~end", _;
-    ),
-    // Schwören: 3 words (schwören, wören, beschwören). Like Fliegen, except in 12 cells: pres_1 sg, pres_1 pl, pres_2 sg, subj1_3 sg, subj2_1 sg, subj2_1 pl, ….
-    conjugation!("schwören", 3, "~ö~en", [auxiliary: Haben], like Fliegen;
-    stem pl: "~ö~- like machen";
-    stem sg: "~ö~- like machen";
-    stem zu_infinitive: "~ö~en- like machen";
-    pres_1: "~ö~e", "~ö~en";
-    pres_2: "~ö~st", _;
-    subj1_3: derived, _;
-    subj2_1: "~ö~e|~ü~e", "~ö~en|~ü~en";
-    subj2_2: "~ö~est|~ö~st|~ü~est|~ü~st", "~ö~et|~ö~t|~ü~et|~ü~t";
-    subordinate_pres_3: "~ö~t", _;
-    imperative: _, derived;
-    infinitive: "~ö~en";
-    participle: "~ö~end", _;
-    ),
-    // Salzen: 3 words (heissen, salzen, heyßen). Like Machen, except in 2 cells: pres_2 sg, imperative sg.
-    conjugation!("salzen", 3, "~en", [auxiliary: Haben], like Machen;
-    stem participle_past: "~en- like machen";
-    pres_2: "~t", _;
-    imperative: "~", _;
-    ),
-    // Dreinreden: 3 words (schlechtreden, klugreden, dreinreden).
-    conjugation!("dreinreden", 3, "~reden", [auxiliary: Haben];
-    stem lemma: "~rede- like richten";
-    stem subordinate_pret: "~redete- like machen";
-    pres_1: "rede ~", "reden ~";
-    pres_2: "redest ~", "redet ~";
-    pret_1: "redet% ~", "redeten ~";
-    pret_2: "redetest ~", "redetet ~";
-    subj1_1: "rede ~", _;
-    subj1_2: "redest ~", "redet ~";
-    subj2_1: "redete ~", "redeten ~";
-    subj2_2: "redetest ~", "redetet ~";
-    subordinate_pres_1: "~rede", _;
-    subordinate_pres_2: "~redest", _;
-    subordinate_pres_3: "~redet", _;
-    subordinate_subj2_1: "~redete", "~redeten";
-    subordinate_subj2_2: "~redetest", "~redetet";
-    subordinate_subj2_3: "~redete", "~redeten";
-    imperative: "red ~", _;
-    zu_infinitive: "~zureden";
-    participle: _, "~geredet";
-    ),
-    // Bloßlegen: 3 words (lahmlegen, flachlegen, bloßlegen).
-    conjugation!("bloßlegen", 3, "~legen", [auxiliary: Haben];
-    stem lemma: "~leg- like machen";
-    stem subordinate_pret: "~legte- like machen";
-    pres_1: "lege ~", "legen ~";
-    pres_2: "legst ~", "legt ~";
-    pret_1: "legte ~", "legten ~";
-    pret_2: "legtest ~", "legtet ~";
-    subj1_1: "lege ~", _;
-    subj1_2: "legest ~", "leget ~";
-    subj2_1: "legte ~", "legten ~";
-    subj2_2: "legtest ~", "legtet ~";
-    subordinate_pres_1: "~lege", _;
-    subordinate_pres_2: "~legst", _;
-    subordinate_pres_3: "~legt", _;
-    subordinate_subj2_1: "~legte", "~legten";
-    subordinate_subj2_2: "~legtest", "~legtet";
-    subordinate_subj2_3: "~legte", "~legten";
-    imperative: "leg ~", _;
-    zu_infinitive: "~zulegen";
-    participle: _, "~gelegt";
-    ),
-    // Vorfallen: 3 words (schwerfallen, vorfallen, leichtfallen).
-    conjugation!("vorfallen", 3, "~fallen", [auxiliary: Sein];
-    stem lemma: "~fall- like machen";
-    stem subordinate_pret: "~fiel- like schwingen";
-    pres_1: "falle ~", "fallen ~";
-    pres_2: "fällst ~", "fallt ~";
-    pres_3: "fällt ~", _;
-    pret_1: "fie% ~", "fielen ~";
-    pret_2: "fielst ~", "fielt ~";
-    subj1_1: "falle ~", _;
-    subj1_2: "fallest ~", "fallet ~";
-    subj2_1: "fiele ~", "fielen ~";
-    subj2_2: "fielest ~", "fielet ~";
-    subordinate_pres_1: "~falle", _;
-    subordinate_pres_2: "~fällst", _;
-    subordinate_pres_3: "~fällt", _;
-    subordinate_subj2_1: "~fiele", "~fielen";
-    subordinate_subj2_2: "~fielest", "~fielet";
-    subordinate_subj2_3: "~fiele", "~fielen";
-    imperative: "fal% ~", _;
-    zu_infinitive: "~zufallen";
-    participle: _, "~gefallen";
+    // Radfahren: 3 words (radfahren, rückwärtsfahren, probefahren).
+    conjugation!("radfahren", 3, "~fahren";
+    pres_1: "fahre ~", "fahren ~";
+    pres_2: "fährst ~", "fahrt ~";
+    pres_3: "fährt ~", _;
+    pret_1: "fuhr ~", "fuhren ~";
+    pret_2: "fuhrst ~", "fuhrt ~";
+    subj1_1: "fahre ~", _;
+    subj1_2: "fahrest ~", "fahret ~";
+    subj2_1: "führe ~", "führen ~";
+    subj2_2: "führest ~", "führet ~";
+    subj2_3: _, "führen ~";
+    subordinate_pres_1: "~fahre", "~fahren";
+    subordinate_pres_2: "~fährst", "~fahrt";
+    subordinate_pres_3: "~fährt", "~fahren";
+    subordinate_pret_1: "~fuhr", "~fuhren";
+    subordinate_pret_2: "~fuhrst", "~fuhrt";
+    subordinate_pret_3: "~fuhr", "~fuhren";
+    subordinate_subj1_1: "~fahre", "~fahren";
+    subordinate_subj1_2: "~fahrest", "~fahret";
+    subordinate_subj1_3: "~fahre", "~fahren";
+    subordinate_subj2_1: "~führe", "~führen";
+    subordinate_subj2_2: "~führest", "~führet";
+    subordinate_subj2_3: "~führe", _;
+    imperative: "fahr ~", _;
+    infinitive: "~fahren";
+    zu_infinitive: "~zufahren";
+    participle: "~fahrend", "~gefahren";
     ),
     // Bekennen: 3 words (erkennen, benennen, bekennen). Like Brennen, except in 1 cell: participle past.
     conjugation!("bekennen", 3, "~e~en", [auxiliary: Haben], like Brennen;
-    participle: _, "~a~t";
+    participle: _, "~%~t";
     ),
-    // Kiesen: 2 words (erkiesen, kiesen). Like Machen, except in 20 cells: pres_1 sg, pres_1 pl, pres_2 sg, pres_2 pl, pret_1 sg, pret_1 pl, ….
-    conjugation!("kiesen", 2, "~iesen", like Machen;
+    // Begegnen: 3 words (begegnen, entgegnen, unterzeichnen). Like Öffnen, except in 2 cells: zu_infinitive, participle past.
+    conjugation!("begegnen", 3, "~n", like Öffnen;
+    zu_infinitive: "z%~n";
+    participle: _, "~t";
+    ),
+    // Kiesen: 2 words (erkiesen, kiesen). Like Kassieren, except in 20 cells: pres_1 sg, pres_2 sg, pres_2 pl, pret_1 sg, pret_1 pl, pret_2 sg, ….
+    conjugation!("kiesen", 2, "~iesen", like Kassieren;
     stem participle_past: "~oren- like machen";
-    pres_1: derived, derived;
+    pres_1: derived, _;
     pres_2: derived, derived;
     pret_1: "~or", "~oren";
     pret_2: "~orst", "~ort";
@@ -1408,7 +1291,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 67] = [
     subj1_2: derived, derived;
     subj2_1: "~öre", "~ören";
     subj2_2: "~örest|~örst", "~öret|~ört";
-    subordinate_pres_3: derived, _;
+    subj2_3: _, "~ören";
+    subordinate_subj2_3: _, "~ören";
     imperative: derived, _;
     infinitive: "~iesen";
     zu_infinitive: derived;

@@ -5,7 +5,7 @@
 use crate::{Gender, Number, Person};
 
 /// Where a personal pronoun stands.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum PronounCase {
     /// The subject (`yo`, `ella`).
     Subject,

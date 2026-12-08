@@ -9,7 +9,7 @@ use flexion::Placement::*;
 use flexion::{Prefix, Prefixes, Separation};
 use std::borrow::Cow;
 
-/// 28 prefixes and 264 words that go against most with theirs.
+/// 28 prefixes and 260 words that go against most with theirs.
 pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
     prefixes: Cow::Borrowed(&[
         Prefix {
@@ -21,8 +21,8 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         Prefix {
             letters: Cow::Borrowed("ανα"),
             separable: 0,
-            inseparable: 50,
-            words: 67,
+            inseparable: 49,
+            words: 65,
         },
         Prefix {
             letters: Cow::Borrowed("αντι"),
@@ -40,13 +40,13 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
             letters: Cow::Borrowed("δι"),
             separable: 0,
             inseparable: 4,
-            words: 24,
+            words: 23,
         },
         Prefix {
             letters: Cow::Borrowed("δια"),
             separable: 0,
-            inseparable: 39,
-            words: 64,
+            inseparable: 38,
+            words: 63,
         },
         Prefix {
             letters: Cow::Borrowed("εγ"),
@@ -69,26 +69,26 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         Prefix {
             letters: Cow::Borrowed("εμ"),
             separable: 0,
-            inseparable: 17,
-            words: 22,
+            inseparable: 16,
+            words: 21,
         },
         Prefix {
             letters: Cow::Borrowed("εν"),
             separable: 0,
-            inseparable: 20,
+            inseparable: 21,
             words: 35,
         },
         Prefix {
             letters: Cow::Borrowed("επι"),
             separable: 0,
-            inseparable: 62,
+            inseparable: 63,
             words: 82,
         },
         Prefix {
             letters: Cow::Borrowed("εσ"),
             separable: 0,
             inseparable: 4,
-            words: 6,
+            words: 5,
         },
         Prefix {
             letters: Cow::Borrowed("κατα"),
@@ -199,7 +199,6 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         (Cow::Borrowed("αναποδιζω"), Separation::Neither),
         (Cow::Borrowed("αναπτω"), Separation::Neither),
         (Cow::Borrowed("ανατρεχω"), Separation::Neither),
-        (Cow::Borrowed("αναχριω"), Separation::Neither),
         (Cow::Borrowed("αναχρονιζομαι"), Separation::Neither),
         (Cow::Borrowed("αναψυχω"), Separation::Neither),
         (Cow::Borrowed("αντιαζω"), Separation::Neither),
@@ -285,12 +284,10 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         (Cow::Borrowed("εννυμι"), Separation::Neither),
         (Cow::Borrowed("ενοικεω"), Separation::Neither),
         (Cow::Borrowed("ενοραω"), Separation::Neither),
-        (Cow::Borrowed("ενοχλεω"), Separation::Neither),
         (Cow::Borrowed("εντυγχανω"), Separation::Neither),
         (Cow::Borrowed("ενυπνιαζω"), Separation::Neither),
         (Cow::Borrowed("επιγιγνωσκω"), Separation::Neither),
         (Cow::Borrowed("επικαλεω"), Separation::Neither),
-        (Cow::Borrowed("επικατοικεω"), Separation::Neither),
         (Cow::Borrowed("επιλαμβανω"), Separation::Neither),
         (Cow::Borrowed("επιληθω"), Separation::Neither),
         (Cow::Borrowed("επιμειδαω"), Separation::Neither),
@@ -309,7 +306,6 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         (Cow::Borrowed("επιφερω"), Separation::Neither),
         (Cow::Borrowed("επιχειρεω"), Separation::Neither),
         (Cow::Borrowed("εσθιω"), Separation::Neither),
-        (Cow::Borrowed("εστιαω"), Separation::Neither),
         (Cow::Borrowed("καταβαινω"), Separation::Neither),
         (Cow::Borrowed("καταβοαω"), Separation::Neither),
         (Cow::Borrowed("καταδιωκω"), Separation::Neither),
@@ -1507,6 +1503,11 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
             Cow::Borrowed("ἠ"),
             Cow::Borrowed("ἐνη"),
         ), // εν + ἠ → ἐνη
+        (
+            Cow::Borrowed("επι"),
+            Cow::Borrowed("κ"),
+            Cow::Borrowed("ἐπικ"),
+        ), // επι + κ → ἐπικ
         (
             Cow::Borrowed("επι"),
             Cow::Borrowed("ἐ"),

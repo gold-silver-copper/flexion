@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 15 stems, 39 forms.
+/// 14 stems, 37 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"aborigen	adjective_pl	aborígenes- like natural
@@ -16,18 +16,16 @@ antidesahucio	2	antideshucio
 antiguo	4	antiquísimo
 benidormí	2	benidormina
 buenmozo	2	buenamoza
-carigrís	adjective_pl	carigrises- like natural
-coronigrís	adjective_pl	coronigrises- like natural
+cgd	adjective_pl	cgds- like natural
 difícil	4	dificilísimo
 dilettante	adjective_pl	dilettanti- like natural
-engagé	2	engagée
-feroz	4	ferocísimo
+engagé	1	engagés	2	engagée
 fiel	4	fidelísimo
 fifero	3	fiferos
 fuerte	4	fortísimo
 gay	adjective_pl	gais- like natural
-grande	5	gran
 hexadecanoico	2	hexdecanoica
+jdd	adjective_pl	jdds- like natural
 joven	1	jóvenes	3	jóvenes	4	jovencísimo
 limpio	4	limpísimo
 luengo	4	longuísimo
@@ -52,10 +50,8 @@ sisifesco	2	sisfesca
 sunorma	adjective_pl	sunormales- like natural
 sunormá	adjective_pl	sunormales- like natural
 talibán	1	talibán
-tungús	adjective_pl	tunguses- like natural
 undimotriz	adjective_pl	undimmotrices- like natural
 valiente	4	valentísimo
-veloz	4	velocísimo
 viceprimer	1	viceprimeros
 viejoven	adjective_pl	viejóvenes- like natural
 virgen	adjective_pl	vírgenes- like natural

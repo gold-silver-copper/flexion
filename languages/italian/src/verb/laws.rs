@@ -16,7 +16,7 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // i+i → i+: 1,615 words (odiare, mangiare, studiare, lasciare), 288 forms wrong.
+        // i+i → i+: 1,614 words (odiare, mangiare, studiare, lasciare), 288 forms wrong.
         law0: "i+i" => "i+";
         // ic+e → ic+he: 429 words (pizzicare, nevicare, zoppicare, abdicare), 2 forms wrong.
         law1: "ic+e" => "ic+he";
@@ -34,7 +34,7 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law7: "g+r" => "g+er";
         // g+d → +s: 7 words (convergere, mingere, fungere, defungere), 0 forms wrong.
         law8: "g+d" => "+s";
-        // [eg|og|ec|ug]+i → +hi: 140 words (pregare, piegare, negare, segare), 1 forms wrong.
+        // [eg|og|ec|ug]+i → +hi: 140 words (pregare, piegare, negare, segare), 1 form wrong.
         law9: "{x:[eg|og|ec|ug]}+i" => "{x}+hi";
         // g+s → +ss: 10 words (affiggere, crocefiggere, crocifiggere, crucifiggere), 0 forms wrong.
         law10: "g+s" => "+ss";
@@ -42,15 +42,17 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law11: "og+e" => "og+he";
         // ec+e → ec+he after a vowel earlier in the stem: 21 words (defecare, deprecare, arrecare, accecare), 12 forms wrong.
         law12: "ec+e" => "ec+he" / "{[a|e|i|o|u]}{![a|e|i|o|u]*}" _ "";
-        // [l|n]+ss → +s: 8 words (valere, volvere, contravvalere, disvalere), 0 forms wrong.
+        // [l|n]+ss → +s: 7 words (valere, contravvalere, disvalere, equivalere), 0 forms wrong.
         law13: "{x:[l|n]}+ss" => "{x}+s";
         // on+s → +us: 20 words (fondere, confondere, circonfondere, diffondere), 0 forms wrong.
         law14: "on+s" => "+us";
         // uo+s → +os: 9 words (muovere, percuotere, scuotere, commuovere), 0 forms wrong.
         law15: "uo+s" => "+os";
+        // gl+en → gl+ien: 6 words (inorgoglire, inorgoglirsi, incanaglirsi, orgoglire), 0 forms wrong.
+        law16: "gl+en" => "gl+ien";
         // al+r → a+r: 6 words (valere, contravvalere, disvalere, equivalere), 0 forms wrong.
-        law16: "al+r" => "a+r";
-        // gl+en → gl+ien: 5 words (inorgoglire, inorgoglirsi, incanaglirsi, orgoglire), 0 forms wrong.
-        law17: "gl+en" => "gl+ien";
+        law17: "al+r" => "a+r";
+        // c+ie → c+e: 4 words (cucire, scucire, discucire, cucirsi), 0 forms wrong.
+        law18: "c+ie" => "c+e";
     }
 };

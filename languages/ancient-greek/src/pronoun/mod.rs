@@ -5,6 +5,7 @@
 
 pub mod accent;
 mod irregular;
+mod laws;
 mod paradigms;
 mod relations;
 mod rules;
@@ -91,7 +92,7 @@ pub static GRAMMAR: Grammar<'static, Declension, accent::AccentClass> = Grammar 
         circumflex: Cow::Borrowed(&accent::CIRCUMFLEX),
         long_finals: Cow::Borrowed(&accent::LONG_FINALS),
     }),
-    laws: None,
+    laws: Some(laws::LAWS),
     spellings: Cow::Borrowed(spellings::SPELLINGS),
     marks: Some(flexion::Marks {
         rules: crate::marks::MARKS,
@@ -104,7 +105,7 @@ pub static GRAMMAR: Grammar<'static, Declension, accent::AccentClass> = Grammar 
     smoothing: 2.0,
     sharpness: 1.25,
     trust: flexion::Trust {
-        regular: 0.58344007,
+        regular: 0.5726269,
         unsettled: 1.0,
         unattested: 1.0,
     },

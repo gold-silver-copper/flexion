@@ -19,8 +19,8 @@ pub(super) static RELATIONS: [Relation<'static>; 71] = [
         "" => [0 12],
     } listed {}, false, None),
     // NOM_M_PL, from NOM_F_DU.
-    relation!(NOM_M_PL, [NOM_F_DU], [("~", "~"), ("~े", "~ाः")], rules {
-        "" => [0 12, 1 2],
+    relation!(NOM_M_PL, [NOM_F_DU], [("~े", "~ाः"), ("~", "~")], rules {
+        "" => [1 12, 0 2],
     } listed {}, true, None),
     // NOM_F_SG, from NOM_M_SG.
     relation!(NOM_F_SG, [NOM_M_SG], [("~ः", "~ा")], rules {
@@ -107,10 +107,10 @@ pub(super) static RELATIONS: [Relation<'static>; 71] = [
         "" => [0 13],
     } listed {}, true, None),
     // DAT_F_SG, from DAT_M_SG.
-    relation!(DAT_F_SG, [DAT_M_SG], [("~", "~ै"), ("~मै", "~यै")], rules {
-        "" => [1 12, 0 2],
-        "य" => [0 2],
-        "ै" => [1 12],
+    relation!(DAT_F_SG, [DAT_M_SG], [("~मै", "~यै"), ("~", "~ै")], rules {
+        "" => [0 12, 1 2],
+        "य" => [1 2],
+        "ै" => [0 12],
     } listed {}, true, None),
     // DAT_F_DU, from INS_M_DU.
     relation!(DAT_F_DU, [INS_M_DU], [], none, true, None),
@@ -135,10 +135,10 @@ pub(super) static RELATIONS: [Relation<'static>; 71] = [
     // ABL_M_PL, from DAT_M_PL.
     relation!(ABL_M_PL, [DAT_M_PL], [], none, true, None),
     // ABL_F_SG, from DAT_M_SG.
-    relation!(ABL_F_SG, [DAT_M_SG], [("~", "~ाः"), ("~मै", "~याः")], rules {
-        "" => [1 12, 0 2],
-        "य" => [0 2],
-        "ै" => [1 12],
+    relation!(ABL_F_SG, [DAT_M_SG], [("~मै", "~याः"), ("~", "~ाः")], rules {
+        "" => [0 12, 1 2],
+        "य" => [1 2],
+        "ै" => [0 12],
     } listed {}, true, None),
     // ABL_F_DU, from INS_M_DU.
     relation!(ABL_F_DU, [INS_M_DU], [], none, true, None),
@@ -163,8 +163,8 @@ pub(super) static RELATIONS: [Relation<'static>; 71] = [
         "न" => [1 10],
     } listed {}, true, None),
     // GEN_M_PL, from DAT_M_PL.
-    relation!(GEN_M_PL, [DAT_M_PL], [("~भ्यः", "~षाम्"), ("~ेभ्यः", "~ानाम्")], rules {
-        "" => [0 12, 1 2],
+    relation!(GEN_M_PL, [DAT_M_PL], [("~ेभ्यः", "~ानाम्"), ("~भ्यः", "~षाम्")], rules {
+        "" => [1 12, 0 2],
     } listed {}, true, None),
     // GEN_F_SG, from ABL_F_SG.
     relation!(GEN_F_SG, [ABL_F_SG], [], none, true, None),
@@ -193,10 +193,10 @@ pub(super) static RELATIONS: [Relation<'static>; 71] = [
         "" => [0 14],
     } listed {}, true, None),
     // LOC_F_SG, from DAT_M_SG.
-    relation!(LOC_F_SG, [DAT_M_SG], [("~", "~ाम्"), ("~मै", "~याम्")], rules {
-        "" => [1 12, 0 2],
-        "य" => [0 2],
-        "ै" => [1 12],
+    relation!(LOC_F_SG, [DAT_M_SG], [("~मै", "~याम्"), ("~", "~ाम्")], rules {
+        "" => [0 12, 1 2],
+        "य" => [1 2],
+        "ै" => [0 12],
     } listed {}, true, None),
     // LOC_F_DU, from GEN_M_DU.
     relation!(LOC_F_DU, [GEN_M_DU], [], none, true, None),

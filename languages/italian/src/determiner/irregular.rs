@@ -7,11 +7,10 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 8 forms.
+/// 0 stems, 7 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
-        r#"entrambi	2	entrambe
-il	0	il|lo|l'	1	i|gli	2	la|l'
+        r#"il	0	il|lo|l'	1	i|gli	2	la|l'
 mio	1	miei
 parecchio	1	parecchi
 poco	3	poche

@@ -19,25 +19,30 @@ pub(super) static RELATIONS: [Relation<'static>; 59] = [
         "" => [0 26],
     } listed {}, true, None),
     // NOM_F_ANIM, from NOM_NVIR_ANIM.
-    relation!(NOM_F_ANIM, [NOM_NVIR_ANIM], [("~e", "~a"), ("~ekolwiek", "~akolwiek"), ("~ie", "~a")], rules {
-        "" => [0 18, 2 4, 1 2],
+    relation!(NOM_F_ANIM, [NOM_NVIR_ANIM], [("~ekolwiek", "~akolwiek"), ("~eś", "~aś"), ("~ie", "~a"), ("~e", "~a")], rules {
+        "" => [3 18, 2 4, 0 2, 1 1],
         "ie" => [2 4],
-        "k" => [1 2],
+        "k" => [0 2],
     } listed {}, true, None),
     // NOM_F_INAN, from NOM_F_ANIM.
     relation!(NOM_F_INAN, [NOM_F_ANIM], [], none, true, None),
     // NOM_N_ANIM, from NOM_NVIR_ANIM.
-    relation!(NOM_N_ANIM, [NOM_NVIR_ANIM], [("~", "~"), ("~e", "~o")], rules {
-        "" => [0 21, 1 5],
+    relation!(NOM_N_ANIM, [NOM_NVIR_ANIM], [("~e", "~o"), ("~", "~")], rules {
+        "" => [1 21, 0 5],
     } listed {
-        1 => [
+        0 => [
             "niejedne", "owe", "tamte",
         ],
     }, true, None),
     // NOM_N_INAN, from NOM_N_ANIM.
     relation!(NOM_N_INAN, [NOM_N_ANIM], [], none, true, None),
     // NOM_VIR_ANIM, from NOM_NVIR_ANIM.
-    relation!(NOM_VIR_ANIM, [NOM_NVIR_ANIM], [], none, false, None),
+    relation!(NOM_VIR_ANIM, [NOM_NVIR_ANIM], [("~jeś", "~iś"), ("~kie", "~cy"), ("~je", "~i"), ("~ze", "~i"), ("~e", "~i"), ("~e", "~zy")], rules {
+        "" => [4 6, 2 5, 1 3, 5 3, 3 2, 0 1],
+        "ie" => [1 3],
+        "je" => [2 5],
+        "re" => [5 3],
+    } listed {}, true, None),
     // NOM_VIR_INAN, from NOM_VIR_ANIM.
     relation!(NOM_VIR_INAN, [NOM_VIR_ANIM], [], none, true, None),
     // NOM_NVIR_ANIM, from NOM_M_INAN.
@@ -45,18 +50,18 @@ pub(super) static RELATIONS: [Relation<'static>; 59] = [
     // NOM_NVIR_INAN, from NOM_NVIR_ANIM.
     relation!(NOM_NVIR_INAN, [NOM_NVIR_ANIM], [], none, true, None),
     // GEN_M_ANIM, from NOM_NVIR_ANIM.
-    relation!(GEN_M_ANIM, [NOM_NVIR_ANIM], [("~", "~go"), ("~kolwiek", "~gokolwiek")], rules {
-        "" => [0 22, 1 3],
-        "e" => [0 22],
-        "k" => [1 3],
+    relation!(GEN_M_ANIM, [NOM_NVIR_ANIM], [("~kolwiek", "~gokolwiek"), ("~", "~go")], rules {
+        "" => [1 22, 0 3],
+        "e" => [1 22],
+        "k" => [0 3],
     } listed {}, true, None),
     // GEN_M_INAN, from GEN_M_ANIM.
     relation!(GEN_M_INAN, [GEN_M_ANIM], [], none, true, None),
     // GEN_F_ANIM, from NOM_NVIR_ANIM.
-    relation!(GEN_F_ANIM, [NOM_NVIR_ANIM], [("~", "~j"), ("~kolwiek", "~jkolwiek")], rules {
-        "" => [0 22, 1 3],
-        "e" => [0 22],
-        "k" => [1 3],
+    relation!(GEN_F_ANIM, [NOM_NVIR_ANIM], [("~kolwiek", "~jkolwiek"), ("~", "~j")], rules {
+        "" => [1 22, 0 3],
+        "e" => [1 22],
+        "k" => [0 3],
     } listed {}, true, None),
     // GEN_F_INAN, from GEN_F_ANIM.
     relation!(GEN_F_INAN, [GEN_F_ANIM], [], none, true, None),
@@ -65,10 +70,10 @@ pub(super) static RELATIONS: [Relation<'static>; 59] = [
     // GEN_N_INAN, from GEN_M_ANIM.
     relation!(GEN_N_INAN, [GEN_M_ANIM], [], none, true, None),
     // GEN_VIR_ANIM, from NOM_NVIR_ANIM.
-    relation!(GEN_VIR_ANIM, [NOM_NVIR_ANIM], [("~e", "~ch"), ("~e", "~ych"), ("~je", "~ich")], rules {
-        "" => [1 13, 2 5, 0 4],
-        "ie" => [0 4],
-        "je" => [2 5],
+    relation!(GEN_VIR_ANIM, [NOM_NVIR_ANIM], [("~jeś", "~ichś"), ("~je", "~ich"), ("~e", "~ch"), ("~e", "~ych")], rules {
+        "" => [3 13, 1 5, 2 4, 0 1],
+        "ie" => [2 4],
+        "je" => [1 5],
     } listed {}, true, None),
     // GEN_VIR_INAN, from GEN_VIR_ANIM.
     relation!(GEN_VIR_INAN, [GEN_VIR_ANIM], [], none, true, None),
@@ -77,10 +82,10 @@ pub(super) static RELATIONS: [Relation<'static>; 59] = [
     // GEN_NVIR_INAN, from GEN_VIR_ANIM.
     relation!(GEN_NVIR_INAN, [GEN_VIR_ANIM], [], none, true, None),
     // DAT_M_ANIM, from NOM_NVIR_ANIM.
-    relation!(DAT_M_ANIM, [NOM_NVIR_ANIM], [("~", "~mu"), ("~kolwiek", "~mukolwiek")], rules {
-        "" => [0 22, 1 3],
-        "e" => [0 22],
-        "k" => [1 3],
+    relation!(DAT_M_ANIM, [NOM_NVIR_ANIM], [("~kolwiek", "~mukolwiek"), ("~", "~mu")], rules {
+        "" => [1 22, 0 3],
+        "e" => [1 22],
+        "k" => [0 3],
     } listed {}, true, None),
     // DAT_M_INAN, from DAT_M_ANIM.
     relation!(DAT_M_INAN, [DAT_M_ANIM], [], none, true, None),
@@ -93,10 +98,10 @@ pub(super) static RELATIONS: [Relation<'static>; 59] = [
     // DAT_N_INAN, from DAT_M_ANIM.
     relation!(DAT_N_INAN, [DAT_M_ANIM], [], none, true, None),
     // DAT_VIR_ANIM, from GEN_VIR_ANIM.
-    relation!(DAT_VIR_ANIM, [GEN_VIR_ANIM], [("~ch", "~m"), ("~chkolwiek", "~mkolwiek")], rules {
-        "" => [0 22, 1 3],
-        "h" => [0 22],
-        "k" => [1 3],
+    relation!(DAT_VIR_ANIM, [GEN_VIR_ANIM], [("~chkolwiek", "~mkolwiek"), ("~chś", "~mś"), ("~ch", "~m")], rules {
+        "" => [2 22, 0 3, 1 1],
+        "h" => [2 22],
+        "k" => [0 3],
     } listed {}, true, None),
     // DAT_VIR_INAN, from DAT_VIR_ANIM.
     relation!(DAT_VIR_INAN, [DAT_VIR_ANIM], [], none, true, None),
@@ -109,10 +114,10 @@ pub(super) static RELATIONS: [Relation<'static>; 59] = [
     // ACC_M_INAN, from NOM_M_ANIM.
     relation!(ACC_M_INAN, [NOM_M_ANIM], [], none, true, None),
     // ACC_F_ANIM, from NOM_F_ANIM.
-    relation!(ACC_F_ANIM, [NOM_F_ANIM], [("~a", "~ą"), ("~akolwiek", "~ąkolwiek")], rules {
-        "" => [0 21, 1 3],
-        "a" => [0 21],
-        "k" => [1 3],
+    relation!(ACC_F_ANIM, [NOM_F_ANIM], [("~akolwiek", "~ąkolwiek"), ("~aś", "~ąś"), ("~a", "~ą")], rules {
+        "" => [2 21, 0 3, 1 1],
+        "a" => [2 21],
+        "k" => [0 3],
     } listed {}, true, None),
     // ACC_F_INAN, from ACC_F_ANIM.
     relation!(ACC_F_INAN, [ACC_F_ANIM], [], none, true, None),
@@ -141,10 +146,10 @@ pub(super) static RELATIONS: [Relation<'static>; 59] = [
     // INS_N_INAN, from DAT_VIR_ANIM.
     relation!(INS_N_INAN, [DAT_VIR_ANIM], [], none, true, None),
     // INS_VIR_ANIM, from GEN_VIR_ANIM.
-    relation!(INS_VIR_ANIM, [GEN_VIR_ANIM], [("~ch", "~mi"), ("~chkolwiek", "~mikolwiek")], rules {
-        "" => [0 22, 1 3],
-        "h" => [0 22],
-        "k" => [1 3],
+    relation!(INS_VIR_ANIM, [GEN_VIR_ANIM], [("~ch~", "~mi~"), ("~ch", "~mi")], rules {
+        "" => [1 22, 0 4],
+        "h" => [1 22],
+        "k" => [0 3],
     } listed {}, true, None),
     // INS_VIR_INAN, from INS_VIR_ANIM.
     relation!(INS_VIR_INAN, [INS_VIR_ANIM], [], none, true, None),

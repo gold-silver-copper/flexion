@@ -15,9 +15,9 @@ use flexion::{Relation, relation};
 // words' forms, and the pair of cells it is by analogy with.
 pub(super) static RELATIONS: [Relation<'static>; 11] = [
     // NOM_PL, from LOC_SG.
-    relation!(NOM_PL, [LOC_SG], [("~da", "~lar"), ("~de", "~ler"), ("~ende", "~iz")], rules {
-        "" => [1 5, 0 4, 2 2],
-        "a" => [0 4],
+    relation!(NOM_PL, [LOC_SG], [("~ende", "~iz"), ("~da", "~lar"), ("~de", "~ler")], rules {
+        "" => [2 5, 1 4, 0 2],
+        "a" => [1 4],
     } listed {}, true, None),
     // ACC_SG, from LOC_SG.
     relation!(ACC_SG, [LOC_SG], [("~da", "~u"), ("~de", "~i"), ("~de", "~yi")], rules {
@@ -30,8 +30,8 @@ pub(super) static RELATIONS: [Relation<'static>; 11] = [
         "ar" => [1 4],
     } listed {}, true, None),
     // DAT_SG, from ACC_SG.
-    relation!(DAT_SG, [ACC_SG], [("~eni", "~ana"), ("~i", "~e"), ("~u", "~a")], rules {
-        "" => [1 6, 2 3, 0 2],
+    relation!(DAT_SG, [ACC_SG], [("~eni", "~ana"), ("~i", "~e"), ("~u", "~a"), ("~ı", "~a")], rules {
+        "" => [1 6, 2 3, 0 2, 3 1],
         "u" => [2 3],
     } listed {}, true, None),
     // DAT_PL, from ACC_PL.

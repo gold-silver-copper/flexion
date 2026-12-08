@@ -10,8 +10,8 @@ use flexion::Paradigm;
 /// the lemma's pattern, its words' inherent features (if they share them),
 /// the declension it is like (if any), the stem slots it states with a stem and an
 /// ending table
-/// (`stem gen_sg: \"~ius~- like quīvīs\"`: the slot's cells are `quīvīs`'s table's patterns
-/// with `~ius~` for their `~`) (see `stems.rs`), then a row of patterns per line
+/// (`stem pl_: \"~bī~- like ecquīnam\"`: the slot's cells are `ecquīnam`'s table's patterns
+/// with `~bī~` for their `~`) (see `stems.rs`), then a row of patterns per line
 /// (`derived`: the form comes from another cell's, see `relations.rs`; `_`,
 /// or a row left out: the form is its stem slot's, or the declension's it is
 /// like, or, in a declension like no other, derived):
@@ -37,12 +37,13 @@ macro_rules! declension {
     ($name:literal, $words:literal, $lemma:literal $(, like $parent:ident $(as $view:ident)? $(with $affix:literal $(, $other:literal after $letters:literal)?)?)?;
      $(stem lemma: $s0:tt;)?
      $(stem nom_m_pl: $s1:tt;)?
-     $(stem nom_f_sg: $s2:tt;)?
-     $(stem sg: $s3:tt;)?
-     $(stem gen_sg: $s4:tt;)?
-     $(stem gen_pl: $s5:tt;)?
-     $(stem pl: $s6:tt;)?
-     $(stem abl_sg: $s7:tt;)?
+     $(stem f_sg: $s2:tt;)?
+     $(stem pl: $s3:tt;)?
+     $(stem sg: $s4:tt;)?
+     $(stem gen_sg: $s5:tt;)?
+     $(stem gen_pl: $s6:tt;)?
+     $(stem pl_: $s7:tt;)?
+     $(stem abl_sg: $s8:tt;)?
      $(nom_m: $c0:tt, $c1:tt;)?
      $(nom_f: $c2:tt, $c3:tt;)?
      $(nom_n: $c4:tt, $c5:tt;)?
@@ -116,6 +117,7 @@ macro_rules! declension {
                 $(flexion::cell!($s5),)? "\t",
                 $(flexion::cell!($s6),)? "\t",
                 $(flexion::cell!($s7),)? "\t",
+                $(flexion::cell!($s8),)? "\t",
             )),
             affix: affix!($($($affix $(, $other, $letters)?)?)?),
         }
@@ -186,7 +188,7 @@ pub enum Declension {
     Quālis,
     /// Like `complūria`: 2 words.
     Complūria,
-    /// Like `quicquidlibet`: 1 words.
+    /// Like `quicquidlibet`: 1 word.
     Quicquidlibet,
 }
 
@@ -225,12 +227,17 @@ impl flexion::Label for Declension {
 pub(super) static DECLENSIONS: [Paradigm<'static>; 12] = [
     // Ecquīnam: 29 words (is, nēmō, quī, aliquī, suī, quisque).
     declension!("ecquīnam", 29, "~~";
+    stem pl_: "~bī~- like ecquīnam";
     nom_m: "~~", "~~";
     nom_f: _, "~~";
     nom_n: _, "~~";
-    dat_m: _, "~bī~";
+    dat_f: _, derived;
+    dat_n: _, derived;
     acc_m: _, "~~";
     acc_f: _, "~~";
+    abl_m: _, derived;
+    abl_f: _, derived;
+    abl_n: _, derived;
     ),
     // Quīdam: 8 words (quīdam, quīcumque, quīnam, quīlibet, quīvīs, quīcunque).
     declension!("quīdam", 8, "q~ī~";
@@ -252,32 +259,38 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 12] = [
     // Noster: 8 words (alter, noster, uter, vester, egomet, tūtemet).
     declension!("noster", 8, "~e~";
     stem lemma: "~e~- like uter";
-    stem nom_f_sg: "~~- like uter";
-    stem sg: "~~- like uter";
+    stem f_sg: "~~a- like uter";
+    stem pl: "~~- like uter";
+    stem sg: "~~um- like uter";
+    stem gen_pl: "~~- like uter";
+    stem pl_: "~~īs- like ecquīnam";
     stem abl_sg: "~~- like uter";
     nom_m: _, "~~ī";
-    gen_m: "~~ī", "~~ōrum";
-    gen_f: "~~ae", "~~ārum";
-    dat_m: "~~ō", "~~īs";
-    dat_f: "~~ae", _;
+    gen_m: "~~ī", _;
+    gen_f: "~~ae", _;
+    gen_n: _, derived;
+    dat_m: "~~ō", _;
+    dat_f: "~~ae", derived;
+    dat_n: _, derived;
     acc_n: _, derived;
-    abl_n: derived, _;
+    abl_m: _, derived;
+    abl_f: _, derived;
+    abl_n: derived, derived;
     voc_f: derived, derived;
     voc_n: _, derived;
     ),
-    // Ecquis: 6 words (aliquis, ecquis, nēquis, sīquis, numquis, nesciōquis). Like Ecquīnam, except in 15 cells: nom_m sg, nom_m pl, nom_n sg, gen_n sg, dat_m sg, dat_m pl, ….
+    // Ecquis: 6 words (aliquis, ecquis, nēquis, sīquis, numquis, nesciōquis). Like Ecquīnam, except in 11 cells: nom_m sg, nom_m pl, gen_n sg, dat_m sg, dat_m pl, dat_f sg, ….
     declension!("ecquis", 6, "~q~is", like Ecquīnam;
-    stem nom_f_sg: "~q~- like uter";
+    stem f_sg: "~q~a- like uter";
+    stem pl: "~q~- like uter";
+    stem sg: "~q~- like ecquis";
     stem gen_sg: "~c~ius- like quidquid";
     stem abl_sg: "~q~- like uter";
     nom_m: "~q~is", "~q~ī";
-    nom_n: "~q~id", _;
     gen_n: derived, _;
     dat_m: "~c~i", derived;
     dat_f: "~c~i", _;
-    acc_m: "~q~em", _;
-    acc_f: "~q~am", _;
-    acc_n: "~q~od", derived;
+    acc_n: _, derived;
     abl_n: derived, _;
     voc_f: derived, derived;
     voc_n: _, derived;
@@ -285,44 +298,54 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 12] = [
     // Istic: 6 words (hic, hice, quidquid, illic, istic, isthic).
     declension!("istic", 6, "~i~";
     stem gen_sg: "~īus~e- like quidquid";
+    stem pl_: "~īs~e- like ecquīnam";
     nom_m: "~i~", "~īs~e";
     nom_f: "~ae~", "~ae~";
     nom_n: "~u~|~u~ce|~o~", "~ae~";
     gen_m: _, "~ōrun~";
     gen_f: _, "~ārun~";
     gen_n: derived, _;
-    dat_m: "~ī~", "~īs~e";
-    dat_f: "~ī~", _;
+    dat_m: "~ī~", _;
+    dat_f: "~ī~", derived;
+    dat_n: _, derived;
     acc_m: "~un~", "~ōs~e";
     acc_f: "~an~", "~ās~e";
     acc_n: "~u~|~u~ce|~o~", _;
-    abl_m: "~ō~", _;
-    abl_f: "~ā~", _;
+    abl_m: "~ō~", derived;
+    abl_f: "~ā~", derived;
+    abl_n: _, derived;
     ),
     // Suus: 5 words (tuus, meus, suus, cuius, ipsimus).
     declension!("suus", 5, "~us";
-    stem nom_f_sg: "~- like uter";
-    stem sg: "~- like uter";
+    stem f_sg: "~a- like uter";
+    stem pl: "~- like uter";
+    stem sg: "~um- like uter";
+    stem gen_pl: "~- like uter";
+    stem pl_: "~īs- like ecquīnam";
     stem abl_sg: "~- like uter";
     nom_m: "~us", "~ī";
-    gen_m: "~ī", "~ōrum";
-    gen_f: "~ae", "~ārum";
-    dat_m: "~ō", "~īs";
-    dat_f: "~ae", _;
+    gen_m: "~ī", _;
+    gen_f: "~ae", _;
+    gen_n: _, derived;
+    dat_m: "~ō", _;
+    dat_f: "~ae", derived;
+    dat_n: _, derived;
     acc_n: _, derived;
-    abl_n: derived, _;
+    abl_m: _, derived;
+    abl_f: _, derived;
+    abl_n: derived, derived;
     voc_m: "~e", _;
     voc_f: derived, derived;
     voc_n: _, derived;
     ),
-    // Iste: 5 words (ille, iste, ipse, seipse, olle). Like Suus, except in 7 cells: nom_m sg, gen_n sg, dat_n sg, acc_n sg, voc_m sg, voc_m pl, ….
+    // Iste: 5 words (ille, iste, ipse, seipse, olle). Like Suus, except in 6 cells: nom_m sg, gen_n sg, dat_n sg, voc_m sg, voc_m pl, voc_n sg.
     declension!("iste", 5, "~e", like Suus;
     stem nom_m_pl: "~ī- like utervīs";
+    stem sg: "~u- like iste";
     stem gen_sg: "~īus- like quidquid";
     nom_m: "~e", _;
     gen_n: derived, _;
     dat_n: derived, _;
-    acc_n: "~ud", _;
     voc_m: derived, derived;
     voc_n: derived, _;
     ),
@@ -333,31 +356,35 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 12] = [
     dat_m: "~~ī~", _;
     dat_f: "~~ī~", _;
     ),
-    // Ūllus: 3 words (alius, ūllus, nūllus). Like Suus, except in 4 cells: gen_m sg, gen_f sg, dat_n sg, voc_m pl.
+    // Ūllus: 3 words (alius, ūllus, nūllus). Like Suus, except in 3 cells: gen_n sg, dat_n sg, voc_m pl.
     declension!("ūllus", 3, "~us", like Suus;
     stem nom_m_pl: "~ī- like utervīs";
-    gen_m: "~īus|~ī", _;
-    gen_f: "~īus", _;
+    stem gen_sg: "~ī- like alius";
+    gen_n: derived, _;
     dat_n: derived, _;
     voc_m: _, derived;
     ),
     // Quālis: 3 words (quis, quisquis, quālis).
     declension!("quālis", 3, "~is";
     stem lemma: "~is- like uter";
+    stem nom_m_pl: "~- like quis";
     stem gen_sg: "~is- like quidquid";
+    stem pl_: "~ibus- like ecquīnam";
     stem abl_sg: "~ī- like quis";
-    nom_m: _, "~ēs";
     nom_f: "~is", "~ēs";
     nom_n: _, "~ia";
     gen_m: _, "~ium";
     gen_f: _, "~ium";
     gen_n: derived, _;
-    dat_m: "~ī", "~ibus";
-    dat_f: "~ī", _;
+    dat_f: _, derived;
+    dat_n: derived, derived;
     acc_m: "~em", "~īs";
     acc_f: "~em", "~īs";
     acc_n: "~e", _;
-    abl_n: derived, _;
+    abl_m: _, derived;
+    abl_f: _, derived;
+    abl_n: derived, derived;
+    voc_m: _, derived;
     voc_n: "~e", _;
     ),
     // Complūria: 2 words (complūria, conplūria). Like Quālis, except in 18 cells: nom_m sg, nom_m pl, nom_f sg, nom_f pl, nom_n pl, gen_m sg, ….
@@ -377,22 +404,25 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 12] = [
     voc_m: derived, _;
     voc_n: derived, _;
     ),
-    // Quicquidlibet: 1 words (quicquidlibet).
+    // Quicquidlibet: 1 word (quicquidlibet).
     declension!("quicquidlibet", 1, "q~icq~id~";
+    stem pl: "~aeq~ae~- like quicquidlibet";
     stem gen_sg: "~i~scuius~- like quīvīs";
     nom_m: "q~idq~id~|q~icq~id~", "q~aeq~ae~";
-    nom_f: "q~idq~id~|q~icq~id~", "q~aeq~ae~";
-    nom_n: "q~idq~id~|q~icq~id~", "q~aeq~ae~";
+    nom_f: "q~idq~id~|q~icq~id~", _;
+    nom_n: "q~idq~id~|q~icq~id~", _;
     gen_m: _, "q~ōr~mquōrum~";
     gen_f: _, "q~ōr~mquōrum~";
     gen_n: derived, _;
     dat_m: "c~ic~i~", "q~ib~squibus~|q~īsq~īs~";
     dat_f: "c~ic~i~", _;
-    acc_m: "q~idq~id~|q~icq~id~", "q~aeq~ae~";
-    acc_f: "q~idq~id~|q~icq~id~", "q~aeq~ae~";
-    acc_n: "q~idq~id~|q~icq~id~", _;
+    acc_m: "q~idq~id~|q~icq~id~", _;
+    acc_f: "q~idq~id~|q~icq~id~", _;
+    acc_n: "q~idq~id~|q~icq~id~", derived;
     abl_m: "q~ōq~ō~", _;
     abl_f: "q~ōq~ō~", _;
     voc_m: "q~idq~id~|q~icq~id~", _;
+    voc_f: _, derived;
+    voc_n: _, derived;
     ),
 ];

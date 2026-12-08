@@ -761,6 +761,14 @@ fn the_augment_is_one_law_whatever_vowel_it_meets() {
         .enumerate()
         .find(|(_, p)| p.name == "verb")
         .expect("verbs");
+    // Extraction preserves dictionary length + breathing (`ᾰ̓κούω`, not `ἀκούω`).
+    assert!(
+        data[at]
+            .lexemes
+            .iter()
+            .any(|l| l.cells.iter().flatten().any(|f| f == "ᾰ̓κούω")),
+        "extracted Greek forms must preserve breve + breathing"
+    );
     let verb = &grammars[at];
     let augments: Vec<&flexion_train::laws::Law> = verb
         .laws

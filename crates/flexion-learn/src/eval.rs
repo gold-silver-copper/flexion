@@ -1170,7 +1170,7 @@ mod tests {
         // Russian as shipped: the dictionary writes stress, the grammar
         // doesn't, and the orthography drops the acute when it reads.
         let russian = flexion::Orthography {
-            lowercase: true,
+            case: Some(&[]),
             vowels: "аеиоуыэюяё",
             stress_marks: "",
             stressed: &[],
@@ -1200,7 +1200,7 @@ mod tests {
     #[test]
     fn a_length_mark_is_compatible_where_the_table_never_states_otherwise() {
         let greek = flexion::Orthography {
-            lowercase: true,
+            case: Some(&[]),
             vowels: "αεηιουω",
             stress_marks: "",
             stressed: &[],

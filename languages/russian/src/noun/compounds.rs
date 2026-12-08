@@ -6,10 +6,11 @@
 use flexion::Choice;
 use flexion::Compound::{self, *};
 
-/// 267 rules and 294 listed first parts.
+/// 268 rules and 294 listed first parts.
 pub(super) const COMPOUND: Choice<'static, Compound> = flexion::choice! {
     rules {
-        "" => [Last 2943, Each 881],
+        " " => [Last 1],
+        "-" => [Last 2943, Each 881],
         "а-" => [Last 190, Each 165],
         "ба-" => [Each 19, Last 3],
         "ава-" => [Last 3],

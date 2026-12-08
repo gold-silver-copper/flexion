@@ -223,7 +223,7 @@ pub fn shape(lang: &Language, part: &PartOfSpeech) -> Result<learn::Shape, Strin
     }
     Ok(learn::Shape {
         coordinates,
-        names: print::cell_names(cells),
+        names: print::cell_names(cells)?,
         cells: cells.total,
         lemma_cell: resolved.lemma,
         capitalized: part.capitalized,

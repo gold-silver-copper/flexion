@@ -15,25 +15,35 @@ use flexion::{Relation, relation};
 // words' forms, and the pair of cells it is by analogy with.
 pub(super) static RELATIONS: [Relation<'static>; 11] = [
     // NOM_PL, from NOM_SG.
-    relation!(NOM_PL, [NOM_SG], [], none, true, None),
+    relation!(NOM_PL, [NOM_SG], [("~", "~lAr")], rules {
+        "" => [0 7],
+    } listed {}, true, None),
     // ACC_SG, from NOM_SG.
     relation!(ACC_SG, [NOM_SG], [], none, true, None),
     // ACC_PL, from NOM_PL.
     relation!(ACC_PL, [NOM_PL], [], none, true, None),
     // DAT_SG, from NOM_SG.
-    relation!(DAT_SG, [NOM_SG], [], none, true, None),
+    relation!(DAT_SG, [NOM_SG], [("~", "~A")], rules {
+        "" => [0 6],
+    } listed {}, true, None),
     // DAT_PL, from NOM_PL.
-    relation!(DAT_PL, [NOM_PL], [], none, true, None),
+    relation!(DAT_PL, [NOM_PL], [("~", "~A")], rules {
+        "" => [0 7],
+    } listed {}, true, None),
     // LOC_SG, from NOM_PL.
     relation!(LOC_SG, [NOM_PL], [], none, true, None),
     // LOC_PL, from NOM_PL.
-    relation!(LOC_PL, [NOM_PL], [], none, true, None),
+    relation!(LOC_PL, [NOM_PL], [("~", "~dA")], rules {
+        "" => [0 7],
+    } listed {}, true, None),
     // ABL_SG, from LOC_SG.
     relation!(ABL_SG, [LOC_SG], [("~", "~n")], rules {
         "" => [0 7],
     } listed {}, true, None),
     // ABL_PL, from NOM_PL.
-    relation!(ABL_PL, [NOM_PL], [], none, true, None),
+    relation!(ABL_PL, [NOM_PL], [("~", "~dAn")], rules {
+        "" => [0 7],
+    } listed {}, true, None),
     // GEN_SG, from ACC_SG.
     relation!(GEN_SG, [ACC_SG], [("~", "~n")], rules {
         "" => [0 7],

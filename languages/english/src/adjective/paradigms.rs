@@ -1,9 +1,12 @@
 //! The declensions, commonest first, each named after a word that follows it.
 //!
-//! A pattern is the form with `~` where the stem goes (`~ˇ`, `heavy`: the stem and `ˇ`).
-//! Alternatives are separated by `|`, the usual one first. A `ˇ` ends
+//! A pattern is the form with `~` where the stem goes (`~ˇ`, `craggy`: the stem and `ˇ`). A stem in two pieces (`~~y`, `tonguey`) has
+//! letters between them that other forms may drop or change.
+//! Alternatives are separated by `|`, the usual one first. A capital (`M`)
+//! is a class letter: a harmony law in `laws.rs` writes it, by the
+//! letter before it. A `ˇ` ends
 //! the patterns of a declension whose stems alternate: the laws in `laws.rs`
-//! for alternating stems change them (`~ˇ`: `heavy`).
+//! for alternating stems change them (`~ˇ`: `craggy`).
 
 use flexion::Paradigm;
 
@@ -81,50 +84,41 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `open`: 58,893 words.
+    /// Like `open`: 58,661 words.
     Open,
-    /// Like `heavy`: 1,989 words.
+    /// Like `craggy`: 1,080 words.
+    Craggy,
+    /// Like `heavy`: 818 words.
     Heavy,
-    /// Like `soft`: 696 words.
+    /// Like `soft`: 695 words.
     Soft,
+    /// Like `tonguey`: 86 words.
+    Tonguey,
+    /// Like `slim`: 53 words.
+    Slim,
     /// Like `right`: 30 words.
     Right,
-    /// Like `awful`: 22 words.
+    /// Like `awful`: 17 words.
     Awful,
-    /// Like `slim`: 13 words.
-    Slim,
-    /// Like `flat`: 10 words.
-    Flat,
-    /// Like `sad`: 9 words.
-    Sad,
-    /// Like `big`: 8 words.
-    Big,
     /// Like `first`: 7 words.
     First,
     /// Like `inner`: 6 words.
     Inner,
-    /// Like `flip`: 3 words.
-    Flip,
-    /// Like `thin`: 3 words.
-    Thin,
 }
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 13] = [
+    pub const ALL: [Declension; 10] = [
         Declension::Open,
+        Declension::Craggy,
         Declension::Heavy,
         Declension::Soft,
+        Declension::Tonguey,
+        Declension::Slim,
         Declension::Right,
         Declension::Awful,
-        Declension::Slim,
-        Declension::Flat,
-        Declension::Sad,
-        Declension::Big,
         Declension::First,
         Declension::Inner,
-        Declension::Flip,
-        Declension::Thin,
     ];
 
     /// Its table.
@@ -142,56 +136,44 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 13] = [
-    // Open: 58,893 words (nonsense, raven, polysemic, adjectival, substantive, fabaceous).
-    declension!("open", 58893, "~";
+pub(super) static DECLENSIONS: [Paradigm<'static>; 10] = [
+    // Open: 58,661 words (nonsense, raven, polysemic, adjectival, substantive, fabaceous).
+    declension!("open", 58661, "~";
     adjective: "~", "more ~", "most ~";
     ),
-    // Heavy: 1,989 words (craggy, country, early, smiley, baby, cherry). Like Soft with `ˇ` after each pattern.
-    declension!("heavy", 1989, "~ˇ", like Soft with "ˇ";
+    // Craggy: 1,080 words (craggy, country, early, smiley, baby, cherry). Like Soft with `ˇ` after each pattern.
+    declension!("craggy", 1080, "~ˇ", like Soft with "ˇ";
     ),
-    // Soft: 696 words (free, brown, august, minute, abject, able).
-    declension!("soft", 696, "~";
+    // Heavy: 818 words (skunky, beaky, gainly, poofy, seely, steepy).
+    declension!("heavy", 818, "~y";
+    adjective: "~y", "~ier", "~iest";
+    ),
+    // Soft: 695 words (free, brown, august, minute, abject, able).
+    declension!("soft", 695, "~";
     adjective: "~", "~er", "~est";
+    ),
+    // Tonguey: 86 words (skyey, posey, grapey, stripey, cabbagey, bitey).
+    declension!("tonguey", 86, "~~y";
+    adjective: "~~y", "~i~r", "~i~st";
+    ),
+    // Slim: 53 words (crap, big, thin, red, shit, hot).
+    declension!("slim", 53, "~";
+    adjective: "~", "~Mer", "~Mest";
     ),
     // Right: 30 words (left, right, gone, inset, downstairs, upstairs).
     declension!("right", 30, "~";
     adjective: "~", "further ~|farther ~", "furthest ~|farthest ~";
     ),
-    // Awful: 22 words (evil, fab, painful, awful, grateful, sib).
-    declension!("awful", 22, "~";
-    adjective: "~", "~ler|more ~", "~lest|most ~";
+    // Awful: 17 words (evil, painful, awful, grateful, wonderful, plentiful).
+    declension!("awful", 17, "~";
+    adjective: "~", "~Mer|more ~", "~Mest|most ~";
     ),
-    // Slim: 13 words (slim, bum, prim, clam, dim, rum).
-    declension!("slim", 13, "~";
-    adjective: "~", "~mer", "~mest";
+    // First: 7 words (first, ben, middle, fore, mid, rightern). Like Slim, except in 1 cell: adjective sup.
+    declension!("first", 7, "~", like Slim;
+    adjective: _, _, "~most";
     ),
-    // Flat: 10 words (shit, hot, fit, wet, flat, jet).
-    declension!("flat", 10, "~";
-    adjective: "~", "~ter", "~test";
-    ),
-    // Sad: 9 words (red, dud, glad, rad, sad, mad).
-    declension!("sad", 9, "~";
-    adjective: "~", "~der", "~dest";
-    ),
-    // Big: 8 words (big, bog, mug, snug, brag, smug).
-    declension!("big", 8, "~";
-    adjective: "~", "~ger", "~gest";
-    ),
-    // First: 7 words (first, ben, middle, fore, mid, rightern).
-    declension!("first", 7, "~";
-    adjective: "~", "~ner", "~most";
-    ),
-    // Inner: 6 words (thither, upper, outer, inner, nether, nither). Like First, except in 1 cell: adjective comp.
-    declension!("inner", 6, "~", like First;
-    adjective: _, "~more", _;
-    ),
-    // Flip: 3 words (crap, hip, flip).
-    declension!("flip", 3, "~";
-    adjective: "~", "~per", "~pest";
-    ),
-    // Thin: 3 words (thin, tan, wan). Like First, except in 1 cell: adjective sup.
-    declension!("thin", 3, "~", like First;
-    adjective: _, _, "~nest";
+    // Inner: 6 words (thither, upper, outer, inner, nether, nither).
+    declension!("inner", 6, "~";
+    adjective: "~", "~more", "~Most";
     ),
 ];

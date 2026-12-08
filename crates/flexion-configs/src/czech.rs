@@ -50,7 +50,7 @@ pub fn language() -> Language {
         },
         parts: crate::tables(PARTS, GROUPS),
         spelling: Spelling {
-            fold_case: true,
+            case: Some(&[]),
             vowels: "aáeéěiíoóuúůyý",
             ..Spelling::default()
         },

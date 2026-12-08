@@ -438,7 +438,7 @@ mod tests {
     use super::*;
 
     const GREEK: Orthography<'static> = Orthography {
-        lowercase: true,
+        case: Some(&[]),
         vowels: "αεηιουωᾱᾰῑῐῡῠἀἁἐἑἠἡἰἱὀὁὐὑὠὡϊϋᾳῃῳ",
         stress_marks: "\u{301}\u{342}",
         stressed: &[

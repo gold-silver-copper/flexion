@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 31 stems, 90 forms.
+/// 32 stems, 88 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abéto	pl	abet- like programma
@@ -83,11 +83,11 @@ ficosecco	pl	fichisecch- like programma
 freno-motore	1	freni-motore
 gattomammone	pl	gattimammon- like programma
 grammo-atomo	1	grammi-atomo
-imperatore-dio	1	imperatori-dio
 incantèsimo	pl	incantesim- like programma
 incettatore	1	incettatoro
 kippah	1	kippot
 kulak	pl	kulak- like programma
+locus	pl	loc- like programma
 malaparola	1	maleparole
 manèga	1	maneghe
 marcialonga	1	marcelonghe
@@ -127,7 +127,6 @@ tempio	pl	templ- like programma
 testacalda	1	testecalde
 tioalcol	pl	tioalcol- like programma
 topos	pl	topo- like programma
-vetrofusione	1	vetrofusionie
 vulnus	1	vulnera
 zappacavallo	1	zappecavallo
 àa	1	ae

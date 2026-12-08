@@ -7,12 +7,13 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 44 stems, 156 forms.
+/// 46 stems, 152 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"acheruns	gen_sg	acherunt- like hērōdēs
-adam	1	ādae	3	ādārum	5	ādīs
+adam	1	ādae	5	ādīs
 adonis	10	adōni
+aegilops	gen_sg	aegilōp- like nephelēis
 alazon	gen_sg	alāzon- like nephelēis
 alcides	6	alcīdēm
 ali	2	alis	6	alim
@@ -36,7 +37,7 @@ bathys	6	bathym
 beelzebul	gen_sg	beelzebūl- like hērōdēs
 belisarius	10	belisārie
 bruchion	2	brūchīī
-caius	1	cāī	5	cāīs
+caius	1	cāī	3	cāiōrum	5	cāīs	7	cāiōs
 caphereus	4	caphēreī	6	caphērea	8	caphēreī
 carthago	12	carthāgine
 cephenes	7	cēphēnes
@@ -46,11 +47,11 @@ chaos	6	chaos	10	chaos
 charieis	gen_sg	charient- like nephelēis
 charmides	2	charmidāī	4	charmidae	8	charmidē
 chios	10	chie
-chium	2	chīī	5	chīīs
+chium	2	chīī
 chius	10	chie
 ciceromastix	gen_sg	ciceromastīg- like hērōdēs
-clides	gen_sg	clid- like hērōdēs
 clio	0	clīō	6	clīō
+clysma	6	clysma
 cocles	gen_sg	coclit- like hērōdēs
 conopium	2	conōpīī
 constans	gen_sg	cōnstant- like hērōdēs
@@ -69,9 +70,8 @@ dolopes	7	dolopēm
 eliezer	gen_sg	eliezēr- like hērōdēs
 esaias	0	ēsāïās	6	ēsāïān
 fagutal	2	fāgūtālis
-fata	5	fātābus
+fata	3	fātārum	5	fātābus	7	fātās
 fides	2	fideī	8	fidē
-goethius	10	goethie
 gorgo	gen_sg	gorgon- like hērōdēs
 guenedota	2	guenedote	4	guenedotae	8	guenedotā	12	guenedotae
 hales	gen_sg	halēt- like hērōdēs
@@ -124,11 +124,9 @@ peleus	gen_sg	pēle- like nephelēis
 pericles	10	periclē
 polycrates	10	polycrates
 pompeius	10	pompei
-portucale	2	portucalis
 procopius	10	procopie
 putiphar	gen_sg	pūtīphār- like hērōdēs
 quintilis	8	quīntīlī
-racinius	10	racīnie
 rages	0	rages	2	ragis	4	ragī	12	ragī
 sancus	4	sancō
 sardis	1	sardīs	3	sardium	7	sardīs
@@ -138,21 +136,22 @@ selleis	gen_sg	sellēent- like nephelēis
 septembrius	10	septembrie
 shakespearius	10	shakespeārie
 simois	gen_sg	simoent- like hērōdēs
-soloe	3	solōrum	5	solīs
+soloe	5	solīs
 soracte	8	sōractī
 stadieus	4	stadiī	6	stadieā
 styx	gen_sg	styg- like nephelēis
-suceu	2	sūcēvis	6	sūcēvem
+suceu	gen_sg	sūcēv- like hērōdēs
 tacfarinas	gen_sg	tacfarīnāt- like hērōdēs
 tethys	2	tēthyos	6	tēthyn
 thybris	6	thybrim
 tigris	6	tigridim
-tiryns	2	tīrynthis	6	tīrynthem
+tiryns	gen_sg	tīrynth- like hērōdēs
 traens	gen_sg	traent- like nephelēis
 ugo	gen_sg	ugon- like hērōdēs
 vedius	2	vēdīī
 venus	gen_sg	vener- like hērōdēs
 vesperies	6	vesperiem	8	vesperie
+zeugma	6	zeugma
 zeus	gen_sg	di- like nephelēis	8	die
 zorobabel	gen_sg	zorobabēl- like hērōdēs
 "#,

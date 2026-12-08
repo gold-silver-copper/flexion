@@ -4,7 +4,7 @@
 use flexion::Orthography;
 
 pub(crate) const ORTHOGRAPHY: Orthography<'static> = Orthography {
-    lowercase: false,
+    case: None,
     vowels: "अआइईउऊऋऌएऐओऔॠॡ",
     stress_marks: "",
     stressed: &[],

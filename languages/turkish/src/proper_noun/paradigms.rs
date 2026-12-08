@@ -1,6 +1,6 @@
 //! The declensions, commonest first, each named after a word that follows it.
 //!
-//! A pattern is the form with `~` where the stem goes (`~k`, `kerkük`: the stem and `k`).
+//! A pattern is the form with `~` where the stem goes (`~k`, `kazak`: the stem and `k`).
 //! Alternatives are separated by `|`, the usual one first. A capital (`I`, `A`, `D`)
 //! is a class letter: a harmony law in `laws.rs` writes it, by the
 //! letter before it.
@@ -20,18 +20,18 @@ use flexion::Paradigm;
 /// `loc` (sg, pl)
 /// `abl` (sg, pl)
 /// `gen_` (sg, pl)
-/// `proper_noun_possessive_nom_one` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `proper_noun_possessive_nom_many` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `proper_noun_possessive_acc_one` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `proper_noun_possessive_acc_many` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `proper_noun_possessive_dat_one` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `proper_noun_possessive_dat_many` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `proper_noun_possessive_loc_one` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `proper_noun_possessive_loc_many` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `proper_noun_possessive_abl_one` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `proper_noun_possessive_abl_many` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `proper_noun_possessive_gen_one` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
-/// `proper_noun_possessive_gen_many` (_1sg, _2sg, _3sg, _1pl, _2pl, _3pl)
+/// `proper_noun_possessive_nom_one` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `proper_noun_possessive_nom_many` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `proper_noun_possessive_acc_one` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `proper_noun_possessive_acc_many` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `proper_noun_possessive_dat_one` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `proper_noun_possessive_dat_many` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `proper_noun_possessive_loc_one` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `proper_noun_possessive_loc_many` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `proper_noun_possessive_abl_one` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `proper_noun_possessive_abl_many` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `proper_noun_possessive_gen_one` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
+/// `proper_noun_possessive_gen_many` (1sg, 2sg, 3sg, 1pl, 2pl, 3pl)
 macro_rules! declension {
     ($name:literal, $words:literal, $lemma:literal $(, like $parent:ident $(as $view:ident)?)?;
      $(stem lemma: $s0:tt;)?
@@ -179,37 +179,37 @@ macro_rules! view {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `kartal`: 681 words.
-    Kartal,
-    /// Like `güzelyalı`: 529 words.
+    /// Like `aydın`: 702 words.
+    Aydın,
+    /// Like `güzelyalı`: 548 words.
     Güzelyalı,
-    /// Like `romalı`: 163 words.
+    /// Like `romalı`: 171 words.
     Romalı,
     /// Like `zonguldak`: 20 words.
     Zonguldak,
-    /// Like `dolunay`: 9 words.
+    /// Like `dolunay`: 10 words.
     Dolunay,
-    /// Like `muş`: 6 words.
+    /// Like `muş`: 7 words.
     Muş,
-    /// Like `erenköy`: 6 words.
+    /// Like `kazak`: 7 words.
+    Kazak,
+    /// Like `erenköy`: 4 words.
     Erenköy,
-    /// Like `kerkük`: 6 words.
-    Kerkük,
-    /// Like `duhok`: 5 words.
+    /// Like `duhok`: 4 words.
     Duhok,
 }
 
 impl Declension {
     /// Every declension, in order.
     pub const ALL: [Declension; 9] = [
-        Declension::Kartal,
+        Declension::Aydın,
         Declension::Güzelyalı,
         Declension::Romalı,
         Declension::Zonguldak,
         Declension::Dolunay,
         Declension::Muş,
+        Declension::Kazak,
         Declension::Erenköy,
-        Declension::Kerkük,
         Declension::Duhok,
     ];
 
@@ -229,35 +229,35 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
-    // Kartal: 681 words (laos, nepal, pakistan, vietnam, yemen, myanmar).
-    declension!("kartal", 681, "~";
+    // Aydın: 702 words (laos, nepal, pakistan, vietnam, yemen, myanmar).
+    declension!("aydın", 702, "~";
     nom: "~", "~lAr";
     acc: "~'I", _;
     dat: "~'A", _;
     loc: "~'DA", _;
     gen_: "~'In", _;
-    proper_noun_possessive_nom_one: "~'Im", _, "~'I", "~'ImIz", "~'InIz", "~'I|~lArI";
+    proper_noun_possessive_nom_one: "~'Im", _, "~'I", "~'ImIz", _, "~'I|~lArI";
     proper_noun_possessive_nom_many: "~lArIm", "~lArIn", "~lArI", _, _, "~lArI";
     ),
-    // Güzelyalı: 529 words (angola, burundi, uganda, burkina faso, sri lanka, helsinki). Like Kartal, except in 20 cells: nom pl, acc sg, acc pl, dat sg, dat pl, loc pl, ….
-    declension!("güzelyalı", 529, "~", like Kartal;
+    // Güzelyalı: 548 words (angola, burundi, uganda, burkina faso, sri lanka, helsinki). Like Aydın, except in 19 cells: nom pl, acc sg, acc pl, dat sg, dat pl, loc pl, ….
+    declension!("güzelyalı", 548, "~", like Aydın;
     nom: _, "~lAr|~'lAr";
     acc: "~'yI", "~lArI|~'lArI";
     dat: "~'yA", "~lArA|~'lArA";
     loc: _, "~lArdA|~'lArdA";
     abl: _, "~lArdAn|~'lArdAn";
     gen_: "~'nIn", "~lArIn|~'lArIn";
-    proper_noun_possessive_nom_one: "~'m", _, "~'sI", "~'mIz", "~'nIz", "~'sI|~lArI|~'lArI";
+    proper_noun_possessive_nom_one: "~'m", _, "~'sI", "~'mIz", _, "~'sI|~lArI|~'lArI";
     proper_noun_possessive_nom_many: "~lArIm|~'lArIm", derived, derived, "~lArImIz|~'lArImIz", "~lArInIz|~'lArInIz", derived;
     ),
-    // Romalı: 163 words (türkçe, lao, toki pona, rusça, çince, norveçli). Like Kartal, except in 27 cells: acc sg, dat sg, loc sg, gen_ sg, proper_noun_possessive_nom_one _1sg, proper_noun_possessive_nom_one _3sg, ….
-    declension!("romalı", 163, "~", like Kartal;
+    // Romalı: 171 words (türkçe, lao, toki pona, rusça, çince, norveçli). Like Aydın, except in 26 cells: nom pl, acc sg, dat sg, loc sg, gen sg, proper_noun_possessive_nom_one 1sg, ….
+    declension!("romalı", 171, "~", like Aydın;
+    nom: _, derived;
     acc: "~yI", _;
     dat: "~yA", _;
-    loc: "~dA", _;
+    loc: "~DA", _;
     gen_: "~nIn", _;
-    proper_noun_possessive_nom_one: "~m", _, "~sI", "~mIz", "~nIz", "~lArI";
-    proper_noun_possessive_acc_one: _, _, "~sInI", _, _, _;
+    proper_noun_possessive_nom_one: "~m", _, "~sI", "~mIz", _, "~lArI";
     proper_noun_possessive_acc_many: _, "~lArInI", "~lArInI", _, _, "~lArInI";
     proper_noun_possessive_dat_many: _, "~lArInA", "~lArInA", _, _, "~lArInA";
     proper_noun_possessive_loc_one: _, _, "~sIndA", _, _, _;
@@ -266,8 +266,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
     proper_noun_possessive_abl_many: _, "~lArIndAn", "~lArIndAn", _, _, "~lArIndAn";
     proper_noun_possessive_gen_many: _, "~lArInIn", "~lArInIn", _, _, "~lArInIn";
     ),
-    // Zonguldak: 20 words (belarus, allah, mikâil, fatih, kuzey kore, niksar). Like Kartal, except in 7 cells: nom pl, acc pl, dat pl, loc sg, loc pl, abl pl, ….
-    declension!("zonguldak", 20, "~", like Kartal;
+    // Zonguldak: 20 words (belarus, allah, mikâil, fatih, kuzey kore, niksar). Like Aydın, except in 7 cells: nom pl, acc pl, dat pl, loc sg, loc pl, abl pl, ….
+    declension!("zonguldak", 20, "~", like Aydın;
     nom: _, "~lAr|~'lAr";
     acc: _, "~lArI|~'lArI";
     dat: _, "~lArA|~'lArA";
@@ -275,35 +275,29 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
     abl: _, "~lArdAn|~'lArdAn";
     gen_: _, "~lArIn|~'lArIn";
     ),
-    // Dolunay: 9 words (roman, ramazan, anıl, dolunay, sistemik lupus eritematozus, mesih). Like Romalı, except in 10 cells: acc sg, dat sg, gen_ sg, proper_noun_possessive_nom_one _1sg, proper_noun_possessive_nom_one _3sg, proper_noun_possessive_nom_one _1pl, ….
-    declension!("dolunay", 9, "~", like Romalı;
+    // Dolunay: 10 words (roman, ramazan, anıl, dolunay, sistemik lupus eritematozus, istefanos). Like Romalı, except in 8 cells: acc sg, dat sg, gen sg, proper_noun_possessive_nom_one 1sg, proper_noun_possessive_nom_one 3sg, proper_noun_possessive_nom_one 1pl, ….
+    declension!("dolunay", 10, "~", like Romalı;
     acc: "~I", _;
     dat: "~A", _;
     gen_: "~In", _;
-    proper_noun_possessive_nom_one: "~Im", _, "~I", "~ImIz", "~InIz", _;
-    proper_noun_possessive_acc_one: _, _, "~InI", _, _, _;
+    proper_noun_possessive_nom_one: "~Im", _, "~I", "~ImIz", _, _;
     proper_noun_possessive_loc_one: _, _, "~IndA", _, _, _;
     proper_noun_possessive_abl_one: _, _, "~IndAn", _, _, _;
     ),
-    // Muş: 6 words (aykut, erkut, muş, bozok, oş, korkut). Like Zonguldak, except in 2 cells: loc sg, proper_noun_possessive_nom_one _3pl.
-    declension!("muş", 6, "~", like Zonguldak;
+    // Muş: 7 words (aykut, erkut, muş, bozok, oş, korkut). Like Zonguldak, except in 2 cells: loc sg, proper_noun_possessive_nom_one 3pl.
+    declension!("muş", 7, "~", like Zonguldak;
     loc: "~'dA", _;
     proper_noun_possessive_nom_one: _, _, _, _, _, "~'I";
     ),
-    // Erenköy: 6 words (köln, ürdün, gümüş, gürün, kürtün, ertegün). Like Muş, except in 1 cell: loc sg.
-    declension!("erenköy", 6, "~", like Muş;
-    loc: "~'DA", _;
-    ),
-    // Kerkük: 6 words (kazak, osmanlıcılık, ulusalcılık, vatandaşçılık, içtimalcılık, budunculuk). Like Kartal, except in 33 cells: nom sg, nom pl, acc sg, dat sg, loc sg, gen_ sg, ….
-    declension!("kerkük", 6, "~k", like Kartal;
-    nom: "~k", "~klAr";
+    // Kazak: 7 words (kazak, osmanlıcılık, ulusalcılık, vatandaşçılık, kerkük, içtimalcılık). Like Romalı, except in 30 cells: nom sg, acc sg, dat sg, loc sg, gen sg, proper_noun_possessive_nom_one 1sg, ….
+    declension!("kazak", 7, "~k", like Romalı;
+    nom: "~k", _;
     acc: "~ğI", _;
     dat: "~ğA", _;
     loc: "~kta", _;
     gen_: "~ğIn", _;
-    proper_noun_possessive_nom_one: "~ğIm", _, "~ğI", "~ğImIz", "~ğInIz", "~klarI";
+    proper_noun_possessive_nom_one: "~ğIm", _, "~ğI", "~ğImIz", _, "~klarI";
     proper_noun_possessive_nom_many: "~klarIm", "~klarIn", "~klarI", _, _, "~klarI";
-    proper_noun_possessive_acc_one: _, _, "~ğInI", _, _, _;
     proper_noun_possessive_acc_many: _, "~klarInI", "~klarInI", _, _, "~klarInI";
     proper_noun_possessive_dat_many: _, "~klarInA", "~klarInA", _, _, "~klarInA";
     proper_noun_possessive_loc_one: _, _, "~ğIndA", _, _, _;
@@ -312,15 +306,18 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
     proper_noun_possessive_abl_many: _, "~klarIndAn", "~klarIndAn", _, _, "~klarIndAn";
     proper_noun_possessive_gen_many: _, "~klarInIn", "~klarInIn", _, _, "~klarInIn";
     ),
-    // Duhok: 5 words (vancouver, viyana, kunduz, kerkük, duhok). Like Kartal, except in 31 cells: acc sg, dat sg, loc sg, gen_ sg, proper_noun_possessive_nom_one _1sg, proper_noun_possessive_nom_one _3sg, ….
-    declension!("duhok", 5, "~", like Kartal;
+    // Erenköy: 4 words (köln, gümüş, güdül, altıeylül). Like Muş, except in 1 cell: loc sg.
+    declension!("erenköy", 4, "~", like Muş;
+    loc: "~'DA", _;
+    ),
+    // Duhok: 4 words (vancouver, viyana, kunduz, duhok). Like Romalı, except in 29 cells: acc sg, dat sg, loc sg, gen sg, proper_noun_possessive_nom_one 1sg, proper_noun_possessive_nom_one 3sg, ….
+    declension!("duhok", 4, "~", like Romalı;
     acc: "~'u", _;
     dat: "~'a", _;
-    loc: "~da", _;
+    loc: "~Da", _;
     gen_: "~'un", _;
-    proper_noun_possessive_nom_one: "~'um", _, "~'u", "~'umIz", "~'unIz", "~larI";
+    proper_noun_possessive_nom_one: "~'um", _, "~'u", "~'umIz", _, "~larI";
     proper_noun_possessive_nom_many: "~larIm", "~larIn", "~larI", _, _, "~larI";
-    proper_noun_possessive_acc_one: _, _, "~'unI", _, _, _;
     proper_noun_possessive_acc_many: _, "~larInI", "~larInI", _, _, "~larInI";
     proper_noun_possessive_dat_many: _, "~larInA", "~larInA", _, _, "~larInA";
     proper_noun_possessive_loc_one: _, _, "~'undA", _, _, _;

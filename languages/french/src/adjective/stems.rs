@@ -24,17 +24,17 @@ pub(super) static SLOTS: [Slot<'static>; 2] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 2] = [
-    // adjective_m like simple: 16,465 words.
+    // adjective_m like simple: 16,424 words.
     EndingTable {
         name: Cow::Borrowed("simple"),
-        words: 16465,
+        words: 16424,
         slot: 0,
         table: Cow::Borrowed("~\t~s\t"),
     },
-    // adjective_f_sg like simple: 17,944 words.
+    // adjective_f_sg like simple: 17,898 words.
     EndingTable {
         name: Cow::Borrowed("simple"),
-        words: 17944,
+        words: 17898,
         slot: 1,
         table: Cow::Borrowed(concat!("~\t~s\t", "\t",)),
     },

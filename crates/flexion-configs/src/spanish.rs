@@ -140,7 +140,7 @@ pub fn language() -> Language {
                 groups: vec![
                     Group::new(
                         "verb",
-                        "A finite form (`tú` for the second person singular; [`vos`] gives the voseo forms). A pronominal verb's form comes without its pronoun (`quejarse` → `quejo`, as in `me quejo`).",
+                        "A finite form (`tú` for the second person singular; [`crate::vos`] gives the voseo forms). A pronominal verb's form comes without its pronoun (`quejarse` → `quejo`, as in `me quejo`).",
                         &["Tense", "Person", "Number"],
                         &[],
                         &["vos-form", "imperative"],
@@ -204,7 +204,7 @@ pub fn language() -> Language {
             crate::adverb(),
         ],
         spelling: Spelling {
-            fold_case: true,
+            case: Some(&[]),
             vowels: "aeiouáéíóúü",
             ..Spelling::default()
         },

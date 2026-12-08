@@ -7,11 +7,11 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 75 forms.
+/// 0 stems, 58 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"aikaisin	1	aikaisemmin
-alas	1	alemmaksi	2	alimmaksi
+alas	1	alemmaksi
 ennen	1	ennemmin
 epädemokraattisesti	1	epödemokraattisemmin	2	epädemokraattisimmin
 esikuvallisesti	1	esikuvallisempi	2	esikuvallisimmin
@@ -23,52 +23,43 @@ hiljaa	1	hiljempaa
 hilkulla	1	hilkummalla
 hyvin	1	paremmin	2	parhaiten
 härkäpäisesti	1	härkäpäisempi	2	härkäpäisin
-kauaksi	1	kauemmaksi	2	kauimmaksi
+kauaksi	1	kauemmaksi
 kauan	1	kauemmin
-kauas	1	kauemmas	2	kauimmas
-korkealla	1	korkeammalla
-korkealle	1	korkeammalle
-korkealta	1	korkeammalta
+kauas	1	kauemmas
 kovaa	1	kovempaa
 lujaa	1	lujempaa
-lähes	1	lähemmäksi	2	lähimmäksi
-matalalla	1	matalammalla
-matalalle	1	matalammalle
-matalalta	1	matalammalta
+lähes	1	lähemmäksi
 mielellään	1	mieluummin
 mieluusti	2	mieluiten
 myöhään	1	myöhemmin
 nopee	1	nopeemmin
 nytten	1	nyttemmin
-oikein	1	oikeammin
 paljon	1	enemmän
 pian	1	pikemmin
-pitkään	1	pidempään	2	pisimpään
+pitkälle	1	pidemmälle
+pitkällä	1	pidemmällä
+pitkään	1	pidempään
 ponnekkaasti	1	ponnekkaammmin	2	ponnekkaimmin
 pysyväisluonteisesti	1	pysyväisluonteiseemmin
 raa'asti	1	raaemmin
 sisälle	1	sisemmälle
 sisällä	1	sisemmällä
 sisältä	1	sisemmältä
-sisässä	1	sisemmässä	2	sisimmässä
-sisästä	1	sisemmästä	2	sisimmästä
-sisään	1	sisempään	2	sisimpään
+sisässä	1	sisemmässä
+sisästä	1	sisemmästä
+sisään	1	sisempään
 sukkelaan	1	sukkelampaan	2	sukkelimpaan
 suoraan	1	suoremmin
-syvälle	1	syvemmälle
-syvällä	1	syvemmällä
-syvältä	1	syvemmältä
 taakse	1	taemmaksi
 takaa	1	taaempaa
 tavoitteellisesti	1	tavoitteelliseemmin
 todesti	2	tosimmin
 ulkona	1	ulompana	2	uloimpana
-ulos	2	uloimmas
-usein	1	useammin
+ulos	1	ulommas	2	uloimmas
 varhain	1	varhemmin
 vähän	1	vähemmän
 väärin	1	vääremmin
-ylös	1	ylemmäksi	2	ylimmäksi
+ylös	1	ylemmäksi
 "#,
     ),
 };

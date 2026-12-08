@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 18 forms.
+/// 0 stems, 17 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"ben	1	biz	4	bana	10	benim	11	bizim
@@ -16,7 +16,7 @@ biz	10	bizim
 kendi	1	kendimiz-kendileri
 ne	2	neyi
 nere	2	nereyi	10	nerenin
-ora	2	orayı	4	oraya	6	orada	10	oranın
+ora	2	orayı	6	orada	10	oranın
 sen	1	siz	4	sana
 "#,
     ),

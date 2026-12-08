@@ -11,7 +11,7 @@ use flexion::{EndingTable, Slot};
 use std::borrow::Cow;
 
 /// The slots, in the order of their first cells.
-pub(super) static SLOTS: [Slot<'static>; 8] = [
+pub(super) static SLOTS: [Slot<'static>; 6] = [
     Slot {
         name: Cow::Borrowed("infinitive"),
         cells: Cow::Borrowed(&[INFINITIVE]),
@@ -20,14 +20,17 @@ pub(super) static SLOTS: [Slot<'static>; 8] = [
         name: Cow::Borrowed("non_past_1_sg"),
         cells: Cow::Borrowed(&[
             NON_PAST_1_SG,
+            NON_PAST_1_PL,
+            NON_PAST_2_SG,
+            NON_PAST_2_PL,
+            NON_PAST_3_SG,
             NON_PAST_3_PL,
+            IMPERATIVE_1_PL,
+            IMPERATIVE_2_SG,
+            IMPERATIVE_2_PL,
             PARTICIPLE_ACT,
             ADVERBIAL_PARTICIPLE_CONTEMP,
         ]),
-    },
-    Slot {
-        name: Cow::Borrowed("non_past_2_sg"),
-        cells: Cow::Borrowed(&[NON_PAST_1_PL, NON_PAST_2_SG, NON_PAST_2_PL, NON_PAST_3_SG]),
     },
     Slot {
         name: Cow::Borrowed("past_1_m"),
@@ -76,30 +79,147 @@ pub(super) static SLOTS: [Slot<'static>; 8] = [
         ]),
     },
     Slot {
-        name: Cow::Borrowed("imperative"),
-        cells: Cow::Borrowed(&[IMPERATIVE_1_PL, IMPERATIVE_2_SG, IMPERATIVE_2_PL]),
-    },
-    Slot {
         name: Cow::Borrowed("impersonal"),
         cells: Cow::Borrowed(&[IMPERSONAL, PARTICIPLE_PASS, VERBAL_NOUN]),
     },
 ];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 25] = [
-    // non_past_1_sg like baczyć: 5,519 words.
-    EndingTable {
-        name: Cow::Borrowed("baczyć"),
-        words: 5519,
-        slot: 1,
-        table: Cow::Borrowed(concat!("~ę\t", "~ą\t", "\t", "\t",)),
-    },
-    // non_past_1_sg like googlować: 3,202 words.
+pub(super) static TABLES: [EndingTable<'static>; 27] = [
+    // non_past_1_sg like googlować: 3,268 words.
     EndingTable {
         name: Cow::Borrowed("googlować"),
-        words: 3202,
+        words: 3268,
         slot: 1,
-        table: Cow::Borrowed(concat!("~ęˇ\t", "~ąˇ\t", "\t", "\t",)),
+        table: Cow::Borrowed(concat!(
+            "~ęˇ\t~emyˇ\t",
+            "\t\t",
+            "\t~ąˇ\t",
+            "~myˇ\t",
+            "\t\t",
+            "\t",
+            "\t",
+        )),
+    },
+    // non_past_1_sg like trzymać: 3,243 words.
+    EndingTable {
+        name: Cow::Borrowed("trzymać"),
+        words: 3243,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~m\t~my\t",
+            "\t\t",
+            "\t~ją\t",
+            "~jmy\t",
+            "\t\t",
+            "\t",
+            "\t",
+        )),
+    },
+    // non_past_1_sg like czesać: 999 words.
+    EndingTable {
+        name: Cow::Borrowed("czesać"),
+        words: 999,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~ę\t~emy\t",
+            "\t\t",
+            "\t~ą\t",
+            "~my\t",
+            "\t\t",
+            "\t",
+            "\t",
+        )),
+    },
+    // non_past_1_sg like baczyć: 843 words.
+    EndingTable {
+        name: Cow::Borrowed("baczyć"),
+        words: 843,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~ę\t~ymy\t",
+            "\t\t",
+            "\t~ą\t",
+            "~my\t",
+            "\t\t",
+            "\t",
+            "\t",
+        )),
+    },
+    // non_past_1_sg like ogarnąć: 680 words.
+    EndingTable {
+        name: Cow::Borrowed("ogarnąć"),
+        words: 680,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~ę\t~iemy\t",
+            "\t\t",
+            "\t~ą\t",
+            "~ijmy\t",
+            "\t\t",
+            "\t",
+            "\t",
+        )),
+    },
+    // non_past_1_sg like przetrzeć: 62 words.
+    EndingTable {
+        name: Cow::Borrowed("przetrzeć"),
+        words: 62,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~ę\t~zemy\t",
+            "\t\t",
+            "\t~ą\t",
+            "~zyjmy\t",
+            "\t\t",
+            "\t",
+            "\t",
+        )),
+    },
+    // non_past_1_sg like broić: 55 words.
+    EndingTable {
+        name: Cow::Borrowed("broić"),
+        words: 55,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~oję\t~oimy\t",
+            "\t\t",
+            "\t~oją\t",
+            "~ójmy\t",
+            "\t\t",
+            "\t",
+            "\t",
+        )),
+    },
+    // non_past_1_sg like siąść: 42 words.
+    EndingTable {
+        name: Cow::Borrowed("siąść"),
+        words: 42,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~ę\t~ziemy\t",
+            "\t\t",
+            "\t~ą\t",
+            "~źmy\t",
+            "\t\t",
+            "\t",
+            "\t",
+        )),
+    },
+    // non_past_1_sg like wyrosnąć: 25 words.
+    EndingTable {
+        name: Cow::Borrowed("wyrosnąć"),
+        words: 25,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~snę\t~śniemy\t",
+            "\t\t",
+            "\t~sną\t",
+            "~śnijmy\t",
+            "\t\t",
+            "\t",
+            "\t",
+        )),
     },
     // non_past_1_sg like druzgotać: 3 words.
     EndingTable {
@@ -107,58 +227,30 @@ pub(super) static TABLES: [EndingTable<'static>; 25] = [
         words: 3,
         slot: 1,
         table: Cow::Borrowed(concat!(
-            "~ę|~zę\t",
-            "~ą|~zą\t",
+            "~ę|~zę\t~emy|~zemy\t",
+            "~esz|~zesz\t~ecie|~zecie\t",
+            "~e|~ze\t~ą|~zą\t",
+            "~zmy\t",
+            "\t\t",
             "~ący|~zący\t",
             "~ąc|~ząc\t",
         )),
     },
-    // non_past_2_sg like ląc: 5 words.
-    EndingTable {
-        name: Cow::Borrowed("ląc"),
-        words: 5,
-        slot: 2,
-        table: Cow::Borrowed(concat!(
-            "~gniemy|~żemy\t",
-            "~gniesz|~żesz\t~gniecie|~żecie\t",
-            "~gnie|~że\t",
-        )),
-    },
-    // non_past_2_sg like druzgotać: 3 words.
-    EndingTable {
-        name: Cow::Borrowed("druzgotać"),
-        words: 3,
-        slot: 2,
-        table: Cow::Borrowed(concat!(
-            "~emy|~zemy\t",
-            "~esz|~zesz\t~ecie|~zecie\t",
-            "~e|~ze\t",
-        )),
-    },
-    // past_1_m like trzymać: 7,083 words.
+    // past_1_m like trzymać: 7,923 words.
     EndingTable {
         name: Cow::Borrowed("trzymać"),
-        words: 7083,
-        slot: 3,
-        table: Cow::Borrowed(concat!(
-            "~łem\t", "~łeś\t", "~ł\t", "\t", "\t", "\t", "~wszy\t",
-        )),
+        words: 7923,
+        slot: 2,
+        table: Cow::Borrowed(concat!("~łem\t", "\t", "~ł\t", "\t", "\t", "\t", "~wszy\t",)),
     },
-    // past_1_m like googlować: 1,827 words.
+    // past_1_m like googlować: 3,286 words.
     EndingTable {
         name: Cow::Borrowed("googlować"),
-        words: 1827,
-        slot: 3,
-        table: Cow::Borrowed(concat!("~emˇ\t", "~eśˇ\t", "~ˇ\t", "\t", "\t", "\t", "\t",)),
-    },
-    // past_1_m like odbudować: 1,348 words.
-    EndingTable {
-        name: Cow::Borrowed("odbudować"),
-        words: 1348,
-        slot: 3,
+        words: 3286,
+        slot: 2,
         table: Cow::Borrowed(concat!(
             "~łemˇ\t",
-            "~łeśˇ\t",
+            "\t",
             "~łˇ\t",
             "\t",
             "\t",
@@ -166,39 +258,25 @@ pub(super) static TABLES: [EndingTable<'static>; 25] = [
             "~wszyˇ\t",
         )),
     },
-    // past_1_m like utrzymywać: 1,281 words.
-    EndingTable {
-        name: Cow::Borrowed("utrzymywać"),
-        words: 1281,
-        slot: 3,
-        table: Cow::Borrowed(concat!("~em\t", "~eś\t", "~\t", "\t", "\t", "\t", "\t",)),
-    },
-    // past_1_m like zakwitnąć: 346 words.
+    // past_1_m like zakwitnąć: 388 words.
     EndingTable {
         name: Cow::Borrowed("zakwitnąć"),
-        words: 346,
-        slot: 3,
-        table: Cow::Borrowed(concat!("~em\t", "~eś\t", "~\t", "\t", "\t", "\t", "~szy\t",)),
+        words: 388,
+        slot: 2,
+        table: Cow::Borrowed(concat!("~em\t", "\t", "~\t", "\t", "\t", "\t", "~szy\t",)),
     },
-    // past_1_f like mdlić: 14 words.
+    // past_1_m like delikatnieć: 279 words.
     EndingTable {
-        name: Cow::Borrowed("mdlić"),
-        words: 14,
-        slot: 4,
-        table: Cow::Borrowed(concat!(
-            "\t\t\t",
-            "\t\t\t",
-            "\t\t\t",
-            "~\t~\t~\t",
-            "\t\t\t",
-            "\t\t\t",
-        )),
+        name: Cow::Borrowed("delikatnieć"),
+        words: 279,
+        slot: 2,
+        table: Cow::Borrowed(concat!("~em\t", "\t", "~\t", "\t", "\t", "\t", "\t",)),
     },
     // past_1_f like przywlec: 12 words.
     EndingTable {
         name: Cow::Borrowed("przywlec"),
         words: 12,
-        slot: 4,
+        slot: 3,
         table: Cow::Borrowed(concat!(
             "~okłam|~ekłam\t~okłom|~ekłom\t~okłyśmy|~ekłyśmy\t",
             "~okłaś|~ekłaś\t~okłoś|~ekłoś\t~okłyście|~ekłyście\t",
@@ -212,7 +290,7 @@ pub(super) static TABLES: [EndingTable<'static>; 25] = [
     EndingTable {
         name: Cow::Borrowed("przyschnąć"),
         words: 3,
-        slot: 4,
+        slot: 3,
         table: Cow::Borrowed(concat!(
             "~łam|~nęłam\t~łom|~nęłom\t~łyśmy|~nęłyśmy\t",
             "~łaś|~nęłaś\t~łoś|~nęłoś\t~łyście|~nęłyście\t",
@@ -222,11 +300,11 @@ pub(super) static TABLES: [EndingTable<'static>; 25] = [
             "~łaby|~nęłaby\t~łoby|~nęłoby\t~łyby|~nęłyby\t",
         )),
     },
-    // vir like przyschnąć: 3 words.
+    // vir like blednąć: 7 words.
     EndingTable {
-        name: Cow::Borrowed("przyschnąć"),
-        words: 3,
-        slot: 5,
+        name: Cow::Borrowed("blednąć"),
+        words: 7,
+        slot: 4,
         table: Cow::Borrowed(concat!(
             "~liśmy|~nęliśmy\t",
             "~liście|~nęliście\t",
@@ -236,81 +314,74 @@ pub(super) static TABLES: [EndingTable<'static>; 25] = [
             "~liby|~nęliby\t",
         )),
     },
-    // imperative like trzymać: 12,033 words.
+    // impersonal like trzymać: 4,005 words.
     EndingTable {
         name: Cow::Borrowed("trzymać"),
-        words: 12033,
-        slot: 6,
-        table: Cow::Borrowed(concat!("~\t", "\t\t",)),
-    },
-    // impersonal like trzymać: 4,379 words.
-    EndingTable {
-        name: Cow::Borrowed("trzymać"),
-        words: 4379,
-        slot: 7,
+        words: 4005,
+        slot: 5,
         table: Cow::Borrowed(concat!("~o\t", "~y\t", "~ie\t",)),
     },
-    // impersonal like googlować: 2,907 words.
-    EndingTable {
-        name: Cow::Borrowed("googlować"),
-        words: 2907,
-        slot: 7,
-        table: Cow::Borrowed(concat!("~oˇ\t", "~yˇ\t", "~ieˇ\t",)),
-    },
-    // impersonal like baczyć: 2,741 words.
+    // impersonal like baczyć: 2,930 words.
     EndingTable {
         name: Cow::Borrowed("baczyć"),
-        words: 2741,
-        slot: 7,
+        words: 2930,
+        slot: 5,
         table: Cow::Borrowed(concat!("~ono\t", "~ony\t", "~enie\t",)),
     },
-    // impersonal like ogarnąć: 925 words.
+    // impersonal like ogarnąć: 1,048 words.
     EndingTable {
         name: Cow::Borrowed("ogarnąć"),
-        words: 925,
-        slot: 7,
+        words: 1048,
+        slot: 5,
         table: Cow::Borrowed(concat!("~to\t", "~ty\t", "~cie\t",)),
     },
-    // impersonal like zrobić: 212 words.
+    // impersonal like mieć: 355 words.
     EndingTable {
-        name: Cow::Borrowed("zrobić"),
-        words: 212,
-        slot: 7,
-        table: Cow::Borrowed(concat!("~onoˇ\t", "~onyˇ\t", "~enieˇ\t",)),
+        name: Cow::Borrowed("mieć"),
+        words: 355,
+        slot: 5,
+        table: Cow::Borrowed(concat!("~ano\t", "~any\t", "~enie\t",)),
     },
-    // impersonal like zasnąć: 79 words.
+    // impersonal like pleść: 62 words.
     EndingTable {
-        name: Cow::Borrowed("zasnąć"),
-        words: 79,
-        slot: 7,
-        table: Cow::Borrowed(concat!("~toˇ\t", "~tyˇ\t", "~cieˇ\t",)),
-    },
-    // impersonal like wygnieść: 62 words.
-    EndingTable {
-        name: Cow::Borrowed("wygnieść"),
+        name: Cow::Borrowed("pleść"),
         words: 62,
-        slot: 7,
+        slot: 5,
         table: Cow::Borrowed(concat!("~iono\t", "~iony\t", "~enie\t",)),
     },
-    // impersonal like lecieć: 50 words.
+    // impersonal like widzieć: 50 words.
     EndingTable {
-        name: Cow::Borrowed("lecieć"),
+        name: Cow::Borrowed("widzieć"),
         words: 50,
-        slot: 7,
+        slot: 5,
         table: Cow::Borrowed(concat!("~iano\t", "~iany\t", "~enie\t",)),
     },
     // impersonal like zleźć: 18 words.
     EndingTable {
         name: Cow::Borrowed("zleźć"),
         words: 18,
-        slot: 7,
+        slot: 5,
         table: Cow::Borrowed(concat!("~ono\t", "\t", "~enie\t",)),
+    },
+    // impersonal like przygwoździć: 18 words.
+    EndingTable {
+        name: Cow::Borrowed("przygwoździć"),
+        words: 18,
+        slot: 5,
+        table: Cow::Borrowed(concat!("~onoˇ\t", "~onyˇ\t", "~enieˇ\t",)),
+    },
+    // impersonal like wygasnąć: 14 words.
+    EndingTable {
+        name: Cow::Borrowed("wygasnąć"),
+        words: 14,
+        slot: 5,
+        table: Cow::Borrowed(concat!("~to\t", "\t", "~cie\t",)),
     },
     // impersonal like osłonić: 5 words.
     EndingTable {
         name: Cow::Borrowed("osłonić"),
         words: 5,
-        slot: 7,
+        slot: 5,
         table: Cow::Borrowed(concat!("~ęto|~ono\t", "~ęty|~ony\t", "~ęcie|~enie\t",)),
     },
 ];

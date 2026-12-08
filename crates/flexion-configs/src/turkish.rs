@@ -129,7 +129,7 @@ pub fn language() -> Language {
             verb(),
         ],
         spelling: Spelling {
-            fold_case: true,
+            case: Some(&[('İ', 'i'), ('I', 'ı')]),
             vowels: "aeıioöuüâîû",
             ..Spelling::default()
         },

@@ -253,7 +253,7 @@ pub fn language() -> Language {
             },
         ],
         spelling: Spelling {
-            fold_case: true,
+            case: Some(&[]),
             // Accents: acute and circumflex (the grave, which replaces a
             // final acute in running text, is read as an acute).
             stress_marks: "\u{301}\u{342}",

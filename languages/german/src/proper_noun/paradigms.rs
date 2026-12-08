@@ -176,23 +176,23 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 16] = [
     gen_: "~s|~", _;
     dat: _, "~s";
     ),
-    // Debes: 323 words (nasa, nato, eu, bahamas, belarus, wales). Like Neustadt, except in 3 cells: nom pl, gen_ sg, dat pl.
+    // Debes: 323 words (nasa, nato, eu, bahamas, belarus, wales). Like Neustadt, except in 3 cells: nom pl, gen sg, dat pl.
     declension!("debes", 323, "~", like Neustadt;
     nom: _, "~";
     gen_: "~", _;
     dat: _, "~";
     ),
-    // Bundesheer: 107 words (main, mond, bundesheer, burgenland, fritz, elsass). Like Neustadt, except in 4 cells: nom pl, gen_ sg, dat sg, dat pl.
+    // Bundesheer: 107 words (main, mond, bundesheer, burgenland, fritz, elsass). Like Neustadt, except in 4 cells: nom pl, gen sg, dat sg, dat pl.
     declension!("bundesheer", 107, "~", like Neustadt;
     nom: _, "~e";
     gen_: "~es|~s", _;
     dat: "~|~e", "~en";
     ),
-    // Save: 58 words (ukraine, nike, renaissance, zone, rhone, elfenbeinküste). Like Neustadt, except in 1 cell: gen_ sg.
+    // Save: 58 words (ukraine, nike, renaissance, zone, rhone, elfenbeinküste). Like Neustadt, except in 1 cell: gen sg.
     declension!("save", 58, "~", like Neustadt;
     gen_: "~", _;
     ),
-    // Hirschhorn: 55 words (albert, zürich, alfred, arnold, ferdinand, per). Like Bundesheer, except in 2 cells: gen_ sg, dat sg.
+    // Hirschhorn: 55 words (albert, zürich, alfred, arnold, ferdinand, per). Like Bundesheer, except in 2 cells: gen sg, dat sg.
     declension!("hirschhorn", 55, "~", like Bundesheer;
     gen_: "~s", _;
     dat: derived, _;
@@ -202,7 +202,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 16] = [
     nom: _, "~en";
     dat: _, "~en";
     ),
-    // Neunkirchen: 33 words (china, vietnam, usa, ragusa, flevoland, david). Like Debes, except in 1 cell: gen_ sg.
+    // Neunkirchen: 33 words (china, vietnam, usa, ragusa, flevoland, david). Like Debes, except in 1 cell: gen sg.
     declension!("neunkirchen", 33, "~", like Debes;
     gen_: "~s|~", _;
     ),
@@ -211,16 +211,16 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 16] = [
     nom: _, "~n";
     dat: _, "~n";
     ),
-    // Latium: 25 words (latium, matthäusevangelium, lukasevangelium, präkambrium, siderium, rhyacium). Like Nordholz with `` after each pattern (`um` after ~), except in 1 cell: gen_ sg.
+    // Latium: 25 words (latium, matthäusevangelium, lukasevangelium, präkambrium, siderium, rhyacium). Like Nordholz with `` after each pattern (`um` after ~), except in 1 cell: gen sg.
     declension!("latium", 25, "~um", [gender: Neuter], like Nordholz with "", "um" after "~";
     gen_: "~ums", _;
     ),
-    // Dornfelder: 25 words (niederlande, zwillinge, fische, christel, rainer, reiner). Like Debes, except in 2 cells: gen_ sg, dat pl.
+    // Dornfelder: 25 words (niederlande, zwillinge, fische, christel, rainer, reiner). Like Debes, except in 2 cells: gen sg, dat pl.
     declension!("dornfelder", 25, "~", like Debes;
     gen_: "~s", _;
     dat: _, "~n";
     ),
-    // Heuet: 18 words (asean, adrian, spd, bertram, tschad, reinhold). Like Hirschhorn, except in 1 cell: gen_ sg.
+    // Heuet: 18 words (asean, adrian, spd, bertram, tschad, reinhold). Like Hirschhorn, except in 1 cell: gen sg.
     declension!("heuet", 18, "~", like Hirschhorn;
     gen_: "~|~s", _;
     ),
@@ -234,11 +234,11 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 16] = [
     declension!("aar", 13, "~", like Debes;
     dat: _, "~n";
     ),
-    // Pregel: 6 words (senegal, nordhalbkugel, südhalbkugel, balkanhalbinsel, ludolfzahl, pregel). Like Weißensee, except in 1 cell: gen_ sg.
+    // Pregel: 6 words (senegal, nordhalbkugel, südhalbkugel, balkanhalbinsel, ludolfzahl, pregel). Like Weißensee, except in 1 cell: gen sg.
     declension!("pregel", 6, "~", like Weißensee;
     gen_: "~", _;
     ),
-    // Urknall: 5 words (urknall, sejmmarschall, friedrichshall, reichenhall, niedernhall). Like Judentum, except in 4 cells: nom sg, nom pl, gen_ sg, dat pl.
+    // Urknall: 5 words (urknall, sejmmarschall, friedrichshall, reichenhall, niedernhall). Like Judentum, except in 4 cells: nom sg, nom pl, gen sg, dat pl.
     declension!("urknall", 5, "~a~", like Judentum;
     nom: "~a~", "~ä~e";
     gen_: "~a~s", _;

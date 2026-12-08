@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 274 stems, 356 forms.
+/// 274 stems, 299 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"ad koymak	converb_neg_abil_doubled	ad koyamaya koyamaya- like ayırmak	converb_neg_plain_doubled	ad koymaya koymaya- like ayırmak	899	ad koya koya	908	ad koyabile koyabile
@@ -48,7 +48,6 @@ fevt olmak	converb_neg_abil_doubled	fevt olamaya olamaya- like ayırmak	converb_
 fullemek	24	fullüyorum
 geç kalmak	converb_neg_abil_doubled	geç kalamaya kalamaya- like ayırmak	converb_neg_plain_doubled	geç kalmaya kalmaya- like ayırmak	899	geç kala kala	908	geç kalabile kalabile
 googlelamak	24	googleliyorum
-gurur duymak	converb_neg_abil_doubled	gurur duyamaya duyamaya- like ayırmak	converb_neg_plain_doubled	gurur duymaya duymaya- like ayırmak	899	gurur duya duya	908	gurur duyabile duyabile
 gömmek	576	gömdüm
 götünü yırtmak	converb_neg_abil_doubled	götünü yırtamaya yırtamaya- like ayırmak	converb_neg_plain_doubled	götünü yırtmaya yırtmaya- like ayırmak	899	götünü yırta yırta	908	götünü yırtabile yırtabile
 göz boyamak	converb_neg_abil_doubled	göz boyayamaya boyayamaya- like ayırmak	converb_neg_plain_doubled	göz boyamaya boyamaya- like ayırmak	899	göz boyaya boyaya	908	göz boyayabile boyayabile
@@ -88,6 +87,7 @@ kan ağlamak	converb_neg_abil_doubled	kan ağlayamaya ağlayamaya- like ayırmak
 kanat germek	converb_neg_abil_doubled	kanat geremeye geremeye- like ayırmak	converb_neg_plain_doubled	kanat germeye germeye- like ayırmak	899	kanat gere gere	908	kanat gerebile gerebile
 kanı kaynamak	converb_neg_abil_doubled	kanı kaynayamaya kaynayamaya- like ayırmak	converb_neg_plain_doubled	kanı kaynamaya kaynamaya- like ayırmak	899	kanı kaynaya kaynaya	908	kanı kaynayabile kaynayabile
 kanını emmek	converb_neg_abil_doubled	kanını ememeye ememeye- like ayırmak	converb_neg_plain_doubled	kanını emmeye emmeye- like ayırmak	899	kanını eme eme	908	kanını emebile emebile
+kara çalmak	converb_neg_abil_doubled	kara çalamaya çalamaya- like ayırmak	converb_neg_plain_doubled	kara çalmaya çalmaya- like ayırmak	899	kara çala çala	908	kara çalabile çalabile
 karar kılmak	converb_neg_abil_doubled	karar kılamaya kılamaya- like ayırmak	converb_neg_plain_doubled	karar kılmaya kılmaya- like ayırmak	899	karar kıla kıla	908	karar kılabile kılabile
 karşı koymak	converb_neg_abil_doubled	karşı koyamaya koyamaya- like ayırmak	converb_neg_plain_doubled	karşı koymaya koymaya- like ayırmak	899	karşı koya koya	908	karşı koyabile koyabile
 keçileri kaçırmak	converb_neg_abil_doubled	keçileri kaçıramaya kaçıramaya- like ayırmak	converb_neg_plain_doubled	keçileri kaçırmaya kaçırmaya- like ayırmak	899	keçileri kaçıra kaçıra	908	keçileri kaçırabile kaçırabile
@@ -137,7 +137,6 @@ salça olmak	converb_neg_abil_doubled	salça olamaya olamaya- like ayırmak	conv
 ses kasmak	converb_neg_abil_doubled	ses kasamaya kasamaya- like ayırmak	converb_neg_plain_doubled	ses kasmaya kasmaya- like ayırmak	899	ses kasa kasa	908	ses kasabile kasabile
 sigara içmek	converb_neg_abil_doubled	sigara içemeye içemeye- like ayırmak	converb_neg_plain_doubled	sigara içmeye içmeye- like ayırmak	899	sigara içe içe	908	sigara içebile içebile
 sona ermek	converb_neg_abil_doubled	sona eremeye eremeye- like ayırmak	converb_neg_plain_doubled	sona ermeye ermeye- like ayırmak	899	sona ere ere	908	sona erebile erebile
-sıraya koymak	converb_neg_abil_doubled	sıraya koyamaya koyamaya- like ayırmak	converb_neg_plain_doubled	sıraya koymaya koymaya- like ayırmak	899	sıraya koya koya	908	sıraya koyabile koyabile
 tadında bırakmak	901	tadında bırakabilırken
 tadını çıkarmak	901	tadını çıkarabilırken
 tatmak	0	tadarım	24	tadıyorum	72	tadacağım	794	tadın
@@ -147,7 +146,6 @@ toprak olmak	converb_neg_abil_doubled	toprak olamaya olamaya- like ayırmak	conv
 trollemek	24	trollüyorum
 tuzağa düşmek	converb_neg_abil_doubled	tuzağa düşemeye düşemeye- like ayırmak	converb_neg_plain_doubled	tuzağa düşmeye düşmeye- like ayırmak	899	tuzağa düşe düşe	908	tuzağa düşebile düşebile
 tıraş olmak	converb_neg_abil_doubled	tıraş olamaya olamaya- like ayırmak	converb_neg_plain_doubled	tıraş olmaya olmaya- like ayırmak	899	tıraş ola ola	908	tıraş olabile olabile
-uzgörmek	5	uzgörürler	11	uzgörürlermiş	17	uzgörürlerdi	18	uzgörürsem	19	uzgörürsen	20	uzgörürse	21	uzgörürsek	22	uzgörürseniz	23	uzgörürlerse	53	uzgörmüşler	59	uzgörmüşlermiş	65	uzgörmüşlerdi	66	uzgörmüşsem	67	uzgörmüşsen	68	uzgörmüşse	69	uzgörmüşsek	70	uzgörmüşseniz	71	uzgörmüşlerse	72	uzgöreceğim	581	uzgördüler	587	uzgördülerdi	588	uzgördüysem	589	uzgördüysen	590	uzgördüyse	591	uzgördüysek	592	uzgördüyseniz	593	uzgördülerse	648	uzgörsem	649	uzgörsen	650	uzgörse	651	uzgörsek	652	uzgörseniz	653	uzgörseler	654	uzgörseymişim	655	uzgörseymişsin	656	uzgörseymiş	657	uzgörseymişiz	658	uzgörseymişsiniz	659	uzgörselermiş	660	uzgörseydim	661	uzgörseydin	662	uzgörseydi	663	uzgörseydik	664	uzgörseydiniz	665	uzgörselerdi	795	uzgörsünler	798	uzgörsene	799	uzgörsenize	813	uzgörmeyiniz	828	uzgörme	839	uzgörmemiş	840	uzgörmeyecek	849	uzgördükleri	874	uzgörmeyeceğim	893	uzgörünce	897	uzgördükçe	900	uzgörürcesine
 var olmak	converb_neg_abil_doubled	var olamaya olamaya- like ayırmak	converb_neg_plain_doubled	var olmaya olmaya- like ayırmak	899	var ola ola	908	var olabile olabile
 vazgeçmek	901	vazgeçebilerken
 yaka silkmek	converb_neg_abil_doubled	yaka silkemeye silkemeye- like ayırmak	converb_neg_plain_doubled	yaka silkmeye silkmeye- like ayırmak	899	yaka silke silke	901	yaka silkebilerken	908	yaka silkebile silkebile
@@ -161,6 +159,7 @@ zıbarıp yatmak	converb_neg_abil_doubled	zıbarıp yatamaya yatamaya- like ayı
 çocuk aldırmak	converb_neg_abil_doubled	çocuk aldıramaya aldıramaya- like ayırmak	converb_neg_plain_doubled	çocuk aldırmaya aldırmaya- like ayırmak	899	çocuk aldıra aldıra	908	çocuk aldırabile aldırabile
 ölmek	901	ölebilürken
 özür dilemek	converb_neg_abil_doubled	özür dileyemeye dileyemeye- like ayırmak	converb_neg_plain_doubled	özür dilemeye dilemeye- like ayırmak	899	özür dileye dileye	908	özür dileyebile dileyebile
+ıslık çalmak	converb_neg_abil_doubled	ıslık çalamaya çalamaya- like ayırmak	converb_neg_plain_doubled	ıslık çalmaya çalmaya- like ayırmak	899	ıslık çala çala	908	ıslık çalabile çalabile
 ığrıp çevirmek	converb_neg_abil_doubled	ığrıp çeviremeye çeviremeye- like ayırmak	converb_neg_plain_doubled	ığrıp çevirmeye çevirmeye- like ayırmak	899	ığrıp çevire çevire	908	ığrıp çevirebile çevirebile
 "#,
     ),

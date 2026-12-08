@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 282 forms.
+/// 0 stems, 280 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abri-sous-roche	1	abris-sous-roche
@@ -109,6 +109,7 @@ coupe-choux	1	coupes-choux
 coupe-ongles	1	coupes-ongles
 court-circuit	1	courts-circuits
 court-métrage	1	courts-métrages
+crapaud-buffle	1	crapauds-buffles
 croc-en-jambe	1	crocs-en-jambe
 cul-béni	1	culs-bénis
 cul-bénit	1	culs-bénits
@@ -125,10 +126,7 @@ double-bécassine	1	doubles-bécassines
 double-clic	1	doubles-clics
 double-cloche	1	doubles-cloches
 double-fond	1	doubles-fonds
-double-mètre	1	doubles-mètres
-double-quotidienne	1	doubles-quotidiennes
 double-sens	1	doubles-sens
-double-toman	1	doubles-tomans
 dre	1	dʳᵉˢ
 dépt	1	dépᵗˢ
 dû	1	dus

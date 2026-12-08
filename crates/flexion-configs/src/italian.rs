@@ -172,7 +172,7 @@ pub fn language() -> Language {
                     Group::new("gerund", "The gerund (`prendendo`).", &[], &["gerund"], &[]),
                     Group::new(
                         "participle",
-                        "A participle (the past participle in the masculine singular; [`agreeing_participle`] makes it agree).",
+                        "A participle (the past participle in the masculine singular; [`crate::agreeing_participle`] makes it agree).",
                         &["Participle"],
                         &["participle"],
                         &[],
@@ -198,7 +198,7 @@ pub fn language() -> Language {
             crate::adverb(),
         ],
         spelling: Spelling {
-            fold_case: true,
+            case: Some(&[]),
             vowels: "aeiouàèéìíòóùú",
             ..Spelling::default()
         },

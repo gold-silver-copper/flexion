@@ -7,11 +7,12 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 52 stems, 149 forms.
+/// 51 stems, 148 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abegge	past	abought- like settle
 aby	past	abought- like settle
+arede	3	areding
 areed	2	ared	3	areeds
 arreede	past	arred- like settle
 atren	2	atran	4	atrun
@@ -27,6 +28,7 @@ besprenge	past	besprent- like settle
 bestead	4	bestead
 betwynde	past	betwound- like settle
 bide	2	bode
+bivouac	2	bivouacked	3	bivouacing
 bless	past	blest- like settle
 blowe	2	blewe	4	blowne
 bmx	1	bmxs
@@ -43,7 +45,6 @@ coom	2	came
 cotch	past	caught- like settle
 cum	2	came	4	come
 darf	3	durving
-dc	past	dcd- like settle
 de	1	diz	2	did	4	dyun
 dee	past	dyun- like settle	1	diz
 deeky	2	deekied	3	deekyin
@@ -55,8 +56,8 @@ dunsh	3	dunshin
 dx	1	dxs
 eat	2	ate
 eate	2	ate
-ennui	2	ennuied	3	ennuying
-ew	2	ewwed	3	ewwing	4	ewwed
+ennui	3	ennuying
+ew	3	ewwing	4	ewwed
 exeunt	1	exit
 fix	1	fixes
 forbid	2	forbade	4	forbidden
@@ -101,6 +102,7 @@ mote	past	must- like settle
 myek	past	made- like settle
 overfreight	4	overfraught
 overren	2	overran	4	overrun
+pet	2	pet
 ponzi	3	ponzying
 precum	2	precame
 radge	3	radgin
@@ -118,7 +120,6 @@ shende	past	shent- like settle
 shrinke	2	shrank	4	shrunke
 sk	3	skg
 sleepe	past	slepte- like settle
-slingshoot	2	slingshot	3	slingshooted	4	slingshotted
 smight	past	smote- like break
 spaik	past	spoke- like settle
 speake	2	spoke

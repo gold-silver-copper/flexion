@@ -771,7 +771,7 @@ mod tests {
         let listed = |w: &str, c, f: &str| (w.to_string(), c, f.to_string());
         Grammar {
             orthography: Orthography {
-                lowercase: true,
+                case: Some(&[]),
                 vowels: "аеиоуыя",
                 ..Orthography::default()
             },

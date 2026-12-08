@@ -62,7 +62,7 @@ pub fn language() -> Language {
         },
         parts: crate::tables(PARTS, GROUPS),
         spelling: Spelling {
-            fold_case: true,
+            case: Some(&[]),
             vowels: "аеиоуъьѣѧѫѩѭꙑѥїіѡꙋѹѵꙗюꙇ",
             // Palatalization hook, titlo, stress.
             strip_marks: "\u{484}\u{483}\u{301}",
@@ -276,7 +276,7 @@ pub fn synodal_recension() -> Recension<'static> {
     Recension {
         name: "synodal",
         orthography: Orthography {
-            lowercase: true,
+            case: Some(&[]),
             vowels: "аеиоуъьѣѧѫѩѭꙑѥїіѡꙋѹѵꙗюᲂыєѻꙇ",
             stress_marks: "\u{301}\u{300}\u{311}",
             // NFC writes е and и with the varia as one letter.

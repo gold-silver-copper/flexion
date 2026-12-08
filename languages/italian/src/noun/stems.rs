@@ -24,10 +24,10 @@ pub(super) static SLOTS: [Slot<'static>; 2] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 1] = [
-    // pl like programma: 2,284 words.
+    // pl like programma: 2,282 words.
     EndingTable {
         name: Cow::Borrowed("programma"),
-        words: 2284,
+        words: 2282,
         slot: 1,
         table: Cow::Borrowed("~i|~e\t"),
     },
