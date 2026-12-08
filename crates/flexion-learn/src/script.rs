@@ -319,10 +319,19 @@ fn compose<'m>(base: char, marks: impl Iterator<Item = &'m char>) -> Option<char
 ///
 /// Splits words into contiguous alphabetic runs (avoiding cross-separator
 /// bigrams), folds single-character lowercase mappings, and greedily extracts
-/// letters that co-occur more often with non-vowels than with already-found
-/// vowels. Returns a deterministic sorted string of vowels (including
-/// single-character uppercase counterparts when `!fold_case`).
+/// letters with a positive total co-occurrence balance (non-vowel minus
+/// already-found vowel neighbours). A candidate must also have a non-negative
+/// balance on each side separately: letters appearing only at word boundaries
+/// or with an even split on one side remain eligible, while a consonant of a
+/// frequent cluster or digraph (Swahili `ch`, Albanian `sh`, Hungarian `ny`)
+/// sits next to a consonant on one side and vowels on the other (negative
+/// balance on that side) and is passed over as a consonant. Returns a
+/// deterministic sorted string of vowels (including single-character uppercase
+/// counterparts when `!fold_case`).
 pub fn infer_vowels<'a>(words: impl IntoIterator<Item = &'a str>, fold_case: bool) -> String {
+    // `next[(a, b)]`: how often `b` directly follows `a`.
+    let mut next: std::collections::BTreeMap<(char, char), i128> =
+        std::collections::BTreeMap::new();
     let mut adj: crate::HashMap<(char, char), i128> = crate::HashMap::default();
     let mut score: std::collections::BTreeMap<char, i128> = std::collections::BTreeMap::new();
     for w in words {
@@ -345,6 +354,8 @@ pub fn infer_vowels<'a>(words: impl IntoIterator<Item = &'a str>, fold_case: boo
                 if let [a, b] = *pair
                     && a != b
                 {
+                    let n = next.entry((a, b)).or_default();
+                    *n = n.saturating_add(1);
                     let ab = adj.entry((a, b)).or_default();
                     *ab = ab.saturating_add(1);
                     let ba = adj.entry((b, a)).or_default();
@@ -358,14 +369,34 @@ pub fn infer_vowels<'a>(words: impl IntoIterator<Item = &'a str>, fold_case: boo
         }
     }
     let mut found: std::collections::BTreeSet<char> = std::collections::BTreeSet::new();
+    let mut passed: std::collections::BTreeSet<char> = std::collections::BTreeSet::new();
     while let Some((v, s)) = score
         .iter()
-        .filter(|(c, _)| !found.contains(*c))
+        .filter(|(c, _)| !found.contains(*c) && !passed.contains(*c))
         .max_by(|(c1, s1), (c2, s2)| s1.cmp(s2).then_with(|| c2.cmp(c1)))
         .map(|(&c, &s)| (c, s))
     {
         if s <= 0 {
             break;
+        }
+        // Non-vowel neighbours minus found-vowel neighbours, on one side.
+        let side = |left: bool| {
+            (next.iter())
+                .filter_map(|(&(a, b), &n)| {
+                    let (here, other) = if left { (b, a) } else { (a, b) };
+                    (here == v).then_some((other, n))
+                })
+                .fold(0i128, |m, (c, n)| {
+                    if found.contains(&c) {
+                        m.saturating_sub(n)
+                    } else {
+                        m.saturating_add(n)
+                    }
+                })
+        };
+        if side(true) < 0 || side(false) < 0 {
+            passed.insert(v);
+            continue;
         }
         found.insert(v);
         for (&c, val) in &mut score {
@@ -437,6 +468,37 @@ mod tests {
         let v_cased = infer_vowels(corpus, false);
         assert!(v_cased.contains('A') && v_cased.contains('a'));
         assert!(!v_cased.contains('D') && !v_cased.contains('V'));
+
+        // A digraph consonant (`ch`) has a consonant on one side and vowels on
+        // the other (negative balance on the vowel-adjacent side): skipped,
+        // while real vowels survive.
+        let digraph_left = corpus
+            .into_iter()
+            .chain(["kacha", "mechi", "pochu", "chama", "chuki", "chepo"]);
+        let v_left = infer_vowels(digraph_left, true);
+        assert!(v_left.contains('a') && v_left.contains('e'));
+        assert!(!v_left.contains('c'));
+
+        // Mirror image: consonant on the left (`hc`), vowel on the right ->
+        // negative right-side balance rejects `c`.
+        let digraph_right = corpus
+            .into_iter()
+            .chain(["ahcak", "ehcim", "ohcup", "amahc", "ikuhc", "opehc"]);
+        let v_right = infer_vowels(digraph_right, true);
+        assert!(v_right.contains('a') && v_right.contains('e'));
+        assert!(!v_right.contains('c'));
+
+        // Documented non-negative side rule: an observed tie (0) on one side
+        // with a positive total score remains eligible.
+        assert!(infer_vowels(["ab", "db", "bc", "ada"], true).contains('b'));
+
+        // Common vowel pairs (diphthongs like `ou`/`au`/`eu`) still keep real vowels
+        // when non-vowel neighbours are present on both sides.
+        let diphthong = corpus
+            .into_iter()
+            .chain(["bout", "pout", "gout", "maul", "haul", "peut", "feud"]);
+        let v_diph = infer_vowels(diphthong, true);
+        assert!(v_diph.contains('u') && v_diph.contains('o') && v_diph.contains('a'));
 
         // Lowercasing `'İ'` must not inject U+0307 COMBINING DOT ABOVE as a vowel,
         // and multi-char uppercase mappings (like `'ß'` -> "SS") must not inject consonants.
