@@ -9,7 +9,7 @@
 //! rows follows its part of speech's held-out total. No gold of the scored
 //! file is read.
 
-use super::{Query, Row, answer_b, learn_all, right, wiktionary};
+use super::{Query, Row, answer_b, learn_all_nested, right, wiktionary};
 use flexion::Orthography;
 use flexion_train::extract::PosData;
 use flexion_train::script;
@@ -79,7 +79,12 @@ fn held_out<'r>(
         .as_ref()
         .map_or(orthography, script::Script::orthography);
     let infer_spelling = spelling.vowels.is_empty().then_some(&spelling);
-    let b_held = answer_b(&learn_all(kept_orth, infer_spelling, &kept)?, &held_in);
+    // `kept` already excluded `hash(lemma) % 5 == 0`; shift inner CV folds by
+    // `/ 5` so fold 0 is never emptied inside `--combine`.
+    let b_held = answer_b(
+        &learn_all_nested(kept_orth, infer_spelling, &kept)?,
+        &held_in,
+    );
     let drop = (scored.iter().chain(&held_in)).map(|q| q.0);
     let w_held = wiktionary::run(lang, data, &kept, &held_in, drop)?;
     Ok((held, b_held, w_held))

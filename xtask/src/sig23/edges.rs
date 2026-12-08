@@ -68,12 +68,32 @@ impl CellRules {
 pub(super) struct Trials<'a>(BTreeMap<Edge, BTreeMap<&'a str, Vec<i64>>>);
 
 impl<'a> Trials<'a> {
-    pub(super) fn score(&mut self, part: &'a str, before: usize, fit: &[&Row], held: &[&Row]) {
+    /// Score both edge orientations on `held` using the exact deployed policy
+    /// of `answer_b`: an edge answer overrides `base_answers[i]`, while an edge
+    /// abstention (e.g. on an unseen bundle) falls back to `base_answers[i]`.
+    pub(super) fn score(
+        &mut self,
+        part: &'a str,
+        base_answers: &[Option<String>],
+        fit: &[&Row],
+        held: &[&Row],
+    ) {
+        let before = base_answers
+            .iter()
+            .zip(held)
+            .filter(|(a, r)| super::right(a.as_deref(), &r.form))
+            .count();
         for edge in [Edge::Suffix, Edge::Prefix] {
             let rules = CellRules::learn(edge, fit);
-            let after = held
+            let after = base_answers
                 .iter()
-                .filter(|r| super::right(rules.predict(&r.bundle, &r.lemma).as_deref(), &r.form))
+                .zip(held)
+                .filter(|(base, r)| {
+                    let ans = rules
+                        .predict(&r.bundle, &r.lemma)
+                        .or_else(|| (*base).clone());
+                    super::right(ans.as_deref(), &r.form)
+                })
                 .count();
             let delta = i64::try_from(after)
                 .unwrap_or(i64::MAX)
@@ -105,6 +125,9 @@ impl<'a> Trials<'a> {
         })
     }
 
+    /// Return the winning direction if its pooled corpus-wide gain is strictly
+    /// positive on all 5 folds. Ties in total gain favor `Edge::Suffix`
+    /// (`Edge::Prefix < Edge::Suffix`).
     pub(super) fn winner(&self) -> Option<Edge> {
         self.0
             .iter()
@@ -124,11 +147,20 @@ impl<'a> Trials<'a> {
             .map(|(_, edge)| edge)
     }
 
+    /// Apply the winning direction to `part` only when `part` itself had
+    /// complete folds and strictly positive gains on every fold.
     pub(super) fn applies(&self, edge: Edge, part: &str) -> bool {
         self.0
             .get(&edge)
             .and_then(|p| p.get(part))
-            .is_some_and(|g| g.len() == 5 && !g.iter().all(|&d| d < 0))
+            .is_some_and(|g| g.len() == 5 && g.iter().all(|&d| d > 0))
+    }
+
+    pub(super) fn total_gain(&self, edge: Edge, part: &str) -> i64 {
+        self.0
+            .get(&edge)
+            .and_then(|p| p.get(part))
+            .map_or(0, |g| g.iter().copied().fold(0i64, i64::saturating_add))
     }
 }
 
@@ -144,13 +176,15 @@ mod tests {
         parts.insert("N", vec![-1; 5]);
         parts.insert("ADJ", vec![1]);
         assert_eq!(trials.winner(), None); // One tied corpus fold.
-        trials
-            .0
-            .entry(Edge::Prefix)
-            .or_default()
-            .insert("V", vec![2; 5]);
+        let parts = trials.0.entry(Edge::Prefix).or_default();
+        parts.insert("V", vec![10; 5]);
+        parts.insert("MIXED", vec![-4, -4, -4, -4, 0]);
+        parts.insert("TIED", vec![0; 5]);
         assert_eq!(trials.winner(), Some(Edge::Prefix));
+        assert!(trials.applies(Edge::Prefix, "V"));
         assert!(!trials.applies(Edge::Prefix, "N"));
+        assert!(!trials.applies(Edge::Prefix, "MIXED"));
+        assert!(!trials.applies(Edge::Prefix, "TIED"));
         assert!(!trials.applies(Edge::Prefix, "ADJ"));
         assert!(trials.any_positive_on("V"));
         trials
@@ -162,6 +196,31 @@ mod tests {
     }
 
     #[test]
+    fn score_preserves_base_fallback_on_unseen_bundle() {
+        let mk = |lemma: &str, bundle: &str, form: &str| Row {
+            lemma: lemma.to_string(),
+            raw: bundle.to_string(),
+            bundle: super::super::bundle(bundle).expect("bundle"),
+            form: form.to_string(),
+        };
+        let fit_owned = [
+            mk("kata", "V;PRS", "katas"),
+            mk("pata", "V;PRS", "patas"),
+            mk("mata", "V;PRS", "matas"),
+        ];
+        let held_owned = [
+            mk("sata", "V;PRS", "satas"), // seen bundle: edge fixes wrong base
+            mk("sata", "V;FUT", "satar"), // unseen bundle: edge abstains, base fallback is right
+        ];
+        let fit: Vec<&Row> = fit_owned.iter().collect();
+        let held: Vec<&Row> = held_owned.iter().collect();
+        let base_answers = vec![Some("satax".to_string()), Some("satar".to_string())];
+        let mut trials = Trials::default();
+        trials.score("V", &base_answers, &fit, &held);
+        assert_eq!(trials.total_gain(Edge::Suffix, "V"), 1);
+    }
+
+    #[test]
     fn prefix_orientation_reverses_unicode_scalars_cleanly() {
         let mk = |lemma: &str, form: &str| Row {
             lemma: lemma.to_string(),
@@ -169,15 +228,19 @@ mod tests {
             bundle: super::super::bundle("V;PST").expect("bundle"),
             form: form.to_string(),
         };
+        // Includes both precomposed (`á`) and decomposed NFD (`e\u{0301}`) scalars.
         let owned = [
-            mk("áka", "yíka"),
-            mk("áta", "yíta"),
-            mk("ápa", "yípa"),
-            mk("áma", "yíma"),
+            mk("áke\u{0301}", "yíke\u{0301}"),
+            mk("áte\u{0301}", "yíte\u{0301}"),
+            mk("ápe\u{0301}", "yípe\u{0301}"),
+            mk("áme\u{0301}", "yíme\u{0301}"),
         ];
         let refs: Vec<&Row> = owned.iter().collect();
         let rules = CellRules::learn(Edge::Prefix, &refs);
         let b = super::super::bundle("V;PST").expect("bundle");
-        assert_eq!(rules.predict(&b, "ása").as_deref(), Some("yísa"));
+        assert_eq!(
+            rules.predict(&b, "áse\u{0301}").as_deref(),
+            Some("yíse\u{0301}")
+        );
     }
 }
