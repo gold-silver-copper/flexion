@@ -394,12 +394,20 @@ pub fn learn_with_harmony<'s>(
                     &mut trace,
                     seed_harmony,
                 );
-                let (mut paradigms, assignment) = rehome(
+                let (paradigms, assignment) = rehome(
                     &orthography,
                     &law_words,
                     paradigms,
                     assignment,
                     program.as_ref(),
+                );
+                let (mut paradigms, assignment) = merge_partial_paradigms(
+                    &orthography,
+                    &law_words,
+                    &shape,
+                    program.as_ref(),
+                    paradigms,
+                    assignment,
                 );
                 inherent(&words, &assignment, &mut paradigms);
                 if let Some(key) = key {
@@ -2920,66 +2928,32 @@ type Signature = (String, Vec<Option<String>>);
 /// observing all of them; majority imports (`> 1/2`) merge without evidence.
 const MERGE_HALF: usize = 2;
 
-/// Merge compatible partial signatures of the same lemma pattern (`{A,B} + {B,C}
-/// → {A,B,C}`), leaving strict subsets to [`paradigms`]'s ending-based completion.
+/// A cluster in [`merge_partial_clusters`]: cell patterns (`None` for missing),
+/// fullness count, and member word indices (empty once absorbed into another).
+type PartialCluster<'a> = (Vec<Option<&'a str>>, usize, Vec<usize>);
+
+/// Core greedy union-merge of compatible partial clusters grouped by lemma
+/// pattern (`{A,B} + {B,C} → {A,B,C}`), using the [`MERGE_HALF`] minority-import
+/// joint-evidence bar.
 ///
-/// Per lemma group (`G` signatures, `p` partial, `k` active partial, `C` cells):
-/// active filtering is `O(p·G·C)`; pair scoring does `O(k²)` checks (`O(k²·(C +
-/// log k))` with the heap), and joint evidence is counted once per distinct
-/// `(shared cells, patterns)` key (`O(q·G·C)`, where `q ≤ k²`).
-fn merge_partial(
-    words: &[Word],
-    analyses: &[Analyzed],
+/// `eligible(lemma_pattern, cluster_id, members)` filters which partial clusters
+/// may participate; `accept(a, b, cluster_a, cluster_b)` approves each candidate
+/// merge before mutating `clusters` (and records any caller-side state).
+/// Returns `true` if at least one merge occurred.
+fn merge_partial_clusters<'a>(
     shape: &Shape,
-    signatures: &mut Vec<Signature>,
-    own: &mut [usize],
-) {
+    orig: &[(&'a str, &[Option<String>])],
+    clusters: &mut [PartialCluster<'a>],
+    eligible: impl Fn(&str, usize, &[usize]) -> bool,
+    mut accept: impl FnMut(usize, usize, &PartialCluster<'a>, &PartialCluster<'a>) -> bool,
+) -> bool {
     use std::{cmp::Reverse, collections::BinaryHeap};
 
-    let has_gap = |(_, c): &Signature| c.iter().any(Option::is_none);
-    if signatures.len() < 2 || !signatures.iter().any(has_gap) {
-        return;
-    }
-    // (cells, fullness, member word indices — empty once merged into another).
-    type Cluster<'a> = (Vec<Option<&'a str>>, usize, Vec<usize>);
-    let orig = std::mem::take(signatures);
-    let mut clusters: Vec<Cluster<'_>> = orig
-        .iter()
-        .map(|(_, cs)| {
-            let cells: Vec<_> = cs.iter().map(Option::as_deref).collect();
-            let full = cells.iter().flatten().count();
-            (cells, full, Vec::new())
-        })
-        .collect();
-    for (i, &s) in own.iter().enumerate() {
-        if let Some(cl) = clusters.get_mut(s) {
-            cl.2.push(i);
-        }
-    }
     let weights: Vec<usize> = clusters.iter().map(|cl| cl.2.len()).collect();
     let mut groups: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
-    for (s, (lp, _)) in orig.iter().enumerate() {
-        groups.entry(lp.as_str()).or_default().push(s);
+    for (s, &(lp, _)) in orig.iter().enumerate() {
+        groups.entry(lp).or_default().push(s);
     }
-    let builds = |lp: &str, i: usize| -> bool {
-        words.get(i).zip(analyses.get(i)).is_some_and(|(w, an)| {
-            pattern::bind(lp, &w.letters).is_some_and(|stems| {
-                an.cells
-                    .iter()
-                    .enumerate()
-                    .all(|(c, p)| match p.as_deref().map(usual) {
-                        None => w.cells.get(c).is_none_or(Vec::is_empty),
-                        Some(DERIVED) => true,
-                        Some(p) => {
-                            let built = pattern::fill(p, &stems);
-                            w.cells.get(c).is_some_and(|fs| {
-                                !fs.is_empty() && fs.iter().all(|f| built == f.letters)
-                            })
-                        }
-                    })
-            })
-        })
-    };
 
     let (mut any_merged, mut shared) = (false, Vec::new());
     for (lp, group) in &groups {
@@ -2996,18 +2970,18 @@ fn merge_partial(
                         && !group.iter().filter_map(|&c| clusters.get(c)).any(|o| {
                             o.1 > *full && cs.iter().zip(&o.0).all(|(a, b)| a.is_none() || a == b)
                         })
-                        && ms.iter().all(|&i| builds(lp, i))
+                        && eligible(lp, s, ms)
                 })
             })
             .collect();
         if active.len() < 2 {
             continue;
         }
-        // Per-cell `(total, pattern -> count)` weighted by original signature.
+        // Per-cell `(total, pattern -> count)` weighted by original cluster.
         let mut stats: Vec<(usize, HashMap<&str, usize>)> =
             vec![(0, HashMap::default()); shape.cells];
         for &s in group {
-            if let (Some((_, cs)), Some(&w)) = (orig.get(s), weights.get(s)) {
+            if let (Some(&(_, cs)), Some(&w)) = (orig.get(s), weights.get(s)) {
                 for ((tot, map), pat) in stats.iter_mut().zip(cs) {
                     if let Some(p) = pat.as_deref().filter(|&p| p != DERIVED) {
                         *tot += w;
@@ -3018,9 +2992,9 @@ fn merge_partial(
         }
         // Joint `(compat, obs)` cached by `(cell, pattern)` of all real shared cells.
         let mut joint: HashMap<Vec<(usize, &str)>, (usize, usize)> = HashMap::default();
-        let mut entry = |a: usize, b: usize, cls: &[_]| {
+        let mut entry = |a: usize, b: usize, cls: &[PartialCluster<'a>]| {
             let (lo, hi) = (a.min(b), a.max(b));
-            let (clo, chi): (&Cluster<'_>, &Cluster<'_>) = (cls.get(lo)?, cls.get(hi)?);
+            let (clo, chi) = (cls.get(lo)?, cls.get(hi)?);
             if clo.2.is_empty() || chi.2.is_empty() {
                 return None;
             }
@@ -3047,7 +3021,7 @@ fn merge_partial(
             let (compat, obs) = joint.get(shared.as_slice()).copied().unwrap_or_else(|| {
                 let (mut compat, mut obs) = (0, 0);
                 for &s in group {
-                    if let (Some((_, cs)), Some(&w)) = (orig.get(s), weights.get(s))
+                    if let (Some(&(_, cs)), Some(&w)) = (orig.get(s), weights.get(s))
                         && let Some(ok) = shared.iter().try_fold(true, |ok, &(c, pat)| {
                             cs.get(c)
                                 .and_then(Option::as_deref)
@@ -3074,7 +3048,7 @@ fn merge_partial(
         let mut edges = Vec::new();
         for (idx, &a) in active.iter().enumerate() {
             for &b in active.get(idx + 1..).into_iter().flatten() {
-                edges.extend(entry(a, b, &clusters));
+                edges.extend(entry(a, b, clusters));
             }
         }
         let mut heap = BinaryHeap::from(edges);
@@ -3085,6 +3059,7 @@ fn merge_partial(
                 && cb.1 == fb
                 && !ca.2.is_empty()
                 && !cb.2.is_empty()
+                && accept(a, b, ca, cb)
             {
                 for (slot, pb) in ca.0.iter_mut().zip(&cb.0) {
                     if slot.is_none() && pb.is_some() {
@@ -3096,12 +3071,77 @@ fn merge_partial(
                 any_merged = true;
                 if ca.1 < shape.cells {
                     for &other in active.iter().filter(|&&o| o != a) {
-                        heap.extend(entry(a, other, &clusters));
+                        heap.extend(entry(a, other, clusters));
                     }
                 }
             }
         }
     }
+    any_merged
+}
+
+/// Merge compatible partial signatures of the same lemma pattern (`{A,B} + {B,C}
+/// → {A,B,C}`), leaving strict subsets to [`paradigms`]'s ending-based completion.
+///
+/// Per lemma group (`G` signatures, `p` partial, `k` active partial, `C` cells):
+/// active filtering is `O(p·G·C)`; pair scoring does `O(k²)` checks (`O(k²·(C +
+/// log k))` with the heap), and joint evidence is counted once per distinct
+/// `(shared cells, patterns)` key (`O(q·G·C)`, where `q ≤ k²`).
+fn merge_partial(
+    words: &[Word],
+    analyses: &[Analyzed],
+    shape: &Shape,
+    signatures: &mut Vec<Signature>,
+    own: &mut [usize],
+) {
+    let has_gap = |(_, c): &Signature| c.iter().any(Option::is_none);
+    if signatures.len() < 2 || !signatures.iter().any(has_gap) {
+        return;
+    }
+    let orig = std::mem::take(signatures);
+    let mut clusters: Vec<PartialCluster<'_>> = orig
+        .iter()
+        .map(|(_, cs)| {
+            let cells: Vec<_> = cs.iter().map(Option::as_deref).collect();
+            let full = cells.iter().flatten().count();
+            (cells, full, Vec::new())
+        })
+        .collect();
+    for (i, &s) in own.iter().enumerate() {
+        if let Some(cl) = clusters.get_mut(s) {
+            cl.2.push(i);
+        }
+    }
+    let builds_sig = |lp: &str, i: usize| -> bool {
+        words.get(i).zip(analyses.get(i)).is_some_and(|(w, an)| {
+            pattern::bind(lp, &w.letters).is_some_and(|stems| {
+                an.cells
+                    .iter()
+                    .enumerate()
+                    .all(|(c, p)| match p.as_deref().map(usual) {
+                        None => w.cells.get(c).is_none_or(Vec::is_empty),
+                        Some(DERIVED) => true,
+                        Some(p) => {
+                            let built = pattern::fill(p, &stems);
+                            w.cells.get(c).is_some_and(|fs| {
+                                !fs.is_empty() && fs.iter().all(|f| built == f.letters)
+                            })
+                        }
+                    })
+            })
+        })
+    };
+    let orig_refs: Vec<(&str, &[Option<String>])> = orig
+        .iter()
+        .map(|(lp, cs)| (lp.as_str(), cs.as_slice()))
+        .collect();
+    let any_merged = merge_partial_clusters(
+        shape,
+        &orig_refs,
+        &mut clusters,
+        |lp, _, ms| ms.iter().all(|&i| builds_sig(lp, i)),
+        |_, _, _, _| true,
+    );
     if !any_merged {
         *signatures = orig;
         return;
@@ -3122,6 +3162,151 @@ fn merge_partial(
             }
         }
     }
+}
+
+/// Merge compatible partial paradigms of the same lemma pattern after sound
+/// laws (especially harmony) have collapsed formerly contradictory endings
+/// (e.g. `~ban` / `~ben` → `~bAn`), using [`merge_partial_clusters`] while
+/// verifying monotonically that no member word loses a built form under
+/// `program`.
+fn merge_partial_paradigms<'s>(
+    orthography: &Orthography<'_>,
+    law_words: &[crate::laws::Word<'_>],
+    shape: &Shape,
+    program: Option<&sound_law::Program<'_>>,
+    paradigms: Vec<Paradigm<'s>>,
+    mut assignment: Vec<u16>,
+) -> (Vec<Paradigm<'s>>, Vec<u16>) {
+    let n_pars = paradigms.len();
+    if n_pars < 2 || shape.cells == 0 {
+        return (paradigms, assignment);
+    }
+    let raw_cells: Vec<Vec<Option<String>>> = paradigms
+        .iter()
+        .map(|p| {
+            let mut cs: Vec<Option<String>> = p
+                .table
+                .split('\t')
+                .take(shape.cells)
+                .map(|c| (!c.is_empty() && c != DERIVED).then(|| c.to_string()))
+                .collect();
+            cs.resize(shape.cells, None);
+            cs
+        })
+        .collect();
+    if !raw_cells.iter().any(|cs| cs.iter().any(Option::is_none)) {
+        return (paradigms, assignment);
+    }
+    let mut clusters: Vec<PartialCluster<'_>> = raw_cells
+        .iter()
+        .map(|cs| {
+            let cells: Vec<Option<&str>> = cs.iter().map(Option::as_deref).collect();
+            let full = cells.iter().flatten().count();
+            (cells, full, Vec::new())
+        })
+        .collect();
+    for (w, &p) in assignment.iter().enumerate() {
+        if let Some(cl) = clusters.get_mut(usize::from(p)) {
+            cl.2.push(w);
+        }
+    }
+    let orig_refs: Vec<(&str, &[Option<String>])> = paradigms
+        .iter()
+        .zip(&raw_cells)
+        .map(|(par, cs)| (par.lemma.as_ref(), cs.as_slice()))
+        .collect();
+    let eligible_flags: Vec<bool> = paradigms
+        .iter()
+        .map(|par| par.parent.is_none() && par.affix.is_none())
+        .collect();
+    let mut current: Vec<Paradigm<'s>> = paradigms.clone();
+    let mut merged_into: Vec<usize> = (0..n_pars).collect();
+    let any_merged = merge_partial_clusters(
+        shape,
+        &orig_refs,
+        &mut clusters,
+        |_, s, _| eligible_flags.get(s).copied().unwrap_or(false),
+        |a, b, ca, cb| {
+            let (Some(cur_a), Some(cur_b)) = (current.get(a), current.get(b)) else {
+                return false;
+            };
+            let table: String =
+                ca.0.iter()
+                    .zip(&cb.0)
+                    .enumerate()
+                    .map(|(c, (pa, pb))| {
+                        let cell = pa.or(*pb).unwrap_or_else(|| {
+                            if shape.lemma_cell == Some(c) {
+                                cur_a.lemma.as_ref()
+                            } else {
+                                DERIVED
+                            }
+                        });
+                        format!("{cell}\t")
+                    })
+                    .collect();
+            let trial = Paradigm {
+                name: cur_a.name.clone(),
+                words: u32::try_from(ca.2.len() + cb.2.len()).unwrap_or(u32::MAX),
+                lemma: cur_a.lemma.clone(),
+                parent: None,
+                inherent: Cow::Borrowed(&[]),
+                table: Cow::Owned(table),
+                stems: Cow::Borrowed(""),
+                reads: None,
+                affix: None,
+            };
+            let compatible = |members: &[usize], base: &Paradigm<'_>, old: &[Option<&str>]| {
+                members.iter().all(|&w| {
+                    let Some(lw) = law_words.get(w) else {
+                        return false;
+                    };
+                    let added_attested = old
+                        .iter()
+                        .zip(&ca.0)
+                        .zip(&cb.0)
+                        .enumerate()
+                        .filter(|&(c, ((was, pa), pb))| {
+                            was.is_none()
+                                && pa.or(*pb).is_some()
+                                && lw.forms.get(c).is_some_and(Option::is_some)
+                        })
+                        .count();
+                    builds(orthography, &current, program, &trial, lw)
+                        >= builds(orthography, &current, program, base, lw) + added_attested
+                })
+            };
+            if !compatible(&ca.2, cur_a, &ca.0) || !compatible(&cb.2, cur_b, &cb.0) {
+                return false;
+            }
+            if let Some(slot) = current.get_mut(a) {
+                *slot = trial;
+            }
+            if let Some(m) = merged_into.get_mut(b) {
+                *m = a;
+            }
+            true
+        },
+    );
+    if !any_merged {
+        return (paradigms, assignment);
+    }
+    let resolve = |mut p: usize, into: &[usize]| -> usize {
+        while let Some(&next) = into.get(p) {
+            if next == p {
+                break;
+            }
+            p = next;
+        }
+        p
+    };
+    for a in &mut assignment {
+        let dest = resolve(usize::from(*a), &merged_into);
+        if let Ok(d) = u16::try_from(dest) {
+            *a = d;
+        }
+    }
+    crate::laws::drop_empty(current, assignment)
 }
 
 /// The lemma patterns of `by_last` (see [`paradigms`]) that `letters`
@@ -6392,5 +6577,74 @@ mod tests {
         for a in &single_word[1..] {
             assert_eq!(a.cells[0].as_deref(), Some("z~"));
         }
+    }
+
+    #[test]
+    fn post_laws_partial_merge_unifies_harmonized_complementary_paradigms() {
+        // Two partial paradigms that initially contradict on cell 1 (`~ban` vs
+        // `~ben`, blocking pre-laws `merge_partial`) become compatible after
+        // vowel harmony rewrites both to `~bAn`, and merge into one full
+        // paradigm combining complementary cells 2 and 3.
+        let o = Orthography {
+            vowels: "aeouäö",
+            ..Default::default()
+        };
+        let mut sh = noun_shape(None);
+        (sh.cells, sh.coordinates, sh.names) = (
+            4,
+            vec![vec![0], vec![1], vec![2], vec![3]],
+            vec!["c0".into(), "c1".into(), "c2".into(), "c3".into()],
+        );
+        let par = |name: &'static str, table: &'static str| Paradigm {
+            name: Cow::Borrowed(name),
+            words: 0,
+            lemma: Cow::Borrowed("~"),
+            parent: None,
+            inherent: Cow::Borrowed(&[]),
+            table: Cow::Borrowed(table),
+            stems: Cow::Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        // Post-harmony paradigms: both share `~bAn` in cell 1, while `p0` has
+        // cell 2 (`~tOl`) and `p1` has cell 3 (`~nAk`).
+        let pars = vec![
+            par("p0", "~\t~bAn\t~tOl\t=\t"),
+            par("p1", "~\t~bAn\t=\t~nAk\t"),
+        ];
+        // Words whose observed cells match their paradigm (represented directly
+        // as post-harmony strings with `program = None`).
+        let words = vec![
+            crate::laws::Word {
+                letters: "hal",
+                forms: vec![Some("hal"), Some("halbAn"), Some("haltOl"), None],
+            },
+            crate::laws::Word {
+                letters: "kel",
+                forms: vec![Some("kel"), Some("kelbAn"), None, Some("kelnAk")],
+            },
+        ];
+        let (merged, assign) =
+            merge_partial_paradigms(&o, &words, &sh, None, pars.clone(), vec![0, 1]);
+        assert_eq!(merged.len(), 1);
+        assert_eq!(assign, vec![0, 0]);
+        assert_eq!(merged[0].table.as_ref(), "~\t~bAn\t~tOl\t~nAk\t");
+
+        // If a member word has an attested form in the missing cell that
+        // conflicts with the other paradigm's pattern, the merge is rejected.
+        let conflict_words = vec![
+            crate::laws::Word {
+                letters: "hal",
+                forms: vec![Some("hal"), Some("halbAn"), Some("haltOl"), Some("halDIFF")],
+            },
+            crate::laws::Word {
+                letters: "kel",
+                forms: vec![Some("kel"), Some("kelbAn"), None, Some("kelnAk")],
+            },
+        ];
+        let (kept, keep_assign) =
+            merge_partial_paradigms(&o, &conflict_words, &sh, None, pars, vec![0, 1]);
+        assert_eq!(kept.len(), 2);
+        assert_eq!(keep_assign, vec![0, 1]);
     }
 }
