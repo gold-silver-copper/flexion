@@ -1024,9 +1024,10 @@ enum Ending {
     Literal(String),
 }
 
-/// Expand a harmony template after `stem`, keeping `stem` verbatim and
-/// returning `None` if a reserved pattern mark blocks safe expansion.
-fn expand_harmony_ending(stem: &str, ending: &str, program: &Program<'_>) -> Option<String> {
+/// Expand a harmony template after `stem`, keeping `stem` verbatim even during
+/// iterative rules, and returning `None` if a reserved pattern mark blocks safe
+/// expansion.
+fn expand_harmony_ending(stem: &str, ending: &str, harmony: &[Change]) -> Option<String> {
     if stem
         .chars()
         .chain(ending.chars())
@@ -1034,11 +1035,46 @@ fn expand_harmony_ending(stem: &str, ending: &str, program: &Program<'_>) -> Opt
     {
         return None;
     }
-    let marked = format!("{stem}{}{ending}", flexion::pattern::BOUNDARY);
-    let applied = program.apply(&marked);
-    let (_, realized) = applied.split_once(flexion::pattern::BOUNDARY)?;
-    let (clean_ending, _) = flexion::pattern::unmarked(realized);
-    Some(format!("{stem}{clean_ending}"))
+    let mut realized: Vec<char> = ending.chars().collect();
+    for change in harmony {
+        let Change::Harmony {
+            tier,
+            map,
+            adjacent,
+        } = change
+        else {
+            continue;
+        };
+        for i in 0..realized.len() {
+            let Some(&ch) = realized.get(i) else {
+                continue;
+            };
+            if !map.iter().any(|&(c, _, _)| c == ch) {
+                continue;
+            }
+            let trigger = if *adjacent {
+                realized
+                    .get(..i)
+                    .and_then(|p| p.last().copied())
+                    .or_else(|| stem.chars().next_back())
+                    .filter(|c| tier.contains(c))
+            } else {
+                realized
+                    .get(..i)
+                    .and_then(|p| p.iter().rev().find(|c| tier.contains(c)).copied())
+                    .or_else(|| stem.chars().rev().find(|c| tier.contains(c)))
+            };
+            if let Some(&(_, _, value)) = map.iter().find(|&&(c, t, _)| c == ch && t == trigger)
+                && let Some(slot) = realized.get_mut(i)
+            {
+                *slot = value;
+            }
+        }
+    }
+    let mut out = String::with_capacity(stem.len() + ending.len());
+    out.push_str(stem);
+    out.extend(realized);
+    Some(out)
 }
 
 /// Agreement-ending decision tables conditioned on `(stem_ctx, agreement_val)`
@@ -1046,6 +1082,7 @@ fn expand_harmony_ending(stem: &str, ending: &str, program: &Program<'_>) -> Opt
 #[derive(Debug, Clone)]
 pub struct EndingTable {
     end_dim: String,
+    harmony: Vec<Change>,
     program: Option<Program<'static>>,
     end_rules_ctx: BTreeMap<(String, String), EdgeRules<Ending>>,
     end_rules_ev: BTreeMap<String, EdgeRules<Ending>>,
@@ -1063,10 +1100,7 @@ impl EndingTable {
         let ending = self.ending(ctx, ev, stem)?;
         let built = match ending {
             Ending::Apply(suf) => flexion::join_stem_ending(stem, suf, self.program.as_ref()),
-            Ending::Template(suf) => {
-                let program = self.program.as_ref()?;
-                expand_harmony_ending(stem, suf, program)?
-            }
+            Ending::Template(suf) => expand_harmony_ending(stem, suf, &self.harmony)?,
             Ending::Literal(suf) => format!("{stem}{suf}"),
         };
         Some(nfc(&built))
@@ -1083,8 +1117,13 @@ impl EndingTable {
             })
     }
 
-    /// Replace the ending program with rules run in the given order.
+    /// Replace the seam/tier ending program with rules run in the given order.
+    /// Declines (`false`) on a harmony-template table so its template expander
+    /// cannot be detached.
     pub fn set_laws(&mut self, changes: &[Change]) -> bool {
+        if !self.harmony.is_empty() {
+            return false;
+        }
         let Some(program) = laws::compile(changes) else {
             return false;
         };
@@ -1108,7 +1147,7 @@ fn harmonic_template(
     modal: &str,
     observations: &[(&str, &str)],
     classes: &BTreeMap<char, BTreeSet<char>>,
-    program: &Program<'_>,
+    harmony: &[Change],
 ) -> String {
     let len = modal.chars().count();
     modal
@@ -1142,11 +1181,13 @@ fn harmonic_template(
                 };
                 for (&class, values) in classes {
                     if values.contains(&literal) {
-                        let built =
-                            flexion::join_stem_ending(before, &class.to_string(), Some(program));
-                        let ok = built
-                            .strip_prefix(before)
-                            .is_some_and(|s| s.starts_with(gold) && s.chars().count() == 1);
+                        let ok = expand_harmony_ending(before, &class.to_string(), harmony)
+                            .and_then(|built| {
+                                built
+                                    .strip_prefix(before)
+                                    .map(|s| s.starts_with(gold) && s.chars().count() == 1)
+                            })
+                            .unwrap_or(false);
                         *gains.entry(class).or_default() +=
                             i32::from(ok) - i32::from(gold == literal);
                     }
@@ -1161,13 +1202,13 @@ fn harmonic_template(
         .collect()
 }
 
-fn strip_ending<'a>(form: &'a str, ending: &str, program: Option<&Program<'_>>) -> Option<&'a str> {
-    let Some(program) = program else {
+fn strip_ending<'a>(form: &'a str, ending: &str, harmony: &[Change]) -> Option<&'a str> {
+    if harmony.is_empty() {
         return form.strip_suffix(ending);
-    };
+    }
     // Harmony replaces scalars one for one. Always verify the forward
     // round-trip so a surface literal colliding with a class symbol cannot
-    // bypass the active program.
+    // bypass the active harmony expander.
     let stem = if ending.is_empty() {
         form
     } else {
@@ -1177,7 +1218,7 @@ fn strip_ending<'a>(form: &'a str, ending: &str, program: Option<&Program<'_>>) 
             .nth(ending.chars().count().checked_sub(1)?)?;
         form.get(..at)?
     };
-    let built = expand_harmony_ending(stem, ending, program)?;
+    let built = expand_harmony_ending(stem, ending, harmony)?;
     (nfc(&built) == form).then_some(stem)
 }
 
@@ -1210,9 +1251,6 @@ pub fn decompose_stems_with_harmony(
         .filter(|c| matches!(c, Change::Harmony { .. }))
         .cloned()
         .collect();
-    let program = (!harmony_only.is_empty())
-        .then(|| laws::compile(&harmony_only))
-        .flatten();
     let classes: BTreeMap<char, BTreeSet<char>> = harmony_only
         .iter()
         .filter_map(|c| {
@@ -1306,8 +1344,10 @@ pub fn decompose_stems_with_harmony(
             let (best, _) = cnt
                 .into_iter()
                 .max_by(|(s1, c1), (s2, c2)| c1.cmp(c2).then_with(|| s2.cmp(s1)))?;
-            let template = match (program.as_ref(), observations.get(&k)) {
-                (Some(program), Some(obs)) => harmonic_template(&best, obs, &classes, program),
+            let template = match observations.get(&k) {
+                Some(obs) if !harmony_only.is_empty() => {
+                    harmonic_template(&best, obs, &classes, &harmony_only)
+                }
                 _ => best,
             };
             Some((k, template))
@@ -1330,7 +1370,7 @@ pub fn decompose_stems_with_harmony(
                 consistent = false;
                 break;
             };
-            let Some(st) = strip_ending(f, esuf, program.as_ref()) else {
+            let Some(st) = strip_ending(f, esuf, &harmony_only) else {
                 consistent = false;
                 break;
             };
@@ -1362,11 +1402,11 @@ pub fn decompose_stems_with_harmony(
             if let Some(suf) = f.strip_prefix(&st) {
                 let ending = if let Some(template) =
                     mode_end.get(&(ctx.clone(), ev.clone())).filter(|template| {
-                        program.is_some()
-                            && strip_ending(f, template, program.as_ref()) == Some(st.as_str())
+                        !harmony_only.is_empty()
+                            && strip_ending(f, template, &harmony_only) == Some(st.as_str())
                     }) {
                     Ending::Template(template.clone())
-                } else if program.is_some() {
+                } else if !harmony_only.is_empty() {
                     Ending::Literal(suf.to_string())
                 } else {
                     Ending::Apply(suf.to_string())
@@ -1407,7 +1447,8 @@ pub fn decompose_stems_with_harmony(
         stem_rows,
         endings: EndingTable {
             end_dim,
-            program,
+            harmony: harmony_only,
+            program: None,
             end_rules_ctx,
             end_rules_ev,
         },
@@ -1576,8 +1617,8 @@ mod tests {
             })
             .collect::<Vec<_>>();
         let literal = decompose_stems(&samples).expect("literal decomposition");
-        let harmonic =
-            decompose_stems_with_harmony(&samples, &[harmony]).expect("harmonic decomposition");
+        let mut harmonic = decompose_stems_with_harmony(&samples, std::slice::from_ref(&harmony))
+            .expect("harmonic decomposition");
         assert!(harmonic.stem_rows.len() > literal.stem_rows.len());
         for (stem, ev, form) in forms {
             assert_eq!(
@@ -1591,20 +1632,46 @@ mod tests {
         );
         // A marked stem must not leak an unexpanded harmony class symbol.
         assert_eq!(harmonic.endings.combine("V", "D(0)", "b°et99"), None);
+        // Installing seam laws on a harmony-template table must be rejected so
+        // its harmony expander cannot be detached.
+        let seam = laws::learn_at_seams(&[
+            ("kat", "kat", "da", "kada"),
+            ("bat", "bat", "da", "bada"),
+            ("mat", "mat", "da", "mada"),
+            ("sat", "sat", "da", "sada"),
+        ]);
+        assert!(!seam.is_empty());
+        assert!(!harmonic.endings.set_laws(&seam));
+        assert_eq!(
+            harmonic.endings.combine("V", "D(0)", "Abet").as_deref(),
+            Some("Abetfe")
+        );
         // Surface literal colliding with the harmony class symbol (`A`) must not
-        // bypass the active program's round-trip check.
-        let prog = laws::compile(&[Change::Harmony {
-            tier: vec!['a', 'e'],
-            map: vec![
-                ('A', None, 'a'),
-                ('A', Some('a'), 'a'),
-                ('A', Some('e'), 'e'),
-            ],
-            adjacent: false,
-        }])
-        .expect("compile harmony");
-        assert_eq!(strip_ending("bete", "A", Some(&prog)), Some("bet"));
-        assert_eq!(strip_ending("betA", "A", Some(&prog)), None);
+        // bypass the active harmony expander's round-trip check.
+        assert_eq!(
+            strip_ending("bete", "A", std::slice::from_ref(&harmony)),
+            Some("bet")
+        );
+        assert_eq!(
+            strip_ending("betA", "A", std::slice::from_ref(&harmony)),
+            None
+        );
+
+        // Adjacent copy harmony must read the original stem verbatim without
+        // rewriting a literal class character at the stem's end (`pinT` + `Ting` -> `pinTting`).
+        let adj_copy = Change::Harmony {
+            tier: vec!['n'],
+            map: vec![('T', Some('n'), 'n'), ('T', None, 't')],
+            adjacent: true,
+        };
+        assert_eq!(
+            expand_harmony_ending("pin", "Ting", std::slice::from_ref(&adj_copy)).as_deref(),
+            Some("pinning")
+        );
+        assert_eq!(
+            expand_harmony_ending("pinT", "Ting", std::slice::from_ref(&adj_copy)).as_deref(),
+            Some("pinTting")
+        );
 
         // A multi-form group whose raw suffix literally collides with a harmony
         // class symbol (`A`) must stay literal through `EndingTable::combine`.
