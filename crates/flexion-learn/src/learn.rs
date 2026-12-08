@@ -2449,60 +2449,80 @@ fn spell_out(
     }
 }
 
-/// Per stem piece of `pattern` (chars) after a letter that may copy it, a
-/// letter between them (`λ` of `λε~`, `λυ`): the piece's first letter, the
-/// copying letter's place in the pattern, and the letter between.
-fn before(pattern: &[char], stems: &[String]) -> Vec<(char, usize, char)> {
+/// Per stem piece of `pattern` (chars) after a letter that may copy it,
+/// either immediately (`%~`, `between = None`, as in Devanagari perfect
+/// `प~` of `पपर्च`) or with one letter between (`%ε~`, `between = Some('ε')`,
+/// as in Greek `λε~` of `λυ`): the stem piece's index, its first letter,
+/// the copying letter's place in the pattern, and the optional letter between.
+fn before(pattern: &[char], stems: &[String]) -> Vec<(usize, char, usize, Option<char>)> {
     let letter = |at: usize| {
         let c = *pattern.get(at)?;
         (c != '~' && c != pattern::COPY).then_some(c)
     };
+    let mut out = Vec::new();
     let pieces = pattern.iter().enumerate().filter(|&(_, &c)| c == '~');
-    pieces
-        .zip(stems)
-        .filter_map(|((i, _), stem)| {
-            let first = stem.chars().next()?;
-            let at = i.checked_sub(2)?;
-            letter(at)?;
-            Some((first, at, letter(i.checked_sub(1)?)?))
-        })
-        .collect()
+    for (piece, ((i, _), stem)) in pieces.zip(stems).enumerate() {
+        let Some(first) = stem.chars().next() else {
+            continue;
+        };
+        if let Some(at) = i.checked_sub(2)
+            && letter(at).is_some()
+            && let Some(mid) = i.checked_sub(1).and_then(letter)
+        {
+            out.push((piece, first, at, Some(mid)));
+        }
+        if let Some(at) = i.checked_sub(1)
+            && letter(at).is_some()
+        {
+            out.push((piece, first, at, None));
+        }
+    }
+    out
 }
 
-/// Reduplication in a cell: the first letters its words copy, and the
-/// letters between a copy and its stem piece (`ε`), with how many words
-/// have each.
+/// Reduplication in a cell: for each intervening letter (or `None` for
+/// adjacent reduplication), the first letters its words copy and how many
+/// words copy with that gap.
 #[derive(Default)]
 struct Copying {
-    letters: crate::HashSet<char>,
-    between: HashMap<char, u32>,
+    letters: HashMap<Option<char>, crate::HashSet<char>>,
+    between: HashMap<Option<char>, u32>,
 }
 
 impl Copying {
-    /// Whether enough of its words have `between` after their copy.
-    fn usual(&self, between: char) -> bool {
-        self.between
-            .get(&between)
-            .is_some_and(|&n| n as usize >= crate::laws::MIN_WORDS)
+    /// Whether this cell reduplicates with `between` (at least three distinct
+    /// letters copy themselves with this exact gap).
+    fn copies(&self, between: Option<char>) -> bool {
+        self.letters.get(&between).is_some_and(|ls| ls.len() >= 3)
+    }
+
+    /// Whether enough of its words have `between` after their copy (for
+    /// mapped copies like Greek `φ → π` or Sanskrit `क → च`).
+    fn usual(&self, between: Option<char>) -> bool {
+        self.copies(between)
+            && self
+                .between
+                .get(&between)
+                .is_some_and(|&n| n as usize >= crate::laws::MIN_WORDS)
     }
 }
 
 /// Reduplication in the cells that have it (words beginning with at least
-/// three different letters copy them, a letter between): the letter before
-/// a stem piece that copies its first letter is written as a copy
-/// ([`pattern::COPY`]); so is a letter another is copied as (Greek `φ` as
-/// `π`: `πεφίληκα`), where [`crate::laws::MIN_WORDS`] words copy it so and
-/// fewer copy it as itself. A sound law then changes the copy (see
-/// [`pattern::COPIED`]).
+/// three different letters copy them, immediately or with a letter between):
+/// the letter before a stem piece that copies its first letter is written as
+/// a copy ([`pattern::COPY`]); so is a letter another is copied as (Greek `φ`
+/// as `π`: `πεφίληκα`, Sanskrit `क` as `च`: `चकण`), where
+/// [`crate::laws::MIN_WORDS`] words copy it so and fewer copy it as itself.
+/// A sound law then changes the copy (see [`pattern::COPIED`]).
 fn reduplicate(analyses: &mut [Analyzed], cells: usize) {
     // Each stem piece after a letter that may copy it: its word and cell,
-    // its first letter, that letter, and the letter between.
-    let mut found: Vec<(usize, usize, char, char, char)> = Vec::new();
+    // its first letter, that letter, and the optional letter between.
+    let mut found: Vec<(usize, usize, char, char, Option<char>)> = Vec::new();
     for (w, a) in analyses.iter().enumerate() {
         for (c, p) in a.cells.iter().enumerate() {
             let Some(p) = p else { continue };
             let chars: Vec<char> = usual(p).chars().collect();
-            for (first, at, between) in before(&chars, &a.stems) {
+            for (_, first, at, between) in before(&chars, &a.stems) {
                 if let Some(&y) = chars.get(at) {
                     found.push((w, c, first, y, between));
                 }
@@ -2510,20 +2530,24 @@ fn reduplicate(analyses: &mut [Analyzed], cells: usize) {
         }
     }
     let mut cell: Vec<Copying> = (0..cells).map(|_| Copying::default()).collect();
-    // The words copying each letter as itself.
+    for &(_, c, first, _, between) in found.iter().filter(|e| e.2 == e.3) {
+        if let Some(copying) = cell.get_mut(c) {
+            copying.letters.entry(between).or_default().insert(first);
+            *copying.between.entry(between).or_default() += 1;
+        }
+    }
+    // The words copying each letter as itself, counted only on reduplicating
+    // `(cell, gap)` pairs so unrelated literal prefixes never inflate `plain`.
     let mut plain: HashMap<char, crate::HashSet<usize>> = HashMap::default();
     for &(w, c, first, _, between) in found.iter().filter(|e| e.2 == e.3) {
-        if let Some(copying) = cell.get_mut(c) {
-            copying.letters.insert(first);
-            *copying.between.entry(between).or_default() += 1;
+        if cell.get(c).is_some_and(|k| k.copies(between)) {
             plain.entry(first).or_default().insert(w);
         }
     }
-    let copies = |c: &Copying| c.letters.len() >= 3;
     // The letters each letter is copied as instead, and the words doing so.
     let mut mapped: HashMap<(char, char), crate::HashSet<usize>> = HashMap::default();
     for &(w, c, first, y, between) in found.iter().filter(|e| e.2 != e.3) {
-        if cell.get(c).is_some_and(|k| copies(k) && k.usual(between)) {
+        if cell.get(c).is_some_and(|k| k.usual(between)) {
             mapped.entry((first, y)).or_default().insert(w);
         }
     }
@@ -2538,20 +2562,28 @@ fn reduplicate(analyses: &mut [Analyzed], cells: usize) {
     for a in analyses.iter_mut() {
         for (p, copying) in a.cells.iter_mut().zip(&cell) {
             let Some(p) = p.as_mut() else { continue };
-            if !copies(copying) || p.contains(DERIVED) {
+            if copying.letters.values().all(|ls| ls.len() < 3) || p.contains(DERIVED) {
                 continue;
             }
             let rewritten: Vec<String> = pattern::variants(p)
                 .map(|v| {
                     let mut chars: Vec<char> = v.chars().collect();
-                    // The letter itself, or one copied as it, before a
-                    // usual letter between.
-                    for (first, at, between) in before(&chars, &a.stems) {
+                    let mut done: Vec<bool> = vec![false; a.stems.len()];
+                    // At most one copy mark per stem piece `~`: the letter
+                    // itself (with a reduplicating gap), or one copied as it,
+                    // before a usual gap.
+                    for (piece, first, at, between) in before(&chars, &a.stems) {
+                        if done.get(piece).copied().unwrap_or(true) {
+                            continue;
+                        }
                         if let Some(y) = chars.get_mut(at)
-                            && (*y == first
+                            && ((*y == first && copying.copies(between))
                                 || (mapped.contains(&(first, *y)) && copying.usual(between)))
                         {
                             *y = pattern::COPY;
+                            if let Some(flag) = done.get_mut(piece) {
+                                *flag = true;
+                            }
                         }
                     }
                     chars.into_iter().collect()
@@ -6093,6 +6125,135 @@ mod tests {
                 Settings::default()
             )
             .is_none()
+        );
+    }
+
+    #[test]
+    fn adjacent_reduplication_learns_copy_and_copy_laws_without_mixing_gaps() {
+        // Devanagari-style adjacent reduplication (`%~`, e.g. `प~`, `त~`) plus
+        // palatalized copy (`क → च`, learned as `Change::Copy`).
+        let o = Orthography {
+            vowels: "a",
+            ..Default::default()
+        };
+        let rows = [
+            ("पत्", "पपत", "पपतु"),
+            ("पद्", "पपद", "पपदु"),
+            ("तर्", "ततर", "ततरु"),
+            ("तप्", "ततप", "ततपु"),
+            ("दम्", "ददम", "ददमु"),
+            ("नम्", "ननम", "ननमु"),
+            ("मन्", "ममन", "ममनु"),
+            ("लभ्", "ललभ", "ललभु"),
+            ("कण्", "चकण", "चकणु"),
+            ("कम्", "चकम", "चकमु"),
+            ("कर्", "चकर", "चकरु"),
+            ("कल्", "चकल", "चकलु"),
+            ("कष्", "चकष", "चकषु"),
+            ("कद्", "चकद", "चकदु"),
+            ("कत्", "चकत", "चकतु"),
+            ("कन्", "चकन", "चकनु"),
+        ];
+        let lexemes: Vec<_> = rows
+            .into_iter()
+            .enumerate()
+            .map(|(order, (l, f1, f2))| Entry {
+                lemma: l.into(),
+                full: l.into(),
+                key: l.into(),
+                cells: vec![vec![l.into()], vec![f1.into()], vec![f2.into()]],
+                order,
+                ..Entry::default()
+            })
+            .collect();
+        let mut sh = noun_shape(None);
+        (sh.cells, sh.coordinates, sh.names) = (
+            3,
+            vec![vec![0], vec![1], vec![2]],
+            vec!["c0".into(), "c1".into(), "c2".into()],
+        );
+        let got = learn(o, &sh, &lexemes, Settings::default());
+        let known = flexion::Known {
+            forms: &[],
+            inherent: &[],
+            full: true,
+        };
+        // Unseen stem with plain initial consonant copies itself (`व → वव`).
+        let v_tbl = got.grammar.table("वद्", &known);
+        assert_eq!(v_tbl[1][0].form, "ववद");
+        assert_eq!(v_tbl[2][0].form, "ववदु");
+        // Unseen stem starting with `क` applies the learned `Change::Copy` (`क → च`).
+        let k_tbl = got.grammar.table("कप्", &known);
+        assert_eq!(k_tbl[1][0].form, "चकप");
+        assert_eq!(k_tbl[2][0].form, "चकपु");
+
+        // Non-mixing across gaps: 2 distinct letters with `between = None` and
+        // 2 distinct letters with `between = Some('e')` must NOT combine to >= 3.
+        let mut mixed = vec![
+            Analyzed {
+                lemma: "~".into(),
+                stems: vec!["pa".into()],
+                cells: vec![Some("p~".into())],
+            },
+            Analyzed {
+                lemma: "~".into(),
+                stems: vec!["ta".into()],
+                cells: vec![Some("t~".into())],
+            },
+            Analyzed {
+                lemma: "~".into(),
+                stems: vec!["ka".into()],
+                cells: vec![Some("ke~".into())],
+            },
+            Analyzed {
+                lemma: "~".into(),
+                stems: vec!["ma".into()],
+                cells: vec![Some("me~".into())],
+            },
+        ];
+        reduplicate(&mut mixed, 1);
+        assert!(
+            mixed
+                .iter()
+                .all(|a| !a.cells[0].as_deref().unwrap_or("").contains(pattern::COPY)),
+            "mixed gaps should not trigger reduplication"
+        );
+
+        // At most one `COPY` mark is emitted per stem piece even when both gaps
+        // are active on the same cell and a pattern repeats the stem's initial.
+        let mut both_gaps = vec![
+            Analyzed {
+                lemma: "~".into(),
+                stems: vec!["aa".into()],
+                cells: vec![Some("aa~".into())],
+            },
+            Analyzed {
+                lemma: "~".into(),
+                stems: vec!["ba".into()],
+                cells: vec![Some("ba~".into())],
+            },
+            Analyzed {
+                lemma: "~".into(),
+                stems: vec!["ca".into()],
+                cells: vec![Some("ca~".into())],
+            },
+            Analyzed {
+                lemma: "~".into(),
+                stems: vec!["da".into()],
+                cells: vec![Some("d~".into())],
+            },
+            Analyzed {
+                lemma: "~".into(),
+                stems: vec!["fa".into()],
+                cells: vec![Some("f~".into())],
+            },
+        ];
+        reduplicate(&mut both_gaps, 1);
+        let aa_pat = both_gaps[0].cells[0].as_deref().unwrap_or("");
+        assert_eq!(
+            aa_pat.chars().filter(|&c| c == pattern::COPY).count(),
+            1,
+            "expected at most one COPY mark per stem piece, got {aa_pat:?}"
         );
     }
 }
