@@ -5,7 +5,7 @@
 //! perfect (`olen tullut`), and the infinitives and participles. Stress is
 //! always on the first syllable and not written, so there is no stress
 //! model. Two parts of the data are broken and repaired here (see
-//! [`FinnishHooks::repair`]): the possessive rows of the first and second
+//! `FinnishHooks::repair`): the possessive rows of the first and second
 //! persons tag the possessor's number where the noun's belongs, and a
 //! conjugation's infinitives and participles are tagged as persons and
 //! tenses they aren't (`tullessa`, the second infinitive's inessive, as

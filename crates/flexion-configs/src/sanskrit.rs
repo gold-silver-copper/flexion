@@ -3,7 +3,7 @@
 //! adjectives are cited by their stem (`देव`), which is no form of the word, so
 //! they have no lemma cell; verbs by the third person singular present
 //! (`निन्दति`). Vedic accents are dropped (the target is Classical Sanskrit).
-//! Several parts of the data are repaired here (see [`SanskritHooks::repair`]):
+//! Several parts of the data are repaired here (see `SanskritHooks::repair`):
 //! Vedic variants are marked only by a footnote digit glued to the form, the
 //! adjective tables don't tag their gender (they come masculine, feminine,
 //! neuter), verb tables name each tense only in a header, and the present's

@@ -54,7 +54,7 @@ pub mod stage;
 use spec::{Language, PartOfSpeech};
 use std::collections::BTreeSet;
 
-/// The language's marks model (see [`marks`]), from the words of every
+/// The language's marks model (see [`mod@marks`]), from the words of every
 /// part of speech `keep` keeps (those trained on): the rules from their
 /// lemmas, the roots from every form of theirs. A form-of page (Latin
 /// `abditus`, a participle of `abdō`) votes on the roots with the word
@@ -166,7 +166,7 @@ pub fn teachers<'d>(
 
 /// `part`'s grammar learned from the words `keep` takes, its own and those
 /// of the part it learns from (see [`teachers`]), with `marks`, the
-/// language's marks model (see [`marks`]) learned from the same words. With
+/// language's marks model (see [`fn@marks`]) learned from the same words. With
 /// every word kept, the grammar `build` ships, but for its fitted sharpness.
 pub fn learn_part<'s>(
     lang: &Language,

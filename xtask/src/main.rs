@@ -451,7 +451,7 @@ struct TryOptions {
     fold: u64,
     /// Score k = 1, 2, 3 random forms given even when quick.
     given: bool,
-    /// Write every scored form's outcome here (see [`outcomes::save`]).
+    /// Write every scored form's outcome here (see `outcomes`).
     save: Option<PathBuf>,
     /// Cells to hold out of training (`auto`, or cells by number or name).
     hold: Option<String>,
@@ -1469,8 +1469,8 @@ fn sweep(
     })
 }
 
-/// One language of a sweep, in the process the sweep started for it (`sweep
-/// <dir> --one <language>`): its outcomes in `dir/<language>.tsv`, its
+/// One language of a sweep, in the process the sweep started for it
+/// (`sweep <dir> --one <language>`): its outcomes in `dir/<language>.tsv`, its
 /// seconds and peak memory in `dir/<language>.row` for the sweep's summary.
 fn sweep_one(run: &Sweep, lang: &Language) -> Result<(), String> {
     let options = TryOptions {

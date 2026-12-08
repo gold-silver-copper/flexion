@@ -2,7 +2,7 @@
 //! `cs-conj-*` classes, and `inflection-box-top`, which frames the irregular
 //! verbs' tables in the same tags). Gender and aspect come from the head
 //! line. Adjective tables leave the masculine and the number out of some
-//! plural rows (see [`CzechHooks::repair`]).
+//! plural rows (see `CzechHooks::repair`).
 
 use flexion_train::features;
 use flexion_train::kaikki::Entry;

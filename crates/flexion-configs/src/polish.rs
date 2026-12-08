@@ -1,7 +1,7 @@
 //! Polish. Forms come from Wiktionary's generated tables (`pl-decl-noun-*`,
 //! `pl-adecl`, and the conjugation template `l`). Stress is fixed and not
 //! written, so there is no stress model. Two parts of the data are broken and
-//! repaired here (see [`PolishHooks::repair`]): verb tables leave the first and
+//! repaired here (see `PolishHooks::repair`): verb tables leave the first and
 //! second person untagged, and adjective tables write `error-unrecognized-form`
 //! where they mean nominative (singular) or non-virile (plural).
 

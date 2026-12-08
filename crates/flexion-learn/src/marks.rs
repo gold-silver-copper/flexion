@@ -27,7 +27,7 @@ pub struct Voter<'p> {
 }
 
 /// A language's marks model, and how its roots did per part of speech on
-/// half the words, learned from the other half (see [`check`]).
+/// half the words, learned from the other half (see `check`).
 #[derive(Debug, Clone)]
 pub struct LanguageMarks {
     pub marks: flexion::Marks<'static>,
@@ -131,10 +131,10 @@ fn unstated(orthography: &Orthography<'_>, c: char) -> bool {
 /// The roots the marks `rules` don't tell (see [`flexion::Marks::roots`]):
 /// the beginnings of the voters' spellings through a letter that may take a
 /// mark and two letters past it, whose words (each once, at least
-/// [`ROOT_WORDS`]; a bare letter whose length is [`unstated`] none, nor a
+/// `ROOT_WORDS`; a bare letter whose length is `unstated` none, nor a
 /// word whose forms write the letter both ways) write that letter one way,
-/// [`ROOT_SHARE`] of them; where they don't decide, the voters' lemmas
-/// beginning so, each spelling once, all one way (at least [`ROOT_WORDS`]:
+/// `ROOT_SHARE` of them; where they don't decide, the voters' lemmas
+/// beginning so, each spelling once, all one way (at least `ROOT_WORDS`:
 /// a verb's participles the dictionary lists as headwords of their own
 /// tell its root, `perstīllō`, `perstīllāns`).
 /// Listed where the rules write the letter otherwise in one of those

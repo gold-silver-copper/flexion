@@ -5,7 +5,7 @@
 //! (`tr-conj`): the dump's tags of a verb table are wrong (`gelirim`, the
 //! first person, is tagged third; the negative and abilitative blocks lose
 //! theirs), but its 940 places never move, so each form is read by its
-//! place (see [`verb_cell`]): four blocks (positive, negative, abilitative,
+//! place (see `verb_cell`): four blocks (positive, negative, abilitative,
 //! impotential), each the finite tenses with their copulas, the past,
 //! conditional and optative, the imperatives, and the infinitive, verbal
 //! noun, participles and converbs (Göksel & Kerslake, *Turkish: A

@@ -4,7 +4,7 @@
 //! article (subjective, `градът`) and short one (objective, `града`) are two
 //! cells, every other definite form one. Stress is marked and dropped. The
 //! tables of adjectives that don't compare tag their positive `comparative`
-//! (see [`BulgarianHooks::repair`]).
+//! (see `BulgarianHooks::repair`).
 
 use flexion_train::features;
 use flexion_train::kaikki::Entry;
