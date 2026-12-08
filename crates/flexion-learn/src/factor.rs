@@ -1014,11 +1014,31 @@ fn split_stem_ctx(end_dim: &str, atoms: &[String]) -> Option<(String, String)> {
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum Ending {
-    /// Ending eligible for the table's post-concatenation program.
+    /// Ending eligible for a seam/tier post-concatenation program (`set_laws`).
     Apply(String),
-    /// Literal surface ending that collided with an active harmony class
-    /// symbol during decomposition and must bypass the program on combine.
+    /// Harmony template built during `decompose_stems_with_harmony`: expands
+    /// only the ending after the boundary while preserving `stem` verbatim,
+    /// and declines if a reserved mark blocks expansion.
+    Template(String),
+    /// Literal surface ending that bypasses the ending program on combine.
     Literal(String),
+}
+
+/// Expand a harmony template after `stem`, keeping `stem` verbatim and
+/// returning `None` if a reserved pattern mark blocks safe expansion.
+fn expand_harmony_ending(stem: &str, ending: &str, program: &Program<'_>) -> Option<String> {
+    if stem
+        .chars()
+        .chain(ending.chars())
+        .any(flexion::pattern::is_mark)
+    {
+        return None;
+    }
+    let marked = format!("{stem}{}{ending}", flexion::pattern::BOUNDARY);
+    let applied = program.apply(&marked);
+    let (_, realized) = applied.split_once(flexion::pattern::BOUNDARY)?;
+    let (clean_ending, _) = flexion::pattern::unmarked(realized);
+    Some(format!("{stem}{clean_ending}"))
 }
 
 /// Agreement-ending decision tables conditioned on `(stem_ctx, agreement_val)`
@@ -1043,6 +1063,10 @@ impl EndingTable {
         let ending = self.ending(ctx, ev, stem)?;
         let built = match ending {
             Ending::Apply(suf) => flexion::join_stem_ending(stem, suf, self.program.as_ref()),
+            Ending::Template(suf) => {
+                let program = self.program.as_ref()?;
+                expand_harmony_ending(stem, suf, program)?
+            }
             Ending::Literal(suf) => format!("{stem}{suf}"),
         };
         Some(nfc(&built))
@@ -1153,7 +1177,8 @@ fn strip_ending<'a>(form: &'a str, ending: &str, program: Option<&Program<'_>>) 
             .nth(ending.chars().count().checked_sub(1)?)?;
         form.get(..at)?
     };
-    (nfc(&flexion::join_stem_ending(stem, ending, Some(program))) == form).then_some(stem)
+    let built = expand_harmony_ending(stem, ending, program)?;
+    (nfc(&built) == form).then_some(stem)
 }
 
 /// Extracted `(lemma, stem_ctx, stem)` training rows and learned agreement
@@ -1337,16 +1362,14 @@ pub fn decompose_stems_with_harmony(
             if let Some(suf) = f.strip_prefix(&st) {
                 let ending = if let Some(template) =
                     mode_end.get(&(ctx.clone(), ev.clone())).filter(|template| {
-                        strip_ending(f, template, program.as_ref()) == Some(st.as_str())
+                        program.is_some()
+                            && strip_ending(f, template, program.as_ref()) == Some(st.as_str())
                     }) {
-                    Ending::Apply(template.clone())
-                } else if program
-                    .as_ref()
-                    .is_none_or(|p| nfc(&flexion::join_stem_ending(&st, suf, Some(p))) == *f)
-                {
-                    Ending::Apply(suf.to_string())
-                } else {
+                    Ending::Template(template.clone())
+                } else if program.is_some() {
                     Ending::Literal(suf.to_string())
+                } else {
+                    Ending::Apply(suf.to_string())
                 };
                 end_pairs_ctx
                     .entry((ctx.clone(), ev.clone()))
@@ -1566,6 +1589,8 @@ mod tests {
             harmonic.endings.combine("V", "D(0)", "bet99").as_deref(),
             Some("bet99fe")
         );
+        // A marked stem must not leak an unexpanded harmony class symbol.
+        assert_eq!(harmonic.endings.combine("V", "D(0)", "b°et99"), None);
         // Surface literal colliding with the harmony class symbol (`A`) must not
         // bypass the active program's round-trip check.
         let prog = laws::compile(&[Change::Harmony {
@@ -1614,6 +1639,15 @@ mod tests {
         assert_eq!(
             col_decomp.endings.combine("V", "D(0)", "z0et").as_deref(),
             Some("z0etA")
+        );
+        // Harmony expansion must preserve a literal class symbol inside an unseen stem.
+        assert_eq!(
+            col_decomp.endings.combine("V", "D(1)", "Azet").as_deref(),
+            Some("Azetx")
+        );
+        assert_eq!(
+            harmonic.endings.combine("V", "D(0)", "Abet").as_deref(),
+            Some("Abetfe")
         );
     }
 
