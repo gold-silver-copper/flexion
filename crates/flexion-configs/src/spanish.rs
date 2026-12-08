@@ -8,7 +8,7 @@
 //! stress model was tried and did worse: most lemmas write no accent, so a
 //! word typed without one can't tell the model whether it has none.
 //!
-//! Verb tables are repaired here (see [`SpanishHooks::repair`]): an entry
+//! Verb tables are repaired here (see `SpanishHooks::repair`): an entry
 //! keeps only its first table (Wiktionary appends the pronominal verb's,
 //! `hacerse`, untagged), forms written with a separate reflexive pronoun
 //! (`me quejo`) keep the verb alone, and forms with attached clitics
@@ -17,7 +17,7 @@
 //! Wiktionary has no table for them.
 //!
 //! Verbs are also read from the Spanish Wiktionary's tables (see
-//! [`edition_verb`]), which conjugate many more verbs.
+//! `edition_verb`), which conjugate many more verbs.
 
 use crate::romance;
 use flexion_train::features;

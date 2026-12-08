@@ -3851,57 +3851,99 @@ fn seeded_tier(
     baseline: i64,
     enough: i64,
 ) -> Option<[Vec<char>; 3]> {
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum TierRole {
+        Transparent,
+        On,
+        Off,
+    }
+    #[derive(Clone, Copy)]
+    enum TierMove {
+        Set(TierRole),
+        ToggleStop,
+    }
+    struct Encoded {
+        before: Vec<usize>,
+        /// Distinct letters in `before` paired with their first position, sorted by position.
+        firsts: Vec<(usize, usize)>,
+        next: Option<usize>,
+        positive: bool,
+        weight: i64,
+    }
+    fn add(slice: &mut [i64], i: usize, delta: i64) {
+        if let Some(slot) = slice.get_mut(i) {
+            *slot += delta;
+        }
+    }
+    fn add_side(pos: &mut [i64], neg: &mut [i64], positive: bool, i: usize, delta: i64) {
+        add(if positive { pos } else { neg }, i, delta);
+    }
+    let get = |slice: &[i64], i: usize| slice.get(i).copied().unwrap_or(0);
+    let role =
+        |state: &[TierRole], i: usize| state.get(i).copied().unwrap_or(TierRole::Transparent);
+    let nearest = |before: &[usize], state: &[TierRole]| {
+        before.iter().enumerate().find_map(|(pos, &c)| {
+            let r = role(state, c);
+            (r != TierRole::Transparent).then_some((pos, c, r))
+        })
+    };
+
     const FP_WEIGHT: i64 = 8;
+    let signed_w = |ex: &Encoded| {
+        if ex.positive {
+            ex.weight
+        } else {
+            -FP_WEIGHT * ex.weight
+        }
+    };
     let m = letters.len();
     if m == 0 || examples.is_empty() {
         return None;
     }
     let idx = |c: char| letters.binary_search(&c).ok();
-    let encoded: Vec<(Vec<usize>, Option<usize>, bool, i64)> = examples
+    let encoded: Vec<Encoded> = examples
         .iter()
         .map(|((before, next, y), n)| {
-            let b: Vec<usize> = before.iter().filter_map(|&c| idx(c)).collect();
-            let nx = next.and_then(idx);
-            (b, nx, *y, i64::from(*n))
+            let before: Vec<usize> = before.iter().filter_map(|&c| idx(c)).collect();
+            let mut firsts: Vec<(usize, usize)> = Vec::new();
+            for (pos, &c) in before.iter().enumerate() {
+                if !firsts.iter().any(|&(_, seen)| seen == c) {
+                    firsts.push((pos, c));
+                }
+            }
+            Encoded {
+                before,
+                firsts,
+                next: next.and_then(idx),
+                positive: *y,
+                weight: i64::from(*n),
+            }
         })
         .collect();
 
     // Top positive trigger seeds: combine the highest raw positive-count
     // triggers with the highest positively enriched triggers so ubiquitous
     // transparent letters cannot crowd out true triggers.
-    let mut trigger_pos = vec![0i64; m];
-    let mut trigger_neg = vec![0i64; m];
+    let (mut trigger_pos, mut trigger_neg) = (vec![0i64; m], vec![0i64; m]);
     let mut seen_in_before = vec![false; m];
-    let mut seen = vec![false; m];
     let (mut total_pos, mut total_neg) = (0i64, 0i64);
-    for (before, _, y, n) in &encoded {
-        if *y {
-            total_pos += *n;
+    for ex in &encoded {
+        if ex.positive {
+            total_pos += ex.weight;
         } else {
-            total_neg += *n;
+            total_neg += ex.weight;
         }
-        for &c in before {
+        for &(_, c) in &ex.firsts {
             if let Some(sb) = seen_in_before.get_mut(c) {
                 *sb = true;
             }
-            if let Some(s) = seen.get_mut(c)
-                && !*s
-            {
-                *s = true;
-                let target = if *y {
-                    &mut trigger_pos
-                } else {
-                    &mut trigger_neg
-                };
-                if let Some(slot) = target.get_mut(c) {
-                    *slot += *n;
-                }
-            }
-        }
-        for &c in before {
-            if let Some(s) = seen.get_mut(c) {
-                *s = false;
-            }
+            add_side(
+                &mut trigger_pos,
+                &mut trigger_neg,
+                ex.positive,
+                c,
+                ex.weight,
+            );
         }
     }
     let mut by_pos: Vec<(i64, usize)> = trigger_pos
@@ -3920,8 +3962,6 @@ fn seeded_tier(
                 && i128::from(pos) * i128::from(total_neg) > i128::from(neg) * i128::from(total_pos)
         })
         .map(|(i, (&pos, &neg))| {
-            // Precision-weighted positive support: prefers letters strongly
-            // enriched on positive examples.
             let score = i128::from(pos) * i128::from(pos) * 1024 / i128::from(pos + neg);
             (score, i)
         })
@@ -3943,301 +3983,212 @@ fn seeded_tier(
     let mut best_sets: Option<[Vec<char>; 3]> = None;
 
     for trigger in seed_ids {
-        let mut next_pos = vec![0i64; m];
-        let mut next_neg = vec![0i64; m];
-        for (before, next, y, n) in &encoded {
-            if !before.contains(&trigger) {
-                continue;
-            }
-            if let Some(nx) = *next {
-                let target = if *y { &mut next_pos } else { &mut next_neg };
-                if let Some(slot) = target.get_mut(nx) {
-                    *slot += *n;
-                }
+        let (mut next_pos, mut next_neg) = (vec![0i64; m], vec![0i64; m]);
+        for ex in &encoded {
+            if let Some(nx) = ex.next
+                && ex.before.contains(&trigger)
+            {
+                add_side(&mut next_pos, &mut next_neg, ex.positive, nx, ex.weight);
             }
         }
-        let mut is_stop: Vec<bool> = (0..m)
-            .map(|i| {
-                next_pos.get(i).copied().unwrap_or(0) == 0
-                    && next_neg.get(i).copied().unwrap_or(0) > 0
-            })
+        let mut is_stop: Vec<bool> = next_pos
+            .iter()
+            .zip(&next_neg)
+            .map(|(&p, &n)| p == 0 && n > 0)
             .collect();
+        let is_stopped = |stops: &[bool], ex: &Encoded| {
+            ex.next
+                .is_some_and(|nx| stops.get(nx).copied().unwrap_or(false))
+        };
 
         // Count intervening letters only on non-stopped examples.
-        let mut bet_pos = vec![0i64; m];
-        let mut bet_neg = vec![0i64; m];
-        for (before, next, y, n) in &encoded {
-            if next.is_some_and(|nx| is_stop.get(nx).copied().unwrap_or(false)) {
+        let (mut bet_pos, mut bet_neg) = (vec![0i64; m], vec![0i64; m]);
+        for ex in &encoded {
+            if is_stopped(&is_stop, ex) {
                 continue;
             }
-            let Some(pos) = before.iter().position(|&c| c == trigger) else {
+            let Some(pos) = ex.before.iter().position(|&c| c == trigger) else {
                 continue;
             };
-            let prefix = before.get(..pos).unwrap_or_default();
-            for &c in prefix {
-                if let Some(s) = seen.get_mut(c)
-                    && !*s
-                {
-                    *s = true;
-                    let target = if *y { &mut bet_pos } else { &mut bet_neg };
-                    if let Some(slot) = target.get_mut(c) {
-                        *slot += *n;
-                    }
-                }
-            }
-            for &c in prefix {
-                if let Some(s) = seen.get_mut(c) {
-                    *s = false;
-                }
+            for &(_, c) in ex.firsts.iter().take_while(|&&(p, _)| p < pos) {
+                add_side(&mut bet_pos, &mut bet_neg, ex.positive, c, ex.weight);
             }
         }
 
-        // State per letter: 0 = transparent, 1 = on, 2 = off.
         // Subset principle: non-trigger letters attested in `before` default
-        // to `off` unless positive training examples attest them as
-        // transparent (`pos > 0 && pos >= neg`). Characters that only appear
-        // in `next` stay `0` so they do not pollute `off`.
-        let mut state: Vec<u8> = (0..m)
+        // to `Off` unless positive examples attest them as `Transparent`
+        // (`pos > 0 && pos >= neg`). Characters only in `next` stay `Transparent`.
+        let mut state: Vec<TierRole> = (0..m)
             .map(|i| {
                 if i == trigger {
-                    1
-                } else if !seen_in_before.get(i).copied().unwrap_or(false) {
-                    0
+                    TierRole::On
+                } else if !seen_in_before.get(i).copied().unwrap_or(false)
+                    || (get(&bet_pos, i) > 0 && get(&bet_pos, i) >= get(&bet_neg, i))
+                {
+                    TierRole::Transparent
                 } else {
-                    let pos = bet_pos.get(i).copied().unwrap_or(0);
-                    let neg = bet_neg.get(i).copied().unwrap_or(0);
-                    if pos > 0 && pos >= neg { 0 } else { 2 }
+                    TierRole::Off
                 }
             })
             .collect();
 
-        // Phase 0: refine `off`/`stop` for the seed trigger first.
-        // Phase 1: allow independent triggers into `on` as well.
-        let mut delta_to_on = vec![0i64; m];
-        let mut delta_to_off = vec![0i64; m];
-        let mut delta_rm_off = vec![0i64; m];
-        let mut delta_stop = vec![0i64; m];
-        let mut indep_tp = vec![0i64; m];
-        let mut indep_fp = vec![0i64; m];
+        // First refine `Off`/`stop` for the seed trigger, then also allow
+        // independent triggers into `On`.
+        let (mut delta_to_on, mut delta_to_off, mut delta_rm_off, mut delta_stop) =
+            (vec![0i64; m], vec![0i64; m], vec![0i64; m], vec![0i64; m]);
+        let (mut indep_tp, mut indep_fp) = (vec![0i64; m], vec![0i64; m]);
 
-        for phase in 0..2 {
+        for allow_new_triggers in [false, true] {
             for _ in 0..m.min(64) {
                 delta_to_on.fill(0);
                 delta_to_off.fill(0);
                 delta_rm_off.fill(0);
                 delta_stop.fill(0);
-                if phase == 1 {
+                if allow_new_triggers {
                     indep_tp.fill(0);
                     indep_fp.fill(0);
                 }
-                for (before, next, y, n) in &encoded {
-                    let w = if *y { *n } else { -FP_WEIGHT * *n };
-                    let first = before
-                        .iter()
-                        .position(|&c| state.get(c).copied().unwrap_or(0) != 0);
-                    let first_char = first.and_then(|i| before.get(i).copied());
-                    let was_on =
-                        first_char.is_some_and(|c| state.get(c).copied().unwrap_or(0) == 1);
-                    let stopped = next.is_some_and(|nx| is_stop.get(nx).copied().unwrap_or(false));
-                    let pred = was_on && !stopped;
-                    let base_w = if pred { w } else { 0 };
+                for ex in &encoded {
+                    let w = signed_w(ex);
+                    let hit = nearest(&ex.before, &state);
+                    let was_on = hit.is_some_and(|(_, _, r)| r == TierRole::On);
+                    let stopped = is_stopped(&is_stop, ex);
+                    let base_w = if was_on && !stopped { w } else { 0 };
                     let on_w = if !stopped { w } else { 0 };
-
-                    let has_any_on = phase == 1
-                        && before
-                            .iter()
-                            .any(|&c| state.get(c).copied().unwrap_or(0) == 1);
-
-                    // Transparent letters strictly before `first`.
-                    let prefix = before
-                        .get(..first.unwrap_or(before.len()))
-                        .unwrap_or_default();
-                    for &c in prefix {
-                        if let Some(s) = seen.get_mut(c)
-                            && !*s
-                        {
-                            *s = true;
-                            if let Some(slot) = delta_to_on.get_mut(c) {
-                                *slot += on_w - base_w;
-                            }
-                            if let Some(slot) = delta_to_off.get_mut(c) {
-                                *slot -= base_w;
-                            }
-                            if phase == 1 && !has_any_on && !stopped {
-                                let target = if *y { &mut indep_tp } else { &mut indep_fp };
-                                if let Some(slot) = target.get_mut(c) {
-                                    *slot += *n;
-                                }
-                            }
-                        }
-                    }
-                    for &c in prefix {
-                        if let Some(s) = seen.get_mut(c) {
-                            *s = false;
+                    let track_indep = allow_new_triggers
+                        && !stopped
+                        && !ex.before.iter().any(|&c| role(&state, c) == TierRole::On);
+                    let cut = hit.map_or(ex.before.len(), |(pos, _, _)| pos);
+                    for &(_, c) in ex.firsts.iter().take_while(|&&(p, _)| p < cut) {
+                        add(&mut delta_to_on, c, on_w - base_w);
+                        add(&mut delta_to_off, c, -base_w);
+                        if track_indep {
+                            add_side(&mut indep_tp, &mut indep_fp, ex.positive, c, ex.weight);
                         }
                     }
 
-                    // If nearest tier letter `b` is in `off`, compute moving `b`
-                    // to `on` or removing `b` from `off`.
-                    if let (Some(pos), Some(b)) = (first, first_char)
-                        && state.get(b).copied().unwrap_or(0) == 2
-                    {
-                        if let Some(slot) = delta_to_on.get_mut(b) {
-                            *slot += on_w - base_w;
+                    // If nearest tier letter `b` is `Off`, compute moving `b`
+                    // to `On` or back to `Transparent`.
+                    if let Some((pos, b, TierRole::Off)) = hit {
+                        add(&mut delta_to_on, b, on_w - base_w);
+                        if track_indep {
+                            add_side(&mut indep_tp, &mut indep_fp, ex.positive, b, ex.weight);
                         }
-                        if phase == 1 && !has_any_on && !stopped {
-                            let target = if *y { &mut indep_tp } else { &mut indep_fp };
-                            if let Some(slot) = target.get_mut(b) {
-                                *slot += *n;
-                            }
-                        }
-                        let next_tier = before
+                        let after_on = ex
+                            .before
                             .get(pos + 1..)
                             .unwrap_or_default()
                             .iter()
                             .copied()
-                            .find(|&c| c != b && state.get(c).copied().unwrap_or(0) != 0);
-                        let after_on =
-                            next_tier.is_some_and(|c| state.get(c).copied().unwrap_or(0) == 1);
+                            .find(|&c| c != b && role(&state, c) != TierRole::Transparent)
+                            .is_some_and(|c| role(&state, c) == TierRole::On);
                         let after_w = if after_on && !stopped { w } else { 0 };
-                        if let Some(slot) = delta_rm_off.get_mut(b) {
-                            *slot += after_w - base_w;
-                        }
+                        add(&mut delta_rm_off, b, after_w - base_w);
                     }
 
-                    // Toggling `next` in `stop`.
-                    if let Some(nx) = *next
-                        && let Some(slot) = delta_stop.get_mut(nx)
-                    {
-                        if stopped {
-                            let unstopped_w = if was_on { w } else { 0 };
-                            *slot += unstopped_w - base_w;
+                    if let Some(nx) = ex.next {
+                        let d = if stopped {
+                            (if was_on { w } else { 0 }) - base_w
                         } else {
-                            *slot -= base_w;
-                        }
+                            -base_w
+                        };
+                        add(&mut delta_stop, nx, d);
                     }
                 }
 
-                // Pick best improving move in deterministic order.
-                // Move kinds: 0 = to_on, 1 = rm_off, 2 = to_off, 3 = toggle_stop.
-                let mut best_move: Option<(i64, usize, u8)> = None;
+                // Pick best improving move: ascending index, then Set(On),
+                // Set(Transparent)/Set(Off), ToggleStop; strict `d > best`.
+                let mut best_move: Option<(i64, usize, TierMove)> = None;
+                let mut consider = |d: i64, i: usize, mv: TierMove| {
+                    if best_move.is_none_or(|(b, _, _)| d > b) {
+                        best_move = Some((d, i, mv));
+                    }
+                };
                 for i in 0..m {
-                    let st = state.get(i).copied().unwrap_or(0);
-                    if phase == 1 && st != 1 {
-                        let tp = indep_tp.get(i).copied().unwrap_or(0);
-                        let fp = indep_fp.get(i).copied().unwrap_or(0);
-                        let d = delta_to_on.get(i).copied().unwrap_or(0);
-                        if tp >= 3
-                            && fp * FP_WEIGHT <= tp
-                            && d >= 3
-                            && best_move.is_none_or(|(b, _, _)| d > b)
-                        {
-                            best_move = Some((d, i, 0));
+                    let st = role(&state, i);
+                    if allow_new_triggers && st != TierRole::On {
+                        let (tp, fp, d) =
+                            (get(&indep_tp, i), get(&indep_fp, i), get(&delta_to_on, i));
+                        if tp >= 3 && fp * FP_WEIGHT <= tp && d >= 3 {
+                            consider(d, i, TierMove::Set(TierRole::On));
                         }
                     }
-                    if st == 2 {
-                        let d = delta_rm_off.get(i).copied().unwrap_or(0);
-                        if d >= 1 && best_move.is_none_or(|(b, _, _)| d > b) {
-                            best_move = Some((d, i, 1));
+                    match st {
+                        TierRole::Off if get(&delta_rm_off, i) >= 1 => {
+                            consider(
+                                get(&delta_rm_off, i),
+                                i,
+                                TierMove::Set(TierRole::Transparent),
+                            );
                         }
-                    } else if st == 0 {
-                        let d = delta_to_off.get(i).copied().unwrap_or(0);
-                        if d >= 2 && best_move.is_none_or(|(b, _, _)| d > b) {
-                            best_move = Some((d, i, 2));
+                        TierRole::Transparent if get(&delta_to_off, i) >= 2 => {
+                            consider(get(&delta_to_off, i), i, TierMove::Set(TierRole::Off));
                         }
+                        _ => {}
                     }
-                    let d = delta_stop.get(i).copied().unwrap_or(0);
+                    let d = get(&delta_stop, i);
                     let min_gain = if is_stop.get(i).copied().unwrap_or(false) {
                         1
                     } else {
                         2
                     };
-                    if d >= min_gain && best_move.is_none_or(|(b, _, _)| d > b) {
-                        best_move = Some((d, i, 3));
+                    if d >= min_gain {
+                        consider(d, i, TierMove::ToggleStop);
                     }
                 }
 
                 match best_move {
-                    Some((_, i, 0)) => {
-                        if let Some(s) = state.get_mut(i) {
-                            *s = 1;
+                    Some((_, i, TierMove::Set(r))) => {
+                        if let Some(slot) = state.get_mut(i) {
+                            *slot = r;
                         }
                     }
-                    Some((_, i, 1)) => {
-                        if let Some(s) = state.get_mut(i) {
-                            *s = 0;
+                    Some((_, i, TierMove::ToggleStop)) => {
+                        if let Some(slot) = is_stop.get_mut(i) {
+                            *slot = !*slot;
                         }
                     }
-                    Some((_, i, 2)) => {
-                        if let Some(s) = state.get_mut(i) {
-                            *s = 2;
-                        }
-                    }
-                    Some((_, i, 3)) => {
-                        if let Some(s) = is_stop.get_mut(i) {
-                            *s = !*s;
-                        }
-                    }
-                    _ => break,
+                    None => break,
                 }
             }
         }
 
-        // Prune redundant `stop` entries in one pass: each `stop` letter acts
-        // independently on examples whose `next == Some(nx)`.
+        // Prune redundant `stop` entries in one pass.
         let mut stop_delta = vec![0i64; m];
-        for (before, next, y, n) in &encoded {
-            let Some(nx) = *next else { continue };
-            if !is_stop.get(nx).copied().unwrap_or(false) {
-                continue;
-            }
-            let first = before
-                .iter()
-                .position(|&c| state.get(c).copied().unwrap_or(0) != 0);
-            let was_on = first
-                .and_then(|i| before.get(i).copied())
-                .is_some_and(|c| state.get(c).copied().unwrap_or(0) == 1);
-            if was_on && let Some(slot) = stop_delta.get_mut(nx) {
-                *slot += if *y { *n } else { -FP_WEIGHT * *n };
+        for ex in &encoded {
+            if let Some(nx) = ex.next
+                && is_stopped(&is_stop, ex)
+                && nearest(&ex.before, &state).is_some_and(|(_, _, r)| r == TierRole::On)
+            {
+                add(&mut stop_delta, nx, signed_w(ex));
             }
         }
-        for i in 0..m {
-            if is_stop.get(i).copied().unwrap_or(false)
-                && stop_delta.get(i).copied().unwrap_or(-1) >= 0
-                && let Some(s) = is_stop.get_mut(i)
-            {
-                *s = false;
+        for (stop, &delta) in is_stop.iter_mut().zip(&stop_delta) {
+            if *stop && delta >= 0 {
+                *stop = false;
             }
         }
 
         // Recompute exact final accuracy and precision score after pruning.
         let (mut final_prec, mut final_acc) = (0i64, 0i64);
-        for (before, next, y, n) in &encoded {
-            let first = before
-                .iter()
-                .position(|&c| state.get(c).copied().unwrap_or(0) != 0);
-            let was_on = first
-                .and_then(|i| before.get(i).copied())
-                .is_some_and(|c| state.get(c).copied().unwrap_or(0) == 1);
-            let stopped = next.is_some_and(|nx| is_stop.get(nx).copied().unwrap_or(false));
-            let pred = was_on && !stopped;
+        for ex in &encoded {
+            let pred = nearest(&ex.before, &state).is_some_and(|(_, _, r)| r == TierRole::On)
+                && !is_stopped(&is_stop, ex);
             if pred {
-                final_prec += if *y { *n } else { -FP_WEIGHT * *n };
+                final_prec += signed_w(ex);
             }
-            if pred == *y {
-                final_acc += *n;
+            if pred == ex.positive {
+                final_acc += ex.weight;
             }
         }
 
         if final_acc >= baseline + enough && final_prec > best_prec && final_prec >= enough {
-            let mut on = Vec::new();
-            let mut off = Vec::new();
-            let mut stop = Vec::new();
+            let (mut on, mut off, mut stop) = (Vec::new(), Vec::new(), Vec::new());
             for (i, &ch) in letters.iter().enumerate() {
-                match state.get(i).copied().unwrap_or(0) {
-                    1 => on.push(ch),
-                    2 => off.push(ch),
-                    _ => {}
+                match role(&state, i) {
+                    TierRole::On => on.push(ch),
+                    TierRole::Off => off.push(ch),
+                    TierRole::Transparent => {}
                 }
                 if is_stop.get(i).copied().unwrap_or(false) {
                     stop.push(ch);

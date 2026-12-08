@@ -3,7 +3,7 @@
 //! and animacy, and a verb's aspect, are tagged on the entry; the
 //! conjugation's analytic rows (`бути` + past, `би` + past) are
 //! `error-unrecognized-form` and dropped. The perfective future is read as
-//! the present is (see [`UkrainianHooks::repair`]).
+//! the present is (see `UkrainianHooks::repair`).
 
 use flexion_train::features;
 use flexion_train::kaikki::Entry;

@@ -1086,22 +1086,22 @@ fn grammar_files(
             "None".into()
         }
     };
-    let list = |words: &[std::borrow::Cow<'_, str>], name: &str| {
-        if words.is_empty() {
-            "&[]".to_string()
+    let cow_slice = |empty: bool, expr: &str| {
+        if empty {
+            "Cow::Borrowed(&[])".to_string()
         } else {
-            format!("heads::{name}")
+            format!("Cow::Borrowed({expr})")
         }
     };
     let heads = format!(
-        "flexion::Heads {{ least: {:?}, not: Cow::Borrowed({}), words: Cow::Borrowed({}) }}",
+        "flexion::Heads {{ least: {:?}, not: {}, words: {} }}",
         g.heads.least,
-        list(&g.heads.not, "NOT"),
-        list(&g.heads.words, "HEADS"),
+        cow_slice(g.heads.not.is_empty(), "heads::NOT"),
+        cow_slice(g.heads.words.is_empty(), "heads::HEADS"),
     );
     let _ = writeln!(
         m,
-        "/// The grammar: paradigms, the rules choosing one, irregular forms.\npub static GRAMMAR: Grammar<'static, {ty}{generics}> = Grammar {{\n    orthography: crate::orthography::ORTHOGRAPHY,\n    cells: {},\n    lemma_cell: {:?},\n    capitalized: {},\n    paradigms: Cow::Borrowed(&paradigms::{}),\n    paradigm: rules::{},\n    relations: Cow::Borrowed(&{relations}),\n    feature: {feature},\n    compound: {compound},\n    kept: {kept},\n    prefixes: {prefixes},\n    heads: {heads},\n    accent: {accent},\n    laws: {laws},\n    spellings: {spellings},\n    marks: {marks},\n    slots: {slots},\n    tables: {tables},\n    irregular: irregular::IRREGULAR,\n    smoothing: {:?},\n    sharpness: {:?},\n    trust: flexion::Trust {{ regular: {:?}, unsettled: {:?}, unattested: {:?} }},\n}};\n",
+        "/// The grammar: paradigms, the rules choosing one, irregular forms.\npub static GRAMMAR: Grammar<'static, {ty}{generics}> = Grammar {{\n    orthography: crate::orthography::ORTHOGRAPHY,\n    cells: {},\n    lemma_cell: {:?},\n    capitalized: {},\n    paradigms: Cow::Borrowed(&paradigms::{}),\n    paradigm: rules::{},\n    relations: {relations},\n    feature: {feature},\n    compound: {compound},\n    kept: {kept},\n    prefixes: {prefixes},\n    heads: {heads},\n    accent: {accent},\n    laws: {laws},\n    spellings: {spellings},\n    marks: {marks},\n    slots: {slots},\n    tables: {tables},\n    irregular: irregular::IRREGULAR,\n    smoothing: {:?},\n    sharpness: {:?},\n    trust: flexion::Trust {{ regular: {:?}, unsettled: {:?}, unattested: {:?} }},\n}};\n",
         g.cells,
         g.lemma_cell,
         g.capitalized,
@@ -1112,27 +1112,15 @@ fn grammar_files(
         g.trust.regular,
         g.trust.unsettled,
         g.trust.unattested,
-        slots = if g.slots.is_empty() {
-            "Cow::Borrowed(&[])"
-        } else {
-            "Cow::Borrowed(&stems::SLOTS)"
-        },
-        tables = if g.slots.is_empty() {
-            "Cow::Borrowed(&[])"
-        } else {
-            "Cow::Borrowed(&stems::TABLES)"
-        },
+        slots = cow_slice(g.slots.is_empty(), "&stems::SLOTS"),
+        tables = cow_slice(g.slots.is_empty(), "&stems::TABLES"),
         generics = match (g.accent.is_some(), feature_name) {
             (false, None) => String::new(),
             (true, None) => ", accent::AccentClass".to_string(),
             (false, Some(f)) => format!(", u8, crate::{f}"),
             (true, Some(f)) => format!(", accent::AccentClass, crate::{f}"),
         },
-        relations = if g.relations.is_empty() {
-            "[]"
-        } else {
-            "relations::RELATIONS"
-        },
+        relations = cow_slice(g.relations.is_empty(), "&relations::RELATIONS"),
         feature = feature_name
             .zip(learned.feature)
             .map_or("None".to_string(), |(f, i)| format!(
@@ -1141,11 +1129,7 @@ fn grammar_files(
                 f.to_uppercase()
             )),
         compound = some(g.compound.is_some(), "compounds::COMPOUND"),
-        kept = if g.kept.is_empty() {
-            "Cow::Borrowed(&[])"
-        } else {
-            "Cow::Borrowed(&compounds::KEPT)"
-        },
+        kept = cow_slice(g.kept.is_empty(), "&compounds::KEPT"),
         prefixes = some(g.prefixes.is_some(), "prefixes::PREFIXES"),
         heads = heads,
         accent = some(
@@ -1153,14 +1137,10 @@ fn grammar_files(
             "flexion::Accent {\n        patterns: Cow::Borrowed(&accent::PATTERNS),\n        classes: Cow::Borrowed(&accent::CLASSES),\n        class: accent::CLASS,\n        circumflex: Cow::Borrowed(&accent::CIRCUMFLEX),\n        long_finals: Cow::Borrowed(&accent::LONG_FINALS),\n    }"
         ),
         laws = some(g.laws.is_some(), "laws::LAWS"),
-        spellings = if g.spellings.is_empty() {
-            "Cow::Borrowed(&[])"
-        } else {
-            "Cow::Borrowed(spellings::SPELLINGS)"
-        },
+        spellings = cow_slice(g.spellings.is_empty(), "spellings::SPELLINGS"),
         marks = g.marks.as_ref().map_or("None".to_string(), |m| format!(
-            "Some(flexion::Marks {{ rules: crate::marks::MARKS, roots: Cow::Borrowed({}), part: Cow::Borrowed({:?}) }})",
-            if m.roots.is_empty() { "&[]" } else { "crate::marks::ROOTS" },
+            "Some(flexion::Marks {{ rules: crate::marks::MARKS, roots: {}, part: Cow::Borrowed({:?}) }})",
+            cow_slice(m.roots.is_empty(), "crate::marks::ROOTS"),
             m.part
         )),
     );

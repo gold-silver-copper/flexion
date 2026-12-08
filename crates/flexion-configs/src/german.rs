@@ -1,6 +1,6 @@
 //! German. Forms come from Wiktionary's generated tables (`de-ndecl`,
 //! `de-adecl`, `de-conj`). Three parts of the data are repaired here (see
-//! [`GermanHooks::repair`]): adjective tables write the weak and mixed forms
+//! `GermanHooks::repair`): adjective tables write the weak and mixed forms
 //! with their article (`der schöne`), conjugation tables give subordinate-clause
 //! forms (`dass er anfängt`) only for separable verbs, and they tag the
 //! one-word subjunctive II `formal rare` (people often say `würde` instead, but
@@ -8,7 +8,7 @@
 //! (see `configs/extra/german.rs`): Wiktionary keeps all of them in one table
 //! whose second-person forms are tagged `error-unrecognized-form`. Nouns and
 //! adjectives are also read from the German Wiktionary (see
-//! [`GermanHooks::adapt`]).
+//! `GermanHooks::adapt`).
 
 use flexion_train::features;
 use flexion_train::kaikki::{Entry, Form};

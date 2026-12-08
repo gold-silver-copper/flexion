@@ -713,31 +713,16 @@ pub fn learn_with_harmony<'s>(
             crate::marks::learn(&orthography, &spelled, &voters, settings).map(|m| m.of(part))
         }
     };
-    // Owned again: a choice's lifetime can't shorten.
+    // Rebind `'static` -> `'s` by moving owned vectors out of the invariant
+    // `Cow<'static, [...]>` layers (dropping any cues and binding `shape.part`).
     let marks = marks.map(|m| flexion::Marks {
         rules: flexion::Choice {
             side: m.rules.side,
-            rules: Cow::Owned(
-                (m.rules.rules.iter())
-                    .map(|r| flexion::Rule {
-                        ending: Cow::Owned(r.ending.to_string()),
-                        counts: Cow::Owned(r.counts.to_vec()),
-                        regular: r.regular,
-                    })
-                    .collect(),
-            ),
-            exceptions: Cow::Owned(
-                (m.rules.exceptions.iter())
-                    .map(|(w, l)| (Cow::Owned(w.to_string()), *l))
-                    .collect(),
-            ),
+            rules: Cow::Owned(m.rules.rules.into_owned()),
+            exceptions: Cow::Owned(m.rules.exceptions.into_owned()),
             cues: Cow::Borrowed(&[]),
         },
-        roots: Cow::Owned(
-            (m.roots.iter())
-                .map(|(r, v)| (Cow::Owned(r.to_string()), *v))
-                .collect(),
-        ),
+        roots: Cow::Owned(m.roots.into_owned()),
         part: Cow::Owned(shape.part.clone()),
     });
     // Spellings a key doesn't show, listed: those the marks don't give (of
@@ -4908,7 +4893,7 @@ pub struct Judged {
 }
 
 /// Ask the runtime for every form of the dictionary's words (`lexemes`, the
-/// main dictionary's, at most [`JUDGED`] of them), typed three ways, and
+/// main dictionary's, at most `JUDGED` of them), typed three ways, and
 /// count what it gets wrong: the check that a stage judged on one path
 /// holds on the others. `parts`: the principal parts' cells.
 pub fn judge(grammar: &Grammar<'_, u16, u16, u8>, lexemes: &[Entry], parts: &[usize]) -> Judged {

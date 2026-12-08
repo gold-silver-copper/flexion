@@ -27,7 +27,7 @@
 //! (Wiktionary has no table for them), and the forms `bello`, `quello`,
 //! `buono`, `santo` and `grande` take before a noun (`bel`, `begli`,
 //! `buon`, `San`), which depend on how the noun begins and which Wiktionary
-//! lists only for `bello`, in a table it can't read (see [`table_to_head`]).
+//! lists only for `bello`, in a table it can't read (see `table_to_head`).
 
 use crate::romance;
 use flexion_train::features;

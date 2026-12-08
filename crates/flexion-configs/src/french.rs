@@ -11,7 +11,7 @@
 //! are different words (`pécher`, `pêcher`; `du`, `dû`). Elision (`j'`,
 //! `l'`) belongs to the sentence: no form carries it.
 //!
-//! Verb tables are repaired here (see [`FrenchHooks::repair`]): pronominal
+//! Verb tables are repaired here (see `FrenchHooks::repair`): pronominal
 //! verbs (`se souvenir`, cited `souvenir` like Wiktionary does) list their
 //! forms with the reflexive pronoun (`me souviens`, `s'absenter`), which
 //! goes, so every verb's forms are the verb alone; a verb entry keeps only

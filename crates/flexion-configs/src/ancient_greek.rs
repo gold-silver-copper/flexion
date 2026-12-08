@@ -1,7 +1,7 @@
 //! Ancient Greek (Attic). Forms come from Wiktionary's generated tables
 //! (`grc-decl`, `grc-adecl`, `grc-conj*`), polytonic and with vowel length
 //! marked on α, ι, υ. Two parts of the data are repaired here (see
-//! [`GreekHooks::repair`]): a verb's tenses and every table's dialect are
+//! `GreekHooks::repair`): a verb's tenses and every table's dialect are
 //! named only in the header of each table, not on its forms, and contract
 //! verbs give an uncontracted table (`τιμάω`) beside the contracted Attic one
 //! (`τιμῶ`). Periphrastic forms (`λελυμένοι εἴημεν`) are phrases, not forms

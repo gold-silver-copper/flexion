@@ -31,7 +31,7 @@ const MIN_ALTERNATIONS: usize = 2;
 const ROOT_LETTERS: usize = 3;
 
 /// Per word, the word whose root it is (itself, or the shortest word of the
-/// dictionary its key ends with, of at least [`ROOT_LETTERS`] letters:
+/// dictionary its key ends with, of at least `ROOT_LETTERS` letters:
 /// `ἐπιγιγνώσκω` is `γιγνώσκω`'s).
 pub fn roots(keys: &[&str]) -> Vec<usize> {
     let at: HashMap<&str, usize> = keys

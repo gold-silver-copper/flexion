@@ -1,7 +1,7 @@
 //! Old Church Slavonic, from Wiktionary's normalized Cyrillic tables, and the
 //! Synodal Church Slavonic recension printed over the same grammar (see
 //! [`synodal_recension`]). Six faults of the dump are repaired here (see
-//! [`OcsHooks::repair`]).
+//! `OcsHooks::repair`).
 
 use flexion::{Orthography, Recension};
 use flexion_train::features;
