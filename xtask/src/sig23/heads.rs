@@ -308,6 +308,7 @@ mod tests {
                 factored_primary: false,
                 factored_gate: None,
                 edges: None,
+                analogy: None,
                 flat_is_fit: false,
             },
         )]);
@@ -331,6 +332,7 @@ mod tests {
                 factored_primary: false,
                 factored_gate: None,
                 edges: None,
+                analogy: None,
                 flat_is_fit: false,
             },
         )]);
@@ -366,6 +368,7 @@ mod tests {
                 factored_primary: false,
                 factored_gate: None,
                 edges: None,
+                analogy: None,
                 flat_is_fit: false,
             },
         )]);

@@ -12,6 +12,7 @@
 //! [`wiktionary`]); with `--combine` too, a fourth: C, B or W per bundle (see
 //! [`combine`]).
 
+mod analogy;
 mod combine;
 mod densify;
 mod edges;
@@ -395,6 +396,7 @@ struct Learned<'s> {
     factored_primary: bool,
     factored_gate: Option<String>,
     edges: Option<edges::CellRules>,
+    analogy: Option<analogy::ResidualAnalogy>,
     flat_is_fit: bool,
 }
 
@@ -780,6 +782,7 @@ fn learn_all_with<'r, 's>(
                                 factored_primary: false,
                                 factored_gate: None,
                                 edges: None,
+                                analogy: None,
                                 flat_is_fit: true,
                             },
                         );
@@ -1011,12 +1014,23 @@ fn learn_all_with<'r, 's>(
         .chain(head_gains.keys())
         .copied()
         .collect();
-    densify::select(
+    let densified = densify::select(
         orthography,
         infer_spelling,
         rows,
         &parts,
         &densify_skip,
+        fold_div,
+        &mut fold_inferred,
+        &mut learned,
+    )?;
+    let analogy_skip: BTreeSet<&str> = densify_skip.union(&densified).copied().collect();
+    analogy::select(
+        orthography,
+        infer_spelling,
+        rows,
+        &parts,
+        &analogy_skip,
         fold_div,
         &mut fold_inferred,
         &mut learned,
@@ -1050,6 +1064,7 @@ fn fold_flat_answers<'a>(
                 factored_primary: false,
                 factored_gate: None,
                 edges: None,
+                analogy: None,
                 flat_is_fit: false,
             },
         );
@@ -1082,6 +1097,7 @@ fn flat_right(part: &str, (cells, grammar, laws): FlatLearn<'_>, held: &[&Row]) 
             factored_primary: false,
             factored_gate: None,
             edges: None,
+            analogy: None,
             flat_is_fit: false,
         },
     );
@@ -1199,6 +1215,9 @@ fn answer_b(learned: &BTreeMap<&str, Learned<'_>>, inputs: &[Query<'_>]) -> Vec<
             if let Some(form) = l.edges.as_ref().and_then(|e| e.predict(bundle, lemma)) {
                 return Some(form);
             }
+            if let Some(form) = l.analogy.as_ref().and_then(|a| a.predict(bundle, lemma)) {
+                return Some(form);
+            }
             if l.factored_primary
                 && let Some(f) = &l.factored
                 && let Some(ans) =
@@ -1269,6 +1288,7 @@ fn learn_part_with<'s>(
         factored_primary,
         factored_gate,
         edges: None,
+        analogy: None,
         flat_is_fit,
     })
 }
@@ -1378,6 +1398,7 @@ fn select_factored<'s>(
             factored_primary: false,
             factored_gate: None,
             edges: None,
+            analogy: None,
             flat_is_fit: true,
         },
     );
@@ -1618,9 +1639,13 @@ fn diagnose_b(
         if let Some(rules) = &l.edges {
             println!("    primary: aligned {:?}", rules.edge);
         }
+        let analogy_info = l
+            .analogy
+            .as_ref()
+            .map_or(String::new(), |a| format!(" analogy={}", a.summary()));
         let flat_tag = if l.flat_is_fit { " flat=80%-fit" } else { "" };
         println!(
-            "  [diag {part}] paradigms={} rules={} cues={:?} laws={} relations={} compounds={} heads={} accent={} marks={} prefixes={:?}{flat_tag}{factored_info}",
+            "  [diag {part}] paradigms={} rules={} cues={:?} laws={} relations={} compounds={} heads={} accent={} marks={} prefixes={:?}{flat_tag}{factored_info}{analogy_info}",
             g.paradigms.len(),
             g.paradigm.rules.len(),
             cues,
@@ -2083,6 +2108,7 @@ mod tests {
                 factored_primary: false,
                 factored_gate: None,
                 edges: None,
+                analogy: None,
                 flat_is_fit: true,
             },
         );
