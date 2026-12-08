@@ -307,7 +307,10 @@ mod tests {
         let flat = super::super::learn_all(o, None, &kept)?;
         let nested = learn_all_nested(o, None, &kept)?;
         assert!(flat["V"].edges.is_none());
-        assert!(nested["V"].edges.is_some());
+        assert_eq!(
+            nested["V"].edges.as_ref().map(|e| e.edge),
+            Some(super::super::edges::Edge::Prefix)
+        );
         Ok(())
     }
 }

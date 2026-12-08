@@ -898,18 +898,9 @@ fn learn_all_with<'r, 's>(
                 .zip(&held)
                 .filter(|(a, r)| right(a.as_deref(), &r.form))
                 .count();
-            let flat_only = if let Some(target) = scoring.get_mut(part)
-                && target.factored.is_some()
-            {
-                let orig_factored = target.factored.take();
-                let orig_primary = target.factored_primary;
-                target.factored_primary = false;
-                let answers = answer_b(&scoring, &queries);
-                if let Some(target) = scoring.get_mut(part) {
-                    target.factored = orig_factored;
-                    target.factored_primary = orig_primary;
-                }
-                Some(answers)
+            let full_is_flat = !learned.get(part).is_some_and(|m| m.factored_primary);
+            let flat_only = if full_is_flat {
+                fold_flat_answers(orth, part, &fit, &queries, &mut scoring)?
             } else {
                 None
             };
@@ -1008,6 +999,51 @@ fn learn_all_with<'r, 's>(
         }
     }
     Ok(learned)
+}
+
+/// Pure flat-grammar answers on `queries` trained on all rows of `fit`,
+/// matching the baseline scored by `heads::select`. Returns `None` when
+/// `scoring[part]` already evaluated that exact full-fold flat grammar.
+fn fold_flat_answers<'a>(
+    orth: flexion::Orthography<'_>,
+    part: &'a str,
+    fit: &[&Row],
+    queries: &[Query<'_>],
+    scoring: &mut BTreeMap<&'a str, Learned<'_>>,
+) -> Result<Option<Vec<Option<String>>>, String> {
+    let Some(target) = scoring.get_mut(part) else {
+        return Ok(None);
+    };
+    if target.flat_is_fit {
+        let (cells, out) = learn_flat(orth, part, fit, false)?;
+        let mut flat = BTreeMap::new();
+        flat.insert(
+            part,
+            Learned {
+                cells,
+                grammar: out.grammar,
+                laws: out.laws,
+                factored: None,
+                factored_primary: false,
+                factored_gate: None,
+                edges: None,
+                flat_is_fit: false,
+            },
+        );
+        return Ok(Some(answer_b(&flat, queries)));
+    }
+    if target.factored.is_none() {
+        return Ok(None);
+    }
+    let orig_factored = target.factored.take();
+    let orig_primary = target.factored_primary;
+    target.factored_primary = false;
+    let answers = answer_b(scoring, queries);
+    if let Some(target) = scoring.get_mut(part) {
+        target.factored = orig_factored;
+        target.factored_primary = orig_primary;
+    }
+    Ok(Some(answers))
 }
 
 fn queries_of<'r>(rows: &[&'r Row]) -> Vec<Query<'r>> {
@@ -1957,5 +1993,66 @@ mod tests {
             &[(50, 52), (50, 51), (50, 50), (50, 50), (50, 50)],
             5
         ));
+    }
+
+    #[test]
+    fn fold_flat_answers_refits_full_fold_when_flat_is_fit() -> Result<(), String> {
+        let latin = flexion_configs::by_name("latin").ok_or("no latin")?;
+        let s = script::Script::new(&latin.spelling);
+        let o = s.orthography();
+        let mk = |lemma: &str, raw: &str, form: &str| -> Result<Row, String> {
+            Ok(Row {
+                lemma: lemma.into(),
+                raw: raw.into(),
+                bundle: bundle(raw).map_err(|e| e.to_string())?,
+                form: form.into(),
+            })
+        };
+        // Partial (80%-like) subset only contains V;PRS, whereas the full fold
+        // fit also contains V;FUT (`..a -> ..ar`).
+        let partial_owned = [
+            mk("kata", "V;PRS", "kata")?,
+            mk("pata", "V;PRS", "pata")?,
+            mk("mata", "V;PRS", "mata")?,
+        ];
+        let full_owned = [
+            mk("kata", "V;PRS", "kata")?,
+            mk("pata", "V;PRS", "pata")?,
+            mk("mata", "V;PRS", "mata")?,
+            mk("kata", "V;FUT", "katar")?,
+            mk("pata", "V;FUT", "patar")?,
+            mk("mata", "V;FUT", "matar")?,
+        ];
+        let partial: Vec<&Row> = partial_owned.iter().collect();
+        let full: Vec<&Row> = full_owned.iter().collect();
+        let (cells, out) = learn_flat(o, "V", &partial, false)?;
+        let mut scoring = BTreeMap::new();
+        scoring.insert(
+            "V",
+            Learned {
+                cells,
+                grammar: out.grammar,
+                laws: out.laws,
+                factored: None,
+                factored_primary: false,
+                factored_gate: None,
+                edges: None,
+                flat_is_fit: true,
+            },
+        );
+        let q_row = mk("sata", "V;FUT", "satar")?;
+        let qs = queries_of(&[&q_row]);
+        // Partial flat grammar lacks V;FUT, so `answer_b` abstains.
+        assert_eq!(answer_b(&scoring, &qs), vec![None]);
+        // Because `flat_is_fit` is true, `fold_flat_answers` refits on all
+        // rows of `full` (matching `heads::select`) and predicts `"satar"`.
+        let refit = fold_flat_answers(o, "V", &full, &qs, &mut scoring)?;
+        assert_eq!(refit, Some(vec![Some("satar".to_string())]));
+        // When `flat_is_fit` is false and `factored` is None, reuse base answers.
+        if let Some(m) = scoring.get_mut("V") {
+            m.flat_is_fit = false;
+        }
+        assert_eq!(fold_flat_answers(o, "V", &full, &qs, &mut scoring)?, None);
+        Ok(())
     }
 }
