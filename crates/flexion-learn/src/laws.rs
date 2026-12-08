@@ -3559,17 +3559,27 @@ pub(crate) fn learn_at_seams(pairs: &[(&str, &str, &str, &str)]) -> Vec<Change> 
             continue;
         };
         let mut fixes = 0;
+        let mut fixed_words = 0;
         let mut breaks = 0;
         for (rs, fs) in readings.iter().zip(&forms) {
+            let mut word_fixed = false;
             for (build, gold) in rs.iter().flat_map(|r| &r.builds).zip(fs) {
                 match (same(build, gold), same(&program.apply(build), gold)) {
                     (true, false) => breaks += 1,
-                    (false, true) => fixes += 1,
+                    (false, true) => {
+                        fixes += 1;
+                        word_fixed = true;
+                    }
                     _ => (),
                 }
             }
+            if word_fixed {
+                fixed_words += 1;
+            }
         }
-        if fixes >= MIN_WORDS_CLEAN && breaks == 0 && best.as_ref().is_none_or(|(n, _)| fixes > *n)
+        if fixed_words >= MIN_WORDS_CLEAN
+            && breaks == 0
+            && best.as_ref().is_none_or(|(n, _)| fixes > *n)
         {
             best = Some((fixes, change));
         }
@@ -5374,5 +5384,42 @@ mod tests {
         // Rejected below MIN_FORMS_CLEAN forms (4 words x 1 form = 4 < 6).
         let (sparse, sparse_cells) = mk_tried(MIN_WORDS_CLEAN, 1, 0);
         assert!(!sparse.kept(&sparse_cells, &held, true));
+    }
+
+    #[test]
+    fn learn_at_seams_requires_clean_distinct_lemma_support() {
+        let clean = [
+            ("kat", "kat", "da", "kada"),
+            ("bat", "bat", "da", "bada"),
+            ("mat", "mat", "da", "mada"),
+            ("sat", "sat", "da", "sada"),
+            ("kal", "kal", "da", "kalda"),
+        ];
+        let learned = learn_at_seams(&clean);
+        assert_eq!(learned.len(), 1);
+        let program = compile(&learned).expect("compile seam law");
+        for &(_, stem, ending, gold) in &clean {
+            let built = program.apply(&format!("{stem}{BOUNDARY}{ending}"));
+            assert!(same(&built, gold), "{stem}+{ending} -> {built} != {gold}");
+        }
+
+        // Only 2 distinct lemmas (even across 4 rows) must not qualify.
+        let too_few_lemmas = [
+            ("kat", "kat", "da", "kada"),
+            ("kat", "kat", "de", "kade"),
+            ("bat", "bat", "da", "bada"),
+            ("bat", "bat", "de", "bade"),
+        ];
+        assert!(learn_at_seams(&too_few_lemmas).is_empty());
+
+        // Even 1 broken attested form rejects the seam law.
+        let broken = [
+            ("kat", "kat", "da", "kada"),
+            ("bat", "bat", "da", "bada"),
+            ("mat", "mat", "da", "mada"),
+            ("sat", "sat", "da", "sada"),
+            ("nat", "nat", "da", "natda"),
+        ];
+        assert!(learn_at_seams(&broken).is_empty());
     }
 }

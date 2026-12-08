@@ -1098,7 +1098,14 @@ fn harmonic_template(
                 let Some((at, gold)) = suffix.char_indices().nth(i) else {
                     continue;
                 };
-                let Some(before) = form.get(..form.len() - suffix.len() + at) else {
+                let Some(prefix_end) = form
+                    .len()
+                    .checked_sub(suffix.len())
+                    .and_then(|n| n.checked_add(at))
+                else {
+                    continue;
+                };
+                let Some(before) = form.get(..prefix_end) else {
                     continue;
                 };
                 for (&class, values) in classes {
@@ -1154,16 +1161,22 @@ pub fn decompose_stems(samples: &[Sample<'_>]) -> Option<StemDecomposition> {
     decompose_stems_with_harmony(samples, &[])
 }
 
-/// Bootstrap ending templates using target-POS harmony. Strip a template
-/// only if reapplying it actually builds the observed word.
+/// Bootstrap ending templates using target-POS harmony laws. Non-harmony
+/// changes are ignored; a template is stripped only if reapplying it builds
+/// the observed word.
 pub fn decompose_stems_with_harmony(
     samples: &[Sample<'_>],
     harmony: &[Change],
 ) -> Option<StemDecomposition> {
-    let program = (!harmony.is_empty())
-        .then(|| laws::compile(harmony))
+    let harmony_only: Vec<Change> = harmony
+        .iter()
+        .filter(|c| matches!(c, Change::Harmony { .. }))
+        .cloned()
+        .collect();
+    let program = (!harmony_only.is_empty())
+        .then(|| laws::compile(&harmony_only))
         .flatten();
-    let classes: BTreeMap<char, BTreeSet<char>> = harmony
+    let classes: BTreeMap<char, BTreeSet<char>> = harmony_only
         .iter()
         .filter_map(|c| {
             if let Change::Harmony { map, .. } = c {
