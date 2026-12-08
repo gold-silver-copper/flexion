@@ -113,10 +113,9 @@ pub(super) fn select(
         if policies.values().all(BTreeSet::is_empty) {
             continue;
         }
-        for (&part, _) in learned
-            .iter()
-            .filter(|&(&p, m)| !m.factored_primary && !copy_promoted.contains(p))
-        {
+        for (&part, _) in learned.iter().filter(|&(&p, m)| {
+            !m.factored_primary && m.edges.is_none() && !copy_promoted.contains(p)
+        }) {
             // Score every held-out lemma (including hyphenated/multi-word
             // compounds whose components `Grammar::table` inflects recursively)
             // so no losing lemma can be masked by a whole-word suffix filter.
@@ -163,7 +162,7 @@ pub(super) fn select(
     }
     let full = inventories(orth, rows);
     for (&part, model) in learned {
-        if model.factored_primary || copy_promoted.contains(part) {
+        if model.factored_primary || model.edges.is_some() || copy_promoted.contains(part) {
             continue;
         }
         let mut best = None;
@@ -305,6 +304,7 @@ mod tests {
                 factored: None,
                 factored_primary: false,
                 factored_gate: None,
+                edges: None,
                 flat_is_fit: false,
             },
         )]);
@@ -327,6 +327,7 @@ mod tests {
                 factored: None,
                 factored_primary: false,
                 factored_gate: None,
+                edges: None,
                 flat_is_fit: false,
             },
         )]);
@@ -361,6 +362,7 @@ mod tests {
                 factored: None,
                 factored_primary: false,
                 factored_gate: None,
+                edges: None,
                 flat_is_fit: false,
             },
         )]);
