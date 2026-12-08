@@ -1032,7 +1032,6 @@ fn learn_all_with<'r, 's>(
         &parts,
         &analogy_skip,
         fold_div,
-        &mut fold_inferred,
         &mut learned,
     )?;
     Ok(learned)
