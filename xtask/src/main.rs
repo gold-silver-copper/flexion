@@ -352,9 +352,18 @@ fn edition_dump(code: &str, name: &str) -> PathBuf {
 }
 
 fn cache(lang: &Language) -> PathBuf {
-    home()
-        .join(".cache/flexion/grammar")
-        .join(format!("{}.json", lang.name))
+    let file = match lang.spelling.case {
+        Some(pairs) if !pairs.is_empty() => {
+            let tag: String = pairs
+                .iter()
+                .map(|&(u, l)| format!("{:x}_{:x}", u32::from(u), u32::from(l)))
+                .collect::<Vec<_>>()
+                .join("-");
+            format!("{}-{tag}.json", lang.name)
+        }
+        _ => format!("{}.json", lang.name),
+    };
+    home().join(".cache/flexion/grammar").join(file)
 }
 
 /// Extract the language's dumps into its cache (or `to`); with `editors`,
@@ -2350,5 +2359,16 @@ mod tests {
         for bad in ["--pos --quick", "--qucik", "--pos", "--fold 1 --fold 2"] {
             assert!(parse(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn cache_path_isolates_languages_with_case_pair_overrides() {
+        let tr = super::cache(&flexion_configs::turkish::language());
+        let en = super::cache(&flexion_configs::english::language());
+        let tr_name = tr.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        let en_name = en.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        assert_eq!(en_name, "english.json");
+        assert!(tr_name.starts_with("turkish-") && tr_name.ends_with(".json"));
+        assert_ne!(tr_name, "turkish.json");
     }
 }

@@ -86,21 +86,34 @@ impl Orthography<'_> {
         lower(c)
     }
 
-    fn lower_composed(&self, composed: String) -> String {
-        if self.case.is_some() && composed.chars().any(|c| self.lower_char(c) != c) {
-            composed.chars().map(|c| self.lower_char(c)).collect()
-        } else {
-            composed
+    fn lower_text(&self, s: &str) -> String {
+        let Some(pairs) = self.case else {
+            return s.to_string();
+        };
+        if pairs.is_empty() || !s.chars().any(|c| pairs.iter().any(|&(up, _)| up == c)) {
+            return s.to_lowercase();
         }
+        s.chars()
+            .map(|c| {
+                pairs
+                    .iter()
+                    .find(|&&(up, _)| up == c)
+                    .map_or(c, |&(_, low)| low)
+            })
+            .collect::<String>()
+            .to_lowercase()
     }
 
     /// NFC-compose `s` and fold case when [`Self::case`] is `Some`.
+    ///
+    /// Unlike [`Self::read`], this preserves dictionary spelling marks and does
+    /// not perform lookup-only letter folding.
     pub fn lowercase_str(&self, s: &str) -> String {
-        self.lower_composed(self.composed(s))
+        self.lower_text(&nfc(s))
     }
 
     /// `word` (lowercase) written in `casing`, honoring [`Self::case`] overrides
-    /// in reverse (`lowercase` → `uppercase`).
+    /// in reverse (`lowercase` → `uppercase`) after NFC composition.
     pub fn recase(&self, word: &str, casing: Casing) -> String {
         let pairs = self.case.unwrap_or(&[]);
         let upper = |c: char| -> String {
@@ -111,9 +124,10 @@ impl Orthography<'_> {
         };
         match casing {
             Casing::Lower => word.to_string(),
-            Casing::Upper => word.chars().map(upper).collect(),
+            Casing::Upper => nfc(word).chars().map(upper).collect(),
             Casing::Title => {
-                let mut chars = word.chars();
+                let composed = nfc(word);
+                let mut chars = composed.chars();
                 chars.next().map_or_else(String::new, |first| {
                     format!("{}{}", upper(first), chars.as_str())
                 })
@@ -211,7 +225,7 @@ impl Orthography<'_> {
         // Lowercased first, so that a capital's stress mark is read as the
         // lowercase letter's (`Ἄδωνις`) and lowercase pre-fold laws see
         // capitals (`Ꙋ` → `ꙋ` → `оу`).
-        let lowered = self.lower_composed(composed);
+        let lowered = self.lower_text(&composed);
         let folded = match pre_fold {
             Some(program) => self.composed(&program.apply(&lowered)),
             None => lowered,
@@ -364,7 +378,9 @@ impl Orthography<'_> {
             }
             if c.is_alphabetic() {
                 letters += 1;
-                consonant |= !self.is_vowel(self.lower_char(c));
+                consonant |= !(self.is_vowel(c)
+                    || self.is_vowel(self.lower_char(c))
+                    || self.is_vowel(lower(c)));
             } else {
                 (letters, consonant) = (0, false);
             }
@@ -433,13 +449,14 @@ impl Recension<'_> {
                 })
                 .collect()
         };
-        let key = self.orthography.lowercase_str(surface);
+        let canonical = |s: &str| self.orthography.lower_text(&self.orthography.composed(s));
+        let key = canonical(surface);
         let akey = strip(&key);
         let mut out: Vec<String> = Vec::new();
         for &(_, expansion) in self
             .abbreviations
             .iter()
-            .filter(|e| strip(&self.orthography.lowercase_str(e.0)) == akey)
+            .filter(|e| strip(&canonical(e.0)) == akey)
         {
             if !out.iter().any(|o| o == expansion) {
                 out.push(expansion.to_string());
@@ -669,5 +686,40 @@ mod tests {
         };
         assert_eq!(preserved.read("İstanbul").letters, "İstanbul");
         assert_eq!(preserved.lowercase_str("RV"), "RV");
+        // NFC/NFD equivalence on recasing Turkish accented `î` (`i` + U+0302 must not become `İ` + U+0302).
+        assert_eq!(turkish.write("î", None, Casing::Upper), "Î");
+        assert_eq!(turkish.write("i\u{302}", None, Casing::Upper), "Î");
+        assert_eq!(
+            turkish.write("i\u{302}stanbul", None, Casing::Title),
+            "Îstanbul"
+        );
+        assert_eq!(turkish.write("îstanbul", None, Casing::Title), "Îstanbul");
+    }
+
+    #[test]
+    fn lowercase_str_preserves_greek_length_final_sigma_and_initial_breathings() {
+        let greek = Orthography {
+            case: Some(&[]),
+            vowels: "αεηιουω",
+            folded: &[('ᾰ', 'α'), ('ᾱ', 'α'), ('ς', 'σ')],
+            initial: "\u{313}\u{314}",
+            ..Orthography::default()
+        };
+        // Dictionary extraction (`lowercase_str`) preserves length + breathing (`ᾰ̓κούω`),
+        // unlike lookup `read()` which composes it to `ἀκούω`.
+        assert_eq!(greek.lowercase_str("ᾰ̓κούω"), "ᾰ̓κούω");
+        assert_eq!(greek.lowercase_str("ᾰ̓γᾰθός"), "ᾰ̓γᾰθός");
+        // Whole-string Unicode lowercasing keeps final sigma and multi-scalar `İ`.
+        assert_eq!(greek.lowercase_str("ΛΟΓΟΣ"), "λογος");
+        assert_eq!(greek.read("ΛΟΓΟΣ").letters, "λογος");
+        assert_eq!(greek.lowercase_str("İstanbul"), "i\u{307}stanbul");
+        // Case-preserving `initial_only` still recognizes uppercase Greek vowels
+        // while removing medial breathings after real consonants.
+        let greek_cased = Orthography {
+            case: None,
+            ..greek
+        };
+        assert_eq!(greek_cased.initial_only("Αἰ"), "Αἰ");
+        assert_eq!(greek_cased.initial_only("Κἰ"), "Κι");
     }
 }

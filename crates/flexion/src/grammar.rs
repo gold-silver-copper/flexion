@@ -894,10 +894,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     if preserve_case {
                         format!("{front}{form}")
                     } else {
-                        self.orthography.recase(
-                            &format!("{front}{}", self.orthography.lowercase_str(form)),
-                            casing,
-                        )
+                        let rest = if self.orthography.folds_case() {
+                            self.orthography.lowercase_str(form)
+                        } else {
+                            form.to_lowercase()
+                        };
+                        self.orthography.recase(&format!("{front}{rest}"), casing)
                     }
                 };
                 return lists
@@ -3477,5 +3479,59 @@ mod tests {
             ..Grammar::bare(2)
         };
         assert_eq!(overflow.readings("afrancesar", &k)[0].value, 0);
+    }
+
+    #[test]
+    fn compound_head_joining_strips_recursive_capital_and_honors_case_pairs() {
+        let p = Paradigm {
+            name: Cow::Borrowed("p"),
+            words: 10,
+            lemma: Cow::Borrowed("~"),
+            parent: None,
+            inherent: Cow::Borrowed(&[]),
+            table: Cow::Borrowed("~\t~s\t"),
+            stems: Cow::Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        // `case: None, capitalized: true`: head `flower` inflects as `Flowers`,
+        // joined to `sun` must be `Sunflowers`, not `SunFlowers`.
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            orthography: Orthography {
+                case: None,
+                vowels: "aeiou",
+                ..Orthography::default()
+            },
+            capitalized: true,
+            paradigms: Cow::Owned(vec![p.clone()]),
+            paradigm: crate::choice! { rules { "" => [0 10] regular, } listed { 0 => ["flower"] } },
+            heads: Heads {
+                words: Cow::Borrowed(&[Cow::Borrowed("flower")]),
+                ..Heads::default()
+            },
+            ..Grammar::bare(2)
+        };
+        assert_eq!(g.best("sunflower", 1, &Known::default()), "Sunflowers");
+
+        // Turkish `case: Some(&[('İ', 'i'), ('I', 'ı')])`: head joining
+        // preserves `I`/`ı` and `İ`/`i` on both Title and Upper recasing.
+        let tr: Grammar<'_, u8, u8, u8> = Grammar {
+            orthography: Orthography {
+                case: Some(&[('İ', 'i'), ('I', 'ı')]),
+                vowels: "aeıioöuü",
+                ..Orthography::default()
+            },
+            paradigms: Cow::Owned(vec![p]),
+            paradigm: crate::choice! { rules { "" => [0 10] regular, } listed { 0 => ["ışık"] } },
+            heads: Heads {
+                words: Cow::Borrowed(&[Cow::Borrowed("ışık")]),
+                ..Heads::default()
+            },
+            ..Grammar::bare(2)
+        };
+        assert_eq!(tr.best("Iğdırışık", 1, &Known::default()), "Iğdırışıks");
+        assert_eq!(tr.best("İzmirışık", 1, &Known::default()), "İzmirışıks");
+        assert_eq!(tr.best("IĞDIRIŞIK", 1, &Known::default()), "IĞDIRIŞIKS");
+        assert_eq!(tr.best("İZMİRİŞIK", 1, &Known::default()), "İZMİRİŞIKS");
     }
 }
