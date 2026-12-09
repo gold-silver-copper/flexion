@@ -389,6 +389,16 @@ impl Flags {
         {
             return Err("inspect: --fold and --final require --holdout".into());
         }
+        if self.switches.contains("--final")
+            && self
+                .values
+                .get("--fold")
+                .is_some_and(|f| f.parse::<u64>() != Ok(0))
+        {
+            return Err(format!(
+                "{command}: --final scores tenth 0, not another --fold"
+            ));
+        }
         if command == "inspect"
             && self.switches.contains("--parts")
             && !self.values.contains_key("--word")
@@ -2550,6 +2560,21 @@ mod tests {
             ),
             ("--parts", "inspect", "inspect: --parts requires --word"),
             (
+                "--final --fold 2",
+                "try",
+                "try: --final scores tenth 0, not another --fold",
+            ),
+            (
+                "--fold 2 --final",
+                "audit",
+                "audit: --final scores tenth 0, not another --fold",
+            ),
+            (
+                "--holdout --final --fold 2",
+                "inspect",
+                "inspect: --final scores tenth 0, not another --fold",
+            ),
+            (
                 "--one italian --only turkish",
                 "sweep",
                 "sweep: --only cannot be combined with --one",
@@ -2619,13 +2644,13 @@ mod tests {
             ),
             (
                 "try",
-                "--pos noun --errors 5 --quick --fold 3 --final --given --save a --hold-cells auto --train-share 50 --drop-cells 10 --pool --diagnose --without-editions --min-gain 2 --rule-bits 3 --letter-bits 4 --smoothing 0.5",
+                "--pos noun --errors 5 --quick --fold 0 --final --given --save a --hold-cells auto --train-share 50 --drop-cells 10 --pool --diagnose --without-editions --min-gain 2 --rule-bits 3 --letter-bits 4 --smoothing 0.5",
             ),
-            ("audit", "--pos noun --cells 0 --n 10 --fold 2 --final"),
+            ("audit", "--pos noun --cells 0 --n 10 --fold 0 --final"),
             ("bench", "--pos noun --dump a.jsonl"),
             (
                 "inspect",
-                "--pos noun --word cat --parts --holdout --fold 2 --final",
+                "--pos noun --word cat --parts --holdout --fold 0 --final",
             ),
         ] {
             let parsed = parse(sample).unwrap_or_else(|e| panic!("{cmd}: {e}"));
