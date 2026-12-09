@@ -915,15 +915,15 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 },
                 |base| {
                     let lists = self.unsharpened_cased(&head, cells, base, projection, top1, false);
-                    let stress = |lists: &[Vec<Candidate<'_>>], at: usize| {
+                    let head_read = |lists: &[Vec<Candidate<'_>>], at: usize| {
                         let first = lists.get(at)?.first()?;
-                        Some(self.orthography.read(&first.form).stress)
+                        Some(self.orthography.read(&first.form))
                     };
                     let keeps = match (typed, self.lemma_cell) {
                         (Some(typed), Some(lemma)) => {
                             let first = match cells.iter().position(|&c| c == lemma) {
-                                Some(at) => stress(&lists, at),
-                                None => stress(
+                                Some(at) => head_read(&lists, at),
+                                None => head_read(
                                     &self.unsharpened_cased(
                                         &head,
                                         &[lemma],
@@ -935,7 +935,16 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                                     0,
                                 ),
                             };
-                            first == Some(Some(typed))
+                            let o = &self.orthography;
+                            let head_letters = o.read(&head).letters;
+                            let want_pos = stress::position(o, &head_letters, typed);
+                            first.and_then(|w| {
+                                let got = w.stress?;
+                                Some(
+                                    got.kind == typed.kind
+                                        && stress::position(o, &w.letters, got) == want_pos,
+                                )
+                            }) == Some(true)
                         }
                         _ => true,
                     };
@@ -3831,7 +3840,7 @@ mod tests {
                     },
                     AccentPattern {
                         name: Cow::Borrowed("end"),
-                        words: 1,
+                        words: 100,
                         parent: None,
                         places: Cow::Borrowed("Ending\tEnding\t"),
                     },
@@ -3847,19 +3856,95 @@ mod tests {
                         name: Cow::Borrowed("end"),
                         pattern: 1,
                         vowel: None,
-                        words: 1,
+                        words: 100,
                     },
                 ]),
-                class: crate::choice! { rules { "" => [0 10, 1 1] } listed {} },
+                class: crate::choice! { rules { "" => [0 10, 1 100] } listed {} },
                 circumflex: Cow::Borrowed(&[]),
                 long_finals: Cow::Borrowed(&[]),
             }),
             ..Grammar::bare(2)
         };
-        // Supplying acute on `ε` (first vowel of `ευ` in `παιδευω`) must match
-        // the Stem class whose carrier is `υ` (second vowel of the same syllable)
-        // rather than discarding it and falling back to Ending (`παιδευώ`).
+        // `Ending` has higher frequency (100 vs 10) and is the fallback if
+        // `fits` rejects both classes. Supplying acute on `ε` (first vowel of
+        // `ευ` in `παιδευω`) must match the Stem class (`παιδεύω`) rather than
+        // falling back to Ending (`παιδευώ`).
         let table = g.table("παιδέυω", &Known::default());
         assert_eq!(table[0].first().map(|c| c.form.as_str()), Some("παιδεύω"));
+        // Listed homograph classes exercise `stem_matches`: class 0 (`vowel: 0`,
+        // antepenult `α` -> penult by long final) vs class 1 (`vowel: 1`,
+        // penult `ευ`) with acute on `ε` (`παιδέυω`) selects class 1 whose
+        // cell 1 keeps stress on `ευ` (`παιδεύεις`, not `παίδευεις`).
+        let homograph: Grammar<'static, u8> = Grammar {
+            orthography: Orthography {
+                stressed: &[
+                    ('ά', 'α', 0),
+                    ('έ', 'ε', 0),
+                    ('ί', 'ι', 0),
+                    ('ύ', 'υ', 0),
+                    ('ώ', 'ω', 0),
+                ],
+                ..greek
+            },
+            lemma_cell: Some(0),
+            paradigms: g.paradigms.clone(),
+            paradigm: g.paradigm.clone(),
+            accent: Some(Accent {
+                patterns: Cow::Borrowed(&[AccentPattern {
+                    name: Cow::Borrowed("stem"),
+                    words: 10,
+                    parent: None,
+                    places: Cow::Borrowed("Stem\tStem\t"),
+                }]),
+                classes: Cow::Borrowed(&[
+                    StressClass {
+                        name: Cow::Borrowed("early"),
+                        pattern: 0,
+                        vowel: Some(2),
+                        words: 10,
+                    },
+                    StressClass {
+                        name: Cow::Borrowed("diphthong"),
+                        pattern: 0,
+                        vowel: Some(1),
+                        words: 5,
+                    },
+                ]),
+                class: crate::choice! {
+                    rules { "" => [0 10, 1 5] }
+                    listed { 0 => ["παιδευω"], 1 => ["παιδευω"] }
+                },
+                circumflex: Cow::Borrowed(&[]),
+                long_finals: Cow::Borrowed(&[]),
+            }),
+            ..Grammar::bare(2)
+        };
+        let htable = homograph.table("παιδέυω", &Known::default());
+        assert_eq!(htable[0].first().map(|c| c.form.as_str()), Some("παιδεύω"));
+        assert_eq!(
+            htable[1].first().map(|c| c.form.as_str()),
+            Some("παιδεύεις")
+        );
+        // Compound-head recognition accepts equivalent first-vowel diphthong
+        // stress (`προσπαιδέυω` -> head `παιδεύω`, preserving head's irregular
+        // cell 1), while rejecting a genuinely different syllable (`προσπαίδευω`).
+        let compound_g: Grammar<'static, u8> = Grammar {
+            heads: Heads {
+                words: Cow::Borrowed(&[Cow::Borrowed("παιδευω")]),
+                ..Heads::default()
+            },
+            irregular: Irregular::new(&[("παιδευω".into(), 1, "παιδεύομαι".into())], &[]),
+            ..g
+        };
+        let ctable = compound_g.table("προσπαιδέυω", &Known::default());
+        assert_eq!(
+            ctable[1].first().map(|c| c.form.as_str()),
+            Some("προσπαιδεύομαι")
+        );
+        let mismatch = compound_g.table("προσπαίδευω", &Known::default());
+        assert_ne!(
+            mismatch[1].first().map(|c| c.form.as_str()),
+            Some("προσπαιδεύομαι")
+        );
     }
 }
