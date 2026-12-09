@@ -341,7 +341,6 @@ fn cache_partition_matches(orthography: flexion::Orthography<'_>, rows: &[&Row])
         .all(|r| lemma_key(orthography, &r.lemma) == r.lemma)
 }
 
-#[allow(clippy::too_many_arguments)]
 fn score_fold(
     orth: flexion::Orthography<'_>,
     cells: &BTreeMap<String, usize>,

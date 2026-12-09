@@ -199,7 +199,22 @@ mod tests {
         }
         let fold_orths = FoldOrthographies::new(orth, None, rows, 1);
         let mut cache = FoldFlatCache::new(&fold_orths, &parts, 1);
+        let pre_heads: Vec<_> = (0..5u64)
+            .map(|f| {
+                cache
+                    .get(f, "N")
+                    .expect("pre")
+                    .map(|(_, g, _)| g.heads.clone())
+            })
+            .collect();
         select(orth, rows, copy_promoted, &mut cache, learned).expect("select");
+        for (f, before) in (0..5u64).zip(pre_heads) {
+            let after = cache
+                .get(f, "N")
+                .expect("post")
+                .map(|(_, g, _)| g.heads.clone());
+            assert_eq!(after, before, "fold {f} cached heads mutated");
+        }
     }
 
     fn mk_row(lemma: &str, bundle: &str, form: &str) -> Row {

@@ -693,6 +693,7 @@ struct FoldFlatCache<'c, 's, 'r> {
     parts: &'c BTreeMap<&'r str, Vec<&'r Row>>,
     div: u64,
     models: BTreeMap<(u64, &'r str), Option<FlatLearn<'c>>>,
+    #[cfg(test)]
     misses: usize,
 }
 
@@ -707,6 +708,7 @@ impl<'c, 's, 'r> FoldFlatCache<'c, 's, 'r> {
             parts,
             div: div.max(1),
             models: BTreeMap::new(),
+            #[cfg(test)]
             misses: 0,
         }
     }
@@ -734,7 +736,10 @@ impl<'c, 's, 'r> FoldFlatCache<'c, 's, 'r> {
         let model = if fit.is_empty() {
             None
         } else {
-            self.misses += 1;
+            #[cfg(test)]
+            {
+                self.misses += 1;
+            }
             let (cells, out) = learn_flat(self.orths.of(fold), part, &fit, false)?;
             Some((cells, out.grammar, out.laws))
         };
@@ -1109,7 +1114,7 @@ fn learn_all_with<'r, 's>(
     Ok(learned)
 }
 
-/// Pure flat-grammar answers on `held` trained on all rows of `fit`,
+/// Pure flat-grammar answers on `held` from `flat_cache` for `(fold, part)`,
 /// matching the baseline scored by `heads::select`. Returns `None` when
 /// `scoring[part]` already evaluated that exact full-fold flat grammar.
 fn fold_flat_answers<'c, 's, 'r>(
@@ -1293,6 +1298,39 @@ fn answer_b(learned: &BTreeMap<&str, Learned<'_>>, inputs: &[Query<'_>]) -> Vec<
         .collect()
 }
 
+/// Print the same per-part lexeme/cell summary that `learn_flat(..., true)`
+/// emits, so cached fold fits preserve identical stdout diagnostics.
+fn print_flat_summary(
+    part: &str,
+    rows: &[&Row],
+    cells: &BTreeMap<String, usize>,
+    grammar: &flexion::Grammar<'_, u16, u16, u8>,
+) {
+    let lexemes = rows
+        .iter()
+        .map(|r| r.lemma.as_str())
+        .collect::<BTreeSet<_>>()
+        .len();
+    if let Some((name, _)) = grammar
+        .lemma_cell
+        .and_then(|lc| cells.iter().find(|(_, i)| **i == lc))
+    {
+        println!(
+            "  {part}: {lexemes} lexemes, {} cells, lemma cell {name}",
+            cells.len()
+        );
+    } else {
+        println!(
+            "  {part}: {lexemes} lexemes, {} cells, lemma cell LEMMA (synthetic)",
+            cells.len().saturating_add(1)
+        );
+    }
+}
+
+/// Fold-local equivalent of [`learn_part_with`]: expects `rows` to be the
+/// exact fit partition of `(fold, part)` in `flat_cache` and reuses the cached
+/// full-fold flat grammar whenever the factored-primary 80%-fit shortcut does
+/// not trigger.
 fn learn_fold_part<'c, 's, 'r>(
     flat_cache: &mut FoldFlatCache<'c, 's, 'r>,
     fold: u64,
@@ -1308,11 +1346,26 @@ fn learn_fold_part<'c, 's, 'r>(
         && let Some((cells_fit, grammar_fit, laws_fit)) = fit_flat
         && cells_fit.len() > 1000
     {
+        let lexemes = rows
+            .iter()
+            .map(|r| r.lemma.as_str())
+            .collect::<BTreeSet<_>>()
+            .len();
+        let all_cells = rows
+            .iter()
+            .map(|r| r.bundle.canonical.as_str())
+            .collect::<BTreeSet<_>>()
+            .len();
+        println!(
+            "  {part}: {lexemes} lexemes, {all_cells} cells (factored primary; flat fallback 80%-fit {} cells)",
+            cells_fit.len()
+        );
         (cells_fit, grammar_fit, laws_fit, true)
     } else if let Some((cells, grammar, laws)) = flat_cache.get(fold, part)? {
+        print_flat_summary(part, rows, cells, grammar);
         (cells.clone(), grammar.clone(), laws.clone(), false)
     } else {
-        let (cells, out) = learn_flat(orth, part, rows, false)?;
+        let (cells, out) = learn_flat(orth, part, rows, true)?;
         (cells, out.grammar, out.laws, false)
     };
     Ok(Learned {
@@ -2240,6 +2293,19 @@ mod tests {
             fold_flat_answers(&mut cache, fold, "V", &held, &qs, &mut scoring)?,
             None
         );
+        // Verify fold exclusion directly: a lemma with a unique cell assigned
+        // to its own fold must be absent from that fold's cached flat model.
+        let held_only = mk("zara", "V;PST", "zarad")?;
+        let held_fold = flexion_learn::eval::hash(&held_only.lemma) % 5;
+        let mut with_held = full.clone();
+        with_held.push(&held_only);
+        let parts_held = BTreeMap::from([("V", with_held.clone())]);
+        let fold_orths_held = FoldOrthographies::new(o, None, &with_held, 1);
+        let mut cache_held = FoldFlatCache::new(&fold_orths_held, &parts_held, 1);
+        let (cached_cells, _, _) = cache_held
+            .get(held_fold, "V")?
+            .ok_or("expected cached fold model")?;
+        assert!(!cached_cells.contains_key("PST;V"));
         Ok(())
     }
 }
