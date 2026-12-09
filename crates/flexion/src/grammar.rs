@@ -408,7 +408,8 @@ pub const ROOT_LETTERS: usize = 4;
 
 /// How likely a letter is as its root writes it: the share of the letters
 /// roots decide on held-out Latin and Greek lemmas that they get right (244
-/// of 250).
+/// of 250, on tenth 2, the development tenth `try` scored by default when
+/// this was measured).
 const ROOT_TRUST: f32 = 0.97;
 
 impl Marks<'_> {
