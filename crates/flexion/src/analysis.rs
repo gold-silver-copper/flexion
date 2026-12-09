@@ -1300,6 +1300,26 @@ mod tests {
                 .as_deref(),
             Some("longter")
         );
+        // Two-piece outer grouping normalizes dropped marks so `ĭ~a~` and
+        // `i~b~` share one group and the rightmost change (`b`) wins.
+        let two_rel = Relation {
+            cell: 1,
+            from: Borrowed(&[0]),
+            changes: Borrowed(&[
+                (Borrowed("ĭ~a~"), Borrowed("ĭ~A~")),
+                (Borrowed("i~b~"), Borrowed("i~B~")),
+            ]),
+            change: Some(choice! { rules { "" => [0 90, 1 10] } listed {} }),
+            listed: true,
+            analogy: None,
+        };
+        assert_eq!(
+            two_rel
+                .told_with(&g.orthography, "ixaybz", 2.0, None)
+                .map(|(f, _)| f)
+                .as_deref(),
+            Some("ixayBz")
+        );
         // Supplied principal part fixes a breve-marked stem (`stem_of`).
         assert_eq!(
             crate::stems::stem_of(&g.orthography, "ĭā~ae", "iādertae", "iādera", None).as_deref(),

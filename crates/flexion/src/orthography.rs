@@ -279,6 +279,46 @@ impl Orthography<'_> {
         if changed { nfc(&out) } else { out }
     }
 
+    /// True iff `nfc(kept)` and `nfc(aliased)` agree everywhere except where
+    /// `kept` has an uncomposed folded-letter + stress-alias pair (e.g.
+    /// `ᾱ\u{300}`) at the exact position where `aliased` has its composed
+    /// stressed alias (`ὰ`).
+    fn differs_only_by_stress_aliases(&self, kept: &str, aliased: &str) -> bool {
+        let kept_nfc = nfc(kept);
+        let aliased_nfc = nfc(aliased);
+        let mut ks = kept_nfc.chars().peekable();
+        let mut as_ = aliased_nfc.chars();
+        loop {
+            match (ks.next(), as_.next()) {
+                (None, None) => return true,
+                (Some(k), Some(a)) if k == a => continue,
+                (Some(k), Some(a)) => {
+                    let Some(&m) = ks.peek() else {
+                        return false;
+                    };
+                    if !unicode_normalization::char::is_combining_mark(m)
+                        || self.stress_marks.contains(m)
+                        || self.dropped.contains(m)
+                    {
+                        return false;
+                    }
+                    let plain = self.fold_table(k);
+                    if plain == k {
+                        return false;
+                    }
+                    let mut one = [plain, m].into_iter().nfc();
+                    if matches!((one.next(), one.next()), (Some(x), None) if x == a && self.stressed.iter().any(|e| e.0 == x))
+                    {
+                        ks.next();
+                    } else {
+                        return false;
+                    }
+                }
+                _ => return false,
+            }
+        }
+    }
+
     /// Apply a surface `program` while preserving single-word free stress
     /// aliases (like Greek `ᾱ\u{300}`) when no rule depends on the precomposed
     /// alias (`θεὰ`), yet firing alias rules even when other rules also rewrite
@@ -291,10 +331,10 @@ impl Orthography<'_> {
             return applied_kept;
         }
         let applied_aliased = program.apply(&aliased);
-        if self.compose(&applied_kept, false, false) != nfc(&applied_aliased) {
-            applied_aliased
-        } else {
+        if self.differs_only_by_stress_aliases(&applied_kept, &applied_aliased) {
             applied_kept
+        } else {
+            applied_aliased
         }
     }
 
@@ -1185,6 +1225,26 @@ mod tests {
         };
         assert_eq!(shorten_rec.normalize("ᾱ\u{300}"), vec!["ᾰ\u{300}"]);
         assert_eq!(shorten_rec.normalize("ᾱ\u{300}κ"), vec!["ᾰ\u{300}χ"]);
+        // An unrelated rule that itself emits a stress alias (`κ → ᾰ\u{300}`)
+        // must not erase an untouched initial macron (`ᾱ\u{300}κ` -> `ᾱ\u{300}ᾰ\u{300}`).
+        let emit_alias_laws = crate::laws! {
+            classes {}
+            rules {
+                emit: "κ" => "ᾰ\u{300}";
+            }
+        };
+        let emit_alias_rec = Recension {
+            name: "emit_alias",
+            orthography: greek,
+            abbreviations: &[],
+            from_surface: emit_alias_laws,
+            to_surface: sound_law::Program::from_rules(&[]),
+            overrides: &[],
+        };
+        assert_eq!(
+            emit_alias_rec.normalize("ᾱ\u{300}κ"),
+            vec!["ᾱ\u{300}ᾰ\u{300}"]
+        );
         // Stress at the last representable `u8` vowel index (255) writes
         // exactly one accent instead of saturating onto trailing vowels.
         let long_word = format!("{}ῑ\u{301}α", "α".repeat(255));

@@ -247,10 +247,14 @@ impl Relation<'_> {
         form: &'w str,
         laws: Option<&sound_law::Program<'_>>,
     ) -> (Vec<Option<Stems<'w>>>, Vec<bool>) {
-        type Meta<'s> = (usize, Option<(&'s str, &'s str, usize)>);
+        type Meta = (usize, Option<(String, String, usize)>);
         let mut stems_by: Vec<Option<Stems<'w>>> = Vec::new();
-        let mut meta: Vec<Option<Meta<'s>>> = Vec::new();
+        let mut meta: Vec<Option<Meta>> = Vec::new();
         let mut longest: Option<usize> = None;
+        let norm_lit = |s: &str| match orthography {
+            Some(o) => o.strip_precomposed_dropped(s),
+            None => s.to_string(),
+        };
         for old in olds.into_iter().take(usize::from(u16::MAX) + 1) {
             let Some(stems) = Self::bind_old_inner(orthography, old, form, laws) else {
                 stems_by.push(None);
@@ -261,32 +265,35 @@ impl Relation<'_> {
             let head = clean.split('~').next().unwrap_or("");
             let pref = head.chars().count();
             longest = Some(longest.map_or(pref, |l| l.max(pref)));
-            let two = Paradigm::two_piece_span(old, &stems);
+            let two = Paradigm::two_piece_span(old, &stems)
+                .map(|(h, t, span)| (norm_lit(h), norm_lit(t), span));
             stems_by.push(Some(stems));
             meta.push(Some((pref, two)));
         }
         let mut min_span: std::collections::BTreeMap<(&str, &str), usize> =
             std::collections::BTreeMap::new();
-        for &(pref, two) in meta.iter().flatten() {
-            if Some(pref) == longest
+        for (pref, two) in meta.iter().flatten() {
+            if Some(*pref) == longest
                 && let Some((head, tail, span)) = two
             {
                 min_span
-                    .entry((head, tail))
-                    .and_modify(|m| *m = (*m).min(span))
-                    .or_insert(span);
+                    .entry((head.as_str(), tail.as_str()))
+                    .and_modify(|m| *m = (*m).min(*span))
+                    .or_insert(*span);
             }
         }
         let eligible: Vec<bool> = meta
-            .into_iter()
+            .iter()
             .map(|entry| {
                 let Some((pref, two)) = entry else {
                     return false;
                 };
-                if Some(pref) != longest {
+                if Some(*pref) != longest {
                     return false;
                 }
-                two.is_none_or(|(head, tail, span)| min_span.get(&(head, tail)) == Some(&span))
+                two.as_ref().is_none_or(|(head, tail, span)| {
+                    min_span.get(&(head.as_str(), tail.as_str())) == Some(span)
+                })
             })
             .collect();
         (stems_by, eligible)
