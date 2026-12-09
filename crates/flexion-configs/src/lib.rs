@@ -328,14 +328,14 @@ mod tests {
     fn validate_rejects_malformed_specs_contradictions_duplicates_and_layout_mismatches() {
         assert!(english::language().validate().is_ok());
 
-        // Malformed tokens (`!`, `?`, `!!tag`, `@typo`) and contradictory selectors fail.
-        for bad_spec in [
-            "Number !",
-            "Number ?",
-            "Number !!foo",
-            "Number @typo",
-            "Number plural !plural",
-            "Number ?plural !plural",
+        // Malformed tokens (`!`, `?`, `!!tag`, `@typo`) and contradictory selectors fail specifically.
+        for (bad_spec, needle) in [
+            ("Number !", "malformed tag"),
+            ("Number ?", "malformed tag"),
+            ("Number !!foo", "malformed tag"),
+            ("Number @typo", "malformed tag"),
+            ("Number plural !plural", "contradictory tags"),
+            ("Number ?plural !plural", "contradictory tags"),
         ] {
             let mut lang = english::language();
             lang.parts = vec![part(
@@ -345,7 +345,8 @@ mod tests {
                     &[["noun", "", bad_spec]],
                 ),
             )];
-            assert!(lang.validate().is_err(), "expected error for {bad_spec:?}");
+            let err = lang.validate().expect_err(bad_spec);
+            assert!(err.contains(needle), "{bad_spec:?}: {err}");
         }
 
         // Partial overlap (`?singular ?plural !plural`) still has a satisfiable branch.
@@ -368,7 +369,12 @@ mod tests {
                 &[["noun", "", "Number @head"]],
             ),
         )];
-        assert!(head_on_all.validate().is_err());
+        assert!(
+            head_on_all
+                .validate()
+                .expect_err("head on all")
+                .contains("from_head")
+        );
 
         // Empty `;` citation segments fail specifically on citation resolution with valid groups.
         for bad_cit in [
@@ -400,7 +406,17 @@ mod tests {
             assert!(err.contains("invalid group name"), "{bad_name:?}: {err}");
         }
 
-        // Invalid feature/value names, empty value list, and contradictory value tags fail.
+        // Invalid part name fails specifically.
+        let mut bad_part = english::language();
+        bad_part.parts[0].name = "match";
+        assert!(
+            bad_part
+                .validate()
+                .expect_err("keyword part")
+                .contains("invalid part name")
+        );
+
+        // Invalid feature/value names, duplicate values, empty value list, and contradictory value tags fail.
         for (lang, needle) in [
             (
                 {
@@ -419,6 +435,50 @@ mod tests {
                     l
                 },
                 "invalid feature name",
+            ),
+            (
+                {
+                    let mut l = english::language();
+                    l.features.push(flexion_train::spec::Feature {
+                        name: "BadVal",
+                        doc: "",
+                        values: vec![flexion_train::spec::Value {
+                            name: "type",
+                            short: "t",
+                            all: vec!["t"],
+                            none: vec![],
+                        }],
+                        unspecified_means_all: false,
+                    });
+                    l
+                },
+                "invalid value name",
+            ),
+            (
+                {
+                    let mut l = english::language();
+                    l.features.push(flexion_train::spec::Feature {
+                        name: "DupVal",
+                        doc: "",
+                        values: vec![
+                            flexion_train::spec::Value {
+                                name: "A",
+                                short: "a",
+                                all: vec!["a"],
+                                none: vec![],
+                            },
+                            flexion_train::spec::Value {
+                                name: "A",
+                                short: "b",
+                                all: vec!["b"],
+                                none: vec![],
+                            },
+                        ],
+                        unspecified_means_all: false,
+                    });
+                    l
+                },
+                "duplicate value",
             ),
             (
                 {
@@ -446,8 +506,17 @@ mod tests {
             assert!(err.contains(needle), "expected {needle:?}, got {err:?}");
         }
 
-        // Empty or blank wiktionary POS list and empty group list fail specifically.
-        for wikt in [vec![], vec![""]] {
+        // Empty or blank wiktionary language code / POS list and empty group list fail specifically.
+        let mut blank_code = english::language();
+        blank_code.wiktionary = " ";
+        assert!(
+            blank_code
+                .validate()
+                .expect_err("blank code")
+                .contains("empty wiktionary language code")
+        );
+
+        for wikt in [vec![], vec![""], vec![" "]] {
             let mut lang = english::language();
             lang.parts[0].wiktionary = wikt;
             assert!(
@@ -564,7 +633,7 @@ mod tests {
                 .collect();
             (feats, names)
         };
-        let (feats_mul, names_mul) = binary_features(17);
+        let (feats_mul, names_mul) = binary_features(usize::BITS as usize);
         let mut mul_overflow = english::language();
         mul_overflow.features = feats_mul;
         mul_overflow.parts = vec![PartOfSpeech {
@@ -581,7 +650,7 @@ mod tests {
             mul_overflow
                 .validate()
                 .expect_err("mul overflow")
-                .contains("cell count overflows")
+                .contains("group noun cell count overflows")
         );
 
         let (feats_add, names_add) = binary_features(15); // 2^15 = 32768 per group; 2 * 32768 = 65536 > u16::MAX
@@ -611,6 +680,55 @@ mod tests {
                 .contains("total cell count overflows")
         );
 
+        // Exact u16::MAX (65,535) one-cell groups validate and build `shape` without u16 overflow.
+        let max_groups: Vec<Group> = (0..usize::from(u16::MAX))
+            .map(|i| Group {
+                name: Box::leak(format!("g{i}").into_boxed_str()),
+                ..Group::default()
+            })
+            .collect();
+        let mut max_ok = english::language();
+        max_ok.parts = vec![PartOfSpeech {
+            name: "noun",
+            wiktionary: vec!["noun"],
+            groups: max_groups,
+            ..PartOfSpeech::default()
+        }];
+        assert!(max_ok.validate().is_ok());
+        assert_eq!(
+            flexion_train::shape(&max_ok, &max_ok.parts[0])
+                .expect("shape at u16::MAX")
+                .cells,
+            usize::from(u16::MAX)
+        );
+
+        // Inherent feature exceeding 254 values (255 collides with u8::MAX sentinel) fails.
+        let mut huge_inherent = english::language();
+        let vals: Vec<flexion_train::spec::Value> = (0..usize::from(u8::MAX))
+            .map(|i| {
+                let s: &'static str = Box::leak(format!("V{i}").into_boxed_str());
+                flexion_train::spec::Value {
+                    name: s,
+                    short: s,
+                    all: vec![s],
+                    none: vec![],
+                }
+            })
+            .collect();
+        huge_inherent.features.push(flexion_train::spec::Feature {
+            name: "Big",
+            doc: "",
+            values: vals,
+            unspecified_means_all: false,
+        });
+        huge_inherent.parts[0].inherent = vec!["Big"];
+        assert!(
+            huge_inherent
+                .validate()
+                .expect_err("huge inherent")
+                .contains("exceeds 254 values")
+        );
+
         // Unresolved `lemmas_from` references fail.
         let mut bad_ref = english::language();
         bad_ref.parts[0].lemmas_from = vec![("verb", "missing_group")];
@@ -622,7 +740,7 @@ mod tests {
         );
 
         // `learns_from` rejects same-size axis reordering (both via validate and cached pipeline::ship),
-        // and rejects swapped featureless groups with different tag selectors.
+        // and rejects mismatches on `all`, `any`, `none`, `from_head`, and `inherent`.
         let mut bad_learns = turkish::language();
         assert!(bad_learns.validate().is_ok());
         let adj = bad_learns
@@ -648,32 +766,53 @@ mod tests {
         .unwrap_or_default();
         assert!(cached_err.contains("whose cells differ"), "{cached_err}");
 
-        let mut swapped_selectors = english::language();
-        swapped_selectors.parts = vec![
-            part(
-                FormSource::All,
-                (
-                    ["host", "", "adj", "", "", "", ""],
-                    &[["h_comp", "", "comparative"], ["h_sup", "", "superlative"]],
-                ),
-            ),
-            PartOfSpeech {
-                learns_from: Some("host"),
-                ..part(
-                    FormSource::All,
+        // Valid config with mismatched cached PosData length fails in pipeline::build/ship.
+        let valid_en = english::language();
+        let en_script = flexion_train::script::Script::new(&valid_en.spelling);
+        let len_err = flexion_train::pipeline::build(
+            &valid_en,
+            &en_script,
+            &[],
+            flexion_train::choose::Settings::default(),
+        )
+        .err()
+        .unwrap_or_default();
+        assert!(len_err.contains("parts of data"), "{len_err}");
+
+        for (label, learner_spec, learner_inherent) in [
+            ("all", "superlative", ""),
+            ("any", "comparative ?a", ""),
+            ("none", "comparative !x", ""),
+            ("from_head", "comparative @head", ""),
+            ("inherent", "comparative", "Number"),
+        ] {
+            let mut m = english::language();
+            m.parts = vec![
+                part(
+                    FormSource::Tables,
                     (
-                        ["learner", "", "adj", "", "", "", ""],
-                        &[["l_sup", "", "superlative"], ["l_comp", "", "comparative"]],
+                        ["host", "", "adj", "t", "", "", ""],
+                        &[["h_g", "", "comparative"]],
                     ),
-                )
-            },
-        ];
-        assert!(
-            swapped_selectors
-                .validate()
-                .expect_err("swapped selectors")
-                .contains("whose cells differ")
-        );
+                ),
+                PartOfSpeech {
+                    learns_from: Some("host"),
+                    ..part(
+                        FormSource::Tables,
+                        (
+                            ["learner", "", "adj", "t", "", "", learner_inherent],
+                            &[["l_g", "", learner_spec]],
+                        ),
+                    )
+                },
+            ];
+            assert!(
+                m.validate()
+                    .expect_err(label)
+                    .contains("whose cells differ"),
+                "{label}"
+            );
+        }
 
         // Production extraction rejects malformed configs instead of silently dropping forms.
         let mut bad_extract = english::language();

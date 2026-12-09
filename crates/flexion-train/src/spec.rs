@@ -263,6 +263,9 @@ impl Language {
                     .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
                 && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
         };
+        if self.wiktionary.trim().is_empty() {
+            return Err(format!("{}: empty wiktionary language code", self.name));
+        }
         let mut seen_features = std::collections::HashSet::new();
         for f in &self.features {
             if !valid_ident(f.name) {
@@ -302,7 +305,7 @@ impl Language {
             if !seen_parts.insert(p.name) {
                 return Err(format!("{}: duplicate part of speech", p.name));
             }
-            if p.wiktionary.is_empty() || p.wiktionary.iter().any(|w| w.is_empty()) {
+            if p.wiktionary.is_empty() || p.wiktionary.iter().any(|w| w.trim().is_empty()) {
                 return Err(format!("{}: empty wiktionary part list", p.name));
             }
             if p.groups.is_empty() {
@@ -360,6 +363,16 @@ impl Language {
                 if !seen_inherent.insert(f) {
                     return Err(format!("{}: repeats inherent feature {f}", p.name));
                 }
+                if self
+                    .feature(f)
+                    .is_some_and(|feat| feat.values.len() >= usize::from(u8::MAX))
+                {
+                    return Err(format!(
+                        "{}: inherent feature {f} exceeds {} values",
+                        p.name,
+                        usize::from(u8::MAX) - 1
+                    ));
+                }
             }
             let _ = crate::cells::ResolvedCells::new(self, p)?;
             for &(src_part, src_group) in &p.lemmas_from {
@@ -381,7 +394,8 @@ impl Language {
                     .iter()
                     .find(|q| q.name == h)
                     .ok_or(format!("{}: learns from no part {h}", p.name))?;
-                let same = host.groups.len() == p.groups.len()
+                let same = host.inherent == p.inherent
+                    && host.groups.len() == p.groups.len()
                     && host.groups.iter().zip(&p.groups).all(|(a, b)| {
                         (&a.features, &a.all, &a.any, &a.none, a.from_head)
                             == (&b.features, &b.all, &b.any, &b.none, b.from_head)

@@ -508,7 +508,16 @@ fn load(lang: &Language) -> Result<Vec<PosData>, String> {
             lang.name
         ));
     }
-    extract::load(&path, &editors_file(lang))
+    let data = extract::load(&path, &editors_file(lang))?;
+    if data.len() != lang.parts.len() {
+        return Err(format!(
+            "{}: cache has {} parts, expected {}",
+            path.display(),
+            data.len(),
+            lang.parts.len()
+        ));
+    }
+    Ok(data)
 }
 
 /// The cache's sidecar of the editors' analyses
@@ -2289,6 +2298,7 @@ fn measured_build<'s>(
     settings: choose::Settings,
     relearn: bool,
 ) -> Result<(Vec<learn::Learned<'s>>, String), String> {
+    lang.validate()?;
     let saved = build_cache();
     let key = flexion_train::saved::key(lang, settings, &[&cache(lang), &editors_file(lang)])?;
     let kept = if relearn {
@@ -2575,8 +2585,12 @@ mod tests {
                 .validate_for("try")
                 .is_ok()
         );
-        // Switch with `=value` is rejected; repeated switches stay set.
-        assert!(parse("--final=1").is_err());
+        // Switch with `=value` is rejected as unknown flag; repeated switches stay set.
+        assert!(
+            parse("--final=1")
+                .expect_err("switch with value")
+                .contains("unknown flag")
+        );
         let repeated = parse("--quick --quick").unwrap();
         assert!(repeated.validate_for("try").is_ok());
         assert!(repeated.switches.contains("--quick"));
