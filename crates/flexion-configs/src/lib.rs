@@ -370,7 +370,7 @@ mod tests {
         )];
         assert!(head_on_all.validate().is_err());
 
-        // Empty `;` citation segments fail, even if someone tries to add an empty-named group.
+        // Empty `;` citation segments fail specifically on citation resolution with valid groups.
         for bad_cit in [
             "noun Plural; ",
             "; noun Plural",
@@ -381,32 +381,108 @@ mod tests {
                 FormSource::All,
                 (
                     ["noun", "", "noun", "", "noun Singular", bad_cit, ""],
-                    &[["noun", "", "Number"], ["", "", ""]],
+                    &[["noun", "", "Number"]],
                 ),
             )];
-            assert!(lang.validate().is_err(), "expected error for {bad_cit:?}");
+            let err = lang.validate().expect_err(bad_cit);
+            assert!(err.contains("citation"), "{bad_cit}: {err}");
         }
 
-        // Invalid identifiers, empty wiktionary/groups, duplicate parts, cross-part duplicate
-        // groups, duplicate features, repeated group axes, and overflow all fail without panic.
-        let mut bad_ident = english::language();
-        bad_ident.parts[0].groups[0].name = "bad-name";
-        assert!(bad_ident.validate().is_err());
+        // Invalid identifiers (empty, hyphenated, bare `_`, Rust keyword) fail specifically on
+        // identifier validation (unreferenced extra group so lemma/citation cannot mask it).
+        for bad_name in ["", "bad-name", "_", "match"] {
+            let mut lang = english::language();
+            lang.parts[0].groups.push(Group {
+                name: bad_name,
+                ..Group::default()
+            });
+            let err = lang.validate().expect_err(bad_name);
+            assert!(err.contains("invalid group name"), "{bad_name:?}: {err}");
+        }
 
-        let mut empty_wikt = english::language();
-        empty_wikt.parts[0].wiktionary.clear();
-        assert!(empty_wikt.validate().is_err());
+        // Invalid feature/value names, empty value list, and contradictory value tags fail.
+        for (lang, needle) in [
+            (
+                {
+                    let mut l = english::language();
+                    l.features.push(flexion_train::spec::Feature {
+                        name: "match",
+                        doc: "",
+                        values: vec![flexion_train::spec::Value {
+                            name: "A",
+                            short: "a",
+                            all: vec!["a"],
+                            none: vec![],
+                        }],
+                        unspecified_means_all: false,
+                    });
+                    l
+                },
+                "invalid feature name",
+            ),
+            (
+                {
+                    let mut l = english::language();
+                    l.features.push(flexion_train::spec::Feature {
+                        name: "Empty",
+                        doc: "",
+                        values: vec![],
+                        unspecified_means_all: false,
+                    });
+                    l
+                },
+                "has no values",
+            ),
+            (
+                {
+                    let mut l = english::language();
+                    l.features[0].values[1].none.push("plural");
+                    l
+                },
+                "contradictory tags",
+            ),
+        ] {
+            let err = lang.validate().expect_err(needle);
+            assert!(err.contains(needle), "expected {needle:?}, got {err:?}");
+        }
+
+        // Empty or blank wiktionary POS list and empty group list fail specifically.
+        for wikt in [vec![], vec![""]] {
+            let mut lang = english::language();
+            lang.parts[0].wiktionary = wikt;
+            assert!(
+                lang.validate()
+                    .expect_err("empty wikt")
+                    .contains("empty wiktionary")
+            );
+        }
 
         let mut no_groups = english::language();
         no_groups.parts[0].groups.clear();
         no_groups.parts[0].lemma = None;
         no_groups.parts[0].citation.clear();
-        assert!(no_groups.validate().is_err());
+        assert!(
+            no_groups
+                .validate()
+                .expect_err("no groups")
+                .contains("no groups")
+        );
 
+        // Duplicate part name with distinct group names triggers duplicate-part check specifically.
         let mut dup_part = english::language();
-        let p0 = dup_part.parts[0].clone();
-        dup_part.parts.push(p0);
-        assert!(dup_part.validate().is_err());
+        dup_part.parts.push(part(
+            FormSource::All,
+            (
+                ["noun", "", "noun", "", "", "", ""],
+                &[["noun_dup", "", "Number"]],
+            ),
+        ));
+        assert!(
+            dup_part
+                .validate()
+                .expect_err("dup part")
+                .contains("duplicate part")
+        );
 
         let mut cross_part_dup_group = english::language();
         cross_part_dup_group.parts[0].groups.push(Group {
@@ -417,16 +493,31 @@ mod tests {
             name: "shared",
             ..Group::default()
         });
-        assert!(cross_part_dup_group.validate().is_err());
+        assert!(
+            cross_part_dup_group
+                .validate()
+                .expect_err("dup group")
+                .contains("duplicate group")
+        );
 
         let mut dup_feature = english::language();
         dup_feature.features.push(flexion_train::spec::Feature {
             name: "Number",
             doc: "",
-            values: vec![],
+            values: vec![flexion_train::spec::Value {
+                name: "Singular",
+                short: "sg",
+                all: vec!["singular"],
+                none: vec![],
+            }],
             unspecified_means_all: false,
         });
-        assert!(dup_feature.validate().is_err());
+        assert!(
+            dup_feature
+                .validate()
+                .expect_err("dup feature")
+                .contains("duplicate feature")
+        );
 
         let mut repeated_axis = english::language();
         repeated_axis.parts = vec![part(
@@ -436,61 +527,153 @@ mod tests {
                 &[["noun", "", "Number Number"]],
             ),
         )];
-        assert!(repeated_axis.validate().is_err());
+        assert!(
+            repeated_axis
+                .validate()
+                .expect_err("repeated axis")
+                .contains("repeats feature")
+        );
 
-        // Overflowing cell product returns `Err` instead of panicking.
-        let mut overflow = english::language();
-        overflow.features.clear();
-        let names: Vec<&'static str> = (0..usize::BITS)
-            .map(|i| &*Box::leak(format!("F{i}").into_boxed_str()))
-            .collect();
-        for &name in &names {
-            overflow.features.push(flexion_train::spec::Feature {
-                name,
-                doc: "",
-                values: vec![
-                    flexion_train::spec::Value {
-                        name: "A",
-                        short: "a",
-                        all: vec!["a"],
-                        none: vec![],
-                    },
-                    flexion_train::spec::Value {
-                        name: "B",
-                        short: "b",
-                        all: vec!["b"],
-                        none: vec![],
-                    },
-                ],
-                unspecified_means_all: false,
-            });
-        }
-        overflow.parts = vec![PartOfSpeech {
+        // Cell-count overflow: both single-group product (> u16::MAX / usize) and multi-group sum
+        // (> u16::MAX) fail cleanly without panicking or allocating.
+        let binary_features = |n: usize| -> (Vec<flexion_train::spec::Feature>, Vec<&'static str>) {
+            let names: Vec<&'static str> = (0..n)
+                .map(|i| &*Box::leak(format!("F{i}").into_boxed_str()))
+                .collect();
+            let feats = names
+                .iter()
+                .map(|&name| flexion_train::spec::Feature {
+                    name,
+                    doc: "",
+                    values: vec![
+                        flexion_train::spec::Value {
+                            name: "A",
+                            short: "a",
+                            all: vec!["a"],
+                            none: vec![],
+                        },
+                        flexion_train::spec::Value {
+                            name: "B",
+                            short: "b",
+                            all: vec!["b"],
+                            none: vec![],
+                        },
+                    ],
+                    unspecified_means_all: false,
+                })
+                .collect();
+            (feats, names)
+        };
+        let (feats_mul, names_mul) = binary_features(17);
+        let mut mul_overflow = english::language();
+        mul_overflow.features = feats_mul;
+        mul_overflow.parts = vec![PartOfSpeech {
             name: "noun",
             wiktionary: vec!["noun"],
             groups: vec![Group {
                 name: "noun",
-                features: names,
+                features: names_mul,
                 ..Group::default()
             }],
             ..PartOfSpeech::default()
         }];
-        assert!(overflow.validate().is_err());
+        assert!(
+            mul_overflow
+                .validate()
+                .expect_err("mul overflow")
+                .contains("cell count overflows")
+        );
+
+        let (feats_add, names_add) = binary_features(15); // 2^15 = 32768 per group; 2 * 32768 = 65536 > u16::MAX
+        let mut add_overflow = english::language();
+        add_overflow.features = feats_add;
+        add_overflow.parts = vec![PartOfSpeech {
+            name: "noun",
+            wiktionary: vec!["noun"],
+            groups: vec![
+                Group {
+                    name: "g1",
+                    features: names_add.clone(),
+                    ..Group::default()
+                },
+                Group {
+                    name: "g2",
+                    features: names_add,
+                    ..Group::default()
+                },
+            ],
+            ..PartOfSpeech::default()
+        }];
+        assert!(
+            add_overflow
+                .validate()
+                .expect_err("add overflow")
+                .contains("total cell count overflows")
+        );
 
         // Unresolved `lemmas_from` references fail.
         let mut bad_ref = english::language();
         bad_ref.parts[0].lemmas_from = vec![("verb", "missing_group")];
-        assert!(bad_ref.validate().is_err());
+        assert!(
+            bad_ref
+                .validate()
+                .expect_err("bad lemmas_from")
+                .contains("lemmas_from")
+        );
 
-        // `learns_from` rejects same-size axis reordering.
+        // `learns_from` rejects same-size axis reordering (both via validate and cached pipeline::ship),
+        // and rejects swapped featureless groups with different tag selectors.
         let mut bad_learns = turkish::language();
+        assert!(bad_learns.validate().is_ok());
         let adj = bad_learns
             .parts
             .iter_mut()
             .find(|p| p.name == "adjective")
             .unwrap();
         adj.groups[1].features.swap(1, 2);
-        assert!(bad_learns.validate().is_err());
+        assert!(
+            bad_learns
+                .validate()
+                .expect_err("axis swap")
+                .contains("whose cells differ")
+        );
+        let tr_script = flexion_train::script::Script::new(&bad_learns.spelling);
+        let cached_err = flexion_train::pipeline::ship(
+            &bad_learns,
+            &tr_script,
+            &[],
+            flexion_train::choose::Settings::default(),
+        )
+        .err()
+        .unwrap_or_default();
+        assert!(cached_err.contains("whose cells differ"), "{cached_err}");
+
+        let mut swapped_selectors = english::language();
+        swapped_selectors.parts = vec![
+            part(
+                FormSource::All,
+                (
+                    ["host", "", "adj", "", "", "", ""],
+                    &[["h_comp", "", "comparative"], ["h_sup", "", "superlative"]],
+                ),
+            ),
+            PartOfSpeech {
+                learns_from: Some("host"),
+                ..part(
+                    FormSource::All,
+                    (
+                        ["learner", "", "adj", "", "", "", ""],
+                        &[["l_sup", "", "superlative"], ["l_comp", "", "comparative"]],
+                    ),
+                )
+            },
+        ];
+        assert!(
+            swapped_selectors
+                .validate()
+                .expect_err("swapped selectors")
+                .contains("whose cells differ")
+        );
 
         // Production extraction rejects malformed configs instead of silently dropping forms.
         let mut bad_extract = english::language();

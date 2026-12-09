@@ -87,9 +87,11 @@ impl<'a> Cells<'a> {
             let len = features
                 .iter()
                 .try_fold(1usize, |acc, f| acc.checked_mul(f.values.len()))
+                .filter(|&n| n <= usize::from(u16::MAX))
                 .ok_or_else(|| format!("{}: group {} cell count overflows", pos.name, g.name))?;
             let next = offset
                 .checked_add(len)
+                .filter(|&n| n <= usize::from(u16::MAX))
                 .ok_or_else(|| format!("{}: total cell count overflows", pos.name))?;
             groups.push(GroupCells {
                 name: g.name,

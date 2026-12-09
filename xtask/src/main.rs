@@ -499,6 +499,7 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>, editors: bool) -> Result<
 }
 
 fn load(lang: &Language) -> Result<Vec<PosData>, String> {
+    lang.validate()?;
     let path = cache(lang);
     if !path.exists() {
         return Err(format!(
@@ -2609,6 +2610,8 @@ mod tests {
             let parsed = parse(sample).unwrap_or_else(|e| panic!("{cmd}: {e}"));
             assert!(parsed.validate_for(cmd).is_ok(), "{cmd}: {sample}");
         }
+        let defaults = super::TryOptions::default();
+        assert_eq!((defaults.share, defaults.fold), (100, super::eval::DEVELOP));
     }
 
     #[test]

@@ -247,17 +247,50 @@ impl Language {
 
     /// Check internal consistency: every name refers to something that exists.
     pub fn validate(&self) -> Result<(), String> {
+        const KEYWORDS: &[&str] = &[
+            "_", "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else",
+            "enum", "extern", "false", "fn", "for", "if", "impl", "in", "let", "loop", "match",
+            "mod", "move", "mut", "pub", "ref", "return", "self", "Self", "static", "struct",
+            "super", "trait", "true", "type", "unsafe", "use", "where", "while", "abstract",
+            "become", "box", "do", "final", "gen", "macro", "override", "priv", "try", "typeof",
+            "unsized", "virtual", "yield",
+        ];
         let valid_ident = |s: &str| {
             let mut chars = s.chars();
-            chars
-                .next()
-                .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+            !KEYWORDS.contains(&s)
+                && chars
+                    .next()
+                    .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
                 && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
         };
         let mut seen_features = std::collections::HashSet::new();
         for f in &self.features {
+            if !valid_ident(f.name) {
+                return Err(format!("invalid feature name {:?}", f.name));
+            }
             if !seen_features.insert(f.name) {
                 return Err(format!("duplicate feature {}", f.name));
+            }
+            if f.values.is_empty() {
+                return Err(format!("feature {} has no values", f.name));
+            }
+            let mut seen_values = std::collections::HashSet::new();
+            for v in &f.values {
+                if !valid_ident(v.name) {
+                    return Err(format!(
+                        "feature {}: invalid value name {:?}",
+                        f.name, v.name
+                    ));
+                }
+                if !seen_values.insert(v.name) {
+                    return Err(format!("feature {}: duplicate value {}", f.name, v.name));
+                }
+                if v.all.iter().any(|t| v.none.contains(t)) {
+                    return Err(format!(
+                        "feature {}: value {} has contradictory tags",
+                        f.name, v.name
+                    ));
+                }
             }
         }
         let mut seen_parts = std::collections::HashSet::new();
@@ -269,7 +302,7 @@ impl Language {
             if !seen_parts.insert(p.name) {
                 return Err(format!("{}: duplicate part of speech", p.name));
             }
-            if p.wiktionary.is_empty() {
+            if p.wiktionary.is_empty() || p.wiktionary.iter().any(|w| w.is_empty()) {
                 return Err(format!("{}: empty wiktionary part list", p.name));
             }
             if p.groups.is_empty() {
@@ -328,7 +361,7 @@ impl Language {
                     return Err(format!("{}: repeats inherent feature {f}", p.name));
                 }
             }
-            let resolved = crate::cells::ResolvedCells::new(self, p)?;
+            let _ = crate::cells::ResolvedCells::new(self, p)?;
             for &(src_part, src_group) in &p.lemmas_from {
                 let found = self
                     .parts
@@ -348,14 +381,12 @@ impl Language {
                     .iter()
                     .find(|q| q.name == h)
                     .ok_or(format!("{}: learns from no part {h}", p.name))?;
-                let host_cells = crate::cells::Cells::new(self, host)?;
-                let layout = |c: &crate::cells::Cells<'_>| -> Vec<Vec<&'static str>> {
-                    c.groups
-                        .iter()
-                        .map(|g| g.features.iter().map(|f| f.name).collect())
-                        .collect()
-                };
-                if layout(&host_cells) != layout(&resolved.cells) {
+                let same = host.groups.len() == p.groups.len()
+                    && host.groups.iter().zip(&p.groups).all(|(a, b)| {
+                        (&a.features, &a.all, &a.any, &a.none, a.from_head)
+                            == (&b.features, &b.all, &b.any, &b.none, b.from_head)
+                    });
+                if !same {
                     return Err(format!("{}: learns from {h}, whose cells differ", p.name));
                 }
             }
