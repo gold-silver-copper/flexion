@@ -485,13 +485,12 @@ fn parse_placeholder(
         return Err(pattern_error(rule, location, "empty `{}` placeholder"));
     }
 
+    // All but a last letter of one byte, as each quantifier is.
+    let trimmed = placeholder.get(..placeholder.len() - 1).unwrap_or_default();
     let (core, quantifier) = match placeholder.chars().last() {
-        Some('?') => (&placeholder[..placeholder.len() - 1], Quantifier::Optional),
-        Some('*') => (
-            &placeholder[..placeholder.len() - 1],
-            Quantifier::ZeroOrMore,
-        ),
-        Some('+') => (&placeholder[..placeholder.len() - 1], Quantifier::OneOrMore),
+        Some('?') => (trimmed, Quantifier::Optional),
+        Some('*') => (trimmed, Quantifier::ZeroOrMore),
+        Some('+') => (trimmed, Quantifier::OneOrMore),
         _ => (placeholder, Quantifier::One),
     };
     if core.is_empty() {
@@ -729,7 +728,7 @@ fn split_outside_brackets<'a, Op>(
             ']' => in_inline = false,
             _ if !in_inline => {
                 if let Some(found) = op(ch) {
-                    parts.push(&source[start..index]);
+                    parts.push(source.get(start..index).unwrap_or_default());
                     ops.push(found);
                     start = index + ch.len_utf8();
                 }
@@ -744,7 +743,7 @@ fn split_outside_brackets<'a, Op>(
             "class expression has an unmatched `[`",
         ));
     }
-    parts.push(&source[start..]);
+    parts.push(source.get(start..).unwrap_or_default());
     if parts.iter().any(|part| part.trim().is_empty()) {
         return Err(pattern_error(
             rule,
@@ -1039,11 +1038,14 @@ fn strip_anchors(source: &str) -> (&str, bool, bool) {
     let start = usize::from(anchored_at_start);
     let anchored_at_end = source.ends_with('$') && !is_escaped(source, source.len() - 1);
     let end = source.len() - usize::from(anchored_at_end);
-    (&source[start..end], anchored_at_start, anchored_at_end)
+    let core = source.get(start..end).unwrap_or_default();
+    (core, anchored_at_start, anchored_at_end)
 }
 
 fn is_escaped(source: &str, byte_index: usize) -> bool {
-    let slash_count = source[..byte_index]
+    let slash_count = source
+        .get(..byte_index)
+        .unwrap_or_default()
         .chars()
         .rev()
         .take_while(|ch| *ch == '\\')

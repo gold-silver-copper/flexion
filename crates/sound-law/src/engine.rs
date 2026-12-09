@@ -154,11 +154,11 @@ fn apply_rule(rule: &CompiledRule, input: &str, s: &mut Search) -> Option<String
     let mut output = String::with_capacity(input.len());
     let mut cursor = 0;
     for found in matches {
-        output.push_str(&input[cursor..found.start]);
+        output.push_str(input.get(cursor..found.start).unwrap_or_default());
         render_replacement(rule, input, &found.captures, &mut output);
         cursor = found.end;
     }
-    output.push_str(&input[cursor..]);
+    output.push_str(input.get(cursor..).unwrap_or_default());
     (output != input).then_some(output)
 }
 
@@ -602,8 +602,8 @@ fn unit_ends<'m, 'p>(
 }
 
 fn is_word_boundary(input: &str, position: usize) -> bool {
-    let previous = input[..position].chars().next_back();
-    let next = input[position..].chars().next();
+    let previous = input.get(..position).and_then(|s| s.chars().next_back());
+    let next = input.get(position..).and_then(|s| s.chars().next());
     match (previous, next) {
         (None, _) | (_, None) => true,
         (Some(previous), Some(next)) => previous.is_whitespace() != next.is_whitespace(),
