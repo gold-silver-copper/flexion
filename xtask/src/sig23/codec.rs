@@ -81,11 +81,11 @@ fn is_deva_post_sign(c: char) -> bool {
             && unicode_normalization::char::is_combining_mark(c))
 }
 
-fn is_deva_post_sign_host(c: char) -> bool {
-    c.is_alphanumeric()
-        || is_deva_matra(c)
-        || is_deva_post_sign(c)
-        || matches!(c, DEVA_NUKTA | DEVA_VIRAMA)
+fn has_deva_post_sign_host(out: &str) -> bool {
+    out.chars()
+        .rev()
+        .find(|&ch| !unicode_normalization::char::is_combining_mark(ch))
+        .is_some_and(char::is_alphanumeric)
 }
 
 fn next_is_zwj_virama(chars: &std::iter::Peekable<std::str::Chars<'_>>) -> bool {
@@ -109,7 +109,7 @@ fn encode_deva_raw(s: &str) -> Option<String> {
             || c == DEVA_VIRAMA
             || c == DEVA_NUKTA
             || is_deva_matra(c)
-            || (is_deva_post_sign(c) && !out.chars().last().is_some_and(is_deva_post_sign_host))
+            || (is_deva_post_sign(c) && !has_deva_post_sign_host(&out))
         {
             return None;
         }
@@ -185,7 +185,7 @@ fn decode_deva_raw(s: &str) -> Option<String> {
             || c == DEVA_VIRAMA
             || c == DEVA_NUKTA
             || is_deva_matra(c)
-            || (is_deva_post_sign(c) && !out.chars().last().is_some_and(is_deva_post_sign_host))
+            || (is_deva_post_sign(c) && !has_deva_post_sign_host(&out))
         {
             return None;
         }
@@ -526,6 +526,7 @@ mod tests {
             "र\u{200D}\u{094D}य",
             "र\u{200D}य",
             "३\u{0952}\u{0951}",
+            "r\u{0325}\u{0951}",
             "क़",
             "क़्",
             "क़ा",
