@@ -2287,7 +2287,7 @@ fn printer_helpers_preserve_names_labels_and_invariants() {
     )
     .err()
     .unwrap_or_default();
-    assert!(err.contains("duplicate cell constant"), "{err}");
+    assert!(err.contains("duplicate cell constant `X_Y`"), "{err}");
 }
 
 #[cfg(test)]

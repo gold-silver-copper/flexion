@@ -383,7 +383,7 @@ impl Flags {
         if self.rest.len() != extra_args {
             return match self.rest.get(extra_args) {
                 Some(stray) => Err(format!("{command}: unexpected argument {stray}")),
-                None => Err(USAGE.into()),
+                None => Err(format!("{command}: missing argument; {USAGE}")),
             };
         }
         if command == "inspect"
@@ -2577,8 +2577,8 @@ mod tests {
                 "sweep: --lanes cannot be combined with --one",
             ),
             ("b extra", "compare", "compare: unexpected argument extra"),
-            ("", "compare", "usage:"),
-            ("", "nonce", "usage:"),
+            ("", "compare", "compare: missing argument"),
+            ("", "nonce", "nonce: missing argument"),
         ] {
             let err = parse(args).unwrap().validate_for(cmd).expect_err(args);
             assert!(err.contains(needle), "{cmd} {args}: {err}");
@@ -2613,7 +2613,7 @@ mod tests {
         assert!(
             parse("--final=1")
                 .expect_err("switch with value")
-                .contains("unknown flag")
+                .contains("unknown flag --final=1")
         );
         let repeated = parse("--quick --quick").unwrap();
         assert!(repeated.validate_for("try").is_ok());
