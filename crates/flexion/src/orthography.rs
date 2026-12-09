@@ -182,11 +182,14 @@ impl Orthography<'_> {
                 && !known(c)
                 && c.nfd().any(drop_mark)
         };
-        if !base.chars().any(strip_char) {
+        if !base.chars().any(|c| drop_mark(c) || strip_char(c)) {
             return base;
         }
         let mut out = String::with_capacity(base.len());
         for c in base.chars() {
+            if drop_mark(c) {
+                continue;
+            }
             if strip_char(c) {
                 out.extend(c.nfd().filter(|&m| !drop_mark(m)).nfc());
             } else {
@@ -317,6 +320,7 @@ impl Orthography<'_> {
         let mut vowels: u8 = 0;
         let mut stress = None;
         let mut prev = None;
+        let mut skipped_mark = false;
         for (i, c) in word.char_indices() {
             let main = Some(i) == last;
             if let Some(kind) = self.stress_mark_kind(c, prev) {
@@ -324,9 +328,11 @@ impl Orthography<'_> {
                 if main && let Some(v) = vowels.checked_sub(1) {
                     stress = Some(Stress { vowel: v, kind });
                 }
+                skipped_mark = true;
                 continue;
             }
             if self.dropped.contains(c) {
+                skipped_mark = true;
                 continue;
             }
             let (c, kind) = match self.unstressed(c, letters.chars().next_back()) {
@@ -347,6 +353,9 @@ impl Orthography<'_> {
                 }
                 vowels = vowels.saturating_add(1);
             }
+        }
+        if skipped_mark {
+            letters = nfc(&letters);
         }
         // A letter like `ё` stresses a word that marks none.
         let implicit = || {
@@ -852,8 +861,13 @@ mod tests {
         assert_eq!(w.stress, Some(Stress { vowel: 3, kind: 0 }));
         assert_eq!(russian.read("Ѐдва").letters, "едва");
         assert_eq!(russian.read("ёлка").letters, "ёлка");
-        // Removing a dropped grave must recompose across scalar boundaries (`все\u{300}\u{308}` -> `всё`).
+        // Removing a dropped or stress mark must recompose across scalar
+        // boundaries (`все\u{300}\u{308}`, `все\u{300}\u{300}\u{308}`, `все\u{301}\u{308}` -> `всё`).
         assert_eq!(russian.read("все\u{300}\u{308}").letters, "всё");
+        assert_eq!(russian.read("все\u{300}\u{300}\u{308}").letters, "всё");
+        let acute_yo = russian.read("все\u{301}\u{308}");
+        assert_eq!(acute_yo.letters, "всё");
+        assert_eq!(russian.key(&acute_yo.letters), russian.key("всё"));
         assert_eq!(russian.read("\u{0450}\u{308}").letters, "ё");
 
         // Latin: precomposed breves (`ă`, `ŏ`) are stripped while macrons (`ō`)

@@ -458,11 +458,12 @@ impl Hooks for TurkishHooks {
     }
 
     /// A verb table's forms read by their places (see [`verb_cell`]); a
-    /// table that hasn't the 940 isn't read. The template writes the
-    /// abilitative aorist of some verbs with their own aorist vowel
-    /// (`atabilarım` for `atabilirim`): those forms, not the auxiliary's
-    /// `-bilir`, go. A possessed form of no case is the nominative (the
-    /// names' tables don't say so: `Nepal'im`).
+    /// table whose length isn't a multiple of 940 isn't read (and multi-table
+    /// entries like `bilmek` select the 940-form block matching the lemma).
+    /// The template writes the abilitative aorist and `-ken` converb of some
+    /// verbs with their own aorist vowel (`atabilarım`, `atabilarken`): those
+    /// forms, not the auxiliary's `-bilir`, go. A possessed form of no case
+    /// is the nominative (the names' tables don't say so: `Nepal'im`).
     fn repair(&self, pos: &str, entry: &mut Entry) {
         if pos != "verb" {
             let cases = [
@@ -495,13 +496,16 @@ impl Hooks for TurkishHooks {
             .collect();
         let mut forms = Vec::new();
         // Entries with a second related table (such as `bilmek` followed by the
-        // `-ebilmek` suffix table, 2 × VERB_TABLE rows) pick the block matching
-        // the lemma's infinitive at place 209; non-multiple tables are rejected.
+        // `-ebilmek` suffix table, 2 × VERB_TABLE rows) must match the lemma's
+        // infinitive at place 209; non-multiple or ambiguous multi-block tables
+        // are rejected.
         let (chunks, rem) = table.as_chunks::<VERB_TABLE>();
-        let selected = chunks
-            .iter()
-            .find(|chunk| chunk.get(209).is_some_and(|inf| inf == &entry.word))
-            .or_else(|| chunks.first());
+        let selected = match chunks {
+            [only] => Some(only),
+            many => many
+                .iter()
+                .find(|chunk| chunk.get(209).is_some_and(|inf| inf == &entry.word)),
+        };
         if rem.is_empty()
             && let Some(chunk) = selected
         {
@@ -605,14 +609,21 @@ mod tests {
         TurkishHooks.repair("verb", &mut good);
         assert!(good.forms.iter().any(|f| f.form == "atabilirken"));
 
-        // Two complete tables (`bilmek` + `-ebilmek`, 2 × VERB_TABLE rows) keep
-        // `bilmek`'s table rather than discarding the verb.
-        let mut two_tables = mk_table("bilirim", "bilmek");
-        two_tables.extend(mk_table("-ebilirim", "-ebilmek"));
+        // Two complete tables (`-ebilmek` first, `bilmek` second) select the
+        // matching block by lemma rather than blindly taking block 0.
+        let mut two_tables = mk_table("-ebilirim", "-ebilmek");
+        two_tables.extend(mk_table("bilirim", "bilmek"));
         let mut bilmek = mk_entry("bilmek", two_tables);
         TurkishHooks.repair("verb", &mut bilmek);
         assert!(bilmek.forms.iter().any(|f| f.form == "bilirim"));
         assert!(!bilmek.forms.iter().any(|f| f.form == "-ebilirim"));
+
+        // Two complete tables where neither matches the lemma are rejected.
+        let mut mismatched_tables = mk_table("-ebilirim", "-ebilmek");
+        mismatched_tables.extend(mk_table("gelirim", "gelmek"));
+        let mut mismatched = mk_entry("bilmek", mismatched_tables);
+        TurkishHooks.repair("verb", &mut mismatched);
+        assert!(mismatched.forms.is_empty());
 
         // Non-multiple malformed table (VERB_TABLE + 1 rows) is rejected.
         let mut malformed = mk_table("atabilirim", "atmak");

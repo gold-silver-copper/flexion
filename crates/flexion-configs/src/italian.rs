@@ -252,40 +252,24 @@ fn standard_word(word: &str) -> String {
         _ => c,
     };
     let is_vowel = |c: char| "aeiouAEIOU".contains(plain(c));
-    let is_accented = |c: char| plain(c) != c;
-    let is_high = |c: char| matches!(plain(c), 'i' | 'u' | 'I' | 'U');
     let chars: Vec<char> = word.chars().collect();
-    // `u` after `q` is part of the `qu` onset (`quà`, `quì`), not a vowel nucleus.
-    let is_qu = |i: usize| {
-        matches!(chars.get(i), Some('u' | 'U'))
-            && i.checked_sub(1)
-                .and_then(|p| chars.get(p))
-                .is_some_and(|&p| matches!(p, 'q' | 'Q'))
-    };
-    // Adjacent vowels form a hiatus (separate syllable groups) when both are
-    // non-high (`creò`, `beò`) or when the second is a stressed high vowel
-    // (`fluì`, `fruì`, `bruì`).
-    let groups = chars
+    // `u` after `q` is part of the `qu` onset (`quà`, `quì`), not a vowel.
+    // Every Italian word with two or more vowels keeps a final written accent
+    // (hiatus polysyllables like `creò`, `fluì`, `sciò`, `spiò`, `sviò`, and
+    // rising-diphthong monosyllables like `già`, `più`, `può`, `diè`).
+    let vowels = chars
         .iter()
         .enumerate()
         .filter(|&(i, &c)| {
-            if !is_vowel(c) || is_qu(i) {
-                return false;
-            }
-            let prev = i.checked_sub(1).and_then(|p| {
-                (!is_qu(p))
-                    .then(|| chars.get(p).copied())
-                    .flatten()
-                    .filter(|&p| is_vowel(p))
-            });
-            match prev {
-                None => true,
-                Some(p) => (!is_high(p) && !is_high(c)) || (is_high(c) && is_accented(c)),
-            }
+            is_vowel(c)
+                && !(matches!(c, 'u' | 'U')
+                    && i.checked_sub(1)
+                        .and_then(|p| chars.get(p))
+                        .is_some_and(|&p| matches!(p, 'q' | 'Q')))
         })
         .count();
     let lower = word.to_lowercase();
-    let keep_final = groups > 1 || ACCENTED.contains(&lower.as_str());
+    let keep_final = vowels > 1 || ACCENTED.contains(&lower.as_str());
     let last = chars.len().saturating_sub(1);
     chars
         .iter()
@@ -465,6 +449,9 @@ mod tests {
         assert_eq!(standard("fluì"), "fluì");
         assert_eq!(standard("fruì"), "fruì");
         assert_eq!(standard("bruì"), "bruì");
+        assert_eq!(standard("sciò"), "sciò");
+        assert_eq!(standard("spiò"), "spiò");
+        assert_eq!(standard("sviò"), "sviò");
         assert_eq!(standard("diè"), "diè");
         assert_eq!(standard("prenderò"), "prenderò");
         assert_eq!(standard("può"), "può");
