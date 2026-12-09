@@ -418,6 +418,14 @@ impl<'s> FlatFallback<'s> {
     }
 }
 
+/// Provenance of a [`Mode::Factored`] primary realizer, used by
+/// [`transducer::select`] to reconstruct the exact deployed incumbent on each CV fold.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum FactoredOrigin {
+    Selected,
+    Stem(StemMode),
+}
+
 /// Mutually exclusive prediction mode paired with a part's flat grammar.
 /// Illegal combinations (primary factored with no realizer, 80%-fit flat
 /// without factored primary, or simultaneous aligned-edge and analogy
@@ -430,6 +438,7 @@ enum Mode<'s> {
     },
     Factored {
         primary: FactoredRealizer<'s>,
+        origin: FactoredOrigin,
         /// True when `PartModel::flat` is an 80%-split model reused on >1,000-cell tables.
         fit80: bool,
         aligned: Option<edges::CellRules>,
@@ -649,7 +658,7 @@ fn codec_script<'a>(
             let sc = infer.map_or_else(|| script::Script::new(spelling), |s| infer_script(s, rows));
             (sc, infer)
         }
-        codec::Codec::Ethiopic => {
+        codec::Codec::Ethiopic | codec::Codec::Devanagari => {
             let mut merged = spelling.clone();
             merged.vowels = "";
             let vowels = format!("{}{}", spelling.vowels, codec.vowels());
@@ -1351,6 +1360,7 @@ fn learn_all<'r, 's>(
                     Mode::Flat { .. } if mode != StemMode::Shared => {
                         base.mode = Mode::Factored {
                             primary: realizer,
+                            origin: FactoredOrigin::Stem(mode),
                             fit80: false,
                             aligned: None,
                         };
@@ -1358,7 +1368,12 @@ fn learn_all<'r, 's>(
                     Mode::Flat { fallback, .. } => {
                         *fallback = Some(FlatFallback::SharedStem(realizer));
                     }
-                    Mode::Factored { primary, .. } => *primary = realizer,
+                    Mode::Factored {
+                        primary, origin, ..
+                    } => {
+                        *primary = realizer;
+                        *origin = FactoredOrigin::Stem(mode);
+                    }
                 }
                 edge_trials.exclude(part);
             }
@@ -1723,6 +1738,7 @@ fn learn_part<'s>(
                 *flat,
                 Mode::Factored {
                     primary,
+                    origin: FactoredOrigin::Selected,
                     fit80: true,
                     aligned: None,
                 },
@@ -1734,6 +1750,7 @@ fn learn_part<'s>(
             let mode = match other {
                 FactoredChoice::Primary(primary, _) => Mode::Factored {
                     primary,
+                    origin: FactoredOrigin::Selected,
                     fit80: false,
                     aligned: None,
                 },
@@ -2522,6 +2539,7 @@ mod tests {
             flat: flat.clone(),
             mode: Mode::Factored {
                 primary: FactoredRealizer::StemGrammar(Box::new(sg.clone())),
+                origin: FactoredOrigin::Selected,
                 fit80: false,
                 aligned: None,
             },
@@ -2738,6 +2756,7 @@ mod tests {
             flat: partial_flat.clone(),
             mode: Mode::Factored {
                 primary: FactoredRealizer::StemGrammar(Box::new(sg)),
+                origin: FactoredOrigin::Selected,
                 fit80: true,
                 aligned: None,
             },

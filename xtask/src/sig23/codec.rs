@@ -36,10 +36,30 @@ const VOWEL_TOK: [char; 8] = [
     '\u{10607}',
 ];
 
+/// Alphabetic (`General_Category = Lo`), caseless, NFC-stable inherent-`a`
+/// token (`U+10608`, Linear A sign) for Devanagari abugida encoding.
+const DEVA_INHERENT_A: char = '\u{10608}';
+const DEVA_NUKTA: char = '\u{093C}';
+const DEVA_VIRAMA: char = '\u{094D}';
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Codec {
     Identity,
     Ethiopic,
+    Devanagari,
+}
+
+fn is_deva_consonant(c: char) -> bool {
+    ('\u{0915}'..='\u{0939}').contains(&c) || ('\u{0958}'..='\u{095F}').contains(&c)
+}
+
+fn is_deva_matra(c: char) -> bool {
+    ('\u{093E}'..='\u{094C}').contains(&c)
+        || matches!(
+            c,
+            '\u{093A}' | '\u{093B}' | '\u{094E}' | '\u{094F}' | '\u{0955}'
+                ..='\u{0957}' | '\u{0962}' | '\u{0963}'
+        )
 }
 
 fn split_ethiopic(c: char) -> Option<(char, usize)> {
@@ -69,36 +89,51 @@ fn ethiopic_base_row(c: char) -> Option<usize> {
 
 impl Codec {
     /// Choose a codec purely from training text script evidence (never language
-    /// codes). Activates `Ethiopic` iff the rows contain assigned Ethiopic grid
-    /// syllables and no sentinel `VOWEL_TOK` collisions.
+    /// codes). Activates `Ethiopic` or `Devanagari` iff the rows contain that
+    /// abugida's syllables, no sentinel collisions occur, and every training
+    /// string encodes losslessly.
     pub(super) fn detect(train: &[impl std::borrow::Borrow<Row>]) -> Self {
         let mut has_ethiopic = false;
+        let mut has_deva = false;
         for r in train {
             let r = r.borrow();
             for c in r.lemma.chars().chain(r.form.chars()) {
-                if vowel_order(c).is_some() {
+                if vowel_order(c).is_some() || c == DEVA_INHERENT_A {
                     return Self::Identity;
                 }
                 if split_ethiopic(c).is_some() {
                     has_ethiopic = true;
                 }
+                if is_deva_consonant(c) {
+                    has_deva = true;
+                }
             }
         }
-        if has_ethiopic {
+        if has_ethiopic && !has_deva {
             Self::Ethiopic
+        } else if has_deva
+            && !has_ethiopic
+            && train.iter().all(|r| {
+                let r = r.borrow();
+                Self::Devanagari.encode(&r.lemma).is_some()
+                    && Self::Devanagari.encode(&r.form).is_some()
+            })
+        {
+            Self::Devanagari
         } else {
             Self::Identity
         }
     }
 
-    /// Eight alphabetic (`General_Category = Lo`), caseless, NFC-stable vowel-order
-    /// tokens (`U+10600..=U+10607`, Linear A signs) for `Ethiopic`, or empty for
-    /// `Identity`.
+    /// Explicit vowel tokens for abugida codecs, or empty for `Identity`.
     pub(super) fn vowels(self) -> &'static str {
         match self {
             Self::Identity => "",
             Self::Ethiopic => {
                 "\u{10600}\u{10601}\u{10602}\u{10603}\u{10604}\u{10605}\u{10606}\u{10607}"
+            }
+            Self::Devanagari => {
+                "\u{10608}अआइईउऊऋऌएऐओऔॠॡािीुूृॄेैोौॢॣ\u{093A}\u{093B}\u{094E}\u{094F}\u{0955}\u{0956}\u{0957}"
             }
         }
     }
@@ -123,6 +158,35 @@ impl Codec {
                     if let Some((base, order)) = split_ethiopic(c) {
                         out.push(base);
                         out.push(*VOWEL_TOK.get(order)?);
+                    } else {
+                        out.push(c);
+                    }
+                }
+                Some(out)
+            }
+            Self::Devanagari => {
+                let mut out = String::with_capacity(s.len().saturating_mul(2));
+                let mut chars = s.chars().peekable();
+                while let Some(c) = chars.next() {
+                    if c == DEVA_INHERENT_A || c == DEVA_VIRAMA || is_deva_matra(c) {
+                        return None;
+                    }
+                    if is_deva_consonant(c) {
+                        out.push(c);
+                        if chars.peek() == Some(&DEVA_NUKTA)
+                            && let Some(nukta) = chars.next()
+                        {
+                            out.push(nukta);
+                        }
+                        if chars.peek() == Some(&DEVA_VIRAMA) {
+                            chars.next();
+                        } else if chars.peek().is_some_and(|&m| is_deva_matra(m))
+                            && let Some(m) = chars.next()
+                        {
+                            out.push(m);
+                        } else {
+                            out.push(DEVA_INHERENT_A);
+                        }
                     } else {
                         out.push(c);
                     }
@@ -158,6 +222,35 @@ impl Codec {
                         // Raw unsplit assigned grid syllables (e.g. U+1201, U+1207)
                         // are non-canonical in the encoded stream.
                         return None;
+                    } else {
+                        out.push(c);
+                    }
+                }
+                Some(nfc(&out))
+            }
+            Self::Devanagari => {
+                let mut out = String::with_capacity(s.len().saturating_mul(2));
+                let mut chars = s.chars().peekable();
+                while let Some(c) = chars.next() {
+                    if c == DEVA_INHERENT_A || c == DEVA_VIRAMA || is_deva_matra(c) {
+                        return None;
+                    }
+                    if is_deva_consonant(c) {
+                        out.push(c);
+                        if chars.peek() == Some(&DEVA_NUKTA)
+                            && let Some(nukta) = chars.next()
+                        {
+                            out.push(nukta);
+                        }
+                        if chars.peek() == Some(&DEVA_INHERENT_A) {
+                            chars.next();
+                        } else if chars.peek().is_some_and(|&m| is_deva_matra(m))
+                            && let Some(m) = chars.next()
+                        {
+                            out.push(m);
+                        } else {
+                            out.push(DEVA_VIRAMA);
+                        }
                     } else {
                         out.push(c);
                     }
@@ -284,11 +377,73 @@ mod tests {
     }
 
     #[test]
+    fn devanagari_codec_roundtrips_and_rejects_illegal_sequences() {
+        for word in [
+            "क",
+            "क्",
+            "का",
+            "कअ",
+            "क्अ",
+            "कं",
+            "क्ं",
+            "रामः",
+            "प्रथीयस्",
+            "प्रथीयोभिस्",
+            "क्\u{200D}य",
+            "क्\u{200C}य",
+            "क़",
+            "क़्",
+            "क़ा",
+            "अग्निः",
+            "नदी",
+            "पितृ",
+        ] {
+            let enc = Codec::Devanagari.encode(word).expect("encode");
+            let dec = Codec::Devanagari.decode(&enc).expect("decode");
+            assert_eq!(dec, nfc(word), "roundtrip {word}");
+            assert!(Codec::Devanagari.is_valid_encoded(&enc));
+        }
+        // Distinct encodings for live consonant, dead consonant, matra, and independent `अ`.
+        let e_ka = Codec::Devanagari.encode("क").unwrap();
+        let e_k = Codec::Devanagari.encode("क्").unwrap();
+        let e_kaa = Codec::Devanagari.encode("का").unwrap();
+        let e_ka_a = Codec::Devanagari.encode("कअ").unwrap();
+        assert_ne!(e_ka, e_k);
+        assert_ne!(e_ka, e_kaa);
+        assert_ne!(e_ka, e_ka_a);
+        assert_eq!(e_ka, format!("क{DEVA_INHERENT_A}"));
+        assert_eq!(e_k, "क");
+
+        // Illegal surface/encoded forms (virama+matra, double matra, stray matra,
+        // stray virama, stray inherent-a, double inherent-a) are rejected.
+        for bad in [
+            "प्रथीयस्ाभिस्",
+            "क्ा",
+            "काि",
+            "ाक",
+            "्क",
+            &DEVA_INHERENT_A.to_string(),
+            &format!("क{DEVA_INHERENT_A}{DEVA_INHERENT_A}"),
+        ] {
+            assert_eq!(Codec::Devanagari.decode(bad), None, "decode {bad}");
+        }
+        assert_eq!(Codec::Devanagari.encode("क्ा"), None);
+        assert_eq!(Codec::Devanagari.encode(&DEVA_INHERENT_A.to_string()), None);
+    }
+
+    #[test]
     fn detect_uses_script_evidence_and_falls_back_on_sentinel_collision() {
         assert_eq!(Codec::detect(&[mk_row("walk", "walked")]), Codec::Identity);
         assert_eq!(Codec::detect(&[mk_row("ሀብት", "ሀብቱ")]), Codec::Ethiopic);
-        // Any sentinel token in training text forces Identity fallback.
+        assert_eq!(Codec::detect(&[mk_row("राम", "रामः")]), Codec::Devanagari);
+        // Any sentinel token or malformed Devanagari in training text forces Identity fallback.
         let colliding = format!("ሀብት{}", VOWEL_TOK[0]);
         assert_eq!(Codec::detect(&[mk_row(&colliding, "ሀብቱ")]), Codec::Identity);
+        let deva_colliding = format!("राम{DEVA_INHERENT_A}");
+        assert_eq!(
+            Codec::detect(&[mk_row(&deva_colliding, "रामः")]),
+            Codec::Identity
+        );
+        assert_eq!(Codec::detect(&[mk_row("राम", "क्ा")]), Codec::Identity);
     }
 }

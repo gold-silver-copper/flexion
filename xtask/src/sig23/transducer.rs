@@ -9,15 +9,15 @@
 //! incumbent (`Plain`, `Heads`, `Densified`, `Aligned`, or `Analogy`).
 
 use super::{
-    Bundle, CvEvidence, FactoredRealizer, FlatFallback, FlatOrigin, FoldFlatCache, Mode, Overlay,
-    PartModel, Row, TableCache, bundle_atoms, codec::Codec, edges, effective_fold_flat,
-    fit_factored_kind, is_shared_law, nfc, partition_fold, predict_factored, predict_flat_rows,
-    right, script,
+    Bundle, CvEvidence, FactoredOrigin, FactoredRealizer, FlatFallback, FlatOrigin, FoldFlatCache,
+    Mode, Overlay, PartModel, Row, StemMode, TableCache, bundle_atoms, codec::Codec, edges,
+    effective_fold_flat, fit_factored_kind, is_shared_law, nfc, partition_fold, predict_factored,
+    predict_flat_rows, right, script, stem_candidates, table_cell,
 };
 use flexion_learn::eval::hash;
 use std::collections::{BTreeMap, BTreeSet};
 
-const HASH_BITS: usize = 20;
+const HASH_BITS: usize = 21;
 const TRAIN_EPOCHS: usize = 8;
 const TRAIN_BEAM: usize = 2;
 const INFER_BEAM: usize = 6;
@@ -348,7 +348,14 @@ fn extract_ctx(
         usize::try_from(idx)
             .ok()
             .and_then(|u| lemma.get(u))
-            .map_or(0, |c| u64::from(vowels.binary_search(c).is_ok()))
+            .map_or(0, |&c| {
+                u64::from(
+                    vowels.binary_search(&c).is_ok()
+                        || unicode_normalization::UnicodeNormalization::nfd(std::iter::once(c))
+                            .next()
+                            .is_some_and(|base| vowels.binary_search(&base).is_ok()),
+                )
+            })
     };
     let ii = isize::try_from(i).unwrap_or(0);
     let (c_m3, c_m2, c_m1, c0, c_p1, c_p2, c_p3) = (
@@ -855,9 +862,17 @@ pub(super) enum Policy {
     Replace,
     VoteBalanced,
     VoteStrong,
+    /// Strict 2-of-3 consensus (`2.0 < 2.2 < 4.0`): overrides the incumbent
+    /// only when both L→R and R→L independently support the alternative.
+    VoteConsensus,
 }
 
-const POLICIES: [Policy; 3] = [Policy::Replace, Policy::VoteBalanced, Policy::VoteStrong];
+const POLICIES: [Policy; 4] = [
+    Policy::Replace,
+    Policy::VoteBalanced,
+    Policy::VoteStrong,
+    Policy::VoteConsensus,
+];
 
 impl Policy {
     fn incumbent_weight(self) -> Option<f64> {
@@ -865,6 +880,7 @@ impl Policy {
             Self::Replace => None,
             Self::VoteBalanced => Some(1.1),
             Self::VoteStrong => Some(1.6),
+            Self::VoteConsensus => Some(2.2),
         }
     }
 }
@@ -953,66 +969,137 @@ fn fold_incumbent_answers<'a>(
     held: &[&Row],
     div: u64,
 ) -> Result<Vec<Option<String>>, String> {
-    let Mode::Flat {
-        origin,
-        fallback,
-        overlay,
-        ..
-    } = &model.mode
-    else {
-        return Ok(vec![None; held.len()]);
-    };
-    let effective_flat = effective_fold_flat(
-        orth, infer, codec, part, fold_flat, corpus_fit, fit, div, *origin,
-    )?;
-    let mut base = predict_flat_rows(&effective_flat.grammar, &effective_flat.cells, held);
-    if let Some(fb) = fallback
-        && held
-            .iter()
-            .any(|r| !effective_flat.cells.contains_key(&r.bundle.canonical))
-        && let Some(mut fold_fb) = fit_factored_kind(orth, part, fb.realizer(), fit)?
-    {
-        if matches!(fb, FlatFallback::SharedStem(_))
-            && !fold_donor_seeds.is_empty()
-            && let FactoredRealizer::StemGrammar(sg) = &mut fold_fb
-        {
-            sg.endings.set_laws(fold_donor_seeds);
+    match &model.mode {
+        Mode::Factored {
+            primary,
+            origin,
+            fit80: false,
+            aligned,
+        } => {
+            let fold_primary = match *origin {
+                FactoredOrigin::Selected => fit_factored_kind(orth, part, primary, fit)?,
+                FactoredOrigin::Stem(mode) => {
+                    let seeds: BTreeSet<_> = fold_donor_seeds.iter().cloned().collect();
+                    let base_factored = if mode == StemMode::Shared {
+                        fit_factored_kind(orth, part, primary, fit)?
+                    } else {
+                        None
+                    };
+                    let fold_base = PartModel {
+                        flat: fold_flat.clone(),
+                        mode: match base_factored {
+                            Some(p) => Mode::Factored {
+                                primary: p,
+                                origin: FactoredOrigin::Selected,
+                                fit80: false,
+                                aligned: None,
+                            },
+                            None => Mode::Flat {
+                                origin: FlatOrigin::Plain,
+                                fallback: None,
+                                overlay: None,
+                            },
+                        },
+                        transducer: None,
+                        factored_gate: None,
+                    };
+                    let only = BTreeSet::from([mode]);
+                    stem_candidates(orth, part, fit, &fold_base, &seeds, &only)?
+                        .remove(&mode)
+                        .map(|sg| FactoredRealizer::StemGrammar(Box::new(sg)))
+                        .or(match fold_base.mode {
+                            Mode::Factored { primary, .. } => Some(primary),
+                            Mode::Flat { .. } => None,
+                        })
+                }
+            };
+            let fold_aligned = aligned
+                .as_ref()
+                .map(|e| edges::CellRules::learn(e.edge, fit));
+            let known = flexion::Known {
+                full: true,
+                ..Default::default()
+            };
+            let (mut tables, mut stem_tables) = (TableCache::new(), TableCache::new());
+            Ok(held
+                .iter()
+                .map(|r| {
+                    if let Some(form) = fold_aligned
+                        .as_ref()
+                        .and_then(|e| e.predict(&r.bundle, &r.lemma))
+                    {
+                        Some(form)
+                    } else if let Some(ans) = fold_primary.as_ref().and_then(|p| {
+                        predict_factored(part, &r.lemma, &r.bundle, p, &known, &mut stem_tables)
+                    }) {
+                        Some(ans)
+                    } else {
+                        fold_flat.cells.get(&r.bundle.canonical).and_then(|&at| {
+                            table_cell(&fold_flat.grammar, part, &r.lemma, at, &known, &mut tables)
+                        })
+                    }
+                })
+                .collect())
         }
-        let known = flexion::Known {
-            full: true,
-            ..Default::default()
-        };
-        let mut stem_tables = TableCache::new();
-        for (slot, r) in base.iter_mut().zip(held) {
-            if !effective_flat.cells.contains_key(&r.bundle.canonical) {
-                *slot = predict_factored(
-                    part,
-                    &r.lemma,
-                    &r.bundle,
-                    &fold_fb,
-                    &known,
-                    &mut stem_tables,
-                );
+        Mode::Factored { fit80: true, .. } => Ok(vec![None; held.len()]),
+        Mode::Flat {
+            origin,
+            fallback,
+            overlay,
+        } => {
+            let effective_flat = effective_fold_flat(
+                orth, infer, codec, part, fold_flat, corpus_fit, fit, div, *origin,
+            )?;
+            let mut base = predict_flat_rows(&effective_flat.grammar, &effective_flat.cells, held);
+            if let Some(fb) = fallback
+                && held
+                    .iter()
+                    .any(|r| !effective_flat.cells.contains_key(&r.bundle.canonical))
+                && let Some(mut fold_fb) = fit_factored_kind(orth, part, fb.realizer(), fit)?
+            {
+                if matches!(fb, FlatFallback::SharedStem(_))
+                    && !fold_donor_seeds.is_empty()
+                    && let FactoredRealizer::StemGrammar(sg) = &mut fold_fb
+                {
+                    sg.endings.set_laws(fold_donor_seeds);
+                }
+                let known = flexion::Known {
+                    full: true,
+                    ..Default::default()
+                };
+                let mut stem_tables = TableCache::new();
+                for (slot, r) in base.iter_mut().zip(held) {
+                    if !effective_flat.cells.contains_key(&r.bundle.canonical) {
+                        *slot = predict_factored(
+                            part,
+                            &r.lemma,
+                            &r.bundle,
+                            &fold_fb,
+                            &known,
+                            &mut stem_tables,
+                        );
+                    }
+                }
             }
-        }
-    }
-    match overlay {
-        None => Ok(base),
-        Some(Overlay::Aligned(e)) => {
-            let rules = edges::CellRules::learn(e.edge, fit);
-            Ok(base
-                .into_iter()
-                .zip(held)
-                .map(|(b, r)| rules.predict(&r.bundle, &r.lemma).or(b))
-                .collect())
-        }
-        Some(Overlay::Analogy(a)) => {
-            let fold_analogy = a.fit_fold(orth, &effective_flat, fit);
-            Ok(base
-                .into_iter()
-                .zip(held)
-                .map(|(b, r)| fold_analogy.predict(&r.bundle, &r.lemma).or(b))
-                .collect())
+            match overlay {
+                None => Ok(base),
+                Some(Overlay::Aligned(e)) => {
+                    let rules = edges::CellRules::learn(e.edge, fit);
+                    Ok(base
+                        .into_iter()
+                        .zip(held)
+                        .map(|(b, r)| rules.predict(&r.bundle, &r.lemma).or(b))
+                        .collect())
+                }
+                Some(Overlay::Analogy(a)) => {
+                    let fold_analogy = a.fit_fold(orth, &effective_flat, fit);
+                    Ok(base
+                        .into_iter()
+                        .zip(held)
+                        .map(|(b, r)| fold_analogy.predict(&r.bundle, &r.lemma).or(b))
+                        .collect())
+                }
+            }
         }
     }
 }
@@ -1083,13 +1170,14 @@ pub(super) fn select<'r, 's>(
         let Some(cur) = learned.get(part) else {
             continue;
         };
-        let eligible = matches!(
-            cur.mode,
+        let eligible = match &cur.mode {
             Mode::Flat {
                 origin: FlatOrigin::Plain | FlatOrigin::Heads(..) | FlatOrigin::Densified(_),
                 ..
-            }
-        );
+            } => true,
+            Mode::Factored { fit80: false, .. } => cur.flat.cells.len() <= 1000,
+            _ => false,
+        };
         if !eligible || part_rows.len() < 200 {
             continue;
         }
@@ -1104,6 +1192,9 @@ pub(super) fn select<'r, 's>(
             cur.mode,
             Mode::Flat {
                 fallback: Some(FlatFallback::SharedStem(_)),
+                ..
+            } | Mode::Factored {
+                origin: FactoredOrigin::Stem(StemMode::Shared),
                 ..
             }
         );
@@ -1564,5 +1655,111 @@ mod tests {
             losing_lemmas: 0,
         };
         assert!(!short.passes(2, 3));
+    }
+
+    #[test]
+    fn vote_consensus_requires_both_directions_to_override_incumbent() {
+        let fwd = vec![("alt_f".to_string(), 100)];
+        let bwd_disagree = vec![("alt_b".to_string(), 100)];
+        // When L→R (`2.0`) and R→L (`2.0`) disagree, VoteConsensus (`2.2`) holds the incumbent.
+        assert_eq!(
+            combine_candidates(
+                Policy::VoteConsensus,
+                Codec::Identity,
+                &fwd,
+                &bwd_disagree,
+                Some("inc")
+            )
+            .as_deref(),
+            Some("inc")
+        );
+        // When both L→R and R→L agree (`4.0 > 2.2`), VoteConsensus overrides.
+        let bwd_agree = vec![("alt_f".to_string(), 100)];
+        assert_eq!(
+            combine_candidates(
+                Policy::VoteConsensus,
+                Codec::Identity,
+                &fwd,
+                &bwd_agree,
+                Some("inc")
+            )
+            .as_deref(),
+            Some("alt_f")
+        );
+    }
+
+    #[test]
+    fn fold_incumbent_answers_matches_deployed_factored_mode() -> Result<(), String> {
+        use super::super::{answer_iter, learn_flat};
+        let sc = script::Script::with_inferred_vowels(&Default::default(), "aeiou");
+        let orth = sc.orthography();
+        let roots = [
+            "bhar", "gam", "pat", "vad", "car", "nam", "pac", "yaj", "han", "man", "tan", "jan",
+            "kram", "bhav", "nay", "jay", "srav", "drav", "smar", "tar", "har", "kar", "dar",
+            "par", "sar", "var", "mar", "gar", "cal", "gal",
+        ];
+        let mut owned = Vec::new();
+        for (tense, st_add) in [("PRS", "a"), ("FUT", "isy"), ("PST", "ev"), ("IMP", "ak")] {
+            for (nom, end) in [
+                ("NOM(1;SG)", "mi"),
+                ("NOM(2;SG)", "si"),
+                ("NOM(3;SG)", "ti"),
+                ("NOM(3;PL)", "nti"),
+            ] {
+                if tense == "FUT" && nom == "NOM(3;PL)" {
+                    continue;
+                }
+                for &r in &roots {
+                    owned.push(mk_row(
+                        r,
+                        &format!("V;{tense};{nom}"),
+                        &format!("{r}{st_add}{end}"),
+                    ));
+                }
+            }
+        }
+        let fit: Vec<&Row> = owned.iter().collect();
+        let flat = learn_flat(orth, "V", &fit)?;
+        let samples = super::super::to_samples(&fit);
+        let decomp = flexion_learn::factor::decompose_stems(&samples).ok_or("decompose stems")?;
+        let sg = super::super::StemGrammar::from_decomposition(orth, "V", decomp, 16)?
+            .ok_or("stem grammar")?;
+        let model = PartModel {
+            flat: flat.clone(),
+            mode: Mode::Factored {
+                primary: FactoredRealizer::StemGrammar(Box::new(sg)),
+                origin: FactoredOrigin::Selected,
+                fit80: false,
+                aligned: None,
+            },
+            transducer: None,
+            factored_gate: None,
+        };
+        let held_owned = [
+            mk_row("khal", "V;FUT;NOM(3;PL)", "khalisynti"),
+            mk_row("khal", "V;PRS;NOM(1;SG)", "khalami"),
+        ];
+        let held: Vec<&Row> = held_owned.iter().collect();
+        let deployed = answer_iter(
+            held.iter()
+                .map(|r| ("V", Some(&model), r.lemma.as_str(), &r.bundle)),
+        );
+        let replayed = fold_incumbent_answers(
+            orth,
+            None,
+            Codec::Identity,
+            "V",
+            &model,
+            &flat,
+            &[],
+            &[],
+            &fit,
+            &held,
+            1,
+        )?;
+        assert_eq!(replayed, deployed);
+        assert_eq!(replayed[0].as_deref(), Some("khalisynti"));
+        assert_eq!(replayed[1].as_deref(), Some("khalami"));
+        Ok(())
     }
 }
