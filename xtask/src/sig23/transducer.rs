@@ -10,9 +10,9 @@
 
 use super::{
     Bundle, FactoredRealizer, FlatFallback, FlatOrigin, FoldFlatCache, Mode, Overlay, PartModel,
-    Row, TableCache, bundle_atoms, codec::Codec, densify, edges, fit_factored_kind,
-    fold_donor_laws, heads, is_shared_law, lemma_key, nfc, partition_fold, predict_factored,
-    predict_flat_rows, right, script,
+    Row, TableCache, bundle_atoms, codec::Codec, densify, edges, fit_factored_kind, heads,
+    is_shared_law, lemma_key, nfc, partition_fold, predict_factored, predict_flat_rows, right,
+    script,
 };
 use flexion_learn::eval::hash;
 use std::collections::{BTreeMap, BTreeSet};
@@ -34,9 +34,18 @@ fn is_decodable_gold(lemma_len: usize, ops: &[Op]) -> bool {
     }
     let mut i = 0usize;
     let mut ins_run = 0u8;
+    let mut emitted = false;
     for (idx, &op) in ops.iter().enumerate() {
         match op {
-            Op::Copy | Op::Del | Op::Sub(_) => {
+            Op::Copy | Op::Sub(_) => {
+                if i >= lemma_len {
+                    return false;
+                }
+                i += 1;
+                ins_run = 0;
+                emitted = true;
+            }
+            Op::Del => {
                 if i >= lemma_len {
                     return false;
                 }
@@ -48,8 +57,9 @@ fn is_decodable_gold(lemma_len: usize, ops: &[Op]) -> bool {
                     return false;
                 }
                 ins_run = ins_run.saturating_add(1);
+                emitted = true;
             }
-            Op::End => return i == lemma_len && idx + 1 == ops.len(),
+            Op::End => return emitted && i == lemma_len && idx + 1 == ops.len(),
         }
     }
     false
@@ -553,12 +563,14 @@ fn beam_search(
     score_fn: impl Fn(&[u64], Op) -> i64,
 ) -> Vec<BeamResult> {
     let max_steps = max_beam_steps(lemma.len());
+    let max_nodes = beam_k.saturating_mul(max_steps).saturating_add(1);
     let mut beam = vec![State::init()];
     let mut next_beam = Vec::with_capacity(beam_k);
     let mut top: Vec<(i64, usize, Option<Op>)> = Vec::with_capacity(beam_k.saturating_add(1));
     // Backpointer arena: node 0 is the empty root; only surviving top-`beam_k`
-    // transitions are recorded, bounding total memory strictly by `beam_k * max_steps`.
-    let mut nodes: Vec<(usize, Op)> = vec![(0, Op::End)];
+    // transitions are recorded, with capacity capped at `beam_k * max_steps + 1`.
+    let mut nodes: Vec<(usize, Op)> = Vec::with_capacity(16.min(max_nodes));
+    nodes.push((0, Op::End));
     let mut ctx = Vec::with_capacity(320);
     for _ in 0..max_steps {
         if beam.iter().all(|s| s.done) {
@@ -595,6 +607,13 @@ fn beam_search(
                 None => next_beam.push(parent),
                 Some(op) => {
                     let node_id = nodes.len();
+                    if nodes.len() == nodes.capacity() {
+                        let remaining = max_nodes.saturating_sub(nodes.len());
+                        let grow = nodes.capacity().max(16).min(remaining);
+                        if grow > 0 {
+                            nodes.reserve_exact(grow);
+                        }
+                    }
                     nodes.push((parent.node, op));
                     next_beam.push(parent.advance(lemma, op, sc, node_id));
                 }
@@ -1043,6 +1062,51 @@ fn fold_incumbent_answers<'a>(
     }
 }
 
+/// Collect fold-local shared donor laws for `part`, matching deployment's
+/// donor-fit policy: siblings with `Mode::Factored { fit80: true, .. }`
+/// contribute laws from their 80% inner split (mirroring `select_factored`),
+/// while all other siblings reuse `flat_cache`.
+#[allow(clippy::too_many_arguments)]
+fn collect_fold_donor_seeds<'r>(
+    orthography: flexion::Orthography<'_>,
+    infer: Option<&script::Spelling>,
+    flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
+    fold: u64,
+    recipient: &str,
+    parts: &BTreeMap<&'r str, Vec<&'r Row>>,
+    fit80_siblings: &BTreeSet<&str>,
+    div: u64,
+) -> Result<Vec<flexion_learn::laws::Change>, String> {
+    let mut unique = BTreeSet::new();
+    let fold_orth = flat_cache.orth(fold);
+    let inner_div = div.saturating_mul(5).max(1);
+    for (&other, other_rows) in parts {
+        if other == recipient {
+            continue;
+        }
+        if fit80_siblings.contains(other) {
+            let (_, outer_fit) = partition_fold(orthography, other_rows, fold, div);
+            let (_, inner_fit) = partition_fold(fold_orth, &outer_fit, 0, inner_div);
+            if inner_fit.is_empty() {
+                continue;
+            }
+            let inner_sc = infer.map(|s| super::infer_script(s, &inner_fit));
+            let inner_orth = inner_sc
+                .as_ref()
+                .map_or(fold_orth, script::Script::orthography);
+            let flat80 = super::learn_flat(inner_orth, other, &inner_fit)?;
+            for law in flat80.laws.into_iter().filter(is_shared_law) {
+                unique.insert(law.change);
+            }
+        } else if let Some(donor) = flat_cache.get(fold, other)? {
+            for law in donor.laws.iter().filter(|l| is_shared_law(l)) {
+                unique.insert(law.change.clone());
+            }
+        }
+    }
+    Ok(unique.into_iter().collect())
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(super) fn select<'r, 's>(
     orthography: flexion::Orthography<'s>,
@@ -1055,6 +1119,11 @@ pub(super) fn select<'r, 's>(
     log: &mut Vec<String>,
 ) -> Result<(), String> {
     let div = flat_cache.div();
+    let fit80_siblings: BTreeSet<&str> = learned
+        .iter()
+        .filter(|(_, m)| matches!(m.mode, Mode::Factored { fit80: true, .. }))
+        .map(|(&p, _)| p)
+        .collect();
     for (&part, part_rows) in parts {
         let Some(cur) = learned.get(part) else {
             continue;
@@ -1094,13 +1163,17 @@ pub(super) fn select<'r, 's>(
                 break;
             }
             let orth = flat_cache.orth(fold);
-            let fold_donor_seeds: Vec<_> = if needs_shared_seeds {
-                let unique: BTreeSet<_> =
-                    fold_donor_laws(flat_cache, fold, part, parts, is_shared_law)?
-                        .into_iter()
-                        .map(|l| l.change)
-                        .collect();
-                unique.into_iter().collect()
+            let fold_donor_seeds = if needs_shared_seeds {
+                collect_fold_donor_seeds(
+                    orthography,
+                    infer,
+                    flat_cache,
+                    fold,
+                    part,
+                    parts,
+                    &fit80_siblings,
+                    div,
+                )?
             } else {
                 Vec::new()
             };
@@ -1237,26 +1310,24 @@ mod tests {
         let rows: Vec<&Row> = owned.iter().collect();
         let td = BidirTransducer::train(orth, Codec::Identity, &rows, Policy::Replace);
         let b_neg_pl = bundle("V;NEG;PL").expect("bundle");
-        // Held-out cell (`ran`, absent from `V;NEG;PL`) and genuinely unseen
-        // lemma (`ban` with unseen `c2 = 'm'`? Use `bap` where `c1 = 'b'`, `c2 = 'p'`?
-        // Actually exclude `(c1 = 'r', c2 = 'n')` from ALL cells to test a
-        // strictly unseen lemma, plus `(c1 = 'p', c2 = 'n')` held out of `V;NEG;PL`).
+        // Held-out cell (`ran`, excluded from `V;NEG;PL` during training) and
+        // genuinely unseen lemma (`zan`, initial `'z'` never seen in training)
+        // both compose `mu-`, `a->e`, and `-i`.
         assert_eq!(
             td.predict(&b_neg_pl, "ran", None).as_deref(),
             Some("mureni")
         );
-        // Genuinely unseen lemma `zan` (initial `'z'` never appeared in training,
-        // `c2 = 'n'` seen): transducer still composes `mu-`, `a->e`, and `-i`.
         assert_eq!(
             td.predict(&b_neg_pl, "zan", None).as_deref(),
             Some("muzeni")
         );
-        // Unreachable gold paths (insertion run > MAX_INS_RUN or oversized DP)
-        // are rejected cleanly without panicking.
+        // Unreachable gold paths (insertion run > MAX_INS_RUN, deletion-only
+        // empty output, or oversized DP) are rejected cleanly without panicking.
         let long_ins: Vec<Op> = std::iter::repeat_n(Op::Ins('a'), usize::from(MAX_INS_RUN) + 1)
             .chain(std::iter::once(Op::End))
             .collect();
         assert!(!is_decodable_gold(0, &long_ins));
+        assert!(!is_decodable_gold(1, &[Op::Del, Op::End]));
         let huge = vec!['a'; 2_500];
         assert!(align_ops(&huge, &huge, None).is_none());
     }
@@ -1284,8 +1355,9 @@ mod tests {
             Some("fallback")
         );
         // Under Codec::Ethiopic, an invalid high-scoring hole pair (U+1248 + U+10601)
-        // is dropped BEFORE computing top score and rank so the valid runner-up
-        // receives full top-1 weight (2.0) and beats a VoteBalanced incumbent (1.1).
+        // is dropped BEFORE computing both top score and rank so the valid runner-up
+        // receives full top-1 weight (2.0) and beats a VoteStrong incumbent (1.6);
+        // fixing only top score (1.5) or only rank (1.2) would lose to 1.6.
         let bad_hole = "\u{1248}\u{10601}".to_string();
         let good = "\u{1248}\u{10600}".to_string();
         let inc = "\u{1200}\u{10600}".to_string();
@@ -1293,7 +1365,7 @@ mod tests {
         let b_eth = vec![(bad_hole, 500)];
         assert_eq!(
             combine_candidates(
-                Policy::VoteBalanced,
+                Policy::VoteStrong,
                 Codec::Ethiopic,
                 &f_eth,
                 &b_eth,
@@ -1409,6 +1481,101 @@ mod tests {
         assert_eq!(deployed, vec![Some("khalisymti".to_string())]);
         assert_eq!(replayed, deployed);
         assert_eq!(without_law, vec![Some("khalisynti".to_string())]);
+
+        // Also verify `collect_fold_donor_seeds` respects `fit80_siblings`:
+        // build a sibling `N` (all outside outer fold 0) whose single paradigm
+        // shares 3 cells (`NOM(SG)`, `GEN(SG)=+os`, `DAT(SG)=+uk`) plus a
+        // non-adjacent 2-cell tier law (`n -> m` after `r` in stem: `rVC +
+        // amo/ami` vs `CVC + ano/ani`). Placing 5 triggering `r`-stems in the
+        // 80% inner holdout (`(hash/5)%5 == 0`) and 3 outside means full-fold
+        // `flat_cache` sees 8 triggering stems (learning the tier law with
+        // `words >= 5`), while `fit80_siblings` sees only 3 (`< 5`) and omits it.
+        let mut inner0 = Vec::new();
+        let mut inner_rest = Vec::new();
+        let fold_div = 1u64;
+        let outer_fold = 0u64;
+        for v in ['a', 'e', 'i', 'o', 'u'] {
+            for c in ['b', 'd', 'g', 'k', 'l', 'm', 'p', 's', 't'] {
+                let stem = format!("r{v}{c}");
+                if super::super::fold_of(orth, &stem, fold_div) == outer_fold {
+                    continue;
+                }
+                if super::super::fold_of(orth, &stem, fold_div * 5) == 0 {
+                    if inner0.len() < 5 {
+                        inner0.push(stem);
+                    }
+                } else if inner_rest.len() < 3 {
+                    inner_rest.push(stem);
+                }
+            }
+        }
+        assert_eq!((inner0.len(), inner_rest.len()), (5, 3));
+        let mut donor_owned = Vec::new();
+        for s in inner0.iter().chain(&inner_rest) {
+            donor_owned.push(mk_row(s, "N;NOM(SG)", s));
+            donor_owned.push(mk_row(s, "N;GEN(SG)", &format!("{s}os")));
+            donor_owned.push(mk_row(s, "N;DAT(SG)", &format!("{s}uk")));
+            donor_owned.push(mk_row(s, "N;NOM(PL)", &format!("{s}amo")));
+            donor_owned.push(mk_row(s, "N;ACC(PL)", &format!("{s}ami")));
+        }
+        let mut non_r = 0usize;
+        for c1 in ['b', 'd', 'g', 'k', 'p', 't'] {
+            for v in ['a', 'e', 'i', 'o', 'u'] {
+                for c2 in ['b', 'd', 'g', 'k', 'l', 'm', 'p', 's', 't'] {
+                    if non_r >= 24 {
+                        break;
+                    }
+                    let stem = format!("{c1}{v}{c2}");
+                    if super::super::fold_of(orth, &stem, fold_div) != outer_fold
+                        && super::super::fold_of(orth, &stem, fold_div * 5) != 0
+                    {
+                        donor_owned.push(mk_row(&stem, "N;NOM(SG)", &stem));
+                        donor_owned.push(mk_row(&stem, "N;GEN(SG)", &format!("{stem}os")));
+                        donor_owned.push(mk_row(&stem, "N;DAT(SG)", &format!("{stem}uk")));
+                        donor_owned.push(mk_row(&stem, "N;NOM(PL)", &format!("{stem}ano")));
+                        donor_owned.push(mk_row(&stem, "N;ACC(PL)", &format!("{stem}ani")));
+                        non_r += 1;
+                    }
+                }
+            }
+        }
+        let donor_refs: Vec<&Row> = donor_owned.iter().collect();
+        let all_refs: Vec<&Row> = fit
+            .iter()
+            .copied()
+            .chain(donor_refs.iter().copied())
+            .collect();
+        let parts = BTreeMap::from([("V", fit.clone()), ("N", donor_refs)]);
+        let fold_orths = super::super::FoldOrthographies::new(orth, None, &all_refs, fold_div);
+        let mut cache = FoldFlatCache::new(&fold_orths, &parts, fold_div);
+        let full_seeds = collect_fold_donor_seeds(
+            orth,
+            None,
+            &mut cache,
+            outer_fold,
+            "V",
+            &parts,
+            &BTreeSet::new(),
+            fold_div,
+        )?;
+        let fit80_seeds = collect_fold_donor_seeds(
+            orth,
+            None,
+            &mut cache,
+            outer_fold,
+            "V",
+            &parts,
+            &BTreeSet::from(["N"]),
+            fold_div,
+        )?;
+        assert!(
+            !full_seeds.is_empty(),
+            "full-fold donor N (5 triggering stems) should contribute a shared tier law"
+        );
+        assert!(
+            fit80_seeds.is_empty(),
+            "fit80 donor N (only 4 triggering stems after inner 20% holdout) must omit the tier law"
+        );
         Ok(())
     }
 
