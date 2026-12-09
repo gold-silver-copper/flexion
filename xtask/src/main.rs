@@ -417,6 +417,12 @@ impl Flags {
         {
             return Err("inspect: --fold and --final require --holdout".into());
         }
+        if command == "inspect"
+            && self.switches.contains("--parts")
+            && !self.values.contains_key("--word")
+        {
+            return Err("inspect: --parts requires --word".into());
+        }
         if command == "sweep" && self.values.contains_key("--one") {
             for f in ["--only", "--lanes", "--wrap"] {
                 if self.values.contains_key(f) {
@@ -2476,6 +2482,13 @@ mod tests {
         assert!(parse("--fold 3").unwrap().validate_for("sig23").is_err());
         assert!(parse("--fold 3").unwrap().validate_for("inspect").is_err());
         assert!(parse("--final").unwrap().validate_for("inspect").is_err());
+        assert!(parse("--parts").unwrap().validate_for("inspect").is_err());
+        assert!(
+            parse("--word bello --parts")
+                .unwrap()
+                .validate_for("inspect")
+                .is_ok()
+        );
         assert!(
             parse("--holdout --fold 3")
                 .unwrap()

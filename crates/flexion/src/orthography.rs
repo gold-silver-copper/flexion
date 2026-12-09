@@ -206,7 +206,15 @@ impl Orthography<'_> {
     /// length unsure, is `ō`, not `ŏ`), and not a stress mark or stress alias
     /// (Greek `ᾱ\u{300}` keeps its macron rather than folding to `ὰ`).
     fn composed(&self, word: &str) -> String {
-        let base = self.strip_precomposed_dropped(word);
+        self.compose(word, true)
+    }
+
+    fn compose(&self, word: &str, strip_dropped: bool) -> String {
+        let base = if strip_dropped {
+            self.strip_precomposed_dropped(word)
+        } else {
+            nfc(word)
+        };
         let joinable = |m: char| {
             unicode_normalization::char::is_combining_mark(m)
                 && !self.stress_marks.contains(m)
@@ -292,13 +300,13 @@ impl Orthography<'_> {
         };
         let word: &str = &folded;
         if word.contains(' ') {
-            let letters = word
+            let raw: String = word
                 .chars()
                 .filter(|&c| !self.dropped.contains(c))
                 .map(|c| self.lower_char(c))
                 .collect();
             return Written {
-                letters,
+                letters: nfc(&raw),
                 stress: None,
                 casing,
             };
@@ -317,16 +325,16 @@ impl Orthography<'_> {
             }
         }
         let mut letters = String::with_capacity(word.len());
-        let mut vowels: u8 = 0;
-        let mut stress = None;
+        let mut last_vowel_prefix: Option<usize> = None;
+        let mut stress_at: Option<(usize, u8)> = None;
         let mut prev = None;
         let mut skipped_mark = false;
         for (i, c) in word.char_indices() {
             let main = Some(i) == last;
             if let Some(kind) = self.stress_mark_kind(c, prev) {
                 // A mark stresses the vowel before it.
-                if main && let Some(v) = vowels.checked_sub(1) {
-                    stress = Some(Stress { vowel: v, kind });
+                if main && let Some(prefix) = last_vowel_prefix {
+                    stress_at = Some((prefix, kind));
                 }
                 skipped_mark = true;
                 continue;
@@ -343,17 +351,24 @@ impl Orthography<'_> {
             if !unicode_normalization::char::is_combining_mark(c) {
                 prev = Some(c);
             }
+            let prefix = letters.len();
             letters.push(c);
             if self.is_vowel(c) {
+                last_vowel_prefix = Some(prefix);
                 if let Some(kind) = kind {
-                    stress = Some(Stress {
-                        vowel: vowels,
-                        kind,
-                    });
+                    stress_at = Some((prefix, kind));
                 }
-                vowels = vowels.saturating_add(1);
             }
         }
+        let stress = stress_at.and_then(|(prefix, kind)| {
+            let before = letters.get(..prefix)?;
+            let count = if skipped_mark {
+                self.vowel_count(&nfc(before))
+            } else {
+                self.vowel_count(before)
+            };
+            u8::try_from(count).ok().map(|vowel| Stress { vowel, kind })
+        });
         if skipped_mark {
             letters = nfc(&letters);
         }
@@ -529,19 +544,19 @@ impl Recension<'_> {
                 }
                 out.push(base);
             }
-            out
+            nfc(&out)
         };
         let canonical = |s: &str| {
             self.orthography
-                .composed(&self.orthography.lowercase_str(s))
+                .compose(&self.orthography.lowercase_str(s), false)
         };
         let key = canonical(surface);
-        let akey = strip(&key);
+        let akey = strip(&self.orthography.strip_precomposed_dropped(&key));
         let mut out: Vec<String> = Vec::new();
         for &(_, expansion) in self
             .abbreviations
             .iter()
-            .filter(|e| strip(&canonical(e.0)) == akey)
+            .filter(|e| strip(&self.orthography.strip_precomposed_dropped(&canonical(e.0))) == akey)
         {
             if !out.iter().any(|o| o == expansion) {
                 out.push(expansion.to_string());
@@ -868,7 +883,42 @@ mod tests {
         let acute_yo = russian.read("все\u{301}\u{308}");
         assert_eq!(acute_yo.letters, "всё");
         assert_eq!(russian.key(&acute_yo.letters), russian.key("всё"));
+        assert_eq!(russian.read("все\u{301}\u{308} дома").letters, "всё дома");
         assert_eq!(russian.read("\u{0450}\u{308}").letters, "ё");
+        // Removing an earlier acute lets `и\u{306}` recompose to `й`, so the
+        // final stress index must match the composed vowels (`райо́н`).
+        let rayon = russian.read("раи\u{301}\u{306}о\u{301}н");
+        assert_eq!(rayon.letters, "район");
+        assert_eq!(rayon.stress, Some(Stress { vowel: 1, kind: 0 }));
+        assert_eq!(
+            russian.write(&rayon.letters, rayon.stress, rayon.casing),
+            "райо\u{301}н"
+        );
+        // Recension abbreviation matching recomposes after stripping marks while
+        // keeping dropped marks intact on non-abbreviation surface rewrites.
+        let ru_rec = Recension {
+            name: "ru",
+            orthography: russian,
+            abbreviations: &[("всё", "vsyo")],
+            from_surface: sound_law::Program::from_rules(&[]),
+            to_surface: sound_law::Program::from_rules(&[]),
+            overrides: &[],
+        };
+        assert_eq!(ru_rec.normalize("все\u{301}\u{308}"), vec!["vsyo"]);
+        let ocs_rec = Recension {
+            name: "ocs",
+            orthography: Orthography {
+                case: Some(&[]),
+                vowels: "аеиоуъыьѣѧѩѫѭ",
+                dropped: "\u{486}",
+                ..Orthography::default()
+            },
+            abbreviations: &[],
+            from_surface: sound_law::Program::from_rules(&[]),
+            to_surface: sound_law::Program::from_rules(&[]),
+            overrides: &[],
+        };
+        assert_eq!(ocs_rec.normalize("а\u{486}зъ"), vec!["а\u{486}зъ"]);
 
         // Latin: precomposed breves (`ă`, `ŏ`) are stripped while macrons (`ō`)
         // in `vowels` are preserved and ambiguous `ō\u{306}` keeps `ō`.

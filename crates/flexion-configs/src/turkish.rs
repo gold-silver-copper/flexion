@@ -502,9 +502,15 @@ impl Hooks for TurkishHooks {
         let (chunks, rem) = table.as_chunks::<VERB_TABLE>();
         let selected = match chunks {
             [only] => Some(only),
-            many => many
-                .iter()
-                .find(|chunk| chunk.get(209).is_some_and(|inf| inf == &entry.word)),
+            many => {
+                let mut matches = many
+                    .iter()
+                    .filter(|chunk| chunk.get(209).is_some_and(|inf| inf == &entry.word));
+                match (matches.next(), matches.next()) {
+                    (Some(only), None) => Some(only),
+                    _ => None,
+                }
+            }
         };
         if rem.is_empty()
             && let Some(chunk) = selected
@@ -618,12 +624,19 @@ mod tests {
         assert!(bilmek.forms.iter().any(|f| f.form == "bilirim"));
         assert!(!bilmek.forms.iter().any(|f| f.form == "-ebilirim"));
 
-        // Two complete tables where neither matches the lemma are rejected.
+        // Two complete tables where neither matches, or both match ambiguously,
+        // are rejected.
         let mut mismatched_tables = mk_table("-ebilirim", "-ebilmek");
         mismatched_tables.extend(mk_table("gelirim", "gelmek"));
         let mut mismatched = mk_entry("bilmek", mismatched_tables);
         TurkishHooks.repair("verb", &mut mismatched);
         assert!(mismatched.forms.is_empty());
+
+        let mut dup_tables = mk_table("bilirim", "bilmek");
+        dup_tables.extend(mk_table("bilerim", "bilmek"));
+        let mut ambiguous = mk_entry("bilmek", dup_tables);
+        TurkishHooks.repair("verb", &mut ambiguous);
+        assert!(ambiguous.forms.is_empty());
 
         // Non-multiple malformed table (VERB_TABLE + 1 rows) is rejected.
         let mut malformed = mk_table("atabilirim", "atmak");
