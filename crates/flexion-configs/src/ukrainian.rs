@@ -7,7 +7,7 @@
 
 use flexion_train::features;
 use flexion_train::kaikki::Entry;
-use flexion_train::spec::{Hooks, Language, Spelling, TagPolicy};
+use flexion_train::spec::{FormSource, Hooks, Language, Spelling, TagPolicy};
 
 pub fn language() -> Language {
     crate::with_proper_nouns(Language {
@@ -50,7 +50,7 @@ pub fn language() -> Language {
             }
             Tense "Tense of an adverbial participle." { Present "pres" ["present"], Past "past" ["past"] }
         },
-        parts: crate::tables(PARTS, GROUPS),
+        parts: crate::tables(FormSource::Tables, PARTS),
         spelling: Spelling {
             case: Some(&[]),
             vowels: "аеєиіїоуюя",
@@ -73,23 +73,22 @@ pub fn language() -> Language {
 }
 
 #[rustfmt::skip]
-const PARTS: &[crate::Part] = &[
-    ["noun", "Nouns.", "noun", "uk-ndecl", "noun Nominative Singular", "noun Genitive Singular", "Gender NounAnimacy"],
-    ["adjective", "Adjectives, and participles (which decline as adjectives).", "adj verb", "uk-adecl", "adjective Nominative Masculine Inanimate", "", ""],
-    ["verb", "Verbs, cited by the infinitive.", "verb", "uk-conj", "infinitive", "non_past First Singular", "Aspect"],
-];
-
-#[rustfmt::skip]
-const GROUPS: &[crate::GroupLine] = &[
-    ["noun", "noun", "A noun in a case and number.", "Case Number"],
-    ["adjective", "adjective", "An adjective agreeing in case, gender or plural, and animacy.", "Case Agreement Animacy"],
-    ["verb", "infinitive", "The infinitive.", "infinitive"],
-    ["verb", "non_past", "The non-past: present for imperfective verbs, future for perfective ones (`пошлю`).", "Person Number present !adverbial !active !passive"],
-    ["verb", "future", "The imperfective future (`матиму`).", "Person Number future"],
-    ["verb", "past", "The past tense.", "Agreement past !adverbial !active !passive"],
-    ["verb", "imperative", "The imperative.", "Person Number imperative"],
-    ["verb", "participle", "An adjectival participle's citation form; decline it with `adjective`.", "Participle !adverbial"],
-    ["verb", "gerund", "An adverbial participle.", "Tense adverbial"],
+const PARTS: &[crate::PartSpec] = &[
+    (["noun", "Nouns.", "noun", "uk-ndecl", "noun Nominative Singular", "noun Genitive Singular", "Gender NounAnimacy"], &[
+        ["noun", "A noun in a case and number.", "Case Number"],
+    ]),
+    (["adjective", "Adjectives, and participles (which decline as adjectives).", "adj verb", "uk-adecl", "adjective Nominative Masculine Inanimate", "", ""], &[
+        ["adjective", "An adjective agreeing in case, gender or plural, and animacy.", "Case Agreement Animacy"],
+    ]),
+    (["verb", "Verbs, cited by the infinitive.", "verb", "uk-conj", "infinitive", "non_past First Singular", "Aspect"], &[
+        ["infinitive", "The infinitive.", "infinitive"],
+        ["non_past", "The non-past: present for imperfective verbs, future for perfective ones (`пошлю`).", "Person Number present !adverbial !active !passive"],
+        ["future", "The imperfective future (`матиму`).", "Person Number future"],
+        ["past", "The past tense.", "Agreement past !adverbial !active !passive"],
+        ["imperative", "The imperative.", "Person Number imperative"],
+        ["participle", "An adjectival participle's citation form; decline it with `adjective`.", "Participle !adverbial"],
+        ["gerund", "An adverbial participle.", "Tense adverbial"],
+    ]),
 ];
 
 struct UkrainianHooks;

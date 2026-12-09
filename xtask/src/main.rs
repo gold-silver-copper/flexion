@@ -129,12 +129,11 @@ fn run() -> Result<(), String> {
     if matches!(command.as_str(), "try" | "sweep") && !switch("--final") {
         flexion_train::stage::keep_in(workspace().join("target").join("stage-cache"));
     }
-    let lanes = flag("--lanes").map_or(Ok(1), |n| {
-        n.parse::<usize>()
-            .ok()
-            .filter(|&n| n > 0)
-            .ok_or("bad --lanes")
-    })?;
+    let lanes = flag("--lanes")
+        .map_or(Ok(1), |n| {
+            n.parse::<std::num::NonZeroUsize>().map(usize::from)
+        })
+        .map_err(|_| "bad --lanes")?;
     let wrap = flag("--wrap");
     if command == "sweep" {
         let run = Sweep {
@@ -226,7 +225,6 @@ fn run() -> Result<(), String> {
                 diagnose: switch("--diagnose"),
                 pool: switch("--pool"),
                 main_only: switch("--without-editions"),
-                again: false,
             };
             try_language(&lang, flag("--pos").as_deref(), &options)
         }
@@ -259,9 +257,8 @@ fn run() -> Result<(), String> {
         "inspect" => inspect(
             &lang,
             flag("--pos").as_deref().unwrap_or("noun"),
-            flag("--word").as_deref(),
+            flag("--word").as_deref().map(|w| (w, switch("--parts"))),
             switch("--holdout").then_some(fold),
-            switch("--parts"),
         ),
         _ => Err(USAGE.into()),
     }
@@ -277,50 +274,52 @@ struct Flags {
     rest: Vec<String>,
 }
 
-/// Flags that take a value.
-const VALUED: &[&str] = &[
-    "--apart",
-    "--cells",
-    "--dev",
-    "--drop-cells",
-    "--dump",
-    "--errors",
-    "--fold",
-    "--hold-cells",
-    "--lanes",
-    "--letter-bits",
-    "--min-gain",
-    "--n",
-    "--one",
-    "--only",
-    "--out",
-    "--pos",
-    "--rule-bits",
-    "--save",
-    "--smoothing",
-    "--to",
-    "--train",
-    "--train-share",
-    "--word",
-    "--wrap",
-];
-
-/// Flags that don't.
-const SWITCHES: &[&str] = &[
-    "--combine",
-    "--diagnose",
-    "--editors",
-    "--final",
-    "--given",
-    "--holdout",
-    "--parts",
-    "--pool",
-    "--quick",
-    "--relearn",
-    "--ship-only",
-    "--wiktionary",
-    "--without-editions",
-];
+/// Single source of truth for every CLI flag: `(takes_value, allowed commands)`.
+#[rustfmt::skip]
+fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
+    Some(match flag {
+        // Valued flags.
+        "--apart"       => (true,  &["compare"]),
+        "--cells"       => (true,  &["audit"]),
+        "--dev"         => (true,  &["sig23"]),
+        "--drop-cells"  => (true,  &["try"]),
+        "--dump"        => (true,  &["bench"]),
+        "--errors"      => (true,  &["try"]),
+        "--fold"        => (true,  &["try", "audit", "inspect"]),
+        "--hold-cells"  => (true,  &["try"]),
+        "--lanes"       => (true,  &["build", "sweep"]),
+        "--letter-bits" => (true,  &["try"]),
+        "--min-gain"    => (true,  &["try"]),
+        "--n"           => (true,  &["audit"]),
+        "--one"         => (true,  &["sweep"]),
+        "--only"        => (true,  &["sweep"]),
+        "--out"         => (true,  &["sig23"]),
+        "--pos"         => (true,  &["try", "audit", "bench", "inspect"]),
+        "--rule-bits"   => (true,  &["try"]),
+        "--save"        => (true,  &["try"]),
+        "--smoothing"   => (true,  &["try"]),
+        "--to"          => (true,  &["extract"]),
+        "--train"       => (true,  &["sig23"]),
+        "--train-share" => (true,  &["try"]),
+        "--word"        => (true,  &["inspect"]),
+        "--wrap"        => (true,  &["build", "sweep"]),
+        // Switches.
+        "--combine"          => (false, &["sig23"]),
+        "--diagnose"         => (false, &["sweep", "sig23", "try"]),
+        "--editors"          => (false, &["extract"]),
+        "--final"            => (false, &["sweep", "try", "audit", "inspect"]),
+        "--given"            => (false, &["try"]),
+        "--holdout"          => (false, &["inspect"]),
+        "--parts"            => (false, &["inspect"]),
+        "--pool"             => (false, &["sweep", "try"]),
+        "--quick"            => (false, &["try"]),
+        "--relearn"          => (false, &["build"]),
+        "--ship-only"        => (false, &["build"]),
+        "--wiktionary"       => (false, &["sig23"]),
+        "--without-editions" => (false, &["try"]),
+        _ => return None,
+    })
+}
 
 impl Flags {
     fn parse(args: &[String]) -> Result<Flags, String> {
@@ -330,108 +329,54 @@ impl Flags {
             if a == "--" {
                 out.rest.extend(args.cloned());
                 break;
-            } else if !a.starts_with('-') {
+            }
+            if !a.starts_with('-') {
                 out.rest.push(a.clone());
-            } else if SWITCHES.contains(&a.as_str()) {
-                out.switches.insert(a.clone());
-            } else if let Some((flag, value)) = a.split_once('=')
-                && VALUED.contains(&flag)
-            {
-                if value.is_empty() {
-                    return Err(format!("{flag} needs a value"));
-                }
-                if out
-                    .values
-                    .insert(flag.to_string(), value.to_string())
-                    .is_some()
-                {
-                    return Err(format!("{flag} given twice"));
-                }
-            } else if VALUED.contains(&a.as_str()) {
-                let value = (args.next())
-                    .filter(|v| {
-                        !v.is_empty()
-                            && (*v == "-" || !v.starts_with('-') || v.parse::<f64>().is_ok())
-                    })
-                    .ok_or(format!("{a} needs a value"))?;
-                if out.values.insert(a.clone(), value.clone()).is_some() {
-                    return Err(format!("{a} given twice"));
-                }
-            } else {
+                continue;
+            }
+            let (flag, inline) = match a.split_once('=') {
+                Some((f, v)) if flag_spec(f).is_some_and(|(valued, _)| valued) => (f, Some(v)),
+                _ => (a.as_str(), None),
+            };
+            let Some((valued, _)) = flag_spec(flag) else {
                 return Err(format!("unknown flag {a}; {USAGE}"));
+            };
+            if !valued {
+                out.switches.insert(flag.to_string());
+                continue;
+            }
+            let value = match inline {
+                Some(v) if !v.is_empty() => v,
+                Some(_) => return Err(format!("{flag} needs a value")),
+                None => args
+                    .next()
+                    .map(String::as_str)
+                    .filter(|&v| {
+                        !v.is_empty()
+                            && (v == "-" || !v.starts_with('-') || v.parse::<f64>().is_ok())
+                    })
+                    .ok_or_else(|| format!("{flag} needs a value"))?,
+            };
+            if out
+                .values
+                .insert(flag.to_string(), value.to_string())
+                .is_some()
+            {
+                return Err(format!("{flag} given twice"));
             }
         }
         Ok(out)
     }
+
     fn validate_for(&self, command: &str) -> Result<(), String> {
-        let (allowed, extra_args): (&[&str], usize) = match command {
-            "extract" => (&["--to", "--editors"], 0),
-            "build" => (&["--relearn", "--ship-only", "--lanes", "--wrap"], 0),
-            "readme" => (&[], 0),
-            "nonce" => (&[], 1),
-            "compare" => (&["--apart"], 1),
-            "sweep" => (
-                &[
-                    "--final",
-                    "--diagnose",
-                    "--pool",
-                    "--one",
-                    "--only",
-                    "--lanes",
-                    "--wrap",
-                ],
-                0,
-            ),
-            "sig23" => (
-                &[
-                    "--train",
-                    "--dev",
-                    "--out",
-                    "--wiktionary",
-                    "--combine",
-                    "--diagnose",
-                ],
-                0,
-            ),
-            "try" => (
-                &[
-                    "--pos",
-                    "--errors",
-                    "--quick",
-                    "--fold",
-                    "--final",
-                    "--given",
-                    "--save",
-                    "--hold-cells",
-                    "--train-share",
-                    "--drop-cells",
-                    "--pool",
-                    "--diagnose",
-                    "--without-editions",
-                    "--min-gain",
-                    "--rule-bits",
-                    "--letter-bits",
-                    "--smoothing",
-                ],
-                0,
-            ),
-            "audit" => (&["--pos", "--cells", "--n", "--fold", "--final"], 0),
-            "bench" => (&["--pos", "--dump"], 0),
-            "inspect" => (
-                &[
-                    "--pos",
-                    "--word",
-                    "--holdout",
-                    "--parts",
-                    "--fold",
-                    "--final",
-                ],
-                0,
-            ),
+        let extra_args = match command {
+            "compare" | "nonce" => 1,
+            "extract" | "build" | "readme" | "sweep" | "sig23" | "try" | "audit" | "bench"
+            | "inspect" => 0,
             _ => return Err(USAGE.into()),
         };
         for f in self.values.keys().chain(&self.switches) {
-            if !allowed.contains(&f.as_str()) {
+            if !flag_spec(f).is_some_and(|(_, cmds)| cmds.contains(&command)) {
                 return Err(format!("{f} is not valid for `{command}`"));
             }
         }
@@ -575,7 +520,7 @@ fn editors_file(lang: &Language) -> PathBuf {
 }
 
 /// What `try` does besides learning on nine tenths and scoring the tenth.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 struct TryOptions {
     settings: choose::Settings,
     errors: usize,
@@ -599,10 +544,25 @@ struct TryOptions {
     pool: bool,
     /// Learn from the main dump's words only, not other editions'.
     main_only: bool,
-    /// Another tenth of a pooled run (see [`try_language`]): what doesn't
-    /// depend on the tenth (a small part's words left out in turn) isn't
-    /// measured again.
-    again: bool,
+}
+
+impl Default for TryOptions {
+    fn default() -> Self {
+        TryOptions {
+            settings: choose::Settings::default(),
+            errors: 0,
+            quick: false,
+            fold: eval::DEVELOP,
+            given: false,
+            save: None,
+            hold: None,
+            share: 100,
+            thin: 0,
+            diagnose: false,
+            pool: false,
+            main_only: false,
+        }
+    }
 }
 
 /// A part of speech with fewer words is scored on several development
@@ -729,7 +689,7 @@ fn try_language(lang: &Language, only: Option<&str>, o: &TryOptions) -> Result<(
     let data = load(lang)?;
     let mut saved = outcomes::Saved::default();
     let mut marks = Marks::new();
-    try_tenth(lang, &data, only, o, &mut saved, &mut marks)?;
+    try_tenth(lang, &data, only, o, true, &mut saved, &mut marks)?;
     // A small part of speech, on more tenths: their outcomes saved together
     // (compare pools them).
     if o.pool {
@@ -742,10 +702,17 @@ fn try_language(lang: &Language, only: Option<&str>, o: &TryOptions) -> Result<(
                 let tenth = TryOptions {
                     fold,
                     save: None,
-                    again: true,
                     ..o.clone()
                 };
-                try_tenth(lang, &data, Some(part.name), &tenth, &mut saved, &mut marks)?;
+                try_tenth(
+                    lang,
+                    &data,
+                    Some(part.name),
+                    &tenth,
+                    false,
+                    &mut saved,
+                    &mut marks,
+                )?;
             }
         }
     }
@@ -773,6 +740,7 @@ fn try_tenth(
     data: &[PosData],
     only: Option<&str>,
     o: &TryOptions,
+    first_pass: bool,
     saved: &mut outcomes::Saved,
     models: &mut Marks,
 ) -> Result<(), String> {
@@ -1305,7 +1273,7 @@ fn try_tenth(
             );
             saved.add(part.name, "held-cells", &saving, &out);
         }
-        if !o.again && flexion_train::pipeline::small(part, test.len()) {
+        if first_pass && flexion_train::pipeline::small(part, test.len()) {
             // A small part of speech is judged on its own words, learned from
             // every word, with a new word's score beside: each left out in turn.
             let kept = |l: &Lexeme| !o.main_only || l.source == 0;
@@ -1625,7 +1593,6 @@ fn sweep_one(run: &Sweep, lang: &Language) -> Result<(), String> {
         quick: true,
         fold: if run.last { eval::TEST } else { eval::DEVELOP },
         save: Some(run.dir.join(format!("{}.tsv", lang.name))),
-        share: 100,
         diagnose: run.diagnose,
         pool: run.pool,
         ..TryOptions::default()
@@ -2047,9 +2014,8 @@ fn cell_names(
 fn inspect(
     lang: &Language,
     pos: &str,
-    word: Option<&str>,
+    word: Option<(&str, bool)>,
     holdout: Option<u64>,
-    given: bool,
 ) -> Result<(), String> {
     let data = load(lang)?;
     let script = script::Script::new(&lang.spelling);
@@ -2075,7 +2041,7 @@ fn inspect(
         settings,
     )?;
     let g = &learned.grammar;
-    if let Some(words) = word {
+    if let Some((words, given)) = word {
         for word in words.split(',') {
             println!("{word}");
             let key = script
@@ -2608,6 +2574,18 @@ mod tests {
                 .validate_for("try")
                 .is_ok()
         );
+        // Switch with `=value` is rejected; repeated switches succeed.
+        assert!(parse("--final=1").is_err());
+        assert!(
+            parse("--quick --quick")
+                .unwrap()
+                .validate_for("try")
+                .is_ok()
+        );
+        // Default TryOptions keeps 100% of training words on the development tenth.
+        let defaults = super::TryOptions::default();
+        assert_eq!(defaults.share, 100);
+        assert_eq!(defaults.fold, super::eval::DEVELOP);
     }
 
     #[test]

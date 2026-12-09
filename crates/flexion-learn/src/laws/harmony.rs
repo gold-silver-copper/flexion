@@ -976,15 +976,39 @@ pub(super) fn learn<'s>(
     // up to two preceding chars, and normalized trailing suffix) and this
     // paradigm's own words obey it.
     let copy = |class: &Class| class.map.iter().all(|(t, v)| t.is_none_or(|t| t == *v));
-    let normalize_char =
-        |p: usize, c: usize, pos: usize, ch: char, chosen: &BTreeMap<Spot, (usize, u32)>| {
+    type SlotKey<'h> = (usize, &'h str, bool, Vec<char>, Vec<char>);
+    fn slot_key<'h>(
+        p: usize,
+        c: usize,
+        head: &'h str,
+        end: &[char],
+        at: usize,
+        chosen: &BTreeMap<Spot, (usize, u32)>,
+    ) -> SlotKey<'h> {
+        let norm = |pos: usize, ch: char| {
             chosen
                 .get(&(p, c, pos))
                 .and_then(|&(k, _)| u32::try_from(k).ok())
                 .and_then(|k| char::from_u32(0xE000 + k))
                 .unwrap_or(ch)
         };
-    type SlotKey<'h> = (usize, &'h str, bool, Vec<char>, Vec<char>);
+        let left_start = at.saturating_sub(2);
+        let left_ctx = end
+            .get(left_start..at)
+            .unwrap_or_default()
+            .iter()
+            .enumerate()
+            .map(|(off, &ch)| norm(left_start + off, ch))
+            .collect();
+        let tail_ctx = end
+            .get(at + 1..)
+            .unwrap_or_default()
+            .iter()
+            .enumerate()
+            .map(|(off, &ch)| norm(at + 1 + off, ch))
+            .collect();
+        (c, head, at == 0, left_ctx, tail_ctx)
+    }
     let mut cell_slots: BTreeMap<SlotKey<'_>, BTreeSet<usize>> = BTreeMap::new();
     for (&(p, c, at), &(k, _)) in &chosen {
         if classes.get(k).is_some_and(copy) {
@@ -993,23 +1017,8 @@ pub(super) fn learn<'s>(
         let Some(Some((head, end))) = usual.get(p).and_then(|u| u.get(c)) else {
             continue;
         };
-        let left_start = at.saturating_sub(2);
-        let left_ctx: Vec<char> = end
-            .get(left_start..at)
-            .unwrap_or_default()
-            .iter()
-            .enumerate()
-            .map(|(off, &ch)| normalize_char(p, c, left_start + off, ch, &chosen))
-            .collect();
-        let tail_ctx: Vec<char> = end
-            .get(at + 1..)
-            .unwrap_or_default()
-            .iter()
-            .enumerate()
-            .map(|(off, &ch)| normalize_char(p, c, at + 1 + off, ch, &chosen))
-            .collect();
         cell_slots
-            .entry((c, head.as_str(), at == 0, left_ctx, tail_ctx))
+            .entry(slot_key(p, c, head.as_str(), end, at, &chosen))
             .or_default()
             .insert(k);
     }
@@ -1033,22 +1042,7 @@ pub(super) fn learn<'s>(
                 if chosen.contains_key(&(p, c, at)) || given(p, end, at) {
                     continue;
                 }
-                let left_start = at.saturating_sub(2);
-                let left_ctx: Vec<char> = end
-                    .get(left_start..at)
-                    .unwrap_or_default()
-                    .iter()
-                    .enumerate()
-                    .map(|(off, &ch)| normalize_char(p, c, left_start + off, ch, &chosen))
-                    .collect();
-                let tail_ctx: Vec<char> = end
-                    .get(at + 1..)
-                    .unwrap_or_default()
-                    .iter()
-                    .enumerate()
-                    .map(|(off, &ch)| normalize_char(p, c, at + 1 + off, ch, &chosen))
-                    .collect();
-                let Some(ks) = cell_slots.get(&(c, head.as_str(), at == 0, left_ctx, tail_ctx))
+                let Some(ks) = cell_slots.get(&slot_key(p, c, head.as_str(), end, at, &chosen))
                 else {
                     continue;
                 };

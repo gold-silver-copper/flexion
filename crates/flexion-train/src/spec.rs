@@ -158,7 +158,7 @@ impl PartOfSpeech {
 
 /// A group of cells that is one generated function: the product of its
 /// features' values.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Group {
     /// Function name in the generated crate.
     pub name: &'static str,
@@ -173,34 +173,6 @@ pub struct Group {
     /// The group's forms are on the entry's head line rather than in its
     /// inflection table (Latin comparatives).
     pub from_head: bool,
-}
-
-impl Group {
-    /// A group of the forms with every tag of `all` and none of `none`, its
-    /// cells by `features`.
-    pub fn new(
-        name: &'static str,
-        doc: &'static str,
-        features: &[&'static str],
-        all: &[&'static str],
-        none: &[&'static str],
-    ) -> Group {
-        Group {
-            name,
-            doc,
-            features: features.to_vec(),
-            all: all.to_vec(),
-            any: vec![],
-            none: none.to_vec(),
-            from_head: false,
-        }
-    }
-
-    /// Mark the group as read from the head line (see [`Group::from_head`]).
-    pub fn from_head(mut self) -> Self {
-        self.from_head = true;
-        self
-    }
 }
 
 pub use flexion_learn::script::Spelling;
@@ -275,21 +247,50 @@ impl Language {
 
     /// Check internal consistency: every name refers to something that exists.
     pub fn validate(&self) -> Result<(), String> {
+        let mut seen_parts = std::collections::HashSet::new();
         for p in &self.parts {
+            if !seen_parts.insert(p.name) {
+                return Err(format!("{}: duplicate part of speech", p.name));
+            }
             let unknown =
                 |fs: &[&'static str]| fs.iter().find(|f| self.feature(f).is_none()).copied();
+            let mut seen_groups = std::collections::HashSet::new();
             for g in &p.groups {
+                if !seen_groups.insert(g.name) {
+                    return Err(format!("{}: duplicate group {}", p.name, g.name));
+                }
                 if let Some(f) = unknown(&g.features) {
                     return Err(format!(
                         "{}: group {} uses unknown feature {f}",
                         p.name, g.name
                     ));
                 }
+                for tag in g.all.iter().chain(&g.any).chain(&g.none) {
+                    if tag.is_empty() || tag.starts_with(['!', '?', '@']) {
+                        return Err(format!(
+                            "{}: group {} has malformed tag {tag:?}",
+                            p.name, g.name
+                        ));
+                    }
+                }
             }
             if let Some(f) = unknown(&p.inherent) {
                 return Err(format!("{}: unknown inherent feature {f}", p.name));
             }
             let resolved = crate::cells::ResolvedCells::new(self, p)?;
+            for &(src_part, src_group) in &p.lemmas_from {
+                let found = self
+                    .parts
+                    .iter()
+                    .find(|q| q.name == src_part)
+                    .is_some_and(|q| q.groups.iter().any(|g| g.name == src_group));
+                if !found {
+                    return Err(format!(
+                        "{}: lemmas_from unknown ({src_part}, {src_group})",
+                        p.name
+                    ));
+                }
+            }
             if let Some(h) = p.learns_from {
                 let host = self
                     .parts

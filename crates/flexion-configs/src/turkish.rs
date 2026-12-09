@@ -13,7 +13,7 @@
 
 use flexion_train::features;
 use flexion_train::kaikki::{Entry, Form};
-use flexion_train::spec::{FormSource, Group, Hooks, Language, PartOfSpeech, Spelling, TagPolicy};
+use flexion_train::spec::{FormSource, Hooks, Language, PartOfSpeech, Spelling, TagPolicy};
 
 pub fn language() -> Language {
     small(names(crate::with_proper_nouns(Language {
@@ -119,14 +119,14 @@ pub fn language() -> Language {
             }
         },
         parts: vec![
-            part("noun", "Nouns.", "noun", "possessive"),
-            part(
-                "adjective",
-                "Adjectives that decline as nouns.",
-                "adj",
-                "adjective_possessive",
-            ),
-            verb(),
+            crate::part(FormSource::Tables, NOUN),
+            PartOfSpeech {
+                // Adjectives decline as nouns do (Göksel & Kerslake § 8.1):
+                // their few tables learn from the nouns' too.
+                learns_from: Some("noun"),
+                ..crate::part(FormSource::Tables, ADJECTIVE)
+            },
+            crate::part(FormSource::Tables, VERB),
         ],
         spelling: Spelling {
             case: Some(&[('İ', 'i'), ('I', 'ı')]),
@@ -168,8 +168,7 @@ fn names(mut lang: Language) -> Language {
 }
 
 /// The pronouns and numerals, declined in a noun's plain cells (`ben`,
-/// `bana`; `iki`, `ikiye`). Adjectives decline as nouns do (Göksel &
-/// Kerslake § 8.1): their few tables learn from the nouns' too.
+/// `bana`; `iki`, `ikiye`).
 fn small(lang: Language) -> Language {
     let lang = crate::with_small(
         lang,
@@ -179,152 +178,56 @@ fn small(lang: Language) -> Language {
         &["pron"],
         &["tr-decl*", "tr-infl-noun*"],
     );
-    let mut lang = crate::with_small(
+    crate::with_small(
         lang,
         "pronoun",
         "numeral",
         "Numerals (`iki`, `bin`).",
         &["num"],
         &["tr-infl-noun*"],
-    );
-    for p in &mut lang.parts {
-        if p.name == "adjective" {
-            p.learns_from = Some("noun");
-        }
-    }
-    lang
+    )
 }
 
-/// A part of speech read from the noun tables: the plain cases, then the
-/// possessed ones (group `possessive`; a crate's groups are its functions,
-/// so each part of speech names its own).
-fn part(
-    name: &'static str,
-    doc: &'static str,
-    wiktionary: &'static str,
-    possessive: &'static str,
-) -> PartOfSpeech {
-    PartOfSpeech {
-        name,
-        doc,
-        wiktionary: vec![wiktionary],
-        templates: vec!["tr-infl-noun*"],
-        forms: FormSource::Tables,
-        groups: vec![
-            Group {
-                name,
-                doc: "A word in a case and number.",
-                features: vec!["Case", "Number"],
-                all: vec![],
-                any: vec![],
-                // The table's predicative rows (`evim`, `I am a house`) have
-                // a person and no case.
-                none: vec![
-                    "possessive",
-                    "first-person",
-                    "second-person",
-                    "third-person",
-                ],
-                from_head: false,
-            },
-            Group {
-                name: possessive,
-                doc: "A possessed word in a case: one thing or many, and whose.",
-                features: vec!["Case", "Possessed", "Possessor"],
-                all: vec!["possessive"],
-                any: vec![],
-                none: vec![],
-                from_head: false,
-            },
-        ],
-        lemma: Some((name, vec!["Nominative", "Singular"])),
-        // A dictionary's principal part: the accusative (`kitabı`, its
-        // stem's last consonant and vowel).
-        citation: vec![(name, vec!["Accusative", "Singular"])],
-        inherent: vec![],
-        capitalized: false,
-        lemmas_from: vec![],
-        max_words: None,
-        learns_from: None,
-    }
-}
+// The table's predicative rows (`evim`, `I am a house`) have a person and no
+// case; the dictionary's principal part is the accusative (`kitabı`).
+#[rustfmt::skip]
+const NOUN: crate::PartSpec = (
+    ["noun", "Nouns.", "noun", "tr-infl-noun*", "noun Nominative Singular", "noun Accusative Singular", ""],
+    &[
+        ["noun", "A word in a case and number.", "Case Number !possessive !first-person !second-person !third-person"],
+        ["possessive", "A possessed word in a case: one thing or many, and whose.", "Case Possessed Possessor possessive"],
+    ],
+);
 
-/// A group of verb cells: `name`, its features, the tag every form of it
-/// has (see [`verb_cell`]).
-fn verb_group(name: &'static str, doc: &'static str, features: &[&'static str]) -> Group {
-    Group {
-        name,
-        doc,
-        features: features.to_vec(),
-        all: vec![name],
-        any: vec![],
-        none: vec![],
-        from_head: false,
-    }
-}
+#[rustfmt::skip]
+const ADJECTIVE: crate::PartSpec = (
+    ["adjective", "Adjectives that decline as nouns.", "adj", "tr-infl-noun*", "adjective Nominative Singular", "adjective Accusative Singular", ""],
+    &[
+        ["adjective", "A word in a case and number.", "Case Number !possessive !first-person !second-person !third-person"],
+        ["adjective_possessive", "A possessed word in a case: one thing or many, and whose.", "Case Possessed Possessor possessive"],
+    ],
+);
 
 /// Verbs, from the `tr-conj` tables read by place (see [`verb_cell`]). The
 /// lemma is the infinitive (`gelmek`); the dictionary's principal part,
 /// the aorist (`gelir`), whose vowel is the word's own.
-fn verb() -> PartOfSpeech {
-    let blocks = ["Polarity", "Ability"];
-    let with = |more: &[&'static str]| -> Vec<&'static str> {
-        blocks.iter().chain(more).copied().collect()
-    };
-    PartOfSpeech {
-        name: "verb",
-        doc: "Verbs. The lemma is the infinitive (`gelmek`).",
-        wiktionary: vec!["verb"],
-        templates: vec!["tr-conj"],
-        forms: FormSource::Tables,
-        groups: vec![
-            verb_group(
-                "finite",
-                "A finite verb: a tense, its copula, the subject.",
-                &with(&["Tense", "Copula", "Subject"]),
-            ),
-            verb_group(
-                "past",
-                "The past (`-DI`), with its copula.",
-                &with(&["PastCopula", "Subject"]),
-            ),
-            verb_group(
-                "conditional",
-                "The conditional (`-sA`), with its copula.",
-                &with(&["MoodCopula", "Subject"]),
-            ),
-            verb_group(
-                "optative",
-                "The optative (`-(y)A`), with its copula.",
-                &with(&["MoodCopula", "Subject"]),
-            ),
-            verb_group("imperative", "An imperative.", &with(&["Addressee"])),
-            verb_group("infinitive", "The infinitive (`-mAk`).", &with(&[])),
-            verb_group("verbal_noun", "The verbal noun (`-mA`).", &with(&[])),
-            verb_group(
-                "participle",
-                "A subject participle.",
-                &with(&["Participle"]),
-            ),
-            verb_group(
-                "relative",
-                "An object participle, with its subject's possessive.",
-                &with(&["Relative", "Subject"]),
-            ),
-            verb_group("converb", "A converb.", &with(&["Converb"])),
-        ],
-        lemma: Some(("infinitive", vec!["Positive", "Plain"])),
-        citation: vec![(
-            "finite",
-            vec!["Positive", "Plain", "Aorist", "None", "ThirdSingular"],
-        )],
-        inherent: vec![],
-        capitalized: false,
-        lemmas_from: vec![],
-        max_words: None,
-        learns_from: None,
-    }
-}
+#[rustfmt::skip]
+const VERB: crate::PartSpec = (
+    ["verb", "Verbs. The lemma is the infinitive (`gelmek`).", "verb", "tr-conj",
+     "infinitive Positive Plain", "finite Positive Plain Aorist None ThirdSingular", ""],
+    &[
+        ["finite", "A finite verb: a tense, its copula, the subject.", "Polarity Ability Tense Copula Subject finite"],
+        ["past", "The past (`-DI`), with its copula.", "Polarity Ability PastCopula Subject past"],
+        ["conditional", "The conditional (`-sA`), with its copula.", "Polarity Ability MoodCopula Subject conditional"],
+        ["optative", "The optative (`-(y)A`), with its copula.", "Polarity Ability MoodCopula Subject optative"],
+        ["imperative", "An imperative.", "Polarity Ability Addressee imperative"],
+        ["infinitive", "The infinitive (`-mAk`).", "Polarity Ability infinitive"],
+        ["verbal_noun", "The verbal noun (`-mA`).", "Polarity Ability verbal_noun"],
+        ["participle", "A subject participle.", "Polarity Ability Participle participle"],
+        ["relative", "An object participle, with its subject's possessive.", "Polarity Ability Relative Subject relative"],
+        ["converb", "A converb.", "Polarity Ability Converb converb"],
+    ],
+);
 
 /// The forms of a `tr-conj` table, in order.
 const VERB_TABLE: usize = 940;

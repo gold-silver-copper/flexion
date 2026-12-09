@@ -19,35 +19,27 @@ pub mod spanish;
 pub mod turkish;
 pub mod ukrainian;
 
-use flexion_train::spec::{Group, Language, PartOfSpeech};
+use flexion_train::spec::{FormSource, Group, Language, PartOfSpeech};
 
 /// Adverbs in their degrees of comparison, from the head line (Latin
 /// `bene`, `melius`, `optimē`): the language's `Degree` feature, the
 /// positive the headword.
 pub fn adverb() -> PartOfSpeech {
-    PartOfSpeech {
-        name: "adverb",
-        doc: "Adverbs that compare (`melius`, `lepiej`).",
-        wiktionary: vec!["adv"],
-        templates: vec![],
-        forms: flexion_train::spec::FormSource::All,
-        groups: vec![flexion_train::spec::Group {
-            name: "adverb",
-            doc: "An adverb in a degree.",
-            features: vec!["Degree"],
-            all: vec![],
-            any: vec![],
-            none: vec![],
-            from_head: false,
-        }],
-        lemma: Some(("adverb", vec!["Positive"])),
-        citation: vec![("adverb", vec!["Comparative"])],
-        inherent: vec![],
-        capitalized: false,
-        lemmas_from: vec![],
-        max_words: None,
-        learns_from: None,
-    }
+    part(
+        FormSource::All,
+        (
+            [
+                "adverb",
+                "Adverbs that compare (`melius`, `lepiej`).",
+                "adv",
+                "",
+                "adverb Positive",
+                "adverb Comparative",
+                "",
+            ],
+            &[["adverb", "An adverb in a degree.", "Degree"]],
+        ),
+    )
 }
 
 /// `lang` with a small part `name` (pronouns, numerals) read from the
@@ -150,55 +142,80 @@ pub fn like(
     }
 }
 
-/// A part of speech read from inflection tables: `(name, doc, Kaikki's
-/// parts of speech, templates, lemma, citation, inherent features)`, lists
-/// space-separated, a cell `group Value…` (empty: none).
-pub(crate) type Part = [&'static str; 7];
+/// A part's group: `[name, doc, spec]`. The spec is space-separated:
+/// capitalized feature names, required tags, `!tag` (absent), `?tag`
+/// (at least one present), and `@head` (read from the head line).
+pub(crate) type GroupSpec = [&'static str; 3];
 
-/// A part's group: `(part, name, doc, spec)`, the spec its features
-/// (capitalized), the tags its forms carry, and `!` those they lack.
-pub(crate) type GroupLine = [&'static str; 4];
+/// A part of speech and its groups:
+/// `([name, doc, wiktionary, templates, lemma, citation, inherent], groups)`.
+/// Lists are space-separated; a cell is `group Value…` (empty: none), and
+/// multiple citation cells are separated by `;`.
+pub(crate) type PartSpec = ([&'static str; 7], &'static [GroupSpec]);
 
-/// The parts of speech `parts` and `groups` describe.
-pub(crate) fn tables(parts: &[Part], groups: &[GroupLine]) -> Vec<PartOfSpeech> {
+/// One part of speech described by `spec`, reading forms from `forms`.
+pub(crate) fn part(
+    forms: FormSource,
+    (head, groups): ([&'static str; 7], &[GroupSpec]),
+) -> PartOfSpeech {
+    let [name, doc, wiktionary, templates, lemma, citation, inherent] = head;
     let cell = |c: &'static str| {
         let mut words = c.split_whitespace();
         Some((words.next()?, words.collect()))
     };
-    let group = |&[_, name, doc, spec]: &GroupLine| {
-        let words = spec.split_whitespace();
-        let (features, tags): (Vec<_>, _) = words.partition(|w| w.starts_with(char::is_uppercase));
-        let (none, all): (Vec<&str>, _) = tags.into_iter().partition(|t| t.starts_with('!'));
-        let none = none
-            .into_iter()
-            .map(|t| t.trim_start_matches('!'))
-            .collect();
+    let group = |&[name, doc, spec]: &GroupSpec| {
+        let (mut features, mut all, mut any, mut none) = (vec![], vec![], vec![], vec![]);
+        let mut from_head = false;
+        for tok in spec.split_whitespace() {
+            if tok == "@head" {
+                from_head = true;
+            } else if let Some(t) = tok.strip_prefix('!') {
+                none.push(t);
+            } else if let Some(t) = tok.strip_prefix('?') {
+                any.push(t);
+            } else if tok.starts_with(char::is_uppercase) {
+                features.push(tok);
+            } else {
+                all.push(tok);
+            }
+        }
         Group {
             name,
             doc,
             features,
             all,
-            any: vec![],
+            any,
             none,
-            from_head: false,
+            from_head,
         }
     };
-    (parts.iter())
-        .map(
-            |&[name, doc, wiktionary, templates, lemma, citation, inherent]| PartOfSpeech {
-                name,
-                doc,
-                wiktionary: wiktionary.split_whitespace().collect(),
-                templates: templates.split_whitespace().collect(),
-                forms: flexion_train::spec::FormSource::Tables,
-                groups: groups.iter().filter(|g| g[0] == name).map(group).collect(),
-                lemma: cell(lemma),
-                citation: cell(citation).into_iter().collect(),
-                inherent: inherent.split_whitespace().collect(),
-                ..PartOfSpeech::default()
-            },
-        )
-        .collect()
+    let citation = if citation.trim().is_empty() {
+        vec![]
+    } else {
+        // Preserve empty segments as ("", []) so `Language::validate` rejects
+        // malformed `;`-lists instead of silently dropping them.
+        citation
+            .split(';')
+            .map(|c| cell(c).unwrap_or(("", vec![])))
+            .collect()
+    };
+    PartOfSpeech {
+        name,
+        doc,
+        wiktionary: wiktionary.split_whitespace().collect(),
+        templates: templates.split_whitespace().collect(),
+        forms,
+        groups: groups.iter().map(group).collect(),
+        lemma: cell(lemma),
+        citation,
+        inherent: inherent.split_whitespace().collect(),
+        ..PartOfSpeech::default()
+    }
+}
+
+/// The parts of speech `parts` describes, all reading forms from `forms`.
+pub(crate) fn tables(forms: FormSource, parts: &[PartSpec]) -> Vec<PartOfSpeech> {
+    parts.iter().map(|&p| part(forms, p)).collect()
 }
 
 /// Tags of forms outside the standard language, dropped.
@@ -248,5 +265,97 @@ pub fn by_name(name: &str) -> Option<Language> {
         "czech" => Some(czech::language()),
         "bulgarian" => Some(bulgarian::language()),
         _ => all().into_iter().find(|l| l.name == name),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn part_parses_any_head_and_multiple_citations() {
+        let p = part(
+            FormSource::Tables,
+            (
+                [
+                    "noun",
+                    "Nouns.",
+                    "noun",
+                    "t*",
+                    "noun Nom",
+                    "noun Gen; noun Acc",
+                    "Gender",
+                ],
+                &[
+                    ["noun", "Plain.", "Case req ?a ?b !no"],
+                    ["comp", "Head.", "comparative @head"],
+                ],
+            ),
+        );
+        assert_eq!(p.forms, FormSource::Tables);
+        assert_eq!(p.lemma, Some(("noun", vec!["Nom"])));
+        assert_eq!(
+            p.citation,
+            vec![("noun", vec!["Gen"]), ("noun", vec!["Acc"])]
+        );
+        assert_eq!(p.groups[0].features, vec!["Case"]);
+        assert_eq!(p.groups[0].all, vec!["req"]);
+        assert_eq!(p.groups[0].any, vec!["a", "b"]);
+        assert_eq!(p.groups[0].none, vec!["no"]);
+        assert!(!p.groups[0].from_head);
+        assert!(p.groups[1].from_head);
+        assert_eq!(p.groups[1].all, vec!["comparative"]);
+    }
+
+    #[test]
+    fn validate_rejects_malformed_specs_duplicates_and_bad_lemmas_from() {
+        let base = english::language();
+        assert!(base.validate().is_ok());
+
+        // Malformed tokens (`!`, `?`, `!!tag`, `@typo`) are caught by validate().
+        for bad_spec in ["Number !", "Number ?", "Number !!foo", "Number @typo"] {
+            let mut lang = english::language();
+            lang.parts = vec![part(
+                FormSource::All,
+                (
+                    ["noun", "", "noun", "", "noun Singular", "", ""],
+                    &[["noun", "", bad_spec]],
+                ),
+            )];
+            assert!(lang.validate().is_err(), "expected error for {bad_spec:?}");
+        }
+
+        // Empty `;` citation segment is not silently dropped.
+        for bad_cit in [
+            "noun Plural; ",
+            "; noun Plural",
+            "noun Plural;; noun Singular",
+        ] {
+            let mut lang = english::language();
+            lang.parts = vec![part(
+                FormSource::All,
+                (
+                    ["noun", "", "noun", "", "noun Singular", bad_cit, ""],
+                    &[["noun", "", "Number"]],
+                ),
+            )];
+            assert!(lang.validate().is_err(), "expected error for {bad_cit:?}");
+        }
+
+        // Duplicate part names and duplicate group names are rejected.
+        let mut dup_part = english::language();
+        let p0 = dup_part.parts[0].clone();
+        dup_part.parts.push(p0);
+        assert!(dup_part.validate().is_err());
+
+        let mut dup_group = english::language();
+        let g0 = dup_group.parts[0].groups[0].clone();
+        dup_group.parts[0].groups.push(g0);
+        assert!(dup_group.validate().is_err());
+
+        // Unresolved `lemmas_from` references are rejected.
+        let mut bad_ref = english::language();
+        bad_ref.parts[0].lemmas_from = vec![("verb", "missing_group")];
+        assert!(bad_ref.validate().is_err());
     }
 }

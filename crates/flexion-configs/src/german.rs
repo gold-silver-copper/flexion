@@ -13,7 +13,7 @@
 use flexion_train::features;
 use flexion_train::kaikki::{Entry, Form};
 use flexion_train::spec::{
-    Edition, FormSource, Group, Hooks, Language, Merge, PartOfSpeech, Spelling, TagPolicy,
+    Edition, FormSource, Hooks, Language, Merge, PartOfSpeech, Spelling, TagPolicy,
 };
 
 pub fn language() -> Language {
@@ -77,151 +77,12 @@ pub fn language() -> Language {
         },
         parts: vec![
             PartOfSpeech {
-                name: "noun",
-                doc: "Nouns (always capitalized), and nouns that decline like adjectives (`Angestellte`).",
-                wiktionary: vec!["noun"],
-                templates: vec!["de-ndecl"],
-                forms: FormSource::Tables,
-                groups: vec![Group::new(
-                    "noun",
-                    "A noun in a case and number.",
-                    &["Case", "Number"],
-                    &[],
-                    &["weak", "mixed"],
-                )],
-                lemma: Some(("noun", vec!["Nominative", "Singular"])),
-                citation: vec![
-                    ("noun", vec!["Genitive", "Singular"]),
-                    ("noun", vec!["Nominative", "Plural"]),
-                ],
-                inherent: vec!["Gender"],
                 capitalized: true,
-                ..PartOfSpeech::default()
+                ..crate::part(FormSource::Tables, NOUN)
             },
-            PartOfSpeech {
-                name: "adjective",
-                doc: "Adjectives, and participles used as adjectives.",
-                wiktionary: vec!["adj", "verb"],
-                templates: vec!["de-adecl"],
-                forms: FormSource::Tables,
-                groups: vec![
-                    Group::new(
-                        "adjective",
-                        "An adjective before a noun: its declension (which article, if any, comes before it), case and agreement.",
-                        &["Declension", "Case", "Agreement"],
-                        &[],
-                        &["comparative", "superlative", "predicative"],
-                    ),
-                    Group::new(
-                        "comparative",
-                        "The comparative before a noun (`ein schönerer Tag`).",
-                        &["Declension", "Case", "Agreement"],
-                        &["comparative"],
-                        &["predicative"],
-                    ),
-                    Group::new(
-                        "superlative",
-                        "The superlative before a noun (`der schönste Tag`).",
-                        &["Declension", "Case", "Agreement"],
-                        &["superlative"],
-                        &["predicative"],
-                    ),
-                    Group::new(
-                        "predicative",
-                        "The form after a verb (`er ist schön`, `schöner`, `am schönsten`).",
-                        &["Degree"],
-                        &["predicative"],
-                        &[],
-                    ),
-                ],
-                lemma: Some(("predicative", vec!["Positive"])),
-                citation: vec![
-                    ("predicative", vec!["Comparative"]),
-                    ("predicative", vec!["Superlative"]),
-                ],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "verb",
-                doc: "Verbs. A separable verb's finite forms in a main clause are two words (`fängt an`); [`crate::subordinate`] gives the joined form (`dass er anfängt`).",
-                wiktionary: vec!["verb"],
-                templates: vec!["de-conj"],
-                forms: FormSource::Tables,
-                groups: vec![
-                    Group::new(
-                        "verb",
-                        "A finite form, as in a main clause (`er fängt an`).",
-                        &["Tense", "Person", "Number"],
-                        &[],
-                        &[
-                            "subordinate-clause",
-                            "imperative",
-                            "participle",
-                            "infinitive",
-                        ],
-                    ),
-                    Group::new(
-                        "subordinate",
-                        "A finite form as in a subordinate clause (`dass er anfängt`): the same as [`crate::verb()`] except for separable verbs.",
-                        &["Tense", "Person", "Number"],
-                        &["subordinate-clause"],
-                        &["imperative", "participle", "infinitive"],
-                    ),
-                    Group::new(
-                        "imperative",
-                        "The imperative (second person).",
-                        &["Number"],
-                        &["imperative", "second-person"],
-                        &[],
-                    ),
-                    Group::new(
-                        "infinitive",
-                        "The infinitive.",
-                        &[],
-                        &["infinitive"],
-                        &["infinitive-zu"],
-                    ),
-                    Group::new(
-                        "zu_infinitive",
-                        "The one-word infinitive with `zu` of a separable verb (`anzufangen`).",
-                        &[],
-                        &["infinitive", "infinitive-zu"],
-                        &[],
-                    ),
-                    Group::new(
-                        "participle",
-                        "A participle.",
-                        &["Participle"],
-                        &["participle"],
-                        &[],
-                    ),
-                ],
-                lemma: Some(("infinitive", vec![])),
-                citation: vec![
-                    ("verb", vec!["Present", "Third", "Singular"]),
-                    ("verb", vec!["Preterite", "Third", "Singular"]),
-                    ("participle", vec!["Past"]),
-                ],
-                inherent: vec!["Auxiliary"],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "determiner",
-                doc: "Articles, determiners and pronouns that decline by gender (`der`, `dieser`, `mein`, `welcher`).",
-                wiktionary: vec!["article", "det", "pron"],
-                templates: vec!["g"],
-                forms: FormSource::Tables,
-                groups: vec![Group::new(
-                    "determiner",
-                    "A declined article, determiner or pronoun.",
-                    &["Case", "Agreement"],
-                    &[],
-                    &[],
-                )],
-                lemma: Some(("determiner", vec!["Nominative", "Masculine"])),
-                citation: vec![],
-                ..PartOfSpeech::default()
-            },
+            crate::part(FormSource::Tables, ADJECTIVE),
+            crate::part(FormSource::Tables, VERB),
+            crate::part(FormSource::Tables, DETERMINER),
         ],
         spelling: Spelling {
             case: Some(&[]),
@@ -297,6 +158,42 @@ fn numerals(lang: Language) -> Language {
         &[],
     )
 }
+
+#[rustfmt::skip]
+const NOUN: crate::PartSpec = (
+    ["noun", "Nouns (always capitalized), and nouns that decline like adjectives (`Angestellte`).", "noun", "de-ndecl", "noun Nominative Singular", "noun Genitive Singular; noun Nominative Plural", "Gender"],
+    &[["noun", "A noun in a case and number.", "Case Number !weak !mixed"]],
+);
+
+#[rustfmt::skip]
+const ADJECTIVE: crate::PartSpec = (
+    ["adjective", "Adjectives, and participles used as adjectives.", "adj verb", "de-adecl", "predicative Positive", "predicative Comparative; predicative Superlative", ""],
+    &[
+        ["adjective", "An adjective before a noun: its declension (which article, if any, comes before it), case and agreement.", "Declension Case Agreement !comparative !superlative !predicative"],
+        ["comparative", "The comparative before a noun (`ein schönerer Tag`).", "Declension Case Agreement comparative !predicative"],
+        ["superlative", "The superlative before a noun (`der schönste Tag`).", "Declension Case Agreement superlative !predicative"],
+        ["predicative", "The form after a verb (`er ist schön`, `schöner`, `am schönsten`).", "Degree predicative"],
+    ],
+);
+
+#[rustfmt::skip]
+const VERB: crate::PartSpec = (
+    ["verb", "Verbs. A separable verb's finite forms in a main clause are two words (`fängt an`); [`crate::subordinate`] gives the joined form (`dass er anfängt`).", "verb", "de-conj", "infinitive", "verb Present Third Singular; verb Preterite Third Singular; participle Past", "Auxiliary"],
+    &[
+        ["verb", "A finite form, as in a main clause (`er fängt an`).", "Tense Person Number !subordinate-clause !imperative !participle !infinitive"],
+        ["subordinate", "A finite form as in a subordinate clause (`dass er anfängt`): the same as [`crate::verb()`] except for separable verbs.", "Tense Person Number subordinate-clause !imperative !participle !infinitive"],
+        ["imperative", "The imperative (second person).", "Number imperative second-person"],
+        ["infinitive", "The infinitive.", "infinitive !infinitive-zu"],
+        ["zu_infinitive", "The one-word infinitive with `zu` of a separable verb (`anzufangen`).", "infinitive infinitive-zu"],
+        ["participle", "A participle.", "Participle participle"],
+    ],
+);
+
+#[rustfmt::skip]
+const DETERMINER: crate::PartSpec = (
+    ["determiner", "Articles, determiners and pronouns that decline by gender (`der`, `dieser`, `mein`, `welcher`).", "article det pron", "g", "determiner Nominative Masculine", "", ""],
+    &[["determiner", "A declined article, determiner or pronoun.", "Case Agreement"]],
+);
 
 struct GermanHooks;
 

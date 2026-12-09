@@ -22,9 +22,7 @@
 use crate::romance;
 use flexion_train::features;
 use flexion_train::kaikki::{Entry, Form};
-use flexion_train::spec::{
-    Edition, FormSource, Group, Hooks, Language, Merge, PartOfSpeech, Spelling, TagPolicy,
-};
+use flexion_train::spec::{Edition, FormSource, Hooks, Language, Merge, Spelling, TagPolicy};
 
 /// Real but nonstandard forms: never trained on.
 const SOFT: &[&str] = &[
@@ -111,96 +109,10 @@ pub fn language() -> Language {
             }
         },
         parts: vec![
-            romance::noun_part(),
-            romance::adjective_part(
-                &["superlative", "before-noun"],
-                vec![
-                    Group::new(
-                        "superlative",
-                        "The absolute superlative in `-ísimo` (`buenísimo`), masculine singular.",
-                        &[],
-                        &["superlative"],
-                        &[],
-                    ),
-                    Group::new(
-                        "before_noun",
-                        "The shortened masculine singular before a noun (`buen`, `gran`). An adjective that doesn't shorten gives its masculine singular.",
-                        &[],
-                        &["before-noun"],
-                        &[],
-                    ),
-                ],
-            ),
-            PartOfSpeech {
-                name: "verb",
-                doc: "Verbs, pronominal verbs (`quejarse`) included.",
-                wiktionary: vec!["verb"],
-                templates: vec!["es-conj"],
-                forms: FormSource::Tables,
-                groups: vec![
-                    Group::new(
-                        "verb",
-                        "A finite form (`tú` for the second person singular; [`crate::vos`] gives the voseo forms). A pronominal verb's form comes without its pronoun (`quejarse` → `quejo`, as in `me quejo`).",
-                        &["Tense", "Person", "Number"],
-                        &[],
-                        &["vos-form", "imperative"],
-                    ),
-                    Group::new(
-                        "vos",
-                        "The second person singular with `vos` (Argentina, Uruguay, Central America): `vos hacés`, `que vos hagás`, `hacé`. In the other tenses `vos` takes the `tú` form.",
-                        &["Mood"],
-                        &["vos-form"],
-                        &[],
-                    ),
-                    Group::new(
-                        "imperative",
-                        "The affirmative imperative (`haz`, `haga`, `hagamos`, `haced`, `hagan`).",
-                        &["Addressee"],
-                        &["imperative"],
-                        &["negative", "vos-form"],
-                    ),
-                    Group::new(
-                        "negative_imperative",
-                        "The negative imperative, written after `no` (`no hagas`).",
-                        &["Addressee"],
-                        &["imperative", "negative"],
-                        &["vos-form"],
-                    ),
-                    Group::new(
-                        "infinitive",
-                        "The infinitive.",
-                        &[],
-                        &["infinitive"],
-                        &["first-person", "second-person"],
-                    ),
-                    Group::new(
-                        "gerund",
-                        "The gerund (`haciendo`).",
-                        &[],
-                        &["gerund"],
-                        &["first-person", "second-person"],
-                    ),
-                    Group::new(
-                        "participle",
-                        "The past participle, agreeing in gender and number (`hecho`, `hechas`).",
-                        &["Gender", "Number"],
-                        &["participle", "past"],
-                        &[],
-                    ),
-                ],
-                lemma: Some(("infinitive", vec![])),
-                citation: vec![
-                    ("verb", vec!["Present", "First", "Singular"]),
-                    ("verb", vec!["Preterite", "First", "Singular"]),
-                    ("participle", vec!["Masculine", "Singular"]),
-                ],
-                ..PartOfSpeech::default()
-            },
-            romance::determiner_part(
-                "Determiners and numerals that agree in gender and number (`este`, `alguno`, `doscientos`).",
-                &["det", "num", "article", "pron"],
-                &["superlative", "before-noun"],
-            ),
+            crate::part(FormSource::All, romance::NOUN),
+            crate::part(FormSource::All, ADJECTIVE),
+            crate::part(FormSource::Tables, VERB),
+            crate::part(FormSource::All, DETERMINER),
             crate::adverb(),
         ],
         spelling: Spelling {
@@ -234,6 +146,37 @@ pub fn language() -> Language {
         }],
     }
 }
+
+#[rustfmt::skip]
+const ADJECTIVE: crate::PartSpec = (
+    ["adjective", "Adjectives.", "adj", "", "adjective Masculine Singular", "adjective Feminine Singular; adjective Masculine Plural", ""],
+    &[
+        ["adjective", "An adjective agreeing in gender and number.", "Gender Number !superlative !before-noun"],
+        ["superlative", "The absolute superlative in `-ísimo` (`buenísimo`), masculine singular.", "superlative"],
+        ["before_noun", "The shortened masculine singular before a noun (`buen`, `gran`). An adjective that doesn't shorten gives its masculine singular.", "before-noun"],
+    ],
+);
+
+#[rustfmt::skip]
+const VERB: crate::PartSpec = (
+    ["verb", "Verbs, pronominal verbs (`quejarse`) included.", "verb", "es-conj", "infinitive",
+     "verb Present First Singular; verb Preterite First Singular; participle Masculine Singular", ""],
+    &[
+        ["verb", "A finite form (`tú` for the second person singular; [`crate::vos`] gives the voseo forms). A pronominal verb's form comes without its pronoun (`quejarse` → `quejo`, as in `me quejo`).", "Tense Person Number !vos-form !imperative"],
+        ["vos", "The second person singular with `vos` (Argentina, Uruguay, Central America): `vos hacés`, `que vos hagás`, `hacé`. In the other tenses `vos` takes the `tú` form.", "Mood vos-form"],
+        ["imperative", "The affirmative imperative (`haz`, `haga`, `hagamos`, `haced`, `hagan`).", "Addressee imperative !negative !vos-form"],
+        ["negative_imperative", "The negative imperative, written after `no` (`no hagas`).", "Addressee imperative negative !vos-form"],
+        ["infinitive", "The infinitive.", "infinitive !first-person !second-person"],
+        ["gerund", "The gerund (`haciendo`).", "gerund !first-person !second-person"],
+        ["participle", "The past participle, agreeing in gender and number (`hecho`, `hechas`).", "Gender Number participle past"],
+    ],
+);
+
+#[rustfmt::skip]
+const DETERMINER: crate::PartSpec = (
+    ["determiner", "Determiners and numerals that agree in gender and number (`este`, `alguno`, `doscientos`).", "det num article pron", "", "determiner Masculine Singular", "", ""],
+    &[["determiner", "A determiner or numeral agreeing in gender and number.", "Gender Number !superlative !before-noun"]],
+);
 
 struct SpanishHooks;
 
