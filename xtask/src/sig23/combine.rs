@@ -51,7 +51,6 @@ type HeldOut<'r> = (Vec<&'r Row>, Vec<Option<String>>, wiktionary::Answers);
 /// mapped from the kept rows).
 fn held_out<'r>(
     lang: &Language,
-    codec: Codec,
     data: Vec<PosData>,
     train: &'r [Row],
     scored: &[Query<'_>],
@@ -68,6 +67,7 @@ fn held_out<'r>(
         .collect();
     let mut spelling = lang.spelling.clone();
     spelling.case = None;
+    let codec = Codec::detect(&kept);
     let enc_kept = if codec == Codec::Identity {
         Vec::new()
     } else {
@@ -108,7 +108,6 @@ fn tally<'r>(held: &[&'r Row], b: &[Option<String>], w: &[Option<Option<String>>
 #[allow(clippy::too_many_arguments)]
 pub(super) fn run(
     lang: &Language,
-    codec: Codec,
     data: Vec<PosData>,
     train: &[Row],
     inputs: &[Query<'_>],
@@ -116,7 +115,7 @@ pub(super) fn run(
     w: &[Option<Option<String>>],
     log: &mut Vec<String>,
 ) -> Result<Vec<Option<String>>, String> {
-    let (held, b_held, (w_held, _)) = held_out(lang, codec, data, train, inputs, log)?;
+    let (held, b_held, (w_held, _)) = held_out(lang, data, train, inputs, log)?;
     let counts = tally(&held, &b_held, &w_held);
     // The choice per row, and per part the bundles to W and to B.
     let mut chosen: BTreeMap<&str, (BTreeSet<&str>, BTreeSet<&str>)> = BTreeMap::new();
@@ -242,14 +241,7 @@ mod tests {
         data[noun].lexemes = (all.iter())
             .map(|k| wiktionary::tests::lex(k, &["zzz"], flexion_train::extract::Of::Own))
             .collect();
-        let (held, b, (w, data)) = held_out(
-            &latin,
-            Codec::Identity,
-            data,
-            &train,
-            &scored,
-            &mut Vec::new(),
-        )?;
+        let (held, b, (w, data)) = held_out(&latin, data, &train, &scored, &mut Vec::new())?;
         let left: BTreeSet<_> = (data.iter().flat_map(|p| &p.lexemes))
             .map(|l| l.key.clone())
             .collect();

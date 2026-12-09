@@ -69,11 +69,12 @@ fn ethiopic_base_row(c: char) -> Option<usize> {
 
 impl Codec {
     /// Choose a codec purely from training text script evidence (never language
-    /// codes). Activates `Ethiopic` iff `.trn` contains assigned Ethiopic grid
+    /// codes). Activates `Ethiopic` iff the rows contain assigned Ethiopic grid
     /// syllables and no sentinel `VOWEL_TOK` collisions.
-    pub(super) fn detect(train: &[Row]) -> Self {
+    pub(super) fn detect(train: &[impl std::borrow::Borrow<Row>]) -> Self {
         let mut has_ethiopic = false;
         for r in train {
+            let r = r.borrow();
             for c in r.lemma.chars().chain(r.form.chars()) {
                 if vowel_order(c).is_some() {
                     return Self::Identity;

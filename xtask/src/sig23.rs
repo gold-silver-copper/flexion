@@ -765,9 +765,7 @@ pub fn run(
     }
     let c_res = (w_mapped.filter(|_| combine))
         .zip(wiki_lang)
-        .map(|((w, data), lang)| {
-            combine::run(lang, codec, data, &train, &queries, &b, &w, &mut log)
-        })
+        .map(|((w, data), lang)| combine::run(lang, data, &train, &queries, &b, &w, &mut log))
         .transpose();
     flush(&mut log);
     let c = c_res?;
