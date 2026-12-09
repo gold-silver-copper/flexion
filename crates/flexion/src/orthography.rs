@@ -150,10 +150,10 @@ impl Orthography<'_> {
 
     /// The key a word is looked up by: its letters, folded. When a combining
     /// mark follows a folded letter (such as Greek phrase `πῑ\u{301}ειρᾰ` or
-    /// `ῑ\u{301}\u{314}δρῡσᾰ`), marks folded away by [`Self::folded`] are
-    /// dropped and the folded letters are NFC-composed and re-folded so
-    /// canonically equivalent spellings share one key without losing marks in
-    /// [`Written::letters`].
+    /// `ῑ\u{301}\u{314}δρῡσᾰ`), the folded letters are NFC-composed (reordering
+    /// a two-mark pair like acute+breathing when reversed order composes to a
+    /// single character such as `ἵ`) and re-folded so canonically equivalent
+    /// spellings share one key without losing marks in [`Written::letters`].
     pub fn key(&self, letters: &str) -> String {
         if self.folded.is_empty() {
             return letters.to_string();
@@ -165,21 +165,27 @@ impl Orthography<'_> {
             return letters.chars().map(|c| self.fold(c)).collect();
         }
         let mut folded = String::with_capacity(letters.len());
-        let mut last_base: Option<char> = None;
-        for c in letters.chars() {
-            if unicode_normalization::char::is_combining_mark(c) {
-                let drops = last_base.is_some_and(|b| {
-                    let mut one = [b, c].into_iter().nfc();
-                    matches!((one.next(), one.next()), (Some(x), None) if self.fold(x) == b)
-                });
-                if !drops {
-                    folded.push(c);
-                }
-            } else {
-                let b = self.fold(c);
-                last_base = Some(b);
-                folded.push(b);
+        let mut chars = letters.chars().peekable();
+        while let Some(c) = chars.next() {
+            let base = self.fold(c);
+            let mut marks = Vec::new();
+            while let Some(&m) = chars
+                .peek()
+                .filter(|&&m| unicode_normalization::char::is_combining_mark(m))
+            {
+                marks.push(m);
+                chars.next();
             }
+            if let [m0, m1] = marks.as_slice() {
+                let direct: String = [base, *m0, *m1].into_iter().nfc().collect();
+                let swapped: String = [base, *m1, *m0].into_iter().nfc().collect();
+                if direct.chars().count() > 1 && swapped.chars().count() == 1 {
+                    folded.push_str(&swapped);
+                    continue;
+                }
+            }
+            folded.push(base);
+            folded.extend(marks);
         }
         nfc(&folded).chars().map(|c| self.fold(c)).collect()
     }
@@ -1033,11 +1039,12 @@ mod tests {
                 ('ἄ', 'ἀ', 0),
                 ('ἵ', 'ἱ', 0),
             ],
+            // Matches the shipped Ancient Greek fold table shape: unaccented
+            // breathings and length marks fold, while accented breathing
+            // letters (`ἄ`, `ἵ`) are in `stressed` only (not in `folded`).
             folded: &[
                 ('ἀ', 'α'),
-                ('ἄ', 'ά'),
                 ('ἱ', 'ι'),
-                ('ἵ', 'ί'),
                 ('ᾰ', 'α'),
                 ('ᾱ', 'α'),
                 ('ῐ', 'ι'),
