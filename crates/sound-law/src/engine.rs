@@ -95,6 +95,23 @@ struct FoundMatch {
     captures: Vec<Option<Span>>,
 }
 
+impl FoundMatch {
+    /// Where the scan of `input` goes on after this match, whose text ends
+    /// at `end`: past an insertion by one character, so each boundary is
+    /// tried once; `None` past the edge of `input`.
+    fn resume(&self, input: &str, end: usize, rtl: bool) -> Option<usize> {
+        let at = if rtl { self.start } else { end };
+        if self.start != self.end {
+            return Some(at);
+        }
+        if rtl {
+            Some(at - input.get(..at)?.chars().next_back()?.len_utf8())
+        } else {
+            Some(at + input.get(at..)?.chars().next()?.len_utf8())
+        }
+    }
+}
+
 /// What a search changes as it goes: the captures so far, and the ends the
 /// atoms being matched have yet to try (a stack, one run per atom). One
 /// serves every rule of a program, so matching allocates nothing once it
@@ -137,128 +154,51 @@ fn apply_rule(rule: &CompiledRule, input: &str, s: &mut Search) -> Option<String
     let mut output = String::with_capacity(input.len());
     let mut cursor = 0;
     for found in matches {
-        output.push_str(&input[cursor..found.start]);
+        output.push_str(input.get(cursor..found.start).unwrap_or_default());
         render_replacement(rule, input, &found.captures, &mut output);
         cursor = found.end;
     }
-    output.push_str(&input[cursor..]);
+    output.push_str(input.get(cursor..).unwrap_or_default());
     (output != input).then_some(output)
 }
 
 /// An [`Application::Iterative`] rule: each match (or insertion) written
 /// before the next is sought, past it in the rule's direction, so the
 /// context it has passed reads the rule's output and the context ahead its
-/// input. Every match consumes input, and an insertion tries each boundary
-/// once, so this ends.
+/// input. Every match consumes input, and an insertion steps past the next
+/// original character, so this ends.
 fn apply_iterative(rule: &CompiledRule, input: &str, s: &mut Search) -> Option<String> {
     let mut word = input.to_owned();
     let mut changed = false;
-    let insertion = rule.target.atoms.is_empty();
     let rtl = rule.direction == Direction::RightToLeft;
     // Where the next match may start (left to right) or must end by.
-    let mut at = if rtl { word.len() } else { 0 };
+    let mut at = Some(if rtl { word.len() } else { 0 });
     let firsts = first_letters(&rule.target);
-    loop {
-        let found = if insertion {
-            insertion_captures(rule, &word, at, s).map(|captures| FoundMatch {
-                start: at,
-                end: at,
-                captures,
-            })
-        } else {
-            find_match(rule, &word, at, firsts.as_deref(), s)
-        };
-        match found {
-            Some(found) => {
-                let mut next = String::with_capacity(word.len());
-                next.push_str(word.get(..found.start).unwrap_or_default());
-                render_replacement(rule, &word, &found.captures, &mut next);
-                let written = next.len() - found.start;
-                next.push_str(word.get(found.end..).unwrap_or_default());
-                changed |= next != word;
-                word = next;
-                at = if rtl {
-                    found.start
-                } else {
-                    found.start + written
-                };
-            }
-            None if !insertion => break,
-            None => {}
-        }
-        // An insertion tries the next boundary it hasn't passed.
-        if insertion {
-            let step = if rtl {
-                word.get(..at).and_then(|w| w.chars().next_back())
-            } else {
-                word.get(at..).and_then(|w| w.chars().next())
-            };
-            match step {
-                Some(c) if rtl => at -= c.len_utf8(),
-                Some(c) => at += c.len_utf8(),
-                None => break,
-            }
-        }
+    while let Some(found) = at.and_then(|at| find_match(rule, &word, at, firsts.as_deref(), s)) {
+        let mut next = String::with_capacity(word.len());
+        next.push_str(word.get(..found.start).unwrap_or_default());
+        render_replacement(rule, &word, &found.captures, &mut next);
+        let written = next.len();
+        next.push_str(word.get(found.end..).unwrap_or_default());
+        changed |= next != word;
+        word = next;
+        at = found.resume(&word, written, rtl);
     }
     changed.then_some(word)
 }
 
-fn insertion_captures(
-    rule: &CompiledRule,
-    input: &str,
-    boundary: usize,
-    s: &mut Search,
-) -> Option<Vec<Option<Span>>> {
-    if (rule.target.anchored_at_start && boundary != 0)
-        || (rule.target.anchored_at_end && boundary != input.len())
-    {
-        return None;
-    }
-    let mut found = None;
-    left(&rule.left, input, boundary, s, &mut |s, _| {
-        pattern(&rule.right, input, boundary, s, &mut |s, _| {
-            let keep = !is_excluded(rule, input, boundary, boundary, s);
-            if keep {
-                found = Some(s.captures.clone());
-            }
-            keep
-        })
-    });
-    found
-}
-
+/// The matches a rule rewrites at once, all found in its input: an
+/// insertion's boundaries are the input's, so what it writes can't match.
 fn select_matches(rule: &CompiledRule, input: &str, s: &mut Search) -> Vec<FoundMatch> {
     let rtl = rule.direction == Direction::RightToLeft;
     let mut selected = Vec::new();
-    if rule.target.atoms.is_empty() {
-        // Unlike consuming matches, an insertion has no natural "next byte".
-        // Enumerating the original boundaries once gives simultaneous semantics
-        // and prevents emitted text from matching this rule recursively.
-        let mut bounds: Vec<usize> = boundaries(input, 0..=input.len()).collect();
-        if rtl {
-            bounds.reverse();
-        }
-        for boundary in bounds {
-            if let Some(captures) = insertion_captures(rule, input, boundary, s) {
-                selected.push(FoundMatch {
-                    start: boundary,
-                    end: boundary,
-                    captures,
-                });
-                if rule.application == Application::Once {
-                    break;
-                }
-            }
-        }
-    } else {
-        let firsts = first_letters(&rule.target);
-        let mut bound = if rtl { input.len() } else { 0 };
-        while let Some(found) = find_match(rule, input, bound, firsts.as_deref(), s) {
-            bound = if rtl { found.start } else { found.end };
-            selected.push(found);
-            if rule.application == Application::Once {
-                break;
-            }
+    let firsts = first_letters(&rule.target);
+    let mut bound = Some(if rtl { input.len() } else { 0 });
+    while let Some(found) = bound.and_then(|b| find_match(rule, input, b, firsts.as_deref(), s)) {
+        bound = found.resume(input, found.end, rtl);
+        selected.push(found);
+        if rule.application == Application::Once {
+            break;
         }
     }
     if rtl {
@@ -311,9 +251,9 @@ fn match_at(
     let mut found = None;
     left(&rule.left, input, start, s, &mut |s, _| {
         pattern(&rule.target, input, start, s, &mut |s, end| {
-            // Nullable pieces are useful inside real patterns, but consuming
-            // rules must make progress. Pure insertion has a separate path.
-            end != start
+            // Nullable pieces are useful inside real patterns, but only a
+            // target of no atoms (an insertion) may match nothing.
+            (end != start || rule.target.atoms.is_empty())
                 && must_end_by.is_none_or(|edge| end <= edge)
                 && pattern(&rule.right, input, end, s, &mut |s, _| {
                     let keep = !is_excluded(rule, input, start, end, s);
@@ -662,8 +602,8 @@ fn unit_ends<'m, 'p>(
 }
 
 fn is_word_boundary(input: &str, position: usize) -> bool {
-    let previous = input[..position].chars().next_back();
-    let next = input[position..].chars().next();
+    let previous = input.get(..position).and_then(|s| s.chars().next_back());
+    let next = input.get(position..).and_then(|s| s.chars().next());
     match (previous, next) {
         (None, _) | (_, None) => true,
         (Some(previous), Some(next)) => previous.is_whitespace() != next.is_whitespace(),

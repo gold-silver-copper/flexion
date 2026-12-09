@@ -102,12 +102,6 @@ struct ResolvedClass {
     members: Vec<String>,
 }
 
-#[derive(Debug, Clone)]
-enum ResolvedMap {
-    Plain(Vec<(String, String)>),
-    Keyed(Vec<(String, String, String)>),
-}
-
 enum TermOp {
     Intersect,
     Diff,
@@ -153,21 +147,12 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
         // Context is matched left-to-right. Captures made on the left are
         // therefore available as backreferences in the target, and target
         // captures are available on the right.
+        let parse = |source, captures: &mut _, location| {
+            parse_pattern(source, &classes, captures, rule.name(), location)
+        };
         let mut captures = HashMap::new();
-        let left = parse_pattern(
-            rule.left_context(),
-            &classes,
-            &mut captures,
-            rule.name(),
-            "left context",
-        )?;
-        let target = parse_pattern(
-            rule.target(),
-            &classes,
-            &mut captures,
-            rule.name(),
-            "target",
-        )?;
+        let left = parse(rule.left_context(), &mut captures, "left context")?;
+        let target = parse(rule.target(), &mut captures, "target")?;
         // Alternatives are matched as one `Either`, which keeps no capture:
         // with them, a capture of the first is read only inside it, and what
         // follows (the other alternatives, the replacement, the exclusions)
@@ -178,27 +163,16 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
         } else {
             HashMap::new()
         };
-        let right = parse_pattern(
-            rule.right_context(),
-            &classes,
-            if alternatives {
-                &mut first
-            } else {
-                &mut captures
-            },
-            rule.name(),
-            "right context",
-        )?;
+        let right_captures = if alternatives {
+            &mut first
+        } else {
+            &mut captures
+        };
+        let right = parse(rule.right_context(), right_captures, "right context")?;
         let mut or_right = Vec::with_capacity(rule.or_right_contexts().len());
         for source in rule.or_right_contexts() {
             let mut theirs = captures.clone();
-            or_right.push(parse_pattern(
-                source,
-                &classes,
-                &mut theirs,
-                rule.name(),
-                "right context",
-            )?);
+            or_right.push(parse(source, &mut theirs, "right context")?);
             if theirs.len() != captures.len() {
                 return Err(CompileError::in_rule(
                     rule.name(),
@@ -222,22 +196,10 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
 
         let excluded = match rule.excluded_context() {
             Some((left_source, right_source)) => {
-                let mut exclusion_captures = captures.clone();
-                let left = parse_pattern(
-                    left_source,
-                    &classes,
-                    &mut exclusion_captures,
-                    rule.name(),
-                    "excluded left context",
-                )?;
-                let right = parse_pattern(
-                    right_source,
-                    &classes,
-                    &mut exclusion_captures,
-                    rule.name(),
-                    "excluded right context",
-                )?;
-                if exclusion_captures.len() != captures.len() {
+                let mut unless = captures.clone();
+                let left = parse(left_source, &mut unless, "excluded left context")?;
+                let right = parse(right_source, &mut unless, "excluded right context")?;
+                if unless.len() != captures.len() {
                     return Err(CompileError::in_rule(
                         rule.name(),
                         "excluded environments cannot declare captures; capture in the positive environment and use a backreference instead",
@@ -301,7 +263,7 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
     Ok(Program::new(compiled))
 }
 
-fn resolve_maps(spec: &RuleSet<'_>) -> Result<HashMap<String, ResolvedMap>, CompileError> {
+fn resolve_maps<'a>(spec: &RuleSet<'a>) -> Result<HashMap<&'a str, MapEntries<'a>>, CompileError> {
     let mut maps = HashMap::with_capacity(spec.maps().len());
 
     for map in spec.maps() {
@@ -335,37 +297,25 @@ fn resolve_maps(spec: &RuleSet<'_>) -> Result<HashMap<String, ResolvedMap>, Comp
             }
             Ok(())
         };
-        let resolved = match map.kind() {
+        match map.kind() {
             MapEntries::Plain(entries) => {
                 for &(source, _) in entries {
                     check(source, None)?;
                 }
-                ResolvedMap::Plain(
-                    entries
-                        .iter()
-                        .map(|&(s, o)| (s.to_owned(), o.to_owned()))
-                        .collect(),
-                )
             }
             MapEntries::Keyed(keyed) => {
                 for &(source, key, _) in keyed {
                     check(source, Some(key))?;
                 }
-                ResolvedMap::Keyed(
-                    keyed
-                        .iter()
-                        .map(|&(s, k, o)| (s.to_owned(), k.to_owned(), o.to_owned()))
-                        .collect(),
-                )
             }
-        };
+        }
         if seen.is_empty() {
             return Err(CompileError::global(format!(
                 "sound-law map `{}` has no entries",
                 map.name()
             )));
         }
-        maps.insert(map.name().to_owned(), resolved);
+        maps.insert(map.name(), map.kind());
     }
 
     Ok(maps)
@@ -535,13 +485,12 @@ fn parse_placeholder(
         return Err(pattern_error(rule, location, "empty `{}` placeholder"));
     }
 
+    // All but a last letter of one byte, as each quantifier is.
+    let trimmed = placeholder.get(..placeholder.len() - 1).unwrap_or_default();
     let (core, quantifier) = match placeholder.chars().last() {
-        Some('?') => (&placeholder[..placeholder.len() - 1], Quantifier::Optional),
-        Some('*') => (
-            &placeholder[..placeholder.len() - 1],
-            Quantifier::ZeroOrMore,
-        ),
-        Some('+') => (&placeholder[..placeholder.len() - 1], Quantifier::OneOrMore),
+        Some('?') => (trimmed, Quantifier::Optional),
+        Some('*') => (trimmed, Quantifier::ZeroOrMore),
+        Some('+') => (trimmed, Quantifier::OneOrMore),
         _ => (placeholder, Quantifier::One),
     };
     if core.is_empty() {
@@ -779,7 +728,7 @@ fn split_outside_brackets<'a, Op>(
             ']' => in_inline = false,
             _ if !in_inline => {
                 if let Some(found) = op(ch) {
-                    parts.push(&source[start..index]);
+                    parts.push(source.get(start..index).unwrap_or_default());
                     ops.push(found);
                     start = index + ch.len_utf8();
                 }
@@ -794,7 +743,7 @@ fn split_outside_brackets<'a, Op>(
             "class expression has an unmatched `[`",
         ));
     }
-    parts.push(&source[start..]);
+    parts.push(source.get(start..).unwrap_or_default());
     if parts.iter().any(|part| part.trim().is_empty()) {
         return Err(pattern_error(
             rule,
@@ -893,7 +842,7 @@ fn resolve_class(
 fn parse_replacement(
     source: &str,
     captures: &HashMap<String, CaptureDef>,
-    maps: &HashMap<String, ResolvedMap>,
+    maps: &HashMap<&str, MapEntries>,
     rule: &str,
 ) -> Result<Vec<ReplacementPart<'static>>, CompileError> {
     let mut parts = Vec::new();
@@ -980,7 +929,7 @@ fn resolve_capture_ref(
     rule: &str,
     reference: CaptureRef<'_>,
     captures: &HashMap<String, CaptureDef>,
-    maps: &HashMap<String, ResolvedMap>,
+    maps: &HashMap<&str, MapEntries>,
 ) -> Result<ReplacementPart<'static>, CompileError> {
     let err = |msg: String| CompileError::in_rule(rule, msg);
     let lookup_capture = |name: &str| {
@@ -1002,7 +951,7 @@ fn resolve_capture_ref(
                     "replacement has invalid map reference `{map}`"
                 )));
             }
-            let Some(ResolvedMap::Plain(entries)) = maps.get(map) else {
+            let Some(MapEntries::Plain(entries)) = maps.get(map) else {
                 return Err(err(format!("replacement refers to unknown map `{map}`")));
             };
             let values = cap.values.as_ref().ok_or_else(|| {
@@ -1012,7 +961,7 @@ fn resolve_capture_ref(
             })?;
             let missing: Vec<&str> = values
                 .iter()
-                .filter(|v| !entries.iter().any(|(s, _)| s == *v))
+                .filter(|v| !entries.iter().any(|(s, _)| s == v))
                 .map(String::as_str)
                 .collect();
             if !missing.is_empty() {
@@ -1025,7 +974,7 @@ fn resolve_capture_ref(
                 capture: cap.index,
                 entries: entries
                     .iter()
-                    .map(|(a, b)| (Cow::Owned(a.clone()), Cow::Owned(b.clone())))
+                    .map(|&(a, b)| (Cow::Owned(a.to_owned()), Cow::Owned(b.to_owned())))
                     .collect(),
             })
         }
@@ -1036,7 +985,7 @@ fn resolve_capture_ref(
                     "replacement has invalid agreement `{map}[{key}]`"
                 )));
             }
-            let Some(ResolvedMap::Keyed(entries)) = maps.get(map) else {
+            let Some(MapEntries::Keyed(entries)) = maps.get(map) else {
                 return Err(err(format!(
                     "replacement refers to unknown agreement map `{map}`"
                 )));
@@ -1052,7 +1001,7 @@ fn resolve_capture_ref(
             let missing: Vec<String> = values
                 .iter()
                 .flat_map(|v| keys.iter().map(move |k| (v, k)))
-                .filter(|(v, k)| !entries.iter().any(|(s, x, _)| s == *v && x == *k))
+                .filter(|(v, k)| !entries.iter().any(|(s, x, _)| s == v && x == k))
                 .map(|(v, k)| format!("{v} by `{k}`"))
                 .collect();
             if !missing.is_empty() {
@@ -1066,11 +1015,11 @@ fn resolve_capture_ref(
                 key: key_cap.index,
                 entries: entries
                     .iter()
-                    .map(|(a, b, c)| {
+                    .map(|&(a, b, c)| {
                         (
-                            Cow::Owned(a.clone()),
-                            Cow::Owned(b.clone()),
-                            Cow::Owned(c.clone()),
+                            a.to_owned().into(),
+                            b.to_owned().into(),
+                            c.to_owned().into(),
                         )
                     })
                     .collect(),
@@ -1089,11 +1038,14 @@ fn strip_anchors(source: &str) -> (&str, bool, bool) {
     let start = usize::from(anchored_at_start);
     let anchored_at_end = source.ends_with('$') && !is_escaped(source, source.len() - 1);
     let end = source.len() - usize::from(anchored_at_end);
-    (&source[start..end], anchored_at_start, anchored_at_end)
+    let core = source.get(start..end).unwrap_or_default();
+    (core, anchored_at_start, anchored_at_end)
 }
 
 fn is_escaped(source: &str, byte_index: usize) -> bool {
-    let slash_count = source[..byte_index]
+    let slash_count = source
+        .get(..byte_index)
+        .unwrap_or_default()
         .chars()
         .rev()
         .take_while(|ch| *ch == '\\')
