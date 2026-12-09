@@ -291,7 +291,9 @@ impl Orthography<'_> {
             return applied_kept;
         }
         let applied_aliased = program.apply(&aliased);
-        if self.compose(&applied_kept, false, false) != self.compose(&applied_aliased, false, false)
+        if (applied_kept == kept && applied_aliased != aliased)
+            || self.compose(&applied_kept, false, false)
+                != self.compose(&applied_aliased, false, false)
         {
             applied_aliased
         } else {
@@ -627,31 +629,26 @@ impl Recension<'_> {
                 .compose(&lower, false, !lower.contains(' '))
         };
         let lower_surface = self.orthography.lowercase_str(surface);
-        let key = self
-            .orthography
-            .compose(&lower_surface, false, !lower_surface.contains(' '));
+        let single_word = !lower_surface.contains(' ');
+        let key = self.orthography.compose(&lower_surface, false, single_word);
         let akey = strip(&self.orthography.strip_precomposed_dropped(&key));
+        let aliased_akey = single_word.then(|| {
+            let ak = self.orthography.compose(&lower_surface, false, false);
+            strip(&self.orthography.strip_precomposed_dropped(&ak))
+        });
         let mut out: Vec<String> = Vec::new();
-        let collect_abbrevs = |want: &str, aliased: bool, out: &mut Vec<String>| {
-            for &(_, expansion) in self.abbreviations.iter().filter(|e| {
-                let c = if aliased {
+        for &(abbr, expansion) in self.abbreviations {
+            let exact =
+                strip(&self.orthography.strip_precomposed_dropped(&canonical(abbr))) == akey;
+            let aliased = aliased_akey.as_deref().is_some_and(|want| {
+                let c =
                     self.orthography
-                        .compose(&self.orthography.lowercase_str(e.0), false, false)
-                } else {
-                    canonical(e.0)
-                };
+                        .compose(&self.orthography.lowercase_str(abbr), false, false);
                 strip(&self.orthography.strip_precomposed_dropped(&c)) == want
-            }) {
-                if !out.iter().any(|o| o == expansion) {
-                    out.push(expansion.to_string());
-                }
+            });
+            if (exact || aliased) && !out.iter().any(|o| o == expansion) {
+                out.push(expansion.to_string());
             }
-        };
-        collect_abbrevs(&akey, false, &mut out);
-        if out.is_empty() && !lower_surface.contains(' ') {
-            let aliased_key = self.orthography.compose(&lower_surface, false, false);
-            let aliased_akey = strip(&self.orthography.strip_precomposed_dropped(&aliased_key));
-            collect_abbrevs(&aliased_akey, true, &mut out);
         }
         if out.is_empty() {
             out.push(
@@ -1171,6 +1168,23 @@ mod tests {
             greek.read("ᾱ\u{301}ϊ")
         );
         assert_eq!(greek.read_with("ᾱ\u{300}", Some(&phrase_laws)), grave);
+        // A surface rule that rewrites `ὰ` to `ᾰ\u{300}` still fires on `ᾱ\u{300}`
+        // even though both fold back to `ὰ` under lookup composition.
+        let shorten_laws = crate::laws! {
+            classes {}
+            rules {
+                shorten: "ὰ" => "ᾰ\u{300}";
+            }
+        };
+        let shorten_rec = Recension {
+            name: "shorten",
+            orthography: greek,
+            abbreviations: &[],
+            from_surface: shorten_laws,
+            to_surface: sound_law::Program::from_rules(&[]),
+            overrides: &[],
+        };
+        assert_eq!(shorten_rec.normalize("ᾱ\u{300}"), vec!["ᾰ\u{300}"]);
         // Stress at the last representable `u8` vowel index (255) writes
         // exactly one accent instead of saturating onto trailing vowels.
         let long_word = format!("{}ῑ\u{301}α", "α".repeat(255));
@@ -1190,7 +1204,8 @@ mod tests {
             abbreviations: &[
                 ("ᾱ", "alpha"),
                 ("ἱ", "rough_i"),
-                ("θεὰ", "goddess_sg"),
+                ("θεὰ", "plain"),
+                ("θεᾱ\u{300}", "long"),
                 ("θεᾱ\u{300}ς", "goddess_stored"),
                 ("θεὰ καλή", "goddess"),
             ],
@@ -1202,8 +1217,9 @@ mod tests {
         assert_eq!(recension.normalize("ᾱ\u{300}"), vec!["alpha"]);
         assert_eq!(recension.normalize("ῑ\u{314}"), vec!["rough_i"]);
         assert_eq!(recension.normalize("ῑ\u{301}\u{314}"), vec!["rough_i"]);
-        assert_eq!(recension.normalize("θεᾱ\u{300}"), vec!["goddess_sg"]);
-        assert_eq!(recension.normalize("θεὰ"), vec!["goddess_sg"]);
+        // Both spellings return every matching expansion in table order.
+        assert_eq!(recension.normalize("θεᾱ\u{300}"), vec!["plain", "long"]);
+        assert_eq!(recension.normalize("θεὰ"), vec!["plain", "long"]);
         assert_eq!(recension.normalize("θεὰς"), vec!["goddess_stored"]);
         assert_eq!(recension.normalize("θεᾱ\u{300}ς"), vec!["goddess_stored"]);
         assert_eq!(recension.normalize("θεᾱ\u{300} καλή"), vec!["goddess"]);

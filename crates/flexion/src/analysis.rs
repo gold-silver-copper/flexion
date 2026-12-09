@@ -1280,6 +1280,26 @@ mod tests {
                 .as_deref(),
             Some("rosī")
         );
+        // Prefix specificity ranks by matched character count, not UTF-8 bytes
+        // (`in~` beats `ĭ~` on `inter` even when `ĭ~` has higher rule weight).
+        let pref_rel = Relation {
+            cell: 1,
+            from: Borrowed(&[0]),
+            changes: Borrowed(&[
+                (Borrowed("ĭ~"), Borrowed("short~")),
+                (Borrowed("in~"), Borrowed("long~")),
+            ]),
+            change: Some(choice! { rules { "" => [0 90, 1 10] } listed {} }),
+            listed: true,
+            analogy: None,
+        };
+        assert_eq!(
+            pref_rel
+                .told_with(&g.orthography, "inter", 2.0, None)
+                .map(|(f, _)| f)
+                .as_deref(),
+            Some("longter")
+        );
         // Supplied principal part fixes a breve-marked stem (`stem_of`).
         assert_eq!(
             crate::stems::stem_of(&g.orthography, "ĭā~ae", "iādertae", "iādera", None).as_deref(),

@@ -259,7 +259,7 @@ impl Relation<'_> {
             };
             let clean = old.strip_suffix(pattern::ALTERNATES).unwrap_or(old);
             let head = clean.split('~').next().unwrap_or("");
-            let pref = head.len();
+            let pref = head.chars().count();
             longest = Some(longest.map_or(pref, |l| l.max(pref)));
             let two = Paradigm::two_piece_span(old, &stems);
             stems_by.push(Some(stems));
