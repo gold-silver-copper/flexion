@@ -1,6 +1,6 @@
 //! Choose a compound-head inventory per recipient POS, not per spelling.
 //! Only names are shared; inflection and all exceptions remain local.
-use super::{FoldFlatCache, Learned, Row, right};
+use super::{FlatOrigin, FoldFlatCache, Mode, PartModel, Row, lemma_key, partition_fold, right};
 use std::collections::{BTreeMap, BTreeSet};
 
 type Grammar<'a> = flexion::Grammar<'a, u16, u16, u8>;
@@ -106,25 +106,20 @@ struct Evidence {
 pub(super) fn select<'r>(
     orth: flexion::Orthography<'_>,
     rows: &[&'r Row],
-    copy_promoted: &BTreeSet<&str>,
     flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
-    learned: &mut BTreeMap<&'r str, Learned<'_>>,
-) -> Result<BTreeMap<&'r str, (i64, Policy)>, String> {
+    learned: &mut BTreeMap<&'r str, PartModel<'_>>,
+    log: &mut Vec<String>,
+) -> Result<(), String> {
     let div = flat_cache.div();
     let mut evidence = BTreeMap::<(&str, Policy), Evidence>::new();
     for fold in 0..5 {
-        let (held, fit): (Vec<_>, Vec<_>) = rows
-            .iter()
-            .copied()
-            .partition(|r| (flexion_learn::eval::hash(&r.lemma) / div) % 5 == fold);
+        let (held, fit) = partition_fold(orth, rows, fold, div);
         let fold_orth = flat_cache.orth(fold);
         let policies = inventories(fold_orth, &fit);
         if policies.values().all(BTreeSet::is_empty) {
             continue;
         }
-        for (&part, _) in learned.iter().filter(|&(&p, m)| {
-            !m.factored_primary && m.edges.is_none() && !copy_promoted.contains(p)
-        }) {
+        for (&part, _) in learned.iter().filter(|(_, m)| m.is_plain_flat()) {
             // Score every held-out lemma (including hyphenated/multi-word
             // compounds whose components `Grammar::table` inflects recursively)
             // so no losing lemma can be masked by a whole-word suffix filter.
@@ -135,7 +130,7 @@ pub(super) fn select<'r>(
             if probes.is_empty() {
                 continue;
             }
-            let Some((cells, grammar, _)) = flat_cache.get_mut(fold, part)? else {
+            let Some(flat) = flat_cache.get_mut(fold, part)? else {
                 continue;
             };
             let probes: Vec<_> = probes
@@ -143,40 +138,51 @@ pub(super) fn select<'r>(
                 .map(|(lemma, rs)| {
                     let rs: Vec<_> = rs
                         .into_iter()
-                        .filter_map(|r| Some((*cells.get(&r.bundle.canonical)?, r)))
+                        .filter_map(|r| Some((*flat.cells.get(&r.bundle.canonical)?, r)))
                         .collect();
-                    (lemma, score(grammar, lemma, &rs), rs)
+                    (lemma, score(&flat.grammar, lemma, &rs), rs)
                 })
                 .filter(|(_, _, rs)| !rs.is_empty())
                 .collect();
-            let original = grammar.heads.clone();
+            let original = flat.grammar.heads.clone();
             for (&policy, names) in &policies {
-                apply(grammar, policy, names);
-                let e = evidence.entry((part, policy)).or_default();
+                apply(&mut flat.grammar, policy, names);
+                let mut by_key = BTreeMap::<String, i64>::new();
                 for (lemma, base, rs) in &probes {
-                    let after = score(grammar, lemma, rs);
+                    let after = score(&flat.grammar, lemma, rs);
                     let delta = i64::try_from(after)
                         .unwrap_or(i64::MAX)
                         .saturating_sub(i64::try_from(*base).unwrap_or(i64::MAX));
-                    e.fixed_net = e.fixed_net.saturating_add(delta);
-                    e.winning_lemmas += usize::from(after > *base);
-                    e.losing_lemmas += usize::from(after < *base);
+                    if delta != 0 {
+                        let entry = by_key.entry(lemma_key(fold_orth, lemma)).or_default();
+                        *entry = entry.saturating_add(delta);
+                    }
                 }
-                grammar.heads = original.clone();
+                let e = evidence.entry((part, policy)).or_default();
+                for delta in by_key.into_values() {
+                    e.fixed_net = e.fixed_net.saturating_add(delta);
+                    e.winning_lemmas += usize::from(delta > 0);
+                    e.losing_lemmas += usize::from(delta < 0);
+                }
+                flat.grammar.heads = original.clone();
             }
         }
     }
     let full = inventories(orth, rows);
-    let mut gains = BTreeMap::new();
     for (&part, model) in learned {
-        if model.factored_primary || model.edges.is_some() || copy_promoted.contains(part) {
+        let Mode::Flat {
+            origin: origin @ FlatOrigin::Plain,
+            overlay: None,
+            ..
+        } = &mut model.mode
+        else {
             continue;
-        }
+        };
         let mut best = None;
         let mut gain = 0;
         for (&policy, names) in &full {
             if let Some(e) = evidence.get(&(part, policy)) {
-                println!("  head CV {part} {policy:?}: {e:?}");
+                log.push(format!("  head CV {part} {policy:?}: {e:?}"));
                 if e.winning_lemmas >= 2 && e.losing_lemmas == 0 && e.fixed_net > gain {
                     best = Some((policy, names));
                     gain = e.fixed_net;
@@ -184,12 +190,12 @@ pub(super) fn select<'r>(
             }
         }
         if let Some((policy, names)) = best {
-            println!("  head policy {part}: {policy:?} (+{gain})");
-            apply(&mut model.grammar, policy, names);
-            gains.insert(part, (gain, policy));
+            log.push(format!("  head policy {part}: {policy:?} (+{gain})"));
+            apply(&mut model.flat.grammar, policy, names);
+            *origin = FlatOrigin::Heads(policy, gain);
         }
     }
-    Ok(gains)
+    Ok(())
 }
 
 #[cfg(test)]
@@ -201,8 +207,7 @@ mod tests {
     fn run_select<'r>(
         orth: flexion::Orthography<'_>,
         rows: &[&'r Row],
-        copy_promoted: &BTreeSet<&str>,
-        learned: &mut BTreeMap<&'r str, Learned<'_>>,
+        learned: &mut BTreeMap<&'r str, PartModel<'_>>,
     ) {
         let mut parts: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
         for &r in rows {
@@ -215,15 +220,15 @@ mod tests {
                 cache
                     .get(f, "N")
                     .expect("pre")
-                    .map(|(_, g, _)| g.heads.clone())
+                    .map(|m| m.grammar.heads.clone())
             })
             .collect();
-        select(orth, rows, copy_promoted, &mut cache, learned).expect("select");
+        select(orth, rows, &mut cache, learned, &mut Vec::new()).expect("select");
         for (f, before) in (0..5u64).zip(pre_heads) {
             let after = cache
                 .get(f, "N")
                 .expect("post")
-                .map(|(_, g, _)| g.heads.clone());
+                .map(|m| m.grammar.heads.clone());
             assert_eq!(after, before, "fold {f} cached heads mutated");
         }
     }
@@ -268,8 +273,8 @@ mod tests {
             mk_row("skib", "N;NOM(PL)", "skibe"),
         ];
         let refs: Vec<&Row> = owned.iter().collect();
-        let (_, mut out) = learn_flat(orth, "N", &refs, false).expect("learn flat");
-        let g = &mut out.grammar;
+        let mut flat = learn_flat(orth, "N", &refs).expect("learn flat");
+        let g = &mut flat.grammar;
         g.heads.not = Cow::Owned(vec![Cow::Borrowed("blocked")]);
         g.heads.words = Cow::Owned(vec![Cow::Borrowed("zebra")]);
         g.irregular = flexion::Irregular::new(&[("listed".into(), 0, "listed".into())], &[]);
@@ -331,51 +336,24 @@ mod tests {
         let refs: Vec<&Row> = owned.iter().collect();
 
         // 1. Positive control: without conflicting hyphenated compounds and
-        // without `copy_promoted`, `Policy::Listed` wins and adds heads.
-        let (cells0, out0) = learn_flat(orth, "N", &refs, false).expect("learn flat 0");
-        let before0 = out0.grammar.heads.words.clone();
-        let mut learned0 = BTreeMap::from([(
-            "N",
-            Learned {
-                cells: cells0,
-                grammar: out0.grammar,
-                laws: out0.laws,
-                factored: None,
-                factored_primary: false,
-                factored_gate: None,
-                edges: None,
-                analogy: None,
-                flat_is_fit: false,
-            },
-        )]);
-        let empty = BTreeSet::new();
-        run_select(orth, &refs, &empty, &mut learned0);
+        // with `FlatOrigin::Plain`, `Policy::Listed` wins and adds heads.
+        let flat0 = learn_flat(orth, "N", &refs).expect("learn flat 0");
+        let before0 = flat0.grammar.heads.words.clone();
+        let mut learned0 = BTreeMap::from([("N", PartModel::from_flat(flat0, FlatOrigin::Plain))]);
+        run_select(orth, &refs, &mut learned0);
         assert!(
-            learned0.get("N").expect("N").grammar.heads.words.len() > before0.len(),
+            learned0.get("N").expect("N").flat.grammar.heads.words.len() > before0.len(),
             "positive control must promote at least one listed head"
         );
 
         // 2. Copy-promoted POS is skipped cleanly without mutating `heads.words`.
-        let (cells, out) = learn_flat(orth, "N", &refs, false).expect("learn flat");
-        let before_heads = out.grammar.heads.words.clone();
-        let mut learned = BTreeMap::from([(
-            "N",
-            Learned {
-                cells,
-                grammar: out.grammar,
-                laws: out.laws,
-                factored: None,
-                factored_primary: false,
-                factored_gate: None,
-                edges: None,
-                analogy: None,
-                flat_is_fit: false,
-            },
-        )]);
-        let promoted = BTreeSet::from(["N"]);
-        run_select(orth, &refs, &promoted, &mut learned);
+        let flat = learn_flat(orth, "N", &refs).expect("learn flat");
+        let before_heads = flat.grammar.heads.words.clone();
+        let mut learned =
+            BTreeMap::from([("N", PartModel::from_flat(flat, FlatOrigin::CopySeeded))]);
+        run_select(orth, &refs, &mut learned);
         assert_eq!(
-            learned.get("N").expect("N").grammar.heads.words,
+            learned.get("N").expect("N").flat.grammar.heads.words,
             before_heads
         );
 
@@ -392,23 +370,84 @@ mod tests {
             owned.push(mk_row(&lemma, "N;NOM(PL)", &format!("{bad}en {tail}")));
         }
         let refs2: Vec<&Row> = owned.iter().collect();
-        let (cells2, out2) = learn_flat(orth, "N", &refs2, false).expect("learn flat 2");
-        let before2 = out2.grammar.heads.words.clone();
-        let mut learned2 = BTreeMap::from([(
-            "N",
-            Learned {
-                cells: cells2,
-                grammar: out2.grammar,
-                laws: out2.laws,
-                factored: None,
-                factored_primary: false,
-                factored_gate: None,
-                edges: None,
-                analogy: None,
-                flat_is_fit: false,
-            },
-        )]);
-        run_select(orth, &refs2, &empty, &mut learned2);
-        assert_eq!(learned2.get("N").expect("N").grammar.heads.words, before2);
+        let flat2 = learn_flat(orth, "N", &refs2).expect("learn flat 2");
+        let before2 = flat2.grammar.heads.words.clone();
+        let mut learned2 = BTreeMap::from([("N", PartModel::from_flat(flat2, FlatOrigin::Plain))]);
+        run_select(orth, &refs2, &mut learned2);
+        assert_eq!(
+            learned2.get("N").expect("N").flat.grammar.heads.words,
+            before2
+        );
+    }
+
+    #[test]
+    fn two_spellings_of_one_lexeme_count_as_one_winning_lemma() {
+        let rus = flexion_configs::by_name("russian").expect("russian");
+        let mut spelling = rus.spelling.clone();
+        spelling.case = None;
+        let sc = super::super::script::Script::new(&spelling);
+        let orth = sc.orthography();
+        // Regular `-ов` nouns, plus one irregular head (`вода -> воды`) and two
+        // orthography-equivalent spellings of a single compound (`привода` /
+        // `привода́`). Both spellings share one `lemma_key`, so `winning_lemmas`
+        // is 1 (< 2) and no head policy may be promoted.
+        let mut owned = Vec::new();
+        for stem in [
+            "город",
+            "завод",
+            "народ",
+            "поход",
+            "доход",
+            "выход",
+            "вход",
+            "свод",
+            "брод",
+            "взвод",
+            "привод",
+            "повод",
+            "подвод",
+            "отвод",
+            "развод",
+            "довод",
+        ] {
+            owned.push(mk_row(stem, "N;NOM(SG)", stem));
+            owned.push(mk_row(stem, "N;NOM(PL)", &format!("{stem}ы")));
+            owned.push(mk_row(stem, "N;GEN(PL)", &format!("{stem}ов")));
+        }
+        owned.push(mk_row("вода", "N;NOM(SG)", "вода"));
+        owned.push(mk_row("вода", "N;NOM(PL)", "веды"));
+        owned.push(mk_row("вода", "N;GEN(PL)", "вед"));
+        for comp in ["привода", "привода\u{0301}"] {
+            owned.push(mk_row(comp, "N;NOM(SG)", comp));
+            owned.push(mk_row(comp, "N;NOM(PL)", "приведы"));
+            owned.push(mk_row(comp, "N;GEN(PL)", "привед"));
+        }
+        assert_eq!(
+            lemma_key(orth, "привода"),
+            lemma_key(orth, "привода\u{0301}")
+        );
+        let refs: Vec<&Row> = owned.iter().collect();
+        let flat = learn_flat(orth, "N", &refs).expect("learn flat");
+        let before = flat.grammar.heads.words.clone();
+        let mut learned = BTreeMap::from([("N", PartModel::from_flat(flat, FlatOrigin::Plain))]);
+        let mut parts: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
+        for &r in &refs {
+            parts.entry(&r.bundle.part).or_default().push(r);
+        }
+        let fold_orths = FoldOrthographies::new(orth, None, &refs, 1);
+        let mut cache = FoldFlatCache::new(&fold_orths, &parts, 1);
+        let mut log = Vec::new();
+        select(orth, &refs, &mut cache, &mut learned, &mut log).expect("select");
+        assert!(
+            log.iter()
+                .any(|l| l.contains("Listed: Evidence { fixed_net: ")
+                    && !l.contains("fixed_net: 0,")
+                    && l.contains("winning_lemmas: 1, losing_lemmas: 0")),
+            "both spellings must gain rows yet count as 1 canonical lexeme (log={log:?})"
+        );
+        assert_eq!(
+            learned.get("N").expect("N").flat.grammar.heads.words,
+            before
+        );
     }
 }

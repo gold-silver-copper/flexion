@@ -630,6 +630,40 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         rel.chain(slot).map(end).max().unwrap_or(0).max(self.cells)
     }
 
+    /// A clone of this grammar with every per-word lexical exception table
+    /// cleared (`irregular`, `paradigm.exceptions`, relation/feature/compound/
+    /// accent `exceptions`, `marks.rules.exceptions`, `prefixes.listed`, and
+    /// `spellings`), exposing what its generalizing rules predict without
+    /// per-lemma lookup. Multi-word generalizations (`heads.not`, `marks.roots`)
+    /// are preserved.
+    pub fn without_exceptions(&self) -> Self {
+        let mut bare = self.clone();
+        bare.irregular = Irregular::default();
+        bare.paradigm.exceptions = Cow::Borrowed(&[]);
+        for rel in bare.relations.to_mut() {
+            if let Some(change) = &mut rel.change {
+                change.exceptions = Cow::Borrowed(&[]);
+            }
+        }
+        if let Some((_, feat)) = &mut bare.feature {
+            feat.exceptions = Cow::Borrowed(&[]);
+        }
+        if let Some(comp) = &mut bare.compound {
+            comp.exceptions = Cow::Borrowed(&[]);
+        }
+        if let Some(accent) = &mut bare.accent {
+            accent.class.exceptions = Cow::Borrowed(&[]);
+        }
+        if let Some(marks) = &mut bare.marks {
+            marks.rules.exceptions = Cow::Borrowed(&[]);
+        }
+        if let Some(prefixes) = &mut bare.prefixes {
+            prefixes.listed = Cow::Borrowed(&[]);
+        }
+        bare.spellings = Cow::Borrowed(&[]);
+        bare
+    }
+
     /// The forms of `cell` for `lemma`, likeliest first, given what the
     /// caller knows (readings that disagree with it are dropped, unless all
     /// do).
@@ -3627,5 +3661,120 @@ mod tests {
         assert_eq!(tr.best("İzmirışık", 1, &Known::default()), "İzmirışıks");
         assert_eq!(tr.best("IĞDIRIŞIK", 1, &Known::default()), "IĞDIRIŞIKS");
         assert_eq!(tr.best("İZMİRIŞIK", 1, &Known::default()), "İZMİRIŞIKS");
+    }
+
+    #[test]
+    fn without_exceptions_clears_every_lexical_table_and_preserves_rules() {
+        use crate::paradigm::Relation;
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            paradigm: crate::choice! {
+                rules { "" => [0 10] regular, }
+                listed { 1 => ["#gast"] }
+            },
+            relations: Cow::Owned(vec![Relation {
+                cell: 1,
+                from: Cow::Borrowed(&[0]),
+                changes: Cow::Borrowed(&[]),
+                change: Some(crate::choice! {
+                    rules { "" => [0 5] regular, }
+                    listed { 1 => ["#gast"] }
+                }),
+                listed: false,
+                analogy: None,
+            }]),
+            feature: Some((
+                0,
+                crate::choice! {
+                    rules { "" => [0 5] regular, }
+                    listed { 1 => ["#gast"] }
+                },
+            )),
+            compound: Some(Choice {
+                side: Side::End,
+                rules: Cow::Borrowed(&[]),
+                exceptions: Cow::Borrowed(&[(Cow::Borrowed("#gast"), Compound::First)]),
+                cues: Cow::Borrowed(&[]),
+            }),
+            accent: Some(Accent {
+                patterns: Cow::Borrowed(&[]),
+                classes: Cow::Borrowed(&[]),
+                class: crate::choice! {
+                    rules { "" => [0 5] regular, }
+                    listed { 1 => ["#gast"] }
+                },
+                circumflex: Cow::Borrowed(&[]),
+                long_finals: Cow::Borrowed(&[]),
+            }),
+            marks: Some(Marks {
+                rules: crate::choice! {
+                    starts { "a" => ['a' 10] regular, }
+                    listed { 'ā' => ["a#n"] }
+                },
+                roots: Cow::Borrowed(&[(Cow::Borrowed("iudi"), 'ū')]),
+                part: Cow::Borrowed("n"),
+            }),
+            prefixes: Some(Prefixes {
+                prefixes: Cow::Borrowed(&[]),
+                listed: Cow::Borrowed(&[(Cow::Borrowed("aus"), Separation::Separable)]),
+                placement: Cow::Borrowed(&[]),
+                drops: Cow::Borrowed(&[]),
+                junctions: Cow::Borrowed(&[]),
+            }),
+            spellings: Cow::Borrowed(&[(Cow::Borrowed("fox"), Cow::Borrowed("fōx"))]),
+            irregular: Irregular::new(&[("gast".into(), 1, "gäste".into())], &[]),
+            ..Grammar::bare(2)
+        };
+        let bare = g.without_exceptions();
+        assert!(bare.irregular.is_empty());
+        assert!(bare.paradigm.exceptions.is_empty());
+        assert_eq!(bare.paradigm.rules.len(), 1);
+        assert_eq!(bare.relations.len(), 1);
+        assert!(
+            bare.relations[0]
+                .change
+                .as_ref()
+                .expect("relation change")
+                .exceptions
+                .is_empty()
+        );
+        assert!(
+            bare.feature
+                .as_ref()
+                .expect("feature")
+                .1
+                .exceptions
+                .is_empty()
+        );
+        assert!(
+            bare.compound
+                .as_ref()
+                .expect("compound")
+                .exceptions
+                .is_empty()
+        );
+        assert!(
+            bare.accent
+                .as_ref()
+                .expect("accent")
+                .class
+                .exceptions
+                .is_empty()
+        );
+        let bare_marks = bare.marks.as_ref().expect("marks");
+        assert!(bare_marks.rules.exceptions.is_empty());
+        assert_eq!(bare_marks.roots.len(), 1);
+        // Mark rule (`'a'`) is restored once the listed exception (`'ā'`) is stripped.
+        assert_eq!(
+            g.marks
+                .as_ref()
+                .expect("marks")
+                .rules
+                .read("a#n", 1.0, |_| true)[0]
+                .value,
+            'ā'
+        );
+        assert_eq!(bare_marks.rules.read("a#n", 1.0, |_| true)[0].value, 'a');
+        assert!(bare.prefixes.as_ref().expect("prefixes").listed.is_empty());
+        assert!(bare.spellings.is_empty());
     }
 }

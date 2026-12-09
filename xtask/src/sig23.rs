@@ -78,12 +78,18 @@ impl fmt::Display for Malformed {
 }
 
 /// `s` split at `;` and `,` outside parentheses (both separate features
-/// alike, at every level).
+/// alike, at every level), rejecting pathological nesting depth.
 fn split_top(s: &str) -> Result<Vec<&str>, Malformed> {
+    const MAX_DEPTH: usize = 32;
     let (mut out, mut depth, mut start) = (Vec::new(), 0usize, 0usize);
     for (i, c) in s.char_indices() {
         match c {
-            '(' => depth += 1,
+            '(' => {
+                depth += 1;
+                if depth > MAX_DEPTH {
+                    return Err(Malformed::Unbalanced);
+                }
+            }
             ')' => depth = depth.checked_sub(1).ok_or(Malformed::Unbalanced)?,
             ';' | ',' if depth == 0 => {
                 out.extend(s.get(start..i));
@@ -299,27 +305,12 @@ struct StemGrammar<'s> {
 }
 
 impl<'s> StemGrammar<'s> {
-    fn learn(
-        orthography: flexion::Orthography<'s>,
-        part: &str,
-        samples: &[flexion_learn::factor::Sample<'_>],
-        raw_cell_count: usize,
-    ) -> Result<Option<Self>, String> {
-        let Some(decomp) = flexion_learn::factor::decompose_stems(samples) else {
-            return Ok(None);
-        };
-        Self::from_decomposition(orthography, part, decomp, raw_cell_count)
-    }
-
     fn from_decomposition(
         orthography: flexion::Orthography<'s>,
         part: &str,
         decomp: flexion_learn::factor::StemDecomposition,
         raw_cell_count: usize,
     ) -> Result<Option<Self>, String> {
-        if decomp.stem_rows.len() < 100 {
-            return Ok(None);
-        }
         let mut stem_rows = Vec::with_capacity(decomp.stem_rows.len());
         let mut ctx_to_canon: BTreeMap<String, String> = BTreeMap::new();
         for (lemma, ctx, stem) in decomp.stem_rows {
@@ -346,15 +337,15 @@ impl<'s> StemGrammar<'s> {
             return Ok(None);
         }
         let refs: Vec<&Row> = stem_rows.iter().collect();
-        let (canon_cells, out) = learn_flat(orthography, part, &refs, false)?;
+        let flat = learn_flat(orthography, part, &refs)?;
         let cells: BTreeMap<String, usize> = ctx_to_canon
             .into_iter()
-            .filter_map(|(ctx, canon)| Some((ctx, *canon_cells.get(&canon)?)))
+            .filter_map(|(ctx, canon)| Some((ctx, *flat.cells.get(&canon)?)))
             .collect();
         Ok(Some(StemGrammar {
             cells,
-            grammar: out.grammar,
-            laws_count: out.laws.len(),
+            grammar: flat.grammar,
+            laws_count: flat.laws.len(),
             endings: decomp.endings,
         }))
     }
@@ -385,19 +376,136 @@ impl<'s> FactoredRealizer<'s> {
     }
 }
 
-/// System B for one part of speech: its cells by canonical tree, its
-/// grammar, and an optional compositional feature-factored realizer selected
-/// on a `.trn` lemma-disjoint holdout.
-struct Learned<'s> {
+/// A flat per-cell `flexion::Grammar` with its canonical-bundle cell index and
+/// learned sound laws.
+#[derive(Clone)]
+struct FlatModel<'s> {
     cells: BTreeMap<String, usize>,
     grammar: flexion::Grammar<'s, u16, u16, u8>,
     laws: Vec<flexion_learn::laws::Law>,
-    factored: Option<FactoredRealizer<'s>>,
-    factored_primary: bool,
+}
+
+/// How a flat primary grammar was produced or refined during CV selection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FlatOrigin {
+    Plain,
+    CopySeeded,
+    Heads(heads::Policy, i64),
+    Densified(densify::Imputer),
+}
+
+/// Optional cell-level override layered ahead of a flat primary grammar.
+enum Overlay {
+    Aligned(edges::CellRules),
+    Analogy(analogy::ResidualAnalogy),
+}
+
+/// Mutually exclusive prediction mode paired with a part's flat grammar.
+/// Illegal combinations (primary factored with no realizer, 80%-fit flat
+/// without factored primary, or simultaneous aligned-edge and analogy
+/// overlays) are unrepresentable.
+enum Mode<'s> {
+    Flat {
+        origin: FlatOrigin,
+        fallback: Option<FactoredRealizer<'s>>,
+        overlay: Option<Overlay>,
+    },
+    Factored {
+        primary: FactoredRealizer<'s>,
+        /// True when `PartModel::flat` is an 80%-split model reused on >1,000-cell tables.
+        fit80: bool,
+        aligned: Option<edges::CellRules>,
+    },
+}
+
+/// System B for one part of speech: its flat grammar, mutually exclusive
+/// prediction [`Mode`], and optional holdout diagnostic summary.
+struct PartModel<'s> {
+    flat: FlatModel<'s>,
+    mode: Mode<'s>,
     factored_gate: Option<String>,
-    edges: Option<edges::CellRules>,
-    analogy: Option<analogy::ResidualAnalogy>,
-    flat_is_fit: bool,
+}
+
+impl<'s> PartModel<'s> {
+    #[cfg(test)]
+    fn from_flat(flat: FlatModel<'s>, origin: FlatOrigin) -> Self {
+        Self {
+            flat,
+            mode: Mode::Flat {
+                origin,
+                fallback: None,
+                overlay: None,
+            },
+            factored_gate: None,
+        }
+    }
+
+    fn factored(&self) -> Option<&FactoredRealizer<'s>> {
+        match &self.mode {
+            Mode::Flat { fallback, .. } => fallback.as_ref(),
+            Mode::Factored { primary, .. } => Some(primary),
+        }
+    }
+
+    fn is_plain_flat(&self) -> bool {
+        matches!(
+            self.mode,
+            Mode::Flat {
+                origin: FlatOrigin::Plain,
+                overlay: None,
+                ..
+            }
+        )
+    }
+
+    fn aligned_edge(&self) -> Option<edges::Edge> {
+        match &self.mode {
+            Mode::Flat {
+                overlay: Some(Overlay::Aligned(e)),
+                ..
+            }
+            | Mode::Factored {
+                aligned: Some(e), ..
+            } => Some(e.edge),
+            _ => None,
+        }
+    }
+}
+
+/// Canonical lexeme lookup key (`orth.key(&orth.read(lemma).letters)`).
+/// Every outer CV stage partitions with the same base `orthography` so fold
+/// membership is identical across `FoldOrthographies`, `FoldFlatCache`,
+/// copy-harmony, stem CV, heads, densify, and analogy.
+fn lemma_key(orth: flexion::Orthography<'_>, lemma: &str) -> String {
+    orth.key(&orth.read(lemma).letters)
+}
+
+fn fold_of(orth: flexion::Orthography<'_>, lemma: &str, div: u64) -> u64 {
+    (flexion_learn::eval::hash(&lemma_key(orth, lemma)) / div.max(1)) % 5
+}
+
+fn partition_fold<'r>(
+    orth: flexion::Orthography<'_>,
+    rows: &[&'r Row],
+    fold: u64,
+    div: u64,
+) -> (Vec<&'r Row>, Vec<&'r Row>) {
+    rows.iter()
+        .copied()
+        .partition(|r| fold_of(orth, &r.lemma, div) == fold)
+}
+
+fn count_right(answers: &[Option<String>], rows: &[&Row]) -> usize {
+    answers
+        .iter()
+        .zip(rows)
+        .filter(|(a, r)| right(a.as_deref(), &r.form))
+        .count()
+}
+
+fn infer_script(spelling: &script::Spelling, rows: &[&Row]) -> script::Script {
+    let inf = script::infer_vowels(rows.iter().map(|r| r.lemma.as_str()), false);
+    script::Script::with_inferred_vowels(spelling, &inf)
 }
 
 fn bundle_atoms(bundle: &Bundle) -> Vec<String> {
@@ -483,20 +591,22 @@ pub fn run(
         .map(|l| l.spelling.clone())
         .unwrap_or_default();
     spelling.case = None;
-    let inferred = if spelling.vowels.is_empty() {
-        script::infer_vowels(train.iter().map(|r| r.lemma.as_str()), false)
-    } else {
-        String::new()
-    };
-    let script = script::Script::with_inferred_vowels(&spelling, &inferred);
+    let train_refs: Vec<&Row> = train.iter().collect();
+    let infer_spelling = spelling.vowels.is_empty().then_some(&spelling);
+    let script = infer_spelling.map_or_else(
+        || script::Script::new(&spelling),
+        |s| infer_script(s, &train_refs),
+    );
     let orthography = script.orthography();
 
-    let train_refs: Vec<&Row> = train.iter().collect();
     let baselines = edges::CellRules::learn(edges::Edge::Suffix, &train_refs);
     println!("== {code} ({name}): {} training rows", train.len());
     // System B: a grammar per part of speech.
-    let infer_spelling = spelling.vowels.is_empty().then_some(&spelling);
-    let learned = learn_all(orthography, infer_spelling, &train_refs)?;
+    let flush = |log: &mut Vec<String>| log.drain(..).for_each(|line| println!("{line}"));
+    let mut log = Vec::new();
+    let learned_res = learn_all(orthography, infer_spelling, &train_refs, 1, &mut log);
+    flush(&mut log);
+    let learned = learned_res?;
 
     // The answers, from (lemma, bundle) alone.
     let a: Vec<_> = (inputs.iter())
@@ -546,12 +656,21 @@ pub fn run(
         println!("  B by part (right, rows): {by_part:?}");
         diagnose_b(orthography, &learned, &queries, &golds);
     }
-    let w_mapped = wiki_lang
+    let w_res = wiki_lang
         .map(|lang| {
             let scored = queries.iter().map(|q| q.0);
-            wiktionary::run(lang, super::load(lang)?, &train_refs, &queries, scored)
+            wiktionary::run(
+                lang,
+                super::load(lang)?,
+                &train_refs,
+                &queries,
+                scored,
+                &mut log,
+            )
         })
-        .transpose()?;
+        .transpose();
+    flush(&mut log);
+    let w_mapped = w_res?;
     let w: Option<Vec<Option<String>>> =
         (w_mapped.as_ref()).map(|(w, _)| w.iter().map(|a| a.clone().flatten()).collect());
     if let Some(w_ans) = &w {
@@ -565,10 +684,14 @@ pub fn run(
         println!("  W {r} ({p:.1}%) | W no answer {ws} | case misses {cm}");
         report("W", w_ans);
     }
-    let c = (w_mapped.filter(|_| combine))
+    let c_res = (w_mapped.filter(|_| combine))
         .zip(wiki_lang)
-        .map(|((w, data), lang)| combine::run(lang, orthography, data, &train, &queries, &b, &w))
-        .transpose()?;
+        .map(|((w, data), lang)| {
+            combine::run(lang, orthography, data, &train, &queries, &b, &w, &mut log)
+        })
+        .transpose();
+    flush(&mut log);
+    let c = c_res?;
     if let Some(c) = &c {
         let tc = Tally::of(c, &golds);
         println!("  C {} ({:.1}%)", tc.right, tc.percent());
@@ -621,33 +744,9 @@ fn promote_seeded_cv(fold_scores: &[(usize, usize)], expected_folds: usize) -> b
     seed_ok > base_ok.saturating_add(2)
 }
 
-/// System B: learn one grammar per part of speech, then run 5-fold
-/// lemma-disjoint `.trn` cross-validation to promote cross-POS copy-harmony
-/// seeding (when multiple parts are present), post-concatenation /
-/// harmony-aware `StemGrammar` refinements and [`densify`]ing flat grammars.
-fn learn_all<'r, 's>(
-    orthography: flexion::Orthography<'s>,
-    infer_spelling: Option<&script::Spelling>,
-    rows: &[&'r Row],
-) -> Result<BTreeMap<&'r str, Learned<'s>>, String> {
-    learn_all_with(orthography, infer_spelling, rows, 1)
-}
-
-/// Nested entry point used by `--combine`. `combine::split` holds out lemmas
-/// whose normalized W key satisfies `hash(key) % 5 == 0`, which leaves inner
-/// fold 0 empty for lemmas equal to their W key; dividing the inner lemma hash
-/// by 5 shifts inner CV to a separate quotient digit.
-fn learn_all_nested<'r, 's>(
-    orthography: flexion::Orthography<'s>,
-    infer_spelling: Option<&script::Spelling>,
-    rows: &[&'r Row],
-) -> Result<BTreeMap<&'r str, Learned<'s>>, String> {
-    learn_all_with(orthography, infer_spelling, rows, 5)
-}
-
-/// Precomputed leak-free fold orthographies for 5-fold lemma-disjoint CV.
+/// Precomputed leak-free fold orthographies for 5-fold canonical-key-disjoint CV.
 /// Held separately from [`FoldFlatCache`] so cached grammars can borrow
-/// `Orthography<'c>` cleanly for the full duration of `learn_all_with`.
+/// `Orthography<'c>` cleanly for the full duration of [`learn_all`].
 struct FoldOrthographies<'s> {
     base: flexion::Orthography<'s>,
     scripts: Vec<Option<script::Script>>,
@@ -663,14 +762,7 @@ impl<'s> FoldOrthographies<'s> {
         let div = div.max(1);
         let scripts = (0..5u64)
             .map(|fold| {
-                infer_spelling.map(|spelling| {
-                    let lemmas = rows
-                        .iter()
-                        .filter(|r| (flexion_learn::eval::hash(&r.lemma) / div) % 5 != fold)
-                        .map(|r| r.lemma.as_str());
-                    let inf = script::infer_vowels(lemmas, false);
-                    script::Script::with_inferred_vowels(spelling, &inf)
-                })
+                infer_spelling.map(|s| infer_script(s, &partition_fold(base, rows, fold, div).1))
             })
             .collect();
         Self { base, scripts }
@@ -685,14 +777,14 @@ impl<'s> FoldOrthographies<'s> {
     }
 }
 
-/// Lazily populated 5-fold lemma-disjoint flat-grammar cache shared across
-/// copy-harmony CV, stem CV, compound-head CV, self-densification CV, and
-/// residual-analogy CV (whenever `orth.key` preserves every lemma verbatim).
+/// Lazily populated 5-fold canonical-key-disjoint flat-grammar cache shared
+/// across copy-harmony CV, stem CV, compound-head CV, self-densification CV,
+/// and residual-analogy CV.
 struct FoldFlatCache<'c, 's, 'r> {
     orths: &'c FoldOrthographies<'s>,
     parts: &'c BTreeMap<&'r str, Vec<&'r Row>>,
     div: u64,
-    models: BTreeMap<(u64, &'r str), Option<FlatLearn<'c>>>,
+    models: BTreeMap<(u64, &'r str), Option<FlatModel<'c>>>,
     #[cfg(test)]
     misses: usize,
 }
@@ -725,13 +817,14 @@ impl<'c, 's, 'r> FoldFlatCache<'c, 's, 'r> {
         if self.models.contains_key(&(fold, part)) {
             return Ok(());
         }
+        let base = self.orths.base;
         let fit: Vec<&Row> = self
             .parts
             .get(part)
             .into_iter()
             .flatten()
             .copied()
-            .filter(|r| (flexion_learn::eval::hash(&r.lemma) / self.div) % 5 != fold)
+            .filter(|r| fold_of(base, &r.lemma, self.div) != fold)
             .collect();
         let model = if fit.is_empty() {
             None
@@ -740,19 +833,18 @@ impl<'c, 's, 'r> FoldFlatCache<'c, 's, 'r> {
             {
                 self.misses += 1;
             }
-            let (cells, out) = learn_flat(self.orths.of(fold), part, &fit, false)?;
-            Some((cells, out.grammar, out.laws))
+            Some(learn_flat(self.orths.of(fold), part, &fit)?)
         };
         self.models.insert((fold, part), model);
         Ok(())
     }
 
-    fn get(&mut self, fold: u64, part: &'r str) -> Result<Option<&FlatLearn<'c>>, String> {
+    fn get(&mut self, fold: u64, part: &'r str) -> Result<Option<&FlatModel<'c>>, String> {
         self.ensure(fold, part)?;
         Ok(self.models.get(&(fold, part)).and_then(Option::as_ref))
     }
 
-    fn get_mut(&mut self, fold: u64, part: &'r str) -> Result<Option<&mut FlatLearn<'c>>, String> {
+    fn get_mut(&mut self, fold: u64, part: &'r str) -> Result<Option<&mut FlatModel<'c>>, String> {
         self.ensure(fold, part)?;
         Ok(self.models.get_mut(&(fold, part)).and_then(Option::as_mut))
     }
@@ -796,37 +888,57 @@ fn predict_flat_rows(
     out
 }
 
-fn learn_all_with<'r, 's>(
+/// System B: learn one grammar per part of speech, then run 5-fold
+/// canonical-key-disjoint `.trn` cross-validation across all refinement stages.
+/// Pass `fold_div = 1` at top level and `fold_div = 5` inside `--combine`,
+/// whose outer `hash(key) % 5 == 0` holdout would otherwise empty inner fold 0.
+fn learn_all<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer_spelling: Option<&script::Spelling>,
     rows: &[&'r Row],
     fold_div: u64,
-) -> Result<BTreeMap<&'r str, Learned<'s>>, String> {
+    log: &mut Vec<String>,
+) -> Result<BTreeMap<&'r str, PartModel<'s>>, String> {
     let div = fold_div.max(1);
     let mut parts: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
     for r in rows {
         parts.entry(&r.bundle.part).or_default().push(r);
     }
-    let mut learned: BTreeMap<&str, Learned<'s>> = parts
+    let mut learned: BTreeMap<&str, PartModel<'s>> = parts
         .iter()
-        .map(|(&part, rows)| Ok((part, learn_part_with(orthography, part, rows, div)?)))
-        .collect::<Result<_, String>>()?;
-    let harmony_by_part: BTreeMap<&str, Vec<flexion_learn::laws::Law>> = learned
-        .iter()
-        .map(|(&p, l)| {
-            (
-                p,
-                l.laws
-                    .iter()
-                    .filter(|law| is_copy_harmony(law))
-                    .cloned()
-                    .collect(),
-            )
+        .map(|(&part, part_rows)| {
+            let model = learn_part(
+                orthography,
+                infer_spelling,
+                part,
+                part_rows,
+                div,
+                || learn_flat(orthography, part, part_rows),
+                log,
+            )?;
+            Ok((part, model))
         })
-        .collect();
+        .collect::<Result<_, String>>()?;
+    let collect_laws = |pred: fn(&flexion_learn::laws::Law) -> bool| -> BTreeMap<&str, Vec<_>> {
+        learned
+            .iter()
+            .map(|(&p, l)| {
+                (
+                    p,
+                    l.flat
+                        .laws
+                        .iter()
+                        .filter(|law| pred(law))
+                        .cloned()
+                        .collect(),
+                )
+            })
+            .collect()
+    };
+    let harmony_by_part = collect_laws(is_copy_harmony);
     // Fold-local orthographies and lazily cached flat grammars, partitioned
-    // strictly by lemma across ALL parts of speech so no held-out lemma leaks
-    // through a homographic sibling part or Sukhotin inference.
+    // strictly by canonical key across ALL parts of speech so no held-out
+    // lexeme leaks through a homographic sibling part or Sukhotin inference.
     let fold_orths = FoldOrthographies::new(orthography, infer_spelling, rows, div);
     let mut flat_cache = FoldFlatCache::new(&fold_orths, &parts, div);
     let shared = |law: &flexion_learn::laws::Law| {
@@ -834,30 +946,17 @@ fn learn_all_with<'r, 's>(
             && law.words >= 5
             && matches!(law.change, flexion_learn::laws::Change::Tier { .. })
     };
-    let donors: BTreeMap<_, Vec<_>> = learned
-        .iter()
-        .map(|(&part, l)| {
-            (
-                part,
-                l.laws
-                    .iter()
-                    .filter(|l| shared(l))
-                    .map(|l| l.change.clone())
-                    .collect(),
-            )
-        })
-        .collect();
+    let donors = collect_laws(shared);
     let mut edge_trials = edges::Trials::default();
-    let mut copy_promoted = BTreeSet::new();
     if learned.len() >= 2 {
         for (&part, part_rows) in &parts {
             let Some(cur) = learned.get(part) else {
                 continue;
             };
-            if cur.factored_primary || part_rows.len() < 200 {
+            if matches!(cur.mode, Mode::Factored { .. }) || part_rows.len() < 200 {
                 continue;
             }
-            let sibling_harmony: Vec<flexion_learn::laws::Law> = harmony_by_part
+            let sibling_harmony: Vec<_> = harmony_by_part
                 .iter()
                 .filter(|&(&other, _)| other != part)
                 .flat_map(|(_, ls)| ls.iter().cloned())
@@ -865,54 +964,30 @@ fn learn_all_with<'r, 's>(
             if sibling_harmony.is_empty() {
                 continue;
             }
-            let (cells_seeded, out_seeded) =
-                learn_flat_with_harmony(orthography, part, part_rows, false, &sibling_harmony)?;
-            if out_seeded.laws == cur.laws {
+            let seeded = learn_flat_with_harmony(orthography, part, part_rows, &sibling_harmony)?;
+            if seeded.laws == cur.flat.laws {
                 continue;
             }
-            // Gate cross-POS copy-harmony seeding strictly on 5-fold lemma-disjoint
-            // `.trn` cross-validation across all parts (never touches `.dev`/`.tst`).
-            let mut fold_scores: Vec<(usize, usize)> = Vec::with_capacity(5);
+            let mut fold_scores = Vec::with_capacity(5);
             for fold in 0..5u64 {
-                let in_fold = |r: &Row| (flexion_learn::eval::hash(&r.lemma) / div) % 5 == fold;
-                let (held, fit): (Vec<&Row>, Vec<&Row>) =
-                    part_rows.iter().copied().partition(|r| in_fold(r));
+                let (held, fit) = partition_fold(orthography, part_rows, fold, div);
                 if held.len() < 20 || fit.len() < 100 {
                     break;
                 }
                 let fold_orth = flat_cache.orth(fold);
-                let mut fold_seeds: Vec<flexion_learn::laws::Law> = Vec::new();
-                for &other in parts.keys() {
-                    if other == part {
-                        continue;
-                    }
-                    if let Some((_, _, donor_laws)) = flat_cache.get(fold, other)? {
-                        fold_seeds
-                            .extend(donor_laws.iter().filter(|l| is_copy_harmony(l)).cloned());
-                    }
-                }
+                let fold_seeds =
+                    fold_donor_laws(&mut flat_cache, fold, part, &parts, is_copy_harmony)?;
                 let b_ans = match flat_cache.get(fold, part)? {
-                    Some((base_cells, base_grammar, _)) => {
-                        predict_flat_rows(base_grammar, base_cells, &held)
-                    }
+                    Some(base) => predict_flat_rows(&base.grammar, &base.cells, &held),
                     None => vec![None; held.len()],
                 };
-                let b_ok = b_ans
-                    .iter()
-                    .zip(&held)
-                    .filter(|(a, r)| right(a.as_deref(), &r.form))
-                    .count();
+                let b_ok = count_right(&b_ans, &held);
                 let (s_ans, s_ok) = if fold_seeds.is_empty() {
                     (b_ans, b_ok)
                 } else {
-                    let (seed_cells, seed_fit) =
-                        learn_flat_with_harmony(fold_orth, part, &fit, false, &fold_seeds)?;
-                    let ans = predict_flat_rows(&seed_fit.grammar, &seed_cells, &held);
-                    let ok = ans
-                        .iter()
-                        .zip(&held)
-                        .filter(|(a, r)| right(a.as_deref(), &r.form))
-                        .count();
+                    let seed_fit = learn_flat_with_harmony(fold_orth, part, &fit, &fold_seeds)?;
+                    let ans = predict_flat_rows(&seed_fit.grammar, &seed_fit.cells, &held);
+                    let ok = count_right(&ans, &held);
                     (ans, ok)
                 };
                 edge_trials.score(part, &s_ans, &s_ans, &fit, &held);
@@ -920,11 +995,10 @@ fn learn_all_with<'r, 's>(
             }
             if promote_seeded_cv(&fold_scores, 5)
                 && let Some(slot) = learned.get_mut(part)
+                && let Mode::Flat { origin, .. } = &mut slot.mode
             {
-                slot.cells = cells_seeded;
-                slot.grammar = out_seeded.grammar;
-                slot.laws = out_seeded.laws;
-                copy_promoted.insert(part);
+                slot.flat = seeded;
+                *origin = FlatOrigin::CopySeeded;
             } else {
                 edge_trials.exclude(part);
             }
@@ -932,7 +1006,14 @@ fn learn_all_with<'r, 's>(
     }
     for (&part, part_rows) in &parts {
         // Retain the existing copy-harmony policy on parts where it won.
-        if copy_promoted.contains(part) || part_rows.len() < 200 {
+        let copy_seeded = matches!(
+            learned.get(part).map(|m| &m.mode),
+            Some(Mode::Flat {
+                origin: FlatOrigin::CopySeeded,
+                ..
+            })
+        );
+        if copy_seeded || part_rows.len() < 200 {
             continue;
         }
         let mut active_modes = BTreeSet::from([StemMode::Harmony, StemMode::Local]);
@@ -945,83 +1026,80 @@ fn learn_all_with<'r, 's>(
             if active_modes.is_empty() && parts.len() == 1 && !edge_trials.any_positive_on(part) {
                 break;
             }
-            let in_fold = |r: &Row| (flexion_learn::eval::hash(&r.lemma) / div) % 5 == fold;
-            let (held, fit): (Vec<_>, Vec<_>) = part_rows.iter().copied().partition(|r| in_fold(r));
+            let (held, fit) = partition_fold(orthography, part_rows, fold, div);
             if held.len() < 20 || fit.len() < 100 {
                 break;
             }
             let orth = flat_cache.orth(fold);
-            let fold_base =
-                learn_fold_part(&mut flat_cache, fold, part, &fit, div.saturating_mul(5))?;
-            let mut fold_seeds = BTreeSet::new();
-            if active_modes.contains(&StemMode::Shared)
-                && matches!(fold_base.factored, Some(FactoredRealizer::StemGrammar(_)))
+            let fold_base = learn_part(
+                orth,
+                infer_spelling,
+                part,
+                &fit,
+                div.saturating_mul(5),
+                || match flat_cache.get(fold, part)? {
+                    Some(m) => Ok(m.clone()),
+                    None => learn_flat(orth, part, &fit),
+                },
+                log,
+            )?;
+            let fold_seeds: BTreeSet<_> = if active_modes.contains(&StemMode::Shared)
+                && matches!(fold_base.factored(), Some(FactoredRealizer::StemGrammar(_)))
             {
-                for &other in parts.keys() {
-                    if other == part {
-                        continue;
-                    }
-                    if let Some((_, _, donor_laws)) = flat_cache.get(fold, other)? {
-                        fold_seeds.extend(
-                            donor_laws
-                                .iter()
-                                .filter(|l| shared(l))
-                                .map(|l| l.change.clone()),
-                        );
-                    }
-                }
-            }
+                fold_donor_laws(&mut flat_cache, fold, part, &parts, shared)?
+                    .into_iter()
+                    .map(|l| l.change)
+                    .collect()
+            } else {
+                BTreeSet::new()
+            };
             let fold_candidates =
                 stem_candidates(orth, part, &fit, &fold_base, &fold_seeds, &active_modes)?;
-            let queries = queries_of(&held);
-            let mut scoring = BTreeMap::new();
-            scoring.insert(part, fold_base);
-            let ok = |m: &BTreeMap<&str, Learned<'_>>| {
-                answer_b(m, &queries)
-                    .iter()
-                    .zip(&held)
-                    .filter(|(a, r)| right(a.as_deref(), &r.form))
-                    .count()
-            };
-            let base_answers = answer_b(&scoring, &queries);
-            let before = base_answers
-                .iter()
-                .zip(&held)
-                .filter(|(a, r)| right(a.as_deref(), &r.form))
-                .count();
-            let full_is_flat = !learned.get(part).is_some_and(|m| m.factored_primary);
-            let flat_only = if full_is_flat {
-                fold_flat_answers(&mut flat_cache, fold, part, &held, &queries, &mut scoring)?
+            let base_answers = answer_iter(
+                held.iter()
+                    .map(|r| (part, Some(&fold_base), r.lemma.as_str(), &r.bundle)),
+            );
+            let before = count_right(&base_answers, &held);
+            let base_flat_answers = (!matches!(
+                fold_base.mode,
+                Mode::Flat {
+                    fallback: None,
+                    overlay: None,
+                    ..
+                }
+            ))
+            .then(|| predict_flat_rows(&fold_base.flat.grammar, &fold_base.flat.cells, &held));
+            let full_is_flat = !matches!(
+                learned.get(part).map(|m| &m.mode),
+                Some(Mode::Factored { .. })
+            );
+            let full_flat_only = if full_is_flat {
+                fold_flat_answers(&mut flat_cache, fold, part, &held, &fold_base)?
             } else {
                 None
             };
-            let flat_answers = flat_only.as_deref().unwrap_or(&base_answers);
-            edge_trials.score(part, &base_answers, flat_answers, &fit, &held);
+            let edge_flat_answers = full_flat_only
+                .as_deref()
+                .or(base_flat_answers.as_deref())
+                .unwrap_or(&base_answers);
+            edge_trials.score(part, &base_answers, edge_flat_answers, &fit, &held);
+            let base_flat_slice = base_flat_answers.as_deref().unwrap_or(&base_answers);
             let mut dropped = Vec::new();
             for mode in &active_modes {
                 let count = if let Some(grammar) = fold_candidates.get(mode) {
-                    let Some(target) = scoring.get_mut(part) else {
-                        break;
-                    };
-                    let original = target
-                        .factored
-                        .replace(FactoredRealizer::StemGrammar(Box::new(grammar.clone())));
-                    let primary = target.factored_primary;
-                    target.factored_primary |= *mode != StemMode::Shared;
-                    let count = ok(&scoring);
-                    let Some(target) = scoring.get_mut(part) else {
-                        break;
-                    };
-                    target.factored = original;
-                    target.factored_primary = primary;
-                    count
+                    let primary = *mode != StemMode::Shared
+                        || matches!(fold_base.mode, Mode::Factored { .. });
+                    score_stem_candidate(
+                        part,
+                        grammar,
+                        primary,
+                        &fold_base.flat,
+                        base_flat_slice,
+                        &held,
+                    )
                 } else if *mode == StemMode::Shared {
-                    // The transfer policy is the identity when training this
-                    // fold finds no qualifying donor or target StemGrammar.
                     before
                 } else {
-                    // Promotion requires all 5 folds; a missing fold disqualifies
-                    // this mode immediately without waiting for remaining folds.
                     dropped.push(*mode);
                     continue;
                 };
@@ -1040,9 +1118,11 @@ fn learn_all_with<'r, 's>(
             if folds.is_empty() {
                 continue;
             }
-            let pairs = folds.iter().map(|&(b, c, _)| (b, c)).collect::<Vec<_>>();
+            let pairs: Vec<_> = folds.iter().map(|&(b, c, _)| (b, c)).collect();
             let gain: i64 = pairs.iter().map(|&(b, c)| c as i64 - b as i64).sum();
-            println!("  {part}: stem CV {mode:?} {folds:?} (base, candidate, rows)");
+            log.push(format!(
+                "  {part}: stem CV {mode:?} {folds:?} (base, candidate, rows)"
+            ));
             if promote_seeded_cv(&pairs, 5) && best.is_none_or(|(n, _)| gain > n) {
                 best = Some((gain, *mode));
             }
@@ -1050,12 +1130,12 @@ fn learn_all_with<'r, 's>(
         if let Some((gain, mode)) = best
             && let Some(base) = learned.get_mut(part)
         {
-            let seeds = if mode == StemMode::Shared {
+            let seeds: BTreeSet<_> = if mode == StemMode::Shared {
                 donors
                     .iter()
                     .filter(|&(&p, _)| p != part)
-                    .flat_map(|(_, changes)| changes.iter().cloned())
-                    .collect::<BTreeSet<_>>()
+                    .flat_map(|(_, ls)| ls.iter().map(|l| l.change.clone()))
+                    .collect()
             } else {
                 BTreeSet::new()
             };
@@ -1063,116 +1143,135 @@ fn learn_all_with<'r, 's>(
             if let Some(candidate) =
                 stem_candidates(orthography, part, part_rows, base, &seeds, &only)?.remove(&mode)
             {
-                println!("  {part}: stem CV accepted {mode:?} (+{gain} rows)");
-                base.factored = Some(FactoredRealizer::StemGrammar(Box::new(candidate)));
-                base.factored_primary |= mode != StemMode::Shared;
+                log.push(format!(
+                    "  {part}: stem CV accepted {mode:?} (+{gain} rows)"
+                ));
+                let realizer = FactoredRealizer::StemGrammar(Box::new(candidate));
+                match &mut base.mode {
+                    Mode::Flat { .. } if mode != StemMode::Shared => {
+                        base.mode = Mode::Factored {
+                            primary: realizer,
+                            fit80: false,
+                            aligned: None,
+                        };
+                    }
+                    Mode::Flat { fallback, .. } => *fallback = Some(realizer),
+                    Mode::Factored { primary, .. } => *primary = realizer,
+                }
                 edge_trials.exclude(part);
             }
         }
     }
-    let head_selected = heads::select(
-        orthography,
-        rows,
-        &copy_promoted,
-        &mut flat_cache,
-        &mut learned,
-    )?;
+    heads::select(orthography, rows, &mut flat_cache, &mut learned, log)?;
     if let Some(edge) = edge_trials.winner() {
         for (&part, model) in &mut learned {
-            let head_gain = head_selected.get(part).map(|&(gain, _)| gain);
+            let head_gain = match model.mode {
+                Mode::Flat {
+                    origin: FlatOrigin::Heads(_, gain),
+                    ..
+                } => Some(gain),
+                _ => None,
+            };
             if edge_trials.beats_head(edge, part, head_gain)
                 && let Some(rs) = parts.get(part)
             {
-                println!("  {part}: aligned {edge:?}");
-                model.edges = Some(edges::CellRules::learn(edge, rs));
+                log.push(format!("  {part}: aligned {edge:?}"));
+                let rules = edges::CellRules::learn(edge, rs);
+                match &mut model.mode {
+                    Mode::Flat { overlay, .. } => *overlay = Some(Overlay::Aligned(rules)),
+                    Mode::Factored { aligned, .. } => *aligned = Some(rules),
+                }
             }
         }
     }
-    let densify_skip: BTreeSet<&str> = copy_promoted
-        .iter()
-        .chain(head_selected.keys())
-        .copied()
-        .collect();
-    let densified = densify::select(
+    densify::select(
         orthography,
         infer_spelling,
         &parts,
-        &densify_skip,
         &mut flat_cache,
         &mut learned,
+        log,
     )?;
-    let mut incumbents: BTreeMap<&str, analogy::Incumbent> = head_selected
-        .into_iter()
-        .map(|(part, (_, policy))| (part, analogy::Incumbent::Heads(policy)))
-        .collect();
-    for (part, imputer) in densified {
-        incumbents.insert(part, analogy::Incumbent::Densified(imputer));
-    }
     analogy::select(
         orthography,
         infer_spelling,
         rows,
         &parts,
-        &copy_promoted,
-        &incumbents,
         &mut flat_cache,
         &mut learned,
+        log,
     )?;
     Ok(learned)
 }
 
-/// Pure flat-grammar answers on `held` from `flat_cache` for `(fold, part)`,
-/// matching the baseline scored by `heads::select`. Returns `None` when
-/// `scoring[part]` already evaluated that exact full-fold flat grammar.
+fn fold_donor_laws<'r>(
+    flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
+    fold: u64,
+    recipient: &str,
+    parts: &BTreeMap<&'r str, Vec<&'r Row>>,
+    pred: impl Fn(&flexion_learn::laws::Law) -> bool,
+) -> Result<Vec<flexion_learn::laws::Law>, String> {
+    let mut out = Vec::new();
+    for &other in parts.keys().filter(|&&p| p != recipient) {
+        if let Some(donor) = flat_cache.get(fold, other)? {
+            out.extend(donor.laws.iter().filter(|l| pred(l)).cloned());
+        }
+    }
+    Ok(out)
+}
+
+/// Pure flat-grammar answers on `held` from `flat_cache` for `(fold, part)`
+/// when `fold_base` carries an 80%-fit flat fallback (matching the full-fold
+/// baseline scored by `heads::select`). Returns `None` when the fold model
+/// already carries the full-fold flat grammar.
 fn fold_flat_answers<'c, 's, 'r>(
     flat_cache: &mut FoldFlatCache<'c, 's, 'r>,
     fold: u64,
     part: &'r str,
     held: &[&Row],
-    queries: &[Query<'_>],
-    scoring: &mut BTreeMap<&'r str, Learned<'_>>,
+    fold_base: &PartModel<'_>,
 ) -> Result<Option<Vec<Option<String>>>, String> {
-    let Some(target) = scoring.get_mut(part) else {
-        return Ok(None);
-    };
-    if target.flat_is_fit {
-        let ans = match flat_cache.get(fold, part)? {
-            Some((cells, grammar, _)) => predict_flat_rows(grammar, cells, held),
-            None => vec![None; held.len()],
-        };
-        return Ok(Some(ans));
-    }
-    if target.factored.is_none() {
+    if !matches!(fold_base.mode, Mode::Factored { fit80: true, .. }) {
         return Ok(None);
     }
-    let orig_factored = target.factored.take();
-    let orig_primary = target.factored_primary;
-    target.factored_primary = false;
-    let answers = answer_b(scoring, queries);
-    if let Some(target) = scoring.get_mut(part) {
-        target.factored = orig_factored;
-        target.factored_primary = orig_primary;
-    }
-    Ok(Some(answers))
+    Ok(Some(match flat_cache.get(fold, part)? {
+        Some(flat) => predict_flat_rows(&flat.grammar, &flat.cells, held),
+        None => vec![None; held.len()],
+    }))
 }
 
-/// How many of `held` a flat grammar alone answers right.
-fn flat_right(
-    cells: &BTreeMap<String, usize>,
-    grammar: &flexion::Grammar<'_, u16, u16, u8>,
+/// Score a counterfactual [`StemGrammar`] replacement purely against `held`
+/// without mutating or cloning the base model.
+fn score_stem_candidate(
+    part: &str,
+    sg: &StemGrammar<'_>,
+    primary: bool,
+    flat: &FlatModel<'_>,
+    flat_answers: &[Option<String>],
     held: &[&Row],
 ) -> usize {
-    predict_flat_rows(grammar, cells, held)
-        .iter()
-        .zip(held)
-        .filter(|(a, r)| right(a.as_deref(), &r.form))
+    let known = flexion::Known {
+        full: true,
+        ..Default::default()
+    };
+    let mut cache = TableCache::new();
+    held.iter()
+        .zip(flat_answers)
+        .filter(|(r, fa)| {
+            let ans = if !primary && flat.cells.contains_key(&r.bundle.canonical) {
+                (*fa).clone()
+            } else {
+                predict_stem(part, &r.lemma, &r.bundle, sg, &known, &mut cache)
+                    .or_else(|| primary.then(|| (*fa).clone()).flatten())
+            };
+            right(ans.as_deref(), &r.form)
+        })
         .count()
 }
 
-fn queries_of<'r>(rows: &[&'r Row]) -> Vec<Query<'r>> {
-    rows.iter()
-        .map(|r| (r.lemma.as_str(), &r.bundle, r.raw.as_str()))
-        .collect()
+/// How many of `held` a flat grammar alone answers right.
+fn flat_right(flat: &FlatModel<'_>, held: &[&Row]) -> usize {
+    count_right(&predict_flat_rows(&flat.grammar, &flat.cells, held), held)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -1186,7 +1285,7 @@ fn stem_candidates<'s>(
     orthography: flexion::Orthography<'s>,
     part: &str,
     rows: &[&Row],
-    base: &Learned<'s>,
+    base: &PartModel<'s>,
     seeds: &BTreeSet<flexion_learn::laws::Change>,
     modes: &BTreeSet<StemMode>,
 ) -> Result<BTreeMap<StemMode, StemGrammar<'s>>, String> {
@@ -1198,6 +1297,7 @@ fn stem_candidates<'s>(
     let cells = single_word_cell_count(rows);
     let mut result = BTreeMap::new();
     let harmony: Vec<_> = base
+        .flat
         .laws
         .iter()
         .filter(|l| matches!(l.change, Change::Harmony { .. }))
@@ -1223,7 +1323,7 @@ fn stem_candidates<'s>(
     }
     if modes.contains(&StemMode::Shared)
         && !seeds.is_empty()
-        && let Some(FactoredRealizer::StemGrammar(sg)) = &base.factored
+        && let Some(FactoredRealizer::StemGrammar(sg)) = base.factored()
     {
         let mut sg = (**sg).clone();
         let changes: Vec<_> = seeds.iter().cloned().collect();
@@ -1234,239 +1334,204 @@ fn stem_candidates<'s>(
     Ok(result)
 }
 
-/// Predict from a [`FactoredRealizer`] using a per-(part, lemma) stem cache.
+type TableCache<'a> = BTreeMap<(&'a str, &'a str), Vec<Option<String>>>;
+
+fn table_cell<'a>(
+    grammar: &flexion::Grammar<'_, u16, u16, u8>,
+    part: &'a str,
+    lemma: &'a str,
+    at: usize,
+    known: &flexion::Known<'_>,
+    cache: &mut TableCache<'a>,
+) -> Option<String> {
+    let table = cache.entry((part, lemma)).or_insert_with(|| {
+        (grammar.table(lemma, known).into_iter())
+            .map(|c| c.first().map(|c| c.form.clone()))
+            .collect()
+    });
+    table.get(at).cloned().flatten()
+}
+
+fn predict_stem<'a>(
+    part: &'a str,
+    lemma: &'a str,
+    bundle: &Bundle,
+    sg: &StemGrammar<'_>,
+    known: &flexion::Known<'_>,
+    stem_tables: &mut TableCache<'a>,
+) -> Option<String> {
+    let (ctx, ev) = sg.endings.split(&bundle_atoms(bundle))?;
+    let &at = sg.cells.get(&ctx)?;
+    let stem = table_cell(&sg.grammar, part, lemma, at, known, stem_tables)?;
+    sg.endings.combine(&ctx, &ev, &stem)
+}
+
 fn predict_factored<'a>(
     part: &'a str,
     lemma: &'a str,
     bundle: &Bundle,
     f: &FactoredRealizer<'_>,
     known: &flexion::Known<'_>,
-    stem_tables: &mut BTreeMap<(&'a str, &'a str), Vec<Option<String>>>,
+    stem_tables: &mut TableCache<'a>,
 ) -> Option<String> {
-    let atoms = bundle_atoms(bundle);
     match f {
-        FactoredRealizer::Direct(d) => d.predict(lemma, &atoms),
+        FactoredRealizer::Direct(d) => d.predict(lemma, &bundle_atoms(bundle)),
         FactoredRealizer::StemGrammar(sg) => {
-            let (ctx, ev) = sg.endings.split(&atoms)?;
-            let &at = sg.cells.get(&ctx)?;
-            let table = stem_tables.entry((part, lemma)).or_insert_with(|| {
-                (sg.grammar.table(lemma, known).into_iter())
-                    .map(|c| c.first().map(|c| c.form.clone()))
-                    .collect()
-            });
-            let stem = table.get(at)?.as_deref()?;
-            sg.endings.combine(&ctx, &ev, stem)
+            predict_stem(part, lemma, bundle, sg, known, stem_tables)
         }
     }
 }
 
-/// System B's answers, from (lemma, bundle) alone.
-fn answer_b(learned: &BTreeMap<&str, Learned<'_>>, inputs: &[Query<'_>]) -> Vec<Option<String>> {
+fn answer_iter<'a, 's: 'a>(
+    items: impl IntoIterator<Item = (&'a str, Option<&'a PartModel<'s>>, &'a str, &'a Bundle)>,
+) -> Vec<Option<String>> {
     let known = flexion::Known {
-        forms: &[],
-        inherent: &[],
         full: true,
+        ..Default::default()
     };
-    let mut tables: BTreeMap<(&str, &str), Vec<Option<String>>> = BTreeMap::new();
-    let mut stem_tables: BTreeMap<(&str, &str), Vec<Option<String>>> = BTreeMap::new();
-    (inputs.iter())
-        .map(|&(lemma, bundle, _)| {
-            let part = bundle.part.as_str();
-            let l = learned.get(part)?;
-            if let Some(form) = l.edges.as_ref().and_then(|e| e.predict(bundle, lemma)) {
-                return Some(form);
+    let (mut tables, mut stem_tables) = (TableCache::new(), TableCache::new());
+    items
+        .into_iter()
+        .map(|(part, model, lemma, bundle)| {
+            let model = model?;
+            match &model.mode {
+                Mode::Flat {
+                    fallback, overlay, ..
+                } => {
+                    if let Some(form) = overlay.as_ref().and_then(|o| match o {
+                        Overlay::Aligned(e) => e.predict(bundle, lemma),
+                        Overlay::Analogy(a) => a.predict(bundle, lemma),
+                    }) {
+                        return Some(form);
+                    }
+                    if let Some(&at) = model.flat.cells.get(&bundle.canonical) {
+                        return table_cell(
+                            &model.flat.grammar,
+                            part,
+                            lemma,
+                            at,
+                            &known,
+                            &mut tables,
+                        );
+                    }
+                    fallback.as_ref().and_then(|f| {
+                        predict_factored(part, lemma, bundle, f, &known, &mut stem_tables)
+                    })
+                }
+                Mode::Factored {
+                    primary, aligned, ..
+                } => {
+                    if let Some(form) = aligned.as_ref().and_then(|e| e.predict(bundle, lemma)) {
+                        return Some(form);
+                    }
+                    if let Some(ans) =
+                        predict_factored(part, lemma, bundle, primary, &known, &mut stem_tables)
+                    {
+                        return Some(ans);
+                    }
+                    let &at = model.flat.cells.get(&bundle.canonical)?;
+                    table_cell(&model.flat.grammar, part, lemma, at, &known, &mut tables)
+                }
             }
-            if let Some(form) = l.analogy.as_ref().and_then(|a| a.predict(bundle, lemma)) {
-                return Some(form);
-            }
-            if l.factored_primary
-                && let Some(f) = &l.factored
-                && let Some(ans) =
-                    predict_factored(part, lemma, bundle, f, &known, &mut stem_tables)
-            {
-                return Some(ans);
-            }
-            if let Some(&at) = l.cells.get(&bundle.canonical) {
-                let table = tables.entry((part, lemma)).or_insert_with(|| {
-                    (l.grammar.table(lemma, &known).into_iter())
-                        .map(|c| c.first().map(|c| c.form.clone()))
-                        .collect()
-                });
-                return table.get(at).cloned().flatten();
-            }
-            // Zero-shot fallback on unseen feature bundles (skip duplicate call if primary already tried).
-            if !l.factored_primary
-                && let Some(f) = &l.factored
-            {
-                return predict_factored(part, lemma, bundle, f, &known, &mut stem_tables);
-            }
-            None
         })
         .collect()
 }
 
-/// Print the same per-part lexeme/cell summary that `learn_flat(..., true)`
-/// emits, so cached fold fits preserve identical stdout diagnostics.
-fn print_flat_summary(
-    part: &str,
-    rows: &[&Row],
-    cells: &BTreeMap<String, usize>,
-    grammar: &flexion::Grammar<'_, u16, u16, u8>,
-) {
+/// System B's answers, from (lemma, bundle) alone.
+fn answer_b(learned: &BTreeMap<&str, PartModel<'_>>, inputs: &[Query<'_>]) -> Vec<Option<String>> {
+    answer_iter(
+        inputs
+            .iter()
+            .map(|&(l, b, _)| (b.part.as_str(), learned.get(b.part.as_str()), l, b)),
+    )
+}
+
+fn flat_summary(part: &str, rows: &[&Row], flat: &FlatModel<'_>) -> String {
     let lexemes = rows
         .iter()
         .map(|r| r.lemma.as_str())
         .collect::<BTreeSet<_>>()
         .len();
-    if let Some((name, _)) = grammar
+    match flat
+        .grammar
         .lemma_cell
-        .and_then(|lc| cells.iter().find(|(_, i)| **i == lc))
+        .and_then(|lc| flat.cells.iter().find(|(_, i)| **i == lc))
     {
-        println!(
+        Some((name, _)) => format!(
             "  {part}: {lexemes} lexemes, {} cells, lemma cell {name}",
-            cells.len()
-        );
-    } else {
-        println!(
+            flat.cells.len()
+        ),
+        None => format!(
             "  {part}: {lexemes} lexemes, {} cells, lemma cell LEMMA (synthetic)",
-            cells.len().saturating_add(1)
-        );
+            flat.cells.len().saturating_add(1)
+        ),
     }
 }
 
-/// Fold-local equivalent of [`learn_part_with`]: expects `rows` to be the
-/// exact fit partition of `(fold, part)` in `flat_cache` and reuses the cached
-/// full-fold flat grammar whenever the factored-primary 80%-fit shortcut does
-/// not trigger.
-fn learn_fold_part<'c, 's, 'r>(
-    flat_cache: &mut FoldFlatCache<'c, 's, 'r>,
-    fold: u64,
-    part: &'r str,
-    rows: &[&Row],
-    holdout_div: u64,
-) -> Result<Learned<'c>, String> {
-    let orth = flat_cache.orth(fold);
-    let (factored, factored_primary, factored_gate, fit_flat) =
-        select_factored(orth, part, rows, holdout_div)?;
-    let (cells, grammar, laws, flat_is_fit) = if factored_primary
-        && factored.is_some()
-        && let Some((cells_fit, grammar_fit, laws_fit)) = fit_flat
-        && cells_fit.len() > 1000
-    {
-        let lexemes = rows
-            .iter()
-            .map(|r| r.lemma.as_str())
-            .collect::<BTreeSet<_>>()
-            .len();
-        let all_cells = rows
-            .iter()
-            .map(|r| r.bundle.canonical.as_str())
-            .collect::<BTreeSet<_>>()
-            .len();
-        println!(
-            "  {part}: {lexemes} lexemes, {all_cells} cells (factored primary; flat fallback 80%-fit {} cells)",
-            cells_fit.len()
-        );
-        (cells_fit, grammar_fit, laws_fit, true)
-    } else if let Some((cells, grammar, laws)) = flat_cache.get(fold, part)? {
-        print_flat_summary(part, rows, cells, grammar);
-        (cells.clone(), grammar.clone(), laws.clone(), false)
-    } else {
-        let (cells, out) = learn_flat(orth, part, rows, true)?;
-        (cells, out.grammar, out.laws, false)
-    };
-    Ok(Learned {
-        cells,
-        grammar,
-        laws,
-        factored,
-        factored_primary,
-        factored_gate,
-        edges: None,
-        analogy: None,
-        flat_is_fit,
-    })
+enum FactoredChoice<'s> {
+    Flat(Option<FactoredRealizer<'s>>),
+    Primary(FactoredRealizer<'s>, Option<Box<FlatModel<'s>>>),
 }
 
-fn learn_part_with<'s>(
+fn learn_part<'s>(
     orthography: flexion::Orthography<'s>,
+    infer_spelling: Option<&script::Spelling>,
     part: &str,
     rows: &[&Row],
     holdout_div: u64,
-) -> Result<Learned<'s>, String> {
-    let (factored, factored_primary, factored_gate, fit_flat) =
-        select_factored(orthography, part, rows, holdout_div)?;
-    // When a refitted compositional realizer won primary on a very large
-    // combinatorial cell table (> 1,000 cells), reuse the 80%-split flat
-    // grammar as fallback instead of refitting a massive flat relation graph
-    // twice.
-    let (cells, grammar, laws, flat_is_fit) = if factored_primary
-        && factored.is_some()
-        && let Some((cells_fit, grammar_fit, laws_fit)) = fit_flat
-        && cells_fit.len() > 1000
-    {
-        let lexemes = rows
-            .iter()
-            .map(|r| r.lemma.as_str())
-            .collect::<BTreeSet<_>>()
-            .len();
-        let all_cells = rows
-            .iter()
-            .map(|r| r.bundle.canonical.as_str())
-            .collect::<BTreeSet<_>>()
-            .len();
-        println!(
-            "  {part}: {lexemes} lexemes, {all_cells} cells (factored primary; flat fallback 80%-fit {} cells)",
-            cells_fit.len()
-        );
-        (cells_fit, grammar_fit, laws_fit, true)
-    } else {
-        let (cells, out) = learn_flat(orthography, part, rows, true)?;
-        (cells, out.grammar, out.laws, false)
+    full_flat: impl FnOnce() -> Result<FlatModel<'s>, String>,
+    log: &mut Vec<String>,
+) -> Result<PartModel<'s>, String> {
+    let (choice, factored_gate) =
+        select_factored(orthography, infer_spelling, part, rows, holdout_div)?;
+    let (flat, mode) = match choice {
+        FactoredChoice::Primary(primary, Some(flat)) if flat.cells.len() > 1000 => {
+            let lexemes = rows
+                .iter()
+                .map(|r| r.lemma.as_str())
+                .collect::<BTreeSet<_>>()
+                .len();
+            let all_cells = rows
+                .iter()
+                .map(|r| r.bundle.canonical.as_str())
+                .collect::<BTreeSet<_>>()
+                .len();
+            log.push(format!(
+                "  {part}: {lexemes} lexemes, {all_cells} cells (factored primary; flat fallback 80%-fit {} cells)",
+                flat.cells.len()
+            ));
+            (
+                *flat,
+                Mode::Factored {
+                    primary,
+                    fit80: true,
+                    aligned: None,
+                },
+            )
+        }
+        other => {
+            let flat = full_flat()?;
+            log.push(flat_summary(part, rows, &flat));
+            let mode = match other {
+                FactoredChoice::Primary(primary, _) => Mode::Factored {
+                    primary,
+                    fit80: false,
+                    aligned: None,
+                },
+                FactoredChoice::Flat(fallback) => Mode::Flat {
+                    origin: FlatOrigin::Plain,
+                    fallback,
+                    overlay: None,
+                },
+            };
+            (flat, mode)
+        }
     };
-    Ok(Learned {
-        cells,
-        grammar,
-        laws,
-        factored,
-        factored_primary,
+    Ok(PartModel {
+        flat,
+        mode,
         factored_gate,
-        edges: None,
-        analogy: None,
-        flat_is_fit,
     })
-}
-
-type FlatLearn<'s> = (
-    BTreeMap<String, usize>,
-    flexion::Grammar<'s, u16, u16, u8>,
-    Vec<flexion_learn::laws::Law>,
-);
-type FactoredPick<'s> = (
-    Option<FactoredRealizer<'s>>,
-    bool,
-    Option<String>,
-    Option<FlatLearn<'s>>,
-);
-
-/// Finalize the holdout gate decision after refitting on all rows: primary
-/// status and `fit_flat` reuse require the refitted model to exist.
-fn finalize_factored_pick<M, F>(
-    full: Option<M>,
-    primary: bool,
-    gate_note: Option<String>,
-    fit_flat: Option<F>,
-) -> (Option<M>, bool, Option<String>, Option<F>) {
-    let primary = primary && full.is_some();
-    let fit_flat = if primary { fit_flat } else { None };
-    (full, primary, gate_note, fit_flat)
-}
-
-#[derive(Clone, Copy)]
-enum FactoredKind {
-    PrefixSlots,
-    StemEnding,
-    StemGrammar,
 }
 
 fn to_samples<'a>(rs: &[&'a Row]) -> Vec<flexion_learn::factor::Sample<'a>> {
@@ -1487,86 +1552,66 @@ fn single_word_cell_count(rs: &[&Row]) -> usize {
 }
 
 /// Select a compositional feature-factored realizer strictly on a 20%
-/// lemma-disjoint `.trn` holdout (never reads `.dev` or `.tst`). Each
+/// canonical-key-disjoint `.trn` holdout (never reads `.dev` or `.tst`),
+/// deriving fold-local vowels from `fit` alone when vowels are inferred. Each
 /// candidate is scored standalone (conservatively, without flat fallback)
 /// against `B'` on the exact same held-out rows.
 fn select_factored<'s>(
     orthography: flexion::Orthography<'s>,
+    infer_spelling: Option<&script::Spelling>,
     part: &str,
     rows: &[&Row],
     holdout_div: u64,
-) -> Result<FactoredPick<'s>, String> {
+) -> Result<(FactoredChoice<'s>, Option<String>), String> {
     use flexion_learn::factor::{Factored, PrefixSlots, StemEnding};
     if rows.len() < 200 {
-        return Ok((None, false, None, None));
+        return Ok((FactoredChoice::Flat(None), None));
     }
-    let (held, fit): (Vec<&Row>, Vec<&Row>) = rows
-        .iter()
-        .copied()
-        .partition(|r| (flexion_learn::eval::hash(&r.lemma) / holdout_div).is_multiple_of(5));
+    let (held, fit) = partition_fold(orthography, rows, 0, holdout_div);
     if held.len() < 30 || fit.len() < 100 {
-        return Ok((None, false, None, None));
+        return Ok((FactoredChoice::Flat(None), None));
     }
+    let fit_script = infer_spelling.map(|s| infer_script(s, &fit));
+    let same_orth = fit_script
+        .as_ref()
+        .is_none_or(|s| s.orthography() == orthography);
+    let fit_orth = fit_script
+        .as_ref()
+        .map_or(orthography, script::Script::orthography);
     let fit_samples = to_samples(&fit);
-    let mut cands: Vec<(FactoredKind, FactoredRealizer<'s>)> = Factored::candidates(&fit_samples)
+    let mut cands: Vec<FactoredRealizer<'_>> = Factored::candidates(&fit_samples)
         .into_iter()
-        .map(|f| {
-            let k = match &f {
-                Factored::PrefixSlots(_) => FactoredKind::PrefixSlots,
-                Factored::StemEnding(_) => FactoredKind::StemEnding,
-            };
-            (k, FactoredRealizer::Direct(f))
-        })
+        .map(FactoredRealizer::Direct)
         .collect();
     let fit_cell_count = single_word_cell_count(&fit);
-    if let Some(sg) = StemGrammar::learn(orthography, part, &fit_samples, fit_cell_count)? {
-        cands.push((
-            FactoredKind::StemGrammar,
-            FactoredRealizer::StemGrammar(Box::new(sg)),
-        ));
+    if let Some(decomp) = flexion_learn::factor::decompose_stems(&fit_samples)
+        && let Some(sg) = StemGrammar::from_decomposition(fit_orth, part, decomp, fit_cell_count)?
+    {
+        cands.push(FactoredRealizer::StemGrammar(Box::new(sg)));
     }
     if cands.is_empty() {
-        return Ok((None, false, None, None));
+        return Ok((FactoredChoice::Flat(None), None));
     }
 
-    // Score flat grammar `B'` on the exact same 20% `.trn` holdout.
-    let (cells_fit, out_fit) = learn_flat(orthography, part, &fit, false)?;
-    let mut b_fit_map = BTreeMap::new();
-    b_fit_map.insert(
-        part,
-        Learned {
-            cells: cells_fit,
-            grammar: out_fit.grammar,
-            laws: out_fit.laws,
-            factored: None,
-            factored_primary: false,
-            factored_gate: None,
-            edges: None,
-            analogy: None,
-            flat_is_fit: true,
-        },
-    );
-    let held_queries: Vec<Query<'_>> = held
-        .iter()
-        .map(|r| (r.lemma.as_str(), &r.bundle, r.raw.as_str()))
-        .collect();
-    let b_ans = answer_b(&b_fit_map, &held_queries);
-    let b_ok = b_ans
-        .iter()
-        .zip(&held)
-        .filter(|(a, r)| right(a.as_deref(), &r.form))
-        .count();
-    let fit_flat = b_fit_map.remove(part).map(|l| (l.cells, l.grammar, l.laws));
+    // Score flat grammar `B'` on the exact same 20% `.trn` holdout. When the
+    // fold-local orthography equals `orthography`, fit with `'s` so the
+    // 80%-fit model can be reused on >1,000-cell tables without refitting.
+    let (b_ok, fit_flat) = if same_orth {
+        let model = learn_flat(orthography, part, &fit)?;
+        (flat_right(&model, &held), Some(Box::new(model)))
+    } else {
+        let model = learn_flat(fit_orth, part, &fit)?;
+        (flat_right(&model, &held), None)
+    };
 
     let known = flexion::Known {
-        forms: &[],
-        inherent: &[],
         full: true,
+        ..Default::default()
     };
     let mut gate_parts = vec![format!("B'={b_ok}/{}", held.len())];
-    let mut best: Option<(FactoredKind, usize)> = None;
-    for (kind, cand) in &cands {
-        let mut stem_tables = BTreeMap::new();
+    let mut best: Option<(usize, usize)> = None;
+    for (idx, cand) in cands.iter().enumerate() {
+        let mut stem_tables = TableCache::new();
         let ok = held
             .iter()
             .filter(|r| {
@@ -1577,12 +1622,12 @@ fn select_factored<'s>(
             .count();
         gate_parts.push(format!("{}={ok}/{}", cand.summary(), held.len()));
         if best.is_none_or(|(_, bok)| ok > bok) {
-            best = Some((*kind, ok));
+            best = Some((idx, ok));
         }
     }
     let gate_note = Some(gate_parts.join(" | "));
-    let Some((winner, best_ok)) = best else {
-        return Ok((None, false, gate_note, None));
+    let Some((winner_idx, best_ok)) = best else {
+        return Ok((FactoredChoice::Flat(None), gate_note));
     };
     // Require >= +0.5 pp and at least +3 exact held-out rows to promote to primary.
     let primary = best_ok > b_ok.saturating_add(2)
@@ -1592,39 +1637,49 @@ fn select_factored<'s>(
                 .saturating_add(held.len() as u64);
     let fallback_ok = (best_ok as u64).saturating_mul(2) >= held.len() as u64;
     if !primary && !fallback_ok {
-        return Ok((None, false, gate_note, None));
+        return Ok((FactoredChoice::Flat(None), gate_note));
     }
     let all_samples = to_samples(rows);
     let all_cell_count = single_word_cell_count(rows);
-    let full = match winner {
-        FactoredKind::PrefixSlots => PrefixSlots::learn(&all_samples)
-            .map(|p| FactoredRealizer::Direct(Factored::PrefixSlots(Box::new(p)))),
-        FactoredKind::StemEnding => StemEnding::learn(&all_samples)
+    let full = match cands.get(winner_idx) {
+        Some(FactoredRealizer::Direct(Factored::PrefixSlots(_))) => {
+            PrefixSlots::learn(&all_samples)
+                .map(|p| FactoredRealizer::Direct(Factored::PrefixSlots(Box::new(p))))
+        }
+        Some(FactoredRealizer::Direct(Factored::StemEnding(_))) => StemEnding::learn(&all_samples)
             .map(|s| FactoredRealizer::Direct(Factored::StemEnding(s))),
-        FactoredKind::StemGrammar => {
-            StemGrammar::learn(orthography, part, &all_samples, all_cell_count)?
+        Some(FactoredRealizer::StemGrammar(_)) => {
+            flexion_learn::factor::decompose_stems(&all_samples)
+                .and_then(|d| {
+                    StemGrammar::from_decomposition(orthography, part, d, all_cell_count)
+                        .transpose()
+                })
+                .transpose()?
                 .map(|sg| FactoredRealizer::StemGrammar(Box::new(sg)))
         }
+        None => None,
     };
-    Ok(finalize_factored_pick(full, primary, gate_note, fit_flat))
+    let choice = match (full, primary) {
+        (Some(realizer), true) => FactoredChoice::Primary(realizer, fit_flat),
+        (other, _) => FactoredChoice::Flat(other),
+    };
+    Ok((choice, gate_note))
 }
 
 fn learn_flat<'s>(
     orthography: flexion::Orthography<'s>,
     part: &str,
     rows: &[&Row],
-    verbose: bool,
-) -> Result<(BTreeMap<String, usize>, learn::Learned<'s>), String> {
-    learn_flat_with_harmony(orthography, part, rows, verbose, &[])
+) -> Result<FlatModel<'s>, String> {
+    learn_flat_with_harmony(orthography, part, rows, &[])
 }
 
 fn learn_flat_with_harmony<'s>(
     orthography: flexion::Orthography<'s>,
     part: &str,
     rows: &[&Row],
-    verbose: bool,
     seed_harmony: &[flexion_learn::laws::Law],
-) -> Result<(BTreeMap<String, usize>, learn::Learned<'s>), String> {
+) -> Result<FlatModel<'s>, String> {
     // The cells: the distinct trees, sorted.
     let mut trees: BTreeMap<&str, &[Node]> = BTreeMap::new();
     for r in rows {
@@ -1722,15 +1777,6 @@ fn learn_flat_with_harmony<'s>(
             })
         })
         .collect::<Result<_, String>>()?;
-    if verbose {
-        println!(
-            "  {part}: {} lexemes, {} cells, lemma cell {}{}",
-            entries.len(),
-            names.len(),
-            names.get(lemma_cell).map_or("", String::as_str),
-            if best.is_none() { " (synthetic)" } else { "" }
-        );
-    }
     let shape = learn::Shape {
         cells: names.len(),
         lemma_cell: Some(lemma_cell),
@@ -1752,18 +1798,22 @@ fn learn_flat_with_harmony<'s>(
         choose::Settings::default(),
         seed_harmony,
     );
-    Ok((cells, out))
+    Ok(FlatModel {
+        cells,
+        grammar: out.grammar,
+        laws: out.laws,
+    })
 }
 
 fn diagnose_b(
     orthography: flexion::Orthography<'_>,
-    learned: &BTreeMap<&str, Learned<'_>>,
+    learned: &BTreeMap<&str, PartModel<'_>>,
     inputs: &[Query<'_>],
     golds: &[String],
 ) {
     use flexion_learn::measure::unmarked;
     for (part, l) in learned {
-        let g = &l.grammar;
+        let g = &l.flat.grammar;
         let prefixes: Vec<&str> = g
             .prefixes
             .as_ref()
@@ -1775,25 +1825,34 @@ fn diagnose_b(
             .iter()
             .map(|c| format!("{:?}({}@{})", c.kind, c.rules.len(), c.weight))
             .collect();
-        let factored_info = match (&l.factored, l.factored_primary) {
-            (Some(f), true) => format!(" factored=PRIMARY({})", f.summary()),
-            (Some(f), false) => format!(" factored=fallback({})", f.summary()),
-            (None, _) => String::new(),
+        let (flat_tag, factored_info, analogy_info) = match &l.mode {
+            Mode::Flat {
+                fallback, overlay, ..
+            } => (
+                "",
+                fallback.as_ref().map_or_else(String::new, |f| {
+                    format!(" factored=fallback({})", f.summary())
+                }),
+                match overlay {
+                    Some(Overlay::Analogy(a)) => format!(" analogy={}", a.summary()),
+                    _ => String::new(),
+                },
+            ),
+            Mode::Factored { primary, fit80, .. } => (
+                if *fit80 { " flat=80%-fit" } else { "" },
+                format!(" factored=PRIMARY({})", primary.summary()),
+                String::new(),
+            ),
         };
-        if let Some(rules) = &l.edges {
-            println!("    primary: aligned {:?}", rules.edge);
+        if let Some(edge) = l.aligned_edge() {
+            println!("    primary: aligned {edge:?}");
         }
-        let analogy_info = l
-            .analogy
-            .as_ref()
-            .map_or(String::new(), |a| format!(" analogy={}", a.summary()));
-        let flat_tag = if l.flat_is_fit { " flat=80%-fit" } else { "" };
         println!(
             "  [diag {part}] paradigms={} rules={} cues={:?} laws={} relations={} compounds={} heads={} accent={} marks={} prefixes={:?}{flat_tag}{factored_info}{analogy_info}",
             g.paradigms.len(),
             g.paradigm.rules.len(),
             cues,
-            l.laws.len(),
+            l.flat.laws.len(),
             g.relations.len(),
             g.compound.as_ref().map_or(0, |c| c.rules.len()),
             g.heads.words.len(),
@@ -1804,7 +1863,7 @@ fn diagnose_b(
         if let Some(gate) = &l.factored_gate {
             println!("    gate: {gate}");
         }
-        for law in &l.laws {
+        for law in &l.flat.laws {
             println!(
                 "    law: {law} ({} words, breaks {}: {})",
                 law.words,
@@ -1814,9 +1873,8 @@ fn diagnose_b(
         }
     }
     let known = flexion::Known {
-        forms: &[],
-        inherent: &[],
         full: true,
+        ..Default::default()
     };
     type LemmaRow<'a> = (usize, &'a str, String);
     let mut by_lemma: BTreeMap<(&str, &str), Vec<LemmaRow<'_>>> = BTreeMap::new();
@@ -1829,7 +1887,7 @@ fn diagnose_b(
         let part = bundle.part.as_str();
         let Some(at) = learned
             .get(part)
-            .and_then(|l| l.cells.get(&bundle.canonical))
+            .and_then(|l| l.flat.cells.get(&bundle.canonical))
             .copied()
         else {
             unseen += 1;
@@ -1847,7 +1905,7 @@ fn diagnose_b(
         let Some(l) = learned.get(part) else {
             continue;
         };
-        let table = l.grammar.table(lemma, &known);
+        let table = l.flat.grammar.table(lemma, &known);
         let mut misses: Vec<(usize, &str, String, &str)> = Vec::new();
         for (at, raw, gold_nfc) in rows {
             let cands = table.get(at).map_or(&[][..], Vec::as_slice);
@@ -1884,14 +1942,12 @@ fn diagnose_b(
         if misses.is_empty() {
             continue;
         }
-        // Check each paradigm for this lemma without retaining tables across
-        // lemmas; compare accentless letters to match `built_as`'s contract.
         let mut matched = vec![false; misses.len()];
-        for p in 0..l.grammar.paradigms.len() {
+        for p in 0..l.flat.grammar.paradigms.len() {
             if matched.iter().all(|&m| m) {
                 break;
             }
-            let tbl = l.grammar.built_as(lemma, p);
+            let tbl = l.flat.grammar.built_as(lemma, p);
             for (slot, (at, _, gold_nfc, _)) in matched.iter_mut().zip(&misses) {
                 if *slot {
                     continue;
@@ -1930,36 +1986,37 @@ fn diagnose_b(
     let denom = rows.max(1) as f64;
     let errs = rows.saturating_sub(top1);
     let class_errs = in_top3 + in_cand + in_other_p;
-    let factored_parts: Vec<&str> = learned
-        .iter()
-        .filter(|(_, l)| l.factored.is_some())
-        .map(|(&p, _)| p)
-        .collect();
-    let fit_parts: Vec<&str> = learned
-        .iter()
-        .filter(|(_, l)| l.flat_is_fit)
-        .map(|(&p, _)| p)
-        .collect();
-    let analogy_parts: Vec<&str> = learned
-        .iter()
-        .filter(|(_, l)| l.analogy.is_some())
-        .map(|(&p, _)| p)
-        .collect();
+    let parts_matching = |pred: fn(&PartModel<'_>) -> bool| -> Vec<&str> {
+        learned
+            .iter()
+            .filter(|(_, l)| pred(l))
+            .map(|(&p, _)| p)
+            .collect()
+    };
+    let factored_parts = parts_matching(|l| l.factored().is_some());
+    let fit_parts = parts_matching(|l| matches!(l.mode, Mode::Factored { fit80: true, .. }));
+    let analogy_parts = parts_matching(|l| {
+        matches!(
+            l.mode,
+            Mode::Flat {
+                overlay: Some(Overlay::Analogy(_)),
+                ..
+            }
+        )
+    });
     let any_fit = !fit_parts.is_empty();
-    let any_edges = learned.values().any(|l| l.edges.is_some());
-    let mut flat_notes: Vec<String> = Vec::new();
-    if any_fit {
-        flat_notes.push(format!("80%-fit={}", fit_parts.join(",")));
-    }
-    if !factored_parts.is_empty() {
-        flat_notes.push(format!("factored={}", factored_parts.join(",")));
-    }
-    if any_edges {
-        flat_notes.push("aligned primary".to_string());
-    }
-    if !analogy_parts.is_empty() {
-        flat_notes.push(format!("analogy={}", analogy_parts.join(",")));
-    }
+    let flat_notes: Vec<String> = [
+        any_fit.then(|| format!("80%-fit={}", fit_parts.join(","))),
+        (!factored_parts.is_empty()).then(|| format!("factored={}", factored_parts.join(","))),
+        learned
+            .values()
+            .any(|l| l.aligned_edge().is_some())
+            .then(|| "aligned primary".to_string()),
+        (!analogy_parts.is_empty()).then(|| format!("analogy={}", analogy_parts.join(","))),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
     let oracle_tag = if flat_notes.is_empty() {
         "oracle".to_string()
     } else {
@@ -2028,6 +2085,8 @@ mod tests {
         assert_eq!(bundle("N;V;PL"), Err(Malformed::Part));
         assert_eq!(bundle("ACC(PL)"), Err(Malformed::Part));
         assert_eq!(bundle("Part;SG"), Err(Malformed::Part));
+        let deep = format!("N;{}SG{}", "A(".repeat(40), ")".repeat(40));
+        assert_eq!(bundle(&deep), Err(Malformed::Unbalanced));
     }
 
     #[test]
@@ -2067,13 +2126,179 @@ mod tests {
     }
 
     #[test]
-    fn failed_refit_never_marks_primary_or_reuses_fit_flat() {
-        let (full, primary, gate, flat) =
-            finalize_factored_pick::<(), usize>(None, true, Some("gate".into()), Some(123usize));
-        assert!(full.is_none());
-        assert!(!primary);
-        assert_eq!(gate.as_deref(), Some("gate"));
-        assert!(flat.is_none());
+    fn fold_cache_groups_orthography_equivalent_spellings_in_one_fold() -> Result<(), String> {
+        let rus = flexion_configs::by_name("russian").ok_or("no russian")?;
+        let mut spelling = rus.spelling.clone();
+        spelling.case = None;
+        let sc = script::Script::new(&spelling);
+        let orth = sc.orthography();
+        // Raw FNV-1a folds of `река` (0) and `река́` (2) differ, so the old
+        // raw-lemma partition failed to hold them out together.
+        let plain = "река";
+        let stressed = "река\u{0301}";
+        assert_ne!(
+            flexion_learn::eval::hash(plain) % 5,
+            flexion_learn::eval::hash(stressed) % 5
+        );
+        let mk = |lemma: &str, raw: &str, form: &str| -> Result<Row, String> {
+            Ok(Row {
+                lemma: lemma.into(),
+                raw: raw.into(),
+                bundle: bundle(raw).map_err(|e| e.to_string())?,
+                form: form.into(),
+            })
+        };
+        let f = fold_of(orth, plain, 1);
+        assert_eq!(f, fold_of(orth, stressed, 1));
+        let fit_lemma = ["книга", "вода", "рука", "нога", "гора"]
+            .into_iter()
+            .find(|l| fold_of(orth, l, 1) != f)
+            .ok_or("no fit lemma in another fold")?;
+        let rows_owned = [
+            mk(plain, "N;NOM(SG)", plain)?,
+            mk(stressed, "N;GEN(SG)", "реки\u{0301}")?,
+            mk(fit_lemma, "N;DAT(SG)", fit_lemma)?,
+        ];
+        let rows: Vec<&Row> = rows_owned.iter().collect();
+        let parts = BTreeMap::from([("N", rows.clone())]);
+        let fold_orths = FoldOrthographies::new(orth, None, &rows, 1);
+        let mut cache = FoldFlatCache::new(&fold_orths, &parts, 1);
+        // Holding out fold `f` must exclude BOTH `plain` and `stressed` while
+        // keeping `fit_lemma`'s cell (`DAT(SG);N`).
+        let flat = cache.get(f, "N")?.ok_or("expected fold model")?;
+        assert!(flat.cells.contains_key("DAT(SG);N"));
+        assert!(!flat.cells.contains_key("GEN(SG);N"));
+        Ok(())
+    }
+
+    fn fixture_stem_grammar<'s>(orth: flexion::Orthography<'s>) -> Result<StemGrammar<'s>, String> {
+        let roots = [
+            "bhar", "gam", "pat", "vad", "car", "nam", "pac", "yaj", "han", "man", "tan", "jan",
+            "kram", "bhav", "nay", "jay", "srav", "drav", "smar", "tar", "har", "kar", "dar",
+            "par", "sar", "var", "mar", "gar", "cal", "gal",
+        ];
+        let mut owned = Vec::new();
+        for (tense, st_add) in [("PRS", "a"), ("FUT", "isy"), ("PST", "ev"), ("IMP", "ak")] {
+            for (nom, end) in [
+                ("NOM(1;SG)", "mi"),
+                ("NOM(2;SG)", "si"),
+                ("NOM(3;SG)", "ti"),
+                ("NOM(3;PL)", "nti"),
+            ] {
+                if tense == "FUT" && nom == "NOM(3;PL)" {
+                    continue;
+                }
+                for &r in &roots {
+                    owned.push((
+                        r,
+                        vec!["V".to_string(), tense.to_string(), nom.to_string()],
+                        format!("{r}{st_add}{end}"),
+                    ));
+                }
+            }
+        }
+        let samples: Vec<_> = owned
+            .iter()
+            .map(|(l, a, f)| flexion_learn::factor::Sample {
+                lemma: l,
+                atoms: a.clone(),
+                form: f.as_str(),
+            })
+            .collect();
+        let decomp = flexion_learn::factor::decompose_stems(&samples).ok_or("decompose")?;
+        StemGrammar::from_decomposition(orth, "V", decomp, 15)?.ok_or("stem grammar".into())
+    }
+
+    #[test]
+    fn fallback_precedence_and_score_stem_candidate_match_answer_b() -> Result<(), String> {
+        let sc = script::Script::with_inferred_vowels(&Default::default(), "aeiou");
+        let orth = sc.orthography();
+        let sg = fixture_stem_grammar(orth)?;
+        let mk = |lemma: &str, raw: &str, form: &str| -> Result<Row, String> {
+            Ok(Row {
+                lemma: lemma.into(),
+                raw: raw.into(),
+                bundle: bundle(raw).map_err(|e| e.to_string())?,
+                form: form.into(),
+            })
+        };
+        let b_present = bundle("V;FUT;NOM(2,SG)").map_err(|e| e.to_string())?;
+        let b_absent = bundle("V;FUT;NOM(3,PL)").map_err(|e| e.to_string())?;
+        let b_flat_only = bundle("V;INF").map_err(|e| e.to_string())?;
+
+        // Flat model has `b_present` (pointing to an out-of-range cell index so
+        // it builds `None`), `b_flat_only` (building `"khalr"`), and lacks `b_absent`.
+        let flat_rows_owned = [
+            mk("kata", "V;INF", "katar")?,
+            mk("pata", "V;INF", "patar")?,
+            mk("mata", "V;INF", "matar")?,
+        ];
+        let flat_rows: Vec<&Row> = flat_rows_owned.iter().collect();
+        let mut flat = learn_flat(orth, "V", &flat_rows)?;
+        let silent_cell = flat.grammar.cells.saturating_add(5);
+        flat.cells.insert(b_present.canonical.clone(), silent_cell);
+
+        // 1. Flat mode with non-primary factored fallback:
+        //    - `b_present` is in `flat.cells` and builds `None` -> stays `None` (no fallthrough).
+        //    - `b_absent` is absent from `flat.cells` -> uses factored fallback (`khalisynti`).
+        //    - `b_flat_only` is in `flat.cells` -> uses flat (`khalr`).
+        let flat_mode = PartModel {
+            flat: flat.clone(),
+            mode: Mode::Flat {
+                origin: FlatOrigin::Plain,
+                fallback: Some(FactoredRealizer::StemGrammar(Box::new(sg.clone()))),
+                overlay: None,
+            },
+            factored_gate: None,
+        };
+        let queries = [
+            ("khal", &b_present, "V;FUT;NOM(2,SG)"),
+            ("khal", &b_absent, "V;FUT;NOM(3,PL)"),
+            ("khal", &b_flat_only, "V;INF"),
+        ];
+        let ans_flat = answer_b(&BTreeMap::from([("V", flat_mode)]), &queries);
+        assert_eq!(
+            ans_flat[0], None,
+            "present silent flat cell must not fall through"
+        );
+        assert_eq!(ans_flat[1].as_deref(), Some("khalisynti"));
+        assert!(ans_flat[2].is_some());
+
+        // 2. Factored primary mode:
+        //    - `b_present` answered by primary (`khalisysi`).
+        //    - `b_absent` answered by primary (`khalisynti`).
+        //    - `b_flat_only` primary abstains -> falls back to flat (`ans_flat[2]`).
+        let factored_mode = PartModel {
+            flat: flat.clone(),
+            mode: Mode::Factored {
+                primary: FactoredRealizer::StemGrammar(Box::new(sg.clone())),
+                fit80: false,
+                aligned: None,
+            },
+            factored_gate: None,
+        };
+        let ans_fact = answer_b(&BTreeMap::from([("V", factored_mode)]), &queries);
+        assert_eq!(ans_fact[0].as_deref(), Some("khalisysi"));
+        assert_eq!(ans_fact[1].as_deref(), Some("khalisynti"));
+        assert_eq!(ans_fact[2], ans_flat[2]);
+
+        // 3. `score_stem_candidate` matches `answer_b` for both `primary = false` and `primary = true`.
+        let held_owned = [
+            mk("khal", "V;FUT;NOM(2,SG)", "khalisysi")?,
+            mk("khal", "V;FUT;NOM(3,PL)", "khalisynti")?,
+            mk("khal", "V;INF", ans_flat[2].as_deref().unwrap_or(""))?,
+        ];
+        let held: Vec<&Row> = held_owned.iter().collect();
+        let flat_answers = predict_flat_rows(&flat.grammar, &flat.cells, &held);
+        assert_eq!(
+            score_stem_candidate("V", &sg, false, &flat, &flat_answers, &held),
+            count_right(&ans_flat, &held)
+        );
+        assert_eq!(
+            score_stem_candidate("V", &sg, true, &flat, &flat_answers, &held),
+            count_right(&ans_fact, &held)
+        );
+        Ok(())
     }
 
     #[test]
@@ -2139,20 +2364,25 @@ mod tests {
             })
             .collect();
 
+        let learn_sg = |samples: &[flexion_learn::factor::Sample<'_>],
+                        part: &str,
+                        cells: usize|
+         -> Result<Option<StemGrammar<'_>>, String> {
+            let Some(decomp) = flexion_learn::factor::decompose_stems(samples) else {
+                return Ok(None);
+            };
+            StemGrammar::from_decomposition(orth, part, decomp, cells)
+        };
         // Compression guard rejects when raw_cell_count < 2 * stem_ctxs (here 2 * 4 = 8):
-        assert!(
-            StemGrammar::learn(orth, "V", &v_samples, 7)
-                .expect("ok")
-                .is_none()
-        );
+        assert!(learn_sg(&v_samples, "V", 7).expect("ok").is_none());
 
         let sg_v = FactoredRealizer::StemGrammar(Box::new(
-            StemGrammar::learn(orth, "V", &v_samples, 15)
+            learn_sg(&v_samples, "V", 15)
                 .expect("ok")
                 .expect("learns V StemGrammar"),
         ));
         let sg_n = FactoredRealizer::StemGrammar(Box::new(
-            StemGrammar::learn(orth, "N", &n_samples, 16)
+            learn_sg(&n_samples, "N", 16)
                 .expect("ok")
                 .expect("learns N StemGrammar"),
         ));
@@ -2222,7 +2452,7 @@ mod tests {
     }
 
     #[test]
-    fn fold_flat_answers_refits_full_fold_when_flat_is_fit() -> Result<(), String> {
+    fn fold_flat_answers_refits_full_fold_when_fit80() -> Result<(), String> {
         let latin = flexion_configs::by_name("latin").ok_or("no latin")?;
         let s = script::Script::new(&latin.spelling);
         let o = s.orthography();
@@ -2251,68 +2481,66 @@ mod tests {
         ];
         let partial: Vec<&Row> = partial_owned.iter().collect();
         let full: Vec<&Row> = full_owned.iter().collect();
-        let (cells, out) = learn_flat(o, "V", &partial, false)?;
-        let mut scoring = BTreeMap::new();
-        scoring.insert(
-            "V",
-            Learned {
-                cells,
-                grammar: out.grammar,
-                laws: out.laws,
-                factored: None,
-                factored_primary: false,
-                factored_gate: None,
-                edges: None,
-                analogy: None,
-                flat_is_fit: true,
+        let partial_flat = learn_flat(o, "V", &partial)?;
+        let sg = fixture_stem_grammar(o)?;
+        let fit80_model = PartModel {
+            flat: partial_flat.clone(),
+            mode: Mode::Factored {
+                primary: FactoredRealizer::StemGrammar(Box::new(sg)),
+                fit80: true,
+                aligned: None,
             },
-        );
+            factored_gate: None,
+        };
+        let full_model = PartModel::from_flat(partial_flat, FlatOrigin::Plain);
         let q_row = mk("sata", "V;FUT", "satar")?;
         let held = [&q_row];
-        let qs = queries_of(&held);
         // Pick a fold that excludes none of the three `full` training lemmas so
         // `FoldFlatCache` trains on all 6 rows of `full`.
         let fold = (0..5u64)
-            .find(|&f| {
-                full.iter()
-                    .all(|r| flexion_learn::eval::hash(&r.lemma) % 5 != f)
-            })
+            .find(|&f| full.iter().all(|r| fold_of(o, &r.lemma, 1) != f))
             .ok_or("no empty fold for 3 lemmas")?;
         let parts = BTreeMap::from([("V", full.clone())]);
         let fold_orths = FoldOrthographies::new(o, None, &full, 1);
         let mut cache = FoldFlatCache::new(&fold_orths, &parts, 1);
-        // Partial flat grammar lacks V;FUT, so `answer_b` abstains.
-        assert_eq!(answer_b(&scoring, &qs), vec![None]);
-        // Because `flat_is_fit` is true, `fold_flat_answers` populates the
-        // fold cache on all rows of `full` (matching `heads::select`) and
-        // predicts `"satar"`. A repeat lookup hits the cache (`misses == 1`).
-        let refit = fold_flat_answers(&mut cache, fold, "V", &held, &qs, &mut scoring)?;
+        // Partial flat grammar lacks V;FUT, so `answer_iter` abstains.
+        assert_eq!(
+            answer_iter(held.iter().map(|r| (
+                "V",
+                Some(&fit80_model),
+                r.lemma.as_str(),
+                &r.bundle
+            ))),
+            vec![None]
+        );
+        // When `fit80_model` holds `Mode::Factored { fit80: true, .. }`,
+        // `fold_flat_answers` populates the fold cache on all rows of `full`
+        // (matching `heads::select`) and predicts `"satar"`. A repeat lookup
+        // hits the cache (`misses == 1`).
+        let refit = fold_flat_answers(&mut cache, fold, "V", &held, &fit80_model)?;
         assert_eq!(refit, Some(vec![Some("satar".to_string())]));
         assert_eq!(cache.misses, 1);
-        let again = fold_flat_answers(&mut cache, fold, "V", &held, &qs, &mut scoring)?;
+        let again = fold_flat_answers(&mut cache, fold, "V", &held, &fit80_model)?;
         assert_eq!(again, refit);
         assert_eq!(cache.misses, 1);
-        // When `flat_is_fit` is false and `factored` is None, reuse base answers.
-        if let Some(m) = scoring.get_mut("V") {
-            m.flat_is_fit = false;
-        }
+        // When the model carries a full-fold flat grammar, reuse base answers.
         assert_eq!(
-            fold_flat_answers(&mut cache, fold, "V", &held, &qs, &mut scoring)?,
+            fold_flat_answers(&mut cache, fold, "V", &held, &full_model)?,
             None
         );
         // Verify fold exclusion directly: a lemma with a unique cell assigned
         // to its own fold must be absent from that fold's cached flat model.
         let held_only = mk("zara", "V;PST", "zarad")?;
-        let held_fold = flexion_learn::eval::hash(&held_only.lemma) % 5;
+        let held_fold = fold_of(o, &held_only.lemma, 1);
         let mut with_held = full.clone();
         with_held.push(&held_only);
         let parts_held = BTreeMap::from([("V", with_held.clone())]);
         let fold_orths_held = FoldOrthographies::new(o, None, &with_held, 1);
         let mut cache_held = FoldFlatCache::new(&fold_orths_held, &parts_held, 1);
-        let (cached_cells, _, _) = cache_held
+        let cached = cache_held
             .get(held_fold, "V")?
             .ok_or("expected cached fold model")?;
-        assert!(!cached_cells.contains_key("PST;V"));
+        assert!(!cached.cells.contains_key("PST;V"));
         Ok(())
     }
 }

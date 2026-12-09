@@ -103,6 +103,7 @@ fn prepare<'l, 'a>(
     train: impl IntoIterator<Item = (&'a str, &'a str, &'a str, &'a str)>,
     scored_lemmas: impl IntoIterator<Item = &'a str>,
     st: choose::Settings,
+    log: &mut Vec<String>,
 ) -> Result<Prepared<'l, 'a>, String> {
     let scored: BTreeSet<String> = scored_lemmas.into_iter().map(|l| key_of(o, l)).collect();
     let (mut before, mut after, mut dropped, mut per) = (0, 0, 0, Vec::with_capacity(data.len()));
@@ -123,7 +124,9 @@ fn prepare<'l, 'a>(
         per.push(format!("{p} {b}->{a} (-{d})"));
     }
     let (nk, pp) = (scored.len(), per.join(", "));
-    println!("  W holdout: {nk} scored keys, {before}->{after} lexemes (dropped {dropped}): {pp}");
+    log.push(format!(
+        "  W holdout: {nk} scored keys, {before}->{after} lexemes (dropped {dropped}): {pp}"
+    ));
     let mut by_part: BTreeMap<&str, Vec<(&str, &str, &str)>> = BTreeMap::new();
     for (up, l, b, f) in train {
         by_part.entry(up).or_default().push((l, b, f));
@@ -138,20 +141,22 @@ fn prepare<'l, 'a>(
             _ => "",
         };
         let Some((part, pos)) = lang.parts.iter().zip(&data).find(|(p, _)| p.name == name) else {
-            println!("  W {up}: not in config (unmapped)");
+            log.push(format!("  W {up}: not in config (unmapped)"));
             continue;
         };
         let choices = choose_cells(o, rows.iter().copied(), &pos.lexemes);
         let na = rows.iter().map(|r| r.1).collect::<BTreeSet<_>>().len();
         let nw = choices.values().filter(|c| c.narrow()).count();
         let (nm, pn) = (choices.len(), part.name);
-        println!("  W {up} -> {pn}: {nm}/{na} mapped ({nw} narrow)");
+        log.push(format!("  W {up} -> {pn}: {nm}/{na} mapped ({nw} narrow)"));
         if nw > 0 {
             let names = flexion_train::shape(lang, part)?.names;
             let cn = |c: usize| names.get(c).map_or("?", String::as_str);
             for (b, c) in choices.iter().filter(|(_, c)| c.narrow()) {
                 let (r, (w, l), v, w1) = (c.runner.map_or("", cn), c.apart, c.votes, cn(c.cell));
-                println!("    narrow: {b} -> {w1} ({v} votes; vs {r} apart {w}:{l})");
+                log.push(format!(
+                    "    narrow: {b} -> {w1} ({v} votes; vs {r} apart {w}:{l})"
+                ));
             }
         }
         if !choices.is_empty() {
@@ -174,13 +179,14 @@ pub(super) fn run<'a>(
     train: &[&'a Row],
     inputs: &[Query<'_>],
     drop: impl IntoIterator<Item = &'a str>,
+    log: &mut Vec<String>,
 ) -> Result<Answers, String> {
     let script = script::Script::new(&lang.spelling);
     let (o, st) = (script.orthography(), choose::Settings::default());
     let tr = train
         .iter()
         .map(|r| (&*r.bundle.part, &*r.lemma, &*r.bundle.canonical, &*r.form));
-    let (data, mapped_parts, marks) = prepare(lang, &o, data, tr, drop, st)?;
+    let (data, mapped_parts, marks) = prepare(lang, &o, data, tr, drop, st, log)?;
     let (known, mref) = (flexion::Known::default(), marks.as_ref());
     let mut answers: Vec<Option<Option<String>>> = vec![None; inputs.len()];
     for (up, part, ch) in mapped_parts {
@@ -210,7 +216,10 @@ pub(super) fn run<'a>(
     top.truncate(8);
     let u: Vec<_> = top.iter().map(|(b, n)| format!("{b} {n}")).collect();
     let (cov, u) = (answers.iter().flatten().count(), u.join(", "));
-    println!("  W coverage {cov}/{} rows; unmapped: {u}", inputs.len());
+    log.push(format!(
+        "  W coverage {cov}/{} rows; unmapped: {u}",
+        inputs.len()
+    ));
     Ok((answers, data))
 }
 
@@ -296,7 +305,7 @@ pub(super) mod tests {
             ("N", "baba", "N;NOM;SG", "baba"),
         ];
         let st = choose::Settings::default();
-        let (data, mapped, marks) = prepare(&latin, &o, data, tr, scored, st)?;
+        let (data, mapped, marks) = prepare(&latin, &o, data, tr, scored, st, &mut Vec::new())?;
         let keys =
             |i: usize| -> Vec<&str> { data[i].lexemes.iter().map(|l| l.key.as_str()).collect() };
         assert_eq!(keys(vi), ["talk"]);

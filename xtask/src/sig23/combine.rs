@@ -9,7 +9,7 @@
 //! rows follows its part of speech's held-out total. No gold of the scored
 //! file is read.
 
-use super::{Query, Row, answer_b, learn_all_nested, right, wiktionary};
+use super::{Query, Row, answer_b, learn_all, right, wiktionary};
 use flexion::Orthography;
 use flexion_train::extract::PosData;
 use flexion_train::script;
@@ -26,12 +26,9 @@ fn part_total(bundles: &BTreeMap<&str, (usize, usize)>) -> (usize, usize) {
 
 /// `train` split into rows kept for B' and W', and held-out rows.
 fn split<'r>(o: &Orthography<'_>, train: &'r [Row]) -> (Vec<&'r Row>, Vec<&'r Row>) {
-    let fnv = |s: String| {
-        (s.bytes()).fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
-            (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
-        })
-    };
-    (train.iter()).partition(|r| fnv(wiktionary::key_of(o, &r.lemma)) % 5 != 0)
+    train.iter().partition(|r| {
+        !flexion_learn::eval::hash(&wiktionary::key_of(o, &r.lemma)).is_multiple_of(5)
+    })
 }
 
 /// Whether a bundle takes W: W maps it, and W' did strictly better on its
@@ -56,25 +53,23 @@ fn held_out<'r>(
     data: Vec<PosData>,
     train: &'r [Row],
     scored: &[Query<'_>],
+    log: &mut Vec<String>,
 ) -> Result<HeldOut<'r>, String> {
     let script = script::Script::new(&lang.spelling);
     let (kept, held) = split(&script.orthography(), train);
     let (nh, nt) = (held.len(), train.len());
-    println!("  C held out {nh} of {nt} training rows (FNV-1a of the W key, 0 mod 5)");
+    log.push(format!(
+        "  C held out {nh} of {nt} training rows (FNV-1a of the W key, 0 mod 5)"
+    ));
     let held_in: Vec<Query> = (held.iter())
         .map(|r| (&*r.lemma, &r.bundle, &*r.raw))
         .collect();
     let mut spelling = lang.spelling.clone();
     spelling.case = None;
-    let kept_inferred = if spelling.vowels.is_empty() {
-        script::infer_vowels(kept.iter().map(|r| r.lemma.as_str()), false)
-    } else {
-        String::new()
-    };
     let kept_script = spelling
         .vowels
         .is_empty()
-        .then(|| script::Script::with_inferred_vowels(&spelling, &kept_inferred));
+        .then(|| super::infer_script(&spelling, &kept));
     let kept_orth = kept_script
         .as_ref()
         .map_or(orthography, script::Script::orthography);
@@ -83,11 +78,11 @@ fn held_out<'r>(
     // which leaves inner fold 0 empty when lemmas equal their W key; dividing
     // the inner lemma hash by 5 shifts inner CV to a separate quotient digit.
     let b_held = answer_b(
-        &learn_all_nested(kept_orth, infer_spelling, &kept)?,
+        &learn_all(kept_orth, infer_spelling, &kept, 5, log)?,
         &held_in,
     );
     let drop = (scored.iter().chain(&held_in)).map(|q| q.0);
-    let w_held = wiktionary::run(lang, data, &kept, &held_in, drop)?;
+    let w_held = wiktionary::run(lang, data, &kept, &held_in, drop, log)?;
     Ok((held, b_held, w_held))
 }
 
@@ -106,6 +101,7 @@ fn tally<'r>(held: &[&'r Row], b: &[Option<String>], w: &[Option<Option<String>>
 
 /// C's answer per row of `inputs`, from B's `b` and W's `w` (`None` where
 /// W can't map the bundle).
+#[allow(clippy::too_many_arguments)]
 pub(super) fn run(
     lang: &Language,
     orthography: Orthography<'_>,
@@ -114,8 +110,9 @@ pub(super) fn run(
     inputs: &[Query<'_>],
     b: &[Option<String>],
     w: &[Option<Option<String>>],
+    log: &mut Vec<String>,
 ) -> Result<Vec<Option<String>>, String> {
-    let (held, b_held, (w_held, _)) = held_out(lang, orthography, data, train, inputs)?;
+    let (held, b_held, (w_held, _)) = held_out(lang, orthography, data, train, inputs, log)?;
     let counts = tally(&held, &b_held, &w_held);
     // The choice per row, and per part the bundles to W and to B.
     let mut chosen: BTreeMap<&str, (BTreeSet<&str>, BTreeSet<&str>)> = BTreeMap::new();
@@ -131,7 +128,9 @@ pub(super) fn run(
         let (hb, hw) = counts.get(part).map_or((0, 0), part_total);
         let rows = held.iter().filter(|r| r.bundle.part == *part).count();
         let (nw, nb) = (tw.len(), tb.len());
-        println!("  C {part}: bundles W {nw} / B {nb} | held out {rows}: B' {hb}, W' {hw}");
+        log.push(format!(
+            "  C {part}: bundles W {nw} / B {nb} | held out {rows}: B' {hb}, W' {hw}"
+        ));
     }
     Ok(c)
 }
@@ -239,7 +238,7 @@ mod tests {
         data[noun].lexemes = (all.iter())
             .map(|k| wiktionary::tests::lex(k, &["zzz"], flexion_train::extract::Of::Own))
             .collect();
-        let (held, b, (w, data)) = held_out(&latin, o, data, &train, &scored)?;
+        let (held, b, (w, data)) = held_out(&latin, o, data, &train, &scored, &mut Vec::new())?;
         let left: BTreeSet<_> = (data.iter().flat_map(|p| &p.lexemes))
             .map(|l| l.key.clone())
             .collect();
@@ -302,13 +301,14 @@ mod tests {
             shifted.iter().all(|&c| c >= 20),
             "shifted inner folds should all be populated: {shifted:?}"
         );
-        // End-to-end: unshifted `learn_all` cannot run all 5 CV folds on `kept`
-        // (fold 0 is empty), whereas `learn_all_nested` completes all 5 folds.
-        let flat = super::super::learn_all(o, None, &kept)?;
-        let nested = learn_all_nested(o, None, &kept)?;
-        assert!(flat["V"].edges.is_none());
+        // End-to-end: unshifted `learn_all(..., 1, ...)` cannot run all 5 CV
+        // folds on `kept` (fold 0 is empty), whereas `learn_all(..., 5, ...)`
+        // completes all 5 folds.
+        let flat = learn_all(o, None, &kept, 1, &mut Vec::new())?;
+        let nested = learn_all(o, None, &kept, 5, &mut Vec::new())?;
+        assert!(flat["V"].aligned_edge().is_none());
         assert_eq!(
-            nested["V"].edges.as_ref().map(|e| e.edge),
+            nested["V"].aligned_edge(),
             Some(super::super::edges::Edge::Prefix)
         );
         Ok(())
