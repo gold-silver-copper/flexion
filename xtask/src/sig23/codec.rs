@@ -1,0 +1,294 @@
+//! Lossless script-evidence token codecs at the `sig23` input/output boundary.
+//!
+//! Abugida scripts such as Ethiopic fuse consonant onset and vowel order into a
+//! single Unicode scalar (`U+1200..=U+1357`), hiding shared stems and suffixes
+//! from character-level aligners. Splitting assigned grid syllables into
+//! `(base_consonant, vowel_order)` tokens exposes consonant roots and vowel
+//! endings to the existing learner with an exact inverse (`decode(encode(s)) ==
+//! Some(nfc(s))`).
+
+use super::{Row, nfc};
+
+const ETHIOPIC_START: u32 = 0x1200;
+const ETHIOPIC_ROWS: usize = 43;
+
+/// Per-8-codepoint-row bitmask of assigned `ETHIOPIC SYLLABLE` codepoints in
+/// `U+1200..=U+1357` (323 syllables). Unassigned holes and `U+1358..=U+137F`
+/// (special `RYA/MYA/FYA`, combining marks, punctuation, numerals) are outside
+/// the mask so they never alias valid `(base, order)` pairs.
+const ETHIOPIC_ROW_MASK: [u8; ETHIOPIC_ROWS] = [
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x3D, 0x7F, 0x3D, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0x3D, 0xFF, 0xFF, 0xFF, 0xFF, 0x3D, 0x7F, 0x3D, 0xFF, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0x3D, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+];
+
+/// Eight alphabetic (`General_Category = Lo`), caseless, NFC-stable vowel-order
+/// tokens (`U+10600..=U+10607`, Linear A signs) disjoint from modern scripts
+/// and all `flexion` / `sound-law` pattern metacharacters.
+const VOWEL_TOK: [char; 8] = [
+    '\u{10600}',
+    '\u{10601}',
+    '\u{10602}',
+    '\u{10603}',
+    '\u{10604}',
+    '\u{10605}',
+    '\u{10606}',
+    '\u{10607}',
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Codec {
+    Identity,
+    Ethiopic,
+}
+
+fn split_ethiopic(c: char) -> Option<(char, usize)> {
+    let offset = u32::from(c).checked_sub(ETHIOPIC_START)?;
+    let row = usize::try_from(offset / 8).ok()?;
+    let order = usize::try_from(offset % 8).ok()?;
+    let mask = *ETHIOPIC_ROW_MASK.get(row)?;
+    if (mask & (1u8 << order)) == 0 {
+        return None;
+    }
+    let base = char::from_u32(ETHIOPIC_START + u32::try_from(row).ok()? * 8)?;
+    Some((base, order))
+}
+
+fn vowel_order(c: char) -> Option<usize> {
+    VOWEL_TOK.iter().position(|&v| v == c)
+}
+
+fn ethiopic_base_row(c: char) -> Option<usize> {
+    let offset = u32::from(c).checked_sub(ETHIOPIC_START)?;
+    if offset % 8 != 0 {
+        return None;
+    }
+    let row = usize::try_from(offset / 8).ok()?;
+    (row < ETHIOPIC_ROWS).then_some(row)
+}
+
+impl Codec {
+    /// Choose a codec purely from training text script evidence (never language
+    /// codes). Activates `Ethiopic` iff the rows contain assigned Ethiopic grid
+    /// syllables and no sentinel `VOWEL_TOK` collisions.
+    pub(super) fn detect(train: &[impl std::borrow::Borrow<Row>]) -> Self {
+        let mut has_ethiopic = false;
+        for r in train {
+            let r = r.borrow();
+            for c in r.lemma.chars().chain(r.form.chars()) {
+                if vowel_order(c).is_some() {
+                    return Self::Identity;
+                }
+                if split_ethiopic(c).is_some() {
+                    has_ethiopic = true;
+                }
+            }
+        }
+        if has_ethiopic {
+            Self::Ethiopic
+        } else {
+            Self::Identity
+        }
+    }
+
+    /// Eight alphabetic (`General_Category = Lo`), caseless, NFC-stable vowel-order
+    /// tokens (`U+10600..=U+10607`, Linear A signs) for `Ethiopic`, or empty for
+    /// `Identity`.
+    pub(super) fn vowels(self) -> &'static str {
+        match self {
+            Self::Identity => "",
+            Self::Ethiopic => {
+                "\u{10600}\u{10601}\u{10602}\u{10603}\u{10604}\u{10605}\u{10606}\u{10607}"
+            }
+        }
+    }
+
+    /// True iff `s` is strictly canonical in the image of [`Self::encode`]
+    /// (NFC-normalized and decodable with exact round-trip `encode(decode(s)) == Some(s)`).
+    pub(super) fn is_valid_encoded(self, s: &str) -> bool {
+        self.decode(s)
+            .is_some_and(|d| self.encode(&d).as_deref() == Some(s))
+    }
+
+    pub(super) fn encode(self, s: &str) -> Option<String> {
+        let s = nfc(s);
+        match self {
+            Self::Identity => Some(s),
+            Self::Ethiopic => {
+                let mut out = String::with_capacity(s.len().saturating_mul(2));
+                for c in s.chars() {
+                    if vowel_order(c).is_some() {
+                        return None;
+                    }
+                    if let Some((base, order)) = split_ethiopic(c) {
+                        out.push(base);
+                        out.push(*VOWEL_TOK.get(order)?);
+                    } else {
+                        out.push(c);
+                    }
+                }
+                Some(out)
+            }
+        }
+    }
+
+    pub(super) fn decode(self, s: &str) -> Option<String> {
+        let s = nfc(s);
+        match self {
+            Self::Identity => Some(s),
+            Self::Ethiopic => {
+                let mut out = String::with_capacity(s.len());
+                let mut chars = s.chars();
+                while let Some(c) = chars.next() {
+                    if vowel_order(c).is_some() {
+                        return None;
+                    }
+                    if let Some(row) = ethiopic_base_row(c) {
+                        let next = chars.next()?;
+                        let order = vowel_order(next)?;
+                        let mask = *ETHIOPIC_ROW_MASK.get(row)?;
+                        if (mask & (1u8 << order)) == 0 {
+                            return None;
+                        }
+                        let cp = ETHIOPIC_START
+                            + u32::try_from(row).ok()? * 8
+                            + u32::try_from(order).ok()?;
+                        out.push(char::from_u32(cp)?);
+                    } else if split_ethiopic(c).is_some() {
+                        // Raw unsplit assigned grid syllables (e.g. U+1201, U+1207)
+                        // are non-canonical in the encoded stream.
+                        return None;
+                    } else {
+                        out.push(c);
+                    }
+                }
+                Some(nfc(&out))
+            }
+        }
+    }
+
+    /// Encode every training row losslessly; errors only if an invariant
+    /// (verified by [`Self::detect`]) is violated.
+    pub(super) fn encode_rows(
+        self,
+        rows: &[impl std::borrow::Borrow<Row>],
+    ) -> Result<Vec<Row>, String> {
+        rows.iter()
+            .map(|r| {
+                let r = r.borrow();
+                let lemma = self
+                    .encode(&r.lemma)
+                    .ok_or_else(|| format!("codec {self:?} failed to encode lemma {}", r.lemma))?;
+                let form = self
+                    .encode(&r.form)
+                    .ok_or_else(|| format!("codec {self:?} failed to encode form {}", r.form))?;
+                Ok(Row {
+                    lemma,
+                    bundle: r.bundle.clone(),
+                    raw: r.raw.clone(),
+                    form,
+                })
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::bundle;
+    use super::*;
+
+    fn mk_row(lemma: &str, form: &str) -> Row {
+        Row {
+            lemma: lemma.into(),
+            bundle: bundle("N;SG").expect("bundle"),
+            raw: "N;SG".into(),
+            form: form.into(),
+        }
+    }
+
+    #[test]
+    fn ethiopic_codec_roundtrips_every_codepoint_and_rejects_illegal_pairs() {
+        // Independent list of all 21 unassigned Unicode holes in U+1200..=U+1357.
+        const EXPECTED_HOLES: [u32; 21] = [
+            0x1249, 0x124E, 0x124F, 0x1257, 0x1259, 0x125E, 0x125F, 0x1289, 0x128E, 0x128F, 0x12B1,
+            0x12B6, 0x12B7, 0x12BF, 0x12C1, 0x12C6, 0x12C7, 0x12D7, 0x1311, 0x1316, 0x1317,
+        ];
+        // Every scalar in U+1200..=U+137F (323 grid syllables, 21 holes, special
+        // RYA/MYA/FYA, combining marks, punctuation, numerals, and unassigned
+        // codepoints) round-trips losslessly with canonical bijection on encoded
+        // streams.
+        let mut grid_count = 0usize;
+        let mut observed_holes = Vec::new();
+        for cp in 0x1200u32..=0x137F {
+            let Some(c) = char::from_u32(cp) else {
+                continue;
+            };
+            let s = c.to_string();
+            let enc = Codec::Ethiopic.encode(&s).expect("encode");
+            let dec = Codec::Ethiopic.decode(&enc).expect("decode");
+            assert_eq!(dec, nfc(&s));
+            assert_eq!(Codec::Ethiopic.encode(&dec).as_deref(), Some(enc.as_str()));
+            if split_ethiopic(c).is_some() {
+                grid_count += 1;
+                assert_eq!(enc.chars().count(), 2);
+                assert!(enc.chars().all(char::is_alphabetic));
+                // Raw unsplit assigned grid syllables must be rejected by decode.
+                assert_eq!(Codec::Ethiopic.decode(&s), None);
+            } else if cp <= 0x1357 {
+                observed_holes.push(cp);
+            }
+        }
+        assert_eq!(grid_count, 323);
+        assert_eq!(observed_holes, EXPECTED_HOLES);
+        // Mixed string with syllables, combining mark (U+135F), punctuation, and Latin.
+        let mixed = "ሀብቶቿ\u{135F}፡abc";
+        let enc = Codec::Ethiopic.encode(mixed).expect("encode mixed");
+        assert_eq!(
+            Codec::Ethiopic.decode(&enc).as_deref(),
+            Some(nfc(mixed).as_str())
+        );
+        // Illegal hole pairs: row 9 (0x1248 QWA) lacks order 1 (0x1249) and 6 (0x124E);
+        // row 10 (0x1250 QHA) lacks order 7 (0x1257).
+        assert_eq!(
+            Codec::Ethiopic.decode(&format!("\u{1248}{}", VOWEL_TOK[1])),
+            None
+        );
+        assert_eq!(
+            Codec::Ethiopic.decode(&format!("\u{1248}{}", VOWEL_TOK[6])),
+            None
+        );
+        assert_eq!(
+            Codec::Ethiopic.decode(&format!("\u{1250}{}", VOWEL_TOK[7])),
+            None
+        );
+        // Bare base without vowel order, raw non-base syllable, stray vowel order,
+        // and sentinel collision are rejected by decode.
+        assert_eq!(Codec::Ethiopic.decode("\u{1200}"), None);
+        assert_eq!(Codec::Ethiopic.decode("\u{1201}"), None);
+        assert_eq!(Codec::Ethiopic.decode("\u{1207}"), None);
+        assert_eq!(Codec::Ethiopic.decode(&VOWEL_TOK[0].to_string()), None);
+        assert_eq!(Codec::Ethiopic.encode(&VOWEL_TOK[0].to_string()), None);
+        // Non-NFC passthrough (decomposed e + combining acute) decodes consistently
+        // with NFC-based scoring (`right`), while `is_valid_encoded` rejects it as
+        // non-canonical so imputation never stores unnormalized strings.
+        let nfd_mixed = format!("\u{1200}{}e\u{0301}", VOWEL_TOK[1]);
+        assert_eq!(Codec::Ethiopic.decode(&nfd_mixed).as_deref(), Some("ሁé"));
+        assert!(!Codec::Ethiopic.is_valid_encoded(&nfd_mixed));
+        assert!(Codec::Ethiopic.is_valid_encoded(&format!("\u{1200}{}é", VOWEL_TOK[1])));
+        // Equivalence between encoded NFC equality (`right`) and decoded surface
+        // equality: `nfc(cand) == enc_gold` iff `decode(cand) == Some(nfc(gold))`.
+        let enc_gold = Codec::Ethiopic.encode("ሁé").expect("enc_gold");
+        assert_eq!(nfc(&nfd_mixed), enc_gold);
+        assert_eq!(Codec::Ethiopic.decode(&nfd_mixed).as_deref(), Some("ሁé"));
+    }
+
+    #[test]
+    fn detect_uses_script_evidence_and_falls_back_on_sentinel_collision() {
+        assert_eq!(Codec::detect(&[mk_row("walk", "walked")]), Codec::Identity);
+        assert_eq!(Codec::detect(&[mk_row("ሀብት", "ሀብቱ")]), Codec::Ethiopic);
+        // Any sentinel token in training text forces Identity fallback.
+        let colliding = format!("ሀብት{}", VOWEL_TOK[0]);
+        assert_eq!(Codec::detect(&[mk_row(&colliding, "ሀብቱ")]), Codec::Identity);
+    }
+}

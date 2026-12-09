@@ -4,8 +4,8 @@
 //! every fold gaining or holding. Inside a fold, only `fit` lemmas are
 //! filled, by grammars learned on `fit` alone; held rows only score.
 use super::{
-    FlatModel, FlatOrigin, FoldFlatCache, Mode, PartModel, Row, bundle, flat_right, infer_script,
-    learn_flat, lemma_key, partition_fold, right, script,
+    FlatModel, FlatOrigin, FoldFlatCache, Mode, PartModel, Row, bundle, codec::Codec, flat_right,
+    infer_script, learn_flat, lemma_key, partition_fold, right, script,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -33,7 +33,12 @@ const IMPUTERS: [Imputer; 2] = [Imputer::InSample, Imputer::CrossFit];
 /// form it has first (and whose every attested cell is present in `cells`),
 /// each cell of `cells` it has no form in, filled with the likeliest form
 /// given the forms it has, where at least `MIN_P` likely.
-fn impute(grammar: &Grammar<'_>, cells: &BTreeMap<String, usize>, rows: &[&Row]) -> Vec<Row> {
+fn impute(
+    grammar: &Grammar<'_>,
+    cells: &BTreeMap<String, usize>,
+    rows: &[&Row],
+    codec: Codec,
+) -> Vec<Row> {
     let mut tables: BTreeMap<&str, Option<Vec<(usize, &str)>>> = BTreeMap::new();
     for r in rows {
         let entry = tables.entry(&r.lemma).or_insert_with(|| Some(Vec::new()));
@@ -74,7 +79,10 @@ fn impute(grammar: &Grammar<'_>, cells: &BTreeMap<String, usize>, rows: &[&Row])
             let Some(best) = table.get(at).and_then(|c| c.first()) else {
                 continue;
             };
-            if best.probability < MIN_P || best.form.is_empty() {
+            if best.probability < MIN_P
+                || best.form.is_empty()
+                || !codec.is_valid_encoded(&best.form)
+            {
                 continue;
             }
             if let Ok(b) = bundle(name) {
@@ -102,6 +110,7 @@ fn crossfit_half(orthography: flexion::Orthography<'_>, lemma: &str, half_div: u
 pub(super) fn relearn<'s>(
     orthography: flexion::Orthography<'s>,
     infer: Option<&script::Spelling>,
+    codec: Codec,
     part: &str,
     rows: &[&Row],
     flat: &FlatModel<'_>,
@@ -109,7 +118,7 @@ pub(super) fn relearn<'s>(
     fold_div: u64,
 ) -> Result<FlatModel<'s>, String> {
     let extra = match imputer {
-        Imputer::InSample => impute(&flat.grammar, &flat.cells, rows),
+        Imputer::InSample => impute(&flat.grammar, &flat.cells, rows, codec),
         Imputer::CrossFit => {
             let half_div = fold_div.saturating_mul(5).max(1);
             let (a, b): (Vec<&Row>, Vec<&Row>) = (rows.iter().copied())
@@ -126,7 +135,7 @@ pub(super) fn relearn<'s>(
                 let half = learn_flat(half_orth, part, train)?;
                 // Only cells `rows` has, so the cell set stays put.
                 extra.extend(
-                    impute(&half.grammar, &half.cells, fill)
+                    impute(&half.grammar, &half.cells, fill, codec)
                         .into_iter()
                         .filter(|r| flat.cells.contains_key(&r.bundle.canonical)),
                 );
@@ -157,9 +166,11 @@ fn eligible(cur: &PartModel<'_>, part_rows: &[&Row]) -> bool {
 
 /// Densify each plain flat part (at most `MAX_CELLS` cells) with the imputer
 /// that gains most in CV, if any passes [`promote`].
+#[allow(clippy::too_many_arguments)]
 pub(super) fn select<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer: Option<&script::Spelling>,
+    codec: Codec,
     parts: &BTreeMap<&'r str, Vec<&Row>>,
     flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
     learned: &mut BTreeMap<&'r str, PartModel<'s>>,
@@ -190,7 +201,7 @@ pub(super) fn select<'r, 's>(
             };
             let mut dense = Vec::new();
             for &imputer in &active {
-                let d_flat = relearn(orth, infer, part, &fit, flat, imputer, div)?;
+                let d_flat = relearn(orth, infer, codec, part, &fit, flat, imputer, div)?;
                 dense.push((imputer, flat_right(&d_flat, &held)));
             }
             let base = flat_right(flat, &held);
@@ -221,6 +232,7 @@ pub(super) fn select<'r, 's>(
             model.flat = relearn(
                 orthography,
                 infer,
+                codec,
                 part,
                 part_rows,
                 &model.flat,
@@ -263,7 +275,7 @@ mod tests {
         owned.push(row("land", "N;GEN(SG)", "landes"));
         let rows: Vec<&Row> = owned.iter().collect();
         let flat = learn_flat(flexion::Orthography::default(), "N", &rows).unwrap();
-        let extra = impute(&flat.grammar, &flat.cells, &rows);
+        let extra = impute(&flat.grammar, &flat.cells, &rows, Codec::Identity);
         // Only the one missing cell, and nothing attested replaced.
         let filled: Vec<_> = extra.iter().map(|r| (&*r.lemma, &*r.raw)).collect();
         assert_eq!(filled, [("land", "N;NOM(PL)")]);
@@ -273,7 +285,7 @@ mod tests {
             row("land", "N;GEN(SG)", "lindo"),
         ];
         let other: Vec<&Row> = other.iter().collect();
-        assert!(impute(&flat.grammar, &flat.cells, &other).is_empty());
+        assert!(impute(&flat.grammar, &flat.cells, &other, Codec::Identity).is_empty());
         // Three-cell CrossFit edge case: grammar knows A (NOM;SG) and C (NOM;PL)
         // only; fill lemma has attested A and unmapped B (DAT;SG). Because B is
         // unmapped, the entire lemma must be rejected and C must not be filled.
@@ -291,7 +303,45 @@ mod tests {
             row("land", "N;DAT(SG)", "lande"),
         ];
         let fill_ab_refs: Vec<&Row> = fill_ab.iter().collect();
-        assert!(impute(&ac_flat.grammar, &ac_flat.cells, &fill_ab_refs).is_empty());
+        assert!(
+            impute(
+                &ac_flat.grammar,
+                &ac_flat.cells,
+                &fill_ab_refs,
+                Codec::Identity
+            )
+            .is_empty()
+        );
+    }
+
+    #[test]
+    fn impute_rejects_forms_invalid_under_ethiopic_codec() {
+        // Train a grammar whose NOM(PL) replaces trailing vowel order 0 (U+10600)
+        // with order 1 (U+10601). Valid for normal bases (U+1200..U+1238), but
+        // for QWA (U+1248), order 1 (U+1249) is an unassigned Unicode hole.
+        let v0 = '\u{10600}';
+        let v1 = '\u{10601}';
+        let mut owned = Vec::new();
+        for base in [
+            '\u{1200}', '\u{1208}', '\u{1210}', '\u{1218}', '\u{1220}', '\u{1228}', '\u{1230}',
+            '\u{1238}',
+        ] {
+            let sg = format!("{base}{v0}");
+            let pl = format!("{base}{v1}");
+            owned.push(row(&sg, "N;NOM(SG)", &sg));
+            owned.push(row(&sg, "N;NOM(PL)", &pl));
+        }
+        let qwa_sg = format!("\u{1248}{v0}");
+        owned.push(row(&qwa_sg, "N;NOM(SG)", &qwa_sg));
+        let rows: Vec<&Row> = owned.iter().collect();
+        let flat = learn_flat(flexion::Orthography::default(), "N", &rows).unwrap();
+        // Under Identity, the hole pair U+1248+U+10601 would be imputed.
+        let id_extra = impute(&flat.grammar, &flat.cells, &rows, Codec::Identity);
+        assert_eq!(id_extra.len(), 1);
+        assert_eq!(id_extra[0].form, format!("\u{1248}{v1}"));
+        // Under Codec::Ethiopic, the undecodable hole pair is rejected.
+        let eth_extra = impute(&flat.grammar, &flat.cells, &rows, Codec::Ethiopic);
+        assert!(eth_extra.is_empty());
     }
 
     #[test]

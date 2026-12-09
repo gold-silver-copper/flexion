@@ -9,7 +9,9 @@
 //! rows follows its part of speech's held-out total. No gold of the scored
 //! file is read.
 
-use super::{Query, Row, answer_b, learn_all, right, wiktionary};
+use super::{
+    Query, Row, codec::Codec, codec_script, encode_and_answer_b, learn_all, right, wiktionary,
+};
 use flexion::Orthography;
 use flexion_train::extract::PosData;
 use flexion_train::script;
@@ -49,7 +51,6 @@ type HeldOut<'r> = (Vec<&'r Row>, Vec<Option<String>>, wiktionary::Answers);
 /// mapped from the kept rows).
 fn held_out<'r>(
     lang: &Language,
-    orthography: Orthography<'_>,
     data: Vec<PosData>,
     train: &'r [Row],
     scored: &[Query<'_>],
@@ -66,21 +67,24 @@ fn held_out<'r>(
         .collect();
     let mut spelling = lang.spelling.clone();
     spelling.case = None;
-    let kept_script = spelling
-        .vowels
-        .is_empty()
-        .then(|| super::infer_script(&spelling, &kept));
-    let kept_orth = kept_script
-        .as_ref()
-        .map_or(orthography, script::Script::orthography);
-    let infer_spelling = spelling.vowels.is_empty().then_some(&spelling);
+    let codec = Codec::detect(&kept);
+    let enc_kept = if codec == Codec::Identity {
+        Vec::new()
+    } else {
+        codec.encode_rows(&kept)?
+    };
+    let b_kept: Vec<&Row> = if codec == Codec::Identity {
+        kept.clone()
+    } else {
+        enc_kept.iter().collect()
+    };
+    let (kept_script, infer_spelling) = codec_script(&spelling, codec, &b_kept);
+    let kept_orth = kept_script.orthography();
     // `split` holds out lemmas whose normalized W key has `hash(key) % 5 == 0`,
     // which leaves inner fold 0 empty when lemmas equal their W key; dividing
     // the inner lemma hash by 5 shifts inner CV to a separate quotient digit.
-    let b_held = answer_b(
-        &learn_all(kept_orth, infer_spelling, &kept, 5, log)?,
-        &held_in,
-    );
+    let learned = learn_all(kept_orth, infer_spelling, codec, &b_kept, 5, log)?;
+    let b_held = encode_and_answer_b(codec, &learned, &held_in);
     let drop = (scored.iter().chain(&held_in)).map(|q| q.0);
     let w_held = wiktionary::run(lang, data, &kept, &held_in, drop, log)?;
     Ok((held, b_held, w_held))
@@ -104,7 +108,6 @@ fn tally<'r>(held: &[&'r Row], b: &[Option<String>], w: &[Option<Option<String>>
 #[allow(clippy::too_many_arguments)]
 pub(super) fn run(
     lang: &Language,
-    orthography: Orthography<'_>,
     data: Vec<PosData>,
     train: &[Row],
     inputs: &[Query<'_>],
@@ -112,7 +115,7 @@ pub(super) fn run(
     w: &[Option<Option<String>>],
     log: &mut Vec<String>,
 ) -> Result<Vec<Option<String>>, String> {
-    let (held, b_held, (w_held, _)) = held_out(lang, orthography, data, train, inputs, log)?;
+    let (held, b_held, (w_held, _)) = held_out(lang, data, train, inputs, log)?;
     let counts = tally(&held, &b_held, &w_held);
     // The choice per row, and per part the bundles to W and to B.
     let mut chosen: BTreeMap<&str, (BTreeSet<&str>, BTreeSet<&str>)> = BTreeMap::new();
@@ -238,7 +241,7 @@ mod tests {
         data[noun].lexemes = (all.iter())
             .map(|k| wiktionary::tests::lex(k, &["zzz"], flexion_train::extract::Of::Own))
             .collect();
-        let (held, b, (w, data)) = held_out(&latin, o, data, &train, &scored, &mut Vec::new())?;
+        let (held, b, (w, data)) = held_out(&latin, data, &train, &scored, &mut Vec::new())?;
         let left: BTreeSet<_> = (data.iter().flat_map(|p| &p.lexemes))
             .map(|l| l.key.clone())
             .collect();
@@ -304,8 +307,8 @@ mod tests {
         // End-to-end: unshifted `learn_all(..., 1, ...)` cannot run all 5 CV
         // folds on `kept` (fold 0 is empty), whereas `learn_all(..., 5, ...)`
         // completes all 5 folds.
-        let flat = learn_all(o, None, &kept, 1, &mut Vec::new())?;
-        let nested = learn_all(o, None, &kept, 5, &mut Vec::new())?;
+        let flat = learn_all(o, None, Codec::Identity, &kept, 1, &mut Vec::new())?;
+        let nested = learn_all(o, None, Codec::Identity, &kept, 5, &mut Vec::new())?;
         assert!(flat["V"].aligned_edge().is_none());
         assert_eq!(
             nested["V"].aligned_edge(),

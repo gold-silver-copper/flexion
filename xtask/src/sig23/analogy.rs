@@ -22,8 +22,8 @@
 //! 0.5 percentage points and 3 rows pooled gain, and at least 2 winning lexemes
 //! with 2:1 lexeme precision (`winning_lemmas >= 2 * losing_lemmas`).
 use super::{
-    Bundle, FlatModel, FlatOrigin, FoldFlatCache, Mode, Overlay, PartModel, Row, densify,
-    edges::Edge, heads, lemma_key, nfc, partition_fold, predict_flat_rows, right, script,
+    Bundle, FlatModel, FlatOrigin, FoldFlatCache, Mode, Overlay, PartModel, Row, codec::Codec,
+    densify, edges::Edge, heads, lemma_key, nfc, partition_fold, predict_flat_rows, right, script,
 };
 use flexion_learn::factor::Edit;
 use std::cmp::Reverse;
@@ -330,6 +330,7 @@ fn score_fold(
 fn score_incumbent_fold(
     orth: flexion::Orthography<'_>,
     infer: Option<&script::Spelling>,
+    codec: Codec,
     part: &str,
     flat: &FlatModel<'_>,
     corpus_fit: &[&Row],
@@ -350,7 +351,7 @@ fn score_incumbent_fold(
             score_fold(orth, &with_heads, fit, held, active, ev);
         }
         FlatOrigin::Densified(imp) => {
-            let d_flat = densify::relearn(orth, infer, part, fit, flat, imp, div)?;
+            let d_flat = densify::relearn(orth, infer, codec, part, fit, flat, imp, div)?;
             // `fit` contains strictly observed rows (never imputed rows), so
             // `EdgeStats` only collects edits and support from attested lemmas.
             score_fold(orth, &d_flat, fit, held, active, ev);
@@ -363,6 +364,7 @@ fn score_incumbent_fold(
 pub(super) fn select<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer: Option<&script::Spelling>,
+    codec: Codec,
     rows: &[&Row],
     parts: &BTreeMap<&'r str, Vec<&Row>>,
     flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
@@ -410,6 +412,7 @@ pub(super) fn select<'r, 's>(
             score_incumbent_fold(
                 orth,
                 infer,
+                codec,
                 part,
                 flat,
                 &corpus_fit,
@@ -842,6 +845,7 @@ mod tests {
         score_incumbent_fold(
             orth,
             None,
+            Codec::Identity,
             "N",
             &flat,
             &[],
@@ -860,6 +864,7 @@ mod tests {
         score_incumbent_fold(
             orth,
             None,
+            Codec::Identity,
             "N",
             &flat,
             &fit,
@@ -912,7 +917,8 @@ mod tests {
         assert_eq!(flat_base, 0);
         for imp in [densify::Imputer::InSample, densify::Imputer::CrossFit] {
             let d_flat =
-                densify::relearn(orth, None, "N", &d_fit, &f_flat, imp, 1).expect("direct relearn");
+                densify::relearn(orth, None, Codec::Identity, "N", &d_fit, &f_flat, imp, 1)
+                    .expect("direct relearn");
             let dense_base = predict_flat_rows(&d_flat.grammar, &d_flat.cells, &d_held)
                 .iter()
                 .zip(&d_held)
@@ -927,6 +933,7 @@ mod tests {
             score_incumbent_fold(
                 orth,
                 None,
+                Codec::Identity,
                 "N",
                 &f_flat,
                 &[],
