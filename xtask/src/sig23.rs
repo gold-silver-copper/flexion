@@ -1101,18 +1101,20 @@ fn learn_all_with<'r, 's>(
         &mut flat_cache,
         &mut learned,
     )?;
-    let head_policies: BTreeMap<&str, heads::Policy> = head_selected
+    let mut incumbents: BTreeMap<&str, analogy::Incumbent> = head_selected
         .into_iter()
-        .map(|(part, (_, policy))| (part, policy))
+        .map(|(part, (_, policy))| (part, analogy::Incumbent::Heads(policy)))
         .collect();
+    for (part, imputer) in densified {
+        incumbents.insert(part, analogy::Incumbent::Densified(imputer));
+    }
     analogy::select(
         orthography,
         infer_spelling,
         rows,
         &parts,
         &copy_promoted,
-        &head_policies,
-        &densified,
+        &incumbents,
         &mut flat_cache,
         &mut learned,
     )?;

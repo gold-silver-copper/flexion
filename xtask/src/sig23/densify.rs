@@ -349,7 +349,17 @@ mod tests {
         let orth = sc.orthography();
         let plain = "вода";
         let stressed = "вода\u{0301}";
-        for half_div in [5u64, 25] {
+        // Pick divisors where raw-lemma hashes actually land in opposite halves,
+        // proving `crossfit_half` uses the canonical orthography key rather than
+        // matching raw hashes by coincidence.
+        let diverging: Vec<u64> = (1u64..=64)
+            .filter(|&d| {
+                (flexion_learn::eval::hash(plain) / d).is_multiple_of(2)
+                    != (flexion_learn::eval::hash(stressed) / d).is_multiple_of(2)
+            })
+            .collect();
+        assert!(!diverging.is_empty());
+        for half_div in diverging {
             assert_eq!(
                 crossfit_half(orth, plain, half_div),
                 crossfit_half(orth, stressed, half_div),
