@@ -76,6 +76,14 @@ fn is_deva_post_sign(c: char) -> bool {
     ('\u{0900}'..='\u{0903}').contains(&c) || ('\u{0951}'..='\u{0954}').contains(&c)
 }
 
+fn has_precomposed_nukta(c: char) -> bool {
+    matches!(c, '\u{0929}' | '\u{0931}' | '\u{0934}')
+}
+
+fn is_prishthamatra_follower(c: char) -> bool {
+    matches!(c, '\u{093E}' | '\u{0947}' | '\u{094B}')
+}
+
 fn split_ethiopic(c: char) -> Option<(char, usize)> {
     let offset = u32::from(c).checked_sub(ETHIOPIC_START)?;
     let row = usize::try_from(offset / 8).ok()?;
@@ -147,7 +155,7 @@ impl Codec {
                 "\u{10600}\u{10601}\u{10602}\u{10603}\u{10604}\u{10605}\u{10606}\u{10607}"
             }
             Self::Devanagari => {
-                "\u{10608}ऄअआइईउऊऋऌऍऎएऐऑऒओऔॠॡािीुूृॄॅॆेैॉॊोौॢॣ\u{093A}\u{093B}\u{094E}\u{094F}\u{0955}\u{0956}\u{0957}\u{A8FF}"
+                "\u{10608}ऄअआइईउऊऋऌऍऎएऐऑऒओऔॠॡॲॳॴॵॶॷ\u{A8FE}ािीुूृॄॅॆेैॉॊोौॢॣ\u{093A}\u{093B}\u{094E}\u{094F}\u{0955}\u{0956}\u{0957}\u{A8FF}"
             }
         }
     }
@@ -186,13 +194,15 @@ impl Codec {
                         || c == DEVA_VIRAMA
                         || c == DEVA_NUKTA
                         || is_deva_matra(c)
-                        || (out.is_empty() && is_deva_post_sign(c))
+                        || (out.chars().last().is_none_or(char::is_whitespace)
+                            && is_deva_post_sign(c))
                     {
                         return None;
                     }
                     if is_deva_consonant(c) {
                         out.push(c);
-                        if chars.peek() == Some(&DEVA_NUKTA)
+                        if !has_precomposed_nukta(c)
+                            && chars.peek() == Some(&DEVA_NUKTA)
                             && let Some(nukta) = chars.next()
                         {
                             out.push(nukta);
@@ -203,9 +213,7 @@ impl Codec {
                             && let Some(pm) = chars.next()
                         {
                             out.push(pm);
-                            if chars
-                                .peek()
-                                .is_some_and(|&m| is_deva_matra(m) && m != DEVA_PRISHTHAMATRA)
+                            if chars.peek().is_some_and(|&m| is_prishthamatra_follower(m))
                                 && let Some(m) = chars.next()
                             {
                                 out.push(m);
@@ -266,13 +274,15 @@ impl Codec {
                         || c == DEVA_VIRAMA
                         || c == DEVA_NUKTA
                         || is_deva_matra(c)
-                        || (out.is_empty() && is_deva_post_sign(c))
+                        || (out.chars().last().is_none_or(char::is_whitespace)
+                            && is_deva_post_sign(c))
                     {
                         return None;
                     }
                     if is_deva_consonant(c) {
                         out.push(c);
-                        if chars.peek() == Some(&DEVA_NUKTA)
+                        if !has_precomposed_nukta(c)
+                            && chars.peek() == Some(&DEVA_NUKTA)
                             && let Some(nukta) = chars.next()
                         {
                             out.push(nukta);
@@ -283,9 +293,7 @@ impl Codec {
                             && let Some(pm) = chars.next()
                         {
                             out.push(pm);
-                            if chars
-                                .peek()
-                                .is_some_and(|&m| is_deva_matra(m) && m != DEVA_PRISHTHAMATRA)
+                            if chars.peek().is_some_and(|&m| is_prishthamatra_follower(m))
                                 && let Some(m) = chars.next()
                             {
                                 out.push(m);
@@ -301,7 +309,8 @@ impl Codec {
                         out.push(c);
                     }
                 }
-                Some(nfc(&out))
+                let dec = nfc(&out);
+                (Self::Devanagari.encode(&dec).as_deref() == Some(s.as_str())).then_some(dec)
             }
         }
     }
@@ -452,7 +461,7 @@ mod tests {
             assert_eq!(dec, nfc(word), "roundtrip {word}");
             assert!(Codec::Devanagari.is_valid_encoded(&enc));
         }
-        // Every matra accepted by `is_deva_matra` is declared in `vowels()`.
+        // Every matra and every independent vowel is declared in `vowels()`.
         let deva_vowels = Codec::Devanagari.vowels();
         for cp in 0x0900u32..=0x097F {
             if let Some(c) = char::from_u32(cp)
@@ -461,8 +470,14 @@ mod tests {
                 assert!(deva_vowels.contains(c), "missing matra U+{cp:04X}");
             }
         }
-        assert!(deva_vowels.contains('ऑ'));
-        assert!(deva_vowels.contains('ॉ'));
+        for cp in (0x0904u32..=0x0914)
+            .chain(0x0960..=0x0961)
+            .chain(0x0972..=0x0977)
+            .chain([0xA8FE, 0xA8FF])
+        {
+            let c = char::from_u32(cp).unwrap();
+            assert!(deva_vowels.contains(c), "missing vowel U+{cp:04X}");
+        }
         // Distinct encodings for live consonant, dead consonant, matra, and independent `अ`.
         let e_ka = Codec::Devanagari.encode("क").unwrap();
         let e_k = Codec::Devanagari.encode("क्").unwrap();
@@ -474,20 +489,26 @@ mod tests {
         assert_eq!(e_ka, format!("क{DEVA_INHERENT_A}"));
         assert_eq!(e_k, "क");
 
-        // Illegal surface/encoded forms (virama+matra, double matra, stray matra,
-        // stray virama, stray/misplaced/double nukta, leading post-sign, stray or
-        // double inherent-a) are rejected.
+        // Illegal surface/encoded forms (virama+matra, double matra, illegal
+        // prishthamatra follower, stray matra, stray virama, stray/misplaced/
+        // double nukta including NFC `ऩ\u{093C}`, leading/post-space post-sign,
+        // Vedic combining-reorder escape `क\u{1CD4}`, stray/double inherent-a)
+        // are rejected.
         for bad in [
             "प्रथीयस्ाभिस्",
             "क्ा",
             "क्\u{A8FF}",
             "काि",
+            "क\u{094E}\u{093F}",
             "ाक",
             "्क",
             "\u{093C}",
             "क़\u{093C}",
+            "न\u{093C}\u{093C}",
             &format!("क{DEVA_INHERENT_A}\u{093C}"),
             "ंक",
+            "क ंक",
+            "क\u{1CD4}",
             &DEVA_INHERENT_A.to_string(),
             &format!("क{DEVA_INHERENT_A}{DEVA_INHERENT_A}"),
         ] {
@@ -496,8 +517,11 @@ mod tests {
         }
         assert_eq!(Codec::Devanagari.encode("क्ा"), None);
         assert_eq!(Codec::Devanagari.encode("क्\u{A8FF}"), None);
+        assert_eq!(Codec::Devanagari.encode("क\u{094E}\u{093F}"), None);
         assert_eq!(Codec::Devanagari.encode("\u{093C}"), None);
+        assert_eq!(Codec::Devanagari.encode("न\u{093C}\u{093C}"), None);
         assert_eq!(Codec::Devanagari.encode("ंक"), None);
+        assert_eq!(Codec::Devanagari.encode("क ंक"), None);
         assert_eq!(Codec::Devanagari.encode(&DEVA_INHERENT_A.to_string()), None);
     }
 

@@ -932,7 +932,8 @@ fn combine_candidates(
     if policy == Policy::VoteConsensus
         && let Some(inc) = valid_inc.as_ref()
     {
-        scores.retain(|form, &mut (_, mask)| form == inc || mask == 0b11);
+        let inc_score = scores.get(inc).map_or(0.0, |&(sc, _)| sc);
+        scores.retain(|form, &mut (sc, mask)| form == inc || (mask == 0b11 && sc > inc_score));
     }
     scores
         .into_iter()
@@ -1702,6 +1703,21 @@ mod tests {
                 Codec::Identity,
                 &fwd_neg_inc,
                 &bwd_disagree,
+                Some("inc")
+            )
+            .as_deref(),
+            Some("inc")
+        );
+        // Exact tie at the 2.2 threshold (`1.1 + 1.1 == 2.2`) holds the incumbent
+        // even when the alternative sorts lexicographically earlier.
+        let fwd_tie = vec![("x".to_string(), 100), ("alt".to_string(), 60)];
+        let bwd_tie = vec![("y".to_string(), 100), ("alt".to_string(), 60)];
+        assert_eq!(
+            combine_candidates(
+                Policy::VoteConsensus,
+                Codec::Identity,
+                &fwd_tie,
+                &bwd_tie,
                 Some("inc")
             )
             .as_deref(),
