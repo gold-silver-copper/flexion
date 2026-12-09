@@ -320,6 +320,19 @@ impl Flags {
                 out.rest.push(a.clone());
             } else if SWITCHES.contains(&a.as_str()) {
                 out.switches.insert(a.clone());
+            } else if let Some((flag, value)) = a.split_once('=')
+                && VALUED.contains(&flag)
+            {
+                if value.is_empty() {
+                    return Err(format!("{flag} needs a value"));
+                }
+                if out
+                    .values
+                    .insert(flag.to_string(), value.to_string())
+                    .is_some()
+                {
+                    return Err(format!("{flag} given twice"));
+                }
             } else if VALUED.contains(&a.as_str()) {
                 let value = (args.next())
                     .filter(|v| *v == "-" || !v.starts_with('-') || v.parse::<f64>().is_ok())
@@ -2482,6 +2495,15 @@ mod tests {
                 .as_deref(),
             Some("-")
         );
+        assert_eq!(
+            parse("--word=-ebilmek")
+                .ok()
+                .and_then(|f| f.values.get("--word").cloned())
+                .as_deref(),
+            Some("-ebilmek")
+        );
+        assert!(parse("--word=").is_err());
+        assert!(parse("--word=-ebilmek --word foo").is_err());
         // Inapplicable flags, incompatible modes, and wrong positional counts
         // are rejected per command instead of silently ignored.
         assert!(parse("--dev foo.dev").unwrap().validate_for("try").is_err());

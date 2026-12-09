@@ -293,10 +293,10 @@ impl Orthography<'_> {
         // Lowercase first so uppercase letters (including Greek `Ᾰ\u{313}`,
         // `Ἄδωνις`, and OCS `Ꙋ`) enter lookup composition and pre-fold laws
         // on the same lowercase footing as lowercase input.
-        let composed = self.compose(&self.lower_text(&original), false);
+        let lower = self.lower_text(&original);
         let folded = match pre_fold {
-            Some(program) => self.composed(&program.apply(&composed)),
-            None => self.composed(&composed),
+            Some(program) => self.composed(&program.apply(&self.compose(&lower, false))),
+            None => self.composed(&lower),
         };
         let word: &str = &folded;
         if word.contains(' ') {
@@ -306,7 +306,7 @@ impl Orthography<'_> {
                 .map(|c| self.lower_char(c))
                 .collect();
             return Written {
-                letters: nfc(&raw),
+                letters: self.compose(&raw, false),
                 stress: None,
                 casing,
             };
@@ -328,7 +328,7 @@ impl Orthography<'_> {
         let mut last_vowel_prefix: Option<usize> = None;
         let mut stress_at: Option<(usize, u8)> = None;
         let mut prev = None;
-        let mut skipped_mark = false;
+        let mut needs_recompose = false;
         for (i, c) in word.char_indices() {
             let main = Some(i) == last;
             if let Some(kind) = self.stress_mark_kind(c, prev) {
@@ -336,15 +336,18 @@ impl Orthography<'_> {
                 if main && let Some(prefix) = last_vowel_prefix {
                     stress_at = Some((prefix, kind));
                 }
-                skipped_mark = true;
+                needs_recompose = true;
                 continue;
             }
             if self.dropped.contains(c) {
-                skipped_mark = true;
+                needs_recompose = true;
                 continue;
             }
             let (c, kind) = match self.unstressed(c, letters.chars().next_back()) {
-                Some((plain, kind)) => (plain, main.then_some(kind)),
+                Some((plain, kind)) => {
+                    needs_recompose = true;
+                    (plain, main.then_some(kind))
+                }
                 None => (c, None),
             };
             let c = self.lower_char(c);
@@ -363,10 +366,10 @@ impl Orthography<'_> {
         let stress = stress_at.and_then(|(prefix, kind)| {
             let before = letters.get(..prefix)?;
             let at_and_after = letters.get(prefix..)?;
-            let (count, still_vowel) = if skipped_mark {
+            let (count, still_vowel) = if needs_recompose {
                 (
-                    self.vowel_count(&nfc(before)),
-                    nfc(at_and_after)
+                    self.vowel_count(&self.compose(before, false)),
+                    self.compose(at_and_after, false)
                         .chars()
                         .next()
                         .is_some_and(|c| self.is_vowel(c)),
@@ -384,8 +387,8 @@ impl Orthography<'_> {
                 .then(|| u8::try_from(count).ok().map(|vowel| Stress { vowel, kind }))
                 .flatten()
         });
-        if skipped_mark {
-            letters = nfc(&letters);
+        if needs_recompose {
+            letters = self.compose(&letters, false);
         }
         // A letter like `ё` stresses a word that marks none.
         let implicit = || {
@@ -915,6 +918,16 @@ mod tests {
         let krai = russian.read("краи\u{301}\u{306}");
         assert_eq!(krai.letters, "край");
         assert_eq!(krai.stress, None);
+        // Same check when built-in precomposed stress (`ѝ` -> `и`) is removed.
+        let ocs_grave = Orthography {
+            case: Some(&[]),
+            vowels: "аеиоу",
+            stressed: &[('ѝ', 'и', 0)],
+            ..Orthography::default()
+        };
+        let krai_pre = ocs_grave.read("краи\u{300}\u{306}");
+        assert_eq!(krai_pre.letters, "край");
+        assert_eq!(krai_pre.stress, None);
         // Recension abbreviation matching recomposes after stripping marks while
         // keeping dropped marks intact until after `from_surface` runs in both
         // `normalize` and `read`.
@@ -977,10 +990,25 @@ mod tests {
         // matches recension abbreviations consistently with `\u{301}`.
         let greek = Orthography {
             case: Some(&[]),
-            vowels: "αεηιουωᾰᾱἀἄ",
+            vowels: "αεηιουωᾰᾱῑἀἄἱἵ",
             stress_marks: "\u{301}\u{342}",
-            stressed: &[('ά', 'α', 0), ('ὰ', 'α', 0), ('ᾶ', 'ᾱ', 1), ('ἄ', 'ἀ', 0)],
-            folded: &[('ἀ', 'α'), ('ἄ', 'α'), ('ᾰ', 'α'), ('ᾱ', 'α')],
+            stressed: &[
+                ('ά', 'α', 0),
+                ('ὰ', 'α', 0),
+                ('ᾶ', 'ᾱ', 1),
+                ('ἄ', 'ἀ', 0),
+                ('ἵ', 'ἱ', 0),
+            ],
+            folded: &[
+                ('ἀ', 'α'),
+                ('ἄ', 'α'),
+                ('ἱ', 'ι'),
+                ('ἵ', 'ι'),
+                ('ᾰ', 'α'),
+                ('ᾱ', 'α'),
+                ('ῑ', 'ι'),
+                ('ῡ', 'υ'),
+            ],
             ..Orthography::default()
         };
         let grave = greek.read("ᾱ\u{300}");
@@ -991,6 +1019,14 @@ mod tests {
         let double = greek.read("ᾶ\u{300}");
         assert_eq!(double.letters, "ᾱ");
         assert_eq!(double.stress, Some(Stress { vowel: 0, kind: 0 }));
+        // Stress preceding a breathing (`ῑ́̔δρῡσᾰ`) recomposes the breathing via
+        // lookup composition after stress removal so its key matches `ἵδρυσα`.
+        let hidrysa_marked = greek.read("ῑ\u{301}\u{314}δρῡσᾰ");
+        let hidrysa_plain = greek.read("ἵδρυσα");
+        assert_eq!(
+            greek.key(&hidrysa_marked.letters),
+            greek.key(&hidrysa_plain.letters)
+        );
         let phrase_joined = greek.read("ἡ ᾰ\u{313}\u{301}νθρωπος");
         let phrase_nfc = greek.read("ἡ ἄνθρωπος");
         assert_eq!(phrase_joined.letters, phrase_nfc.letters);
