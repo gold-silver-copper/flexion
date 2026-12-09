@@ -147,21 +147,12 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
         // Context is matched left-to-right. Captures made on the left are
         // therefore available as backreferences in the target, and target
         // captures are available on the right.
+        let parse = |source, captures: &mut _, location| {
+            parse_pattern(source, &classes, captures, rule.name(), location)
+        };
         let mut captures = HashMap::new();
-        let left = parse_pattern(
-            rule.left_context(),
-            &classes,
-            &mut captures,
-            rule.name(),
-            "left context",
-        )?;
-        let target = parse_pattern(
-            rule.target(),
-            &classes,
-            &mut captures,
-            rule.name(),
-            "target",
-        )?;
+        let left = parse(rule.left_context(), &mut captures, "left context")?;
+        let target = parse(rule.target(), &mut captures, "target")?;
         // Alternatives are matched as one `Either`, which keeps no capture:
         // with them, a capture of the first is read only inside it, and what
         // follows (the other alternatives, the replacement, the exclusions)
@@ -172,27 +163,16 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
         } else {
             HashMap::new()
         };
-        let right = parse_pattern(
-            rule.right_context(),
-            &classes,
-            if alternatives {
-                &mut first
-            } else {
-                &mut captures
-            },
-            rule.name(),
-            "right context",
-        )?;
+        let right_captures = if alternatives {
+            &mut first
+        } else {
+            &mut captures
+        };
+        let right = parse(rule.right_context(), right_captures, "right context")?;
         let mut or_right = Vec::with_capacity(rule.or_right_contexts().len());
         for source in rule.or_right_contexts() {
             let mut theirs = captures.clone();
-            or_right.push(parse_pattern(
-                source,
-                &classes,
-                &mut theirs,
-                rule.name(),
-                "right context",
-            )?);
+            or_right.push(parse(source, &mut theirs, "right context")?);
             if theirs.len() != captures.len() {
                 return Err(CompileError::in_rule(
                     rule.name(),
@@ -216,22 +196,10 @@ pub(crate) fn compile(spec: &RuleSet<'_>) -> Result<Program<'static>, CompileErr
 
         let excluded = match rule.excluded_context() {
             Some((left_source, right_source)) => {
-                let mut exclusion_captures = captures.clone();
-                let left = parse_pattern(
-                    left_source,
-                    &classes,
-                    &mut exclusion_captures,
-                    rule.name(),
-                    "excluded left context",
-                )?;
-                let right = parse_pattern(
-                    right_source,
-                    &classes,
-                    &mut exclusion_captures,
-                    rule.name(),
-                    "excluded right context",
-                )?;
-                if exclusion_captures.len() != captures.len() {
+                let mut unless = captures.clone();
+                let left = parse(left_source, &mut unless, "excluded left context")?;
+                let right = parse(right_source, &mut unless, "excluded right context")?;
+                if unless.len() != captures.len() {
                     return Err(CompileError::in_rule(
                         rule.name(),
                         "excluded environments cannot declare captures; capture in the positive environment and use a backreference instead",
