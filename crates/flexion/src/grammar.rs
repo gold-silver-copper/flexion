@@ -2105,32 +2105,17 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             if span == 0 {
                 return true;
             }
-            let cached = min_spans.borrow().get(&group).copied();
-            let min = match cached {
-                Some(m) => m,
-                None => {
-                    let mut best = Some(span);
-                    for (i, other) in self.paradigms.iter().enumerate() {
-                        if i == idx
-                            || other.two_piece_tail_group() != Some(group)
-                            || P::from_index(i).is_none()
-                            || !agrees(i, other)
-                        {
-                            continue;
-                        }
-                        if let Some(other_stems) = stems_of(i, other)
-                            && let Some(other_span) = other.two_piece_tail_span(&other_stems)
-                        {
-                            best = Some(best.map_or(other_span, |m| m.min(other_span)));
-                            if other_span == 0 {
-                                break;
-                            }
-                        }
-                    }
-                    min_spans.borrow_mut().insert(group, best);
-                    best
-                }
-            };
+            // The shortest of the group's, this paradigm's among them.
+            let min = *min_spans.borrow_mut().entry(group).or_insert_with(|| {
+                (self.paradigms.iter().enumerate())
+                    .filter(|&(i, other)| {
+                        other.two_piece_tail_group() == Some(group)
+                            && P::from_index(i).is_some()
+                            && agrees(i, other)
+                    })
+                    .filter_map(|(i, other)| other.two_piece_tail_span(&stems_of(i, other)?))
+                    .min()
+            });
             min == Some(span)
         };
         let mut readings = self.paradigm.read_with_cues(

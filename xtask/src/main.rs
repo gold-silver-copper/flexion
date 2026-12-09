@@ -123,12 +123,6 @@ fn run() -> Result<(), String> {
         let b = parsed.rest.first().ok_or(USAGE)?;
         return outcomes::compare(name.as_ref(), b.as_ref(), flag("--apart").as_deref());
     }
-    // Experiments skip the sound-law stage where its input is a run's
-    // before (see `flexion_train::stage`); builds and the READMEs' tenth
-    // never.
-    if matches!(command.as_str(), "try" | "sweep") && !switch("--final") {
-        flexion_train::stage::keep_in(workspace().join("target").join("stage-cache"));
-    }
     let lanes = flag("--lanes")
         .map_or(Ok(1), |n| {
             n.parse::<std::num::NonZeroUsize>().map(usize::from)
@@ -1209,11 +1203,6 @@ fn try_tenth(
             inputs.extend((1..=3).map(eval::Input::Given));
         }
         let cells = flexion_train::cells::Cells::new(lang, part)?;
-        let blocks: Vec<std::ops::Range<usize>> = cells
-            .groups
-            .iter()
-            .map(|g| g.offset..g.offset + g.len())
-            .collect();
         let ids = outcomes::word_ids(&test);
         let groups = outcomes::groups(&test, &on_training);
         let saving = outcomes::Words {
@@ -1245,14 +1234,8 @@ fn try_tenth(
                 );
             }
             println!("    errors: {}", s.census());
-            if blocks.len() > 1 {
-                let (mean, scores) = eval::by_block(out, &blocks);
-                let named: Vec<(String, eval::Score)> = cells
-                    .groups
-                    .iter()
-                    .map(|g| g.name.to_string())
-                    .zip(scores)
-                    .collect();
+            if cells.groups.len() > 1 {
+                let (mean, named) = cells.by_block(out);
                 println!(
                     "    by block: mean {}; {}",
                     mean.map_or("–".to_string(), |m| format!("{:.2}%", 100.0 * m)),

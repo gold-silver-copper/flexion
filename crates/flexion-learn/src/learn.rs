@@ -375,39 +375,22 @@ pub fn learn_with_harmony<'s>(
                     .collect(),
             })
             .collect();
-        // Kept from a run with the same input, for experiments (see
-        // `crate::stage`).
-        let values: Vec<&[u8]> = words.iter().map(|w| w.inherent.as_slice()).collect();
-        let key = if seed_harmony.is_empty() {
-            crate::stage::key(&[&orthography, &law_words, &paradigms, &assignment, &values])
-        } else {
-            None
-        };
-        let (laws, program, paradigms, assignment) = match key.and_then(crate::stage::load) {
-            Some(kept) => kept,
-            None => {
-                let (laws, program, paradigms, assignment) = crate::laws::learn_with_harmony(
-                    &orthography,
-                    &law_words,
-                    paradigms,
-                    assignment,
-                    &mut trace,
-                    seed_harmony,
-                );
-                let (mut paradigms, assignment) = rehome(
-                    &orthography,
-                    &law_words,
-                    paradigms,
-                    assignment,
-                    program.as_ref(),
-                );
-                inherent(&words, &assignment, &mut paradigms);
-                if let Some(key) = key {
-                    crate::stage::save(key, &laws, program.as_ref(), &paradigms, &assignment);
-                }
-                (laws, program, paradigms, assignment)
-            }
-        };
+        let (laws, program, paradigms, assignment) = crate::laws::learn_with_harmony(
+            &orthography,
+            &law_words,
+            paradigms,
+            assignment,
+            &mut trace,
+            seed_harmony,
+        );
+        let (mut paradigms, assignment) = rehome(
+            &orthography,
+            &law_words,
+            paradigms,
+            assignment,
+            program.as_ref(),
+        );
+        inherent(&words, &assignment, &mut paradigms);
         let (paradigms, assignment) = merge_partial_paradigms(
             &orthography,
             &law_words,
@@ -572,19 +555,11 @@ pub fn learn_with_harmony<'s>(
                 groups
                     .iter()
                     .map(|members| {
-                        let mut best: Option<usize> = None;
-                        for &i in members {
-                            if let Some(par) = paradigms.get(i)
-                                && let Some(stems) = par.stems(&orthography, letters)
-                                && let Some(span) = par.two_piece_tail_span(&stems)
-                            {
-                                best = Some(best.map_or(span, |m| m.min(span)));
-                                if span == 0 {
-                                    break;
-                                }
-                            }
-                        }
-                        best
+                        let span_of = |&i: &usize| {
+                            let par = paradigms.get(i)?;
+                            par.two_piece_tail_span(&par.stems(&orthography, letters)?)
+                        };
+                        members.iter().filter_map(span_of).min()
                     })
                     .collect::<Vec<_>>()
             });
@@ -931,10 +906,8 @@ pub fn learn_with_harmony<'s>(
     // principal parts: the forms no relation tells from another listed one.
     // The forms told wrong are listed too.
     let tables = derive(&grammar, &assigned, &prices, settings.smoothing, &slot_of);
-    if let Cow::Owned(paradigms) = &mut grammar.paradigms {
-        for (paradigm, table) in paradigms.iter_mut().zip(tables) {
-            paradigm.table = Cow::Owned(table);
-        }
+    for (paradigm, table) in grammar.paradigms.to_mut().iter_mut().zip(tables) {
+        paradigm.table = Cow::Owned(table);
     }
     let checked = misbuilt(
         &grammar,
@@ -973,16 +946,14 @@ pub fn learn_with_harmony<'s>(
     // with every candidate stem listed, the same for both listings.
     grammar.irregular = flexion::Irregular::new(&[], &candidates);
     let judged = rebuilt(&grammar, &everyone, &candidates, wrong.clone());
-    if let Cow::Owned(relations) = &mut grammar.relations {
-        for r in relations.iter_mut() {
-            r.listed = tells_listed(
-                r,
-                &judged,
-                &everyone,
-                grammar.smoothing,
-                grammar.laws.as_ref(),
-            );
-        }
+    for r in grammar.relations.to_mut().iter_mut() {
+        r.listed = tells_listed(
+            r,
+            &judged,
+            &everyone,
+            grammar.smoothing,
+            grammar.laws.as_ref(),
+        );
     }
     let words_of = (every.as_slice(), everyone.as_slice());
     let stated = shape.stated_length;
@@ -1054,7 +1025,6 @@ pub fn learn_with_harmony<'s>(
         })
         .collect();
     let all_tables = grammar.tables.to_vec();
-    let mut used: Vec<usize> = Vec::new();
     let views = views(shape);
     // The cells a relation tells as a copy of another cell's form.
     let copies: HashMap<u16, u16> = grammar
@@ -1063,17 +1033,16 @@ pub fn learn_with_harmony<'s>(
         .filter(|r| r.analogy.is_none() && r.change.is_none())
         .filter_map(|r| Some((r.cell, u16::try_from(r.source()?).ok()?)))
         .collect();
-    if let Cow::Owned(paradigms) = &mut grammar.paradigms {
-        inherit(paradigms, &grammar.relations, &views);
-        used = crate::stems::state(
-            paradigms,
-            &grammar.slots,
-            &all_tables,
-            &listed_tables,
-            &prices,
-            &copies,
-        );
-    }
+    let paradigms = grammar.paradigms.to_mut();
+    inherit(paradigms, &grammar.relations, &views);
+    let used = crate::stems::state(
+        paradigms,
+        &grammar.slots,
+        &all_tables,
+        &listed_tables,
+        &prices,
+        &copies,
+    );
     grammar.tables = Cow::Owned(
         all_tables
             .into_iter()
@@ -1086,15 +1055,14 @@ pub fn learn_with_harmony<'s>(
     );
     // Paradigms that are others with something added after every pattern
     // (Russian reflexives: `~я`, `~ь` after a vowel) are stated so.
-    if let Cow::Owned(paradigms) = &mut grammar.paradigms {
-        let space = flexion::Space {
-            slots: &grammar.slots,
-            tables: &grammar.tables,
-        };
-        layers(paradigms, space);
-        rooted(paradigms, space, shape);
-        unrepeated(paradigms, space);
-    }
+    let paradigms = grammar.paradigms.to_mut();
+    let space = flexion::Space {
+        slots: &grammar.slots,
+        tables: &grammar.tables,
+    };
+    layers(paradigms, space);
+    rooted(paradigms, space, shape);
+    unrepeated(paradigms, space);
     trace.mark("stated");
     // What the runtime can't read of the relations goes.
     let unpruned = grammar.relations.to_vec();
@@ -1104,13 +1072,9 @@ pub fn learn_with_harmony<'s>(
         .chain(stems.iter().map(|(k, _, _, _)| k.as_str()))
         .collect();
     let read = unread(&grammar, &assigned, &listed);
-    if let Cow::Owned(paradigms) = &mut grammar.paradigms {
-        rename(paradigms, &assigned, &listed);
-    }
-    if let Cow::Owned(relations) = &mut grammar.relations {
-        for r in relations.iter_mut() {
-            read.prune(r);
-        }
+    rename(grammar.paradigms.to_mut(), &assigned, &listed);
+    for r in grammar.relations.to_mut().iter_mut() {
+        read.prune(r);
     }
     let stats = Stats {
         irregular_words: listed.len(),
@@ -1244,33 +1208,22 @@ fn untie(grammar: &mut Grammar<'_, u16, u16, u8>, words: &[Word]) {
                     if span == 0 {
                         return true;
                     }
-                    let cached = min_spans.borrow().get(grp).copied().flatten();
-                    let min = match cached {
-                        Some(m) => m,
-                        None => {
-                            let mut best = Some(span);
-                            if let Some(members) = groups.get(grp) {
-                                for &i in members {
-                                    if i == idx {
-                                        continue;
-                                    }
-                                    if let Some(other) = g.paradigms.get(i)
-                                        && let Some(other_stems) = other.stems(&g.orthography, word)
-                                        && let Some(other_span) =
-                                            other.two_piece_tail_span(&other_stems)
-                                    {
-                                        best = Some(best.map_or(other_span, |m| m.min(other_span)));
-                                        if other_span == 0 {
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
-                            if let Some(slot) = min_spans.borrow_mut().get_mut(grp) {
-                                *slot = Some(best);
-                            }
-                            best
-                        }
+                    // The shortest of the group's, this paradigm's among them.
+                    let shortest = || {
+                        let span_of = |&i: &usize| {
+                            let other = g.paradigms.get(i)?;
+                            other.two_piece_tail_span(&other.stems(&g.orthography, word)?)
+                        };
+                        groups
+                            .get(grp)
+                            .into_iter()
+                            .flatten()
+                            .filter_map(span_of)
+                            .min()
+                    };
+                    let min = match min_spans.borrow_mut().get_mut(grp) {
+                        Some(slot) => *slot.get_or_insert_with(shortest),
+                        None => shortest(),
                     };
                     min == Some(span)
                 })
