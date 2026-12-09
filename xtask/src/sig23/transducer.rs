@@ -9,10 +9,11 @@
 //! incumbent (`Plain`, `Heads`, `Densified`, `Aligned`, or `Analogy`).
 
 use super::{
-    Bundle, CvEvidence, FactoredOrigin, FactoredRealizer, FlatFallback, FlatOrigin, FoldFlatCache,
-    Mode, Overlay, PartModel, Row, StemMode, TableCache, bundle_atoms, codec::Codec, edges,
-    effective_fold_flat, fit_factored_kind, is_shared_law, nfc, partition_fold, predict_factored,
-    predict_flat_rows, right, script, stem_candidates, table_cell,
+    Bundle, CvEvidence, FactoredChoice, FactoredOrigin, FactoredRealizer, FlatFallback, FlatOrigin,
+    FoldFlatCache, Mode, Overlay, PartModel, Row, StemMode, TableCache, bundle_atoms, codec::Codec,
+    edges, effective_fold_flat, fit_factored_kind, is_shared_law, nfc, partition_fold,
+    predict_factored, predict_flat_rows, right, script, select_factored, stem_candidates,
+    table_cell,
 };
 use flexion_learn::eval::hash;
 use std::collections::{BTreeMap, BTreeSet};
@@ -995,13 +996,18 @@ fn fold_incumbent_answers<'a>(
 ) -> Result<Vec<Option<String>>, String> {
     match &model.mode {
         Mode::Factored {
-            primary,
             origin,
             fit80: false,
             aligned,
+            ..
         } if *origin != FactoredOrigin::Stem(StemMode::Shared) => {
-            let fold_primary = match *origin {
-                FactoredOrigin::Selected => fit_factored_kind(orth, part, primary, fit)?,
+            let (fold_primary, fold_fallback) = match *origin {
+                FactoredOrigin::Selected => {
+                    match select_factored(orth, infer, part, fit, div.saturating_mul(5))?.0 {
+                        FactoredChoice::Primary(primary, _) => (Some(primary), None),
+                        FactoredChoice::Flat(fb) => (None, fb),
+                    }
+                }
                 FactoredOrigin::Stem(mode) => {
                     let fold_base = PartModel {
                         flat: fold_flat.clone(),
@@ -1014,9 +1020,12 @@ fn fold_incumbent_answers<'a>(
                         factored_gate: None,
                     };
                     let only = BTreeSet::from([mode]);
-                    stem_candidates(orth, part, fit, &fold_base, &BTreeSet::new(), &only)?
-                        .remove(&mode)
-                        .map(|sg| FactoredRealizer::StemGrammar(Box::new(sg)))
+                    (
+                        stem_candidates(orth, part, fit, &fold_base, &BTreeSet::new(), &only)?
+                            .remove(&mode)
+                            .map(|sg| FactoredRealizer::StemGrammar(Box::new(sg))),
+                        None,
+                    )
                 }
             };
             let fold_aligned = aligned
@@ -1039,9 +1048,22 @@ fn fold_incumbent_answers<'a>(
                         predict_factored(part, &r.lemma, &r.bundle, p, &known, &mut stem_tables)
                     }) {
                         Some(ans)
-                    } else {
+                    } else if let Some(ans) =
                         fold_flat.cells.get(&r.bundle.canonical).and_then(|&at| {
                             table_cell(&fold_flat.grammar, part, &r.lemma, at, &known, &mut tables)
+                        })
+                    {
+                        Some(ans)
+                    } else {
+                        fold_fallback.as_ref().and_then(|fb| {
+                            predict_factored(
+                                part,
+                                &r.lemma,
+                                &r.bundle,
+                                fb,
+                                &known,
+                                &mut stem_tables,
+                            )
                         })
                     }
                 })
