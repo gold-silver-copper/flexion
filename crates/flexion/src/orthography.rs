@@ -293,10 +293,10 @@ impl Orthography<'_> {
         // Lowercase first so uppercase letters (including Greek `Ᾰ\u{313}`,
         // `Ἄδωνις`, and OCS `Ꙋ`) enter lookup composition and pre-fold laws
         // on the same lowercase footing as lowercase input.
-        let composed = self.composed(&self.lower_text(&original));
+        let composed = self.compose(&self.lower_text(&original), false);
         let folded = match pre_fold {
             Some(program) => self.composed(&program.apply(&composed)),
-            None => composed,
+            None => self.composed(&composed),
         };
         let word: &str = &folded;
         if word.contains(' ') {
@@ -362,12 +362,27 @@ impl Orthography<'_> {
         }
         let stress = stress_at.and_then(|(prefix, kind)| {
             let before = letters.get(..prefix)?;
-            let count = if skipped_mark {
-                self.vowel_count(&nfc(before))
+            let at_and_after = letters.get(prefix..)?;
+            let (count, still_vowel) = if skipped_mark {
+                (
+                    self.vowel_count(&nfc(before)),
+                    nfc(at_and_after)
+                        .chars()
+                        .next()
+                        .is_some_and(|c| self.is_vowel(c)),
+                )
             } else {
-                self.vowel_count(before)
+                (
+                    self.vowel_count(before),
+                    at_and_after
+                        .chars()
+                        .next()
+                        .is_some_and(|c| self.is_vowel(c)),
+                )
             };
-            u8::try_from(count).ok().map(|vowel| Stress { vowel, kind })
+            still_vowel
+                .then(|| u8::try_from(count).ok().map(|vowel| Stress { vowel, kind }))
+                .flatten()
         });
         if skipped_mark {
             letters = nfc(&letters);
@@ -894,8 +909,15 @@ mod tests {
             russian.write(&rayon.letters, rayon.stress, rayon.casing),
             "райо\u{301}н"
         );
+        // When removing the acute lets the stressed `и` itself merge into
+        // non-vowel `й`, the orphaned stress is dropped rather than pointing
+        // past the word's vowels.
+        let krai = russian.read("краи\u{301}\u{306}");
+        assert_eq!(krai.letters, "край");
+        assert_eq!(krai.stress, None);
         // Recension abbreviation matching recomposes after stripping marks while
-        // keeping dropped marks intact on non-abbreviation surface rewrites.
+        // keeping dropped marks intact until after `from_surface` runs in both
+        // `normalize` and `read`.
         let ru_rec = Recension {
             name: "ru",
             orthography: russian,
@@ -905,6 +927,12 @@ mod tests {
             overrides: &[],
         };
         assert_eq!(ru_rec.normalize("все\u{301}\u{308}"), vec!["vsyo"]);
+        let ocs_laws = crate::laws! {
+            classes {}
+            rules {
+                az: "а\u{486}зъ" => "аз";
+            }
+        };
         let ocs_rec = Recension {
             name: "ocs",
             orthography: Orthography {
@@ -914,11 +942,13 @@ mod tests {
                 ..Orthography::default()
             },
             abbreviations: &[],
-            from_surface: sound_law::Program::from_rules(&[]),
+            from_surface: ocs_laws,
             to_surface: sound_law::Program::from_rules(&[]),
             overrides: &[],
         };
-        assert_eq!(ocs_rec.normalize("а\u{486}зъ"), vec!["а\u{486}зъ"]);
+        assert_eq!(ocs_rec.normalize("а\u{486}зъ"), vec!["аз"]);
+        assert_eq!(ocs_rec.read("а\u{486}зъ").letters, "аз");
+        assert_eq!(ocs_rec.normalize("а\u{486}з"), vec!["а\u{486}з"]);
 
         // Latin: precomposed breves (`ă`, `ŏ`) are stripped while macrons (`ō`)
         // in `vowels` are preserved and ambiguous `ō\u{306}` keeps `ō`.

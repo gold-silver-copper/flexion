@@ -322,7 +322,7 @@ impl Flags {
                 out.switches.insert(a.clone());
             } else if VALUED.contains(&a.as_str()) {
                 let value = (args.next())
-                    .filter(|v| !v.starts_with('-') || v.parse::<f64>().is_ok())
+                    .filter(|v| *v == "-" || !v.starts_with('-') || v.parse::<f64>().is_ok())
                     .ok_or(format!("{a} needs a value"))?;
                 if out.values.insert(a.clone(), value.clone()).is_some() {
                     return Err(format!("{a} given twice"));
@@ -2474,6 +2474,13 @@ mod tests {
                 .and_then(|f| f.values.get("--min-gain").cloned())
                 .as_deref(),
             Some("-0.5")
+        );
+        assert_eq!(
+            parse("--apart -")
+                .ok()
+                .and_then(|f| f.values.get("--apart").cloned())
+                .as_deref(),
+            Some("-")
         );
         // Inapplicable flags, incompatible modes, and wrong positional counts
         // are rejected per command instead of silently ignored.
