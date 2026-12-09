@@ -416,22 +416,6 @@ enum Overlay {
     Analogy(analogy::ResidualAnalogy),
 }
 
-/// Non-primary factored fallback on a [`Mode::Flat`] part, distinguishing a
-/// plain [`select_factored`] fallback from one refined with sibling-POS donor
-/// laws (`StemMode::Shared`) so fold-local incumbent replay matches deployment.
-enum FlatFallback<'s> {
-    Plain(FactoredRealizer<'s>),
-    SharedStem(FactoredRealizer<'s>),
-}
-
-impl<'s> FlatFallback<'s> {
-    fn realizer(&self) -> &FactoredRealizer<'s> {
-        match self {
-            Self::Plain(r) | Self::SharedStem(r) => r,
-        }
-    }
-}
-
 /// Provenance of a [`Mode::Factored`] primary realizer, used by
 /// [`transducer::select`] to reconstruct the exact deployed incumbent on each CV fold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -447,7 +431,7 @@ enum FactoredOrigin {
 enum Mode<'s> {
     Flat {
         origin: FlatOrigin,
-        fallback: Option<FlatFallback<'s>>,
+        fallback: Option<FactoredRealizer<'s>>,
         overlay: Option<Overlay>,
     },
     Factored {
@@ -486,7 +470,7 @@ impl<'s> PartModel<'s> {
 
     fn factored(&self) -> Option<&FactoredRealizer<'s>> {
         match &self.mode {
-            Mode::Flat { fallback, .. } => fallback.as_ref().map(FlatFallback::realizer),
+            Mode::Flat { fallback, .. } => fallback.as_ref(),
             Mode::Factored { primary, .. } => Some(primary),
         }
     }
@@ -712,11 +696,10 @@ fn encode_and_answer_b(
     decoded
 }
 
+/// The bundle's top-level features, each written as in its canonical string.
 fn bundle_atoms(bundle: &Bundle) -> Vec<String> {
-    split_top(&bundle.canonical)
-        .unwrap_or_default()
-        .into_iter()
-        .map(str::to_string)
+    (bundle.tree.iter())
+        .map(|n| render(std::slice::from_ref(n)))
         .collect()
 }
 
@@ -1382,7 +1365,7 @@ fn learn_pre_transducer<'r, 's>(
                         };
                     }
                     Mode::Flat { fallback, .. } => {
-                        *fallback = Some(FlatFallback::SharedStem(realizer));
+                        *fallback = Some(realizer);
                     }
                     Mode::Factored {
                         primary, origin, ..
@@ -1666,14 +1649,7 @@ fn answer_iter<'a, 's: 'a>(
                         table_cell(&model.flat.grammar, part, lemma, at, &known, &mut tables)
                     } else {
                         fallback.as_ref().and_then(|f| {
-                            predict_factored(
-                                part,
-                                lemma,
-                                bundle,
-                                f.realizer(),
-                                &known,
-                                &mut stem_tables,
-                            )
+                            predict_factored(part, lemma, bundle, f, &known, &mut stem_tables)
                         })
                     }
                 }
@@ -1786,7 +1762,7 @@ fn learn_part<'s>(
                 },
                 FactoredChoice::Flat(fallback) => Mode::Flat {
                     origin: FlatOrigin::Plain,
-                    fallback: fallback.map(FlatFallback::Plain),
+                    fallback,
                     overlay: None,
                 },
             };
@@ -2108,7 +2084,7 @@ fn diagnose_b(
             } => (
                 "",
                 fallback.as_ref().map_or_else(String::new, |f| {
-                    format!(" factored=fallback({})", f.realizer().summary())
+                    format!(" factored=fallback({})", f.summary())
                 }),
                 match overlay {
                     Some(Overlay::Analogy(a)) => format!(" analogy={}", a.summary()),
@@ -2560,9 +2536,7 @@ mod tests {
             flat: flat.clone(),
             mode: Mode::Flat {
                 origin: FlatOrigin::Plain,
-                fallback: Some(FlatFallback::Plain(FactoredRealizer::StemGrammar(
-                    Box::new(sg.clone()),
-                ))),
+                fallback: Some(FactoredRealizer::StemGrammar(Box::new(sg.clone()))),
                 overlay: None,
             },
             transducer: None,

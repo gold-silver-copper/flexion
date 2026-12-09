@@ -1,6 +1,9 @@
 //! Choose a compound-head inventory per recipient POS, not per spelling.
 //! Only names are shared; inflection and all exceptions remain local.
-use super::{FlatOrigin, FoldFlatCache, Mode, PartModel, Row, lemma_key, partition_fold};
+use super::{
+    FlatOrigin, FoldFlatCache, Mode, PartModel, Row, lemma_key, partition_fold, predict_flat_rows,
+    row_right,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 type Grammar<'a> = flexion::Grammar<'a, u16, u16, u8>;
@@ -71,31 +74,6 @@ pub(super) fn apply_for_rows(
     }
 }
 
-fn score(g: &Grammar<'_>, lemma: &str, probes: &[(usize, &Row)]) -> usize {
-    let mut req: Vec<usize> = probes.iter().map(|&(at, _)| at).collect();
-    req.sort_unstable();
-    req.dedup();
-    let forms = g.table_cells_top1(
-        lemma,
-        &req,
-        &flexion::Known {
-            full: true,
-            ..Default::default()
-        },
-    );
-    probes
-        .iter()
-        .filter(|(at, r)| {
-            let form = req
-                .binary_search(at)
-                .ok()
-                .and_then(|pos| forms.get(pos))
-                .and_then(Option::as_deref);
-            super::row_right(form, r)
-        })
-        .count()
-}
-
 #[derive(Default, Debug)]
 struct Evidence {
     fixed_net: i64,
@@ -123,38 +101,28 @@ pub(super) fn select<'r>(
             // Score every held-out lemma (including hyphenated/multi-word
             // compounds whose components `Grammar::table` inflects recursively)
             // so no losing lemma can be masked by a whole-word suffix filter.
-            let mut probes = BTreeMap::<&str, Vec<&Row>>::new();
-            for r in held.iter().filter(|r| r.bundle.part == part) {
-                probes.entry(&r.lemma).or_default().push(r);
-            }
+            let probes: Vec<&Row> = held
+                .iter()
+                .copied()
+                .filter(|r| r.bundle.part == part)
+                .collect();
             if probes.is_empty() {
                 continue;
             }
             let Some(flat) = flat_cache.get_mut(fold, part)? else {
                 continue;
             };
-            let probes: Vec<_> = probes
-                .into_iter()
-                .map(|(lemma, rs)| {
-                    let rs: Vec<_> = rs
-                        .into_iter()
-                        .filter_map(|r| Some((*flat.cells.get(&r.bundle.canonical)?, r)))
-                        .collect();
-                    (lemma, score(&flat.grammar, lemma, &rs), rs)
-                })
-                .filter(|(_, _, rs)| !rs.is_empty())
-                .collect();
+            let base = predict_flat_rows(&flat.grammar, &flat.cells, &probes);
             let original = flat.grammar.heads.clone();
             for (&policy, names) in &policies {
                 apply(&mut flat.grammar, policy, names);
+                let after = predict_flat_rows(&flat.grammar, &flat.cells, &probes);
                 let mut by_key = BTreeMap::<String, i64>::new();
-                for (lemma, base, rs) in &probes {
-                    let after = score(&flat.grammar, lemma, rs);
-                    let delta = i64::try_from(after)
-                        .unwrap_or(i64::MAX)
-                        .saturating_sub(i64::try_from(*base).unwrap_or(i64::MAX));
+                for ((r, b), a) in probes.iter().zip(&base).zip(&after) {
+                    let delta = i64::from(row_right(a.as_deref(), r))
+                        - i64::from(row_right(b.as_deref(), r));
                     if delta != 0 {
-                        let entry = by_key.entry(lemma_key(fold_orth, lemma)).or_default();
+                        let entry = by_key.entry(lemma_key(fold_orth, &r.lemma)).or_default();
                         *entry = entry.saturating_add(delta);
                     }
                 }
