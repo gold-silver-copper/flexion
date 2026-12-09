@@ -148,60 +148,17 @@ impl Orthography<'_> {
         }
     }
 
-    /// The key a word is looked up by: its letters, folded. When a combining
-    /// mark follows a folded letter (such as Greek phrase `πῑ\u{301}ειρᾰ` or
-    /// `ῑ\u{301}\u{314}δρῡσᾰ`), the folded letters are NFC-composed (reordering
-    /// a two-mark pair like acute+breathing when reversed order composes to a
-    /// single character such as `ἵ`) and re-folded so canonically equivalent
-    /// spellings share one key without losing marks in [`Written::letters`].
+    /// The key a word is looked up by: its letters, folded.
     pub fn key(&self, letters: &str) -> String {
-        if self.folded.is_empty() {
-            return letters.to_string();
-        }
-        if !letters
-            .chars()
-            .any(unicode_normalization::char::is_combining_mark)
-        {
-            return letters.chars().map(|c| self.fold(c)).collect();
-        }
-        let mut folded = String::with_capacity(letters.len());
-        let mut chars = letters.chars().peekable();
-        while let Some(c) = chars.next() {
-            let base = self.fold(c);
-            let mut marks = Vec::new();
-            while let Some(&m) = chars
-                .peek()
-                .filter(|&&m| unicode_normalization::char::is_combining_mark(m))
-            {
-                marks.push(m);
-                chars.next();
-            }
-            if let [m0, m1] = marks.as_slice() {
-                let direct: String = [base, *m0, *m1].into_iter().nfc().collect();
-                let swapped: String = [base, *m1, *m0].into_iter().nfc().collect();
-                if direct.chars().count() > 1 && swapped.chars().count() == 1 {
-                    folded.push_str(&swapped);
-                    continue;
-                }
-            }
-            folded.push(base);
-            folded.extend(marks);
-        }
-        nfc(&folded).chars().map(|c| self.fold(c)).collect()
+        letters.chars().map(|c| self.fold(c)).collect()
     }
 
-    /// Whether `self.key(letters) == key`, without allocating on the common
-    /// path with no combining marks.
+    /// Whether `self.key(letters) == key`, without allocating.
     pub(crate) fn key_eq(&self, letters: &str, key: &str) -> bool {
         if self.folded.is_empty() {
             letters == key
-        } else if !letters
-            .chars()
-            .any(unicode_normalization::char::is_combining_mark)
-        {
-            letters.chars().map(|c| self.fold(c)).eq(key.chars())
         } else {
-            self.key(letters) == key
+            letters.chars().map(|c| self.fold(c)).eq(key.chars())
         }
     }
 
@@ -479,11 +436,13 @@ impl Orthography<'_> {
                 _ => self.initial_only(&self.recase(letters, casing)),
             };
         }
-        let mut vowel: u8 = 0;
+        let mut vowel: usize = 0;
         for c in letters.chars() {
             let is_vowel = self.is_vowel(c);
             match marked {
-                Some(s) if is_vowel && s.vowel == vowel && !self.implicit.contains(c) => {
+                Some(s)
+                    if is_vowel && usize::from(s.vowel) == vowel && !self.implicit.contains(c) =>
+                {
                     match self.stressed.iter().find(|e| e.1 == c && e.2 == s.kind) {
                         Some(&(composed, _, _)) => out.push(composed),
                         None => {
@@ -939,7 +898,7 @@ mod tests {
         assert_eq!(russian.read("все\u{300}\u{300}\u{308}").letters, "всё");
         let acute_yo = russian.read("все\u{301}\u{308}");
         assert_eq!(acute_yo.letters, "всё");
-        assert_eq!(russian.key(&acute_yo.letters), russian.key("всё"));
+        assert_eq!(acute_yo.stress, Some(Stress { vowel: 0, kind: 0 }));
         assert_eq!(russian.read("все\u{301}\u{308} дома").letters, "всё дома");
         assert_eq!(russian.read("\u{0450}\u{308}").letters, "ё");
         // Removing an earlier acute lets `и\u{306}` recompose to `й`, so the
@@ -1076,34 +1035,28 @@ mod tests {
             greek.key(&phrase_joined.letters),
             greek.key(&phrase_nfc.letters)
         );
-        // Phrase lookup preserves length marks in `letters` while equating
-        // lookup keys across grave, acute, circumflex, and stress-before-breathing.
+        // Phrase lookup preserves length marks in `letters` and keeps the
+        // 1-to-1 scalar invariant `key(letters).chars().count() == letters.chars().count()`
+        // required by spelling restoration.
         let phrase_acute = greek.read("ἡ πῑ\u{301}ειρᾰ");
         assert_eq!(phrase_acute.letters, "ἡ πῑ\u{301}ειρᾰ");
         assert_eq!(
-            greek.key(&phrase_acute.letters),
-            greek.key(&greek.read("ἡ πίειρα").letters)
+            greek.key(&phrase_acute.letters).chars().count(),
+            phrase_acute.letters.chars().count()
         );
-        assert!(greek.key_eq(
-            &phrase_acute.letters,
-            &greek.key(&greek.read("ἡ πίειρα").letters)
-        ));
+        // Stress at the last representable `u8` vowel index (255) writes
+        // exactly one accent instead of saturating onto trailing vowels.
+        let long_word = format!("{}ῑ\u{301}α", "α".repeat(255));
+        let long_read = greek.read(&long_word);
         assert_eq!(
-            greek.key(&greek.read("θεᾱ\u{300} καλή").letters),
-            greek.key(&greek.read("θεὰ καλή").letters)
+            long_read.stress,
+            Some(Stress {
+                vowel: 255,
+                kind: 0
+            })
         );
-        assert_eq!(
-            greek.key(&greek.read("δῐᾰ\u{300} πᾰντός").letters),
-            greek.key(&greek.read("διὰ παντός").letters)
-        );
-        assert_eq!(
-            greek.key(&greek.read("θεᾱ\u{342} καλή").letters),
-            greek.key(&greek.read("θεᾶ καλή").letters)
-        );
-        assert_eq!(
-            greek.key(&greek.read("ἐγὼ ῑ\u{301}\u{314}δρῡσᾰ").letters),
-            greek.key(&greek.read("ἐγὼ ἵδρυσα").letters)
-        );
+        let long_written = greek.write(&long_read.letters, long_read.stress, long_read.casing);
+        assert_eq!(long_written, long_word);
         let recension = Recension {
             name: "test",
             orthography: greek,

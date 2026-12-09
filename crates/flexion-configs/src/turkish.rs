@@ -519,10 +519,11 @@ impl Hooks for TurkishHooks {
                 let Some(tags) = verb_cell(place) else {
                     continue;
                 };
+                let last_word = form.split_whitespace().last().unwrap_or("");
                 let misbuilt = tags.contains(&"ability-abilitative")
                     && tags.contains(&"polarity-positive")
-                    && ((tags.contains(&"tense-aorist") && !form.contains("bilir"))
-                        || (tags.contains(&"converb-ken") && !form.ends_with("bilirken")));
+                    && ((tags.contains(&"tense-aorist") && !last_word.contains("bilir"))
+                        || (tags.contains(&"converb-ken") && !last_word.ends_with("bilirken")));
                 if form == "-" || misbuilt {
                     continue;
                 }
@@ -600,14 +601,31 @@ mod tests {
         assert!(!bad.forms.iter().any(|f| f.form == "atabilarken"));
         assert!(bad.forms.iter().any(|f| f.form == "atabilirim"));
 
+        let aorist_place = (0..VERB_TABLE)
+            .find(|&p| {
+                verb_cell(p).is_some_and(|t| {
+                    t.contains(&"ability-abilitative")
+                        && t.contains(&"polarity-positive")
+                        && t.contains(&"tense-aorist")
+                })
+            })
+            .expect("abilitative positive aorist place");
+
         let mut bad_multi = mk_entry("olmak", mk_table("olabilirim", "olmak"));
         bad_multi.forms[ken_place].form = "bilirkişi olabilurken".into();
+        bad_multi.forms[aorist_place].form = "bilirkişi olabilurum".into();
         TurkishHooks.repair("verb", &mut bad_multi);
         assert!(
             !bad_multi
                 .forms
                 .iter()
                 .any(|f| f.form == "bilirkişi olabilurken")
+        );
+        assert!(
+            !bad_multi
+                .forms
+                .iter()
+                .any(|f| f.form == "bilirkişi olabilurum")
         );
 
         let mut good = mk_entry("atmak", mk_table("atabilirim", "atmak"));

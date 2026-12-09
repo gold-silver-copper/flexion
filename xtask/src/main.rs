@@ -95,13 +95,27 @@ fn run() -> Result<(), String> {
     if args.first().is_some_and(|c| c == "gate") {
         return gate::run(args.get(1..).unwrap_or_default());
     }
-    let (Some(command), Some(name)) = (args.first(), args.get(1)) else {
+    let Some(command) = args.first() else {
         return Err(USAGE.into());
     };
-    if name.starts_with('-') {
-        return Err(USAGE.into());
-    }
-    let parsed = Flags::parse(args.get(2..).unwrap_or_default())?;
+    let (name, parsed) = if args.get(1).is_some_and(|a| a == "--") {
+        let Some(name) = args.get(2) else {
+            return Err(USAGE.into());
+        };
+        let mut rest_only = Flags::default();
+        rest_only
+            .rest
+            .extend(args.get(3..).unwrap_or_default().iter().cloned());
+        (name, rest_only)
+    } else {
+        let Some(name) = args.get(1) else {
+            return Err(USAGE.into());
+        };
+        if name.starts_with('-') {
+            return Err(USAGE.into());
+        }
+        (name, Flags::parse(args.get(2..).unwrap_or_default())?)
+    };
     parsed.validate_for(command)?;
     let flag = |f: &str| parsed.values.get(f).cloned();
     let switch = |f: &str| parsed.switches.contains(f);
@@ -316,7 +330,10 @@ impl Flags {
         let mut out = Flags::default();
         let mut args = args.iter();
         while let Some(a) = args.next() {
-            if !a.starts_with('-') {
+            if a == "--" {
+                out.rest.extend(args.cloned());
+                break;
+            } else if !a.starts_with('-') {
                 out.rest.push(a.clone());
             } else if SWITCHES.contains(&a.as_str()) {
                 out.switches.insert(a.clone());
@@ -335,7 +352,10 @@ impl Flags {
                 }
             } else if VALUED.contains(&a.as_str()) {
                 let value = (args.next())
-                    .filter(|v| *v == "-" || !v.starts_with('-') || v.parse::<f64>().is_ok())
+                    .filter(|v| {
+                        !v.is_empty()
+                            && (*v == "-" || !v.starts_with('-') || v.parse::<f64>().is_ok())
+                    })
                     .ok_or(format!("{a} needs a value"))?;
                 if out.values.insert(a.clone(), value.clone()).is_some() {
                     return Err(format!("{a} given twice"));
@@ -2503,6 +2523,11 @@ mod tests {
             Some("-ebilmek")
         );
         assert!(parse("--word=").is_err());
+        assert!(Flags::parse(&["--word".into(), String::new()]).is_err());
+        assert_eq!(
+            parse("-- -baseline.tsv").map(|f| f.rest),
+            Ok(vec!["-baseline.tsv".to_string()])
+        );
         assert!(parse("--word=-ebilmek --word foo").is_err());
         // Inapplicable flags, incompatible modes, and wrong positional counts
         // are rejected per command instead of silently ignored.
