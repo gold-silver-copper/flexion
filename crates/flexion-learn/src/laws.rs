@@ -1295,7 +1295,7 @@ fn learn_with_limit_and_harmony<'s>(
         .map(|p| p.name.to_string())
         .collect();
     trace.mark("laws: alternating");
-    let (laws, program) = merged_program(laws, program);
+    let (laws, program) = merged_program(laws, program, compile);
     let (words, assignment) = if let Some((indices, homes)) = sample {
         // Keep even paradigms emptied by the sample's moves until the rest
         // have been fitted. Rank and neighbours still use discovery IDs.
@@ -1394,6 +1394,7 @@ fn learn_with_limit_and_harmony<'s>(
 fn merged_program(
     laws: Vec<Law>,
     program: Option<Program<'static>>,
+    compile: impl Fn(&[Change]) -> Option<Program<'static>>,
 ) -> (Vec<Law>, Option<Program<'static>>) {
     // The laws stated are the laws run: merged only where the merged compile.
     let merged = merge(&laws);
@@ -4862,6 +4863,13 @@ mod tests {
         // Nor does a law taken in already, between (`г` before `х`).
         let laws = [written("к"), written("г"), written("х")];
         assert_eq!(merge(&laws).len(), 1);
+        // The laws stated are the laws run: merged only where the merged
+        // laws compile.
+        let laws = vec![edge("к", "ы", "и"), edge("г", "ы", "и")];
+        let (kept, program) = merged_program(laws.clone(), None, |_| None);
+        assert_eq!((kept.len(), program.is_none()), (2, true));
+        let (merged, program) = merged_program(laws, None, compile);
+        assert_eq!((merged.len(), program.is_some()), (1, true));
     }
 
     fn edge(stem: &[&str], ending: &str, to: &str, keep: bool) -> Change {

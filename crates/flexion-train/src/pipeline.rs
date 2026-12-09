@@ -82,6 +82,17 @@ pub struct Measured {
 /// (see [`Measured::reproduced`]).
 const REPRODUCED: usize = 3000;
 
+/// The words a part's shipped grammar is asked for again (see
+/// [`Measured::reproduced`]): the first [`REPRODUCED`] of the dictionary's
+/// own, every entry, a homograph's each: words typed alike get one answer.
+fn reproduced_words(lexemes: &[Lexeme]) -> Vec<&Lexeme> {
+    lexemes
+        .iter()
+        .filter(|l| l.source == 0)
+        .take(REPRODUCED)
+        .collect()
+}
+
 /// Compatible with stated length (see [`eval::TableLength`]): the floor's
 /// share, and the grammar against it, both so scored. The grammar's own is
 /// [`Score::compatible`].
@@ -337,13 +348,7 @@ pub fn build<'s>(
         });
         let phrases = Score::of(&eval::phrases(&outcomes, &test_refs));
         let (by_block, blocks) = crate::cells::Cells::new(lang, part)?.by_block(&outcomes);
-        // Every entry, a homograph's each: words typed alike get one answer.
-        let own: Vec<&Lexeme> = d
-            .lexemes
-            .iter()
-            .filter(|l| l.source == 0)
-            .take(REPRODUCED)
-            .collect();
+        let own = reproduced_words(&d.lexemes);
         let own_entries: Vec<crate::Entry> = own.iter().map(|l| l.to_entry()).collect();
         let own_refs: Vec<&crate::Entry> = own_entries.iter().collect();
         let reproduced = eval::score(
@@ -493,23 +498,9 @@ pub fn on_training<P: flexion::Label, A: flexion::Label, F: flexion::Label>(
 mod tests {
     use super::*;
 
-    #[test]
-    fn left_out_switches_by_asked_words_and_keeps_their_order() {
-        let shape = learn::Shape {
-            cells: 2,
-            lemma_cell: Some(0),
-            capitalized: false,
-            inherent: Vec::new(),
-            coordinates: vec![Vec::new(); 2],
-            max_words: None,
-            names: vec![String::new(); 2],
-            marks: None,
-            part: "noun".into(),
-            parts: Vec::new(),
-            closed: false,
-            stated_length: "",
-        };
-        let every: Vec<_> = ('a'..='k')
+    /// Eleven nouns, `baa` to `bak`, numbered in order.
+    fn eleven() -> Vec<Lexeme> {
+        ('a'..='k')
             .enumerate()
             .map(|(order, ch)| {
                 let key = format!("ba{ch}");
@@ -527,7 +518,43 @@ mod tests {
                     editors: Default::default(),
                 }
             })
-            .collect();
+            .collect()
+    }
+
+    #[test]
+    fn reproduced_asks_every_entry_of_the_dictionary_s_own() {
+        // A homograph's each; another edition's none.
+        let mut entries = eleven();
+        entries.truncate(2);
+        entries.push(Lexeme {
+            order: 99,
+            ..entries[0].clone()
+        });
+        entries.push(Lexeme {
+            source: 1,
+            ..entries[1].clone()
+        });
+        let orders: Vec<usize> = reproduced_words(&entries).iter().map(|l| l.order).collect();
+        assert_eq!(orders, vec![0, 1, 99]);
+    }
+
+    #[test]
+    fn left_out_switches_by_asked_words_and_keeps_their_order() {
+        let shape = learn::Shape {
+            cells: 2,
+            lemma_cell: Some(0),
+            capitalized: false,
+            inherent: Vec::new(),
+            coordinates: vec![Vec::new(); 2],
+            max_words: None,
+            names: vec![String::new(); 2],
+            marks: None,
+            part: "noun".into(),
+            parts: Vec::new(),
+            closed: false,
+            stated_length: "",
+        };
+        let every = eleven();
         let own: Vec<_> = every.iter().rev().collect();
         let run = |n| {
             left_out(

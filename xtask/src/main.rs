@@ -604,8 +604,7 @@ const POOL: [u64; 4] = [2, 4, 6, 8];
 fn training(d: &PosData, o: &TryOptions, lemma_cell: Option<usize>) -> Vec<Lexeme> {
     d.lexemes
         .iter()
-        .filter(|l| eval::bucket(&l.key) != o.fold && measure::kept(&l.key, o.share))
-        .filter(|l| !o.main_only || l.source == 0)
+        .filter(|l| trains(o, l))
         .cloned()
         .map(|mut l| {
             if o.thin > 0 {
@@ -616,6 +615,25 @@ fn training(d: &PosData, o: &TryOptions, lemma_cell: Option<usize>) -> Vec<Lexem
             l
         })
         .collect()
+}
+
+/// Whether a `try` learns from `l` (its own words, the words it learns
+/// from, the marks model): outside tenth `fold`, in the `share` kept, of
+/// the main dump where `main_only`.
+fn trains(o: &TryOptions, l: &Lexeme) -> bool {
+    eval::bucket(&l.key) != o.fold
+        && measure::kept(&l.key, o.share)
+        && (!o.main_only || l.source == 0)
+}
+
+/// The words of the part `part` learns from that a `try` learns from too.
+fn taught<'d>(
+    lang: &Language,
+    part: &flexion_train::spec::PartOfSpeech,
+    data: &'d [PosData],
+    o: &TryOptions,
+) -> Vec<&'d Lexeme> {
+    flexion_train::teachers(lang, part, data, |l| trains(o, l))
 }
 
 /// The cells `spec` names: `auto` (every other cell of the default probe's
@@ -776,11 +794,7 @@ fn try_tenth(
     let stated = script.stated_length.as_str();
     // The language's marks model, from every part of speech's training
     // words (and those less the dev tenth, for the sharpness).
-    let trained = |l: &Lexeme| {
-        eval::bucket(&l.key) != fold
-            && measure::kept(&l.key, o.share)
-            && (!o.main_only || l.source == 0)
-    };
+    let trained = |l: &Lexeme| trains(o, l);
     let marks = |keep: &dyn Fn(&Lexeme) -> bool| {
         flexion_train::marks(lang, &script.orthography(), data, keep, settings)
     };
@@ -833,11 +847,7 @@ fn try_tenth(
         let mut shape = flexion_train::shape(lang, part)?;
         let names = cell_names(lang, part)?;
         let mut train = training(d, o, shape.lemma_cell);
-        let taught = flexion_train::teachers(lang, part, data, |l| {
-            eval::bucket(&l.key) != o.fold
-                && measure::kept(&l.key, o.share)
-                && (!o.main_only || l.source == 0)
-        });
+        let taught = taught(lang, part, data, o);
         if !taught.is_empty() {
             println!(
                 "  learning from {} words of {} too",
@@ -2676,6 +2686,47 @@ mod tests {
         }
         let defaults = super::TryOptions::default();
         assert_eq!((defaults.share, defaults.fold), (100, super::eval::DEVELOP));
+    }
+
+    #[test]
+    fn a_train_share_samples_the_words_learned_from_too() {
+        // Turkish adjectives learn from nouns: `--train-share 50` keeps half
+        // of those as of the adjectives, by the same hash.
+        let lang = flexion_configs::turkish::language();
+        let noun = |key: String| super::Lexeme {
+            cells: vec![vec![key.clone()]],
+            lemma: key.clone(),
+            full: key.clone(),
+            key,
+            inherent: Vec::new(),
+            order: 0,
+            senses: 1,
+            source: 0,
+            vulgar: false,
+            of: super::extract::Of::Own,
+            editors: Default::default(),
+        };
+        let data: Vec<super::PosData> = lang
+            .parts
+            .iter()
+            .map(|p| super::PosData {
+                lexemes: if p.name == "noun" {
+                    (0..200).map(|i| noun(format!("ev{i}"))).collect()
+                } else {
+                    Vec::new()
+                },
+                audit: Default::default(),
+            })
+            .collect();
+        let adjective = lang.parts.iter().find(|p| p.name == "adjective").unwrap();
+        let o = super::TryOptions {
+            share: 50,
+            ..super::TryOptions::default()
+        };
+        let all = super::taught(&lang, adjective, &data, &super::TryOptions::default());
+        let half = super::taught(&lang, adjective, &data, &o);
+        assert!(!half.is_empty() && half.len() < all.len());
+        assert!(half.iter().all(|l| super::measure::kept(&l.key, 50)));
     }
 
     #[test]
