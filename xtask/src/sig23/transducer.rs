@@ -999,42 +999,24 @@ fn fold_incumbent_answers<'a>(
             origin,
             fit80: false,
             aligned,
-        } => {
+        } if *origin != FactoredOrigin::Stem(StemMode::Shared) => {
             let fold_primary = match *origin {
                 FactoredOrigin::Selected => fit_factored_kind(orth, part, primary, fit)?,
                 FactoredOrigin::Stem(mode) => {
-                    let seeds: BTreeSet<_> = fold_donor_seeds.iter().cloned().collect();
-                    let base_factored = if mode == StemMode::Shared {
-                        fit_factored_kind(orth, part, primary, fit)?
-                    } else {
-                        None
-                    };
                     let fold_base = PartModel {
                         flat: fold_flat.clone(),
-                        mode: match base_factored {
-                            Some(p) => Mode::Factored {
-                                primary: p,
-                                origin: FactoredOrigin::Selected,
-                                fit80: false,
-                                aligned: None,
-                            },
-                            None => Mode::Flat {
-                                origin: FlatOrigin::Plain,
-                                fallback: None,
-                                overlay: None,
-                            },
+                        mode: Mode::Flat {
+                            origin: FlatOrigin::Plain,
+                            fallback: None,
+                            overlay: None,
                         },
                         transducer: None,
                         factored_gate: None,
                     };
                     let only = BTreeSet::from([mode]);
-                    stem_candidates(orth, part, fit, &fold_base, &seeds, &only)?
+                    stem_candidates(orth, part, fit, &fold_base, &BTreeSet::new(), &only)?
                         .remove(&mode)
                         .map(|sg| FactoredRealizer::StemGrammar(Box::new(sg)))
-                        .or(match fold_base.mode {
-                            Mode::Factored { primary, .. } => Some(primary),
-                            Mode::Flat { .. } => None,
-                        })
                 }
             };
             let fold_aligned = aligned
@@ -1065,7 +1047,7 @@ fn fold_incumbent_answers<'a>(
                 })
                 .collect())
         }
-        Mode::Factored { fit80: true, .. } => Ok(vec![None; held.len()]),
+        Mode::Factored { .. } => Ok(vec![None; held.len()]),
         Mode::Flat {
             origin,
             fallback,
@@ -1200,8 +1182,14 @@ pub(super) fn select<'r, 's>(
                 ..
             } => true,
             // Cap Factored transducer CV at 1,000 flat cells to keep per-fold
-            // replay bounded on huge agglutinative paradigms (e.g. Turkish V).
-            Mode::Factored { fit80: false, .. } => cur.flat.cells.len() <= 1000,
+            // replay bounded on huge agglutinative paradigms (e.g. Turkish V),
+            // and exclude `Stem(Shared)` primaries whose fold-local inner-gate
+            // selection is not replayed here.
+            Mode::Factored {
+                fit80: false,
+                origin,
+                ..
+            } => *origin != FactoredOrigin::Stem(StemMode::Shared) && cur.flat.cells.len() <= 1000,
             _ => false,
         };
         if !eligible || part_rows.len() < 200 {
@@ -1218,9 +1206,6 @@ pub(super) fn select<'r, 's>(
             cur.mode,
             Mode::Flat {
                 fallback: Some(FlatFallback::SharedStem(_)),
-                ..
-            } | Mode::Factored {
-                origin: FactoredOrigin::Stem(StemMode::Shared),
                 ..
             }
         );
