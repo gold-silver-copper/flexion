@@ -105,6 +105,8 @@ pub fn stem_of(
 ) -> Option<String> {
     let o = (!orthography.dropped.is_empty()).then_some(orthography);
     let norm = |c: char| o.and_then(|o| o.strip_dropped_char(c)).unwrap_or(c);
+    let norm_form = o.map(|o| o.strip_precomposed_dropped(form));
+    let form = norm_form.as_deref().unwrap_or(form);
     let builds = |stem: &str| {
         crate::paradigm::filled(pattern, laws, &[stem])
             .first()
@@ -116,10 +118,9 @@ pub fn stem_of(
         // The pattern as written, and without what comes before its stem.
         let bare = v.find('~').and_then(|at| v.get(at..)).unwrap_or(v);
         for p in [v, bare] {
-            let bound = if o.is_some() {
-                pattern::bind_by(p, form, |a, b| norm(a) == norm(b))
-            } else {
-                pattern::bind(p, form)
+            let bound = match o {
+                Some(o) => o.bind_pattern(p, form, |a, b| norm(a) == norm(b)),
+                None => pattern::bind(p, form),
             };
             let Some(&[left]) = bound.as_deref() else {
                 continue;

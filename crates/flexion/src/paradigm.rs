@@ -214,7 +214,10 @@ impl Relation<'_> {
         let class = |a: char, b: char| {
             norm(a) == norm(b) || (laws.is_some() && b.is_uppercase() && !a.is_uppercase())
         };
-        let stems = pattern::bind_by(old, form, class)?;
+        let stems = match orthography {
+            Some(o) => o.bind_pattern(old, form, class)?,
+            None => pattern::bind_by(old, form, class)?,
+        };
         if let Some(laws) = laws
             && old.chars().any(char::is_uppercase)
         {
@@ -263,7 +266,7 @@ impl Relation<'_> {
             };
             let clean = old.strip_suffix(pattern::ALTERNATES).unwrap_or(old);
             let head = clean.split('~').next().unwrap_or("");
-            let pref = head.chars().count();
+            let pref = norm_lit(head).chars().count();
             longest = Some(longest.map_or(pref, |l| l.max(pref)));
             let two = Paradigm::two_piece_span(old, &stems)
                 .map(|(h, t, span)| (norm_lit(h), norm_lit(t), span));
@@ -334,6 +337,8 @@ impl Relation<'_> {
         smoothing: f32,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Vec<(String, usize, f32)> {
+        let norm_form = orthography.map(|o| o.strip_precomposed_dropped(form));
+        let form = norm_form.as_deref().unwrap_or(form);
         let (stems_by, eligible) = Self::fit_changes(
             orthography,
             self.changes.iter().map(|(old, _)| old.as_ref()),
@@ -342,29 +347,50 @@ impl Relation<'_> {
         );
         // Attested whole-word exceptions only require structural binding so a
         // leftward 2-piece shift is not vetoed by a closer rightward pattern.
-        let listed: Vec<u16> = self.change.iter().flat_map(|c| c.listed(form)).collect();
-        let fits = |c: u16| {
-            let i = usize::from(c);
-            if listed.contains(&c) {
-                stems_by.get(i).is_some_and(Option::is_some)
-            } else {
-                eligible.get(i).copied().unwrap_or(false)
+        let mut listed: Vec<u16> = Vec::new();
+        if let Some(c) = self.change.as_ref() {
+            listed.extend(c.listed(form));
+            if let Some(o) = orthography {
+                for &(ref w, l) in c.exceptions.iter() {
+                    if w.as_ref() != form
+                        && o.strip_precomposed_dropped(w) == form
+                        && !listed.contains(&l)
+                    {
+                        listed.push(l);
+                    }
+                }
             }
+        }
+        let listed_fit: Vec<u16> = listed
+            .into_iter()
+            .filter(|&c| stems_by.get(usize::from(c)).is_some_and(Option::is_some))
+            .collect();
+        let chosen: Vec<(u16, f32)> = if !listed_fit.is_empty() {
+            #[allow(clippy::cast_precision_loss)]
+            let p = 1.0 / listed_fit.len() as f32;
+            listed_fit.into_iter().map(|c| (c, p)).collect()
+        } else {
+            self.change
+                .iter()
+                .flat_map(|c| {
+                    c.read(form, smoothing, |idx| {
+                        eligible.get(usize::from(idx)).copied().unwrap_or(false)
+                    })
+                })
+                .map(|r| (r.value, r.probability))
+                .collect()
         };
-        let readings = self
-            .change
-            .iter()
-            .flat_map(|c| c.read(form, smoothing, fits));
-        let out: Vec<(String, usize, f32)> = readings
-            .filter_map(|r| {
-                let (_, new) = self.changes.get(usize::from(r.value))?;
-                let stems = stems_by.get(usize::from(r.value))?.as_ref()?;
+        let out: Vec<(String, usize, f32)> = chosen
+            .into_iter()
+            .filter_map(|(value, probability)| {
+                let (_, new) = self.changes.get(usize::from(value))?;
+                let stems = stems_by.get(usize::from(value))?.as_ref()?;
                 let lawful = |c: char| c.is_uppercase() || c == pattern::FRONT;
                 let (told, at) = match laws.filter(|_| new.chars().any(lawful)) {
                     None => (pattern::fill(new, stems), pattern::ending_start(new, stems)),
                     Some(laws) => pattern::unmarked(&laws.apply(&pattern::fill_marked(new, stems))),
                 };
-                Some((told, at, r.probability))
+                Some((told, at, probability))
             })
             .collect();
         // No change, or none fits its ending: the form itself (as a guess).
@@ -410,6 +436,8 @@ impl Relation<'_> {
         if self.changes.is_empty() {
             return vec![form.to_string()];
         }
+        let norm_form = orthography.map(|o| o.strip_precomposed_dropped(form));
+        let form = norm_form.as_deref().unwrap_or(form);
         let mut out: Vec<String> = Vec::new();
         let norm = |c: char| {
             orthography
@@ -422,7 +450,10 @@ impl Relation<'_> {
         let lawful = |c: char| c.is_uppercase() || c == pattern::FRONT;
         for (old, new) in self.changes.iter() {
             let new = new.replace(pattern::FRONT, "");
-            let Some(pieces) = pattern::bind_by(&new, form, class) else {
+            let Some(pieces) = (match orthography {
+                Some(o) => o.bind_pattern(&new, form, class),
+                None => pattern::bind_by(&new, form, class),
+            }) else {
                 continue;
             };
             let source = match laws.filter(|_| old.chars().any(lawful)) {
@@ -436,7 +467,9 @@ impl Relation<'_> {
                 .map(|(f, at, _)| (f, at));
             let matches = again.is_some_and(|(again, _)| {
                 again == form
-                    || orthography.is_some_and(|o| o.strip_precomposed_dropped(&again) == form)
+                    || orthography.is_some_and(|o| {
+                        o.strip_precomposed_dropped(&again) == o.strip_precomposed_dropped(form)
+                    })
             });
             if matches && !out.contains(&source) {
                 out.push(source);
@@ -451,7 +484,7 @@ impl<'a> Paradigm<'a> {
     /// matching letters as `orthography` looks them up.
     pub fn stems<'w>(&self, orthography: &Orthography<'_>, lemma: &'w str) -> Option<Stems<'w>> {
         let o = orthography;
-        pattern::bind_by(&self.lemma, lemma, |a, b| a == b || o.fold(a) == o.fold(b))
+        o.bind_pattern(&self.lemma, lemma, |a, b| a == b || o.fold(a) == o.fold(b))
     }
 
     /// Outer `(head, tail)` of a 2-piece stem-internal pattern

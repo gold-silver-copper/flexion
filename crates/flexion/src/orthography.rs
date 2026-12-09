@@ -189,12 +189,19 @@ impl Orthography<'_> {
         letters.chars().map(|c| self.fold(c)).collect()
     }
 
-    /// Whether `self.key(letters) == key`, without allocating.
+    /// Whether `self.key(letters) == key`, without allocating on the common path.
     pub(crate) fn key_eq(&self, letters: &str, key: &str) -> bool {
         if self.folded.is_empty() && self.dropped.is_empty() {
             letters == key
+        } else if letters.chars().map(|c| self.fold(c)).eq(key.chars()) {
+            true
+        } else if !self.dropped.is_empty() && !letters.is_ascii() {
+            self.strip_precomposed_dropped(letters)
+                .chars()
+                .map(|c| self.fold(c))
+                .eq(key.chars())
         } else {
-            letters.chars().map(|c| self.fold(c)).eq(key.chars())
+            false
         }
     }
 
@@ -203,6 +210,11 @@ impl Orthography<'_> {
     /// (for example, Russian `ѐ`/`ѝ` or Latin `ă`/`ŏ` when `\u{300}`/`\u{306}`
     /// is dropped, while preserving Latin `ō` and Russian `ё`).
     pub(crate) fn strip_precomposed_dropped(&self, word: &str) -> String {
+        if word.is_ascii()
+            && (self.dropped.is_empty() || !self.dropped.chars().any(|c| c.is_ascii()))
+        {
+            return word.to_string();
+        }
         let base = nfc(word);
         if self.dropped.is_empty() {
             return base;
@@ -233,6 +245,23 @@ impl Orthography<'_> {
             }
         }
         nfc(&out)
+    }
+
+    /// Bind `pattern` to `word` with `same`, normalizing precomposed non-stress
+    /// [`Self::dropped`] marks in `pattern` first so cluster-level reductions
+    /// (such as `~ѐ\u{308}` → `~ё`) match [`Self::read`] output.
+    pub(crate) fn bind_pattern<'w>(
+        &self,
+        pattern: &str,
+        word: &'w str,
+        same: impl Fn(char, char) -> bool + Copy,
+    ) -> Option<Vec<&'w str>> {
+        if self.dropped.is_empty() {
+            crate::pattern::bind_by(pattern, word, same)
+        } else {
+            let pat = self.strip_precomposed_dropped(pattern);
+            crate::pattern::bind_by(&pat, word, same)
+        }
     }
 
     /// `word` in Unicode's composed form (NFC), a mark a lookup ignores
@@ -280,9 +309,10 @@ impl Orthography<'_> {
     }
 
     /// True iff `nfc(kept)` and `nfc(aliased)` agree everywhere except where
-    /// `kept` has an uncomposed folded-letter + stress-alias pair (e.g.
-    /// `ᾱ\u{300}`) at the exact position where `aliased` has its composed
-    /// stressed alias (`ὰ`).
+    /// `kept` has an uncomposed folded-letter + combining-mark cluster (e.g.
+    /// `ᾱ\u{300}` or `ᾱ\u{300}\u{345}`) at the exact position where `aliased`
+    /// has its NFC composition over `fold_table(k)` (`ὰ` or `ᾲ`) carrying a
+    /// stress alias.
     fn differs_only_by_stress_aliases(&self, kept: &str, aliased: &str) -> bool {
         let kept_nfc = nfc(kept);
         let aliased_nfc = nfc(aliased);
@@ -293,24 +323,34 @@ impl Orthography<'_> {
                 (None, None) => return true,
                 (Some(k), Some(a)) if k == a => continue,
                 (Some(k), Some(a)) => {
-                    let Some(&m) = ks.peek() else {
-                        return false;
-                    };
-                    if !unicode_normalization::char::is_combining_mark(m)
-                        || self.stress_marks.contains(m)
-                        || self.dropped.contains(m)
-                    {
-                        return false;
-                    }
                     let plain = self.fold_table(k);
                     if plain == k {
                         return false;
                     }
-                    let mut one = [plain, m].into_iter().nfc();
-                    if matches!((one.next(), one.next()), (Some(x), None) if x == a && self.stressed.iter().any(|e| e.0 == x))
+                    let mut marks = Vec::new();
+                    while let Some(&m) = ks
+                        .peek()
+                        .filter(|&&m| unicode_normalization::char::is_combining_mark(m))
                     {
+                        marks.push(m);
                         ks.next();
-                    } else {
+                    }
+                    let Some(&first_mark) = marks.first() else {
+                        return false;
+                    };
+                    if self.stress_marks.contains(first_mark) || self.dropped.contains(first_mark) {
+                        return false;
+                    }
+                    let mut first_comp = [plain, first_mark].into_iter().nfc();
+                    let is_alias = matches!(
+                        (first_comp.next(), first_comp.next()),
+                        (Some(x), None) if self.stressed.iter().any(|e| e.0 == x)
+                    );
+                    if !is_alias {
+                        return false;
+                    }
+                    let mut full = std::iter::once(plain).chain(marks).nfc();
+                    if !matches!((full.next(), full.next()), (Some(x), None) if x == a) {
                         return false;
                     }
                 }
@@ -1245,6 +1285,24 @@ mod tests {
             emit_alias_rec.normalize("ᾱ\u{300}κ"),
             vec!["ᾱ\u{300}ᾰ\u{300}"]
         );
+        // An unrelated rule that appends a combining mark (`κ → \u{345}` iota
+        // subscript) onto `ᾱ\u{300}` must keep the macron even though `ὰ\u{345}`
+        // NFC-composes to `ᾲ`.
+        let iota_sub_laws = crate::laws! {
+            classes {}
+            rules {
+                sub: "κ" => "\u{345}";
+            }
+        };
+        let iota_sub_rec = Recension {
+            name: "iota_sub",
+            orthography: greek,
+            abbreviations: &[],
+            from_surface: iota_sub_laws,
+            to_surface: sound_law::Program::from_rules(&[]),
+            overrides: &[],
+        };
+        assert_eq!(iota_sub_rec.normalize("ᾱ\u{300}κ"), vec!["ᾱ\u{300}\u{345}"]);
         // Stress at the last representable `u8` vowel index (255) writes
         // exactly one accent instead of saturating onto trailing vowels.
         let long_word = format!("{}ῑ\u{301}α", "α".repeat(255));

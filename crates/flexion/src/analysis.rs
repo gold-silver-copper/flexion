@@ -221,7 +221,17 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let laws = self.laws.as_ref();
         let class = |l: char| laws.is_some() && l.is_uppercase();
         let fold = |l: char| if class(l) { ANY } else { o.fold(l) };
-        let backwards = |ending: &str| -> Vec<char> { ending.chars().rev().map(fold).collect() };
+        let backwards = |ending: &str| -> Vec<char> {
+            if o.dropped.is_empty() {
+                ending.chars().rev().map(fold).collect()
+            } else {
+                o.strip_precomposed_dropped(ending)
+                    .chars()
+                    .rev()
+                    .map(fold)
+                    .collect()
+            }
+        };
         let mut out = Vec::new();
         let mut all_patterns = if self.paradigms.is_empty() {
             Vec::new()
@@ -275,7 +285,13 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                             ending: end.to_string(),
                         },
                     };
-                    out.push(bound(backwards(ending(v)), ending(v)));
+                    let raw_end = ending(v);
+                    if o.dropped.is_empty() {
+                        out.push(bound(backwards(raw_end), raw_end));
+                    } else {
+                        let norm_end = o.strip_precomposed_dropped(raw_end);
+                        out.push(bound(backwards(&norm_end), &norm_end));
+                    }
                     let (Some(laws), Some(stems)) = (laws, &stems) else {
                         continue;
                     };
@@ -559,8 +575,15 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // of a cell read once (the root counts as 1).
         let mut queue = std::collections::VecDeque::new();
         let (mut read, mut queued) = (BTreeMap::new(), std::collections::BTreeSet::new());
+        let norm_source = |s: String| {
+            if self.orthography.dropped.is_empty() {
+                s
+            } else {
+                self.orthography.strip_precomposed_dropped(&s)
+            }
+        };
         for (cell, source, s) in told {
-            let next = (source, s, cell);
+            let next = (norm_source(source), s, cell);
             if queued.insert(next.clone()) {
                 queue.push_back(next);
             }
@@ -579,7 +602,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 record(words, word, *p, says);
             }
             for (_, source, s) in told.iter() {
-                let next = (source.clone(), *s, says);
+                let next = (norm_source(source.clone()), *s, says);
                 if queued.insert(next.clone()) {
                     queue.push_back(next);
                 }
@@ -658,9 +681,14 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 form_buf.extend(chars.get(..n)?.iter().copied());
                 form_buf.push_str(end);
                 let stems =
-                    pattern::bind_by(v, &form_buf, |a, b| a == b || o.fold(a) == o.fold(b))?;
+                    o.bind_pattern(v, &form_buf, |a, b| a == b || o.fold(a) == o.fold(b))?;
                 let lemma = self.paradigms.get(usize::from(*paradigm))?.lemma.as_ref();
-                Some(pattern::fill(pattern::variants(lemma).next()?, &stems))
+                let filled = pattern::fill(pattern::variants(lemma).next()?, &stems);
+                Some(if o.dropped.is_empty() {
+                    filled
+                } else {
+                    o.strip_precomposed_dropped(&filled)
+                })
             });
             found.extend(word.as_ref().map(|w| (w.clone(), Some(*paradigm), e.cell)));
         }
@@ -1248,7 +1276,10 @@ mod tests {
                 "known genitive excluded paradigm 1 for {query}"
             );
         }
-        for query in ["commissōrĭus", "commissorius"] {
+        for (query, expected_gen) in [
+            ("commissōrĭus", "commissōrĭī"),
+            ("commissorius", "commissorĭī"),
+        ] {
             let got = g.analyze(&idx, query, 4);
             assert!(
                 got.readings
@@ -1257,8 +1288,10 @@ mod tests {
                 "missed regular ending-breve paradigm for {query}: {got:?}"
             );
             assert!(
-                !g.built_as(query, 2).is_empty(),
-                "forward build_as failed for {query}"
+                g.built_as(query, 2)
+                    .get(1)
+                    .is_some_and(|fs| fs.iter().any(|f| f == expected_gen)),
+                "forward built_as failed for {query}"
             );
         }
         // Relation reverse-binding (`~uēsce → ~ŭī`) and forward application
@@ -1325,8 +1358,84 @@ mod tests {
             crate::stems::stem_of(&g.orthography, "ĭā~ae", "iādertae", "iādera", None).as_deref(),
             Some("dert")
         );
+        // Multi-hop sources_with: `~ēs → ~u` + `~ŭ → ~a` on `rosa` (`sources`
+        // normalizes both `again` and `form` when round-tripping).
+        let hop_rel = Relation {
+            cell: 1,
+            from: Borrowed(&[0]),
+            changes: Borrowed(&[
+                (Borrowed("~ēs"), Borrowed("~u")),
+                (Borrowed("~ŭ"), Borrowed("~a")),
+            ]),
+            change: Some(choice! { rules { "" => [1 10] } listed {} }),
+            listed: true,
+            analogy: None,
+        };
+        assert_eq!(
+            hop_rel.sources_with(&g.orthography, "rosa", 2.0, None),
+            vec!["rosŭ"]
+        );
+        // Listed relation exceptions keyed with a precomposed dropped mark
+        // (`rŏsa`) still apply when the caller supplies the read form `rosa`.
+        let exc_rel = Relation {
+            cell: 1,
+            from: Borrowed(&[0]),
+            changes: Borrowed(&[
+                (Borrowed("~a"), Borrowed("~ae")),
+                (Borrowed("~a"), Borrowed("~ārum")),
+            ]),
+            change: Some(choice! { rules { "" => [0 90] } listed { 1 => ["rŏsa"] } }),
+            listed: true,
+            analogy: None,
+        };
+        assert_eq!(
+            exc_rel
+                .told_with(&g.orthography, "rosa", 2.0, None)
+                .map(|(f, _)| f)
+                .as_deref(),
+            Some("rosārum")
+        );
+        // Paradigm selection groups two-piece patterns after stripping
+        // dropped marks (`ĭ~a~s` and `i~b~s` share one group; closer `b` wins).
+        let group_g: Grammar<'static, u8> = Grammar {
+            orthography: g.orthography,
+            paradigms: Owned(vec![
+                Paradigm {
+                    name: Borrowed("left"),
+                    words: 90,
+                    lemma: Borrowed("ĭ~a~s"),
+                    parent: None,
+                    inherent: Borrowed(&[]),
+                    table: Borrowed("ĭ~a~s\tĭ~A~s"),
+                    stems: Borrowed(""),
+                    reads: None,
+                    affix: None,
+                },
+                Paradigm {
+                    name: Borrowed("right"),
+                    words: 10,
+                    lemma: Borrowed("i~b~s"),
+                    parent: None,
+                    inherent: Borrowed(&[]),
+                    table: Borrowed("i~b~s\ti~B~s"),
+                    stems: Borrowed(""),
+                    reads: None,
+                    affix: None,
+                },
+            ]),
+            paradigm: choice! { rules { "" => [0 90, 1 10] } listed {} },
+            ..Grammar::bare(2)
+        };
+        let group_readings = group_g.readings("ixaybzs", &Known::default());
+        assert_eq!(
+            group_readings.first().map(|r| r.value),
+            Some(1),
+            "rightmost pattern `i~b~s` should beat `ĭ~a~s`: {group_readings:?}"
+        );
         // Empty `folded` with non-empty `dropped` (Russian `ѐ` -> `е`) still
-        // keys `propose` through `Orthography::key` so listed overrides apply.
+        // keys `propose` through `Orthography::key` so listed overrides apply,
+        // and cluster-reducing patterns (`~ѐ\u{308}` -> `~ё`) bind, build, and
+        // reverse-analyze their own literal spelling.
         let ru_grave: Grammar<'static, u8> = Grammar {
             orthography: Orthography {
                 case: Some(&[]),
@@ -1335,21 +1444,43 @@ mod tests {
                 dropped: "\u{301}\u{300}",
                 ..Orthography::default()
             },
-            paradigms: Owned(vec![Paradigm {
-                name: Borrowed("ru0"),
-                words: 1,
-                lemma: Borrowed("сѐве~"),
-                parent: None,
-                inherent: Borrowed(&[]),
-                table: Borrowed("сѐве~\tсѐве~е"),
-                stems: Borrowed(""),
-                reads: None,
-                affix: None,
-            }]),
+            paradigms: Owned(vec![
+                Paradigm {
+                    name: Borrowed("ru0"),
+                    words: 1,
+                    lemma: Borrowed("сѐве~"),
+                    parent: None,
+                    inherent: Borrowed(&[]),
+                    table: Borrowed("сѐве~\tсѐве~е"),
+                    stems: Borrowed(""),
+                    reads: None,
+                    affix: None,
+                },
+                Paradigm {
+                    name: Borrowed("ru1"),
+                    words: 1,
+                    lemma: Borrowed("~ѐ\u{308}"),
+                    parent: None,
+                    inherent: Borrowed(&[]),
+                    table: Borrowed("~ѐ\u{308}\t~ѐ\u{308}м"),
+                    stems: Borrowed(""),
+                    reads: None,
+                    affix: None,
+                },
+            ]),
+            paradigm: choice! { rules { "" => [0 1, 1 1] } listed {} },
             irregular: Irregular::new(&[("север".into(), 1, "северу".into())], &[]),
             ..Grammar::bare(2)
         };
         let ru_idx = ru_grave.index();
+        assert!(
+            ru_grave
+                .analyze(&ru_idx, "севеке", 4)
+                .readings
+                .iter()
+                .any(|r| r.paradigm == Some(0) && r.cells.contains(&1)),
+            "unlisted stem should analyze through paradigm 0"
+        );
         let ru_got = ru_grave.analyze(&ru_idx, "севере", 4);
         assert!(
             !ru_got
@@ -1358,5 +1489,24 @@ mod tests {
                 .any(|r| ru_grave.orthography.key(&r.lemma) == "север" && r.cells.contains(&1)),
             "override should suppress regular cell 1 for север: {ru_got:?}"
         );
+        for query in ["всѐ\u{308}", "всё"] {
+            assert!(
+                ru_grave
+                    .built_as(query, 1)
+                    .get(1)
+                    .is_some_and(|fs| fs.iter().any(|f| f == "всѐ\u{308}м")),
+                "cluster-normalized pattern `~ѐ\\u{{308}}` failed to build for {query}"
+            );
+            for surface in ["всём", "всѐ\u{308}м"] {
+                let analyzed = ru_grave.analyze(&ru_idx, surface, 4);
+                assert!(
+                    analyzed
+                        .readings
+                        .iter()
+                        .any(|r| r.paradigm == Some(1) && r.cells.contains(&1)),
+                    "cluster-normalized pattern `~ѐ\\u{{308}}` failed to analyze {surface}: {analyzed:?}"
+                );
+            }
+        }
     }
 }

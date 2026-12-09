@@ -1000,7 +1000,10 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             let cached: Vec<Option<Vec<&str>>> = self
                 .paradigms
                 .iter()
-                .map(|par| pattern::bind_by(par.lemma.as_ref(), &word.letters, same_base))
+                .map(|par| {
+                    self.orthography
+                        .bind_pattern(par.lemma.as_ref(), &word.letters, same_base)
+                })
                 .collect();
             inflections = self.select_inflections_with(
                 (&key, &stress_tag),
@@ -2095,8 +2098,19 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         end_key.push(WORD_END);
         end_key.push_str(key);
         let listed: std::cell::OnceCell<Vec<P>> = std::cell::OnceCell::new();
-        let min_spans: std::cell::RefCell<std::collections::BTreeMap<(&str, &str), Option<usize>>> =
-            std::cell::RefCell::new(std::collections::BTreeMap::new());
+        let norm_group = |(head, tail): (&str, &str)| -> (String, String) {
+            if self.orthography.dropped.is_empty() {
+                (head.to_string(), tail.to_string())
+            } else {
+                (
+                    self.orthography.strip_precomposed_dropped(head),
+                    self.orthography.strip_precomposed_dropped(tail),
+                )
+            }
+        };
+        let min_spans: std::cell::RefCell<
+            std::collections::BTreeMap<(String, String), Option<usize>>,
+        > = std::cell::RefCell::new(std::collections::BTreeMap::new());
         let fits = |p: P| {
             let idx = p.index();
             let Some(par) = self.paradigms.get(idx) else {
@@ -2105,7 +2119,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             if !agrees(idx, par) {
                 return false;
             }
-            let Some(group) = par.two_piece_tail_group() else {
+            let Some(group) = par.two_piece_tail_group().map(norm_group) else {
                 return true;
             };
             if listed
@@ -2130,7 +2144,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     let mut best = Some(span);
                     for (i, other) in self.paradigms.iter().enumerate() {
                         if i == idx
-                            || other.two_piece_tail_group() != Some(group)
+                            || other.two_piece_tail_group().map(norm_group).as_ref() != Some(&group)
                             || P::from_index(i).is_none()
                             || !agrees(i, other)
                         {
