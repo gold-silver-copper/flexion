@@ -160,16 +160,11 @@ impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Grammar<'_, P, A, F> {
                         crate::grammar::LineCell::Spellings(forms) => reverse.extend(
                             pattern::variants(forms).map(|f| (o.key(&o.read(f).letters), word, c)),
                         ),
-                        crate::grammar::LineCell::Built { first, also, .. } => {
-                            reverse.extend(std::iter::once(first).chain(also).map(|(f, _)| {
-                                let k = if o.dropped.is_empty() {
-                                    o.key(&f)
-                                } else {
-                                    o.key(&o.read(&f).letters)
-                                };
-                                (k, word, c)
-                            }))
-                        }
+                        crate::grammar::LineCell::Built { first, also, .. } => reverse.extend(
+                            std::iter::once(first)
+                                .chain(also)
+                                .map(|(f, _)| (o.key(&f), word, c)),
+                        ),
                     }
                 }
             }
@@ -226,17 +221,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let laws = self.laws.as_ref();
         let class = |l: char| laws.is_some() && l.is_uppercase();
         let fold = |l: char| if class(l) { ANY } else { o.fold(l) };
-        let backwards = |ending: &str| -> Vec<char> {
-            if o.dropped.is_empty() {
-                ending.chars().rev().map(fold).collect()
-            } else {
-                o.strip_precomposed_dropped(ending)
-                    .chars()
-                    .rev()
-                    .map(fold)
-                    .collect()
-            }
-        };
+        let backwards = |ending: &str| -> Vec<char> { ending.chars().rev().map(fold).collect() };
         let mut out = Vec::new();
         let mut all_patterns = if self.paradigms.is_empty() {
             Vec::new()
@@ -301,10 +286,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     let common = same.take_while(|(a, b)| o.fold(*a) == o.fold(*b)).count();
                     if common > 0 && plain != form {
                         let tail = form.chars().count().saturating_sub(common);
-                        let tail_str: String = form.chars().skip(common).take(tail).collect();
-                        let letters = backwards(&tail_str);
+                        let letters = form.chars().rev().take(tail).map(|l| o.fold(l));
                         out.push(bound(
-                            letters,
+                            letters.collect(),
                             &plain.chars().skip(common).collect::<String>(),
                         ));
                     }
@@ -441,8 +425,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 }),
                 crate::grammar::LineCell::Built { first, also, .. } => {
                     std::iter::once(first).chain(also).any(|(letters, end)| {
-                        (o.key_eq(letters, &key)
-                            || (!o.dropped.is_empty() && o.key_eq(&o.read(letters).letters, &key)))
+                        o.key_eq(letters, &key)
                             && stress.is_none_or(|s| {
                                 lead.as_ref().is_some_and(|(value, classes)| {
                                     self.stresses(*value, classes, cell, letters, *end)
@@ -496,10 +479,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         let Some((f, end)) = forms.first() else {
                             continue;
                         };
-                        if !forms.iter().any(|(f, _)| {
-                            o.key_eq(f, &key)
-                                || (!o.dropped.is_empty() && o.key_eq(&o.read(f).letters, &key))
-                        }) {
+                        if !forms.iter().any(|(f, _)| o.key_eq(f, &key)) {
                             continue;
                         }
                         let placed = |s| {
@@ -660,9 +640,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 let Some(r) = self.relation(e.cell.into()) else {
                     continue;
                 };
-                for source in self
-                    .changing(r)
-                    .sources(letters, self.smoothing, self.laws.as_ref())
+                for source in
+                    self.changing(r)
+                        .sources_with(o, letters, self.smoothing, self.laws.as_ref())
                 {
                     told.extend(r.from.iter().map(|&s| (e.cell, source.clone(), s)));
                 }
@@ -675,14 +655,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 let n = chars.len().checked_sub(e.letters.len())?;
                 form_buf.clear();
                 form_buf.extend(chars.get(..n)?.iter().copied());
-                let stems = if o.dropped.is_empty() {
-                    form_buf.push_str(end);
-                    pattern::bind_by(v, &form_buf, |a, b| a == b || o.fold(a) == o.fold(b))?
-                } else {
-                    form_buf.push_str(&o.strip_precomposed_dropped(end));
-                    let norm_v = o.strip_precomposed_dropped(v);
-                    pattern::bind_by(&norm_v, &form_buf, |a, b| a == b || o.fold(a) == o.fold(b))?
-                };
+                form_buf.push_str(end);
+                let stems =
+                    pattern::bind_by(v, &form_buf, |a, b| a == b || o.fold(a) == o.fold(b))?;
                 let lemma = self.paradigms.get(usize::from(*paradigm))?.lemma.as_ref();
                 Some(pattern::fill(pattern::variants(lemma).next()?, &stems))
             });
@@ -1229,6 +1204,14 @@ mod tests {
                     affix: None,
                 },
             ]),
+            relations: Owned(vec![Relation {
+                cell: 1,
+                from: Borrowed(&[0]),
+                changes: Borrowed(&[(Borrowed("~uēsce"), Borrowed("~ŭī"))]),
+                change: Some(choice! { rules { "" => [0 10] } listed {} }),
+                listed: true,
+                analogy: None,
+            }]),
             ..Grammar::bare(2)
         };
         let idx = g.index();
@@ -1249,6 +1232,20 @@ mod tests {
                     .any(|r| r.paradigm == Some(1) && r.cells.contains(&0)),
                 "missed regular prefix-breve paradigm for {query}: {got:?}"
             );
+            // Forward generation and known-form filtering agree on both spellings.
+            assert!(
+                g.built_as(query, 1)
+                    .get(1)
+                    .is_some_and(|fs| fs.iter().any(|f| f == "ĭāderae"))
+            );
+            let known_gen = Known {
+                forms: &[(1, "ĭāderae")],
+                ..Known::default()
+            };
+            assert!(
+                g.readings(query, &known_gen).iter().any(|r| r.value == 1),
+                "known genitive excluded paradigm 1 for {query}"
+            );
         }
         for query in ["commissōrĭus", "commissorius"] {
             let got = g.analyze(&idx, query, 4);
@@ -1258,6 +1255,13 @@ mod tests {
                     .any(|r| r.paradigm == Some(2) && r.cells.contains(&0)),
                 "missed regular ending-breve paradigm for {query}: {got:?}"
             );
+            assert!(
+                !g.built_as(query, 2).is_empty(),
+                "forward build_as failed for {query}"
+            );
         }
+        // Relation reverse-binding (`~uēsce → ~ŭī`) matches stripped inputs.
+        let rel_sources = g.relations[0].sources_with(&g.orthography, "consuī", 2.0, None);
+        assert_eq!(rel_sources, vec!["consuēsce"]);
     }
 }

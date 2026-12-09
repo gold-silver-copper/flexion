@@ -540,15 +540,17 @@ impl Hooks for TurkishHooks {
                     "iseler",
                 ];
                 let last_word = form.split_whitespace().last().unwrap_or("");
-                let aorist_verb = form
+                let verb_before_copula = form
                     .split_whitespace()
                     .rev()
-                    .find(|w| !SEPARATE_COPULAS.contains(w))
+                    .find(|w| *w != "iken" && !SEPARATE_COPULAS.contains(w))
                     .unwrap_or("");
+                let valid_ken = last_word.ends_with("bilirken")
+                    || (last_word == "iken" && verb_before_copula.ends_with("bilir"));
                 let misbuilt = tags.contains(&"ability-abilitative")
                     && tags.contains(&"polarity-positive")
-                    && ((tags.contains(&"tense-aorist") && !aorist_verb.contains("bilir"))
-                        || (tags.contains(&"converb-ken") && !last_word.ends_with("bilirken"))
+                    && ((tags.contains(&"tense-aorist") && !verb_before_copula.contains("bilir"))
+                        || (tags.contains(&"converb-ken") && !valid_ken)
                         || (tags.contains(&"converb-cesine")
                             && !last_word.ends_with("bilircesine")));
                 if form == "-" || misbuilt {
@@ -666,6 +668,21 @@ mod tests {
                 .forms
                 .iter()
                 .any(|f| f.form == "bilirkişi olabilur idi")
+        );
+
+        let mut good_sep_ken = mk_entry("atmak", mk_table("atabilirim", "atmak"));
+        good_sep_ken.forms[ken_place].form = "atabilir iken".into();
+        TurkishHooks.repair("verb", &mut good_sep_ken);
+        assert!(good_sep_ken.forms.iter().any(|f| f.form == "atabilir iken"));
+
+        let mut bad_sep_ken = mk_entry("olmak", mk_table("olabilirim", "olmak"));
+        bad_sep_ken.forms[ken_place].form = "bilirkişi olabilur iken".into();
+        TurkishHooks.repair("verb", &mut bad_sep_ken);
+        assert!(
+            !bad_sep_ken
+                .forms
+                .iter()
+                .any(|f| f.form == "bilirkişi olabilur iken")
         );
 
         let mut good = mk_entry("atmak", mk_table("atabilirim", "atmak"));

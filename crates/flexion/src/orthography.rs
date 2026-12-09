@@ -140,11 +140,47 @@ impl Orthography<'_> {
         self.vowels.contains(c)
     }
 
-    /// The letter a lookup reads `c` as (see [`Orthography::folded`]).
-    pub fn fold(&self, c: char) -> char {
+    /// The letter in [`Self::folded`] that `c` maps to, or `c` itself.
+    fn fold_table(&self, c: char) -> char {
         match self.folded.binary_search_by_key(&c, |e| e.0) {
             Ok(i) => self.folded.get(i).map_or(c, |e| e.1),
             Err(_) => c,
+        }
+    }
+
+    /// If `c` is an unknown precomposed character carrying a non-stress mark
+    /// from [`Self::dropped`] (such as Latin `ĭ` or Russian `ѐ`) and stripping
+    /// those marks leaves a single NFC character, return that character.
+    pub(crate) fn strip_dropped_char(&self, c: char) -> Option<char> {
+        if c.is_ascii()
+            || self.dropped.is_empty()
+            || unicode_normalization::char::is_combining_mark(c)
+            || self.is_vowel(c)
+            || self.stressed.iter().any(|e| e.0 == c)
+            || self.folded.binary_search_by_key(&c, |e| e.0).is_ok()
+        {
+            return None;
+        }
+        let drop_mark = |m: char| self.dropped.contains(m) && !self.stress_marks.contains(m);
+        if !c.nfd().any(drop_mark) {
+            return None;
+        }
+        let mut out = c.nfd().filter(|&m| !drop_mark(m)).nfc();
+        match (out.next(), out.next()) {
+            (Some(x), None) => Some(x),
+            _ => None,
+        }
+    }
+
+    /// The letter a lookup reads `c` as (see [`Orthography::folded`]),
+    /// also stripping precomposed non-stress [`Self::dropped`] marks so
+    /// pattern and key matching agree with [`Self::read`].
+    pub fn fold(&self, c: char) -> char {
+        let folded = self.fold_table(c);
+        if folded != c {
+            folded
+        } else {
+            self.strip_dropped_char(c).map_or(c, |x| self.fold_table(x))
         }
     }
 
@@ -155,7 +191,7 @@ impl Orthography<'_> {
 
     /// Whether `self.key(letters) == key`, without allocating.
     pub(crate) fn key_eq(&self, letters: &str, key: &str) -> bool {
-        if self.folded.is_empty() {
+        if self.folded.is_empty() && self.dropped.is_empty() {
             letters == key
         } else {
             letters.chars().map(|c| self.fold(c)).eq(key.chars())
@@ -227,7 +263,7 @@ impl Orthography<'_> {
         let mut changed = false;
         while let Some(c) = chars.next() {
             let joined = chars.peek().filter(|&&m| joinable(m)).and_then(|&m| {
-                let plain = self.fold(c);
+                let plain = self.fold_table(c);
                 let mut one = [plain, m].into_iter().nfc();
                 match (plain != c, one.next(), one.next()) {
                     (true, Some(x), None) if !keep_stress || !is_stressed(x) => Some(x),
@@ -255,7 +291,8 @@ impl Orthography<'_> {
             return applied_kept;
         }
         let applied_aliased = program.apply(&aliased);
-        if self.compose(&applied_kept, false, false) != applied_aliased {
+        if self.compose(&applied_kept, false, false) != self.compose(&applied_aliased, false, false)
+        {
             applied_aliased
         } else {
             applied_kept
@@ -589,22 +626,33 @@ impl Recension<'_> {
             self.orthography
                 .compose(&lower, false, !lower.contains(' '))
         };
-        let key = canonical(surface);
+        let lower_surface = self.orthography.lowercase_str(surface);
+        let key = self
+            .orthography
+            .compose(&lower_surface, false, !lower_surface.contains(' '));
         let akey = strip(&self.orthography.strip_precomposed_dropped(&key));
         let mut out: Vec<String> = Vec::new();
-        for &(_, expansion) in self
-            .abbreviations
-            .iter()
-            .filter(|e| strip(&self.orthography.strip_precomposed_dropped(&canonical(e.0))) == akey)
-        {
-            if !out.iter().any(|o| o == expansion) {
-                out.push(expansion.to_string());
+        let collect_abbrevs = |want: &str, out: &mut Vec<String>| {
+            for &(_, expansion) in self.abbreviations.iter().filter(|e| {
+                strip(&self.orthography.strip_precomposed_dropped(&canonical(e.0))) == want
+            }) {
+                if !out.iter().any(|o| o == expansion) {
+                    out.push(expansion.to_string());
+                }
+            }
+        };
+        collect_abbrevs(&akey, &mut out);
+        if out.is_empty() && !lower_surface.contains(' ') {
+            let aliased_key = self.orthography.compose(&lower_surface, false, false);
+            let aliased_akey = strip(&self.orthography.strip_precomposed_dropped(&aliased_key));
+            if aliased_akey != akey {
+                collect_abbrevs(&aliased_akey, &mut out);
             }
         }
         if out.is_empty() {
             out.push(
                 self.orthography
-                    .apply_pre_fold(&self.orthography.lowercase_str(surface), &self.from_surface),
+                    .apply_pre_fold(&lower_surface, &self.from_surface),
             );
         }
         out
@@ -1111,12 +1159,12 @@ mod tests {
         let kappa_only = crate::laws! {
             classes {}
             rules {
-                kappa: "κ" => "χ";
+                kappa: "κ" => "ι\u{308}";
             }
         };
         assert_eq!(
             greek.read_with("ᾱ\u{300}κ", Some(&kappa_only)),
-            greek.read("ᾱ\u{301}χ")
+            greek.read("ᾱ\u{301}ϊ")
         );
         assert_eq!(greek.read_with("ᾱ\u{300}", Some(&phrase_laws)), grave);
         // Stress at the last representable `u8` vowel index (255) writes
@@ -1135,7 +1183,12 @@ mod tests {
         let recension = Recension {
             name: "test",
             orthography: greek,
-            abbreviations: &[("ᾱ", "alpha"), ("ἱ", "rough_i"), ("θεὰ καλή", "goddess")],
+            abbreviations: &[
+                ("ᾱ", "alpha"),
+                ("ἱ", "rough_i"),
+                ("θεὰ", "goddess_sg"),
+                ("θεὰ καλή", "goddess"),
+            ],
             from_surface: sound_law::Program::from_rules(&[]),
             to_surface: sound_law::Program::from_rules(&[]),
             overrides: &[],
@@ -1144,6 +1197,8 @@ mod tests {
         assert_eq!(recension.normalize("ᾱ\u{300}"), vec!["alpha"]);
         assert_eq!(recension.normalize("ῑ\u{314}"), vec!["rough_i"]);
         assert_eq!(recension.normalize("ῑ\u{301}\u{314}"), vec!["rough_i"]);
+        assert_eq!(recension.normalize("θεᾱ\u{300}"), vec!["goddess_sg"]);
+        assert_eq!(recension.normalize("θεὰ"), vec!["goddess_sg"]);
         assert_eq!(recension.normalize("θεᾱ\u{300} καλή"), vec!["goddess"]);
         assert_eq!(recension.normalize("θεὰ καλή"), vec!["goddess"]);
     }

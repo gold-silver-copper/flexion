@@ -314,12 +314,41 @@ impl Relation<'_> {
         smoothing: f32,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Vec<String> {
+        self.sources_inner(None, form, smoothing, laws)
+    }
+
+    /// Like [`Self::sources`], ignoring precomposed non-stress dropped marks
+    /// declared on `orthography` (such as Latin breves in `~uēsce → ~ŭī`).
+    pub(crate) fn sources_with(
+        &self,
+        orthography: &Orthography<'_>,
+        form: &str,
+        smoothing: f32,
+        laws: Option<&sound_law::Program<'_>>,
+    ) -> Vec<String> {
+        let o = (!orthography.dropped.is_empty()).then_some(orthography);
+        self.sources_inner(o, form, smoothing, laws)
+    }
+
+    fn sources_inner(
+        &self,
+        orthography: Option<&Orthography<'_>>,
+        form: &str,
+        smoothing: f32,
+        laws: Option<&sound_law::Program<'_>>,
+    ) -> Vec<String> {
         if self.changes.is_empty() {
             return vec![form.to_string()];
         }
         let mut out: Vec<String> = Vec::new();
-        let class =
-            |a: char, b: char| a == b || (laws.is_some() && b.is_uppercase() && !a.is_uppercase());
+        let norm = |c: char| {
+            orthography
+                .and_then(|o| o.strip_dropped_char(c))
+                .unwrap_or(c)
+        };
+        let class = |a: char, b: char| {
+            norm(a) == norm(b) || (laws.is_some() && b.is_uppercase() && !a.is_uppercase())
+        };
         let lawful = |c: char| c.is_uppercase() || c == pattern::FRONT;
         for (old, new) in self.changes.iter() {
             let new = new.replace(pattern::FRONT, "");
@@ -331,7 +360,11 @@ impl Relation<'_> {
                 Some(laws) => pattern::unmarked(&laws.apply(&pattern::fill_marked(old, &pieces))).0,
             };
             let again = self.told(&source, smoothing, laws);
-            if again.is_some_and(|(again, _)| again == form) && !out.contains(&source) {
+            let matches = again.is_some_and(|(again, _)| {
+                again == form
+                    || orthography.is_some_and(|o| o.strip_precomposed_dropped(&again) == form)
+            });
+            if matches && !out.contains(&source) {
                 out.push(source);
             }
         }

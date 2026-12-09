@@ -1608,7 +1608,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             let built = pattern.map_or_else(Vec::new, |p| {
                 crate::paradigm::filled(&p, self.laws.as_ref(), stems)
             });
-            if built.iter().any(|(b, _)| b == form) {
+            if built.iter().any(|(b, _)| {
+                b == form
+                    || (!self.orthography.dropped.is_empty()
+                        && self.orthography.strip_precomposed_dropped(b) == *form)
+            }) {
                 continue;
             }
             let Some((s, slot, position)) = self.space().slot_of(*cell) else {
@@ -1636,7 +1640,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         let relation = self.changing(self.relation(*cell)?);
                         let source = self.relation(*cell)?.source()?;
                         let p = entry(slot.position(source)?)?;
-                        let backs = relation.sources(form, self.smoothing, self.laws.as_ref());
+                        let backs = relation.sources_with(
+                            &self.orthography,
+                            form,
+                            self.smoothing,
+                            self.laws.as_ref(),
+                        );
                         let built = paradigm.built_in(
                             &self.paradigms,
                             self.space(),
@@ -2008,13 +2017,18 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // lists) agrees with any paradigm: German `geschehen` lists
         // `geschieh-`, which its paradigm alone doesn't build.
         let line = self.irregular.line(key);
+        let matches_form = |built: &str, form: &str| {
+            built == form
+                || (!self.orthography.dropped.is_empty()
+                    && self.orthography.strip_precomposed_dropped(built) == form)
+        };
         let lines = |cell: usize, form: &str| {
             line.is_some_and(|l| {
                 let listed = u16::try_from(cell).ok().and_then(|c| listed_in(l, c));
                 listed.is_some_and(|f| self.orthography.read(f).letters == form)
                     || self
                         .stem_built(l, cell)
-                        .is_some_and(|(forms, ..)| forms.iter().any(|(f, _)| f == form))
+                        .is_some_and(|(forms, ..)| forms.iter().any(|(f, _)| matches_form(f, form)))
             })
         };
         self.select_inflections(letters, (key, stress), None, inherent, None, |_, p| {
@@ -2028,7 +2042,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     || self
                         .build_ref(&stems, key, inherent, *cell, &mut built)
                         .iter()
-                        .any(|(forms, _)| forms.iter().any(|(built, _)| built == form))
+                        .any(|(forms, _)| forms.iter().any(|(built, _)| matches_form(built, form)))
             })
         })
     }
