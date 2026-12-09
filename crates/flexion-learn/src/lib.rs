@@ -171,7 +171,6 @@ pub(crate) mod phrase;
 pub mod relations;
 pub mod script;
 pub mod skeleton;
-pub mod stage;
 pub mod stems;
 pub mod trace;
 
