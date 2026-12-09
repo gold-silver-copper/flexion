@@ -104,6 +104,120 @@ fn is_prishthamatra_follower(c: char) -> bool {
     matches!(c, '\u{093E}' | '\u{0947}' | '\u{094B}')
 }
 
+fn encode_deva_raw(s: &str) -> Option<String> {
+    let mut out = String::with_capacity(s.len().saturating_mul(2));
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == DEVA_INHERENT_A
+            || c == DEVA_VIRAMA
+            || c == DEVA_NUKTA
+            || is_deva_matra(c)
+            || (is_deva_post_sign(c) && !out.chars().last().is_some_and(is_deva_post_sign_host))
+        {
+            return None;
+        }
+        if is_deva_consonant(c) {
+            out.push(c);
+            let mut reordered_signs = Vec::new();
+            if !has_precomposed_nukta(c) {
+                if chars.peek() == Some(&DEVA_NUKTA)
+                    && let Some(nukta) = chars.next()
+                {
+                    out.push(nukta);
+                } else {
+                    // NFC orders combining marks with ccc < 7 (e.g. Vedic `U+1CD4`)
+                    // ahead of nukta (ccc = 7); re-emit them after the vowel token.
+                    // The caller's exact round-trip check rejects any case where
+                    // NFC would not restore the original order.
+                    let mut look = chars.clone();
+                    let mut count = 0usize;
+                    while look.peek().is_some_and(|&m| is_deva_post_sign(m)) {
+                        look.next();
+                        count += 1;
+                    }
+                    if count > 0 && look.peek() == Some(&DEVA_NUKTA) {
+                        for _ in 0..count {
+                            if let Some(m) = chars.next() {
+                                reordered_signs.push(m);
+                            }
+                        }
+                        if let Some(nukta) = chars.next() {
+                            out.push(nukta);
+                        }
+                    }
+                }
+            }
+            if chars.peek() == Some(&DEVA_VIRAMA) {
+                chars.next();
+            } else if chars.peek() == Some(&DEVA_PRISHTHAMATRA)
+                && let Some(pm) = chars.next()
+            {
+                out.push(pm);
+                if chars.peek().is_some_and(|&m| is_prishthamatra_follower(m))
+                    && let Some(m) = chars.next()
+                {
+                    out.push(m);
+                }
+            } else if chars.peek().is_some_and(|&m| is_deva_matra(m))
+                && let Some(m) = chars.next()
+            {
+                out.push(m);
+            } else {
+                out.push(DEVA_INHERENT_A);
+            }
+            out.extend(reordered_signs);
+        } else {
+            out.push(c);
+        }
+    }
+    Some(out)
+}
+
+fn decode_deva_raw(s: &str) -> Option<String> {
+    let mut out = String::with_capacity(s.len().saturating_mul(2));
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == DEVA_INHERENT_A
+            || c == DEVA_VIRAMA
+            || c == DEVA_NUKTA
+            || is_deva_matra(c)
+            || (is_deva_post_sign(c) && !out.chars().last().is_some_and(is_deva_post_sign_host))
+        {
+            return None;
+        }
+        if is_deva_consonant(c) {
+            out.push(c);
+            if !has_precomposed_nukta(c)
+                && chars.peek() == Some(&DEVA_NUKTA)
+                && let Some(nukta) = chars.next()
+            {
+                out.push(nukta);
+            }
+            if chars.peek() == Some(&DEVA_INHERENT_A) {
+                chars.next();
+            } else if chars.peek() == Some(&DEVA_PRISHTHAMATRA)
+                && let Some(pm) = chars.next()
+            {
+                out.push(pm);
+                if chars.peek().is_some_and(|&m| is_prishthamatra_follower(m))
+                    && let Some(m) = chars.next()
+                {
+                    out.push(m);
+                }
+            } else if chars.peek().is_some_and(|&m| is_deva_matra(m))
+                && let Some(m) = chars.next()
+            {
+                out.push(m);
+            } else {
+                out.push(DEVA_VIRAMA);
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    Some(nfc(&out))
+}
+
 fn split_ethiopic(c: char) -> Option<(char, usize)> {
     let offset = u32::from(c).checked_sub(ETHIOPIC_START)?;
     let row = usize::try_from(offset / 8).ok()?;
@@ -207,73 +321,12 @@ impl Codec {
                 Some(out)
             }
             Self::Devanagari => {
-                let mut out = String::with_capacity(s.len().saturating_mul(2));
-                let mut chars = s.chars().peekable();
-                while let Some(c) = chars.next() {
-                    if c == DEVA_INHERENT_A
-                        || c == DEVA_VIRAMA
-                        || c == DEVA_NUKTA
-                        || is_deva_matra(c)
-                        || (is_deva_post_sign(c)
-                            && !out.chars().last().is_some_and(is_deva_post_sign_host))
-                    {
-                        return None;
-                    }
-                    if is_deva_consonant(c) {
-                        out.push(c);
-                        let mut reordered_signs = Vec::new();
-                        if !has_precomposed_nukta(c) {
-                            if chars.peek() == Some(&DEVA_NUKTA)
-                                && let Some(nukta) = chars.next()
-                            {
-                                out.push(nukta);
-                            } else {
-                                // NFC orders combining marks with ccc < 7 (e.g.
-                                // Vedic `U+1CD4`) ahead of nukta (ccc = 7); keep
-                                // the nukta attached and emit those signs after
-                                // the consonant's vowel/virama token.
-                                let mut look = chars.clone();
-                                let mut count = 0usize;
-                                while look.peek().is_some_and(|&m| is_deva_post_sign(m)) {
-                                    look.next();
-                                    count += 1;
-                                }
-                                if count > 0 && look.peek() == Some(&DEVA_NUKTA) {
-                                    for _ in 0..count {
-                                        if let Some(m) = chars.next() {
-                                            reordered_signs.push(m);
-                                        }
-                                    }
-                                    if let Some(nukta) = chars.next() {
-                                        out.push(nukta);
-                                    }
-                                }
-                            }
-                        }
-                        if chars.peek() == Some(&DEVA_VIRAMA) {
-                            chars.next();
-                        } else if chars.peek() == Some(&DEVA_PRISHTHAMATRA)
-                            && let Some(pm) = chars.next()
-                        {
-                            out.push(pm);
-                            if chars.peek().is_some_and(|&m| is_prishthamatra_follower(m))
-                                && let Some(m) = chars.next()
-                            {
-                                out.push(m);
-                            }
-                        } else if chars.peek().is_some_and(|&m| is_deva_matra(m))
-                            && let Some(m) = chars.next()
-                        {
-                            out.push(m);
-                        } else {
-                            out.push(DEVA_INHERENT_A);
-                        }
-                        out.extend(reordered_signs);
-                    } else {
-                        out.push(c);
-                    }
-                }
-                Some(out)
+                let enc = encode_deva_raw(&s)?;
+                // Verify exact NFC-stable bijective round-trip: `enc` must
+                // already be in NFC and decode back to `nfc(s)`, guaranteeing
+                // injectivity and decodability across all NFC inputs.
+                (nfc(&enc) == enc && decode_deva_raw(&enc).as_deref() == Some(s.as_str()))
+                    .then_some(enc)
             }
         }
     }
@@ -311,50 +364,8 @@ impl Codec {
                 Some(nfc(&out))
             }
             Self::Devanagari => {
-                let mut out = String::with_capacity(s.len().saturating_mul(2));
-                let mut chars = s.chars().peekable();
-                while let Some(c) = chars.next() {
-                    if c == DEVA_INHERENT_A
-                        || c == DEVA_VIRAMA
-                        || c == DEVA_NUKTA
-                        || is_deva_matra(c)
-                        || (is_deva_post_sign(c)
-                            && !out.chars().last().is_some_and(is_deva_post_sign_host))
-                    {
-                        return None;
-                    }
-                    if is_deva_consonant(c) {
-                        out.push(c);
-                        if !has_precomposed_nukta(c)
-                            && chars.peek() == Some(&DEVA_NUKTA)
-                            && let Some(nukta) = chars.next()
-                        {
-                            out.push(nukta);
-                        }
-                        if chars.peek() == Some(&DEVA_INHERENT_A) {
-                            chars.next();
-                        } else if chars.peek() == Some(&DEVA_PRISHTHAMATRA)
-                            && let Some(pm) = chars.next()
-                        {
-                            out.push(pm);
-                            if chars.peek().is_some_and(|&m| is_prishthamatra_follower(m))
-                                && let Some(m) = chars.next()
-                            {
-                                out.push(m);
-                            }
-                        } else if chars.peek().is_some_and(|&m| is_deva_matra(m))
-                            && let Some(m) = chars.next()
-                        {
-                            out.push(m);
-                        } else {
-                            out.push(DEVA_VIRAMA);
-                        }
-                    } else {
-                        out.push(c);
-                    }
-                }
-                let dec = nfc(&out);
-                (Self::Devanagari.encode(&dec).as_deref() == Some(raw)).then_some(dec)
+                let dec = decode_deva_raw(&s)?;
+                (encode_deva_raw(&dec).as_deref() == Some(raw)).then_some(dec)
             }
         }
     }
@@ -576,6 +587,12 @@ mod tests {
         assert_eq!(Codec::Devanagari.encode("क।ं"), None);
         assert_eq!(Codec::Devanagari.encode("अ \u{1CD4}अ"), None);
         assert_eq!(Codec::Devanagari.encode("अ \u{A8E1}अ"), None);
+        // Reordered signs that cannot invert back to the exact NFC surface
+        // (collision across ccc=0 matra/anusvara, or undecodable dead conjunct)
+        // are rejected by `encode` so `detect` falls back safely.
+        assert_eq!(Codec::Devanagari.encode("क\u{1CD4}\u{093C}ा"), None);
+        assert_eq!(Codec::Devanagari.encode("क\u{0902}\u{093C}"), None);
+        assert_eq!(Codec::Devanagari.encode("क\u{093C}\u{094D}\u{1CD4}"), None);
         assert_eq!(Codec::Devanagari.encode(&DEVA_INHERENT_A.to_string()), None);
     }
 
