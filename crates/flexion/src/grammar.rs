@@ -3871,23 +3871,39 @@ mod tests {
         // falling back to Ending (`παιδευώ`).
         let table = g.table("παιδέυω", &Known::default());
         assert_eq!(table[0].first().map(|c| c.form.as_str()), Some("παιδεύω"));
-        // Listed homograph classes exercise `stem_matches`: class 0 (`vowel: 0`,
-        // antepenult `α` -> penult by long final) vs class 1 (`vowel: 1`,
-        // penult `ευ`) with acute on `ε` (`παιδέυω`) selects class 1 whose
-        // cell 1 keeps stress on `ευ` (`παιδεύεις`, not `παίδευεις`).
+        // Listed homograph classes exercise `stem_matches`: on a short-final
+        // lemma `~ον` (`παιδευον`, 3 syllables `παι`/`δευ`/`ον`), class 0
+        // (`vowel: Some(2)`, antepenult `αι`, weight 10) produces `παίδευον` /
+        // `παίδευος`, while class 1 (`vowel: Some(1)`, long penult `ευ` before
+        // short ultima, weight 5) produces circumflex `παιδεῦον` / `παιδεῦος`.
+        // Supplying circumflex on `ε` (`παιδε\u{342}υον`, first vowel of `ευ`)
+        // must match class 1 (`παιδεῦος`) over higher-weight class 0, while
+        // acute on `ι` (`παίδευον`) selects class 0 (`παίδευος`).
+        let homograph_orth = Orthography {
+            stressed: &[
+                ('ά', 'α', 0),
+                ('έ', 'ε', 0),
+                ('ί', 'ι', 0),
+                ('ύ', 'υ', 0),
+                ('ῦ', 'υ', 1),
+                ('ώ', 'ω', 0),
+            ],
+            ..greek
+        };
         let homograph: Grammar<'static, u8> = Grammar {
-            orthography: Orthography {
-                stressed: &[
-                    ('ά', 'α', 0),
-                    ('έ', 'ε', 0),
-                    ('ί', 'ι', 0),
-                    ('ύ', 'υ', 0),
-                    ('ώ', 'ω', 0),
-                ],
-                ..greek
-            },
+            orthography: homograph_orth,
             lemma_cell: Some(0),
-            paradigms: g.paradigms.clone(),
+            paradigms: Cow::Owned(vec![Paradigm {
+                name: Cow::Borrowed("v"),
+                words: 1,
+                lemma: Cow::Borrowed("~ον"),
+                parent: None,
+                inherent: Cow::Borrowed(&[]),
+                table: Cow::Borrowed("~ον\t~ος"),
+                stems: Cow::Borrowed(""),
+                reads: None,
+                affix: None,
+            }]),
             paradigm: g.paradigm.clone(),
             accent: Some(Accent {
                 patterns: Cow::Borrowed(&[AccentPattern {
@@ -3912,23 +3928,28 @@ mod tests {
                 ]),
                 class: crate::choice! {
                     rules { "" => [0 10, 1 5] }
-                    listed { 0 => ["παιδευω"], 1 => ["παιδευω"] }
+                    listed { 0 => ["παιδευον"], 1 => ["παιδευον"] }
                 },
                 circumflex: Cow::Borrowed(&[]),
                 long_finals: Cow::Borrowed(&[]),
             }),
             ..Grammar::bare(2)
         };
-        let htable = homograph.table("παιδέυω", &Known::default());
-        assert_eq!(htable[0].first().map(|c| c.form.as_str()), Some("παιδεύω"));
+        let htable = homograph.table("παιδε\u{342}υον", &Known::default());
+        assert_eq!(htable[0].first().map(|c| c.form.as_str()), Some("παιδεῦον"));
+        assert_eq!(htable[1].first().map(|c| c.form.as_str()), Some("παιδεῦος"));
+        let early_table = homograph.table("παίδευον", &Known::default());
         assert_eq!(
-            htable[1].first().map(|c| c.form.as_str()),
-            Some("παιδεύεις")
+            early_table[1].first().map(|c| c.form.as_str()),
+            Some("παίδευος")
         );
         // Compound-head recognition accepts equivalent first-vowel diphthong
         // stress (`προσπαιδέυω` -> head `παιδεύω`, preserving head's irregular
-        // cell 1), while rejecting a genuinely different syllable (`προσπαίδευω`).
+        // cell 1), while rejecting both a genuinely different syllable
+        // (`προσπαίδευω`) and a same-syllable wrong accent kind (`προσπαιδεῦω`).
+        // All three inputs resolve to head `παιδευω` before the stress guard runs.
         let compound_g: Grammar<'static, u8> = Grammar {
+            orthography: homograph_orth,
             heads: Heads {
                 words: Cow::Borrowed(&[Cow::Borrowed("παιδευω")]),
                 ..Heads::default()
@@ -3936,6 +3957,16 @@ mod tests {
             irregular: Irregular::new(&[("παιδευω".into(), 1, "παιδεύομαι".into())], &[]),
             ..g
         };
+        for probe in ["προσπαιδέυω", "προσπαίδευω", "προσπαιδεῦω"]
+        {
+            let w = compound_g.orthography.read(probe);
+            let key = compound_g.orthography.key(&w.letters);
+            assert_eq!(
+                compound_g.head(&key, &w.letters),
+                Some(("προσ", "παιδευω")),
+                "{probe} must reach the head-stress check"
+            );
+        }
         let ctable = compound_g.table("προσπαιδέυω", &Known::default());
         assert_eq!(
             ctable[1].first().map(|c| c.form.as_str()),
@@ -3944,6 +3975,11 @@ mod tests {
         let mismatch = compound_g.table("προσπαίδευω", &Known::default());
         assert_ne!(
             mismatch[1].first().map(|c| c.form.as_str()),
+            Some("προσπαιδεύομαι")
+        );
+        let wrong_kind = compound_g.table("προσπαιδεῦω", &Known::default());
+        assert_ne!(
+            wrong_kind[1].first().map(|c| c.form.as_str()),
             Some("προσπαιδεύομαι")
         );
     }

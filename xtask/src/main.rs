@@ -168,9 +168,6 @@ fn run() -> Result<(), String> {
         };
     }
     if command == "sig23" {
-        if let Some(stray) = parsed.rest.first() {
-            return Err(format!("sig23: unexpected argument {stray}"));
-        }
         let path = |f: &str| flag(f).map(PathBuf::from);
         let (w, c, d) = (
             switch("--wiktionary"),
@@ -686,7 +683,11 @@ fn held_cells(
                 a.parse().map_err(|_| format!("bad cell {item}"))?,
                 b.parse().map_err(|_| format!("bad cell {item}"))?,
             );
-            out.extend(a..=b);
+            if let Some(last) = names.len().checked_sub(1)
+                && a <= b
+            {
+                out.extend(a..=b.min(last));
+            }
         } else {
             out.push(item.parse().map_err(|_| format!("no cell {item}"))?);
         }

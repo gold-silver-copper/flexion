@@ -548,6 +548,11 @@ impl Hooks for TurkishHooks {
         // infinitive at place 209; non-multiple or ambiguous multi-block tables
         // are rejected.
         let same_verb_blocks = |chunk: &[String; VERB_TABLE]| -> bool {
+            let block_empty = |b: usize| {
+                chunk
+                    .get(b * VERB_BLOCK..(b + 1) * VERB_BLOCK)
+                    .is_some_and(|sl| sl.iter().all(|f| f == "-"))
+            };
             let Some(inf0) = chunk.get(209) else {
                 return false;
             };
@@ -562,7 +567,7 @@ impl Hooks for TurkishHooks {
             let Some(inf1) = chunk.get(VERB_BLOCK + 209) else {
                 return false;
             };
-            if inf1 != "-" && inf1 != &neg_exp {
+            if inf1 != &neg_exp && !(inf1 == "-" && block_empty(1)) {
                 return false;
             }
             // Abilitative stems allow stem-final `t -> d` softening (`gitmek ->
@@ -585,35 +590,29 @@ impl Hooks for TurkishHooks {
             }
             let pos_suf = if back { "abilmek" } else { "ebilmek" };
             let neg_suf = if back { "amamak" } else { "ememek" };
-            let matches_abil = |inf: &str, suf: &str| {
-                inf == "-"
+            let matches_abil = |b: usize, inf: &str, suf: &str| {
+                (inf == "-" && block_empty(b))
                     || abil_stems
                         .iter()
                         .any(|st| inf.strip_prefix(st.as_str()) == Some(suf))
             };
             chunk
                 .get(2 * VERB_BLOCK + 209)
-                .is_some_and(|inf| matches_abil(inf, pos_suf))
+                .is_some_and(|inf| matches_abil(2, inf, pos_suf))
                 && chunk
                     .get(3 * VERB_BLOCK + 209)
-                    .is_some_and(|inf| matches_abil(inf, neg_suf))
+                    .is_some_and(|inf| matches_abil(3, inf, neg_suf))
         };
         let (chunks, rem) = table.as_chunks::<VERB_TABLE>();
         let selected = if malformed_blocks {
             None
         } else {
-            match chunks {
-                [only] if same_verb_blocks(only) => Some(only),
-                many => {
-                    let mut matches = many.iter().filter(|chunk| {
-                        chunk.get(209).is_some_and(|inf| inf == &entry.word)
-                            && same_verb_blocks(chunk)
-                    });
-                    match (matches.next(), matches.next()) {
-                        (Some(only), None) => Some(only),
-                        _ => None,
-                    }
-                }
+            let mut matches = chunks.iter().filter(|chunk| {
+                chunk.get(209).is_some_and(|inf| inf == &entry.word) && same_verb_blocks(chunk)
+            });
+            match (matches.next(), matches.next()) {
+                (Some(only), None) => Some(only),
+                _ => None,
             }
         };
         const SEPARATE_COPULAS: &[&str] = &[
@@ -852,11 +851,18 @@ mod tests {
         TurkishHooks.repair("verb", &mut oversized);
         assert!(oversized.forms.is_empty());
 
+        // A single internally consistent `almak` table on an `atmak` entry is
+        // rejected because block 0's infinitive must match `entry.word`.
+        let mut wrong_single = mk_entry("atmak", mk_table("alabilirim", "almak"));
+        TurkishHooks.repair("verb", &mut wrong_single);
+        assert!(wrong_single.forms.is_empty());
+
         // Four properly tagged blocks with skewed lengths (`234, 236, 235, 235`
-        // summing to 940), a 2+2 leading-half splice (wrong role sequence), and
-        // a 2+2 complementary-half splice (`atmak` plain + `gelmek` abilitative,
-        // preserving all roles and lengths) are all rejected, while four
-        // matching 235-row blocks pass.
+        // summing to 940), two 470-row marked blocks, a swapped block order,
+        // role-only failure, same-prefix verb splices (`atmak`+`almak`,
+        // `atmak`+`akmak`), and a populated foreign block with `"-"` anchors
+        // are all rejected, while valid 4×235 tables (including documented
+        // stem alternations) pass.
         let role_tag = |role: &str| Form {
             form: role.into(),
             tags: vec!["table-tags".into()],
@@ -869,115 +875,141 @@ mod tests {
             source: Some("conjugation".into()),
             ..Form::default()
         };
-        let mut skewed = Vec::new();
-        for (blk, (role, len, inf)) in [
-            ("no-table-tags", 234usize, "atmak"),
-            ("negative", 236, "atmamak"),
-            ("no-table-tags", 235, "atabilmek"),
-            ("no-table-tags", 235, "atamamak"),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            skewed.push(role_tag(role));
-            skewed.push(marker());
-            for i in 0..len {
-                let form = if i == 209 || (blk == 1 && i == 210) {
-                    inf
-                } else {
-                    "atabilirim"
-                };
-                skewed.push(Form {
-                    form: form.into(),
-                    source: Some("conjugation".into()),
-                    ..Form::default()
-                });
+        let mk_marked = |blocks: &[(&str, usize, &str, &str)]| -> Vec<Form> {
+            let mut out = Vec::new();
+            for &(role, len, inf, fill) in blocks {
+                out.push(role_tag(role));
+                out.push(marker());
+                for i in 0..len {
+                    let form = if i == 209 { inf } else { fill };
+                    out.push(Form {
+                        form: form.into(),
+                        source: Some("conjugation".into()),
+                        ..Form::default()
+                    });
+                }
             }
-        }
+            out
+        };
+        let mut skewed = mk_marked(&[
+            ("no-table-tags", 234, "atmak", "atabilirim"),
+            ("negative", 236, "atmamak", "atabilirim"),
+            ("no-table-tags", 235, "atabilmek", "atabilirim"),
+            ("no-table-tags", 235, "atamamak", "atabilirim"),
+        ]);
+        // Place negative infinitive at the skewed offset too so only block
+        // boundaries fail.
+        skewed[2 + 234 + 2 + 210].form = "atmamak".into();
         let mut skewed_entry = mk_entry("atmak", skewed);
         TurkishHooks.repair("verb", &mut skewed_entry);
         assert!(skewed_entry.forms.is_empty());
 
+        // Two 470-row marked blocks (summing to 940) are rejected.
+        let mut two_470 = mk_entry(
+            "atmak",
+            mk_marked(&[
+                ("no-table-tags", 470, "atmak", "atabilirim"),
+                ("no-table-tags", 470, "atabilmek", "atabilirim"),
+            ]),
+        );
+        TurkishHooks.repair("verb", &mut two_470);
+        assert!(two_470.forms.is_empty());
+
+        // Swapped complete blocks (negative block 0, positive block 1) fail
+        // both role-sequence and block-order checks.
+        let mut swapped = mk_entry(
+            "atmak",
+            mk_marked(&[
+                ("negative", 235, "atmamak", "atmam"),
+                ("no-table-tags", 235, "atmak", "atarım"),
+                ("no-table-tags", 235, "atabilmek", "atabilirim"),
+                ("no-table-tags", 235, "atamamak", "atamam"),
+            ]),
+        );
+        TurkishHooks.repair("verb", &mut swapped);
+        assert!(swapped.forms.is_empty());
+
         // Role-only failure: all four blocks have valid 235-row lengths and
         // exact `atmak` infinitives, differing ONLY in block 3's role tag.
-        let mut bad_role = Vec::new();
-        for (role, inf) in [
-            ("no-table-tags", "atmak"),
-            ("negative", "atmamak"),
-            ("no-table-tags", "atabilmek"),
-            ("negative", "atamamak"),
-        ] {
-            bad_role.push(role_tag(role));
-            bad_role.push(marker());
-            for i in 0..235 {
-                let form = if i == 209 { inf } else { "atabilirim" };
-                bad_role.push(Form {
-                    form: form.into(),
-                    source: Some("conjugation".into()),
-                    ..Form::default()
-                });
-            }
-        }
-        let mut bad_role_entry = mk_entry("atmak", bad_role);
+        let mut bad_role_entry = mk_entry(
+            "atmak",
+            mk_marked(&[
+                ("no-table-tags", 235, "atmak", "atabilirim"),
+                ("negative", 235, "atmamak", "atabilirim"),
+                ("no-table-tags", 235, "atabilmek", "atabilirim"),
+                ("negative", 235, "atamamak", "atabilirim"),
+            ]),
+        );
         TurkishHooks.repair("verb", &mut bad_role_entry);
         assert!(bad_role_entry.forms.is_empty());
 
-        // Role- and length-preserving same-prefix splice: `atmak` blocks 0-1 +
-        // `almak` abilitative blocks 2-3 (`alabilmek` / `alamamak` at place 209,
-        // both sharing initial `a` with `atmak`).
-        let mut spliced_verbs = Vec::new();
-        for (blk, (role, inf)) in [
-            ("no-table-tags", "atmak"),
-            ("negative", "atmamak"),
-            ("no-table-tags", "alabilmek"),
-            ("no-table-tags", "alamamak"),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            spliced_verbs.push(role_tag(role));
-            spliced_verbs.push(marker());
-            for i in 0..235 {
-                let form = if i == 209 {
-                    inf
-                } else if blk < 2 {
-                    "atabilirim"
-                } else {
-                    "alabilirim"
-                };
-                spliced_verbs.push(Form {
-                    form: form.into(),
-                    source: Some("conjugation".into()),
-                    ..Form::default()
-                });
-            }
-        }
-        let mut spliced_verbs_entry = mk_entry("atmak", spliced_verbs);
-        TurkishHooks.repair("verb", &mut spliced_verbs_entry);
-        assert!(spliced_verbs_entry.forms.is_empty());
-
-        // Valid 4×235 marked table with stem-final `t -> d` softening
-        // (`gitmek` -> `gidebilmek`, `gidememek`) passes all checks.
-        let mut marked_valid = Vec::new();
-        for (role, inf) in [
-            ("no-table-tags", "gitmek"),
-            ("negative", "gitmemek"),
-            ("no-table-tags", "gidebilmek"),
-            ("no-table-tags", "gidememek"),
+        // Role- and length-preserving same-prefix splices (`atmak`+`almak` and
+        // `atmak`+`akmak`) are rejected by full-stem validation.
+        for (pos_inf, neg_inf, fill) in [
+            ("alabilmek", "alamamak", "alabilirim"),
+            ("akabilmek", "akamamak", "akabilirim"),
         ] {
-            marked_valid.push(role_tag(role));
-            marked_valid.push(marker());
-            for i in 0..235 {
-                let form = if i == 209 { inf } else { "gidebilirim" };
-                marked_valid.push(Form {
-                    form: form.into(),
-                    source: Some("conjugation".into()),
-                    ..Form::default()
-                });
-            }
+            let mut spliced_entry = mk_entry(
+                "atmak",
+                mk_marked(&[
+                    ("no-table-tags", 235, "atmak", "atabilirim"),
+                    ("negative", 235, "atmamak", "atabilirim"),
+                    ("no-table-tags", 235, pos_inf, fill),
+                    ("no-table-tags", 235, neg_inf, fill),
+                ]),
+            );
+            TurkishHooks.repair("verb", &mut spliced_entry);
+            assert!(spliced_entry.forms.is_empty(), "should reject {pos_inf}");
         }
-        let mut marked_entry = mk_entry("gitmek", marked_valid);
-        TurkishHooks.repair("verb", &mut marked_entry);
-        assert!(!marked_entry.forms.is_empty());
+
+        // Populated foreign abilitative blocks with `"-"` at place 209 are
+        // rejected (missing anchor is not a wildcard for a populated block).
+        let mut dash_splice = mk_entry(
+            "atmak",
+            mk_marked(&[
+                ("no-table-tags", 235, "atmak", "atabilirim"),
+                ("negative", 235, "atmamak", "atmam"),
+                ("no-table-tags", 235, "-", "alabilirim"),
+                ("no-table-tags", 235, "-", "alamam"),
+            ]),
+        );
+        TurkishHooks.repair("verb", &mut dash_splice);
+        assert!(dash_splice.forms.is_empty());
+
+        // Valid 4×235 marked tables exercising all three documented stem
+        // alternations (`t -> d` softening, `de -> diy` raising, and vowel-final
+        // `y` buffer) pass all checks.
+        for (word, neg, pos_ab, neg_ab, fill) in [
+            (
+                "gitmek",
+                "gitmemek",
+                "gidebilmek",
+                "gidememek",
+                "gidebilirim",
+            ),
+            ("demek", "dememek", "diyebilmek", "diyememek", "diyebilirim"),
+            (
+                "okumak",
+                "okumamak",
+                "okuyabilmek",
+                "okuyamamak",
+                "okuyabilirim",
+            ),
+        ] {
+            let mut valid = mk_entry(
+                word,
+                mk_marked(&[
+                    ("no-table-tags", 235, word, fill),
+                    ("negative", 235, neg, fill),
+                    ("no-table-tags", 235, pos_ab, fill),
+                    ("no-table-tags", 235, neg_ab, fill),
+                ]),
+            );
+            TurkishHooks.repair("verb", &mut valid);
+            assert!(
+                valid.forms.iter().any(|f| f.form == fill),
+                "expected {word} alternation table to pass"
+            );
+        }
     }
 }
