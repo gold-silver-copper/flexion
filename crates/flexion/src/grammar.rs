@@ -865,7 +865,19 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         projection: Option<&std::cell::Cell<bool>>,
         top1: bool,
     ) -> Vec<Vec<Candidate<'_>>> {
-        self.unsharpened_cased(lemma, cells, known, projection, top1, self.capitalized)
+        let mut lists =
+            self.unsharpened_cased(lemma, cells, known, projection, top1, self.capitalized);
+        // A word typed with capitals inside it keeps them (`iPhones`).
+        if self.orthography.folds_case() && lemma.chars().skip(1).any(char::is_uppercase) {
+            let o = &self.orthography;
+            for c in lists.iter_mut().flatten() {
+                c.form = o.capitals_of(lemma, &c.form);
+                for a in &mut c.also {
+                    *a = o.capitals_of(lemma, a);
+                }
+            }
+        }
+        lists
     }
 
     fn unsharpened_cased(
@@ -3812,6 +3824,48 @@ mod tests {
         assert_eq!(g.best("ablachen", 1, &Known::default()), "lache ab");
         // `sehen` does: part by part.
         assert_eq!(forms("sehen-lachen"), [("sehe-lache".to_string(), 1.0)]);
+    }
+
+    #[test]
+    fn a_word_s_capitals_are_copied_letter_by_letter() {
+        let paradigm = |lemma, table| Paradigm {
+            name: Cow::Borrowed("reg"),
+            words: 10,
+            lemma: Cow::Borrowed(lemma),
+            parent: None,
+            inherent: Cow::Borrowed(&[]),
+            table: Cow::Borrowed(table),
+            stems: Cow::Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let grammar = |p, capitalized| -> Grammar<'_, u8, u8, u8> {
+            Grammar {
+                orthography: Orthography {
+                    case: Some(&[]),
+                    ..Orthography::default()
+                },
+                capitalized,
+                paradigms: Cow::Owned(vec![p]),
+                paradigm: crate::choice! {
+                    rules { "" => [0 10] regular, }
+                    listed {}
+                },
+                ..Grammar::bare(2)
+            }
+        };
+        let english = grammar(paradigm("~", "~\t~s\t"), false);
+        let plural = |w| english.best(w, 1, &Known::default());
+        assert_eq!(plural("iPhone"), "iPhones");
+        assert_eq!(plural("McDonald"), "McDonalds");
+        assert_eq!(plural("NASA"), "NASAS");
+        assert_eq!(plural("dog"), "dogs");
+        // German nouns, capitalized by the grammar: as before.
+        let german = grammar(paradigm("~a~", "~a~\t~ä~er\t"), true);
+        let plural = |w| german.best(w, 1, &Known::default());
+        assert_eq!(plural("Haus"), "Häuser");
+        assert_eq!(plural("haus"), "Häuser");
+        assert_eq!(plural("FreiHaus"), "FreiHäuser");
     }
 
     #[test]
