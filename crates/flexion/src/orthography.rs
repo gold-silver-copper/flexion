@@ -148,17 +148,54 @@ impl Orthography<'_> {
         }
     }
 
-    /// The key a word is looked up by: its letters, folded.
+    /// The key a word is looked up by: its letters, folded. When a combining
+    /// mark follows a folded letter (such as Greek phrase `πῑ\u{301}ειρᾰ` or
+    /// `ῑ\u{301}\u{314}δρῡσᾰ`), marks folded away by [`Self::folded`] are
+    /// dropped and the folded letters are NFC-composed and re-folded so
+    /// canonically equivalent spellings share one key without losing marks in
+    /// [`Written::letters`].
     pub fn key(&self, letters: &str) -> String {
-        letters.chars().map(|c| self.fold(c)).collect()
+        if self.folded.is_empty() {
+            return letters.to_string();
+        }
+        if !letters
+            .chars()
+            .any(unicode_normalization::char::is_combining_mark)
+        {
+            return letters.chars().map(|c| self.fold(c)).collect();
+        }
+        let mut folded = String::with_capacity(letters.len());
+        let mut last_base: Option<char> = None;
+        for c in letters.chars() {
+            if unicode_normalization::char::is_combining_mark(c) {
+                let drops = last_base.is_some_and(|b| {
+                    let mut one = [b, c].into_iter().nfc();
+                    matches!((one.next(), one.next()), (Some(x), None) if self.fold(x) == b)
+                });
+                if !drops {
+                    folded.push(c);
+                }
+            } else {
+                let b = self.fold(c);
+                last_base = Some(b);
+                folded.push(b);
+            }
+        }
+        nfc(&folded).chars().map(|c| self.fold(c)).collect()
     }
 
-    /// Whether `self.key(letters) == key`, without allocating.
+    /// Whether `self.key(letters) == key`, without allocating on the common
+    /// path with no combining marks.
     pub(crate) fn key_eq(&self, letters: &str, key: &str) -> bool {
         if self.folded.is_empty() {
             letters == key
-        } else {
+        } else if !letters
+            .chars()
+            .any(unicode_normalization::char::is_combining_mark)
+        {
             letters.chars().map(|c| self.fold(c)).eq(key.chars())
+        } else {
+            self.key(letters) == key
         }
     }
 
@@ -205,7 +242,7 @@ impl Orthography<'_> {
     /// letter is one character. Not a mark reading drops (Latin `ō̆`, its
     /// length unsure, is `ō`, not `ŏ`), and not a stress mark or stress alias
     /// (Greek `ᾱ\u{300}` keeps its macron rather than folding to `ὰ`).
-    fn compose(&self, word: &str, strip_dropped: bool, allow_stressed: bool) -> String {
+    fn compose(&self, word: &str, strip_dropped: bool) -> String {
         let base = if strip_dropped {
             self.strip_precomposed_dropped(word)
         } else {
@@ -213,7 +250,7 @@ impl Orthography<'_> {
         };
         let joinable = |m: char| {
             unicode_normalization::char::is_combining_mark(m)
-                && (allow_stressed || !self.stress_marks.contains(m))
+                && !self.stress_marks.contains(m)
                 && !self.dropped.contains(m)
         };
         // Nothing to join: no letter folds (so none is ever replaced), or the
@@ -230,7 +267,7 @@ impl Orthography<'_> {
                 let plain = self.fold(c);
                 let mut one = [plain, m].into_iter().nfc();
                 match (plain != c, one.next(), one.next()) {
-                    (true, Some(x), None) if allow_stressed || !is_stressed(x) => Some(x),
+                    (true, Some(x), None) if !is_stressed(x) => Some(x),
                     _ => None,
                 }
             });
@@ -290,14 +327,9 @@ impl Orthography<'_> {
         // `Ἄδωνις`, and OCS `Ꙋ`) enter lookup composition and pre-fold laws
         // on the same lowercase footing as lowercase input.
         let lower = self.lower_text(&original);
-        let is_phrase = lower.contains(' ');
         let folded = match pre_fold {
-            Some(program) => {
-                let pre = self.compose(&lower, false, is_phrase);
-                let after = program.apply(&pre);
-                self.compose(&after, true, after.contains(' '))
-            }
-            None => self.compose(&lower, true, is_phrase),
+            Some(program) => self.compose(&program.apply(&self.compose(&lower, false)), true),
+            None => self.compose(&lower, true),
         };
         let word: &str = &folded;
         if word.contains(' ') {
@@ -307,7 +339,7 @@ impl Orthography<'_> {
                 .map(|c| self.lower_char(c))
                 .collect();
             return Written {
-                letters: self.compose(&raw, false, true),
+                letters: self.compose(&raw, false),
                 stress: None,
                 casing,
             };
@@ -369,8 +401,8 @@ impl Orthography<'_> {
             let at_and_after = letters.get(prefix..)?;
             let (count, still_vowel) = if needs_recompose {
                 (
-                    self.vowel_count(&self.compose(before, false, false)),
-                    self.compose(at_and_after, false, false)
+                    self.vowel_count(&self.compose(before, false)),
+                    self.compose(at_and_after, false)
                         .chars()
                         .next()
                         .is_some_and(|c| self.is_vowel(c)),
@@ -389,7 +421,7 @@ impl Orthography<'_> {
                 .flatten()
         });
         if needs_recompose {
-            letters = self.compose(&letters, false, false);
+            letters = self.compose(&letters, false);
         }
         // A letter like `ё` stresses a word that marks none.
         let implicit = || {
@@ -563,11 +595,11 @@ impl Recension<'_> {
                 }
                 out.push(base);
             }
-            self.orthography.compose(&out, false, false)
+            self.orthography.compose(&out, false)
         };
         let canonical = |s: &str| {
             self.orthography
-                .compose(&self.orthography.lowercase_str(s), false, false)
+                .compose(&self.orthography.lowercase_str(s), false)
         };
         let key = canonical(surface);
         let akey = strip(&self.orthography.strip_precomposed_dropped(&key));
@@ -1003,9 +1035,9 @@ mod tests {
             ],
             folded: &[
                 ('ἀ', 'α'),
-                ('ἄ', 'α'),
+                ('ἄ', 'ά'),
                 ('ἱ', 'ι'),
-                ('ἵ', 'ι'),
+                ('ἵ', 'ί'),
                 ('ᾰ', 'α'),
                 ('ᾱ', 'α'),
                 ('ῐ', 'ι'),
@@ -1037,9 +1069,18 @@ mod tests {
             greek.key(&phrase_joined.letters),
             greek.key(&phrase_nfc.letters)
         );
-        // Phrase lookup joins length-marked vowels with grave, acute, and
-        // circumflex accents so their lookup keys and pre_fold inputs match
-        // length-free spellings.
+        // Phrase lookup preserves length marks in `letters` while equating
+        // lookup keys across grave, acute, circumflex, and stress-before-breathing.
+        let phrase_acute = greek.read("ἡ πῑ\u{301}ειρᾰ");
+        assert_eq!(phrase_acute.letters, "ἡ πῑ\u{301}ειρᾰ");
+        assert_eq!(
+            greek.key(&phrase_acute.letters),
+            greek.key(&greek.read("ἡ πίειρα").letters)
+        );
+        assert!(greek.key_eq(
+            &phrase_acute.letters,
+            &greek.key(&greek.read("ἡ πίειρα").letters)
+        ));
         assert_eq!(
             greek.key(&greek.read("θεᾱ\u{300} καλή").letters),
             greek.key(&greek.read("θεὰ καλή").letters)
@@ -1049,24 +1090,12 @@ mod tests {
             greek.key(&greek.read("διὰ παντός").letters)
         );
         assert_eq!(
-            greek.key(&greek.read("ἡ πῑ\u{301}ειρᾰ").letters),
-            greek.key(&greek.read("ἡ πίειρα").letters)
-        );
-        assert_eq!(
             greek.key(&greek.read("θεᾱ\u{342} καλή").letters),
             greek.key(&greek.read("θεᾶ καλή").letters)
         );
-        let phrase_law = crate::laws! {
-            classes {}
-            rules {
-                thea: "θεὰ" => "θεά";
-            }
-        };
         assert_eq!(
-            greek
-                .read_with("θεᾱ\u{300} καλή", Some(&phrase_law))
-                .letters,
-            greek.read_with("θεὰ καλή", Some(&phrase_law)).letters
+            greek.key(&greek.read("ἐγὼ ῑ\u{301}\u{314}δρῡσᾰ").letters),
+            greek.key(&greek.read("ἐγὼ ἵδρυσα").letters)
         );
         let recension = Recension {
             name: "test",
