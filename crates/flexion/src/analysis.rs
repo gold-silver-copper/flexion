@@ -532,7 +532,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// first ([`STEPS`] such forms at most).
     fn propose(&self, index: &Index<'_>, letters: &str, words: &mut Words) {
         let record = |words: &mut Words, word: &str, p: Option<u16>, cell: u16| {
-            let entry = if self.orthography.folded.is_empty() {
+            let entry = if self.orthography.folded.is_empty() && self.orthography.dropped.is_empty()
+            {
                 if let Some(entry) = words.get_mut(word) {
                     entry
                 } else {
@@ -1260,8 +1261,62 @@ mod tests {
                 "forward build_as failed for {query}"
             );
         }
-        // Relation reverse-binding (`~uēsce → ~ŭī`) matches stripped inputs.
+        // Relation reverse-binding (`~uēsce → ~ŭī`) and forward application
+        // (`~ŭ → ~ī`) both match dropped-mark-stripped inputs.
         let rel_sources = g.relations[0].sources_with(&g.orthography, "consuī", 2.0, None);
         assert_eq!(rel_sources, vec!["consuēsce"]);
+        let fwd_rel = Relation {
+            cell: 1,
+            from: Borrowed(&[0]),
+            changes: Borrowed(&[(Borrowed("~ŭ"), Borrowed("~ī"))]),
+            change: Some(choice! { rules { "" => [0 10] } listed {} }),
+            listed: true,
+            analogy: None,
+        };
+        assert_eq!(
+            fwd_rel
+                .told_with(&g.orthography, "rosu", 2.0, None)
+                .map(|(f, _)| f)
+                .as_deref(),
+            Some("rosī")
+        );
+        // Supplied principal part fixes a breve-marked stem (`stem_of`).
+        assert_eq!(
+            crate::stems::stem_of(&g.orthography, "ĭā~ae", "iādertae", "iādera", None).as_deref(),
+            Some("dert")
+        );
+        // Empty `folded` with non-empty `dropped` (Russian `ѐ` -> `е`) still
+        // keys `propose` through `Orthography::key` so listed overrides apply.
+        let ru_grave: Grammar<'static, u8> = Grammar {
+            orthography: Orthography {
+                case: Some(&[]),
+                vowels: "аеёиоуыэюя",
+                stress_marks: "\u{301}",
+                dropped: "\u{301}\u{300}",
+                ..Orthography::default()
+            },
+            paradigms: Owned(vec![Paradigm {
+                name: Borrowed("ru0"),
+                words: 1,
+                lemma: Borrowed("сѐве~"),
+                parent: None,
+                inherent: Borrowed(&[]),
+                table: Borrowed("сѐве~\tсѐве~е"),
+                stems: Borrowed(""),
+                reads: None,
+                affix: None,
+            }]),
+            irregular: Irregular::new(&[("север".into(), 1, "северу".into())], &[]),
+            ..Grammar::bare(2)
+        };
+        let ru_idx = ru_grave.index();
+        let ru_got = ru_grave.analyze(&ru_idx, "севере", 4);
+        assert!(
+            !ru_got
+                .readings
+                .iter()
+                .any(|r| ru_grave.orthography.key(&r.lemma) == "север" && r.cells.contains(&1)),
+            "override should suppress regular cell 1 for север: {ru_got:?}"
+        );
     }
 }

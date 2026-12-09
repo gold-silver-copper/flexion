@@ -97,21 +97,31 @@ pub fn compose(stem: &str, pattern: &str) -> String {
 /// first letter `lemma`'s (a template before the stem may change the
 /// stem's first letter: the augment's `ἀ` → `ἠ`).
 pub fn stem_of(
+    orthography: &crate::Orthography<'_>,
     pattern: &str,
     form: &str,
     lemma: &str,
     laws: Option<&sound_law::Program<'_>>,
 ) -> Option<String> {
+    let o = (!orthography.dropped.is_empty()).then_some(orthography);
+    let norm = |c: char| o.and_then(|o| o.strip_dropped_char(c)).unwrap_or(c);
     let builds = |stem: &str| {
         crate::paradigm::filled(pattern, laws, &[stem])
             .first()
-            .is_some_and(|(f, _)| f == form)
+            .is_some_and(|(f, _)| {
+                f == form || o.is_some_and(|o| o.strip_precomposed_dropped(f) == form)
+            })
     };
     for v in pattern::variants(pattern) {
         // The pattern as written, and without what comes before its stem.
         let bare = v.find('~').and_then(|at| v.get(at..)).unwrap_or(v);
         for p in [v, bare] {
-            let Some(&[left]) = pattern::bind(p, form).as_deref() else {
+            let bound = if o.is_some() {
+                pattern::bind_by(p, form, |a, b| norm(a) == norm(b))
+            } else {
+                pattern::bind(p, form)
+            };
+            let Some(&[left]) = bound.as_deref() else {
                 continue;
             };
             let initial = lemma.chars().next();
@@ -245,11 +255,12 @@ mod tests {
                 .map(|f| f.0.as_str()),
             Some("ἠγγειλα")
         );
+        let plain = crate::Orthography::default();
         assert_eq!(
-            stem_of("ἐ~α", "ἠγγειλα", "ἀγγελλω", Some(&augment)).as_deref(),
+            stem_of(&plain, "ἐ~α", "ἠγγειλα", "ἀγγελλω", Some(&augment)).as_deref(),
             Some("ἀγγειλ")
         );
-        assert_eq!(stem_of("ἐ~α", "ἠγγειλα", "ἀγγελλω", None), None);
+        assert_eq!(stem_of(&plain, "ἐ~α", "ἠγγειλα", "ἀγγελλω", None), None);
     }
 
     #[test]

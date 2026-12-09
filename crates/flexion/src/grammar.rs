@@ -1461,7 +1461,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         steps: usize,
     ) -> Option<(String, usize)> {
         let (relation, source) = self.listed_source(listed, cell, steps)?;
-        relation.told(&source, self.smoothing, self.laws.as_ref())
+        relation.told_with(
+            &self.orthography,
+            &source,
+            self.smoothing,
+            self.laws.as_ref(),
+        )
     }
 
     /// The relation (its changes' owner: see [`Grammar::changing`]) that
@@ -1635,7 +1640,13 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 // doesn't build that source form itself (Finnish `madon`
                 // from `madot`, which `mato` builds: its stem alternates).
                 let stem = match entry(position) {
-                    Some(p) => crate::stems::stem_of(p, form, lemma, self.laws.as_ref())?,
+                    Some(p) => crate::stems::stem_of(
+                        &self.orthography,
+                        p,
+                        form,
+                        lemma,
+                        self.laws.as_ref(),
+                    )?,
                     None => {
                         let relation = self.changing(self.relation(*cell)?);
                         let source = self.relation(*cell)?.source()?;
@@ -1657,7 +1668,13 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                             return None;
                         }
                         backs.iter().find_map(|back| {
-                            crate::stems::stem_of(p, back, lemma, self.laws.as_ref())
+                            crate::stems::stem_of(
+                                &self.orthography,
+                                p,
+                                back,
+                                lemma,
+                                self.laws.as_ref(),
+                            )
                         })?
                     }
                 };
@@ -1804,9 +1821,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     let Some((usual, ending)) = forms.first() else {
                         continue;
                     };
-                    for (changed, at, r) in
-                        relation.apply(usual, self.smoothing, self.laws.as_ref())
-                    {
+                    for (changed, at, r) in relation.apply_with(
+                        &self.orthography,
+                        usual,
+                        self.smoothing,
+                        self.laws.as_ref(),
+                    ) {
                         out.push((vec![(changed, (*ending).min(at))], p * q * r));
                     }
                 }

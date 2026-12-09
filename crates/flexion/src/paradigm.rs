@@ -165,7 +165,23 @@ impl Relation<'_> {
         smoothing: f32,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Option<(String, usize)> {
-        self.apply(form, smoothing, laws)
+        self.apply_inner(None, form, smoothing, laws)
+            .into_iter()
+            .next()
+            .map(|(f, at, _)| (f, at))
+    }
+
+    /// Like [`Self::told`], ignoring precomposed non-stress dropped marks on
+    /// `orthography`.
+    pub(crate) fn told_with(
+        &self,
+        orthography: &Orthography<'_>,
+        form: &str,
+        smoothing: f32,
+        laws: Option<&sound_law::Program<'_>>,
+    ) -> Option<(String, usize)> {
+        let o = (!orthography.dropped.is_empty()).then_some(orthography);
+        self.apply_inner(o, form, smoothing, laws)
             .into_iter()
             .next()
             .map(|(f, at, _)| (f, at))
@@ -181,14 +197,33 @@ impl Relation<'_> {
         form: &'w str,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Option<Stems<'w>> {
-        let class =
-            |a: char, b: char| a == b || (laws.is_some() && b.is_uppercase() && !a.is_uppercase());
+        Self::bind_old_inner(None, old, form, laws)
+    }
+
+    fn bind_old_inner<'w>(
+        orthography: Option<&Orthography<'_>>,
+        old: &str,
+        form: &'w str,
+        laws: Option<&sound_law::Program<'_>>,
+    ) -> Option<Stems<'w>> {
+        let norm = |c: char| {
+            orthography
+                .and_then(|o| o.strip_dropped_char(c))
+                .unwrap_or(c)
+        };
+        let class = |a: char, b: char| {
+            norm(a) == norm(b) || (laws.is_some() && b.is_uppercase() && !a.is_uppercase())
+        };
         let stems = pattern::bind_by(old, form, class)?;
         if let Some(laws) = laws
             && old.chars().any(char::is_uppercase)
-            && pattern::unmarked(&laws.apply(&pattern::fill_marked(old, &stems))).0 != form
         {
-            return None;
+            let rendered = pattern::unmarked(&laws.apply(&pattern::fill_marked(old, &stems))).0;
+            if rendered != form
+                && !orthography.is_some_and(|o| o.strip_precomposed_dropped(&rendered) == form)
+            {
+                return None;
+            }
         }
         Some(stems)
     }
@@ -203,10 +238,11 @@ impl Relation<'_> {
         form: &str,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Vec<bool> {
-        Self::fit_changes(olds, form, laws).1
+        Self::fit_changes(None, olds, form, laws).1
     }
 
     fn fit_changes<'s, 'w>(
+        orthography: Option<&Orthography<'_>>,
         olds: impl IntoIterator<Item = &'s str>,
         form: &'w str,
         laws: Option<&sound_law::Program<'_>>,
@@ -216,7 +252,7 @@ impl Relation<'_> {
         let mut meta: Vec<Option<Meta<'s>>> = Vec::new();
         let mut longest: Option<usize> = None;
         for old in olds.into_iter().take(usize::from(u16::MAX) + 1) {
-            let Some(stems) = Self::bind_old(old, form, laws) else {
+            let Some(stems) = Self::bind_old_inner(orthography, old, form, laws) else {
                 stems_by.push(None);
                 meta.push(None);
                 continue;
@@ -268,8 +304,35 @@ impl Relation<'_> {
         smoothing: f32,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Vec<(String, usize, f32)> {
-        let (stems_by, eligible) =
-            Self::fit_changes(self.changes.iter().map(|(old, _)| old.as_ref()), form, laws);
+        self.apply_inner(None, form, smoothing, laws)
+    }
+
+    /// Like [`Self::apply`], ignoring precomposed non-stress dropped marks on
+    /// `orthography`.
+    pub(crate) fn apply_with(
+        &self,
+        orthography: &Orthography<'_>,
+        form: &str,
+        smoothing: f32,
+        laws: Option<&sound_law::Program<'_>>,
+    ) -> Vec<(String, usize, f32)> {
+        let o = (!orthography.dropped.is_empty()).then_some(orthography);
+        self.apply_inner(o, form, smoothing, laws)
+    }
+
+    fn apply_inner(
+        &self,
+        orthography: Option<&Orthography<'_>>,
+        form: &str,
+        smoothing: f32,
+        laws: Option<&sound_law::Program<'_>>,
+    ) -> Vec<(String, usize, f32)> {
+        let (stems_by, eligible) = Self::fit_changes(
+            orthography,
+            self.changes.iter().map(|(old, _)| old.as_ref()),
+            form,
+            laws,
+        );
         // Attested whole-word exceptions only require structural binding so a
         // leftward 2-piece shift is not vetoed by a closer rightward pattern.
         let listed: Vec<u16> = self.change.iter().flat_map(|c| c.listed(form)).collect();
@@ -359,7 +422,11 @@ impl Relation<'_> {
                 None => pattern::fill(old, &pieces),
                 Some(laws) => pattern::unmarked(&laws.apply(&pattern::fill_marked(old, &pieces))).0,
             };
-            let again = self.told(&source, smoothing, laws);
+            let again = self
+                .apply_inner(orthography, &source, smoothing, laws)
+                .into_iter()
+                .next()
+                .map(|(f, at, _)| (f, at));
             let matches = again.is_some_and(|(again, _)| {
                 again == form
                     || orthography.is_some_and(|o| o.strip_precomposed_dropped(&again) == form)

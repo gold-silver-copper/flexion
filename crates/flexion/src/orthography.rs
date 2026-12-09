@@ -632,22 +632,26 @@ impl Recension<'_> {
             .compose(&lower_surface, false, !lower_surface.contains(' '));
         let akey = strip(&self.orthography.strip_precomposed_dropped(&key));
         let mut out: Vec<String> = Vec::new();
-        let collect_abbrevs = |want: &str, out: &mut Vec<String>| {
+        let collect_abbrevs = |want: &str, aliased: bool, out: &mut Vec<String>| {
             for &(_, expansion) in self.abbreviations.iter().filter(|e| {
-                strip(&self.orthography.strip_precomposed_dropped(&canonical(e.0))) == want
+                let c = if aliased {
+                    self.orthography
+                        .compose(&self.orthography.lowercase_str(e.0), false, false)
+                } else {
+                    canonical(e.0)
+                };
+                strip(&self.orthography.strip_precomposed_dropped(&c)) == want
             }) {
                 if !out.iter().any(|o| o == expansion) {
                     out.push(expansion.to_string());
                 }
             }
         };
-        collect_abbrevs(&akey, &mut out);
+        collect_abbrevs(&akey, false, &mut out);
         if out.is_empty() && !lower_surface.contains(' ') {
             let aliased_key = self.orthography.compose(&lower_surface, false, false);
             let aliased_akey = strip(&self.orthography.strip_precomposed_dropped(&aliased_key));
-            if aliased_akey != akey {
-                collect_abbrevs(&aliased_akey, &mut out);
-            }
+            collect_abbrevs(&aliased_akey, true, &mut out);
         }
         if out.is_empty() {
             out.push(
@@ -1187,6 +1191,7 @@ mod tests {
                 ("ᾱ", "alpha"),
                 ("ἱ", "rough_i"),
                 ("θεὰ", "goddess_sg"),
+                ("θεᾱ\u{300}ς", "goddess_stored"),
                 ("θεὰ καλή", "goddess"),
             ],
             from_surface: sound_law::Program::from_rules(&[]),
@@ -1199,6 +1204,8 @@ mod tests {
         assert_eq!(recension.normalize("ῑ\u{301}\u{314}"), vec!["rough_i"]);
         assert_eq!(recension.normalize("θεᾱ\u{300}"), vec!["goddess_sg"]);
         assert_eq!(recension.normalize("θεὰ"), vec!["goddess_sg"]);
+        assert_eq!(recension.normalize("θεὰς"), vec!["goddess_stored"]);
+        assert_eq!(recension.normalize("θεᾱ\u{300}ς"), vec!["goddess_stored"]);
         assert_eq!(recension.normalize("θεᾱ\u{300} καλή"), vec!["goddess"]);
         assert_eq!(recension.normalize("θεὰ καλή"), vec!["goddess"]);
     }
