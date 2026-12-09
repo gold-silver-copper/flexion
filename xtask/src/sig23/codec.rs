@@ -41,6 +41,7 @@ const VOWEL_TOK: [char; 8] = [
 const DEVA_INHERENT_A: char = '\u{10608}';
 const DEVA_NUKTA: char = '\u{093C}';
 const DEVA_VIRAMA: char = '\u{094D}';
+const ZWJ: char = '\u{200D}';
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Codec {
@@ -81,10 +82,15 @@ fn is_deva_post_sign(c: char) -> bool {
 }
 
 fn is_deva_post_sign_host(c: char) -> bool {
-    c.is_alphabetic()
+    c.is_alphanumeric()
         || is_deva_matra(c)
         || is_deva_post_sign(c)
         || matches!(c, DEVA_NUKTA | DEVA_VIRAMA)
+}
+
+fn next_is_zwj_virama(chars: &std::iter::Peekable<std::str::Chars<'_>>) -> bool {
+    let mut look = chars.clone();
+    look.next() == Some(ZWJ) && look.next() == Some(DEVA_VIRAMA)
 }
 
 fn has_precomposed_nukta(c: char) -> bool {
@@ -140,6 +146,13 @@ fn encode_deva_raw(s: &str) -> Option<String> {
             }
             if chars.peek() == Some(&DEVA_VIRAMA) {
                 chars.next();
+            } else if next_is_zwj_virama(&chars) {
+                if let Some(z) = chars.next() {
+                    out.push(z);
+                }
+                if let Some(v) = chars.next() {
+                    out.push(v);
+                }
             } else if chars.peek() == Some(&DEVA_PRISHTHAMATRA)
                 && let Some(pm) = chars.next()
             {
@@ -186,6 +199,13 @@ fn decode_deva_raw(s: &str) -> Option<String> {
             }
             if chars.peek() == Some(&DEVA_INHERENT_A) {
                 chars.next();
+            } else if next_is_zwj_virama(&chars) {
+                if let Some(z) = chars.next() {
+                    out.push(z);
+                }
+                if let Some(v) = chars.next() {
+                    out.push(v);
+                }
             } else if chars.peek() == Some(&DEVA_PRISHTHAMATRA)
                 && let Some(pm) = chars.next()
             {
@@ -242,11 +262,16 @@ impl Codec {
     pub(super) fn detect(train: &[impl std::borrow::Borrow<Row>]) -> Self {
         let mut has_ethiopic = false;
         let mut has_deva = false;
+        let mut ethiopic_collision = false;
+        let mut deva_collision = false;
         for r in train {
             let r = r.borrow();
             for c in r.lemma.chars().chain(r.form.chars()) {
-                if vowel_order(c).is_some() || c == DEVA_INHERENT_A {
-                    return Self::Identity;
+                if vowel_order(c).is_some() {
+                    ethiopic_collision = true;
+                }
+                if c == DEVA_INHERENT_A {
+                    deva_collision = true;
                 }
                 if split_ethiopic(c).is_some() {
                     has_ethiopic = true;
@@ -256,9 +281,10 @@ impl Codec {
                 }
             }
         }
-        if has_ethiopic && !has_deva {
+        if has_ethiopic && !ethiopic_collision {
             Self::Ethiopic
         } else if has_deva
+            && !deva_collision
             && !has_ethiopic
             && train.iter().all(|r| {
                 let r = r.borrow();
@@ -322,6 +348,10 @@ impl Codec {
         }
     }
 
+    /// Decode an encoded string back to NFC surface text.
+    ///
+    /// For `Codec::Devanagari`, `raw` must already be in canonical NFC form
+    /// (callers should normalize predictions with `nfc` before calling).
     pub(super) fn decode(self, raw: &str) -> Option<String> {
         let s = nfc(raw);
         match self {
@@ -492,6 +522,10 @@ mod tests {
             "प्रथीयोभिस्",
             "क्\u{200D}य",
             "क्\u{200C}य",
+            "र\u{094D}\u{200D}य",
+            "र\u{200D}\u{094D}य",
+            "र\u{200D}य",
+            "३\u{0952}\u{0951}",
             "क़",
             "क़्",
             "क़ा",
@@ -538,6 +572,13 @@ mod tests {
         assert_ne!(e_ka, e_ka_a);
         assert_eq!(e_ka, format!("क{DEVA_INHERENT_A}"));
         assert_eq!(e_k, "क");
+        // Distinct encodings for VIRAMA+ZWJ, ZWJ+VIRAMA, and live+ZWJ on RA.
+        let e_vz = Codec::Devanagari.encode("र\u{094D}\u{200D}य").unwrap();
+        let e_zv = Codec::Devanagari.encode("र\u{200D}\u{094D}य").unwrap();
+        let e_lz = Codec::Devanagari.encode("र\u{200D}य").unwrap();
+        assert_ne!(e_vz, e_zv);
+        assert_ne!(e_zv, e_lz);
+        assert_ne!(e_vz, e_lz);
 
         // Illegal surface/encoded forms (virama+matra, double matra, illegal
         // prishthamatra follower, stray matra, stray virama, stray/misplaced/
@@ -602,5 +643,10 @@ mod tests {
             Codec::Identity
         );
         assert_eq!(Codec::detect(&[mk_row("राम", "क्ा")]), Codec::Identity);
+        // Ethiopic precedence holds on mixed-script rows without token collisions.
+        let mixed = mk_row("ሀक", "ሁक");
+        assert_eq!(Codec::detect(&[&mixed]), Codec::Ethiopic);
+        let enc = Codec::Ethiopic.encode(&mixed.lemma).expect("encode mixed");
+        assert_eq!(Codec::Ethiopic.decode(&enc).as_deref(), Some("ሀक"));
     }
 }
