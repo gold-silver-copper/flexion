@@ -22,8 +22,9 @@
 //! 0.5 percentage points and 3 rows pooled gain, and at least 2 winning lexemes
 //! with 2:1 lexeme precision (`winning_lemmas >= 2 * losing_lemmas`).
 use super::{
-    Bundle, FlatModel, FlatOrigin, FoldFlatCache, Mode, Overlay, PartModel, Row, codec::Codec,
-    densify, edges::Edge, heads, lemma_key, nfc, partition_fold, predict_flat_rows, right, script,
+    Bundle, CvEvidence, FlatModel, FlatOrigin, FoldFlatCache, Mode, Overlay, PartModel, Row,
+    codec::Codec, edges::Edge, effective_fold_flat, lemma_key, nfc, partition_fold,
+    predict_flat_rows, right, script,
 };
 use flexion_learn::factor::Edit;
 use std::cmp::Reverse;
@@ -230,77 +231,13 @@ impl ResidualAnalogy {
     }
 }
 
-#[derive(Default, Debug)]
-struct Evidence {
-    /// Per fold: `(base_right, after_right, held_rows)`.
-    folds: Vec<(usize, usize, usize)>,
-    winning_lemmas: usize,
-    losing_lemmas: usize,
-}
-
-impl Evidence {
-    fn gain(&self) -> i64 {
-        self.folds
-            .iter()
-            .map(|&(b, a, _)| {
-                i64::try_from(a)
-                    .unwrap_or(i64::MAX)
-                    .saturating_sub(i64::try_from(b).unwrap_or(i64::MAX))
-            })
-            .fold(0i64, i64::saturating_add)
-    }
-
-    fn rows(&self) -> i64 {
-        self.folds
-            .iter()
-            .map(|&(_, _, n)| i64::try_from(n).unwrap_or(i64::MAX))
-            .fold(0i64, i64::saturating_add)
-    }
-
-    fn passes(&self) -> bool {
-        let gain = self.gain();
-        self.folds.len() == 5
-            && self.folds.iter().all(|&(b, a, _)| a >= b)
-            && gain >= 3
-            && gain.saturating_mul(200) >= self.rows()
-            && self.winning_lemmas >= 2
-            && self.winning_lemmas >= self.losing_lemmas.saturating_mul(2)
-    }
-}
-
-/// Tally per-lexeme exact-match deltas on `held`, grouping rows by
-/// orthography lookup key so spelling variants of one lexeme count once.
-fn tally_fold(
-    orth: flexion::Orthography<'_>,
-    analogy: &ResidualAnalogy,
-    base_ans: &[Option<String>],
-    base_ok: &[bool],
-    held: &[&Row],
-) -> (usize, usize, usize) {
-    let mut by_lem: BTreeMap<String, i64> = BTreeMap::new();
-    let mut after_count = 0usize;
-    for ((b_ans, &b_ok), r) in base_ans.iter().zip(base_ok).zip(held) {
-        let pred = analogy.predict(&r.bundle, &r.lemma);
-        let final_ans = pred.as_deref().or(b_ans.as_deref());
-        let a_ok = right(final_ans, &r.form);
-        after_count += usize::from(a_ok);
-        let d = i64::from(a_ok) - i64::from(b_ok);
-        if d != 0 {
-            *by_lem.entry(lemma_key(orth, &r.lemma)).or_default() += d;
-        }
-    }
-    let wins = by_lem.values().filter(|&&d| d > 0).count();
-    let losses = by_lem.values().filter(|&&d| d < 0).count();
-    (after_count, wins, losses)
-}
-
 fn score_fold(
     orth: flexion::Orthography<'_>,
     flat: &FlatModel<'_>,
     fit: &[&Row],
     held: &[&Row],
     active: &mut BTreeSet<Policy>,
-    ev: &mut BTreeMap<Policy, Evidence>,
+    ev: &mut BTreeMap<Policy, CvEvidence>,
 ) {
     let base_ans = predict_flat_rows(&flat.grammar, &flat.cells, held);
     let base_ok: Vec<bool> = base_ans
@@ -320,49 +257,18 @@ fn score_fold(
             continue;
         };
         let analogy = stats.extract(policy);
-        let (after_count, wins, losses) = tally_fold(orth, &analogy, &base_ans, &base_ok, held);
-        let e = ev.entry(policy).or_default();
-        e.folds.push((base_count, after_count, held.len()));
-        e.winning_lemmas += wins;
-        e.losing_lemmas += losses;
-        if after_count < base_count {
+        let kept =
+            ev.entry(policy)
+                .or_default()
+                .record_fold(orth, &base_ok, base_count, held, |i, r| {
+                    analogy
+                        .predict(&r.bundle, &r.lemma)
+                        .or_else(|| base_ans.get(i).and_then(Option::clone))
+                });
+        if !kept {
             active.remove(&policy);
         }
     }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn score_incumbent_fold(
-    orth: flexion::Orthography<'_>,
-    infer: Option<&script::Spelling>,
-    codec: Codec,
-    part: &str,
-    flat: &FlatModel<'_>,
-    corpus_fit: &[&Row],
-    fit: &[&Row],
-    held: &[&Row],
-    div: u64,
-    origin: FlatOrigin,
-    active: &mut BTreeSet<Policy>,
-    ev: &mut BTreeMap<Policy, Evidence>,
-) -> Result<(), String> {
-    match origin {
-        FlatOrigin::Plain | FlatOrigin::CopySeeded => {
-            score_fold(orth, flat, fit, held, active, ev);
-        }
-        FlatOrigin::Heads(policy, _) => {
-            let mut with_heads = flat.clone();
-            heads::apply_for_rows(orth, corpus_fit, policy, &mut with_heads.grammar);
-            score_fold(orth, &with_heads, fit, held, active, ev);
-        }
-        FlatOrigin::Densified(imp) => {
-            let d_flat = densify::relearn(orth, infer, codec, part, fit, flat, imp, div)?;
-            // `fit` contains strictly observed rows (never imputed rows), so
-            // `EdgeStats` only collects edits and support from attested lemmas.
-            score_fold(orth, &d_flat, fit, held, active, ev);
-        }
-    }
-    Ok(())
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -395,7 +301,7 @@ pub(super) fn select<'r, 's>(
         if matches!(origin, FlatOrigin::CopySeeded) || part_rows.len() < 200 {
             continue;
         }
-        let mut ev: BTreeMap<Policy, Evidence> = BTreeMap::new();
+        let mut ev: BTreeMap<Policy, CvEvidence> = BTreeMap::new();
         let mut active: BTreeSet<Policy> = all_policies.iter().copied().collect();
         for fold in 0..5u64 {
             if active.is_empty() {
@@ -414,7 +320,9 @@ pub(super) fn select<'r, 's>(
             let Some(flat) = flat_cache.get(fold, part)? else {
                 break;
             };
-            score_incumbent_fold(
+            // `fit` contains strictly observed rows (never imputed rows), so
+            // `EdgeStats` only collects edits and support from attested lemmas.
+            let effective = effective_fold_flat(
                 orth,
                 infer,
                 codec,
@@ -422,12 +330,10 @@ pub(super) fn select<'r, 's>(
                 flat,
                 &corpus_fit,
                 &fit,
-                &held,
                 div,
                 origin,
-                &mut active,
-                &mut ev,
             )?;
+            score_fold(orth, &effective, &fit, &held, &mut active, &mut ev);
         }
         for (policy, e) in &ev {
             if e.folds.len() == 5 {
@@ -447,7 +353,7 @@ pub(super) fn select<'r, 's>(
         // suffix-preferred) so ties always favor the more conservative policy.
         let best = ev
             .iter()
-            .filter(|(_, e)| e.passes())
+            .filter(|(_, e)| e.passes(1, 2))
             .max_by_key(|(policy, e)| {
                 (
                     e.gain(),
@@ -643,10 +549,15 @@ mod tests {
         let held_refs: Vec<&Row> = held_owned.iter().collect();
         let base_ans = [Some("работить".into()), Some("рабо\u{0301}тить".into())];
         let base_ok = [false, false];
-        let (after, wins, losses) = tally_fold(orth, &analogy, &base_ans, &base_ok, &held_refs);
-        assert_eq!(after, 2);
-        assert_eq!(wins, 1);
-        assert_eq!(losses, 0);
+        let mut ev = CvEvidence::default();
+        assert!(ev.record_fold(orth, &base_ok, 0, &held_refs, |i, r| {
+            analogy
+                .predict(&r.bundle, &r.lemma)
+                .or_else(|| base_ans.get(i).and_then(Option::clone))
+        }));
+        assert_eq!(ev.folds, vec![(0, 2, 2)]);
+        assert_eq!(ev.winning_lemmas, 1);
+        assert_eq!(ev.losing_lemmas, 0);
 
         // Two spellings of one lexeme with matching surface edits (`работать -> работаю`
         // and `рабо́тать -> рабо́таю`) must count as 1 lexeme and NOT satisfy `min_support = 2`.
@@ -720,7 +631,7 @@ mod tests {
 
     #[test]
     fn evidence_gate_requires_five_folds_relative_margin_and_two_to_one_lemma_precision() {
-        let clean = Evidence {
+        let clean = CvEvidence {
             folds: vec![
                 (90, 92, 100),
                 (90, 91, 100),
@@ -731,10 +642,10 @@ mod tests {
             winning_lemmas: 4,
             losing_lemmas: 2,
         };
-        assert!(clean.passes());
+        assert!(clean.passes(1, 2));
 
         // Single winning lemma must not pass even with >=3 rows and >=0.5 pp.
-        let single_lemma = Evidence {
+        let single_lemma = CvEvidence {
             folds: vec![
                 (90, 93, 100),
                 (90, 90, 100),
@@ -745,26 +656,26 @@ mod tests {
             winning_lemmas: 1,
             losing_lemmas: 0,
         };
-        assert!(!single_lemma.passes());
+        assert!(!single_lemma.passes(1, 2));
 
         // Below 0.5 pp relative floor (+5 over 2000 rows = 0.25 pp) must not pass.
-        let tiny_relative = Evidence {
+        let tiny_relative = CvEvidence {
             folds: vec![(350, 351, 400); 5],
             winning_lemmas: 5,
             losing_lemmas: 0,
         };
-        assert!(!tiny_relative.passes());
+        assert!(!tiny_relative.passes(1, 2));
 
         // 1.5x lemma precision (68 vs 45) must be rejected.
-        let noisy = Evidence {
+        let noisy = CvEvidence {
             folds: vec![(100, 105, 200); 5],
             winning_lemmas: 68,
             losing_lemmas: 45,
         };
-        assert!(!noisy.passes());
+        assert!(!noisy.passes(1, 2));
 
         // Any losing fold vetoes promotion.
-        let losing_fold = Evidence {
+        let losing_fold = CvEvidence {
             folds: vec![
                 (100, 110, 200),
                 (100, 110, 200),
@@ -775,7 +686,7 @@ mod tests {
             winning_lemmas: 20,
             losing_lemmas: 1,
         };
-        assert!(!losing_fold.passes());
+        assert!(!losing_fold.passes(1, 2));
     }
 
     #[test]
@@ -845,9 +756,10 @@ mod tests {
         // Plain flat baseline misses `vinterland` (0/1), whereas the head-extended
         // incumbent (`Policy::Listed`) already builds `vinterlond` (1/1) without
         // mutating `flat.grammar.heads`.
+        use super::super::{densify, heads};
         let mut active_f = BTreeSet::from([policy]);
         let mut ev_f = BTreeMap::new();
-        score_incumbent_fold(
+        let eff_f = effective_fold_flat(
             orth,
             None,
             Codec::Identity,
@@ -855,18 +767,16 @@ mod tests {
             &flat,
             &[],
             &fit,
-            &held,
             1,
             FlatOrigin::Plain,
-            &mut active_f,
-            &mut ev_f,
         )
         .expect("flat incumbent fold");
+        score_fold(orth, &eff_f, &fit, &held, &mut active_f, &mut ev_f);
         assert_eq!(ev_f.get(&policy).expect("ev_f").folds[0].0, 0);
 
         let mut active_h = BTreeSet::from([policy]);
         let mut ev_h = BTreeMap::new();
-        score_incumbent_fold(
+        let eff_h = effective_fold_flat(
             orth,
             None,
             Codec::Identity,
@@ -874,13 +784,11 @@ mod tests {
             &flat,
             &fit,
             &fit,
-            &held,
             1,
             FlatOrigin::Heads(heads::Policy::Listed, 1),
-            &mut active_h,
-            &mut ev_h,
         )
         .expect("heads incumbent fold");
+        score_fold(orth, &eff_h, &fit, &held, &mut active_h, &mut ev_h);
         assert_eq!(flat.grammar.heads, before_heads);
         assert_eq!(ev_h.get(&policy).expect("ev_h").folds, vec![(1, 1, 1)]);
 
@@ -935,7 +843,7 @@ mod tests {
             );
             let mut active_d = BTreeSet::from([policy]);
             let mut ev_d = BTreeMap::new();
-            score_incumbent_fold(
+            let eff_d = effective_fold_flat(
                 orth,
                 None,
                 Codec::Identity,
@@ -943,13 +851,11 @@ mod tests {
                 &f_flat,
                 &[],
                 &d_fit,
-                &d_held,
                 1,
                 FlatOrigin::Densified(imp),
-                &mut active_d,
-                &mut ev_d,
             )
             .expect("densify incumbent fold");
+            score_fold(orth, &eff_d, &d_fit, &d_held, &mut active_d, &mut ev_d);
             let recorded = &ev_d.get(&policy).expect("ev_d").folds;
             assert_eq!(recorded.len(), 1);
             assert_eq!(recorded[0].0, dense_base);

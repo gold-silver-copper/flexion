@@ -427,7 +427,6 @@ enum Mode<'s> {
         origin: FlatOrigin,
         fallback: Option<FlatFallback<'s>>,
         overlay: Option<Overlay>,
-        transducer: Option<Box<transducer::BidirTransducer>>,
     },
     Factored {
         primary: FactoredRealizer<'s>,
@@ -438,10 +437,12 @@ enum Mode<'s> {
 }
 
 /// System B for one part of speech: its flat grammar, mutually exclusive
-/// prediction [`Mode`], and optional holdout diagnostic summary.
+/// prediction [`Mode`], optional CV-gated symbolic transducer, and optional
+/// holdout diagnostic summary.
 struct PartModel<'s> {
     flat: FlatModel<'s>,
     mode: Mode<'s>,
+    transducer: Option<Box<transducer::BidirTransducer>>,
     factored_gate: Option<String>,
 }
 
@@ -454,8 +455,8 @@ impl<'s> PartModel<'s> {
                 origin,
                 fallback: None,
                 overlay: None,
-                transducer: None,
             },
+            transducer: None,
             factored_gate: None,
         }
     }
@@ -489,6 +490,107 @@ impl<'s> PartModel<'s> {
             } => Some(e.edge),
             _ => None,
         }
+    }
+}
+
+/// 5-fold cross-validation evidence shared by residual-analogy and transducer
+/// promotion gates: per-fold `(base_right, after_right, held_rows)` paired
+/// with lexeme-level win/loss counts grouped by orthography lookup key.
+#[derive(Default)]
+struct CvEvidence {
+    folds: Vec<(usize, usize, usize)>,
+    winning_lemmas: usize,
+    losing_lemmas: usize,
+}
+
+impl CvEvidence {
+    fn sum_gain(folds: &[(usize, usize, usize)]) -> i64 {
+        folds
+            .iter()
+            .map(|&(b, a, _)| {
+                i64::try_from(a)
+                    .unwrap_or(i64::MAX)
+                    .saturating_sub(i64::try_from(b).unwrap_or(i64::MAX))
+            })
+            .fold(0i64, i64::saturating_add)
+    }
+
+    fn folds_pass(folds: &[(usize, usize, usize)], expected: usize) -> bool {
+        let gain = Self::sum_gain(folds);
+        let rows: i64 = folds
+            .iter()
+            .map(|&(_, _, n)| i64::try_from(n).unwrap_or(i64::MAX))
+            .fold(0i64, i64::saturating_add);
+        folds.len() == expected
+            && folds.iter().all(|&(b, a, _)| a >= b)
+            && gain >= 3
+            && gain.saturating_mul(200) >= rows
+    }
+
+    fn gain(&self) -> i64 {
+        Self::sum_gain(&self.folds)
+    }
+
+    /// Record one fold's predictions against `base_ok`, returning whether the
+    /// fold did not regress (`after_count >= base_count`).
+    fn record_fold<'r>(
+        &mut self,
+        orth: flexion::Orthography<'_>,
+        base_ok: &[bool],
+        base_count: usize,
+        held: &[&'r Row],
+        mut predict: impl FnMut(usize, &'r Row) -> Option<String>,
+    ) -> bool {
+        let mut by_lem: BTreeMap<String, i64> = BTreeMap::new();
+        let mut after_count = 0usize;
+        for (i, (&b_ok, &r)) in base_ok.iter().zip(held).enumerate() {
+            let pred = predict(i, r);
+            let a_ok = right(pred.as_deref(), &r.form);
+            after_count += usize::from(a_ok);
+            let d = i64::from(a_ok) - i64::from(b_ok);
+            if d != 0 {
+                *by_lem.entry(lemma_key(orth, &r.lemma)).or_default() += d;
+            }
+        }
+        self.folds.push((base_count, after_count, held.len()));
+        self.winning_lemmas += by_lem.values().filter(|&&d| d > 0).count();
+        self.losing_lemmas += by_lem.values().filter(|&&d| d < 0).count();
+        after_count >= base_count
+    }
+
+    /// Passes iff all 5 folds pass [`Self::folds_pass`], >= 2 lexemes improve,
+    /// and `winning * win_mul >= losing * loss_mul`.
+    fn passes(&self, win_mul: usize, loss_mul: usize) -> bool {
+        Self::folds_pass(&self.folds, 5)
+            && self.winning_lemmas >= 2
+            && self.winning_lemmas.saturating_mul(win_mul)
+                >= self.losing_lemmas.saturating_mul(loss_mul)
+    }
+}
+
+/// Reconstruct the fold-local effective flat grammar matching `origin`.
+#[allow(clippy::too_many_arguments)]
+fn effective_fold_flat<'a, 'b>(
+    orth: flexion::Orthography<'a>,
+    infer: Option<&script::Spelling>,
+    codec: codec::Codec,
+    part: &str,
+    fold_flat: &'b FlatModel<'a>,
+    corpus_fit: &[&Row],
+    fit: &[&Row],
+    div: u64,
+    origin: FlatOrigin,
+) -> Result<std::borrow::Cow<'b, FlatModel<'a>>, String> {
+    match origin {
+        FlatOrigin::Plain | FlatOrigin::CopySeeded => Ok(std::borrow::Cow::Borrowed(fold_flat)),
+        FlatOrigin::Heads(policy, _) => {
+            let mut g = fold_flat.clone();
+            heads::apply_for_rows(orth, corpus_fit, policy, &mut g.grammar);
+            Ok(std::borrow::Cow::Owned(g))
+        }
+        FlatOrigin::Densified(imp) => Ok(std::borrow::Cow::Owned(densify::relearn(
+            orth, infer, codec, part, fit, fold_flat, imp, div,
+        )?)),
     }
 }
 
@@ -1506,14 +1608,11 @@ fn answer_iter<'a, 's: 'a>(
         .into_iter()
         .map(|(part, model, lemma, bundle)| {
             let model = model?;
-            match &model.mode {
+            let incumbent = match &model.mode {
                 Mode::Flat {
-                    fallback,
-                    overlay,
-                    transducer,
-                    ..
+                    fallback, overlay, ..
                 } => {
-                    let incumbent = if let Some(form) = overlay.as_ref().and_then(|o| match o {
+                    if let Some(form) = overlay.as_ref().and_then(|o| match o {
                         Overlay::Aligned(e) => e.predict(bundle, lemma),
                         Overlay::Analogy(a) => a.predict(bundle, lemma),
                     }) {
@@ -1531,10 +1630,6 @@ fn answer_iter<'a, 's: 'a>(
                                 &mut stem_tables,
                             )
                         })
-                    };
-                    match transducer {
-                        Some(td) => td.predict(bundle, lemma, incumbent.as_deref()),
-                        None => incumbent,
                     }
                 }
                 Mode::Factored {
@@ -1552,6 +1647,10 @@ fn answer_iter<'a, 's: 'a>(
                         })
                     }
                 }
+            };
+            match &model.transducer {
+                Some(td) => td.predict(bundle, lemma, incumbent.as_deref()),
+                None => incumbent,
             }
         })
         .collect()
@@ -1642,7 +1741,6 @@ fn learn_part<'s>(
                     origin: FlatOrigin::Plain,
                     fallback: fallback.map(FlatFallback::Plain),
                     overlay: None,
-                    transducer: None,
                 },
             };
             (flat, mode)
@@ -1651,6 +1749,7 @@ fn learn_part<'s>(
     Ok(PartModel {
         flat,
         mode,
+        transducer: None,
         factored_gate,
     })
 }
@@ -1955,12 +2054,9 @@ fn diagnose_b(
             .iter()
             .map(|c| format!("{:?}({}@{})", c.kind, c.rules.len(), c.weight))
             .collect();
-        let (flat_tag, factored_info, analogy_info, td_info) = match &l.mode {
+        let (flat_tag, factored_info, analogy_info) = match &l.mode {
             Mode::Flat {
-                fallback,
-                overlay,
-                transducer,
-                ..
+                fallback, overlay, ..
             } => (
                 "",
                 fallback.as_ref().map_or_else(String::new, |f| {
@@ -1970,17 +2066,17 @@ fn diagnose_b(
                     Some(Overlay::Analogy(a)) => format!(" analogy={}", a.summary()),
                     _ => String::new(),
                 },
-                transducer
-                    .as_ref()
-                    .map_or_else(String::new, |t| format!(" transducer={}", t.summary())),
             ),
             Mode::Factored { primary, fit80, .. } => (
                 if *fit80 { " flat=80%-fit" } else { "" },
                 format!(" factored=PRIMARY({})", primary.summary()),
                 String::new(),
-                String::new(),
             ),
         };
+        let td_info = l
+            .transducer
+            .as_ref()
+            .map_or_else(String::new, |t| format!(" transducer={}", t.summary()));
         if let Some(edge) = l.aligned_edge() {
             println!("    primary: aligned {edge:?}");
         }
@@ -2401,8 +2497,8 @@ mod tests {
                     Box::new(sg.clone()),
                 ))),
                 overlay: None,
-                transducer: None,
             },
+            transducer: None,
             factored_gate: None,
         };
         let queries = [
@@ -2429,6 +2525,7 @@ mod tests {
                 fit80: false,
                 aligned: None,
             },
+            transducer: None,
             factored_gate: None,
         };
         let ans_fact = answer_b(&BTreeMap::from([("V", factored_mode)]), &queries);
@@ -2644,6 +2741,7 @@ mod tests {
                 fit80: true,
                 aligned: None,
             },
+            transducer: None,
             factored_gate: None,
         };
         let full_model = PartModel::from_flat(partial_flat, FlatOrigin::Plain);
