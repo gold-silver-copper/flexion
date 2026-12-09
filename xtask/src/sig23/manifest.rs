@@ -2,7 +2,7 @@
 //! its own, and `manifest.tsv` saying what the scores came from: the commit
 //! this binary was built from, whether its tree had changes, the hash of each
 //! training and scored file, and per language its rows and how many each
-//! system got right, with their total. B is scored twice where the language
+//! system (suffix rules, ours, and B) got right, with their total. B is scored twice where the language
 //! has a spelling configuration: with it, and without (`--generic`, as every
 //! other language is).
 
@@ -90,8 +90,8 @@ fn commit(dir: &Path, dirty: bool) -> Result<(String, bool), String> {
     Ok((sha, changed))
 }
 
-/// How many rows a `sig23 --out` file has, and how many of them A and B got
-/// right (an empty answer is none).
+/// How many rows a `sig23 --out` file has, and how many of them our suffix
+/// rules and B got right (an empty answer is none).
 fn tally(tsv: &str) -> Result<(usize, usize, usize), String> {
     let mut lines = tsv.lines();
     if !lines
@@ -120,7 +120,7 @@ fn tally(tsv: &str) -> Result<(usize, usize, usize), String> {
 /// per language and their total.
 fn render(sha: &str, changed: bool, lines: &[Line]) -> String {
     let mut out = format!(
-        "commit\t{sha}\ndirty\t{}\ncode\ttrn (git hash-object)\tdev (git hash-object)\trows\tA\tB\tB generic\n",
+        "commit\t{sha}\ndirty\t{}\ncode\ttrn (git hash-object)\tdev (git hash-object)\trows\tsuffix rules (ours)\tB\tB generic\n",
         if changed { "yes" } else { "no" }
     );
     let (mut rows, mut a, mut b, mut generic) = (0, 0, 0, 0);
@@ -140,7 +140,8 @@ fn render(sha: &str, changed: bool, lines: &[Line]) -> String {
 
 /// Score one language in a process of its own, its output in
 /// `<out>/<code>.log` and its answers in `<out>/<code>.tsv` (with `generic`,
-/// `<code>.generic.*`); its rows and A's and B's right answers.
+/// `<code>.generic.*`); its rows and the right answers of our suffix rules
+/// and of B.
 fn score(
     exe: &Path,
     code: &str,
@@ -204,7 +205,9 @@ pub(crate) fn all(out_dir: Option<PathBuf>, dirty: bool, lanes: usize) -> Result
                     Some(_) => score(&exe, code, true, &out)?.2,
                     None => b,
                 };
-                println!("  {code}: rows {rows} | A {a} | B {b} | B generic {generic}");
+                println!(
+                    "  {code}: rows {rows} | suffix rules (ours) {a} | B {b} | B generic {generic}"
+                );
                 Ok(Line {
                     code: code.to_string(),
                     trn: hash(format!("{code}.trn"))?,
@@ -281,7 +284,7 @@ mod tests {
 
     #[test]
     fn tally_counts_right_answers_and_no_answer_as_wrong() {
-        let tsv = "row\tbundle\tgold\tA\tB\n0\tN;PL\thunde\thunde\thunden\n1\tN;SG\thund\t\thund\n";
+        let tsv = "row\tbundle\tgold\tsuffix rules (ours)\tB\n0\tN;PL\thunde\thunde\thunden\n1\tN;SG\thund\t\thund\n";
         assert_eq!(tally(tsv), Ok((2, 1, 1)));
         assert!(tally("lemma\tform\n").is_err());
     }

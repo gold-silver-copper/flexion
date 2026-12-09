@@ -55,9 +55,14 @@
 //! And `cargo xtask sig23 <code>` (`deu`, `eng`, `fin`, `fra`, `grc`, `ita`,
 //! `rus`, `san`, `spa`, `tur`): SIGMORPHON 2023 Part 1, learned from the
 //! task's training file alone and scored as the official metric does, beside
-//! the 2017 affix baseline (`--train <file>`, `--dev <file>`: default
+//! our own suffix rules per cell, which are weaker than the task's baseline
+//! (`--train <file>`, `--dev <file>`: default
 //! `~/.cache/flexion/sigmorphon2023/<code>.trn`, `.dev`; `--out <file.tsv>`:
-//! each row's answers; see `sig23`).
+//! each row's answers; `--generic`: without the language's configuration;
+//! see `sig23`); `sig23 all`: every task language, each in a process of its
+//! own (`--lanes N`, default 8), and a manifest of the commit, the files and
+//! the scores, in `--out-dir` (default `target/sig23`), refusing a checkout
+//! with changes unless `--dirty`.
 //!
 //! And `cargo xtask gate`, with no language: format, clippy and the tests,
 //! as CI runs them (`-p <pkg>`: that package's clippy and tests); `--cost
