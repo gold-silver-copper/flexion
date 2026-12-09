@@ -3,7 +3,8 @@
 //! - `extract`: read the language's Kaikki dumps into a lexeme cache
 //!   (`--to <file>`: elsewhere);
 //! - `build`: learn the language's grammar, measure it, and write its crate,
-//!   only the files whose bytes changed. What it learned and measured is
+//!   only the files whose bytes changed, then the root README's tables from
+//!   the crate READMEs (see `summary`). What it learned and measured is
 //!   saved in `target/build-cache/`, under a key of everything it was
 //!   computed from but the printer (see `flexion_train::saved`): a build
 //!   whose key is saved only reprints (`--relearn`: learn afresh all the
@@ -154,13 +155,18 @@ fn run() -> Result<(), String> {
                 .map(|n| flexion_configs::by_name(n).ok_or(format!("no language {n}")))
                 .collect::<Result<_, _>>()?
         };
-        return match langs.as_slice() {
+        match langs.as_slice() {
             [lang] if flag("--lanes").is_none() && wrap.is_none() => {
-                build(lang, relearn, ship_only)
+                build(lang, relearn, ship_only)?;
             }
-            // The root README's tables, once every worker has written its crate's.
-            _ => build_all(&langs, relearn, ship_only, lanes, wrap.as_deref())
-                .and_then(|()| summary::write(&workspace())),
+            _ => build_all(&langs, relearn, ship_only, lanes, wrap.as_deref())?,
+        }
+        // The root README's tables, once every crate is written: by the
+        // build that was asked for, never by one of its workers.
+        return if switch("--worker") {
+            Ok(())
+        } else {
+            summary::write(&workspace())
         };
     }
     if command == "sig23" {
@@ -313,6 +319,8 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         "--relearn"          => (false, &["build"]),
         "--ship-only"        => (false, &["build"]),
         "--wiktionary"       => (false, &["sig23"]),
+        // Hidden: a `build` started by another for one language (see `build_jobs`).
+        "--worker"           => (false, &["build"]),
         "--without-editions" => (false, &["try"]),
         _ => return None,
     })
@@ -2409,12 +2417,23 @@ fn build_all(
     lanes: usize,
     wrap: Option<&str>,
 ) -> Result<(), String> {
-    let logs = build_cache().join("logs");
-    let jobs = langs
+    let jobs = build_jobs(langs, relearn, ship_only, &build_cache().join("logs"));
+    lanes::run(jobs, lanes::Kind::Build, lanes, wrap, |_, _| {})
+}
+
+/// A `build` of each language as a worker (`--worker`: it leaves the root
+/// README to the build that started it), its output in `logs`.
+fn build_jobs(
+    langs: &[Language],
+    relearn: bool,
+    ship_only: bool,
+    logs: &std::path::Path,
+) -> Vec<lanes::Job> {
+    langs
         .iter()
         .map(|l| lanes::Job {
             lang: l.name,
-            args: ["build", l.name]
+            args: ["build", l.name, "--worker"]
                 .into_iter()
                 .chain(relearn.then_some("--relearn"))
                 .chain(ship_only.then_some("--ship-only"))
@@ -2422,8 +2441,7 @@ fn build_all(
                 .collect(),
             log: logs.join(format!("{}.log", l.name)),
         })
-        .collect();
-    lanes::run(jobs, lanes::Kind::Build, lanes, wrap, |_, _| {})
+        .collect()
 }
 
 /// One letter per accent place, for patterns printed in a row.
@@ -2658,6 +2676,17 @@ mod tests {
         }
         let defaults = super::TryOptions::default();
         assert_eq!((defaults.share, defaults.fold), (100, super::eval::DEVELOP));
+    }
+
+    #[test]
+    fn build_workers_leave_the_root_readme_to_their_parent() {
+        let langs = [flexion_configs::french::language()];
+        let jobs = super::build_jobs(&langs, true, false, std::path::Path::new("logs"));
+        let args = jobs.first().map(|j| j.args.clone()).unwrap_or_default();
+        assert_eq!(args.get(..2), Some(&["build".into(), "french".into()][..]));
+        let flags = Flags::parse(args.get(2..).unwrap_or_default()).unwrap();
+        assert!(flags.validate_for("build").is_ok());
+        assert!(flags.switches.contains("--worker") && flags.switches.contains("--relearn"));
     }
 
     #[test]

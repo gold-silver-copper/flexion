@@ -104,8 +104,8 @@ fn rewritten(workspace: &Path) -> Result<(std::path::PathBuf, String, String), S
 }
 
 /// Write the root README's tables from the crate READMEs: by one process,
-/// when no build is writing a crate (`readme`, and a build that runs
-/// workers once they are done; a worker never does).
+/// when no build is writing a crate (`readme`, and `build` once its crates
+/// are written; a worker it started never does).
 pub fn write(workspace: &Path) -> Result<(), String> {
     let (path, old, new) = rewritten(workspace)?;
     if old == new {
