@@ -291,10 +291,7 @@ impl Orthography<'_> {
             return applied_kept;
         }
         let applied_aliased = program.apply(&aliased);
-        if (applied_kept == kept && applied_aliased != aliased)
-            || self.compose(&applied_kept, false, false)
-                != self.compose(&applied_aliased, false, false)
-        {
+        if self.compose(&applied_kept, false, false) != nfc(&applied_aliased) {
             applied_aliased
         } else {
             applied_kept
@@ -1169,11 +1166,13 @@ mod tests {
         );
         assert_eq!(greek.read_with("ᾱ\u{300}", Some(&phrase_laws)), grave);
         // A surface rule that rewrites `ὰ` to `ᾰ\u{300}` still fires on `ᾱ\u{300}`
-        // even though both fold back to `ὰ` under lookup composition.
+        // (and when another rule `κ → χ` also rewrites the word) even though
+        // both fold back to `ὰ` under lookup composition.
         let shorten_laws = crate::laws! {
             classes {}
             rules {
                 shorten: "ὰ" => "ᾰ\u{300}";
+                kappa: "κ" => "χ";
             }
         };
         let shorten_rec = Recension {
@@ -1185,6 +1184,7 @@ mod tests {
             overrides: &[],
         };
         assert_eq!(shorten_rec.normalize("ᾱ\u{300}"), vec!["ᾰ\u{300}"]);
+        assert_eq!(shorten_rec.normalize("ᾱ\u{300}κ"), vec!["ᾰ\u{300}χ"]);
         // Stress at the last representable `u8` vowel index (255) writes
         // exactly one accent instead of saturating onto trailing vowels.
         let long_word = format!("{}ῑ\u{301}α", "α".repeat(255));
