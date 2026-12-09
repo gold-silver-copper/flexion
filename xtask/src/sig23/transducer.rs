@@ -9,9 +9,10 @@
 //! incumbent (`Plain`, `Heads`, `Densified`, `Aligned`, or `Analogy`).
 
 use super::{
-    Bundle, FlatOrigin, FoldFlatCache, Mode, Overlay, PartModel, Row, TableCache, bundle_atoms,
-    codec::Codec, densify, edges, fit_factored_kind, heads, lemma_key, nfc, partition_fold,
-    predict_factored, predict_flat_rows, right, script,
+    Bundle, FactoredRealizer, FlatFallback, FlatOrigin, FoldFlatCache, Mode, Overlay, PartModel,
+    Row, TableCache, bundle_atoms, codec::Codec, densify, edges, fit_factored_kind,
+    fold_donor_laws, heads, is_shared_law, lemma_key, nfc, partition_fold, predict_factored,
+    predict_flat_rows, right, script,
 };
 use flexion_learn::eval::hash;
 use std::collections::{BTreeMap, BTreeSet};
@@ -21,6 +22,38 @@ const TRAIN_EPOCHS: usize = 8;
 const TRAIN_BEAM: usize = 2;
 const INFER_BEAM: usize = 6;
 const MAX_INS_RUN: u8 = 12;
+const MAX_DP_CELLS: usize = 4_000_000;
+
+fn max_beam_steps(lemma_len: usize) -> usize {
+    lemma_len.saturating_mul(2).saturating_add(24)
+}
+
+fn is_decodable_gold(lemma_len: usize, ops: &[Op]) -> bool {
+    if ops.len() > max_beam_steps(lemma_len) || ops.last() != Some(&Op::End) {
+        return false;
+    }
+    let mut i = 0usize;
+    let mut ins_run = 0u8;
+    for (idx, &op) in ops.iter().enumerate() {
+        match op {
+            Op::Copy | Op::Del | Op::Sub(_) => {
+                if i >= lemma_len {
+                    return false;
+                }
+                i += 1;
+                ins_run = 0;
+            }
+            Op::Ins(_) => {
+                if ins_run >= MAX_INS_RUN {
+                    return false;
+                }
+                ins_run = ins_run.saturating_add(1);
+            }
+            Op::End => return i == lemma_len && idx + 1 == ops.len(),
+        }
+    }
+    false
+}
 
 #[inline]
 fn mix(a: u64, b: u64) -> u64 {
@@ -59,22 +92,17 @@ impl Op {
     }
 }
 
-fn align_ops(lemma: &[char], form: &[char], costs: Option<&BTreeMap<(char, Op), f64>>) -> Vec<Op> {
-    const MAX_DP_CELLS: usize = 4_000_000;
+fn align_ops(
+    lemma: &[char],
+    form: &[char],
+    costs: Option<&BTreeMap<(char, Op), f64>>,
+) -> Option<Vec<Op>> {
     let n = lemma.len();
     let m = form.len();
-    let Some(stride) = m.checked_add(1) else {
-        return vec![Op::End];
-    };
-    let Some(cells) = n.checked_add(1).and_then(|r| r.checked_mul(stride)) else {
-        return vec![Op::End];
-    };
+    let stride = m.checked_add(1)?;
+    let cells = n.checked_add(1)?.checked_mul(stride)?;
     if cells > MAX_DP_CELLS {
-        let mut ops = Vec::with_capacity(n.saturating_add(m).saturating_add(1));
-        ops.resize(n, Op::Del);
-        ops.extend(form.iter().copied().map(Op::Ins));
-        ops.push(Op::End);
-        return ops;
+        return None;
     }
     let mut dp = vec![f64::INFINITY; cells];
     let mut bt = vec![0u8; cells];
@@ -174,7 +202,7 @@ fn align_ops(lemma: &[char], form: &[char], costs: Option<&BTreeMap<(char, Op), 
     }
     ops.reverse();
     ops.push(Op::End);
-    ops
+    Some(ops)
 }
 
 fn apply_ops(lemma: &[char], ops: &[Op]) -> String {
@@ -200,7 +228,7 @@ fn apply_ops(lemma: &[char], ops: &[Op]) -> String {
     out
 }
 
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 struct State {
     score: i64,
     i: usize,
@@ -211,11 +239,12 @@ struct State {
     y_m2: u64,
     y_m1: u64,
     done: bool,
-    ops: Vec<Op>,
+    /// Index into the beam backpointer arena (`0` = empty root).
+    node: usize,
 }
 
 impl State {
-    fn init(cap: usize) -> Self {
+    fn init() -> Self {
         Self {
             score: 0,
             i: 0,
@@ -226,47 +255,51 @@ impl State {
             y_m2: 1,
             y_m1: 1,
             done: false,
-            ops: Vec::with_capacity(cap),
+            node: 0,
         }
     }
 
-    fn advance(&self, lemma: &[char], op: Op, score: i64) -> Self {
-        let mut nst = self.clone();
-        nst.score = score;
-        nst.ops.push(op);
-        nst.prev2_op = self.prev_op;
-        nst.prev_op = op.tag();
+    fn step_in_place(&mut self, lemma: &[char], op: Op) {
+        self.prev2_op = self.prev_op;
+        self.prev_op = op.tag();
         match op {
             Op::Copy => {
                 if let Some(&c) = lemma.get(self.i) {
-                    nst.y_m3 = self.y_m2;
-                    nst.y_m2 = self.y_m1;
-                    nst.y_m1 = u64::from(c) + 16;
+                    self.y_m3 = self.y_m2;
+                    self.y_m2 = self.y_m1;
+                    self.y_m1 = u64::from(c) + 16;
                 }
-                nst.i += 1;
-                nst.ins_run = 0;
+                self.i += 1;
+                self.ins_run = 0;
             }
             Op::Del => {
-                nst.i += 1;
-                nst.ins_run = 0;
+                self.i += 1;
+                self.ins_run = 0;
             }
             Op::Sub(y) => {
-                nst.y_m3 = self.y_m2;
-                nst.y_m2 = self.y_m1;
-                nst.y_m1 = u64::from(y) + 16;
-                nst.i += 1;
-                nst.ins_run = 0;
+                self.y_m3 = self.y_m2;
+                self.y_m2 = self.y_m1;
+                self.y_m1 = u64::from(y) + 16;
+                self.i += 1;
+                self.ins_run = 0;
             }
             Op::Ins(y) => {
-                nst.y_m3 = self.y_m2;
-                nst.y_m2 = self.y_m1;
-                nst.y_m1 = u64::from(y) + 16;
-                nst.ins_run = self.ins_run.saturating_add(1);
+                self.y_m3 = self.y_m2;
+                self.y_m2 = self.y_m1;
+                self.y_m1 = u64::from(y) + 16;
+                self.ins_run = self.ins_run.saturating_add(1);
             }
             Op::End => {
-                nst.done = true;
+                self.done = true;
             }
         }
+    }
+
+    fn advance(&self, lemma: &[char], op: Op, score: i64, node: usize) -> Self {
+        let mut nst = *self;
+        nst.score = score;
+        nst.node = node;
+        nst.step_in_place(lemma, op);
         nst
     }
 }
@@ -457,7 +490,7 @@ fn update_ops_live(
     ops: &[Op],
     delta: i32,
 ) {
-    let mut st = State::init(ops.len());
+    let mut st = State::init();
     let mut ctx = Vec::with_capacity(320);
     let d64 = i64::from(delta).saturating_mul(step);
     for &op in ops {
@@ -475,7 +508,36 @@ fn update_ops_live(
         if op == Op::End {
             break;
         }
-        st = st.advance(lemma, op, 0);
+        st.step_in_place(lemma, op);
+    }
+}
+
+struct BeamResult {
+    score: i64,
+    ops: Vec<Op>,
+}
+
+/// Insert `(score, parent, op)` into a `score`-descending top-`beam_k` buffer
+/// without allocating beyond `beam_k + 1` entries, preserving insertion order
+/// on equal scores (matching stable descending sort).
+fn push_top_k(
+    top: &mut Vec<(i64, usize, Option<Op>)>,
+    beam_k: usize,
+    item: (i64, usize, Option<Op>),
+) {
+    if beam_k == 0 {
+        return;
+    }
+    if top.len() == beam_k && top.last().is_some_and(|&(last_sc, _, _)| item.0 <= last_sc) {
+        return;
+    }
+    let pos = top
+        .iter()
+        .position(|&(sc, _, _)| item.0 > sc)
+        .unwrap_or(top.len());
+    top.insert(pos, item);
+    if top.len() > beam_k {
+        top.pop();
     }
 }
 
@@ -489,19 +551,23 @@ fn beam_search(
     ahs: &[u64],
     beam_k: usize,
     score_fn: impl Fn(&[u64], Op) -> i64,
-) -> Vec<State> {
-    let max_steps = lemma.len().saturating_mul(2).saturating_add(24);
-    let mut beam = vec![State::init(lemma.len().saturating_add(8))];
-    let mut next_beam = Vec::new();
+) -> Vec<BeamResult> {
+    let max_steps = max_beam_steps(lemma.len());
+    let mut beam = vec![State::init()];
+    let mut next_beam = Vec::with_capacity(beam_k);
+    let mut top: Vec<(i64, usize, Option<Op>)> = Vec::with_capacity(beam_k.saturating_add(1));
+    // Backpointer arena: node 0 is the empty root; only surviving top-`beam_k`
+    // transitions are recorded, bounding total memory strictly by `beam_k * max_steps`.
+    let mut nodes: Vec<(usize, Op)> = vec![(0, Op::End)];
     let mut ctx = Vec::with_capacity(320);
     for _ in 0..max_steps {
         if beam.iter().all(|s| s.done) {
             break;
         }
-        next_beam.clear();
-        for st in &beam {
+        top.clear();
+        for (parent_idx, st) in beam.iter().enumerate() {
             if st.done {
-                next_beam.push(st.clone());
+                push_top_k(&mut top, beam_k, (st.score, parent_idx, None));
                 continue;
             }
             let cands = allowed_ops(ops_at, ops_end, lemma, st.i, st.ins_run);
@@ -517,14 +583,44 @@ fn beam_search(
                     continue;
                 }
                 let sc = st.score.saturating_add(score_fn(&ctx, op));
-                next_beam.push(st.advance(lemma, op, sc));
+                push_top_k(&mut top, beam_k, (sc, parent_idx, Some(op)));
             }
         }
-        next_beam.sort_by_key(|a| std::cmp::Reverse(a.score));
-        next_beam.truncate(beam_k);
+        next_beam.clear();
+        for &(sc, parent_idx, maybe_op) in &top {
+            let Some(&parent) = beam.get(parent_idx) else {
+                continue;
+            };
+            match maybe_op {
+                None => next_beam.push(parent),
+                Some(op) => {
+                    let node_id = nodes.len();
+                    nodes.push((parent.node, op));
+                    next_beam.push(parent.advance(lemma, op, sc, node_id));
+                }
+            }
+        }
         std::mem::swap(&mut beam, &mut next_beam);
     }
-    beam
+    beam.into_iter()
+        .filter(|s| s.done)
+        .map(|s| {
+            let mut ops = Vec::new();
+            let mut cur = s.node;
+            while cur != 0 {
+                let Some(&(prev, op)) = nodes.get(cur) else {
+                    break;
+                };
+                ops.push(op);
+                cur = prev;
+            }
+            ops.reverse();
+            BeamResult {
+                score: s.score,
+                ops,
+            }
+        })
+        .collect()
 }
 
 impl UniTransducer {
@@ -542,8 +638,9 @@ impl UniTransducer {
         let lems: Vec<Vec<char>> = rows.iter().map(|r| orient(&r.lemma)).collect();
         let forms: Vec<Vec<char>> = rows.iter().map(|r| orient(&r.form)).collect();
 
-        // 3 EM iterations of character-action alignment.
-        let mut alignments: Vec<Vec<Op>> = lems
+        // 3 EM iterations of character-action alignment; oversized pairs return
+        // `None` and are skipped rather than emitting unreachable paths.
+        let mut alignments: Vec<Option<Vec<Op>>> = lems
             .iter()
             .zip(&forms)
             .map(|(l, f)| align_ops(l, f, None))
@@ -551,7 +648,10 @@ impl UniTransducer {
         for _ in 0..2 {
             let mut counts: BTreeMap<(char, Op), f64> = BTreeMap::new();
             let mut totals: BTreeMap<char, f64> = BTreeMap::new();
-            for (l, ops) in lems.iter().zip(&alignments) {
+            for (l, maybe_ops) in lems.iter().zip(&alignments) {
+                let Some(ops) = maybe_ops else {
+                    continue;
+                };
                 let mut i = 0usize;
                 for &op in ops {
                     if op == Op::End {
@@ -578,10 +678,23 @@ impl UniTransducer {
                 .map(|(l, f)| align_ops(l, f, Some(&costs)))
                 .collect();
         }
+        // Only alignments reachable by `beam_search` (within `MAX_INS_RUN` and
+        // `max_beam_steps`) populate the action inventory and perceptron updates.
+        for (l, slot) in lems.iter().zip(&mut alignments) {
+            if slot
+                .as_deref()
+                .is_some_and(|ops| !is_decodable_gold(l.len(), ops))
+            {
+                *slot = None;
+            }
+        }
 
         let mut ops_map: BTreeMap<char, BTreeSet<Op>> = BTreeMap::new();
         let mut ops_end_set: BTreeSet<Op> = BTreeSet::from([Op::End]);
-        for (l, ops) in lems.iter().zip(&alignments) {
+        for (l, maybe_ops) in lems.iter().zip(&alignments) {
+            let Some(ops) = maybe_ops else {
+                continue;
+            };
             let mut i = 0usize;
             for &op in ops {
                 if op == Op::End {
@@ -640,7 +753,7 @@ impl UniTransducer {
                     order.swap(j, k);
                 }
                 for &idx in &order {
-                    let (Some(lem), Some(gold), Some((bh, ahs))) =
+                    let (Some(lem), Some(Some(gold)), Some((bh, ahs))) =
                         (lems.get(idx), alignments.get(idx), meta.get(idx))
                     else {
                         continue;
@@ -655,11 +768,7 @@ impl UniTransducer {
                         TRAIN_BEAM,
                         |ctx, op| score_live(&w, mask, ctx, op),
                     );
-                    let pred = beam
-                        .into_iter()
-                        .find(|s| s.done)
-                        .map(|s| s.ops)
-                        .unwrap_or_default();
+                    let pred = beam.into_iter().next().map(|s| s.ops).unwrap_or_default();
                     if pred != *gold {
                         update_ops_live(
                             &mut w, &mut acc, mask, step, lem, &vowels, *bh, ahs, gold, 1,
@@ -704,7 +813,7 @@ impl UniTransducer {
             |ctx, op| score_slice(&self.avg, self.mask, ctx, op),
         );
         let mut out: Vec<(String, i64)> = Vec::new();
-        for st in beam.into_iter().filter(|s| s.done) {
+        for st in beam {
             let raw = apply_ops(&lem, &st.ops);
             let form = if self.reverse {
                 nfc(&raw.chars().rev().collect::<String>())
@@ -750,15 +859,19 @@ fn combine_candidates(
 ) -> Option<String> {
     let mut scores: BTreeMap<String, f64> = BTreeMap::new();
     for cands in [f_cands, b_cands] {
-        let top = cands
+        // Filter undecodable entries before computing `top` and `rank` so
+        // invalid candidates can never distort score normalization.
+        let valid: Vec<(&str, i64)> = cands
+            .iter()
+            .filter(|(form, _)| !form.is_empty() && codec.decode(form).is_some())
+            .map(|(form, sc)| (form.as_str(), *sc))
+            .collect();
+        let top = valid
             .first()
-            .map_or(1.0, |(_, s)| (*s as f64).abs().max(1.0));
-        for (rank, (form, sc)) in cands.iter().enumerate() {
-            if codec.decode(form).is_none() {
-                continue;
-            }
-            let weight = (*sc as f64) / top + 1.0 / ((rank + 1) as f64);
-            *scores.entry(form.clone()).or_default() += weight;
+            .map_or(1.0, |&(_, s)| (s as f64).abs().max(1.0));
+        for (rank, (form, sc)) in valid.into_iter().enumerate() {
+            let weight = (sc as f64) / top + 1.0 / ((rank + 1) as f64);
+            *scores.entry(form.to_string()).or_default() += weight;
         }
     }
     let valid_inc = incumbent
@@ -852,6 +965,7 @@ fn fold_incumbent_answers<'a>(
     part: &str,
     model: &PartModel<'_>,
     fold_flat: &super::FlatModel<'a>,
+    fold_donor_seeds: &[flexion_learn::laws::Change],
     corpus_fit: &[&Row],
     fit: &[&Row],
     held: &[&Row],
@@ -878,12 +992,18 @@ fn fold_incumbent_answers<'a>(
         )?),
     };
     let mut base = predict_flat_rows(&effective_flat.grammar, &effective_flat.cells, held);
-    if let Some(fb_template) = fallback
+    if let Some(fb) = fallback
         && held
             .iter()
             .any(|r| !effective_flat.cells.contains_key(&r.bundle.canonical))
-        && let Some(fold_fb) = fit_factored_kind(orth, part, fb_template, fit)?
+        && let Some(mut fold_fb) = fit_factored_kind(orth, part, fb.realizer(), fit)?
     {
+        if matches!(fb, FlatFallback::SharedStem(_))
+            && !fold_donor_seeds.is_empty()
+            && let FactoredRealizer::StemGrammar(sg) = &mut fold_fb
+        {
+            sg.endings.set_laws(fold_donor_seeds);
+        }
         let known = flexion::Known {
             full: true,
             ..Default::default()
@@ -929,7 +1049,7 @@ pub(super) fn select<'r, 's>(
     infer: Option<&script::Spelling>,
     codec: Codec,
     rows: &[&Row],
-    parts: &BTreeMap<&'r str, Vec<&Row>>,
+    parts: &BTreeMap<&'r str, Vec<&'r Row>>,
     flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
     learned: &mut BTreeMap<&'r str, PartModel<'s>>,
     log: &mut Vec<String>,
@@ -956,6 +1076,13 @@ pub(super) fn select<'r, 's>(
                 ..
             }
         );
+        let needs_shared_seeds = matches!(
+            cur.mode,
+            Mode::Flat {
+                fallback: Some(FlatFallback::SharedStem(_)),
+                ..
+            }
+        );
         let mut ev: BTreeMap<Policy, Evidence> = BTreeMap::new();
         let mut active: BTreeSet<Policy> = BTreeSet::from(POLICIES);
         for fold in 0..5u64 {
@@ -967,6 +1094,16 @@ pub(super) fn select<'r, 's>(
                 break;
             }
             let orth = flat_cache.orth(fold);
+            let fold_donor_seeds: Vec<_> = if needs_shared_seeds {
+                let unique: BTreeSet<_> =
+                    fold_donor_laws(flat_cache, fold, part, parts, is_shared_law)?
+                        .into_iter()
+                        .map(|l| l.change)
+                        .collect();
+                unique.into_iter().collect()
+            } else {
+                Vec::new()
+            };
             let Some(fold_flat) = flat_cache.get(fold, part)? else {
                 break;
             };
@@ -982,6 +1119,7 @@ pub(super) fn select<'r, 's>(
                 part,
                 cur,
                 fold_flat,
+                &fold_donor_seeds,
                 &corpus_fit,
                 &fit,
                 &held,
@@ -1099,22 +1237,36 @@ mod tests {
         let rows: Vec<&Row> = owned.iter().collect();
         let td = BidirTransducer::train(orth, Codec::Identity, &rows, Policy::Replace);
         let b_neg_pl = bundle("V;NEG;PL").expect("bundle");
-        // Unseen lemma (`ban` / `ran` held-out cell) composes `mu-`, `a->e`, and `-i`.
+        // Held-out cell (`ran`, absent from `V;NEG;PL`) and genuinely unseen
+        // lemma (`ban` with unseen `c2 = 'm'`? Use `bap` where `c1 = 'b'`, `c2 = 'p'`?
+        // Actually exclude `(c1 = 'r', c2 = 'n')` from ALL cells to test a
+        // strictly unseen lemma, plus `(c1 = 'p', c2 = 'n')` held out of `V;NEG;PL`).
         assert_eq!(
             td.predict(&b_neg_pl, "ran", None).as_deref(),
             Some("mureni")
         );
+        // Genuinely unseen lemma `zan` (initial `'z'` never appeared in training,
+        // `c2 = 'n'` seen): transducer still composes `mu-`, `a->e`, and `-i`.
         assert_eq!(
-            td.predict(&b_neg_pl, "pan", None).as_deref(),
-            Some("mupeni")
+            td.predict(&b_neg_pl, "zan", None).as_deref(),
+            Some("muzeni")
         );
+        // Unreachable gold paths (insertion run > MAX_INS_RUN or oversized DP)
+        // are rejected cleanly without panicking.
+        let long_ins: Vec<Op> = std::iter::repeat_n(Op::Ins('a'), usize::from(MAX_INS_RUN) + 1)
+            .chain(std::iter::once(Op::End))
+            .collect();
+        assert!(!is_decodable_gold(0, &long_ins));
+        let huge = vec!['a'; 2_500];
+        assert!(align_ops(&huge, &huge, None).is_none());
     }
 
     #[test]
     fn combine_candidates_honors_incumbent_vote_and_filters_invalid_codec_forms() {
-        let f = vec![("alpha".to_string(), 100), ("beta".to_string(), 90)];
+        // Exact tie between "alpha" and "beta" across forward/backward beams:
+        // incumbent breaks the tie in either direction under VoteStrong.
+        let f = vec![("alpha".to_string(), 100), ("beta".to_string(), 80)];
         let b = vec![("beta".to_string(), 100), ("alpha".to_string(), 80)];
-        // Under VoteStrong, incumbent breaks the tie cleanly in favor of `"beta"`.
         assert_eq!(
             combine_candidates(Policy::VoteStrong, Codec::Identity, &f, &b, Some("beta"))
                 .as_deref(),
@@ -1131,16 +1283,133 @@ mod tests {
                 .as_deref(),
             Some("fallback")
         );
-        // Under Codec::Ethiopic, an undecodable hole pair (U+1248 + U+10601) is
-        // filtered out even when top-ranked, letting the valid runner-up win.
+        // Under Codec::Ethiopic, an invalid high-scoring hole pair (U+1248 + U+10601)
+        // is dropped BEFORE computing top score and rank so the valid runner-up
+        // receives full top-1 weight (2.0) and beats a VoteBalanced incumbent (1.1).
         let bad_hole = "\u{1248}\u{10601}".to_string();
         let good = "\u{1248}\u{10600}".to_string();
+        let inc = "\u{1200}\u{10600}".to_string();
         let f_eth = vec![(bad_hole.clone(), 500), (good.clone(), 100)];
         let b_eth = vec![(bad_hole, 500)];
         assert_eq!(
-            combine_candidates(Policy::Replace, Codec::Ethiopic, &f_eth, &b_eth, None).as_deref(),
+            combine_candidates(
+                Policy::VoteBalanced,
+                Codec::Ethiopic,
+                &f_eth,
+                &b_eth,
+                Some(inc.as_str())
+            )
+            .as_deref(),
             Some(good.as_str())
         );
+    }
+
+    #[test]
+    fn fold_incumbent_answers_matches_deployed_shared_stem_fallback() -> Result<(), String> {
+        use super::super::{answer_iter, learn_flat};
+        use flexion_learn::laws::Change;
+        let sc = script::Script::with_inferred_vowels(&Default::default(), "aeiou");
+        let orth = sc.orthography();
+        // 4 stem contexts x 4 endings with `V;FUT;NOM(3;PL)` held out so flat
+        // grammar lacks it and the SharedStem fallback answers it.
+        let roots = [
+            "bhar", "gam", "pat", "vad", "car", "nam", "pac", "yaj", "han", "man", "tan", "jan",
+            "kram", "bhav", "nay", "jay", "srav", "drav", "smar", "tar", "har", "kar", "dar",
+            "par", "sar", "var", "mar", "gar", "cal", "gal",
+        ];
+        let mut owned = Vec::new();
+        for (tense, st_add) in [("PRS", "a"), ("FUT", "isy"), ("PST", "ev"), ("IMP", "ak")] {
+            for (nom, end) in [
+                ("NOM(1;SG)", "mi"),
+                ("NOM(2;SG)", "si"),
+                ("NOM(3;SG)", "ti"),
+                ("NOM(3;PL)", "nti"),
+            ] {
+                if tense == "FUT" && nom == "NOM(3;PL)" {
+                    continue;
+                }
+                for &r in &roots {
+                    owned.push(mk_row(
+                        r,
+                        &format!("V;{tense};{nom}"),
+                        &format!("{r}{st_add}{end}"),
+                    ));
+                }
+            }
+        }
+        let fit: Vec<&Row> = owned.iter().collect();
+        let flat = learn_flat(orth, "V", &fit)?;
+        let donor_law = Change::Tier {
+            letter: 'n',
+            to: 'm',
+            on: vec!['y'],
+            off: vec![],
+            stop: vec![],
+        };
+        let mut deployed_sg = super::super::StemGrammar::from_decomposition(
+            orth,
+            "V",
+            flexion_learn::factor::decompose_stems(&super::super::to_samples(&fit))
+                .ok_or("decompose")?,
+            super::super::single_word_cell_count(&fit),
+        )?
+        .ok_or("stem grammar")?;
+        assert!(
+            deployed_sg
+                .endings
+                .set_laws(std::slice::from_ref(&donor_law))
+        );
+        let model = PartModel {
+            flat: flat.clone(),
+            mode: Mode::Flat {
+                origin: FlatOrigin::Plain,
+                fallback: Some(FlatFallback::SharedStem(FactoredRealizer::StemGrammar(
+                    Box::new(deployed_sg),
+                ))),
+                overlay: None,
+                transducer: None,
+            },
+            factored_gate: None,
+        };
+        // Held-out cell `V;FUT;NOM(3;PL)` is absent from `flat.cells`, so both
+        // deployed `answer_iter` and `fold_incumbent_answers` must agree via
+        // the shared-stem fallback with `donor_law` applied (`n -> m` after `y`).
+        let held_row = mk_row("khal", "V;FUT;NOM(3;PL)", "khalisymti");
+        let held = [&held_row];
+        let deployed = answer_iter(
+            held.iter()
+                .map(|r| ("V", Some(&model), r.lemma.as_str(), &r.bundle)),
+        );
+        let replayed = fold_incumbent_answers(
+            orth,
+            None,
+            Codec::Identity,
+            "V",
+            &model,
+            &flat,
+            std::slice::from_ref(&donor_law),
+            &[],
+            &fit,
+            &held,
+            1,
+        )?;
+        let without_law = fold_incumbent_answers(
+            orth,
+            None,
+            Codec::Identity,
+            "V",
+            &model,
+            &flat,
+            &[],
+            &[],
+            &fit,
+            &held,
+            1,
+        )?;
+        assert_eq!(deployed, vec![Some("khalisymti".to_string())]);
+        assert_eq!(replayed, deployed);
+        assert_eq!(without_law, vec![Some("khalisynti".to_string())]);
+        Ok(())
     }
 
     #[test]

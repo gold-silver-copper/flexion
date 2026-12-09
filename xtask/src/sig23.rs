@@ -402,6 +402,22 @@ enum Overlay {
     Analogy(analogy::ResidualAnalogy),
 }
 
+/// Non-primary factored fallback on a [`Mode::Flat`] part, distinguishing a
+/// plain [`select_factored`] fallback from one refined with sibling-POS donor
+/// laws (`StemMode::Shared`) so fold-local incumbent replay matches deployment.
+enum FlatFallback<'s> {
+    Plain(FactoredRealizer<'s>),
+    SharedStem(FactoredRealizer<'s>),
+}
+
+impl<'s> FlatFallback<'s> {
+    fn realizer(&self) -> &FactoredRealizer<'s> {
+        match self {
+            Self::Plain(r) | Self::SharedStem(r) => r,
+        }
+    }
+}
+
 /// Mutually exclusive prediction mode paired with a part's flat grammar.
 /// Illegal combinations (primary factored with no realizer, 80%-fit flat
 /// without factored primary, or simultaneous aligned-edge and analogy
@@ -409,7 +425,7 @@ enum Overlay {
 enum Mode<'s> {
     Flat {
         origin: FlatOrigin,
-        fallback: Option<FactoredRealizer<'s>>,
+        fallback: Option<FlatFallback<'s>>,
         overlay: Option<Overlay>,
         transducer: Option<Box<transducer::BidirTransducer>>,
     },
@@ -446,7 +462,7 @@ impl<'s> PartModel<'s> {
 
     fn factored(&self) -> Option<&FactoredRealizer<'s>> {
         match &self.mode {
-            Mode::Flat { fallback, .. } => fallback.as_ref(),
+            Mode::Flat { fallback, .. } => fallback.as_ref().map(FlatFallback::realizer),
             Mode::Factored { primary, .. } => Some(primary),
         }
     }
@@ -968,6 +984,12 @@ fn predict_flat_rows(
     out
 }
 
+fn is_shared_law(law: &flexion_learn::laws::Law) -> bool {
+    law.breaks == 0
+        && law.words >= 5
+        && matches!(law.change, flexion_learn::laws::Change::Tier { .. })
+}
+
 /// System B: learn one grammar per part of speech, then run 5-fold
 /// canonical-key-disjoint `.trn` cross-validation across all refinement stages.
 /// Pass `fold_div = 1` at top level and `fold_div = 5` inside `--combine`,
@@ -1022,12 +1044,7 @@ fn learn_all<'r, 's>(
     // lexeme leaks through a homographic sibling part or Sukhotin inference.
     let fold_orths = FoldOrthographies::new(orthography, infer_spelling, rows, div);
     let mut flat_cache = FoldFlatCache::new(&fold_orths, &parts, div);
-    let shared = |law: &flexion_learn::laws::Law| {
-        law.breaks == 0
-            && law.words >= 5
-            && matches!(law.change, flexion_learn::laws::Change::Tier { .. })
-    };
-    let donors = collect_laws(shared);
+    let donors = collect_laws(is_shared_law);
     let mut edge_trials = edges::Trials::default();
     if learned.len() >= 2 {
         for (&part, part_rows) in &parts {
@@ -1127,7 +1144,7 @@ fn learn_all<'r, 's>(
             let fold_seeds: BTreeSet<_> = if active_modes.contains(&StemMode::Shared)
                 && matches!(fold_base.factored(), Some(FactoredRealizer::StemGrammar(_)))
             {
-                fold_donor_laws(&mut flat_cache, fold, part, &parts, shared)?
+                fold_donor_laws(&mut flat_cache, fold, part, &parts, is_shared_law)?
                     .into_iter()
                     .map(|l| l.change)
                     .collect()
@@ -1236,7 +1253,9 @@ fn learn_all<'r, 's>(
                             aligned: None,
                         };
                     }
-                    Mode::Flat { fallback, .. } => *fallback = Some(realizer),
+                    Mode::Flat { fallback, .. } => {
+                        *fallback = Some(FlatFallback::SharedStem(realizer));
+                    }
                     Mode::Factored { primary, .. } => *primary = realizer,
                 }
                 edge_trials.exclude(part);
@@ -1503,7 +1522,14 @@ fn answer_iter<'a, 's: 'a>(
                         table_cell(&model.flat.grammar, part, lemma, at, &known, &mut tables)
                     } else {
                         fallback.as_ref().and_then(|f| {
-                            predict_factored(part, lemma, bundle, f, &known, &mut stem_tables)
+                            predict_factored(
+                                part,
+                                lemma,
+                                bundle,
+                                f.realizer(),
+                                &known,
+                                &mut stem_tables,
+                            )
                         })
                     };
                     match transducer {
@@ -1614,7 +1640,7 @@ fn learn_part<'s>(
                 },
                 FactoredChoice::Flat(fallback) => Mode::Flat {
                     origin: FlatOrigin::Plain,
-                    fallback,
+                    fallback: fallback.map(FlatFallback::Plain),
                     overlay: None,
                     transducer: None,
                 },
@@ -1938,7 +1964,7 @@ fn diagnose_b(
             } => (
                 "",
                 fallback.as_ref().map_or_else(String::new, |f| {
-                    format!(" factored=fallback({})", f.summary())
+                    format!(" factored=fallback({})", f.realizer().summary())
                 }),
                 match overlay {
                     Some(Overlay::Analogy(a)) => format!(" analogy={}", a.summary()),
@@ -2371,7 +2397,9 @@ mod tests {
             flat: flat.clone(),
             mode: Mode::Flat {
                 origin: FlatOrigin::Plain,
-                fallback: Some(FactoredRealizer::StemGrammar(Box::new(sg.clone()))),
+                fallback: Some(FlatFallback::Plain(FactoredRealizer::StemGrammar(
+                    Box::new(sg.clone()),
+                ))),
                 overlay: None,
                 transducer: None,
             },
