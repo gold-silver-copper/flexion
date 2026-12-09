@@ -13,7 +13,7 @@ pub(super) enum Edge {
 }
 
 impl Edge {
-    fn orient(self, s: &str) -> Cow<'_, str> {
+    pub(super) fn orient(self, s: &str) -> Cow<'_, str> {
         match self {
             Self::Prefix => Cow::Owned(s.chars().rev().collect()),
             Self::Suffix => Cow::Borrowed(s),
