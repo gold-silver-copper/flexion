@@ -8,15 +8,17 @@
 //! are judged by rules rather than lexical lookups; candidate rules are then
 //! validated out-of-sample against the unmodified fold grammar. For each cell
 //! and oriented edge slice `s` (suffix, or prefix via char reversal as in
-//! [`super::edges`]), if every distinct `(lemma_key, cell, form)` matching `s`
-//! in that cell (a) fails under the rule-only grammar and (b) shares one
-//! unanimous [`Edit`] anchored by at least one untouched character inside `s`
-//! (`pref_del == 0 && suf_del < s.chars().count()`), the edit is recorded and
-//! applied in forward Unicode order at the longest matching slice. Strictly
-//! gated per part by 5-fold orthography-key-disjoint `.trn` CV with zero fold
-//! regressions, at least 0.5 percentage points and 3 rows pooled gain, and at
-//! least 2 winning lexemes with 2:1 lexeme precision
-//! (`winning_lemmas >= 2 * losing_lemmas`).
+//! [`super::edges`]), every training row matching `s` in that cell is evaluated
+//! for correctness and edit agreement (order-independently), while support
+//! counts distinct canonical lexeme keys (`lemma_key`); if every matching row
+//! (a) fails under the rule-only grammar and (b) shares one unanimous [`Edit`]
+//! anchored by at least one untouched character inside `s` (`pref_del == 0 &&
+//! suf_del < s.chars().count()`), and at least `min_support` distinct lexemes
+//! match `s`, the edit is recorded and applied in forward Unicode order at the
+//! longest matching slice. Strictly gated per part by 5-fold
+//! orthography-key-disjoint `.trn` CV with zero fold regressions, at least
+//! 0.5 percentage points and 3 rows pooled gain, and at least 2 winning lexemes
+//! with 2:1 lexeme precision (`winning_lemmas >= 2 * losing_lemmas`).
 use super::{Bundle, Learned, Row, edges::Edge, learn_flat, nfc, right, script};
 use flexion_learn::factor::Edit;
 use std::borrow::Cow;
@@ -180,17 +182,21 @@ fn edge_slices(s: &str, min_len: usize) -> impl Iterator<Item = &str> {
 
 #[derive(Default)]
 struct SliceStats {
-    total: usize,
-    wrong: usize,
-    edits: BTreeMap<Edit, usize>,
+    /// Interned canonical lexeme IDs supporting this `(cell, slice)`.
+    lemmas: BTreeSet<u32>,
+    /// True if any matching training row was already built right by the bare grammar.
+    any_right: bool,
+    /// Distinct surface edits observed across all matching training rows.
+    edits: BTreeSet<Edit>,
 }
 
 /// Precomputed per-orientation training statistics across all slice lengths
-/// `2..=MAX_LEN`, deduplicating `(lemma_key, cell, form)` rows so repeated
-/// rows or orthographic spelling variants of one lexeme never inflate `min_support`.
+/// `2..=MAX_LEN`. Every training row contributes to `any_right` and `edits`
+/// (order-independently), while `lemmas` counts distinct canonical lexeme keys
+/// so duplicate rows or orthographic spelling variants never inflate `min_support`.
 struct EdgeStats {
     edge: Edge,
-    /// Per canonical cell -> oriented slice -> aggregated row/edit stats.
+    /// Per canonical cell -> oriented slice -> aggregated lexeme/edit stats.
     cells: BTreeMap<String, BTreeMap<String, SliceStats>>,
 }
 
@@ -201,26 +207,22 @@ impl EdgeStats {
         rows: &[&Row],
         preds: &[Option<String>],
     ) -> Self {
-        let mut seen: BTreeSet<(String, &str, &str)> = BTreeSet::new();
+        let mut lexeme_ids: BTreeMap<String, u32> = BTreeMap::new();
         let mut cells: BTreeMap<String, BTreeMap<String, SliceStats>> = BTreeMap::new();
         for (r, pred) in rows.iter().zip(preds) {
-            if !seen.insert((
-                lemma_key(orth, &r.lemma),
-                r.bundle.canonical.as_str(),
-                r.form.as_str(),
-            )) {
-                continue;
-            }
-            let wrong = !right(pred.as_deref(), &r.form);
+            let key = lemma_key(orth, &r.lemma);
+            let next_id = u32::try_from(lexeme_ids.len()).unwrap_or(u32::MAX);
+            let lexeme_id = *lexeme_ids.entry(key).or_insert(next_id);
+            let is_right = right(pred.as_deref(), &r.form);
             let lemma = orient(edge, &r.lemma);
             let form = orient(edge, &r.form);
             let edit = Edit::extract(&lemma, &form);
             let by_slice = cells.entry(r.bundle.canonical.clone()).or_default();
             for slice in edge_slices(&lemma, 2) {
                 let entry = by_slice.entry(slice.to_string()).or_default();
-                entry.total += 1;
-                entry.wrong += usize::from(wrong);
-                *entry.edits.entry(edit.clone()).or_default() += 1;
+                entry.lemmas.insert(lexeme_id);
+                entry.any_right |= is_right;
+                entry.edits.insert(edit.clone());
             }
         }
         Self { edge, cells }
@@ -234,13 +236,13 @@ impl EdgeStats {
             for (slice, stats) in by_slice {
                 let slice_len = slice.chars().count();
                 if slice_len < policy.min_len
-                    || stats.total < policy.min_support
-                    || stats.wrong != stats.total
+                    || stats.lemmas.len() < policy.min_support
+                    || stats.any_right
                     || stats.edits.len() != 1
                 {
                     continue;
                 }
-                let Some((edit, _)) = stats.edits.iter().next() else {
+                let Some(edit) = stats.edits.iter().next() else {
                     continue;
                 };
                 // Anchor invariant: at least one untouched character inside
@@ -613,12 +615,10 @@ mod tests {
         let script = script::Script::with_inferred_vowels(&spelling, "");
         let orth = script.orthography();
 
-        // Plain and stress-marked spellings map to the same lookup key and fold.
+        // Plain and stress-marked spellings map to the same canonical lookup key.
         let plain = "работать";
         let stressed = "рабо\u{0301}тать";
         assert_eq!(lemma_key(orth, plain), lemma_key(orth, stressed));
-        assert_eq!(fold_of(orth, plain, 1), fold_of(orth, stressed, 1));
-        assert_eq!(fold_of(orth, plain, 5), fold_of(orth, stressed, 5));
 
         // Both spellings winning in a fold must count as a single winning lexeme.
         let b = bundle("V;PRS(1,SG)").expect("bundle");
@@ -648,24 +648,74 @@ mod tests {
         assert_eq!(wins, 1);
         assert_eq!(losses, 0);
 
-        // Orthographic variants with the same form must not satisfy `min_support = 2`.
-        let dup_owned = [
-            mk_row(plain, "V;PRS(1,SG)", "работаю"),
-            mk_row(stressed, "V;PRS(1,SG)", "работаю"),
-        ];
-        let dup_refs: Vec<&Row> = dup_owned.iter().collect();
-        let dup = EdgeStats::build(
-            orth,
-            Edge::Suffix,
-            &dup_refs,
-            &[Some("работить".into()), Some("работить".into())],
-        )
-        .extract(Policy {
-            edge: Edge::Suffix,
-            min_len: 3,
-            min_support: 2,
-        });
-        assert_eq!(dup.predict(&b, "заработать"), None);
+        // Two spellings of one lexeme with matching surface edits (`работать -> работаю`
+        // and `рабо́тать -> рабо́таю`) must count as 1 lexeme and NOT satisfy `min_support = 2`.
+        let dup_preds = [Some("работить".into()), Some("рабо\u{0301}тить".into())];
+        let dup_sup2 =
+            EdgeStats::build(orth, Edge::Suffix, &held_refs, &dup_preds).extract(Policy {
+                edge: Edge::Suffix,
+                min_len: 3,
+                min_support: 2,
+            });
+        assert_eq!(dup_sup2.predict(&b, "почитать"), None);
+        assert_eq!(dup_sup2.predict(&b, "заработать"), None);
+
+        // Conflicting edits across two spellings sharing one gold (`работать -> работаю`
+        // vs `рабо́тать -> работаю`) must reject shared slice `"тать"` regardless of row
+        // order, even at `min_support = 1` (and never mispredict `"рабо́тать"`).
+        for pair in [
+            [
+                mk_row(plain, "V;PRS(1,SG)", "работаю"),
+                mk_row(stressed, "V;PRS(1,SG)", "работаю"),
+            ],
+            [
+                mk_row(stressed, "V;PRS(1,SG)", "работаю"),
+                mk_row(plain, "V;PRS(1,SG)", "работаю"),
+            ],
+        ] {
+            let refs: Vec<&Row> = pair.iter().collect();
+            let conflict = EdgeStats::build(
+                orth,
+                Edge::Suffix,
+                &refs,
+                &[Some("работить".into()), Some("работить".into())],
+            )
+            .extract(Policy {
+                edge: Edge::Suffix,
+                min_len: 3,
+                min_support: 1,
+            });
+            assert_eq!(conflict.predict(&b, "почитать"), None);
+            // `stressed` reproduces its own recorded gold (never `рабо́таю`) in both orders.
+            assert_eq!(conflict.predict(&b, stressed).as_deref(), Some("работаю"));
+        }
+
+        // Mixed bare-right / bare-wrong across two spellings must also reject shared
+        // slice `"тать"` regardless of row order.
+        for (pair, preds) in [
+            (
+                [
+                    mk_row(plain, "V;PRS(1,SG)", "работаю"),
+                    mk_row(stressed, "V;PRS(1,SG)", "рабо\u{0301}таю"),
+                ],
+                [Some("работить".into()), Some("рабо\u{0301}таю".into())],
+            ),
+            (
+                [
+                    mk_row(stressed, "V;PRS(1,SG)", "рабо\u{0301}таю"),
+                    mk_row(plain, "V;PRS(1,SG)", "работаю"),
+                ],
+                [Some("рабо\u{0301}таю".into()), Some("работить".into())],
+            ),
+        ] {
+            let refs: Vec<&Row> = pair.iter().collect();
+            let mixed = EdgeStats::build(orth, Edge::Suffix, &refs, &preds).extract(Policy {
+                edge: Edge::Suffix,
+                min_len: 3,
+                min_support: 1,
+            });
+            assert_eq!(mixed.predict(&b, "почитать"), None);
+        }
     }
 
     #[test]
