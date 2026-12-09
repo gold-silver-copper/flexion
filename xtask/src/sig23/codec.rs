@@ -97,6 +97,33 @@ fn is_prishthamatra_follower(c: char) -> bool {
     matches!(c, '\u{093E}' | '\u{0947}' | '\u{094B}')
 }
 
+/// Writes the vowel tail after a consonant: `silent` (the sign the target
+/// script leaves implicit) is dropped, ZWJ+virama, prishthamatra (with its
+/// follower) and ordinary matras are copied, and anything else gets `implicit`.
+fn push_deva_tail(
+    chars: &mut std::iter::Peekable<std::str::Chars<'_>>,
+    out: &mut String,
+    silent: char,
+    implicit: char,
+) {
+    if chars.peek() == Some(&silent) {
+        chars.next();
+    } else if next_is_zwj_virama(chars) {
+        out.extend(chars.by_ref().take(2));
+    } else if chars.peek() == Some(&DEVA_PRISHTHAMATRA)
+        && let Some(pm) = chars.next()
+    {
+        out.push(pm);
+        if let Some(m) = chars.next_if(|&m| is_prishthamatra_follower(m)) {
+            out.push(m);
+        }
+    } else if let Some(m) = chars.next_if(|&m| is_deva_matra(m)) {
+        out.push(m);
+    } else {
+        out.push(implicit);
+    }
+}
+
 fn encode_deva_raw(s: &str) -> Option<String> {
     let mut out = String::with_capacity(s.len().saturating_mul(2));
     let mut chars = s.chars().peekable();
@@ -141,31 +168,7 @@ fn encode_deva_raw(s: &str) -> Option<String> {
                     }
                 }
             }
-            if chars.peek() == Some(&DEVA_VIRAMA) {
-                chars.next();
-            } else if next_is_zwj_virama(&chars) {
-                if let Some(z) = chars.next() {
-                    out.push(z);
-                }
-                if let Some(v) = chars.next() {
-                    out.push(v);
-                }
-            } else if chars.peek() == Some(&DEVA_PRISHTHAMATRA)
-                && let Some(pm) = chars.next()
-            {
-                out.push(pm);
-                if chars.peek().is_some_and(|&m| is_prishthamatra_follower(m))
-                    && let Some(m) = chars.next()
-                {
-                    out.push(m);
-                }
-            } else if chars.peek().is_some_and(|&m| is_deva_matra(m))
-                && let Some(m) = chars.next()
-            {
-                out.push(m);
-            } else {
-                out.push(DEVA_INHERENT_A);
-            }
+            push_deva_tail(&mut chars, &mut out, DEVA_VIRAMA, DEVA_INHERENT_A);
             out.extend(reordered_signs);
             has_host = true;
         } else {
@@ -199,31 +202,7 @@ fn decode_deva_raw(s: &str) -> Option<String> {
             {
                 out.push(nukta);
             }
-            if chars.peek() == Some(&DEVA_INHERENT_A) {
-                chars.next();
-            } else if next_is_zwj_virama(&chars) {
-                if let Some(z) = chars.next() {
-                    out.push(z);
-                }
-                if let Some(v) = chars.next() {
-                    out.push(v);
-                }
-            } else if chars.peek() == Some(&DEVA_PRISHTHAMATRA)
-                && let Some(pm) = chars.next()
-            {
-                out.push(pm);
-                if chars.peek().is_some_and(|&m| is_prishthamatra_follower(m))
-                    && let Some(m) = chars.next()
-                {
-                    out.push(m);
-                }
-            } else if chars.peek().is_some_and(|&m| is_deva_matra(m))
-                && let Some(m) = chars.next()
-            {
-                out.push(m);
-            } else {
-                out.push(DEVA_VIRAMA);
-            }
+            push_deva_tail(&mut chars, &mut out, DEVA_INHERENT_A, DEVA_VIRAMA);
             has_host = true;
         } else {
             out.push(c);
