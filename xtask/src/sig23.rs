@@ -18,6 +18,7 @@ mod combine;
 mod densify;
 mod edges;
 mod heads;
+mod manifest;
 mod transducer;
 mod wiktionary;
 
@@ -27,6 +28,8 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 use unicode_normalization::UnicodeNormalization;
+
+pub(crate) use manifest::all;
 
 /// The configured language whose spelling a task code's is.
 fn config(code: &str) -> Option<&'static str> {

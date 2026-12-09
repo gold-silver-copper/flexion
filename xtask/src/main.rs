@@ -86,6 +86,7 @@ cargo xtask nonce <language> <file>; \
 cargo xtask sweep <dir> [--only a,b | --one <lang>] [--lanes N] [--wrap <cmd>] [--final] [--diagnose] [--pool]; \
 cargo xtask compare <a> <b> [--apart <text>]; \
 cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] [--diagnose]; \
+cargo xtask sig23 all [--out-dir <dir>] [--lanes N] [--dirty]; \
 cargo xtask gate [-p <pkg> | --cost <all|a,b>] [--max-rss-mb N]";
 
 fn main() {
@@ -186,6 +187,28 @@ fn run() -> Result<(), String> {
     }
     if command == "sig23" {
         let path = |f: &str| flag(f).map(PathBuf::from);
+        let given = |fs: &[&'static str]| {
+            (fs.iter().copied()).find(|f| switch(f) || parsed.values.contains_key(*f))
+        };
+        let one = [
+            "--train",
+            "--dev",
+            "--out",
+            "--wiktionary",
+            "--combine",
+            "--diagnose",
+        ];
+        let every = ["--out-dir", "--dirty", "--lanes"];
+        if name == "all" {
+            if let Some(f) = given(&one) {
+                return Err(format!("{f} is for one language, not `sig23 all`"));
+            }
+            let lanes = flag("--lanes").map_or(8, |_| lanes);
+            return sig23::all(path("--out-dir"), switch("--dirty"), lanes);
+        }
+        if let Some(f) = given(&every) {
+            return Err(format!("{f} is for `sig23 all`"));
+        }
         let (w, c, d) = (
             switch("--wiktionary"),
             switch("--combine"),
@@ -305,13 +328,14 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         "--errors"      => (true,  &["try"]),
         "--fold"        => (true,  &["try", "audit", "inspect"]),
         "--hold-cells"  => (true,  &["try"]),
-        "--lanes"       => (true,  &["build", "sweep"]),
+        "--lanes"       => (true,  &["build", "sweep", "sig23"]),
         "--letter-bits" => (true,  &["try"]),
         "--min-gain"    => (true,  &["try"]),
         "--n"           => (true,  &["audit"]),
         "--one"         => (true,  &["sweep"]),
         "--only"        => (true,  &["sweep"]),
         "--out"         => (true,  &["sig23"]),
+        "--out-dir"     => (true,  &["sig23"]),
         "--pos"         => (true,  &["try", "audit", "bench", "inspect"]),
         "--rule-bits"   => (true,  &["try"]),
         "--save"        => (true,  &["try"]),
@@ -325,6 +349,7 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         // Switches.
         "--combine"          => (false, &["sig23"]),
         "--diagnose"         => (false, &["sweep", "sig23", "try"]),
+        "--dirty"            => (false, &["sig23"]),
         "--editors"          => (false, &["extract"]),
         "--final"            => (false, &["sweep", "try", "audit", "inspect"]),
         "--given"            => (false, &["try"]),
