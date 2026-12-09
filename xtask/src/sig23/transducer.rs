@@ -9,10 +9,8 @@
 //! incumbent (`Plain`, `Heads`, `Densified`, `Aligned`, `Analogy`, or `Factored`).
 
 use super::{
-    Bundle, CvEvidence, FactoredOrigin, FactoredRealizer, FlatFallback, FlatOrigin, FoldFlatCache,
-    FoldOrthographies, Mode, Overlay, PartModel, Row, answer_iter, bundle_atoms, codec::Codec,
-    edges, effective_fold_flat, fit_factored_kind, is_shared_law, learn_flat, learn_part, nfc,
-    partition_fold, predict_flat_rows, script,
+    Bundle, CvEvidence, FactoredOrigin, FlatOrigin, Mode, PartModel, Row, answer_iter,
+    bundle_atoms, codec::Codec, infer_script, learn_pre_transducer, nfc, partition_fold, script,
 };
 use flexion_learn::eval::hash;
 use std::collections::{BTreeMap, BTreeSet};
@@ -995,349 +993,140 @@ impl BidirTransducer {
     }
 }
 
-/// Score both aligned-edge directions on `part_rows` across 5 inner folds using
-/// deployment's exact `learn_part` + `answer_iter` + `edges::Trials::score`
-/// pipeline. When `early_exit_self` is true, stops as soon as neither direction
-/// retains strictly positive gains on every fold scored so far (because
-/// `Trials::applies` is then guaranteed `false` regardless of sibling parts).
-fn score_part_edge_trials<'r>(
-    orths: &FoldOrthographies<'_>,
-    infer: Option<&script::Spelling>,
-    part: &'r str,
-    part_rows: &[&'r Row],
-    inner_div: u64,
-    trials: &mut edges::Trials<'r>,
-    early_exit_self: bool,
-) -> Result<(), String> {
-    if part_rows.len() < 200 {
-        return Ok(());
-    }
-    let base_orth = orths.base;
-    for inner_fold in 0..5u64 {
-        if early_exit_self && !trials.any_positive_on(part) {
-            return Ok(());
-        }
-        let (inner_held, inner_fit) = partition_fold(base_orth, part_rows, inner_fold, inner_div);
-        if inner_held.len() < 20 || inner_fit.len() < 100 {
-            break;
-        }
-        let inner_orth = orths.of(inner_fold);
-        let fold_base = learn_part(
-            inner_orth,
-            infer,
-            part,
-            &inner_fit,
-            inner_div.saturating_mul(5),
-            || learn_flat(inner_orth, part, &inner_fit),
-            &mut Vec::new(),
-        )?;
-        let base_answers = answer_iter(
-            inner_held
-                .iter()
-                .map(|r| (part, Some(&fold_base), r.lemma.as_str(), &r.bundle)),
-        );
-        let base_flat_answers = (!matches!(
-            fold_base.mode,
-            Mode::Flat {
-                fallback: None,
-                overlay: None,
-                ..
-            }
-        ))
-        .then(|| predict_flat_rows(&fold_base.flat.grammar, &fold_base.flat.cells, &inner_held));
-        let flat_slice = base_flat_answers.as_deref().unwrap_or(&base_answers);
-        trials.score(part, &base_answers, flat_slice, &inner_fit, &inner_held);
-    }
-    Ok(())
-}
-
-/// Select the aligned-edge orientation for `part` strictly from outer-fold
-/// `fit_parts`, matching deployment's `edges::Trials` rule (`winner()` over
-/// corpus-wide pooled 5-fold gains with `Suffix` tie-break, and `applies()`
-/// requiring strictly positive per-fold gain on all 5 inner folds for `part`).
-fn select_fold_aligned_edge<'r>(
-    orth: flexion::Orthography<'_>,
-    infer: Option<&script::Spelling>,
-    part: &'r str,
-    fit_parts: &BTreeMap<&'r str, Vec<&'r Row>>,
-    inner_div: u64,
-) -> Result<Option<edges::Edge>, String> {
-    let Some(part_fit) = fit_parts.get(part) else {
-        return Ok(None);
-    };
-    if part_fit.len() < 200 {
-        return Ok(None);
-    }
-    let corpus_fit: Vec<&Row> = fit_parts.values().flatten().copied().collect();
-    let inner_orths = FoldOrthographies::new(orth, infer, &corpus_fit, inner_div);
-    let mut trials = edges::Trials::default();
-    score_part_edge_trials(
-        &inner_orths,
-        infer,
-        part,
-        part_fit,
-        inner_div,
-        &mut trials,
-        true,
-    )?;
-    if !trials.applies(edges::Edge::Suffix, part) && !trials.applies(edges::Edge::Prefix, part) {
-        return Ok(None);
-    }
-    for (&other, other_fit) in fit_parts {
-        if other == part || other_fit.len() < 200 {
-            continue;
-        }
-        score_part_edge_trials(
-            &inner_orths,
-            infer,
-            other,
-            other_fit,
-            inner_div,
-            &mut trials,
-            false,
-        )?;
-    }
-    Ok(trials.winner().filter(|&edge| trials.applies(edge, part)))
-}
-
-#[allow(clippy::too_many_arguments)]
-fn fold_incumbent_answers<'a, 'r>(
-    orth: flexion::Orthography<'a>,
-    infer: Option<&script::Spelling>,
-    codec: Codec,
-    part: &'r str,
-    model: &PartModel<'_>,
-    fold_flat: &super::FlatModel<'a>,
-    fold_donor_seeds: &[flexion_learn::laws::Change],
-    corpus_fit: &[&Row],
-    fit_parts: &BTreeMap<&'r str, Vec<&'r Row>>,
-    fit: &[&Row],
-    held: &[&Row],
-    div: u64,
-) -> Result<Vec<Option<String>>, String> {
-    let inner_div = div.saturating_mul(5);
-    // Derive the base mode (`Flat` vs `Factored` and any plain factored
-    // fallback) strictly from `fit` via `learn_part`, never branching on
-    // full-data `model.mode` between `Flat` and `Factored` or inheriting
-    // full-data `Overlay::Aligned` / `aligned` choices.
-    let mut fold_model = learn_part(
-        orth,
-        infer,
-        part,
-        fit,
-        inner_div,
-        || Ok(fold_flat.clone()),
-        &mut Vec::new(),
-    )?;
-    let (shared_fb, analogy_ov) = match &model.mode {
-        Mode::Flat {
-            origin,
-            fallback,
-            overlay,
-        } => {
-            if matches!(origin, FlatOrigin::Heads(..) | FlatOrigin::Densified(_)) {
-                fold_model.flat = effective_fold_flat(
-                    orth, infer, codec, part, fold_flat, corpus_fit, fit, div, *origin,
-                )?
-                .into_owned();
-            }
-            let shared = match fallback {
-                Some(fb @ FlatFallback::SharedStem(_)) => Some(fb),
-                _ => None,
-            };
-            let analogy = match overlay {
-                Some(Overlay::Analogy(a)) => Some(a),
-                _ => None,
-            };
-            (shared, analogy)
-        }
-        Mode::Factored { .. } => (None, None),
-    };
-    if let Some(fb) = shared_fb {
-        if let Mode::Flat { fallback, .. } = &mut fold_model.mode
-            && let Some(mut fold_fb) = fit_factored_kind(orth, part, fb.realizer(), fit)?
-        {
-            if !fold_donor_seeds.is_empty()
-                && let FactoredRealizer::StemGrammar(sg) = &mut fold_fb
-            {
-                sg.endings.set_laws(fold_donor_seeds);
-            }
-            *fallback = Some(FlatFallback::SharedStem(fold_fb));
-        }
-    } else if let Some(edge) = select_fold_aligned_edge(orth, infer, part, fit_parts, inner_div)? {
-        let rules = edges::CellRules::learn(edge, fit);
-        match &mut fold_model.mode {
-            Mode::Flat { overlay, .. } => *overlay = Some(Overlay::Aligned(rules)),
-            Mode::Factored { aligned, .. } => *aligned = Some(rules),
-        }
-    } else if let Some(a) = analogy_ov
-        && let Mode::Flat { overlay, .. } = &mut fold_model.mode
-    {
-        *overlay = Some(Overlay::Analogy(a.fit_fold(orth, &fold_model.flat, fit)));
-    }
-    Ok(answer_iter(held.iter().map(|r| {
-        (part, Some(&fold_model), r.lemma.as_str(), &r.bundle)
-    })))
-}
-
-/// Collect fold-local shared donor laws for `part`, matching deployment's
-/// donor-fit policy: siblings with `Mode::Factored { fit80: true, .. }`
-/// contribute laws from their 80% inner split (mirroring `select_factored`),
-/// while all other siblings reuse `flat_cache`.
-#[allow(clippy::too_many_arguments)]
-fn collect_fold_donor_seeds<'r>(
+/// Train the exact pre-transducer deployment pipeline on outer-fold `fit` rows
+/// across the whole corpus (with fold-local inferred orthography and inner
+/// holdout divisor `div * 5`) and return each requested part's incumbent
+/// predictions on its outer-fold `held` rows.
+///
+/// Because this runs [`learn_pre_transducer`] directly on outer-fold training
+/// data without consulting any full-data [`PartModel`] or held-out row, fold
+/// incumbents have both zero CV leakage and exact deployment fidelity across
+/// every pre-transducer stage (copy-harmony, stem CV, compound heads +
+/// `beats_head`, aligned edges, densification, and residual analogy).
+fn fold_incumbent_answers<'r>(
     orthography: flexion::Orthography<'_>,
     infer: Option<&script::Spelling>,
-    flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
+    codec: Codec,
+    rows: &[&'r Row],
     fold: u64,
-    recipient: &str,
-    parts: &BTreeMap<&'r str, Vec<&'r Row>>,
-    fit80_siblings: &BTreeSet<&str>,
     div: u64,
-) -> Result<Vec<flexion_learn::laws::Change>, String> {
-    let mut unique = BTreeSet::new();
-    let fold_orth = flat_cache.orth(fold);
-    let inner_div = div.saturating_mul(5).max(1);
-    for (&other, other_rows) in parts {
-        if other == recipient {
-            continue;
-        }
-        if fit80_siblings.contains(other) {
-            let (_, outer_fit) = partition_fold(orthography, other_rows, fold, div);
-            let (_, inner_fit) = partition_fold(fold_orth, &outer_fit, 0, inner_div);
-            if inner_fit.is_empty() {
-                continue;
-            }
-            let inner_sc = infer.map(|s| super::infer_script(s, &inner_fit));
-            let inner_orth = inner_sc
-                .as_ref()
-                .map_or(fold_orth, script::Script::orthography);
-            let flat80 = super::learn_flat(inner_orth, other, &inner_fit)?;
-            for law in flat80.laws.into_iter().filter(is_shared_law) {
-                unique.insert(law.change);
-            }
-        } else if let Some(donor) = flat_cache.get(fold, other)? {
-            for law in donor.laws.iter().filter(|l| is_shared_law(l)) {
-                unique.insert(law.change.clone());
-            }
-        }
-    }
-    Ok(unique.into_iter().collect())
+    held_by_part: &[(&'r str, &[&'r Row])],
+) -> Result<BTreeMap<&'r str, Vec<Option<String>>>, String> {
+    let (_, corpus_fit) = partition_fold(orthography, rows, fold, div);
+    let fold_script = infer.map(|s| infer_script(s, &corpus_fit));
+    let fold_orth = fold_script
+        .as_ref()
+        .map_or(orthography, script::Script::orthography);
+    let fold_models = learn_pre_transducer(
+        fold_orth,
+        infer,
+        codec,
+        &corpus_fit,
+        div.saturating_mul(5),
+        &mut Vec::new(),
+    )?;
+    Ok(held_by_part
+        .iter()
+        .map(|&(part, held)| {
+            let ans = answer_iter(
+                held.iter()
+                    .map(|r| (part, fold_models.get(part), r.lemma.as_str(), &r.bundle)),
+            );
+            (part, ans)
+        })
+        .collect())
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(super) fn select<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer: Option<&script::Spelling>,
     codec: Codec,
-    rows: &[&Row],
-    parts: &BTreeMap<&'r str, Vec<&'r Row>>,
-    flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
+    rows: &[&'r Row],
+    div: u64,
     learned: &mut BTreeMap<&'r str, PartModel<'s>>,
     log: &mut Vec<String>,
 ) -> Result<(), String> {
-    let div = flat_cache.div();
-    let fit80_siblings: BTreeSet<&str> = learned
+    let div = div.max(1);
+    let mut parts: BTreeMap<&'r str, Vec<&'r Row>> = BTreeMap::new();
+    for &r in rows {
+        parts.entry(&r.bundle.part).or_default().push(r);
+    }
+    let eligible_parts: Vec<&'r str> = parts
         .iter()
-        .filter(|(_, m)| matches!(m.mode, Mode::Factored { fit80: true, .. }))
-        .map(|(&p, _)| p)
+        .filter_map(|(&part, part_rows)| {
+            let cur = learned.get(part)?;
+            let eligible = match &cur.mode {
+                Mode::Flat {
+                    origin: FlatOrigin::Plain | FlatOrigin::Heads(..) | FlatOrigin::Densified(_),
+                    ..
+                } => true,
+                // Cap Factored transducer CV at 1,000 flat cells and restrict
+                // to `FactoredOrigin::Selected` (excluding `fit80` high-cell
+                // tables and stem-promoted parts).
+                Mode::Factored {
+                    fit80: false,
+                    origin: FactoredOrigin::Selected,
+                    ..
+                } => cur.flat.cells.len() <= 1000,
+                _ => false,
+            };
+            (eligible && part_rows.len() >= 200).then_some(part)
+        })
         .collect();
-    for (&part, part_rows) in parts {
-        let Some(cur) = learned.get(part) else {
-            continue;
-        };
-        let eligible = match &cur.mode {
-            Mode::Flat {
-                origin: FlatOrigin::Plain | FlatOrigin::Heads(..) | FlatOrigin::Densified(_),
-                ..
-            } => true,
-            // Cap Factored transducer CV at 1,000 flat cells and restrict to
-            // `FactoredOrigin::Selected` so fold replay depends strictly on
-            // `fit` (re-selecting both factored primary and aligned edge inside
-            // each fold without inheriting outer-fold overlay decisions).
-            Mode::Factored {
-                fit80: false,
-                origin: FactoredOrigin::Selected,
-                ..
-            } => cur.flat.cells.len() <= 1000,
-            _ => false,
-        };
-        if !eligible || part_rows.len() < 200 {
-            continue;
-        }
-        let needs_corpus = matches!(
-            cur.mode,
-            Mode::Flat {
-                origin: FlatOrigin::Heads(..),
-                ..
+    if eligible_parts.is_empty() {
+        return Ok(());
+    }
+    let mut ev: BTreeMap<&'r str, BTreeMap<Policy, CvEvidence>> = BTreeMap::new();
+    let mut active: BTreeMap<&'r str, BTreeSet<Policy>> = eligible_parts
+        .iter()
+        .map(|&p| (p, BTreeSet::from(POLICIES)))
+        .collect();
+    for fold in 0..5u64 {
+        let mut round_parts: Vec<(&'r str, Vec<&'r Row>, Vec<&'r Row>)> = Vec::new();
+        for &part in &eligible_parts {
+            let Some(act) = active.get_mut(part) else {
+                continue;
+            };
+            if act.is_empty() {
+                continue;
             }
-        );
-        let needs_shared_seeds = matches!(
-            cur.mode,
-            Mode::Flat {
-                fallback: Some(FlatFallback::SharedStem(_)),
-                ..
-            }
-        );
-        let mut ev: BTreeMap<Policy, CvEvidence> = BTreeMap::new();
-        let mut active: BTreeSet<Policy> = BTreeSet::from(POLICIES);
-        for fold in 0..5u64 {
-            if active.is_empty() {
-                break;
-            }
+            let Some(part_rows) = parts.get(part) else {
+                act.clear();
+                continue;
+            };
             let (held, fit) = partition_fold(orthography, part_rows, fold, div);
             if held.len() < 20 || fit.len() < 100 {
-                break;
+                act.clear();
+                continue;
             }
-            let orth = flat_cache.orth(fold);
-            let fold_donor_seeds = if needs_shared_seeds {
-                collect_fold_donor_seeds(
-                    orthography,
-                    infer,
-                    flat_cache,
-                    fold,
-                    part,
-                    parts,
-                    &fit80_siblings,
-                    div,
-                )?
-            } else {
-                Vec::new()
+            round_parts.push((part, held, fit));
+        }
+        if round_parts.is_empty() {
+            break;
+        }
+        let (_, corpus_fit) = partition_fold(orthography, rows, fold, div);
+        let fold_script = infer.map(|s| infer_script(s, &corpus_fit));
+        let fold_orth = fold_script
+            .as_ref()
+            .map_or(orthography, script::Script::orthography);
+        let held_refs: Vec<(&'r str, &[&'r Row])> = round_parts
+            .iter()
+            .map(|(part, held, _)| (*part, held.as_slice()))
+            .collect();
+        let fold_base_ans =
+            fold_incumbent_answers(orthography, infer, codec, rows, fold, div, &held_refs)?;
+        for (part, held, fit) in round_parts {
+            let Some(base_ans) = fold_base_ans.get(part) else {
+                continue;
             };
-            let Some(fold_flat) = flat_cache.get(fold, part)? else {
-                break;
-            };
-            let corpus_fit = if needs_corpus {
-                partition_fold(orthography, rows, fold, div).1
-            } else {
-                Vec::new()
-            };
-            let fit_parts: BTreeMap<&str, Vec<&Row>> = parts
-                .iter()
-                .map(|(&p, rs)| (p, partition_fold(orthography, rs, fold, div).1))
-                .collect();
-            let base_ans = fold_incumbent_answers(
-                orth,
-                infer,
-                codec,
-                part,
-                cur,
-                fold_flat,
-                &fold_donor_seeds,
-                &corpus_fit,
-                &fit_parts,
-                &fit,
-                &held,
-                div,
-            )?;
             let base_ok: Vec<bool> = base_ans
                 .iter()
                 .zip(&held)
                 .map(|(a, r)| super::row_right(a.as_deref(), r))
                 .collect();
             let base_count = base_ok.iter().filter(|&&x| x).count();
-            let fwd = UniTransducer::train(orth, &fit, false);
-            let bwd = UniTransducer::train(orth, &fit, true);
+            let fwd = UniTransducer::train(fold_orth, &fit, false);
+            let bwd = UniTransducer::train(fold_orth, &fit, true);
             let fb_cands: Vec<_> = held
                 .iter()
                 .map(|r| {
@@ -1347,9 +1136,13 @@ pub(super) fn select<'r, 's>(
                     )
                 })
                 .collect();
-            for policy in active.iter().copied().collect::<Vec<_>>() {
-                let kept = ev.entry(policy).or_default().record_fold(
-                    orth,
+            let Some(part_active) = active.get_mut(part) else {
+                continue;
+            };
+            let part_ev = ev.entry(part).or_default();
+            for policy in part_active.iter().copied().collect::<Vec<_>>() {
+                let kept = part_ev.entry(policy).or_default().record_fold(
+                    fold_orth,
                     &base_ok,
                     base_count,
                     &held,
@@ -1360,11 +1153,19 @@ pub(super) fn select<'r, 's>(
                     },
                 );
                 if !kept {
-                    active.remove(&policy);
+                    part_active.remove(&policy);
                 }
             }
         }
-        for (policy, e) in &ev {
+    }
+    for &part in &eligible_parts {
+        let Some(part_rows) = parts.get(part) else {
+            continue;
+        };
+        let Some(part_ev) = ev.get(part) else {
+            continue;
+        };
+        for (policy, e) in part_ev {
             if e.folds.len() == 5 {
                 log.push(format!(
                     "  {part}: transducer CV ({policy:?}) gain={:+} winL={} loseL={} {:?}",
@@ -1375,7 +1176,7 @@ pub(super) fn select<'r, 's>(
                 ));
             }
         }
-        let best = ev
+        let best = part_ev
             .iter()
             .filter(|(_, e)| e.passes(2, 3))
             .max_by_key(|(policy, e)| (e.gain(), *policy))
@@ -1498,212 +1299,6 @@ mod tests {
             .as_deref(),
             Some(good.as_str())
         );
-    }
-
-    #[test]
-    fn fold_incumbent_answers_matches_deployed_shared_stem_fallback() -> Result<(), String> {
-        use super::super::{answer_iter, learn_flat};
-        use flexion_learn::laws::Change;
-        let sc = script::Script::with_inferred_vowels(&Default::default(), "aeiou");
-        let orth = sc.orthography();
-        // 4 stem contexts x 4 endings with `V;FUT;NOM(3;PL)` held out so flat
-        // grammar lacks it and the SharedStem fallback answers it.
-        let roots = [
-            "bhar", "gam", "pat", "vad", "car", "nam", "pac", "yaj", "han", "man", "tan", "jan",
-            "kram", "bhav", "nay", "jay", "srav", "drav", "smar", "tar", "har", "kar", "dar",
-            "par", "sar", "var", "mar", "gar", "cal", "gal",
-        ];
-        let mut owned = Vec::new();
-        for (tense, st_add) in [("PRS", "a"), ("FUT", "isy"), ("PST", "ev"), ("IMP", "ak")] {
-            for (nom, end) in [
-                ("NOM(1;SG)", "mi"),
-                ("NOM(2;SG)", "si"),
-                ("NOM(3;SG)", "ti"),
-                ("NOM(3;PL)", "nti"),
-            ] {
-                if tense == "FUT" && nom == "NOM(3;PL)" {
-                    continue;
-                }
-                for &r in &roots {
-                    owned.push(mk_row(
-                        r,
-                        &format!("V;{tense};{nom}"),
-                        &format!("{r}{st_add}{end}"),
-                    ));
-                }
-            }
-        }
-        let fit: Vec<&Row> = owned.iter().collect();
-        let flat = learn_flat(orth, "V", &fit)?;
-        let donor_law = Change::Tier {
-            letter: 'n',
-            to: 'm',
-            on: vec!['y'],
-            off: vec![],
-            stop: vec![],
-        };
-        let mut deployed_sg = super::super::StemGrammar::from_decomposition(
-            orth,
-            "V",
-            flexion_learn::factor::decompose_stems(&super::super::to_samples(&fit))
-                .ok_or("decompose")?,
-            super::super::single_word_cell_count(&fit),
-        )?
-        .ok_or("stem grammar")?;
-        assert!(
-            deployed_sg
-                .endings
-                .set_laws(std::slice::from_ref(&donor_law))
-        );
-        let model = PartModel {
-            flat: flat.clone(),
-            mode: Mode::Flat {
-                origin: FlatOrigin::Plain,
-                fallback: Some(FlatFallback::SharedStem(FactoredRealizer::StemGrammar(
-                    Box::new(deployed_sg),
-                ))),
-                overlay: None,
-            },
-            transducer: None,
-            factored_gate: None,
-        };
-        // Held-out cell `V;FUT;NOM(3;PL)` is absent from `flat.cells`, so both
-        // deployed `answer_iter` and `fold_incumbent_answers` must agree via
-        // the shared-stem fallback with `donor_law` applied (`n -> m` after `y`).
-        let held_row = mk_row("khal", "V;FUT;NOM(3;PL)", "khalisymti");
-        let held = [&held_row];
-        let deployed = answer_iter(
-            held.iter()
-                .map(|r| ("V", Some(&model), r.lemma.as_str(), &r.bundle)),
-        );
-        let fit_parts = BTreeMap::from([("V", fit.clone())]);
-        let replayed = fold_incumbent_answers(
-            orth,
-            None,
-            Codec::Identity,
-            "V",
-            &model,
-            &flat,
-            std::slice::from_ref(&donor_law),
-            &[],
-            &fit_parts,
-            &fit,
-            &held,
-            1,
-        )?;
-        let without_law = fold_incumbent_answers(
-            orth,
-            None,
-            Codec::Identity,
-            "V",
-            &model,
-            &flat,
-            &[],
-            &[],
-            &fit_parts,
-            &fit,
-            &held,
-            1,
-        )?;
-        assert_eq!(deployed, vec![Some("khalisymti".to_string())]);
-        assert_eq!(replayed, deployed);
-        assert_eq!(without_law, vec![Some("khalisynti".to_string())]);
-
-        // Also verify `collect_fold_donor_seeds` respects `fit80_siblings`:
-        // build a sibling `N` (all outside outer fold 0) whose single paradigm
-        // shares 3 cells (`NOM(SG)`, `GEN(SG)=+os`, `DAT(SG)=+uk`) plus a
-        // non-adjacent 2-cell tier law (`n -> m` after `r` in stem: `rVC +
-        // amo/ami` vs `CVC + ano/ani`). Placing 5 triggering `r`-stems in the
-        // 80% inner holdout (`(hash/5)%5 == 0`) and 3 outside means full-fold
-        // `flat_cache` sees 8 triggering stems (learning the tier law with
-        // `words >= 5`), while `fit80_siblings` sees only 3 (`< 5`) and omits it.
-        let mut inner0 = Vec::new();
-        let mut inner_rest = Vec::new();
-        let fold_div = 1u64;
-        let outer_fold = 0u64;
-        for v in ['a', 'e', 'i', 'o', 'u'] {
-            for c in ['b', 'd', 'g', 'k', 'l', 'm', 'p', 's', 't'] {
-                let stem = format!("r{v}{c}");
-                if super::super::fold_of(orth, &stem, fold_div) == outer_fold {
-                    continue;
-                }
-                if super::super::fold_of(orth, &stem, fold_div * 5) == 0 {
-                    if inner0.len() < 5 {
-                        inner0.push(stem);
-                    }
-                } else if inner_rest.len() < 3 {
-                    inner_rest.push(stem);
-                }
-            }
-        }
-        assert_eq!((inner0.len(), inner_rest.len()), (5, 3));
-        let mut donor_owned = Vec::new();
-        for s in inner0.iter().chain(&inner_rest) {
-            donor_owned.push(mk_row(s, "N;NOM(SG)", s));
-            donor_owned.push(mk_row(s, "N;GEN(SG)", &format!("{s}os")));
-            donor_owned.push(mk_row(s, "N;DAT(SG)", &format!("{s}uk")));
-            donor_owned.push(mk_row(s, "N;NOM(PL)", &format!("{s}amo")));
-            donor_owned.push(mk_row(s, "N;ACC(PL)", &format!("{s}ami")));
-        }
-        let mut non_r = 0usize;
-        for c1 in ['b', 'd', 'g', 'k', 'p', 't'] {
-            for v in ['a', 'e', 'i', 'o', 'u'] {
-                for c2 in ['b', 'd', 'g', 'k', 'l', 'm', 'p', 's', 't'] {
-                    if non_r >= 24 {
-                        break;
-                    }
-                    let stem = format!("{c1}{v}{c2}");
-                    if super::super::fold_of(orth, &stem, fold_div) != outer_fold
-                        && super::super::fold_of(orth, &stem, fold_div * 5) != 0
-                    {
-                        donor_owned.push(mk_row(&stem, "N;NOM(SG)", &stem));
-                        donor_owned.push(mk_row(&stem, "N;GEN(SG)", &format!("{stem}os")));
-                        donor_owned.push(mk_row(&stem, "N;DAT(SG)", &format!("{stem}uk")));
-                        donor_owned.push(mk_row(&stem, "N;NOM(PL)", &format!("{stem}ano")));
-                        donor_owned.push(mk_row(&stem, "N;ACC(PL)", &format!("{stem}ani")));
-                        non_r += 1;
-                    }
-                }
-            }
-        }
-        let donor_refs: Vec<&Row> = donor_owned.iter().collect();
-        let all_refs: Vec<&Row> = fit
-            .iter()
-            .copied()
-            .chain(donor_refs.iter().copied())
-            .collect();
-        let parts = BTreeMap::from([("V", fit.clone()), ("N", donor_refs)]);
-        let fold_orths = super::super::FoldOrthographies::new(orth, None, &all_refs, fold_div);
-        let mut cache = FoldFlatCache::new(&fold_orths, &parts, fold_div);
-        let full_seeds = collect_fold_donor_seeds(
-            orth,
-            None,
-            &mut cache,
-            outer_fold,
-            "V",
-            &parts,
-            &BTreeSet::new(),
-            fold_div,
-        )?;
-        let fit80_seeds = collect_fold_donor_seeds(
-            orth,
-            None,
-            &mut cache,
-            outer_fold,
-            "V",
-            &parts,
-            &BTreeSet::from(["N"]),
-            fold_div,
-        )?;
-        assert!(
-            !full_seeds.is_empty(),
-            "full-fold donor N (5 triggering stems) should contribute a shared tier law"
-        );
-        assert!(
-            fit80_seeds.is_empty(),
-            "fit80 donor N (only 4 triggering stems after inner 20% holdout) must omit the tier law"
-        );
-        Ok(())
     }
 
     #[test]
@@ -1873,8 +1468,8 @@ mod tests {
     }
 
     #[test]
-    fn fold_incumbent_answers_matches_deployed_factored_mode() -> Result<(), String> {
-        use super::super::{TableCache, fold_of, predict_factored};
+    fn fold_incumbent_answers_uses_exact_pre_transducer_pipeline() -> Result<(), String> {
+        use super::super::{Overlay, TableCache, edges, fold_of, predict_factored};
         let sc = script::Script::with_inferred_vowels(&Default::default(), "aeiou");
         let orth = sc.orthography();
         let mut roots = vec![
@@ -1882,9 +1477,6 @@ mod tests {
             "kram", "bhav", "nay", "jay", "srav", "drav", "smar", "tar", "har", "kar", "dar",
             "par", "sar", "var", "mar", "gar", "cal", "gal", "kal", "kam", "kap", "kan",
         ];
-        // Ensure every inner fold (0..5) has at least one `k`-initial root so
-        // `edges::Trials` achieves strictly positive `Prefix` gain on all 5
-        // folds without disturbing the sparse-grid promotion of `Mode::Factored`.
         for f in 0..5u64 {
             if !roots
                 .iter()
@@ -1899,7 +1491,7 @@ mod tests {
                 roots.push(extra);
             }
         }
-        let mut owned = Vec::new();
+        let mut fit_owned = Vec::new();
         for (ti, (tense, st_add)) in [("PRS", "a"), ("FUT", "isy"), ("PST", "ev"), ("IMP", "ak")]
             .into_iter()
             .enumerate()
@@ -1917,10 +1509,6 @@ mod tests {
                     continue;
                 }
                 for (ri, &r) in roots.iter().enumerate() {
-                    // Sparse grid so `select_factored` promotes `Primary` over
-                    // `flat`, while every `k`-initial root keeps
-                    // `V;PRS;NOM(1;SG)` = `ga{r}ami` so `CellRules(Prefix)`
-                    // (`aligned`) disagrees with suffix-based `primary`.
                     let is_k_prs = tense == "PRS" && nom == "NOM(1;SG)" && r.starts_with('k');
                     if !is_k_prs && (ri + ti + ni) % 2 != 0 {
                         continue;
@@ -1930,201 +1518,100 @@ mod tests {
                     } else {
                         format!("{r}{st_add}{end}")
                     };
-                    owned.push(mk_row(r, &format!("V;{tense};{nom}"), &form));
+                    fit_owned.push(mk_row(r, &format!("V;{tense};{nom}"), &form));
                 }
             }
         }
-        // Add one singleton cell outside the factored tense×person grid so
-        // `primary` abstains on it while `flat` still answers when `aligned`
-        // is absent.
-        owned.push(mk_row("bhar", "V;COND;NOM(1;SG)", "bhareta"));
-        let fit: Vec<&Row> = owned.iter().collect();
-        let fit_parts = BTreeMap::from([("V", fit.clone())]);
-        let flat = learn_flat(orth, "V", &fit)?;
-        // Run deployment's `learn_part` + `edges::Trials` directly on `fit`
-        // (no hand-installed overlay) and assert `select_fold_aligned_edge`
-        // selects the exact same `Edge::Prefix`.
-        let mut model_aligned = learn_part(
-            orth,
-            None,
-            "V",
-            &fit,
-            5,
-            || Ok(flat.clone()),
-            &mut Vec::new(),
-        )?;
-        let selected_edge = select_fold_aligned_edge(orth, None, "V", &fit_parts, 5)?;
-        assert_eq!(selected_edge, Some(edges::Edge::Prefix));
-        let aligned = edges::CellRules::learn(edges::Edge::Prefix, &fit);
+        // Singleton cell outside the factored tense×person grid so `primary`
+        // abstains on it while `flat` still answers.
+        fit_owned.push(mk_row("bhar", "V;COND;NOM(1;SG)", "bhareta"));
         let held_owned = [
             mk_row("khal", "V;FUT;NOM(3;PL)", "khalisynti"),
             mk_row("khal", "V;PRS;NOM(1;SG)", "gakhalami"),
             mk_row("bhar", "V;COND;NOM(1;SG)", "bhareta"),
         ];
-        // Confirm `learn_part` chose `Mode::Factored`, `aligned` and `primary`
-        // disagree on `held[1]`, and `primary` genuinely abstains on `held[2]`.
-        let Mode::Factored {
-            primary,
-            aligned: aligned_slot,
-            ..
-        } = &mut model_aligned.mode
-        else {
-            return Err("expected learn_part to pick Factored on sparse fixture".into());
-        };
-        let primary_prs = predict_factored(
-            "V",
-            &held_owned[1].lemma,
-            &held_owned[1].bundle,
-            primary,
-            &flexion::Known::default(),
-            &mut TableCache::new(),
-        );
-        let aligned_prs = aligned.predict(&held_owned[1].bundle, &held_owned[1].lemma);
-        assert_eq!(primary_prs.as_deref(), Some("khalami"));
-        assert_eq!(aligned_prs.as_deref(), Some("gakhalami"));
+        let fit_refs: Vec<&Row> = fit_owned.iter().collect();
+        let held_refs: Vec<&Row> = held_owned.iter().collect();
+
+        // 1. `learn_pre_transducer` selects `Mode::Factored` with
+        // `aligned: Some(Prefix)` on the sparse fixture (`gakhalami` via
+        // `aligned`, `khalisynti` via `primary`, `bhareta` via `flat`).
+        let deployed_models =
+            learn_pre_transducer(orth, None, Codec::Identity, &fit_refs, 5, &mut Vec::new())?;
+        let deployed_v = deployed_models.get("V").expect("deployed V model");
         assert!(
-            predict_factored(
-                "V",
-                &held_owned[2].lemma,
-                &held_owned[2].bundle,
-                primary,
-                &flexion::Known::default(),
-                &mut TableCache::new(),
-            )
-            .is_none()
+            matches!(
+                &deployed_v.mode,
+                Mode::Factored {
+                    aligned: Some(rules),
+                    ..
+                } if rules.edge == edges::Edge::Prefix
+            ),
+            "expected learn_pre_transducer to select Factored + Prefix aligned"
         );
-        *aligned_slot = Some(aligned);
-        let held: Vec<&Row> = held_owned.iter().collect();
-        let deployed_aligned = answer_iter(
-            held.iter()
-                .map(|r| ("V", Some(&model_aligned), r.lemma.as_str(), &r.bundle)),
+        let expected = answer_iter(
+            held_refs
+                .iter()
+                .map(|r| ("V", Some(deployed_v), r.lemma.as_str(), &r.bundle)),
         );
-        // 1. Replay matches the deployed model (`aligned` precedence on
-        // `PRS;NOM(1;SG)` -> `gakhalami`, `primary` on `FUT;NOM(3;PL)` ->
-        // `khalisynti`, `flat` on `COND;NOM(1;SG)` -> `bhareta`).
-        let replayed_aligned = fold_incumbent_answers(
+        assert_eq!(expected[0].as_deref(), Some("khalisynti"));
+        assert_eq!(expected[1].as_deref(), Some("gakhalami"));
+        assert_eq!(expected[2].as_deref(), Some("bhareta"));
+
+        // 2. Outer-fold parity & held-out gold leak invariance (multi-POS):
+        // partition `fit_owned` on outer fold 0 (`div = 1`), compare
+        // `fold_incumbent_answers` against `learn_pre_transducer` on the exact
+        // outer-fit rows, and verify that mutating every held-out fold-0 gold
+        // form (plus adding a mutated fold-0 sibling `N` row) leaves
+        // `fold_incumbent_answers` bit-for-bit identical.
+        let (outer_held, outer_fit) = partition_fold(orth, &fit_refs, 0, 1);
+        assert!(!outer_held.is_empty());
+        let direct_fold0 =
+            learn_pre_transducer(orth, None, Codec::Identity, &outer_fit, 5, &mut Vec::new())?;
+        let direct_ans = answer_iter(
+            held_refs
+                .iter()
+                .map(|r| ("V", direct_fold0.get("V"), r.lemma.as_str(), &r.bundle)),
+        );
+        let fold_clean = fold_incumbent_answers(
             orth,
             None,
             Codec::Identity,
-            "V",
-            &model_aligned,
-            &flat,
-            &[],
-            &[],
-            &fit_parts,
-            &fit,
-            &held,
+            &fit_refs,
+            0,
             1,
+            &[("V", held_refs.as_slice())],
         )?;
-        assert_eq!(replayed_aligned, deployed_aligned);
-        assert_eq!(replayed_aligned[0].as_deref(), Some("khalisynti"));
-        assert_eq!(replayed_aligned[1].as_deref(), Some("gakhalami"));
-        assert_eq!(replayed_aligned[2].as_deref(), Some("bhareta"));
-        // 2. Proves fold replay ignores stored `primary`, stored `aligned`
-        // rules/direction, AND full-data `Flat` vs `Factored` dispatch:
-        // stale `Factored`, `aligned: None`, plain `Flat`, and `Flat` with
-        // wrong `Overlay::Aligned(Suffix)` all reproduce `deployed_aligned`.
-        let stale_owned: Vec<Row> = owned
+        assert_eq!(fold_clean.get("V"), Some(&direct_ans));
+        let mut mutated_owned: Vec<Row> = fit_owned
             .iter()
             .map(|r| {
-                let form = if r.bundle.canonical == held_owned[1].bundle.canonical
-                    && r.lemma.starts_with('k')
-                {
-                    format!("zo{}ami", r.lemma)
+                let form = if fold_of(orth, &r.lemma, 1) == 0 {
+                    "zzzzz"
                 } else {
-                    r.form.replace("isy", "osy")
+                    r.form.as_str()
                 };
-                mk_row(&r.lemma, &r.bundle.canonical, &form)
+                mk_row(&r.lemma, &r.bundle.canonical, form)
             })
             .collect();
-        let stale_refs: Vec<&Row> = stale_owned.iter().collect();
-        let (super::super::FactoredChoice::Primary(stale_primary, _), _) =
-            super::super::select_factored(orth, None, "V", &stale_refs, 5)?
-        else {
-            return Err("expected stale primary".into());
-        };
-        let stale_aligned = edges::CellRules::learn(edges::Edge::Prefix, &stale_refs);
-        let stale_model = PartModel {
-            flat: flat.clone(),
-            mode: Mode::Factored {
-                primary: stale_primary,
-                origin: FactoredOrigin::Selected,
-                fit80: false,
-                aligned: Some(stale_aligned),
-            },
-            transducer: None,
-            factored_gate: None,
-        };
-        let stale_answers = answer_iter(
-            held.iter()
-                .map(|r| ("V", Some(&stale_model), r.lemma.as_str(), &r.bundle)),
-        );
-        assert_ne!(stale_answers[0], deployed_aligned[0]);
-        assert_ne!(stale_answers[1], deployed_aligned[1]);
-        let Mode::Factored { primary, .. } = model_aligned.mode else {
-            return Err("expected factored mode".into());
-        };
-        let outer_no_aligned = PartModel {
-            flat: flat.clone(),
-            mode: Mode::Factored {
-                primary,
-                origin: FactoredOrigin::Selected,
-                fit80: false,
-                aligned: None,
-            },
-            transducer: None,
-            factored_gate: None,
-        };
-        let outer_flat_plain = PartModel {
-            flat: flat.clone(),
-            mode: Mode::Flat {
-                origin: FlatOrigin::Plain,
-                fallback: None,
-                overlay: None,
-            },
-            transducer: None,
-            factored_gate: None,
-        };
-        let outer_flat_suffix = PartModel {
-            flat: flat.clone(),
-            mode: Mode::Flat {
-                origin: FlatOrigin::Plain,
-                fallback: None,
-                overlay: Some(Overlay::Aligned(edges::CellRules::learn(
-                    edges::Edge::Suffix,
-                    &stale_refs,
-                ))),
-            },
-            transducer: None,
-            factored_gate: None,
-        };
-        for outer in [
-            &stale_model,
-            &outer_no_aligned,
-            &outer_flat_plain,
-            &outer_flat_suffix,
-        ] {
-            let replayed = fold_incumbent_answers(
-                orth,
-                None,
-                Codec::Identity,
-                "V",
-                outer,
-                &flat,
-                &[],
-                &[],
-                &fit_parts,
-                &fit,
-                &held,
-                1,
-            )?;
-            assert_eq!(replayed, deployed_aligned);
-        }
-        // 3. On a uniform sparse grid without the `ga-` prefix exception,
-        // `select_fold_aligned_edge` returns `None`, so `held[1]` uses
-        // `primary` (`khalami`) and `held[2]` (`V;COND;NOM(1;SG)`) abstains
-        // in `primary` and falls back to `flat` (`bhareta`).
-        let uniform_owned: Vec<Row> = owned
+        let fold0_lemma = outer_held[0].lemma.clone();
+        mutated_owned.push(mk_row(&fold0_lemma, "N;NOM(SG)", "xxxxx"));
+        let mutated_refs: Vec<&Row> = mutated_owned.iter().collect();
+        let fold_mut = fold_incumbent_answers(
+            orth,
+            None,
+            Codec::Identity,
+            &mutated_refs,
+            0,
+            1,
+            &[("V", held_refs.as_slice())],
+        )?;
+        assert_eq!(fold_mut.get("V"), Some(&direct_ans));
+
+        // 3. Uniform sparse grid (no `ga-` exception): `learn_pre_transducer`
+        // selects `Mode::Factored { aligned: None, .. }`, `primary` explicitly
+        // abstains on `V;COND;NOM(1;SG)`, and `flat` supplies `bhareta`.
+        let uniform_owned: Vec<Row> = fit_owned
             .iter()
             .map(|r| {
                 let form = if r.bundle.canonical == held_owned[1].bundle.canonical
@@ -2138,55 +1625,62 @@ mod tests {
             })
             .collect();
         let uniform_fit: Vec<&Row> = uniform_owned.iter().collect();
-        let uniform_fit_parts = BTreeMap::from([("V", uniform_fit.clone())]);
-        assert_eq!(
-            select_fold_aligned_edge(orth, None, "V", &uniform_fit_parts, 5)?,
-            None
-        );
-        let uniform_flat = learn_flat(orth, "V", &uniform_fit)?;
-        let deployed_uniform_model = learn_part(
-            orth,
-            None,
-            "V",
-            &uniform_fit,
-            5,
-            || Ok(uniform_flat.clone()),
-            &mut Vec::new(),
-        )?;
-        let deployed_uniform = answer_iter(held.iter().map(|r| {
-            (
-                "V",
-                Some(&deployed_uniform_model),
-                r.lemma.as_str(),
-                &r.bundle,
-            )
-        }));
-        let replayed_uniform = fold_incumbent_answers(
+        let uniform_models = learn_pre_transducer(
             orth,
             None,
             Codec::Identity,
-            "V",
-            &outer_no_aligned,
-            &uniform_flat,
-            &[],
-            &[],
-            &uniform_fit_parts,
             &uniform_fit,
-            &held,
-            1,
+            5,
+            &mut Vec::new(),
         )?;
-        assert_eq!(replayed_uniform, deployed_uniform);
-        assert_eq!(replayed_uniform[0].as_deref(), Some("khalisynti"));
-        assert_eq!(replayed_uniform[1].as_deref(), Some("khalami"));
-        assert_eq!(replayed_uniform[2].as_deref(), Some("bhareta"));
-        // 4. Zero-gain fold discrimination: on a dense regular grid where `ga-`
-        // prefixing on `V;PRS;NOM(1;SG)` appears only for `k`-initial roots in
-        // inner folds 1..5 (and fold 0 has no `k`-initial `PRS;NOM(1;SG)` rows),
-        // `Prefix` has exact fold deltas `[0, +, +, +, +]` — strictly positive
-        // total and no negative fold. Deployment's `Trials::applies` requires
-        // `delta > 0` on all 5 folds, so `select_fold_aligned_edge` must return
-        // `None` (a looser `delta >= 0` gate would accept `Prefix`).
-        let mut zero_fold_owned = Vec::new();
+        let uniform_v = uniform_models.get("V").expect("uniform V model");
+        let uniform_primary = match &uniform_v.mode {
+            Mode::Factored {
+                primary,
+                aligned: None,
+                ..
+            } => primary,
+            Mode::Flat {
+                fallback: Some(super::super::FlatFallback::Plain(primary)),
+                overlay: None,
+                ..
+            } => primary,
+            _ => {
+                return Err(
+                    "expected unaligned Factored or Flat(Plain fallback) on uniform grid".into(),
+                );
+            }
+        };
+        assert!(
+            predict_factored(
+                "V",
+                &held_owned[2].lemma,
+                &held_owned[2].bundle,
+                uniform_primary,
+                &flexion::Known::default(),
+                &mut TableCache::new(),
+            )
+            .is_none()
+        );
+        let uniform_ans = answer_iter(
+            held_refs
+                .iter()
+                .map(|r| ("V", Some(uniform_v), r.lemma.as_str(), &r.bundle)),
+        );
+        assert_eq!(
+            uniform_ans,
+            vec![
+                Some("khalisynti".to_string()),
+                Some("khalami".to_string()),
+                Some("bhareta".to_string()),
+            ]
+        );
+
+        // 4. Zero-gain fold discrimination: dense grid where `ga-` appears only
+        // for `k`-initial roots in inner folds 1..5 (none in inner fold 0) has
+        // fold 0 delta == 0, so `learn_pre_transducer` installs no aligned edge
+        // and predicts regular `khalami`.
+        let mut zero_owned = Vec::new();
         for (tense, st_add) in [("PRS", "a"), ("FUT", "isy"), ("PST", "ev")] {
             for (nom, end) in [
                 ("NOM(1;SG)", "mi"),
@@ -2203,35 +1697,34 @@ mod tests {
                     } else {
                         format!("{r}{st_add}{end}")
                     };
-                    zero_fold_owned.push(mk_row(r, &format!("V;{tense};{nom}"), &form));
+                    zero_owned.push(mk_row(r, &format!("V;{tense};{nom}"), &form));
                 }
             }
         }
-        let zero_fold_fit: Vec<&Row> = zero_fold_owned.iter().collect();
-        let zero_fold_parts = BTreeMap::from([("V", zero_fold_fit.clone())]);
-        let mut check_trials = edges::Trials::default();
-        let check_orths = FoldOrthographies::new(orth, None, &zero_fold_fit, 5);
-        score_part_edge_trials(
-            &check_orths,
-            None,
-            "V",
-            &zero_fold_fit,
-            5,
-            &mut check_trials,
-            false,
-        )?;
-        let p_deltas = check_trials
-            .part_deltas(edges::Edge::Prefix, "V")
-            .expect("prefix deltas");
-        assert_eq!(p_deltas.len(), 5);
-        assert_eq!(p_deltas[0], 0);
-        assert!(p_deltas[1..].iter().all(|&d| d > 0));
-        assert_eq!(check_trials.winner(), None);
-        assert!(!check_trials.applies(edges::Edge::Prefix, "V"));
-        assert_eq!(
-            select_fold_aligned_edge(orth, None, "V", &zero_fold_parts, 5)?,
-            None
+        let zero_fit: Vec<&Row> = zero_owned.iter().collect();
+        let zero_models =
+            learn_pre_transducer(orth, None, Codec::Identity, &zero_fit, 5, &mut Vec::new())?;
+        let zero_v = zero_models.get("V").expect("zero-fold V model");
+        assert!(
+            !matches!(
+                &zero_v.mode,
+                Mode::Factored {
+                    aligned: Some(_),
+                    ..
+                } | Mode::Flat {
+                    overlay: Some(Overlay::Aligned(_)),
+                    ..
+                }
+            ),
+            "zero-gain fold must prevent aligned-edge installation"
         );
+        let zero_ans = answer_iter([(
+            "V",
+            Some(zero_v),
+            held_owned[1].lemma.as_str(),
+            &held_owned[1].bundle,
+        )]);
+        assert_eq!(zero_ans, vec![Some("khalami".to_string())]);
         Ok(())
     }
 }

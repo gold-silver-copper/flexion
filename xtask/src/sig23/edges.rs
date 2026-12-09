@@ -165,11 +165,6 @@ impl<'a> Trials<'a> {
             .is_some_and(|s| s.deltas.len() == 5 && s.deltas.iter().all(|&d| d > 0))
     }
 
-    #[cfg(test)]
-    pub(super) fn part_deltas(&self, edge: Edge, part: &str) -> Option<&[i64]> {
-        self.0.get(&edge)?.get(part).map(|s| s.deltas.as_slice())
-    }
-
     /// Whether `edge` should be installed on `part`, given an optional 5-fold
     /// flat-baseline gain for an already-selected head policy. Because both
     /// `flat_deltas` and `head_gain` are measured relative to the same 5-fold

@@ -1117,7 +1117,7 @@ fn is_shared_law(law: &flexion_learn::laws::Law) -> bool {
 /// canonical-key-disjoint `.trn` cross-validation across all refinement stages.
 /// Pass `fold_div = 1` at top level and `fold_div = 5` inside `--combine`,
 /// whose outer `hash(key) % 5 == 0` holdout would otherwise empty inner fold 0.
-fn learn_all<'r, 's>(
+fn learn_pre_transducer<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer_spelling: Option<&script::Spelling>,
     codec: codec::Codec,
@@ -1432,13 +1432,25 @@ fn learn_all<'r, 's>(
         &mut learned,
         log,
     )?;
+    Ok(learned)
+}
+
+fn learn_all<'r, 's>(
+    orthography: flexion::Orthography<'s>,
+    infer_spelling: Option<&script::Spelling>,
+    codec: codec::Codec,
+    rows: &[&'r Row],
+    fold_div: u64,
+    log: &mut Vec<String>,
+) -> Result<BTreeMap<&'r str, PartModel<'s>>, String> {
+    let mut learned =
+        learn_pre_transducer(orthography, infer_spelling, codec, rows, fold_div, log)?;
     transducer::select(
         orthography,
         infer_spelling,
         codec,
         rows,
-        &parts,
-        &mut flat_cache,
+        fold_div.max(1),
         &mut learned,
         log,
     )?;

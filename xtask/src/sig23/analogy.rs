@@ -203,16 +203,6 @@ pub(super) struct ResidualAnalogy {
 }
 
 impl ResidualAnalogy {
-    pub(super) fn fit_fold(
-        &self,
-        orth: flexion::Orthography<'_>,
-        flat: &FlatModel<'_>,
-        fit: &[&Row],
-    ) -> Self {
-        let preds = bare_predictions(flat, fit);
-        EdgeStats::build(orth, self.policy.edge, fit, &preds).extract(self.policy)
-    }
-
     pub(super) fn predict(&self, bundle: &Bundle, lemma: &str) -> Option<String> {
         let rules = self.cells.get(&bundle.canonical)?;
         let oriented = self.policy.edge.orient(lemma);
