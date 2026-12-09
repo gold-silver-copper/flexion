@@ -323,9 +323,20 @@ struct UniTransducer {
     reverse: bool,
 }
 
+fn is_vowel_char(c: char, vowels: &[char]) -> bool {
+    vowels.binary_search(&c).is_ok()
+        || unicode_normalization::UnicodeNormalization::nfd(std::iter::once(c))
+            .next()
+            .is_some_and(|base| vowels.binary_search(&base).is_ok())
+}
+
+fn lemma_vowel_flags(lemma: &[char], vowels: &[char]) -> Vec<bool> {
+    lemma.iter().map(|&c| is_vowel_char(c, vowels)).collect()
+}
+
 fn extract_ctx(
     lemma: &[char],
-    vowels: &[char],
+    lemma_vowels: &[bool],
     st: &State,
     bundle_h: u64,
     atom_hs: &[u64],
@@ -347,15 +358,8 @@ fn extract_ctx(
     let is_v = |idx: isize| -> u64 {
         usize::try_from(idx)
             .ok()
-            .and_then(|u| lemma.get(u))
-            .map_or(0, |&c| {
-                u64::from(
-                    vowels.binary_search(&c).is_ok()
-                        || unicode_normalization::UnicodeNormalization::nfd(std::iter::once(c))
-                            .next()
-                            .is_some_and(|base| vowels.binary_search(&base).is_ok()),
-                )
-            })
+            .and_then(|u| lemma_vowels.get(u))
+            .map_or(0, |&v| u64::from(v))
     };
     let ii = isize::try_from(i).unwrap_or(0);
     let (c_m3, c_m2, c_m1, c0, c_p1, c_p2, c_p3) = (
@@ -501,7 +505,7 @@ fn update_ops_live(
     mask: usize,
     step: i64,
     lemma: &[char],
-    vowels: &[char],
+    lemma_vowels: &[bool],
     bh: u64,
     ahs: &[u64],
     ops: &[Op],
@@ -511,7 +515,7 @@ fn update_ops_live(
     let mut ctx = Vec::with_capacity(320);
     let d64 = i64::from(delta).saturating_mul(step);
     for &op in ops {
-        extract_ctx(lemma, vowels, &st, bh, ahs, &mut ctx);
+        extract_ctx(lemma, lemma_vowels, &st, bh, ahs, &mut ctx);
         let oh = mix(0x517c_c1b7_2722_0a95, op.tag());
         for &f in &ctx {
             let idx = (usize::try_from(mix(f, oh) & (mask as u64)).unwrap_or(0)) & mask;
@@ -562,7 +566,7 @@ fn push_top_k(
 fn beam_search(
     ops_at: &[(char, Vec<Op>)],
     ops_end: &[Op],
-    vowels: &[char],
+    lemma_vowels: &[bool],
     lemma: &[char],
     bh: u64,
     ahs: &[u64],
@@ -590,7 +594,7 @@ fn beam_search(
                 continue;
             }
             let cands = allowed_ops(ops_at, ops_end, lemma, st.i, st.ins_run);
-            extract_ctx(lemma, vowels, st, bh, ahs, &mut ctx);
+            extract_ctx(lemma, lemma_vowels, st, bh, ahs, &mut ctx);
             for &op in cands {
                 if matches!(op, Op::Ins(_)) && st.ins_run >= MAX_INS_RUN {
                     continue;
@@ -662,6 +666,8 @@ impl UniTransducer {
         vowels.sort_unstable();
         vowels.dedup();
         let lems: Vec<Vec<char>> = rows.iter().map(|r| orient(&r.lemma)).collect();
+        let lem_vowels: Vec<Vec<bool>> =
+            lems.iter().map(|l| lemma_vowel_flags(l, &vowels)).collect();
         let forms: Vec<Vec<char>> = rows.iter().map(|r| orient(&r.form)).collect();
 
         // 3 EM iterations of character-action alignment; oversized pairs return
@@ -779,15 +785,18 @@ impl UniTransducer {
                     order.swap(j, k);
                 }
                 for &idx in &order {
-                    let (Some(lem), Some(Some(gold)), Some((bh, ahs))) =
-                        (lems.get(idx), alignments.get(idx), meta.get(idx))
-                    else {
+                    let (Some(lem), Some(lv), Some(Some(gold)), Some((bh, ahs))) = (
+                        lems.get(idx),
+                        lem_vowels.get(idx),
+                        alignments.get(idx),
+                        meta.get(idx),
+                    ) else {
                         continue;
                     };
                     let beam = beam_search(
                         &ops_at,
                         &ops_end,
-                        &vowels,
+                        lv,
                         lem,
                         *bh,
                         ahs,
@@ -796,12 +805,8 @@ impl UniTransducer {
                     );
                     let pred = beam.into_iter().next().map(|s| s.ops).unwrap_or_default();
                     if pred != *gold {
-                        update_ops_live(
-                            &mut w, &mut acc, mask, step, lem, &vowels, *bh, ahs, gold, 1,
-                        );
-                        update_ops_live(
-                            &mut w, &mut acc, mask, step, lem, &vowels, *bh, ahs, &pred, -1,
-                        );
+                        update_ops_live(&mut w, &mut acc, mask, step, lem, lv, *bh, ahs, gold, 1);
+                        update_ops_live(&mut w, &mut acc, mask, step, lem, lv, *bh, ahs, &pred, -1);
                     }
                     step = step.saturating_add(1);
                 }
@@ -826,12 +831,13 @@ impl UniTransducer {
         } else {
             lemma.chars().collect()
         };
+        let lv = lemma_vowel_flags(&lem, &self.vowels);
         let bh = hash(&bundle.canonical);
         let ahs: Vec<u64> = bundle_atoms(bundle).into_iter().map(|a| hash(&a)).collect();
         let beam = beam_search(
             &self.ops_at,
             &self.ops_end,
-            &self.vowels,
+            &lv,
             &lem,
             bh,
             &ahs,
@@ -847,7 +853,7 @@ impl UniTransducer {
                 nfc(&raw)
             };
             if !form.is_empty()
-                && codec.decode(&form).is_some()
+                && codec.is_valid_encoded(&form)
                 && !out.iter().any(|(f, _)| *f == form)
             {
                 out.push((form, st.score));
@@ -862,8 +868,9 @@ pub(super) enum Policy {
     Replace,
     VoteBalanced,
     VoteStrong,
-    /// Strict 2-of-3 consensus (`2.0 < 2.2 < 4.0`): overrides the incumbent
-    /// only when both L→R and R→L independently support the alternative.
+    /// Strict 2-of-3 consensus: overrides a valid incumbent only when both
+    /// L→R and R→L independently propose the same alternative and its combined
+    /// score exceeds the incumbent's `2.2` floor.
     VoteConsensus,
 }
 
@@ -892,13 +899,13 @@ fn combine_candidates(
     b_cands: &[(String, i64)],
     incumbent: Option<&str>,
 ) -> Option<String> {
-    let mut scores: BTreeMap<String, f64> = BTreeMap::new();
-    for cands in [f_cands, b_cands] {
-        // Filter undecodable entries before computing `top` and `rank` so
-        // invalid candidates can never distort score normalization.
+    let mut scores: BTreeMap<String, (f64, u8)> = BTreeMap::new();
+    for (dir_bit, cands) in [(1u8, f_cands), (2u8, b_cands)] {
+        // Filter non-canonical / undecodable entries before computing `top`
+        // and `rank` so invalid candidates can never distort score normalization.
         let valid: Vec<(&str, i64)> = cands
             .iter()
-            .filter(|(form, _)| !form.is_empty() && codec.decode(form).is_some())
+            .filter(|(form, _)| !form.is_empty() && codec.is_valid_encoded(form))
             .map(|(form, sc)| (form.as_str(), *sc))
             .collect();
         let top = valid
@@ -906,18 +913,30 @@ fn combine_candidates(
             .map_or(1.0, |&(_, s)| (s as f64).abs().max(1.0));
         for (rank, (form, sc)) in valid.into_iter().enumerate() {
             let weight = (sc as f64) / top + 1.0 / ((rank + 1) as f64);
-            *scores.entry(form.to_string()).or_default() += weight;
+            let entry = scores.entry(form.to_string()).or_default();
+            entry.0 += weight;
+            entry.1 |= dir_bit;
         }
     }
     let valid_inc = incumbent
         .map(nfc)
-        .filter(|k| !k.is_empty() && codec.decode(k).is_some());
+        .filter(|k| !k.is_empty() && codec.is_valid_encoded(k));
     if let (Some(w), Some(key)) = (policy.incumbent_weight(), valid_inc.as_ref()) {
-        *scores.entry(key.clone()).or_default() += w;
+        let entry = scores.entry(key.clone()).or_default();
+        entry.0 += w;
+        if policy == Policy::VoteConsensus {
+            // A negative beam entry must not erode the incumbent below its floor.
+            entry.0 = entry.0.max(w);
+        }
+    }
+    if policy == Policy::VoteConsensus
+        && let Some(inc) = valid_inc.as_ref()
+    {
+        scores.retain(|form, &mut (_, mask)| form == inc || mask == 0b11);
     }
     scores
         .into_iter()
-        .max_by(|(fa, sa), (fb, sb)| sa.total_cmp(sb).then_with(|| fb.cmp(fa)))
+        .max_by(|(fa, (sa, _)), (fb, (sb, _))| sa.total_cmp(sb).then_with(|| fb.cmp(fa)))
         .map(|(f, _)| f)
         .or(valid_inc)
 }
@@ -1175,6 +1194,8 @@ pub(super) fn select<'r, 's>(
                 origin: FlatOrigin::Plain | FlatOrigin::Heads(..) | FlatOrigin::Densified(_),
                 ..
             } => true,
+            // Cap Factored transducer CV at 1,000 flat cells to keep per-fold
+            // replay bounded on huge agglutinative paradigms (e.g. Turkish V).
             Mode::Factored { fit80: false, .. } => cur.flat.cells.len() <= 1000,
             _ => false,
         };
@@ -1661,12 +1682,25 @@ mod tests {
     fn vote_consensus_requires_both_directions_to_override_incumbent() {
         let fwd = vec![("alt_f".to_string(), 100)];
         let bwd_disagree = vec![("alt_b".to_string(), 100)];
-        // When L→R (`2.0`) and R→L (`2.0`) disagree, VoteConsensus (`2.2`) holds the incumbent.
+        // When L→R (`2.0`) and R→L (`2.0`) disagree, VoteConsensus holds the incumbent,
+        // even if the incumbent appears in one beam with a negative raw score.
         assert_eq!(
             combine_candidates(
                 Policy::VoteConsensus,
                 Codec::Identity,
                 &fwd,
+                &bwd_disagree,
+                Some("inc")
+            )
+            .as_deref(),
+            Some("inc")
+        );
+        let fwd_neg_inc = vec![("alt_f".to_string(), 100), ("inc".to_string(), -100)];
+        assert_eq!(
+            combine_candidates(
+                Policy::VoteConsensus,
+                Codec::Identity,
+                &fwd_neg_inc,
                 &bwd_disagree,
                 Some("inc")
             )
@@ -1686,6 +1720,12 @@ mod tests {
             .as_deref(),
             Some("alt_f")
         );
+        // NFD base-char vowel classification recognizes accented vowels whose
+        // base is declared while rejecting consonants.
+        let mut vowels: Vec<char> = "αεηιουω".chars().collect();
+        vowels.sort_unstable();
+        let flags = lemma_vowel_flags(&['ἄ', 'β', 'ά', 'ψ'], &vowels);
+        assert_eq!(flags, vec![true, false, true, false]);
     }
 
     #[test]
@@ -1722,15 +1762,17 @@ mod tests {
         let flat = learn_flat(orth, "V", &fit)?;
         let samples = super::super::to_samples(&fit);
         let decomp = flexion_learn::factor::decompose_stems(&samples).ok_or("decompose stems")?;
-        let sg = super::super::StemGrammar::from_decomposition(orth, "V", decomp, 16)?
+        let sg = super::super::StemGrammar::from_decomposition(orth, "V", decomp, 15)?
             .ok_or("stem grammar")?;
+        let aligned =
+            super::super::edges::CellRules::learn(super::super::edges::Edge::Suffix, &fit);
         let model = PartModel {
             flat: flat.clone(),
             mode: Mode::Factored {
                 primary: FactoredRealizer::StemGrammar(Box::new(sg)),
                 origin: FactoredOrigin::Selected,
                 fit80: false,
-                aligned: None,
+                aligned: Some(aligned),
             },
             transducer: None,
             factored_gate: None,

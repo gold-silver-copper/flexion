@@ -50,16 +50,30 @@ pub(super) enum Codec {
 }
 
 fn is_deva_consonant(c: char) -> bool {
-    ('\u{0915}'..='\u{0939}').contains(&c) || ('\u{0958}'..='\u{095F}').contains(&c)
+    ('\u{0915}'..='\u{0939}').contains(&c)
+        || ('\u{0958}'..='\u{095F}').contains(&c)
+        || ('\u{0978}'..='\u{097F}').contains(&c)
 }
+
+const DEVA_PRISHTHAMATRA: char = '\u{094E}';
 
 fn is_deva_matra(c: char) -> bool {
     ('\u{093E}'..='\u{094C}').contains(&c)
+        || ('\u{0955}'..='\u{0957}').contains(&c)
         || matches!(
             c,
-            '\u{093A}' | '\u{093B}' | '\u{094E}' | '\u{094F}' | '\u{0955}'
-                ..='\u{0957}' | '\u{0962}' | '\u{0963}'
+            '\u{093A}'
+                | '\u{093B}'
+                | '\u{094E}'
+                | '\u{094F}'
+                | '\u{0962}'
+                | '\u{0963}'
+                | '\u{A8FF}'
         )
+}
+
+fn is_deva_post_sign(c: char) -> bool {
+    ('\u{0900}'..='\u{0903}').contains(&c) || ('\u{0951}'..='\u{0954}').contains(&c)
 }
 
 fn split_ethiopic(c: char) -> Option<(char, usize)> {
@@ -133,7 +147,7 @@ impl Codec {
                 "\u{10600}\u{10601}\u{10602}\u{10603}\u{10604}\u{10605}\u{10606}\u{10607}"
             }
             Self::Devanagari => {
-                "\u{10608}अआइईउऊऋऌएऐओऔॠॡािीुूृॄेैोौॢॣ\u{093A}\u{093B}\u{094E}\u{094F}\u{0955}\u{0956}\u{0957}"
+                "\u{10608}ऄअआइईउऊऋऌऍऎएऐऑऒओऔॠॡािीुूृॄॅॆेैॉॊोौॢॣ\u{093A}\u{093B}\u{094E}\u{094F}\u{0955}\u{0956}\u{0957}\u{A8FF}"
             }
         }
     }
@@ -168,7 +182,12 @@ impl Codec {
                 let mut out = String::with_capacity(s.len().saturating_mul(2));
                 let mut chars = s.chars().peekable();
                 while let Some(c) = chars.next() {
-                    if c == DEVA_INHERENT_A || c == DEVA_VIRAMA || is_deva_matra(c) {
+                    if c == DEVA_INHERENT_A
+                        || c == DEVA_VIRAMA
+                        || c == DEVA_NUKTA
+                        || is_deva_matra(c)
+                        || (out.is_empty() && is_deva_post_sign(c))
+                    {
                         return None;
                     }
                     if is_deva_consonant(c) {
@@ -180,6 +199,17 @@ impl Codec {
                         }
                         if chars.peek() == Some(&DEVA_VIRAMA) {
                             chars.next();
+                        } else if chars.peek() == Some(&DEVA_PRISHTHAMATRA)
+                            && let Some(pm) = chars.next()
+                        {
+                            out.push(pm);
+                            if chars
+                                .peek()
+                                .is_some_and(|&m| is_deva_matra(m) && m != DEVA_PRISHTHAMATRA)
+                                && let Some(m) = chars.next()
+                            {
+                                out.push(m);
+                            }
                         } else if chars.peek().is_some_and(|&m| is_deva_matra(m))
                             && let Some(m) = chars.next()
                         {
@@ -232,7 +262,12 @@ impl Codec {
                 let mut out = String::with_capacity(s.len().saturating_mul(2));
                 let mut chars = s.chars().peekable();
                 while let Some(c) = chars.next() {
-                    if c == DEVA_INHERENT_A || c == DEVA_VIRAMA || is_deva_matra(c) {
+                    if c == DEVA_INHERENT_A
+                        || c == DEVA_VIRAMA
+                        || c == DEVA_NUKTA
+                        || is_deva_matra(c)
+                        || (out.is_empty() && is_deva_post_sign(c))
+                    {
                         return None;
                     }
                     if is_deva_consonant(c) {
@@ -244,6 +279,17 @@ impl Codec {
                         }
                         if chars.peek() == Some(&DEVA_INHERENT_A) {
                             chars.next();
+                        } else if chars.peek() == Some(&DEVA_PRISHTHAMATRA)
+                            && let Some(pm) = chars.next()
+                        {
+                            out.push(pm);
+                            if chars
+                                .peek()
+                                .is_some_and(|&m| is_deva_matra(m) && m != DEVA_PRISHTHAMATRA)
+                                && let Some(m) = chars.next()
+                            {
+                                out.push(m);
+                            }
                         } else if chars.peek().is_some_and(|&m| is_deva_matra(m))
                             && let Some(m) = chars.next()
                         {
@@ -397,12 +443,26 @@ mod tests {
             "अग्निः",
             "नदी",
             "पितृ",
+            "ॻा",
+            "क\u{094E}े",
+            "डॉक्टर",
         ] {
             let enc = Codec::Devanagari.encode(word).expect("encode");
             let dec = Codec::Devanagari.decode(&enc).expect("decode");
             assert_eq!(dec, nfc(word), "roundtrip {word}");
             assert!(Codec::Devanagari.is_valid_encoded(&enc));
         }
+        // Every matra accepted by `is_deva_matra` is declared in `vowels()`.
+        let deva_vowels = Codec::Devanagari.vowels();
+        for cp in 0x0900u32..=0x097F {
+            if let Some(c) = char::from_u32(cp)
+                && is_deva_matra(c)
+            {
+                assert!(deva_vowels.contains(c), "missing matra U+{cp:04X}");
+            }
+        }
+        assert!(deva_vowels.contains('ऑ'));
+        assert!(deva_vowels.contains('ॉ'));
         // Distinct encodings for live consonant, dead consonant, matra, and independent `अ`.
         let e_ka = Codec::Devanagari.encode("क").unwrap();
         let e_k = Codec::Devanagari.encode("क्").unwrap();
@@ -415,19 +475,29 @@ mod tests {
         assert_eq!(e_k, "क");
 
         // Illegal surface/encoded forms (virama+matra, double matra, stray matra,
-        // stray virama, stray inherent-a, double inherent-a) are rejected.
+        // stray virama, stray/misplaced/double nukta, leading post-sign, stray or
+        // double inherent-a) are rejected.
         for bad in [
             "प्रथीयस्ाभिस्",
             "क्ा",
+            "क्\u{A8FF}",
             "काि",
             "ाक",
             "्क",
+            "\u{093C}",
+            "क़\u{093C}",
+            &format!("क{DEVA_INHERENT_A}\u{093C}"),
+            "ंक",
             &DEVA_INHERENT_A.to_string(),
             &format!("क{DEVA_INHERENT_A}{DEVA_INHERENT_A}"),
         ] {
             assert_eq!(Codec::Devanagari.decode(bad), None, "decode {bad}");
+            assert!(!Codec::Devanagari.is_valid_encoded(bad), "valid {bad}");
         }
         assert_eq!(Codec::Devanagari.encode("क्ा"), None);
+        assert_eq!(Codec::Devanagari.encode("क्\u{A8FF}"), None);
+        assert_eq!(Codec::Devanagari.encode("\u{093C}"), None);
+        assert_eq!(Codec::Devanagari.encode("ंक"), None);
         assert_eq!(Codec::Devanagari.encode(&DEVA_INHERENT_A.to_string()), None);
     }
 

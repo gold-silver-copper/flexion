@@ -643,10 +643,11 @@ fn infer_script(spelling: &script::Spelling, rows: &[&Row]) -> script::Script {
 /// [`script::Spelling`] for System B under `codec`.
 ///
 /// For `Codec::Identity`, configured vowels are kept as-is and empty vowels
-/// trigger per-fold Sukhotin inference. For `Codec::Ethiopic`, the codec's
-/// eight vowel-order tokens are explicitly declared as vowels (merged with any
-/// configured `spelling.vowels`), and fold-local inference is disabled so base
-/// consonants are never misclassified as vowels on small folds.
+/// trigger per-fold Sukhotin inference. For abugida codecs (`Codec::Ethiopic`,
+/// `Codec::Devanagari`), the codec's vowel/matra tokens are explicitly declared
+/// as vowels (merged with any configured `spelling.vowels`), and fold-local
+/// inference is disabled so base consonants are never misclassified as vowels
+/// on small folds.
 fn codec_script<'a>(
     spelling: &'a script::Spelling,
     codec: codec::Codec,
