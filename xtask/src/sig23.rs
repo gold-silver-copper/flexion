@@ -12,6 +12,7 @@
 //! [`wiktionary`]); with `--combine` too, a fourth: C, B or W per bundle (see
 //! [`combine`]).
 
+mod analogy;
 mod combine;
 mod densify;
 mod edges;
@@ -395,6 +396,7 @@ struct Learned<'s> {
     factored_primary: bool,
     factored_gate: Option<String>,
     edges: Option<edges::CellRules>,
+    analogy: Option<analogy::ResidualAnalogy>,
     flat_is_fit: bool,
 }
 
@@ -780,6 +782,7 @@ fn learn_all_with<'r, 's>(
                                 factored_primary: false,
                                 factored_gate: None,
                                 edges: None,
+                                analogy: None,
                                 flat_is_fit: true,
                             },
                         );
@@ -1011,7 +1014,7 @@ fn learn_all_with<'r, 's>(
         .chain(head_gains.keys())
         .copied()
         .collect();
-    densify::select(
+    let densified = densify::select(
         orthography,
         infer_spelling,
         rows,
@@ -1019,6 +1022,16 @@ fn learn_all_with<'r, 's>(
         &densify_skip,
         fold_div,
         &mut fold_inferred,
+        &mut learned,
+    )?;
+    let analogy_skip: BTreeSet<&str> = densify_skip.union(&densified).copied().collect();
+    analogy::select(
+        orthography,
+        infer_spelling,
+        rows,
+        &parts,
+        &analogy_skip,
+        fold_div,
         &mut learned,
     )?;
     Ok(learned)
@@ -1050,6 +1063,7 @@ fn fold_flat_answers<'a>(
                 factored_primary: false,
                 factored_gate: None,
                 edges: None,
+                analogy: None,
                 flat_is_fit: false,
             },
         );
@@ -1082,6 +1096,7 @@ fn flat_right(part: &str, (cells, grammar, laws): FlatLearn<'_>, held: &[&Row]) 
             factored_primary: false,
             factored_gate: None,
             edges: None,
+            analogy: None,
             flat_is_fit: false,
         },
     );
@@ -1199,6 +1214,9 @@ fn answer_b(learned: &BTreeMap<&str, Learned<'_>>, inputs: &[Query<'_>]) -> Vec<
             if let Some(form) = l.edges.as_ref().and_then(|e| e.predict(bundle, lemma)) {
                 return Some(form);
             }
+            if let Some(form) = l.analogy.as_ref().and_then(|a| a.predict(bundle, lemma)) {
+                return Some(form);
+            }
             if l.factored_primary
                 && let Some(f) = &l.factored
                 && let Some(ans) =
@@ -1269,6 +1287,7 @@ fn learn_part_with<'s>(
         factored_primary,
         factored_gate,
         edges: None,
+        analogy: None,
         flat_is_fit,
     })
 }
@@ -1378,6 +1397,7 @@ fn select_factored<'s>(
             factored_primary: false,
             factored_gate: None,
             edges: None,
+            analogy: None,
             flat_is_fit: true,
         },
     );
@@ -1618,9 +1638,13 @@ fn diagnose_b(
         if let Some(rules) = &l.edges {
             println!("    primary: aligned {:?}", rules.edge);
         }
+        let analogy_info = l
+            .analogy
+            .as_ref()
+            .map_or(String::new(), |a| format!(" analogy={}", a.summary()));
         let flat_tag = if l.flat_is_fit { " flat=80%-fit" } else { "" };
         println!(
-            "  [diag {part}] paradigms={} rules={} cues={:?} laws={} relations={} compounds={} heads={} accent={} marks={} prefixes={:?}{flat_tag}{factored_info}",
+            "  [diag {part}] paradigms={} rules={} cues={:?} laws={} relations={} compounds={} heads={} accent={} marks={} prefixes={:?}{flat_tag}{factored_info}{analogy_info}",
             g.paradigms.len(),
             g.paradigm.rules.len(),
             cues,
@@ -1771,24 +1795,35 @@ fn diagnose_b(
         .filter(|(_, l)| l.flat_is_fit)
         .map(|(&p, _)| p)
         .collect();
-    let any_factored = !factored_parts.is_empty();
+    let analogy_parts: Vec<&str> = learned
+        .iter()
+        .filter(|(_, l)| l.analogy.is_some())
+        .map(|(&p, _)| p)
+        .collect();
     let any_fit = !fit_parts.is_empty();
-    let oracle_tag = match (any_factored, any_fit) {
-        (true, true) => format!(
-            "flat-oracle (80%-fit={}; factored={})",
-            fit_parts.join(","),
-            factored_parts.join(",")
-        ),
-        (true, false) => format!("flat-oracle (factored={})", factored_parts.join(",")),
-        (false, _) if learned.values().any(|l| l.edges.is_some()) => {
-            "flat-oracle (aligned primary)".to_string()
-        }
-        (false, _) => "oracle".to_string(),
-    };
-    let errors_tag = if any_factored || learned.values().any(|l| l.edges.is_some()) {
-        "flat-errors"
+    let any_edges = learned.values().any(|l| l.edges.is_some());
+    let mut flat_notes: Vec<String> = Vec::new();
+    if any_fit {
+        flat_notes.push(format!("80%-fit={}", fit_parts.join(",")));
+    }
+    if !factored_parts.is_empty() {
+        flat_notes.push(format!("factored={}", factored_parts.join(",")));
+    }
+    if any_edges {
+        flat_notes.push("aligned primary".to_string());
+    }
+    if !analogy_parts.is_empty() {
+        flat_notes.push(format!("analogy={}", analogy_parts.join(",")));
+    }
+    let oracle_tag = if flat_notes.is_empty() {
+        "oracle".to_string()
     } else {
+        format!("flat-oracle ({})", flat_notes.join("; "))
+    };
+    let errors_tag = if flat_notes.is_empty() {
         "errors"
+    } else {
+        "flat-errors"
     };
     let unseen_tag = if any_fit {
         "ABSENT_FROM_FLAT"
@@ -2083,6 +2118,7 @@ mod tests {
                 factored_primary: false,
                 factored_gate: None,
                 edges: None,
+                analogy: None,
                 flat_is_fit: true,
             },
         );

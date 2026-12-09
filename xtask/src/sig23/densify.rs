@@ -167,16 +167,17 @@ fn eligible(part: &str, cur: &Learned<'_>, part_rows: &[&Row], skip: &BTreeSet<&
 /// most `MAX_CELLS` cells), with the imputer that gains most in CV, if any
 /// passes [`promote`].
 #[allow(clippy::too_many_arguments)]
-pub(super) fn select<'s>(
+pub(super) fn select<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer: Option<&script::Spelling>,
     rows: &[&Row],
-    parts: &BTreeMap<&str, Vec<&Row>>,
+    parts: &BTreeMap<&'r str, Vec<&Row>>,
     skip: &BTreeSet<&str>,
     fold_div: u64,
     inferred: &mut BTreeMap<u64, String>,
-    learned: &mut BTreeMap<&str, Learned<'s>>,
-) -> Result<(), String> {
+    learned: &mut BTreeMap<&'r str, Learned<'s>>,
+) -> Result<BTreeSet<&'r str>, String> {
+    let mut promoted = BTreeSet::new();
     let div = fold_div.max(1);
     for (&part, part_rows) in parts {
         let Some(cur) = learned.get(part) else {
@@ -248,9 +249,10 @@ pub(super) fn select<'s>(
             l.grammar = grammar;
             l.laws = laws;
             l.flat_is_fit = false;
+            promoted.insert(part);
         }
     }
-    Ok(())
+    Ok(promoted)
 }
 
 #[cfg(test)]
@@ -366,6 +368,7 @@ mod tests {
             factored_primary: false,
             factored_gate: None,
             edges: None,
+            analogy: None,
             flat_is_fit: false,
         };
         let empty = BTreeSet::new();
