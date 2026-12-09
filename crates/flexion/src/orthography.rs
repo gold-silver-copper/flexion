@@ -205,10 +205,6 @@ impl Orthography<'_> {
     /// letter is one character. Not a mark reading drops (Latin `ō̆`, its
     /// length unsure, is `ō`, not `ŏ`), and not a stress mark or stress alias
     /// (Greek `ᾱ\u{300}` keeps its macron rather than folding to `ὰ`).
-    fn composed(&self, word: &str) -> String {
-        self.compose(word, true, false)
-    }
-
     fn compose(&self, word: &str, strip_dropped: bool, allow_stressed: bool) -> String {
         let base = if strip_dropped {
             self.strip_precomposed_dropped(word)
@@ -217,7 +213,7 @@ impl Orthography<'_> {
         };
         let joinable = |m: char| {
             unicode_normalization::char::is_combining_mark(m)
-                && !self.stress_marks.contains(m)
+                && (allow_stressed || !self.stress_marks.contains(m))
                 && !self.dropped.contains(m)
         };
         // Nothing to join: no letter folds (so none is ever replaced), or the
@@ -294,9 +290,14 @@ impl Orthography<'_> {
         // `Ἄδωνις`, and OCS `Ꙋ`) enter lookup composition and pre-fold laws
         // on the same lowercase footing as lowercase input.
         let lower = self.lower_text(&original);
+        let is_phrase = lower.contains(' ');
         let folded = match pre_fold {
-            Some(program) => self.composed(&program.apply(&self.compose(&lower, false, false))),
-            None => self.composed(&lower),
+            Some(program) => {
+                let pre = self.compose(&lower, false, is_phrase);
+                let after = program.apply(&pre);
+                self.compose(&after, true, after.contains(' '))
+            }
+            None => self.compose(&lower, true, is_phrase),
         };
         let word: &str = &folded;
         if word.contains(' ') {
@@ -995,6 +996,7 @@ mod tests {
             stressed: &[
                 ('ά', 'α', 0),
                 ('ὰ', 'α', 0),
+                ('ί', 'ι', 0),
                 ('ᾶ', 'ᾱ', 1),
                 ('ἄ', 'ἀ', 0),
                 ('ἵ', 'ἱ', 0),
@@ -1035,8 +1037,9 @@ mod tests {
             greek.key(&phrase_joined.letters),
             greek.key(&phrase_nfc.letters)
         );
-        // Phrase lookup joins length-marked vowels with grave accents (`δῐᾰ̀ πᾰντός`
-        // / `θεᾱ\u{300} καλή`) so their lookup keys match length-free spellings.
+        // Phrase lookup joins length-marked vowels with grave, acute, and
+        // circumflex accents so their lookup keys and pre_fold inputs match
+        // length-free spellings.
         assert_eq!(
             greek.key(&greek.read("θεᾱ\u{300} καλή").letters),
             greek.key(&greek.read("θεὰ καλή").letters)
@@ -1044,6 +1047,26 @@ mod tests {
         assert_eq!(
             greek.key(&greek.read("δῐᾰ\u{300} πᾰντός").letters),
             greek.key(&greek.read("διὰ παντός").letters)
+        );
+        assert_eq!(
+            greek.key(&greek.read("ἡ πῑ\u{301}ειρᾰ").letters),
+            greek.key(&greek.read("ἡ πίειρα").letters)
+        );
+        assert_eq!(
+            greek.key(&greek.read("θεᾱ\u{342} καλή").letters),
+            greek.key(&greek.read("θεᾶ καλή").letters)
+        );
+        let phrase_law = crate::laws! {
+            classes {}
+            rules {
+                thea: "θεὰ" => "θεά";
+            }
+        };
+        assert_eq!(
+            greek
+                .read_with("θεᾱ\u{300} καλή", Some(&phrase_law))
+                .letters,
+            greek.read_with("θεὰ καλή", Some(&phrase_law)).letters
         );
         let recension = Recension {
             name: "test",
