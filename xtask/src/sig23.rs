@@ -13,6 +13,7 @@
 //! [`combine`]).
 
 mod analogy;
+mod codec;
 mod combine;
 mod densify;
 mod edges;
@@ -150,7 +151,7 @@ fn render(nodes: &[Node]) -> String {
 
 /// A bundle read: the part of speech it is learned with (`V` for `V.PTCP`
 /// too), its canonical tree and that tree written out.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 struct Bundle {
     part: String,
     tree: Vec<Node>,
@@ -601,10 +602,36 @@ pub fn run(
 
     let baselines = edges::CellRules::learn(edges::Edge::Suffix, &train_refs);
     println!("== {code} ({name}): {} training rows", train.len());
+
+    // Optional lossless script-evidence codec for System B (never alters A/W/C).
+    let codec = codec::Codec::detect(&train);
+    let encoded_train = if codec == codec::Codec::Identity {
+        Vec::new()
+    } else {
+        codec.encode_rows(&train)?
+    };
+    let b_train_refs: Vec<&Row> = if codec == codec::Codec::Identity {
+        train_refs.clone()
+    } else {
+        encoded_train.iter().collect()
+    };
+    let b_script = (codec != codec::Codec::Identity).then(|| {
+        infer_spelling.map_or_else(
+            || script::Script::new(&spelling),
+            |s| infer_script(s, &b_train_refs),
+        )
+    });
+    let b_orthography = b_script
+        .as_ref()
+        .map_or(orthography, script::Script::orthography);
+
     // System B: a grammar per part of speech.
     let flush = |log: &mut Vec<String>| log.drain(..).for_each(|line| println!("{line}"));
     let mut log = Vec::new();
-    let learned_res = learn_all(orthography, infer_spelling, &train_refs, 1, &mut log);
+    if codec != codec::Codec::Identity {
+        log.push(format!("  codec: {codec:?}"));
+    }
+    let learned_res = learn_all(b_orthography, infer_spelling, &b_train_refs, 1, &mut log);
     flush(&mut log);
     let learned = learned_res?;
 
@@ -613,7 +640,33 @@ pub fn run(
         .map(|(lemma, bundle, _)| baselines.predict(bundle, lemma))
         .collect();
     let queries: Vec<Query> = (inputs.iter()).map(|(l, b, r)| (&**l, b, &**r)).collect();
-    let b = answer_b(&learned, &queries);
+    let enc_lemmas: Vec<Option<String>> = if codec == codec::Codec::Identity {
+        Vec::new()
+    } else {
+        inputs.iter().map(|(l, _, _)| codec.encode(l)).collect()
+    };
+    let b: Vec<Option<String>> = if codec == codec::Codec::Identity {
+        answer_b(&learned, &queries)
+    } else {
+        let mut valid_idx = Vec::with_capacity(inputs.len());
+        let mut valid_queries: Vec<Query> = Vec::with_capacity(inputs.len());
+        for (idx, (el, (_, b, r))) in enc_lemmas.iter().zip(&inputs).enumerate() {
+            if let Some(el) = el.as_deref() {
+                valid_idx.push(idx);
+                valid_queries.push((el, b, r.as_str()));
+            }
+        }
+        let mut decoded = vec![None; inputs.len()];
+        for (idx, ans) in valid_idx
+            .into_iter()
+            .zip(answer_b(&learned, &valid_queries))
+        {
+            if let Some(slot) = decoded.get_mut(idx) {
+                *slot = ans.and_then(|s| codec.decode(&s));
+            }
+        }
+        decoded
+    };
 
     // The score, the gold joined by row.
     let (ta, tb) = (Tally::of(&a, &golds), Tally::of(&b, &golds));
@@ -654,7 +707,20 @@ pub fn run(
             e.1 += 1;
         }
         println!("  B by part (right, rows): {by_part:?}");
-        diagnose_b(orthography, &learned, &queries, &golds);
+        if codec == codec::Codec::Identity {
+            diagnose_b(orthography, &learned, &queries, &golds);
+        } else {
+            let enc_golds: Vec<String> = golds
+                .iter()
+                .map(|g| codec.encode(g).unwrap_or_else(|| g.clone()))
+                .collect();
+            let enc_queries: Vec<Query> = enc_lemmas
+                .iter()
+                .zip(&inputs)
+                .map(|(el, (l, b, r))| (el.as_deref().unwrap_or(l.as_str()), b, r.as_str()))
+                .collect();
+            diagnose_b(b_orthography, &learned, &enc_queries, &enc_golds);
+        }
     }
     let w_res = wiki_lang
         .map(|lang| {
