@@ -74,10 +74,12 @@ fn is_deva_matra(c: char) -> bool {
 }
 
 fn is_deva_post_sign(c: char) -> bool {
-    !is_deva_matra(c)
-        && !matches!(c, DEVA_NUKTA | DEVA_VIRAMA)
-        && (('\u{0900}'..='\u{0903}').contains(&c)
-            || unicode_normalization::char::is_combining_mark(c))
+    ('\u{0900}'..='\u{0903}').contains(&c)
+        || ('\u{0951}'..='\u{0954}').contains(&c)
+        || ('\u{A8E0}'..='\u{A8F1}').contains(&c)
+        || c == '\u{20F0}'
+        || (('\u{1CD0}'..='\u{1CFF}').contains(&c)
+            && unicode_normalization::char::is_combining_mark(c))
 }
 
 fn next_is_zwj_virama(chars: &std::iter::Peekable<std::str::Chars<'_>>) -> bool {
@@ -541,6 +543,7 @@ mod tests {
             "डॉक्टर",
             "अ\u{A8E1}",
             "अ\u{20F0}",
+            "देव\u{1F549}\u{FE0F}",
             "అ\u{0951}",
             "क\u{093C}\u{1CD4}",
             "क\u{1CD4}\u{093C}",

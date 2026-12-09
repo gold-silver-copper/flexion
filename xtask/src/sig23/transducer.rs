@@ -1063,23 +1063,27 @@ fn fold_incumbent_answers<'a>(
                         predict_factored(part, &r.lemma, &r.bundle, p, &known, &mut stem_tables)
                     }) {
                         Some(ans)
-                    } else if let Some(ans) =
-                        fold_flat.cells.get(&r.bundle.canonical).and_then(|&at| {
-                            table_cell(&fold_flat.grammar, part, &r.lemma, at, &known, &mut tables)
-                        })
-                    {
-                        Some(ans)
                     } else {
-                        fold_fallback.as_ref().and_then(|fb| {
-                            predict_factored(
+                        match fold_flat.cells.get(&r.bundle.canonical) {
+                            Some(&at) => table_cell(
+                                &fold_flat.grammar,
                                 part,
                                 &r.lemma,
-                                &r.bundle,
-                                fb,
+                                at,
                                 &known,
-                                &mut stem_tables,
-                            )
-                        })
+                                &mut tables,
+                            ),
+                            None => fold_fallback.as_ref().and_then(|fb| {
+                                predict_factored(
+                                    part,
+                                    &r.lemma,
+                                    &r.bundle,
+                                    fb,
+                                    &known,
+                                    &mut stem_tables,
+                                )
+                            }),
+                        }
                     }
                 })
                 .collect())
