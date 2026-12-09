@@ -319,11 +319,13 @@ pub fn positions(orthography: &Orthography<'_>, letters: &str) -> usize {
 /// The position (syllable, or vowel without [`Prosody`]) a stress is on.
 pub fn position(orthography: &Orthography<'_>, letters: &str, stress: Stress) -> usize {
     match &orthography.prosody {
-        Some(p) => p
-            .syllables(orthography, letters, false)
-            .iter()
-            .rposition(|s| s.vowel <= usize::from(stress.vowel))
-            .unwrap_or(0),
+        Some(p) => {
+            let syllables = p.syllables(orthography, letters, false);
+            syllables
+                .iter()
+                .position(|s| usize::from(stress.vowel) <= s.vowel)
+                .unwrap_or_else(|| syllables.len().saturating_sub(1))
+        }
         None => usize::from(stress.vowel),
     }
 }
@@ -634,11 +636,37 @@ mod tests {
             tag(&plain, "aaaaaaaaaaaa", Some(Stress { vowel: 0, kind: 0 })),
             "a9"
         );
-        // Prosody syllables past vowel 255 do not saturate onto index 255.
+        // Prosody syllables past vowel 255 do not saturate onto index 255, and
+        // `position` matches `tag` on diphthong first vowels (both ordinary
+        // `παιδευω` and a diphthong crossing 255/256).
         let long_grc = "α".repeat(260);
         let p = GREEK.prosody.expect("greek prosody");
         let syls = p.syllables(&GREEK, &long_grc, false);
         assert_eq!(syls.last().map(|s| s.vowel), Some(259));
         assert_eq!(p.accent(&syls, 259, 0), None);
+        assert_eq!(position(&GREEK, "παιδευω", Stress { vowel: 2, kind: 0 }), 1);
+        let boundary_diphthong = format!("{}ι", "α".repeat(256));
+        assert_eq!(
+            position(
+                &GREEK,
+                &boundary_diphthong,
+                Stress {
+                    vowel: 255,
+                    kind: 0
+                }
+            ),
+            255
+        );
+        assert_eq!(
+            tag(
+                &GREEK,
+                &boundary_diphthong,
+                Some(Stress {
+                    vowel: 255,
+                    kind: 0
+                })
+            ),
+            "a0"
+        );
     }
 }
