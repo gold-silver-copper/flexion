@@ -81,13 +81,6 @@ fn is_deva_post_sign(c: char) -> bool {
             && unicode_normalization::char::is_combining_mark(c))
 }
 
-fn has_deva_post_sign_host(out: &str) -> bool {
-    out.chars()
-        .rev()
-        .find(|&ch| !unicode_normalization::char::is_combining_mark(ch))
-        .is_some_and(char::is_alphanumeric)
-}
-
 fn next_is_zwj_virama(chars: &std::iter::Peekable<std::str::Chars<'_>>) -> bool {
     let mut look = chars.clone();
     look.next() == Some(ZWJ) && look.next() == Some(DEVA_VIRAMA)
@@ -104,12 +97,13 @@ fn is_prishthamatra_follower(c: char) -> bool {
 fn encode_deva_raw(s: &str) -> Option<String> {
     let mut out = String::with_capacity(s.len().saturating_mul(2));
     let mut chars = s.chars().peekable();
+    let mut has_host = false;
     while let Some(c) = chars.next() {
         if c == DEVA_INHERENT_A
             || c == DEVA_VIRAMA
             || c == DEVA_NUKTA
             || is_deva_matra(c)
-            || (is_deva_post_sign(c) && !has_deva_post_sign_host(&out))
+            || (is_deva_post_sign(c) && !has_host)
         {
             return None;
         }
@@ -170,8 +164,12 @@ fn encode_deva_raw(s: &str) -> Option<String> {
                 out.push(DEVA_INHERENT_A);
             }
             out.extend(reordered_signs);
+            has_host = true;
         } else {
             out.push(c);
+            if !unicode_normalization::char::is_combining_mark(c) {
+                has_host = c.is_alphanumeric();
+            }
         }
     }
     Some(out)
@@ -180,12 +178,13 @@ fn encode_deva_raw(s: &str) -> Option<String> {
 fn decode_deva_raw(s: &str) -> Option<String> {
     let mut out = String::with_capacity(s.len().saturating_mul(2));
     let mut chars = s.chars().peekable();
+    let mut has_host = false;
     while let Some(c) = chars.next() {
         if c == DEVA_INHERENT_A
             || c == DEVA_VIRAMA
             || c == DEVA_NUKTA
             || is_deva_matra(c)
-            || (is_deva_post_sign(c) && !has_deva_post_sign_host(&out))
+            || (is_deva_post_sign(c) && !has_host)
         {
             return None;
         }
@@ -222,8 +221,12 @@ fn decode_deva_raw(s: &str) -> Option<String> {
             } else {
                 out.push(DEVA_VIRAMA);
             }
+            has_host = true;
         } else {
             out.push(c);
+            if !unicode_normalization::char::is_combining_mark(c) {
+                has_host = c.is_alphanumeric();
+            }
         }
     }
     Some(nfc(&out))
@@ -524,6 +527,7 @@ mod tests {
             "क्\u{200C}य",
             "र\u{094D}\u{200D}य",
             "र\u{200D}\u{094D}य",
+            "र\u{200D}\u{094D}\u{0951}य",
             "र\u{200D}य",
             "३\u{0952}\u{0951}",
             "r\u{0325}\u{0951}",
@@ -603,6 +607,8 @@ mod tests {
             "क।ं",
             "अ \u{1CD4}अ",
             "अ \u{A8E1}अ",
+            "क\u{200D}\u{0951}",
+            "\u{200D}\u{0951}",
             "न\u{093C}",
             "क\u{1CD4}",
             &DEVA_INHERENT_A.to_string(),
