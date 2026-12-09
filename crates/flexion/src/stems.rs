@@ -95,7 +95,11 @@ pub fn compose(stem: &str, pattern: &str) -> String {
 /// The stem `pattern` (with one stem piece) builds `form` on (letters),
 /// through `laws`: what the pattern leaves of the form, or that with its
 /// first letter `lemma`'s (a template before the stem may change the
-/// stem's first letter: the augment's `ἀ` → `ἠ`).
+/// stem's first letter: the augment's `ἀ` → `ἠ`). Whichever alternative
+/// reads the stem off, the stem must build `form` as the pattern's first,
+/// usual alternative: a form only a later one builds gives none
+/// (`~āris|~āre` of `amāre`). That is the contract: checking every
+/// alternative instead changed no score on Latin or French.
 pub fn stem_of(
     pattern: &str,
     form: &str,
@@ -250,6 +254,12 @@ mod tests {
             Some("ἀγγειλ")
         );
         assert_eq!(stem_of("ἐ~α", "ἠγγειλα", "ἀγγελλω", None), None);
+        // Only the usual alternative's form fixes a stem.
+        assert_eq!(
+            stem_of("~āris|~āre", "amāris", "amō", None).as_deref(),
+            Some("am")
+        );
+        assert_eq!(stem_of("~āris|~āre", "amāre", "amō", None), None);
     }
 
     #[test]
