@@ -205,7 +205,7 @@ impl Orthography<'_> {
     /// letter is one character. Not a mark reading drops (Latin `ō̆`, its
     /// length unsure, is `ō`, not `ŏ`), and not a stress mark or stress alias
     /// (Greek `ᾱ\u{300}` keeps its macron rather than folding to `ὰ`).
-    fn compose(&self, word: &str, strip_dropped: bool) -> String {
+    fn compose(&self, word: &str, strip_dropped: bool, keep_stress: bool) -> String {
         let base = if strip_dropped {
             self.strip_precomposed_dropped(word)
         } else {
@@ -222,11 +222,6 @@ impl Orthography<'_> {
             return base;
         }
         let is_stressed = |x: char| self.stressed.iter().any(|e| e.0 == x);
-        // On single words, keep free stress aliases (e.g. Greek `ᾱ\u{300}`)
-        // uncomposed so `read_with` extracts their stress without folding away
-        // the base letter's length mark. Phrases do not strip stress, so they
-        // compose free aliases into their precomposed letters just like `main`.
-        let keep_stress = !base.contains(' ');
         let mut out = String::with_capacity(base.len());
         let mut chars = base.chars().peekable();
         let mut changed = false;
@@ -246,6 +241,24 @@ impl Orthography<'_> {
             out.push(joined.unwrap_or(c));
         }
         if changed { nfc(&out) } else { out }
+    }
+
+    /// Apply a surface `program` while preserving single-word free stress
+    /// aliases (like Greek `ᾱ\u{300}`) when no rule rewrites the word, yet
+    /// still matching rules written against their precomposed alias (`θεὰ`).
+    fn apply_pre_fold(&self, lower: &str, program: &sound_law::Program<'_>) -> String {
+        let kept = self.compose(lower, false, !lower.contains(' '));
+        let applied = program.apply(&kept);
+        if applied != kept {
+            return applied;
+        }
+        let aliased = self.compose(lower, false, false);
+        let aliased_applied = program.apply(&aliased);
+        if aliased_applied != aliased {
+            aliased_applied
+        } else {
+            kept
+        }
     }
 
     /// Stress kind of a standalone combining stress mark (either listed in
@@ -296,8 +309,11 @@ impl Orthography<'_> {
         // on the same lowercase footing as lowercase input.
         let lower = self.lower_text(&original);
         let folded = match pre_fold {
-            Some(program) => self.compose(&program.apply(&self.compose(&lower, false)), true),
-            None => self.compose(&lower, true),
+            Some(program) => {
+                let rewritten = self.apply_pre_fold(&lower, program);
+                self.compose(&rewritten, true, !rewritten.contains(' '))
+            }
+            None => self.compose(&lower, true, !lower.contains(' ')),
         };
         let word: &str = &folded;
         if word.contains(' ') {
@@ -307,7 +323,7 @@ impl Orthography<'_> {
                 .map(|c| self.lower_char(c))
                 .collect();
             return Written {
-                letters: self.compose(&raw, false),
+                letters: self.compose(&raw, false, false),
                 stress: None,
                 casing,
             };
@@ -369,8 +385,8 @@ impl Orthography<'_> {
             let at_and_after = letters.get(prefix..)?;
             let (count, still_vowel) = if needs_recompose {
                 (
-                    self.vowel_count(&self.compose(before, false)),
-                    self.compose(at_and_after, false)
+                    self.vowel_count(&self.compose(before, false, true)),
+                    self.compose(at_and_after, false, true)
                         .chars()
                         .next()
                         .is_some_and(|c| self.is_vowel(c)),
@@ -389,7 +405,7 @@ impl Orthography<'_> {
                 .flatten()
         });
         if needs_recompose {
-            letters = self.compose(&letters, false);
+            letters = self.compose(&letters, false, true);
         }
         // A letter like `ё` stresses a word that marks none.
         let implicit = || {
@@ -565,11 +581,11 @@ impl Recension<'_> {
                 }
                 out.push(base);
             }
-            self.orthography.compose(&out, false)
+            self.orthography.compose(&out, false, true)
         };
         let canonical = |s: &str| {
             self.orthography
-                .compose(&self.orthography.lowercase_str(s), false)
+                .compose(&self.orthography.lowercase_str(s), false, true)
         };
         let key = canonical(surface);
         let akey = strip(&self.orthography.strip_precomposed_dropped(&key));
@@ -584,7 +600,10 @@ impl Recension<'_> {
             }
         }
         if out.is_empty() {
-            out.push(self.from_surface.apply(&key));
+            out.push(
+                self.orthography
+                    .apply_pre_fold(&self.orthography.lowercase_str(surface), &self.from_surface),
+            );
         }
         out
     }
@@ -1069,6 +1088,13 @@ mod tests {
                 .letters,
             greek.read_with("θεὰ καλή", Some(&phrase_laws)).letters
         );
+        // Single-word `pre_fold` rules written against `θεὰ` still fire on
+        // `θεᾱ\u{300}`, while words not rewritten by the rule keep their macron.
+        assert_eq!(
+            greek.read_with("θεᾱ\u{300}", Some(&phrase_laws)),
+            greek.read_with("θεὰ", Some(&phrase_laws))
+        );
+        assert_eq!(greek.read_with("ᾱ\u{300}", Some(&phrase_laws)), grave);
         // Stress at the last representable `u8` vowel index (255) writes
         // exactly one accent instead of saturating onto trailing vowels.
         let long_word = format!("{}ῑ\u{301}α", "α".repeat(255));

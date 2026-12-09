@@ -160,11 +160,16 @@ impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Grammar<'_, P, A, F> {
                         crate::grammar::LineCell::Spellings(forms) => reverse.extend(
                             pattern::variants(forms).map(|f| (o.key(&o.read(f).letters), word, c)),
                         ),
-                        crate::grammar::LineCell::Built { first, also, .. } => reverse.extend(
-                            std::iter::once(first)
-                                .chain(also)
-                                .map(|(f, _)| (o.key(&f), word, c)),
-                        ),
+                        crate::grammar::LineCell::Built { first, also, .. } => {
+                            reverse.extend(std::iter::once(first).chain(also).map(|(f, _)| {
+                                let k = if o.dropped.is_empty() {
+                                    o.key(&f)
+                                } else {
+                                    o.key(&o.read(&f).letters)
+                                };
+                                (k, word, c)
+                            }))
+                        }
                     }
                 }
             }
@@ -425,7 +430,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 }),
                 crate::grammar::LineCell::Built { first, also, .. } => {
                     std::iter::once(first).chain(also).any(|(letters, end)| {
-                        o.key_eq(letters, &key)
+                        (o.key_eq(letters, &key)
+                            || (!o.dropped.is_empty() && o.key_eq(&o.read(letters).letters, &key)))
                             && stress.is_none_or(|s| {
                                 lead.as_ref().is_some_and(|(value, classes)| {
                                     self.stresses(*value, classes, cell, letters, *end)
@@ -479,7 +485,10 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         let Some((f, end)) = forms.first() else {
                             continue;
                         };
-                        if !forms.iter().any(|(f, _)| o.key_eq(f, &key)) {
+                        if !forms.iter().any(|(f, _)| {
+                            o.key_eq(f, &key)
+                                || (!o.dropped.is_empty() && o.key_eq(&o.read(f).letters, &key))
+                        }) {
                             continue;
                         }
                         let placed = |s| {
@@ -1139,5 +1148,56 @@ mod tests {
             let _ = g.analyze(&idx, &s, 4);
         }
         assert_eq!(idx.cache.lock().expect("lock").len(), ANALYZE_CACHE_LIMIT);
+    }
+
+    #[test]
+    fn built_listed_forms_with_precomposed_dropped_marks_analyze_consistently() {
+        // Mirrors Latin `coniux` whose checked-in stem builds `coniŭx` while
+        // `Orthography::read` strips precomposed breves (`\u{306}`).
+        let latin_mini = Orthography {
+            case: Some(&[]),
+            vowels: "aeiouyāēīōūȳ",
+            dropped: "\u{306}\u{304}",
+            folded: &[('ā', 'a'), ('ē', 'e'), ('ī', 'i'), ('ō', 'o'), ('ū', 'u')],
+            ..Orthography::default()
+        };
+        let g: Grammar<'static, u8> = Grammar {
+            orthography: latin_mini,
+            slots: Borrowed(&[crate::Slot {
+                name: Borrowed("lemma"),
+                cells: Borrowed(&[0, 1]),
+            }]),
+            tables: Borrowed(&[crate::EndingTable {
+                name: Borrowed("p0"),
+                words: 1,
+                slot: 0,
+                table: Borrowed("~\t~is"),
+            }]),
+            irregular: Irregular {
+                table: Borrowed("coniux\tlemma\tconiŭx- like p0"),
+            },
+            paradigms: Owned(vec![Paradigm {
+                name: Borrowed("p0"),
+                words: 1,
+                lemma: Borrowed("~"),
+                parent: None,
+                inherent: Borrowed(&[]),
+                table: Borrowed("~\t~is"),
+                stems: Borrowed(""),
+                reads: None,
+                affix: None,
+            }]),
+            ..Grammar::bare(2)
+        };
+        let idx = g.index();
+        for query in ["coniŭx", "coniux"] {
+            let got = g.analyze(&idx, query, 4);
+            assert!(
+                got.readings
+                    .iter()
+                    .any(|r| r.lemma == "coniux" && r.cells.contains(&0)),
+                "missed {query}: {got:?}"
+            );
+        }
     }
 }
