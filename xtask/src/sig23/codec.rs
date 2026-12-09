@@ -688,8 +688,17 @@ mod tests {
             .expect("distinct fold lemma");
         let clean = [mk_row("राम", "रामः"), mk_row(other_lemma, "का")];
         let noisy = [mk_row("राम", "रामः"), mk_row(other_lemma, "क्ा")];
+        // A held-out gold form containing `DEVA_INHERENT_A` must likewise leave
+        // `Codec::detect` as `Devanagari` (would fall back to `Identity` if
+        // detection inspected `r.form`) and mark only that row `unencodable`.
+        let token_gold = format!("राम{DEVA_INHERENT_A}");
+        let noisy_tok = [mk_row("राम", "रामः"), mk_row(other_lemma, &token_gold)];
         assert_eq!(Codec::detect(&clean), Codec::Devanagari);
         assert_eq!(Codec::detect(&noisy), Codec::Devanagari);
+        assert_eq!(Codec::detect(&noisy_tok), Codec::Devanagari);
+        let enc_tok = Codec::Devanagari.encode_rows(&noisy_tok).expect("tok");
+        assert!(!enc_tok[0].unencodable);
+        assert!(enc_tok[1].unencodable);
         let enc_clean = Codec::Devanagari.encode_rows(&clean).expect("clean");
         let enc_noisy = Codec::Devanagari.encode_rows(&noisy).expect("noisy");
         let other_fold = super::super::fold_of(orth, &enc_clean[1].lemma, 1);
