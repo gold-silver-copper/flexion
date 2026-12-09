@@ -933,7 +933,11 @@ fn combine_candidates(
         && let Some(inc) = valid_inc.as_ref()
     {
         let inc_score = scores.get(inc).map_or(0.0, |&(sc, _)| sc);
-        scores.retain(|form, &mut (sc, mask)| form == inc || (mask == 0b11 && sc > inc_score));
+        // Require a margin above `1e-12` so mathematically equal sums that
+        // differ only in floating-point rounding never override the incumbent.
+        scores.retain(|form, &mut (sc, mask)| {
+            form == inc || (mask == 0b11 && sc > inc_score + 1e-12)
+        });
     }
     scores
         .into_iter()
@@ -1708,8 +1712,9 @@ mod tests {
             .as_deref(),
             Some("inc")
         );
-        // Exact tie at the 2.2 threshold (`1.1 + 1.1 == 2.2`) holds the incumbent
-        // even when the alternative sorts lexicographically earlier.
+        // Exact tie at the 2.2 threshold (`1.1 + 1.1 == 2.2`), and a
+        // mathematical tie (`2.34 + 1/3`) where f64 rounding favors `alt`,
+        // both hold the incumbent.
         let fwd_tie = vec![("x".to_string(), 100), ("alt".to_string(), 60)];
         let bwd_tie = vec![("y".to_string(), 100), ("alt".to_string(), 60)];
         assert_eq!(
@@ -1718,6 +1723,27 @@ mod tests {
                 Codec::Identity,
                 &fwd_tie,
                 &bwd_tie,
+                Some("inc")
+            )
+            .as_deref(),
+            Some("inc")
+        );
+        let fwd_fp_tie = vec![
+            ("f".to_string(), 100),
+            ("alt".to_string(), 91),
+            ("inc".to_string(), 14),
+        ];
+        let bwd_fp_tie = vec![
+            ("b".to_string(), 100),
+            ("x".to_string(), 94),
+            ("alt".to_string(), 93),
+        ];
+        assert_eq!(
+            combine_candidates(
+                Policy::VoteConsensus,
+                Codec::Identity,
+                &fwd_fp_tie,
+                &bwd_fp_tie,
                 Some("inc")
             )
             .as_deref(),

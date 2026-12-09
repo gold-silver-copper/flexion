@@ -73,7 +73,26 @@ fn is_deva_matra(c: char) -> bool {
 }
 
 fn is_deva_post_sign(c: char) -> bool {
-    ('\u{0900}'..='\u{0903}').contains(&c) || ('\u{0951}'..='\u{0954}').contains(&c)
+    ('\u{0900}'..='\u{0903}').contains(&c)
+        || ('\u{0951}'..='\u{0954}').contains(&c)
+        || (('\u{1CD0}'..='\u{1CFF}').contains(&c)
+            && unicode_normalization::char::is_combining_mark(c))
+}
+
+fn is_deva_post_sign_host(c: char) -> bool {
+    c == DEVA_INHERENT_A
+        || is_deva_consonant(c)
+        || is_deva_matra(c)
+        || is_deva_post_sign(c)
+        || matches!(
+            c,
+            '\u{0904}'..='\u{0914}'
+                | '\u{0960}'..='\u{0961}'
+                | '\u{0972}'..='\u{0977}'
+                | '\u{A8FE}'
+                | DEVA_NUKTA
+                | DEVA_VIRAMA
+        )
 }
 
 fn has_precomposed_nukta(c: char) -> bool {
@@ -194,8 +213,8 @@ impl Codec {
                         || c == DEVA_VIRAMA
                         || c == DEVA_NUKTA
                         || is_deva_matra(c)
-                        || (out.chars().last().is_none_or(char::is_whitespace)
-                            && is_deva_post_sign(c))
+                        || (is_deva_post_sign(c)
+                            && !out.chars().last().is_some_and(is_deva_post_sign_host))
                     {
                         return None;
                     }
@@ -234,8 +253,8 @@ impl Codec {
         }
     }
 
-    pub(super) fn decode(self, s: &str) -> Option<String> {
-        let s = nfc(s);
+    pub(super) fn decode(self, raw: &str) -> Option<String> {
+        let s = nfc(raw);
         match self {
             Self::Identity => Some(s),
             Self::Ethiopic => {
@@ -274,8 +293,8 @@ impl Codec {
                         || c == DEVA_VIRAMA
                         || c == DEVA_NUKTA
                         || is_deva_matra(c)
-                        || (out.chars().last().is_none_or(char::is_whitespace)
-                            && is_deva_post_sign(c))
+                        || (is_deva_post_sign(c)
+                            && !out.chars().last().is_some_and(is_deva_post_sign_host))
                     {
                         return None;
                     }
@@ -310,7 +329,7 @@ impl Codec {
                     }
                 }
                 let dec = nfc(&out);
-                (Self::Devanagari.encode(&dec).as_deref() == Some(s.as_str())).then_some(dec)
+                (Self::Devanagari.encode(&dec).as_deref() == Some(raw)).then_some(dec)
             }
         }
     }
@@ -508,6 +527,9 @@ mod tests {
             &format!("क{DEVA_INHERENT_A}\u{093C}"),
             "ंक",
             "क ंक",
+            "क।ं",
+            "अ \u{1CD4}अ",
+            "न\u{093C}",
             "क\u{1CD4}",
             &DEVA_INHERENT_A.to_string(),
             &format!("क{DEVA_INHERENT_A}{DEVA_INHERENT_A}"),
@@ -522,6 +544,8 @@ mod tests {
         assert_eq!(Codec::Devanagari.encode("न\u{093C}\u{093C}"), None);
         assert_eq!(Codec::Devanagari.encode("ंक"), None);
         assert_eq!(Codec::Devanagari.encode("क ंक"), None);
+        assert_eq!(Codec::Devanagari.encode("क।ं"), None);
+        assert_eq!(Codec::Devanagari.encode("अ \u{1CD4}अ"), None);
         assert_eq!(Codec::Devanagari.encode(&DEVA_INHERENT_A.to_string()), None);
     }
 
