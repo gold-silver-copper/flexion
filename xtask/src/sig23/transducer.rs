@@ -324,15 +324,32 @@ struct UniTransducer {
     reverse: bool,
 }
 
-fn is_vowel_char(c: char, vowels: &[char]) -> bool {
-    vowels.binary_search(&c).is_ok()
-        || unicode_normalization::UnicodeNormalization::nfd(std::iter::once(c))
-            .next()
-            .is_some_and(|base| vowels.binary_search(&base).is_ok())
+/// Sorted vowel inventory derived from `orth`: declared vowels plus any
+/// precomposed stressed or folded letters whose base is a vowel. Using the
+/// orthography's own mappings recognizes accented Greek vowels (`ά`, `ἄ`, …)
+/// without misclassifying non-vowel NFD composites such as Russian `й`.
+fn orthography_vowels(orth: flexion::Orthography<'_>) -> Vec<char> {
+    let mut vowels: Vec<char> = orth.vowels.chars().collect();
+    for &(stressed, base, _) in orth.stressed {
+        if orth.is_vowel(base) || orth.is_vowel(orth.fold(base)) {
+            vowels.push(stressed);
+        }
+    }
+    for &(folded, plain) in orth.folded {
+        if orth.is_vowel(plain) {
+            vowels.push(folded);
+        }
+    }
+    vowels.sort_unstable();
+    vowels.dedup();
+    vowels
 }
 
 fn lemma_vowel_flags(lemma: &[char], vowels: &[char]) -> Vec<bool> {
-    lemma.iter().map(|&c| is_vowel_char(c, vowels)).collect()
+    lemma
+        .iter()
+        .map(|c| vowels.binary_search(c).is_ok())
+        .collect()
 }
 
 fn extract_ctx(
@@ -663,9 +680,7 @@ impl UniTransducer {
                 s.chars().collect()
             }
         };
-        let mut vowels: Vec<char> = orth.vowels.chars().collect();
-        vowels.sort_unstable();
-        vowels.dedup();
+        let vowels = orthography_vowels(orth);
         let lems: Vec<Vec<char>> = rows.iter().map(|r| orient(&r.lemma)).collect();
         let lem_vowels: Vec<Vec<bool>> =
             lems.iter().map(|l| lemma_vowel_flags(l, &vowels)).collect();
@@ -1769,12 +1784,28 @@ mod tests {
             .as_deref(),
             Some("alt_f")
         );
-        // NFD base-char vowel classification recognizes accented vowels whose
-        // base is declared while rejecting consonants.
-        let mut vowels: Vec<char> = "αεηιουω".chars().collect();
-        vowels.sort_unstable();
-        let flags = lemma_vowel_flags(&['ἄ', 'β', 'ά', 'ψ'], &vowels);
-        assert_eq!(flags, vec![true, false, true, false]);
+        // Orthography-derived vowel inventory recognizes accented Greek vowels
+        // (`ἄ`, `ά`) without misclassifying Russian `й` (NFD `и` + breve) as a vowel.
+        let grc_orth = flexion::Orthography {
+            vowels: "αεηιουω",
+            stressed: &[('ά', 'α', 0), ('ἄ', 'ἀ', 0)],
+            folded: &[('ἀ', 'α')],
+            ..flexion::Orthography::default()
+        };
+        let grc_vowels = orthography_vowels(grc_orth);
+        assert_eq!(
+            lemma_vowel_flags(&['ἄ', 'β', 'ά', 'ψ'], &grc_vowels),
+            vec![true, false, true, false]
+        );
+        let rus_orth = flexion::Orthography {
+            vowels: "аеёиоуыэюя",
+            ..flexion::Orthography::default()
+        };
+        let rus_vowels = orthography_vowels(rus_orth);
+        assert_eq!(
+            lemma_vowel_flags(&['м', 'а', 'й'], &rus_vowels),
+            vec![false, true, false]
+        );
     }
 
     #[test]
