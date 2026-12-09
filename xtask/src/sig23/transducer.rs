@@ -9,10 +9,10 @@
 //! incumbent (`Plain`, `Heads`, `Densified`, `Aligned`, or `Analogy`).
 
 use super::{
-    Bundle, FactoredRealizer, FlatFallback, FlatOrigin, FoldFlatCache, Mode, Overlay, PartModel,
-    Row, TableCache, bundle_atoms, codec::Codec, densify, edges, fit_factored_kind, heads,
-    is_shared_law, lemma_key, nfc, partition_fold, predict_factored, predict_flat_rows, right,
-    script,
+    Bundle, CvEvidence, FactoredRealizer, FlatFallback, FlatOrigin, FoldFlatCache, Mode, Overlay,
+    PartModel, Row, TableCache, bundle_atoms, codec::Codec, edges, effective_fold_flat,
+    fit_factored_kind, is_shared_law, nfc, partition_fold, predict_factored, predict_flat_rows,
+    right, script,
 };
 use flexion_learn::eval::hash;
 use std::collections::{BTreeMap, BTreeSet};
@@ -939,43 +939,6 @@ impl BidirTransducer {
     }
 }
 
-#[derive(Default)]
-struct Evidence {
-    folds: Vec<(usize, usize, usize)>,
-    winning_lemmas: usize,
-    losing_lemmas: usize,
-}
-
-impl Evidence {
-    fn gain(&self) -> i64 {
-        self.folds
-            .iter()
-            .map(|&(b, a, _)| {
-                i64::try_from(a)
-                    .unwrap_or(i64::MAX)
-                    .saturating_sub(i64::try_from(b).unwrap_or(i64::MAX))
-            })
-            .fold(0i64, i64::saturating_add)
-    }
-
-    fn rows(&self) -> i64 {
-        self.folds
-            .iter()
-            .map(|&(_, _, n)| i64::try_from(n).unwrap_or(i64::MAX))
-            .fold(0i64, i64::saturating_add)
-    }
-
-    fn passes(&self) -> bool {
-        let gain = self.gain();
-        self.folds.len() == 5
-            && self.folds.iter().all(|&(b, a, _)| a >= b)
-            && gain >= 3
-            && gain.saturating_mul(200) >= self.rows()
-            && self.winning_lemmas >= 2
-            && self.winning_lemmas.saturating_mul(2) >= self.losing_lemmas.saturating_mul(3)
-    }
-}
-
 #[allow(clippy::too_many_arguments)]
 fn fold_incumbent_answers<'a>(
     orth: flexion::Orthography<'a>,
@@ -999,17 +962,9 @@ fn fold_incumbent_answers<'a>(
     else {
         return Ok(vec![None; held.len()]);
     };
-    let effective_flat = match *origin {
-        FlatOrigin::Plain | FlatOrigin::CopySeeded => std::borrow::Cow::Borrowed(fold_flat),
-        FlatOrigin::Heads(policy, _) => {
-            let mut g = fold_flat.clone();
-            heads::apply_for_rows(orth, corpus_fit, policy, &mut g.grammar);
-            std::borrow::Cow::Owned(g)
-        }
-        FlatOrigin::Densified(imp) => std::borrow::Cow::Owned(densify::relearn(
-            orth, infer, codec, part, fit, fold_flat, imp, div,
-        )?),
-    };
+    let effective_flat = effective_fold_flat(
+        orth, infer, codec, part, fold_flat, corpus_fit, fit, div, *origin,
+    )?;
     let mut base = predict_flat_rows(&effective_flat.grammar, &effective_flat.cells, held);
     if let Some(fb) = fallback
         && held
@@ -1152,7 +1107,7 @@ pub(super) fn select<'r, 's>(
                 ..
             }
         );
-        let mut ev: BTreeMap<Policy, Evidence> = BTreeMap::new();
+        let mut ev: BTreeMap<Policy, CvEvidence> = BTreeMap::new();
         let mut active: BTreeSet<Policy> = BTreeSet::from(POLICIES);
         for fold in 0..5u64 {
             if active.is_empty() {
@@ -1216,26 +1171,18 @@ pub(super) fn select<'r, 's>(
                 })
                 .collect();
             for policy in active.iter().copied().collect::<Vec<_>>() {
-                let mut by_lem: BTreeMap<String, i64> = BTreeMap::new();
-                let mut after_count = 0usize;
-                for (((f_c, b_c), (b_ans, &b_ok)), r) in fb_cands
-                    .iter()
-                    .zip(base_ans.iter().zip(&base_ok))
-                    .zip(&held)
-                {
-                    let pred = combine_candidates(policy, codec, f_c, b_c, b_ans.as_deref());
-                    let a_ok = right(pred.as_deref(), &r.form);
-                    after_count += usize::from(a_ok);
-                    let d = i64::from(a_ok) - i64::from(b_ok);
-                    if d != 0 {
-                        *by_lem.entry(lemma_key(orth, &r.lemma)).or_default() += d;
-                    }
-                }
-                let e = ev.entry(policy).or_default();
-                e.folds.push((base_count, after_count, held.len()));
-                e.winning_lemmas += by_lem.values().filter(|&&d| d > 0).count();
-                e.losing_lemmas += by_lem.values().filter(|&&d| d < 0).count();
-                if after_count < base_count {
+                let kept = ev.entry(policy).or_default().record_fold(
+                    orth,
+                    &base_ok,
+                    base_count,
+                    &held,
+                    |i, _| {
+                        let (f_c, b_c) = fb_cands.get(i)?;
+                        let b_ans = base_ans.get(i).and_then(Option::as_deref);
+                        combine_candidates(policy, codec, f_c, b_c, b_ans)
+                    },
+                );
+                if !kept {
                     active.remove(&policy);
                 }
             }
@@ -1253,17 +1200,16 @@ pub(super) fn select<'r, 's>(
         }
         let best = ev
             .iter()
-            .filter(|(_, e)| e.passes())
+            .filter(|(_, e)| e.passes(2, 3))
             .max_by_key(|(policy, e)| (e.gain(), *policy))
             .map(|(&policy, e)| (e.gain(), policy));
         if let Some((gain, policy)) = best
             && let Some(model) = learned.get_mut(part)
-            && let Mode::Flat { transducer, .. } = &mut model.mode
         {
             log.push(format!(
                 "  {part}: transducer CV accepted ({policy:?}, +{gain} rows)"
             ));
-            *transducer = Some(Box::new(BidirTransducer::train(
+            model.transducer = Some(Box::new(BidirTransducer::train(
                 orthography,
                 codec,
                 part_rows,
@@ -1439,8 +1385,8 @@ mod tests {
                     Box::new(deployed_sg),
                 ))),
                 overlay: None,
-                transducer: None,
             },
+            transducer: None,
             factored_gate: None,
         };
         // Held-out cell `V;FUT;NOM(3;PL)` is absent from `flat.cells`, so both
@@ -1581,7 +1527,7 @@ mod tests {
 
     #[test]
     fn evidence_gate_requires_five_non_losing_folds_margin_and_lemma_precision() {
-        let ok = Evidence {
+        let ok = CvEvidence {
             folds: vec![
                 (80, 81, 100),
                 (80, 81, 100),
@@ -1592,14 +1538,14 @@ mod tests {
             winning_lemmas: 3,
             losing_lemmas: 2,
         };
-        assert!(ok.passes());
+        assert!(ok.passes(2, 3));
         // Single losing fold vetoes regardless of pooled gain.
         let mut losing_fold = ok;
         losing_fold.folds[4] = (80, 79, 100);
         losing_fold.folds[0] = (80, 99, 100);
-        assert!(!losing_fold.passes());
+        assert!(!losing_fold.passes(2, 3));
         // Insufficient lemma precision (< 3:2) vetoes.
-        let noisy = Evidence {
+        let noisy = CvEvidence {
             folds: vec![
                 (80, 82, 100),
                 (80, 82, 100),
@@ -1610,13 +1556,13 @@ mod tests {
             winning_lemmas: 4,
             losing_lemmas: 3,
         };
-        assert!(!noisy.passes());
+        assert!(!noisy.passes(2, 3));
         // Fewer than 5 folds vetoes.
-        let short = Evidence {
+        let short = CvEvidence {
             folds: vec![(80, 85, 100); 4],
             winning_lemmas: 10,
             losing_lemmas: 0,
         };
-        assert!(!short.passes());
+        assert!(!short.passes(2, 3));
     }
 }

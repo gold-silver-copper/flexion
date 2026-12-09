@@ -4,8 +4,8 @@
 //! every fold gaining or holding. Inside a fold, only `fit` lemmas are
 //! filled, by grammars learned on `fit` alone; held rows only score.
 use super::{
-    FlatModel, FlatOrigin, FoldFlatCache, Mode, PartModel, Row, bundle, codec::Codec, flat_right,
-    infer_script, learn_flat, lemma_key, partition_fold, right, script,
+    CvEvidence, FlatModel, FlatOrigin, FoldFlatCache, Mode, PartModel, Row, bundle, codec::Codec,
+    flat_right, infer_script, learn_flat, lemma_key, partition_fold, right, script,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -148,24 +148,12 @@ pub(super) fn relearn<'s>(
     learn_flat(orthography, part, &dense)
 }
 
-/// Promote only when all folds were scored, none lost a row, and together
-/// they gained at least 3 rows and 0.5 pp of their `(base, dense, rows)`.
-fn promote(folds: &[(usize, usize, usize)], expected: usize) -> bool {
-    let sum = |f: fn(&(usize, usize, usize)) -> usize| folds.iter().map(f).sum::<usize>();
-    let (base, dense, rows) = (sum(|f| f.0), sum(|f| f.1), sum(|f| f.2));
-    let gain = dense.saturating_sub(base);
-    folds.len() == expected
-        && folds.iter().all(|&(b, d, _)| d >= b)
-        && gain >= 3
-        && gain.saturating_mul(200) >= rows
-}
-
 fn eligible(cur: &PartModel<'_>, part_rows: &[&Row]) -> bool {
     cur.is_plain_flat() && part_rows.len() >= 200 && cur.flat.cells.len() <= MAX_CELLS
 }
 
 /// Densify each plain flat part (at most `MAX_CELLS` cells) with the imputer
-/// that gains most in CV, if any passes [`promote`].
+/// that gains most in CV, if any passes [`CvEvidence::folds_pass`].
 #[allow(clippy::too_many_arguments)]
 pub(super) fn select<'r, 's>(
     orthography: flexion::Orthography<'s>,
@@ -221,7 +209,7 @@ pub(super) fn select<'r, 's>(
                 "  {part}: densify CV {imputer:?} {f:?} (base, dense, rows)"
             ));
             let gain: usize = f.iter().map(|&(b, d, _)| d.saturating_sub(b)).sum();
-            if promote(f, 5) && best.is_none_or(|(g, _)| gain > g) {
+            if CvEvidence::folds_pass(f, 5) && best.is_none_or(|(g, _)| gain > g) {
                 best = Some((gain, imputer));
             }
         }
@@ -400,16 +388,16 @@ mod tests {
     fn promotion_needs_every_fold_and_no_loss() {
         let fold = |d: usize| (10, d, 20);
         let ok = [fold(11), fold(11), fold(11), fold(10), fold(10)];
-        assert!(promote(&ok, 5));
+        assert!(CvEvidence::folds_pass(&ok, 5));
         // A lost fold vetoes, however large the total.
         let lost = [fold(9), fold(50), fold(10), fold(10), fold(10)];
-        assert!(!promote(&lost, 5));
+        assert!(!CvEvidence::folds_pass(&lost, 5));
         // Too few rows, too small a share (3 of 1000), or a missing fold.
         let few = [fold(12), fold(10), fold(10), fold(10), fold(10)];
-        assert!(!promote(&few, 5));
+        assert!(!CvEvidence::folds_pass(&few, 5));
         let thin = [(10, 13, 1000), fold(10), fold(10), fold(10), fold(10)];
-        assert!(!promote(&thin, 5));
-        assert!(!promote(&ok[..4], 5));
+        assert!(!CvEvidence::folds_pass(&thin, 5));
+        assert!(!CvEvidence::folds_pass(&ok[..4], 5));
     }
 
     #[test]
@@ -426,14 +414,12 @@ mod tests {
             origin: FlatOrigin::CopySeeded,
             fallback: None,
             overlay: None,
-            transducer: None,
         };
         assert!(!eligible(&model, &rows));
         model.mode = Mode::Flat {
             origin: FlatOrigin::Heads(heads::Policy::Listed, 5),
             fallback: None,
             overlay: None,
-            transducer: None,
         };
         assert!(!eligible(&model, &rows));
         model.mode = Mode::Flat {
@@ -443,7 +429,6 @@ mod tests {
                 edges::Edge::Suffix,
                 &rows[..1],
             ))),
-            transducer: None,
         };
         assert!(!eligible(&model, &rows));
     }
