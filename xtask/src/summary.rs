@@ -9,12 +9,20 @@ const START: &str =
     "<!-- measured: `cargo xtask build` and `readme` write this from languages/*/README.md -->";
 const END: &str = "<!-- /measured -->";
 
+/// The headings a crate README's report begins at and ends before.
+const FIRST: &str = "## How well it does";
+const LAST: &str = "## Data and license";
+
 /// The report of `language`'s crate README: from its measurements to its
 /// data notice.
-fn report<'r>(language: &str, readme: &'r str) -> Result<&'r str, String> {
-    let from = readme.find("\n## How well it does\n");
-    let rest = from.and_then(|from| readme.get(from..));
-    rest.and_then(|rest| rest.get(..rest.find("\n## Data and license\n")?))
+fn report<'r>(
+    language: &str,
+    readme: &'r str,
+) -> Result<impl Iterator<Item = &'r str> + use<'r>, String> {
+    let mut lines = readme.lines();
+    let begins = lines.any(|l| l == FIRST);
+    (begins && lines.clone().any(|l| l == LAST))
+        .then(|| lines.take_while(|l| *l != LAST))
         .ok_or(format!("languages/{language}/README.md: no report"))
 }
 
@@ -24,8 +32,8 @@ fn report<'r>(language: &str, readme: &'r str) -> Result<&'r str, String> {
 pub fn tables(readmes: &[(&str, String)]) -> Result<String, String> {
     let mut joined: Vec<((&str, &str), Vec<String>)> = Vec::new();
     for (language, readme) in readmes {
-        let mut heading = "";
-        let mut lines = report(language, readme)?.lines().peekable();
+        let mut heading = FIRST.trim_start_matches("## ");
+        let mut lines = report(language, readme)?.peekable();
         while let Some(line) = lines.next() {
             if let Some(h) = line.strip_prefix("## ") {
                 heading = h;
@@ -95,17 +103,15 @@ fn rewritten(workspace: &Path) -> Result<(std::path::PathBuf, String, String), S
     Ok((path, old, new))
 }
 
-/// Write the root README's tables from the crate READMEs.
+/// Write the root README's tables from the crate READMEs: by one process,
+/// when no build is writing a crate (`readme`, and a build of several
+/// languages once its workers are done; a worker never does).
 pub fn write(workspace: &Path) -> Result<(), String> {
     let (path, old, new) = rewritten(workspace)?;
     if old == new {
         return Ok(());
     }
-    // Whole or not at all: builds of other languages may be reading it.
-    let whole = path.with_extension("md.new");
-    std::fs::write(&whole, new)
-        .and_then(|()| std::fs::rename(&whole, &path))
-        .map_err(|e| format!("{}: {e}", path.display()))
+    std::fs::write(&path, new).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 #[cfg(test)]
@@ -124,6 +130,11 @@ mod tests {
             )
         );
         // A README without its report is an error naming it, not a language left out.
+        // Line ends as Windows checks them out are the same report.
+        assert_eq!(
+            super::tables(&[("latin", latin.replace('\n', "\r\n"))]),
+            super::tables(&[("latin", latin.to_string())])
+        );
         for cut in ["## How well it does", "## Data and license"] {
             let damaged = [("latin", latin.replace(cut, "## Other"))];
             assert_eq!(
@@ -138,7 +149,7 @@ mod tests {
         let (_, old, new) = super::rewritten(&crate::workspace()).expect("root README");
         assert!(
             old == new,
-            "README.md is stale: run `cargo xtask readme english`"
+            "README.md is stale: run `cargo xtask readme <a language built>`"
         );
     }
 }

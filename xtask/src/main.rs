@@ -154,13 +154,14 @@ fn run() -> Result<(), String> {
                 .map(|n| flexion_configs::by_name(n).ok_or(format!("no language {n}")))
                 .collect::<Result<_, _>>()?
         };
-        match langs.as_slice() {
+        return match langs.as_slice() {
             [lang] if flag("--lanes").is_none() && wrap.is_none() => {
-                build(lang, relearn, ship_only)?;
+                build(lang, relearn, ship_only)
             }
-            _ => build_all(&langs, relearn, ship_only, lanes, wrap.as_deref())?,
-        }
-        return summary::write(&workspace());
+            // The root README's tables, once every worker has written its crate's.
+            _ => build_all(&langs, relearn, ship_only, lanes, wrap.as_deref())
+                .and_then(|()| summary::write(&workspace())),
+        };
     }
     if command == "sig23" {
         let path = |f: &str| flag(f).map(PathBuf::from);
