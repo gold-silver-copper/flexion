@@ -104,14 +104,18 @@ fn rewritten(workspace: &Path) -> Result<(std::path::PathBuf, String, String), S
 }
 
 /// Write the root README's tables from the crate READMEs: by one process,
-/// when no build is writing a crate (`readme`, and a build of several
-/// languages once its workers are done; a worker never does).
+/// when no build is writing a crate (`readme`, and a build that runs
+/// workers once they are done; a worker never does).
 pub fn write(workspace: &Path) -> Result<(), String> {
     let (path, old, new) = rewritten(workspace)?;
     if old == new {
         return Ok(());
     }
-    std::fs::write(&path, new).map_err(|e| format!("{}: {e}", path.display()))
+    // Whole or not at all: a write cut short would lose the markers.
+    let whole = path.with_extension(format!("md.{}", std::process::id()));
+    std::fs::write(&whole, new)
+        .and_then(|()| std::fs::rename(&whole, &path))
+        .map_err(|e| format!("{}: {e}", path.display()))
 }
 
 #[cfg(test)]

@@ -875,7 +875,8 @@ pub fn floor_compatible(floor: &[FloorOutcome]) -> f64 {
 /// The share of `outcomes`' forms any grammar could get right: words typed
 /// alike (homographs: the same headword, its accents too, which the grammar
 /// can read, of a compound's first part as well) get one answer per cell, so
-/// of each typed word's forms in a cell, only the commonest can be.
+/// of each typed word's forms in a cell, only the commonest can be. Lemmas
+/// are compared as written: the trainer reads them composed (NFC).
 pub fn ceiling(
     orthography: &flexion::Orthography<'_>,
     lexemes: &[&Entry],
@@ -1231,9 +1232,13 @@ mod tests {
             compatible: false,
             compatible_letters: false,
         };
-        // Two words typed with different accents can both be right; two
-        // typed alike can't.
-        let apart = [entry("βρότος", "βρότου"), entry("βροτός", "βροτού")];
+        // Two words typed with different accents can both be right, where
+        // only a compound's first part has them too (the word's stress is its
+        // last, the same in both); two typed alike can't.
+        let apart = [
+            entry("βρότος-βροτός", "βρότου"),
+            entry("βροτός-βροτός", "βροτού"),
+        ];
         let alike = [entry("βρότος", "βρότου"), entry("βρότος", "βροτού")];
         let outcomes = [outcome(0), outcome(1)];
         let of = |words: &[Entry]| ceiling(&greek, &words.iter().collect::<Vec<_>>(), &outcomes);
