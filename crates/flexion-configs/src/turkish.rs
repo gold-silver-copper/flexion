@@ -519,10 +519,35 @@ impl Hooks for TurkishHooks {
                 let Some(tags) = verb_cell(place) else {
                     continue;
                 };
+                const SEPARATE_COPULAS: &[&str] = &[
+                    "idi",
+                    "idim",
+                    "idin",
+                    "idik",
+                    "idiniz",
+                    "idiler",
+                    "imiş",
+                    "imişim",
+                    "imişsin",
+                    "imişiz",
+                    "imişsiniz",
+                    "imişler",
+                    "ise",
+                    "isem",
+                    "isen",
+                    "isek",
+                    "iseniz",
+                    "iseler",
+                ];
                 let last_word = form.split_whitespace().last().unwrap_or("");
+                let aorist_verb = form
+                    .split_whitespace()
+                    .rev()
+                    .find(|w| !SEPARATE_COPULAS.contains(w))
+                    .unwrap_or("");
                 let misbuilt = tags.contains(&"ability-abilitative")
                     && tags.contains(&"polarity-positive")
-                    && ((tags.contains(&"tense-aorist") && !last_word.contains("bilir"))
+                    && ((tags.contains(&"tense-aorist") && !aorist_verb.contains("bilir"))
                         || (tags.contains(&"converb-ken") && !last_word.ends_with("bilirken"))
                         || (tags.contains(&"converb-cesine")
                             && !last_word.ends_with("bilircesine")));
@@ -628,7 +653,7 @@ mod tests {
 
         let mut bad_multi = mk_entry("olmak", mk_table("olabilirim", "olmak"));
         bad_multi.forms[ken_place].form = "bilirkişi olabilurken".into();
-        bad_multi.forms[aorist_place].form = "bilirkişi olabilurum".into();
+        bad_multi.forms[aorist_place].form = "bilirkişi olabilur idi".into();
         TurkishHooks.repair("verb", &mut bad_multi);
         assert!(
             !bad_multi
@@ -640,15 +665,17 @@ mod tests {
             !bad_multi
                 .forms
                 .iter()
-                .any(|f| f.form == "bilirkişi olabilurum")
+                .any(|f| f.form == "bilirkişi olabilur idi")
         );
 
         let mut good = mk_entry("atmak", mk_table("atabilirim", "atmak"));
         good.forms[ken_place].form = "atabilirken".into();
         good.forms[cesine_place].form = "atabilircesine".into();
+        good.forms[aorist_place].form = "atabilir idi".into();
         TurkishHooks.repair("verb", &mut good);
         assert!(good.forms.iter().any(|f| f.form == "atabilirken"));
         assert!(good.forms.iter().any(|f| f.form == "atabilircesine"));
+        assert!(good.forms.iter().any(|f| f.form == "atabilir idi"));
 
         // Two complete tables (`-ebilmek` first, `bilmek` second) select the
         // matching block by lemma rather than blindly taking block 0.

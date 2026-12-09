@@ -166,7 +166,7 @@ impl Orthography<'_> {
     /// `c` itself is not a recognized vowel, stressed letter, or folded letter
     /// (for example, Russian `ѐ`/`ѝ` or Latin `ă`/`ŏ` when `\u{300}`/`\u{306}`
     /// is dropped, while preserving Latin `ō` and Russian `ё`).
-    fn strip_precomposed_dropped(&self, word: &str) -> String {
+    pub(crate) fn strip_precomposed_dropped(&self, word: &str) -> String {
         let base = nfc(word);
         if self.dropped.is_empty() {
             return base;
@@ -244,20 +244,21 @@ impl Orthography<'_> {
     }
 
     /// Apply a surface `program` while preserving single-word free stress
-    /// aliases (like Greek `ᾱ\u{300}`) when no rule rewrites the word, yet
-    /// still matching rules written against their precomposed alias (`θεὰ`).
+    /// aliases (like Greek `ᾱ\u{300}`) when no rule depends on the precomposed
+    /// alias (`θεὰ`), yet firing alias rules even when other rules also rewrite
+    /// the word.
     fn apply_pre_fold(&self, lower: &str, program: &sound_law::Program<'_>) -> String {
         let kept = self.compose(lower, false, !lower.contains(' '));
-        let applied = program.apply(&kept);
-        if applied != kept {
-            return applied;
-        }
+        let applied_kept = program.apply(&kept);
         let aliased = self.compose(lower, false, false);
-        let aliased_applied = program.apply(&aliased);
-        if aliased_applied != aliased {
-            aliased_applied
+        if aliased == kept {
+            return applied_kept;
+        }
+        let applied_aliased = program.apply(&aliased);
+        if self.compose(&applied_kept, false, false) != applied_aliased {
+            applied_aliased
         } else {
-            kept
+            applied_kept
         }
     }
 
@@ -584,8 +585,9 @@ impl Recension<'_> {
             self.orthography.compose(&out, false, true)
         };
         let canonical = |s: &str| {
+            let lower = self.orthography.lowercase_str(s);
             self.orthography
-                .compose(&self.orthography.lowercase_str(s), false, true)
+                .compose(&lower, false, !lower.contains(' '))
         };
         let key = canonical(surface);
         let akey = strip(&self.orthography.strip_precomposed_dropped(&key));
@@ -1089,10 +1091,32 @@ mod tests {
             greek.read_with("θεὰ καλή", Some(&phrase_laws)).letters
         );
         // Single-word `pre_fold` rules written against `θεὰ` still fire on
-        // `θεᾱ\u{300}`, while words not rewritten by the rule keep their macron.
+        // `θεᾱ\u{300}` even when another rule also rewrites the word, while
+        // words not matched by an alias rule keep their macron.
+        let multi_laws = crate::laws! {
+            classes {}
+            rules {
+                thea: "θεὰ" => "θεα";
+                kappa: "κ" => "χ";
+            }
+        };
         assert_eq!(
             greek.read_with("θεᾱ\u{300}", Some(&phrase_laws)),
             greek.read_with("θεὰ", Some(&phrase_laws))
+        );
+        assert_eq!(
+            greek.read_with("θεᾱ\u{300}κ", Some(&multi_laws)),
+            greek.read_with("θεὰκ", Some(&multi_laws))
+        );
+        let kappa_only = crate::laws! {
+            classes {}
+            rules {
+                kappa: "κ" => "χ";
+            }
+        };
+        assert_eq!(
+            greek.read_with("ᾱ\u{300}κ", Some(&kappa_only)),
+            greek.read("ᾱ\u{301}χ")
         );
         assert_eq!(greek.read_with("ᾱ\u{300}", Some(&phrase_laws)), grave);
         // Stress at the last representable `u8` vowel index (255) writes
@@ -1111,7 +1135,7 @@ mod tests {
         let recension = Recension {
             name: "test",
             orthography: greek,
-            abbreviations: &[("ᾱ", "alpha"), ("ἱ", "rough_i")],
+            abbreviations: &[("ᾱ", "alpha"), ("ἱ", "rough_i"), ("θεὰ καλή", "goddess")],
             from_surface: sound_law::Program::from_rules(&[]),
             to_surface: sound_law::Program::from_rules(&[]),
             overrides: &[],
@@ -1120,5 +1144,7 @@ mod tests {
         assert_eq!(recension.normalize("ᾱ\u{300}"), vec!["alpha"]);
         assert_eq!(recension.normalize("ῑ\u{314}"), vec!["rough_i"]);
         assert_eq!(recension.normalize("ῑ\u{301}\u{314}"), vec!["rough_i"]);
+        assert_eq!(recension.normalize("θεᾱ\u{300} καλή"), vec!["goddess"]);
+        assert_eq!(recension.normalize("θεὰ καλή"), vec!["goddess"]);
     }
 }

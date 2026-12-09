@@ -226,7 +226,17 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let laws = self.laws.as_ref();
         let class = |l: char| laws.is_some() && l.is_uppercase();
         let fold = |l: char| if class(l) { ANY } else { o.fold(l) };
-        let backwards = |ending: &str| -> Vec<char> { ending.chars().rev().map(fold).collect() };
+        let backwards = |ending: &str| -> Vec<char> {
+            if o.dropped.is_empty() {
+                ending.chars().rev().map(fold).collect()
+            } else {
+                o.strip_precomposed_dropped(ending)
+                    .chars()
+                    .rev()
+                    .map(fold)
+                    .collect()
+            }
+        };
         let mut out = Vec::new();
         let mut all_patterns = if self.paradigms.is_empty() {
             Vec::new()
@@ -291,9 +301,10 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     let common = same.take_while(|(a, b)| o.fold(*a) == o.fold(*b)).count();
                     if common > 0 && plain != form {
                         let tail = form.chars().count().saturating_sub(common);
-                        let letters = form.chars().rev().take(tail).map(|l| o.fold(l));
+                        let tail_str: String = form.chars().skip(common).take(tail).collect();
+                        let letters = backwards(&tail_str);
                         out.push(bound(
-                            letters.collect(),
+                            letters,
                             &plain.chars().skip(common).collect::<String>(),
                         ));
                     }
@@ -664,9 +675,14 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 let n = chars.len().checked_sub(e.letters.len())?;
                 form_buf.clear();
                 form_buf.extend(chars.get(..n)?.iter().copied());
-                form_buf.push_str(end);
-                let stems =
-                    pattern::bind_by(v, &form_buf, |a, b| a == b || o.fold(a) == o.fold(b))?;
+                let stems = if o.dropped.is_empty() {
+                    form_buf.push_str(end);
+                    pattern::bind_by(v, &form_buf, |a, b| a == b || o.fold(a) == o.fold(b))?
+                } else {
+                    form_buf.push_str(&o.strip_precomposed_dropped(end));
+                    let norm_v = o.strip_precomposed_dropped(v);
+                    pattern::bind_by(&norm_v, &form_buf, |a, b| a == b || o.fold(a) == o.fold(b))?
+                };
                 let lemma = self.paradigms.get(usize::from(*paradigm))?.lemma.as_ref();
                 Some(pattern::fill(pattern::variants(lemma).next()?, &stems))
             });
@@ -1176,17 +1192,43 @@ mod tests {
             irregular: Irregular {
                 table: Borrowed("coniux\tlemma\tconiŭx- like p0"),
             },
-            paradigms: Owned(vec![Paradigm {
-                name: Borrowed("p0"),
-                words: 1,
-                lemma: Borrowed("~"),
-                parent: None,
-                inherent: Borrowed(&[]),
-                table: Borrowed("~\t~is"),
-                stems: Borrowed(""),
-                reads: None,
-                affix: None,
-            }]),
+            paradigms: Owned(vec![
+                Paradigm {
+                    name: Borrowed("p0"),
+                    words: 1,
+                    lemma: Borrowed("~"),
+                    parent: None,
+                    inherent: Borrowed(&[]),
+                    table: Borrowed("~\t~is"),
+                    stems: Borrowed(""),
+                    reads: None,
+                    affix: None,
+                },
+                // Mirrors shipped Latin paradigms containing precomposed breves
+                // in prefixes (`ĭā~a` / `Iadera`) and endings (`~ĭus` / `commissōrĭus`).
+                Paradigm {
+                    name: Borrowed("iadera"),
+                    words: 1,
+                    lemma: Borrowed("ĭā~a"),
+                    parent: None,
+                    inherent: Borrowed(&[]),
+                    table: Borrowed("ĭā~a\tĭā~ae"),
+                    stems: Borrowed(""),
+                    reads: None,
+                    affix: None,
+                },
+                Paradigm {
+                    name: Borrowed("commissorius"),
+                    words: 1,
+                    lemma: Borrowed("~ĭus"),
+                    parent: None,
+                    inherent: Borrowed(&[]),
+                    table: Borrowed("~ĭus\t~ĭī"),
+                    stems: Borrowed(""),
+                    reads: None,
+                    affix: None,
+                },
+            ]),
             ..Grammar::bare(2)
         };
         let idx = g.index();
@@ -1197,6 +1239,24 @@ mod tests {
                     .iter()
                     .any(|r| r.lemma == "coniux" && r.cells.contains(&0)),
                 "missed {query}: {got:?}"
+            );
+        }
+        for query in ["ĭādera", "iādera", "iadera"] {
+            let got = g.analyze(&idx, query, 4);
+            assert!(
+                got.readings
+                    .iter()
+                    .any(|r| r.paradigm == Some(1) && r.cells.contains(&0)),
+                "missed regular prefix-breve paradigm for {query}: {got:?}"
+            );
+        }
+        for query in ["commissōrĭus", "commissorius"] {
+            let got = g.analyze(&idx, query, 4);
+            assert!(
+                got.readings
+                    .iter()
+                    .any(|r| r.paradigm == Some(2) && r.cells.contains(&0)),
+                "missed regular ending-breve paradigm for {query}: {got:?}"
             );
         }
     }
