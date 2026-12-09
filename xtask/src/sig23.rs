@@ -645,19 +645,166 @@ fn learn_all_nested<'r, 's>(
     learn_all_with(orthography, infer_spelling, rows, 5)
 }
 
+/// Precomputed leak-free fold orthographies for 5-fold lemma-disjoint CV.
+/// Held separately from [`FoldFlatCache`] so cached grammars can borrow
+/// `Orthography<'c>` cleanly for the full duration of `learn_all_with`.
+struct FoldOrthographies<'s> {
+    base: flexion::Orthography<'s>,
+    scripts: Vec<Option<script::Script>>,
+}
+
+impl<'s> FoldOrthographies<'s> {
+    fn new(
+        base: flexion::Orthography<'s>,
+        infer_spelling: Option<&script::Spelling>,
+        rows: &[&Row],
+        div: u64,
+    ) -> Self {
+        let div = div.max(1);
+        let scripts = (0..5u64)
+            .map(|fold| {
+                infer_spelling.map(|spelling| {
+                    let lemmas = rows
+                        .iter()
+                        .filter(|r| (flexion_learn::eval::hash(&r.lemma) / div) % 5 != fold)
+                        .map(|r| r.lemma.as_str());
+                    let inf = script::infer_vowels(lemmas, false);
+                    script::Script::with_inferred_vowels(spelling, &inf)
+                })
+            })
+            .collect();
+        Self { base, scripts }
+    }
+
+    fn of(&self, fold: u64) -> flexion::Orthography<'_> {
+        usize::try_from(fold)
+            .ok()
+            .and_then(|i| self.scripts.get(i))
+            .and_then(Option::as_ref)
+            .map_or(self.base, script::Script::orthography)
+    }
+}
+
+/// Lazily populated 5-fold lemma-disjoint flat-grammar cache shared across
+/// copy-harmony CV, stem CV, compound-head CV, self-densification CV, and
+/// residual-analogy CV (whenever `orth.key` preserves every lemma verbatim).
+struct FoldFlatCache<'c, 's, 'r> {
+    orths: &'c FoldOrthographies<'s>,
+    parts: &'c BTreeMap<&'r str, Vec<&'r Row>>,
+    div: u64,
+    models: BTreeMap<(u64, &'r str), Option<FlatLearn<'c>>>,
+    misses: usize,
+}
+
+impl<'c, 's, 'r> FoldFlatCache<'c, 's, 'r> {
+    fn new(
+        orths: &'c FoldOrthographies<'s>,
+        parts: &'c BTreeMap<&'r str, Vec<&'r Row>>,
+        div: u64,
+    ) -> Self {
+        Self {
+            orths,
+            parts,
+            div: div.max(1),
+            models: BTreeMap::new(),
+            misses: 0,
+        }
+    }
+
+    fn orth(&self, fold: u64) -> flexion::Orthography<'c> {
+        self.orths.of(fold)
+    }
+
+    fn div(&self) -> u64 {
+        self.div
+    }
+
+    fn ensure(&mut self, fold: u64, part: &'r str) -> Result<(), String> {
+        if self.models.contains_key(&(fold, part)) {
+            return Ok(());
+        }
+        let fit: Vec<&Row> = self
+            .parts
+            .get(part)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|r| (flexion_learn::eval::hash(&r.lemma) / self.div) % 5 != fold)
+            .collect();
+        let model = if fit.is_empty() {
+            None
+        } else {
+            self.misses += 1;
+            let (cells, out) = learn_flat(self.orths.of(fold), part, &fit, false)?;
+            Some((cells, out.grammar, out.laws))
+        };
+        self.models.insert((fold, part), model);
+        Ok(())
+    }
+
+    fn get(&mut self, fold: u64, part: &'r str) -> Result<Option<&FlatLearn<'c>>, String> {
+        self.ensure(fold, part)?;
+        Ok(self.models.get(&(fold, part)).and_then(Option::as_ref))
+    }
+
+    fn get_mut(&mut self, fold: u64, part: &'r str) -> Result<Option<&mut FlatLearn<'c>>, String> {
+        self.ensure(fold, part)?;
+        Ok(self.models.get_mut(&(fold, part)).and_then(Option::as_mut))
+    }
+}
+
+/// Predict top-1 forms for `rows` from a flat grammar, querying only each
+/// lemma's observed cell indices via `Grammar::table_cells_top1`.
+fn predict_flat_rows(
+    grammar: &flexion::Grammar<'_, u16, u16, u8>,
+    cells: &BTreeMap<String, usize>,
+    rows: &[&Row],
+) -> Vec<Option<String>> {
+    let known = flexion::Known {
+        forms: &[],
+        inherent: &[],
+        full: true,
+    };
+    let mut by_lemma: BTreeMap<&str, Vec<(usize, usize)>> = BTreeMap::new();
+    for (idx, r) in rows.iter().enumerate() {
+        if let Some(&at) = cells.get(&r.bundle.canonical) {
+            by_lemma
+                .entry(r.lemma.as_str())
+                .or_default()
+                .push((idx, at));
+        }
+    }
+    let mut out = vec![None; rows.len()];
+    for (lemma, items) in by_lemma {
+        let mut req: Vec<usize> = items.iter().map(|&(_, at)| at).collect();
+        req.sort_unstable();
+        req.dedup();
+        let forms = grammar.table_cells_top1(lemma, &req, &known);
+        for (idx, at) in items {
+            if let Ok(pos) = req.binary_search(&at)
+                && let Some(slot) = out.get_mut(idx)
+            {
+                *slot = forms.get(pos).cloned().flatten();
+            }
+        }
+    }
+    out
+}
+
 fn learn_all_with<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer_spelling: Option<&script::Spelling>,
     rows: &[&'r Row],
     fold_div: u64,
 ) -> Result<BTreeMap<&'r str, Learned<'s>>, String> {
+    let div = fold_div.max(1);
     let mut parts: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
     for r in rows {
         parts.entry(&r.bundle.part).or_default().push(r);
     }
     let mut learned: BTreeMap<&str, Learned<'s>> = parts
         .iter()
-        .map(|(&part, rows)| Ok((part, learn_part_with(orthography, part, rows, fold_div)?)))
+        .map(|(&part, rows)| Ok((part, learn_part_with(orthography, part, rows, div)?)))
         .collect::<Result<_, String>>()?;
     let harmony_by_part: BTreeMap<&str, Vec<flexion_learn::laws::Law>> = learned
         .iter()
@@ -672,11 +819,11 @@ fn learn_all_with<'r, 's>(
             )
         })
         .collect();
-    // Lazily cached fold-local donor laws and inferred vowel inventories,
-    // partitioned strictly by lemma across ALL parts of speech so no held-out
-    // lemma leaks through a homographic sibling part or Sukhotin inference.
-    let mut fold_inferred: BTreeMap<u64, String> = BTreeMap::new();
-    let mut fold_donor_laws: BTreeMap<(u64, &str), Vec<flexion_learn::laws::Law>> = BTreeMap::new();
+    // Fold-local orthographies and lazily cached flat grammars, partitioned
+    // strictly by lemma across ALL parts of speech so no held-out lemma leaks
+    // through a homographic sibling part or Sukhotin inference.
+    let fold_orths = FoldOrthographies::new(orthography, infer_spelling, rows, div);
+    let mut flat_cache = FoldFlatCache::new(&fold_orths, &parts, div);
     let shared = |law: &flexion_learn::laws::Law| {
         law.breaks == 0
             && law.words >= 5
@@ -722,77 +869,29 @@ fn learn_all_with<'r, 's>(
             // `.trn` cross-validation across all parts (never touches `.dev`/`.tst`).
             let mut fold_scores: Vec<(usize, usize)> = Vec::with_capacity(5);
             for fold in 0..5u64 {
-                let in_fold =
-                    |r: &Row| (flexion_learn::eval::hash(&r.lemma) / fold_div) % 5 == fold;
+                let in_fold = |r: &Row| (flexion_learn::eval::hash(&r.lemma) / div) % 5 == fold;
                 let (held, fit): (Vec<&Row>, Vec<&Row>) =
                     part_rows.iter().copied().partition(|r| in_fold(r));
                 if held.len() < 20 || fit.len() < 100 {
                     break;
                 }
-                let fold_script = if let Some(spelling) = infer_spelling {
-                    let inf = fold_inferred.entry(fold).or_insert_with(|| {
-                        script::infer_vowels(
-                            rows.iter()
-                                .filter(|r| !in_fold(r))
-                                .map(|r| r.lemma.as_str()),
-                            false,
-                        )
-                    });
-                    Some(script::Script::with_inferred_vowels(spelling, inf))
-                } else {
-                    None
-                };
-                let fold_orth = fold_script
-                    .as_ref()
-                    .map_or(orthography, script::Script::orthography);
+                let fold_orth = flat_cache.orth(fold);
                 let mut fold_seeds: Vec<flexion_learn::laws::Law> = Vec::new();
-                for (&other, other_rows) in &parts {
+                for &other in parts.keys() {
                     if other == part {
                         continue;
                     }
-                    let donor = match fold_donor_laws.entry((fold, other)) {
-                        std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
-                        std::collections::btree_map::Entry::Vacant(v) => {
-                            let other_fit: Vec<&Row> =
-                                other_rows.iter().copied().filter(|r| !in_fold(r)).collect();
-                            let laws = if other_fit.is_empty() {
-                                Vec::new()
-                            } else {
-                                let (_, out) = learn_flat(fold_orth, other, &other_fit, false)?;
-                                out.laws
-                            };
-                            v.insert(laws)
-                        }
-                    };
-                    fold_seeds.extend(donor.iter().filter(|l| is_copy_harmony(l)).cloned());
+                    if let Some((_, _, donor_laws)) = flat_cache.get(fold, other)? {
+                        fold_seeds
+                            .extend(donor_laws.iter().filter(|l| is_copy_harmony(l)).cloned());
+                    }
                 }
-                let (base_cells, base_fit) = learn_flat(fold_orth, part, &fit, false)?;
-                let answers_flat =
-                    |cells: BTreeMap<String, usize>,
-                     grammar: flexion::Grammar<'_, u16, u16, u8>,
-                     laws: Vec<flexion_learn::laws::Law>| {
-                        let mut m = BTreeMap::new();
-                        m.insert(
-                            part,
-                            Learned {
-                                cells,
-                                grammar,
-                                laws,
-                                factored: None,
-                                factored_primary: false,
-                                factored_gate: None,
-                                edges: None,
-                                analogy: None,
-                                flat_is_fit: true,
-                            },
-                        );
-                        let qs: Vec<Query<'_>> = held
-                            .iter()
-                            .map(|r| (r.lemma.as_str(), &r.bundle, r.raw.as_str()))
-                            .collect();
-                        answer_b(&m, &qs)
-                    };
-                let b_ans = answers_flat(base_cells, base_fit.grammar, base_fit.laws);
+                let b_ans = match flat_cache.get(fold, part)? {
+                    Some((base_cells, base_grammar, _)) => {
+                        predict_flat_rows(base_grammar, base_cells, &held)
+                    }
+                    None => vec![None; held.len()],
+                };
                 let b_ok = b_ans
                     .iter()
                     .zip(&held)
@@ -803,7 +902,7 @@ fn learn_all_with<'r, 's>(
                 } else {
                     let (seed_cells, seed_fit) =
                         learn_flat_with_harmony(fold_orth, part, &fit, false, &fold_seeds)?;
-                    let ans = answers_flat(seed_cells, seed_fit.grammar, seed_fit.laws);
+                    let ans = predict_flat_rows(&seed_fit.grammar, &seed_cells, &held);
                     let ok = ans
                         .iter()
                         .zip(&held)
@@ -841,54 +940,30 @@ fn learn_all_with<'r, 's>(
             if active_modes.is_empty() && parts.len() == 1 && !edge_trials.any_positive_on(part) {
                 break;
             }
-            let in_fold = |r: &Row| (flexion_learn::eval::hash(&r.lemma) / fold_div) % 5 == fold;
+            let in_fold = |r: &Row| (flexion_learn::eval::hash(&r.lemma) / div) % 5 == fold;
             let (held, fit): (Vec<_>, Vec<_>) = part_rows.iter().copied().partition(|r| in_fold(r));
             if held.len() < 20 || fit.len() < 100 {
                 break;
             }
-            let script = infer_spelling.map(|spelling| {
-                let inf = fold_inferred.entry(fold).or_insert_with(|| {
-                    script::infer_vowels(
-                        rows.iter()
-                            .filter(|r| !in_fold(r))
-                            .map(|r| r.lemma.as_str()),
-                        false,
-                    )
-                });
-                script::Script::with_inferred_vowels(spelling, inf)
-            });
-            let orth = script
-                .as_ref()
-                .map_or(orthography, script::Script::orthography);
-            let fold_base = learn_part_with(orth, part, &fit, fold_div.saturating_mul(5))?;
+            let orth = flat_cache.orth(fold);
+            let fold_base =
+                learn_fold_part(&mut flat_cache, fold, part, &fit, div.saturating_mul(5))?;
             let mut fold_seeds = BTreeSet::new();
             if active_modes.contains(&StemMode::Shared)
                 && matches!(fold_base.factored, Some(FactoredRealizer::StemGrammar(_)))
             {
-                for (&other, other_rows) in &parts {
+                for &other in parts.keys() {
                     if other == part {
                         continue;
                     }
-                    if let std::collections::btree_map::Entry::Vacant(v) =
-                        fold_donor_laws.entry((fold, other))
-                    {
-                        let donor_fit: Vec<_> =
-                            other_rows.iter().copied().filter(|r| !in_fold(r)).collect();
-                        let ls = if donor_fit.is_empty() {
-                            Vec::new()
-                        } else {
-                            learn_flat(orth, other, &donor_fit, false)?.1.laws
-                        };
-                        v.insert(ls);
+                    if let Some((_, _, donor_laws)) = flat_cache.get(fold, other)? {
+                        fold_seeds.extend(
+                            donor_laws
+                                .iter()
+                                .filter(|l| shared(l))
+                                .map(|l| l.change.clone()),
+                        );
                     }
-                    fold_seeds.extend(
-                        fold_donor_laws
-                            .get(&(fold, other))
-                            .into_iter()
-                            .flatten()
-                            .filter(|l| shared(l))
-                            .map(|l| l.change.clone()),
-                    );
                 }
             }
             let fold_candidates =
@@ -911,7 +986,7 @@ fn learn_all_with<'r, 's>(
                 .count();
             let full_is_flat = !learned.get(part).is_some_and(|m| m.factored_primary);
             let flat_only = if full_is_flat {
-                fold_flat_answers(orth, part, &fit, &queries, &mut scoring)?
+                fold_flat_answers(&mut flat_cache, fold, part, &held, &queries, &mut scoring)?
             } else {
                 None
             };
@@ -992,10 +1067,9 @@ fn learn_all_with<'r, 's>(
     }
     let head_gains = heads::select(
         orthography,
-        infer_spelling,
         rows,
         &copy_promoted,
-        fold_div,
+        &mut flat_cache,
         &mut learned,
     )?;
     if let Some(edge) = edge_trials.winner() {
@@ -1017,11 +1091,9 @@ fn learn_all_with<'r, 's>(
     let densified = densify::select(
         orthography,
         infer_spelling,
-        rows,
         &parts,
         &densify_skip,
-        fold_div,
-        &mut fold_inferred,
+        &mut flat_cache,
         &mut learned,
     )?;
     let analogy_skip: BTreeSet<&str> = densify_skip.union(&densified).copied().collect();
@@ -1031,43 +1103,32 @@ fn learn_all_with<'r, 's>(
         rows,
         &parts,
         &analogy_skip,
-        fold_div,
+        &mut flat_cache,
         &mut learned,
     )?;
     Ok(learned)
 }
 
-/// Pure flat-grammar answers on `queries` trained on all rows of `fit`,
+/// Pure flat-grammar answers on `held` trained on all rows of `fit`,
 /// matching the baseline scored by `heads::select`. Returns `None` when
 /// `scoring[part]` already evaluated that exact full-fold flat grammar.
-fn fold_flat_answers<'a>(
-    orth: flexion::Orthography<'_>,
-    part: &'a str,
-    fit: &[&Row],
+fn fold_flat_answers<'c, 's, 'r>(
+    flat_cache: &mut FoldFlatCache<'c, 's, 'r>,
+    fold: u64,
+    part: &'r str,
+    held: &[&Row],
     queries: &[Query<'_>],
-    scoring: &mut BTreeMap<&'a str, Learned<'_>>,
+    scoring: &mut BTreeMap<&'r str, Learned<'_>>,
 ) -> Result<Option<Vec<Option<String>>>, String> {
     let Some(target) = scoring.get_mut(part) else {
         return Ok(None);
     };
     if target.flat_is_fit {
-        let (cells, out) = learn_flat(orth, part, fit, false)?;
-        let mut flat = BTreeMap::new();
-        flat.insert(
-            part,
-            Learned {
-                cells,
-                grammar: out.grammar,
-                laws: out.laws,
-                factored: None,
-                factored_primary: false,
-                factored_gate: None,
-                edges: None,
-                analogy: None,
-                flat_is_fit: false,
-            },
-        );
-        return Ok(Some(answer_b(&flat, queries)));
+        let ans = match flat_cache.get(fold, part)? {
+            Some((cells, grammar, _)) => predict_flat_rows(grammar, cells, held),
+            None => vec![None; held.len()],
+        };
+        return Ok(Some(ans));
     }
     if target.factored.is_none() {
         return Ok(None);
@@ -1084,23 +1145,12 @@ fn fold_flat_answers<'a>(
 }
 
 /// How many of `held` a flat grammar alone answers right.
-fn flat_right(part: &str, (cells, grammar, laws): FlatLearn<'_>, held: &[&Row]) -> usize {
-    let mut m = BTreeMap::new();
-    m.insert(
-        part,
-        Learned {
-            cells,
-            grammar,
-            laws,
-            factored: None,
-            factored_primary: false,
-            factored_gate: None,
-            edges: None,
-            analogy: None,
-            flat_is_fit: false,
-        },
-    );
-    answer_b(&m, &queries_of(held))
+fn flat_right(
+    cells: &BTreeMap<String, usize>,
+    grammar: &flexion::Grammar<'_, u16, u16, u8>,
+    held: &[&Row],
+) -> usize {
+    predict_flat_rows(grammar, cells, held)
         .iter()
         .zip(held)
         .filter(|(a, r)| right(a.as_deref(), &r.form))
@@ -1241,6 +1291,41 @@ fn answer_b(learned: &BTreeMap<&str, Learned<'_>>, inputs: &[Query<'_>]) -> Vec<
             None
         })
         .collect()
+}
+
+fn learn_fold_part<'c, 's, 'r>(
+    flat_cache: &mut FoldFlatCache<'c, 's, 'r>,
+    fold: u64,
+    part: &'r str,
+    rows: &[&Row],
+    holdout_div: u64,
+) -> Result<Learned<'c>, String> {
+    let orth = flat_cache.orth(fold);
+    let (factored, factored_primary, factored_gate, fit_flat) =
+        select_factored(orth, part, rows, holdout_div)?;
+    let (cells, grammar, laws, flat_is_fit) = if factored_primary
+        && factored.is_some()
+        && let Some((cells_fit, grammar_fit, laws_fit)) = fit_flat
+        && cells_fit.len() > 1000
+    {
+        (cells_fit, grammar_fit, laws_fit, true)
+    } else if let Some((cells, grammar, laws)) = flat_cache.get(fold, part)? {
+        (cells.clone(), grammar.clone(), laws.clone(), false)
+    } else {
+        let (cells, out) = learn_flat(orth, part, rows, false)?;
+        (cells, out.grammar, out.laws, false)
+    };
+    Ok(Learned {
+        cells,
+        grammar,
+        laws,
+        factored,
+        factored_primary,
+        factored_gate,
+        edges: None,
+        analogy: None,
+        flat_is_fit,
+    })
 }
 
 fn learn_part_with<'s>(
@@ -2123,18 +2208,38 @@ mod tests {
             },
         );
         let q_row = mk("sata", "V;FUT", "satar")?;
-        let qs = queries_of(&[&q_row]);
+        let held = [&q_row];
+        let qs = queries_of(&held);
+        // Pick a fold that excludes none of the three `full` training lemmas so
+        // `FoldFlatCache` trains on all 6 rows of `full`.
+        let fold = (0..5u64)
+            .find(|&f| {
+                full.iter()
+                    .all(|r| flexion_learn::eval::hash(&r.lemma) % 5 != f)
+            })
+            .ok_or("no empty fold for 3 lemmas")?;
+        let parts = BTreeMap::from([("V", full.clone())]);
+        let fold_orths = FoldOrthographies::new(o, None, &full, 1);
+        let mut cache = FoldFlatCache::new(&fold_orths, &parts, 1);
         // Partial flat grammar lacks V;FUT, so `answer_b` abstains.
         assert_eq!(answer_b(&scoring, &qs), vec![None]);
-        // Because `flat_is_fit` is true, `fold_flat_answers` refits on all
-        // rows of `full` (matching `heads::select`) and predicts `"satar"`.
-        let refit = fold_flat_answers(o, "V", &full, &qs, &mut scoring)?;
+        // Because `flat_is_fit` is true, `fold_flat_answers` populates the
+        // fold cache on all rows of `full` (matching `heads::select`) and
+        // predicts `"satar"`. A repeat lookup hits the cache (`misses == 1`).
+        let refit = fold_flat_answers(&mut cache, fold, "V", &held, &qs, &mut scoring)?;
         assert_eq!(refit, Some(vec![Some("satar".to_string())]));
+        assert_eq!(cache.misses, 1);
+        let again = fold_flat_answers(&mut cache, fold, "V", &held, &qs, &mut scoring)?;
+        assert_eq!(again, refit);
+        assert_eq!(cache.misses, 1);
         // When `flat_is_fit` is false and `factored` is None, reuse base answers.
         if let Some(m) = scoring.get_mut("V") {
             m.flat_is_fit = false;
         }
-        assert_eq!(fold_flat_answers(o, "V", &full, &qs, &mut scoring)?, None);
+        assert_eq!(
+            fold_flat_answers(&mut cache, fold, "V", &held, &qs, &mut scoring)?,
+            None
+        );
         Ok(())
     }
 }

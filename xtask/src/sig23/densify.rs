@@ -3,7 +3,9 @@
 //! denser tables, where 5-fold lemma-disjoint `.trn` cross-validation shows
 //! every fold gaining or holding. Inside a fold, only `fit` lemmas are
 //! filled, by grammars learned on `fit` alone; held rows only score.
-use super::{FlatLearn, Learned, Row, bundle, flat_right, learn_flat, right, script};
+use super::{
+    FlatLearn, FoldFlatCache, Learned, Row, bundle, flat_right, learn_flat, right, script,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 type Grammar<'a> = flexion::Grammar<'a, u16, u16, u8>;
@@ -166,19 +168,16 @@ fn eligible(part: &str, cur: &Learned<'_>, part_rows: &[&Row], skip: &BTreeSet<&
 /// seeded, not head-promoted, not factored-primary, not edge-replaced, and at
 /// most `MAX_CELLS` cells), with the imputer that gains most in CV, if any
 /// passes [`promote`].
-#[allow(clippy::too_many_arguments)]
 pub(super) fn select<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer: Option<&script::Spelling>,
-    rows: &[&Row],
     parts: &BTreeMap<&'r str, Vec<&Row>>,
     skip: &BTreeSet<&str>,
-    fold_div: u64,
-    inferred: &mut BTreeMap<u64, String>,
+    flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
     learned: &mut BTreeMap<&'r str, Learned<'s>>,
 ) -> Result<BTreeSet<&'r str>, String> {
     let mut promoted = BTreeSet::new();
-    let div = fold_div.max(1);
+    let div = flat_cache.div();
     for (&part, part_rows) in parts {
         let Some(cur) = learned.get(part) else {
             continue;
@@ -198,21 +197,17 @@ pub(super) fn select<'r, 's>(
             if held.len() < 20 || fit.len() < 100 {
                 break;
             }
-            let script = infer.map(|spelling| {
-                let inf = inferred.entry(fold).or_insert_with(|| {
-                    let lemmas = rows.iter().filter(|r| !in_fold(r));
-                    script::infer_vowels(lemmas.map(|r| r.lemma.as_str()), false)
-                });
-                script::Script::with_inferred_vowels(spelling, inf)
-            });
-            let orth = (script.as_ref()).map_or(orthography, script::Script::orthography);
-            let (cells, out) = learn_flat(orth, part, &fit, false)?;
+            let orth = flat_cache.orth(fold);
+            let Some((cells, grammar, _)) = flat_cache.get(fold, part)? else {
+                break;
+            };
             let mut dense = Vec::new();
             for &imputer in &active {
-                let learned = relearn(orth, infer, part, &fit, &cells, &out.grammar, imputer, div)?;
-                dense.push((imputer, flat_right(part, learned, &held)));
+                let (d_cells, d_grammar, _) =
+                    relearn(orth, infer, part, &fit, cells, grammar, imputer, div)?;
+                dense.push((imputer, flat_right(&d_cells, &d_grammar, &held)));
             }
-            let base = flat_right(part, (cells, out.grammar, out.laws), &held);
+            let base = flat_right(cells, grammar, &held);
             for (imputer, d) in dense {
                 folds
                     .entry(imputer)
