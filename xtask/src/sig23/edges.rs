@@ -91,16 +91,8 @@ impl<'a> Trials<'a> {
         fit: &[&Row],
         held: &[&Row],
     ) {
-        let before = base_answers
-            .iter()
-            .zip(held)
-            .filter(|(a, r)| super::right(a.as_deref(), &r.form))
-            .count();
-        let flat_before = flat_answers
-            .iter()
-            .zip(held)
-            .filter(|(a, r)| super::right(a.as_deref(), &r.form))
-            .count();
+        let before = super::count_right(base_answers, held);
+        let flat_before = super::count_right(flat_answers, held);
         for edge in [Edge::Suffix, Edge::Prefix] {
             let rules = CellRules::learn(edge, fit);
             let mut after = 0usize;

@@ -4,7 +4,8 @@
 //! every fold gaining or holding. Inside a fold, only `fit` lemmas are
 //! filled, by grammars learned on `fit` alone; held rows only score.
 use super::{
-    FlatLearn, FoldFlatCache, Learned, Row, bundle, flat_right, learn_flat, right, script,
+    FlatModel, FlatOrigin, FoldFlatCache, Mode, PartModel, Row, bundle, flat_right, infer_script,
+    learn_flat, lemma_key, partition_fold, right, script,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -89,38 +90,26 @@ fn impute(grammar: &Grammar<'_>, cells: &BTreeMap<String, usize>, rows: &[&Row])
     out
 }
 
-/// Build the orthography for one `CrossFit` training half: when vowels are
-/// inferred, derive them strictly from `train` lemmas so fill-half spellings
-/// never influence the training half's imputer.
-fn half_script(infer: Option<&script::Spelling>, train: &[&Row]) -> Option<script::Script> {
-    infer.map(|spelling| {
-        let inf = script::infer_vowels(train.iter().map(|r| r.lemma.as_str()), false);
-        script::Script::with_inferred_vowels(spelling, &inf)
-    })
-}
-
 /// Assign a lemma to one of the two `CrossFit` halves using its canonical
 /// orthography key so spelling variants of one lexeme stay in the same half.
 fn crossfit_half(orthography: flexion::Orthography<'_>, lemma: &str, half_div: u64) -> bool {
-    let key = orthography.key(&orthography.read(lemma).letters);
-    (flexion_learn::eval::hash(&key) / half_div.max(1)).is_multiple_of(2)
+    (flexion_learn::eval::hash(&lemma_key(orthography, lemma)) / half_div.max(1)).is_multiple_of(2)
 }
 
 /// The flat grammar of `rows` learned again with their missing cells filled
-/// by `imputer`; `cells` and `grammar` are the flat grammar of `rows`.
+/// by `imputer`; `flat` is the flat grammar of `rows`.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn relearn<'s>(
     orthography: flexion::Orthography<'s>,
     infer: Option<&script::Spelling>,
     part: &str,
     rows: &[&Row],
-    cells: &BTreeMap<String, usize>,
-    grammar: &Grammar<'_>,
+    flat: &FlatModel<'_>,
     imputer: Imputer,
     fold_div: u64,
-) -> Result<FlatLearn<'s>, String> {
+) -> Result<FlatModel<'s>, String> {
     let extra = match imputer {
-        Imputer::InSample => impute(grammar, cells, rows),
+        Imputer::InSample => impute(&flat.grammar, &flat.cells, rows),
         Imputer::CrossFit => {
             let half_div = fold_div.saturating_mul(5).max(1);
             let (a, b): (Vec<&Row>, Vec<&Row>) = (rows.iter().copied())
@@ -130,16 +119,16 @@ pub(super) fn relearn<'s>(
                 if train.is_empty() || fill.is_empty() {
                     continue;
                 }
-                let script = half_script(infer, train);
+                let script = infer.map(|s| infer_script(s, train));
                 let half_orth = script
                     .as_ref()
                     .map_or(orthography, script::Script::orthography);
-                let (c, half) = learn_flat(half_orth, part, train, false)?;
+                let half = learn_flat(half_orth, part, train)?;
                 // Only cells `rows` has, so the cell set stays put.
                 extra.extend(
-                    impute(&half.grammar, &c, fill)
+                    impute(&half.grammar, &half.cells, fill)
                         .into_iter()
-                        .filter(|r| cells.contains_key(&r.bundle.canonical)),
+                        .filter(|r| flat.cells.contains_key(&r.bundle.canonical)),
                 );
             }
             extra
@@ -147,8 +136,7 @@ pub(super) fn relearn<'s>(
     };
     let mut dense = rows.to_vec();
     dense.extend(extra.iter());
-    let (cells, out) = learn_flat(orthography, part, &dense, false)?;
-    Ok((cells, out.grammar, out.laws))
+    learn_flat(orthography, part, &dense)
 }
 
 /// Promote only when all folds were scored, none lost a row, and together
@@ -163,33 +151,26 @@ fn promote(folds: &[(usize, usize, usize)], expected: usize) -> bool {
         && gain.saturating_mul(200) >= rows
 }
 
-fn eligible(part: &str, cur: &Learned<'_>, part_rows: &[&Row], skip: &BTreeSet<&str>) -> bool {
-    !skip.contains(part)
-        && !cur.factored_primary
-        && cur.edges.is_none()
-        && part_rows.len() >= 200
-        && cur.cells.len() <= MAX_CELLS
+fn eligible(cur: &PartModel<'_>, part_rows: &[&Row]) -> bool {
+    cur.is_plain_flat() && part_rows.len() >= 200 && cur.flat.cells.len() <= MAX_CELLS
 }
 
-/// Densify each part whose flat grammar answers first (not copy-harmony
-/// seeded, not head-promoted, not factored-primary, not edge-replaced, and at
-/// most `MAX_CELLS` cells), with the imputer that gains most in CV, if any
-/// passes [`promote`].
+/// Densify each plain flat part (at most `MAX_CELLS` cells) with the imputer
+/// that gains most in CV, if any passes [`promote`].
 pub(super) fn select<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer: Option<&script::Spelling>,
     parts: &BTreeMap<&'r str, Vec<&Row>>,
-    skip: &BTreeSet<&str>,
     flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
-    learned: &mut BTreeMap<&'r str, Learned<'s>>,
-) -> Result<BTreeMap<&'r str, Imputer>, String> {
-    let mut promoted = BTreeMap::new();
+    learned: &mut BTreeMap<&'r str, PartModel<'s>>,
+    log: &mut Vec<String>,
+) -> Result<(), String> {
     let div = flat_cache.div();
     for (&part, part_rows) in parts {
         let Some(cur) = learned.get(part) else {
             continue;
         };
-        if !eligible(part, cur, part_rows, skip) {
+        if !eligible(cur, part_rows) {
             continue;
         }
         let mut folds = BTreeMap::<Imputer, Vec<(usize, usize, usize)>>::new();
@@ -199,22 +180,20 @@ pub(super) fn select<'r, 's>(
             if active.is_empty() {
                 break;
             }
-            let in_fold = |r: &Row| (flexion_learn::eval::hash(&r.lemma) / div) % 5 == fold;
-            let (held, fit): (Vec<_>, Vec<_>) = part_rows.iter().copied().partition(|r| in_fold(r));
+            let (held, fit) = partition_fold(orthography, part_rows, fold, div);
             if held.len() < 20 || fit.len() < 100 {
                 break;
             }
             let orth = flat_cache.orth(fold);
-            let Some((cells, grammar, _)) = flat_cache.get(fold, part)? else {
+            let Some(flat) = flat_cache.get(fold, part)? else {
                 break;
             };
             let mut dense = Vec::new();
             for &imputer in &active {
-                let (d_cells, d_grammar, _) =
-                    relearn(orth, infer, part, &fit, cells, grammar, imputer, div)?;
-                dense.push((imputer, flat_right(&d_cells, &d_grammar, &held)));
+                let d_flat = relearn(orth, infer, part, &fit, flat, imputer, div)?;
+                dense.push((imputer, flat_right(&d_flat, &held)));
             }
-            let base = flat_right(cells, grammar, &held);
+            let base = flat_right(flat, &held);
             for (imputer, d) in dense {
                 folds
                     .entry(imputer)
@@ -227,34 +206,34 @@ pub(super) fn select<'r, 's>(
         }
         let mut best: Option<(usize, Imputer)> = None;
         for (&imputer, f) in &folds {
-            println!("  {part}: densify CV {imputer:?} {f:?} (base, dense, rows)");
+            log.push(format!(
+                "  {part}: densify CV {imputer:?} {f:?} (base, dense, rows)"
+            ));
             let gain: usize = f.iter().map(|&(b, d, _)| d.saturating_sub(b)).sum();
             if promote(f, 5) && best.is_none_or(|(g, _)| gain > g) {
                 best = Some((gain, imputer));
             }
         }
         if let Some((gain, imputer)) = best
-            && let Some(l) = learned.get_mut(part)
+            && let Some(model) = learned.get_mut(part)
+            && let Mode::Flat { origin, .. } = &mut model.mode
         {
-            let (cells, grammar, laws) = relearn(
+            model.flat = relearn(
                 orthography,
                 infer,
                 part,
                 part_rows,
-                &l.cells,
-                &l.grammar,
+                &model.flat,
                 imputer,
                 div,
             )?;
-            println!("  {part}: densify CV accepted {imputer:?} (+{gain} rows)");
-            l.cells = cells;
-            l.grammar = grammar;
-            l.laws = laws;
-            l.flat_is_fit = false;
-            promoted.insert(part, imputer);
+            log.push(format!(
+                "  {part}: densify CV accepted {imputer:?} (+{gain} rows)"
+            ));
+            *origin = FlatOrigin::Densified(imputer);
         }
     }
-    Ok(promoted)
+    Ok(())
 }
 
 #[cfg(test)]
@@ -283,8 +262,8 @@ mod tests {
         owned.push(row("land", "N;NOM(SG)", "land"));
         owned.push(row("land", "N;GEN(SG)", "landes"));
         let rows: Vec<&Row> = owned.iter().collect();
-        let (cells, out) = learn_flat(flexion::Orthography::default(), "N", &rows, false).unwrap();
-        let extra = impute(&out.grammar, &cells, &rows);
+        let flat = learn_flat(flexion::Orthography::default(), "N", &rows).unwrap();
+        let extra = impute(&flat.grammar, &flat.cells, &rows);
         // Only the one missing cell, and nothing attested replaced.
         let filled: Vec<_> = extra.iter().map(|r| (&*r.lemma, &*r.raw)).collect();
         assert_eq!(filled, [("land", "N;NOM(PL)")]);
@@ -294,7 +273,7 @@ mod tests {
             row("land", "N;GEN(SG)", "lindo"),
         ];
         let other: Vec<&Row> = other.iter().collect();
-        assert!(impute(&out.grammar, &cells, &other).is_empty());
+        assert!(impute(&flat.grammar, &flat.cells, &other).is_empty());
         // Three-cell CrossFit edge case: grammar knows A (NOM;SG) and C (NOM;PL)
         // only; fill lemma has attested A and unmapped B (DAT;SG). Because B is
         // unmapped, the entire lemma must be rejected and C must not be filled.
@@ -306,14 +285,13 @@ mod tests {
             ac_owned.push(row(stem, "N;NOM(PL)", &format!("{stem}en")));
         }
         let ac_rows: Vec<&Row> = ac_owned.iter().collect();
-        let (ac_cells, ac_out) =
-            learn_flat(flexion::Orthography::default(), "N", &ac_rows, false).unwrap();
+        let ac_flat = learn_flat(flexion::Orthography::default(), "N", &ac_rows).unwrap();
         let fill_ab = [
             row("land", "N;NOM(SG)", "land"),
             row("land", "N;DAT(SG)", "lande"),
         ];
         let fill_ab_refs: Vec<&Row> = fill_ab.iter().collect();
-        assert!(impute(&ac_out.grammar, &ac_cells, &fill_ab_refs).is_empty());
+        assert!(impute(&ac_flat.grammar, &ac_flat.cells, &fill_ab_refs).is_empty());
     }
 
     #[test]
@@ -331,7 +309,7 @@ mod tests {
             row("paka", "N;NOM(SG)", "paka"),
         ];
         let train: Vec<&Row> = train_owned.iter().collect();
-        let script = half_script(Some(&spelling), &train).expect("inferred script");
+        let script = infer_script(&spelling, &train);
         let orth = script.orthography();
         assert!(orth.is_vowel('a'));
         // Vowels present only in a hypothetical fill half ('o', 'u') are absent
@@ -386,32 +364,34 @@ mod tests {
 
     #[test]
     fn eligibility_skips_protected_or_out_of_range_parts() {
+        use super::super::{Overlay, edges, heads};
         let r = row("mand", "N;NOM(SG)", "mand");
         let rows: Vec<&Row> = vec![&r; 200];
-        let (cells, out) = learn_flat(flexion::Orthography::default(), "N", &rows[..1], false)
-            .expect("learn_flat");
-        let mut model = Learned {
-            cells,
-            grammar: out.grammar,
-            laws: out.laws,
-            factored: None,
-            factored_primary: false,
-            factored_gate: None,
-            edges: None,
-            analogy: None,
-            flat_is_fit: false,
+        let flat =
+            learn_flat(flexion::Orthography::default(), "N", &rows[..1]).expect("learn_flat");
+        let mut model = PartModel::from_flat(flat, FlatOrigin::Plain);
+        assert!(eligible(&model, &rows));
+        assert!(!eligible(&model, &rows[..199]));
+        model.mode = Mode::Flat {
+            origin: FlatOrigin::CopySeeded,
+            fallback: None,
+            overlay: None,
         };
-        let empty = BTreeSet::new();
-        assert!(eligible("N", &model, &rows, &empty));
-        assert!(!eligible("N", &model, &rows[..199], &empty));
-        assert!(!eligible("N", &model, &rows, &BTreeSet::from(["N"])));
-        model.factored_primary = true;
-        assert!(!eligible("N", &model, &rows, &empty));
-        model.factored_primary = false;
-        model.edges = Some(super::super::edges::CellRules::learn(
-            super::super::edges::Edge::Suffix,
-            &rows[..1],
-        ));
-        assert!(!eligible("N", &model, &rows, &empty));
+        assert!(!eligible(&model, &rows));
+        model.mode = Mode::Flat {
+            origin: FlatOrigin::Heads(heads::Policy::Listed, 5),
+            fallback: None,
+            overlay: None,
+        };
+        assert!(!eligible(&model, &rows));
+        model.mode = Mode::Flat {
+            origin: FlatOrigin::Plain,
+            fallback: None,
+            overlay: Some(Overlay::Aligned(edges::CellRules::learn(
+                edges::Edge::Suffix,
+                &rows[..1],
+            ))),
+        };
+        assert!(!eligible(&model, &rows));
     }
 }

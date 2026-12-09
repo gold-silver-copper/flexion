@@ -22,15 +22,12 @@
 //! 0.5 percentage points and 3 rows pooled gain, and at least 2 winning lexemes
 //! with 2:1 lexeme precision (`winning_lemmas >= 2 * losing_lemmas`).
 use super::{
-    Bundle, FoldFlatCache, Learned, Row, densify, edges::Edge, heads, learn_flat, nfc,
-    predict_flat_rows, right, script,
+    Bundle, FlatModel, FlatOrigin, FoldFlatCache, Mode, Overlay, PartModel, Row, densify,
+    edges::Edge, heads, lemma_key, nfc, partition_fold, predict_flat_rows, right, script,
 };
 use flexion_learn::factor::Edit;
-use std::borrow::Cow;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
-
-type Grammar<'a> = flexion::Grammar<'a, u16, u16, u8>;
 
 const MAX_LEN: usize = 8;
 
@@ -42,34 +39,22 @@ struct Policy {
 }
 
 fn policies() -> Vec<Policy> {
-    let mut out = Vec::with_capacity(14);
-    for edge in [Edge::Suffix, Edge::Prefix] {
-        for min_len in 2..=5 {
-            out.push(Policy {
-                edge,
-                min_len,
-                min_support: 1,
-            });
-        }
-        for min_len in 2..=4 {
-            out.push(Policy {
-                edge,
-                min_len,
-                min_support: 2,
-            });
-        }
-    }
-    out
-}
-
-/// Canonical lexeme lookup key matching `flexion-learn` (`orth.key(&orth.read(lemma).letters)`),
-/// invariant to vowel inventory so fold partitioning stays identical across folds.
-fn lemma_key(orth: flexion::Orthography<'_>, lemma: &str) -> String {
-    orth.key(&orth.read(lemma).letters)
-}
-
-fn fold_of(orth: flexion::Orthography<'_>, lemma: &str, div: u64) -> u64 {
-    (flexion_learn::eval::hash(&lemma_key(orth, lemma)) / div) % 5
+    [Edge::Suffix, Edge::Prefix]
+        .into_iter()
+        .flat_map(|edge| {
+            (2..=5)
+                .map(move |min_len| Policy {
+                    edge,
+                    min_len,
+                    min_support: 1,
+                })
+                .chain((2..=4).map(move |min_len| Policy {
+                    edge,
+                    min_len,
+                    min_support: 2,
+                }))
+        })
+        .collect()
 }
 
 /// Apply an oriented [`Edit`] (requiring `pref_del == 0`) directly in forward
@@ -96,39 +81,8 @@ fn apply_forward(edge: Edge, edit: &Edit, lemma: &str) -> Option<String> {
     Some(nfc(&raw))
 }
 
-/// Clone `grammar` with its per-word lexical exception tables cleared,
-/// exposing what its generalizing rules predict without per-lemma lookup.
-fn generalizing<'s>(g: &Grammar<'s>) -> Grammar<'s> {
-    let mut bare = g.clone();
-    bare.irregular = flexion::Irregular::default();
-    bare.paradigm.exceptions = Cow::Borrowed(&[]);
-    for rel in bare.relations.to_mut() {
-        if let Some(change) = &mut rel.change {
-            change.exceptions = Cow::Borrowed(&[]);
-        }
-    }
-    if let Some((_, feat)) = &mut bare.feature {
-        feat.exceptions = Cow::Borrowed(&[]);
-    }
-    if let Some(comp) = &mut bare.compound {
-        comp.exceptions = Cow::Borrowed(&[]);
-    }
-    if let Some(accent) = &mut bare.accent {
-        accent.class.exceptions = Cow::Borrowed(&[]);
-    }
-    if let Some(prefixes) = &mut bare.prefixes {
-        prefixes.listed = Cow::Borrowed(&[]);
-    }
-    bare.spellings = Cow::Borrowed(&[]);
-    bare
-}
-
-fn bare_predictions(
-    grammar: &Grammar<'_>,
-    cells: &BTreeMap<String, usize>,
-    rows: &[&Row],
-) -> Vec<Option<String>> {
-    predict_flat_rows(&generalizing(grammar), cells, rows)
+fn bare_predictions(flat: &FlatModel<'_>, rows: &[&Row]) -> Vec<Option<String>> {
+    predict_flat_rows(&flat.grammar.without_exceptions(), &flat.cells, rows)
 }
 
 fn edge_slices(s: &str, min_len: usize) -> impl Iterator<Item = &str> {
@@ -335,31 +289,22 @@ fn tally_fold(
     (after_count, wins, losses)
 }
 
-/// Whether every row's canonical orthography key equals its raw lemma, making
-/// `fold_of(orthography, lemma, div)` identical to `FoldFlatCache`'s partition
-/// (including corpus-wide Sukhotin inference).
-fn cache_partition_matches(orthography: flexion::Orthography<'_>, rows: &[&Row]) -> bool {
-    rows.iter()
-        .all(|r| lemma_key(orthography, &r.lemma) == r.lemma)
-}
-
 fn score_fold(
     orth: flexion::Orthography<'_>,
-    cells: &BTreeMap<String, usize>,
-    grammar: &Grammar<'_>,
+    flat: &FlatModel<'_>,
     fit: &[&Row],
     held: &[&Row],
     active: &mut BTreeSet<Policy>,
     ev: &mut BTreeMap<Policy, Evidence>,
 ) {
-    let base_ans = predict_flat_rows(grammar, cells, held);
+    let base_ans = predict_flat_rows(&flat.grammar, &flat.cells, held);
     let base_ok: Vec<bool> = base_ans
         .iter()
         .zip(held)
         .map(|(a, r)| right(a.as_deref(), &r.form))
         .collect();
     let base_count = base_ok.iter().filter(|&&x| x).count();
-    let fit_preds = bare_predictions(grammar, cells, fit);
+    let fit_preds = bare_predictions(flat, fit);
     let stats_by_edge: BTreeMap<Edge, EdgeStats> = [Edge::Suffix, Edge::Prefix]
         .into_iter()
         .filter(|&edge| active.iter().any(|p| p.edge == edge))
@@ -381,44 +326,34 @@ fn score_fold(
     }
 }
 
-/// Incumbent grammar transformation active for one part during analogy CV.
-/// Heads and densify are mutually exclusive (`densify_skip` includes head parts),
-/// so callers pass a single `Incumbent` per part.
-#[derive(Clone, Copy)]
-pub(super) enum Incumbent {
-    Flat,
-    Heads(heads::Policy),
-    Densified(densify::Imputer),
-}
-
 #[allow(clippy::too_many_arguments)]
 fn score_incumbent_fold(
     orth: flexion::Orthography<'_>,
     infer: Option<&script::Spelling>,
     part: &str,
-    cells: &BTreeMap<String, usize>,
-    grammar: &Grammar<'_>,
+    flat: &FlatModel<'_>,
     corpus_fit: &[&Row],
     fit: &[&Row],
     held: &[&Row],
     div: u64,
-    incumbent: Incumbent,
+    origin: FlatOrigin,
     active: &mut BTreeSet<Policy>,
     ev: &mut BTreeMap<Policy, Evidence>,
 ) -> Result<(), String> {
-    match incumbent {
-        Incumbent::Flat => score_fold(orth, cells, grammar, fit, held, active, ev),
-        Incumbent::Heads(policy) => {
-            let mut with_heads = grammar.clone();
-            heads::apply_for_rows(orth, corpus_fit, policy, &mut with_heads);
-            score_fold(orth, cells, &with_heads, fit, held, active, ev);
+    match origin {
+        FlatOrigin::Plain | FlatOrigin::CopySeeded => {
+            score_fold(orth, flat, fit, held, active, ev);
         }
-        Incumbent::Densified(imp) => {
-            let (d_cells, d_grammar, _) =
-                densify::relearn(orth, infer, part, fit, cells, grammar, imp, div)?;
+        FlatOrigin::Heads(policy, _) => {
+            let mut with_heads = flat.clone();
+            heads::apply_for_rows(orth, corpus_fit, policy, &mut with_heads.grammar);
+            score_fold(orth, &with_heads, fit, held, active, ev);
+        }
+        FlatOrigin::Densified(imp) => {
+            let d_flat = densify::relearn(orth, infer, part, fit, flat, imp, div)?;
             // `fit` contains strictly observed rows (never imputed rows), so
             // `EdgeStats` only collects edits and support from attested lemmas.
-            score_fold(orth, &d_cells, &d_grammar, fit, held, active, ev);
+            score_fold(orth, &d_flat, fit, held, active, ev);
         }
     }
     Ok(())
@@ -430,97 +365,65 @@ pub(super) fn select<'r, 's>(
     infer: Option<&script::Spelling>,
     rows: &[&Row],
     parts: &BTreeMap<&'r str, Vec<&Row>>,
-    skip: &BTreeSet<&str>,
-    incumbents: &BTreeMap<&str, Incumbent>,
     flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
-    learned: &mut BTreeMap<&'r str, Learned<'s>>,
+    learned: &mut BTreeMap<&'r str, PartModel<'s>>,
+    log: &mut Vec<String>,
 ) -> Result<(), String> {
     let div = flat_cache.div();
     let all_policies = policies();
-    let reuse_cache = cache_partition_matches(orthography, rows);
-    // Fold-local vowel cache used only when `orth.key` differs from raw lemma
-    // on at least one row (so orthography-key partitioning differs from raw-lemma
-    // partitioning in `FoldFlatCache`).
-    let mut fold_inferred: BTreeMap<u64, String> = BTreeMap::new();
     for (&part, part_rows) in parts {
-        let Some(cur) = learned.get(part) else {
+        let Some(PartModel {
+            mode:
+                Mode::Flat {
+                    origin,
+                    overlay: None,
+                    ..
+                },
+            ..
+        }) = learned.get(part)
+        else {
             continue;
         };
-        if skip.contains(part)
-            || cur.edges.is_some()
-            || cur.factored_primary
-            || cur.flat_is_fit
-            || part_rows.len() < 200
-        {
+        let origin = *origin;
+        if matches!(origin, FlatOrigin::CopySeeded) || part_rows.len() < 200 {
             continue;
         }
-        let incumbent = incumbents.get(part).copied().unwrap_or(Incumbent::Flat);
         let mut ev: BTreeMap<Policy, Evidence> = BTreeMap::new();
         let mut active: BTreeSet<Policy> = all_policies.iter().copied().collect();
         for fold in 0..5u64 {
             if active.is_empty() {
                 break;
             }
-            let in_fold = |r: &Row| fold_of(orthography, &r.lemma, div) == fold;
-            let (held, fit): (Vec<_>, Vec<_>) = part_rows.iter().copied().partition(|r| in_fold(r));
+            let (held, fit) = partition_fold(orthography, part_rows, fold, div);
             if held.len() < 20 || fit.len() < 100 {
                 break;
             }
-            let corpus_fit: Vec<&Row> = if matches!(incumbent, Incumbent::Heads(_)) {
-                rows.iter().copied().filter(|r| !in_fold(r)).collect()
+            let corpus_fit = if matches!(origin, FlatOrigin::Heads(..)) {
+                partition_fold(orthography, rows, fold, div).1
             } else {
                 Vec::new()
             };
-            if reuse_cache {
-                let orth = flat_cache.orth(fold);
-                let Some((cells, grammar, _)) = flat_cache.get(fold, part)? else {
-                    break;
-                };
-                score_incumbent_fold(
-                    orth,
-                    infer,
-                    part,
-                    cells,
-                    grammar,
-                    &corpus_fit,
-                    &fit,
-                    &held,
-                    div,
-                    incumbent,
-                    &mut active,
-                    &mut ev,
-                )?;
-            } else {
-                let script = infer.map(|spelling| {
-                    let inf = fold_inferred.entry(fold).or_insert_with(|| {
-                        let lemmas = rows.iter().filter(|r| !in_fold(r));
-                        script::infer_vowels(lemmas.map(|r| r.lemma.as_str()), false)
-                    });
-                    script::Script::with_inferred_vowels(spelling, inf)
-                });
-                let orth = script
-                    .as_ref()
-                    .map_or(orthography, script::Script::orthography);
-                let (cells, out) = learn_flat(orth, part, &fit, false)?;
-                score_incumbent_fold(
-                    orth,
-                    infer,
-                    part,
-                    &cells,
-                    &out.grammar,
-                    &corpus_fit,
-                    &fit,
-                    &held,
-                    div,
-                    incumbent,
-                    &mut active,
-                    &mut ev,
-                )?;
-            }
+            let orth = flat_cache.orth(fold);
+            let Some(flat) = flat_cache.get(fold, part)? else {
+                break;
+            };
+            score_incumbent_fold(
+                orth,
+                infer,
+                part,
+                flat,
+                &corpus_fit,
+                &fit,
+                &held,
+                div,
+                origin,
+                &mut active,
+                &mut ev,
+            )?;
         }
         for (policy, e) in &ev {
             if e.folds.len() == 5 {
-                println!(
+                log.push(format!(
                     "  {part}: analogy CV ({:?} len>={}, sup>={}) gain={:+} winL={} loseL={} {:?}",
                     policy.edge,
                     policy.min_len,
@@ -529,7 +432,7 @@ pub(super) fn select<'r, 's>(
                     e.winning_lemmas,
                     e.losing_lemmas,
                     e.folds
-                );
+                ));
             }
         }
         // Rank passing policies by (gain, min_len, min_support, -losing_lemmas,
@@ -549,19 +452,20 @@ pub(super) fn select<'r, 's>(
             .map(|(&policy, e)| (e.gain(), policy));
         if let Some((gain, policy)) = best
             && let Some(model) = learned.get_mut(part)
+            && let Mode::Flat { overlay, .. } = &mut model.mode
         {
-            let full_preds = bare_predictions(&model.grammar, &model.cells, part_rows);
+            let full_preds = bare_predictions(&model.flat, part_rows);
             let fitted =
                 EdgeStats::build(orthography, policy.edge, part_rows, &full_preds).extract(policy);
             if !fitted.cells.is_empty() {
-                println!(
+                log.push(format!(
                     "  {part}: analogy CV accepted ({:?} len>={}, sup>={}, +{gain} rows, {} cells)",
                     policy.edge,
                     policy.min_len,
                     policy.min_support,
                     fitted.cells.len()
-                );
-                model.analogy = Some(fitted);
+                ));
+                *overlay = Some(Overlay::Analogy(fitted));
             }
         }
     }
@@ -570,6 +474,7 @@ pub(super) fn select<'r, 's>(
 
 #[cfg(test)]
 mod tests {
+    use super::super::{fold_of, learn_flat};
     use super::*;
     use crate::sig23::bundle;
 
@@ -879,18 +784,9 @@ mod tests {
         owned.push(mk_row("gast", "N;NOM(SG)", "gast"));
         owned.push(mk_row("gast", "N;NOM(PL)", "gäste"));
         let refs: Vec<&Row> = owned.iter().collect();
-        let (cells, out) = learn_flat(orth, "N", &refs, false).expect("learn flat");
-        let bare = generalizing(&out.grammar);
-        assert!(bare.irregular.is_empty());
-        assert!(bare.paradigm.exceptions.is_empty());
-        assert!(bare.spellings.is_empty());
-        assert!(
-            bare.relations
-                .iter()
-                .all(|r| r.change.as_ref().is_none_or(|c| c.exceptions.is_empty()))
-        );
+        let flat = learn_flat(orth, "N", &refs).expect("learn flat");
         // Without clearing memorization, `gast` is reproduced verbatim.
-        let full_pl = out
+        let full_pl = flat
             .grammar
             .table(
                 "gast",
@@ -899,32 +795,17 @@ mod tests {
                     ..Default::default()
                 },
             )
-            .get(*cells.get("N;NOM(PL)").expect("cell"))
+            .get(*flat.cells.get("N;NOM(PL)").expect("cell"))
             .and_then(|c| c.first())
             .map(|c| c.form.clone());
         assert_eq!(full_pl.as_deref(), Some("gäste"));
-        // With `generalizing`, the bare grammar no longer reproduces the memorized irregular form.
-        let preds = bare_predictions(&out.grammar, &cells, &refs);
+        // With `without_exceptions`, the bare grammar no longer reproduces the memorized irregular form.
+        let preds = bare_predictions(&flat, &refs);
         let pl_idx = refs
             .iter()
             .position(|r| r.lemma == "gast" && r.raw == "N;NOM(PL)")
             .expect("gast pl");
         assert_ne!(preds[pl_idx].as_deref(), Some("gäste"));
-    }
-
-    #[test]
-    fn cache_partition_matches_detects_orthography_key_divergence() {
-        let rus = flexion_configs::by_name("russian").expect("russian");
-        let mut spelling = rus.spelling.clone();
-        spelling.case = None;
-        let sc = script::Script::new(&spelling);
-        let orth = sc.orthography();
-        let plain = [mk_row("вода", "N;NOM(SG)", "вода")];
-        let plain_refs: Vec<&Row> = plain.iter().collect();
-        assert!(cache_partition_matches(orth, &plain_refs));
-        let stressed = [mk_row("вода\u{0301}", "N;NOM(SG)", "вода\u{0301}")];
-        let stressed_refs: Vec<&Row> = stressed.iter().collect();
-        assert!(!cache_partition_matches(orth, &stressed_refs));
     }
 
     #[test]
@@ -945,8 +826,8 @@ mod tests {
         let held_owned = [mk_row("vinterland", "N;NOM(PL)", "vinterlond")];
         let fit: Vec<&Row> = owned.iter().collect();
         let held: Vec<&Row> = held_owned.iter().collect();
-        let (cells, out) = learn_flat(orth, "N", &fit, false).expect("learn flat");
-        let before_heads = out.grammar.heads.clone();
+        let flat = learn_flat(orth, "N", &fit).expect("learn flat");
+        let before_heads = flat.grammar.heads.clone();
 
         let policy = Policy {
             edge: Edge::Suffix,
@@ -955,20 +836,19 @@ mod tests {
         };
         // Plain flat baseline misses `vinterland` (0/1), whereas the head-extended
         // incumbent (`Policy::Listed`) already builds `vinterlond` (1/1) without
-        // mutating `out.grammar.heads`.
+        // mutating `flat.grammar.heads`.
         let mut active_f = BTreeSet::from([policy]);
         let mut ev_f = BTreeMap::new();
         score_incumbent_fold(
             orth,
             None,
             "N",
-            &cells,
-            &out.grammar,
+            &flat,
             &[],
             &fit,
             &held,
             1,
-            Incumbent::Flat,
+            FlatOrigin::Plain,
             &mut active_f,
             &mut ev_f,
         )
@@ -981,24 +861,23 @@ mod tests {
             orth,
             None,
             "N",
-            &cells,
-            &out.grammar,
+            &flat,
             &fit,
             &fit,
             &held,
             1,
-            Incumbent::Heads(heads::Policy::Listed),
+            FlatOrigin::Heads(heads::Policy::Listed, 1),
             &mut active_h,
             &mut ev_h,
         )
         .expect("heads incumbent fold");
-        assert_eq!(out.grammar.heads, before_heads);
+        assert_eq!(flat.grammar.heads, before_heads);
         assert_eq!(ev_h.get(&policy).expect("ev_h").folds, vec![(1, 1, 1)]);
 
         // Discriminating densify fixture for both `InSample` and `CrossFit`:
         // `d_fit` has 14 complete `+en/+es` nouns plus 2 partial nouns missing
         // `NOM(PL)`, while `stale_flat` shares `NOM(SG)`/`GEN(SG)=+es` but
-        // predicts `+ar` for `NOM(PL)`. Under `Incumbent::Flat`, `stale_flat`
+        // predicts `+ar` for `NOM(PL)`. Under `FlatOrigin::Plain`, `stale_flat`
         // scores 0/1 on held `xand -> xanden`; under both `InSample` and
         // `CrossFit`, `score_incumbent_fold` runs `densify::relearn` (imputing
         // the partial nouns and refitting on `d_fit + extra`) and scores 1/1.
@@ -1024,18 +903,17 @@ mod tests {
         let d_fit: Vec<&Row> = d_owned.iter().collect();
         let stale_fit: Vec<&Row> = stale_owned.iter().collect();
         let d_held: Vec<&Row> = d_held_owned.iter().collect();
-        let (f_cells, f_out) = learn_flat(orth, "N", &stale_fit, false).expect("stale flat");
-        let flat_base = predict_flat_rows(&f_out.grammar, &f_cells, &d_held)
+        let f_flat = learn_flat(orth, "N", &stale_fit).expect("stale flat");
+        let flat_base = predict_flat_rows(&f_flat.grammar, &f_flat.cells, &d_held)
             .iter()
             .zip(&d_held)
             .filter(|(a, r)| right(a.as_deref(), &r.form))
             .count();
         assert_eq!(flat_base, 0);
         for imp in [densify::Imputer::InSample, densify::Imputer::CrossFit] {
-            let (d_cells, d_grammar, _) =
-                densify::relearn(orth, None, "N", &d_fit, &f_cells, &f_out.grammar, imp, 1)
-                    .expect("direct relearn");
-            let dense_base = predict_flat_rows(&d_grammar, &d_cells, &d_held)
+            let d_flat =
+                densify::relearn(orth, None, "N", &d_fit, &f_flat, imp, 1).expect("direct relearn");
+            let dense_base = predict_flat_rows(&d_flat.grammar, &d_flat.cells, &d_held)
                 .iter()
                 .zip(&d_held)
                 .filter(|(a, r)| right(a.as_deref(), &r.form))
@@ -1050,13 +928,12 @@ mod tests {
                 orth,
                 None,
                 "N",
-                &f_cells,
-                &f_out.grammar,
+                &f_flat,
                 &[],
                 &d_fit,
                 &d_held,
                 1,
-                Incumbent::Densified(imp),
+                FlatOrigin::Densified(imp),
                 &mut active_d,
                 &mut ev_d,
             )
