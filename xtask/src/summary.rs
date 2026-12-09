@@ -9,23 +9,23 @@ const START: &str =
     "<!-- measured: `cargo xtask build` and `readme` write this from languages/*/README.md -->";
 const END: &str = "<!-- /measured -->";
 
-/// The report of a crate README: from its measurements to its data notice.
-fn report(readme: &str) -> &str {
-    let from = readme.find("## How well it does").unwrap_or(readme.len());
-    let rest = readme.get(from..).unwrap_or_default();
-    rest.find("## Data and license")
-        .and_then(|to| rest.get(..to))
-        .unwrap_or(rest)
+/// The report of `language`'s crate README: from its measurements to its
+/// data notice.
+fn report<'r>(language: &str, readme: &'r str) -> Result<&'r str, String> {
+    let from = readme.find("\n## How well it does\n");
+    let rest = from.and_then(|from| readme.get(from..));
+    rest.and_then(|rest| rest.get(..rest.find("\n## Data and license\n")?))
+        .ok_or(format!("languages/{language}/README.md: no report"))
 }
 
 /// The tables of `readmes` (language, crate README) with the same heading
 /// and columns as one table each, a language's rows under its name, in the
 /// order they are first met.
-pub fn tables(readmes: &[(&str, String)]) -> String {
+pub fn tables(readmes: &[(&str, String)]) -> Result<String, String> {
     let mut joined: Vec<((&str, &str), Vec<String>)> = Vec::new();
     for (language, readme) in readmes {
         let mut heading = "";
-        let mut lines = report(readme).lines().peekable();
+        let mut lines = report(language, readme)?.lines().peekable();
         while let Some(line) = lines.next() {
             if let Some(h) = line.strip_prefix("## ") {
                 heading = h;
@@ -41,9 +41,11 @@ pub fn tables(readmes: &[(&str, String)]) -> String {
                     joined.push((key, Vec::new()));
                     joined.len() - 1
                 });
-            let rows = lines.by_ref().skip(1).take_while(|l| l.starts_with('|'));
-            if let Some((_, table)) = joined.get_mut(at) {
-                table.extend(rows.map(|row| format!("| {language} {row}")));
+            lines.next();
+            while let Some(row) = lines.next_if(|l| l.starts_with('|')) {
+                if let Some((_, table)) = joined.get_mut(at) {
+                    table.push(format!("| {language} {row}"));
+                }
             }
         }
     }
@@ -57,7 +59,7 @@ pub fn tables(readmes: &[(&str, String)]) -> String {
             rows.join("\n")
         ));
     }
-    out
+    Ok(out)
 }
 
 /// The crate READMEs of `workspace`, in the languages' order.
@@ -88,7 +90,7 @@ fn rewritten(workspace: &Path) -> Result<(std::path::PathBuf, String, String), S
         .ok_or("README.md: measured tables don't end")?;
     let new = format!(
         "{before}{START}\n{}\n{END}{after}",
-        tables(&readmes(workspace)?)
+        tables(&readmes(workspace)?)?
     );
     Ok((path, old, new))
 }
@@ -99,23 +101,36 @@ pub fn write(workspace: &Path) -> Result<(), String> {
     if old == new {
         return Ok(());
     }
-    std::fs::write(&path, new).map_err(|e| format!("{}: {e}", path.display()))
+    // Whole or not at all: builds of other languages may be reading it.
+    let whole = path.with_extension("md.new");
+    std::fs::write(&whole, new)
+        .and_then(|()| std::fs::rename(&whole, &path))
+        .map_err(|e| format!("{}: {e}", path.display()))
 }
 
 #[cfg(test)]
 mod tests {
     #[test]
     fn tables_join_by_heading_and_columns_under_each_language() {
-        let crate_readme = |n: u8| {
-            format!(
-                "intro\n| | skipped |\n|---|---:|\n| x | 0 |\n## How well it does\n\ntext\n\n| | top-1 |\n|---|---:|\n| noun | {n}% |\n| verb | {n}% |\n\n## Data and license\n| | no |\n|---|---|\n| a | b |\n"
-            )
-        };
-        let joined = super::tables(&[("latin", crate_readme(1)), ("greek", crate_readme(2))]);
+        // A heading right after a table, and the same columns under another heading.
+        let latin = "x\n| | skipped |\n|---|---:|\n| x | 0 |\n## How well it does\n| | top-1 |\n|---|---:|\n| noun | 1% |\n## Where the errors are\n| | top-1 |\n|---|---:|\n| noun | 9 |\n\n## Data and license\n| | no |\n|---|---|\n| a | b |\n";
+        // The same heading over other columns.
+        let greek = "x\n## How well it does\n\ntext\n\n| | top-1 |\n|---|---:|\n| noun | 2% |\n| verb | 2% |\n\n| | floor |\n|---|---:|\n| noun | 3% |\n\n## Data and license\n";
+        let readmes = [("latin", latin.to_string()), ("greek", greek.to_string())];
         assert_eq!(
-            joined,
-            "\n**How well it does**\n\n| language | part of speech | top-1 |\n|---|---|---:|\n| latin | noun | 1% |\n| latin | verb | 1% |\n| greek | noun | 2% |\n| greek | verb | 2% |\n"
+            super::tables(&readmes).as_deref(),
+            Ok(
+                "\n**How well it does**\n\n| language | part of speech | top-1 |\n|---|---|---:|\n| latin | noun | 1% |\n| greek | noun | 2% |\n| greek | verb | 2% |\n\n**Where the errors are**\n\n| language | part of speech | top-1 |\n|---|---|---:|\n| latin | noun | 9 |\n\n**How well it does**\n\n| language | part of speech | floor |\n|---|---|---:|\n| greek | noun | 3% |\n"
+            )
         );
+        // A README without its report is an error naming it, not a language left out.
+        for cut in ["## How well it does", "## Data and license"] {
+            let damaged = [("latin", latin.replace(cut, "## Other"))];
+            assert_eq!(
+                super::tables(&damaged),
+                Err("languages/latin/README.md: no report".into())
+            );
+        }
     }
 
     #[test]

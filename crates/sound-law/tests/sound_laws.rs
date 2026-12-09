@@ -354,6 +354,14 @@ fn empty_targets_insert_once_at_each_eligible_boundary() {
         }
     };
     assert_eq!(EDGES.apply("ab").unwrap(), "!a!x!");
+
+    // Right to left and one at a time: the insertion on the right is read
+    // by the next match, which it rules out at byte zero.
+    const RIGHT_FIRST: RuleSet<'static> = sound_laws! {
+        classes {}
+        rules { mark[rtl, iterative]: "" => "🙂" / "" _ "éé"; }
+    };
+    assert_eq!(RIGHT_FIRST.apply("ééé").unwrap(), "é🙂éé");
 }
 
 #[test]

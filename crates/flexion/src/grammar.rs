@@ -1259,9 +1259,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         capitalize,
                     );
                     for (form, p) in [(separated, *separable), (kept, *inseparable)] {
+                        let p = unsplit * p;
                         if p > 0.0 {
-                            let p = unsplit * p * c.probability;
-                            add(&mut out, scaled(c, form, Vec::new(), p));
+                            add(&mut out, scaled(c, form, Vec::new(), p * c.probability));
                         }
                     }
                 }
@@ -3678,7 +3678,7 @@ mod tests {
         let both = split.candidates("regoes-goes", 1, &Known::default());
         let total: f32 = both.iter().map(|c| c.probability).sum();
         assert!(
-            total <= 1.0001 && both.len() > 1,
+            (total - 1.0).abs() < 1e-4 && both.len() > 1,
             "one word, one probability: {both:?}"
         );
         let mut forms: Vec<&str> = both.iter().map(|c| c.form.as_str()).collect();

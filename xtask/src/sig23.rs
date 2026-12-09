@@ -739,8 +739,15 @@ pub fn run(
     let data = super::home().join(".cache/flexion/sigmorphon2023");
     let train = train.unwrap_or_else(|| data.join(format!("{code}.trn")));
     let dev = dev.unwrap_or_else(|| data.join(format!("{code}.dev")));
-    // Writing over an input is refused.
+    // Training on the scored file, or writing over an input, is refused.
     let (ti, di) = (identity(&train)?, identity(&dev)?);
+    if ti == di {
+        return Err(format!(
+            "--train {} and --dev {} are one file",
+            train.display(),
+            dev.display()
+        ));
+    }
     if let Some(out) = &out
         && (out.try_exists()).map_err(|e| format!("{}: {e}", out.display()))?
     {
@@ -758,16 +765,6 @@ pub fn run(
     }
     let train = read_rows(&train)?;
     let dev = read_rows(&dev)?;
-    // A scored lemma is never a training lemma, whatever the files are called.
-    let taught: std::collections::BTreeSet<&str> = train.iter().map(|r| &*r.lemma).collect();
-    if let Some(r) = dev.iter().find(|r| taught.contains(&*r.lemma)) {
-        return Err(format!("scored lemma {} is a training lemma", r.lemma));
-    }
-    // The predictors' input and the scorer's gold, apart.
-    let (inputs, golds): (Vec<(String, Bundle, String)>, Vec<String>) = dev
-        .into_iter()
-        .map(|r| ((r.lemma, r.bundle, r.raw), r.form))
-        .unzip();
 
     // The language's spelling, without case folding: the task scores case
     // exactly, and capitals are letters. Unconfigured languages infer their
@@ -777,6 +774,19 @@ pub fn run(
         .map(|l| l.spelling.clone())
         .unwrap_or_default();
     spelling.case = None;
+    // A scored lemma is never a training lemma, as the learner tells lemmas
+    // apart (its folds' key), whatever the files are called.
+    let base = script::Script::new(&spelling);
+    let key = |r: &Row| lemma_key(base.orthography(), &r.lemma);
+    let taught: std::collections::BTreeSet<String> = train.iter().map(key).collect();
+    if let Some(r) = dev.iter().find(|r| taught.contains(&key(r))) {
+        return Err(format!("scored lemma {} is a training lemma", r.lemma));
+    }
+    // The predictors' input and the scorer's gold, apart.
+    let (inputs, golds): (Vec<(String, Bundle, String)>, Vec<String>) = dev
+        .into_iter()
+        .map(|r| ((r.lemma, r.bundle, r.raw), r.form))
+        .unzip();
     let train_refs: Vec<&Row> = train.iter().collect();
 
     let baselines = edges::CellRules::learn(edges::Edge::Suffix, &train_refs);
@@ -2408,9 +2418,41 @@ mod tests {
         let (train, dev) = (dir.join("x.trn"), dir.join("x.dev"));
         std::fs::write(&train, "go\tV;PST\twent\nrun\tV;PST\tran\n").expect("train");
         std::fs::write(&dev, "see\tV;PST\tsaw\nrun\tV;NFIN\trun\n").expect("dev");
-        let ran = run("xxx", Some(train), Some(dev), None, false, false, false);
-        std::fs::remove_dir_all(&dir).expect("clean up");
+        let ran = run(
+            "xxx",
+            Some(train.clone()),
+            Some(dev),
+            None,
+            false,
+            false,
+            false,
+        );
         assert_eq!(ran, Err("scored lemma run is a training lemma".into()));
+        // As the learner reads lemmas: Russian drops the stress mark.
+        let dev = dir.join("rus.dev");
+        std::fs::write(&train, "река́\tN;GEN(SG)\tреки́\n").expect("train");
+        std::fs::write(&dev, "река\tN;GEN(SG)\tреки́\n").expect("dev");
+        let ran = run(
+            "rus",
+            Some(train.clone()),
+            Some(dev),
+            None,
+            false,
+            false,
+            false,
+        );
+        assert_eq!(ran, Err("scored lemma река is a training lemma".into()));
+        let same = run(
+            "rus",
+            Some(train.clone()),
+            Some(train),
+            None,
+            false,
+            false,
+            false,
+        );
+        std::fs::remove_dir_all(&dir).expect("clean up");
+        assert!(same.is_err_and(|e| e.ends_with("are one file")));
     }
 
     #[test]

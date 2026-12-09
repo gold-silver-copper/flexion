@@ -873,15 +873,15 @@ pub fn floor_compatible(floor: &[FloorOutcome]) -> f64 {
 }
 
 /// The share of `outcomes`' forms any grammar could get right: words typed
-/// alike (homographs: the same headword, its accents too, which the grammar
-/// reads) get one answer per cell, so of each typed word's forms in a cell,
-/// only the commonest can be.
+/// alike (homographs: the same letters and stress, as the grammar reads a
+/// headword) get one answer per cell, so of each typed word's forms in a
+/// cell, only the commonest can be.
 pub fn ceiling(
     orthography: &flexion::Orthography<'_>,
     lexemes: &[&Entry],
     outcomes: &[Outcome],
 ) -> f64 {
-    let mut counts: crate::HashMap<(&str, usize), crate::HashMap<String, usize>> =
+    let mut counts: crate::HashMap<(String, usize), crate::HashMap<String, usize>> =
         crate::HashMap::default();
     for o in outcomes {
         let Some(l) = lexemes.get(o.word) else {
@@ -890,9 +890,9 @@ pub fn ceiling(
         let Some(want) = l.cells.get(o.cell).and_then(|f| f.first()) else {
             continue;
         };
-        let read = orthography.read(want);
+        let (read, typed) = (orthography.read(want), orthography.read(&l.lemma));
         *counts
-            .entry((l.lemma.as_str(), o.cell))
+            .entry((format!("{}\u{1f}{:?}", typed.letters, typed.stress), o.cell))
             .or_default()
             .entry(format!("{}\u{1f}{:?}", read.letters, read.stress))
             .or_default() += 1;
