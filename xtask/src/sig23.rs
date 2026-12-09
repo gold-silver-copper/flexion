@@ -231,6 +231,11 @@ struct Row {
     bundle: Bundle,
     raw: String,
     form: String,
+    /// True iff `form` could not be encoded losslessly under an active abugida
+    /// codec (always `false` under `Codec::Identity` and raw surface rows).
+    /// Attestation stays in `fit` so CV and final refit share identical lemma
+    /// inventories, while form learners skip it and `row_right` counts a miss.
+    unencodable: bool,
 }
 
 fn read_rows(path: &Path) -> Result<Vec<Row>, String> {
@@ -250,6 +255,7 @@ fn read_rows(path: &Path) -> Result<Vec<Row>, String> {
                 bundle: bundle(&raw).map_err(|e| format!("{}: bundle {raw}: {e}", at(i)))?,
                 raw,
                 form: nfc(form),
+                unencodable: false,
             })
         })
         .collect()
@@ -297,6 +303,10 @@ fn right(answer: Option<&str>, gold: &str) -> bool {
     answer.is_some_and(|a| nfc(a) == nfc(gold))
 }
 
+fn row_right(answer: Option<&str>, row: &Row) -> bool {
+    !row.unencodable && right(answer, &row.form)
+}
+
 /// A compositional stem-context `flexion::Grammar` paired with agreement endings.
 #[derive(Clone)]
 struct StemGrammar<'s> {
@@ -327,6 +337,7 @@ impl<'s> StemGrammar<'s> {
                 raw: ctx,
                 bundle: b,
                 form: stem,
+                unencodable: false,
             });
         }
         // Only engage when stem contexts genuinely compress the single-word
@@ -554,7 +565,7 @@ impl CvEvidence {
         let mut after_count = 0usize;
         for (i, (&b_ok, &r)) in base_ok.iter().zip(held).enumerate() {
             let pred = predict(i, r);
-            let a_ok = right(pred.as_deref(), &r.form);
+            let a_ok = row_right(pred.as_deref(), r);
             after_count += usize::from(a_ok);
             let d = i64::from(a_ok) - i64::from(b_ok);
             if d != 0 {
@@ -621,19 +632,16 @@ fn partition_fold<'r>(
     fold: u64,
     div: u64,
 ) -> (Vec<&'r Row>, Vec<&'r Row>) {
-    let (held, mut fit): (Vec<&'r Row>, Vec<&'r Row>) = rows
-        .iter()
+    rows.iter()
         .copied()
-        .partition(|r| fold_of(orth, &r.lemma, div) == fold);
-    fit.retain(|r| r.form != codec::UNENCODABLE);
-    (held, fit)
+        .partition(|r| fold_of(orth, &r.lemma, div) == fold)
 }
 
 fn count_right(answers: &[Option<String>], rows: &[&Row]) -> usize {
     answers
         .iter()
         .zip(rows)
-        .filter(|(a, r)| right(a.as_deref(), &r.form))
+        .filter(|(a, r)| row_right(a.as_deref(), r))
         .count()
 }
 
@@ -1497,7 +1505,7 @@ fn score_stem_candidate(
                 predict_stem(part, &r.lemma, &r.bundle, sg, &known, &mut cache)
                     .or_else(|| primary.then(|| (*fa).clone()).flatten())
             };
-            right(ans.as_deref(), &r.form)
+            row_right(ans.as_deref(), r)
         })
         .count()
 }
@@ -1777,7 +1785,7 @@ fn learn_part<'s>(
 
 fn to_samples<'a>(rs: &[&'a Row]) -> Vec<flexion_learn::factor::Sample<'a>> {
     rs.iter()
-        .filter(|r| r.form != codec::UNENCODABLE)
+        .filter(|r| !r.unencodable)
         .map(|r| flexion_learn::factor::Sample {
             lemma: &r.lemma,
             atoms: bundle_atoms(&r.bundle),
@@ -1787,7 +1795,7 @@ fn to_samples<'a>(rs: &[&'a Row]) -> Vec<flexion_learn::factor::Sample<'a>> {
 }
 fn single_word_cell_count(rs: &[&Row]) -> usize {
     rs.iter()
-        .filter(|r| r.form != codec::UNENCODABLE && !r.form.contains(' '))
+        .filter(|r| !r.unencodable && !r.form.contains(' '))
         .map(|r| r.bundle.canonical.as_str())
         .collect::<BTreeSet<_>>()
         .len()
@@ -1883,7 +1891,7 @@ fn select_factored<'s>(
             .filter(|r| {
                 let pred =
                     predict_factored(part, &r.lemma, &r.bundle, cand, &known, &mut stem_tables);
-                right(pred.as_deref(), &r.form)
+                row_right(pred.as_deref(), r)
             })
             .count();
         gate_parts.push(format!("{}={ok}/{}", cand.summary(), held.len()));
@@ -1932,7 +1940,7 @@ fn learn_flat_with_harmony<'s>(
 ) -> Result<FlatModel<'s>, String> {
     // The cells: the distinct trees, sorted.
     let mut trees: BTreeMap<&str, &[Node]> = BTreeMap::new();
-    for r in rows.iter().filter(|r| r.form != codec::UNENCODABLE) {
+    for r in rows.iter().filter(|r| !r.unencodable) {
         trees.entry(&r.bundle.canonical).or_insert(&r.bundle.tree);
     }
     let cells: BTreeMap<String, usize> = (trees.keys().enumerate())
@@ -1941,7 +1949,7 @@ fn learn_flat_with_harmony<'s>(
     // The partial tables by lemma, lemmas in order of first appearance.
     let mut order: Vec<&str> = Vec::new();
     let mut tables: BTreeMap<&str, Vec<Vec<String>>> = BTreeMap::new();
-    for r in rows.iter().filter(|r| r.form != codec::UNENCODABLE) {
+    for r in rows.iter().filter(|r| !r.unencodable) {
         let table = tables.entry(&r.lemma).or_insert_with(|| {
             order.push(&r.lemma);
             vec![Vec::new(); trees.len()]
@@ -2415,6 +2423,7 @@ mod tests {
                 raw: raw.into(),
                 bundle: bundle(raw).map_err(|e| e.to_string())?,
                 form: form.into(),
+                unencodable: false,
             })
         };
         let f = fold_of(orth, plain, 1);
@@ -2489,6 +2498,7 @@ mod tests {
                 raw: raw.into(),
                 bundle: bundle(raw).map_err(|e| e.to_string())?,
                 form: form.into(),
+                unencodable: false,
             })
         };
         let b_present = bundle("V;FUT;NOM(2,SG)").map_err(|e| e.to_string())?;
@@ -2736,6 +2746,7 @@ mod tests {
                 raw: raw.into(),
                 bundle: bundle(raw).map_err(|e| e.to_string())?,
                 form: form.into(),
+                unencodable: false,
             })
         };
         // Partial (80%-like) subset only contains V;PRS, whereas the full fold
@@ -2862,12 +2873,14 @@ mod tests {
                 bundle: bundle("N;SG").map_err(|e| e.to_string())?,
                 raw: "N;SG".into(),
                 form: sg,
+                unencodable: false,
             });
             train.push(Row {
                 lemma: format!("{base}ት"),
                 bundle: bundle("N;PL").map_err(|e| e.to_string())?,
                 raw: "N;PL".into(),
                 form: pl,
+                unencodable: false,
             });
         }
         let codec = codec::Codec::detect(&train);

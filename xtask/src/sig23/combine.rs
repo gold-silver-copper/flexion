@@ -178,6 +178,7 @@ mod tests {
             bundle: super::super::bundle("N;SG").map_err(|e| e.to_string())?,
             raw: "N;SG".into(),
             form: "f".into(),
+            unencodable: false,
         };
         let n = tally(&[&r], &[Some("g".into())], &[Some(Some("f".into()))]);
         assert_eq!(n.get("N").and_then(|n| n.get("N;SG")), Some(&(0, 1)));
@@ -196,6 +197,7 @@ mod tests {
                 lemma,
                 bundle: super::super::bundle(raw).map_err(|e| e.to_string())?,
                 raw: raw.into(),
+                unencodable: false,
             })
         };
         let names = (0..400).flat_map(|i| [format!("lemma{i}x"), format!("Lemma{i}x")]);
@@ -281,6 +283,7 @@ mod tests {
                     raw: raw.into(),
                     bundle: super::super::bundle(raw).map_err(|e| e.to_string())?,
                     form: f,
+                    unencodable: false,
                 });
             }
         }

@@ -143,7 +143,7 @@ impl EdgeStats {
         let mut lexeme_ids: BTreeMap<String, u32> = BTreeMap::new();
         let mut cells: BTreeMap<String, BTreeMap<String, SliceStats>> = BTreeMap::new();
         for (r, pred) in rows.iter().zip(preds) {
-            if r.form == super::codec::UNENCODABLE {
+            if r.unencodable {
                 continue;
             }
             let key = lemma_key(orth, &r.lemma);
@@ -246,7 +246,7 @@ fn score_fold(
     let base_ok: Vec<bool> = base_ans
         .iter()
         .zip(held)
-        .map(|(a, r)| right(a.as_deref(), &r.form))
+        .map(|(a, r)| super::row_right(a.as_deref(), r))
         .collect();
     let base_count = base_ok.iter().filter(|&&x| x).count();
     let fit_preds = bare_predictions(flat, fit);
@@ -401,6 +401,7 @@ mod tests {
             bundle: bundle(cell).expect("valid bundle"),
             raw: cell.into(),
             form: form.into(),
+            unencodable: false,
         }
     }
 
@@ -828,7 +829,7 @@ mod tests {
         let flat_base = predict_flat_rows(&f_flat.grammar, &f_flat.cells, &d_held)
             .iter()
             .zip(&d_held)
-            .filter(|(a, r)| right(a.as_deref(), &r.form))
+            .filter(|(a, r)| super::super::row_right(a.as_deref(), r))
             .count();
         assert_eq!(flat_base, 0);
         for imp in [densify::Imputer::InSample, densify::Imputer::CrossFit] {
@@ -838,7 +839,7 @@ mod tests {
             let dense_base = predict_flat_rows(&d_flat.grammar, &d_flat.cells, &d_held)
                 .iter()
                 .zip(&d_held)
-                .filter(|(a, r)| right(a.as_deref(), &r.form))
+                .filter(|(a, r)| super::super::row_right(a.as_deref(), r))
                 .count();
             assert_ne!(
                 flat_base, dense_base,

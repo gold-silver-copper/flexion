@@ -10,10 +10,9 @@
 
 use super::{
     Bundle, CvEvidence, FactoredChoice, FactoredOrigin, FactoredRealizer, FlatFallback, FlatOrigin,
-    FoldFlatCache, Mode, Overlay, PartModel, Row, StemMode, TableCache, bundle_atoms, codec::Codec,
-    edges, effective_fold_flat, fit_factored_kind, is_shared_law, nfc, partition_fold,
-    predict_factored, predict_flat_rows, right, script, select_factored, stem_candidates,
-    table_cell,
+    FoldFlatCache, Mode, Overlay, PartModel, Row, TableCache, bundle_atoms, codec::Codec, edges,
+    effective_fold_flat, fit_factored_kind, is_shared_law, nfc, partition_fold, predict_factored,
+    predict_flat_rows, script, select_factored, table_cell,
 };
 use flexion_learn::eval::hash;
 use std::collections::{BTreeMap, BTreeSet};
@@ -673,11 +672,7 @@ fn beam_search(
 
 impl UniTransducer {
     fn train(orth: flexion::Orthography<'_>, rows: &[&Row], reverse: bool) -> Self {
-        let rows: Vec<&Row> = rows
-            .iter()
-            .copied()
-            .filter(|r| r.form != super::codec::UNENCODABLE)
-            .collect();
+        let rows: Vec<&Row> = rows.iter().copied().filter(|r| !r.unencodable).collect();
         let orient = |s: &str| -> Vec<char> {
             if reverse {
                 s.chars().rev().collect()
@@ -1000,6 +995,88 @@ impl BidirTransducer {
     }
 }
 
+/// Select an aligned-edge overlay strictly from `fit` via nested 5-fold CV
+/// (never consulting the full-data `model.mode.aligned`), so outer held-out
+/// gold labels cannot influence the replayed factored incumbent.
+fn select_fold_aligned(
+    orth: flexion::Orthography<'_>,
+    part: &str,
+    fit: &[&Row],
+    inner_div: u64,
+) -> Result<Option<edges::CellRules>, String> {
+    use flexion_learn::factor::Factored;
+    if fit.len() < 200 {
+        return Ok(None);
+    }
+    let known = flexion::Known {
+        full: true,
+        ..Default::default()
+    };
+    let mut edge_totals = [
+        (edges::Edge::Suffix, 0i64, true),
+        (edges::Edge::Prefix, 0i64, true),
+    ];
+    for inner_fold in 0..5u64 {
+        let (inner_held, inner_fit) = partition_fold(orth, fit, inner_fold, inner_div);
+        if inner_held.len() < 20 || inner_fit.len() < 100 {
+            return Ok(None);
+        }
+        let samples = super::to_samples(&inner_fit);
+        let cells = super::single_word_cell_count(&inner_fit);
+        let inner_primary = if let Some(decomp) = flexion_learn::factor::decompose_stems(&samples)
+            && let Some(sg) = super::StemGrammar::from_decomposition(orth, part, decomp, cells)?
+        {
+            FactoredRealizer::StemGrammar(Box::new(sg))
+        } else if let Some(direct) = Factored::candidates(&samples).into_iter().next() {
+            FactoredRealizer::Direct(direct)
+        } else {
+            return Ok(None);
+        };
+        let mut tables = TableCache::new();
+        let base_ans: Vec<Option<String>> = inner_held
+            .iter()
+            .map(|r| {
+                predict_factored(
+                    part,
+                    &r.lemma,
+                    &r.bundle,
+                    &inner_primary,
+                    &known,
+                    &mut tables,
+                )
+            })
+            .collect();
+        let before = super::count_right(&base_ans, &inner_held);
+        for (edge, total, ok) in &mut edge_totals {
+            let rules = edges::CellRules::learn(*edge, &inner_fit);
+            let after = base_ans
+                .iter()
+                .zip(&inner_held)
+                .filter(|(base, r)| {
+                    let pred = rules.predict(&r.bundle, &r.lemma);
+                    super::row_right(pred.as_deref().or(base.as_deref()), r)
+                })
+                .count();
+            let delta = i64::try_from(after)
+                .unwrap_or(i64::MAX)
+                .saturating_sub(i64::try_from(before).unwrap_or(i64::MAX));
+            if delta < 0 {
+                *ok = false;
+            }
+            *total += delta;
+        }
+    }
+    let mut best_gain = 0i64;
+    let mut best_edge = None;
+    for (edge, total, ok) in edge_totals {
+        if ok && total > best_gain {
+            best_gain = total;
+            best_edge = Some(edge);
+        }
+    }
+    Ok(best_edge.map(|edge| edges::CellRules::learn(edge, fit)))
+}
+
 #[allow(clippy::too_many_arguments)]
 fn fold_incumbent_answers<'a>(
     orth: flexion::Orthography<'a>,
@@ -1016,41 +1093,17 @@ fn fold_incumbent_answers<'a>(
 ) -> Result<Vec<Option<String>>, String> {
     match &model.mode {
         Mode::Factored {
-            origin,
+            origin: FactoredOrigin::Selected,
             fit80: false,
-            aligned,
             ..
-        } if *origin != FactoredOrigin::Stem(StemMode::Shared) => {
-            let (fold_primary, fold_fallback) = match *origin {
-                FactoredOrigin::Selected => {
-                    match select_factored(orth, infer, part, fit, div.saturating_mul(5))?.0 {
-                        FactoredChoice::Primary(primary, _) => (Some(primary), None),
-                        FactoredChoice::Flat(fb) => (None, fb),
-                    }
-                }
-                FactoredOrigin::Stem(mode) => {
-                    let fold_base = PartModel {
-                        flat: fold_flat.clone(),
-                        mode: Mode::Flat {
-                            origin: FlatOrigin::Plain,
-                            fallback: None,
-                            overlay: None,
-                        },
-                        transducer: None,
-                        factored_gate: None,
-                    };
-                    let only = BTreeSet::from([mode]);
-                    (
-                        stem_candidates(orth, part, fit, &fold_base, &BTreeSet::new(), &only)?
-                            .remove(&mode)
-                            .map(|sg| FactoredRealizer::StemGrammar(Box::new(sg))),
-                        None,
-                    )
-                }
-            };
-            let fold_aligned = aligned
-                .as_ref()
-                .map(|e| edges::CellRules::learn(e.edge, fit));
+        } => {
+            let inner_div = div.saturating_mul(5);
+            let (fold_primary, fold_fallback) =
+                match select_factored(orth, infer, part, fit, inner_div)?.0 {
+                    FactoredChoice::Primary(primary, _) => (Some(primary), None),
+                    FactoredChoice::Flat(fb) => (None, fb),
+                };
+            let fold_aligned = select_fold_aligned(orth, part, fit, inner_div)?;
             let known = flexion::Known {
                 full: true,
                 ..Default::default()
@@ -1227,15 +1280,15 @@ pub(super) fn select<'r, 's>(
                 origin: FlatOrigin::Plain | FlatOrigin::Heads(..) | FlatOrigin::Densified(_),
                 ..
             } => true,
-            // Cap Factored transducer CV at 1,000 flat cells to keep per-fold
-            // replay bounded on huge agglutinative paradigms (e.g. Turkish V),
-            // and exclude `Stem(Shared)` primaries whose fold-local inner-gate
-            // selection is not replayed here.
+            // Cap Factored transducer CV at 1,000 flat cells and restrict to
+            // `FactoredOrigin::Selected` so fold replay depends strictly on
+            // `fit` (re-selecting both factored primary and aligned edge inside
+            // each fold without inheriting outer-fold overlay decisions).
             Mode::Factored {
                 fit80: false,
-                origin,
+                origin: FactoredOrigin::Selected,
                 ..
-            } => *origin != FactoredOrigin::Stem(StemMode::Shared) && cur.flat.cells.len() <= 1000,
+            } => cur.flat.cells.len() <= 1000,
             _ => false,
         };
         if !eligible || part_rows.len() < 200 {
@@ -1304,7 +1357,7 @@ pub(super) fn select<'r, 's>(
             let base_ok: Vec<bool> = base_ans
                 .iter()
                 .zip(&held)
-                .map(|(a, r)| right(a.as_deref(), &r.form))
+                .map(|(a, r)| super::row_right(a.as_deref(), r))
                 .collect();
             let base_count = base_ok.iter().filter(|&&x| x).count();
             let fwd = UniTransducer::train(orth, &fit, false);
@@ -1379,6 +1432,7 @@ mod tests {
             bundle: bundle(cell).expect("bundle"),
             raw: cell.into(),
             form: form.into(),
+            unencodable: false,
         }
     }
 
@@ -1927,9 +1981,10 @@ mod tests {
             .is_none()
         );
         let held: Vec<&Row> = held_owned.iter().collect();
-        // 1. With `aligned: Some(...)` on `FactoredOrigin::Selected`,
-        // exercises `aligned` precedence over `primary` (`PRS;NOM(1;SG)` ->
-        // `gakhalami`) and `primary` (`FUT;NOM(3;PL)` -> `khalisynti`).
+        // 1. Replay selects `Edge::Prefix` (`aligned`) strictly from `fit`
+        // (never reading `model.mode.aligned`), exercising `aligned` precedence
+        // (`PRS;NOM(1;SG)` -> `gakhalami`) and `primary` (`FUT;NOM(3;PL)` ->
+        // `khalisynti`).
         let model_aligned = PartModel {
             flat: flat.clone(),
             mode: Mode::Factored {
@@ -1961,49 +2016,10 @@ mod tests {
         assert_eq!(replayed_aligned, deployed_aligned);
         assert_eq!(replayed_aligned[0].as_deref(), Some("khalisynti"));
         assert_eq!(replayed_aligned[1].as_deref(), Some("gakhalami"));
-        // 2. With `aligned: None`, `held[1]` uses `primary` (`khalami`) and
-        // `held[2]` (`V;COND;NOM(1;SG)`) abstains in `primary` and falls back
-        // to `flat` (`bhareta`) in both deployment and replay.
-        let Mode::Factored { primary, .. } = model_aligned.mode else {
-            return Err("expected factored mode".into());
-        };
-        let model_flat_fallback = PartModel {
-            flat: flat.clone(),
-            mode: Mode::Factored {
-                primary,
-                origin: FactoredOrigin::Selected,
-                fit80: false,
-                aligned: None,
-            },
-            transducer: None,
-            factored_gate: None,
-        };
-        let deployed_fallback = answer_iter(
-            held.iter()
-                .map(|r| ("V", Some(&model_flat_fallback), r.lemma.as_str(), &r.bundle)),
-        );
-        let replayed_fallback = fold_incumbent_answers(
-            orth,
-            None,
-            Codec::Identity,
-            "V",
-            &model_flat_fallback,
-            &flat,
-            &[],
-            &[],
-            &fit,
-            &held,
-            1,
-        )?;
-        assert_eq!(replayed_fallback, deployed_fallback);
-        assert_eq!(replayed_fallback[1].as_deref(), Some("khalami"));
-        assert_eq!(replayed_fallback[2].as_deref(), Some("bhareta"));
-        // 3. Proves fold replay genuinely refits BOTH `primary` and `aligned`
-        // from `fit` instead of reusing the supplied full-data model: build a
-        // stale `primary` (different FUT stem `osy` -> `khalosynti`) and stale
-        // `aligned` (`-stalealigned`), verify `stale_model` disagrees on BOTH
-        // `held[0]` and `held[1]`, then confirm replay over `fit` ignores the
-        // stale models and reproduces `deployed_aligned`.
+        // 2. Proves fold replay ignores the supplied model's stored `primary`,
+        // stored `aligned` rules, AND stored `aligned` presence/direction:
+        // pass both a stale model (`osy` primary + `zo-` aligned) and a model
+        // with `aligned: None`; replay over `fit` reproduces `deployed_aligned`.
         let stale_owned: Vec<Row> = owned
             .iter()
             .map(|r| {
@@ -2056,6 +2072,101 @@ mod tests {
             1,
         )?;
         assert_eq!(replayed_from_stale, deployed_aligned);
+        let Mode::Factored { primary, .. } = model_aligned.mode else {
+            return Err("expected factored mode".into());
+        };
+        let outer_no_aligned = PartModel {
+            flat: flat.clone(),
+            mode: Mode::Factored {
+                primary,
+                origin: FactoredOrigin::Selected,
+                fit80: false,
+                aligned: None,
+            },
+            transducer: None,
+            factored_gate: None,
+        };
+        let replayed_no_outer_aligned = fold_incumbent_answers(
+            orth,
+            None,
+            Codec::Identity,
+            "V",
+            &outer_no_aligned,
+            &flat,
+            &[],
+            &[],
+            &fit,
+            &held,
+            1,
+        )?;
+        assert_eq!(replayed_no_outer_aligned, deployed_aligned);
+        // 3. On a uniform sparse grid without the `ga-` prefix exception,
+        // `select_fold_aligned` selects `None`, so `held[1]` uses `primary`
+        // (`khalami`) and `held[2]` (`V;COND;NOM(1;SG)`) abstains in `primary`
+        // and falls back to `flat` (`bhareta`).
+        let uniform_owned: Vec<Row> = owned
+            .iter()
+            .map(|r| {
+                let form = if r.bundle.canonical == held_owned[1].bundle.canonical
+                    && r.lemma.starts_with('k')
+                {
+                    format!("{}ami", r.lemma)
+                } else {
+                    r.form.clone()
+                };
+                mk_row(&r.lemma, &r.bundle.canonical, &form)
+            })
+            .collect();
+        let uniform_fit: Vec<&Row> = uniform_owned.iter().collect();
+        let uniform_flat = learn_flat(orth, "V", &uniform_fit)?;
+        let (uniform_choice, _) = super::super::select_factored(orth, None, "V", &uniform_fit, 5)?;
+        let deployed_uniform_mode = match uniform_choice {
+            super::super::FactoredChoice::Primary(p, _) => Mode::Factored {
+                primary: p,
+                origin: FactoredOrigin::Selected,
+                fit80: false,
+                aligned: None,
+            },
+            super::super::FactoredChoice::Flat(Some(fb)) => Mode::Flat {
+                origin: FlatOrigin::Plain,
+                fallback: Some(FlatFallback::Plain(fb)),
+                overlay: None,
+            },
+            super::super::FactoredChoice::Flat(None) => {
+                return Err("expected Primary or Flat(Some(fb)) on uniform fixture".into());
+            }
+        };
+        let deployed_uniform_model = PartModel {
+            flat: uniform_flat.clone(),
+            mode: deployed_uniform_mode,
+            transducer: None,
+            factored_gate: None,
+        };
+        let deployed_uniform = answer_iter(held.iter().map(|r| {
+            (
+                "V",
+                Some(&deployed_uniform_model),
+                r.lemma.as_str(),
+                &r.bundle,
+            )
+        }));
+        let replayed_uniform = fold_incumbent_answers(
+            orth,
+            None,
+            Codec::Identity,
+            "V",
+            &outer_no_aligned,
+            &uniform_flat,
+            &[],
+            &[],
+            &uniform_fit,
+            &held,
+            1,
+        )?;
+        assert_eq!(replayed_uniform, deployed_uniform);
+        assert_eq!(replayed_uniform[0].as_deref(), Some("khalisynti"));
+        assert_eq!(replayed_uniform[1].as_deref(), Some("khalami"));
+        assert_eq!(replayed_uniform[2].as_deref(), Some("bhareta"));
         Ok(())
     }
 }

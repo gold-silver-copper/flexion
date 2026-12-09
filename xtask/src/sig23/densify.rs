@@ -42,7 +42,7 @@ fn impute(
     let mut tables: BTreeMap<&str, Option<Vec<(usize, &str)>>> = BTreeMap::new();
     for r in rows {
         let entry = tables.entry(&r.lemma).or_insert_with(|| Some(Vec::new()));
-        if r.form == super::codec::UNENCODABLE {
+        if r.unencodable {
             *entry = None;
         } else if let Some(&at) = cells.get(&r.bundle.canonical) {
             if let Some(forms) = entry {
@@ -93,6 +93,7 @@ fn impute(
                     bundle: b,
                     raw: name.clone(),
                     form: best.form.clone(),
+                    unencodable: false,
                 });
             }
         }
@@ -248,6 +249,7 @@ mod tests {
             bundle: bundle(cell).unwrap(),
             raw: cell.into(),
             form: form.into(),
+            unencodable: false,
         }
     }
 

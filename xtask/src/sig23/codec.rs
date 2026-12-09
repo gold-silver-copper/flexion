@@ -39,11 +39,6 @@ const VOWEL_TOK: [char; 8] = [
 /// Alphabetic (`General_Category = Lo`), caseless, NFC-stable inherent-`a`
 /// token (`U+10608`, Linear A sign) for Devanagari abugida encoding.
 const DEVA_INHERENT_A: char = '\u{10608}';
-/// Sentinel assigned to gold forms that cannot be represented in an active
-/// abugida codec so [`Codec::detect`] inspects only unlabeled lemmas (no
-/// held-out gold leak across CV folds). Learners skip rows with this sentinel,
-/// and no valid encoded prediction can ever match it.
-pub(super) const UNENCODABLE: &str = "\u{FFFF}";
 const DEVA_NUKTA: char = '\u{093C}';
 const DEVA_VIRAMA: char = '\u{094D}';
 const ZWJ: char = '\u{200D}';
@@ -277,10 +272,6 @@ impl Codec {
         for r in train {
             let r = r.borrow();
             for c in r.lemma.chars() {
-                if c == '\u{FFFF}' {
-                    ethiopic_collision = true;
-                    deva_collision = true;
-                }
                 if vowel_order(c).is_some() {
                     ethiopic_collision = true;
                 }
@@ -335,9 +326,6 @@ impl Codec {
         match self {
             Self::Identity => Some(s),
             Self::Ethiopic => {
-                if s.contains('\u{FFFF}') {
-                    return None;
-                }
                 let mut out = String::with_capacity(s.len().saturating_mul(2));
                 for c in s.chars() {
                     if vowel_order(c).is_some() {
@@ -353,9 +341,6 @@ impl Codec {
                 Some(out)
             }
             Self::Devanagari => {
-                if s.contains('\u{FFFF}') {
-                    return None;
-                }
                 let enc = encode_deva_raw(&s)?;
                 // Verify exact NFC-stable bijective round-trip: `enc` must
                 // already be in NFC and decode back to `nfc(s)`, guaranteeing
@@ -375,9 +360,6 @@ impl Codec {
         match self {
             Self::Identity => Some(s),
             Self::Ethiopic => {
-                if s.contains('\u{FFFF}') {
-                    return None;
-                }
                 let mut out = String::with_capacity(s.len());
                 let mut chars = s.chars();
                 while let Some(c) = chars.next() {
@@ -406,9 +388,6 @@ impl Codec {
                 Some(nfc(&out))
             }
             Self::Devanagari => {
-                if s.contains('\u{FFFF}') {
-                    return None;
-                }
                 let dec = decode_deva_raw(&s)?;
                 (encode_deva_raw(&dec).as_deref() == Some(raw)).then_some(dec)
             }
@@ -416,9 +395,9 @@ impl Codec {
     }
 
     /// Encode every training row: lemmas must encode losslessly (guaranteed by
-    /// [`Self::detect`]); any unencodable gold `form` is mapped to
-    /// [`UNENCODABLE`] so learners skip it while held-out scoring still counts
-    /// it as a miss (matching decoded surface scoring).
+    /// [`Self::detect`]); any unencodable gold `form` sets `unencodable = true`
+    /// while preserving lemma attestation in `fit` so learners skip its target
+    /// form and held-out scoring always counts it as a miss.
     pub(super) fn encode_rows(
         self,
         rows: &[impl std::borrow::Borrow<Row>],
@@ -429,14 +408,16 @@ impl Codec {
                 let lemma = self
                     .encode(&r.lemma)
                     .ok_or_else(|| format!("codec {self:?} failed to encode lemma {}", r.lemma))?;
-                let form = self
-                    .encode(&r.form)
-                    .unwrap_or_else(|| UNENCODABLE.to_string());
+                let (form, unencodable) = match self.encode(&r.form) {
+                    Some(encoded) => (encoded, false),
+                    None => (String::new(), true),
+                };
                 Ok(Row {
                     lemma,
                     bundle: r.bundle.clone(),
                     raw: r.raw.clone(),
                     form,
+                    unencodable,
                 })
             })
             .collect()
@@ -454,6 +435,7 @@ mod tests {
             bundle: bundle("N;SG").expect("bundle"),
             raw: "N;SG".into(),
             form: form.into(),
+            unencodable: false,
         }
     }
 
@@ -689,19 +671,74 @@ mod tests {
         );
         assert_eq!(Codec::detect(&[mk_row("क्ा", "रामः")]), Codec::Identity);
         // Gold forms never influence codec detection (no CV leak from held-out
-        // gold); an unencodable gold form encodes to UNENCODABLE, which is
-        // excluded from `fit` while remaining unmatchable in `held`.
-        let clean = [mk_row("राम", "रामः"), mk_row("देव", "का")];
-        let noisy = [mk_row("राम", "रामः"), mk_row("देव", "क्ा")];
+        // gold). Partition two lemmas in distinct folds and verify that
+        // mutating a held-out gold form from `का` to `क्ा` leaves codec
+        // detection, fold assignment, and `fit` rows identical, while marking
+        // the noisy row `unencodable = true` (scored as a miss in `held`,
+        // excluded from form learners in the reverse fold).
+        let orth = flexion::Orthography::default();
+        let ram_enc = Codec::Devanagari.encode("राम").expect("ram");
+        let ram_fold = super::super::fold_of(orth, &ram_enc, 1);
+        let other_lemma = ["अग्नि", "सूर्य", "चन्द्र", "जल", "गृह", "नगर", "वन"]
+            .into_iter()
+            .find(|l| {
+                let enc = Codec::Devanagari.encode(l).expect("other");
+                super::super::fold_of(orth, &enc, 1) != ram_fold
+            })
+            .expect("distinct fold lemma");
+        let clean = [mk_row("राम", "रामः"), mk_row(other_lemma, "का")];
+        let noisy = [mk_row("राम", "रामः"), mk_row(other_lemma, "क्ा")];
         assert_eq!(Codec::detect(&clean), Codec::Devanagari);
         assert_eq!(Codec::detect(&noisy), Codec::Devanagari);
         let enc_clean = Codec::Devanagari.encode_rows(&clean).expect("clean");
         let enc_noisy = Codec::Devanagari.encode_rows(&noisy).expect("noisy");
-        assert_eq!(enc_clean[0].lemma, enc_noisy[0].lemma);
-        assert_eq!(enc_clean[0].form, enc_noisy[0].form);
-        assert_eq!(enc_clean[1].lemma, enc_noisy[1].lemma);
-        assert_eq!(enc_noisy[1].form, UNENCODABLE);
-        assert_eq!(Codec::Devanagari.decode(UNENCODABLE), None);
+        let other_fold = super::super::fold_of(orth, &enc_clean[1].lemma, 1);
+        assert_ne!(ram_fold, other_fold);
+        let clean_refs: Vec<&Row> = enc_clean.iter().collect();
+        let noisy_refs: Vec<&Row> = enc_noisy.iter().collect();
+        // Hold out `other_lemma`: `fit` is bit-for-bit identical, and the
+        // corrupted held-out row is scored as a miss even against `clean`'s
+        // encoded form or empty string.
+        let (held_c, fit_c) = super::super::partition_fold(orth, &clean_refs, other_fold, 1);
+        let (held_n, fit_n) = super::super::partition_fold(orth, &noisy_refs, other_fold, 1);
+        assert_eq!(fit_c.len(), 1);
+        assert_eq!(fit_n.len(), 1);
+        assert_eq!(fit_c[0].lemma, fit_n[0].lemma);
+        assert_eq!(fit_c[0].form, fit_n[0].form);
+        assert!(!fit_n[0].unencodable);
+        assert_eq!(held_c.len(), 1);
+        assert_eq!(held_n.len(), 1);
+        assert!(held_n[0].unencodable);
+        assert_eq!(
+            super::super::count_right(&[Some(enc_clean[1].form.clone())], &held_n),
+            0
+        );
+        assert_eq!(
+            super::super::count_right(&[Some(String::new())], &held_n),
+            0
+        );
+        // Reverse split: hold out `राम`, so `other_lemma` is in `fit`. Its
+        // attestation stays in `fit` (`unencodable == true`) while form
+        // learners (`to_samples`) skip it.
+        let (_, rev_fit_n) = super::super::partition_fold(orth, &noisy_refs, ram_fold, 1);
+        assert_eq!(rev_fit_n.len(), 1);
+        assert!(rev_fit_n[0].unencodable);
+        assert!(super::super::to_samples(&rev_fit_n).is_empty());
+        // Literal U+FFFF is preserved untouched under `Codec::Identity`.
+        let lit_ffff = [mk_row("walk", "\u{FFFF}")];
+        assert_eq!(Codec::detect(&lit_ffff), Codec::Identity);
+        assert_eq!(
+            Codec::Identity.encode("\u{FFFF}").as_deref(),
+            Some("\u{FFFF}")
+        );
+        let lit_refs: Vec<&Row> = lit_ffff.iter().collect();
+        assert_eq!(super::super::to_samples(&lit_refs).len(), 1);
+        assert_eq!(
+            super::super::edges::CellRules::learn(super::super::edges::Edge::Suffix, &lit_refs)
+                .predict(&lit_ffff[0].bundle, "walk")
+                .as_deref(),
+            Some("\u{FFFF}")
+        );
         // Ethiopic precedence holds on mixed-script rows without token collisions.
         let mixed = mk_row("ሀक", "ሁक");
         assert_eq!(Codec::detect(&[&mixed]), Codec::Ethiopic);
