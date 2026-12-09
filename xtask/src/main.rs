@@ -819,7 +819,9 @@ fn try_tenth(
         let names = cell_names(lang, part)?;
         let mut train = training(d, o, shape.lemma_cell);
         let taught = flexion_train::teachers(lang, part, data, |l| {
-            eval::bucket(&l.key) != o.fold && (!o.main_only || l.source == 0)
+            eval::bucket(&l.key) != o.fold
+                && measure::kept(&l.key, o.share)
+                && (!o.main_only || l.source == 0)
         });
         if !taught.is_empty() {
             println!(
@@ -1293,12 +1295,7 @@ fn try_tenth(
                     .into_iter()
                     .cloned(),
             );
-            let mut seen = std::collections::HashSet::new();
-            let own: Vec<&Lexeme> = d
-                .lexemes
-                .iter()
-                .filter(|l| l.source == 0 && seen.insert(l.key.as_str()))
-                .collect();
+            let own: Vec<&Lexeme> = d.lexemes.iter().filter(|l| l.source == 0).collect();
             let every_entries = extract::to_entries(&every);
             let own_entries: Vec<flexion_learn::Entry> = own.iter().map(|l| l.to_entry()).collect();
             let own_refs: Vec<&flexion_learn::Entry> = own_entries.iter().collect();

@@ -249,6 +249,9 @@ fn read_rows(path: &Path) -> Result<Vec<Row>, String> {
                 .collect::<Vec<_>>()
                 .try_into()
                 .map_err(|_| format!("{}: not three columns", at(i)))?;
+            if lemma.is_empty() || form.is_empty() {
+                return Err(format!("{}: empty lemma or form", at(i)));
+            }
             let raw = nfc(raw);
             Ok(Row {
                 lemma: nfc(lemma),
@@ -753,15 +756,8 @@ pub fn run(
     let data = super::home().join(".cache/flexion/sigmorphon2023");
     let train = train.unwrap_or_else(|| data.join(format!("{code}.trn")));
     let dev = dev.unwrap_or_else(|| data.join(format!("{code}.dev")));
-    // Training on the scored file, or writing over an input, is refused.
+    // Writing over an input is refused.
     let (ti, di) = (identity(&train)?, identity(&dev)?);
-    if ti == di {
-        return Err(format!(
-            "--train {} and --dev {} are one file",
-            train.display(),
-            dev.display()
-        ));
-    }
     if let Some(out) = &out
         && (out.try_exists()).map_err(|e| format!("{}: {e}", out.display()))?
     {
@@ -778,8 +774,14 @@ pub fn run(
         }
     }
     let train = read_rows(&train)?;
+    let dev = read_rows(&dev)?;
+    // A scored lemma is never a training lemma, whatever the files are called.
+    let taught: std::collections::BTreeSet<&str> = train.iter().map(|r| &*r.lemma).collect();
+    if let Some(r) = dev.iter().find(|r| taught.contains(&*r.lemma)) {
+        return Err(format!("scored lemma {} is a training lemma", r.lemma));
+    }
     // The predictors' input and the scorer's gold, apart.
-    let (inputs, golds): (Vec<(String, Bundle, String)>, Vec<String>) = read_rows(&dev)?
+    let (inputs, golds): (Vec<(String, Bundle, String)>, Vec<String>) = dev
         .into_iter()
         .map(|r| ((r.lemma, r.bundle, r.raw), r.form))
         .unzip();
@@ -2413,9 +2415,26 @@ mod tests {
         };
         assert_eq!(read("go\tV;PST\twent\n"), Ok(1));
         let at = format!("{}:2", path.display());
-        for text in ["a\tN;SG\ta\n\nb\tN;SG\tb\n", "a\tN;SG\ta\nb\tN;ACC()\tb\n"] {
+        for text in [
+            "a\tN;SG\ta\n\nb\tN;SG\tb\n",
+            "a\tN;SG\ta\nb\tN;ACC()\tb\n",
+            "a\tN;SG\ta\nb\tN;SG\t\n",
+            "a\tN;SG\ta\n\tN;SG\tb\n",
+        ] {
             assert!(read(text).is_err_and(|e| e.starts_with(&at)), "{text:?}");
         }
+    }
+
+    #[test]
+    fn a_scored_lemma_that_is_a_training_lemma_is_refused() {
+        let dir = std::env::temp_dir().join(format!("sig23-overlap-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let (train, dev) = (dir.join("x.trn"), dir.join("x.dev"));
+        std::fs::write(&train, "go\tV;PST\twent\nrun\tV;PST\tran\n").expect("train");
+        std::fs::write(&dev, "see\tV;PST\tsaw\nrun\tV;NFIN\trun\n").expect("dev");
+        let ran = run("xxx", Some(train), Some(dev), None, false, false, false);
+        std::fs::remove_dir_all(&dir).expect("clean up");
+        assert_eq!(ran, Err("scored lemma run is a training lemma".into()));
     }
 
     #[test]

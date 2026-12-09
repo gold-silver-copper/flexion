@@ -349,11 +349,11 @@ pub fn build<'s>(
             .map(|g| g.name.to_string())
             .zip(block_scores)
             .collect();
-        let mut seen = crate::HashSet::default();
+        // Every entry, a homograph's each: words typed alike get one answer.
         let own: Vec<&Lexeme> = d
             .lexemes
             .iter()
-            .filter(|l| l.source == 0 && seen.insert(l.key.as_str()))
+            .filter(|l| l.source == 0)
             .take(REPRODUCED)
             .collect();
         let own_entries: Vec<crate::Entry> = own.iter().map(|l| l.to_entry()).collect();

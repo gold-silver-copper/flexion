@@ -382,7 +382,7 @@ impl<'g, L: Label> Reading<'g, '_, L> {
 impl<'a, L: Label> Rule<'a, L> {
     /// How many words the rule covers.
     pub fn total(&self) -> u32 {
-        self.counts.iter().map(|&(_, n)| n).sum()
+        (self.counts.iter()).fold(0, |total, &(_, n)| total.saturating_add(n))
     }
 
     /// How many of them take `value`.
