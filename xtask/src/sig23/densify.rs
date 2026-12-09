@@ -18,7 +18,7 @@ const MAX_CELLS: usize = 200;
 
 /// Who fills a lemma's missing cells.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Imputer {
+pub(super) enum Imputer {
     /// The grammar learned on every row, the lemma's own included.
     InSample,
     /// Cross-fitted: the grammar of the other half of the lemmas, so a
@@ -99,10 +99,17 @@ fn half_script(infer: Option<&script::Spelling>, train: &[&Row]) -> Option<scrip
     })
 }
 
+/// Assign a lemma to one of the two `CrossFit` halves using its canonical
+/// orthography key so spelling variants of one lexeme stay in the same half.
+fn crossfit_half(orthography: flexion::Orthography<'_>, lemma: &str, half_div: u64) -> bool {
+    let key = orthography.key(&orthography.read(lemma).letters);
+    (flexion_learn::eval::hash(&key) / half_div.max(1)).is_multiple_of(2)
+}
+
 /// The flat grammar of `rows` learned again with their missing cells filled
 /// by `imputer`; `cells` and `grammar` are the flat grammar of `rows`.
 #[allow(clippy::too_many_arguments)]
-fn relearn<'s>(
+pub(super) fn relearn<'s>(
     orthography: flexion::Orthography<'s>,
     infer: Option<&script::Spelling>,
     part: &str,
@@ -117,7 +124,7 @@ fn relearn<'s>(
         Imputer::CrossFit => {
             let half_div = fold_div.saturating_mul(5).max(1);
             let (a, b): (Vec<&Row>, Vec<&Row>) = (rows.iter().copied())
-                .partition(|r| (flexion_learn::eval::hash(&r.lemma) / half_div).is_multiple_of(2));
+                .partition(|r| crossfit_half(orthography, &r.lemma, half_div));
             let mut extra = Vec::new();
             for (train, fill) in [(&a, &b), (&b, &a)] {
                 if train.is_empty() || fill.is_empty() {
@@ -175,8 +182,8 @@ pub(super) fn select<'r, 's>(
     skip: &BTreeSet<&str>,
     flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
     learned: &mut BTreeMap<&'r str, Learned<'s>>,
-) -> Result<BTreeSet<&'r str>, String> {
-    let mut promoted = BTreeSet::new();
+) -> Result<BTreeMap<&'r str, Imputer>, String> {
+    let mut promoted = BTreeMap::new();
     let div = flat_cache.div();
     for (&part, part_rows) in parts {
         let Some(cur) = learned.get(part) else {
@@ -244,7 +251,7 @@ pub(super) fn select<'r, 's>(
             l.grammar = grammar;
             l.laws = laws;
             l.flat_is_fit = false;
-            promoted.insert(part);
+            promoted.insert(part, imputer);
         }
     }
     Ok(promoted)
@@ -331,6 +338,34 @@ mod tests {
         // because `half_script` never sees fill-half lemmas.
         assert!(!orth.is_vowel('o'));
         assert!(!orth.is_vowel('u'));
+    }
+
+    #[test]
+    fn crossfit_half_keeps_orthography_equivalent_spellings_in_one_half() {
+        let rus = flexion_configs::by_name("russian").expect("russian");
+        let mut spelling = rus.spelling.clone();
+        spelling.case = None;
+        let sc = script::Script::new(&spelling);
+        let orth = sc.orthography();
+        let plain = "вода";
+        let stressed = "вода\u{0301}";
+        // Pick divisors where raw-lemma hashes actually land in opposite halves,
+        // proving `crossfit_half` uses the canonical orthography key rather than
+        // matching raw hashes by coincidence.
+        let diverging: Vec<u64> = (1u64..=64)
+            .filter(|&d| {
+                (flexion_learn::eval::hash(plain) / d).is_multiple_of(2)
+                    != (flexion_learn::eval::hash(stressed) / d).is_multiple_of(2)
+            })
+            .collect();
+        assert!(!diverging.is_empty());
+        for half_div in diverging {
+            assert_eq!(
+                crossfit_half(orth, plain, half_div),
+                crossfit_half(orth, stressed, half_div),
+                "orthography-equivalent spellings must stay in the same CrossFit half (div={half_div})"
+            );
+        }
     }
 
     #[test]
