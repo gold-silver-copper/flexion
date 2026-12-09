@@ -960,16 +960,18 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         self.orthography.recase(&format!("{front}{form}"), casing)
                     }
                 };
+                // Two of the head's forms may recase alike (`straße`,
+                // `strasse`: `HAUPTSTRASSE`): one candidate.
                 return lists
                     .into_iter()
                     .map(|list| {
-                        list.into_iter()
-                            .map(|c| Candidate {
-                                form: joined(&c.form),
-                                also: c.also.iter().map(|a| joined(a)).collect(),
-                                ..c
-                            })
-                            .collect()
+                        let mut out = Vec::with_capacity(list.len());
+                        for c in list {
+                            let also = c.also.iter().map(|a| joined(a)).collect();
+                            let form = joined(&c.form);
+                            add(&mut out, Candidate { form, also, ..c });
+                        }
+                        out
                     })
                     .collect();
             }
@@ -3709,6 +3711,49 @@ mod tests {
         assert_eq!(tr.best("İzmirışık", 1, &Known::default()), "İzmirışıks");
         assert_eq!(tr.best("IĞDIRIŞIK", 1, &Known::default()), "IĞDIRIŞIKS");
         assert_eq!(tr.best("İZMİRIŞIK", 1, &Known::default()), "İZMİRIŞIKS");
+    }
+
+    #[test]
+    fn a_head_s_forms_that_recase_alike_are_one_candidate() {
+        // The head `straße` writes cell 1 `straße` or `strasse`, half each;
+        // both are `STRASSE` in capitals.
+        let paradigm = |name, lemma, table| Paradigm {
+            name: Cow::Borrowed(name),
+            words: 10,
+            lemma: Cow::Borrowed(lemma),
+            parent: None,
+            inherent: Cow::Borrowed(&[]),
+            table: Cow::Borrowed(table),
+            stems: Cow::Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            orthography: Orthography {
+                case: Some(&[]),
+                ..Orthography::default()
+            },
+            paradigms: Cow::Owned(vec![
+                paradigm("same", "~", "~\t~\t"),
+                paradigm("ss", "~ße", "~ße\t~sse\t"),
+            ]),
+            paradigm: crate::choice! {
+                rules { "" => [0 10, 1 10] regular, }
+                listed {}
+            },
+            heads: Heads {
+                words: Cow::Borrowed(&[Cow::Borrowed("straße")]),
+                ..Heads::default()
+            },
+            ..Grammar::bare(2)
+        };
+        let got = g.candidates("HAUPTSTRAẞE", 1, &Known::default());
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert!(
+            got.iter()
+                .all(|c| c.form == "HAUPTSTRASSE" && (c.probability - 1.0).abs() < 1e-5),
+            "{got:?}"
+        );
     }
 
     #[test]
