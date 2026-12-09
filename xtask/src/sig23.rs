@@ -1070,7 +1070,7 @@ fn learn_all_with<'r, 's>(
             }
         }
     }
-    let head_gains = heads::select(
+    let head_selected = heads::select(
         orthography,
         rows,
         &copy_promoted,
@@ -1079,7 +1079,7 @@ fn learn_all_with<'r, 's>(
     )?;
     if let Some(edge) = edge_trials.winner() {
         for (&part, model) in &mut learned {
-            let head_gain = head_gains.get(part).copied();
+            let head_gain = head_selected.get(part).map(|&(gain, _)| gain);
             if edge_trials.beats_head(edge, part, head_gain)
                 && let Some(rs) = parts.get(part)
             {
@@ -1090,7 +1090,7 @@ fn learn_all_with<'r, 's>(
     }
     let densify_skip: BTreeSet<&str> = copy_promoted
         .iter()
-        .chain(head_gains.keys())
+        .chain(head_selected.keys())
         .copied()
         .collect();
     let densified = densify::select(
@@ -1101,13 +1101,18 @@ fn learn_all_with<'r, 's>(
         &mut flat_cache,
         &mut learned,
     )?;
-    let analogy_skip: BTreeSet<&str> = densify_skip.union(&densified).copied().collect();
+    let head_policies: BTreeMap<&str, heads::Policy> = head_selected
+        .into_iter()
+        .map(|(part, (_, policy))| (part, policy))
+        .collect();
     analogy::select(
         orthography,
         infer_spelling,
         rows,
         &parts,
-        &analogy_skip,
+        &copy_promoted,
+        &head_policies,
+        &densified,
         &mut flat_cache,
         &mut learned,
     )?;

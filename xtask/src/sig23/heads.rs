@@ -13,7 +13,7 @@ fn splits(word: &str) -> impl Iterator<Item = (&str, &str)> {
 }
 
 #[derive(Debug, Ord, PartialOrd, Eq, PartialEq, Clone, Copy)]
-enum Policy {
+pub(super) enum Policy {
     Attested,
     Listed,
     Simplex,
@@ -60,6 +60,17 @@ fn apply(g: &mut Grammar<'_>, policy: Policy, names: &Names) {
     words.dedup();
 }
 
+pub(super) fn apply_for_rows(
+    orth: flexion::Orthography<'_>,
+    rows: &[&Row],
+    policy: Policy,
+    g: &mut Grammar<'_>,
+) {
+    if let Some(names) = inventories(orth, rows).get(&policy) {
+        apply(g, policy, names);
+    }
+}
+
 fn score(g: &Grammar<'_>, lemma: &str, probes: &[(usize, &Row)]) -> usize {
     let mut req: Vec<usize> = probes.iter().map(|&(at, _)| at).collect();
     req.sort_unstable();
@@ -98,7 +109,7 @@ pub(super) fn select<'r>(
     copy_promoted: &BTreeSet<&str>,
     flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
     learned: &mut BTreeMap<&'r str, Learned<'_>>,
-) -> Result<BTreeMap<&'r str, i64>, String> {
+) -> Result<BTreeMap<&'r str, (i64, Policy)>, String> {
     let div = flat_cache.div();
     let mut evidence = BTreeMap::<(&str, Policy), Evidence>::new();
     for fold in 0..5 {
@@ -175,7 +186,7 @@ pub(super) fn select<'r>(
         if let Some((policy, names)) = best {
             println!("  head policy {part}: {policy:?} (+{gain})");
             apply(&mut model.grammar, policy, names);
-            gains.insert(part, gain);
+            gains.insert(part, (gain, policy));
         }
     }
     Ok(gains)
