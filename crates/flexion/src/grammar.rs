@@ -1107,7 +1107,15 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         .find(|r| r.value == c)
                         .map_or(0.0, |r| r.probability)
                 };
-                let (each, kept) = (spelled * p(Compound::Each), spelled * p(Compound::First));
+                let (mut last, mut each, mut kept) =
+                    (p(Compound::Last), p(Compound::Each), p(Compound::First));
+                // A first part no listing or rule with evidence reads as a
+                // word of this part of speech (German `ab` of `ab-lachen`, as
+                // a verb) is kept as written: the word read as one.
+                if each + kept > 0.0 && !self.readable(first) {
+                    (last, each, kept) = (last + each + kept, 0.0, 0.0);
+                }
+                let (each, kept) = (spelled * each, spelled * kept);
                 // The forms given, of the first part: without the rest.
                 let (tail, head) = (format!("{joiner}{rest}"), format!("{rest}{joiner}"));
                 let given: Vec<(usize, &str)> = known
@@ -1130,7 +1138,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     top(self.unsharpened_cased(rest, cells, &known, projection, false, capitalize))
                 });
                 (
-                    p(Compound::Last),
+                    last,
                     firsts.map(|firsts| (firsts, rests, joiner, rest, each, kept)),
                 )
             }
@@ -1149,6 +1157,10 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 .nth(letters)
                 .map_or(word.letters.len(), |(i, _)| i);
             let (prefix, rest) = word.letters.split_at(at);
+            // A prefix written apart (`ab-lachen`) is a part: see above.
+            if rest.starts_with(JOINERS) {
+                return None;
+            }
             // The forms given, kept behind the prefix: the rest's, as the
             // word is spelled.
             let key_of = self.orthography.key(prefix);
@@ -1888,6 +1900,21 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             }
             (None, _) => (letters.to_string(), 1.0, Vec::new()),
         }
+    }
+
+    /// Whether `part` (a compound's first part, as written) reads as a word
+    /// of this part of speech: listed, or a rule with evidence gives it a
+    /// paradigm it fits.
+    fn readable(&self, part: &str) -> bool {
+        let word = self.orthography.read(part);
+        let key = self.orthography.key(&word.letters);
+        if self.lists(&key) {
+            return true;
+        }
+        let (letters, _, _) = self.resolve_spelling(&word.letters, &key, true);
+        let tag = crate::stress::tag(&self.orthography, &letters, word.stress);
+        let readings = self.inflections(&letters, &key, &tag, &Known::default());
+        readings.iter().any(|i| i.reading.rule.is_some())
     }
 
     /// The paradigms `lemma` can follow, likeliest first, each with how
@@ -3736,6 +3763,55 @@ mod tests {
         assert_eq!(tr.best("İzmirışık", 1, &Known::default()), "İzmirışıks");
         assert_eq!(tr.best("IĞDIRIŞIK", 1, &Known::default()), "IĞDIRIŞIKS");
         assert_eq!(tr.best("İZMİRIŞIK", 1, &Known::default()), "İZMİRIŞIKS");
+    }
+
+    #[test]
+    fn a_compound_s_first_part_no_rule_reads_is_kept_as_written() {
+        use crate::Compound::Each;
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            paradigms: Cow::Owned(vec![Paradigm {
+                name: Cow::Borrowed("lachen"),
+                words: 10,
+                lemma: Cow::Borrowed("~en"),
+                parent: None,
+                inherent: Cow::Borrowed(&[]),
+                table: Cow::Borrowed("~en\t~e\t"),
+                stems: Cow::Borrowed(""),
+                reads: None,
+                affix: None,
+            }]),
+            paradigm: crate::choice! {
+                rules { "" => [0 10] regular, }
+                listed {}
+            },
+            compound: Some(crate::choice! {
+                rules { "-" => [Each 1], }
+                listed {}
+            }),
+            prefixes: Some(Prefixes {
+                prefixes: Cow::Borrowed(&[Prefix {
+                    letters: Cow::Borrowed("ab"),
+                    separable: 10,
+                    inseparable: 0,
+                    words: 10,
+                }]),
+                listed: Cow::Borrowed(&[]),
+                placement: Cow::Borrowed(&[Placement::Before, Placement::After]),
+                drops: Cow::Borrowed(&[]),
+                junctions: Cow::Borrowed(&[]),
+            }),
+            ..Grammar::bare(2)
+        };
+        let forms = |word| -> Vec<(String, f32)> {
+            let got = g.candidates(word, 1, &Known::default());
+            got.into_iter().map(|c| (c.form, c.probability)).collect()
+        };
+        // `ab` fits no paradigm: not `abe-lache`; nor, written apart, is it
+        // a prefix (`-lache ab`).
+        assert_eq!(forms("ab-lachen"), [("ab-lache".to_string(), 1.0)]);
+        assert_eq!(g.best("ablachen", 1, &Known::default()), "lache ab");
+        // `sehen` does: part by part.
+        assert_eq!(forms("sehen-lachen"), [("sehe-lache".to_string(), 1.0)]);
     }
 
     #[test]
