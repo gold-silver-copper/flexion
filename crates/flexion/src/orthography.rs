@@ -222,6 +222,11 @@ impl Orthography<'_> {
             return base;
         }
         let is_stressed = |x: char| self.stressed.iter().any(|e| e.0 == x);
+        // On single words, keep free stress aliases (e.g. Greek `ᾱ\u{300}`)
+        // uncomposed so `read_with` extracts their stress without folding away
+        // the base letter's length mark. Phrases do not strip stress, so they
+        // compose free aliases into their precomposed letters just like `main`.
+        let keep_stress = !base.contains(' ');
         let mut out = String::with_capacity(base.len());
         let mut chars = base.chars().peekable();
         let mut changed = false;
@@ -230,7 +235,7 @@ impl Orthography<'_> {
                 let plain = self.fold(c);
                 let mut one = [plain, m].into_iter().nfc();
                 match (plain != c, one.next(), one.next()) {
-                    (true, Some(x), None) if !is_stressed(x) => Some(x),
+                    (true, Some(x), None) if !keep_stress || !is_stressed(x) => Some(x),
                     _ => None,
                 }
             });
@@ -1035,14 +1040,34 @@ mod tests {
             greek.key(&phrase_joined.letters),
             greek.key(&phrase_nfc.letters)
         );
-        // Phrase lookup preserves length marks in `letters` and keeps the
-        // 1-to-1 scalar invariant `key(letters).chars().count() == letters.chars().count()`
-        // required by spelling restoration.
+        // Phrase lookup preserves length marks with explicit stress marks
+        // while keeping the 1-to-1 scalar invariant required by restoration,
+        // and still composes grave aliases (`θεᾱ̀ καλή` == `θεὰ καλή`) before
+        // `pre_fold` and lookup keys just like `main`.
         let phrase_acute = greek.read("ἡ πῑ\u{301}ειρᾰ");
         assert_eq!(phrase_acute.letters, "ἡ πῑ\u{301}ειρᾰ");
         assert_eq!(
             greek.key(&phrase_acute.letters).chars().count(),
             phrase_acute.letters.chars().count()
+        );
+        let phrase_grave_marked = greek.read("θεᾱ\u{300} καλή");
+        let phrase_grave_plain = greek.read("θεὰ καλή");
+        assert_eq!(phrase_grave_marked.letters, phrase_grave_plain.letters);
+        assert_eq!(
+            greek.key(&phrase_grave_marked.letters),
+            greek.key(&phrase_grave_plain.letters)
+        );
+        let phrase_laws = crate::laws! {
+            classes {}
+            rules {
+                thea: "θεὰ" => "θεα";
+            }
+        };
+        assert_eq!(
+            greek
+                .read_with("θεᾱ\u{300} καλή", Some(&phrase_laws))
+                .letters,
+            greek.read_with("θεὰ καλή", Some(&phrase_laws)).letters
         );
         // Stress at the last representable `u8` vowel index (255) writes
         // exactly one accent instead of saturating onto trailing vowels.
