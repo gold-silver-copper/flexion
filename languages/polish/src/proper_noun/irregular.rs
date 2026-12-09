@@ -216,7 +216,7 @@ vantaa	gen_sg	vant- like dąbrowa
 wabia	gen_sg	wabi- like dąbrowa
 wag	8	wagiem
 walne	8	walnym	10	walnym
-wicher	10	wichperze
+wicher	10	wichrze
 wiedeń	2	wiednia	4	wiedniowi	8	wiedniem	10	wiedniu	12	wiedniu
 wielkanoc	gen_sg	wielkanoc- like bydgoszcz	3	wielkanocy
 witt	8	witta	10	wicie	12	wicie

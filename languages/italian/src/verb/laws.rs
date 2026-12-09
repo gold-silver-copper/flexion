@@ -16,43 +16,37 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // i+i → i+: 1,614 words (odiare, mangiare, studiare, lasciare), 288 forms wrong.
+        // i+i → i+: 1,630 words (odiare, mangiare, studiare, lasciare), 288 forms wrong.
         law0: "i+i" => "i+";
-        // ic+e → ic+he: 429 words (pizzicare, nevicare, zoppicare, abdicare), 2 forms wrong.
-        law1: "ic+e" => "ic+he";
-        // ic+i → ic+hi: 429 words (pizzicare, nevicare, zoppicare, abdicare), 0 forms wrong.
-        law2: "ic+i" => "ic+hi";
         // gi+e → g+e: 398 words (mangiare, viaggiare, contagiare, plagiare), 0 forms wrong.
-        law3: "gi+e" => "g+e";
+        law1: "gi+e" => "g+e";
         // ci+e → c+e: 361 words (lasciare, abbracciare, lanciare, baciare), 12 forms wrong.
-        law4: "ci+e" => "c+e";
+        law2: "ci+e" => "c+e";
         // g+in → g+hin: 40 words (rogare, interrogare, affogare, derogare), 0 forms wrong.
-        law5: "g+in" => "g+hin";
+        law3: "g+in" => "g+hin";
         // [d|g|v|r|m|t|l|n]+gg → +: 14 words (valere, vivere, sfriggere, contravvalere), 0 forms wrong.
-        law6: "{x:[d|g|v|r|m|t|l|n]}+gg" => "{x}+";
+        law4: "{x:[d|g|v|r|m|t|l|n]}+gg" => "{x}+";
         // g+r → g+er: 14 words (tangere, convergere, contingere, mingere), 0 forms wrong.
-        law7: "g+r" => "g+er";
+        law5: "g+r" => "g+er";
         // g+d → +s: 7 words (convergere, mingere, fungere, defungere), 0 forms wrong.
-        law8: "g+d" => "+s";
+        law6: "g+d" => "+s";
         // [eg|og|ec|ug]+i → +hi: 140 words (pregare, piegare, negare, segare), 1 form wrong.
-        law9: "{x:[eg|og|ec|ug]}+i" => "{x}+hi";
+        law7: "{x:[eg|og|ec|ug]}+i" => "{x}+hi";
         // g+s → +ss: 10 words (affiggere, crocefiggere, crocifiggere, crucifiggere), 0 forms wrong.
-        law10: "g+s" => "+ss";
+        law8: "g+s" => "+ss";
         // og+e → og+he: 40 words (rogare, interrogare, affogare, derogare), 12 forms wrong.
-        law11: "og+e" => "og+he";
+        law9: "og+e" => "og+he";
         // ec+e → ec+he after a vowel earlier in the stem: 21 words (defecare, deprecare, arrecare, accecare), 12 forms wrong.
-        law12: "ec+e" => "ec+he" / "{[a|e|i|o|u]}{![a|e|i|o|u]*}" _ "";
+        law10: "ec+e" => "ec+he" / "{[a|e|i|o|u]}{![a|e|i|o|u]*}" _ "";
         // [l|n]+ss → +s: 7 words (valere, contravvalere, disvalere, equivalere), 0 forms wrong.
-        law13: "{x:[l|n]}+ss" => "{x}+s";
+        law11: "{x:[l|n]}+ss" => "{x}+s";
         // on+s → +us: 20 words (fondere, confondere, circonfondere, diffondere), 0 forms wrong.
-        law14: "on+s" => "+us";
+        law12: "on+s" => "+us";
         // uo+s → +os: 9 words (muovere, percuotere, scuotere, commuovere), 0 forms wrong.
-        law15: "uo+s" => "+os";
-        // gl+en → gl+ien: 6 words (inorgoglire, inorgoglirsi, incanaglirsi, orgoglire), 0 forms wrong.
-        law16: "gl+en" => "gl+ien";
+        law13: "uo+s" => "+os";
         // al+r → a+r: 6 words (valere, contravvalere, disvalere, equivalere), 0 forms wrong.
-        law17: "al+r" => "a+r";
+        law14: "al+r" => "a+r";
         // c+ie → c+e: 4 words (cucire, scucire, discucire, cucirsi), 0 forms wrong.
-        law18: "c+ie" => "c+e";
+        law15: "c+ie" => "c+e";
     }
 };

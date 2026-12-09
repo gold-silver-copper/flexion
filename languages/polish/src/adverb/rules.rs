@@ -10,8 +10,8 @@ use flexion::Choice;
 /// 19 rules and 29 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
-        "" => [Pewnie 599, Rano 69, Mdło 16, Mglisto 9, Grubo 4, Gładko 4, Suto 3, Śmiało 3],
-        "e" => [Pewnie 570] regular,
+        "" => [Pewnie 600, Rano 69, Mdło 16, Mglisto 9, Grubo 4, Gładko 4, Suto 3, Śmiało 3],
+        "e" => [Pewnie 571] regular,
         "o" => [Rano 69, Pewnie 27, Mdło 16, Mglisto 9, Grubo 4, Gładko 4, Suto 3, Śmiało 3],
         "do" => [Grubo 4] regular,
         "go" => [Mdło 5] regular,

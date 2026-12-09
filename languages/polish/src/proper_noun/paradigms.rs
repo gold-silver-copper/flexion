@@ -124,9 +124,9 @@ const ACC_AS_GEN: [u16; 14] = [0, 1, 2, 3, 4, 5, 2, 3, 8, 9, 10, 11, 12, 13];
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `zachariasz`: 6,577 words.
+    /// Like `zachariasz`: 6,578 words.
     Zachariasz,
-    /// Like `dąbrowa`: 1,575 words.
+    /// Like `dąbrowa`: 1,576 words.
     Dąbrowa,
     /// Like `zełenski`: 1,212 words.
     Zełenski,
@@ -142,9 +142,9 @@ pub enum Declension {
     Wituś,
     /// Like `filadelfia`: 314 words.
     Filadelfia,
-    /// Like `birmingham`: 298 words.
+    /// Like `birmingham`: 299 words.
     Birmingham,
-    /// Like `żubr`: 293 words.
+    /// Like `żubr`: 291 words.
     Żubr,
     /// Like `wit`: 281 words.
     Wit,
@@ -160,7 +160,7 @@ pub enum Declension {
     Góra,
     /// Like `kraków`: 116 words.
     Kraków,
-    /// Like `natolin`: 112 words.
+    /// Like `natolin`: 113 words.
     Natolin,
     /// Like `grodzisk`: 91 words.
     Grodzisk,
@@ -228,14 +228,14 @@ pub enum Declension {
     Grodzisko,
     /// Like `stoczek`: 19 words.
     Stoczek,
+    /// Like `malec`: 18 words.
+    Malec,
     /// Like `świętokrzyskie`: 18 words.
     Świętokrzyskie,
     /// Like `wąż`: 17 words.
     Wąż,
     /// Like `liberec`: 17 words.
     Liberec,
-    /// Like `malec`: 17 words.
-    Malec,
     /// Like `pcim`: 16 words.
     Pcim,
     /// Like `wesoła`: 15 words.
@@ -443,10 +443,10 @@ impl Declension {
         Declension::Anula,
         Declension::Grodzisko,
         Declension::Stoczek,
+        Declension::Malec,
         Declension::Świętokrzyskie,
         Declension::Wąż,
         Declension::Liberec,
-        Declension::Malec,
         Declension::Pcim,
         Declension::Wesoła,
         Declension::Głód,
@@ -540,13 +540,13 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 131] = [
-    // Zachariasz: 6,577 words (achilles, czech, daniel, allah, zeus, adonis).
-    declension!("zachariasz", 6577, "~", [gender: MasculinePersonal];
+    // Zachariasz: 6,578 words (achilles, czech, daniel, allah, zeus, adonis).
+    declension!("zachariasz", 6578, "~", [gender: MasculinePersonal];
     stem gen_sg: "~- like zachariasz";
     nom: "~", "~owie";
     ),
-    // Dąbrowa: 1,575 words (angola, malta, panama, uganda, abdera, manitoba). Like Zachariasz, except in 1 cell: nom sg.
-    declension!("dąbrowa", 1575, "~a", like Zachariasz;
+    // Dąbrowa: 1,576 words (angola, malta, panama, uganda, abdera, manitoba). Like Zachariasz, except in 1 cell: nom sg.
+    declension!("dąbrowa", 1576, "~a", like Zachariasz;
     stem gen_sg: "~- like dąbrowa";
     nom: "~a", _;
     ),
@@ -591,14 +591,14 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 131] = [
     acc: _, "~e";
     loc: "~i", _;
     ),
-    // Birmingham: 298 words (bhutan, gabon, honduras, iran, laos, liechtenstein). Like Pegaz, except in 4 cells: nom pl, gen sg, acc sg, acc pl.
-    declension!("birmingham", 298, "~", [gender: MasculineInanimate], like Pegaz;
+    // Birmingham: 299 words (bhutan, gabon, honduras, iran, laos, liechtenstein). Like Pegaz, except in 4 cells: nom pl, gen sg, acc sg, acc pl.
+    declension!("birmingham", 299, "~", [gender: MasculineInanimate], like Pegaz;
     nom: _, "~y";
     gen_: "~I", _;
     acc: "~", "~y";
     ),
-    // Żubr: 293 words (jupiter, hitler, bor, car, minotaur, singer). Like Zachariasz, except in 2 cells: loc sg, voc sg.
-    declension!("żubr", 293, "~", [gender: MasculinePersonal], like Zachariasz;
+    // Żubr: 291 words (jupiter, hitler, bor, car, minotaur, singer). Like Zachariasz, except in 2 cells: loc sg, voc sg.
+    declension!("żubr", 291, "~", [gender: MasculinePersonal], like Zachariasz;
     loc: "~ze", _;
     voc: "~ze", _;
     ),
@@ -641,8 +641,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 131] = [
     // Kraków: 116 words (kraków, kijów, kot, rzeszów, tarnów, chorzów). Like Natolin with `ˇ` after each pattern.
     declension!("kraków", 116, "~ˇ", [gender: MasculineInanimate], like Natolin with "ˇ";
     ),
-    // Natolin: 112 words (berlin, dublin, tallinn, ursus, będzin, szczecin). Like Birmingham, except in 1 cell: gen sg.
-    declension!("natolin", 112, "~", [gender: MasculineInanimate], like Birmingham;
+    // Natolin: 113 words (berlin, dublin, tallinn, ursus, tetris, będzin). Like Birmingham, except in 1 cell: gen sg.
+    declension!("natolin", 113, "~", [gender: MasculineInanimate], like Birmingham;
     gen_: "~a", _;
     ),
     // Grodzisk: 91 words (johannesburg, hamburg, gdańsk, strasburg, wikisłownik, petersburg). Like Natolin, except in 5 cells: nom pl, acc pl, ins sg, loc sg, voc sg.
@@ -834,6 +834,11 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 131] = [
     // Stoczek: 19 words (turek, włocławek, targówek, zbyszek, lądek, ozimek). Like Grodzisk with `ˇ` after each pattern.
     declension!("stoczek", 19, "~ˇ", like Grodzisk with "ˇ";
     ),
+    // Malec: 18 words (niger, lew, niemen, malec, michalec, pawelec).
+    declension!("malec", 18, "~e~";
+    stem gen_sg: "~~- like malec";
+    nom: "~e~", "~~owie";
+    ),
     // Świętokrzyskie: 18 words (stare, komory, zakopane, świętokrzyskie, równe, ateneum). Like Buk.
     declension!("świętokrzyskie", 18, "~", like Buk;
     stem gen_sg: "~- like świętokrzyskie";
@@ -845,11 +850,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 131] = [
     ),
     // Liberec: 17 words (liberec, homel, dunajec, zgorzelec, racibórz, mielec). Like Annopol with `ˇ` after each pattern.
     declension!("liberec", 17, "~ˇ", [gender: MasculineInanimate], like Annopol with "ˇ";
-    ),
-    // Malec: 17 words (niger, lew, niemen, malec, michalec, pawelec).
-    declension!("malec", 17, "~e~";
-    stem gen_sg: "~~- like malec";
-    nom: "~e~", "~~owie";
     ),
     // Pcim: 16 words (wrocław, zagrzeb, radom, bytom, oświęcim, jarząb). Like Buk, except in 4 cells: gen sg, dat sg, loc sg, voc sg.
     declension!("pcim", 16, "~", like Buk;

@@ -11,10 +11,10 @@ use flexion::{EndingTable, Slot};
 use std::borrow::Cow;
 
 /// The slots, in the order of their first cells.
-pub(super) static SLOTS: [Slot<'static>; 4] = [
+pub(super) static SLOTS: [Slot<'static>; 3] = [
     Slot {
         name: Cow::Borrowed("lemma"),
-        cells: Cow::Borrowed(&[NOM_M_SG, NOM_N_SG, ACC_M_SG, ACC_N_SG, VOC_M_SG, VOC_N_SG]),
+        cells: Cow::Borrowed(&[NOM_M_SG, NOM_N_SG, ACC_N_SG, VOC_M_SG, VOC_N_SG]),
     },
     Slot {
         name: Cow::Borrowed("adjective_nom_m_du"),
@@ -33,6 +33,7 @@ pub(super) static SLOTS: [Slot<'static>; 4] = [
             DAT_M_DU,
             DAT_N_SG,
             DAT_N_DU,
+            ACC_M_SG,
             ACC_M_DU,
             ACC_M_PL,
             ACC_N_DU,
@@ -48,64 +49,54 @@ pub(super) static SLOTS: [Slot<'static>; 4] = [
     Slot {
         name: Cow::Borrowed("adjective_nom_f_sg"),
         cells: Cow::Borrowed(&[
-            NOM_F_SG, NOM_F_DU, NOM_F_PL, GEN_F_SG, GEN_F_DU, GEN_F_PL, DAT_F_SG, DAT_F_DU,
-            ACC_F_SG, ACC_F_DU, ACC_F_PL, VOC_F_SG, VOC_F_DU, VOC_F_PL, ADVERB,
+            NOM_F_SG, NOM_F_DU, NOM_F_PL, GEN_F_SG, GEN_F_DU, GEN_F_PL, DAT_M_PL, DAT_F_SG,
+            DAT_F_DU, DAT_F_PL, DAT_N_PL, ACC_F_SG, ACC_F_DU, ACC_F_PL, VOC_F_SG, VOC_F_DU,
+            VOC_F_PL, ADVERB,
         ]),
-    },
-    Slot {
-        name: Cow::Borrowed("adjective_dat_pl"),
-        cells: Cow::Borrowed(&[DAT_M_PL, DAT_F_PL, DAT_N_PL]),
     },
 ];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 13] = [
-    // lemma like μᾰλᾰκος: 3,448 words.
+pub(super) static TABLES: [EndingTable<'static>; 11] = [
+    // lemma like μᾰλᾰκος: 3,481 words.
     EndingTable {
         name: Cow::Borrowed("μᾰλᾰκος"),
-        words: 3448,
+        words: 3481,
         slot: 0,
-        table: Cow::Borrowed(concat!("~ος\t", "~ον\t", "~ον\t", "~ον\t", "~ε\t", "~ον\t",)),
+        table: Cow::Borrowed(concat!("~ος\t", "~ον\t", "~ον\t", "~ε\t", "~ον\t",)),
     },
-    // lemma like ἀρκων: 58 words.
+    // lemma like ἀρκων: 60 words.
     EndingTable {
         name: Cow::Borrowed("ἀρκων"),
-        words: 58,
+        words: 60,
         slot: 0,
-        table: Cow::Borrowed(concat!(
-            "~ων\t",
-            "~ουν\t",
-            "~ουντᾰ\t",
-            "~ουν\t",
-            "~ων\t",
-            "~ουν\t",
-        )),
+        table: Cow::Borrowed(concat!("~ων\t", "~ουν\t", "~ουν\t", "~ων\t", "~ουν\t",)),
     },
-    // lemma like τρᾱχῠς: 46 words.
+    // lemma like τρᾱχῠς: 49 words.
     EndingTable {
         name: Cow::Borrowed("τρᾱχῠς"),
+        words: 49,
+        slot: 0,
+        table: Cow::Borrowed(concat!("~ς\t", "~\t", "~\t", "~\t", "~\t",)),
+    },
+    // lemma like ζων: 46 words.
+    EndingTable {
+        name: Cow::Borrowed("ζων"),
         words: 46,
         slot: 0,
-        table: Cow::Borrowed(concat!("~ς\t", "~\t", "~ν\t", "~\t", "~\t", "~\t",)),
+        table: Cow::Borrowed(concat!("~\t", "~\t", "~\t", "~\t", "~\t",)),
     },
-    // lemma like ἀειμακαριστος: 1 word.
+    // lemma like τρῐπους: 19 words.
     EndingTable {
-        name: Cow::Borrowed("ἀειμακαριστος"),
-        words: 1,
+        name: Cow::Borrowed("τρῐπους"),
+        words: 19,
         slot: 0,
-        table: Cow::Borrowed(concat!(
-            "ᾰ\u{313}~ος\t",
-            "ᾰ\u{313}~ον\t",
-            "ᾰ\u{313}~ον\t",
-            "ᾰ\u{313}~ον\t",
-            "ᾰ\u{313}~ε\t",
-            "ᾰ\u{313}~ον\t",
-        )),
+        table: Cow::Borrowed(concat!("~ς\t", "~ν\t", "~ν\t", "~ς\t", "~ν\t",)),
     },
-    // adjective_nom_m_du like μᾰλᾰκος: 2,919 words.
+    // adjective_nom_m_du like μᾰλᾰκος: 2,951 words.
     EndingTable {
         name: Cow::Borrowed("μᾰλᾰκος"),
-        words: 2919,
+        words: 2951,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ω\t~οι\t",
@@ -114,7 +105,7 @@ pub(super) static TABLES: [EndingTable<'static>; 13] = [
             "~ου\t~οιν\t~ων\t",
             "~ῳ\t~οιν\t",
             "~ῳ\t~οιν\t",
-            "~ω\t~ους\t",
+            "~ον\t~ω\t~ους\t",
             "~ω\t~ᾰ\t",
             "~ω\t~οι\t",
             "~ω\t~ᾰ\t",
@@ -122,10 +113,10 @@ pub(super) static TABLES: [EndingTable<'static>; 13] = [
             "~ωτᾰτος\t",
         )),
     },
-    // adjective_nom_m_du like προσηκων: 772 words.
+    // adjective_nom_m_du like προσηκων: 770 words.
     EndingTable {
         name: Cow::Borrowed("προσηκων"),
-        words: 772,
+        words: 770,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ε\t~ες\t",
@@ -134,7 +125,7 @@ pub(super) static TABLES: [EndingTable<'static>; 13] = [
             "~ος\t~οιν\t~ων\t",
             "~ῐ\t~οιν\t",
             "~ῐ\t~οιν\t",
-            "~ε\t~ᾰς\t",
+            "~ᾰ\t~ε\t~ᾰς\t",
             "~ε\t~ᾰ\t",
             "~ε\t~ες\t",
             "~ε\t~ᾰ\t",
@@ -142,29 +133,33 @@ pub(super) static TABLES: [EndingTable<'static>; 13] = [
             "\t",
         )),
     },
-    // adjective_nom_f_sg like μᾰλᾰκος: 1,628 words.
+    // adjective_nom_f_sg like μᾰλᾰκος: 1,648 words.
     EndingTable {
         name: Cow::Borrowed("μᾰλᾰκος"),
-        words: 1628,
+        words: 1648,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~η\t~ᾱ\t~αι\t",
             "~ης\t~αιν\t~ων\t",
-            "~ῃ\t~αιν\t",
+            "~οις\t",
+            "~ῃ\t~αιν\t~αις\t",
+            "~οις\t",
             "~ην\t~ᾱ\t~ᾱς\t",
             "~η\t~ᾱ\t~αι\t",
             "~ως\t",
         )),
     },
-    // adjective_nom_f_sg like προσηκων: 331 words.
+    // adjective_nom_f_sg like προσηκων: 336 words.
     EndingTable {
         name: Cow::Borrowed("προσηκων"),
-        words: 331,
+        words: 336,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~υσᾰ\t~υσᾱ\t~υσαι\t",
             "~υσης\t~υσαιν\t~υσων\t",
-            "~υσῃ\t~υσαιν\t",
+            "~υσῐ|~υσῐν\t",
+            "~υσῃ\t~υσαιν\t~υσαις\t",
+            "~υσῐ|~υσῐν\t",
             "~υσᾰν\t~υσᾱ\t~υσᾱς\t",
             "~υσᾰ\t~υσᾱ\t~υσαι\t",
             "~ντως\t",
@@ -178,7 +173,9 @@ pub(super) static TABLES: [EndingTable<'static>; 13] = [
         table: Cow::Borrowed(concat!(
             "~ᾱ\t~ᾱ\t~αι\t",
             "~ᾱς\t~αιν\t~ων\t",
-            "~ᾳ\t~αιν\t",
+            "~οις\t",
+            "~ᾳ\t~αιν\t~αις\t",
+            "~οις\t",
             "~ᾱν\t~ᾱ\t~ᾱς\t",
             "~ᾱ\t~ᾱ\t~αι\t",
             "~ον\t",
@@ -192,31 +189,12 @@ pub(super) static TABLES: [EndingTable<'static>; 13] = [
         table: Cow::Borrowed(concat!(
             "ᾰ\u{313}~η\tᾰ\u{313}~ᾱ\tᾰ\u{313}~αι\t",
             "ᾰ\u{313}~ης\tᾰ\u{313}~αιν\tᾰ\u{313}~ων\t",
-            "ᾰ\u{313}~ῃ\tᾰ\u{313}~αιν\t",
+            "ᾰ\u{313}~οις\t",
+            "ᾰ\u{313}~ῃ\tᾰ\u{313}~αιν\tᾰ\u{313}~αις\t",
+            "ᾰ\u{313}~οις\t",
             "ᾰ\u{313}~ην\tᾰ\u{313}~ᾱ\tᾰ\u{313}~ᾱς\t",
             "ᾰ\u{313}~η\tᾰ\u{313}~ᾱ\tᾰ\u{313}~αι\t",
             "ᾰ\u{313}~ως\t",
         )),
-    },
-    // adjective_dat_pl like μᾰλᾰκος: 2,371 words.
-    EndingTable {
-        name: Cow::Borrowed("μᾰλᾰκος"),
-        words: 2371,
-        slot: 3,
-        table: Cow::Borrowed(concat!("~οις\t", "~αις\t", "~οις\t",)),
-    },
-    // adjective_dat_pl like προσηκων: 679 words.
-    EndingTable {
-        name: Cow::Borrowed("προσηκων"),
-        words: 679,
-        slot: 3,
-        table: Cow::Borrowed(concat!("~ῐ|~ῐν\t", "~αις\t", "~ῐ|~ῐν\t",)),
-    },
-    // adjective_dat_pl like ἀτελης: 407 words.
-    EndingTable {
-        name: Cow::Borrowed("ἀτελης"),
-        words: 407,
-        slot: 3,
-        table: Cow::Borrowed(concat!("~|~ν\t", "~|~ν\t", "~|~ν\t",)),
     },
 ];

@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 35 stems, 468 forms.
+/// 37 stems, 456 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"aikaansaapa	adjective_nom_pl	aikaansaav- like laiton
@@ -19,14 +19,14 @@ chic	adjective	chic- like abstrakti	adjective_nom_pl	chic- like abstrakti
 efferentti	4	efferenttia	5	efferentteja	6	efferentissa	7	efferenteissa	18	efferenttina
 emeettinen	4	emeettista	5	emeettisia	6	emeettisessa	7	emeettisissa
 ensimmäinenkolmatta	4	ensimmäistäkolmatta	5	ensimmäisiäkolmatta	6	ensimmäisessäkolmatta	7	ensimmäisissäkolmatta	8	ensimmäisestäkolmatta	9	ensimmäisistäkolmatta	18	ensimmäisenäkolmatta	19	ensimmäisinäkolmatta
-eri	13	erillään	17	erilleen	21	erikseen
+eri	13	erillään	17	erilleen	25	erein
 esi-	6	edessä	8	edestä	10	eteen	11	esiin	12	edellä	13	esillä	14	edeltä	15	esiltä	16	edelle	17	esille	24	etenkin
 esineellinen	4	esineellista	5	esineellisia	6	esineellisessa	7	esineellisissa
 etevin	1	etevimmat	4	etevinta	5	etevimpia	10	etevimpaan
 etimmäinen	28	etummaisempi	29	etummaisin
 etä-	18	etänä
 fäärinkielinen	4	fäärinkielista	5	fäärinkielisia	6	fäärinkielisessa	7	fäärinkielisissa
-gurmee	3	gurmeiden	5	gurmeita	7	gurmeissa	10	gurmeehen	11	gurmeihin	25	gurmein	27	gurmeine
+gurmee	3	gurmeiden	5	gurmeita	7	gurmeissa	10	gurmeehen	11	gurmeihin	27	gurmeine
 halal	adjective	halal- like abstrakti	adjective_nom_pl	halal- like abstrakti
 halpa	adjective	halp- like vahva	adjective_nom_pl	halv- like vahva
 halpis	4	halpista	5	halpiksia	6	halpiksessa	7	halpiksissa
@@ -36,11 +36,11 @@ hapanimelä	5	hapanimeliä	7	hapanimelissä
 haram	adjective	haram- like abstrakti	adjective_nom_pl	haram- like abstrakti
 harhaanvievä	5	harhaanvieviä	7	harhaanvievissä
 harras	adjective	harta- like paljas	adjective_nom_pl	harta- like laiton	4	harrasta
-heidänlaisensa	4	heidänlaistaan	5	heidänlaisiaan	6	heidänlaisessaan	7	heidänlaisissaan	16	heidänlaiselleen	17	heidänlaisilleen	20	heidänlaisekseen	21	heidänlaisikseen	27	heidänlaisineen
+heidänlaisensa	4	heidänlaistaan	5	heidänlaisiaan	6	heidänlaisessaan	7	heidänlaisissaan	16	heidänlaiselleen	20	heidänlaisekseen	27	heidänlaisineen
 hiljempi	1	hiljemmat	4	hiljempaa	5	hiljempia	10	hiljempaan
 hysteerinen	4	hysteerista	5	hysteerisia	6	hysteerisessa	7	hysteerisissa
 hyvä	28	parempi	29	paras
-hänenlaisensa	4	hänenlaistaan	5	hänenlaisiaan	6	hänenlaisessaan	7	hänenlaisissaan	16	hänenlaiselleen	17	hänenlaisilleen	20	hänenlaisekseen	21	hänenlaisikseen	27	hänenlaisineen
+hänenlaisensa	4	hänenlaistaan	5	hänenlaisiaan	6	hänenlaisessaan	7	hänenlaisissaan	16	hänenlaiselleen	20	hänenlaisekseen	27	hänenlaisineen
 järkeenkäypä	adjective_nom_pl	järkeenkäyv- like laiton
 kade	1	kateet	3	kateiden	5	kateita	10	kateeseen	11	kateisiin	27	kateine
 kahdeksastoista	1	kahdeksannettoista	3	kahdeksansientoista	4	kahdeksattatoista	5	kahdeksansiatoista	10	kahdeksanteentoista	11	kahdeksansiintoista	27	kahdeksansinetoista
@@ -49,9 +49,9 @@ kaikkinielevä	5	kaikkinieleviä	7	kaikkinielevissä
 kauko-	4	kaukaa	18	kaukana	20	kauaksi	24	kauan	28	kauempi	29	kauin
 kempi	adjective_nom_pl	kemm- like abstrakti	18	kempinä	19	kempeinä
 keski-	4	keskeä	12	keskellä	14	keskeltä	16	keskelle	18	keskenään	24	kesken
-keskiverto	1	keskiverrot
+keskiverto	1	keskiverrot	17	keskiverroille
 kestopäällysteinen	4	kestopäällysteista	5	kestopäällysteisia	6	kestopäällysteisessa	7	kestopäällysteisissa
-kiirus	1	kiiruut	7	kiiruissa	9	kiiruista	10	kiiruuseen	13	kiiruilla	15	kiiruilta	17	kiiruille	19	kiiruina	21	kiiruiksi	23	kiiruitta	25	kiiruin
+kiirus	1	kiiruut	7	kiiruissa	9	kiiruista	10	kiiruuseen	13	kiiruilla	15	kiiruilta	19	kiiruina	23	kiiruitta
 kintsana	29	kintsanoin
 kivempi	1	kivemmat	4	kivempaa	5	kivempia	10	kivempaan
 kolmastoista	1	kolmannettoista	3	kolmansientoista	4	kolmattatoista	5	kolmansiatoista	10	kolmanteentoista	11	kolmansiintoista	27	kolmansinetoista
@@ -60,22 +60,22 @@ kreisein	1	kreiseimmat	4	kreiseinta	5	kreiseimpia	10	kreiseimpaan
 kretliini	4	kretliinia	5	kretliineja	6	kretliinissa	7	kretliineissa
 kukkurapää	4	kukkurapäätä	10	kukkurapäähän	11	kukkurapäihin
 kuudestoista	1	kuudennettoista	3	kuudensientoista	4	kuudettatoista	5	kuudensiatoista	10	kuudenteentoista	11	kuudensiintoista	27	kuudensinetoista
-kuusikymmenluku	1	kuusikymmenluvut	18	kuusikymmenlukuna	19	kuusikymmenlukuina
+kuusikymmenluku	1	kuusikymmenluvut	17	kuusikymmenluvuille	18	kuusikymmenlukuna	19	kuusikymmenlukuina
 kylläisempi	1	kylläisemmat	4	kylläisempaa	5	kylläisempia	10	kylläisempaan
-lenko	1	lengot	18	lenkona	19	lenkoina
+lenko	1	lengot	17	lengoille	18	lenkona	19	lenkoina
 liki-	12	likellä	14	likeltä	16	likelle
 lyhyt	29	lyhin
 lähi-	12	lähellä	14	läheltä	16	lähelle	18	läsnä	28	lähempi	29	lähin
-läppä	3	läppien	5	läppiä	7	läpissä	11	läppiin	25	läpin	27	läppine
+läppä	3	läppien	5	läppiä	7	läpissä	11	läppiin	27	läppine
 maataviljelevä	5	maataviljeleviä	7	maataviljelevissä
-makee	3	makeiden	5	makeita	7	makeissa	10	makeehen	11	makeihin	25	makein	27	makeine
+makee	3	makeiden	5	makeita	7	makeissa	10	makeehen	11	makeihin	27	makeine
 marras	adjective	marta- like paljas	adjective_nom_pl	marta- like laiton	4	marrasta
-marto	1	marrot
+marto	1	marrot	17	marroille
 matta	adjective	matt- like vahva	adjective_nom_pl	mat- like vahva
 neljästoista	1	neljännettoista	3	neljänsientoista	4	neljättätoista	5	neljänsiätoista	10	neljänteentoista	11	neljänsiintoista	27	neljänsinetoista
-neuroepätyypillisyys	adjective	neuroepätyypillisyyks- like matala	1	neuroepätyypillisyydet	4	neuroepätyypillisyyttä	7	neuroepätyypillisyyksissä	9	neuroepätyypillisyyksistä	10	neuroepätyypillisyyteen	13	neuroepätyypillisyyksillä	15	neuroepätyypillisyyksiltä	17	neuroepätyypillisyyksille	18	neuroepätyypillisyytenä	21	neuroepätyypillisyyksiksi	23	neuroepätyypillisyyksittä	25	neuroepätyypillisyyksin
+neuroepätyypillisyys	adjective	neuroepätyypillisyyks- like matala	1	neuroepätyypillisyydet	4	neuroepätyypillisyyttä	7	neuroepätyypillisyyksissä	9	neuroepätyypillisyyksistä	10	neuroepätyypillisyyteen	13	neuroepätyypillisyyksillä	15	neuroepätyypillisyyksiltä	18	neuroepätyypillisyytenä	23	neuroepätyypillisyyksittä
 nirppa	adjective	nirpp- like vahva	adjective_nom_pl	nirp- like vahva
-okei	3	okeiden	5	okeita	7	okeissa	10	okeihin	11	okeihin	25	okein	27	okeine
+okei	3	okeiden	5	okeita	7	okeissa	10	okeihin	11	okeihin	27	okeine
 onnetoin	adjective	onnettom- like matala	adjective_nom_pl	onnettom- like laiton	4	onnetointa
 pahaenteisempi	1	pahaenteisemmät	4	pahaenteisempää	5	pahaenteisempiä	10	pahaenteisempään
 paljo	28	enempi	29	enin
@@ -89,7 +89,7 @@ pikkusievä	5	pikkusieviä	7	pikkusievissä
 pitkä	28	pidempi	29	pisin
 poismennyt	5	poismenneitä	6	poismenneessä	7	poismenneissä
 polygeneettinen	4	polygeneettista	5	polygeneettisia	6	polygeneettisessa	7	polygeneettisissa
-poppa	3	poppien	5	poppia	7	popissa	11	poppiin	25	popin	27	poppine	28	popempi
+poppa	3	poppien	5	poppia	7	popissa	11	poppiin	27	poppine	28	popempi
 pro	10	prohon
 psykoanalyyttinen	4	psykoanalyyttista	5	psykoanalyyttisia	6	psykoanalyyttisessa	7	psykoanalyyttisissa
 pulleva	28	pullevəmpi
@@ -99,7 +99,7 @@ railakka	28	railakkaampi	29	railakkain
 rampa	adjective_nom_pl	ramm- like vahva	19	rampoina
 ravinteinen	28	raviteisempi	29	raviteisin
 rela	28	relampi
-rietas	1	riettaat	10	riettaaseen
+rietas	adjective	rietta- like paljas	adjective_nom_pl	rietta- like laiton	4	rietasta
 risa	28	risampi
 sees	1	sekeet	10	sekeeseen
 seisminen	4	seismista	5	seismisia	6	seismisessa	7	seismisissa
@@ -114,9 +114,9 @@ syndaktylinen	4	syndaktylista	5	syndaktylisia	6	syndaktylisessa	7	syndaktylisiss
 taka-	4	takaa	18	takana	20	taakse
 tax-free	10	tax-freehin
 tuliterä	5	tuliteriä	7	tuliterissä
-turta	1	turrat	18	turtana	19	turtina
+turta	1	turrat	17	turrille	18	turtana	19	turtina
 tuulenpieksemä	5	tuulenpieksemiä	7	tuulenpieksemissä
-tylppä	3	tylppien	5	tylppiä	7	tylpissä	11	tylppiin	25	tylpin	27	tylppine	28	tylpempi
+tylppä	3	tylppien	5	tylppiä	7	tylpissä	11	tylppiin	27	tylppine	28	tylpempi
 tyven	adjective	tyven- like tasainen	3	tyvenien
 ulko-	4	ulkoa	12	ulolla	14	ulolta	16	ulolle	18	ulkona	28	ulompi	29	uloin
 useanlainen	28	useammanlainen	29	useimmanlainen

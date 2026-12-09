@@ -19,23 +19,23 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law2 = [("k", "a") => "cz¦", ("k", "b") => "k", ("k", "c") => "k", ("k", "d") => "k", ("k", "e") => "k", ("k", "f") => "k", ("k", "g") => "k", ("k", "h") => "k", ("k", "i") => "k", ("k", "j") => "k", ("k", "k") => "k", ("k", "l") => "k", ("k", "m") => "k", ("k", "n") => "k", ("k", "o") => "k", ("k", "p") => "k", ("k", "r") => "k", ("k", "s") => "k", ("k", "t") => "k", ("k", "u") => "cz¦", ("k", "w") => "k", ("k", "y") => "k", ("k", "z") => "k", ("k", "ą") => "k", ("k", "ł") => "k", ("k", "ż") => "k", ("n", "a") => "ń¦", ("n", "b") => "n", ("n", "c") => "n", ("n", "d") => "n", ("n", "e") => "ń¦", ("n", "f") => "n", ("n", "g") => "n", ("n", "h") => "n", ("n", "i") => "ń¦", ("n", "j") => "n", ("n", "k") => "n", ("n", "l") => "n", ("n", "m") => "n", ("n", "n") => "n", ("n", "o") => "ń¦", ("n", "p") => "n", ("n", "r") => "n", ("n", "s") => "n", ("n", "t") => "ń¦", ("n", "u") => "n", ("n", "w") => "n", ("n", "y") => "ń¦", ("n", "z") => "n", ("n", "ą") => "n", ("n", "ł") => "n", ("n", "ż") => "n", ("ow", "a") => "ow", ("ow", "b") => "uj¦", ("ow", "c") => "uj¦", ("ow", "d") => "uj¦", ("ow", "e") => "ow", ("ow", "f") => "uj¦", ("ow", "g") => "uj¦", ("ow", "h") => "uj¦", ("ow", "i") => "uj¦", ("ow", "j") => "uj¦", ("ow", "k") => "uj¦", ("ow", "l") => "uj¦", ("ow", "m") => "uj¦", ("ow", "n") => "uj¦", ("ow", "o") => "ow", ("ow", "p") => "uj¦", ("ow", "r") => "uj¦", ("ow", "s") => "uj¦", ("ow", "t") => "uj¦", ("ow", "u") => "uj¦", ("ow", "w") => "uj¦", ("ow", "y") => "ow", ("ow", "z") => "uj¦", ("ow", "ą") => "ow", ("ow", "ł") => "uj¦", ("ow", "ż") => "uj¦", ("t", "a") => "t", ("t", "b") => "t", ("t", "c") => "t", ("t", "d") => "t", ("t", "e") => "t", ("t", "f") => "t", ("t", "g") => "t", ("t", "h") => "t", ("t", "i") => "t", ("t", "j") => "t", ("t", "k") => "t", ("t", "l") => "t", ("t", "m") => "t", ("t", "n") => "t", ("t", "o") => "cz¦", ("t", "p") => "cz¦", ("t", "r") => "t", ("t", "s") => "t", ("t", "t") => "t", ("t", "u") => "t", ("t", "w") => "t", ("t", "y") => "t", ("t", "z") => "t", ("t", "ą") => "cz¦", ("t", "ł") => "t", ("t", "ż") => "t", ("yw", "a") => "yw", ("yw", "b") => "uj¦", ("yw", "c") => "uj¦", ("yw", "d") => "uj¦", ("yw", "e") => "yw", ("yw", "f") => "yw", ("yw", "g") => "yw", ("yw", "h") => "yw", ("yw", "i") => "yw", ("yw", "j") => "yw", ("yw", "k") => "yw", ("yw", "l") => "yw", ("yw", "m") => "uj¦", ("yw", "n") => "uj¦", ("yw", "o") => "yw", ("yw", "p") => "uj¦", ("yw", "r") => "uj¦", ("yw", "s") => "uj¦", ("yw", "t") => "uj¦", ("yw", "u") => "yw", ("yw", "w") => "uj¦", ("yw", "y") => "yw", ("yw", "z") => "uj¦", ("yw", "ą") => "yw", ("yw", "ł") => "uj¦", ("yw", "ż") => "yw"];
     }
     rules {
-        // ow+e → +uje: 2,716 words (googlować, mulczować, dziękować, potrzebować), 9 forms wrong.
+        // ow+e → +uje: 2,721 words (googlować, mulczować, dziękować, potrzebować), 9 forms wrong.
         law0: "ow+e" => "+uje";
-        // ow+ą → +ują: 2,737 words (googlować, mulczować, dziękować, potrzebować), 0 forms wrong.
+        // ow+ą → +ują: 2,742 words (googlować, mulczować, dziękować, potrzebować), 0 forms wrong.
         law1: "ow+ą" => "+ują";
-        // ow → uj after [b|c|d|f|g|h|i|j|k|l|m|n|p|r|s|t|u|w|z|ł|ż]; yw → uj after [b|c|d|m|n|p|r|s|t|w|z|ł]; n → ń after [a|e|i|o|t|y]; t → cz after [o|p|ą]; k → cz after [a|u] in alternating stems (ˇ), before +$, +[c|m|ę]: 3,328 words (googlować, mulczować, dziękować, potrzebować), 0 forms wrong.
+        // ow → uj after [b|c|d|f|g|h|i|j|k|l|m|n|p|r|s|t|u|w|z|ł|ż]; yw → uj after [b|c|d|m|n|p|r|s|t|w|z|ł]; n → ń after [a|e|i|o|t|y]; t → cz after [o|p|ą]; k → cz after [a|u] in alternating stems (ˇ), before +$, +[c|m|ę]: 3,333 words (googlować, mulczować, dziękować, potrzebować), 0 forms wrong.
         law2: "{x:[k|n|ow|t|yw]}" => "{x|law2[l]}" / "{l:[a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|r|s|t|u|w|y|z|ą|ł|ż]}" _ "+ˇ$" | "+{[c|m|ę]}{![ˇ]*}ˇ$";
-        // [l|z|c]+io → +o: 253 words (dzielić, pierdolić, mylić, palić), 0 forms wrong.
+        // [l|z|c]+io → +o: 254 words (dzielić, pierdolić, mylić, palić), 0 forms wrong.
         law3: "{x:[l|z|c]}+io" => "{x}+o";
-        // [yw|iw]+z → +uj: 138 words (wycofywać, przyrównywać, powyłamywać, rozlokowywać), 0 forms wrong.
+        // [yw|iw]+z → +uj: 140 words (wycofywać, przyrównywać, powyłamywać, rozlokowywać), 0 forms wrong.
         law4: "yw|iw+z" => "+uj";
         // yw+e → +uje: 471 words (wskazywać, pokazywać, obiecywać, opisywać), 0 forms wrong.
         law5: "yw+e" => "+uje";
         // yw+ą → +ują: 471 words (wskazywać, pokazywać, obiecywać, opisywać), 0 forms wrong.
         law6: "yw+ą" => "+ują";
-        // l+ię → l+ę: 253 words (dzielić, pierdolić, mylić, palić), 0 forms wrong.
+        // l+ię → l+ę: 254 words (dzielić, pierdolić, mylić, palić), 0 forms wrong.
         law7: "l+ię" => "l+ę";
-        // l+ią → l+ą: 253 words (dzielić, pierdolić, mylić, palić), 0 forms wrong.
+        // l+ią → l+ą: 254 words (dzielić, pierdolić, mylić, palić), 0 forms wrong.
         law8: "l+ią" => "l+ą";
         // z → ż after [a|i|o|ą|ę] in alternating stems (ˇ), before +$, +c..$, +[e|m|o|ą|ę]: 22 words (lizać, wiązać, rozwiązać, nawiązać), 0 forms wrong.
         law9: "z" => "ż¦" / "{[a|i|o|ą|ę]}" _ "+ˇ$" | "+{[c]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹]}ˇ$" | "+{[e|m|o|ą|ę]}{![ˇ]*}ˇ$";
@@ -59,7 +59,7 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law18: "ai+o" => "a+jo";
         // ai+ą → a+ją: 7 words (czaić, przyzwyczaić, obczaić, sczaić), 0 forms wrong.
         law19: "ai+ą" => "a+ją";
-        // k+z → +cz: 9 words (opłakać, spłukać, opłukać, wypłukać), 0 forms wrong.
+        // k+z → +cz: 10 words (opłakać, spłukać, opłukać, wypłukać), 0 forms wrong.
         law20: "k+z" => "+cz";
         // k+ą → +czą: 6 words (płakać, gdakać, skakać, krakać), 0 forms wrong.
         law21: "k+ą" => "+czą";

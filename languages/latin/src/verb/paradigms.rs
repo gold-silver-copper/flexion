@@ -381,17 +381,17 @@ macro_rules! affix {
 /// Every conjugation learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Conjugation {
-    /// Like `agitō`: 2,603 words.
+    /// Like `agitō`: 2,611 words.
     Agitō,
-    /// Like `modulor`: 357 words.
+    /// Like `modulor`: 358 words.
     Modulor,
     /// Like `sūmō`: 301 words.
     Sūmō,
-    /// Like `habeō`: 235 words.
+    /// Like `habeō`: 236 words.
     Habeō,
     /// Like `mūniō`: 212 words.
     Mūniō,
-    /// Like `compercō`: 167 words.
+    /// Like `compercō`: 168 words.
     Compercō,
     /// Like `quiēscō`: 70 words.
     Quiēscō,
@@ -427,8 +427,8 @@ pub enum Conjugation {
     Obeō,
     /// Like `mōlior`: 27 words.
     Mōlior,
-    /// Like `nuō`: 27 words.
-    Nuō,
+    /// Like `innuō`: 27 words.
+    Innuō,
     /// Like `perstringō`: 26 words.
     Perstringō,
     /// Like `dēdūcō`: 26 words.
@@ -437,8 +437,10 @@ pub enum Conjugation {
     Moveō,
     /// Like `repōnō`: 26 words.
     Repōnō,
-    /// Like `ērigō`: 25 words.
+    /// Like `ērigō`: 26 words.
     Ērigō,
+    /// Like `mergō`: 25 words.
+    Mergō,
     /// Like `dēfīgō`: 23 words.
     Dēfīgō,
     /// Like `tueor`: 23 words.
@@ -447,8 +449,6 @@ pub enum Conjugation {
     Madeō,
     /// Like `impleō`: 21 words.
     Impleō,
-    /// Like `mergō`: 21 words.
-    Mergō,
     /// Like `praecīdō`: 21 words.
     Praecīdō,
     /// Like `coniciō`: 21 words.
@@ -465,6 +465,8 @@ pub enum Conjugation {
     Pāscor,
     /// Like `cēdō`: 19 words.
     Cēdō,
+    /// Like `possideō`: 19 words.
+    Possideō,
     /// Like `ēgredior`: 19 words.
     Ēgredior,
     /// Like `compingō`: 19 words.
@@ -501,6 +503,8 @@ pub enum Conjugation {
     Fodiō,
     /// Like `autumnāscit`: 14 words.
     Autumnāscit,
+    /// Like `feriō`: 14 words.
+    Feriō,
     /// Like `dēsinō`: 13 words.
     Dēsinō,
     /// Like `struō`: 13 words.
@@ -517,14 +521,10 @@ pub enum Conjugation {
     Īnsistō,
     /// Like `dēpudet`: 13 words.
     Dēpudet,
-    /// Like `feriō`: 13 words.
-    Feriō,
     /// Like `contorqueō`: 13 words.
     Contorqueō,
     /// Like `obloquor`: 12 words.
     Obloquor,
-    /// Like `possideō`: 12 words.
-    Possideō,
     /// Like `intersum`: 12 words.
     Intersum,
     /// Like `contineō`: 12 words.
@@ -579,6 +579,8 @@ pub enum Conjugation {
     Sentiō,
     /// Like `īnsiliō`: 9 words.
     Īnsiliō,
+    /// Like `extruō`: 9 words.
+    Extruō,
     /// Like `interstinguō`: 9 words.
     Interstinguō,
     /// Like `dēmorior`: 9 words.
@@ -591,8 +593,6 @@ pub enum Conjugation {
     Coorior,
     /// Like `immisceō`: 8 words.
     Immisceō,
-    /// Like `extruō`: 8 words.
-    Extruō,
     /// Like `cohaereō`: 8 words.
     Cohaereō,
     /// Like `maneō`: 8 words.
@@ -623,8 +623,6 @@ pub enum Conjugation {
     Coquō,
     /// Like `īnserō`: 7 words.
     Īnserō,
-    /// Like `videō`: 7 words.
-    Videō,
     /// Like `cōnstō`: 7 words.
     Cōnstō,
     /// Like `innectō`: 7 words.
@@ -779,7 +777,7 @@ pub enum Conjugation {
 
 impl Conjugation {
     /// Every conjugation, in order.
-    pub const ALL: [Conjugation; 197] = [
+    pub const ALL: [Conjugation; 196] = [
         Conjugation::Agitō,
         Conjugation::Modulor,
         Conjugation::Sūmō,
@@ -803,17 +801,17 @@ impl Conjugation {
         Conjugation::Labōrō,
         Conjugation::Obeō,
         Conjugation::Mōlior,
-        Conjugation::Nuō,
+        Conjugation::Innuō,
         Conjugation::Perstringō,
         Conjugation::Dēdūcō,
         Conjugation::Moveō,
         Conjugation::Repōnō,
         Conjugation::Ērigō,
+        Conjugation::Mergō,
         Conjugation::Dēfīgō,
         Conjugation::Tueor,
         Conjugation::Madeō,
         Conjugation::Impleō,
-        Conjugation::Mergō,
         Conjugation::Praecīdō,
         Conjugation::Coniciō,
         Conjugation::Effundō,
@@ -822,6 +820,7 @@ impl Conjugation {
         Conjugation::Solvō,
         Conjugation::Pāscor,
         Conjugation::Cēdō,
+        Conjugation::Possideō,
         Conjugation::Ēgredior,
         Conjugation::Compingō,
         Conjugation::Ārdeō,
@@ -840,6 +839,7 @@ impl Conjugation {
         Conjugation::Rumpō,
         Conjugation::Fodiō,
         Conjugation::Autumnāscit,
+        Conjugation::Feriō,
         Conjugation::Dēsinō,
         Conjugation::Struō,
         Conjugation::Illābor,
@@ -848,10 +848,8 @@ impl Conjugation {
         Conjugation::Scindō,
         Conjugation::Īnsistō,
         Conjugation::Dēpudet,
-        Conjugation::Feriō,
         Conjugation::Contorqueō,
         Conjugation::Obloquor,
-        Conjugation::Possideō,
         Conjugation::Intersum,
         Conjugation::Contineō,
         Conjugation::Aperiō,
@@ -879,13 +877,13 @@ impl Conjugation {
         Conjugation::Sternō,
         Conjugation::Sentiō,
         Conjugation::Īnsiliō,
+        Conjugation::Extruō,
         Conjugation::Interstinguō,
         Conjugation::Dēmorior,
         Conjugation::Īnsīdō,
         Conjugation::Pervincō,
         Conjugation::Coorior,
         Conjugation::Immisceō,
-        Conjugation::Extruō,
         Conjugation::Cohaereō,
         Conjugation::Maneō,
         Conjugation::Pergō,
@@ -901,7 +899,6 @@ impl Conjugation {
         Conjugation::Cognōscō,
         Conjugation::Coquō,
         Conjugation::Īnserō,
-        Conjugation::Videō,
         Conjugation::Cōnstō,
         Conjugation::Innectō,
         Conjugation::Exsorbeō,
@@ -994,9 +991,9 @@ impl flexion::Label for Conjugation {
     }
 }
 
-pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
-    // Agitō: 2,603 words (līberō, radiō, digitō, mundō, abaliēnō, picō).
-    conjugation!("agitō", 2603, "~ō";
+pub(super) static CONJUGATIONS: [Paradigm<'static>; 196] = [
+    // Agitō: 2,611 words (līberō, radiō, digitō, mundō, abaliēnō, picō).
+    conjugation!("agitō", 2611, "~ō";
     stem lemma: "~- like agitō";
     stem indicative_act_pres_1_pl: "~- like agitō";
     stem indicative_act_perf_1_sg: "~āv- like agitō";
@@ -1007,13 +1004,13 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     infinitive_act: derived, _, _;
     gerund: _, _, _, _, derived, _;
     ),
-    // Modulor: 357 words (for, cōnor, minor, māchinor, vōciferor, lupor).
-    conjugation!("modulor", 357, "~or";
+    // Modulor: 358 words (for, cōnor, minor, māchinor, vōciferor, lupor).
+    conjugation!("modulor", 358, "~or";
     stem indicative_act_pres_1_pl: "~- like modulor";
     stem indicative_act_perf_1_sg: "~āt- like modulor";
     stem supine_acc: "~āt- like modulor";
     act_pres_1: "~or", _;
-    act_pres_2: "~āris|~āre", _;
+    act_pres_2: _, "~āminī";
     act_pres_3: "~ātur", "~antur";
     act_fut_3: _, "~ābuntur";
     subjunctive_act_pres_1: "~er", "~ēmur";
@@ -1022,7 +1019,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     subjunctive_act_impf_1: "~ārer", "~ārēmur";
     subjunctive_act_impf_2: "~ārēris|~ārēre", "~ārēminī";
     subjunctive_act_impf_3: "~ārētur", "~ārentur";
-    present_imperative_act: "~āre", _;
+    present_imperative_act: _, "~āminī";
     future_imperative_act_3: derived, "~antor";
     infinitive_act: "~ārī", _, _;
     participle: _, _, _, "~andus";
@@ -1040,8 +1037,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     infinitive_act: derived, _, _;
     gerund: _, _, _, _, derived, _;
     ),
-    // Habeō: 235 words (abarceō, abhorreō, moneō, aveō, oleō, stupeō).
-    conjugation!("habeō", 235, "~eō";
+    // Habeō: 236 words (abarceō, abhorreō, moneō, aveō, oleō, stupeō).
+    conjugation!("habeō", 236, "~eō";
     stem lemma: "~- like habeō";
     stem indicative_act_pres_1_pl: "~- like habeō";
     stem indicative_act_perf_1_sg: "~u- like agitō";
@@ -1064,8 +1061,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     infinitive_act: derived, _, _;
     gerund: _, _, _, _, derived, _;
     ),
-    // Compercō: 167 words (albēscō, grandēscō, siccēscō, alēscō, mānēscō, cornēscō).
-    conjugation!("compercō", 167, "~cō";
+    // Compercō: 168 words (albēscō, grandēscō, siccēscō, alēscō, mānēscō, cornēscō).
+    conjugation!("compercō", 168, "~cō";
     stem lemma: "~c- like compercō";
     stem indicative_act_pres_1_pl: "~c- like agō";
     stem indicative_act_perf_1_sg: "~s- like agitō";
@@ -1090,7 +1087,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     // Olfaciō: 53 words (faciō, patefaciō, satisfaciō, candefaciō, abolēfaciō, labefaciō).
     conjugation!("olfaciō", 53, "~aciō";
     stem lemma: "~- like faciō";
-    stem indicative_act_pres_1_pl: "~aci- like faciō";
+    stem indicative_act_pres_1_pl: "~ac- like faciō";
     stem indicative_act_perf_1_sg: "~ēc- like agitō";
     stem supine_acc: "~act- like agitō";
     future_imperative_act_3: derived, _;
@@ -1116,7 +1113,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     // Excipiō: 42 words (praeficiō, accipiō, excipiō, recipiō, suscipiō, prōficiō).
     conjugation!("excipiō", 42, "~i~iō";
     stem lemma: "~i~- like excipiō";
-    stem indicative_act_pres_1_pl: "~i~i- like faciō";
+    stem indicative_act_pres_1_pl: "~i~- like faciō";
     stem indicative_act_perf_1_sg: "~ē~- like agitō";
     stem supine_acc: "~e~t- like agitō";
     present_imperative_pass: _, derived;
@@ -1228,13 +1225,13 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     infinitive_act: derived, _, _;
     gerund: _, _, _, _, derived, _;
     ),
-    // Mōlior: 27 words (dēmōlior, mōlior, mentior, partior, ōrdior, blandior). Like Modulor, except in 22 cells: act_pres_1 sg, act_pres_2 sg, act_pres_3 sg, act_pres_3 pl, act_fut_3 pl, subjunctive_act_pres_1 sg, ….
+    // Mōlior: 27 words (dēmōlior, mōlior, mentior, partior, ōrdior, blandior). Like Modulor, except in 22 cells: act_pres_1 sg, act_pres_2 pl, act_pres_3 sg, act_pres_3 pl, act_fut_3 pl, subjunctive_act_pres_1 sg, ….
     conjugation!("mōlior", 27, "~ior", like Modulor;
     stem indicative_act_pres_1_pl: "~- like mōlior";
     stem indicative_act_perf_1_sg: "~īt- like modulor";
     stem supine_acc: "~īt- like modulor";
     act_pres_1: "~ior", _;
-    act_pres_2: "~īris|~īre", _;
+    act_pres_2: _, "~īminī";
     act_pres_3: "~ītur", "~iuntur";
     act_fut_3: _, "~ientur";
     subjunctive_act_pres_1: "~iar", "~iāmur";
@@ -1243,14 +1240,14 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     subjunctive_act_impf_1: "~īrer", "~īrēmur";
     subjunctive_act_impf_2: "~īrēris|~īrēre", "~īrēminī";
     subjunctive_act_impf_3: "~īrētur", "~īrentur";
-    present_imperative_act: "~īre", _;
+    present_imperative_act: _, "~īminī";
     future_imperative_act_3: derived, "~iuntor";
     infinitive_act: "~īrī", _, _;
     participle: _, _, _, "~iendus|~iundus";
     gerund: _, _, _, _, derived, _;
     ),
-    // Nuō: 27 words (nuō, sinō, minuō, innuō, luō, annuō). Like Prōruō with `ˇ` after each pattern.
-    conjugation!("nuō", 27, "~ōˇ", like Prōruō with "ˇ";
+    // Innuō: 27 words (sinō, minuō, innuō, luō, annuō, dēsinō). Like Prōruō with `ˇ` after each pattern.
+    conjugation!("innuō", 27, "~ōˇ", like Prōruō with "ˇ";
     ),
     // Perstringō: 26 words (cōnfingō, dēpingō, effingō, fingō, pingō, stringō).
     conjugation!("perstringō", 26, "~ingō";
@@ -1266,8 +1263,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     ),
     // Dēdūcō: 26 words (abdūcō, trādūcō, prōdūcō, condūcō, ēdūcō, dēdūcō).
     conjugation!("dēdūcō", 26, "~ūcō";
-    stem lemma: "~ūc- like dēdūcō";
-    stem indicative_act_pres_1_pl: "~ūc- like agō";
+    stem lemma: "~ūc- like compercō";
+    stem indicative_act_pres_1_pl: "~ūc- like dēdūcō";
     stem indicative_act_perf_1_sg: "~ūx- like agitō";
     stem supine_acc: "~uct- like agitō";
     present_imperative_pass: _, derived;
@@ -1303,8 +1300,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     gerund: _, _, _, _, derived, _;
     supine: _, _, _, "~ositum|~ostum", "~ositū|~ostū", _;
     ),
-    // Ērigō: 25 words (adigō, dīrigō, ērigō, dīligō, redigō, intelligō).
-    conjugation!("ērigō", 25, "~igō";
+    // Ērigō: 26 words (adigō, dīrigō, ērigō, dīligō, redigō, intelligō).
+    conjugation!("ērigō", 26, "~igō";
     stem lemma: "~ig- like compercō";
     stem indicative_act_pres_1_pl: "~ig- like agō";
     stem indicative_act_perf_1_sg: "~ēx- like agitō";
@@ -1315,25 +1312,30 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     infinitive_act: derived, _, _;
     gerund: _, _, _, _, derived, _;
     ),
-    // Dēfīgō: 23 words (fīgō, praefīgō, flīgō, afflīgō, īnfīgō, cōnflīgō).
-    conjugation!("dēfīgō", 23, "~gō";
+    // Mergō: 25 words (mergō, dēmergō, immergō, ēmergō, spargō, cōnspargō).
+    conjugation!("mergō", 25, "~gō";
     stem lemma: "~g- like compercō";
     stem indicative_act_pres_1_pl: "~g- like agō";
-    stem indicative_act_perf_1_sg: "~x- like agitō";
-    stem supine_acc: "~ct- like agitō";
+    stem indicative_act_perf_1_sg: "~s- like agitō";
+    stem supine_acc: "~s- like agitō";
     present_imperative_pass: _, derived;
     future_imperative_act_3: derived, _;
     future_imperative_pass_3: derived, _;
     infinitive_act: derived, _, _;
     gerund: _, _, _, _, derived, _;
     ),
-    // Tueor: 23 words (polliceor, fateor, cōnfiteor, vereor, reor, intueor). Like Modulor, except in 22 cells: act_pres_1 sg, act_pres_2 sg, act_pres_3 sg, act_pres_3 pl, act_fut_3 pl, subjunctive_act_pres_1 sg, ….
+    // Dēfīgō: 23 words (fīgō, praefīgō, flīgō, afflīgō, īnfīgō, cōnflīgō). Like Mergō.
+    conjugation!("dēfīgō", 23, "~gō", like Mergō;
+    stem indicative_act_perf_1_sg: "~x- like agitō";
+    stem supine_acc: "~ct- like agitō";
+    ),
+    // Tueor: 23 words (polliceor, fateor, cōnfiteor, vereor, reor, intueor). Like Modulor, except in 22 cells: act_pres_1 sg, act_pres_2 pl, act_pres_3 sg, act_pres_3 pl, act_fut_3 pl, subjunctive_act_pres_1 sg, ….
     conjugation!("tueor", 23, "~eor", like Modulor;
     stem indicative_act_pres_1_pl: "~- like tueor";
     stem indicative_act_perf_1_sg: "~it- like modulor";
     stem supine_acc: "~it- like modulor";
     act_pres_1: "~eor", _;
-    act_pres_2: "~ēris|~ēre", _;
+    act_pres_2: _, "~ēminī";
     act_pres_3: "~ētur", "~entur";
     act_fut_3: _, "~ēbuntur";
     subjunctive_act_pres_1: "~ear", "~eāmur";
@@ -1342,7 +1344,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     subjunctive_act_impf_1: "~ērer", "~ērēmur";
     subjunctive_act_impf_2: "~ērēris|~ērēre", "~ērēminī";
     subjunctive_act_impf_3: "~ērētur", "~ērentur";
-    present_imperative_act: "~ēre", _;
+    present_imperative_act: _, "~ēminī";
     future_imperative_act_3: derived, "~entor";
     infinitive_act: "~ērī", _, _;
     participle: _, _, _, "~endus";
@@ -1375,11 +1377,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     future_imperative_pass_3: derived, _;
     infinitive_act: derived, _, _;
     ),
-    // Mergō: 21 words (mergō, dēmergō, immergō, ēmergō, spargō, cōnspargō). Like Dēfīgō.
-    conjugation!("mergō", 21, "~gō", like Dēfīgō;
-    stem indicative_act_perf_1_sg: "~s- like agitō";
-    stem supine_acc: "~s- like agitō";
-    ),
     // Praecīdō: 21 words (sīdō, comprēndō, prēndō, reprēndō, apprēndō, strīdō).
     conjugation!("praecīdō", 21, "~dō";
     stem lemma: "~d- like compercō";
@@ -1395,7 +1392,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     // Coniciō: 21 words (rabiō, iniciō, abiciō, subiciō, adiciō, circumiciō). Like Excipiō, except in 5 cells: present_imperative_pass pl, future_imperative_act_3 sg, future_imperative_pass_3 sg, infinitive_act pres, gerund abl.
     conjugation!("coniciō", 21, "~~iō", like Excipiō;
     stem lemma: "~~- like excipiō";
-    stem indicative_act_pres_1_pl: "~~i- like faciō";
+    stem indicative_act_pres_1_pl: "~~- like faciō";
     present_imperative_pass: _, derived;
     future_imperative_act_3: derived, _;
     future_imperative_pass_3: derived, _;
@@ -1469,10 +1466,22 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     infinitive_act: derived, _, _;
     gerund: _, _, _, _, derived, _;
     ),
+    // Possideō: 19 words (videō, resideō, assideō, invideō, revideō, īnsideō).
+    conjugation!("possideō", 19, "~ideō";
+    stem lemma: "~id- like habeō";
+    stem indicative_act_pres_1_pl: "~id- like habeō";
+    stem indicative_act_perf_1_sg: "~ēd- like agitō";
+    stem supine_acc: "~ess- like agitō";
+    present_imperative_pass: _, derived;
+    future_imperative_act_3: derived, _;
+    future_imperative_pass_3: derived, _;
+    infinitive_act: derived, _, _;
+    gerund: _, _, _, _, derived, _;
+    ),
     // Ēgredior: 19 words (ēgredior, gradior, aggredior, trānsgredior, antegredior, congredior). Like Modulor, except in 2 cells: future_imperative_act_3 sg, gerund abl.
     conjugation!("ēgredior", 19, "~dior", like Modulor;
     stem lemma: "~d- like ēgredior";
-    stem indicative_act_pres_1_pl: "~di- like ēgredior";
+    stem indicative_act_pres_1_pl: "~d- like ēgredior";
     stem indicative_act_perf_1_sg: "~ss- like modulor";
     stem supine_acc: "~ss- like modulor";
     future_imperative_act_3: derived, _;
@@ -1521,7 +1530,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     // Dispiciō: 17 words (perspiciō, retrōspiciō, aspiciō, respiciō, cōnspiciō, suspiciō).
     conjugation!("dispiciō", 17, "~iciō";
     stem lemma: "~ic- like excipiō";
-    stem indicative_act_pres_1_pl: "~ici- like faciō";
+    stem indicative_act_pres_1_pl: "~ic- like faciō";
     stem indicative_act_perf_1_sg: "~ex- like agitō";
     stem supine_acc: "~ect- like agitō";
     present_imperative_pass: _, derived;
@@ -1595,8 +1604,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     ),
     // Dīcō: 14 words (abdīcō, dīcō, addīcō, interdīcō, maledīcō, benedīcō).
     conjugation!("dīcō", 14, "~īcō";
-    stem lemma: "~īc- like dēdūcō";
-    stem indicative_act_pres_1_pl: "~īc- like agō";
+    stem lemma: "~īc- like compercō";
+    stem indicative_act_pres_1_pl: "~īc- like dēdūcō";
     stem indicative_act_perf_1_sg: "~īx- like agitō";
     stem supine_acc: "~ict- like agitō";
     present_imperative_pass: _, derived;
@@ -1632,7 +1641,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     // Fodiō: 14 words (fodiō, cōnfodiō, affodiō, dēfodiō, effodiō, īnfodiō).
     conjugation!("fodiō", 14, "~odiō";
     stem lemma: "~od- like excipiō";
-    stem indicative_act_pres_1_pl: "~odi- like faciō";
+    stem indicative_act_pres_1_pl: "~od- like faciō";
     stem indicative_act_perf_1_sg: "~ōd- like agitō";
     stem supine_acc: "~oss- like agitō";
     present_imperative_pass: _, derived;
@@ -1660,6 +1669,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     infinitive_pass: "~ī", _, _;
     participle: "~ēns", _, _, "~endum";
     gerund: _, "~endī", "~endō", "~endum", _, _;
+    ),
+    // Feriō: 14 words (bombiō, ūniō, feriō, absiliō, ambiō, salliō). Like Mūniō.
+    conjugation!("feriō", 14, "~iō", like Mūniō;
+    stem indicative_act_perf_1_sg: "~i- like agitō";
     ),
     // Dēsinō: 13 words (linō, oblinō, collinō, perlinō, circumlinō, succinō).
     conjugation!("dēsinō", 13, "~inō";
@@ -1754,10 +1767,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     infinitive_act: "~ēre", "~uisse", _;
     infinitive_pass: "~ērī", _, _;
     ),
-    // Feriō: 13 words (bombiō, ūniō, feriō, absiliō, ambiō, salliō). Like Mūniō.
-    conjugation!("feriō", 13, "~iō", like Mūniō;
-    stem indicative_act_perf_1_sg: "~i- like agitō";
-    ),
     // Contorqueō: 13 words (torqueō, extorqueō, attorqueō, circumtorqueō, dētorqueō, contorqueō). Like Sūmō, except in 5 cells: present_imperative_pass pl, future_imperative_act_3 sg, future_imperative_pass_3 sg, infinitive_act pres, gerund abl.
     conjugation!("contorqueō", 13, "~queō", like Sūmō;
     stem lemma: "~qu- like moveō";
@@ -1774,24 +1783,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     stem supine_acc: "~cūt- like modulor";
     participle: _, _, derived, _;
     ),
-    // Possideō: 12 words (resideō, assideō, īnsideō, obsideō, adsideō, dēsideō).
-    conjugation!("possideō", 12, "~ideō";
-    stem lemma: "~id- like habeō";
-    stem indicative_act_pres_1_pl: "~id- like habeō";
-    stem indicative_act_perf_1_sg: "~ēd- like agitō";
-    stem supine_acc: "~ess- like agitō";
-    present_imperative_pass: _, derived;
-    future_imperative_act_3: derived, _;
-    future_imperative_pass_3: derived, _;
-    infinitive_act: derived, _, _;
-    gerund: _, _, _, _, derived, _;
-    ),
-    // Intersum: 12 words (possum, absum, adsum, īnsum, dēsum, obsum). Like Modulor, except in 28 cells: act_pres_1 sg, act_pres_2 sg, act_pres_3 sg, act_pres_3 pl, act_fut_3 pl, subjunctive_act_pres_1 sg, ….
+    // Intersum: 12 words (possum, absum, adsum, īnsum, dēsum, obsum). Like Modulor, except in 27 cells: act_pres_1 sg, act_pres_2 pl, act_pres_3 sg, act_pres_3 pl, act_fut_3 pl, subjunctive_act_pres_1 sg, ….
     conjugation!("intersum", 12, "~sum", like Modulor;
     stem indicative_act_pres_1_pl: "~- like adsum";
     stem indicative_act_perf_1_sg: "~fu- like agitō";
     act_pres_1: "~sum", _;
-    act_pres_2: "~es", _;
+    act_pres_2: _, "~estis";
     act_pres_3: "~est", "~sunt";
     act_fut_3: _, "~erunt";
     subjunctive_act_pres_1: "~sim|~siem|~fuam", "~sīmus|~siēmus|~fuāmus";
@@ -1800,8 +1797,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     subjunctive_act_impf_1: "~essem|~forem", "~essēmus|~forēmus";
     subjunctive_act_impf_2: "~essēs|~forēs", "~essētis|~forētis";
     subjunctive_act_impf_3: "~esset|~foret", "~essent|~forent";
-    present_imperative_act: "~es", _;
-    future_imperative_act_2: _, "~estōte";
+    present_imperative_act: _, "~este";
     future_imperative_act_3: derived, "~suntō";
     infinitive_act: "~esse", _, "~futūrum esse|~fore";
     participle: _, _, _, derived;
@@ -1884,7 +1880,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     // Percutiō: 11 words (patiō, recutiō, excutiō, quatiō, discutiō, percutiō).
     conjugation!("percutiō", 11, "~tiō";
     stem lemma: "~t- like excipiō";
-    stem indicative_act_pres_1_pl: "~ti- like faciō";
+    stem indicative_act_pres_1_pl: "~t- like faciō";
     stem indicative_act_perf_1_sg: "~ss- like agitō";
     stem supine_acc: "~ss- like agitō";
     present_imperative_pass: _, derived;
@@ -1938,7 +1934,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     future_imperative_act_3: derived, _;
     gerund: _, _, _, _, derived, _;
     ),
-    // Abnuō: 11 words (ajō, uō, īcō, fervō, abscondō, abnuō). Like Compescō.
+    // Abnuō: 11 words (ajō, īcō, fervō, abscondō, abnuō, revellō). Like Compescō.
     conjugation!("abnuō", 11, "~ō", like Compescō;
     stem indicative_act_perf_1_sg: "~- like agitō";
     ),
@@ -1987,7 +1983,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     // Fugiō: 10 words (fugiō, subterfugiō, effugiō, trānsfugiō, dēfugiō, supterfugiō).
     conjugation!("fugiō", 10, "~u~iō";
     stem lemma: "~u~- like fugiō";
-    stem indicative_act_pres_1_pl: "~u~i- like faciō";
+    stem indicative_act_pres_1_pl: "~u~- like faciō";
     stem indicative_act_perf_1_sg: "~ū~- like agitō";
     stem supine_acc: "~u~it- like agitō";
     present_imperative_pass: _, derived;
@@ -2041,12 +2037,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     infinitive_act: derived, _, _;
     gerund: _, _, _, _, derived, _;
     ),
-    // Īnsiliō: 9 words (exiliō, trānsiliō, dēsiliō, exsiliō, īnsiliō, subsiliō). Like Corripiō, except in 28 cells: act_pres_2 sg, pass_pres_1 pl, pass_pres_2 sg, pass_pres_2 pl, pass_pres_3 sg, pass_impf_2 sg, ….
+    // Īnsiliō: 9 words (exiliō, trānsiliō, dēsiliō, exsiliō, īnsiliō, subsiliō). Like Corripiō, except in 27 cells: act_pres_2 pl, pass_pres_1 pl, pass_pres_2 sg, pass_pres_2 pl, pass_pres_3 sg, pass_impf_2 sg, ….
     conjugation!("īnsiliō", 9, "~i~iō", like Corripiō;
     stem indicative_act_pres_1_pl: "~i~- like mūniō";
     stem indicative_act_perf_1_sg: "~i~u- like mūniō";
     stem supine_acc: "~u~t- like agitō";
-    act_pres_2: "~i~īs", _;
+    act_pres_2: _, "~i~ītis";
     pass_pres_1: _, "~i~īmur";
     pass_pres_2: "~i~īris", "~i~īminī";
     pass_pres_3: "~i~ītur", _;
@@ -2059,14 +2055,22 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     subjunctive_pass_impf_1: "~i~īrer", "~i~īrēmur";
     subjunctive_pass_impf_2: "~i~īrēris", "~i~īrēminī";
     subjunctive_pass_impf_3: "~i~īrētur", "~i~īrentur";
-    present_imperative_act: "~i~ī", _;
+    present_imperative_act: _, "~i~īte";
     present_imperative_pass: "~i~īre", _;
-    future_imperative_act_2: _, "~i~ītōte";
     future_imperative_act_3: derived, _;
     future_imperative_pass_2: "~i~ītor", _;
     infinitive_pass: "~i~īrī", _, _;
     participle: _, _, _, "~i~iendus";
     gerund: _, _, _, _, derived, _;
+    ),
+    // Extruō: 9 words (tāgō, sūgō, tragō, discingō, succingō, extruō). Like Compescō, except in 3 cells: present_imperative_pass pl, future_imperative_pass_3 sg, infinitive_act pres.
+    conjugation!("extruō", 9, "~ō", like Compescō;
+    stem lemma: "~- like minuō";
+    stem indicative_act_perf_1_sg: "~x- like agitō";
+    stem supine_acc: "~ct- like agitō";
+    present_imperative_pass: _, derived;
+    future_imperative_pass_3: derived, _;
+    infinitive_act: derived, _, _;
     ),
     // Interstinguō: 9 words (distinguō, stinguō, extinguō, exstinguō, restinguō, intinguō). Like Tingō, except in 5 cells: present_imperative_pass pl, future_imperative_act_3 sg, future_imperative_pass_3 sg, infinitive_act pres, gerund abl.
     conjugation!("interstinguō", 9, "~i~guō", like Tingō;
@@ -2081,7 +2085,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     // Dēmorior: 9 words (morior, ēmorior, commorior, conmorior, intermorior, dēmorior). Like Abblandior, except in 4 cells: future_imperative_act_3 sg, gerund abl, supine acc, supine abl.
     conjugation!("dēmorior", 9, "~ior", like Abblandior;
     stem lemma: "~- like ēgredior";
-    stem indicative_act_pres_1_pl: "~i- like ēgredior";
+    stem indicative_act_pres_1_pl: "~- like ēgredior";
     stem indicative_act_perf_1_sg: "~tu- like modulor";
     future_imperative_act_3: derived, _;
     gerund: _, _, _, _, derived, _;
@@ -2127,15 +2131,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     infinitive_act: derived, _, _;
     gerund: _, _, _, _, derived, _;
     ),
-    // Extruō: 8 words (tāgō, sūgō, tragō, discingō, succingō, extruō). Like Compescō, except in 3 cells: present_imperative_pass pl, future_imperative_pass_3 sg, infinitive_act pres.
-    conjugation!("extruō", 8, "~ō", like Compescō;
-    stem lemma: "~- like minuō";
-    stem indicative_act_perf_1_sg: "~x- like agitō";
-    stem supine_acc: "~ct- like agitō";
-    present_imperative_pass: _, derived;
-    future_imperative_pass_3: derived, _;
-    infinitive_act: derived, _, _;
-    ),
     // Cohaereō: 8 words (adhaereō, haereō, adhēreō, cohaereō, inhaereō, cohēreō). Like Mergō, except in 5 cells: present_imperative_pass pl, future_imperative_act_3 sg, future_imperative_pass_3 sg, infinitive_act pres, gerund abl.
     conjugation!("cohaereō", 8, "~reō", like Mergō;
     stem lemma: "~r- like habeō";
@@ -2158,8 +2153,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     infinitive_act: derived, _, _;
     gerund: _, _, _, _, derived, _;
     ),
-    // Pergō: 8 words (surgō, resurgō, pergō, exsurgō, corresurgō, conresurgō). Like Dēfīgō.
-    conjugation!("pergō", 8, "~gō", like Dēfīgō;
+    // Pergō: 8 words (surgō, resurgō, pergō, exsurgō, corresurgō, conresurgō). Like Mergō.
+    conjugation!("pergō", 8, "~gō", like Mergō;
     stem indicative_act_perf_1_sg: "~rēx- like agitō";
     stem supine_acc: "~rēct- like agitō";
     ),
@@ -2228,7 +2223,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     stem indicative_act_perf_1_sg: "~ēd- like agitō";
     stem supine_acc: "~ēs- like comedō";
     act_pres_1: _, "~edimus";
-    act_pres_2: _, "~editis|~ēstis";
+    act_pres_2: "~edis|~ēs", _;
     act_impf_1: "~edēbam", "~edēbāmus";
     act_impf_2: "~edēbās", "~edēbātis";
     act_impf_3: "~edēbat", "~edēbant";
@@ -2236,9 +2231,9 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     act_fut_2: "~edēs", "~edētis";
     act_fut_3: "~edet", _;
     subjunctive_act_pres_3: "~edat|~edit|~ēst", _;
-    present_imperative_act: _, "~edite|~ēste";
+    present_imperative_act: "~ede|~ēs", _;
     present_imperative_pass: _, derived;
-    future_imperative_act_2: "~editō|~ēstō", _;
+    future_imperative_act_2: "~editō|~ēstō", "~editōte|~ēstōte";
     future_imperative_pass_3: derived, _;
     infinitive_act: derived, _, _;
     participle: "~edēns", _, _, _;
@@ -2247,7 +2242,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     // Capiō: 7 words (ūsūcapiō, iaciō, laciō, pariō, capiō, cōnsuēfaciō).
     conjugation!("capiō", 7, "~a~iō";
     stem lemma: "~a~- like excipiō";
-    stem indicative_act_pres_1_pl: "~a~i- like faciō";
+    stem indicative_act_pres_1_pl: "~a~- like faciō";
     stem indicative_act_perf_1_sg: "~ē~- like agitō";
     stem supine_acc: "~a~t- like agitō";
     present_imperative_pass: _, derived;
@@ -2285,7 +2280,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     infinitive_act: derived, _, _;
     gerund: _, _, _, _, derived, _;
     ),
-    // Cognōscō: 7 words (conōscō, cognōscō, recognōscō, agnōscō, praecognōscō, adgnōscō). Like Quiēscō with `ˇ` after each pattern, except in 32 cells: pass_perf_1 pl, pass_perf_2 sg, pass_perf_2 pl, pass_perf_3 sg, pass_perf_3 pl, pass_plup_1 sg, ….
+    // Cognōscō: 7 words (conōscō, cognōscō, recognōscō, agnōscō, praecognōscō, adgnōscō). Like Quiēscō with `ˇ` after each pattern, except in 29 cells: pass_perf_1 pl, pass_perf_2 sg, pass_perf_2 pl, pass_perf_3 sg, pass_perf_3 pl, pass_plup_1 sg, ….
     conjugation!("cognōscō", 7, "~scōˇ", like Quiēscō with "ˇ";
     pass_perf_1: _, derived;
     pass_perf_2: derived, derived;
@@ -2302,8 +2297,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     subjunctive_pass_plup_1: derived, derived;
     subjunctive_pass_plup_2: derived, derived;
     subjunctive_pass_plup_3: derived, derived;
-    infinitive_pass: _, _, derived;
-    supine: _, _, _, derived, derived, _;
     ),
     // Coquō: 7 words (coquō, concoquō, discoquō, excoquō, dēcoquō, recoquō). Like Extruō with `ˇ` after each pattern.
     conjugation!("coquō", 7, "~ōˇ", like Extruō with "ˇ";
@@ -2318,21 +2311,15 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     infinitive_act: derived, _, _;
     gerund: _, _, _, _, derived, _;
     ),
-    // Videō: 7 words (videō, invideō, revideō, prōvideō, subinvideō, pervideō). Like Possideō, except in 3 cells: present_imperative_pass pl, future_imperative_pass_3 sg, infinitive_act pres.
-    conjugation!("videō", 7, "~ideō", like Possideō;
-    stem lemma: "~id- like moveō";
-    stem indicative_act_perf_1_sg: "~īd- like agitō";
-    stem supine_acc: "~īs- like agitō";
-    present_imperative_pass: _, derived;
-    future_imperative_pass_3: derived, _;
-    infinitive_act: derived, _, _;
-    ),
-    // Cōnstō: 7 words (praestō, cōnstō, distō, īnstō, prōstō, antestō). Like Cubō, except in 3 cells: infinitive_act fut, infinitive_pass perf, participle perf.pass.
-    conjugation!("cōnstō", 7, "~ō", like Cubō;
+    // Cōnstō: 7 words (praestō, cōnstō, distō, īnstō, prōstō, antestō). Like Agitō, except in 6 cells: pass_pres_2 sg, pass_impf_2 sg, pass_fut_2 sg, pass_perf_1 sg, subjunctive_pass_pres_2 sg, subjunctive_pass_impf_2 sg.
+    conjugation!("cōnstō", 7, "~ō", like Agitō;
     stem indicative_act_perf_1_sg: "~it- like agitō";
-    infinitive_act: _, _, "~ātūrum esse";
-    infinitive_pass: _, "~ātum esse", _;
-    participle: _, "~ātus", _, _;
+    pass_pres_2: "~āris", _;
+    pass_impf_2: "~ābāris", _;
+    pass_fut_2: "~āberis", _;
+    pass_perf_1: "~itus sum", _;
+    subjunctive_pass_pres_2: "~ēris", _;
+    subjunctive_pass_impf_2: "~ārēris", _;
     ),
     // Innectō: 7 words (cōnectō, connectō, subnectō, innectō, annectō, adnectō). Like Nectō.
     conjugation!("innectō", 7, "~ctō", like Nectō;
@@ -2491,7 +2478,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     infinitive_act: derived, _, _;
     gerund: _, _, _, _, derived, _;
     ),
-    // Comprehendō: 5 words (dēfendō, fendō, offendō, retendō, suboffendō).
+    // Comprehendō: 5 words (dēfendō, offendō, retendō, suboffendō, fendō).
     conjugation!("comprehendō", 5, "~e~dō";
     stem lemma: "~e~d- like compercō";
     stem indicative_act_pres_1_pl: "~e~d- like agō";
@@ -2515,7 +2502,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     infinitive_act: derived, _, _;
     gerund: _, _, _, _, derived, _;
     ),
-    // Astō: 5 words (restō, obstō, astō, perstō, adstō). Like Cōnstō, except in 34 cells: pass_pres_1 sg, pass_pres_1 pl, pass_pres_2 sg, pass_pres_2 pl, pass_pres_3 pl, pass_impf_1 sg, ….
+    // Astō: 5 words (restō, obstō, astō, perstō, adstō). Like Cōnstō, except in 37 cells: pass_pres_1 sg, pass_pres_1 pl, pass_pres_2 sg, pass_pres_2 pl, pass_pres_3 pl, pass_impf_1 sg, ….
     conjugation!("astō", 5, "~ō", like Cōnstō;
     pass_pres_1: derived, derived;
     pass_pres_2: derived, derived;
@@ -2537,10 +2524,11 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     future_imperative_pass_2: derived, _;
     future_imperative_pass_3: "~ātor", derived;
     infinitive_act: "~āre", _, _;
-    infinitive_pass: _, derived, _;
+    infinitive_pass: _, derived, derived;
     participle: _, derived, _, "~andum";
+    supine: _, _, _, derived, derived, _;
     ),
-    // Supersedeō: 5 words (sedeō, circumsedeō, persedeō, supersedeō, suprāsedeō). Like Comedō, except in 9 cells: present_imperative_pass pl, future_imperative_act_3 sg, future_imperative_pass_3 sg, infinitive_act pres, infinitive_pass fut, participle fut.act, ….
+    // Supersedeō: 5 words (sedeō, circumsedeō, persedeō, supersedeō, suprāsedeō). Like Comedō, except in 6 cells: present_imperative_pass pl, future_imperative_act_3 sg, future_imperative_pass_3 sg, infinitive_act pres, participle fut.act, gerund abl.
     conjugation!("supersedeō", 5, "~edeō", like Comedō;
     stem lemma: "~ed- like habeō";
     stem indicative_act_pres_1_pl: "~ed- like habeō";
@@ -2549,12 +2537,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     future_imperative_act_3: derived, _;
     future_imperative_pass_3: derived, _;
     infinitive_act: derived, _, _;
-    infinitive_pass: _, _, derived;
     participle: _, _, derived, _;
     gerund: _, _, _, _, derived, _;
-    supine: _, _, _, derived, derived, _;
     ),
-    // Clangō: 5 words (cadō, stertō, clangō, accanō, obtexō). Like Compescō, except in 26 cells: pass_pres_1 sg, pass_pres_1 pl, pass_pres_2 sg, pass_pres_2 pl, pass_impf_1 sg, pass_impf_1 pl, ….
+    // Clangō: 5 words (cadō, stertō, clangō, accanō, obtexō). Like Compescō, except in 29 cells: pass_pres_1 sg, pass_pres_1 pl, pass_pres_2 sg, pass_pres_2 pl, pass_impf_1 sg, pass_impf_1 pl, ….
     conjugation!("clangō", 5, "~ō", like Compescō;
     stem lemma: "~- like ambigō";
     pass_pres_1: derived, derived;
@@ -2571,8 +2557,9 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     present_imperative_pass: derived, _;
     future_imperative_pass_2: derived, _;
     infinitive_act: _, _, derived;
-    infinitive_pass: _, derived, _;
+    infinitive_pass: _, derived, derived;
     participle: _, derived, _, _;
+    supine: _, _, _, derived, derived, _;
     ),
     // Prōruō: 5 words (revīsō, vīsō, invīsō, intervīsō, convīsō). Like Abnuō, except in 3 cells: present_imperative_pass pl, future_imperative_pass_3 sg, infinitive_act pres.
     conjugation!("prōruō", 5, "~ō", like Abnuō;
@@ -2620,7 +2607,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     // Sapiō: 5 words (cupiō, sapiō, concupiō, discupiō, supersapiō). Like Mūniō, except in 5 cells: present_imperative_pass pl, future_imperative_act_3 sg, future_imperative_pass_3 sg, infinitive_act pres, gerund abl.
     conjugation!("sapiō", 5, "~iō", like Mūniō;
     stem lemma: "~- like fugiō";
-    stem indicative_act_pres_1_pl: "~i- like faciō";
+    stem indicative_act_pres_1_pl: "~- like faciō";
     present_imperative_pass: _, derived;
     future_imperative_act_3: derived, _;
     future_imperative_pass_3: derived, _;
@@ -2653,14 +2640,14 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     // Patior: 4 words (patior, compatior, perpetior, conpatior). Like Ēgredior, except in 2 cells: future_imperative_act_3 sg, gerund abl.
     conjugation!("patior", 4, "~tior", like Ēgredior;
     stem lemma: "~t- like ēgredior";
-    stem indicative_act_pres_1_pl: "~ti- like ēgredior";
+    stem indicative_act_pres_1_pl: "~t- like ēgredior";
     future_imperative_act_3: derived, _;
     gerund: _, _, _, _, derived, _;
     ),
     // Fīō: 4 words (fīō, obsolefīō, dēfīō, vacēfīō). Like Modulor, except in 2 cells: future_imperative_act_3 sg, gerund abl.
     conjugation!("fīō", 4, "~īō", like Modulor;
     stem lemma: "~- like fīō";
-    stem indicative_act_pres_1_pl: "~ī- like faciō";
+    stem indicative_act_pres_1_pl: "~ī- like fīō";
     stem indicative_act_perf_1_sg: "~act- like modulor";
     stem supine_acc: "~act- like fīō";
     future_imperative_act_3: derived, _;
@@ -2796,7 +2783,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     gerund: _, derived, derived, derived, _, _;
     supine: _, _, _, derived, derived, _;
     ),
-    // Stō: 4 words (stō, abstō, interstō, substō). Like Astō, except in 7 cells: pass_perf_3 sg, pass_plup_3 sg, pass_futp_3 sg, subjunctive_pass_perf_3 sg, subjunctive_pass_plup_3 sg, infinitive_pass perf, ….
+    // Stō: 4 words (stō, abstō, interstō, substō). Like Astō, except in 10 cells: pass_perf_3 sg, pass_plup_3 sg, pass_futp_3 sg, subjunctive_pass_perf_3 sg, subjunctive_pass_plup_3 sg, infinitive_pass perf, ….
     conjugation!("stō", 4, "~ō", like Astō;
     stem indicative_act_perf_1_sg: "~et- like mūniō";
     pass_perf_3: "~atum est", _;
@@ -2804,8 +2791,9 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     pass_futp_3: "~atum erit", _;
     subjunctive_pass_perf_3: "~atum sit", _;
     subjunctive_pass_plup_3: "~atum esset", _;
-    infinitive_pass: _, "~atum esse", _;
+    infinitive_pass: _, "~atum esse", "~atum īrī";
     participle: _, "~atum", _, _;
+    supine: _, _, _, "~atum", "~atū", _;
     ),
     // Dētorreō: 4 words (attorreō, contorreō, dētorreō, extorreō).
     conjugation!("dētorreō", 4, "~orreō";
@@ -2948,7 +2936,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     gerund: _, derived, derived, derived, _, _;
     supine: _, _, _, "~itum", "~itū", _;
     ),
-    // Coepī: 3 words (ōdī, coepī, recoepī). Like Libet, except in 11 cells: act_pres_1 sg, act_pres_3 sg, act_impf_3 sg, act_fut_3 sg, subjunctive_act_pres_3 sg, subjunctive_act_impf_3 sg, ….
+    // Coepī: 3 words (ōdī, coepī, recoepī). Like Libet, except in 9 cells: act_pres_1 sg, act_pres_3 sg, act_impf_3 sg, act_fut_3 sg, subjunctive_act_pres_3 sg, subjunctive_act_impf_3 sg, ….
     conjugation!("coepī", 3, "~ī", like Libet;
     stem indicative_act_perf_1_sg: "~- like agitō";
     stem supine_acc: "~t- like agitō";
@@ -2961,7 +2949,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     future_imperative_act_3: derived, _;
     infinitive_act: derived, _, _;
     participle: derived, _, _, _;
-    supine: _, _, _, derived, derived, _;
     ),
     // Dētergeō: 3 words (dētergeō, immulgeō, inmulgeō). Like Tergeō, except in 23 cells: pass_pres_1 sg, pass_pres_1 pl, pass_pres_2 sg, pass_pres_2 pl, pass_impf_1 sg, pass_impf_1 pl, ….
     conjugation!("dētergeō", 3, "~geō", like Tergeō;
@@ -2997,26 +2984,20 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     conjugation!("antecapiō", 3, "~a~iō", like Capiō;
     stem supine_acc: "~e~t- like agitō";
     ),
-    // Commeminī: 3 words (meminī, commeminī, rememinī). Like Apage, except in 36 cells: act_pres_1 sg, act_pres_1 pl, act_pres_2 sg, act_pres_2 pl, act_pres_3 sg, act_pres_3 pl, ….
+    // Commeminī: 3 words (meminī, commeminī, rememinī). Like Apage, except in 19 cells: act_pres_1 pl, act_pres_2 sg, act_impf_1 sg, act_impf_1 pl, act_impf_2 sg, act_impf_2 pl, ….
     conjugation!("commeminī", 3, "~i~ī", like Apage;
-    act_pres_1: "~i~ī", "~i~imus";
-    act_pres_2: "~i~istī", "~i~istis";
-    act_pres_3: "~i~it", "~i~ērunt|~i~ēre";
+    stem lemma: "~i~- like commeminī";
+    act_pres_1: _, "~i~imus";
+    act_pres_2: "~i~istī", _;
     act_impf_1: "~i~eram", "~i~erāmus";
     act_impf_2: "~i~erās", "~i~erātis";
     act_impf_3: "~i~erat", "~i~erant";
     act_fut_1: "~i~erō", "~i~erimus";
     act_fut_2: "~i~eris", "~i~eritis";
-    act_fut_3: "~i~erit", "~i~erint";
-    subjunctive_act_pres_1: "~i~erim", "~i~erīmus";
-    subjunctive_act_pres_2: "~i~erīs", "~i~erītis";
-    subjunctive_act_pres_3: "~i~erit", "~i~erint";
-    subjunctive_act_impf_1: "~i~issem", "~i~issēmus";
-    subjunctive_act_impf_2: "~i~issēs", "~i~issētis";
-    subjunctive_act_impf_3: "~i~isset", "~i~issent";
+    act_fut_3: "~i~erit", _;
+    subjunctive_act_pres_3: "~i~erit", _;
     present_imperative_act: derived, derived;
     future_imperative_act_2: "~e~tō", "~e~tōte";
-    infinitive_act: "~i~isse", _, _;
     participle: "~i~ēns", _, _, _;
     ),
     // Contemnō: 3 words (vannō, temnō, contemnō).
@@ -3034,13 +3015,14 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     gerund: _, _, _, _, derived, _;
     supine: _, _, _, "~ptum|~tum", "~ptū|~tū", _;
     ),
-    // Superstō: 3 words (superstō, circumstō, antistō). Like Cubō, except in 4 cells: pass_perf_1 sg, infinitive_act fut, infinitive_pass perf, participle perf.pass.
+    // Superstō: 3 words (superstō, circumstō, antistō). Like Cubō, except in 7 cells: pass_perf_1 sg, infinitive_act fut, infinitive_pass perf, infinitive_pass fut, participle perf.pass, supine acc, ….
     conjugation!("superstō", 3, "~ō", like Cubō;
     stem indicative_act_perf_1_sg: "~et- like agitō";
     pass_perf_1: derived, _;
     infinitive_act: _, _, derived;
-    infinitive_pass: _, derived, _;
+    infinitive_pass: _, derived, derived;
     participle: _, derived, _, _;
+    supine: _, _, _, derived, derived, _;
     ),
     // Gignō: 3 words (gignō, ingignō, prōgignō).
     conjugation!("gignō", 3, "~ig~ō";
@@ -3081,13 +3063,11 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 197] = [
     future_imperative_act_3: derived, _;
     gerund: _, _, _, _, derived, _;
     ),
-    // Iūxtāpōnō: 3 words (praedispōnō, praesuppōnō, iūxtāpōnō). Like Repōnō, except in 4 cells: infinitive_pass fut, participle fut.act, supine acc, supine abl.
+    // Iūxtāpōnō: 3 words (praedispōnō, praesuppōnō, iūxtāpōnō). Like Repōnō, except in 1 cell: participle fut.act.
     conjugation!("iūxtāpōnō", 3, "~ōnō", like Repōnō;
     stem indicative_act_perf_1_sg: "~osu- like agitō";
     stem supine_acc: "~osit- like agitō";
-    infinitive_pass: _, _, derived;
     participle: _, _, derived, _;
-    supine: _, _, _, derived, derived, _;
     ),
     // Adlavō: 3 words (lavō, perlavō, adlavō).
     conjugation!("adlavō", 3, "~a~ō";

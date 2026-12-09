@@ -185,7 +185,7 @@ macro_rules! affix {
 /// Every conjugation learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Conjugation {
-    /// Like `passer`: 5,866 words.
+    /// Like `passer`: 5,886 words.
     Passer,
     /// Like `badger`: 492 words.
     Badger,
@@ -376,8 +376,8 @@ impl flexion::Label for Conjugation {
 }
 
 pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
-    // Passer: 5,866 words (abhorrer, abjurer, absconder, absenter, absorber, abuser).
-    conjugation!("passer", 5866, "~er";
+    // Passer: 5,886 words (abhorrer, abjurer, absconder, absenter, absorber, abuser).
+    conjugation!("passer", 5886, "~er";
     stem verb_pres_1_sg: "~e- like passer";
     stem verb_pres_1_pl: "~- like passer";
     stem verb_: "~e- like passer";

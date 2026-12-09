@@ -67,7 +67,7 @@ macro_rules! view {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `kevyesti`: 1,094 words.
+    /// Like `kevyesti`: 1,095 words.
     Kevyesti,
     /// Like `karkeasti`: 509 words.
     Karkeasti,
@@ -83,10 +83,10 @@ pub enum Declension {
     Suoraan,
     /// Like `herkästi`: 29 words.
     Herkästi,
+    /// Like `väärin`: 11 words.
+    Väärin,
     /// Like `tiiviisti`: 6 words.
     Tiiviisti,
-    /// Like `oikein`: 4 words.
-    Oikein,
     /// Like `edellä`: 4 words.
     Edellä,
     /// Like `kaukaa`: 3 words.
@@ -95,11 +95,13 @@ pub enum Declension {
     Etäälle,
     /// Like `lujaa`: 3 words.
     Lujaa,
+    /// Like `pitkälle`: 3 words.
+    Pitkälle,
 }
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 14] = [
+    pub const ALL: [Declension; 15] = [
         Declension::Kevyesti,
         Declension::Karkeasti,
         Declension::Kiihkeästi,
@@ -108,12 +110,13 @@ impl Declension {
         Declension::Kovasti,
         Declension::Suoraan,
         Declension::Herkästi,
+        Declension::Väärin,
         Declension::Tiiviisti,
-        Declension::Oikein,
         Declension::Edellä,
         Declension::Kaukaa,
         Declension::Etäälle,
         Declension::Lujaa,
+        Declension::Pitkälle,
     ];
 
     /// Its table.
@@ -131,9 +134,9 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 14] = [
-    // Kevyesti: 1,094 words (rauhallisesti, vihaisesti, kuuliaisesti, geologisesti, geopoliittisesti, verisesti).
-    declension!("kevyesti", 1094, "~est~";
+pub(super) static DECLENSIONS: [Paradigm<'static>; 15] = [
+    // Kevyesti: 1,095 words (rauhallisesti, vihaisesti, kuuliaisesti, geologisesti, geopoliittisesti, verisesti).
+    declension!("kevyesti", 1095, "~est~";
     adverb: "~est~", "~emm~n", "~~mmin";
     ),
     // Karkeasti: 509 words (seuraavasti, oikeasti, raa'asti, kodikkaasti, jatkuvasti, mielenkiinnottomasti).
@@ -164,13 +167,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 14] = [
     declension!("herkästi", 29, "~äst~", like Kevyesti;
     adverb: "~äst~", _, _;
     ),
+    // Väärin: 11 words (väärin, oikein, usein, ulos, aikaisin, korkealla).
+    declension!("väärin", 11, "~~~";
+    adverb: "~~~", "~~mma~", "~imm~~";
+    ),
     // Tiiviisti: 6 words (kauniisti, ilmatiiviisti, tiiviisti, kalliisti, alttiisti, raittiisti).
     declension!("tiiviisti", 6, "~~~sti";
     adverb: "~~~sti", "~~~mmin", "~e~mm~n";
-    ),
-    // Oikein: 4 words (väärin, oikein, usein, aikaisin).
-    declension!("oikein", 4, "~~~";
-    adverb: "~~~", "~amm~~", "~~mmi~";
     ),
     // Edellä: 4 words (edellä, keskellä, keskelle, keskeltä).
     declension!("edellä", 4, "~e~";
@@ -187,5 +190,9 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 14] = [
     // Lujaa: 3 words (kovaa, sisään, lujaa). Like Kaukaa, except in 1 cell: adverb pos.
     declension!("lujaa", 3, "~~", like Kaukaa;
     adverb: "~~", _, _;
+    ),
+    // Pitkälle: 3 words (pitkälle, pitkällä, pitkältä).
+    declension!("pitkälle", 3, "~tk~";
+    adverb: "~tk~", "~demm~|~temm~", "~simm~";
     ),
 ];

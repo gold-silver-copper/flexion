@@ -14,29 +14,38 @@ use flexion::{Relation, relation};
 // words they get wrong (`none`: the form itself), whether it tells listed
 // words' forms, and the pair of cells it is by analogy with.
 pub(super) static RELATIONS: [Relation<'static>; 2] = [
-    // ADVERB_COMP, from ADVERB_POS.
-    relation!(ADVERB_COMP, [ADVERB_POS], [], none, false, None),
-    // ADVERB_SUP, from ADVERB_COMP.
-    relation!(ADVERB_SUP, [ADVERB_COMP], [("~tter", "~st"), ("~re~", "~st~"), ("~r~", "~st~"), ("~e", "~t"), ("~r", "~st")], rules {
-        "" => [1 10162, 4 127, 2 20, 3 3, 0 2],
-        "d" => [1 119, 2 4],
-        "wind" => [2 2],
-        "e" => [1 156, 3 3, 2 2],
-        "pe" => [1 4, 2 2],
-        "rse" => [3 3, 1 2],
-        "l" => [1 29, 2 2],
-        "ill" => [2 2],
-        "n" => [1 22, 2 4],
-        "wn" => [2 3, 1 1],
-        "r" => [4 127, 1 20, 0 2],
-        "her" => [1 6, 4 6],
-        "ier" => [4 87],
-        "tter" => [0 2, 1 1, 4 1],
-        "t" => [1 57, 2 5],
-        "y" => [1 9577, 2 1],
+    // ADVERB_COMP, from ADVERB_SUP.
+    relation!(ADVERB_COMP, [ADVERB_SUP], [("~st~", "~re~"), ("~st~", "~r~"), ("~st", "~r"), ("~st", "~tter"), ("~t", "~e")], rules {
+        "" => [0 10173, 2 127, 1 20, 4 3, 3 2],
+        "d" => [0 119, 1 4],
+        "wind" => [1 2],
+        "e" => [0 156, 1 2],
+        "pe" => [0 4, 1 2],
+        "l" => [0 30, 1 2],
+        "ill" => [1 2],
+        "n" => [0 22, 1 4],
+        "wn" => [1 3, 0 1],
+        "t" => [2 127, 0 57, 1 5, 4 3, 3 2],
+        "at" => [0 5],
+        "et" => [0 4],
+        "ft" => [0 7, 1 1],
+        "ht" => [0 6],
+        "nt" => [0 10],
+        "rt" => [0 6],
+        "st" => [2 127, 0 10, 1 4, 4 3, 3 2],
+        "ast" => [0 4, 1 2],
+        "best" => [3 2],
+        "iest" => [2 87],
+        "rst" => [4 3, 0 1],
+        "y" => [0 9586, 1 1],
     } listed {
-        0 => [
-            "better",
+        3 => [
+            "best",
+        ],
+        4 => [
+            "worst",
         ],
     }, true, None),
+    // ADVERB_SUP, from ADVERB_POS.
+    relation!(ADVERB_SUP, [ADVERB_POS], [], none, false, None),
 ];

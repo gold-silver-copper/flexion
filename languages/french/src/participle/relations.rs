@@ -14,14 +14,14 @@ use flexion::{Relation, relation};
 // words they get wrong (`none`: the form itself), whether it tells listed
 // words' forms, and the pair of cells it is by analogy with.
 pub(super) static RELATIONS: [Relation<'static>; 3] = [
-    // M_PL, from M_SG.
-    relation!(M_PL, [M_SG], [], none, true, None),
+    // M_PL, from F_SG.
+    relation!(M_PL, [F_SG], [], none, false, None),
     // F_SG, from M_SG.
     relation!(F_SG, [M_SG], [], none, true, None),
     // F_PL, from F_SG.
     relation!(F_PL, [F_SG], [("~", "~"), ("~", "~s")], rules {
-        "" => [1 6478, 0 22],
-        "e" => [1 6478],
+        "" => [1 6496, 0 22],
+        "e" => [1 6496],
         "i" => [0 6],
         "u" => [0 2],
         "é" => [0 14],

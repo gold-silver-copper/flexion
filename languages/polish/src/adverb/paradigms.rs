@@ -83,7 +83,7 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `pewnie`: 599 words.
+    /// Like `pewnie`: 600 words.
     Pewnie,
     /// Like `rano`: 69 words.
     Rano,
@@ -130,8 +130,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 8] = [
-    // Pewnie: 599 words (mile, dobro, lekce, sporo, dobrze, wygodnie).
-    declension!("pewnie", 599, "~";
+    // Pewnie: 600 words (mile, dobro, lekce, sporo, dobrze, wygodnie).
+    declension!("pewnie", 600, "~";
     adverb: "~", "~j", _;
     ),
     // Rano: 69 words (rano, bardzo, parno, zimno, skoro, późno). Like Pewnie with `ˇ` after each pattern.

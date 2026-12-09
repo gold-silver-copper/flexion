@@ -36,18 +36,18 @@ pub(super) static SLOTS: [Slot<'static>; 2] = [
 ];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 8] = [
-    // lemma like lingua: 13,102 words.
+pub(super) static TABLES: [EndingTable<'static>; 13] = [
+    // lemma like lingua: 13,158 words.
     EndingTable {
         name: Cow::Borrowed("lingua"),
-        words: 13102,
+        words: 13158,
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~\t",)),
     },
-    // gen_sg like ratiō: 4,121 words.
+    // gen_sg like ratiō: 4,132 words.
     EndingTable {
         name: Cow::Borrowed("ratiō"),
-        words: 4121,
+        words: 4132,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ēs\t",
@@ -59,10 +59,25 @@ pub(super) static TABLES: [EndingTable<'static>; 8] = [
             "\t\t",
         )),
     },
-    // gen_sg like cōs: 862 words.
+    // gen_sg like iugum: 2,621 words.
+    EndingTable {
+        name: Cow::Borrowed("iugum"),
+        words: 2621,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~a\t",
+            "~ī\t~ōrum\t",
+            "~ō\t~īs\t",
+            "~um\t~a\t",
+            "~ō\t~īs\t",
+            "~a\t",
+            "~ī\t\t",
+        )),
+    },
+    // gen_sg like cōs: 864 words.
     EndingTable {
         name: Cow::Borrowed("cōs"),
-        words: 862,
+        words: 864,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ēsˇ\t",
@@ -89,10 +104,10 @@ pub(super) static TABLES: [EndingTable<'static>; 8] = [
             "~ī\t~ibus\t",
         )),
     },
-    // gen_sg like mōlēs: 117 words.
+    // gen_sg like mōlēs: 118 words.
     EndingTable {
         name: Cow::Borrowed("mōlēs"),
-        words: 117,
+        words: 118,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ēs\t",
@@ -101,6 +116,21 @@ pub(super) static TABLES: [EndingTable<'static>; 8] = [
             "~em\t~ēs|~īs\t",
             "~e\t~ibus\t",
             "~ēs\t",
+            "\t\t",
+        )),
+    },
+    // gen_sg like commūne: 111 words.
+    EndingTable {
+        name: Cow::Borrowed("commūne"),
+        words: 111,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~ia\t",
+            "~is\t~ium\t",
+            "~ī\t~ibus\t",
+            "~e\t~ia\t",
+            "~ī\t~ibus\t",
+            "~ia\t",
             "\t\t",
         )),
     },
@@ -113,10 +143,10 @@ pub(super) static TABLES: [EndingTable<'static>; 8] = [
             "~a\t", "\t~um\t", "\t~bus\t", "\t~a\t", "\t~bus\t", "~a\t", "\t\t",
         )),
     },
-    // gen_sg like trēsvirī: 40 words.
+    // gen_sg like trēsvirī: 41 words.
     EndingTable {
         name: Cow::Borrowed("trēsvirī"),
-        words: 40,
+        words: 41,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ī\t",
@@ -125,6 +155,51 @@ pub(super) static TABLES: [EndingTable<'static>; 8] = [
             "\t~ōs\t",
             "\t~īs\t",
             "~ī\t",
+            "\t\t",
+        )),
+    },
+    // gen_sg like ōs: 31 words.
+    EndingTable {
+        name: Cow::Borrowed("ōs"),
+        words: 31,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~raˇ\t",
+            "~risˇ\t~rumˇ\t",
+            "~rīˇ\t~ribusˇ\t",
+            "~ˇ\t~raˇ\t",
+            "~reˇ\t~ribusˇ\t",
+            "~raˇ\t",
+            "\t\t",
+        )),
+    },
+    // gen_sg like corpus: 22 words.
+    EndingTable {
+        name: Cow::Borrowed("corpus"),
+        words: 22,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~ora\t",
+            "~oris\t~orum\t",
+            "~orī\t~oribus\t",
+            "~us\t~ora\t",
+            "~ore\t~oribus\t",
+            "~ora\t",
+            "~orī\t~oribus\t",
+        )),
+    },
+    // gen_sg like aegis: 20 words.
+    EndingTable {
+        name: Cow::Borrowed("aegis"),
+        words: 20,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~es|~ēs\t",
+            "~os|~is\t~um\t",
+            "~ī\t~ibus\t",
+            "~a|~em\t~as|~ēs\t",
+            "~e\t~ibus\t",
+            "~es|~ēs\t",
             "\t\t",
         )),
     },

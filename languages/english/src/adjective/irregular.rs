@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 39 forms.
+/// 0 stems, 40 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"bad	1	worse	2	worst
@@ -31,6 +31,7 @@ honey	1	honeyer
 key	1	keyer
 known	1	better known	2	best known
 kway	1	kwayer
+longlived	1	longerlived
 luxe	1	luxier	2	luxest
 many	1	more
 matching	1	better matching	2	best matching

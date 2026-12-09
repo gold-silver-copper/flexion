@@ -12,8 +12,8 @@ use flexion::Paradigm;
 /// the lemma's pattern, its words' inherent features (if they share them),
 /// the declension it is like (if any), the stem slots it states with a stem and an
 /// ending table
-/// (`stem nom_pl: \"~se- like toinen\"`: the slot's cells are `toinen`'s table's patterns
-/// with `~se` for their `~`) (see `stems.rs`), then a row of patterns per line
+/// (`stem nom_pl: \"~s- like toinen\"`: the slot's cells are `toinen`'s table's patterns
+/// with `~s` for their `~`) (see `stems.rs`), then a row of patterns per line
 /// (`derived`: the form comes from another cell's, see `relations.rs`; `_`,
 /// or a row left out: the form is its stem slot's, or the declension's it is
 /// like, or, in a declension like no other, derived):
@@ -33,10 +33,9 @@ use flexion::Paradigm;
 /// `com` (sg, pl)
 macro_rules! declension {
     ($name:literal, $words:literal, $lemma:literal $(, like $parent:ident $(as $view:ident)?)?;
-     $(stem nom_sg: $s0:tt;)?
+     $(stem lemma: $s0:tt;)?
      $(stem nom_pl: $s1:tt;)?
      $(stem gen_pl: $s2:tt;)?
-     $(stem par_sg: $s3:tt;)?
      $(nom: $c0:tt, $c1:tt;)?
      $(gen_: $c2:tt, $c3:tt;)?
      $(par: $c4:tt, $c5:tt;)?
@@ -93,7 +92,6 @@ macro_rules! declension {
                 $(flexion::cell!($s0),)? "\t",
                 $(flexion::cell!($s1),)? "\t",
                 $(flexion::cell!($s2),)? "\t",
-                $(flexion::cell!($s3),)? "\t",
             )),
             affix: None,
         }
@@ -124,7 +122,7 @@ macro_rules! view {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `mi`: 28 words.
+    /// Like `mi`: 29 words.
     Mi,
     /// Like `mikään`: 8 words.
     Mikään,
@@ -134,14 +132,14 @@ pub enum Declension {
     Meikä,
     /// Like `he`: 5 words.
     He,
+    /// Like `sama`: 5 words.
+    Sama,
     /// Like `itseni`: 5 words.
     Itseni,
     /// Like `mä`: 4 words.
     Mä,
     /// Like `meikämanne`: 4 words.
     Meikämanne,
-    /// Like `sama`: 3 words.
-    Sama,
     /// Like `jompi`: 3 words.
     Jompi,
     /// Like `molemmat`: 1 word.
@@ -156,10 +154,10 @@ impl Declension {
         Declension::Toinen,
         Declension::Meikä,
         Declension::He,
+        Declension::Sama,
         Declension::Itseni,
         Declension::Mä,
         Declension::Meikämanne,
-        Declension::Sama,
         Declension::Jompi,
         Declension::Molemmat,
     ];
@@ -180,8 +178,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 11] = [
-    // Mi: 28 words (mi, hän, yksi, tämä, joku, kuka).
-    declension!("mi", 28, "~";
+    // Mi: 29 words (mi, hän, yksi, tämä, joku, kuka).
+    declension!("mi", 29, "~";
     nom: "~", "~t";
     gen_: "~n", "~n";
     par: "~tA", "~tA";
@@ -211,10 +209,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 11] = [
     ),
     // Toinen: 7 words (toinen, jokainen, kumpainen, meikäläinen, teikäläinen, semmonen).
     declension!("toinen", 7, "~nen";
-    stem nom_pl: "~se- like toinen";
+    stem nom_pl: "~s- like toinen";
     stem gen_pl: "~s- like toinen";
-    stem par_sg: "~s- like toinen";
     nom: "~nen", _;
+    par: "~stA", _;
     ),
     // Meikä: 7 words (se, meitsi, meikä, meikäpoika, teitsi, meikätyttö). Like Mi, except in 14 cells: nom pl, gen pl, par sg, par pl, ine pl, ela pl, ….
     declension!("meikä", 7, "~", like Mi;
@@ -246,6 +244,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 11] = [
     tra: "~Aneksi", "~eiksi";
     abe: "~AnettA", "~eittA";
     ),
+    // Sama: 5 words (sama, muutama, aniharva, moniahta, monikahta).
+    declension!("sama", 5, "~a";
+    stem nom_pl: "~- like sama";
+    stem gen_pl: "~- like sama";
+    nom: "~a", _;
+    par: "~aV", _;
+    ),
     // Itseni: 5 words (itseni, itsesi, itsensä, itsemme, itsenne).
     declension!("itseni", 5, "~~~";
     nom: "~~~", _;
@@ -276,9 +281,9 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 11] = [
     tra: "~uksi", _;
     abe: derived, _;
     ),
-    // Meikämanne: 4 words (tuo, yks, meikämanne, meikäukko). Like Meikä, except in 13 cells: gen pl, par pl, ine pl, ela pl, ill pl, ade pl, ….
+    // Meikämanne: 4 words (tuo, yks, meikämanne, meikäukko). Like Meikä, except in 14 cells: nom pl, gen pl, par pl, ine pl, ela pl, ill pl, ….
     declension!("meikämanne", 4, "~", like Meikä;
-    stem nom_pl: "~- like toinen";
+    nom: _, "~t";
     gen_: _, "~jen";
     par: _, "~jA";
     ine: _, "~issA";
@@ -293,41 +298,12 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 11] = [
     ins: _, "~in";
     com: _, "~ine";
     ),
-    // Sama: 3 words (sama, muutama, aniharva).
-    declension!("sama", 3, "~a";
-    stem nom_pl: "~a- like sama";
-    nom: "~a", _;
-    gen_: _, "~ojen";
-    par: "~aV", "~ojA";
-    ine: _, "~oissA";
-    ela: _, "~oistA";
-    ill: "~aVn", "~oihin";
-    ade: _, "~oillA";
-    abl: _, "~oiltA";
-    all: "~alle", "~oille";
-    ess: "~anV", "~oinA";
-    tra: "~aksi", "~oiksi";
-    abe: _, "~oittA";
-    ins: _, "~oin";
-    com: _, "~oine";
-    ),
     // Jompi: 3 words (kumpi, molempi, jompi).
     declension!("jompi", 3, "~pi";
-    stem nom_pl: "~m- like jompi";
+    stem nom_pl: "~- like jompi";
+    stem gen_pl: "~- like jompi";
     nom: "~pi", _;
-    gen_: _, "~pien";
-    par: "~pAV", "~piA";
-    ine: _, "~missA";
-    ela: _, "~mistA";
-    ill: "~pAVn", "~piin";
-    ade: _, "~millA";
-    abl: _, "~miltA";
-    all: "~malle", "~mille";
-    ess: "~pAnV", "~pinA";
-    tra: "~maksi", "~miksi";
-    abe: _, "~mittA";
-    ins: _, "~min";
-    com: _, "~pine";
+    par: "~pAV", _;
     ),
     // Molemmat: 1 word (molemmat).
     declension!("molemmat", 1, "~mat";

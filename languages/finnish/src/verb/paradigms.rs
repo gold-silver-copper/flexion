@@ -1,12 +1,12 @@
 //! The conjugations, commonest first, each named after a word that follows it.
 //!
-//! A pattern is the form with `~` where the stem goes (`~aaˇ`, `kirjoittaa`: the stem and `aaˇ`). A stem in two pieces (`~~ta`, `leikata`) has
+//! A pattern is the form with `~` where the stem goes (`~aaˇ`, `polttaa`: the stem and `aaˇ`). A stem in two pieces (`~~ta`, `leikata`) has
 //! letters between them that other forms may drop or change.
 //! Alternatives are separated by `|`, the usual one first. A capital (`U`, `A`, `O`, `Ä`, `V`)
 //! is a class letter: a harmony law in `laws.rs` writes it, by the
 //! letter before it. A `ˇ` ends
 //! the patterns of a conjugation whose stems alternate: the laws in `laws.rs`
-//! for alternating stems change them (`~aaˇ`: `kirjoittaa`).
+//! for alternating stems change them (`~aaˇ`: `polttaa`).
 
 use flexion::Paradigm;
 
@@ -52,10 +52,9 @@ use flexion::Paradigm;
 macro_rules! conjugation {
     ($name:literal, $words:literal, $lemma:literal $(, like $parent:ident $(as $view:ident)? $(with $affix:literal $(, $other:literal after $letters:literal)?)?)?;
      $(stem indicative_pres_aff_1sg: $s0:tt;)?
-     $(stem indicative_pres_aff_3sg: $s1:tt;)?
+     $(stem indicative_past_aff_3sg: $s1:tt;)?
      $(stem participle_past_pass: $s2:tt;)?
-     $(stem indicative_past_aff_3sg: $s3:tt;)?
-     $(stem lemma: $s4:tt;)?
+     $(stem lemma: $s3:tt;)?
      $(pres_aff: $c0:tt, $c1:tt, $c2:tt, $c3:tt, $c4:tt, $c5:tt, $c6:tt;)?
      $(pres_neg: $c7:tt, $c8:tt, $c9:tt, $c10:tt, $c11:tt, $c12:tt, $c13:tt;)?
      $(past_aff: $c14:tt, $c15:tt, $c16:tt, $c17:tt, $c18:tt, $c19:tt, $c20:tt;)?
@@ -264,7 +263,6 @@ macro_rules! conjugation {
                 $(flexion::cell!($s1),)? "\t",
                 $(flexion::cell!($s2),)? "\t",
                 $(flexion::cell!($s3),)? "\t",
-                $(flexion::cell!($s4),)? "\t",
             )),
             affix: affix!($($($affix $(, $other, $letters)?)?)?),
         }
@@ -312,29 +310,29 @@ macro_rules! affix {
 /// Every conjugation learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Conjugation {
-    /// Like `kirjoittaa`: 1,745 words.
-    Kirjoittaa,
-    /// Like `purkautua`: 1,263 words.
+    /// Like `polttaa`: 1,753 words.
+    Polttaa,
+    /// Like `purkautua`: 1,265 words.
     Purkautua,
-    /// Like `voida`: 935 words.
+    /// Like `voida`: 937 words.
     Voida,
-    /// Like `hiihtää`: 892 words.
+    /// Like `hiihtää`: 894 words.
     Hiihtää,
-    /// Like `ohjata`: 771 words.
-    Ohjata,
-    /// Like `tulla`: 667 words.
+    /// Like `vastata`: 776 words.
+    Vastata,
+    /// Like `tulla`: 670 words.
     Tulla,
     /// Like `nostaa`: 562 words.
     Nostaa,
-    /// Like `ajatella`: 512 words.
+    /// Like `ajatella`: 513 words.
     Ajatella,
-    /// Like `sammua`: 478 words.
+    /// Like `sammua`: 479 words.
     Sammua,
-    /// Like `jäätyä`: 450 words.
+    /// Like `jäätyä`: 452 words.
     Jäätyä,
     /// Like `epäillä`: 278 words.
     Epäillä,
-    /// Like `tiivistää`: 237 words.
+    /// Like `tiivistää`: 238 words.
     Tiivistää,
     /// Like `käsitellä`: 211 words.
     Käsitellä,
@@ -342,25 +340,25 @@ pub enum Conjugation {
     Kypsyä,
     /// Like `kipata`: 200 words.
     Kipata,
-    /// Like `nousta`: 185 words.
+    /// Like `nousta`: 186 words.
     Nousta,
     /// Like `kuoria`: 158 words.
     Kuoria,
-    /// Like `johtaa`: 149 words.
+    /// Like `johtaa`: 151 words.
     Johtaa,
     /// Like `määrätä`: 140 words.
     Määrätä,
     /// Like `päästä`: 139 words.
     Päästä,
+    /// Like `keksiä`: 137 words.
+    Keksiä,
     /// Like `leikata`: 137 words.
     Leikata,
-    /// Like `pyöriä`: 136 words.
-    Pyöriä,
     /// Like `hajota`: 124 words.
     Hajota,
-    /// Like `katsoa`: 88 words.
+    /// Like `katsoa`: 92 words.
     Katsoa,
-    /// Like `pätevöidä`: 84 words.
+    /// Like `pätevöidä`: 80 words.
     Pätevöidä,
     /// Like `lentää`: 75 words.
     Lentää,
@@ -390,16 +388,16 @@ pub enum Conjugation {
     Pelehtiä,
     /// Like `puhaltaa`: 33 words.
     Puhaltaa,
+    /// Like `paeta`: 33 words.
+    Paeta,
     /// Like `aueta`: 33 words.
     Aueta,
-    /// Like `paeta`: 32 words.
-    Paeta,
     /// Like `kieltää`: 31 words.
     Kieltää,
+    /// Like `ajaa`: 30 words.
+    Ajaa,
     /// Like `sykkiä`: 29 words.
     Sykkiä,
-    /// Like `ajaa`: 27 words.
-    Ajaa,
     /// Like `hankkia`: 25 words.
     Hankkia,
     /// Like `haikaa`: 23 words.
@@ -408,18 +406,16 @@ pub enum Conjugation {
     Rikkoa,
     /// Like `sitoa`: 22 words.
     Sitoa,
-    /// Like `polttaa`: 21 words.
-    Polttaa,
+    /// Like `ojentaa`: 21 words.
+    Ojentaa,
     /// Like `koota`: 19 words.
     Koota,
     /// Like `isännöidä`: 19 words.
     Isännöidä,
     /// Like `rundaa`: 18 words.
     Rundaa,
-    /// Like `virittää`: 17 words.
-    Virittää,
-    /// Like `auttaa`: 16 words.
-    Auttaa,
+    /// Like `taittaa`: 16 words.
+    Taittaa,
     /// Like `merkitä`: 15 words.
     Merkitä,
     /// Like `särkyä`: 15 words.
@@ -428,6 +424,8 @@ pub enum Conjugation {
     Ähkää,
     /// Like `kiivetä`: 13 words.
     Kiivetä,
+    /// Like `kääntää`: 12 words.
+    Kääntää,
     /// Like `jyrketä`: 12 words.
     Jyrketä,
     /// Like `tarpoa`: 12 words.
@@ -436,40 +434,44 @@ pub enum Conjugation {
     Hiipiä,
     /// Like `laskea`: 9 words.
     Laskea,
+    /// Like `edespanna`: 9 words.
+    Edespanna,
     /// Like `nyppiä`: 8 words.
     Nyppiä,
+    /// Like `luoda`: 8 words.
+    Luoda,
+    /// Like `antaa`: 8 words.
+    Antaa,
+    /// Like `lukea`: 8 words.
+    Lukea,
     /// Like `lyödä`: 8 words.
     Lyödä,
     /// Like `oppia`: 8 words.
     Oppia,
-    /// Like `luoda`: 7 words.
-    Luoda,
+    /// Like `virittää`: 7 words.
+    Virittää,
     /// Like `iskeä`: 7 words.
     Iskeä,
-    /// Like `lukea`: 7 words.
-    Lukea,
     /// Like `kenkiä`: 7 words.
     Kenkiä,
     /// Like `ruveta`: 7 words.
     Ruveta,
     /// Like `kaataa`: 6 words.
     Kaataa,
-    /// Like `julkipanna`: 6 words.
-    Julkipanna,
+    /// Like `sulkea`: 6 words.
+    Sulkea,
     /// Like `ladata`: 6 words.
     Ladata,
-    /// Like `kulkea`: 5 words.
-    Kulkea,
     /// Like `sopia`: 5 words.
     Sopia,
     /// Like `upota`: 5 words.
     Upota,
     /// Like `empiä`: 5 words.
     Empiä,
+    /// Like `käydä`: 5 words.
+    Käydä,
     /// Like `kontia`: 5 words.
     Kontia,
-    /// Like `taittaa`: 4 words.
-    Taittaa,
     /// Like `siitä`: 4 words.
     Siitä,
     /// Like `jydätä`: 4 words.
@@ -494,6 +496,8 @@ pub enum Conjugation {
     Häipyä,
     /// Like `pyytää`: 3 words.
     Pyytää,
+    /// Like `tehdä`: 3 words.
+    Tehdä,
     /// Like `nylkeä`: 3 words.
     Nylkeä,
     /// Like `pinkoa`: 3 words.
@@ -512,12 +516,12 @@ pub enum Conjugation {
 
 impl Conjugation {
     /// Every conjugation, in order.
-    pub const ALL: [Conjugation; 98] = [
-        Conjugation::Kirjoittaa,
+    pub const ALL: [Conjugation; 101] = [
+        Conjugation::Polttaa,
         Conjugation::Purkautua,
         Conjugation::Voida,
         Conjugation::Hiihtää,
-        Conjugation::Ohjata,
+        Conjugation::Vastata,
         Conjugation::Tulla,
         Conjugation::Nostaa,
         Conjugation::Ajatella,
@@ -533,8 +537,8 @@ impl Conjugation {
         Conjugation::Johtaa,
         Conjugation::Määrätä,
         Conjugation::Päästä,
+        Conjugation::Keksiä,
         Conjugation::Leikata,
-        Conjugation::Pyöriä,
         Conjugation::Hajota,
         Conjugation::Katsoa,
         Conjugation::Pätevöidä,
@@ -552,46 +556,48 @@ impl Conjugation {
         Conjugation::Liukua,
         Conjugation::Pelehtiä,
         Conjugation::Puhaltaa,
-        Conjugation::Aueta,
         Conjugation::Paeta,
+        Conjugation::Aueta,
         Conjugation::Kieltää,
-        Conjugation::Sykkiä,
         Conjugation::Ajaa,
+        Conjugation::Sykkiä,
         Conjugation::Hankkia,
         Conjugation::Haikaa,
         Conjugation::Rikkoa,
         Conjugation::Sitoa,
-        Conjugation::Polttaa,
+        Conjugation::Ojentaa,
         Conjugation::Koota,
         Conjugation::Isännöidä,
         Conjugation::Rundaa,
-        Conjugation::Virittää,
-        Conjugation::Auttaa,
+        Conjugation::Taittaa,
         Conjugation::Merkitä,
         Conjugation::Särkyä,
         Conjugation::Ähkää,
         Conjugation::Kiivetä,
+        Conjugation::Kääntää,
         Conjugation::Jyrketä,
         Conjugation::Tarpoa,
         Conjugation::Hiipiä,
         Conjugation::Laskea,
+        Conjugation::Edespanna,
         Conjugation::Nyppiä,
+        Conjugation::Luoda,
+        Conjugation::Antaa,
+        Conjugation::Lukea,
         Conjugation::Lyödä,
         Conjugation::Oppia,
-        Conjugation::Luoda,
+        Conjugation::Virittää,
         Conjugation::Iskeä,
-        Conjugation::Lukea,
         Conjugation::Kenkiä,
         Conjugation::Ruveta,
         Conjugation::Kaataa,
-        Conjugation::Julkipanna,
+        Conjugation::Sulkea,
         Conjugation::Ladata,
-        Conjugation::Kulkea,
         Conjugation::Sopia,
         Conjugation::Upota,
         Conjugation::Empiä,
+        Conjugation::Käydä,
         Conjugation::Kontia,
-        Conjugation::Taittaa,
         Conjugation::Siitä,
         Conjugation::Jydätä,
         Conjugation::Ampua,
@@ -604,6 +610,7 @@ impl Conjugation {
         Conjugation::Heiketä,
         Conjugation::Häipyä,
         Conjugation::Pyytää,
+        Conjugation::Tehdä,
         Conjugation::Nylkeä,
         Conjugation::Pinkoa,
         Conjugation::Halajaa,
@@ -628,71 +635,66 @@ impl flexion::Label for Conjugation {
     }
 }
 
-pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
-    // Kirjoittaa: 1,745 words (kirjoittaa, ottaa, erottaa, muuttaa, soittaa, maattaa). Like Nostaa with `ˇ` after each pattern.
-    conjugation!("kirjoittaa", 1745, "~aaˇ", like Nostaa with "ˇ";
+pub(super) static CONJUGATIONS: [Paradigm<'static>; 101] = [
+    // Polttaa: 1,753 words (kirjoittaa, ottaa, erottaa, muuttaa, soittaa, maattaa). Like Nostaa with `ˇ` after each pattern.
+    conjugation!("polttaa", 1753, "~aaˇ", like Nostaa with "ˇ";
     ),
-    // Purkautua: 1,263 words (purra, muuttua, tapahtua, surra, osoittautua, suuttua). Like Sammua with `ˇ` after each pattern.
-    conjugation!("purkautua", 1263, "~aˇ", like Sammua with "ˇ";
+    // Purkautua: 1,265 words (purra, muuttua, tapahtua, surra, osoittautua, suuttua). Like Sammua with `ˇ` after each pattern.
+    conjugation!("purkautua", 1265, "~aˇ", like Sammua with "ˇ";
     ),
-    // Voida: 935 words (naida, uida, saada, kuukkeloida, vandalisoida, imuroida).
-    conjugation!("voida", 935, "~da";
+    // Voida: 937 words (naida, uida, saada, kuukkeloida, vandalisoida, imuroida).
+    conjugation!("voida", 937, "~da";
     stem indicative_pres_aff_1sg: "~- like voida";
-    stem indicative_pres_aff_3sg: "~- like voida";
-    stem participle_past_pass: "~- like voida";
     stem indicative_past_aff_3sg: "~- like voida";
+    stem participle_past_pass: "~- like voida";
     stem lemma: "~- like voida";
     ),
-    // Hiihtää: 892 words (hiihtää, heittää, käyttää, pitää, jättää, näyttää). Like Tiivistää with `ˇ` after each pattern.
-    conjugation!("hiihtää", 892, "~ääˇ", like Tiivistää with "ˇ";
+    // Hiihtää: 894 words (hiihtää, heittää, käyttää, pitää, jättää, näyttää). Like Tiivistää with `ˇ` after each pattern.
+    conjugation!("hiihtää", 894, "~ääˇ", like Tiivistää with "ˇ";
     ),
-    // Ohjata: 771 words (seurata, vastata, sahata, pelata, testata, googlata).
-    conjugation!("ohjata", 771, "~ta";
-    stem indicative_pres_aff_1sg: "~- like ohjata";
-    stem indicative_pres_aff_3sg: "~A- like ohjata";
-    stem participle_past_pass: "~t- like ohjata";
-    stem indicative_past_aff_3sg: "~- like ohjata";
-    stem lemma: "~- like ohjata";
+    // Vastata: 776 words (seurata, vastata, sahata, pelata, testata, googlata).
+    conjugation!("vastata", 776, "~ta";
+    stem indicative_pres_aff_1sg: "~- like vastata";
+    stem indicative_past_aff_3sg: "~- like vastata";
+    stem participle_past_pass: "~t- like vastata";
+    stem lemma: "~- like vastata";
     ),
-    // Tulla: 667 words (tuulla, tulla, kuulla, arvella, olla, lomailla).
-    conjugation!("tulla", 667, "~la";
+    // Tulla: 670 words (tuulla, tulla, kuulla, arvella, olla, lomailla).
+    conjugation!("tulla", 670, "~la";
     stem indicative_pres_aff_1sg: "~- like olla";
-    stem indicative_pres_aff_3sg: "~e- like olla";
+    stem indicative_past_aff_3sg: "~- like olla";
     stem participle_past_pass: "~- like olla";
-    stem indicative_past_aff_3sg: "~i- like voida";
     stem lemma: "~- like olla";
     ),
     // Nostaa: 562 words (valmistaa, ostaa, muistaa, rakastaa, nostaa, poistaa).
     conjugation!("nostaa", 562, "~aa";
     stem indicative_pres_aff_1sg: "~- like nostaa";
-    stem indicative_pres_aff_3sg: "~- like nostaa";
-    stem participle_past_pass: "~et- like nostaa";
     stem indicative_past_aff_3sg: "~- like nostaa";
+    stem participle_past_pass: "~et- like nostaa";
     stem lemma: "~- like nostaa";
     ),
-    // Ajatella: 512 words (ajatella, valehdella, kuunnella, kuvitella, suudella, homotella). Like Tulla with `ˇ` after each pattern.
-    conjugation!("ajatella", 512, "~laˇ", like Tulla with "ˇ";
+    // Ajatella: 513 words (ajatella, valehdella, kuunnella, kuvitella, suudella, homotella). Like Tulla with `ˇ` after each pattern.
+    conjugation!("ajatella", 513, "~laˇ", like Tulla with "ˇ";
     ),
-    // Sammua: 478 words (kiehua, istua, kutsua, kuivua, puhua, lipsua). Like Voida.
-    conjugation!("sammua", 478, "~a", like Voida;
+    // Sammua: 479 words (kiehua, istua, kutsua, kuivua, puhua, lipsua). Like Voida.
+    conjugation!("sammua", 479, "~a", like Voida;
     stem indicative_pres_aff_1sg: "~- like sammua";
-    stem indicative_pres_aff_3sg: "~- like sammua";
+    stem indicative_past_aff_3sg: "~- like sammua";
     stem participle_past_pass: "~t- like nostaa";
-    stem indicative_past_aff_3sg: "~i- like voida";
     stem lemma: "~- like sammua";
     ),
-    // Jäätyä: 450 words (jäätyä, mennä, mädäntyä, käyttäytyä, syntyä, keskittyä). Like Kypsyä with `ˇ` after each pattern.
-    conjugation!("jäätyä", 450, "~äˇ", like Kypsyä with "ˇ";
+    // Jäätyä: 452 words (jäätyä, mennä, mädäntyä, käyttäytyä, syntyä, keskittyä). Like Kypsyä with `ˇ` after each pattern.
+    conjugation!("jäätyä", 452, "~äˇ", like Kypsyä with "ˇ";
     ),
     // Epäillä: 278 words (kävellä, hymyillä, niellä, viljellä, hilseillä, epäillä). Like Tulla.
     conjugation!("epäillä", 278, "~lä", like Tulla;
     stem participle_past_pass: "~- like epäillä";
     stem lemma: "~- like epäillä";
     ),
-    // Tiivistää: 237 words (pyydystää, estää, pistää, elää, äänestää, yhdistää). Like Nostaa.
-    conjugation!("tiivistää", 237, "~ää", like Nostaa;
-    stem indicative_pres_aff_3sg: "~- like tiivistää";
+    // Tiivistää: 238 words (pyydystää, estää, pistää, elää, äänestää, yhdistää). Like Nostaa, except in 1 cell: pres_aff 3sg.
+    conjugation!("tiivistää", 238, "~ää", like Nostaa;
     stem lemma: "~- like tiivistää";
+    pres_aff: _, _, "~ää", _, _, _, _;
     ),
     // Käsitellä: 211 words (ihmetellä, teititellä, näytellä, vältellä, vietellä, äännellä). Like Epäillä with `ˇ` after each pattern.
     conjugation!("käsitellä", 211, "~läˇ", like Epäillä with "ˇ";
@@ -701,11 +703,11 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     conjugation!("kypsyä", 200, "~ä", like Sammua;
     stem lemma: "~- like kypsyä";
     ),
-    // Kipata: 200 words (maata, ladata, tavata, matata, taata, kammata). Like Ohjata with `ˇ` after each pattern.
-    conjugation!("kipata", 200, "~taˇ", like Ohjata with "ˇ";
+    // Kipata: 200 words (maata, ladata, tavata, matata, taata, kammata). Like Vastata with `ˇ` after each pattern.
+    conjugation!("kipata", 200, "~taˇ", like Vastata with "ˇ";
     ),
-    // Nousta: 185 words (haista, valaista, turista, nousta, lukaista, lakaista). Like Tulla, except in 64 cells: pres_neg pass, past_neg 1sg, past_neg 1pl, past_neg 3pl, perf_aff 1sg, perf_aff 2sg, ….
-    conjugation!("nousta", 185, "~ta", like Tulla;
+    // Nousta: 186 words (haista, valaista, turista, nousta, lukaista, lakaista). Like Tulla, except in 62 cells: pres_neg pass, past_neg 1sg, past_neg 1pl, past_neg 3pl, perf_aff 1sg, perf_aff 2sg, ….
+    conjugation!("nousta", 186, "~ta", like Tulla;
     pres_neg: _, _, _, _, _, _, "ei ~ta";
     past_neg: "en ~sUt", _, _, "emme ~seet", _, "eivät ~seet", _;
     perf_aff: "olen ~sUt", "olet ~sUt", _, _, "olette ~seet", "ovat ~seet", _;
@@ -721,7 +723,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     perfect_imperative_aff: "olkoon ~sUt", "olkoot ~seet", _;
     perfect_imperative_neg: "älköön olko ~sUt", "älkööt olko ~seet", _;
     potential_pres_aff: "~sen", _, _, _, _, "~sevAt", "~taneen";
-    potential_pres_neg: _, _, _, "emme ~se", _, "eivät ~se", "ei ~tane";
+    potential_pres_neg: _, _, _, _, _, _, "ei ~tane";
     potential_perf_aff: "lienen ~sUt", "lienet ~sUt", "lienee ~sUt", "lienemme ~seet", "lienette ~seet", "lienevät ~seet", _;
     potential_perf_neg: "en liene ~sUt", _, _, "emme liene ~seet", _, "eivät liene ~seet", _;
     infinitive: "~ta";
@@ -732,22 +734,23 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     third_infinitive_passive: "~tamAn";
     participle: _, "~tavA", "~sUt", _, _, _;
     ),
-    // Kuoria: 158 words (potkia, tutkia, nussia, toimia, funtsia, matkia). Like Sammua.
+    // Kuoria: 158 words (potkia, tutkia, nussia, toimia, funtsia, matkia). Like Sammua, except in 12 cells: pres_aff 3sg, past_aff 3sg, past_aff 3pl, conditional_pres_aff 1sg, conditional_pres_aff 3sg, conditional_pres_aff 1pl, ….
     conjugation!("kuoria", 158, "~a", like Sammua;
     stem indicative_pres_aff_1sg: "~- like voida";
-    stem indicative_pres_aff_3sg: "~- like kuoria";
-    stem indicative_past_aff_3sg: "~- like kuoria";
+    pres_aff: _, _, "~Ä", _, _, _, _;
+    past_aff: _, _, "~", _, _, "~vAt", _;
+    conditional_pres_aff: "~sin", _, "~sÄ", "~sÄmme", _, "~sivAt", _;
+    conditional_pres_neg: "en ~sÄ", "et ~sÄ", "ei ~sÄ", "emme ~si", _, "eivät ~si", _;
     ),
-    // Johtaa: 149 words (huutaa, suomentaa, ruotsintaa, parantaa, oksentaa, sataa).
-    conjugation!("johtaa", 149, "~taa";
+    // Johtaa: 151 words (huutaa, suomentaa, ruotsintaa, parantaa, oksentaa, sataa).
+    conjugation!("johtaa", 151, "~taa";
     stem indicative_pres_aff_1sg: "~d- like nostaa";
-    stem indicative_pres_aff_3sg: "~t- like nostaa";
-    stem participle_past_pass: "~det- like nostaa";
     stem indicative_past_aff_3sg: "~t- like nostaa";
+    stem participle_past_pass: "~det- like nostaa";
     stem lemma: "~t- like nostaa";
     ),
-    // Määrätä: 140 words (kerjätä, levätä, värjätä, herätä, löyhkätä, lämmetä). Like Ohjata, except in 7 cells: pres_neg pass, infinitive, long_infinitive 1sg, long_infinitive 2sg, long_infinitive 1pl, long_infinitive 2pl, ….
-    conjugation!("määrätä", 140, "~tä", like Ohjata;
+    // Määrätä: 140 words (kerjätä, levätä, värjätä, herätä, löyhkätä, lämmetä). Like Vastata, except in 7 cells: pres_neg pass, infinitive, long_infinitive 1sg, long_infinitive 2sg, long_infinitive 1pl, long_infinitive 2pl, ….
+    conjugation!("määrätä", 140, "~tä", like Vastata;
     pres_neg: _, _, _, _, _, _, "ei ~tä";
     infinitive: "~tä";
     long_infinitive: "~täkseni", "~täksesi", "~täksemme", "~täksenne", "~täkseen|~täksensA";
@@ -767,42 +770,39 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     third_infinitive_passive: "~tämAn";
     participle: _, "~tävA", _, _, _, _;
     ),
-    // Leikata: 137 words (juosta, kolkata, leikata, rokata, hakata, pakata).
-    conjugation!("leikata", 137, "~~ta";
-    stem indicative_pres_aff_1sg: "~k~- like ohjata";
-    stem indicative_pres_aff_3sg: "~k~A- like ohjata";
-    stem participle_past_pass: "~~t- like ohjata";
-    stem indicative_past_aff_3sg: "~k~- like ohjata";
-    stem lemma: "~~- like ohjata";
-    ),
-    // Pyöriä: 136 words (etsiä, hässiä, vieriä, sääliä, kärsiä, siistiä). Like Kuoria.
-    conjugation!("pyöriä", 136, "~ä", like Kuoria;
+    // Keksiä: 137 words (etsiä, hässiä, vieriä, sääliä, kärsiä, siistiä). Like Kuoria.
+    conjugation!("keksiä", 137, "~ä", like Kuoria;
     stem lemma: "~- like kypsyä";
     ),
-    // Hajota: 124 words (haluta, erota, kohota, tuhota, kirota, tajuta). Like Ohjata.
-    conjugation!("hajota", 124, "~ta", like Ohjata;
-    stem indicative_pres_aff_3sg: "~A- like hajota";
+    // Leikata: 137 words (juosta, kolkata, leikata, rokata, hakata, pakata).
+    conjugation!("leikata", 137, "~~ta";
+    stem indicative_pres_aff_1sg: "~k~- like vastata";
+    stem indicative_past_aff_3sg: "~k~- like vastata";
+    stem participle_past_pass: "~~t- like vastata";
+    stem lemma: "~~- like vastata";
+    ),
+    // Hajota: 124 words (haluta, erota, kohota, tuhota, kirota, tajuta). Like Vastata.
+    conjugation!("hajota", 124, "~ta", like Vastata;
     stem indicative_past_aff_3sg: "~- like hajota";
     ),
-    // Katsoa: 88 words (anoa, sanoa, katsoa, kertoa, toivoa, seisoa). Like Sammua.
-    conjugation!("katsoa", 88, "~a", like Sammua;
-    stem indicative_pres_aff_3sg: "~- like katsoa";
+    // Katsoa: 92 words (anoa, sanoa, katsoa, kertoa, toivoa, seisoa). Like Sammua.
+    conjugation!("katsoa", 92, "~a", like Sammua;
+    stem indicative_past_aff_3sg: "~- like katsoa";
     ),
-    // Pätevöidä: 84 words (nähdä, jäädä, tehdä, neliöidä, käydä, viedä). Like Voida, except in 1 cell: pres_neg pass.
-    conjugation!("pätevöidä", 84, "~dä", like Voida;
+    // Pätevöidä: 80 words (jäädä, neliöidä, viedä, ympäröidä, mitätöidä, äyskäröidä). Like Voida, except in 1 cell: pres_neg pass.
+    conjugation!("pätevöidä", 80, "~dä", like Voida;
     stem lemma: "~- like viedä";
     pres_neg: _, _, _, _, _, _, "ei ~dä";
     ),
-    // Lentää: 75 words (lentää, lyhentää, vetää, työntää, kylmentää, ylentää). Like Johtaa.
+    // Lentää: 75 words (lentää, lyhentää, vetää, työntää, kylmentää, ylentää). Like Johtaa, except in 1 cell: pres_aff 3sg.
     conjugation!("lentää", 75, "~tää", like Johtaa;
-    stem indicative_pres_aff_3sg: "~t- like tiivistää";
     stem lemma: "~t- like tiivistää";
+    pres_aff: _, _, "~tää", _, _, _, _;
     ),
     // Värähdellä: 74 words (pahoinpidellä, säädellä, räjähdellä, pidellä, riidellä, vedellä).
     conjugation!("värähdellä", 74, "~d~lä";
-    stem indicative_pres_aff_3sg: "~t~- like värähdellä";
+    stem indicative_past_aff_3sg: "~t~- like värähdellä";
     stem participle_past_pass: "~d~- like epäillä";
-    stem indicative_past_aff_3sg: "~t~i- like voida";
     stem lemma: "~d~- like epäillä";
     pres_aff: "~t~Vn", _, _, "~t~Vmme", _, _, _;
     pres_neg: _, _, _, "emme ~t~V", _, "eivät ~t~V", _;
@@ -811,11 +811,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     // Hylätä: 71 words (hypätä, pelätä, hyökätä, pyykätä, ryöpätä, töötätä). Like Määrätä with `ˇ` after each pattern.
     conjugation!("hylätä", 71, "~täˇ", like Määrätä with "ˇ";
     ),
-    // Parata: 56 words (kometa, parata, someta, aleta, oheta, nuoreta). Like Ohjata.
-    conjugation!("parata", 56, "~ta", like Ohjata;
+    // Parata: 56 words (kometa, parata, someta, aleta, oheta, nuoreta). Like Vastata.
+    conjugation!("parata", 56, "~ta", like Vastata;
     stem indicative_pres_aff_1sg: "~n- like olla";
-    stem indicative_pres_aff_3sg: "~ne- like parata";
-    stem indicative_past_aff_3sg: "~ni- like voida";
+    stem indicative_past_aff_3sg: "~n- like parata";
     ),
     // Murtaa: 51 words (ahertaa, kumartaa, murtaa, saartaa, kaivertaa, vaikertaa). Like Johtaa, except in 2 cells: past_aff 3sg, past_aff 3pl.
     conjugation!("murtaa", 51, "~taa", like Johtaa;
@@ -823,16 +822,14 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     stem participle_past_pass: "~ret- like nostaa";
     past_aff: _, _, "~si", _, _, "~sivAt", _;
     ),
-    // Tuomita: 45 words (ansaita, tarvita, valita, lukita, hallita, palkita). Like Ohjata.
-    conjugation!("tuomita", 45, "~ta", like Ohjata;
+    // Tuomita: 45 words (ansaita, tarvita, valita, lukita, hallita, palkita). Like Vastata.
+    conjugation!("tuomita", 45, "~ta", like Vastata;
     stem indicative_pres_aff_1sg: "~ts- like olla";
-    stem indicative_pres_aff_3sg: "~tse- like parata";
-    stem indicative_past_aff_3sg: "~tsi- like voida";
+    stem indicative_past_aff_3sg: "~ts- like parata";
     ),
     // Asioida: 44 words (kuutioida, tupakoida, aateloida, ahkeroida, kapinoida, asioida). Like Voida, except in 20 cells: long_infinitive 1sg, long_infinitive 2sg, long_infinitive 1pl, long_infinitive 2pl, long_infinitive 3, second_infinitive act, ….
     conjugation!("asioida", 44, "~da", like Voida;
     stem indicative_pres_aff_1sg: "~- like asioida";
-    stem indicative_pres_aff_3sg: "~- like asioida";
     stem indicative_past_aff_3sg: "~- like asioida";
     long_infinitive: "~tAvA", "~daksemme", "~dakseni", "~daksesi", "~daksenne|~dakseen";
     second_infinitive: "~tU", "~dessA";
@@ -846,9 +843,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     // Sotia: 44 words (kutea, purjehtia, luutia, ahnehtia, oirehtia, pohtia).
     conjugation!("sotia", 44, "~t~a";
     stem indicative_pres_aff_1sg: "~d~- like voida";
-    stem indicative_pres_aff_3sg: "~t~- like kuoria";
+    stem indicative_past_aff_3sg: "~t~- like sotia";
     stem participle_past_pass: "~d~t- like nostaa";
-    stem indicative_past_aff_3sg: "~t~- like voida";
     stem lemma: "~t~- like sammua";
     ),
     // Yletä: 42 words (yletä, tyhjetä, enetä, vähetä, kylmetä, syvetä). Like Parata, except in 7 cells: pres_neg pass, infinitive, long_infinitive 1sg, long_infinitive 2sg, long_infinitive 1pl, long_infinitive 2pl, ….
@@ -863,17 +859,17 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     stem participle_past_pass: "~ret- like nostaa";
     past_aff: _, _, "~si", _, _, "~sivAt", _;
     ),
-    // Hävitä: 41 words (hävitä, yrjötä, älytä, nimetä, öljytä, hirvetä). Like Määrätä.
+    // Hävitä: 41 words (hävitä, yrjötä, älytä, nimetä, öljytä, hirvetä). Like Määrätä, except in 10 cells: pres_aff 3sg, conditional_pres_aff 1sg, conditional_pres_aff 3sg, conditional_pres_aff 1pl, conditional_pres_aff 3pl, conditional_pres_neg 1sg, ….
     conjugation!("hävitä", 41, "~tä", like Määrätä;
-    stem indicative_pres_aff_3sg: "~A- like hajota";
-    stem indicative_past_aff_3sg: "~- like hävitä";
+    pres_aff: _, _, "~AA", _, _, _, _;
+    conditional_pres_aff: "~Aisin", _, "~Aisi", "~Aisimme", _, "~AisivAt", _;
+    conditional_pres_neg: "en ~Aisi", "et ~Aisi", "ei ~Aisi", "emme ~Aisi", _, "eivät ~Aisi", _;
     ),
     // Liukua: 36 words (liikkua, nukkua, hukkua, kirkua, raakkua, kukkua).
     conjugation!("liukua", 36, "~k~a";
     stem indicative_pres_aff_1sg: "~~- like sammua";
-    stem indicative_pres_aff_3sg: "~k~- like sammua";
+    stem indicative_past_aff_3sg: "~k~- like sammua";
     stem participle_past_pass: "~~t- like nostaa";
-    stem indicative_past_aff_3sg: "~k~i- like voida";
     stem lemma: "~k~- like sammua";
     ),
     // Pelehtiä: 34 words (vyyhtiä, ehtiä, mätiä, märehtiä, kyynelehtiä, ilvehtiä). Like Sotia.
@@ -885,27 +881,29 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     stem indicative_pres_aff_1sg: "~- like puhaltaa";
     stem participle_past_pass: "~let- like nostaa";
     ),
+    // Paeta: 33 words (paeta, vaieta, saeta, taeta, valjeta, oieta). Like Parata with `ˇ` after each pattern.
+    conjugation!("paeta", 33, "~taˇ", like Parata with "ˇ";
+    ),
     // Aueta: 33 words (kimmota, aueta, haljeta, pudota, lotota, kadota). Like Hajota with `ˇ` after each pattern.
     conjugation!("aueta", 33, "~taˇ", like Hajota with "ˇ";
-    ),
-    // Paeta: 32 words (paeta, vaieta, saeta, taeta, valjeta, oieta). Like Parata with `ˇ` after each pattern.
-    conjugation!("paeta", 32, "~taˇ", like Parata with "ˇ";
     ),
     // Kieltää: 31 words (kieltää, sisältää, edeltää, yltää, viheltää, kiiltää). Like Kiertää.
     conjugation!("kieltää", 31, "~tää", like Kiertää;
     stem indicative_pres_aff_1sg: "~- like puhaltaa";
     stem participle_past_pass: "~let- like nostaa";
     ),
-    // Sykkiä: 29 words (leikkiä, sykkiä, pykiä, märkiä, pyrkiä, pyyhkiä). Like Liukua.
+    // Ajaa: 30 words (ajaa, haistaa, jatkaa, jaksaa, maistaa, nauraa). Like Nostaa, except in 4 cells: past_aff 1sg, past_aff 3sg, past_aff 1pl, past_aff 3pl.
+    conjugation!("ajaa", 30, "~aa", like Nostaa;
+    past_aff: "~Oin", _, "~Oi", "~Oimme", _, "~OivAt", _;
+    ),
+    // Sykkiä: 29 words (leikkiä, sykkiä, pykiä, märkiä, pyrkiä, pyyhkiä). Like Liukua, except in 12 cells: pres_aff 3sg, past_aff 3sg, past_aff 3pl, conditional_pres_aff 1sg, conditional_pres_aff 3sg, conditional_pres_aff 1pl, ….
     conjugation!("sykkiä", 29, "~k~ä", like Liukua;
     stem indicative_pres_aff_1sg: "~~- like voida";
-    stem indicative_pres_aff_3sg: "~k~- like kuoria";
-    stem indicative_past_aff_3sg: "~k~- like sykkiä";
     stem lemma: "~k~- like kypsyä";
-    ),
-    // Ajaa: 27 words (ajaa, haistaa, jatkaa, jaksaa, maistaa, nauraa). Like Nostaa, except in 4 cells: past_aff 1sg, past_aff 3sg, past_aff 1pl, past_aff 3pl.
-    conjugation!("ajaa", 27, "~aa", like Nostaa;
-    past_aff: "~Oin", _, "~Oi", "~Oimme", _, "~OivAt", _;
+    pres_aff: _, _, "~k~Ä", _, _, _, _;
+    past_aff: _, _, "~k~", _, _, "~k~vAt", _;
+    conditional_pres_aff: "~k~sin", _, "~k~sÄ", "~k~simme", _, "~k~sivAt", _;
+    conditional_pres_neg: "en ~k~sÄ", "et ~k~sÄ", "ei ~k~sÄ", "emme ~k~si", _, "eivät ~k~si", _;
     ),
     // Hankkia: 25 words (kukkia, kakkia, sukia, noukkia, ruokkia, tukkia). Like Sykkiä.
     conjugation!("hankkia", 25, "~k~a", like Sykkiä;
@@ -921,22 +919,20 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     ),
     // Rikkoa: 22 words (taikoa, rikkoa, takoa, aikoa, pilkkoa, oikoa). Like Liukua.
     conjugation!("rikkoa", 22, "~k~a", like Liukua;
-    stem indicative_pres_aff_3sg: "~k~- like katsoa";
+    stem indicative_past_aff_3sg: "~k~- like katsoa";
     ),
     // Sitoa: 22 words (kutoa, sitoa, nitoa, kiehtoa, huuhtoa, huitoa). Like Sotia.
     conjugation!("sitoa", 22, "~t~a", like Sotia;
     stem indicative_pres_aff_1sg: "~d~- like sammua";
-    stem indicative_pres_aff_3sg: "~t~- like katsoa";
-    stem indicative_past_aff_3sg: "~t~i- like voida";
+    stem indicative_past_aff_3sg: "~t~- like katsoa";
     ),
-    // Polttaa: 21 words (laiduntaa, hienontaa, huonontaa, muuntaa, isontaa, jalontaa). Like Johtaa.
-    conjugation!("polttaa", 21, "~taa", like Johtaa;
-    stem indicative_pres_aff_1sg: "~- like nostaa";
-    stem participle_past_pass: "~et- like nostaa";
+    // Ojentaa: 21 words (laiduntaa, hienontaa, huonontaa, muuntaa, isontaa, jalontaa). Like Murtaa.
+    conjugation!("ojentaa", 21, "~taa", like Murtaa;
+    stem indicative_pres_aff_1sg: "~- like ojentaa";
+    stem participle_past_pass: "~net- like nostaa";
     ),
     // Koota: 19 words (virota, seota, liota, hiota, koota, laota). Like Leikata.
     conjugation!("koota", 19, "~~ta", like Leikata;
-    stem indicative_pres_aff_3sg: "~k~A- like hajota";
     stem indicative_past_aff_3sg: "~k~- like hajota";
     ),
     // Isännöidä: 19 words (käräjöidä, käpälöidä, kipinöidä, seppelöidä, ikävöidä, isännöidä). Like Asioida, except in 7 cells: pres_neg pass, infinitive, long_infinitive 2sg, long_infinitive 1pl, long_infinitive 2pl, long_infinitive 3, ….
@@ -946,30 +942,22 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     long_infinitive: _, "~däksemme", "~däkseni", "~däksesi", "~däksenne|~däkseen";
     participle: _, _, "~däksensA", _, _, _;
     ),
-    // Rundaa: 18 words (bonjaa, köraa, dallaa, stikkaa, föraa, griinaa). Like Haikaa, except in 15 cells: pres_aff 1sg, pres_aff 1pl, pres_aff 3pl, pres_neg 3sg, pres_neg 1pl, pres_neg 2pl, ….
+    // Rundaa: 18 words (bonjaa, köraa, dallaa, stikkaa, föraa, griinaa). Like Haikaa, except in 8 cells: pres_aff 1sg, pres_aff 1pl, pres_neg 3sg, pres_neg 1pl, pres_neg 2pl, pres_neg 3pl, ….
     conjugation!("rundaa", 18, "~a", like Haikaa;
-    stem participle_past_pass: "~- like rundaa";
     stem indicative_past_aff_3sg: "~- like rundaa";
+    stem participle_past_pass: "~- like rundaa";
     stem lemma: "~- like rundaa";
-    pres_aff: "~an", _, _, "~tAAn|~amme", _, "~a", _;
+    pres_aff: "~an", _, _, "~tAAn|~amme", _, _, _;
     pres_neg: _, _, derived, "ei ~ta|emme ~a", "ette ~a", "ei ~a", _;
     past_aff: "~sin", _, _, "~ttiin|~simme", _, _, _;
-    third_infinitive: "~a", "~amAAn", "~amAl", _, "~amattA", _;
-    participle: "~tA", _, _, _, _, "~amAst";
     ),
-    // Virittää: 17 words (kääntää, ääntää, vääntää, venäjäntää, iirintää, filmintää). Like Lentää.
-    conjugation!("virittää", 17, "~tää", like Lentää;
-    stem indicative_pres_aff_1sg: "~- like nostaa";
-    stem participle_past_pass: "~et- like nostaa";
-    ),
-    // Auttaa: 16 words (auttaa, karttaa, tappaa, laittaa, saattaa, kattaa). Like Ajaa with `ˇ` after each pattern.
-    conjugation!("auttaa", 16, "~aaˇ", like Ajaa with "ˇ";
+    // Taittaa: 16 words (auttaa, karttaa, tappaa, laittaa, saattaa, kattaa). Like Ajaa with `ˇ` after each pattern.
+    conjugation!("taittaa", 16, "~aaˇ", like Ajaa with "ˇ";
     ),
     // Merkitä: 15 words (merkitä, hillitä, häiritä, kestitä, kyyditä, lääkitä). Like Tuomita, except in 35 cells: past_neg 1sg, perf_aff 1sg, perf_aff 2sg, perf_neg 1sg, plup_neg 1sg, conditional_perf_aff 1sg, ….
     conjugation!("merkitä", 15, "~tä", like Tuomita;
-    stem indicative_pres_aff_3sg: "~tse- like merkitä";
+    stem indicative_past_aff_3sg: "~ts- like merkitä";
     stem participle_past_pass: "~t- like merkitä";
-    stem indicative_past_aff_3sg: "~tsi- like merkitä";
     past_neg: "en ~nnyt", _, _, _, _, _, _;
     perf_aff: "olen ~nnyt", "olet ~nnyt", _, _, _, _, _;
     perf_neg: "en ole ~nnyt", _, _, _, _, _, _;
@@ -1001,69 +989,102 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     // Kiivetä: 13 words (kiivetä, iljetä, kerjetä, ängetä, herjetä, pietä). Like Hävitä with `ˇ` after each pattern.
     conjugation!("kiivetä", 13, "~täˇ", like Hävitä with "ˇ";
     ),
+    // Kääntää: 12 words (kääntää, ääntää, vääntää, venäjäntää, iirintää, filmintää). Like Kiertää.
+    conjugation!("kääntää", 12, "~tää", like Kiertää;
+    stem indicative_pres_aff_1sg: "~- like ojentaa";
+    stem participle_past_pass: "~net- like nostaa";
+    ),
     // Jyrketä: 12 words (jyrketä, heiketä, lietä, seljetä, pidetä, herketä). Like Yletä with `ˇ` after each pattern.
     conjugation!("jyrketä", 12, "~täˇ", like Yletä with "ˇ";
     ),
     // Tarpoa: 12 words (leipoa, saapua, uupua, arpoa, silpoa, virpoa).
     conjugation!("tarpoa", 12, "~p~a";
     stem indicative_pres_aff_1sg: "~v~- like sammua";
-    stem indicative_pres_aff_3sg: "~p~- like katsoa";
+    stem indicative_past_aff_3sg: "~p~- like katsoa";
     stem participle_past_pass: "~v~t- like nostaa";
-    stem indicative_past_aff_3sg: "~p~i- like voida";
     stem lemma: "~p~- like sammua";
     ),
-    // Hiipiä: 10 words (kylpeä, hiipiä, kyrpiä, repiä, rypeä, silpiä). Like Tarpoa.
+    // Hiipiä: 10 words (kylpeä, hiipiä, kyrpiä, repiä, rypeä, silpiä). Like Tarpoa, except in 12 cells: pres_aff 3sg, past_aff 3sg, past_aff 3pl, conditional_pres_aff 1sg, conditional_pres_aff 3sg, conditional_pres_aff 1pl, ….
     conjugation!("hiipiä", 10, "~p~ä", like Tarpoa;
     stem indicative_pres_aff_1sg: "~v~- like voida";
-    stem indicative_pres_aff_3sg: "~p~- like kuoria";
-    stem indicative_past_aff_3sg: "~p~- like sykkiä";
     stem lemma: "~p~- like kypsyä";
+    pres_aff: _, _, "~p~Ä", _, _, _, _;
+    past_aff: _, _, "~p~", _, _, "~p~vAt", _;
+    conditional_pres_aff: "~p~sin", _, "~p~sÄ", "~p~simme", _, "~p~sivAt", _;
+    conditional_pres_neg: "en ~p~sÄ", "et ~p~sÄ", "ei ~p~sÄ", "emme ~p~si", _, "eivät ~p~si", _;
     ),
     // Laskea: 9 words (koskea, laskea, asea, sotkea, suitsea, puskea). Like Tulla.
     conjugation!("laskea", 9, "~ea", like Tulla;
     stem participle_past_pass: "~et- like nostaa";
     stem lemma: "~- like laskea";
     ),
+    // Edespanna: 9 words (panna, julkipanna, kokoonpanna, maksuunpanna, muistiinpanna, toimeenpanna). Like Voida, except in 14 cells: pres_neg pass, infinitive, long_infinitive 1sg, long_infinitive 2sg, long_infinitive 1pl, long_infinitive 2pl, ….
+    conjugation!("edespanna", 9, "~na", like Voida;
+    stem indicative_pres_aff_1sg: "~- like olla";
+    stem indicative_past_aff_3sg: "~- like olla";
+    pres_neg: _, _, _, _, _, _, "ei ~na";
+    infinitive: "~na";
+    long_infinitive: "~nakseni", "~naksesi", "~naksemme", "~naksenne", "~nakseen|~naksensA";
+    second_infinitive: "~nessA", _;
+    second_infinitive_possessive: "~nessAni", "~nessAsi", "~nessAmme", "~nessAnne", "~nessAAn|~nessAnsA";
+    second_infinitive_instructive: "~nen";
+    ),
     // Nyppiä: 8 words (nyppiä, hyppiä, hörppiä, jelppiä, tärppiä, lääppiä). Like Hiipiä.
     conjugation!("nyppiä", 8, "~p~ä", like Hiipiä;
     stem indicative_pres_aff_1sg: "~~- like voida";
     stem participle_past_pass: "~~t- like nostaa";
     ),
+    // Luoda: 8 words (juoda, tuoda, luoda, suoda, ilmituoda, julkituoda).
+    conjugation!("luoda", 8, "~u~da";
+    stem participle_past_pass: "~u~- like luoda";
+    stem lemma: "~u~- like luoda";
+    pres_aff: "~u~n", _, "~u~", "~u~mme", _, "~u~vat", _;
+    pres_neg: _, _, _, "emme ~u~", _, "eivät ~u~", _;
+    past_aff: "~~in", _, "~~i", "~~imme", _, "~~ivAt", _;
+    conditional_pres_aff: "~~isin", _, "~~isi", "~~isimme", _, "~~isivAt", _;
+    conditional_pres_neg: "en ~~isi", "et ~~isi", "ei ~~isi", "emme ~~isi", _, "eivät ~~isi", _;
+    third_infinitive: "~u~massa", "~u~masta", "~u~maan", "~u~malla", "~u~matta", "~u~man";
+    fourth_infinitive: "~u~minen";
+    fifth_infinitive: "~u~maisillani", "~u~maisillasi", "~u~maisillamme", "~u~maisillanne", "~u~maisillaan|~u~maisillansa";
+    participle: "~u~va", _, _, _, "~u~ma", "~u~maton";
+    ),
+    // Antaa: 8 words (antaa, kantaa, ilmiantaa, ylenantaa, edesantaa, päällekantaa). Like Ojentaa, except in 4 cells: past_aff 1sg, past_aff 3sg, past_aff 1pl, past_aff 3pl.
+    conjugation!("antaa", 8, "~taa", like Ojentaa;
+    past_aff: "~noin", _, "~toi", "~noimme", _, "~toivat", _;
+    ),
+    // Lukea: 8 words (lukea, kokea, tukea, pukea, hokea, hakea).
+    conjugation!("lukea", 8, "~kea";
+    stem indicative_pres_aff_1sg: "~- like olla";
+    stem indicative_past_aff_3sg: "~k- like parata";
+    stem participle_past_pass: "~et- like nostaa";
+    stem lemma: "~k- like laskea";
+    ),
     // Lyödä: 8 words (syödä, myydä, lyödä, laiminlyödä, myödä, loppuunmyydä).
     conjugation!("lyödä", 8, "~y~dä";
-    stem indicative_pres_aff_3sg: "~y~- like lyödä";
     stem participle_past_pass: "~y~- like lyödä";
-    stem indicative_past_aff_3sg: "~~i- like voida";
     stem lemma: "~y~- like lyödä";
-    pres_aff: "~y~n", _, _, "~y~mme", _, _, _;
+    pres_aff: "~y~n", _, "~y~", "~y~mme", _, "~y~vät", _;
     pres_neg: _, _, _, "emme ~y~", _, "eivät ~y~", _;
-    past_aff: "~~in", _, _, "~~imme", _, _, _;
+    past_aff: "~~in", _, "~~i", "~~imme", _, "~~ivAt", _;
+    conditional_pres_aff: "~~isin", _, "~~isi", "~~isimme", _, "~~isivAt", _;
+    conditional_pres_neg: "en ~~isi", "et ~~isi", "ei ~~isi", "emme ~~isi", _, "eivät ~~isi", _;
+    third_infinitive: "~y~mässä", "~y~mästä", "~y~mään", "~y~mällä", "~y~mättä", "~y~män";
+    fourth_infinitive: "~y~minen";
+    fifth_infinitive: "~y~mäisilläni", "~y~mäisilläsi", "~y~mäisillämme", "~y~mäisillänne", "~y~mäisillään|~y~mäisillänsä";
+    participle: "~y~vä", _, _, _, "~y~mä", "~y~mätön";
     ),
     // Oppia: 8 words (oppia, tuuppia, pomppia, kalppia, harppia, jurppia). Like Nyppiä.
     conjugation!("oppia", 8, "~p~a", like Nyppiä;
     stem lemma: "~p~- like sammua";
     ),
-    // Luoda: 7 words (juoda, tuoda, luoda, suoda, ilmituoda, julkituoda).
-    conjugation!("luoda", 7, "~u~da";
-    stem indicative_pres_aff_3sg: "~u~- like luoda";
-    stem participle_past_pass: "~u~- like luoda";
-    stem indicative_past_aff_3sg: "~~i- like voida";
-    stem lemma: "~u~- like luoda";
-    pres_aff: "~u~n", _, _, "~u~mme", _, _, _;
-    pres_neg: _, _, _, "emme ~u~", _, "eivät ~u~", _;
-    past_aff: "~~in", _, _, "~~imme", _, _, _;
+    // Virittää: 7 words (pikaviestittää, postimerkittää, hajakeskittää, kantaesittää, jatkokehittää, alleheittää). Like Lentää.
+    conjugation!("virittää", 7, "~tää", like Lentää;
+    stem indicative_pres_aff_1sg: "~- like nostaa";
+    stem participle_past_pass: "~et- like nostaa";
     ),
     // Iskeä: 7 words (käskeä, itkeä, imeä, kätkeä, kytkeä, iskeä). Like Laskea.
     conjugation!("iskeä", 7, "~eä", like Laskea;
     stem lemma: "~- like iskeä";
-    ),
-    // Lukea: 7 words (lukea, kokea, tukea, pukea, hokea, hakea).
-    conjugation!("lukea", 7, "~kea";
-    stem indicative_pres_aff_1sg: "~- like olla";
-    stem indicative_pres_aff_3sg: "~ke- like parata";
-    stem participle_past_pass: "~et- like nostaa";
-    stem indicative_past_aff_3sg: "~ki- like voida";
-    stem lemma: "~k- like laskea";
     ),
     // Kenkiä: 7 words (kenkiä, mönkiä, tinkiä, henkiä, änkeä, hönkiä). Like Sykkiä.
     conjugation!("kenkiä", 7, "~k~ä", like Sykkiä;
@@ -1072,40 +1093,26 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     ),
     // Ruveta: 7 words (luvata, huovata, ruveta, turvota, kirvota, hervota).
     conjugation!("ruveta", 7, "~v~ta";
-    stem indicative_pres_aff_1sg: "~p~- like ohjata";
-    stem indicative_pres_aff_3sg: "~p~A- like hajota";
-    stem participle_past_pass: "~v~t- like ohjata";
+    stem indicative_pres_aff_1sg: "~p~- like vastata";
     stem indicative_past_aff_3sg: "~p~- like ruveta";
-    stem lemma: "~v~- like ohjata";
+    stem participle_past_pass: "~v~t- like vastata";
+    stem lemma: "~v~- like vastata";
     ),
     // Kaataa: 6 words (mahtaa, ahtaa, vaihtaa, kaihtaa, paahtaa, turboahtaa). Like Johtaa, except in 4 cells: past_aff 1sg, past_aff 3sg, past_aff 1pl, past_aff 3pl.
     conjugation!("kaataa", 6, "~taa", like Johtaa;
     past_aff: "~doin", _, "~toi", "~doimme", _, "~toivat", _;
     ),
-    // Julkipanna: 6 words (panna, julkipanna, kokoonpanna, maksuunpanna, muistiinpanna, toimeenpanna). Like Voida, except in 14 cells: pres_neg pass, infinitive, long_infinitive 1sg, long_infinitive 2sg, long_infinitive 1pl, long_infinitive 2pl, ….
-    conjugation!("julkipanna", 6, "~na", like Voida;
-    stem indicative_pres_aff_1sg: "~- like olla";
-    stem indicative_pres_aff_3sg: "~e- like olla";
-    stem indicative_past_aff_3sg: "~i- like voida";
-    pres_neg: _, _, _, _, _, _, "ei ~na";
-    infinitive: "~na";
-    long_infinitive: "~nakseni", "~naksesi", "~naksemme", "~naksenne", "~nakseen|~naksensA";
-    second_infinitive: "~nessA", _;
-    second_infinitive_possessive: "~nessAni", "~nessAsi", "~nessAmme", "~nessAnne", "~nessAAn|~nessAnsA";
-    second_infinitive_instructive: "~nen";
+    // Sulkea: 6 words (sulkea, kulkea, polkea, oikosulkea, poissulkea, alaspolkea). Like Lukea.
+    conjugation!("sulkea", 6, "~kea", like Lukea;
+    stem indicative_pres_aff_1sg: "~j- like olla";
+    stem participle_past_pass: "~jet- like nostaa";
     ),
     // Ladata: 6 words (todeta, luodata, vedota, pedata, muodota, liiduta).
     conjugation!("ladata", 6, "~d~ta";
-    stem indicative_pres_aff_1sg: "~t~- like ohjata";
-    stem indicative_pres_aff_3sg: "~t~A- like ohjata";
-    stem participle_past_pass: "~d~t- like ohjata";
-    stem indicative_past_aff_3sg: "~t~- like ohjata";
-    stem lemma: "~d~- like ohjata";
-    ),
-    // Kulkea: 5 words (sulkea, kulkea, polkea, oikosulkea, poissulkea). Like Lukea.
-    conjugation!("kulkea", 5, "~kea", like Lukea;
-    stem indicative_pres_aff_1sg: "~j- like olla";
-    stem participle_past_pass: "~jet- like nostaa";
+    stem indicative_pres_aff_1sg: "~t~- like vastata";
+    stem indicative_past_aff_3sg: "~t~- like vastata";
+    stem participle_past_pass: "~d~t- like vastata";
+    stem lemma: "~d~- like vastata";
     ),
     // Sopia: 5 words (sopia, raapia, kaapia, kuopia, ruopia). Like Hiipiä.
     conjugation!("sopia", 5, "~p~a", like Hiipiä;
@@ -1113,8 +1120,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     ),
     // Upota: 5 words (upota, pulputa, pumputa, lipota, silputa). Like Leikata.
     conjugation!("upota", 5, "~~ta", like Leikata;
-    stem indicative_pres_aff_1sg: "~p~- like ohjata";
-    stem indicative_pres_aff_3sg: "~p~- like nostaa";
+    stem indicative_pres_aff_1sg: "~p~- like vastata";
     stem indicative_past_aff_3sg: "~p~- like upota";
     ),
     // Empiä: 5 words (empiä, lempiä, rämpiä, kömpiä, tympiä). Like Hiipiä.
@@ -1122,20 +1128,26 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     stem indicative_pres_aff_1sg: "~m~- like voida";
     stem participle_past_pass: "~m~t- like nostaa";
     ),
+    // Käydä: 5 words (käydä, läpikäydä, ylitsekäydä, edeskäydä, uloskäydä).
+    conjugation!("käydä", 5, "~ydä";
+    stem indicative_past_aff_3sg: "~- like käydä";
+    stem participle_past_pass: "~- like käydä";
+    stem lemma: "~- like käydä";
+    pres_aff: "~Un", _, _, "~Umme", _, _, _;
+    pres_neg: _, _, _, "emme ~U", _, "eivät ~U", _;
+    past_aff: "~vin", _, _, "~vimme", _, _, _;
+    ),
     // Kontia: 5 words (tuntea, suuntia, sontia, kontia, runtoa). Like Sotia.
     conjugation!("kontia", 5, "~t~a", like Sotia;
     stem indicative_pres_aff_1sg: "~n~- like voida";
     stem participle_past_pass: "~n~t- like nostaa";
     ),
-    // Taittaa: 4 words (antaa, kantaa, ilmiantaa, ylenantaa). Like Polttaa, except in 4 cells: past_aff 1sg, past_aff 3sg, past_aff 1pl, past_aff 3pl.
-    conjugation!("taittaa", 4, "~taa", like Polttaa;
-    past_aff: "~Oin", _, "~toi", "~Oimme", _, "~toivat", _;
-    ),
-    // Siitä: 4 words (siitä, keritä, selitä, kehitä). Like Leikata, except in 7 cells: pres_neg pass, infinitive, long_infinitive 1sg, long_infinitive 2sg, long_infinitive 1pl, long_infinitive 2pl, ….
+    // Siitä: 4 words (siitä, keritä, selitä, kehitä). Like Leikata, except in 17 cells: pres_aff 3sg, pres_neg pass, conditional_pres_aff 1sg, conditional_pres_aff 3sg, conditional_pres_aff 1pl, conditional_pres_aff 3pl, ….
     conjugation!("siitä", 4, "~~tä", like Leikata;
-    stem indicative_pres_aff_3sg: "~k~A- like hajota";
-    stem indicative_past_aff_3sg: "~k~- like hävitä";
+    pres_aff: _, _, "~k~AA", _, _, _, _;
     pres_neg: _, _, _, _, _, _, "ei ~~tä";
+    conditional_pres_aff: "~k~Aisin", _, "~k~Aisi", "~k~Aisimme", _, "~k~AisivAt", _;
+    conditional_pres_neg: "en ~k~Aisi", "et ~k~Aisi", "ei ~k~Aisi", "emme ~k~Aisi", _, "eivät ~k~Aisi", _;
     infinitive: "~~tä";
     long_infinitive: "~~täkseni", "~~täksesi", "~~täksemme", "~~täksenne", "~~täkseen|~~täksensA";
     ),
@@ -1148,15 +1160,13 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     // Ampua: 4 words (ampua, tempoa, yliampua, kompia). Like Empiä.
     conjugation!("ampua", 4, "~p~a", like Empiä;
     stem indicative_pres_aff_1sg: "~m~- like sammua";
-    stem indicative_pres_aff_3sg: "~p~- like sammua";
-    stem indicative_past_aff_3sg: "~p~i- like voida";
+    stem indicative_past_aff_3sg: "~p~- like sammua";
     stem lemma: "~p~- like sammua";
     ),
     // Alkaa: 4 words (alkaa, jakaa, purkaa, virkkaa).
     conjugation!("alkaa", 4, "~kaa";
-    stem indicative_pres_aff_3sg: "~ka- like purkaa";
-    stem participle_past_pass: "~et- like nostaa";
     stem indicative_past_aff_3sg: "~k- like purkaa";
+    stem participle_past_pass: "~et- like nostaa";
     stem lemma: "~k- like purkaa";
     pres_aff: "~an", _, _, "~amme", _, _, _;
     pres_neg: _, _, _, "emme ~a", _, "eivät ~a", _;
@@ -1169,7 +1179,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     ),
     // Dubata: 4 words (lobata, dubata, mobata, jobata). Like Leikata, except in 6 cells: pres_aff 1sg, pres_aff 1pl, pres_neg 1pl, pres_neg 3pl, past_aff 1sg, past_aff 1pl.
     conjugation!("dubata", 4, "~~ta", like Leikata;
-    stem indicative_pres_aff_3sg: "~b~a- like luoda";
     stem indicative_past_aff_3sg: "~b~- like dubata";
     pres_aff: "~b~an", _, _, "~b~amme", _, _, _;
     pres_neg: _, _, _, "emme ~b~a", _, "eivät ~b~a", _;
@@ -1178,35 +1187,29 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     // Lähteä: 4 words (lähteä, kyteä, päteä, syteä).
     conjugation!("lähteä", 4, "~teä";
     stem indicative_pres_aff_1sg: "~d- like olla";
-    stem indicative_pres_aff_3sg: "~te- like parata";
+    stem indicative_past_aff_3sg: "~t- like parata";
     stem participle_past_pass: "~det- like nostaa";
-    stem indicative_past_aff_3sg: "~ti- like voida";
     stem lemma: "~t- like iskeä";
     ),
-    // Heläjää: 4 words (heläjää, täräjää, väräjää, pöläjää). Like Ohjata, except in 66 cells: pres_aff 1sg, pres_aff 3sg, pres_aff 1pl, pres_aff 3pl, pres_neg 1pl, pres_neg 3pl, ….
-    conjugation!("heläjää", 4, "~jää", like Ohjata;
-    stem indicative_past_aff_3sg: "~jAisi- like heläjää";
-    pres_aff: derived, _, derived, derived, _, derived, _;
-    pres_neg: _, _, _, derived, _, derived, derived;
-    past_aff: derived, _, derived, derived, _, derived, derived;
-    past_neg: derived, _, _, derived, _, derived, derived;
-    perf_aff: derived, derived, _, _, derived, derived, _;
-    perf_neg: derived, _, _, derived, _, derived, derived;
-    plup_aff: _, _, _, derived, _, derived, _;
-    plup_neg: derived, _, _, derived, _, derived, derived;
-    conditional_pres_aff: _, _, _, _, _, _, "~jAttAisiin";
-    imperative_aff: "~jA", _, _, _, _, _;
-    imperative_neg: "älä ~jA", _, _, _, _, _;
-    infinitive: "~jää";
-    long_infinitive: "~ttAvA", "~nnUt", "~tAkseen", "~ttU", "~tessA|~ttAessA";
-    second_infinitive: derived, "~jAmAtOn";
-    second_infinitive_possessive: derived, derived, "~jAmAstA", "~jAmAAn", "~jAmAllA";
-    second_infinitive_instructive: "~jAmAttA";
-    third_infinitive: "~jAmAn", "~jAminen", derived, derived, derived, derived;
-    third_infinitive_passive: derived;
-    fourth_infinitive: derived;
-    fifth_infinitive: derived, derived, derived, derived, derived;
-    participle: "~tA", "~jAvA", "~jAmA", "~ten", "~jAmAssA", derived;
+    // Heläjää: 4 words (heläjää, täräjää, väräjää, pöläjää). Like Haikaa, except in 33 cells: pres_aff 3sg, pres_aff 3pl, pres_neg 3sg, pres_neg 3pl, conditional_pres_aff 1sg, conditional_pres_aff 3sg, ….
+    conjugation!("heläjää", 4, "~jää", like Haikaa;
+    stem lemma: "~- like heläjää";
+    pres_aff: _, _, derived, _, _, derived, _;
+    pres_neg: _, _, derived, _, _, derived, _;
+    conditional_pres_aff: "~jAisin", _, "~jAisi", "~jAisimme", _, "~jAisivAt", "~jAttAisiin";
+    conditional_pres_neg: "en ~jAisi", "et ~jAisi", "ei ~jAisi", "emme ~jAisi", _, "eivät ~jAisi", "ei ~ttAisi";
+    conditional_perf_aff: _, _, _, _, _, _, "olisi ~ttU";
+    imperative_aff: "~jA", _, _, _, _, "~ttAkOOn";
+    imperative_neg: "älä ~jA", _, _, _, _, "älköön ~ttAkO";
+    perfect_imperative_aff: _, _, "olkoon ~ttU";
+    perfect_imperative_neg: _, _, "älköön olko ~ttU";
+    potential_pres_aff: _, _, _, _, _, _, "~ttAneen";
+    potential_pres_neg: _, _, _, _, _, _, "ei ~ttAne";
+    potential_perf_aff: _, _, _, _, _, _, "lienee ~ttU";
+    potential_perf_neg: _, _, _, _, _, _, "ei liene ~ttU";
+    second_infinitive: _, "~jAmAtOn";
+    third_infinitive: "~jAmAn", "~jAminen", _, _, _, _;
+    participle: "~tA", "~jAvA", _, "~ten", "~jAmAssA", _;
     ),
     // Tonkia: 4 words (onkia, tunkea, tonkia, sonkia). Like Kenkiä.
     conjugation!("tonkia", 4, "~k~a", like Kenkiä;
@@ -1215,33 +1218,38 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     // Heiketä: 3 words (kyetä, käetä, märätä). Like Siitä.
     conjugation!("heiketä", 3, "~~tä", like Siitä;
     stem indicative_pres_aff_1sg: "~k~n- like olla";
-    stem indicative_pres_aff_3sg: "~k~ne- like parata";
-    stem indicative_past_aff_3sg: "~k~ni- like voida";
+    stem indicative_past_aff_3sg: "~k~n- like parata";
     ),
     // Häipyä: 3 words (syöpyä, yöpyä, elpyä). Like Tarpoa.
     conjugation!("häipyä", 3, "~p~ä", like Tarpoa;
-    stem indicative_pres_aff_3sg: "~p~- like sammua";
+    stem indicative_past_aff_3sg: "~p~- like sammua";
     stem lemma: "~p~- like kypsyä";
     ),
     // Pyytää: 3 words (pyytää, löytää, tietää). Like Lentää, except in 4 cells: past_aff 1sg, past_aff 3sg, past_aff 1pl, past_aff 3pl.
     conjugation!("pyytää", 3, "~tää", like Lentää;
     past_aff: "~sin", _, "~si", "~simme", _, "~sivAt", _;
     ),
-    // Nylkeä: 3 words (sylkeä, särkeä, nylkeä). Like Kulkea.
-    conjugation!("nylkeä", 3, "~keä", like Kulkea;
+    // Tehdä: 3 words (nähdä, tehdä, ulostehdä).
+    conjugation!("tehdä", 3, "~hdä";
+    stem indicative_pres_aff_1sg: "~- like olla";
+    stem indicative_past_aff_3sg: "~k- like merkitä";
+    stem participle_past_pass: "~h- like tehdä";
+    stem lemma: "~h- like tehdä";
+    ),
+    // Nylkeä: 3 words (sylkeä, särkeä, nylkeä). Like Sulkea.
+    conjugation!("nylkeä", 3, "~keä", like Sulkea;
     stem lemma: "~k- like iskeä";
     ),
     // Pinkoa: 3 words (penkoa, pinkoa, rankoa). Like Tonkia.
     conjugation!("pinkoa", 3, "~k~a", like Tonkia;
     stem indicative_pres_aff_1sg: "~g~- like sammua";
-    stem indicative_pres_aff_3sg: "~k~- like katsoa";
-    stem indicative_past_aff_3sg: "~k~i- like voida";
+    stem indicative_past_aff_3sg: "~k~- like katsoa";
     ),
     // Halajaa: 3 words (kumajaa, halajaa, vipajaa). Like Heläjää, except in 1 cell: infinitive.
     conjugation!("halajaa", 3, "~jaa", like Heläjää;
     infinitive: "~jaa";
     ),
-    // Vaaata: 2 words (vaa'ata, laa'ata). Like Leikata, except in 81 cells: pres_neg pass, past_aff pass, past_neg 1sg, past_neg 1pl, past_neg 3pl, past_neg pass, ….
+    // Vaaata: 2 words (vaa'ata, laa'ata). Like Leikata, except in 79 cells: pres_neg pass, past_aff pass, past_neg 1sg, past_neg 1pl, past_neg 3pl, past_neg pass, ….
     conjugation!("vaa'ata", 2, "~'~ta", like Leikata;
     pres_neg: _, _, _, _, _, _, derived;
     past_aff: _, _, _, _, _, _, derived;
@@ -1259,7 +1267,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     perfect_imperative_aff: derived, derived, derived;
     perfect_imperative_neg: derived, derived, derived;
     potential_pres_aff: derived, _, _, _, _, derived, derived;
-    potential_pres_neg: _, _, _, derived, _, derived, derived;
+    potential_pres_neg: _, _, _, _, _, _, derived;
     potential_perf_aff: derived, derived, derived, derived, derived, derived, derived;
     potential_perf_neg: derived, _, _, derived, _, derived, derived;
     infinitive: "~'~ta";
@@ -1270,26 +1278,27 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 98] = [
     third_infinitive_passive: derived;
     participle: _, derived, derived, derived, _, _;
     ),
-    // Tarvii: 1 word (tarvii). Like Haikaa, except in 13 cells: pres_aff 1sg, pres_aff 3sg, pres_aff 1pl, pres_aff 3pl, pres_neg 1sg, pres_neg 2sg, ….
+    // Tarvii: 1 word (tarvii). Like Haikaa, except in 11 cells: pres_aff 1sg, pres_aff 1pl, pres_neg 1sg, pres_neg 2sg, pres_neg 3sg, pres_neg 1pl, ….
     conjugation!("tarvii", 1, "~i", like Haikaa;
     stem indicative_past_aff_3sg: "~- like tarvii";
-    pres_aff: "~in", _, "~i", "~imme", _, "~ivAt", _;
+    pres_aff: "~in", _, _, "~imme", _, _, _;
     pres_neg: "en ~i|~", "et ~i|~", "ei ~i|~", "emme ~i|~", "ette ~i|~", "eivät ~i|~", _;
     imperative_aff: "~i|~", _, _, _, _, _;
     imperative_neg: "älä ~i|~", _, _, _, _, _;
     infinitive: "~i";
     ),
-    // Tarttee: 1 word (tarttee). Like Haikaa, except in 21 cells: pres_aff 3sg, pres_aff 3pl, pres_neg 3sg, pres_neg pass, past_aff pass, past_neg 1sg, ….
+    // Tarttee: 1 word (tarttee). Like Haikaa, except in 28 cells: pres_aff 3sg, pres_aff 3pl, pres_neg 3sg, pres_neg pass, past_aff 3sg, past_aff 3pl, ….
     conjugation!("tarttee", 1, "~ee", like Haikaa;
     stem indicative_pres_aff_1sg: "~- like olla";
-    stem indicative_past_aff_3sg: "~i- like voida";
     pres_aff: _, _, "~ee", _, _, "~evAt", _;
     pres_neg: _, _, derived, _, _, _, "ei ~etA";
-    past_aff: _, _, _, _, _, _, "~ettiin";
+    past_aff: _, _, "~i", _, _, "~ivAt", "~ettiin";
     past_neg: "en ~enUt", _, _, _, _, _, _;
     perf_aff: "olen ~enUt", "olet ~enUt", _, _, _, _, _;
     perf_neg: "en ole ~enUt", _, _, _, _, _, _;
     plup_neg: "en ollut ~enUt", _, _, _, _, _, _;
+    conditional_pres_aff: "~isin", _, _, "~isimme", _, _, _;
+    conditional_pres_neg: "en ~isi", "et ~isi", _, "emme ~isi", _, _, _;
     conditional_perf_aff: "olisin ~enUt", "olisit ~enUt", "olisi ~enUt", _, _, _, _;
     perfect_imperative_aff: "olkoon ~enUt", _, _;
     perfect_imperative_neg: "älköön olko ~enUt", _, _;

@@ -6,7 +6,7 @@
 
 use std::borrow::Cow;
 
-/// 27 words.
+/// 28 words.
 pub(super) static NOT: &[Cow<'static, str>] = flexion::words![
     "aldehydi",
     "amiini",
@@ -16,6 +16,7 @@ pub(super) static NOT: &[Cow<'static, str>] = flexion::words![
     "etyyliamiini",
     "furaani",
     "gravyyri",
+    "kanahka",
     "karonkka",
     "kasauma",
     "kasteleminen",

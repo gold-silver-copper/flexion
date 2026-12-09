@@ -955,17 +955,17 @@ pub(super) static SLOTS: [Slot<'static>; 3] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 2] = [
-    // converb_neg_plain_doubled like ayırmak: 2,369 words.
+    // converb_neg_plain_doubled like almak: 2,377 words.
     EndingTable {
-        name: Cow::Borrowed("ayırmak"),
-        words: 2369,
+        name: Cow::Borrowed("almak"),
+        words: 2377,
         slot: 1,
         table: Cow::Borrowed("~\t"),
     },
-    // converb_neg_abil_doubled like ayırmak: 2,369 words.
+    // converb_neg_abil_doubled like almak: 2,377 words.
     EndingTable {
-        name: Cow::Borrowed("ayırmak"),
-        words: 2369,
+        name: Cow::Borrowed("almak"),
+        words: 2377,
         slot: 2,
         table: Cow::Borrowed("~\t"),
     },

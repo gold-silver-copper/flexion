@@ -7,17 +7,18 @@
 use super::paradigms::Declension::{self, *};
 use flexion::Choice;
 
-/// 8 rules and 7 listed words.
+/// 9 rules and 7 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
-        "" => [Uhalla 26, Lävitse 5, Perään 3, Mukaan 3, Vuoksi 3, Kaikkineen 1],
-        "a" => [Uhalla 16] regular,
-        "e" => [Lävitse 5] regular,
+        "" => [Uhalla 31, Lävitse 9, Perään 3, Mukaan 3, Vuoksi 3, Kaikkineen 1],
+        "a" => [Uhalla 20] regular,
+        "e" => [Lävitse 9] regular,
+        "se" => [Lävitse 6] regular,
         "i" => [Vuoksi 3] regular,
         "si" => [Vuoksi 3] regular,
         "n" => [Perään 3, Mukaan 3, Uhalla 2, Kaikkineen 1],
         "an" => [Mukaan 2] regular,
-        "ä" => [Uhalla 8] regular,
+        "ä" => [Uhalla 9] regular,
     }
     listed {
         Uhalla => [
