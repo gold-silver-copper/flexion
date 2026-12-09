@@ -523,7 +523,9 @@ impl Hooks for TurkishHooks {
                 let misbuilt = tags.contains(&"ability-abilitative")
                     && tags.contains(&"polarity-positive")
                     && ((tags.contains(&"tense-aorist") && !last_word.contains("bilir"))
-                        || (tags.contains(&"converb-ken") && !last_word.ends_with("bilirken")));
+                        || (tags.contains(&"converb-ken") && !last_word.ends_with("bilirken"))
+                        || (tags.contains(&"converb-cesine")
+                            && !last_word.ends_with("bilircesine")));
                 if form == "-" || misbuilt {
                     continue;
                 }
@@ -593,12 +595,25 @@ mod tests {
             })
             .expect("abilitative positive -ken place");
 
-        // Misbuilt `-ken` (`atabilarken`, and multiword `bilirkişi olabilurken`)
-        // is dropped while valid forms (`atabilirken`, `bilirim`) survive.
+        let cesine_place = (0..VERB_TABLE)
+            .find(|&p| {
+                verb_cell(p).is_some_and(|t| {
+                    t.contains(&"ability-abilitative")
+                        && t.contains(&"polarity-positive")
+                        && t.contains(&"converb-cesine")
+                })
+            })
+            .expect("abilitative positive -cesine place");
+
+        // Misbuilt `-ken` (`atabilarken`, multiword `bilirkişi olabilurken`)
+        // and `-cesine` (`atabilarcasına`) are dropped while valid forms
+        // (`atabilirken`, `atabilircesine`, `bilirim`) survive.
         let mut bad = mk_entry("atmak", mk_table("atabilirim", "atmak"));
         bad.forms[ken_place].form = "atabilarken".into();
+        bad.forms[cesine_place].form = "atabilarcasına".into();
         TurkishHooks.repair("verb", &mut bad);
         assert!(!bad.forms.iter().any(|f| f.form == "atabilarken"));
+        assert!(!bad.forms.iter().any(|f| f.form == "atabilarcasına"));
         assert!(bad.forms.iter().any(|f| f.form == "atabilirim"));
 
         let aorist_place = (0..VERB_TABLE)
@@ -630,8 +645,10 @@ mod tests {
 
         let mut good = mk_entry("atmak", mk_table("atabilirim", "atmak"));
         good.forms[ken_place].form = "atabilirken".into();
+        good.forms[cesine_place].form = "atabilircesine".into();
         TurkishHooks.repair("verb", &mut good);
         assert!(good.forms.iter().any(|f| f.form == "atabilirken"));
+        assert!(good.forms.iter().any(|f| f.form == "atabilircesine"));
 
         // Two complete tables (`-ebilmek` first, `bilmek` second) select the
         // matching block by lemma rather than blindly taking block 0.

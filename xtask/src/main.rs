@@ -1530,6 +1530,27 @@ struct Sweep {
     pool: bool,
 }
 
+/// Build child worker arguments for `sweep`, prefixing dash-leading paths with
+/// `./` so the child parser does not treat them as flags.
+fn sweep_worker_args(run: &Sweep, lang: &str) -> Vec<String> {
+    let raw = run.dir.to_string_lossy();
+    let safe_dir = if raw.starts_with('-') {
+        format!("./{raw}")
+    } else {
+        raw.into_owned()
+    };
+    let flags = [
+        ("--final", run.last),
+        ("--diagnose", run.diagnose),
+        ("--pool", run.pool),
+    ];
+    ["sweep", safe_dir.as_str(), "--one", lang]
+        .into_iter()
+        .chain(flags.iter().filter(|f| f.1).map(|f| f.0))
+        .map(str::to_string)
+        .collect()
+}
+
 /// Shipped sweep languages, filtered by `--only a,b` when given.
 fn sweep_languages(only: Option<&str>) -> Result<Vec<&'static str>, String> {
     let mut langs: Vec<&'static str> = flexion_configs::all().into_iter().map(|l| l.name).collect();
@@ -1563,20 +1584,11 @@ fn sweep(
         langs.len()
     );
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let flags = [
-        ("--final", run.last),
-        ("--diagnose", run.diagnose),
-        ("--pool", run.pool),
-    ];
     let jobs = langs
         .iter()
         .map(|&lang| lanes::Job {
             lang,
-            args: ["sweep", &dir.to_string_lossy(), "--one", lang]
-                .into_iter()
-                .chain(flags.iter().filter(|f| f.1).map(|f| f.0))
-                .map(str::to_string)
-                .collect(),
+            args: sweep_worker_args(run, lang),
             log: dir.join(format!("{lang}.log")),
         })
         .collect();
@@ -2527,6 +2539,23 @@ mod tests {
         assert_eq!(
             parse("-- -baseline.tsv").map(|f| f.rest),
             Ok(vec!["-baseline.tsv".to_string()])
+        );
+        let worker_args = super::sweep_worker_args(
+            &super::Sweep {
+                dir: super::PathBuf::from("-results"),
+                last: false,
+                diagnose: false,
+                pool: false,
+            },
+            "english",
+        );
+        assert_eq!(worker_args[0], "sweep");
+        assert_eq!(worker_args[1], "./-results");
+        assert!(!worker_args[1].starts_with('-'));
+        assert!(
+            Flags::parse(&worker_args[2..])
+                .and_then(|f| f.validate_for("sweep").map(|()| f))
+                .is_ok_and(|f| f.values.get("--one").map(String::as_str) == Some("english"))
         );
         assert!(parse("--word=-ebilmek --word foo").is_err());
         // Inapplicable flags, incompatible modes, and wrong positional counts
