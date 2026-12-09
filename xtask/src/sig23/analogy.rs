@@ -57,13 +57,6 @@ fn policies() -> Vec<Policy> {
     out
 }
 
-fn orient(edge: Edge, s: &str) -> Cow<'_, str> {
-    match edge {
-        Edge::Suffix => Cow::Borrowed(s),
-        Edge::Prefix => Cow::Owned(s.chars().rev().collect()),
-    }
-}
-
 /// Canonical lexeme lookup key matching `flexion-learn` (`orth.key(&orth.read(lemma).letters)`),
 /// invariant to vowel inventory so fold partitioning stays identical across folds.
 fn lemma_key(orth: flexion::Orthography<'_>, lemma: &str) -> String {
@@ -181,17 +174,35 @@ fn edge_slices(s: &str, min_len: usize) -> impl Iterator<Item = &str> {
 }
 
 #[derive(Default)]
+enum EditState {
+    #[default]
+    Empty,
+    One(Edit),
+    Conflict,
+}
+
+impl EditState {
+    fn record(&mut self, edit: &Edit) {
+        match self {
+            Self::Empty => *self = Self::One(edit.clone()),
+            Self::One(cur) if cur == edit => {}
+            Self::One(_) | Self::Conflict => *self = Self::Conflict,
+        }
+    }
+}
+
+#[derive(Default)]
 struct SliceStats {
     /// Interned canonical lexeme IDs supporting this `(cell, slice)`.
     lemmas: BTreeSet<u32>,
     /// True if any matching training row was already built right by the bare grammar.
     any_right: bool,
-    /// Distinct surface edits observed across all matching training rows.
-    edits: BTreeSet<Edit>,
+    /// Unanimity tracker across all matching training rows.
+    edit: EditState,
 }
 
 /// Precomputed per-orientation training statistics across all slice lengths
-/// `2..=MAX_LEN`. Every training row contributes to `any_right` and `edits`
+/// `2..=MAX_LEN`. Every training row contributes to `any_right` and `edit`
 /// (order-independently), while `lemmas` counts distinct canonical lexeme keys
 /// so duplicate rows or orthographic spelling variants never inflate `min_support`.
 struct EdgeStats {
@@ -214,15 +225,15 @@ impl EdgeStats {
             let next_id = u32::try_from(lexeme_ids.len()).unwrap_or(u32::MAX);
             let lexeme_id = *lexeme_ids.entry(key).or_insert(next_id);
             let is_right = right(pred.as_deref(), &r.form);
-            let lemma = orient(edge, &r.lemma);
-            let form = orient(edge, &r.form);
+            let lemma = edge.orient(&r.lemma);
+            let form = edge.orient(&r.form);
             let edit = Edit::extract(&lemma, &form);
             let by_slice = cells.entry(r.bundle.canonical.clone()).or_default();
             for slice in edge_slices(&lemma, 2) {
                 let entry = by_slice.entry(slice.to_string()).or_default();
                 entry.lemmas.insert(lexeme_id);
                 entry.any_right |= is_right;
-                entry.edits.insert(edit.clone());
+                entry.edit.record(&edit);
             }
         }
         Self { edge, cells }
@@ -238,11 +249,10 @@ impl EdgeStats {
                 if slice_len < policy.min_len
                     || stats.lemmas.len() < policy.min_support
                     || stats.any_right
-                    || stats.edits.len() != 1
                 {
                     continue;
                 }
-                let Some(edit) = stats.edits.iter().next() else {
+                let EditState::One(edit) = &stats.edit else {
                     continue;
                 };
                 // Anchor invariant: at least one untouched character inside
@@ -275,7 +285,7 @@ pub(super) struct ResidualAnalogy {
 impl ResidualAnalogy {
     pub(super) fn predict(&self, bundle: &Bundle, lemma: &str) -> Option<String> {
         let rules = self.cells.get(&bundle.canonical)?;
-        let oriented = orient(self.edge, lemma);
+        let oriented = self.edge.orient(lemma);
         for slice in edge_slices(&oriented, self.min_len) {
             if let Some(edit) = rules.get(slice) {
                 return apply_forward(self.edge, edit, lemma).filter(|s| !s.is_empty());
@@ -615,10 +625,13 @@ mod tests {
         let script = script::Script::with_inferred_vowels(&spelling, "");
         let orth = script.orthography();
 
-        // Plain and stress-marked spellings map to the same canonical lookup key.
+        // Plain and stress-marked spellings map to the same canonical lookup key
+        // and land in the same ordinary (`div = 1`) and nested (`div = 5`) CV folds.
         let plain = "работать";
         let stressed = "рабо\u{0301}тать";
         assert_eq!(lemma_key(orth, plain), lemma_key(orth, stressed));
+        assert_eq!(fold_of(orth, plain, 1), fold_of(orth, stressed, 1));
+        assert_eq!(fold_of(orth, plain, 5), fold_of(orth, stressed, 5));
 
         // Both spellings winning in a fold must count as a single winning lexeme.
         let b = bundle("V;PRS(1,SG)").expect("bundle");
