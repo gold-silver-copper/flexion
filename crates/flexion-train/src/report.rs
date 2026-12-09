@@ -47,17 +47,20 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
          parts. *Features given*: top-1 from the headword, told the word's inherent features\n\
          (its gender, as `.gender(…)` tells it). *Among the candidates*: the right answer is\n\
          among its answers at all. *Every cell right*: the share of words with every form right.\n\
-         *Log loss*: bits per form, −log₂ of the probability it gives the right answer (a form\n\
-         it doesn't give costs 5 bits a letter). *1 / 2 / 3 forms given*: top-1 of the other\n\
-         forms, typed in full, given that many of the word's forms chosen at random.\n\
+         *Coding cost*: bits per form, −log₂ of the probability it gives the right answer, at\n\
+         most what listing the form costs (5 bits a letter), which is also what a form it\n\
+         doesn't give costs. *1 / 2 / 3 forms given*: top-1 of the other forms, typed in full,\n\
+         given that many of the word's forms chosen at random, with the number of words scored:\n\
+         a word with no more forms than that (the lemma's aside) has none left and isn't.\n\
          *Seen* and *unseen cells*: top-1 on the cells some training word of the word's\n\
          paradigm has a form in, and on the others, derived\n\
          from other cells (with the number of forms). *Floor*: the CoNLL–SIGMORPHON 2017\n\
          shared task's non-neural baseline (letters only), and on the unseen cells. *Against the\n\
          floor*: the grammar's letters right less the floor's, on the same forms, with its 95%\n\
          interval (resampling words). *Any listed form*: top-1 where any of the forms the\n\
-         dictionary lists in the cell counts. *Homograph ceiling*: the most any grammar could get\n\
-         right, words typed alike getting one answer per cell. *On a training word / new root*:\n\
+         dictionary lists in the cell counts. *Ceiling among held-out words*: the most any grammar\n\
+         could get right, held-out words typed alike getting one answer per cell (homographs\n\
+         among the training words aren't counted). *On a training word / new root*:\n\
          top-1 of the held-out words that are a training word with a prefix or a compound's front\n\
          before it, and of the rest. *Own / form-of / alt-of*: top-1 of the held-out entries that\n\
          are words of their own, another word's form (a participle, a comparative) and another\n\
@@ -72,7 +75,7 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
          with no held-out words has no other score (–).\n\n",
     );
     s.push_str(
-        "| | held-out words | forms | top-1 | top-3 | among the candidates | every cell right | calibration error | log loss | lemma in full | principal parts given | 1 / 2 / 3 forms given | features given | seen cells | unseen cells | floor (unseen) | against the floor | any listed form | homograph ceiling | on a training word / new root | lemma spelling | own / form-of / alt-of | phrases | irregular lines |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n",
+        "| | held-out words | forms | top-1 | top-3 | among the candidates | every cell right | calibration error | coding cost (bits per form, at most the form's listing) | lemma in full | principal parts given | 1 / 2 / 3 forms given (words) | features given | seen cells | unseen cells | floor (unseen) | against the floor | any listed form | ceiling among held-out words | on a training word / new root | lemma spelling | own / form-of / alt-of | phrases | irregular lines |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n",
     );
     // `right` of `forms`, as a percentage with the count of forms.
     let share = |(forms, right): (usize, usize)| {
@@ -133,7 +136,7 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
         } else {
             m.given
                 .iter()
-                .map(|s| format!("{:.2}", 100.0 * s.accuracy()))
+                .map(|s| format!("{:.2} ({})", 100.0 * s.accuracy(), s.words))
                 .collect::<Vec<_>>()
                 .join(" / ")
         };
@@ -372,4 +375,90 @@ pub fn blocks(blocks: &[(String, Score)]) -> String {
         );
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_scores_table_says_what_its_numbers_count() {
+        let score = |forms, right, words| Score {
+            forms,
+            right,
+            words,
+            ..Score::default()
+        };
+        let comparison = crate::measure::Comparison {
+            words: 0,
+            forms: 0,
+            a: 0.0,
+            b: 0.0,
+            low: 0.0,
+            high: 0.0,
+            better: 0,
+            worse: 0,
+            p: 1.0,
+        };
+        let measured = Measured {
+            name: "noun".into(),
+            sharpness: 1.0,
+            test_words: 40,
+            full: score(100, 50, 40),
+            headword: score(100, 50, 40),
+            interval: (0.4, 0.6),
+            citation: None,
+            features: None,
+            // Fewer words with each form more given: a word needs one left.
+            given: vec![score(90, 45, 40), score(60, 30, 30), score(20, 10, 10)],
+            floor: 0.5,
+            floor_unseen: 0.5,
+            against_floor: comparison,
+            ceiling: 1.0,
+            on_training: score(0, 0, 0),
+            new_root: score(0, 0, 0),
+            by_entry: [score(0, 0, 0), score(0, 0, 0), score(0, 0, 0)],
+            phrases: score(0, 0, 0),
+            irregular_share: 0.0,
+            by_block: None,
+            blocks: Vec::new(),
+            compatible: None,
+            small: None,
+            scored_laws: Vec::new(),
+            scored_irregular: 0,
+            reproduced: score(0, 0, 0),
+            complete: (0, 0),
+        };
+        struct Plain;
+        impl crate::spec::Hooks for Plain {}
+        let lang = Language {
+            name: "plain",
+            display: "Plain",
+            wiktionary: "plain",
+            version: "0.0.0",
+            description: "",
+            features: vec![],
+            parts: vec![],
+            spelling: crate::spec::Spelling::default(),
+            tags: crate::spec::TagPolicy::default(),
+            hooks: Box::new(Plain),
+            extra: None,
+            readme_intro: "",
+            nonce: vec![],
+            editions: vec![],
+        };
+        let text = report(&lang, &[], &[measured]);
+        let header = text.lines().find(|l| l.contains("| held-out words |"));
+        let header = header.unwrap_or_default();
+        for column in [
+            "| coding cost (bits per form, at most the form's listing) |",
+            "| 1 / 2 / 3 forms given (words) |",
+            "| ceiling among held-out words |",
+        ] {
+            assert!(header.contains(column), "{column}");
+        }
+        assert!(!text.contains("log loss") && !text.contains("homograph ceiling"));
+        assert!(text.contains("| 50.00 (40) / 50.00 (30) / 50.00 (10) |"));
+        assert!(text.contains("*Ceiling among held-out words*"));
+    }
 }
