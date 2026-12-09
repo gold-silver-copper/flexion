@@ -509,6 +509,64 @@ fn infer_script(spelling: &script::Spelling, rows: &[&Row]) -> script::Script {
     script::Script::with_inferred_vowels(spelling, &inf)
 }
 
+/// Build the [`script::Script`] and optional fold-local vowel-inference
+/// [`script::Spelling`] for System B under `codec`.
+///
+/// For `Codec::Identity`, configured vowels are kept as-is and empty vowels
+/// trigger per-fold Sukhotin inference. For `Codec::Ethiopic`, the codec's
+/// eight vowel-order tokens are explicitly declared as vowels (merged with any
+/// configured `spelling.vowels`), and fold-local inference is disabled so base
+/// consonants are never misclassified as vowels on small folds.
+fn codec_script<'a>(
+    spelling: &'a script::Spelling,
+    codec: codec::Codec,
+    rows: &[&Row],
+) -> (script::Script, Option<&'a script::Spelling>) {
+    match codec {
+        codec::Codec::Identity => {
+            let infer = spelling.vowels.is_empty().then_some(spelling);
+            let sc = infer.map_or_else(|| script::Script::new(spelling), |s| infer_script(s, rows));
+            (sc, infer)
+        }
+        codec::Codec::Ethiopic => {
+            let mut merged = spelling.clone();
+            merged.vowels = "";
+            let vowels = format!("{}{}", spelling.vowels, codec.vowels());
+            (script::Script::with_inferred_vowels(&merged, &vowels), None)
+        }
+    }
+}
+
+/// Run System B through `codec`: encode each query lemma, predict in encoded
+/// space, and decode each valid answer back to NFC surface text. Colliding
+/// inputs or undecodable predictions return `None`.
+fn encode_and_answer_b(
+    codec: codec::Codec,
+    learned: &BTreeMap<&str, PartModel<'_>>,
+    queries: &[Query<'_>],
+) -> Vec<Option<String>> {
+    if codec == codec::Codec::Identity {
+        return answer_b(learned, queries);
+    }
+    let enc_lemmas: Vec<Option<String>> =
+        queries.iter().map(|&(l, _, _)| codec.encode(l)).collect();
+    let mut valid_idx = Vec::with_capacity(queries.len());
+    let mut valid_queries: Vec<Query> = Vec::with_capacity(queries.len());
+    for (idx, (el, &(_, b, r))) in enc_lemmas.iter().zip(queries).enumerate() {
+        if let Some(el) = el.as_deref() {
+            valid_idx.push(idx);
+            valid_queries.push((el, b, r));
+        }
+    }
+    let mut decoded = vec![None; queries.len()];
+    for (idx, ans) in valid_idx.into_iter().zip(answer_b(learned, &valid_queries)) {
+        if let Some(slot) = decoded.get_mut(idx) {
+            *slot = ans.and_then(|s| codec.decode(&s));
+        }
+    }
+    decoded
+}
+
 fn bundle_atoms(bundle: &Bundle) -> Vec<String> {
     split_top(&bundle.canonical)
         .unwrap_or_default()
@@ -593,17 +651,11 @@ pub fn run(
         .unwrap_or_default();
     spelling.case = None;
     let train_refs: Vec<&Row> = train.iter().collect();
-    let infer_spelling = spelling.vowels.is_empty().then_some(&spelling);
-    let script = infer_spelling.map_or_else(
-        || script::Script::new(&spelling),
-        |s| infer_script(s, &train_refs),
-    );
-    let orthography = script.orthography();
 
     let baselines = edges::CellRules::learn(edges::Edge::Suffix, &train_refs);
     println!("== {code} ({name}): {} training rows", train.len());
 
-    // Optional lossless script-evidence codec for System B (never alters A/W/C).
+    // Optional lossless script-evidence codec for System B (and B' inside C).
     let codec = codec::Codec::detect(&train);
     let encoded_train = if codec == codec::Codec::Identity {
         Vec::new()
@@ -615,15 +667,8 @@ pub fn run(
     } else {
         encoded_train.iter().collect()
     };
-    let b_script = (codec != codec::Codec::Identity).then(|| {
-        infer_spelling.map_or_else(
-            || script::Script::new(&spelling),
-            |s| infer_script(s, &b_train_refs),
-        )
-    });
-    let b_orthography = b_script
-        .as_ref()
-        .map_or(orthography, script::Script::orthography);
+    let (b_script, b_infer_spelling) = codec_script(&spelling, codec, &b_train_refs);
+    let b_orthography = b_script.orthography();
 
     // System B: a grammar per part of speech.
     let flush = |log: &mut Vec<String>| log.drain(..).for_each(|line| println!("{line}"));
@@ -631,7 +676,14 @@ pub fn run(
     if codec != codec::Codec::Identity {
         log.push(format!("  codec: {codec:?}"));
     }
-    let learned_res = learn_all(b_orthography, infer_spelling, &b_train_refs, 1, &mut log);
+    let learned_res = learn_all(
+        b_orthography,
+        b_infer_spelling,
+        codec,
+        &b_train_refs,
+        1,
+        &mut log,
+    );
     flush(&mut log);
     let learned = learned_res?;
 
@@ -640,33 +692,7 @@ pub fn run(
         .map(|(lemma, bundle, _)| baselines.predict(bundle, lemma))
         .collect();
     let queries: Vec<Query> = (inputs.iter()).map(|(l, b, r)| (&**l, b, &**r)).collect();
-    let enc_lemmas: Vec<Option<String>> = if codec == codec::Codec::Identity {
-        Vec::new()
-    } else {
-        inputs.iter().map(|(l, _, _)| codec.encode(l)).collect()
-    };
-    let b: Vec<Option<String>> = if codec == codec::Codec::Identity {
-        answer_b(&learned, &queries)
-    } else {
-        let mut valid_idx = Vec::with_capacity(inputs.len());
-        let mut valid_queries: Vec<Query> = Vec::with_capacity(inputs.len());
-        for (idx, (el, (_, b, r))) in enc_lemmas.iter().zip(&inputs).enumerate() {
-            if let Some(el) = el.as_deref() {
-                valid_idx.push(idx);
-                valid_queries.push((el, b, r.as_str()));
-            }
-        }
-        let mut decoded = vec![None; inputs.len()];
-        for (idx, ans) in valid_idx
-            .into_iter()
-            .zip(answer_b(&learned, &valid_queries))
-        {
-            if let Some(slot) = decoded.get_mut(idx) {
-                *slot = ans.and_then(|s| codec.decode(&s));
-            }
-        }
-        decoded
-    };
+    let b = encode_and_answer_b(codec, &learned, &queries);
 
     // The score, the gold joined by row.
     let (ta, tb) = (Tally::of(&a, &golds), Tally::of(&b, &golds));
@@ -707,20 +733,7 @@ pub fn run(
             e.1 += 1;
         }
         println!("  B by part (right, rows): {by_part:?}");
-        if codec == codec::Codec::Identity {
-            diagnose_b(orthography, &learned, &queries, &golds);
-        } else {
-            let enc_golds: Vec<String> = golds
-                .iter()
-                .map(|g| codec.encode(g).unwrap_or_else(|| g.clone()))
-                .collect();
-            let enc_queries: Vec<Query> = enc_lemmas
-                .iter()
-                .zip(&inputs)
-                .map(|(el, (l, b, r))| (el.as_deref().unwrap_or(l.as_str()), b, r.as_str()))
-                .collect();
-            diagnose_b(b_orthography, &learned, &enc_queries, &enc_golds);
-        }
+        diagnose_b(b_orthography, codec, &learned, &queries, &golds);
     }
     let w_res = wiki_lang
         .map(|lang| {
@@ -753,7 +766,7 @@ pub fn run(
     let c_res = (w_mapped.filter(|_| combine))
         .zip(wiki_lang)
         .map(|((w, data), lang)| {
-            combine::run(lang, orthography, data, &train, &queries, &b, &w, &mut log)
+            combine::run(lang, codec, data, &train, &queries, &b, &w, &mut log)
         })
         .transpose();
     flush(&mut log);
@@ -961,6 +974,7 @@ fn predict_flat_rows(
 fn learn_all<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer_spelling: Option<&script::Spelling>,
+    codec: codec::Codec,
     rows: &[&'r Row],
     fold_div: u64,
     log: &mut Vec<String>,
@@ -1253,6 +1267,7 @@ fn learn_all<'r, 's>(
     densify::select(
         orthography,
         infer_spelling,
+        codec,
         &parts,
         &mut flat_cache,
         &mut learned,
@@ -1261,6 +1276,7 @@ fn learn_all<'r, 's>(
     analogy::select(
         orthography,
         infer_spelling,
+        codec,
         rows,
         &parts,
         &mut flat_cache,
@@ -1873,6 +1889,7 @@ fn learn_flat_with_harmony<'s>(
 
 fn diagnose_b(
     orthography: flexion::Orthography<'_>,
+    codec: codec::Codec,
     learned: &BTreeMap<&str, PartModel<'_>>,
     inputs: &[Query<'_>],
     golds: &[String],
@@ -1943,9 +1960,10 @@ fn diagnose_b(
         ..Default::default()
     };
     type LemmaRow<'a> = (usize, &'a str, String);
-    let mut by_lemma: BTreeMap<(&str, &str), Vec<LemmaRow<'_>>> = BTreeMap::new();
+    let mut by_lemma: BTreeMap<(&str, String), Vec<LemmaRow<'_>>> = BTreeMap::new();
     let (mut top1, mut top3, mut among, mut any_p) = (0usize, 0usize, 0usize, 0usize);
-    let (mut unseen, mut in_top3, mut in_cand, mut in_other_p) = (0usize, 0usize, 0usize, 0usize);
+    let (mut unseen, mut unencodable, mut in_top3, mut in_cand, mut in_other_p) =
+        (0usize, 0usize, 0usize, 0usize, 0usize);
     let (mut marks_only, mut accent_only, mut build_gap) = (0usize, 0usize, 0usize);
     let mut gap_samples: Vec<(String, String, String, String)> = Vec::new();
     let mut class_samples: Vec<(String, String, String, String, usize)> = Vec::new();
@@ -1959,19 +1977,24 @@ fn diagnose_b(
             unseen += 1;
             continue;
         };
+        let (Some(enc_lemma), Some(enc_gold)) = (codec.encode(lemma), codec.encode(gold)) else {
+            unencodable += 1;
+            continue;
+        };
         by_lemma
-            .entry((part, lemma))
+            .entry((part, enc_lemma))
             .or_default()
-            .push((at, raw, nfc(gold)));
+            .push((at, raw, enc_gold));
     }
     let cand_has = |c: &flexion::Candidate<'_>, want: &str| {
         nfc(&c.form) == want || c.also.iter().any(|a| nfc(a) == want)
     };
+    let show = |s: &str| codec.decode(s).unwrap_or_else(|| s.to_string());
     for ((part, lemma), rows) in by_lemma {
         let Some(l) = learned.get(part) else {
             continue;
         };
-        let table = l.flat.grammar.table(lemma, &known);
+        let table = l.flat.grammar.table(&lemma, &known);
         let mut misses: Vec<(usize, &str, String, &str)> = Vec::new();
         for (at, raw, gold_nfc) in rows {
             let cands = table.get(at).map_or(&[][..], Vec::as_slice);
@@ -1994,10 +2017,10 @@ fn diagnose_b(
                 any_p += 1;
                 if class_samples.len() < 3 {
                     class_samples.push((
-                        lemma.to_string(),
+                        show(&lemma),
                         raw.to_string(),
-                        gold_nfc,
-                        first.to_string(),
+                        show(&gold_nfc),
+                        show(first),
                         r,
                     ));
                 }
@@ -2013,7 +2036,7 @@ fn diagnose_b(
             if matched.iter().all(|&m| m) {
                 break;
             }
-            let tbl = l.flat.grammar.built_as(lemma, p);
+            let tbl = l.flat.grammar.built_as(&lemma, p);
             for (slot, (at, _, gold_nfc, _)) in matched.iter_mut().zip(&misses) {
                 if *slot {
                     continue;
@@ -2031,19 +2054,18 @@ fn diagnose_b(
             if found_p {
                 any_p += 1;
                 in_other_p += 1;
-            } else if unmarked(&orthography, first) == unmarked(&orthography, &gold_nfc) {
+            } else if codec.is_valid_encoded(first)
+                && unmarked(&orthography, first) == unmarked(&orthography, &gold_nfc)
+            {
                 marks_only += 1;
-            } else if orthography.read(first).letters == orthography.read(&gold_nfc).letters {
+            } else if codec.is_valid_encoded(first)
+                && orthography.read(first).letters == orthography.read(&gold_nfc).letters
+            {
                 accent_only += 1;
             } else {
                 build_gap += 1;
                 if gap_samples.len() < 3 {
-                    gap_samples.push((
-                        lemma.to_string(),
-                        raw.to_string(),
-                        gold_nfc,
-                        first.to_string(),
-                    ));
+                    gap_samples.push((show(&lemma), raw.to_string(), show(&gold_nfc), show(first)));
                 }
             }
         }
@@ -2105,8 +2127,13 @@ fn diagnose_b(
         100.0 * among as f64 / denom,
         100.0 * any_p as f64 / denom,
     );
+    let unenc_note = if unencodable > 0 {
+        format!(" | UNENCODABLE={unencodable}")
+    } else {
+        String::new()
+    };
     println!(
-        "  [{errors_tag}={errs}] CLASS={class_errs} (in_top3={in_top3}, in_cand={in_cand}, other_paradigm={in_other_p}) | MARKS={marks_only} | ACCENT={accent_only} | BUILD_GAP={build_gap} | {unseen_tag}={unseen}"
+        "  [{errors_tag}={errs}] CLASS={class_errs} (in_top3={in_top3}, in_cand={in_cand}, other_paradigm={in_other_p}) | MARKS={marks_only} | ACCENT={accent_only} | BUILD_GAP={build_gap} | {unseen_tag}={unseen}{unenc_note}"
     );
     for (lem, raw, g, ours, r) in &class_samples {
         println!("    class(rank {r}): {lem} [{raw}] want {g} got {ours}");
@@ -2607,6 +2634,73 @@ mod tests {
             .get(held_fold, "V")?
             .ok_or("expected cached fold model")?;
         assert!(!cached.cells.contains_key("PST;V"));
+        Ok(())
+    }
+
+    #[test]
+    fn codec_script_declares_ethiopic_vowel_tokens_with_or_without_configured_vowels() {
+        let generic = script::Spelling::default();
+        let (sc_gen, infer_gen) = codec_script(&generic, codec::Codec::Ethiopic, &[]);
+        assert!(infer_gen.is_none());
+        let o_gen = sc_gen.orthography();
+        for v in codec::Codec::Ethiopic.vowels().chars() {
+            assert!(
+                o_gen.is_vowel(v),
+                "vowel token U+{:04X} must be a vowel",
+                u32::from(v)
+            );
+        }
+        assert!(!o_gen.is_vowel('\u{1200}'));
+        // Configured spelling (e.g. English vowels) preserves configured vowels
+        // AND adds the 8 Ethiopic vowel-order tokens.
+        let mut eng = flexion_configs::by_name("english")
+            .expect("english")
+            .spelling
+            .clone();
+        eng.case = None;
+        let (sc_cfg, infer_cfg) = codec_script(&eng, codec::Codec::Ethiopic, &[]);
+        assert!(infer_cfg.is_none());
+        let o_cfg = sc_cfg.orthography();
+        assert!(o_cfg.is_vowel('a'));
+        for v in codec::Codec::Ethiopic.vowels().chars() {
+            assert!(o_cfg.is_vowel(v));
+        }
+        assert!(!o_cfg.is_vowel('\u{1200}'));
+    }
+
+    #[test]
+    fn encode_and_answer_b_returns_none_on_sentinel_collision() -> Result<(), String> {
+        let mut train = Vec::new();
+        for base in ["ሀ", "ለ", "መ", "ረ", "ሰ", "ቀ", "በ", "ተ"] {
+            let sg = format!("{base}ት");
+            let pl = format!("{base}ቱ");
+            train.push(Row {
+                lemma: sg.clone(),
+                bundle: bundle("N;SG").map_err(|e| e.to_string())?,
+                raw: "N;SG".into(),
+                form: sg,
+            });
+            train.push(Row {
+                lemma: format!("{base}ት"),
+                bundle: bundle("N;PL").map_err(|e| e.to_string())?,
+                raw: "N;PL".into(),
+                form: pl,
+            });
+        }
+        let codec = codec::Codec::detect(&train);
+        assert_eq!(codec, codec::Codec::Ethiopic);
+        let enc = codec.encode_rows(&train)?;
+        let refs: Vec<&Row> = enc.iter().collect();
+        let spelling = script::Spelling::default();
+        let (sc, _) = codec_script(&spelling, codec, &refs);
+        let flat = learn_flat(sc.orthography(), "N", &refs)?;
+        let learned = BTreeMap::from([("N", PartModel::from_flat(flat, FlatOrigin::Plain))]);
+        let b_pl = bundle("N;PL").map_err(|e| e.to_string())?;
+        let colliding = format!("ሀት{}", '\u{10600}');
+        let queries: [Query; 2] = [("ነት", &b_pl, "N;PL"), (&colliding, &b_pl, "N;PL")];
+        let ans = encode_and_answer_b(codec, &learned, &queries);
+        assert_eq!(ans[0].as_deref(), Some("ነቱ"));
+        assert_eq!(ans[1], None);
         Ok(())
     }
 }

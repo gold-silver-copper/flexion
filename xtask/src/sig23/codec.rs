@@ -90,6 +90,22 @@ impl Codec {
         }
     }
 
+    /// Eight alphabetic (`General_Category = Lo`), caseless, NFC-stable vowel-order
+    /// tokens (`U+10600..=U+10607`, Linear A signs) for `Ethiopic`, or empty for
+    /// `Identity`.
+    pub(super) fn vowels(self) -> &'static str {
+        match self {
+            Self::Identity => "",
+            Self::Ethiopic => {
+                "\u{10600}\u{10601}\u{10602}\u{10603}\u{10604}\u{10605}\u{10606}\u{10607}"
+            }
+        }
+    }
+
+    pub(super) fn is_valid_encoded(self, s: &str) -> bool {
+        self.decode(s).is_some()
+    }
+
     pub(super) fn encode(self, s: &str) -> Option<String> {
         let s = nfc(s);
         match self {
@@ -133,6 +149,10 @@ impl Codec {
                             + u32::try_from(row).ok()? * 8
                             + u32::try_from(order).ok()?;
                         out.push(char::from_u32(cp)?);
+                    } else if split_ethiopic(c).is_some() {
+                        // Raw unsplit assigned grid syllables (e.g. U+1201, U+1207)
+                        // are non-canonical in the encoded stream.
+                        return None;
                     } else {
                         out.push(c);
                     }
@@ -144,9 +164,13 @@ impl Codec {
 
     /// Encode every training row losslessly; errors only if an invariant
     /// (verified by [`Self::detect`]) is violated.
-    pub(super) fn encode_rows(self, rows: &[Row]) -> Result<Vec<Row>, String> {
+    pub(super) fn encode_rows(
+        self,
+        rows: &[impl std::borrow::Borrow<Row>],
+    ) -> Result<Vec<Row>, String> {
         rows.iter()
             .map(|r| {
+                let r = r.borrow();
                 let lemma = self
                     .encode(&r.lemma)
                     .ok_or_else(|| format!("codec {self:?} failed to encode lemma {}", r.lemma))?;
@@ -180,10 +204,17 @@ mod tests {
 
     #[test]
     fn ethiopic_codec_roundtrips_every_codepoint_and_rejects_illegal_pairs() {
-        // Every scalar in U+1200..=U+137F (323 grid syllables, special RYA/MYA/FYA,
-        // combining marks, punctuation, numerals, and unassigned codepoints)
-        // round-trips losslessly with canonical bijection on encoded streams.
+        // Independent list of all 21 unassigned Unicode holes in U+1200..=U+1357.
+        const EXPECTED_HOLES: [u32; 21] = [
+            0x1249, 0x124E, 0x124F, 0x1257, 0x1259, 0x125E, 0x125F, 0x1289, 0x128E, 0x128F, 0x12B1,
+            0x12B6, 0x12B7, 0x12BF, 0x12C1, 0x12C6, 0x12C7, 0x12D7, 0x1311, 0x1316, 0x1317,
+        ];
+        // Every scalar in U+1200..=U+137F (323 grid syllables, 21 holes, special
+        // RYA/MYA/FYA, combining marks, punctuation, numerals, and unassigned
+        // codepoints) round-trips losslessly with canonical bijection on encoded
+        // streams.
         let mut grid_count = 0usize;
+        let mut observed_holes = Vec::new();
         for cp in 0x1200u32..=0x137F {
             let Some(c) = char::from_u32(cp) else {
                 continue;
@@ -197,9 +228,14 @@ mod tests {
                 grid_count += 1;
                 assert_eq!(enc.chars().count(), 2);
                 assert!(enc.chars().all(char::is_alphabetic));
+                // Raw unsplit assigned grid syllables must be rejected by decode.
+                assert_eq!(Codec::Ethiopic.decode(&s), None);
+            } else if cp <= 0x1357 {
+                observed_holes.push(cp);
             }
         }
         assert_eq!(grid_count, 323);
+        assert_eq!(observed_holes, EXPECTED_HOLES);
         // Mixed string with syllables, combining mark (U+135F), punctuation, and Latin.
         let mixed = "ሀብቶቿ\u{135F}፡abc";
         let enc = Codec::Ethiopic.encode(mixed).expect("encode mixed");
@@ -221,8 +257,11 @@ mod tests {
             Codec::Ethiopic.decode(&format!("\u{1250}{}", VOWEL_TOK[7])),
             None
         );
-        // Bare base without vowel order, stray vowel order, and sentinel collision.
+        // Bare base without vowel order, raw non-base syllable, stray vowel order,
+        // and sentinel collision.
         assert_eq!(Codec::Ethiopic.decode("\u{1200}"), None);
+        assert_eq!(Codec::Ethiopic.decode("\u{1201}"), None);
+        assert_eq!(Codec::Ethiopic.decode("\u{1207}"), None);
         assert_eq!(Codec::Ethiopic.decode(&VOWEL_TOK[0].to_string()), None);
         assert_eq!(Codec::Ethiopic.encode(&VOWEL_TOK[0].to_string()), None);
     }
