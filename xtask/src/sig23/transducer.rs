@@ -1800,18 +1800,44 @@ mod tests {
                 }
             }
         }
+        // Add one singleton cell outside the factored tense×person grid so both
+        // `aligned` and `StemGrammar` abstain on it while `flat` still answers,
+        // exercising every branch of the `aligned -> primary -> flat` chain.
+        owned.push(mk_row("bhar", "V;COND;NOM(1;SG)", "bhareta"));
         let fit: Vec<&Row> = owned.iter().collect();
         let flat = learn_flat(orth, "V", &fit)?;
         let samples = super::super::to_samples(&fit);
         let decomp = flexion_learn::factor::decompose_stems(&samples).ok_or("decompose stems")?;
-        let sg = super::super::StemGrammar::from_decomposition(orth, "V", decomp, 15)?
+        let sg = super::super::StemGrammar::from_decomposition(orth, "V", decomp, 16)?
             .ok_or("stem grammar")?;
         let aligned =
             super::super::edges::CellRules::learn(super::super::edges::Edge::Suffix, &fit);
-        let model = PartModel {
+        let held_owned = [
+            mk_row("khal", "V;FUT;NOM(3;PL)", "khalisynti"),
+            mk_row("khal", "V;PRS;NOM(1;SG)", "khalami"),
+            mk_row("bhar", "V;COND;NOM(1;SG)", "bhareta"),
+        ];
+        let primary = FactoredRealizer::StemGrammar(Box::new(sg));
+        // Confirm held[2] genuinely abstains under `primary` so with `aligned: None`
+        // it must reach the `flat` fallback branch.
+        assert!(
+            predict_factored(
+                "V",
+                &held_owned[2].lemma,
+                &held_owned[2].bundle,
+                &primary,
+                &flexion::Known::default(),
+                &mut TableCache::new(),
+            )
+            .is_none()
+        );
+        let held: Vec<&Row> = held_owned.iter().collect();
+        // 1. With `aligned: Some(...)`, exercises `aligned` (`PRS;NOM(1;SG)`) and
+        // `primary` (`FUT;NOM(3;PL)`).
+        let model_aligned = PartModel {
             flat: flat.clone(),
             mode: Mode::Factored {
-                primary: FactoredRealizer::StemGrammar(Box::new(sg)),
+                primary,
                 origin: FactoredOrigin::Selected,
                 fit80: false,
                 aligned: Some(aligned),
@@ -1819,21 +1845,16 @@ mod tests {
             transducer: None,
             factored_gate: None,
         };
-        let held_owned = [
-            mk_row("khal", "V;FUT;NOM(3;PL)", "khalisynti"),
-            mk_row("khal", "V;PRS;NOM(1;SG)", "khalami"),
-        ];
-        let held: Vec<&Row> = held_owned.iter().collect();
-        let deployed = answer_iter(
+        let deployed_aligned = answer_iter(
             held.iter()
-                .map(|r| ("V", Some(&model), r.lemma.as_str(), &r.bundle)),
+                .map(|r| ("V", Some(&model_aligned), r.lemma.as_str(), &r.bundle)),
         );
-        let replayed = fold_incumbent_answers(
+        let replayed_aligned = fold_incumbent_answers(
             orth,
             None,
             Codec::Identity,
             "V",
-            &model,
+            &model_aligned,
             &flat,
             &[],
             &[],
@@ -1841,9 +1862,44 @@ mod tests {
             &held,
             1,
         )?;
-        assert_eq!(replayed, deployed);
-        assert_eq!(replayed[0].as_deref(), Some("khalisynti"));
-        assert_eq!(replayed[1].as_deref(), Some("khalami"));
+        assert_eq!(replayed_aligned, deployed_aligned);
+        assert_eq!(replayed_aligned[0].as_deref(), Some("khalisynti"));
+        assert_eq!(replayed_aligned[1].as_deref(), Some("khalami"));
+        // 2. With `aligned: None`, `held[2]` (`V;COND;NOM(1;SG)`) abstains in
+        // `primary` and must fall back to `flat` in both deployment and replay.
+        let Mode::Factored { primary, .. } = model_aligned.mode else {
+            return Err("expected factored mode".into());
+        };
+        let model_flat_fallback = PartModel {
+            flat: flat.clone(),
+            mode: Mode::Factored {
+                primary,
+                origin: FactoredOrigin::Selected,
+                fit80: false,
+                aligned: None,
+            },
+            transducer: None,
+            factored_gate: None,
+        };
+        let deployed_fallback = answer_iter(
+            held.iter()
+                .map(|r| ("V", Some(&model_flat_fallback), r.lemma.as_str(), &r.bundle)),
+        );
+        let replayed_fallback = fold_incumbent_answers(
+            orth,
+            None,
+            Codec::Identity,
+            "V",
+            &model_flat_fallback,
+            &flat,
+            &[],
+            &[],
+            &fit,
+            &held,
+            1,
+        )?;
+        assert_eq!(replayed_fallback, deployed_fallback);
+        assert_eq!(replayed_fallback[2].as_deref(), Some("bhareta"));
         Ok(())
     }
 }

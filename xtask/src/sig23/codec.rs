@@ -81,19 +81,10 @@ fn is_deva_post_sign(c: char) -> bool {
 }
 
 fn is_deva_post_sign_host(c: char) -> bool {
-    c == DEVA_INHERENT_A
-        || is_deva_consonant(c)
+    c.is_alphabetic()
         || is_deva_matra(c)
         || is_deva_post_sign(c)
-        || matches!(
-            c,
-            '\u{0904}'..='\u{0914}'
-                | '\u{0960}'..='\u{0961}'
-                | '\u{0972}'..='\u{0977}'
-                | '\u{A8FE}'
-                | DEVA_NUKTA
-                | DEVA_VIRAMA
-        )
+        || matches!(c, DEVA_NUKTA | DEVA_VIRAMA)
 }
 
 fn has_precomposed_nukta(c: char) -> bool {
@@ -511,6 +502,7 @@ mod tests {
             "क\u{094E}े",
             "डॉक्टर",
             "अ\u{A8E1}",
+            "అ\u{0951}",
             "क\u{093C}\u{1CD4}",
             "क\u{1CD4}\u{093C}",
         ] {
