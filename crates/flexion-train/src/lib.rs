@@ -208,7 +208,8 @@ pub fn shape(lang: &Language, part: &PartOfSpeech) -> Result<learn::Shape, Strin
         }
     }
     let mut coordinates = vec![Vec::new(); cells.total];
-    for (group, g) in (0u16..).zip(&cells.groups) {
+    for (gi, g) in cells.groups.iter().enumerate() {
+        let group = u16::try_from(gi).map_err(|_| format!("{}: too many groups", part.name))?;
         for cell in g.offset..g.offset + g.len() {
             let values = g.values(cell);
             let value = |name: &str| {

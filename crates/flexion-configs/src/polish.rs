@@ -7,7 +7,7 @@
 
 use flexion_train::features;
 use flexion_train::kaikki::Entry;
-use flexion_train::spec::{FormSource, Group, Hooks, Language, PartOfSpeech, Spelling, TagPolicy};
+use flexion_train::spec::{FormSource, Hooks, Language, Spelling, TagPolicy};
 
 pub fn language() -> Language {
     crate::with_proper_nouns(Language {
@@ -79,182 +79,11 @@ pub fn language() -> Language {
                 Anterior "ant" ["anterior"],
             }
         },
-        parts: vec![
-            PartOfSpeech {
-                name: "noun",
-                doc: "Nouns, and pronouns that decline like nouns (`ja`, `kto`).",
-                wiktionary: vec!["noun", "pron"],
-                templates: vec!["pl-decl-noun*"],
-                forms: FormSource::Tables,
-                groups: vec![Group::new(
-                    "noun",
-                    "A noun in a case and number.",
-                    &["Case", "Number"],
-                    &[],
-                    &[],
-                )],
-                lemma: Some(("noun", vec!["Nominative", "Singular"])),
-                citation: vec![("noun", vec!["Genitive", "Singular"])],
-                inherent: vec!["Gender"],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "adjective",
-                doc: "Adjectives, and participles (which decline as adjectives).",
-                wiktionary: vec!["adj", "verb"],
-                templates: vec!["pl-adecl"],
-                forms: FormSource::Tables,
-                groups: vec![
-                    Group::new(
-                        "adjective",
-                        "An adjective agreeing in case, gender or virility, and animacy.",
-                        &["AdjectiveCase", "Agreement", "Animacy"],
-                        &[],
-                        &["short-form"],
-                    ),
-                    Group::new(
-                        "comparative",
-                        "The comparative (masculine nominative singular).",
-                        &[],
-                        &["comparative"],
-                        &[],
-                    )
-                    .from_head(),
-                    Group::new(
-                        "superlative",
-                        "The superlative (masculine nominative singular).",
-                        &[],
-                        &["superlative"],
-                        &[],
-                    )
-                    .from_head(),
-                ],
-                lemma: Some(("adjective", vec!["Nominative", "Masculine", "Inanimate"])),
-                citation: vec![],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "verb",
-                doc: "Verbs.",
-                wiktionary: vec!["verb"],
-                templates: vec!["l", "l-self"],
-                forms: FormSource::Tables,
-                groups: vec![
-                    Group::new("infinitive", "The infinitive.", &[], &["infinitive"], &[]),
-                    Group {
-                        name: "non_past",
-                        doc: "The non-past: present for imperfective verbs, future for perfective ones (the imperfective future `będę czytać` is a phrase).",
-                        features: vec!["Person", "Number"],
-                        all: vec![],
-                        any: vec!["present", "future"],
-                        none: vec![
-                            "impersonal",
-                            "imperative",
-                            "participle",
-                            "conditional",
-                            "past",
-                            "masculine",
-                            "feminine",
-                            "neuter",
-                            "virile",
-                            "nonvirile",
-                        ],
-                        from_head: false,
-                    },
-                    Group::new(
-                        "past",
-                        "The past tense.",
-                        &["Person", "Agreement"],
-                        &["past"],
-                        &["impersonal", "conditional"],
-                    ),
-                    Group::new(
-                        "conditional",
-                        "The conditional.",
-                        &["Person", "Agreement"],
-                        &["conditional"],
-                        &["impersonal"],
-                    ),
-                    Group::new(
-                        "imperative",
-                        "The imperative (one-word forms; the first person singular and the third persons are `niech` + present, a phrase).",
-                        &["Person", "Number"],
-                        &["imperative"],
-                        &[],
-                    ),
-                    Group::new(
-                        "impersonal",
-                        "The impersonal past (`czytano`).",
-                        &[],
-                        &["impersonal", "past"],
-                        &["conditional"],
-                    ),
-                    Group::new(
-                        "participle",
-                        "An adjectival participle's citation form; decline it with `adjective`.",
-                        &["Participle"],
-                        &["adjectival", "participle", "masculine", "singular"],
-                        &[],
-                    ),
-                    Group::new(
-                        "adverbial_participle",
-                        "An adverbial participle.",
-                        &["AdverbialParticiple"],
-                        &["participle"],
-                        &["masculine", "feminine", "neuter", "virile", "nonvirile"],
-                    ),
-                    Group::new(
-                        "verbal_noun",
-                        "The verbal noun (`czytanie`).",
-                        &[],
-                        &["noun-from-verb"],
-                        &[],
-                    ),
-                ],
-                lemma: Some(("infinitive", vec![])),
-                citation: vec![
-                    ("non_past", vec!["First", "Singular"]),
-                    ("non_past", vec!["Second", "Singular"]),
-                ],
-                inherent: vec!["Aspect"],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "pronoun",
-                doc: "Pronouns and determiners that decline like adjectives (`ten`, `mój`, `który`).",
-                wiktionary: vec!["pron", "det"],
-                templates: vec!["pl-adecl"],
-                forms: FormSource::Tables,
-                groups: vec![Group::new(
-                    "pronoun",
-                    "A declined pronoun or determiner.",
-                    &["AdjectiveCase", "Agreement", "Animacy"],
-                    &[],
-                    &[],
-                )],
-                lemma: Some(("pronoun", vec!["Nominative", "Masculine", "Inanimate"])),
-                citation: vec![],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "numeral",
-                doc: "Numerals.",
-                wiktionary: vec!["num"],
-                templates: vec!["pl-adecl", "l-self", "pl-decl-noun*"],
-                forms: FormSource::Tables,
-                groups: vec![Group::new(
-                    "numeral",
-                    "A declined numeral.",
-                    &["AdjectiveCase", "Agreement", "Animacy"],
-                    &[],
-                    &[],
-                )],
-                lemma: Some(("numeral", vec!["Nominative", "Masculine", "Inanimate"])),
-                citation: vec![],
-                ..PartOfSpeech::default()
-            },
-            crate::adverb(),
-        ],
+        parts: [
+            crate::tables(FormSource::Tables, PARTS),
+            vec![crate::adverb()],
+        ]
+        .concat(),
         spelling: Spelling {
             case: Some(&[]),
             vowels: "aeiouyąęó",
@@ -297,6 +126,35 @@ pub fn language() -> Language {
         editions: vec![],
     })
 }
+
+#[rustfmt::skip]
+const PARTS: &[crate::PartSpec] = &[
+    (["noun", "Nouns, and pronouns that decline like nouns (`ja`, `kto`).", "noun pron", "pl-decl-noun*", "noun Nominative Singular", "noun Genitive Singular", "Gender"], &[
+        ["noun", "A noun in a case and number.", "Case Number"],
+    ]),
+    (["adjective", "Adjectives, and participles (which decline as adjectives).", "adj verb", "pl-adecl", "adjective Nominative Masculine Inanimate", "", ""], &[
+        ["adjective", "An adjective agreeing in case, gender or virility, and animacy.", "AdjectiveCase Agreement Animacy !short-form"],
+        ["comparative", "The comparative (masculine nominative singular).", "comparative @head"],
+        ["superlative", "The superlative (masculine nominative singular).", "superlative @head"],
+    ]),
+    (["verb", "Verbs.", "verb", "l l-self", "infinitive", "non_past First Singular; non_past Second Singular", "Aspect"], &[
+        ["infinitive", "The infinitive.", "infinitive"],
+        ["non_past", "The non-past: present for imperfective verbs, future for perfective ones (the imperfective future `będę czytać` is a phrase).", "Person Number ?present ?future !impersonal !imperative !participle !conditional !past !masculine !feminine !neuter !virile !nonvirile"],
+        ["past", "The past tense.", "Person Agreement past !impersonal !conditional"],
+        ["conditional", "The conditional.", "Person Agreement conditional !impersonal"],
+        ["imperative", "The imperative (one-word forms; the first person singular and the third persons are `niech` + present, a phrase).", "Person Number imperative"],
+        ["impersonal", "The impersonal past (`czytano`).", "impersonal past !conditional"],
+        ["participle", "An adjectival participle's citation form; decline it with `adjective`.", "Participle adjectival participle masculine singular"],
+        ["adverbial_participle", "An adverbial participle.", "AdverbialParticiple participle !masculine !feminine !neuter !virile !nonvirile"],
+        ["verbal_noun", "The verbal noun (`czytanie`).", "noun-from-verb"],
+    ]),
+    (["pronoun", "Pronouns and determiners that decline like adjectives (`ten`, `mój`, `który`).", "pron det", "pl-adecl", "pronoun Nominative Masculine Inanimate", "", ""], &[
+        ["pronoun", "A declined pronoun or determiner.", "AdjectiveCase Agreement Animacy"],
+    ]),
+    (["numeral", "Numerals.", "num", "pl-adecl l-self pl-decl-noun*", "numeral Nominative Masculine Inanimate", "", ""], &[
+        ["numeral", "A declined numeral.", "AdjectiveCase Agreement Animacy"],
+    ]),
+];
 
 struct PolishHooks;
 

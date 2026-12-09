@@ -6,7 +6,7 @@
 use flexion::{Orthography, Recension};
 use flexion_train::features;
 use flexion_train::kaikki::Entry;
-use flexion_train::spec::{Hooks, Language, Spelling, TagPolicy};
+use flexion_train::spec::{FormSource, Hooks, Language, Spelling, TagPolicy};
 
 pub fn language() -> Language {
     Language {
@@ -60,7 +60,7 @@ pub fn language() -> Language {
                 Imperfective "impf" ["imperfective"], Perfective "pf" ["perfective"],
             }
         },
-        parts: crate::tables(PARTS, GROUPS),
+        parts: crate::tables(FormSource::Tables, PARTS),
         spelling: Spelling {
             case: Some(&[]),
             vowels: "аеиоуъьѣѧѫѩѭꙑѥїіѡꙋѹѵꙗюꙇ",
@@ -84,26 +84,27 @@ pub fn language() -> Language {
 }
 
 #[rustfmt::skip]
-const PARTS: &[crate::Part] = &[
-    ["noun", "Nouns.", "noun", "", "noun Nominative Singular", "noun Genitive Singular", "Gender"],
-    ["adjective", "Adjectives, short and long.", "adj", "", "adjective Nominative Masculine Singular", "", ""],
-    ["verb", "Verbs, cited by the infinitive.", "verb", "", "", "", "Aspect"],
-    ["pronoun", "Pronouns.", "pron", "", "pronoun Nominative Masculine Singular", "", ""],
-    ["numeral", "Numerals.", "num", "", "numeral Nominative Masculine Singular", "", ""],
-];
-
-#[rustfmt::skip]
-const GROUPS: &[crate::GroupLine] = &[
-    ["noun", "noun", "A noun in a case and number.", "Case Number"],
-    ["adjective", "adjective", "The short (indefinite) adjective.", "Case Gender Number !long-form"],
-    ["adjective", "adjective_long", "The long (definite) adjective.", "Case Gender Number long-form"],
-    ["verb", "verb", "A finite verb.", "FiniteTense Person Number !imperative !participle !l-participle"],
-    ["verb", "verb_imperative", "The imperative.", "PersonNumber imperative"],
-    ["verb", "verb_participle", "A participle (declined as an adjective).", "Voice ParticipleTense participle"],
-    ["verb", "verb_l_participle", "The resultative l-participle.", "Gender Number l-participle"],
-    ["verb", "verb_supine", "The supine (used with verbs of motion).", "supine"],
-    ["pronoun", "pronoun", "A declined pronoun.", "PronounCase PronounGender Number"],
-    ["numeral", "numeral", "A declined numeral.", "PronounCase PronounGender NumeralNumber"],
+const PARTS: &[crate::PartSpec] = &[
+    (["noun", "Nouns.", "noun", "", "noun Nominative Singular", "noun Genitive Singular", "Gender"], &[
+        ["noun", "A noun in a case and number.", "Case Number"],
+    ]),
+    (["adjective", "Adjectives, short and long.", "adj", "", "adjective Nominative Masculine Singular", "", ""], &[
+        ["adjective", "The short (indefinite) adjective.", "Case Gender Number !long-form"],
+        ["adjective_long", "The long (definite) adjective.", "Case Gender Number long-form"],
+    ]),
+    (["verb", "Verbs, cited by the infinitive.", "verb", "", "", "", "Aspect"], &[
+        ["verb", "A finite verb.", "FiniteTense Person Number !imperative !participle !l-participle"],
+        ["verb_imperative", "The imperative.", "PersonNumber imperative"],
+        ["verb_participle", "A participle (declined as an adjective).", "Voice ParticipleTense participle"],
+        ["verb_l_participle", "The resultative l-participle.", "Gender Number l-participle"],
+        ["verb_supine", "The supine (used with verbs of motion).", "supine"],
+    ]),
+    (["pronoun", "Pronouns.", "pron", "", "pronoun Nominative Masculine Singular", "", ""], &[
+        ["pronoun", "A declined pronoun.", "PronounCase PronounGender Number"],
+    ]),
+    (["numeral", "Numerals.", "num", "", "numeral Nominative Masculine Singular", "", ""], &[
+        ["numeral", "A declined numeral.", "PronounCase PronounGender NumeralNumber"],
+    ]),
 ];
 
 /// Letters read as another, sorted by the first.

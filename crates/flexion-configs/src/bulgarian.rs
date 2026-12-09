@@ -8,7 +8,7 @@
 
 use flexion_train::features;
 use flexion_train::kaikki::Entry;
-use flexion_train::spec::{Hooks, Language, Spelling, TagPolicy};
+use flexion_train::spec::{FormSource, Hooks, Language, Spelling, TagPolicy};
 
 pub fn language() -> Language {
     Language {
@@ -41,7 +41,7 @@ pub fn language() -> Language {
                 Imperfect "impf" ["active", "imperfect"], PastPassive "past.pass" ["passive", "past"],
             }
         },
-        parts: crate::tables(PARTS, GROUPS),
+        parts: crate::tables(FormSource::Tables, PARTS),
         spelling: Spelling {
             case: Some(&[]),
             vowels: "аеиоуъюя",
@@ -63,28 +63,27 @@ pub fn language() -> Language {
 }
 
 #[rustfmt::skip]
-const PARTS: &[crate::Part] = &[
-    ["noun", "Nouns.", "noun", "bg-ndecl", "noun Indefinite Singular", "noun Indefinite Plural", "Gender"],
-    ["adjective", "Adjectives.", "adj", "bg-adecl", "adjective Masculine Indefinite", "", ""],
-    ["verb", "Verbs, cited by the first person singular present.", "verb", "bg-conj", "present First Singular", "aorist First Singular", "Aspect"],
-];
-
-#[rustfmt::skip]
-const GROUPS: &[crate::GroupLine] = &[
-    ["noun", "noun", "A noun, indefinite or definite.", "Definiteness Number !vocative !count-form"],
-    ["noun", "vocative", "The vocative.", "Number vocative"],
-    ["noun", "count_form", "The count form, after numerals (`два града`).", "count-form plural"],
-    ["adjective", "adjective", "The positive, indefinite or definite.", "Agreement Definiteness !comparative !superlative !extended"],
-    ["adjective", "comparative", "The comparative (`по-`).", "Agreement Definiteness comparative !extended"],
-    ["adjective", "superlative", "The superlative (`най-`).", "Agreement Definiteness superlative !extended"],
-    ["verb", "present", "The present.", "Person Number indicative present"],
-    ["verb", "aorist", "The aorist.", "Person Number indicative aorist"],
-    ["verb", "imperfect", "The imperfect.", "Person Number indicative imperfect"],
-    ["verb", "imperative", "The imperative.", "Number imperative"],
-    ["verb", "participle", "A participle, indefinite or definite.", "Participle Agreement Definiteness participle !adverbial"],
-    ["verb", "adverbial", "The adverbial participle (`сере́йки`).", "adverbial participle"],
-    ["verb", "verbal_noun", "The verbal noun (`сране́`).", "Definiteness noun-from-verb !plural"],
-    ["verb", "verbal_noun_plural", "The verbal noun's plural.", "Definiteness noun-from-verb plural"],
+const PARTS: &[crate::PartSpec] = &[
+    (["noun", "Nouns.", "noun", "bg-ndecl", "noun Indefinite Singular", "noun Indefinite Plural", "Gender"], &[
+        ["noun", "A noun, indefinite or definite.", "Definiteness Number !vocative !count-form"],
+        ["vocative", "The vocative.", "Number vocative"],
+        ["count_form", "The count form, after numerals (`два града`).", "count-form plural"],
+    ]),
+    (["adjective", "Adjectives.", "adj", "bg-adecl", "adjective Masculine Indefinite", "", ""], &[
+        ["adjective", "The positive, indefinite or definite.", "Agreement Definiteness !comparative !superlative !extended"],
+        ["comparative", "The comparative (`по-`).", "Agreement Definiteness comparative !extended"],
+        ["superlative", "The superlative (`най-`).", "Agreement Definiteness superlative !extended"],
+    ]),
+    (["verb", "Verbs, cited by the first person singular present.", "verb", "bg-conj", "present First Singular", "aorist First Singular", "Aspect"], &[
+        ["present", "The present.", "Person Number indicative present"],
+        ["aorist", "The aorist.", "Person Number indicative aorist"],
+        ["imperfect", "The imperfect.", "Person Number indicative imperfect"],
+        ["imperative", "The imperative.", "Number imperative"],
+        ["participle", "A participle, indefinite or definite.", "Participle Agreement Definiteness participle !adverbial"],
+        ["adverbial", "The adverbial participle (`сере́йки`).", "adverbial participle"],
+        ["verbal_noun", "The verbal noun (`сране́`).", "Definiteness noun-from-verb !plural"],
+        ["verbal_noun_plural", "The verbal noun's plural.", "Definiteness noun-from-verb plural"],
+    ]),
 ];
 
 struct BulgarianHooks;

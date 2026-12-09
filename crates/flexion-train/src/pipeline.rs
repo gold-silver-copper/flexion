@@ -191,6 +191,15 @@ pub fn ship<'s>(
     data: &[PosData],
     settings: Settings,
 ) -> Result<Vec<Learned<'s>>, String> {
+    lang.validate()?;
+    if data.len() != lang.parts.len() {
+        return Err(format!(
+            "{}: expected {} parts of data, got {}",
+            lang.name,
+            lang.parts.len(),
+            data.len()
+        ));
+    }
     let orthography = script.orthography();
     let marks = crate::marks(lang, &orthography, data, |_| true, settings)?;
     lang.parts
@@ -217,6 +226,15 @@ pub fn build<'s>(
     data: &[PosData],
     settings: Settings,
 ) -> Result<(Vec<Learned<'s>>, Vec<Measured>), String> {
+    lang.validate()?;
+    if data.len() != lang.parts.len() {
+        return Err(format!(
+            "{}: expected {} parts of data, got {}",
+            lang.name,
+            lang.parts.len(),
+            data.len()
+        ));
+    }
     let orthography = script.orthography();
     let mut grammars = Vec::new();
     let mut measured = Vec::new();

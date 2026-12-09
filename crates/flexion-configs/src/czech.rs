@@ -6,7 +6,7 @@
 
 use flexion_train::features;
 use flexion_train::kaikki::Entry;
-use flexion_train::spec::{Hooks, Language, Spelling, TagPolicy};
+use flexion_train::spec::{FormSource, Hooks, Language, Spelling, TagPolicy};
 
 pub fn language() -> Language {
     crate::with_proper_nouns(Language {
@@ -48,7 +48,7 @@ pub fn language() -> Language {
                 Plural "pl" ["plural"],
             }
         },
-        parts: crate::tables(PARTS, GROUPS),
+        parts: crate::tables(FormSource::Tables, PARTS),
         spelling: Spelling {
             case: Some(&[]),
             vowels: "aáeéěiíoóuúůyý",
@@ -69,24 +69,23 @@ pub fn language() -> Language {
 }
 
 #[rustfmt::skip]
-const PARTS: &[crate::Part] = &[
-    ["noun", "Nouns.", "noun", "cs-ndecl", "noun Nominative Singular", "noun Genitive Singular", "Gender"],
-    ["adjective", "Adjectives.", "adj", "cs-adecl", "adjective Nominative MasculineInanimate Singular", "", ""],
-    ["verb", "Verbs, cited by the infinitive.", "verb", "cs-conj-* inflection-box-top", "infinitive", "present First Singular", "Aspect"],
-];
-
-#[rustfmt::skip]
-const GROUPS: &[crate::GroupLine] = &[
-    ["noun", "noun", "A noun in a case and number.", "Case Number"],
-    ["adjective", "adjective", "An adjective agreeing in case, gender and number.", "Case Agreement Number"],
-    ["verb", "infinitive", "The infinitive.", "infinitive"],
-    ["verb", "present", "The present (a perfective verb's is its future).", "Person Number indicative present"],
-    ["verb", "imperative", "The imperative.", "Person Number imperative"],
-    ["verb", "past", "The past (l-) participle.", "Agreement Number participle past !transgressive !adjectival"],
-    ["verb", "passive", "The short passive participle.", "Agreement Number participle passive !adjectival"],
-    ["verb", "participle", "An adjectival participle's citation form; decline it with `adjective`.", "Participle adjectival participle"],
-    ["verb", "transgressive", "A transgressive (adverbial participle).", "Tense Transgressive transgressive"],
-    ["verb", "verbal_noun", "The verbal noun (`prošení`).", "noun-from-verb"],
+const PARTS: &[crate::PartSpec] = &[
+    (["noun", "Nouns.", "noun", "cs-ndecl", "noun Nominative Singular", "noun Genitive Singular", "Gender"], &[
+        ["noun", "A noun in a case and number.", "Case Number"],
+    ]),
+    (["adjective", "Adjectives.", "adj", "cs-adecl", "adjective Nominative MasculineInanimate Singular", "", ""], &[
+        ["adjective", "An adjective agreeing in case, gender and number.", "Case Agreement Number"],
+    ]),
+    (["verb", "Verbs, cited by the infinitive.", "verb", "cs-conj-* inflection-box-top", "infinitive", "present First Singular", "Aspect"], &[
+        ["infinitive", "The infinitive.", "infinitive"],
+        ["present", "The present (a perfective verb's is its future).", "Person Number indicative present"],
+        ["imperative", "The imperative.", "Person Number imperative"],
+        ["past", "The past (l-) participle.", "Agreement Number participle past !transgressive !adjectival"],
+        ["passive", "The short passive participle.", "Agreement Number participle passive !adjectival"],
+        ["participle", "An adjectival participle's citation form; decline it with `adjective`.", "Participle adjectival participle"],
+        ["transgressive", "A transgressive (adverbial participle).", "Tense Transgressive transgressive"],
+        ["verbal_noun", "The verbal noun (`prošení`).", "noun-from-verb"],
+    ]),
 ];
 
 struct CzechHooks;

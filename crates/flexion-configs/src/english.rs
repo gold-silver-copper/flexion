@@ -4,7 +4,7 @@
 
 use flexion_train::features;
 use flexion_train::kaikki::Entry;
-use flexion_train::spec::{FormSource, Group, Hooks, Language, PartOfSpeech, Spelling, TagPolicy};
+use flexion_train::spec::{FormSource, Hooks, Language, Spelling, TagPolicy};
 
 pub fn language() -> Language {
     crate::with_proper_nouns(Language {
@@ -31,66 +31,7 @@ pub fn language() -> Language {
                 Superlative "sup" ["superlative"],
             }
         },
-        parts: vec![
-            PartOfSpeech {
-                name: "noun",
-                doc: "Nouns.",
-                wiktionary: vec!["noun"],
-                templates: vec![],
-                forms: FormSource::All,
-                groups: vec![group("noun", "A noun in the given number.", &["Number"])],
-                lemma: Some(("noun", vec!["Singular"])),
-                citation: vec![("noun", vec!["Plural"])],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "verb",
-                doc: "Verbs.",
-                wiktionary: vec!["verb"],
-                templates: vec![],
-                forms: FormSource::All,
-                groups: vec![group("verb", "A verb form.", &["VerbForm"])],
-                lemma: Some(("verb", vec!["Infinitive"])),
-                citation: vec![("verb", vec!["Past"]), ("verb", vec!["PastParticiple"])],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "adjective",
-                doc: "Adjectives.",
-                wiktionary: vec!["adj"],
-                templates: vec![],
-                forms: FormSource::All,
-                groups: vec![group(
-                    "adjective",
-                    "An adjective in the given degree.",
-                    &["Degree"],
-                )],
-                lemma: Some(("adjective", vec!["Positive"])),
-                citation: vec![
-                    ("adjective", vec!["Comparative"]),
-                    ("adjective", vec!["Superlative"]),
-                ],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "adverb",
-                doc: "Adverbs.",
-                wiktionary: vec!["adv"],
-                templates: vec![],
-                forms: FormSource::All,
-                groups: vec![group(
-                    "adverb",
-                    "An adverb in the given degree.",
-                    &["Degree"],
-                )],
-                lemma: Some(("adverb", vec!["Positive"])),
-                citation: vec![
-                    ("adverb", vec!["Comparative"]),
-                    ("adverb", vec!["Superlative"]),
-                ],
-                ..PartOfSpeech::default()
-            },
-        ],
+        parts: crate::tables(FormSource::All, PARTS),
         spelling: Spelling {
             case: Some(&[]),
             vowels: "aeiouy",
@@ -140,17 +81,21 @@ pub fn language() -> Language {
     })
 }
 
-fn group(name: &'static str, doc: &'static str, features: &[&'static str]) -> Group {
-    Group {
-        name,
-        doc,
-        features: features.to_vec(),
-        all: vec![],
-        any: vec![],
-        none: vec![],
-        from_head: false,
-    }
-}
+#[rustfmt::skip]
+const PARTS: &[crate::PartSpec] = &[
+    (["noun", "Nouns.", "noun", "", "noun Singular", "noun Plural", ""], &[
+        ["noun", "A noun in the given number.", "Number"],
+    ]),
+    (["verb", "Verbs.", "verb", "", "verb Infinitive", "verb Past; verb PastParticiple", ""], &[
+        ["verb", "A verb form.", "VerbForm"],
+    ]),
+    (["adjective", "Adjectives.", "adj", "", "adjective Positive", "adjective Comparative; adjective Superlative", ""], &[
+        ["adjective", "An adjective in the given degree.", "Degree"],
+    ]),
+    (["adverb", "Adverbs.", "adv", "", "adverb Positive", "adverb Comparative; adverb Superlative", ""], &[
+        ["adverb", "An adverb in the given degree.", "Degree"],
+    ]),
+];
 
 struct EnglishHooks;
 

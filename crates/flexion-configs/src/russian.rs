@@ -7,7 +7,7 @@
 use flexion_train::features;
 use flexion_train::kaikki::{Entry, Form};
 use flexion_train::spec::{
-    Edition, FormSource, Group, Hooks, Language, Merge, PartOfSpeech, Spelling, TagPolicy,
+    Edition, FormSource, Hooks, Language, Merge, PartOfSpeech, Spelling, TagPolicy,
 };
 
 pub fn language() -> Language {
@@ -75,159 +75,15 @@ pub fn language() -> Language {
             }
         },
         parts: vec![
+            crate::part(FormSource::Tables, NOUN),
             PartOfSpeech {
-                name: "noun",
-                doc: "Nouns, and pronouns that decline like nouns (`кто`, `что`).",
-                wiktionary: vec!["noun", "pron"],
-                templates: vec![
-                    "ru-noun-table",
-                    "ru-decl-noun-irreg-unc",
-                    "ru-decl-noun-irreg",
-                ],
-                forms: FormSource::Tables,
-                groups: vec![
-                    Group::new(
-                        "noun",
-                        "A noun in a case and number.",
-                        &["Case", "Number"],
-                        &[],
-                        &[],
-                    ),
-                    Group::new(
-                        "noun_second_case",
-                        "The second genitive or second locative singular. A noun without one gives its genitive or prepositional singular.",
-                        &["SecondCase"],
-                        &["singular"],
-                        &[],
-                    ),
-                ],
-                lemma: Some(("noun", vec!["Nominative", "Singular"])),
-                citation: vec![("noun", vec!["Genitive", "Singular"])],
-                inherent: vec!["Gender", "Animacy"],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "adjective",
-                doc: "Adjectives, and participles (which decline as adjectives).",
-                wiktionary: vec!["adj", "verb"],
-                templates: vec!["ru-decl-adj", "ru-decl-adj-irreg"],
-                forms: FormSource::Tables,
-                groups: vec![
-                    Group::new(
-                        "adjective",
-                        "The long (attributive) form.",
-                        &["Case", "Agreement", "Animacy"],
-                        &[],
-                        &["short-form", "comparative", "superlative"],
-                    ),
-                    Group::new(
-                        "short_adjective",
-                        "The short (predicative) form.",
-                        &["Agreement"],
-                        &["short-form"],
-                        &[],
-                    ),
-                ],
-                lemma: Some(("adjective", vec!["Nominative", "Masculine", "Inanimate"])),
-                citation: vec![],
                 // A participle is a verb's form too, stressed as the verb is.
                 lemmas_from: vec![("verb", "participle")],
-                ..PartOfSpeech::default()
+                ..crate::part(FormSource::Tables, ADJECTIVE)
             },
-            PartOfSpeech {
-                name: "verb",
-                doc: "Verbs.",
-                wiktionary: vec!["verb"],
-                templates: vec!["ru-conj"],
-                forms: FormSource::Tables,
-                groups: vec![
-                    Group::new("infinitive", "The infinitive.", &[], &["infinitive"], &[]),
-                    Group {
-                        name: "non_past",
-                        doc: "The non-past: present tense for imperfective verbs, future for perfective ones. (The imperfective future is `буду` + infinitive and is not a form of the verb.)",
-                        features: vec!["Person", "Number"],
-                        all: vec![],
-                        any: vec!["present", "future"],
-                        none: vec!["participle", "adverbial", "imperative"],
-                        from_head: false,
-                    },
-                    Group::new(
-                        "past",
-                        "The past tense.",
-                        &["Agreement"],
-                        &["past"],
-                        &["participle", "adverbial"],
-                    ),
-                    Group::new(
-                        "imperative",
-                        "The imperative.",
-                        &["Number"],
-                        &["imperative"],
-                        &[],
-                    ),
-                    Group::new(
-                        "participle",
-                        "A participle's citation form (masculine nominative singular); decline it with `adjective`.",
-                        &["Participle"],
-                        &["participle"],
-                        &["adverbial"],
-                    ),
-                    Group::new(
-                        "gerund",
-                        "A gerund (adverbial participle).",
-                        &["Tense"],
-                        &["adverbial", "participle"],
-                        &[],
-                    ),
-                ],
-                lemma: Some(("infinitive", vec![])),
-                citation: vec![
-                    ("non_past", vec!["First", "Singular"]),
-                    ("non_past", vec!["Second", "Singular"]),
-                ],
-                inherent: vec!["Aspect"],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "pronoun",
-                doc: "Pronouns and determiners that decline like adjectives (`этот`, `мой`, `весь`).",
-                wiktionary: vec!["pron", "det"],
-                templates: vec!["ru-decl-adj", "ru-decl-adj-irreg"],
-                forms: FormSource::Tables,
-                groups: vec![Group::new(
-                    "pronoun",
-                    "A declined pronoun or determiner.",
-                    &["Case", "Agreement", "Animacy"],
-                    &[],
-                    &["short-form"],
-                )],
-                lemma: Some(("pronoun", vec!["Nominative", "Masculine", "Inanimate"])),
-                citation: vec![],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "numeral",
-                doc: "Cardinal numerals.",
-                wiktionary: vec!["num"],
-                templates: vec![
-                    "ru-noun-table",
-                    "ru-decl-noun-irreg-unc",
-                    "ru-decl-noun-irreg",
-                    "ru-decl-adj",
-                    "ru-decl-adj-irreg",
-                ],
-                forms: FormSource::Tables,
-                groups: vec![Group::new(
-                    "numeral",
-                    "A declined numeral.",
-                    &["Case", "Agreement", "Animacy"],
-                    &[],
-                    &[],
-                )],
-                lemma: Some(("numeral", vec!["Nominative", "Masculine", "Inanimate"])),
-                citation: vec![],
-                ..PartOfSpeech::default()
-            },
+            crate::part(FormSource::Tables, VERB),
+            crate::part(FormSource::Tables, PRONOUN),
+            crate::part(FormSource::Tables, NUMERAL),
             crate::adverb(),
         ],
         // Stress is left out: Wiktionary's stress marks (the acute, and the
@@ -279,6 +135,50 @@ pub fn language() -> Language {
         }],
     })
 }
+
+#[rustfmt::skip]
+const NOUN: crate::PartSpec = (
+    ["noun", "Nouns, and pronouns that decline like nouns (`кто`, `что`).", "noun pron",
+     "ru-noun-table ru-decl-noun-irreg-unc ru-decl-noun-irreg", "noun Nominative Singular", "noun Genitive Singular", "Gender Animacy"],
+    &[
+        ["noun", "A noun in a case and number.", "Case Number"],
+        ["noun_second_case", "The second genitive or second locative singular. A noun without one gives its genitive or prepositional singular.", "SecondCase singular"],
+    ],
+);
+
+#[rustfmt::skip]
+const ADJECTIVE: crate::PartSpec = (
+    ["adjective", "Adjectives, and participles (which decline as adjectives).", "adj verb", "ru-decl-adj ru-decl-adj-irreg", "adjective Nominative Masculine Inanimate", "", ""],
+    &[
+        ["adjective", "The long (attributive) form.", "Case Agreement Animacy !short-form !comparative !superlative"],
+        ["short_adjective", "The short (predicative) form.", "Agreement short-form"],
+    ],
+);
+
+#[rustfmt::skip]
+const VERB: crate::PartSpec = (
+    ["verb", "Verbs.", "verb", "ru-conj", "infinitive", "non_past First Singular; non_past Second Singular", "Aspect"],
+    &[
+        ["infinitive", "The infinitive.", "infinitive"],
+        ["non_past", "The non-past: present tense for imperfective verbs, future for perfective ones. (The imperfective future is `буду` + infinitive and is not a form of the verb.)", "Person Number ?present ?future !participle !adverbial !imperative"],
+        ["past", "The past tense.", "Agreement past !participle !adverbial"],
+        ["imperative", "The imperative.", "Number imperative"],
+        ["participle", "A participle's citation form (masculine nominative singular); decline it with `adjective`.", "Participle participle !adverbial"],
+        ["gerund", "A gerund (adverbial participle).", "Tense adverbial participle"],
+    ],
+);
+
+#[rustfmt::skip]
+const PRONOUN: crate::PartSpec = (
+    ["pronoun", "Pronouns and determiners that decline like adjectives (`этот`, `мой`, `весь`).", "pron det", "ru-decl-adj ru-decl-adj-irreg", "pronoun Nominative Masculine Inanimate", "", ""],
+    &[["pronoun", "A declined pronoun or determiner.", "Case Agreement Animacy !short-form"]],
+);
+
+#[rustfmt::skip]
+const NUMERAL: crate::PartSpec = (
+    ["numeral", "Cardinal numerals.", "num", "ru-noun-table ru-decl-noun-irreg-unc ru-decl-noun-irreg ru-decl-adj ru-decl-adj-irreg", "numeral Nominative Masculine Inanimate", "", ""],
+    &[["numeral", "A declined numeral.", "Case Agreement Animacy"]],
+);
 
 struct RussianHooks;
 

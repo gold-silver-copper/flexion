@@ -158,7 +158,7 @@ impl PartOfSpeech {
 
 /// A group of cells that is one generated function: the product of its
 /// features' values.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Group {
     /// Function name in the generated crate.
     pub name: &'static str,
@@ -173,34 +173,6 @@ pub struct Group {
     /// The group's forms are on the entry's head line rather than in its
     /// inflection table (Latin comparatives).
     pub from_head: bool,
-}
-
-impl Group {
-    /// A group of the forms with every tag of `all` and none of `none`, its
-    /// cells by `features`.
-    pub fn new(
-        name: &'static str,
-        doc: &'static str,
-        features: &[&'static str],
-        all: &[&'static str],
-        none: &[&'static str],
-    ) -> Group {
-        Group {
-            name,
-            doc,
-            features: features.to_vec(),
-            all: all.to_vec(),
-            any: vec![],
-            none: none.to_vec(),
-            from_head: false,
-        }
-    }
-
-    /// Mark the group as read from the head line (see [`Group::from_head`]).
-    pub fn from_head(mut self) -> Self {
-        self.from_head = true;
-        self
-    }
 }
 
 pub use flexion_learn::script::Spelling;
@@ -275,13 +247,110 @@ impl Language {
 
     /// Check internal consistency: every name refers to something that exists.
     pub fn validate(&self) -> Result<(), String> {
+        const KEYWORDS: &[&str] = &[
+            "_", "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else",
+            "enum", "extern", "false", "fn", "for", "if", "impl", "in", "let", "loop", "match",
+            "mod", "move", "mut", "pub", "ref", "return", "self", "Self", "static", "struct",
+            "super", "trait", "true", "type", "unsafe", "use", "where", "while", "abstract",
+            "become", "box", "do", "final", "gen", "macro", "override", "priv", "try", "typeof",
+            "unsized", "virtual", "yield",
+        ];
+        let valid_ident = |s: &str| {
+            let mut chars = s.chars();
+            !KEYWORDS.contains(&s)
+                && chars
+                    .next()
+                    .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+        };
+        if self.wiktionary.trim().is_empty() {
+            return Err(format!("{}: empty wiktionary language code", self.name));
+        }
+        let mut seen_features = std::collections::HashSet::new();
+        for f in &self.features {
+            if !valid_ident(f.name) {
+                return Err(format!("invalid feature name {:?}", f.name));
+            }
+            if !seen_features.insert(f.name) {
+                return Err(format!("duplicate feature {}", f.name));
+            }
+            if f.values.is_empty() {
+                return Err(format!("feature {} has no values", f.name));
+            }
+            let mut seen_values = std::collections::HashSet::new();
+            for v in &f.values {
+                if !valid_ident(v.name) {
+                    return Err(format!(
+                        "feature {}: invalid value name {:?}",
+                        f.name, v.name
+                    ));
+                }
+                if !seen_values.insert(v.name) {
+                    return Err(format!("feature {}: duplicate value {}", f.name, v.name));
+                }
+                if v.all.iter().any(|t| v.none.contains(t)) {
+                    return Err(format!(
+                        "feature {}: value {} has contradictory tags",
+                        f.name, v.name
+                    ));
+                }
+            }
+        }
+        let mut seen_parts = std::collections::HashSet::new();
+        let mut seen_groups = std::collections::HashSet::new();
         for p in &self.parts {
+            if !valid_ident(p.name) {
+                return Err(format!("invalid part name {:?}", p.name));
+            }
+            if !seen_parts.insert(p.name) {
+                return Err(format!("{}: duplicate part of speech", p.name));
+            }
+            if p.wiktionary.is_empty() || p.wiktionary.iter().any(|w| w.trim().is_empty()) {
+                return Err(format!("{}: empty wiktionary part list", p.name));
+            }
+            if p.groups.is_empty() {
+                return Err(format!("{}: no groups", p.name));
+            }
             let unknown =
                 |fs: &[&'static str]| fs.iter().find(|f| self.feature(f).is_none()).copied();
             for g in &p.groups {
+                if !valid_ident(g.name) {
+                    return Err(format!("{}: invalid group name {:?}", p.name, g.name));
+                }
+                if !seen_groups.insert(g.name) {
+                    return Err(format!("{}: duplicate group {}", p.name, g.name));
+                }
                 if let Some(f) = unknown(&g.features) {
                     return Err(format!(
                         "{}: group {} uses unknown feature {f}",
+                        p.name, g.name
+                    ));
+                }
+                let mut seen_axes = std::collections::HashSet::new();
+                for &f in &g.features {
+                    if !seen_axes.insert(f) {
+                        return Err(format!("{}: group {} repeats feature {f}", p.name, g.name));
+                    }
+                }
+                if p.forms == FormSource::All && g.from_head {
+                    return Err(format!(
+                        "{}: group {} uses from_head with FormSource::All",
+                        p.name, g.name
+                    ));
+                }
+                for tag in g.all.iter().chain(&g.any).chain(&g.none) {
+                    if tag.is_empty() || tag.starts_with(['!', '?', '@']) {
+                        return Err(format!(
+                            "{}: group {} has malformed tag {tag:?}",
+                            p.name, g.name
+                        ));
+                    }
+                }
+                if g.all.iter().any(|t| g.none.contains(t))
+                    || (!g.any.is_empty() && g.any.iter().all(|t| g.none.contains(t)))
+                {
+                    return Err(format!(
+                        "{}: group {} has contradictory tags",
                         p.name, g.name
                     ));
                 }
@@ -289,14 +358,49 @@ impl Language {
             if let Some(f) = unknown(&p.inherent) {
                 return Err(format!("{}: unknown inherent feature {f}", p.name));
             }
-            let resolved = crate::cells::ResolvedCells::new(self, p)?;
+            let mut seen_inherent = std::collections::HashSet::new();
+            for &f in &p.inherent {
+                if !seen_inherent.insert(f) {
+                    return Err(format!("{}: repeats inherent feature {f}", p.name));
+                }
+                if self
+                    .feature(f)
+                    .is_some_and(|feat| feat.values.len() >= usize::from(u8::MAX))
+                {
+                    return Err(format!(
+                        "{}: inherent feature {f} exceeds {} values",
+                        p.name,
+                        usize::from(u8::MAX) - 1
+                    ));
+                }
+            }
+            let _ = crate::cells::ResolvedCells::new(self, p)?;
+            for &(src_part, src_group) in &p.lemmas_from {
+                let found = self
+                    .parts
+                    .iter()
+                    .find(|q| q.name == src_part)
+                    .is_some_and(|q| q.groups.iter().any(|g| g.name == src_group));
+                if !found {
+                    return Err(format!(
+                        "{}: lemmas_from unknown ({src_part}, {src_group})",
+                        p.name
+                    ));
+                }
+            }
             if let Some(h) = p.learns_from {
                 let host = self
                     .parts
                     .iter()
                     .find(|q| q.name == h)
                     .ok_or(format!("{}: learns from no part {h}", p.name))?;
-                if crate::cells::Cells::new(self, host)?.total != resolved.cells.total {
+                let same = host.inherent == p.inherent
+                    && host.groups.len() == p.groups.len()
+                    && host.groups.iter().zip(&p.groups).all(|(a, b)| {
+                        (&a.features, &a.all, &a.any, &a.none, a.from_head)
+                            == (&b.features, &b.all, &b.any, &b.none, b.from_head)
+                    });
+                if !same {
                     return Err(format!("{}: learns from {h}, whose cells differ", p.name));
                 }
             }

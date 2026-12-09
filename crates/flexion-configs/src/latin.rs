@@ -13,7 +13,7 @@
 
 use flexion_train::features;
 use flexion_train::kaikki::Entry;
-use flexion_train::spec::{FormSource, Group, Hooks, Language, PartOfSpeech, Spelling, TagPolicy};
+use flexion_train::spec::{FormSource, Hooks, Language, PartOfSpeech, Spelling, TagPolicy};
 
 pub fn language() -> Language {
     crate::with_proper_nouns(Language {
@@ -85,143 +85,15 @@ pub fn language() -> Language {
             }
         },
         parts: vec![
+            crate::part(FormSource::Tables, NOUN),
             PartOfSpeech {
-                name: "noun",
-                doc: "Nouns.",
-                wiktionary: vec!["noun"],
-                templates: vec!["la-ndecl"],
-                forms: FormSource::Tables,
-                groups: vec![
-                    Group::new("noun", "A noun in a case and number.", &["Case", "Number"], &[], &["locative"]),
-                    Group::new(
-                        "noun_locative",
-                        "The locative (`Rōmae`, `domī`).",
-                        &["Number"],
-                        &["locative"],
-                        &[],
-                    ),
-                ],
-                lemma: Some(("noun", vec!["Nominative", "Singular"])),
-                citation: vec![("noun", vec!["Genitive", "Singular"])],
-                inherent: vec!["Gender"],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "adjective",
-                doc: "Adjectives, and participles (which decline as adjectives).",
-                wiktionary: vec!["adj", "verb"],
-                templates: vec!["la-adecl"],
-                forms: FormSource::Tables,
-                groups: vec![
-                    Group::new("adjective", "An adjective agreeing in case, gender and number.", &["Case", "Gender", "Number"], &[], &[]),
-                    Group::new(
-                        "comparative",
-                        "The comparative (masculine nominative singular; it declines as a third-declension adjective).",
-                        &[],
-                        &["comparative"],
-                        &[],
-                    )
-                    .from_head(),
-                    Group::new(
-                        "superlative",
-                        "The superlative (masculine nominative singular).",
-                        &[],
-                        &["superlative"],
-                        &[],
-                    )
-                    .from_head(),
-                ],
-                lemma: Some(("adjective", vec!["Nominative", "Masculine", "Singular"])),
-                citation: vec![
-                    ("adjective", vec!["Nominative", "Feminine", "Singular"]),
-                    ("adjective", vec!["Nominative", "Neuter", "Singular"]),
-                ],
                 // A participle is a verb's form too, written in full there.
                 lemmas_from: vec![("verb", "participle")],
-                ..PartOfSpeech::default()
+                ..crate::part(FormSource::Tables, ADJECTIVE)
             },
-            PartOfSpeech {
-                name: "verb",
-                doc: "Verbs. The lemma is the first person singular present (`amō`).",
-                wiktionary: vec!["verb"],
-                templates: vec!["la-conj"],
-                forms: FormSource::Tables,
-                groups: vec![
-                    Group::new(
-                        "indicative",
-                        "An indicative.",
-                        &["Voice", "Tense", "Person", "Number"],
-                        &["indicative"],
-                        &["participle", "infinitive", "imperative", "gerund", "supine", "potential"],
-                    ),
-                    Group::new(
-                        "subjunctive",
-                        "A subjunctive.",
-                        &["Voice", "SubjunctiveTense", "Person", "Number"],
-                        &["subjunctive"],
-                        &["participle", "infinitive", "imperative", "gerund", "supine", "potential"],
-                    ),
-                    Group::new(
-                        "present_imperative",
-                        "A present imperative (the second person only).",
-                        &["Voice", "Number"],
-                        &["imperative", "present", "second-person"],
-                        &["future"],
-                    ),
-                    Group::new(
-                        "future_imperative",
-                        "A future imperative.",
-                        &["Voice", "ImperativePerson", "Number"],
-                        &["imperative", "future"],
-                        &[],
-                    ),
-                    Group::new(
-                        "infinitive",
-                        "An infinitive (the perfect passive and the futures are phrases: `amātum esse`, `amātūrum esse`, `amātum īrī`).",
-                        &["Voice", "InfinitiveTense"],
-                        &["infinitive"],
-                        &["potential"],
-                    ),
-                    Group::new(
-                        "participle",
-                        "A participle's citation form; decline it with `adjective`. The future passive participle is the gerundive.",
-                        &["Participle"],
-                        &["participle"],
-                        &["potential"],
-                    ),
-                    Group::new("gerund", "The gerund (genitive, dative, accusative, ablative).", &["Case"], &["gerund"], &[]),
-                    Group::new("supine", "The supine (accusative and ablative).", &["Case"], &["supine"], &[]),
-                ],
-                lemma: Some(("indicative", vec!["Active", "Present", "First", "Singular"])),
-                citation: vec![
-                    ("infinitive", vec!["Active", "Present"]),
-                    ("indicative", vec!["Active", "Perfect", "First", "Singular"]),
-                    ("supine", vec!["Accusative"]),
-                ],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "pronoun",
-                doc: "Pronouns and determiners with tables.",
-                wiktionary: vec!["pron", "det"],
-                templates: vec!["la-adecl", "la-ndecl"],
-                forms: FormSource::Tables,
-                groups: vec![Group::new("pronoun", "A declined pronoun or determiner.", &["Case", "Gender", "Number"], &[], &[])],
-                lemma: Some(("pronoun", vec!["Nominative", "Masculine", "Singular"])),
-                citation: vec![],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "numeral",
-                doc: "Numerals that decline.",
-                wiktionary: vec!["num"],
-                templates: vec!["la-adecl", "la-ndecl"],
-                forms: FormSource::Tables,
-                groups: vec![Group::new("numeral", "A declined numeral.", &["Case", "Gender", "Number"], &[], &[])],
-                lemma: Some(("numeral", vec!["Nominative", "Masculine", "Singular"])),
-                citation: vec![],
-                ..PartOfSpeech::default()
-            },
+            crate::part(FormSource::Tables, VERB),
+            crate::part(FormSource::Tables, PRONOUN),
+            crate::part(FormSource::Tables, NUMERAL),
             crate::adverb(),
         ],
         spelling: Spelling {
@@ -229,9 +101,24 @@ pub fn language() -> Language {
             vowels: "aeiouyāēīōūȳ",
             // Long vowels are found whether or not the caller writes the
             // macron; `j` is the consonantal `i` some texts write.
-            fold: vec![('ā', 'a'), ('ē', 'e'), ('ī', 'i'), ('ō', 'o'), ('ū', 'u'), ('ȳ', 'y'), ('j', 'i')],
+            fold: vec![
+                ('ā', 'a'),
+                ('ē', 'e'),
+                ('ī', 'i'),
+                ('ō', 'o'),
+                ('ū', 'u'),
+                ('ȳ', 'y'),
+                ('j', 'i'),
+            ],
             strip_marks: "\u{306}\u{304}",
-            unmark: vec![('ā', 'a'), ('ē', 'e'), ('ī', 'i'), ('ō', 'o'), ('ū', 'u'), ('ȳ', 'y')],
+            unmark: vec![
+                ('ā', 'a'),
+                ('ē', 'e'),
+                ('ī', 'i'),
+                ('ō', 'o'),
+                ('ū', 'u'),
+                ('ȳ', 'y'),
+            ],
             marks_setting: "macrons",
             ..Spelling::default()
         },
@@ -272,6 +159,55 @@ pub fn language() -> Language {
         editions: vec![],
     })
 }
+
+#[rustfmt::skip]
+const NOUN: crate::PartSpec = (
+    ["noun", "Nouns.", "noun", "la-ndecl", "noun Nominative Singular", "noun Genitive Singular", "Gender"],
+    &[
+        ["noun", "A noun in a case and number.", "Case Number !locative"],
+        ["noun_locative", "The locative (`Rōmae`, `domī`).", "Number locative"],
+    ],
+);
+
+#[rustfmt::skip]
+const ADJECTIVE: crate::PartSpec = (
+    ["adjective", "Adjectives, and participles (which decline as adjectives).", "adj verb", "la-adecl",
+     "adjective Nominative Masculine Singular", "adjective Nominative Feminine Singular; adjective Nominative Neuter Singular", ""],
+    &[
+        ["adjective", "An adjective agreeing in case, gender and number.", "Case Gender Number"],
+        ["comparative", "The comparative (masculine nominative singular; it declines as a third-declension adjective).", "comparative @head"],
+        ["superlative", "The superlative (masculine nominative singular).", "superlative @head"],
+    ],
+);
+
+#[rustfmt::skip]
+const VERB: crate::PartSpec = (
+    ["verb", "Verbs. The lemma is the first person singular present (`amō`).", "verb", "la-conj",
+     "indicative Active Present First Singular",
+     "infinitive Active Present; indicative Active Perfect First Singular; supine Accusative", ""],
+    &[
+        ["indicative", "An indicative.", "Voice Tense Person Number indicative !participle !infinitive !imperative !gerund !supine !potential"],
+        ["subjunctive", "A subjunctive.", "Voice SubjunctiveTense Person Number subjunctive !participle !infinitive !imperative !gerund !supine !potential"],
+        ["present_imperative", "A present imperative (the second person only).", "Voice Number imperative present second-person !future"],
+        ["future_imperative", "A future imperative.", "Voice ImperativePerson Number imperative future"],
+        ["infinitive", "An infinitive (the perfect passive and the futures are phrases: `amātum esse`, `amātūrum esse`, `amātum īrī`).", "Voice InfinitiveTense infinitive !potential"],
+        ["participle", "A participle's citation form; decline it with `adjective`. The future passive participle is the gerundive.", "Participle participle !potential"],
+        ["gerund", "The gerund (genitive, dative, accusative, ablative).", "Case gerund"],
+        ["supine", "The supine (accusative and ablative).", "Case supine"],
+    ],
+);
+
+#[rustfmt::skip]
+const PRONOUN: crate::PartSpec = (
+    ["pronoun", "Pronouns and determiners with tables.", "pron det", "la-adecl la-ndecl", "pronoun Nominative Masculine Singular", "", ""],
+    &[["pronoun", "A declined pronoun or determiner.", "Case Gender Number"]],
+);
+
+#[rustfmt::skip]
+const NUMERAL: crate::PartSpec = (
+    ["numeral", "Numerals that decline.", "num", "la-adecl la-ndecl", "numeral Nominative Masculine Singular", "", ""],
+    &[["numeral", "A declined numeral.", "Case Gender Number"]],
+);
 
 struct LatinHooks;
 

@@ -13,7 +13,7 @@
 
 use flexion_train::features;
 use flexion_train::kaikki::Entry;
-use flexion_train::spec::{FormSource, Group, Hooks, Language, PartOfSpeech, Spelling, TagPolicy};
+use flexion_train::spec::{FormSource, Hooks, Language, PartOfSpeech, Spelling, TagPolicy};
 
 pub fn language() -> Language {
     small(crate::with_proper_nouns(Language {
@@ -122,79 +122,13 @@ pub fn language() -> Language {
         },
         parts: vec![
             PartOfSpeech {
-                name: "noun",
-                doc: "Nouns.",
-                wiktionary: vec!["noun"],
-                templates: vec!["fi-decl*"],
-                forms: FormSource::Tables,
-                groups: vec![
-                    Group::new(
-                        "noun",
-                        "A noun in a case and number.",
-                        &["Case", "Number"],
-                        &[],
-                        &PLAIN_NONE,
-                    ),
-                    Group {
-                        name: "possessive",
-                        doc: "A noun in a case and number, with a possessive suffix.",
-                        features: vec!["Case", "Number", "Possessor"],
-                        all: vec![],
-                        any: POSSESSIVE.to_vec(),
-                        none: vec!["accusative"],
-                        from_head: false,
-                    },
-                ],
-                lemma: Some(("noun", vec!["Nominative", "Singular"])),
-                // A dictionary's principal parts (Kotus): the genitive, the
-                // partitive singular and plural, the illative singular.
-                citation: vec![
-                    ("noun", vec!["Genitive", "Singular"]),
-                    ("noun", vec!["Partitive", "Singular"]),
-                    ("noun", vec!["Partitive", "Plural"]),
-                    ("noun", vec!["Illative", "Singular"]),
-                ],
                 max_words: Some(6_000),
-                ..PartOfSpeech::default()
+                ..crate::part(FormSource::Tables, NOUN)
             },
-            PartOfSpeech {
-                name: "adjective",
-                doc: "Adjectives.",
-                wiktionary: vec!["adj"],
-                templates: vec!["fi-decl*"],
-                forms: FormSource::Tables,
-                groups: vec![
-                    Group::new(
-                        "adjective",
-                        "An adjective in a case and number.",
-                        &["Case", "Number"],
-                        &[],
-                        &PLAIN_NONE,
-                    ),
-                    Group::new(
-                        "comparative",
-                        "The comparative (nominative singular).",
-                        &[],
-                        &["comparative"],
-                        &[],
-                    )
-                    .from_head(),
-                    Group::new(
-                        "superlative",
-                        "The superlative (nominative singular).",
-                        &[],
-                        &["superlative"],
-                        &[],
-                    )
-                    .from_head(),
-                ],
-                lemma: Some(("adjective", vec!["Nominative", "Singular"])),
-                citation: vec![],
-                ..PartOfSpeech::default()
-            },
-            verb(),
+            crate::part(FormSource::Tables, ADJECTIVE),
+            crate::part(FormSource::Tables, VERB),
             crate::adverb(),
-            postposition(),
+            crate::part(FormSource::Tables, POSTPOSITION),
         ],
         spelling: Spelling {
             case: Some(&[]),
@@ -248,158 +182,61 @@ fn small(lang: Language) -> Language {
     )
 }
 
-/// Postpositions with their possessive suffixes (`alla`, `allani`, `allaan`;
-/// Karlsson, *Finnish: An Essential Grammar* § 89), from `fi-adv-poss`.
-fn postposition() -> PartOfSpeech {
-    PartOfSpeech {
-        name: "postposition",
-        doc: "Postpositions, which take possessive suffixes (`alla`, `allani`).",
-        wiktionary: vec!["postp"],
-        templates: vec!["fi-adv-poss"],
-        forms: FormSource::Tables,
-        groups: vec![Group {
-            name: "postposition",
-            doc: "A postposition, plain or with a possessive suffix.",
-            features: vec!["Suffix"],
-            all: vec![],
-            any: vec![],
-            none: vec![],
-            from_head: false,
-        }],
-        lemma: Some(("postposition", vec!["Plain"])),
-        citation: vec![],
-        inherent: vec![],
-        capitalized: false,
-        lemmas_from: vec![],
-        max_words: None,
-        learns_from: None,
-    }
-}
+/// Nouns (Kotus principal parts: genitive, partitive singular/plural, illative singular).
+#[rustfmt::skip]
+const NOUN: crate::PartSpec = (
+    ["noun", "Nouns.", "noun", "fi-decl*", "noun Nominative Singular",
+     "noun Genitive Singular; noun Partitive Singular; noun Partitive Plural; noun Illative Singular", ""],
+    &[
+        ["noun", "A noun in a case and number.", "Case Number !possessive !singular-possessive !plural-possessive !accusative"],
+        ["possessive", "A noun in a case and number, with a possessive suffix.", "Case Number Possessor ?possessive ?singular-possessive ?plural-possessive !accusative"],
+    ],
+);
 
-/// The tags of a possessive form: the third person's, and the first and
-/// second persons' (which name the possessor's number).
-const POSSESSIVE: [&str; 3] = ["possessive", "singular-possessive", "plural-possessive"];
-
-/// What a plain form has none of: a possessive's tags, and the accusative
-/// (the tables repeat the nominative and genitive as it).
-const PLAIN_NONE: [&str; 4] = [
-    "possessive",
-    "singular-possessive",
-    "plural-possessive",
-    "accusative",
-];
+#[rustfmt::skip]
+const ADJECTIVE: crate::PartSpec = (
+    ["adjective", "Adjectives.", "adj", "fi-decl*", "adjective Nominative Singular", "", ""],
+    &[
+        ["adjective", "An adjective in a case and number.", "Case Number !possessive !singular-possessive !plural-possessive !accusative"],
+        ["comparative", "The comparative (nominative singular).", "comparative @head"],
+        ["superlative", "The superlative (nominative singular).", "superlative @head"],
+    ],
+);
 
 /// Verbs, from the conjugation tables (see [`FinnishHooks::repair`]). The
 /// lemma is the first infinitive (`tulla`); the dictionary's principal
 /// parts, the present and the past (`tulen`, `tuli`) and the past
 /// participles (`tullut`, `tultu`), whose stems the rest are built on.
-fn verb() -> PartOfSpeech {
-    let finite = |name, doc, features: &[&'static str], all: &[&'static str]| {
-        Group::new(name, doc, features, all, &[])
-    };
-    let nonfinite =
-        |name, doc, features: &[&'static str]| Group::new(name, doc, features, &[name], &[]);
-    PartOfSpeech {
-        name: "verb",
-        doc: "Verbs. The lemma is the first infinitive (`tulla`).",
-        wiktionary: vec!["verb"],
-        templates: vec!["fi-conj*"],
-        forms: FormSource::Tables,
-        groups: vec![
-            finite(
-                "indicative",
-                "The indicative.",
-                &["Tense", "Polarity", "Person"],
-                &["indicative"],
-            ),
-            finite(
-                "conditional",
-                "The conditional (`-isi-`).",
-                &["Aspect", "Polarity", "Person"],
-                &["conditional"],
-            ),
-            finite(
-                "imperative",
-                "The imperative.",
-                &["Polarity", "ImperativePerson"],
-                &["imperative", "present"],
-            ),
-            finite(
-                "perfect_imperative",
-                "The perfect imperative (`olkoon tullut`).",
-                &["Polarity", "PerfectImperativePerson"],
-                &["imperative", "perfect"],
-            ),
-            finite(
-                "potential",
-                "The potential (`-ne-`).",
-                &["Aspect", "Polarity", "Person"],
-                &["potential"],
-            ),
-            nonfinite("infinitive", "The first infinitive.", &[]),
-            nonfinite(
-                "long_infinitive",
-                "The first infinitive's long form, with a possessive (`tullakseni`).",
-                &["Possessor"],
-            ),
-            nonfinite(
-                "second_infinitive",
-                "The second infinitive's inessive (`tullessa`).",
-                &["Voice"],
-            ),
-            nonfinite(
-                "second_infinitive_possessive",
-                "The second infinitive's inessive, with a possessive (`tullessani`).",
-                &["Possessor"],
-            ),
-            nonfinite(
-                "second_infinitive_instructive",
-                "The second infinitive's instructive (`tullen`).",
-                &[],
-            ),
-            nonfinite(
-                "third_infinitive",
-                "The third infinitive in a case (`tulemassa`).",
-                &["ThirdCase"],
-            ),
-            nonfinite(
-                "third_infinitive_passive",
-                "The third infinitive's passive instructive (`tultaman`).",
-                &[],
-            ),
-            nonfinite(
-                "fourth_infinitive",
-                "The fourth infinitive (`tuleminen`).",
-                &[],
-            ),
-            nonfinite(
-                "fifth_infinitive",
-                "The fifth infinitive, with a possessive (`tulemaisillani`).",
-                &["Possessor"],
-            ),
-            nonfinite(
-                "participle",
-                "A participle's citation form; decline it as an adjective.",
-                &["Participle"],
-            ),
-        ],
-        lemma: Some(("infinitive", vec![])),
-        citation: vec![
-            (
-                "indicative",
-                vec!["Present", "Affirmative", "FirstSingular"],
-            ),
-            ("indicative", vec!["Past", "Affirmative", "ThirdSingular"]),
-            ("participle", vec!["PastActive"]),
-            ("participle", vec!["PastPassive"]),
-        ],
-        inherent: vec![],
-        capitalized: false,
-        lemmas_from: vec![],
-        max_words: None,
-        learns_from: None,
-    }
-}
+#[rustfmt::skip]
+const VERB: crate::PartSpec = (
+    ["verb", "Verbs. The lemma is the first infinitive (`tulla`).", "verb", "fi-conj*", "infinitive",
+     "indicative Present Affirmative FirstSingular; indicative Past Affirmative ThirdSingular; participle PastActive; participle PastPassive", ""],
+    &[
+        ["indicative", "The indicative.", "Tense Polarity Person indicative"],
+        ["conditional", "The conditional (`-isi-`).", "Aspect Polarity Person conditional"],
+        ["imperative", "The imperative.", "Polarity ImperativePerson imperative present"],
+        ["perfect_imperative", "The perfect imperative (`olkoon tullut`).", "Polarity PerfectImperativePerson imperative perfect"],
+        ["potential", "The potential (`-ne-`).", "Aspect Polarity Person potential"],
+        ["infinitive", "The first infinitive.", "infinitive"],
+        ["long_infinitive", "The first infinitive's long form, with a possessive (`tullakseni`).", "Possessor long_infinitive"],
+        ["second_infinitive", "The second infinitive's inessive (`tullessa`).", "Voice second_infinitive"],
+        ["second_infinitive_possessive", "The second infinitive's inessive, with a possessive (`tullessani`).", "Possessor second_infinitive_possessive"],
+        ["second_infinitive_instructive", "The second infinitive's instructive (`tullen`).", "second_infinitive_instructive"],
+        ["third_infinitive", "The third infinitive in a case (`tulemassa`).", "ThirdCase third_infinitive"],
+        ["third_infinitive_passive", "The third infinitive's passive instructive (`tultaman`).", "third_infinitive_passive"],
+        ["fourth_infinitive", "The fourth infinitive (`tuleminen`).", "fourth_infinitive"],
+        ["fifth_infinitive", "The fifth infinitive, with a possessive (`tulemaisillani`).", "Possessor fifth_infinitive"],
+        ["participle", "A participle's citation form; decline it as an adjective.", "Participle participle"],
+    ],
+);
+
+/// Postpositions with their possessive suffixes (`alla`, `allani`, `allaan`;
+/// Karlsson, *Finnish: An Essential Grammar* § 89), from `fi-adv-poss`.
+#[rustfmt::skip]
+const POSTPOSITION: crate::PartSpec = (
+    ["postposition", "Postpositions, which take possessive suffixes (`alla`, `allani`).", "postp", "fi-adv-poss", "postposition Plain", "", ""],
+    &[["postposition", "A postposition, plain or with a possessive suffix.", "Suffix"]],
+);
 
 /// The tags of the conjugation table's infinitives and participles, by
 /// their places from the first infinitive's (the dump tags them as persons

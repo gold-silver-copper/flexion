@@ -2266,7 +2266,10 @@ fn printer_helpers_preserve_names_labels_and_invariants() {
     assert!(!rendered.contains("v.to_string()"));
 
     // Duplicate public cell constant names after `_`-collapsing are rejected.
-    let dup = ["x__y", "x_y_"].map(|n| crate::spec::Group::new(n, "", &[], &[], &[]));
+    let dup = ["x__y", "x_y_"].map(|name| crate::spec::Group {
+        name,
+        ..crate::spec::Group::default()
+    });
     let dup_groups = [0, 1]
         .map(|i| GroupCells {
             name: dup[i].name,
@@ -2275,23 +2278,26 @@ fn printer_helpers_preserve_names_labels_and_invariants() {
             group: &dup[i],
         })
         .into();
-    assert!(
-        Layout::new(
-            &Cells {
-                groups: dup_groups,
-                total: 2
-            },
-            2
-        )
-        .is_err()
-    );
+    let err = Layout::new(
+        &Cells {
+            groups: dup_groups,
+            total: 2,
+        },
+        2,
+    )
+    .err()
+    .unwrap_or_default();
+    assert!(err.contains("duplicate cell constant `X_Y`"), "{err}");
 }
 
 #[cfg(test)]
 #[test]
 fn internal_head_uses_qualified_path_without_colliding_with_public_head_0() {
     use crate::spec::Group;
-    let gs = ["lemma", "head_0"].map(|n| Group::new(n, "", &[], &[], &[]));
+    let gs = ["lemma", "head_0"].map(|name| Group {
+        name,
+        ..Group::default()
+    });
     let groups = [0, 1]
         .map(|i| GroupCells {
             name: gs[i].name,

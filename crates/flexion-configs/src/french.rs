@@ -22,7 +22,7 @@
 use crate::romance;
 use flexion_train::features;
 use flexion_train::kaikki::Entry;
-use flexion_train::spec::{FormSource, Group, Hooks, Language, PartOfSpeech, Spelling, TagPolicy};
+use flexion_train::spec::{FormSource, Hooks, Language, Spelling, TagPolicy};
 
 /// Real but nonstandard forms: never trained on.
 const SOFT: &[&str] = &[
@@ -112,63 +112,11 @@ pub fn language() -> Language {
             }
         },
         parts: vec![
-            romance::noun_part(),
-            romance::adjective_part(
-                &["before-vowel", "superlative"],
-                vec![Group::new(
-                    "before_vowel",
-                    "The masculine singular before a vowel (`bel`, `nouvel`, `vieil`). An adjective without one gives its masculine singular.",
-                    &[],
-                    &["before-vowel"],
-                    &[],
-                )],
-            ),
-            PartOfSpeech {
-                name: "verb",
-                doc: "Verbs, pronominal verbs included (cited without `se`: `souvenir`).",
-                wiktionary: vec!["verb"],
-                templates: vec!["fr-conj*"],
-                forms: FormSource::Tables,
-                groups: vec![
-                    Group::new(
-                        "verb",
-                        "A finite form. A pronominal verb's form comes without its pronoun (`souvenir` → `souviens`, as in `je me souviens`).",
-                        &["Tense", "Person", "Number"],
-                        &[],
-                        &["imperative", "participle", "infinitive"],
-                    ),
-                    Group::new(
-                        "imperative",
-                        "The imperative.",
-                        &["Addressee"],
-                        &["imperative"],
-                        &[],
-                    ),
-                    Group::new("infinitive", "The infinitive.", &[], &["infinitive"], &[]),
-                    Group::new(
-                        "participle",
-                        "A participle (the past participle in the masculine singular; [`crate::agreeing_participle`] makes it agree).",
-                        &["Participle"],
-                        &["participle"],
-                        &[],
-                    ),
-                ],
-                lemma: Some(("infinitive", vec![])),
-                citation: vec![
-                    ("verb", vec!["Present", "First", "Singular"]),
-                    ("verb", vec!["PastHistoric", "First", "Singular"]),
-                    ("participle", vec!["Past"]),
-                ],
-                ..PartOfSpeech::default()
-            },
-            romance::participle_part(
-                "A past participle (given in the masculine singular: `pris`) agreeing in gender and number (`prises`).",
-            ),
-            romance::determiner_part(
-                "Determiners and numerals that agree in gender and number (`ce`, `tout`, `mon`, `un`).",
-                &["det", "num", "article"],
-                &["before-vowel", "superlative"],
-            ),
+            crate::part(FormSource::All, romance::NOUN),
+            crate::part(FormSource::All, ADJECTIVE),
+            crate::part(FormSource::Tables, VERB),
+            crate::part(FormSource::All, PARTICIPLE),
+            crate::part(FormSource::All, DETERMINER),
             crate::adverb(),
         ],
         spelling: Spelling {
@@ -197,6 +145,39 @@ pub fn language() -> Language {
         editions: vec![],
     }
 }
+
+#[rustfmt::skip]
+const ADJECTIVE: crate::PartSpec = (
+    ["adjective", "Adjectives.", "adj", "", "adjective Masculine Singular", "adjective Feminine Singular; adjective Masculine Plural", ""],
+    &[
+        ["adjective", "An adjective agreeing in gender and number.", "Gender Number !before-vowel !superlative"],
+        ["before_vowel", "The masculine singular before a vowel (`bel`, `nouvel`, `vieil`). An adjective without one gives its masculine singular.", "before-vowel"],
+    ],
+);
+
+#[rustfmt::skip]
+const VERB: crate::PartSpec = (
+    ["verb", "Verbs, pronominal verbs included (cited without `se`: `souvenir`).", "verb", "fr-conj*", "infinitive",
+     "verb Present First Singular; verb PastHistoric First Singular; participle Past", ""],
+    &[
+        ["verb", "A finite form. A pronominal verb's form comes without its pronoun (`souvenir` → `souviens`, as in `je me souviens`).", "Tense Person Number !imperative !participle !infinitive"],
+        ["imperative", "The imperative.", "Addressee imperative"],
+        ["infinitive", "The infinitive.", "infinitive"],
+        ["participle", "A participle (the past participle in the masculine singular; [`crate::agreeing_participle`] makes it agree).", "Participle participle"],
+    ],
+);
+
+#[rustfmt::skip]
+const PARTICIPLE: crate::PartSpec = (
+    ["participle", "Past participles, which agree like adjectives.", "verb", "", "past_participle Masculine Singular", "", ""],
+    &[["past_participle", "A past participle (given in the masculine singular: `pris`) agreeing in gender and number (`prises`).", "Gender Number"]],
+);
+
+#[rustfmt::skip]
+const DETERMINER: crate::PartSpec = (
+    ["determiner", "Determiners and numerals that agree in gender and number (`ce`, `tout`, `mon`, `un`).", "det num article", "", "determiner Masculine Singular", "", ""],
+    &[["determiner", "A determiner or numeral agreeing in gender and number.", "Gender Number !before-vowel !superlative"]],
+);
 
 struct FrenchHooks;
 

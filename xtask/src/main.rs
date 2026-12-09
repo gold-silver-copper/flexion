@@ -129,12 +129,11 @@ fn run() -> Result<(), String> {
     if matches!(command.as_str(), "try" | "sweep") && !switch("--final") {
         flexion_train::stage::keep_in(workspace().join("target").join("stage-cache"));
     }
-    let lanes = flag("--lanes").map_or(Ok(1), |n| {
-        n.parse::<usize>()
-            .ok()
-            .filter(|&n| n > 0)
-            .ok_or("bad --lanes")
-    })?;
+    let lanes = flag("--lanes")
+        .map_or(Ok(1), |n| {
+            n.parse::<std::num::NonZeroUsize>().map(usize::from)
+        })
+        .map_err(|_| "bad --lanes")?;
     let wrap = flag("--wrap");
     if command == "sweep" {
         let run = Sweep {
@@ -226,7 +225,6 @@ fn run() -> Result<(), String> {
                 diagnose: switch("--diagnose"),
                 pool: switch("--pool"),
                 main_only: switch("--without-editions"),
-                again: false,
             };
             try_language(&lang, flag("--pos").as_deref(), &options)
         }
@@ -259,9 +257,8 @@ fn run() -> Result<(), String> {
         "inspect" => inspect(
             &lang,
             flag("--pos").as_deref().unwrap_or("noun"),
-            flag("--word").as_deref(),
+            flag("--word").as_deref().map(|w| (w, switch("--parts"))),
             switch("--holdout").then_some(fold),
-            switch("--parts"),
         ),
         _ => Err(USAGE.into()),
     }
@@ -277,50 +274,52 @@ struct Flags {
     rest: Vec<String>,
 }
 
-/// Flags that take a value.
-const VALUED: &[&str] = &[
-    "--apart",
-    "--cells",
-    "--dev",
-    "--drop-cells",
-    "--dump",
-    "--errors",
-    "--fold",
-    "--hold-cells",
-    "--lanes",
-    "--letter-bits",
-    "--min-gain",
-    "--n",
-    "--one",
-    "--only",
-    "--out",
-    "--pos",
-    "--rule-bits",
-    "--save",
-    "--smoothing",
-    "--to",
-    "--train",
-    "--train-share",
-    "--word",
-    "--wrap",
-];
-
-/// Flags that don't.
-const SWITCHES: &[&str] = &[
-    "--combine",
-    "--diagnose",
-    "--editors",
-    "--final",
-    "--given",
-    "--holdout",
-    "--parts",
-    "--pool",
-    "--quick",
-    "--relearn",
-    "--ship-only",
-    "--wiktionary",
-    "--without-editions",
-];
+/// Single source of truth for every CLI flag: `(takes_value, allowed commands)`.
+#[rustfmt::skip]
+fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
+    Some(match flag {
+        // Valued flags.
+        "--apart"       => (true,  &["compare"]),
+        "--cells"       => (true,  &["audit"]),
+        "--dev"         => (true,  &["sig23"]),
+        "--drop-cells"  => (true,  &["try"]),
+        "--dump"        => (true,  &["bench"]),
+        "--errors"      => (true,  &["try"]),
+        "--fold"        => (true,  &["try", "audit", "inspect"]),
+        "--hold-cells"  => (true,  &["try"]),
+        "--lanes"       => (true,  &["build", "sweep"]),
+        "--letter-bits" => (true,  &["try"]),
+        "--min-gain"    => (true,  &["try"]),
+        "--n"           => (true,  &["audit"]),
+        "--one"         => (true,  &["sweep"]),
+        "--only"        => (true,  &["sweep"]),
+        "--out"         => (true,  &["sig23"]),
+        "--pos"         => (true,  &["try", "audit", "bench", "inspect"]),
+        "--rule-bits"   => (true,  &["try"]),
+        "--save"        => (true,  &["try"]),
+        "--smoothing"   => (true,  &["try"]),
+        "--to"          => (true,  &["extract"]),
+        "--train"       => (true,  &["sig23"]),
+        "--train-share" => (true,  &["try"]),
+        "--word"        => (true,  &["inspect"]),
+        "--wrap"        => (true,  &["build", "sweep"]),
+        // Switches.
+        "--combine"          => (false, &["sig23"]),
+        "--diagnose"         => (false, &["sweep", "sig23", "try"]),
+        "--editors"          => (false, &["extract"]),
+        "--final"            => (false, &["sweep", "try", "audit", "inspect"]),
+        "--given"            => (false, &["try"]),
+        "--holdout"          => (false, &["inspect"]),
+        "--parts"            => (false, &["inspect"]),
+        "--pool"             => (false, &["sweep", "try"]),
+        "--quick"            => (false, &["try"]),
+        "--relearn"          => (false, &["build"]),
+        "--ship-only"        => (false, &["build"]),
+        "--wiktionary"       => (false, &["sig23"]),
+        "--without-editions" => (false, &["try"]),
+        _ => return None,
+    })
+}
 
 impl Flags {
     fn parse(args: &[String]) -> Result<Flags, String> {
@@ -330,115 +329,61 @@ impl Flags {
             if a == "--" {
                 out.rest.extend(args.cloned());
                 break;
-            } else if !a.starts_with('-') {
+            }
+            if !a.starts_with('-') {
                 out.rest.push(a.clone());
-            } else if SWITCHES.contains(&a.as_str()) {
-                out.switches.insert(a.clone());
-            } else if let Some((flag, value)) = a.split_once('=')
-                && VALUED.contains(&flag)
-            {
-                if value.is_empty() {
-                    return Err(format!("{flag} needs a value"));
-                }
-                if out
-                    .values
-                    .insert(flag.to_string(), value.to_string())
-                    .is_some()
-                {
-                    return Err(format!("{flag} given twice"));
-                }
-            } else if VALUED.contains(&a.as_str()) {
-                let value = (args.next())
-                    .filter(|v| {
-                        !v.is_empty()
-                            && (*v == "-" || !v.starts_with('-') || v.parse::<f64>().is_ok())
-                    })
-                    .ok_or(format!("{a} needs a value"))?;
-                if out.values.insert(a.clone(), value.clone()).is_some() {
-                    return Err(format!("{a} given twice"));
-                }
-            } else {
+                continue;
+            }
+            let (flag, inline) = match a.split_once('=') {
+                Some((f, v)) if flag_spec(f).is_some_and(|(valued, _)| valued) => (f, Some(v)),
+                _ => (a.as_str(), None),
+            };
+            let Some((valued, _)) = flag_spec(flag) else {
                 return Err(format!("unknown flag {a}; {USAGE}"));
+            };
+            if !valued {
+                out.switches.insert(flag.to_string());
+                continue;
+            }
+            let value = match inline {
+                Some(v) if !v.is_empty() => v,
+                Some(_) => return Err(format!("{flag} needs a value")),
+                None => args
+                    .next()
+                    .map(String::as_str)
+                    .filter(|&v| {
+                        !v.is_empty()
+                            && (v == "-" || !v.starts_with('-') || v.parse::<f64>().is_ok())
+                    })
+                    .ok_or_else(|| format!("{flag} needs a value"))?,
+            };
+            if out
+                .values
+                .insert(flag.to_string(), value.to_string())
+                .is_some()
+            {
+                return Err(format!("{flag} given twice"));
             }
         }
         Ok(out)
     }
+
     fn validate_for(&self, command: &str) -> Result<(), String> {
-        let (allowed, extra_args): (&[&str], usize) = match command {
-            "extract" => (&["--to", "--editors"], 0),
-            "build" => (&["--relearn", "--ship-only", "--lanes", "--wrap"], 0),
-            "readme" => (&[], 0),
-            "nonce" => (&[], 1),
-            "compare" => (&["--apart"], 1),
-            "sweep" => (
-                &[
-                    "--final",
-                    "--diagnose",
-                    "--pool",
-                    "--one",
-                    "--only",
-                    "--lanes",
-                    "--wrap",
-                ],
-                0,
-            ),
-            "sig23" => (
-                &[
-                    "--train",
-                    "--dev",
-                    "--out",
-                    "--wiktionary",
-                    "--combine",
-                    "--diagnose",
-                ],
-                0,
-            ),
-            "try" => (
-                &[
-                    "--pos",
-                    "--errors",
-                    "--quick",
-                    "--fold",
-                    "--final",
-                    "--given",
-                    "--save",
-                    "--hold-cells",
-                    "--train-share",
-                    "--drop-cells",
-                    "--pool",
-                    "--diagnose",
-                    "--without-editions",
-                    "--min-gain",
-                    "--rule-bits",
-                    "--letter-bits",
-                    "--smoothing",
-                ],
-                0,
-            ),
-            "audit" => (&["--pos", "--cells", "--n", "--fold", "--final"], 0),
-            "bench" => (&["--pos", "--dump"], 0),
-            "inspect" => (
-                &[
-                    "--pos",
-                    "--word",
-                    "--holdout",
-                    "--parts",
-                    "--fold",
-                    "--final",
-                ],
-                0,
-            ),
+        let extra_args = match command {
+            "compare" | "nonce" => 1,
+            "extract" | "build" | "readme" | "sweep" | "sig23" | "try" | "audit" | "bench"
+            | "inspect" => 0,
             _ => return Err(USAGE.into()),
         };
         for f in self.values.keys().chain(&self.switches) {
-            if !allowed.contains(&f.as_str()) {
+            if !flag_spec(f).is_some_and(|(_, cmds)| cmds.contains(&command)) {
                 return Err(format!("{f} is not valid for `{command}`"));
             }
         }
         if self.rest.len() != extra_args {
             return match self.rest.get(extra_args) {
                 Some(stray) => Err(format!("{command}: unexpected argument {stray}")),
-                None => Err(USAGE.into()),
+                None => Err(format!("{command}: missing argument; {USAGE}")),
             };
         }
         if command == "inspect"
@@ -554,6 +499,7 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>, editors: bool) -> Result<
 }
 
 fn load(lang: &Language) -> Result<Vec<PosData>, String> {
+    lang.validate()?;
     let path = cache(lang);
     if !path.exists() {
         return Err(format!(
@@ -562,7 +508,16 @@ fn load(lang: &Language) -> Result<Vec<PosData>, String> {
             lang.name
         ));
     }
-    extract::load(&path, &editors_file(lang))
+    let data = extract::load(&path, &editors_file(lang))?;
+    if data.len() != lang.parts.len() {
+        return Err(format!(
+            "{}: cache has {} parts, expected {}",
+            path.display(),
+            data.len(),
+            lang.parts.len()
+        ));
+    }
+    Ok(data)
 }
 
 /// The cache's sidecar of the editors' analyses
@@ -575,7 +530,7 @@ fn editors_file(lang: &Language) -> PathBuf {
 }
 
 /// What `try` does besides learning on nine tenths and scoring the tenth.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 struct TryOptions {
     settings: choose::Settings,
     errors: usize,
@@ -599,10 +554,25 @@ struct TryOptions {
     pool: bool,
     /// Learn from the main dump's words only, not other editions'.
     main_only: bool,
-    /// Another tenth of a pooled run (see [`try_language`]): what doesn't
-    /// depend on the tenth (a small part's words left out in turn) isn't
-    /// measured again.
-    again: bool,
+}
+
+impl Default for TryOptions {
+    fn default() -> Self {
+        TryOptions {
+            settings: choose::Settings::default(),
+            errors: 0,
+            quick: false,
+            fold: eval::DEVELOP,
+            given: false,
+            save: None,
+            hold: None,
+            share: 100,
+            thin: 0,
+            diagnose: false,
+            pool: false,
+            main_only: false,
+        }
+    }
 }
 
 /// A part of speech with fewer words is scored on several development
@@ -729,7 +699,7 @@ fn try_language(lang: &Language, only: Option<&str>, o: &TryOptions) -> Result<(
     let data = load(lang)?;
     let mut saved = outcomes::Saved::default();
     let mut marks = Marks::new();
-    try_tenth(lang, &data, only, o, &mut saved, &mut marks)?;
+    try_tenth(lang, &data, only, o, true, &mut saved, &mut marks)?;
     // A small part of speech, on more tenths: their outcomes saved together
     // (compare pools them).
     if o.pool {
@@ -742,10 +712,17 @@ fn try_language(lang: &Language, only: Option<&str>, o: &TryOptions) -> Result<(
                 let tenth = TryOptions {
                     fold,
                     save: None,
-                    again: true,
                     ..o.clone()
                 };
-                try_tenth(lang, &data, Some(part.name), &tenth, &mut saved, &mut marks)?;
+                try_tenth(
+                    lang,
+                    &data,
+                    Some(part.name),
+                    &tenth,
+                    false,
+                    &mut saved,
+                    &mut marks,
+                )?;
             }
         }
     }
@@ -773,6 +750,7 @@ fn try_tenth(
     data: &[PosData],
     only: Option<&str>,
     o: &TryOptions,
+    first_pass: bool,
     saved: &mut outcomes::Saved,
     models: &mut Marks,
 ) -> Result<(), String> {
@@ -1305,7 +1283,7 @@ fn try_tenth(
             );
             saved.add(part.name, "held-cells", &saving, &out);
         }
-        if !o.again && flexion_train::pipeline::small(part, test.len()) {
+        if first_pass && flexion_train::pipeline::small(part, test.len()) {
             // A small part of speech is judged on its own words, learned from
             // every word, with a new word's score beside: each left out in turn.
             let kept = |l: &Lexeme| !o.main_only || l.source == 0;
@@ -1625,7 +1603,6 @@ fn sweep_one(run: &Sweep, lang: &Language) -> Result<(), String> {
         quick: true,
         fold: if run.last { eval::TEST } else { eval::DEVELOP },
         save: Some(run.dir.join(format!("{}.tsv", lang.name))),
-        share: 100,
         diagnose: run.diagnose,
         pool: run.pool,
         ..TryOptions::default()
@@ -2047,9 +2024,8 @@ fn cell_names(
 fn inspect(
     lang: &Language,
     pos: &str,
-    word: Option<&str>,
+    word: Option<(&str, bool)>,
     holdout: Option<u64>,
-    given: bool,
 ) -> Result<(), String> {
     let data = load(lang)?;
     let script = script::Script::new(&lang.spelling);
@@ -2075,7 +2051,7 @@ fn inspect(
         settings,
     )?;
     let g = &learned.grammar;
-    if let Some(words) = word {
+    if let Some((words, given)) = word {
         for word in words.split(',') {
             println!("{word}");
             let key = script
@@ -2322,6 +2298,7 @@ fn measured_build<'s>(
     settings: choose::Settings,
     relearn: bool,
 ) -> Result<(Vec<learn::Learned<'s>>, String), String> {
+    lang.validate()?;
     let saved = build_cache();
     let key = flexion_train::saved::key(lang, settings, &[&cache(lang), &editors_file(lang)])?;
     let kept = if relearn {
@@ -2502,17 +2479,18 @@ mod tests {
         assert!(f.as_ref().is_ok_and(|f| f.switches.contains("--quick")));
         // A flag never swallows the next one, a typo or short flag isn't ignored,
         // and a value isn't given twice.
-        for bad in [
-            "--pos --quick",
-            "--to -h",
-            "--to -p",
-            "--qucik",
-            "-p english",
-            "-h",
-            "--pos",
-            "--fold 1 --fold 2",
+        for (bad, needle) in [
+            ("--pos --quick", "--pos needs a value"),
+            ("--to -h", "--to needs a value"),
+            ("--to -p", "--to needs a value"),
+            ("--qucik", "unknown flag --qucik"),
+            ("-p english", "unknown flag -p"),
+            ("-h", "unknown flag -h"),
+            ("--pos", "--pos needs a value"),
+            ("--fold 1 --fold 2", "--fold given twice"),
         ] {
-            assert!(parse(bad).is_err(), "{bad}");
+            let err = parse(bad).expect_err(bad);
+            assert!(err.contains(needle), "{bad}: {err}");
         }
         assert_eq!(
             parse("--min-gain -0.5")
@@ -2535,8 +2513,16 @@ mod tests {
                 .as_deref(),
             Some("-ebilmek")
         );
-        assert!(parse("--word=").is_err());
-        assert!(Flags::parse(&["--word".into(), String::new()]).is_err());
+        assert!(
+            parse("--word=")
+                .expect_err("empty inline")
+                .contains("--word needs a value")
+        );
+        assert!(
+            Flags::parse(&["--word".into(), String::new()])
+                .expect_err("empty value")
+                .contains("--word needs a value")
+        );
         assert_eq!(
             parse("-- -baseline.tsv").map(|f| f.rest),
             Ok(vec!["-baseline.tsv".to_string()])
@@ -2558,15 +2544,45 @@ mod tests {
                 .and_then(|f| f.validate_for("sweep").map(|()| f))
                 .is_ok_and(|f| f.values.get("--one").map(String::as_str) == Some("english"))
         );
-        assert!(parse("--word=-ebilmek --word foo").is_err());
+        assert!(
+            parse("--word=-ebilmek --word foo")
+                .expect_err("dup word")
+                .contains("--word given twice")
+        );
         // Inapplicable flags, incompatible modes, and wrong positional counts
-        // are rejected per command instead of silently ignored.
-        assert!(parse("--dev foo.dev").unwrap().validate_for("try").is_err());
-        assert!(parse("--pos noun").unwrap().validate_for("build").is_err());
-        assert!(parse("--fold 3").unwrap().validate_for("sig23").is_err());
-        assert!(parse("--fold 3").unwrap().validate_for("inspect").is_err());
-        assert!(parse("--final").unwrap().validate_for("inspect").is_err());
-        assert!(parse("--parts").unwrap().validate_for("inspect").is_err());
+        // are rejected per command with specific diagnostics.
+        for (args, cmd, needle) in [
+            ("--dev foo.dev", "try", "--dev is not valid for `try`"),
+            ("--pos noun", "build", "--pos is not valid for `build`"),
+            ("--fold 3", "sig23", "--fold is not valid for `sig23`"),
+            (
+                "--fold 3",
+                "inspect",
+                "inspect: --fold and --final require --holdout",
+            ),
+            (
+                "--final",
+                "inspect",
+                "inspect: --fold and --final require --holdout",
+            ),
+            ("--parts", "inspect", "inspect: --parts requires --word"),
+            (
+                "--one italian --only turkish",
+                "sweep",
+                "sweep: --only cannot be combined with --one",
+            ),
+            (
+                "--one italian --lanes 2",
+                "sweep",
+                "sweep: --lanes cannot be combined with --one",
+            ),
+            ("b extra", "compare", "compare: unexpected argument extra"),
+            ("", "compare", "compare: missing argument"),
+            ("", "nonce", "nonce: missing argument"),
+        ] {
+            let err = parse(args).unwrap().validate_for(cmd).expect_err(args);
+            assert!(err.contains(needle), "{cmd} {args}: {err}");
+        }
         assert!(
             parse("--word bello --parts")
                 .unwrap()
@@ -2579,22 +2595,7 @@ mod tests {
                 .validate_for("inspect")
                 .is_ok()
         );
-        assert!(
-            parse("--one italian --only turkish")
-                .unwrap()
-                .validate_for("sweep")
-                .is_err()
-        );
-        assert!(
-            parse("--one italian --lanes 2")
-                .unwrap()
-                .validate_for("sweep")
-                .is_err()
-        );
-        assert!(parse("b extra").unwrap().validate_for("compare").is_err());
-        assert!(parse("").unwrap().validate_for("compare").is_err());
         assert!(parse("b").unwrap().validate_for("compare").is_ok());
-        assert!(parse("").unwrap().validate_for("nonce").is_err());
         assert!(parse("file.tsv").unwrap().validate_for("nonce").is_ok());
         assert!(
             parse("--train a --dev b --diagnose")
@@ -2608,6 +2609,47 @@ mod tests {
                 .validate_for("try")
                 .is_ok()
         );
+        // Switch with `=value` is rejected as unknown flag; repeated switches stay set.
+        assert!(
+            parse("--final=1")
+                .expect_err("switch with value")
+                .contains("unknown flag --final=1")
+        );
+        let repeated = parse("--quick --quick").unwrap();
+        assert!(repeated.validate_for("try").is_ok());
+        assert!(repeated.switches.contains("--quick"));
+        // Every known flag accepts its documented commands (catches typos in `flag_spec`).
+        for (cmd, sample) in [
+            ("extract", "--to out.json --editors"),
+            ("build", "--relearn --ship-only --lanes 2 --wrap echo"),
+            ("readme", ""),
+            ("nonce", "file.tsv"),
+            ("compare", "other.tsv --apart noun"),
+            (
+                "sweep",
+                "--final --diagnose --pool --only english --lanes 2 --wrap echo",
+            ),
+            ("sweep", "--one english"),
+            (
+                "sig23",
+                "--train a --dev b --out c --wiktionary --combine --diagnose",
+            ),
+            (
+                "try",
+                "--pos noun --errors 5 --quick --fold 3 --final --given --save a --hold-cells auto --train-share 50 --drop-cells 10 --pool --diagnose --without-editions --min-gain 2 --rule-bits 3 --letter-bits 4 --smoothing 0.5",
+            ),
+            ("audit", "--pos noun --cells 0 --n 10 --fold 2 --final"),
+            ("bench", "--pos noun --dump a.jsonl"),
+            (
+                "inspect",
+                "--pos noun --word cat --parts --holdout --fold 2 --final",
+            ),
+        ] {
+            let parsed = parse(sample).unwrap_or_else(|e| panic!("{cmd}: {e}"));
+            assert!(parsed.validate_for(cmd).is_ok(), "{cmd}: {sample}");
+        }
+        let defaults = super::TryOptions::default();
+        assert_eq!((defaults.share, defaults.fold), (100, super::eval::DEVELOP));
     }
 
     #[test]

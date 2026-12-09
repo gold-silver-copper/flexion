@@ -48,6 +48,47 @@ const CANDIDATES: usize = 24;
 /// the paradigm, the cell, and the letter's place in the ending.
 type Spot = (usize, usize, usize);
 
+/// One element of a propagation slot's context: either a literal suffix
+/// character or a chosen harmony class index (distinct from every Unicode
+/// scalar, including Private Use Area characters, and immune to overflow).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum SlotToken {
+    Literal(char),
+    Class(usize),
+}
+
+type SlotKey<'h> = (usize, &'h str, bool, Vec<SlotToken>, Vec<SlotToken>);
+
+fn slot_key<'h>(
+    p: usize,
+    c: usize,
+    head: &'h str,
+    end: &[char],
+    at: usize,
+    chosen: &BTreeMap<Spot, (usize, u32)>,
+) -> SlotKey<'h> {
+    let token = |pos: usize, ch: char| match chosen.get(&(p, c, pos)) {
+        Some(&(k, _)) => SlotToken::Class(k),
+        None => SlotToken::Literal(ch),
+    };
+    let left_start = at.saturating_sub(2);
+    let left_ctx = end
+        .get(left_start..at)
+        .unwrap_or_default()
+        .iter()
+        .enumerate()
+        .map(|(off, &ch)| token(left_start + off, ch))
+        .collect();
+    let tail_ctx = end
+        .get(at + 1..)
+        .unwrap_or_default()
+        .iter()
+        .enumerate()
+        .map(|(off, &ch)| token(at + 1 + off, ch))
+        .collect();
+    (c, head, at == 0, left_ctx, tail_ctx)
+}
+
 /// Where a letter of a word's form is: the word, and its byte in the form
 /// of the spot's cell.
 type Example = (usize, usize);
@@ -976,15 +1017,6 @@ pub(super) fn learn<'s>(
     // up to two preceding chars, and normalized trailing suffix) and this
     // paradigm's own words obey it.
     let copy = |class: &Class| class.map.iter().all(|(t, v)| t.is_none_or(|t| t == *v));
-    let normalize_char =
-        |p: usize, c: usize, pos: usize, ch: char, chosen: &BTreeMap<Spot, (usize, u32)>| {
-            chosen
-                .get(&(p, c, pos))
-                .and_then(|&(k, _)| u32::try_from(k).ok())
-                .and_then(|k| char::from_u32(0xE000 + k))
-                .unwrap_or(ch)
-        };
-    type SlotKey<'h> = (usize, &'h str, bool, Vec<char>, Vec<char>);
     let mut cell_slots: BTreeMap<SlotKey<'_>, BTreeSet<usize>> = BTreeMap::new();
     for (&(p, c, at), &(k, _)) in &chosen {
         if classes.get(k).is_some_and(copy) {
@@ -993,23 +1025,8 @@ pub(super) fn learn<'s>(
         let Some(Some((head, end))) = usual.get(p).and_then(|u| u.get(c)) else {
             continue;
         };
-        let left_start = at.saturating_sub(2);
-        let left_ctx: Vec<char> = end
-            .get(left_start..at)
-            .unwrap_or_default()
-            .iter()
-            .enumerate()
-            .map(|(off, &ch)| normalize_char(p, c, left_start + off, ch, &chosen))
-            .collect();
-        let tail_ctx: Vec<char> = end
-            .get(at + 1..)
-            .unwrap_or_default()
-            .iter()
-            .enumerate()
-            .map(|(off, &ch)| normalize_char(p, c, at + 1 + off, ch, &chosen))
-            .collect();
         cell_slots
-            .entry((c, head.as_str(), at == 0, left_ctx, tail_ctx))
+            .entry(slot_key(p, c, head.as_str(), end, at, &chosen))
             .or_default()
             .insert(k);
     }
@@ -1033,22 +1050,7 @@ pub(super) fn learn<'s>(
                 if chosen.contains_key(&(p, c, at)) || given(p, end, at) {
                     continue;
                 }
-                let left_start = at.saturating_sub(2);
-                let left_ctx: Vec<char> = end
-                    .get(left_start..at)
-                    .unwrap_or_default()
-                    .iter()
-                    .enumerate()
-                    .map(|(off, &ch)| normalize_char(p, c, left_start + off, ch, &chosen))
-                    .collect();
-                let tail_ctx: Vec<char> = end
-                    .get(at + 1..)
-                    .unwrap_or_default()
-                    .iter()
-                    .enumerate()
-                    .map(|(off, &ch)| normalize_char(p, c, at + 1 + off, ch, &chosen))
-                    .collect();
-                let Some(ks) = cell_slots.get(&(c, head.as_str(), at == 0, left_ctx, tail_ctx))
+                let Some(ks) = cell_slots.get(&slot_key(p, c, head.as_str(), end, at, &chosen))
                 else {
                     continue;
                 };
@@ -2280,5 +2282,22 @@ mod tests {
                 "expected default `j` in {map:?}"
             );
         }
+    }
+
+    #[test]
+    fn slot_key_separates_class_indices_from_pua_literals_without_overflow() {
+        let mut chosen = BTreeMap::new();
+        chosen.insert((0, 1, 1), (0usize, 0));
+        chosen.insert((2, 1, 1), (usize::MAX, 0));
+        let donor = slot_key(0, 1, "~", &['a', 'x', 'z'], 0, &chosen);
+        let literal_pua = slot_key(1, 1, "~", &['a', '\u{e000}', 'z'], 0, &chosen);
+        let huge_class = slot_key(2, 1, "~", &['a', 'x', 'z'], 0, &chosen);
+        assert_ne!(donor, literal_pua);
+        assert_ne!(donor, huge_class);
+        assert_eq!(donor.4, vec![SlotToken::Class(0), SlotToken::Literal('z')]);
+        assert_eq!(
+            huge_class.4,
+            vec![SlotToken::Class(usize::MAX), SlotToken::Literal('z')]
+        );
     }
 }

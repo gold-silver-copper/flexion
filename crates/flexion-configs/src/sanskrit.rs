@@ -11,7 +11,7 @@
 
 use flexion_train::features;
 use flexion_train::kaikki::Entry;
-use flexion_train::spec::{FormSource, Group, Hooks, Language, PartOfSpeech, Spelling, TagPolicy};
+use flexion_train::spec::{FormSource, Hooks, Language, Spelling, TagPolicy};
 
 pub fn language() -> Language {
     numerals(crate::with_proper_nouns(Language {
@@ -74,146 +74,7 @@ pub fn language() -> Language {
                 Perfect "perf" ["perfect"],
             }
         },
-        parts: vec![
-            PartOfSpeech {
-                name: "noun",
-                doc: "Nouns, cited by their stem (`देव`).",
-                wiktionary: vec!["noun"],
-                templates: vec!["sa-decl-noun*"],
-                forms: FormSource::Tables,
-                groups: vec![Group::new(
-                    "noun",
-                    "A noun in a case and number.",
-                    &["Case", "Number"],
-                    &[],
-                    &[],
-                )],
-                lemma: None,
-                citation: vec![],
-                inherent: vec!["Gender"],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "adjective",
-                doc: "Adjectives, cited by their stem (`नव`).",
-                wiktionary: vec!["adj"],
-                templates: vec!["sa-decl-adj*"],
-                forms: FormSource::Tables,
-                groups: vec![
-                    Group::new(
-                        "adjective",
-                        "An adjective agreeing in case, gender and number.",
-                        &["Case", "Gender", "Number"],
-                        &[],
-                        &["comparative", "superlative"],
-                    ),
-                    Group::new(
-                        "comparative",
-                        "The comparative's stem.",
-                        &[],
-                        &["comparative"],
-                        &[],
-                    )
-                    .from_head(),
-                    Group::new(
-                        "superlative",
-                        "The superlative's stem.",
-                        &[],
-                        &["superlative"],
-                        &[],
-                    )
-                    .from_head(),
-                ],
-                lemma: None,
-                citation: vec![],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "verb",
-                doc: "Verbs, cited by the third person singular present (`निन्दति`, or middle for verbs that have only middle forms).",
-                wiktionary: vec!["verb"],
-                templates: vec!["sa-conj*"],
-                forms: FormSource::Tables,
-                groups: vec![
-                    finite(
-                        "present",
-                        "The present system: indicative, imperative, optative and subjunctive.",
-                        &["Mood", "Voice", "Person", "Number"],
-                        &["present"],
-                    ),
-                    finite(
-                        "imperfect",
-                        "The imperfect.",
-                        &["Voice", "Person", "Number"],
-                        &["imperfect"],
-                    ),
-                    finite(
-                        "future",
-                        "The future.",
-                        &["Voice", "Person", "Number"],
-                        &["future", "indicative"],
-                    ),
-                    finite(
-                        "conditional",
-                        "The conditional.",
-                        &["Voice", "Person", "Number"],
-                        &["conditional"],
-                    ),
-                    finite(
-                        "perfect",
-                        "The perfect.",
-                        &["Voice", "Person", "Number"],
-                        &["perfect", "indicative"],
-                    ),
-                    finite(
-                        "aorist",
-                        "The aorist (indicative).",
-                        &["Voice", "Person", "Number"],
-                        &["aorist", "indicative"],
-                    ),
-                    Group::new("infinitive", "The infinitive.", &[], &["infinitive"], &[]),
-                    Group::new(
-                        "gerund",
-                        "The gerund (absolutive: `having done`).",
-                        &[],
-                        &["gerund"],
-                        &[],
-                    ),
-                    Group::new(
-                        "participle",
-                        "A participle's stem; decline it as an adjective.",
-                        &["Tense", "Voice"],
-                        &["participle"],
-                        &[],
-                    ),
-                ],
-                lemma: Some(("present", vec!["Indicative", "Active", "Third", "Singular"])),
-                citation: vec![
-                    ("future", vec!["Active", "Third", "Singular"]),
-                    ("perfect", vec!["Active", "Third", "Singular"]),
-                    ("aorist", vec!["Active", "Third", "Singular"]),
-                ],
-                inherent: vec!["PresentClass"],
-                ..PartOfSpeech::default()
-            },
-            PartOfSpeech {
-                name: "pronoun",
-                doc: "Pronouns that decline by gender (`तद्`, `सर्व`).",
-                wiktionary: vec!["pron", "det"],
-                templates: vec!["sa-decl-adj*"],
-                forms: FormSource::Tables,
-                groups: vec![Group::new(
-                    "pronoun",
-                    "A declined pronoun.",
-                    &["Case", "Gender", "Number"],
-                    &[],
-                    &[],
-                )],
-                lemma: None,
-                citation: vec![],
-                ..PartOfSpeech::default()
-            },
-        ],
+        parts: crate::tables(FormSource::Tables, PARTS),
         spelling: Spelling {
             case: None,
             vowels: "अआइईउऊऋॠऌॡएऐओऔ",
@@ -262,23 +123,33 @@ fn numerals(lang: Language) -> Language {
     )
 }
 
-/// A finite tense. Optional: verbs lack whole tenses, or a voice in one.
-fn finite(
-    name: &'static str,
-    doc: &'static str,
-    features: &[&'static str],
-    all: &[&'static str],
-) -> Group {
-    Group {
-        name,
-        doc,
-        features: features.to_vec(),
-        all: all.to_vec(),
-        any: vec![],
-        none: vec!["participle", "infinitive", "gerund"],
-        from_head: false,
-    }
-}
+#[rustfmt::skip]
+const PARTS: &[crate::PartSpec] = &[
+    (["noun", "Nouns, cited by their stem (`देव`).", "noun", "sa-decl-noun*", "", "", "Gender"], &[
+        ["noun", "A noun in a case and number.", "Case Number"],
+    ]),
+    (["adjective", "Adjectives, cited by their stem (`नव`).", "adj", "sa-decl-adj*", "", "", ""], &[
+        ["adjective", "An adjective agreeing in case, gender and number.", "Case Gender Number !comparative !superlative"],
+        ["comparative", "The comparative's stem.", "comparative @head"],
+        ["superlative", "The superlative's stem.", "superlative @head"],
+    ]),
+    (["verb", "Verbs, cited by the third person singular present (`निन्दति`, or middle for verbs that have only middle forms).", "verb", "sa-conj*",
+      "present Indicative Active Third Singular",
+      "future Active Third Singular; perfect Active Third Singular; aorist Active Third Singular", "PresentClass"], &[
+        ["present", "The present system: indicative, imperative, optative and subjunctive.", "Mood Voice Person Number present !participle !infinitive !gerund"],
+        ["imperfect", "The imperfect.", "Voice Person Number imperfect !participle !infinitive !gerund"],
+        ["future", "The future.", "Voice Person Number future indicative !participle !infinitive !gerund"],
+        ["conditional", "The conditional.", "Voice Person Number conditional !participle !infinitive !gerund"],
+        ["perfect", "The perfect.", "Voice Person Number perfect indicative !participle !infinitive !gerund"],
+        ["aorist", "The aorist (indicative).", "Voice Person Number aorist indicative !participle !infinitive !gerund"],
+        ["infinitive", "The infinitive.", "infinitive"],
+        ["gerund", "The gerund (absolutive: `having done`).", "gerund"],
+        ["participle", "A participle's stem; decline it as an adjective.", "Tense Voice participle"],
+    ]),
+    (["pronoun", "Pronouns that decline by gender (`तद्`, `सर्व`).", "pron det", "sa-decl-adj*", "", "", ""], &[
+        ["pronoun", "A declined pronoun.", "Case Gender Number"],
+    ]),
+];
 
 struct SanskritHooks;
 

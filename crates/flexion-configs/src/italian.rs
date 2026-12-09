@@ -32,7 +32,7 @@
 use crate::romance;
 use flexion_train::features;
 use flexion_train::kaikki::Entry;
-use flexion_train::spec::{FormSource, Group, Hooks, Language, PartOfSpeech, Spelling, TagPolicy};
+use flexion_train::spec::{FormSource, Hooks, Language, Spelling, TagPolicy};
 
 /// Real but nonstandard forms: never trained on.
 const SOFT: &[&str] = &[
@@ -129,72 +129,11 @@ pub fn language() -> Language {
             }
         },
         parts: vec![
-            romance::noun_part(),
-            romance::adjective_part(
-                &["superlative", "before-noun"],
-                vec![Group::new(
-                    "superlative",
-                    "The absolute superlative in `-issimo` (`bellissimo`), masculine singular.",
-                    &[],
-                    &["superlative"],
-                    &[],
-                )],
-            ),
-            PartOfSpeech {
-                name: "verb",
-                doc: "Verbs, reflexive verbs (`lavarsi`) included.",
-                wiktionary: vec!["verb"],
-                templates: vec!["it-conj*"],
-                forms: FormSource::Tables,
-                groups: vec![
-                    Group::new(
-                        "verb",
-                        "A finite form. A reflexive verb's form comes without its pronoun (`lavarsi` → `lavo`, as in `mi lavo`).",
-                        &["Tense", "Person", "Number"],
-                        &[],
-                        &["imperative", "participle", "infinitive", "gerund"],
-                    ),
-                    Group::new(
-                        "imperative",
-                        "The affirmative imperative (`prendi`, `prenda`, `prendiamo`, `prendete`, `prendano`).",
-                        &["Addressee"],
-                        &["imperative"],
-                        &["negative"],
-                    ),
-                    Group::new(
-                        "negative_imperative",
-                        "The negative imperative, written after `non` (`non prendere`).",
-                        &["Addressee"],
-                        &["imperative", "negative"],
-                        &[],
-                    ),
-                    Group::new("infinitive", "The infinitive.", &[], &["infinitive"], &[]),
-                    Group::new("gerund", "The gerund (`prendendo`).", &[], &["gerund"], &[]),
-                    Group::new(
-                        "participle",
-                        "A participle (the past participle in the masculine singular; [`crate::agreeing_participle`] makes it agree).",
-                        &["Participle"],
-                        &["participle"],
-                        &[],
-                    ),
-                ],
-                lemma: Some(("infinitive", vec![])),
-                citation: vec![
-                    ("verb", vec!["Present", "First", "Singular"]),
-                    ("verb", vec!["PastHistoric", "First", "Singular"]),
-                    ("participle", vec!["Past"]),
-                ],
-                inherent: vec!["Auxiliary"],
-                ..PartOfSpeech::default()
-            },
-            romance::participle_part(
-                "A past participle (given in the masculine singular: `preso`) agreeing in gender and number (`prese`).",
-            ),
-            romance::determiner_part(
-                "Determiners and numerals that agree in gender and number (`questo`, `tutto`, `mio`, `uno`).",
-                &["det", "num", "article"],
-                &["superlative", "before-noun"],
-            ),
+            crate::part(FormSource::All, romance::NOUN),
+            crate::part(FormSource::All, ADJECTIVE),
+            crate::part(FormSource::Tables, VERB),
+            crate::part(FormSource::All, PARTICIPLE),
+            crate::part(FormSource::All, DETERMINER),
             crate::adverb(),
         ],
         spelling: Spelling {
@@ -224,6 +163,41 @@ pub fn language() -> Language {
         editions: vec![],
     }
 }
+
+#[rustfmt::skip]
+const ADJECTIVE: crate::PartSpec = (
+    ["adjective", "Adjectives.", "adj", "", "adjective Masculine Singular", "adjective Feminine Singular; adjective Masculine Plural", ""],
+    &[
+        ["adjective", "An adjective agreeing in gender and number.", "Gender Number !superlative !before-noun"],
+        ["superlative", "The absolute superlative in `-issimo` (`bellissimo`), masculine singular.", "superlative"],
+    ],
+);
+
+#[rustfmt::skip]
+const VERB: crate::PartSpec = (
+    ["verb", "Verbs, reflexive verbs (`lavarsi`) included.", "verb", "it-conj*", "infinitive",
+     "verb Present First Singular; verb PastHistoric First Singular; participle Past", "Auxiliary"],
+    &[
+        ["verb", "A finite form. A reflexive verb's form comes without its pronoun (`lavarsi` → `lavo`, as in `mi lavo`).", "Tense Person Number !imperative !participle !infinitive !gerund"],
+        ["imperative", "The affirmative imperative (`prendi`, `prenda`, `prendiamo`, `prendete`, `prendano`).", "Addressee imperative !negative"],
+        ["negative_imperative", "The negative imperative, written after `non` (`non prendere`).", "Addressee imperative negative"],
+        ["infinitive", "The infinitive.", "infinitive"],
+        ["gerund", "The gerund (`prendendo`).", "gerund"],
+        ["participle", "A participle (the past participle in the masculine singular; [`crate::agreeing_participle`] makes it agree).", "Participle participle"],
+    ],
+);
+
+#[rustfmt::skip]
+const PARTICIPLE: crate::PartSpec = (
+    ["participle", "Past participles, which agree like adjectives.", "verb", "", "past_participle Masculine Singular", "", ""],
+    &[["past_participle", "A past participle (given in the masculine singular: `preso`) agreeing in gender and number (`prese`).", "Gender Number"]],
+);
+
+#[rustfmt::skip]
+const DETERMINER: crate::PartSpec = (
+    ["determiner", "Determiners and numerals that agree in gender and number (`questo`, `tutto`, `mio`, `uno`).", "det num article", "", "determiner Masculine Singular", "", ""],
+    &[["determiner", "A determiner or numeral agreeing in gender and number.", "Gender Number !superlative !before-noun"]],
+);
 
 /// A form in standard spelling: Wiktionary's dictionary marks (`prèndo`,
 /// `prendiàmo`, `và`, `dà'`) dropped, except on a final stressed vowel of a
