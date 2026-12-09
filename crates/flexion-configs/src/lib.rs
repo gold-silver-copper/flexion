@@ -522,7 +522,7 @@ mod tests {
             assert!(
                 lang.validate()
                     .expect_err("empty wikt")
-                    .contains("empty wiktionary")
+                    .contains("empty wiktionary part list")
             );
         }
 

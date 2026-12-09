@@ -2479,17 +2479,18 @@ mod tests {
         assert!(f.as_ref().is_ok_and(|f| f.switches.contains("--quick")));
         // A flag never swallows the next one, a typo or short flag isn't ignored,
         // and a value isn't given twice.
-        for bad in [
-            "--pos --quick",
-            "--to -h",
-            "--to -p",
-            "--qucik",
-            "-p english",
-            "-h",
-            "--pos",
-            "--fold 1 --fold 2",
+        for (bad, needle) in [
+            ("--pos --quick", "--pos needs a value"),
+            ("--to -h", "--to needs a value"),
+            ("--to -p", "--to needs a value"),
+            ("--qucik", "unknown flag --qucik"),
+            ("-p english", "unknown flag -p"),
+            ("-h", "unknown flag -h"),
+            ("--pos", "--pos needs a value"),
+            ("--fold 1 --fold 2", "--fold given twice"),
         ] {
-            assert!(parse(bad).is_err(), "{bad}");
+            let err = parse(bad).expect_err(bad);
+            assert!(err.contains(needle), "{bad}: {err}");
         }
         assert_eq!(
             parse("--min-gain -0.5")
@@ -2512,8 +2513,16 @@ mod tests {
                 .as_deref(),
             Some("-ebilmek")
         );
-        assert!(parse("--word=").is_err());
-        assert!(Flags::parse(&["--word".into(), String::new()]).is_err());
+        assert!(
+            parse("--word=")
+                .expect_err("empty inline")
+                .contains("--word needs a value")
+        );
+        assert!(
+            Flags::parse(&["--word".into(), String::new()])
+                .expect_err("empty value")
+                .contains("--word needs a value")
+        );
         assert_eq!(
             parse("-- -baseline.tsv").map(|f| f.rest),
             Ok(vec!["-baseline.tsv".to_string()])
@@ -2535,15 +2544,45 @@ mod tests {
                 .and_then(|f| f.validate_for("sweep").map(|()| f))
                 .is_ok_and(|f| f.values.get("--one").map(String::as_str) == Some("english"))
         );
-        assert!(parse("--word=-ebilmek --word foo").is_err());
+        assert!(
+            parse("--word=-ebilmek --word foo")
+                .expect_err("dup word")
+                .contains("--word given twice")
+        );
         // Inapplicable flags, incompatible modes, and wrong positional counts
-        // are rejected per command instead of silently ignored.
-        assert!(parse("--dev foo.dev").unwrap().validate_for("try").is_err());
-        assert!(parse("--pos noun").unwrap().validate_for("build").is_err());
-        assert!(parse("--fold 3").unwrap().validate_for("sig23").is_err());
-        assert!(parse("--fold 3").unwrap().validate_for("inspect").is_err());
-        assert!(parse("--final").unwrap().validate_for("inspect").is_err());
-        assert!(parse("--parts").unwrap().validate_for("inspect").is_err());
+        // are rejected per command with specific diagnostics.
+        for (args, cmd, needle) in [
+            ("--dev foo.dev", "try", "--dev is not valid for `try`"),
+            ("--pos noun", "build", "--pos is not valid for `build`"),
+            ("--fold 3", "sig23", "--fold is not valid for `sig23`"),
+            (
+                "--fold 3",
+                "inspect",
+                "inspect: --fold and --final require --holdout",
+            ),
+            (
+                "--final",
+                "inspect",
+                "inspect: --fold and --final require --holdout",
+            ),
+            ("--parts", "inspect", "inspect: --parts requires --word"),
+            (
+                "--one italian --only turkish",
+                "sweep",
+                "sweep: --only cannot be combined with --one",
+            ),
+            (
+                "--one italian --lanes 2",
+                "sweep",
+                "sweep: --lanes cannot be combined with --one",
+            ),
+            ("b extra", "compare", "compare: unexpected argument extra"),
+            ("", "compare", "usage:"),
+            ("", "nonce", "usage:"),
+        ] {
+            let err = parse(args).unwrap().validate_for(cmd).expect_err(args);
+            assert!(err.contains(needle), "{cmd} {args}: {err}");
+        }
         assert!(
             parse("--word bello --parts")
                 .unwrap()
@@ -2556,22 +2595,7 @@ mod tests {
                 .validate_for("inspect")
                 .is_ok()
         );
-        assert!(
-            parse("--one italian --only turkish")
-                .unwrap()
-                .validate_for("sweep")
-                .is_err()
-        );
-        assert!(
-            parse("--one italian --lanes 2")
-                .unwrap()
-                .validate_for("sweep")
-                .is_err()
-        );
-        assert!(parse("b extra").unwrap().validate_for("compare").is_err());
-        assert!(parse("").unwrap().validate_for("compare").is_err());
         assert!(parse("b").unwrap().validate_for("compare").is_ok());
-        assert!(parse("").unwrap().validate_for("nonce").is_err());
         assert!(parse("file.tsv").unwrap().validate_for("nonce").is_ok());
         assert!(
             parse("--train a --dev b --diagnose")

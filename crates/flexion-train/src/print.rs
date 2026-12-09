@@ -2278,16 +2278,16 @@ fn printer_helpers_preserve_names_labels_and_invariants() {
             group: &dup[i],
         })
         .into();
-    assert!(
-        Layout::new(
-            &Cells {
-                groups: dup_groups,
-                total: 2
-            },
-            2
-        )
-        .is_err()
-    );
+    let err = Layout::new(
+        &Cells {
+            groups: dup_groups,
+            total: 2,
+        },
+        2,
+    )
+    .err()
+    .unwrap_or_default();
+    assert!(err.contains("duplicate cell constant"), "{err}");
 }
 
 #[cfg(test)]
