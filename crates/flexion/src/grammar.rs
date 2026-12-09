@@ -632,8 +632,10 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
 
     /// A clone of this grammar with every per-word lexical exception table
     /// cleared (`irregular`, `paradigm.exceptions`, relation/feature/compound/
-    /// accent `exceptions`, `prefixes.listed`, and `spellings`), exposing what
-    /// its generalizing rules predict without per-lemma lookup.
+    /// accent `exceptions`, `marks.rules.exceptions`, `prefixes.listed`, and
+    /// `spellings`), exposing what its generalizing rules predict without
+    /// per-lemma lookup. Multi-word generalizations (`heads.not`, `marks.roots`)
+    /// are preserved.
     pub fn without_exceptions(&self) -> Self {
         let mut bare = self.clone();
         bare.irregular = Irregular::default();
@@ -651,6 +653,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         }
         if let Some(accent) = &mut bare.accent {
             accent.class.exceptions = Cow::Borrowed(&[]);
+        }
+        if let Some(marks) = &mut bare.marks {
+            marks.rules.exceptions = Cow::Borrowed(&[]);
         }
         if let Some(prefixes) = &mut bare.prefixes {
             prefixes.listed = Cow::Borrowed(&[]);
@@ -3700,6 +3705,14 @@ mod tests {
                 circumflex: Cow::Borrowed(&[]),
                 long_finals: Cow::Borrowed(&[]),
             }),
+            marks: Some(Marks {
+                rules: crate::choice! {
+                    starts { "a" => ['a' 10] regular, }
+                    listed { 'ā' => ["a#n"] }
+                },
+                roots: Cow::Borrowed(&[(Cow::Borrowed("iudi"), 'ū')]),
+                part: Cow::Borrowed("n"),
+            }),
             prefixes: Some(Prefixes {
                 prefixes: Cow::Borrowed(&[]),
                 listed: Cow::Borrowed(&[(Cow::Borrowed("aus"), Separation::Separable)]),
@@ -3715,27 +3728,53 @@ mod tests {
         assert!(bare.irregular.is_empty());
         assert!(bare.paradigm.exceptions.is_empty());
         assert_eq!(bare.paradigm.rules.len(), 1);
+        assert_eq!(bare.relations.len(), 1);
         assert!(
-            bare.relations
-                .iter()
-                .all(|r| r.change.as_ref().is_none_or(|c| c.exceptions.is_empty()))
+            bare.relations[0]
+                .change
+                .as_ref()
+                .expect("relation change")
+                .exceptions
+                .is_empty()
         );
         assert!(
             bare.feature
                 .as_ref()
-                .is_none_or(|(_, f)| f.exceptions.is_empty())
+                .expect("feature")
+                .1
+                .exceptions
+                .is_empty()
         );
         assert!(
             bare.compound
                 .as_ref()
-                .is_none_or(|c| c.exceptions.is_empty())
+                .expect("compound")
+                .exceptions
+                .is_empty()
         );
         assert!(
             bare.accent
                 .as_ref()
-                .is_none_or(|a| a.class.exceptions.is_empty())
+                .expect("accent")
+                .class
+                .exceptions
+                .is_empty()
         );
-        assert!(bare.prefixes.as_ref().is_none_or(|p| p.listed.is_empty()));
+        let bare_marks = bare.marks.as_ref().expect("marks");
+        assert!(bare_marks.rules.exceptions.is_empty());
+        assert_eq!(bare_marks.roots.len(), 1);
+        // Mark rule (`'a'`) is restored once the listed exception (`'ā'`) is stripped.
+        assert_eq!(
+            g.marks
+                .as_ref()
+                .expect("marks")
+                .rules
+                .read("a#n", 1.0, |_| true)[0]
+                .value,
+            'ā'
+        );
+        assert_eq!(bare_marks.rules.read("a#n", 1.0, |_| true)[0].value, 'a');
+        assert!(bare.prefixes.as_ref().expect("prefixes").listed.is_empty());
         assert!(bare.spellings.is_empty());
     }
 }

@@ -301,8 +301,9 @@ mod tests {
             shifted.iter().all(|&c| c >= 20),
             "shifted inner folds should all be populated: {shifted:?}"
         );
-        // End-to-end: unshifted `learn_all` cannot run all 5 CV folds on `kept`
-        // (fold 0 is empty), whereas `learn_all_nested` completes all 5 folds.
+        // End-to-end: unshifted `learn_all(..., 1, ...)` cannot run all 5 CV
+        // folds on `kept` (fold 0 is empty), whereas `learn_all(..., 5, ...)`
+        // completes all 5 folds.
         let flat = learn_all(o, None, &kept, 1, &mut Vec::new())?;
         let nested = learn_all(o, None, &kept, 5, &mut Vec::new())?;
         assert!(flat["V"].aligned_edge().is_none());

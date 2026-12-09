@@ -1,6 +1,6 @@
 //! Self-densification: fill a part's missing training cells with its own
 //! flat grammar's confident answers and learn the flat grammar again on the
-//! denser tables, where 5-fold lemma-disjoint `.trn` cross-validation shows
+//! denser tables, where 5-fold canonical-key-disjoint `.trn` cross-validation shows
 //! every fold gaining or holding. Inside a fold, only `fit` lemmas are
 //! filled, by grammars learned on `fit` alone; held rows only score.
 use super::{
@@ -313,7 +313,7 @@ mod tests {
         let orth = script.orthography();
         assert!(orth.is_vowel('a'));
         // Vowels present only in a hypothetical fill half ('o', 'u') are absent
-        // because `half_script` never sees fill-half lemmas.
+        // because `infer_script` never sees fill-half lemmas.
         assert!(!orth.is_vowel('o'));
         assert!(!orth.is_vowel('u'));
     }

@@ -1,6 +1,6 @@
 //! Choose a compound-head inventory per recipient POS, not per spelling.
 //! Only names are shared; inflection and all exceptions remain local.
-use super::{FlatOrigin, FoldFlatCache, Mode, PartModel, Row, partition_fold, right};
+use super::{FlatOrigin, FoldFlatCache, Mode, PartModel, Row, lemma_key, partition_fold, right};
 use std::collections::{BTreeMap, BTreeSet};
 
 type Grammar<'a> = flexion::Grammar<'a, u16, u16, u8>;
@@ -147,15 +147,22 @@ pub(super) fn select<'r>(
             let original = flat.grammar.heads.clone();
             for (&policy, names) in &policies {
                 apply(&mut flat.grammar, policy, names);
-                let e = evidence.entry((part, policy)).or_default();
+                let mut by_key = BTreeMap::<String, i64>::new();
                 for (lemma, base, rs) in &probes {
                     let after = score(&flat.grammar, lemma, rs);
                     let delta = i64::try_from(after)
                         .unwrap_or(i64::MAX)
                         .saturating_sub(i64::try_from(*base).unwrap_or(i64::MAX));
+                    if delta != 0 {
+                        let entry = by_key.entry(lemma_key(fold_orth, lemma)).or_default();
+                        *entry = entry.saturating_add(delta);
+                    }
+                }
+                let e = evidence.entry((part, policy)).or_default();
+                for delta in by_key.into_values() {
                     e.fixed_net = e.fixed_net.saturating_add(delta);
-                    e.winning_lemmas += usize::from(after > *base);
-                    e.losing_lemmas += usize::from(after < *base);
+                    e.winning_lemmas += usize::from(delta > 0);
+                    e.losing_lemmas += usize::from(delta < 0);
                 }
                 flat.grammar.heads = original.clone();
             }
@@ -370,6 +377,77 @@ mod tests {
         assert_eq!(
             learned2.get("N").expect("N").flat.grammar.heads.words,
             before2
+        );
+    }
+
+    #[test]
+    fn two_spellings_of_one_lexeme_count_as_one_winning_lemma() {
+        let rus = flexion_configs::by_name("russian").expect("russian");
+        let mut spelling = rus.spelling.clone();
+        spelling.case = None;
+        let sc = super::super::script::Script::new(&spelling);
+        let orth = sc.orthography();
+        // Regular `-ов` nouns, plus one irregular head (`вода -> воды`) and two
+        // orthography-equivalent spellings of a single compound (`привода` /
+        // `привода́`). Both spellings share one `lemma_key`, so `winning_lemmas`
+        // is 1 (< 2) and no head policy may be promoted.
+        let mut owned = Vec::new();
+        for stem in [
+            "город",
+            "завод",
+            "народ",
+            "поход",
+            "доход",
+            "выход",
+            "вход",
+            "свод",
+            "брод",
+            "взвод",
+            "привод",
+            "повод",
+            "подвод",
+            "отвод",
+            "развод",
+            "довод",
+        ] {
+            owned.push(mk_row(stem, "N;NOM(SG)", stem));
+            owned.push(mk_row(stem, "N;NOM(PL)", &format!("{stem}ы")));
+            owned.push(mk_row(stem, "N;GEN(PL)", &format!("{stem}ов")));
+        }
+        owned.push(mk_row("вода", "N;NOM(SG)", "вода"));
+        owned.push(mk_row("вода", "N;NOM(PL)", "веды"));
+        owned.push(mk_row("вода", "N;GEN(PL)", "вед"));
+        for comp in ["привода", "привода\u{0301}"] {
+            owned.push(mk_row(comp, "N;NOM(SG)", comp));
+            owned.push(mk_row(comp, "N;NOM(PL)", "приведы"));
+            owned.push(mk_row(comp, "N;GEN(PL)", "привед"));
+        }
+        assert_eq!(
+            lemma_key(orth, "привода"),
+            lemma_key(orth, "привода\u{0301}")
+        );
+        let refs: Vec<&Row> = owned.iter().collect();
+        let flat = learn_flat(orth, "N", &refs).expect("learn flat");
+        let before = flat.grammar.heads.words.clone();
+        let mut learned = BTreeMap::from([("N", PartModel::from_flat(flat, FlatOrigin::Plain))]);
+        let mut parts: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
+        for &r in &refs {
+            parts.entry(&r.bundle.part).or_default().push(r);
+        }
+        let fold_orths = FoldOrthographies::new(orth, None, &refs, 1);
+        let mut cache = FoldFlatCache::new(&fold_orths, &parts, 1);
+        let mut log = Vec::new();
+        select(orth, &refs, &mut cache, &mut learned, &mut log).expect("select");
+        assert!(
+            log.iter()
+                .any(|l| l.contains("Listed: Evidence { fixed_net: ")
+                    && !l.contains("fixed_net: 0,")
+                    && l.contains("winning_lemmas: 1, losing_lemmas: 0")),
+            "both spellings must gain rows yet count as 1 canonical lexeme (log={log:?})"
+        );
+        assert_eq!(
+            learned.get("N").expect("N").flat.grammar.heads.words,
+            before
         );
     }
 }
