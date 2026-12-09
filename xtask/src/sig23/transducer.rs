@@ -1726,13 +1726,22 @@ mod tests {
             .as_deref(),
             Some("inc")
         );
-        let fwd_neg_inc = vec![("alt_f".to_string(), 100), ("inc".to_string(), -100)];
+        // Both beams propose the same runner-up `alt` at score `50` under
+        // different top-1 candidates at `100` (giving `alt` 1.0 + 1.0 = 2.0),
+        // while `inc` appears with a negative raw score `-100`. Without the
+        // `2.2` floor clamp, `inc` would drop below `2.0` and lose to `alt`.
+        let fwd_neg_inc = vec![
+            ("x".to_string(), 100),
+            ("alt".to_string(), 50),
+            ("inc".to_string(), -100),
+        ];
+        let bwd_neg_inc = vec![("y".to_string(), 100), ("alt".to_string(), 50)];
         assert_eq!(
             combine_candidates(
                 Policy::VoteConsensus,
                 Codec::Identity,
                 &fwd_neg_inc,
-                &bwd_disagree,
+                &bwd_neg_inc,
                 Some("inc")
             )
             .as_deref(),
@@ -1820,48 +1829,74 @@ mod tests {
         let roots = [
             "bhar", "gam", "pat", "vad", "car", "nam", "pac", "yaj", "han", "man", "tan", "jan",
             "kram", "bhav", "nay", "jay", "srav", "drav", "smar", "tar", "har", "kar", "dar",
-            "par", "sar", "var", "mar", "gar", "cal", "gal",
+            "par", "sar", "var", "mar", "gar", "cal", "gal", "kal", "kam", "kap", "kan",
         ];
         let mut owned = Vec::new();
-        for (tense, st_add) in [("PRS", "a"), ("FUT", "isy"), ("PST", "ev"), ("IMP", "ak")] {
-            for (nom, end) in [
+        for (ti, (tense, st_add)) in [("PRS", "a"), ("FUT", "isy"), ("PST", "ev"), ("IMP", "ak")]
+            .into_iter()
+            .enumerate()
+        {
+            for (ni, (nom, end)) in [
                 ("NOM(1;SG)", "mi"),
                 ("NOM(2;SG)", "si"),
                 ("NOM(3;SG)", "ti"),
                 ("NOM(3;PL)", "nti"),
-            ] {
+            ]
+            .into_iter()
+            .enumerate()
+            {
                 if tense == "FUT" && nom == "NOM(3;PL)" {
                     continue;
                 }
-                for &r in &roots {
-                    owned.push(mk_row(
-                        r,
-                        &format!("V;{tense};{nom}"),
-                        &format!("{r}{st_add}{end}"),
-                    ));
+                for (ri, &r) in roots.iter().enumerate() {
+                    // Sparse grid so `select_factored` promotes `Primary` over
+                    // `flat`, while every `k`-initial root keeps
+                    // `V;PRS;NOM(1;SG)` = `ga{r}ami` so `CellRules(Prefix)`
+                    // (`aligned`) disagrees with suffix-based `primary`.
+                    let is_k_prs = tense == "PRS" && nom == "NOM(1;SG)" && r.starts_with('k');
+                    if !is_k_prs && (ri + ti + ni) % 2 != 0 {
+                        continue;
+                    }
+                    let form = if is_k_prs {
+                        format!("ga{r}{st_add}{end}")
+                    } else {
+                        format!("{r}{st_add}{end}")
+                    };
+                    owned.push(mk_row(r, &format!("V;{tense};{nom}"), &form));
                 }
             }
         }
-        // Add one singleton cell outside the factored tense×person grid so both
-        // `aligned` and `StemGrammar` abstain on it while `flat` still answers,
-        // exercising every branch of the `aligned -> primary -> flat` chain.
+        // Add one singleton cell outside the factored tense×person grid so
+        // `primary` abstains on it while `flat` still answers when `aligned`
+        // is absent.
         owned.push(mk_row("bhar", "V;COND;NOM(1;SG)", "bhareta"));
         let fit: Vec<&Row> = owned.iter().collect();
         let flat = learn_flat(orth, "V", &fit)?;
-        let samples = super::super::to_samples(&fit);
-        let decomp = flexion_learn::factor::decompose_stems(&samples).ok_or("decompose stems")?;
-        let sg = super::super::StemGrammar::from_decomposition(orth, "V", decomp, 16)?
-            .ok_or("stem grammar")?;
+        let (super::super::FactoredChoice::Primary(primary, _), _) =
+            super::super::select_factored(orth, None, "V", &fit, 5)?
+        else {
+            return Err("expected select_factored to pick Primary on sparse fixture".into());
+        };
         let aligned =
-            super::super::edges::CellRules::learn(super::super::edges::Edge::Suffix, &fit);
+            super::super::edges::CellRules::learn(super::super::edges::Edge::Prefix, &fit);
         let held_owned = [
             mk_row("khal", "V;FUT;NOM(3;PL)", "khalisynti"),
-            mk_row("khal", "V;PRS;NOM(1;SG)", "khalami"),
+            mk_row("khal", "V;PRS;NOM(1;SG)", "gakhalami"),
             mk_row("bhar", "V;COND;NOM(1;SG)", "bhareta"),
         ];
-        let primary = FactoredRealizer::StemGrammar(Box::new(sg));
-        // Confirm held[2] genuinely abstains under `primary` so with `aligned: None`
-        // it must reach the `flat` fallback branch.
+        // Confirm `aligned` and `primary` disagree on `held[1]`, and that
+        // `primary` genuinely abstains on `held[2]`.
+        let primary_prs = predict_factored(
+            "V",
+            &held_owned[1].lemma,
+            &held_owned[1].bundle,
+            &primary,
+            &flexion::Known::default(),
+            &mut TableCache::new(),
+        );
+        let aligned_prs = aligned.predict(&held_owned[1].bundle, &held_owned[1].lemma);
+        assert_eq!(primary_prs.as_deref(), Some("khalami"));
+        assert_eq!(aligned_prs.as_deref(), Some("gakhalami"));
         assert!(
             predict_factored(
                 "V",
@@ -1874,8 +1909,9 @@ mod tests {
             .is_none()
         );
         let held: Vec<&Row> = held_owned.iter().collect();
-        // 1. With `aligned: Some(...)`, exercises `aligned` (`PRS;NOM(1;SG)`) and
-        // `primary` (`FUT;NOM(3;PL)`).
+        // 1. With `aligned: Some(...)` on `FactoredOrigin::Selected`,
+        // exercises `aligned` precedence over `primary` (`PRS;NOM(1;SG)` ->
+        // `gakhalami`) and `primary` (`FUT;NOM(3;PL)` -> `khalisynti`).
         let model_aligned = PartModel {
             flat: flat.clone(),
             mode: Mode::Factored {
@@ -1906,9 +1942,10 @@ mod tests {
         )?;
         assert_eq!(replayed_aligned, deployed_aligned);
         assert_eq!(replayed_aligned[0].as_deref(), Some("khalisynti"));
-        assert_eq!(replayed_aligned[1].as_deref(), Some("khalami"));
-        // 2. With `aligned: None`, `held[2]` (`V;COND;NOM(1;SG)`) abstains in
-        // `primary` and must fall back to `flat` in both deployment and replay.
+        assert_eq!(replayed_aligned[1].as_deref(), Some("gakhalami"));
+        // 2. With `aligned: None`, `held[1]` uses `primary` (`khalami`) and
+        // `held[2]` (`V;COND;NOM(1;SG)`) abstains in `primary` and falls back
+        // to `flat` (`bhareta`) in both deployment and replay.
         let Mode::Factored { primary, .. } = model_aligned.mode else {
             return Err("expected factored mode".into());
         };
@@ -1941,6 +1978,7 @@ mod tests {
             1,
         )?;
         assert_eq!(replayed_fallback, deployed_fallback);
+        assert_eq!(replayed_fallback[1].as_deref(), Some("khalami"));
         assert_eq!(replayed_fallback[2].as_deref(), Some("bhareta"));
         Ok(())
     }

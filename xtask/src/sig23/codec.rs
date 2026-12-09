@@ -77,6 +77,8 @@ fn is_deva_post_sign(c: char) -> bool {
     ('\u{0900}'..='\u{0903}').contains(&c)
         || ('\u{0951}'..='\u{0954}').contains(&c)
         || ('\u{A8E0}'..='\u{A8F1}').contains(&c)
+        || ('\u{11366}'..='\u{1136C}').contains(&c)
+        || ('\u{11370}'..='\u{11374}').contains(&c)
         || matches!(c, '\u{20F0}' | '\u{113E1}' | '\u{113E2}')
         || (('\u{1CD0}'..='\u{1CFF}').contains(&c)
             && unicode_normalization::char::is_combining_mark(c))
@@ -543,6 +545,9 @@ mod tests {
             "डॉक्टर",
             "अ\u{A8E1}",
             "अ\u{20F0}",
+            "देव\u{11366}",
+            "देव\u{11370}",
+            "देव\u{113E1}",
             "देव\u{1F549}\u{FE0F}",
             "అ\u{0951}",
             "क\u{093C}\u{1CD4}",
@@ -611,6 +616,8 @@ mod tests {
             "अ \u{1CD4}अ",
             "अ \u{A8E1}अ",
             "\u{20F0}",
+            "अ \u{11366}",
+            "अ \u{11370}",
             "देव \u{113E1}",
             "देव \u{113E2}",
             "क\u{200D}\u{0951}",
@@ -634,6 +641,8 @@ mod tests {
         assert_eq!(Codec::Devanagari.encode("अ \u{1CD4}अ"), None);
         assert_eq!(Codec::Devanagari.encode("अ \u{A8E1}अ"), None);
         assert_eq!(Codec::Devanagari.encode("\u{20F0}"), None);
+        assert_eq!(Codec::Devanagari.encode("अ \u{11366}"), None);
+        assert_eq!(Codec::Devanagari.encode("अ \u{11370}"), None);
         assert_eq!(Codec::Devanagari.encode("देव \u{113E1}"), None);
         assert_eq!(Codec::Devanagari.encode("देव \u{113E2}"), None);
         // Reordered signs that cannot invert back to the exact NFC surface
