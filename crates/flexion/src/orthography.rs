@@ -292,7 +292,11 @@ impl Orthography<'_> {
             let vowel = u8::try_from(self.vowel_count(letters.get(..at)?)).ok()?;
             Some(Stress { vowel, kind: 0 })
         };
-        let stress = stress.or_else(implicit);
+        let stress = if last.is_some() {
+            stress
+        } else {
+            stress.or_else(implicit)
+        };
         Written {
             letters,
             stress,
@@ -774,9 +778,10 @@ mod tests {
     #[test]
     fn stress_vowel_counters_do_not_saturate_past_u8_max() {
         let o = Orthography {
-            vowels: "a",
+            vowels: "aаё",
             stress_marks: "\u{301}",
             stressed: &[('á', 'a', 0)],
+            implicit: "ё",
             ..Orthography::default()
         };
         let long = "a".repeat(260);
@@ -791,10 +796,27 @@ mod tests {
         );
         assert_eq!(written.chars().filter(|&c| c == 'á').count(), 1);
         assert_eq!(written.chars().position(|c| c == 'á'), Some(255));
-        // Reading stress past index 255 returns None instead of saturating to 254/255.
-        let past_mark = format!("{long}\u{301}");
-        assert_eq!(o.read(&past_mark).stress, None);
-        let past_pre = format!("{long}á");
-        assert_eq!(o.read(&past_pre).stress, None);
+        // Precomposed branch: vowel 255 succeeds, vowel 256 returns None.
+        assert_eq!(
+            o.read(&format!("{}á", "a".repeat(255))).stress,
+            Some(Stress {
+                vowel: 255,
+                kind: 0
+            })
+        );
+        assert_eq!(o.read(&format!("{}á", "a".repeat(256))).stress, None);
+        // Standalone combining-mark branch (Cyrillic `а` + U+0301 stays
+        // decomposed in NFC): vowel 255 succeeds, vowel 256 returns None.
+        assert_eq!(
+            o.read(&format!("{}\u{301}", "а".repeat(256))).stress,
+            Some(Stress {
+                vowel: 255,
+                kind: 0
+            })
+        );
+        assert_eq!(o.read(&format!("{}\u{301}", "а".repeat(257))).stress, None);
+        // An out-of-range explicit mark does not fall back to an earlier
+        // implicit vowel (`ё` at index 0).
+        assert_eq!(o.read(&format!("ё{}\u{301}", "а".repeat(256))).stress, None);
     }
 }

@@ -482,36 +482,85 @@ impl Hooks for TurkishHooks {
             }
             return;
         }
-        let table: Vec<String> = entry
-            .forms
-            .iter()
-            .filter(|f| {
-                f.source.is_some()
-                    && !f
-                        .tags
-                        .iter()
-                        .any(|t| t == "table-tags" || t == "inflection-template")
-            })
-            .map(|f| f.form.clone())
-            .collect();
+        // Each `tr-conj` table consists of 4 sub-blocks of 235 rows
+        // (positive, negative, abilitative positive, abilitative negative).
+        // When `inflection-template` markers are present, preserve their
+        // boundaries and require every sub-block to hold exactly 235 rows so
+        // truncated blocks from distinct tables cannot merge into 940 rows.
+        const VERB_BLOCK: usize = VERB_TABLE / 4;
+        let mut saw_marker = false;
+        let mut malformed_blocks = false;
+        let mut current_block: Option<usize> = None;
+        let mut table: Vec<String> = Vec::new();
+        for f in entry.forms.iter().filter(|f| f.source.is_some()) {
+            if f.tags.iter().any(|t| t == "inflection-template") {
+                if let Some(len) = current_block
+                    && len != VERB_BLOCK
+                {
+                    malformed_blocks = true;
+                }
+                if !saw_marker && !table.is_empty() {
+                    malformed_blocks = true;
+                }
+                saw_marker = true;
+                current_block = Some(0);
+                continue;
+            }
+            if f.tags.iter().any(|t| t == "table-tags") {
+                continue;
+            }
+            if let Some(len) = current_block.as_mut() {
+                *len += 1;
+            }
+            table.push(f.form.clone());
+        }
+        if let Some(len) = current_block
+            && len != VERB_BLOCK
+        {
+            malformed_blocks = true;
+        }
         let mut forms = Vec::new();
         // Entries with a second related table (such as `bilmek` followed by the
         // `-ebilmek` suffix table, 2 × VERB_TABLE rows) must match the lemma's
         // infinitive at place 209; non-multiple or ambiguous multi-block tables
         // are rejected.
         let (chunks, rem) = table.as_chunks::<VERB_TABLE>();
-        let selected = match chunks {
-            [only] => Some(only),
-            many => {
-                let mut matches = many
-                    .iter()
-                    .filter(|chunk| chunk.get(209).is_some_and(|inf| inf == &entry.word));
-                match (matches.next(), matches.next()) {
-                    (Some(only), None) => Some(only),
-                    _ => None,
+        let selected = if malformed_blocks {
+            None
+        } else {
+            match chunks {
+                [only] => Some(only),
+                many => {
+                    let mut matches = many
+                        .iter()
+                        .filter(|chunk| chunk.get(209).is_some_and(|inf| inf == &entry.word));
+                    match (matches.next(), matches.next()) {
+                        (Some(only), None) => Some(only),
+                        _ => None,
+                    }
                 }
             }
         };
+        const SEPARATE_COPULAS: &[&str] = &[
+            "idi",
+            "idim",
+            "idin",
+            "idik",
+            "idiniz",
+            "idiler",
+            "imiş",
+            "imişim",
+            "imişsin",
+            "imişiz",
+            "imişsiniz",
+            "imişler",
+            "ise",
+            "isem",
+            "isen",
+            "isek",
+            "iseniz",
+            "iseler",
+        ];
         if rem.is_empty()
             && let Some(chunk) = selected
         {
@@ -519,26 +568,6 @@ impl Hooks for TurkishHooks {
                 let Some(tags) = verb_cell(place) else {
                     continue;
                 };
-                const SEPARATE_COPULAS: &[&str] = &[
-                    "idi",
-                    "idim",
-                    "idin",
-                    "idik",
-                    "idiniz",
-                    "idiler",
-                    "imiş",
-                    "imişim",
-                    "imişsin",
-                    "imişiz",
-                    "imişsiniz",
-                    "imişler",
-                    "ise",
-                    "isem",
-                    "isen",
-                    "isek",
-                    "iseniz",
-                    "iseler",
-                ];
                 let last_word = form.split_whitespace().last().unwrap_or("");
                 let verb_before_copula = form
                     .split_whitespace()
@@ -634,15 +663,8 @@ mod tests {
 
         // Misbuilt `-ken` (`atabilarken`, multiword `bilirkişi olabilurken`)
         // and `-cesine` (`atabilarcasına`) are dropped while valid forms
-        // (`atabilirken`, `atabilircesine`, `bilirim`) survive.
-        let mut bad = mk_entry("atmak", mk_table("atabilirim", "atmak"));
-        bad.forms[ken_place].form = "atabilarken".into();
-        bad.forms[cesine_place].form = "atabilarcasına".into();
-        TurkishHooks.repair("verb", &mut bad);
-        assert!(!bad.forms.iter().any(|f| f.form == "atabilarken"));
-        assert!(!bad.forms.iter().any(|f| f.form == "atabilarcasına"));
-        assert!(bad.forms.iter().any(|f| f.form == "atabilirim"));
-
+        // (`atabilirken`, `atabilircesine`, positive abilitative aorist
+        // `atabilirim`) survive.
         let aorist_place = (0..VERB_TABLE)
             .find(|&p| {
                 verb_cell(p).is_some_and(|t| {
@@ -652,6 +674,19 @@ mod tests {
                 })
             })
             .expect("abilitative positive aorist place");
+
+        let mut bad = mk_entry("atmak", mk_table("atabilirim", "atmak"));
+        bad.forms[ken_place].form = "atabilarken".into();
+        bad.forms[cesine_place].form = "atabilarcasına".into();
+        TurkishHooks.repair("verb", &mut bad);
+        assert!(!bad.forms.iter().any(|f| f.form == "atabilarken"));
+        assert!(!bad.forms.iter().any(|f| f.form == "atabilarcasına"));
+        assert!(bad.forms.iter().any(|f| {
+            f.form == "atabilirim"
+                && f.tags.iter().any(|t| t == "ability-abilitative")
+                && f.tags.iter().any(|t| t == "polarity-positive")
+                && f.tags.iter().any(|t| t == "tense-aorist")
+        }));
 
         let mut bad_multi = mk_entry("olmak", mk_table("olabilirim", "olmak"));
         bad_multi.forms[ken_place].form = "bilirkişi olabilurken".into();
@@ -726,6 +761,46 @@ mod tests {
         });
         let mut oversized = mk_entry("atmak", malformed);
         TurkishHooks.repair("verb", &mut oversized);
-        assert!(oversized.forms.is_empty());
+        // Two separately marked 470-row truncated blocks summing to 940 rows
+        // are rejected rather than merged across `inflection-template`
+        // boundaries, while four 235-row marked blocks pass.
+        let marker = || Form {
+            form: "tr-conj".into(),
+            tags: vec!["inflection-template".into()],
+            source: Some("conjugation".into()),
+            ..Form::default()
+        };
+        let mut split_470 = Vec::new();
+        for _ in 0..2 {
+            split_470.push(marker());
+            split_470.extend((0..470).map(|_| Form {
+                form: "atabilirim".into(),
+                source: Some("conjugation".into()),
+                ..Form::default()
+            }));
+        }
+        let mut split_entry = mk_entry("atmak", split_470);
+        TurkishHooks.repair("verb", &mut split_entry);
+        assert!(split_entry.forms.is_empty());
+
+        let mut marked_valid = Vec::new();
+        for blk in 0..4 {
+            marked_valid.push(marker());
+            for i in 0..235 {
+                let form = if blk == 0 && i == 209 {
+                    "atmak"
+                } else {
+                    "atabilirim"
+                };
+                marked_valid.push(Form {
+                    form: form.into(),
+                    source: Some("conjugation".into()),
+                    ..Form::default()
+                });
+            }
+        }
+        let mut marked_entry = mk_entry("atmak", marked_valid);
+        TurkishHooks.repair("verb", &mut marked_entry);
+        assert!(!marked_entry.forms.is_empty());
     }
 }
