@@ -143,6 +143,9 @@ impl EdgeStats {
         let mut lexeme_ids: BTreeMap<String, u32> = BTreeMap::new();
         let mut cells: BTreeMap<String, BTreeMap<String, SliceStats>> = BTreeMap::new();
         for (r, pred) in rows.iter().zip(preds) {
+            if r.unencodable {
+                continue;
+            }
             let key = lemma_key(orth, &r.lemma);
             let next_id = u32::try_from(lexeme_ids.len()).unwrap_or(u32::MAX);
             let lexeme_id = *lexeme_ids.entry(key).or_insert(next_id);
@@ -200,16 +203,6 @@ pub(super) struct ResidualAnalogy {
 }
 
 impl ResidualAnalogy {
-    pub(super) fn fit_fold(
-        &self,
-        orth: flexion::Orthography<'_>,
-        flat: &FlatModel<'_>,
-        fit: &[&Row],
-    ) -> Self {
-        let preds = bare_predictions(flat, fit);
-        EdgeStats::build(orth, self.policy.edge, fit, &preds).extract(self.policy)
-    }
-
     pub(super) fn predict(&self, bundle: &Bundle, lemma: &str) -> Option<String> {
         let rules = self.cells.get(&bundle.canonical)?;
         let oriented = self.policy.edge.orient(lemma);
@@ -243,7 +236,7 @@ fn score_fold(
     let base_ok: Vec<bool> = base_ans
         .iter()
         .zip(held)
-        .map(|(a, r)| right(a.as_deref(), &r.form))
+        .map(|(a, r)| super::row_right(a.as_deref(), r))
         .collect();
     let base_count = base_ok.iter().filter(|&&x| x).count();
     let fit_preds = bare_predictions(flat, fit);
@@ -398,6 +391,7 @@ mod tests {
             bundle: bundle(cell).expect("valid bundle"),
             raw: cell.into(),
             form: form.into(),
+            unencodable: false,
         }
     }
 
@@ -825,7 +819,7 @@ mod tests {
         let flat_base = predict_flat_rows(&f_flat.grammar, &f_flat.cells, &d_held)
             .iter()
             .zip(&d_held)
-            .filter(|(a, r)| right(a.as_deref(), &r.form))
+            .filter(|(a, r)| super::super::row_right(a.as_deref(), r))
             .count();
         assert_eq!(flat_base, 0);
         for imp in [densify::Imputer::InSample, densify::Imputer::CrossFit] {
@@ -835,7 +829,7 @@ mod tests {
             let dense_base = predict_flat_rows(&d_flat.grammar, &d_flat.cells, &d_held)
                 .iter()
                 .zip(&d_held)
-                .filter(|(a, r)| right(a.as_deref(), &r.form))
+                .filter(|(a, r)| super::super::row_right(a.as_deref(), r))
                 .count();
             assert_ne!(
                 flat_base, dense_base,

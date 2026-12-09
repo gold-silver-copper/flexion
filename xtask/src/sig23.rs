@@ -231,6 +231,11 @@ struct Row {
     bundle: Bundle,
     raw: String,
     form: String,
+    /// True iff `form` could not be encoded losslessly under an active abugida
+    /// codec (always `false` under `Codec::Identity` and raw surface rows).
+    /// Attestation stays in `fit` so CV and final refit share identical lemma
+    /// inventories, while form learners skip it and `row_right` counts a miss.
+    unencodable: bool,
 }
 
 fn read_rows(path: &Path) -> Result<Vec<Row>, String> {
@@ -250,6 +255,7 @@ fn read_rows(path: &Path) -> Result<Vec<Row>, String> {
                 bundle: bundle(&raw).map_err(|e| format!("{}: bundle {raw}: {e}", at(i)))?,
                 raw,
                 form: nfc(form),
+                unencodable: false,
             })
         })
         .collect()
@@ -297,6 +303,10 @@ fn right(answer: Option<&str>, gold: &str) -> bool {
     answer.is_some_and(|a| nfc(a) == nfc(gold))
 }
 
+fn row_right(answer: Option<&str>, row: &Row) -> bool {
+    !row.unencodable && right(answer, &row.form)
+}
+
 /// A compositional stem-context `flexion::Grammar` paired with agreement endings.
 #[derive(Clone)]
 struct StemGrammar<'s> {
@@ -327,6 +337,7 @@ impl<'s> StemGrammar<'s> {
                 raw: ctx,
                 bundle: b,
                 form: stem,
+                unencodable: false,
             });
         }
         // Only engage when stem contexts genuinely compress the single-word
@@ -418,6 +429,14 @@ impl<'s> FlatFallback<'s> {
     }
 }
 
+/// Provenance of a [`Mode::Factored`] primary realizer, used by
+/// [`transducer::select`] to reconstruct the exact deployed incumbent on each CV fold.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum FactoredOrigin {
+    Selected,
+    Stem(StemMode),
+}
+
 /// Mutually exclusive prediction mode paired with a part's flat grammar.
 /// Illegal combinations (primary factored with no realizer, 80%-fit flat
 /// without factored primary, or simultaneous aligned-edge and analogy
@@ -430,6 +449,7 @@ enum Mode<'s> {
     },
     Factored {
         primary: FactoredRealizer<'s>,
+        origin: FactoredOrigin,
         /// True when `PartModel::flat` is an 80%-split model reused on >1,000-cell tables.
         fit80: bool,
         aligned: Option<edges::CellRules>,
@@ -545,7 +565,7 @@ impl CvEvidence {
         let mut after_count = 0usize;
         for (i, (&b_ok, &r)) in base_ok.iter().zip(held).enumerate() {
             let pred = predict(i, r);
-            let a_ok = right(pred.as_deref(), &r.form);
+            let a_ok = row_right(pred.as_deref(), r);
             after_count += usize::from(a_ok);
             let d = i64::from(a_ok) - i64::from(b_ok);
             if d != 0 {
@@ -621,7 +641,7 @@ fn count_right(answers: &[Option<String>], rows: &[&Row]) -> usize {
     answers
         .iter()
         .zip(rows)
-        .filter(|(a, r)| right(a.as_deref(), &r.form))
+        .filter(|(a, r)| row_right(a.as_deref(), r))
         .count()
 }
 
@@ -634,10 +654,11 @@ fn infer_script(spelling: &script::Spelling, rows: &[&Row]) -> script::Script {
 /// [`script::Spelling`] for System B under `codec`.
 ///
 /// For `Codec::Identity`, configured vowels are kept as-is and empty vowels
-/// trigger per-fold Sukhotin inference. For `Codec::Ethiopic`, the codec's
-/// eight vowel-order tokens are explicitly declared as vowels (merged with any
-/// configured `spelling.vowels`), and fold-local inference is disabled so base
-/// consonants are never misclassified as vowels on small folds.
+/// trigger per-fold Sukhotin inference. For abugida codecs (`Codec::Ethiopic`,
+/// `Codec::Devanagari`), the codec's vowel/matra tokens are explicitly declared
+/// as vowels (merged with any configured `spelling.vowels`), and fold-local
+/// inference is disabled so base consonants are never misclassified as vowels
+/// on small folds.
 fn codec_script<'a>(
     spelling: &'a script::Spelling,
     codec: codec::Codec,
@@ -649,7 +670,7 @@ fn codec_script<'a>(
             let sc = infer.map_or_else(|| script::Script::new(spelling), |s| infer_script(s, rows));
             (sc, infer)
         }
-        codec::Codec::Ethiopic => {
+        codec::Codec::Ethiopic | codec::Codec::Devanagari => {
             let mut merged = spelling.clone();
             merged.vowels = "";
             let vowels = format!("{}{}", spelling.vowels, codec.vowels());
@@ -682,7 +703,7 @@ fn encode_and_answer_b(
     let mut decoded = vec![None; queries.len()];
     for (idx, ans) in valid_idx.into_iter().zip(answer_b(learned, &valid_queries)) {
         if let Some(slot) = decoded.get_mut(idx) {
-            *slot = ans.and_then(|s| codec.decode(&s));
+            *slot = ans.and_then(|s| codec.decode(&nfc(&s)));
         }
     }
     decoded
@@ -1092,11 +1113,13 @@ fn is_shared_law(law: &flexion_learn::laws::Law) -> bool {
         && matches!(law.change, flexion_learn::laws::Change::Tier { .. })
 }
 
-/// System B: learn one grammar per part of speech, then run 5-fold
-/// canonical-key-disjoint `.trn` cross-validation across all refinement stages.
-/// Pass `fold_div = 1` at top level and `fold_div = 5` inside `--combine`,
-/// whose outer `hash(key) % 5 == 0` holdout would otherwise empty inner fold 0.
-fn learn_all<'r, 's>(
+/// Pre-transducer stages of System B: learn one grammar per part of speech and
+/// run copy-harmony, stem CV, compound-head CV, aligned-edge trials (including
+/// `beats_head`), self-densification, and residual analogy via strict 5-fold
+/// canonical-key-disjoint `.trn` cross-validation. Pass `fold_div = 1` at top
+/// level and `fold_div = 5` inside `--combine` or outer transducer CV folds,
+/// where reusing `fold_div = 1` would leave inner fold 0 empty.
+fn learn_pre_transducer<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer_spelling: Option<&script::Spelling>,
     codec: codec::Codec,
@@ -1351,6 +1374,7 @@ fn learn_all<'r, 's>(
                     Mode::Flat { .. } if mode != StemMode::Shared => {
                         base.mode = Mode::Factored {
                             primary: realizer,
+                            origin: FactoredOrigin::Stem(mode),
                             fit80: false,
                             aligned: None,
                         };
@@ -1358,7 +1382,12 @@ fn learn_all<'r, 's>(
                     Mode::Flat { fallback, .. } => {
                         *fallback = Some(FlatFallback::SharedStem(realizer));
                     }
-                    Mode::Factored { primary, .. } => *primary = realizer,
+                    Mode::Factored {
+                        primary, origin, ..
+                    } => {
+                        *primary = realizer;
+                        *origin = FactoredOrigin::Stem(mode);
+                    }
                 }
                 edge_trials.exclude(part);
             }
@@ -1405,13 +1434,27 @@ fn learn_all<'r, 's>(
         &mut learned,
         log,
     )?;
+    Ok(learned)
+}
+
+/// System B: run [`learn_pre_transducer`] followed by outer-CV-gated
+/// bidirectional character-action transducer selection.
+fn learn_all<'r, 's>(
+    orthography: flexion::Orthography<'s>,
+    infer_spelling: Option<&script::Spelling>,
+    codec: codec::Codec,
+    rows: &[&'r Row],
+    fold_div: u64,
+    log: &mut Vec<String>,
+) -> Result<BTreeMap<&'r str, PartModel<'s>>, String> {
+    let mut learned =
+        learn_pre_transducer(orthography, infer_spelling, codec, rows, fold_div, log)?;
     transducer::select(
         orthography,
         infer_spelling,
         codec,
         rows,
-        &parts,
-        &mut flat_cache,
+        fold_div.max(1),
         &mut learned,
         log,
     )?;
@@ -1478,7 +1521,7 @@ fn score_stem_candidate(
                 predict_stem(part, &r.lemma, &r.bundle, sg, &known, &mut cache)
                     .or_else(|| primary.then(|| (*fa).clone()).flatten())
             };
-            right(ans.as_deref(), &r.form)
+            row_right(ans.as_deref(), r)
         })
         .count()
 }
@@ -1723,6 +1766,7 @@ fn learn_part<'s>(
                 *flat,
                 Mode::Factored {
                     primary,
+                    origin: FactoredOrigin::Selected,
                     fit80: true,
                     aligned: None,
                 },
@@ -1734,6 +1778,7 @@ fn learn_part<'s>(
             let mode = match other {
                 FactoredChoice::Primary(primary, _) => Mode::Factored {
                     primary,
+                    origin: FactoredOrigin::Selected,
                     fit80: false,
                     aligned: None,
                 },
@@ -1756,6 +1801,7 @@ fn learn_part<'s>(
 
 fn to_samples<'a>(rs: &[&'a Row]) -> Vec<flexion_learn::factor::Sample<'a>> {
     rs.iter()
+        .filter(|r| !r.unencodable)
         .map(|r| flexion_learn::factor::Sample {
             lemma: &r.lemma,
             atoms: bundle_atoms(&r.bundle),
@@ -1765,7 +1811,7 @@ fn to_samples<'a>(rs: &[&'a Row]) -> Vec<flexion_learn::factor::Sample<'a>> {
 }
 fn single_word_cell_count(rs: &[&Row]) -> usize {
     rs.iter()
-        .filter(|r| !r.form.contains(' '))
+        .filter(|r| !r.unencodable && !r.form.contains(' '))
         .map(|r| r.bundle.canonical.as_str())
         .collect::<BTreeSet<_>>()
         .len()
@@ -1861,7 +1907,7 @@ fn select_factored<'s>(
             .filter(|r| {
                 let pred =
                     predict_factored(part, &r.lemma, &r.bundle, cand, &known, &mut stem_tables);
-                right(pred.as_deref(), &r.form)
+                row_right(pred.as_deref(), r)
             })
             .count();
         gate_parts.push(format!("{}={ok}/{}", cand.summary(), held.len()));
@@ -1910,7 +1956,7 @@ fn learn_flat_with_harmony<'s>(
 ) -> Result<FlatModel<'s>, String> {
     // The cells: the distinct trees, sorted.
     let mut trees: BTreeMap<&str, &[Node]> = BTreeMap::new();
-    for r in rows {
+    for r in rows.iter().filter(|r| !r.unencodable) {
         trees.entry(&r.bundle.canonical).or_insert(&r.bundle.tree);
     }
     let cells: BTreeMap<String, usize> = (trees.keys().enumerate())
@@ -1919,7 +1965,7 @@ fn learn_flat_with_harmony<'s>(
     // The partial tables by lemma, lemmas in order of first appearance.
     let mut order: Vec<&str> = Vec::new();
     let mut tables: BTreeMap<&str, Vec<Vec<String>>> = BTreeMap::new();
-    for r in rows {
+    for r in rows.iter().filter(|r| !r.unencodable) {
         let table = tables.entry(&r.lemma).or_insert_with(|| {
             order.push(&r.lemma);
             vec![Vec::new(); trees.len()]
@@ -2141,7 +2187,7 @@ fn diagnose_b(
     };
     let show = |s: &str| {
         codec
-            .decode(s)
+            .decode(&nfc(s))
             .unwrap_or_else(|| format!("<invalid:{}>", s.escape_unicode()))
     };
     for ((part, lemma), rows) in by_lemma {
@@ -2208,11 +2254,11 @@ fn diagnose_b(
             if found_p {
                 any_p += 1;
                 in_other_p += 1;
-            } else if codec.decode(first).is_some()
+            } else if codec.decode(&nfc(first)).is_some()
                 && unmarked(&orthography, first) == unmarked(&orthography, &gold_nfc)
             {
                 marks_only += 1;
-            } else if codec.decode(first).is_some()
+            } else if codec.decode(&nfc(first)).is_some()
                 && orthography.read(first).letters == orthography.read(&gold_nfc).letters
             {
                 accent_only += 1;
@@ -2393,6 +2439,7 @@ mod tests {
                 raw: raw.into(),
                 bundle: bundle(raw).map_err(|e| e.to_string())?,
                 form: form.into(),
+                unencodable: false,
             })
         };
         let f = fold_of(orth, plain, 1);
@@ -2467,6 +2514,7 @@ mod tests {
                 raw: raw.into(),
                 bundle: bundle(raw).map_err(|e| e.to_string())?,
                 form: form.into(),
+                unencodable: false,
             })
         };
         let b_present = bundle("V;FUT;NOM(2,SG)").map_err(|e| e.to_string())?;
@@ -2522,6 +2570,7 @@ mod tests {
             flat: flat.clone(),
             mode: Mode::Factored {
                 primary: FactoredRealizer::StemGrammar(Box::new(sg.clone())),
+                origin: FactoredOrigin::Selected,
                 fit80: false,
                 aligned: None,
             },
@@ -2713,6 +2762,7 @@ mod tests {
                 raw: raw.into(),
                 bundle: bundle(raw).map_err(|e| e.to_string())?,
                 form: form.into(),
+                unencodable: false,
             })
         };
         // Partial (80%-like) subset only contains V;PRS, whereas the full fold
@@ -2738,6 +2788,7 @@ mod tests {
             flat: partial_flat.clone(),
             mode: Mode::Factored {
                 primary: FactoredRealizer::StemGrammar(Box::new(sg)),
+                origin: FactoredOrigin::Selected,
                 fit80: true,
                 aligned: None,
             },
@@ -2838,12 +2889,14 @@ mod tests {
                 bundle: bundle("N;SG").map_err(|e| e.to_string())?,
                 raw: "N;SG".into(),
                 form: sg,
+                unencodable: false,
             });
             train.push(Row {
                 lemma: format!("{base}ት"),
                 bundle: bundle("N;PL").map_err(|e| e.to_string())?,
                 raw: "N;PL".into(),
                 form: pl,
+                unencodable: false,
             });
         }
         let codec = codec::Codec::detect(&train);

@@ -1,6 +1,6 @@
 //! Choose a compound-head inventory per recipient POS, not per spelling.
 //! Only names are shared; inflection and all exceptions remain local.
-use super::{FlatOrigin, FoldFlatCache, Mode, PartModel, Row, lemma_key, partition_fold, right};
+use super::{FlatOrigin, FoldFlatCache, Mode, PartModel, Row, lemma_key, partition_fold};
 use std::collections::{BTreeMap, BTreeSet};
 
 type Grammar<'a> = flexion::Grammar<'a, u16, u16, u8>;
@@ -91,7 +91,7 @@ fn score(g: &Grammar<'_>, lemma: &str, probes: &[(usize, &Row)]) -> usize {
                 .ok()
                 .and_then(|pos| forms.get(pos))
                 .and_then(Option::as_deref);
-            right(form, &r.form)
+            super::row_right(form, r)
         })
         .count()
 }
@@ -239,6 +239,7 @@ mod tests {
             raw: bundle.to_string(),
             bundle: super::super::bundle(bundle).expect("valid bundle"),
             form: form.to_string(),
+            unencodable: false,
         }
     }
 

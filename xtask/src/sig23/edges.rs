@@ -29,7 +29,7 @@ pub(super) struct CellRules {
 impl CellRules {
     pub(super) fn learn(edge: Edge, rows: &[&Row]) -> Self {
         let mut cells = BTreeMap::<_, Vec<_>>::new();
-        for r in rows {
+        for r in rows.iter().filter(|r| !r.unencodable) {
             cells
                 .entry(r.bundle.canonical.as_str())
                 .or_default()
@@ -101,8 +101,8 @@ impl<'a> Trials<'a> {
                 let pred = rules.predict(&r.bundle, &r.lemma);
                 let with_base = pred.as_deref().or(base.as_deref());
                 let with_flat = pred.as_deref().or(flat.as_deref());
-                after += usize::from(super::right(with_base, &r.form));
-                flat_after += usize::from(super::right(with_flat, &r.form));
+                after += usize::from(super::row_right(with_base, r));
+                flat_after += usize::from(super::row_right(with_flat, r));
             }
             let delta = i64::try_from(after)
                 .unwrap_or(i64::MAX)
@@ -163,6 +163,11 @@ impl<'a> Trials<'a> {
             .get(&edge)
             .and_then(|p| p.get(part))
             .is_some_and(|s| s.deltas.len() == 5 && s.deltas.iter().all(|&d| d > 0))
+    }
+
+    #[cfg(test)]
+    pub(super) fn part_deltas(&self, edge: Edge, part: &str) -> Option<&[i64]> {
+        self.0.get(&edge)?.get(part).map(|s| s.deltas.as_slice())
     }
 
     /// Whether `edge` should be installed on `part`, given an optional 5-fold
@@ -258,6 +263,7 @@ mod tests {
             raw: bundle.to_string(),
             bundle: super::super::bundle(bundle).expect("bundle"),
             form: form.to_string(),
+            unencodable: false,
         };
         let fit_owned = [
             mk("kata", "V;PRS", "katas"),
@@ -286,6 +292,7 @@ mod tests {
             raw: "V;PST".to_string(),
             bundle: super::super::bundle("V;PST").expect("bundle"),
             form: form.to_string(),
+            unencodable: false,
         };
         // Includes both precomposed (`á`) and decomposed NFD (`e\u{0301}`) scalars.
         let owned = [
