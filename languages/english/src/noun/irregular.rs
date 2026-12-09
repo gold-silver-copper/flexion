@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 242 forms.
+/// 0 stems, 244 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"aandblom	1	aandblomme
@@ -55,9 +55,9 @@ courtmartial	1	courtsmartial
 crus	1	crura
 cvarak	1	cvarci
 cynghanedd	1	cynganeddion
-cywydd	1	cywyddau
 deest	1	desunt
 demogeron	1	demogerontes
+distearoylphosphatidylcholine	1	dspc
 diyya	1	diyat
 djoundi	1	djounoud
 dolos	1	dolosse
@@ -77,6 +77,7 @@ farariya	1	farari
 feis	1	feiseanna
 feormfultum	1	feormfultumas
 finalis	1	finalia
+fisherfolk	1	fishersfolk
 fomes	1	fomites
 footpaw	1	feetpaws
 forfid	1	forfeda
@@ -100,6 +101,7 @@ imbongi	1	izimbongi
 inyen	1	inyonem
 iqalummiuq	1	iqalummiut
 jariya	1	jariyat
+jengu	1	miengu
 juz	1	ajza
 kafir	1	kuffar
 kapeyka	1	kapeek
@@ -158,7 +160,6 @@ nunavummiuq	1	nunavummiut
 occiput	1	occipita
 ocimibundu	1	ovimbundu
 oleh	1	olim
-oliebol	1	oliebollen
 opanak	1	opanci
 ornis	1	ornithes
 paczek	1	paczki
@@ -250,6 +251,7 @@ womin	1	wimin
 wommin	1	wimmin
 wommon	1	womyn
 yid	1	yidden
+zaqq	1	zquq
 zimrah	1	zemirot
 zveno	1	zvenya
 "#,

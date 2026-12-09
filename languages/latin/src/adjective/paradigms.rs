@@ -161,15 +161,15 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `iacitūrus`: 17,930 words.
+    /// Like `iacitūrus`: 17,941 words.
     Iacitūrus,
     /// Like `dēmittēns`: 2,447 words.
     Dēmittēns,
     /// Like `iactāns`: 2,275 words.
     Iactāns,
-    /// Like `pinguis`: 2,193 words.
+    /// Like `pinguis`: 2,197 words.
     Pinguis,
-    /// Like `obnoxius`: 946 words.
+    /// Like `obnoxius`: 948 words.
     Obnoxius,
     /// Like `posterior`: 549 words.
     Posterior,
@@ -181,7 +181,7 @@ pub enum Declension {
     Īnfēlīx,
     /// Like `quadrupēs`: 72 words.
     Quadrupēs,
-    /// Like `dulcissimus`: 62 words.
+    /// Like `dulcissimus`: 64 words.
     Dulcissimus,
     /// Like `iners`: 39 words.
     Iners,
@@ -209,10 +209,10 @@ pub enum Declension {
     Adespotos,
     /// Like `facilis`: 15 words.
     Facilis,
+    /// Like `dīcticos`: 14 words.
+    Dīcticos,
     /// Like `altrīx`: 14 words.
     Altrīx,
-    /// Like `dīcticos`: 13 words.
-    Dīcticos,
     /// Like `plērusque`: 9 words.
     Plērusque,
     /// Like `sospes`: 9 words.
@@ -320,8 +320,8 @@ impl Declension {
         Declension::Celeber,
         Declension::Adespotos,
         Declension::Facilis,
-        Declension::Altrīx,
         Declension::Dīcticos,
+        Declension::Altrīx,
         Declension::Plērusque,
         Declension::Sospes,
         Declension::Memor,
@@ -379,8 +379,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 65] = [
-    // Iacitūrus: 17,930 words (cōnsēnsus, abditus, servus, apparātus, foetus, acerbātus).
-    declension!("iacitūrus", 17930, "~us";
+    // Iacitūrus: 17,941 words (cōnsēnsus, abditus, servus, apparātus, foetus, acerbātus).
+    declension!("iacitūrus", 17941, "~us";
     stem lemma: "~- like iacitūrus";
     stem adjective: "~- like iacitūrus";
     stem comparative: "~i- like iacitūrus";
@@ -427,8 +427,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 65] = [
     voc_f: derived, derived;
     voc_n: derived, derived;
     ),
-    // Pinguis: 2,193 words (accūsābilis, animālis, polāris, abōminābilis, austrālis, fīliālis).
-    declension!("pinguis", 2193, "~is";
+    // Pinguis: 2,197 words (accūsābilis, animālis, polāris, abōminābilis, austrālis, fīliālis).
+    declension!("pinguis", 2197, "~is";
     stem lemma: "~- like pinguis";
     stem adjective: "~- like pinguis";
     stem comparative: "~i- like iacitūrus";
@@ -443,8 +443,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 65] = [
     voc_f: derived, derived;
     voc_n: derived, derived;
     ),
-    // Obnoxius: 946 words (sagittārius, amphibius, librārius, ānxius, zōnārius, māchinārius). Like Iacitūrus, except in 2 cells: comparative, superlative.
-    declension!("obnoxius", 946, "~us", like Iacitūrus;
+    // Obnoxius: 948 words (sagittārius, amphibius, librārius, ānxius, zōnārius, māchinārius). Like Iacitūrus, except in 2 cells: comparative, superlative.
+    declension!("obnoxius", 948, "~us", like Iacitūrus;
     comparative: "~or";
     superlative: "~oximus";
     ),
@@ -479,8 +479,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 65] = [
     // Quadrupēs: 72 words (cornipēs, quadrupēs, volucripēs, avipēs, longipēs, tripēs). Like Socors with `ˇ` after each pattern.
     declension!("quadrupēs", 72, "~sˇ", like Socors with "ˇ";
     ),
-    // Dulcissimus: 62 words (aliēnissimus, citissimus, dītissimus, gravissimus, mītissimus, mūnītissimus).
-    declension!("dulcissimus", 62, "~ssimus";
+    // Dulcissimus: 64 words (aliēnissimus, citissimus, dītissimus, gravissimus, mītissimus, mūnītissimus).
+    declension!("dulcissimus", 64, "~ssimus";
     stem lemma: "~ssim- like iacitūrus";
     stem adjective: "~ssim- like iacitūrus";
     gen_n: derived, derived;
@@ -667,6 +667,15 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 65] = [
     abl_f: "~ī", _;
     superlative: "~limus";
     ),
+    // Dīcticos: 14 words (azygos, dichotomos, holocaustos, eccentros, synōnymos, chrȳsocarpos). Like Adespotos, except in 9 cells: nom_f sg, nom_f pl, gen_f sg, gen_f pl, dat_f sg, acc_f sg, ….
+    declension!("dīcticos", 14, "~os", like Adespotos;
+    nom_f: "~os", "~ī|~oe";
+    gen_f: "~ī", "~ōrum";
+    dat_f: "~ō", _;
+    acc_f: "~on", "~ōs";
+    abl_f: "~ō", _;
+    voc_f: "~e", _;
+    ),
     // Altrīx: 14 words (bellātrīx, peccātrīx, cōnservātrīx, victrīx, accelerātrīx, altrīx). Like Fugāx, except in 19 cells: nom_m pl, nom_n sg, gen_m sg, gen_m pl, gen_n pl, dat_m sg, ….
     declension!("altrīx", 14, "~x", like Fugāx;
     nom_m: _, derived;
@@ -684,15 +693,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 65] = [
     voc_m: derived, _;
     comparative: derived;
     superlative: derived;
-    ),
-    // Dīcticos: 13 words (azygos, dichotomos, holocaustos, eccentros, synōnymos, chrȳsocarpos). Like Adespotos, except in 9 cells: nom_f sg, nom_f pl, gen_f sg, gen_f pl, dat_f sg, acc_f sg, ….
-    declension!("dīcticos", 13, "~os", like Adespotos;
-    nom_f: "~os", "~ī|~oe";
-    gen_f: "~ī", "~ōrum";
-    dat_f: "~ō", _;
-    acc_f: "~on", "~ōs";
-    abl_f: "~ō", _;
-    voc_f: "~e", _;
     ),
     // Plērusque: 9 words (quantuslibet, quantusvīs, plērusque, quantuscumque, tantusdem, quotuscumque). Like Iacitūrus with `~` after each pattern, except in 2 cells: comparative, superlative.
     declension!("plērusque", 9, "~us~", like Iacitūrus with "~";

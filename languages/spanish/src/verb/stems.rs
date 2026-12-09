@@ -11,7 +11,7 @@ use flexion::{EndingTable, Slot};
 use std::borrow::Cow;
 
 /// The slots, in the order of their first cells.
-pub(super) static SLOTS: [Slot<'static>; 7] = [
+pub(super) static SLOTS: [Slot<'static>; 5] = [
     Slot {
         name: Cow::Borrowed("verb_pres_1_sg"),
         cells: Cow::Borrowed(&[
@@ -51,12 +51,17 @@ pub(super) static SLOTS: [Slot<'static>; 7] = [
     Slot {
         name: Cow::Borrowed("verb_pret_1_sg"),
         cells: Cow::Borrowed(&[
-            PRET_1_SG,
-            PRET_1_PL,
-            PRET_2_SG,
-            PRET_2_PL,
+            PRET_1_SG, PRET_1_PL, PRET_2_SG, PRET_2_PL, FUT_1_SG, FUT_1_PL, FUT_2_SG, FUT_2_PL,
+            FUT_3_SG, FUT_3_PL, COND_1_SG, COND_1_PL, COND_2_SG, COND_2_PL, COND_3_SG, COND_3_PL,
+        ]),
+    },
+    Slot {
+        name: Cow::Borrowed("verb_pret_3_sg"),
+        cells: Cow::Borrowed(&[
             PRET_3_SG,
             PRET_3_PL,
+            SUBJ_1_PL,
+            SUBJ_2_PL,
             SUBJ_IMPF_1_SG,
             SUBJ_IMPF_1_PL,
             SUBJ_IMPF_2_SG,
@@ -75,29 +80,12 @@ pub(super) static SLOTS: [Slot<'static>; 7] = [
             SUBJ_FUT_2_PL,
             SUBJ_FUT_3_SG,
             SUBJ_FUT_3_PL,
-        ]),
-    },
-    Slot {
-        name: Cow::Borrowed("verb"),
-        cells: Cow::Borrowed(&[
-            FUT_1_SG, FUT_1_PL, FUT_2_SG, FUT_2_PL, FUT_3_SG, FUT_3_PL, COND_1_SG, COND_1_PL,
-            COND_2_SG, COND_2_PL, COND_3_SG, COND_3_PL,
-        ]),
-    },
-    Slot {
-        name: Cow::Borrowed("verb_subj_1_pl"),
-        cells: Cow::Borrowed(&[
-            SUBJ_1_PL,
-            SUBJ_2_PL,
             VOS_SUBJ,
             IMPERATIVE_NOSOTROS,
             NEGATIVE_IMPERATIVE_NOSOTROS,
             NEGATIVE_IMPERATIVE_VOSOTROS,
+            GERUND,
         ]),
-    },
-    Slot {
-        name: Cow::Borrowed("gerund"),
-        cells: Cow::Borrowed(&[GERUND]),
     },
     Slot {
         name: Cow::Borrowed("participle"),
@@ -111,155 +99,123 @@ pub(super) static SLOTS: [Slot<'static>; 7] = [
 ];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 40] = [
-    // verb_pres_1_sg like echar: 10,171 words.
+pub(super) static TABLES: [EndingTable<'static>; 31] = [
+    // verb_pres_1_sg like echar: 6,221 words.
     EndingTable {
         name: Cow::Borrowed("echar"),
-        words: 10171,
+        words: 6221,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~o\t",
             "~as\t",
             "\t\t",
             "~e\t",
-            "~es\t",
-            "~e\t~en\t",
+            "\t",
+            "~e\t\t",
             "~a\t~e\t~en\t",
             "~es\t~e\t~en\t",
         )),
     },
-    // verb_pres_1_sg like realizar: 1,234 words.
+    // verb_pres_1_sg like realizar: 927 words.
     EndingTable {
         name: Cow::Borrowed("realizar"),
-        words: 1234,
+        words: 927,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~zo\t",
             "~zas\t",
             "\t\t",
             "~ce\t",
-            "~ces\t",
-            "~ce\t~cen\t",
+            "\t",
+            "~ce\t\t",
             "~za\t~ce\t~cen\t",
             "~ces\t~ce\t~cen\t",
         )),
     },
-    // verb_pres_1_sg like curtir: 806 words.
+    // verb_pres_1_sg like curtir: 634 words.
     EndingTable {
         name: Cow::Borrowed("curtir"),
-        words: 806,
+        words: 634,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~o\t",
             "~es\t",
             "\t\t",
             "~a\t",
-            "~as\t",
-            "~a\t~an\t",
+            "\t",
+            "~a\t\t",
             "~e\t~a\t~an\t",
             "~as\t~a\t~an\t",
         )),
     },
-    // verb_pres_1_sg like sacar: 260 words.
+    // verb_pres_1_sg like sacar: 172 words.
     EndingTable {
         name: Cow::Borrowed("sacar"),
-        words: 260,
+        words: 172,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~co\t",
             "~cas\t",
             "\t\t",
             "~que\t",
-            "~ques\t",
-            "~que\t~quen\t",
+            "\t",
+            "~que\t\t",
             "~ca\t~que\t~quen\t",
             "~ques\t~que\t~quen\t",
         )),
     },
-    // verb_pres_1_sg like darse: 205 words.
-    EndingTable {
-        name: Cow::Borrowed("darse"),
-        words: 205,
-        slot: 0,
-        table: Cow::Borrowed(concat!(
-            "~o\t",
-            "~as\t",
-            "\t\t",
-            "~e\t",
-            "~es\t",
-            "~e\t~en\t",
-            "~ate\t~ese\t~ense\t",
-            "~es\t~e\t~en\t",
-        )),
-    },
-    // verb_pres_1_sg like dirigir: 76 words.
+    // verb_pres_1_sg like dirigir: 64 words.
     EndingTable {
         name: Cow::Borrowed("dirigir"),
-        words: 76,
+        words: 64,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~jo\t",
             "~ges\t",
             "\t\t",
             "~ja\t",
-            "~jas\t",
-            "~ja\t~jan\t",
+            "\t",
+            "~ja\t\t",
             "~ge\t~ja\t~jan\t",
             "~jas\t~ja\t~jan\t",
         )),
     },
-    // verb_pres_1_sg like fruncir: 40 words.
+    // verb_pres_1_sg like mulcer: 28 words.
     EndingTable {
-        name: Cow::Borrowed("fruncir"),
-        words: 40,
+        name: Cow::Borrowed("mulcer"),
+        words: 28,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~zo\t",
             "~ces\t",
             "\t\t",
             "~za\t",
-            "~zas\t",
-            "~za\t~zan\t",
+            "\t",
+            "~za\t\t",
             "~ce\t~za\t~zan\t",
             "~zas\t~za\t~zan\t",
         )),
     },
-    // verb_pres_1_sg like freírse: 9 words.
+    // verb_pres_1_sg like traer: 17 words.
     EndingTable {
-        name: Cow::Borrowed("freírse"),
-        words: 9,
-        slot: 0,
-        table: Cow::Borrowed(concat!(
-            "~o\t",
-            "~es\t",
-            "\t\t",
-            "~a\t",
-            "~as\t",
-            "~a\t~an\t",
-            "~ete\t~ase\t~anse\t",
-            "~as\t~a\t~an\t",
-        )),
-    },
-    // verb_pres_1_sg like seguirse: 3 words.
-    EndingTable {
-        name: Cow::Borrowed("seguirse"),
-        words: 3,
+        name: Cow::Borrowed("traer"),
+        words: 17,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~igo\t",
-            "~igues\t",
+            "~es\t",
             "\t\t",
             "~iga\t",
-            "~igas\t",
-            "~iga\t~igan\t",
-            "~íguete\t~ígase\t~íganse\t",
+            "\t",
+            "~iga\t\t",
+            "~e\t~iga\t~igan\t",
             "~igas\t~iga\t~igan\t",
         )),
     },
-    // lemma like echar: 11,660 words.
+    // lemma like echar: 7,317 words.
     EndingTable {
         name: Cow::Borrowed("echar"),
-        words: 11660,
+        words: 7317,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~amos\t",
@@ -272,26 +228,10 @@ pub(super) static TABLES: [EndingTable<'static>; 40] = [
             "~ar\t",
         )),
     },
-    // lemma like incautarse: 4,051 words.
-    EndingTable {
-        name: Cow::Borrowed("incautarse"),
-        words: 4051,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~amos\t",
-            "~áis\t",
-            "~aba\t~ábamos\t",
-            "\t\t",
-            "~aba\t\t",
-            "~ás\t~ate\t",
-            "~aos\t",
-            "~arse\t",
-        )),
-    },
-    // lemma like curtir: 748 words.
+    // lemma like curtir: 589 words.
     EndingTable {
         name: Cow::Borrowed("curtir"),
-        words: 748,
+        words: 589,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~imos\t",
@@ -304,10 +244,10 @@ pub(super) static TABLES: [EndingTable<'static>; 40] = [
             "~ir\t",
         )),
     },
-    // lemma like conocer: 671 words.
+    // lemma like conocer: 487 words.
     EndingTable {
         name: Cow::Borrowed("conocer"),
-        words: 671,
+        words: 487,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~emos\t",
@@ -320,42 +260,26 @@ pub(super) static TABLES: [EndingTable<'static>; 40] = [
             "~er\t",
         )),
     },
-    // lemma like autoabastecerse: 342 words.
+    // lemma like rilarse: 218 words.
     EndingTable {
-        name: Cow::Borrowed("autoabastecerse"),
-        words: 342,
+        name: Cow::Borrowed("rilarse"),
+        words: 218,
         slot: 1,
         table: Cow::Borrowed(concat!(
-            "~emos\t",
-            "~éis\t",
-            "~ía\t~íamos\t",
+            "~amos\t",
+            "~áis\t",
+            "~aba\t~ábamos\t",
             "\t\t",
-            "~ía\t\t",
-            "~és\t~ete\t",
-            "~eos\t",
-            "~erse\t",
+            "~aba\t\t",
+            "~ás\t~ate\t",
+            "~aos\t",
+            "~arse\t",
         )),
     },
-    // lemma like musirse: 236 words.
-    EndingTable {
-        name: Cow::Borrowed("musirse"),
-        words: 236,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~imos\t",
-            "~ís\t",
-            "~ía\t~íamos\t",
-            "\t\t",
-            "~ía\t\t",
-            "~ís\t~ite\t",
-            "~íos\t",
-            "~irse\t",
-        )),
-    },
-    // lemma like sonar: 100 words.
+    // lemma like sonar: 74 words.
     EndingTable {
         name: Cow::Borrowed("sonar"),
-        words: 100,
+        words: 74,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~amosˇ\t",
@@ -368,10 +292,26 @@ pub(super) static TABLES: [EndingTable<'static>; 40] = [
             "~arˇ\t",
         )),
     },
-    // lemma like refreír: 15 words.
+    // lemma like resentirse: 23 words.
+    EndingTable {
+        name: Cow::Borrowed("resentirse"),
+        words: 23,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~imos\t",
+            "~ís\t",
+            "~ía\t~íamos\t",
+            "\t\t",
+            "~ía\t\t",
+            "~ís\t~ite\t",
+            "~íos\t",
+            "~irse\t",
+        )),
+    },
+    // lemma like refreír: 14 words.
     EndingTable {
         name: Cow::Borrowed("refreír"),
-        words: 15,
+        words: 14,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~mos\t",
@@ -384,47 +324,127 @@ pub(super) static TABLES: [EndingTable<'static>; 40] = [
             "~r\t",
         )),
     },
-    // lemma like guiar: 8 words.
+    // lemma like entremeterse: 12 words.
     EndingTable {
-        name: Cow::Borrowed("guiar"),
-        words: 8,
+        name: Cow::Borrowed("entremeterse"),
+        words: 12,
         slot: 1,
         table: Cow::Borrowed(concat!(
-            "~amos\t",
-            "~ais\t",
-            "~aba\t~ábamos\t",
+            "~emos\t",
+            "~éis\t",
+            "~ía\t~íamos\t",
             "\t\t",
-            "~aba\t\t",
-            "~as\t~a\t",
-            "~ad\t",
-            "~ar\t",
+            "~ía\t\t",
+            "~és\t~ete\t",
+            "~eos\t",
+            "~erse\t",
         )),
     },
-    // lemma like freírse: 6 words.
-    EndingTable {
-        name: Cow::Borrowed("freírse"),
-        words: 6,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~mos\t",
-            "~s\t",
-            "~a\t~amos\t",
-            "\t\t",
-            "~a\t\t",
-            "~s\t~te\t",
-            "~os\t",
-            "~rse\t",
-        )),
-    },
-    // verb_pret_1_sg like echar: 13,699 words.
+    // verb_pret_1_sg like echar: 6,404 words.
     EndingTable {
         name: Cow::Borrowed("echar"),
-        words: 13699,
+        words: 6404,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~é\t~amos\t",
             "\t\t",
+            "~aré\t\t",
+            "\t\t",
+            "\t\t",
+            "\t\t",
+            "\t\t",
+            "~aría\t\t",
+        )),
+    },
+    // verb_pret_1_sg like realizar: 933 words.
+    EndingTable {
+        name: Cow::Borrowed("realizar"),
+        words: 933,
+        slot: 2,
+        table: Cow::Borrowed(concat!(
+            "~cé\t~zamos\t",
+            "\t\t",
+            "~zaré\t\t",
+            "\t\t",
+            "\t\t",
+            "\t\t",
+            "\t\t",
+            "~zaría\t\t",
+        )),
+    },
+    // verb_pret_1_sg like curtir: 550 words.
+    EndingTable {
+        name: Cow::Borrowed("curtir"),
+        words: 550,
+        slot: 2,
+        table: Cow::Borrowed(concat!(
+            "~í\t~imos\t",
+            "\t\t",
+            "~iré\t\t",
+            "\t\t",
+            "\t\t",
+            "\t\t",
+            "\t\t",
+            "~iría\t\t",
+        )),
+    },
+    // verb_pret_1_sg like conocer: 401 words.
+    EndingTable {
+        name: Cow::Borrowed("conocer"),
+        words: 401,
+        slot: 2,
+        table: Cow::Borrowed(concat!(
+            "~í\t~imos\t",
+            "\t\t",
+            "~eré\t\t",
+            "\t\t",
+            "\t\t",
+            "\t\t",
+            "\t\t",
+            "~ería\t\t",
+        )),
+    },
+    // verb_pret_1_sg like sacar: 192 words.
+    EndingTable {
+        name: Cow::Borrowed("sacar"),
+        words: 192,
+        slot: 2,
+        table: Cow::Borrowed(concat!(
+            "~qué\t~camos\t",
+            "\t\t",
+            "~caré\t\t",
+            "\t\t",
+            "\t\t",
+            "\t\t",
+            "\t\t",
+            "~caría\t\t",
+        )),
+    },
+    // verb_pret_1_sg like reducir: 25 words.
+    EndingTable {
+        name: Cow::Borrowed("reducir"),
+        words: 25,
+        slot: 2,
+        table: Cow::Borrowed(concat!(
+            "~je\t~jimos\t",
+            "\t\t",
+            "~ciré\t\t",
+            "\t\t",
+            "\t\t",
+            "\t\t",
+            "\t\t",
+            "~ciría\t\t",
+        )),
+    },
+    // verb_pret_3_sg like echar: 6,212 words.
+    EndingTable {
+        name: Cow::Borrowed("echar"),
+        words: 6212,
+        slot: 3,
+        table: Cow::Borrowed(concat!(
             "~ó\t~aron\t",
+            "~emos\t",
+            "~éis\t",
             "\t~áramos\t",
             "\t\t",
             "~ara\t\t",
@@ -434,17 +454,21 @@ pub(super) static TABLES: [EndingTable<'static>; 40] = [
             "\t\t",
             "\t\t",
             "~are\t\t",
+            "~és\t",
+            "~emos\t",
+            "~emos\t~éis\t",
+            "~ando\t",
         )),
     },
-    // verb_pret_1_sg like realizar: 1,600 words.
+    // verb_pret_3_sg like realizar: 927 words.
     EndingTable {
         name: Cow::Borrowed("realizar"),
-        words: 1600,
-        slot: 2,
+        words: 927,
+        slot: 3,
         table: Cow::Borrowed(concat!(
-            "~cé\t~zamos\t",
-            "\t\t",
             "~zó\t~zaron\t",
+            "~cemos\t",
+            "~céis\t",
             "\t~záramos\t",
             "\t\t",
             "~zara\t\t",
@@ -454,17 +478,21 @@ pub(super) static TABLES: [EndingTable<'static>; 40] = [
             "\t\t",
             "\t\t",
             "~zare\t\t",
+            "~cés\t",
+            "~cemos\t",
+            "~cemos\t~céis\t",
+            "~zando\t",
         )),
     },
-    // verb_pret_1_sg like conocer: 1,442 words.
+    // verb_pret_3_sg like curtir: 511 words.
     EndingTable {
-        name: Cow::Borrowed("conocer"),
-        words: 1442,
-        slot: 2,
+        name: Cow::Borrowed("curtir"),
+        words: 511,
+        slot: 3,
         table: Cow::Borrowed(concat!(
-            "~í\t~imos\t",
-            "\t\t",
             "~ió\t~ieron\t",
+            "~amos\t",
+            "~áis\t",
             "\t~iéramos\t",
             "\t\t",
             "~iera\t\t",
@@ -474,17 +502,45 @@ pub(super) static TABLES: [EndingTable<'static>; 40] = [
             "\t\t",
             "\t\t",
             "~iere\t\t",
+            "~ás\t",
+            "~amos\t",
+            "~amos\t~áis\t",
+            "~iendo\t",
         )),
     },
-    // verb_pret_1_sg like sacar: 524 words.
+    // verb_pret_3_sg like rilarse: 192 words.
+    EndingTable {
+        name: Cow::Borrowed("rilarse"),
+        words: 192,
+        slot: 3,
+        table: Cow::Borrowed(concat!(
+            "~ó\t~aron\t",
+            "~emos\t",
+            "~éis\t",
+            "\t~áramos\t",
+            "\t\t",
+            "~ara\t\t",
+            "\t\t",
+            "\t\t",
+            "~ase\t\t",
+            "\t\t",
+            "\t\t",
+            "~are\t\t",
+            "~és\t",
+            "~émonos\t",
+            "~emos\t~éis\t",
+            "~ándose\t",
+        )),
+    },
+    // verb_pret_3_sg like sacar: 172 words.
     EndingTable {
         name: Cow::Borrowed("sacar"),
-        words: 524,
-        slot: 2,
+        words: 172,
+        slot: 3,
         table: Cow::Borrowed(concat!(
-            "~qué\t~camos\t",
-            "\t\t",
             "~có\t~caron\t",
+            "~quemos\t",
+            "~quéis\t",
             "\t~cáramos\t",
             "\t\t",
             "~cara\t\t",
@@ -494,37 +550,93 @@ pub(super) static TABLES: [EndingTable<'static>; 40] = [
             "\t\t",
             "\t\t",
             "~care\t\t",
+            "~qués\t",
+            "~quemos\t",
+            "~quemos\t~quéis\t",
+            "~cando\t",
         )),
     },
-    // verb_pret_1_sg like instruir: 126 words.
+    // verb_pret_3_sg like instruir: 102 words.
     EndingTable {
         name: Cow::Borrowed("instruir"),
-        words: 126,
-        slot: 2,
+        words: 102,
+        slot: 3,
         table: Cow::Borrowed(concat!(
-            "~í\t~imos\t",
+            "~ó\t~eron\t",
+            "~amos\t",
+            "~áis\t",
+            "\t~éramos\t",
             "\t\t",
-            "~yó\t~yeron\t",
-            "\t~yéramos\t",
-            "\t\t",
-            "~yera\t\t",
-            "\t\t",
-            "\t\t",
-            "~yese\t\t",
+            "~era\t\t",
             "\t\t",
             "\t\t",
-            "~yere\t\t",
+            "~ese\t\t",
+            "\t\t",
+            "\t\t",
+            "~ere\t\t",
+            "~ás\t",
+            "~amos\t",
+            "~amos\t~áis\t",
+            "~endo\t",
         )),
     },
-    // verb_pret_1_sg like poner: 121 words.
+    // verb_pret_3_sg like dirigir: 64 words.
     EndingTable {
-        name: Cow::Borrowed("poner"),
-        words: 121,
-        slot: 2,
+        name: Cow::Borrowed("dirigir"),
+        words: 64,
+        slot: 3,
         table: Cow::Borrowed(concat!(
-            "~e\t~imos\t",
+            "~gió\t~gieron\t",
+            "~jamos\t",
+            "~jáis\t",
+            "\t~giéramos\t",
             "\t\t",
-            "~o\t~ieron\t",
+            "~giera\t\t",
+            "\t\t",
+            "\t\t",
+            "~giese\t\t",
+            "\t\t",
+            "\t\t",
+            "~giere\t\t",
+            "~jás\t",
+            "~jamos\t",
+            "~jamos\t~jáis\t",
+            "~giendo\t",
+        )),
+    },
+    // verb_pret_3_sg like mulcer: 28 words.
+    EndingTable {
+        name: Cow::Borrowed("mulcer"),
+        words: 28,
+        slot: 3,
+        table: Cow::Borrowed(concat!(
+            "~ció\t~cieron\t",
+            "~zamos\t",
+            "~záis\t",
+            "\t~ciéramos\t",
+            "\t\t",
+            "~ciera\t\t",
+            "\t\t",
+            "\t\t",
+            "~ciese\t\t",
+            "\t\t",
+            "\t\t",
+            "~ciere\t\t",
+            "~zás\t",
+            "~zamos\t",
+            "~zamos\t~záis\t",
+            "~ciendo\t",
+        )),
+    },
+    // verb_pret_3_sg like entremeterse: 26 words.
+    EndingTable {
+        name: Cow::Borrowed("entremeterse"),
+        words: 26,
+        slot: 3,
+        table: Cow::Borrowed(concat!(
+            "~ió\t~ieron\t",
+            "~amos\t",
+            "~áis\t",
             "\t~iéramos\t",
             "\t\t",
             "~iera\t\t",
@@ -534,187 +646,34 @@ pub(super) static TABLES: [EndingTable<'static>; 40] = [
             "\t\t",
             "\t\t",
             "~iere\t\t",
-        )),
-    },
-    // verb_pret_1_sg like reducir: 68 words.
-    EndingTable {
-        name: Cow::Borrowed("reducir"),
-        words: 68,
-        slot: 2,
-        table: Cow::Borrowed(concat!(
-            "~e\t~imos\t",
-            "\t\t",
-            "~o\t~eron\t",
-            "\t~éramos\t",
-            "\t\t",
-            "~era\t\t",
-            "\t\t",
-            "\t\t",
-            "~ese\t\t",
-            "\t\t",
-            "\t\t",
-            "~ere\t\t",
-        )),
-    },
-    // verb_pret_1_sg like creer: 36 words.
-    EndingTable {
-        name: Cow::Borrowed("creer"),
-        words: 36,
-        slot: 2,
-        table: Cow::Borrowed(concat!(
-            "~í\t~ímos\t",
-            "\t\t",
-            "~yó\t~yeron\t",
-            "\t~yéramos\t",
-            "\t\t",
-            "~yera\t\t",
-            "\t\t",
-            "\t\t",
-            "~yese\t\t",
-            "\t\t",
-            "\t\t",
-            "~yere\t\t",
-        )),
-    },
-    // verb_pret_1_sg like escabullirse: 18 words.
-    EndingTable {
-        name: Cow::Borrowed("escabullirse"),
-        words: 18,
-        slot: 2,
-        table: Cow::Borrowed(concat!(
-            "~í\t~imos\t",
-            "\t\t",
-            "~ó\t~eron\t",
-            "\t~éramos\t",
-            "\t\t",
-            "~era\t\t",
-            "\t\t",
-            "\t\t",
-            "~ese\t\t",
-            "\t\t",
-            "\t\t",
-            "~ere\t\t",
-        )),
-    },
-    // verb like echar: 17,870 words.
-    EndingTable {
-        name: Cow::Borrowed("echar"),
-        words: 17870,
-        slot: 3,
-        table: Cow::Borrowed(concat!("~é\t\t", "\t\t", "\t\t", "\t\t", "\t\t", "~ía\t\t",)),
-    },
-    // verb like sonar: 111 words.
-    EndingTable {
-        name: Cow::Borrowed("sonar"),
-        words: 111,
-        slot: 3,
-        table: Cow::Borrowed(concat!(
-            "~éˇ\t\t",
-            "\t\t",
-            "\t\t",
-            "\t\t",
-            "\t\t",
-            "~íaˇ\t\t",
-        )),
-    },
-    // verb_subj_1_pl like echar: 11,660 words.
-    EndingTable {
-        name: Cow::Borrowed("echar"),
-        words: 11660,
-        slot: 4,
-        table: Cow::Borrowed(concat!(
-            "~emos\t",
-            "~éis\t",
-            "~és\t",
-            "~emos\t",
-            "~emos\t~éis\t",
-        )),
-    },
-    // verb_subj_1_pl like incautarse: 4,166 words.
-    EndingTable {
-        name: Cow::Borrowed("incautarse"),
-        words: 4166,
-        slot: 4,
-        table: Cow::Borrowed(concat!(
-            "~emos\t",
-            "~éis\t",
-            "~és\t",
-            "~émonos\t",
-            "~emos\t~éis\t",
-        )),
-    },
-    // verb_subj_1_pl like conocer: 1,443 words.
-    EndingTable {
-        name: Cow::Borrowed("conocer"),
-        words: 1443,
-        slot: 4,
-        table: Cow::Borrowed(concat!(
-            "~amos\t",
-            "~áis\t",
-            "~ás\t",
-            "~amos\t",
-            "~amos\t~áis\t",
-        )),
-    },
-    // verb_subj_1_pl like autoabastecerse: 592 words.
-    EndingTable {
-        name: Cow::Borrowed("autoabastecerse"),
-        words: 592,
-        slot: 4,
-        table: Cow::Borrowed(concat!(
-            "~amos\t",
-            "~áis\t",
             "~ás\t",
             "~ámonos\t",
             "~amos\t~áis\t",
+            "~iéndose\t",
         )),
     },
-    // verb_subj_1_pl like sonar: 100 words.
+    // verb_pret_3_sg like osificarse: 20 words.
     EndingTable {
-        name: Cow::Borrowed("sonar"),
-        words: 100,
-        slot: 4,
+        name: Cow::Borrowed("osificarse"),
+        words: 20,
+        slot: 3,
         table: Cow::Borrowed(concat!(
-            "~emosˇ\t",
-            "~éisˇ\t",
-            "~ésˇ\t",
-            "~emosˇ\t",
-            "~emosˇ\t~éisˇ\t",
+            "~có\t~caron\t",
+            "~quemos\t",
+            "~quéis\t",
+            "\t~cáramos\t",
+            "\t\t",
+            "~cara\t\t",
+            "\t\t",
+            "\t\t",
+            "~case\t\t",
+            "\t\t",
+            "\t\t",
+            "~care\t\t",
+            "~qués\t",
+            "~quémonos\t",
+            "~quemos\t~quéis\t",
+            "~cándose\t",
         )),
-    },
-    // verb_subj_1_pl like guiar: 8 words.
-    EndingTable {
-        name: Cow::Borrowed("guiar"),
-        words: 8,
-        slot: 4,
-        table: Cow::Borrowed(concat!("~mos\t", "~is\t", "~s\t", "~mos\t", "~mos\t~is\t",)),
-    },
-    // gerund like echar: 17,987 words.
-    EndingTable {
-        name: Cow::Borrowed("echar"),
-        words: 17987,
-        slot: 5,
-        table: Cow::Borrowed("~\t"),
-    },
-    // participle like echar: 17,951 words.
-    EndingTable {
-        name: Cow::Borrowed("echar"),
-        words: 17951,
-        slot: 6,
-        table: Cow::Borrowed(concat!("~\t\t", "\t\t",)),
-    },
-    // participle like escribir: 33 words.
-    EndingTable {
-        name: Cow::Borrowed("escribir"),
-        words: 33,
-        slot: 6,
-        table: Cow::Borrowed(concat!("~to|~pto\t~tos|~ptos\t", "~ta|~pta\t~tas|~ptas\t",)),
-    },
-    // participle like escocerse: 3 words.
-    EndingTable {
-        name: Cow::Borrowed("escocerse"),
-        words: 3,
-        slot: 6,
-        table: Cow::Borrowed(concat!("~ido|~ho\t~idos|~hos\t", "~ida|~ha\t~idas|~has\t",)),
     },
 ];

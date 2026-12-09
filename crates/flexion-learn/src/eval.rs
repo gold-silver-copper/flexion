@@ -873,14 +873,16 @@ pub fn floor_compatible(floor: &[FloorOutcome]) -> f64 {
 }
 
 /// The share of `outcomes`' forms any grammar could get right: words typed
-/// alike (homographs) get one answer per cell, so of each typed word's
-/// forms in a cell, only the commonest can be.
+/// alike (homographs: the same headword, its accents too, which the grammar
+/// can read, of a compound's first part as well) get one answer per cell, so
+/// of each typed word's forms in a cell, only the commonest can be. Lemmas
+/// are compared as written: the trainer reads them composed (NFC).
 pub fn ceiling(
     orthography: &flexion::Orthography<'_>,
     lexemes: &[&Entry],
     outcomes: &[Outcome],
 ) -> f64 {
-    let mut counts: crate::HashMap<(String, usize), crate::HashMap<String, usize>> =
+    let mut counts: crate::HashMap<(&str, usize), crate::HashMap<String, usize>> =
         crate::HashMap::default();
     for o in outcomes {
         let Some(l) = lexemes.get(o.word) else {
@@ -890,9 +892,8 @@ pub fn ceiling(
             continue;
         };
         let read = orthography.read(want);
-        let typed = orthography.read(&l.lemma).letters;
         *counts
-            .entry((typed, o.cell))
+            .entry((l.lemma.as_str(), o.cell))
             .or_default()
             .entry(format!("{}\u{1f}{:?}", read.letters, read.stress))
             .or_default() += 1;
@@ -1195,6 +1196,53 @@ mod tests {
             Verdict::Listed
         );
         assert_eq!(verdict(&russian, None, &listed(&["конь"])), Verdict::Gap);
+    }
+
+    #[test]
+    fn the_ceiling_tells_headwords_apart_by_what_is_typed() {
+        let greek = flexion::Orthography {
+            vowels: "οόυύ",
+            stressed: &[('ό', 'ο', 0), ('ύ', 'υ', 0)],
+            ..flexion::Orthography::default()
+        };
+        let entry = |lemma: &str, form: &str| Entry {
+            lemma: lemma.into(),
+            full: lemma.into(),
+            key: "βροτος".into(),
+            cells: vec![vec![form.into()]],
+            inherent: Vec::new(),
+            order: 0,
+            weight: 1,
+            source: 0,
+            nameable: true,
+        };
+        let outcome = |word| Outcome {
+            word,
+            cell: 0,
+            rank: None,
+            top: 0.0,
+            probability: 0.0,
+            letters: false,
+            seen: true,
+            lemma: false,
+            any: false,
+            bits: 0.0,
+            error: None,
+            accentless: false,
+            compatible: false,
+            compatible_letters: false,
+        };
+        // Two words typed with different accents can both be right, where
+        // only a compound's first part has them too (the word's stress is its
+        // last, the same in both); two typed alike can't.
+        let apart = [
+            entry("βρότος-βροτός", "βρότου"),
+            entry("βροτός-βροτός", "βροτού"),
+        ];
+        let alike = [entry("βρότος", "βρότου"), entry("βρότος", "βροτού")];
+        let outcomes = [outcome(0), outcome(1)];
+        let of = |words: &[Entry]| ceiling(&greek, &words.iter().collect::<Vec<_>>(), &outcomes);
+        assert!((of(&apart) - 1.0).abs() < 1e-9 && (of(&alike) - 0.5).abs() < 1e-9);
     }
 
     #[test]

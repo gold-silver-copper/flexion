@@ -4,7 +4,7 @@
 
 use std::borrow::Cow;
 
-/// 409 words.
+/// 408 words.
 pub(super) static SPELLINGS: &[(Cow<'static, str>, Cow<'static, str>)] = flexion::spellings! {
     "abaeto" => "ābaetō",
     "abbaeto" => "ābbaetō",
@@ -259,8 +259,8 @@ pub(super) static SPELLINGS: &[(Cow<'static, str>, Cow<'static, str>)] = flexion
     "meio" => "mēiō",
     "metor" => "mētor",
     "minitor" => "minitor",
-    "mitifico" => "mītificō",
     "mitigo" => "mītigō",
+    "mitilo" => "mitilō",
     "muginor" => "mūgīnor",
     "mutio" => "mūtiō",
     "narro" => "narrō",
@@ -290,6 +290,7 @@ pub(super) static SPELLINGS: &[(Cow<'static, str>, Cow<'static, str>)] = flexion
     "perlavo" => "perlavō",
     "perlino" => "perlinō",
     "perrepo" => "perrēpō",
+    "pignoro" => "pignorō",
     "pilo" => "pilō",
     "pipilo" => "pīpilō",
     "pipo" => "pīpō",
@@ -354,7 +355,6 @@ pub(super) static SPELLINGS: &[(Cow<'static, str>, Cow<'static, str>)] = flexion
     "roto" => "rotō",
     "rubrico" => "rūbrīcō",
     "sagino" => "sagīnō",
-    "sagio" => "sāgiō",
     "satago" => "satagō",
     "satullo" => "satullō",
     "saturo" => "saturō",
@@ -389,7 +389,6 @@ pub(super) static SPELLINGS: &[(Cow<'static, str>, Cow<'static, str>)] = flexion
     "surrepo" => "surrēpō",
     "tibicino" => "tībīcinō",
     "torporo" => "torpōrō",
-    "trano" => "trānō",
     "transcido" => "trānscīdō",
     "transfiguro" => "trānsfigūrō",
     "tribulo" => "trībulō",

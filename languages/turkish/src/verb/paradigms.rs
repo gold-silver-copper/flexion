@@ -1,7 +1,7 @@
 //! The conjugations, commonest first, each named after a word that follows it.
 //!
-//! A pattern is the form with `~` where the stem goes (`~mak`, `ayırmak`: the stem and `mak`).
-//! Alternatives are separated by `|`, the usual one first. A capital (`E`, `I`, `A`)
+//! A pattern is the form with `~` where the stem goes (`~mak`, `almak`: the stem and `mak`).
+//! Alternatives are separated by `|`, the usual one first. A capital (`A`, `I`)
 //! is a class letter: a harmony law in `laws.rs` writes it, by the
 //! letter before it.
 
@@ -11,7 +11,7 @@ use flexion::Paradigm;
 /// the lemma's pattern, its words' inherent features (if they share them),
 /// the conjugation it is like (if any), the stem slots it states with a stem and an
 /// ending table
-/// (`stem converb_neg_plain_doubled: \"~maya ~maya- like ayırmak\"`: the slot's cells are `ayırmak`'s table's patterns
+/// (`stem converb_neg_plain_doubled: \"~maya ~maya- like almak\"`: the slot's cells are `almak`'s table's patterns
 /// with `~maya ~maya` for their `~`) (see `stems.rs`), then a row of patterns per line
 /// (`derived`: the form comes from another cell's, see `relations.rs`; `_`,
 /// or a row left out: the form is its stem slot's, or the conjugation's it is
@@ -1305,17 +1305,17 @@ macro_rules! view {
 /// Every conjugation learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Conjugation {
-    /// Like `ayırmak`: 736 words.
-    Ayırmak,
-    /// Like `vermek`: 488 words.
+    /// Like `almak`: 756 words.
+    Almak,
+    /// Like `vermek`: 492 words.
     Vermek,
-    /// Like `patlamak`: 266 words.
+    /// Like `patlamak`: 267 words.
     Patlamak,
     /// Like `takip etmek`: 186 words.
     Takipetmek,
-    /// Like `beslemek`: 149 words.
+    /// Like `beslemek`: 150 words.
     Beslemek,
-    /// Like `açmak`: 124 words.
+    /// Like `açmak`: 119 words.
     Açmak,
     /// Like `silmek`: 100 words.
     Silmek,
@@ -1323,19 +1323,19 @@ pub enum Conjugation {
     Gitmek,
     /// Like `ele vermek`: 33 words.
     Elevermek,
-    /// Like `var olmak`: 31 words.
+    /// Like `var olmak`: 29 words.
     Varolmak,
     /// Like `taşımak`: 25 words.
     Taşımak,
     /// Like `film çekmek`: 17 words.
     Filmçekmek,
-    /// Like `koynuna almak`: 16 words.
-    Koynunaalmak,
     /// Like `yürümek`: 16 words.
     Yürümek,
     /// Like `aşk yapmak`: 15 words.
     Aşkyapmak,
-    /// Like `tekme atmak`: 12 words.
+    /// Like `koynuna almak`: 14 words.
+    Koynunaalmak,
+    /// Like `tekme atmak`: 14 words.
     Tekmeatmak,
     /// Like `imana gelmek`: 12 words.
     Imanagelmek,
@@ -1345,12 +1345,10 @@ pub enum Conjugation {
     Ilişkiyegirmek,
     /// Like `baştan çıkarmak`: 7 words.
     Baştançıkarmak,
-    /// Like `almak`: 7 words.
-    Almak,
+    /// Like `sıraya koymak`: 7 words.
+    Sırayakoymak,
     /// Like `yemek`: 6 words.
     Yemek,
-    /// Like `vurmak`: 5 words.
-    Vurmak,
     /// Like `yol açmak`: 5 words.
     Yolaçmak,
     /// Like `maytap geçmek`: 4 words.
@@ -1367,22 +1365,18 @@ pub enum Conjugation {
     Geçkalmak,
     /// Like `serbest bırakmak`: 3 words.
     Serbestbırakmak,
-    /// Like `görmek`: 3 words.
-    Görmek,
     /// Like `götü gitmek`: 3 words.
     Götügitmek,
     /// Like `büyük oynamak`: 3 words.
     Büyükoynamak,
     /// Like `layığını bulmak`: 3 words.
     Layığınıbulmak,
-    /// Like `ses kasmak`: 3 words.
-    Seskasmak,
 }
 
 impl Conjugation {
     /// Every conjugation, in order.
-    pub const ALL: [Conjugation; 36] = [
-        Conjugation::Ayırmak,
+    pub const ALL: [Conjugation; 33] = [
+        Conjugation::Almak,
         Conjugation::Vermek,
         Conjugation::Patlamak,
         Conjugation::Takipetmek,
@@ -1394,17 +1388,16 @@ impl Conjugation {
         Conjugation::Varolmak,
         Conjugation::Taşımak,
         Conjugation::Filmçekmek,
-        Conjugation::Koynunaalmak,
         Conjugation::Yürümek,
         Conjugation::Aşkyapmak,
+        Conjugation::Koynunaalmak,
         Conjugation::Tekmeatmak,
         Conjugation::Imanagelmek,
         Conjugation::Camaçıkmak,
         Conjugation::Ilişkiyegirmek,
         Conjugation::Baştançıkarmak,
-        Conjugation::Almak,
+        Conjugation::Sırayakoymak,
         Conjugation::Yemek,
-        Conjugation::Vurmak,
         Conjugation::Yolaçmak,
         Conjugation::Maytapgeçmek,
         Conjugation::Kafatutmak,
@@ -1413,11 +1406,9 @@ impl Conjugation {
         Conjugation::Fındıkkırmak,
         Conjugation::Geçkalmak,
         Conjugation::Serbestbırakmak,
-        Conjugation::Görmek,
         Conjugation::Götügitmek,
         Conjugation::Büyükoynamak,
         Conjugation::Layığınıbulmak,
-        Conjugation::Seskasmak,
     ];
 
     /// Its table.
@@ -1435,275 +1426,265 @@ impl flexion::Label for Conjugation {
     }
 }
 
-pub(super) static CONJUGATIONS: [Paradigm<'static>; 36] = [
-    // Ayırmak: 736 words (kazanmak, cezalandırmak, yapışmak, azaltmak, bırakmak, boşalmak).
-    conjugation!("ayırmak", 736, "~mak";
-    stem converb_neg_plain_doubled: "~maya ~maya- like ayırmak";
-    stem converb_neg_abil_doubled: "~amaya ~amaya- like ayırmak";
+pub(super) static CONJUGATIONS: [Paradigm<'static>; 33] = [
+    // Almak: 756 words (kazanmak, cezalandırmak, yapışmak, azaltmak, bırakmak, boşalmak).
+    conjugation!("almak", 756, "~mak";
+    stem converb_neg_plain_doubled: "~maya ~maya- like almak";
+    stem converb_neg_abil_doubled: "~amaya ~amaya- like almak";
     pos_plain_aor__: "~IrIm", _, _, _, _, _;
     pos_plain_prog__: "~Iyorum", _, _, _, _, _;
-    pos_plain_fut__: "~EcEğIm", _, _, _, _, _;
-    pos_abil_prog_evid: _, _, _, _, "~Ebiliyormuşsunuz", _;
-    pos_abil_prog_cond: _, _, _, _, _, "~Ebiliyorlarsa";
-    pos_abil_fut_evid: _, _, _, _, "~Ebilecekmişsiniz", _;
-    pos_abil_cont_evid: _, _, _, _, "~Ebilmekteymişsiniz", _;
-    pos_abil_necess_evid: _, _, _, _, "~Ebilmeliymişsiniz", _;
+    pos_plain_fut__: "~AcAğIm", _, _, _, _, _;
+    pos_abil_fut_evid: _, _, _, _, "~Abilecekmişsiniz", _;
+    pos_abil_cont_evid: _, _, _, _, "~Abilmekteymişsiniz", _;
+    pos_abil_necess_evid: _, _, _, _, "~Abilmeliymişsiniz", _;
     past_pos_plain__: "~dIm", _, _, _, _, _;
     imperative_pos_plain: _, _, "~In", _, _, "~InIz", _, _;
-    imperative_pos_abil: _, _, _, _, _, "~Ebiliniz", _, _;
-    imperative_neg_plain: _, _, _, _, _, "~mEyInIz", _, _;
-    imperative_neg_abil: _, _, _, _, _, "~EmEyInIz", _, _;
+    imperative_pos_abil: _, _, _, _, _, "~Abiliniz", _, _;
+    imperative_neg_plain: _, _, _, _, _, "~mAyInIz", _, _;
+    imperative_neg_abil: _, _, _, _, _, "~AmAyInIz", _, _;
     infinitive_pos: "~mak", _;
-    verbal_noun_pos: "~mE", _;
-    participle_pos_plain: _, "~mIş", "~EcEk";
-    participle_pos_abil: _, "~Ebilmiş", "~Ebilecek";
-    participle_neg_plain: _, "~mEmIş", "~mEyEcEk";
-    participle_neg_abil: _, "~EmEmIş", "~EmEyEcEk";
-    relative_pos_abil_acak: "~Ebileceğim", _, _, _, _, _;
-    relative_neg_plain_acak: "~mEyEcEğIm", _, _, _, _, _;
-    relative_neg_abil_acak: "~EmEyEcEğIm", _, _, _, _, _;
+    verbal_noun_pos: "~mA", _;
+    participle_pos_plain: _, "~mIş", "~AcAk";
+    participle_pos_abil: _, "~Abilmiş", "~Abilecek";
+    participle_neg_plain: _, "~mAmIş", "~mAyAcAk";
+    participle_neg_abil: _, "~AmAmIş", "~AmAyAcAk";
+    relative_pos_abil_acak: "~Abileceğim", _, _, _, _, _;
+    relative_neg_plain_acak: "~mAyAcAğIm", _, _, _, _, _;
+    relative_neg_abil_acak: "~AmAyAcAğIm", _, _, _, _, _;
     converb_pos_plain: _, _, _, _, _, _, _, "~a ~a", _;
-    converb_pos_abil: "~EbilIrken", _, _, _, _, _, _, "~abile ~abile", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~abile ~abile", _;
     ),
-    // Vermek: 488 words (çizmek, direnmek, tüketmek, bilmek, vermek, sevmek). Like Ayırmak, except in 3 cells: infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("vermek", 488, "~mek", like Ayırmak;
-    stem converb_neg_plain_doubled: "~meye ~meye- like ayırmak";
-    stem converb_neg_abil_doubled: "~emeye ~emeye- like ayırmak";
+    // Vermek: 492 words (çizmek, direnmek, tüketmek, bilmek, vermek, sevmek). Like Almak, except in 3 cells: infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("vermek", 492, "~mek", like Almak;
+    stem converb_neg_plain_doubled: "~meye ~meye- like almak";
+    stem converb_neg_abil_doubled: "~emeye ~emeye- like almak";
     infinitive_pos: "~mek", _;
     converb_pos_plain: _, _, _, _, _, _, _, "~e ~e", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~ebile ~ebile", _;
     ),
-    // Patlamak: 266 words (oynamak, ağlamak, zorlamak, sağlamak, atlamak, kapamak). Like Ayırmak, except in 29 cells: pos_plain_aor__ 1sg, pos_plain_fut__ 1sg, pos_abil_prog_evid 2pl, pos_abil_prog_cond 3pl, pos_abil_fut_evid 2pl, pos_abil_cont_evid 2pl, ….
-    conjugation!("patlamak", 266, "~amak", like Ayırmak;
-    stem converb_neg_plain_doubled: "~amaya ~amaya- like ayırmak";
-    stem converb_neg_abil_doubled: "~ayamaya ~ayamaya- like ayırmak";
-    pos_plain_aor__: "~ErIm", _, _, _, _, _;
-    pos_plain_fut__: "~EyEcEğIm", _, _, _, _, _;
-    pos_abil_prog_evid: _, _, _, _, "~EyEbiliyormuşsunuz", _;
-    pos_abil_prog_cond: _, _, _, _, _, "~EyEbiliyorlarsa";
-    pos_abil_fut_evid: _, _, _, _, "~EyEbilecekmişsiniz", _;
-    pos_abil_cont_evid: _, _, _, _, "~EyEbilmekteymişsiniz", _;
-    pos_abil_necess_evid: _, _, _, _, "~EyEbilmeliymişsiniz", _;
-    past_pos_plain__: "~EdIm", _, _, _, _, _;
-    imperative_pos_plain: _, _, "~EyIn", _, _, "~EyInIz", _, _;
-    imperative_pos_abil: _, _, _, _, _, "~EyEbiliniz", _, _;
-    imperative_neg_plain: _, _, _, _, _, "~EmEyInIz", _, _;
-    imperative_neg_abil: _, _, _, _, _, "~EyEmEyInIz", _, _;
+    // Patlamak: 267 words (oynamak, ağlamak, zorlamak, sağlamak, atlamak, kapamak). Like Almak, except in 26 cells: pos_plain_aor__ 1sg, pos_plain_fut__ 1sg, pos_abil_fut_evid 2pl, pos_abil_cont_evid 2pl, pos_abil_necess_evid 2pl, past_pos_plain__ 1sg, ….
+    conjugation!("patlamak", 267, "~amak", like Almak;
+    stem converb_neg_plain_doubled: "~amaya ~amaya- like almak";
+    stem converb_neg_abil_doubled: "~ayamaya ~ayamaya- like almak";
+    pos_plain_aor__: "~ArIm", _, _, _, _, _;
+    pos_plain_fut__: "~AyAcAğIm", _, _, _, _, _;
+    pos_abil_fut_evid: _, _, _, _, "~AyAbilecekmişsiniz", _;
+    pos_abil_cont_evid: _, _, _, _, "~AyAbilmekteymişsiniz", _;
+    pos_abil_necess_evid: _, _, _, _, "~AyAbilmeliymişsiniz", _;
+    past_pos_plain__: "~AdIm", _, _, _, _, _;
+    imperative_pos_plain: _, _, "~AyIn", _, _, "~AyInIz", _, _;
+    imperative_pos_abil: _, _, _, _, _, "~AyAbiliniz", _, _;
+    imperative_neg_plain: _, _, _, _, _, "~AmAyInIz", _, _;
+    imperative_neg_abil: _, _, _, _, _, "~AyAmAyInIz", _, _;
     infinitive_pos: "~amak", _;
-    verbal_noun_pos: "~EmE", _;
-    participle_pos_plain: _, "~EmIş", "~EyEcEk";
-    participle_pos_abil: _, "~EyEbilmiş", "~EyEbilecek";
-    participle_neg_plain: _, "~EmEmIş", "~EmEyEcEk";
-    participle_neg_abil: _, "~EyEmEmIş", "~EyEmEyEcEk";
-    relative_pos_abil_acak: "~EyEbileceğim", _, _, _, _, _;
-    relative_neg_plain_acak: "~EmEyEcEğIm", _, _, _, _, _;
-    relative_neg_abil_acak: "~EyEmEyEcEğIm", _, _, _, _, _;
+    verbal_noun_pos: "~AmA", _;
+    participle_pos_plain: _, "~AmIş", "~AyAcAk";
+    participle_pos_abil: _, "~AyAbilmiş", "~AyAbilecek";
+    participle_neg_plain: _, "~AmAmIş", "~AmAyAcAk";
+    participle_neg_abil: _, "~AyAmAmIş", "~AyAmAyAcAk";
+    relative_pos_abil_acak: "~AyAbileceğim", _, _, _, _, _;
+    relative_neg_plain_acak: "~AmAyAcAğIm", _, _, _, _, _;
+    relative_neg_abil_acak: "~AyAmAyAcAğIm", _, _, _, _, _;
     converb_pos_plain: _, _, _, _, _, _, _, "~aya ~aya", _;
-    converb_pos_abil: "~EyEbilIrken", _, _, _, _, _, _, "~ayabile ~ayabile", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~ayabile ~ayabile", _;
     ),
-    // Takipetmek: 186 words (terk etmek, nefret etmek, kabul etmek, tahliye etmek, itiraf etmek, taklit etmek). Like Ayırmak, except in 30 cells: pos_plain_aor__ 1sg, pos_plain_prog__ 1sg, pos_plain_fut__ 1sg, pos_abil_prog_evid 2pl, pos_abil_prog_cond 3pl, pos_abil_fut_evid 2pl, ….
-    conjugation!("takip etmek", 186, "~tmek", like Ayırmak;
-    stem converb_neg_plain_doubled: "~tmeye Etmeye- like ayırmak";
-    stem converb_neg_abil_doubled: "~demeye edemeye- like ayırmak";
-    pos_plain_aor__: "~dErIm", _, _, _, _, _;
+    // Takipetmek: 186 words (terk etmek, nefret etmek, kabul etmek, tahliye etmek, itiraf etmek, taklit etmek). Like Almak, except in 27 cells: pos_plain_aor__ 1sg, pos_plain_prog__ 1sg, pos_plain_fut__ 1sg, pos_abil_fut_evid 2pl, pos_abil_cont_evid 2pl, pos_abil_necess_evid 2pl, ….
+    conjugation!("takip etmek", 186, "~tmek", like Almak;
+    stem converb_neg_plain_doubled: "~tmeye Atmeye- like almak";
+    stem converb_neg_abil_doubled: "~demeye edemeye- like almak";
+    pos_plain_aor__: "~dArIm", _, _, _, _, _;
     pos_plain_prog__: "~dIyorum", _, _, _, _, _;
-    pos_plain_fut__: "~dEcEğIm", _, _, _, _, _;
-    pos_abil_prog_evid: _, _, _, _, "~dEbiliyormuşsunuz", _;
-    pos_abil_prog_cond: _, _, _, _, _, "~dEbiliyorlarsa";
-    pos_abil_fut_evid: _, _, _, _, "~dEbilecekmişsiniz", _;
-    pos_abil_cont_evid: _, _, _, _, "~dEbilmekteymişsiniz", _;
-    pos_abil_necess_evid: _, _, _, _, "~dEbilmeliymişsiniz", _;
+    pos_plain_fut__: "~dAcAğIm", _, _, _, _, _;
+    pos_abil_fut_evid: _, _, _, _, "~dAbilecekmişsiniz", _;
+    pos_abil_cont_evid: _, _, _, _, "~dAbilmekteymişsiniz", _;
+    pos_abil_necess_evid: _, _, _, _, "~dAbilmeliymişsiniz", _;
     past_pos_plain__: "~ttIm", _, _, _, _, _;
     imperative_pos_plain: _, _, "~dIn", _, _, "~dInIz", _, _;
-    imperative_pos_abil: _, _, _, _, _, "~dEbiliniz", _, _;
-    imperative_neg_plain: _, _, _, _, _, "~tmEyInIz", _, _;
-    imperative_neg_abil: _, _, _, _, _, "~dEmEyInIz", _, _;
+    imperative_pos_abil: _, _, _, _, _, "~dAbiliniz", _, _;
+    imperative_neg_plain: _, _, _, _, _, "~tmAyInIz", _, _;
+    imperative_neg_abil: _, _, _, _, _, "~dAmAyInIz", _, _;
     infinitive_pos: "~tmek", _;
-    verbal_noun_pos: "~tmE", _;
-    participle_pos_plain: _, "~tmIş", "~dEcEk";
-    participle_pos_abil: _, "~dEbilmiş", "~dEbilecek";
-    participle_neg_plain: _, "~tmEmIş", "~tmEyEcEk";
-    participle_neg_abil: _, "~dEmEmIş", "~dEmEyEcEk";
-    relative_pos_abil_acak: "~dEbileceğim", _, _, _, _, _;
-    relative_neg_plain_acak: "~tmEyEcEğIm", _, _, _, _, _;
-    relative_neg_abil_acak: "~dEmEyEcEğIm", _, _, _, _, _;
+    verbal_noun_pos: "~tmA", _;
+    participle_pos_plain: _, "~tmIş", "~dAcAk";
+    participle_pos_abil: _, "~dAbilmiş", "~dAbilecek";
+    participle_neg_plain: _, "~tmAmIş", "~tmAyAcAk";
+    participle_neg_abil: _, "~dAmAmIş", "~dAmAyAcAk";
+    relative_pos_abil_acak: "~dAbileceğim", _, _, _, _, _;
+    relative_neg_plain_acak: "~tmAyAcAğIm", _, _, _, _, _;
+    relative_neg_abil_acak: "~dAmAyAcAğIm", _, _, _, _, _;
     converb_pos_plain: _, _, _, _, _, _, _, "~de ede", _;
-    converb_pos_abil: "~dEbilirken", _, _, _, _, _, _, "~debile edebile", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~debile edebile", _;
     ),
-    // Beslemek: 149 words (ezberlemek, gülümsemek, titremek, ertelemek, istemek, bellemek). Like Patlamak, except in 3 cells: infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("beslemek", 149, "~emek", like Patlamak;
-    stem converb_neg_plain_doubled: "~emeye ~emeye- like ayırmak";
-    stem converb_neg_abil_doubled: "~eyemeye ~eyemeye- like ayırmak";
+    // Beslemek: 150 words (ezberlemek, gülümsemek, titremek, ertelemek, istemek, bellemek). Like Patlamak, except in 3 cells: infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("beslemek", 150, "~emek", like Patlamak;
+    stem converb_neg_plain_doubled: "~emeye ~emeye- like almak";
+    stem converb_neg_abil_doubled: "~eyemeye ~eyemeye- like almak";
     infinitive_pos: "~emek", _;
     converb_pos_plain: _, _, _, _, _, _, _, "~eye ~eye", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~eyebile ~eyebile", _;
     ),
-    // Açmak: 124 words (batmak, koşmak, atmak, yazmak, kurmak, yakmak). Like Ayırmak, except in 2 cells: pos_plain_aor__ 1sg, past_pos_plain__ 1sg.
-    conjugation!("açmak", 124, "~mak", like Ayırmak;
-    pos_plain_aor__: "~ErIm", _, _, _, _, _;
+    // Açmak: 119 words (batmak, koşmak, yazmak, kurmak, yakmak, bakmak). Like Almak, except in 2 cells: pos_plain_aor__ 1sg, past_pos_plain__ 1sg.
+    conjugation!("açmak", 119, "~mak", like Almak;
+    pos_plain_aor__: "~ArIm", _, _, _, _, _;
     past_pos_plain__: "~tIm", _, _, _, _, _;
     ),
     // Silmek: 100 words (silmek, gülmek, bitmek, vazgeçmek, yenmek, itmek). Like Vermek, except in 1 cell: pos_plain_aor__ 1sg.
     conjugation!("silmek", 100, "~mek", like Vermek;
-    pos_plain_aor__: "~ErIm", _, _, _, _, _;
+    pos_plain_aor__: "~ArIm", _, _, _, _, _;
     ),
     // Gitmek: 53 words (reddetmek, gitmek, etmek, affetmek, seyretmek, keşfetmek). Like Takipetmek, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
     conjugation!("gitmek", 53, "~tmek", like Takipetmek;
-    stem converb_neg_plain_doubled: "~tmeye ~tmeye- like ayırmak";
-    stem converb_neg_abil_doubled: "~demeye ~demeye- like ayırmak";
+    stem converb_neg_plain_doubled: "~tmeye ~tmeye- like almak";
+    stem converb_neg_abil_doubled: "~demeye ~demeye- like almak";
     converb_pos_plain: _, _, _, _, _, _, _, "~de ~de", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~debile ~debile", _;
     ),
     // Elevermek: 33 words (söz vermek, ateşe vermek, yanıt vermek, cevap vermek, karar vermek, can vermek). Like Vermek, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
     conjugation!("ele vermek", 33, "~mek", like Vermek;
-    stem converb_neg_plain_doubled: "~mEyE vErmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE vErEmEyE- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~E vErE", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~Ebile vErEbile", _;
+    stem converb_neg_plain_doubled: "~mAyA vArmAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA vArAmAyA- like almak";
+    converb_pos_plain: _, _, _, _, _, _, _, "~A vArA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile vArAbile", _;
     ),
-    // Varolmak: 31 words (pişman olmak, tıraş olmak, bir avuç toprak olmak, rahmetli olmak, helak olmak, toprak olmak). Like Ayırmak, except in 3 cells: converb_pos_plain doubled, converb_pos_abil ken, converb_pos_abil doubled.
-    conjugation!("var olmak", 31, "~mak", like Ayırmak;
-    stem converb_neg_plain_doubled: "~mEyE AlmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE AlEmEyE- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~E AlE", _;
-    converb_pos_abil: "~Ebilurken", _, _, _, _, _, _, "~Ebile AlEbile", _;
+    // Varolmak: 29 words (pişman olmak, tıraş olmak, bir avuç toprak olmak, rahmetli olmak, helak olmak, toprak olmak). Like Almak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("var olmak", 29, "~mak", like Almak;
+    stem converb_neg_plain_doubled: "~mAyA olmAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA olAmAyA- like almak";
+    converb_pos_plain: _, _, _, _, _, _, _, "~A olA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile olAbile", _;
     ),
-    // Taşımak: 25 words (acımak, ağrımak, solumak, tanımak, okumak, korumak). Like Ayırmak, except in 22 cells: pos_plain_aor__ 1sg, pos_plain_prog__ 1sg, pos_plain_fut__ 1sg, pos_abil_prog_evid 2pl, pos_abil_prog_cond 3pl, pos_abil_fut_evid 2pl, ….
-    conjugation!("taşımak", 25, "~mak", like Ayırmak;
-    stem converb_neg_abil_doubled: "~yamaya ~yamaya- like ayırmak";
+    // Taşımak: 25 words (acımak, ağrımak, solumak, tanımak, okumak, korumak). Like Almak, except in 19 cells: pos_plain_aor__ 1sg, pos_plain_prog__ 1sg, pos_plain_fut__ 1sg, pos_abil_fut_evid 2pl, pos_abil_cont_evid 2pl, pos_abil_necess_evid 2pl, ….
+    conjugation!("taşımak", 25, "~mak", like Almak;
+    stem converb_neg_abil_doubled: "~yamaya ~yamaya- like almak";
     pos_plain_aor__: "~rIm", _, _, _, _, _;
     pos_plain_prog__: "~yorum", _, _, _, _, _;
-    pos_plain_fut__: "~yEcEğIm", _, _, _, _, _;
-    pos_abil_prog_evid: _, _, _, _, "~yEbiliyormuşsunuz", _;
-    pos_abil_prog_cond: _, _, _, _, _, "~yEbiliyorlarsa";
-    pos_abil_fut_evid: _, _, _, _, "~yEbilecekmişsiniz", _;
-    pos_abil_cont_evid: _, _, _, _, "~yEbilmekteymişsiniz", _;
-    pos_abil_necess_evid: _, _, _, _, "~yEbilmeliymişsiniz", _;
+    pos_plain_fut__: "~yAcAğIm", _, _, _, _, _;
+    pos_abil_fut_evid: _, _, _, _, "~yAbilecekmişsiniz", _;
+    pos_abil_cont_evid: _, _, _, _, "~yAbilmekteymişsiniz", _;
+    pos_abil_necess_evid: _, _, _, _, "~yAbilmeliymişsiniz", _;
     imperative_pos_plain: _, _, "~yIn", _, _, "~yInIz", _, _;
-    imperative_pos_abil: _, _, _, _, _, "~yEbiliniz", _, _;
-    imperative_neg_abil: _, _, _, _, _, "~yEmEyInIz", _, _;
-    participle_pos_plain: _, _, "~yEcEk";
-    participle_pos_abil: _, "~yEbilmiş", "~yEbilecek";
-    participle_neg_abil: _, "~yEmEmIş", "~yEmEyEcEk";
-    relative_pos_abil_acak: "~yEbileceğim", _, _, _, _, _;
-    relative_neg_abil_acak: "~yEmEyEcEğIm", _, _, _, _, _;
+    imperative_pos_abil: _, _, _, _, _, "~yAbiliniz", _, _;
+    imperative_neg_abil: _, _, _, _, _, "~yAmAyInIz", _, _;
+    participle_pos_plain: _, _, "~yAcAk";
+    participle_pos_abil: _, "~yAbilmiş", "~yAbilecek";
+    participle_neg_abil: _, "~yAmAmIş", "~yAmAyAcAk";
+    relative_pos_abil_acak: "~yAbileceğim", _, _, _, _, _;
+    relative_neg_abil_acak: "~yAmAyAcAğIm", _, _, _, _, _;
     converb_pos_plain: _, _, _, _, _, _, _, "~ya ~ya", _;
-    converb_pos_abil: "~yEbilirken", _, _, _, _, _, _, "~yabile ~yabile", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~yabile ~yabile", _;
     ),
     // Filmçekmek: 17 words (fotoğraf çekmek, otuz bir çekmek, zartayı çekmek, mortoyu çekmek, cızlamı çekmek, cartayı çekmek). Like Açmak, except in 3 cells: infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil doubled.
     conjugation!("film çekmek", 17, "~mek", like Açmak;
-    stem converb_neg_plain_doubled: "~mEyE çEkmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE çEkEmEyE- like ayırmak";
+    stem converb_neg_plain_doubled: "~mAyA çAkmAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA çAkAmAyA- like almak";
     infinitive_pos: "~mek", _;
-    converb_pos_plain: _, _, _, _, _, _, _, "~E çEkE", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~Ebile çEkEbile", _;
-    ),
-    // Koynunaalmak: 16 words (almak, nefes almak, duş almak, satın almak, farkına varmak, koynuna almak). Like Ayırmak, except in 3 cells: converb_pos_plain doubled, converb_pos_abil ken, converb_pos_abil doubled.
-    conjugation!("koynuna almak", 16, "~mak", like Ayırmak;
-    stem converb_neg_plain_doubled: "~mEyE almEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE alEmEyE- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~E alE", _;
-    converb_pos_abil: "~Ebilırken", _, _, _, _, _, _, "~Ebile alEbile", _;
+    converb_pos_plain: _, _, _, _, _, _, _, "~A çAkA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile çAkAbile", _;
     ),
     // Yürümek: 16 words (yürümek, üşümek, ekşimek, büyümek, çürümek, eskimek). Like Taşımak, except in 3 cells: infinitive_pos plain, converb_pos_plain doubled, converb_pos_abil doubled.
     conjugation!("yürümek", 16, "~mek", like Taşımak;
-    stem converb_neg_plain_doubled: "~meye ~meye- like ayırmak";
-    stem converb_neg_abil_doubled: "~yemeye ~yemeye- like ayırmak";
+    stem converb_neg_plain_doubled: "~meye ~meye- like almak";
+    stem converb_neg_abil_doubled: "~yemeye ~yemeye- like almak";
     infinitive_pos: "~mek", _;
     converb_pos_plain: _, _, _, _, _, _, _, "~ye ~ye", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~yebile ~yebile", _;
     ),
     // Aşkyapmak: 15 words (hata yapmak, makyaj yapmak, seks yapmak, dedikodu yapmak, ağda yapmak, sugeçirmez yapmak). Like Açmak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
     conjugation!("aşk yapmak", 15, "~mak", like Açmak;
-    stem converb_neg_plain_doubled: "~mEyE yapmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE yapEmEyE- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~E yapE", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~Ebile yapEbile", _;
+    stem converb_neg_plain_doubled: "~mAyA yapmAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA yapAmAyA- like almak";
+    converb_pos_plain: _, _, _, _, _, _, _, "~A yapA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile yapAbile", _;
     ),
-    // Tekmeatmak: 12 words (havlu atmak, hava atmak, aşık atmak, kazık atmak, göz atmak, tekme atmak). Like Açmak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("tekme atmak", 12, "~mak", like Açmak;
-    stem converb_neg_plain_doubled: "~mEyE atmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE atEmEyE- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~E atE", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~Ebile atEbile", _;
+    // Koynunaalmak: 14 words (nefes almak, duş almak, satın almak, koynuna almak, söz almak, baştan almak). Like Almak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("koynuna almak", 14, "~mak", like Almak;
+    stem converb_neg_plain_doubled: "~mAyA almAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA alAmAyA- like almak";
+    converb_pos_plain: _, _, _, _, _, _, _, "~A alA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile alAbile", _;
+    ),
+    // Tekmeatmak: 14 words (atmak, havlu atmak, hava atmak, aşık atmak, feyk atmak, kazık atmak). Like Açmak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("tekme atmak", 14, "~mak", like Açmak;
+    stem converb_neg_plain_doubled: "~mAyA atmAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA atAmAyA- like almak";
+    converb_pos_plain: _, _, _, _, _, _, _, "~A atA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile atAbile", _;
     ),
     // Imanagelmek: 12 words (üstesinden gelmek, dize gelmek, manasına gelmek, anlamına gelmek, taklaya gelmek, kendine gelmek). Like Vermek, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
     conjugation!("imana gelmek", 12, "~mek", like Vermek;
-    stem converb_neg_plain_doubled: "~mEyE gElmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE gElEmEyE- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~E gElE", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~Ebile gElEbile", _;
+    stem converb_neg_plain_doubled: "~mAyA gAlmAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA gAlAmAyA- like almak";
+    converb_pos_plain: _, _, _, _, _, _, _, "~A gAlA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile gAlAbile", _;
     ),
     // Camaçıkmak: 12 words (sahip çıkmak, kat çıkmak, karşı çıkmak, dağa çıkmak, eve çıkmak, cama çıkmak). Like Açmak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
     conjugation!("cama çıkmak", 12, "~mak", like Açmak;
-    stem converb_neg_plain_doubled: "~mEyE çıkmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE çıkEmEyE- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~E çıkE", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~Ebile çıkEbile", _;
+    stem converb_neg_plain_doubled: "~mAyA çıkmAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA çıkAmAyA- like almak";
+    converb_pos_plain: _, _, _, _, _, _, _, "~A çıkA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile çıkAbile", _;
     ),
     // Ilişkiyegirmek: 10 words (bahse girmek, transa girmek, vizyona girmek, gösterime girmek, araya girmek, yürürlüğe girmek). Like Silmek, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
     conjugation!("ilişkiye girmek", 10, "~mek", like Silmek;
-    stem converb_neg_plain_doubled: "~mEyE gIrmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE gIrEmEyE- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~E gIrE", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~Ebile gIrEbile", _;
+    stem converb_neg_plain_doubled: "~mAyA gIrmAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA gIrAmAyA- like almak";
+    converb_pos_plain: _, _, _, _, _, _, _, "~A gIrA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile gIrAbile", _;
     ),
-    // Baştançıkarmak: 7 words (baştan çıkarmak, tepesine çıkarmak, foyasını ortaya çıkarmak, ortaya çıkarmak, göklere çıkarmak, tadını çıkarmak). Like Ayırmak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("baştan çıkarmak", 7, "~mak", like Ayırmak;
-    stem converb_neg_plain_doubled: "~mEyE çıkErmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE çıkErEmEyE- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~E çıkErE", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~Ebile çıkErEbile", _;
+    // Baştançıkarmak: 7 words (baştan çıkarmak, tepesine çıkarmak, foyasını ortaya çıkarmak, ortaya çıkarmak, göklere çıkarmak, tadını çıkarmak). Like Almak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("baştan çıkarmak", 7, "~mak", like Almak;
+    stem converb_neg_plain_doubled: "~mAyA çıkArmAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA çıkArAmAyA- like almak";
+    converb_pos_plain: _, _, _, _, _, _, _, "~A çıkArA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile çıkArAbile", _;
     ),
-    // Almak: 7 words (azmak, kalmak, varmak, sanmak, yammak, çırpmak). Like Ayırmak, except in 1 cell: converb_pos_abil ken.
-    conjugation!("almak", 7, "~mak", like Ayırmak;
-    converb_pos_abil: "~Ebilırken", _, _, _, _, _, _, _, _;
+    // Sırayakoymak: 7 words (göz koymak, ad koymak, karşı koymak, ortaya koymak, nokta koymak, taş koymak). Like Almak, except in 3 cells: pos_plain_aor__ 1sg, converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("sıraya koymak", 7, "~mak", like Almak;
+    stem converb_neg_plain_doubled: "~mAyA koymAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA koyAmAyA- like almak";
+    pos_plain_aor__: "~ArIm", _, _, _, _, _;
+    converb_pos_plain: _, _, _, _, _, _, _, "~A koyA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile koyAbile", _;
     ),
-    // Yemek: 6 words (demek, yemek, dayak yemek, kazık yemek, rüşvet yemek, aklını peynir ekmekle yemek). Like Beslemek, except in 20 cells: pos_plain_fut__ 1sg, pos_abil_prog_evid 2pl, pos_abil_prog_cond 3pl, pos_abil_fut_evid 2pl, pos_abil_cont_evid 2pl, pos_abil_necess_evid 2pl, ….
+    // Yemek: 6 words (demek, yemek, dayak yemek, kazık yemek, rüşvet yemek, aklını peynir ekmekle yemek). Like Beslemek, except in 17 cells: pos_plain_fut__ 1sg, pos_abil_fut_evid 2pl, pos_abil_cont_evid 2pl, pos_abil_necess_evid 2pl, imperative_pos_plain 2pl, imperative_pos_plain 2pl.formal, ….
     conjugation!("yemek", 6, "~emek", like Beslemek;
-    stem converb_neg_plain_doubled: "~Emeye yEmeye- like ayırmak";
-    stem converb_neg_abil_doubled: "~iyemeye yiyemeye- like ayırmak";
-    pos_plain_fut__: "~IyEcEğIm", _, _, _, _, _;
-    pos_abil_prog_evid: _, _, _, _, "~IyEbiliyormuşsunuz", _;
-    pos_abil_prog_cond: _, _, _, _, _, "~IyEbiliyorlarsa";
-    pos_abil_fut_evid: _, _, _, _, "~IyEbilecekmişsiniz", _;
-    pos_abil_cont_evid: _, _, _, _, "~IyEbilmekteymişsiniz", _;
-    pos_abil_necess_evid: _, _, _, _, "~IyEbilmeliymişsiniz", _;
+    stem converb_neg_plain_doubled: "~Ameye yAmeye- like almak";
+    stem converb_neg_abil_doubled: "~iyemeye yiyemeye- like almak";
+    pos_plain_fut__: "~IyAcAğIm", _, _, _, _, _;
+    pos_abil_fut_evid: _, _, _, _, "~IyAbilecekmişsiniz", _;
+    pos_abil_cont_evid: _, _, _, _, "~IyAbilmekteymişsiniz", _;
+    pos_abil_necess_evid: _, _, _, _, "~IyAbilmeliymişsiniz", _;
     imperative_pos_plain: _, _, "~IyIn", _, _, "~IyInIz", _, _;
-    imperative_pos_abil: _, _, _, _, _, "~IyEbiliniz", _, _;
-    imperative_neg_abil: _, _, _, _, _, "~IyEmEyInIz", _, _;
-    participle_pos_plain: _, _, "~IyEcEk";
-    participle_pos_abil: _, "~IyEbilmiş", "~IyEbilecek";
-    participle_neg_abil: _, "~IyEmEmIş", "~IyEmEyEcEk";
-    relative_pos_abil_acak: "~IyEbileceğim", _, _, _, _, _;
-    relative_neg_abil_acak: "~IyEmEyEcEğIm", _, _, _, _, _;
+    imperative_pos_abil: _, _, _, _, _, "~IyAbiliniz", _, _;
+    imperative_neg_abil: _, _, _, _, _, "~IyAmAyInIz", _, _;
+    participle_pos_plain: _, _, "~IyAcAk";
+    participle_pos_abil: _, "~IyAbilmiş", "~IyAbilecek";
+    participle_neg_abil: _, "~IyAmAmIş", "~IyAmAyAcAk";
+    relative_pos_abil_acak: "~IyAbileceğim", _, _, _, _, _;
+    relative_neg_abil_acak: "~IyAmAyAcAğIm", _, _, _, _, _;
     converb_pos_plain: _, _, _, _, _, _, _, "~iye yiye", _;
-    converb_pos_abil: "~IyEbilIrken", _, _, _, _, _, _, "~iyebile yiyebile", _;
-    ),
-    // Vurmak: 5 words (olmak, vurmak, durmak, bulmak, bulundurmak). Like Ayırmak, except in 1 cell: converb_pos_abil ken.
-    conjugation!("vurmak", 5, "~mak", like Ayırmak;
-    converb_pos_abil: "~Ebilurken", _, _, _, _, _, _, _, _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~iyebile yiyebile", _;
     ),
     // Yolaçmak: 5 words (ateş açmak, yol açmak, iç açmak, kanat açmak, çiçek açmak). Like Açmak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
     conjugation!("yol açmak", 5, "~mak", like Açmak;
-    stem converb_neg_plain_doubled: "~mEyE açmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE açEmEyE- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~E açE", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~Ebile açEbile", _;
+    stem converb_neg_plain_doubled: "~mAyA açmAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA açAmAyA- like almak";
+    converb_pos_plain: _, _, _, _, _, _, _, "~A açA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile açAbile", _;
     ),
     // Maytapgeçmek: 4 words (taşak geçmek, transa geçmek, maytap geçmek, tarihe geçmek). Like Filmçekmek, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
     conjugation!("maytap geçmek", 4, "~mek", like Filmçekmek;
-    stem converb_neg_plain_doubled: "~mEyE gEçmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE gEçEmEyE- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~E gEçE", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~Ebile gEçEbile", _;
+    stem converb_neg_plain_doubled: "~mAyA gAçmAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA gAçAmAyA- like almak";
+    converb_pos_plain: _, _, _, _, _, _, _, "~A gAçA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile gAçAbile", _;
     ),
     // Kafatutmak: 4 words (kafa tutmak, oruç tutmak, kulak tutmak, gözü tutmak). Like Açmak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
     conjugation!("kafa tutmak", 4, "~mak", like Açmak;
-    stem converb_neg_plain_doubled: "~mEyE tutmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE tutEmEyE- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~E tutE", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~Ebile tutEbile", _;
+    stem converb_neg_plain_doubled: "~mAyA tutmAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA tutAmAyA- like almak";
+    converb_pos_plain: _, _, _, _, _, _, _, "~A tutA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile tutAbile", _;
     ),
     // Çekmek: 3 words (ekmek, sekmek, çekmek). Like Silmek, except in 1 cell: past_pos_plain__ 1sg.
     conjugation!("çekmek", 3, "~mek", like Silmek;
@@ -1713,62 +1694,47 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 36] = [
     conjugation!("bükmek", 3, "~mek", like Çekmek;
     pos_plain_aor__: "~irIm", _, _, _, _, _;
     ),
-    // Fındıkkırmak: 3 words (fındık kırmak, iki lafın belini kırmak, pot kırmak). Like Ayırmak, except in 3 cells: pos_plain_aor__ 1sg, converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("fındık kırmak", 3, "~mak", like Ayırmak;
-    stem converb_neg_plain_doubled: "~mEyE kırmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE kırEmEyE- like ayırmak";
-    pos_plain_aor__: "~ErIm", _, _, _, _, _;
-    converb_pos_plain: _, _, _, _, _, _, _, "~E kırE", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~Ebile kırEbile", _;
+    // Fındıkkırmak: 3 words (fındık kırmak, iki lafın belini kırmak, pot kırmak). Like Sırayakoymak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("fındık kırmak", 3, "~mak", like Sırayakoymak;
+    stem converb_neg_plain_doubled: "~mAyA kırmAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA kırAmAyA- like almak";
+    converb_pos_plain: _, _, _, _, _, _, _, "~A kırA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile kırAbile", _;
     ),
-    // Geçkalmak: 3 words (geç kalmak, mutabık kalmak, ramak kalmak). Like Koynunaalmak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("geç kalmak", 3, "~mak", like Koynunaalmak;
-    stem converb_neg_plain_doubled: "~mEyE kAlmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE kAlEmEyE- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~E kAlE", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~Ebile kAlEbile", _;
+    // Geçkalmak: 3 words (geç kalmak, mutabık kalmak, ramak kalmak). Like Almak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("geç kalmak", 3, "~mak", like Almak;
+    stem converb_neg_plain_doubled: "~mAyA kalmAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA kalAmAyA- like almak";
+    converb_pos_plain: _, _, _, _, _, _, _, "~A kalA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile kalAbile", _;
     ),
-    // Serbestbırakmak: 3 words (silah bırakmak, tadında bırakmak, serbest bırakmak). Like Ayırmak, except in 3 cells: past_pos_plain__ 1sg, converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("serbest bırakmak", 3, "~mak", like Ayırmak;
-    stem converb_neg_plain_doubled: "~mEyE bırEkmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE bırEkEmEyE- like ayırmak";
+    // Serbestbırakmak: 3 words (silah bırakmak, tadında bırakmak, serbest bırakmak). Like Almak, except in 3 cells: past_pos_plain__ 1sg, converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("serbest bırakmak", 3, "~mak", like Almak;
+    stem converb_neg_plain_doubled: "~mAyA bırAkmAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA bırAkAmAyA- like almak";
     past_pos_plain__: "~tIm", _, _, _, _, _;
-    converb_pos_plain: _, _, _, _, _, _, _, "~E bırEkE", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~Ebile bırEkEbile", _;
-    ),
-    // Görmek: 3 words (görmek, mazur görmek, görüm görmek). Like Vermek, except in 3 cells: converb_pos_plain doubled, converb_pos_abil ken, converb_pos_abil doubled.
-    conjugation!("görmek", 3, "~mek", like Vermek;
-    stem converb_neg_plain_doubled: "~mEyE görmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE görEmEyE- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~E görE", _;
-    converb_pos_abil: "~Ebilürken", _, _, _, _, _, _, "~Ebile görEbile", _;
+    converb_pos_plain: _, _, _, _, _, _, _, "~A bırAkA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile bırAkAbile", _;
     ),
     // Götügitmek: 3 words (götü gitmek, hoşuna gitmek, geberip gitmek). Like Takipetmek, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
     conjugation!("götü gitmek", 3, "~tmek", like Takipetmek;
-    stem converb_neg_plain_doubled: "~tmeye gitmeye- like ayırmak";
-    stem converb_neg_abil_doubled: "~demeye gidemeye- like ayırmak";
+    stem converb_neg_plain_doubled: "~tmeye gitmeye- like almak";
+    stem converb_neg_abil_doubled: "~demeye gidemeye- like almak";
     converb_pos_plain: _, _, _, _, _, _, _, "~de gide", _;
     converb_pos_abil: _, _, _, _, _, _, _, "~debile gidebile", _;
     ),
     // Büyükoynamak: 3 words (büyük oynamak, bahis oynamak, kumar oynamak). Like Patlamak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
     conjugation!("büyük oynamak", 3, "~amak", like Patlamak;
-    stem converb_neg_plain_doubled: "~amaya Aynamaya- like ayırmak";
-    stem converb_neg_abil_doubled: "~ayamaya Aynayamaya- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~aya Aynaya", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~ayabile Aynayabile", _;
+    stem converb_neg_plain_doubled: "~amaya oynamaya- like almak";
+    stem converb_neg_abil_doubled: "~ayamaya oynayamaya- like almak";
+    converb_pos_plain: _, _, _, _, _, _, _, "~aya oynaya", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~ayabile oynayabile", _;
     ),
-    // Layığınıbulmak: 3 words (teselli bulmak, bokunda boncuk bulmak, layığını bulmak). Like Varolmak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
-    conjugation!("layığını bulmak", 3, "~mak", like Varolmak;
-    stem converb_neg_plain_doubled: "~mEyE bulmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE bulEmEyE- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~E bulE", _;
-    converb_pos_abil: _, _, _, _, _, _, _, "~Ebile bulEbile", _;
-    ),
-    // Seskasmak: 3 words (ses kasmak, amuda kalkmak, duyar kasmak). Like Açmak, except in 3 cells: converb_pos_plain doubled, converb_pos_abil ken, converb_pos_abil doubled.
-    conjugation!("ses kasmak", 3, "~mak", like Açmak;
-    stem converb_neg_plain_doubled: "~mEyE kAsmEyE- like ayırmak";
-    stem converb_neg_abil_doubled: "~EmEyE kAsEmEyE- like ayırmak";
-    converb_pos_plain: _, _, _, _, _, _, _, "~E kAsE", _;
-    converb_pos_abil: "~EbilArken", _, _, _, _, _, _, "~Ebile kAsEbile", _;
+    // Layığınıbulmak: 3 words (teselli bulmak, bokunda boncuk bulmak, layığını bulmak). Like Almak, except in 2 cells: converb_pos_plain doubled, converb_pos_abil doubled.
+    conjugation!("layığını bulmak", 3, "~mak", like Almak;
+    stem converb_neg_plain_doubled: "~mAyA bulmAyA- like almak";
+    stem converb_neg_abil_doubled: "~AmAyA bulAmAyA- like almak";
+    converb_pos_plain: _, _, _, _, _, _, _, "~A bulA", _;
+    converb_pos_abil: _, _, _, _, _, _, _, "~Abile bulAbile", _;
     ),
 ];

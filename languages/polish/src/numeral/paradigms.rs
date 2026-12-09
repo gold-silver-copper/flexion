@@ -1,6 +1,6 @@
 //! The declensions, commonest first, each named after a word that follows it.
 //!
-//! A pattern is the form with `~` where the stem goes (`~a`, `dwa`: the stem and `a`). A stem in two pieces (`~e~`, `jeden`) has
+//! A pattern is the form with `~` where the stem goes (`~ście`, `jedenaście`: the stem and `ście`). A stem in two pieces (`~ć~`, `pięćset`) has
 //! letters between them that other forms may drop or change.
 //! Alternatives are separated by `|`, the usual one first.
 
@@ -44,7 +44,7 @@ use flexion::Paradigm;
 /// `loc_vir` (anim, inan)
 /// `loc_nvir` (anim, inan)
 macro_rules! declension {
-    ($name:literal, $words:literal, $lemma:literal $(, like $parent:ident $(as $view:ident)?)?;
+    ($name:literal, $words:literal, $lemma:literal $(, like $parent:ident $(as $view:ident)? $(with $affix:literal $(, $other:literal after $letters:literal)?)?)?;
      $(stem lemma: $s0:tt;)?
      $(nom_m: $c0:tt, $c1:tt;)?
      $(nom_f: $c2:tt, $c3:tt;)?
@@ -149,7 +149,7 @@ macro_rules! declension {
             stems: ::std::borrow::Cow::Borrowed(concat!(
                 $(flexion::cell!($s0),)? "\t",
             )),
-            affix: None,
+            affix: affix!($($($affix $(, $other, $letters)?)?)?),
         }
     };
 }
@@ -175,26 +175,79 @@ macro_rules! view {
     };
 }
 
+/// What a declension adds after each pattern of the one it is like (`with "~"`: `~` after every pattern).
+macro_rules! affix {
+    () => {
+        None
+    };
+    ($affix:literal) => {
+        affix!($affix, $affix, "")
+    };
+    ($affix:literal, $other:literal, $letters:literal) => {
+        Some(flexion::Affix {
+            pattern: ::std::borrow::Cow::Borrowed($affix),
+            other: ::std::borrow::Cow::Borrowed($other),
+            letters: ::std::borrow::Cow::Borrowed($letters),
+        })
+    };
+}
+
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
+    /// Like `jedenaście`: 9 words.
+    Jedenaście,
+    /// Like `pięćdziesiąt`: 5 words.
+    Pięćdziesiąt,
+    /// Like `szereg`: 5 words.
+    Szereg,
+    /// Like `pięć`: 3 words.
+    Pięć,
+    /// Like `pięćset`: 3 words.
+    Pięćset,
     /// Like `dwa`: 2 words.
     Dwa,
-    /// Like `jeden`: 1 word.
-    Jeden,
-    /// Like `szereg`: 1 word.
-    Szereg,
-    /// Like `wtóry`: 1 word.
-    Wtóry,
+    /// Like `tyle`: 2 words.
+    Tyle,
+    /// Like `obydwa`: 2 words.
+    Obydwa,
+    /// Like `trzydzieści`: 2 words.
+    Trzydzieści,
+    /// Like `dwanaście`: 1 word.
+    Dwanaście,
+    /// Like `cztery`: 1 word.
+    Cztery,
+    /// Like `siedem`: 1 word.
+    Siedem,
+    /// Like `dwadzieścia`: 1 word.
+    Dwadzieścia,
+    /// Like `siedemset`: 1 word.
+    Siedemset,
+    /// Like `osiemset`: 1 word.
+    Osiemset,
+    /// Like `pińcet`: 1 word.
+    Pińcet,
 }
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 4] = [
-        Declension::Dwa,
-        Declension::Jeden,
+    pub const ALL: [Declension; 16] = [
+        Declension::Jedenaście,
+        Declension::Pięćdziesiąt,
         Declension::Szereg,
-        Declension::Wtóry,
+        Declension::Pięć,
+        Declension::Pięćset,
+        Declension::Dwa,
+        Declension::Tyle,
+        Declension::Obydwa,
+        Declension::Trzydzieści,
+        Declension::Dwanaście,
+        Declension::Cztery,
+        Declension::Siedem,
+        Declension::Dwadzieścia,
+        Declension::Siedemset,
+        Declension::Osiemset,
+        Declension::Pińcet,
     ];
 
     /// Its table.
@@ -212,43 +265,26 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 4] = [
-    // Dwa: 2 words (oba, dwa).
-    declension!("dwa", 2, "~a";
-    nom_m: _, "~a";
-    nom_nvir: "~aj|~a", _;
-    acc_nvir: "~u|~óch|~a", _;
-    ins_nvir: "~oma|~u", _;
+pub(super) static DECLENSIONS: [Paradigm<'static>; 16] = [
+    // Jedenaście: 9 words (piętnaście, jedenaście, trzynaście, czternaście, szesnaście, siedemnaście).
+    declension!("jedenaście", 9, "~ście";
+    nom_m: _, "~ście";
+    nom_vir: "~stu", _;
+    acc_vir: _, "~stu";
     ),
-    // Jeden: 1 word (jeden).
-    declension!("jeden", 1, "~e~";
-    nom_m: _, "~e~";
-    nom_f: "~~a", _;
-    nom_n: "~~o", _;
-    nom_vir: "~~i", _;
-    nom_nvir: "~~e", _;
-    gen_m: "~~ego", _;
-    gen_f: "~~ej", _;
-    gen_vir: "~~ych", _;
-    dat_m: "~~emu", _;
-    dat_f: "~~ej", _;
-    dat_vir: "~~ym", _;
-    acc_m: "~~ego", _;
-    acc_f: "~~ą", _;
-    acc_vir: "~~ych", _;
-    acc_nvir: "~~e", _;
-    ins_m: "~~ym", _;
-    ins_f: "~~ą", _;
-    ins_nvir: "~~ymi", _;
-    loc_m: "~~ym", _;
+    // Pięćdziesiąt: 5 words (sześćdziesiąt, dziewięćdziesiąt, pięćdziesiąt, osiemdziesiąt, siedemdziesiąt). Like Jedenaście, except in 3 cells: nom_m inan, nom_vir anim, acc_vir inan.
+    declension!("pięćdziesiąt", 5, "~ąt", like Jedenaście;
+    nom_m: _, "~ąt";
+    nom_vir: "~ęciu", _;
+    acc_vir: _, "~ęciu";
     ),
-    // Szereg: 1 word (szereg). Like Dwa, except in 20 cells: nom_m inan, nom_f anim, nom_n anim, nom_vir anim, nom_nvir anim, nom_nvir inan, ….
-    declension!("szereg", 1, "~", like Dwa;
+    // Szereg: 5 words (jeden, sto, osiem, szereg, wtóry). Like Jedenaście, except in 19 cells: nom_m inan, nom_f anim, nom_n anim, nom_vir anim, nom_nvir inan, gen_m anim, ….
+    declension!("szereg", 5, "~", like Jedenaście;
     nom_m: _, "~";
     nom_f: "~", _;
     nom_n: "~", _;
     nom_vir: "~", _;
-    nom_nvir: derived, "~";
+    nom_nvir: _, "~";
     gen_m: "~u", _;
     gen_f: "~u", _;
     gen_vir: "~u", _;
@@ -257,33 +293,77 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 4] = [
     dat_vir: "~owi", _;
     acc_m: "~", _;
     acc_f: "~", _;
-    acc_vir: "~", _;
+    acc_vir: _, "~";
     acc_nvir: "~", _;
     ins_m: "~iem", _;
     ins_f: "~iem", _;
     ins_nvir: "~iem", _;
     loc_m: "~u", _;
     ),
-    // Wtóry: 1 word (wtóry). Like Szereg, except in 19 cells: nom_m inan, nom_f anim, nom_n anim, nom_vir anim, nom_nvir inan, gen_m anim, ….
-    declension!("wtóry", 1, "~y", like Szereg;
+    // Pięć: 3 words (pięć, dziewięć, dziesięć). Like Jedenaście, except in 3 cells: nom_m inan, nom_vir anim, acc_vir inan.
+    declension!("pięć", 3, "~ć", like Jedenaście;
+    nom_m: _, "~ć";
+    nom_vir: "~ciu", _;
+    acc_vir: _, "~ciu";
+    ),
+    // Pięćset: 3 words (dziewięćset, pięćset, sześćset). Like Pięć with `~` after each pattern.
+    declension!("pięćset", 3, "~ć~", like Pięć with "~";
+    ),
+    // Dwa: 2 words (oba, dwa). Like Jedenaście, except in 6 cells: nom_m inan, nom_vir anim, nom_nvir anim, acc_vir inan, acc_nvir anim, ins_nvir anim.
+    declension!("dwa", 2, "~a", like Jedenaście;
+    nom_m: _, "~a";
+    nom_vir: derived, _;
+    nom_nvir: "~aj|~a", _;
+    acc_vir: _, derived;
+    acc_nvir: "~u|~óch|~a", _;
+    ins_nvir: "~oma|~u", _;
+    ),
+    // Tyle: 2 words (wiele, tyle). Like Jedenaście, except in 3 cells: nom_m inan, nom_vir anim, acc_vir inan.
+    declension!("tyle", 2, "~e", like Jedenaście;
+    nom_m: _, "~e";
+    nom_vir: "~u", _;
+    acc_vir: _, "~u";
+    ),
+    // Obydwa: 2 words (trzysta, obydwa). Like Tyle, except in 1 cell: nom_m inan.
+    declension!("obydwa", 2, "~a", like Tyle;
+    nom_m: _, "~a";
+    ),
+    // Trzydzieści: 2 words (trzydzieści, czterdzieści). Like Jedenaście, except in 1 cell: nom_m inan.
+    declension!("trzydzieści", 2, "~ści", like Jedenaście;
+    nom_m: _, "~ści";
+    ),
+    // Dwanaście: 1 word (dwanaście). Like Obydwa with `~stu` after each pattern (`~ście` after a).
+    declension!("dwanaście", 1, "~a~ście", like Obydwa with "~stu", "~ście" after "a";
+    ),
+    // Cztery: 1 word (cztery). Like Jedenaście, except in 4 cells: nom_m inan, nom_vir anim, acc_vir anim, acc_vir inan.
+    declension!("cztery", 1, "~y", like Jedenaście;
     nom_m: _, "~y";
-    nom_f: "~a", _;
-    nom_n: "~e", _;
-    nom_vir: "~zy", _;
-    nom_nvir: _, "~e";
-    gen_m: "~ego", _;
-    gen_f: "~ej", _;
-    gen_vir: "~ych", _;
-    dat_m: "~emu", _;
-    dat_f: "~ej", _;
-    dat_vir: "~ym", _;
-    acc_m: "~ego", _;
-    acc_f: "~ą", _;
-    acc_vir: "~ych", _;
-    acc_nvir: "~e", _;
-    ins_m: "~ym", _;
-    ins_f: "~ą", _;
-    ins_nvir: "~ymi", _;
-    loc_m: "~ym", _;
+    nom_vir: "~ej", _;
+    acc_vir: "~ech", derived;
+    ),
+    // Siedem: 1 word (siedem). Like Tyle with `~` after each pattern, except in 2 cells: nom_vir anim, acc_vir inan.
+    declension!("siedem", 1, "~e~", like Tyle with "~";
+    nom_vir: "~~iu", _;
+    acc_vir: _, "~~iu";
+    ),
+    // Dwadzieścia: 1 word (dwadzieścia). Like Obydwa with `~stu` after each pattern (`~ścia` after a).
+    declension!("dwadzieścia", 1, "~a~ścia", like Obydwa with "~stu", "~ścia" after "a";
+    ),
+    // Siedemset: 1 word (siedemset). Like Tyle with `~~` after each pattern, except in 2 cells: nom_vir anim, acc_vir inan.
+    declension!("siedemset", 1, "~e~~", like Tyle with "~~";
+    nom_vir: "~~iu~", _;
+    acc_vir: _, "~~iu~";
+    ),
+    // Osiemset: 1 word (osiemset). Like Siedemset, except in 3 cells: nom_m inan, nom_vir anim, acc_vir inan.
+    declension!("osiemset", 1, "~sie~~", like Siedemset;
+    nom_m: _, "~sie~~";
+    nom_vir: "~ś~iu~", _;
+    acc_vir: _, "~ś~iu~";
+    ),
+    // Pińcet: 1 word (pińcet). Like Pięćset, except in 3 cells: nom_m inan, nom_vir anim, acc_vir inan.
+    declension!("pińcet", 1, "~~", like Pięćset;
+    nom_m: _, "~~";
+    nom_vir: "~ius~", _;
+    acc_vir: _, "~ius~";
     ),
 ];

@@ -357,13 +357,13 @@ macro_rules! affix {
 pub enum Declension {
     /// Like `ilmarinen`: 1,194 words.
     Ilmarinen,
-    /// Like `makedonia`: 1,186 words.
+    /// Like `makedonia`: 1,187 words.
     Makedonia,
-    /// Like `salo`: 921 words.
+    /// Like `salo`: 922 words.
     Salo,
     /// Like `soini`: 501 words.
     Soini,
-    /// Like `hydra`: 495 words.
+    /// Like `hydra`: 497 words.
     Hydra,
     /// Like `luxemburg`: 352 words.
     Luxemburg,
@@ -375,7 +375,7 @@ pub enum Declension {
     Olhava,
     /// Like `leivonmäki`: 268 words.
     Leivonmäki,
-    /// Like `sammatti`: 255 words.
+    /// Like `sammatti`: 259 words.
     Sammatti,
     /// Like `inari`: 241 words.
     Inari,
@@ -383,12 +383,12 @@ pub enum Declension {
     Johannes,
     /// Like `kestilä`: 217 words.
     Kestilä,
-    /// Like `rita`: 198 words.
+    /// Like `rita`: 199 words.
     Rita,
-    /// Like `lahti`: 165 words.
-    Lahti,
-    /// Like `pyhäjärvi`: 164 words.
+    /// Like `pyhäjärvi`: 174 words.
     Pyhäjärvi,
+    /// Like `lahti`: 166 words.
+    Lahti,
     /// Like `tulimaa`: 161 words.
     Tulimaa,
     /// Like `hietaniemi`: 158 words.
@@ -415,7 +415,7 @@ pub enum Declension {
     Jäämeri,
     /// Like `roine`: 35 words.
     Roine,
-    /// Like `kärppä`: 31 words.
+    /// Like `kärppä`: 32 words.
     Kärppä,
     /// Like `kaksoset`: 28 words.
     Kaksoset,
@@ -443,7 +443,7 @@ pub enum Declension {
     Vehmaa,
     /// Like `joensuu`: 13 words.
     Joensuu,
-    /// Like `altai`: 11 words.
+    /// Like `altai`: 12 words.
     Altai,
     /// Like `seem`: 10 words.
     Seem,
@@ -537,8 +537,8 @@ impl Declension {
         Declension::Johannes,
         Declension::Kestilä,
         Declension::Rita,
-        Declension::Lahti,
         Declension::Pyhäjärvi,
+        Declension::Lahti,
         Declension::Tulimaa,
         Declension::Hietaniemi,
         Declension::Iniö,
@@ -638,8 +638,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 81] = [
     proper_noun_possessive_nom_pl: derived, _, _, _, derived;
     proper_noun_possessive_gen_sg: _, "~sesi", "~semme", "~senne", _;
     ),
-    // Makedonia: 1,186 words (latvia, algeria, tunisia, libya, andorra, albania).
-    declension!("makedonia", 1186, "~a";
+    // Makedonia: 1,187 words (latvia, algeria, tunisia, libya, andorra, albania).
+    declension!("makedonia", 1187, "~a";
     stem gen_sg: "~a- like makedonia";
     stem par_pl: "~- like makedonia";
     stem par_sg: "~aV- like makedonia";
@@ -654,8 +654,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 81] = [
     proper_noun_possessive_nom_pl: derived, _, _, _, derived;
     proper_noun_possessive_gen_sg: _, "~asi", "~amme", "~anne", _;
     ),
-    // Salo: 921 words (belize, chile, monaco, nepal, nauru, peru).
-    declension!("salo", 921, "~";
+    // Salo: 922 words (belize, chile, monaco, nepal, nauru, peru).
+    declension!("salo", 922, "~";
     stem gen_sg: "~- like ilmarinen";
     stem par_pl: "~- like salo";
     stem par_sg: "~A- like ilmarinen";
@@ -686,8 +686,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 81] = [
     proper_noun_possessive_nom_pl: derived, _, _, _, derived;
     proper_noun_possessive_gen_sg: _, "~isi", "~imme", "~inne", _;
     ),
-    // Hydra: 495 words (uganda, burma, laura, florida, louisiana, enna). Like Makedonia, except in 9 cells: gen pl, par pl, proper_noun_possessive_gen_pl 1sg, proper_noun_possessive_gen_pl 2sg, proper_noun_possessive_gen_pl 1pl, proper_noun_possessive_gen_pl 2pl, ….
-    declension!("hydra", 495, "~a", like Makedonia;
+    // Hydra: 497 words (uganda, burma, laura, florida, louisiana, enna). Like Makedonia, except in 9 cells: gen pl, par pl, proper_noun_possessive_gen_pl 1sg, proper_noun_possessive_gen_pl 2sg, proper_noun_possessive_gen_pl 1pl, proper_noun_possessive_gen_pl 2pl, ….
+    declension!("hydra", 497, "~a", like Makedonia;
     gen_: _, "~ojen";
     par: _, "~ojA";
     proper_noun_possessive_gen_pl: "~ojeni", "~ojesi", "~ojemme", "~ojenne", "~ojensA";
@@ -765,8 +765,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 81] = [
     // Leivonmäki: 268 words (keltainenjoki, kilpi, tyynimeri, öljymäki, kaukoputki, mäki). Like Pyhäjärvi with `ˇ` after each pattern.
     declension!("leivonmäki", 268, "~iˇ", like Pyhäjärvi with "ˇ";
     ),
-    // Sammatti: 255 words (helsinki, ahti, mississippi, tšekki, englanti, islanti). Like Soini with `ˇ` after each pattern.
-    declension!("sammatti", 255, "~iˇ", like Soini with "ˇ";
+    // Sammatti: 259 words (helsinki, ahti, mississippi, tšekki, englanti, islanti). Like Soini with `ˇ` after each pattern.
+    declension!("sammatti", 259, "~iˇ", like Soini with "ˇ";
     ),
     // Inari: 241 words (mali, bali, japani, unkari, pietari, alttari). Like Aaron with `` after each pattern (`i` after ~), except in 24 cells: gen pl, par pl, ill sg, proper_noun_possessive_gen_pl 1sg, proper_noun_possessive_gen_pl 2sg, proper_noun_possessive_gen_pl 1pl, ….
     declension!("inari", 241, "~i", like Aaron with "", "i" after "~";
@@ -828,14 +828,11 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 81] = [
     proper_noun_possessive_nom_pl: derived, _, _, _, derived;
     proper_noun_possessive_gen_sg: _, "~äsi", "~ämme", "~änne", _;
     ),
-    // Rita: 198 words (itävalta, rita, veistotaltta, pirkka, lappeenranta, pekka). Like Hydra with `ˇ` after each pattern.
-    declension!("rita", 198, "~aˇ", like Hydra with "ˇ";
+    // Rita: 199 words (itävalta, rita, veistotaltta, pirkka, lappeenranta, pekka). Like Hydra with `ˇ` after each pattern.
+    declension!("rita", 199, "~aˇ", like Hydra with "ˇ";
     ),
-    // Lahti: 165 words (lahti, kurki, suomenlahti, pohjanlahti, persianlahti, meksikonlahti). Like Salmi with `ˇ` after each pattern.
-    declension!("lahti", 165, "~iˇ", like Salmi with "ˇ";
-    ),
-    // Pyhäjärvi: 164 words (ilmajärvi, yläjärvi, ancylusjärvi, araljärvi, pohjois-suomi, etelä-suomi). Like Olhava, except in 53 cells: nom sg, par pl, ine sg, ine pl, ela pl, ade pl, ….
-    declension!("pyhäjärvi", 164, "~i", like Olhava;
+    // Pyhäjärvi: 174 words (ilmajärvi, yläjärvi, ancylusjärvi, araljärvi, pohjois-suomi, etelä-suomi). Like Olhava, except in 53 cells: nom sg, par pl, ine sg, ine pl, ela pl, ade pl, ….
+    declension!("pyhäjärvi", 174, "~i", like Olhava;
     stem gen_sg: "~e- like ilmarinen";
     stem par_sg: "~eA- like ilmarinen";
     stem ill_sg: "~eVn- like ilmarinen";
@@ -865,6 +862,9 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 81] = [
     proper_noun_possessive_abl_pl: "~iltäni", "~iltäsi", "~iltämme", "~iltänne", "~iltäVn|~iltAnsV";
     proper_noun_possessive_ess_pl: "~inäni", "~inäsi", "~inämme", "~inänne", "~inäVn|~inAnsV";
     proper_noun_possessive_abe_pl: "~ittäni", "~ittäsi", "~ittämme", "~ittänne", "~ittäVn|~ittAnsV";
+    ),
+    // Lahti: 166 words (lahti, kurki, suomenlahti, pohjanlahti, persianlahti, meksikonlahti). Like Salmi with `ˇ` after each pattern.
+    declension!("lahti", 166, "~iˇ", like Salmi with "ˇ";
     ),
     // Tulimaa: 161 words (ahvenanmaa, maa, thaimaa, swazimaa, tulimaa, hiidenmaa). Like Salo with `` after each pattern (`a` after ~), except in 39 cells: nom pl, gen pl, par sg, par pl, ine sg, ela sg, ….
     declension!("tulimaa", 161, "~a", like Salo with "", "a" after "~";
@@ -1137,8 +1137,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 81] = [
     proper_noun_possessive_gen_sg: _, "~Vsi", "~Vmme", "~Vnne", _;
     proper_noun_possessive_ine_sg: _, _, _, _, "~VssAVn|~VssAnsV";
     ),
-    // Kärppä: 31 words (kärppä, pyhäselkä, maanselkä, suomenselkä, pyhäntä, salpausselkä). Like Härmä with `ˇ` after each pattern.
-    declension!("kärppä", 31, "~äˇ", like Härmä with "ˇ";
+    // Kärppä: 32 words (kärppä, pyhäselkä, maanselkä, suomenselkä, pyhäntä, salpausselkä). Like Härmä with `ˇ` after each pattern.
+    declension!("kärppä", 32, "~äˇ", like Härmä with "ˇ";
     ),
     // Kaksoset: 28 words (färsaaret, kalliovuoret, huippuvuoret, kaksoset, seulaset, atlasvuoret). Like Saari, except in 32 cells: nom sg, par sg, par pl, ine sg, ela sg, ill sg, ….
     declension!("kaksoset", 28, "~et", like Saari;
@@ -1447,8 +1447,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 81] = [
     proper_noun_possessive_gen_sg: _, "~usi", "~umme", "~unne", _;
     proper_noun_possessive_ill_pl: "~ihini", _, _, _, "~ihinsA";
     ),
-    // Altai: 11 words (paraguay, uruguay, brunei, mumbai, kai, aleksei). Like Delfoi, except in 7 cells: ela sg, abe sg, proper_noun_possessive_nom_sg 3, proper_noun_possessive_nom_pl 3, proper_noun_possessive_ela_sg 3, proper_noun_possessive_ill_pl 1sg, ….
-    declension!("altai", 11, "~", like Delfoi;
+    // Altai: 12 words (paraguay, uruguay, brunei, mumbai, kai, aleksei). Like Delfoi, except in 7 cells: ela sg, abe sg, proper_noun_possessive_nom_sg 3, proper_noun_possessive_nom_pl 3, proper_noun_possessive_ela_sg 3, proper_noun_possessive_ill_pl 1sg, ….
+    declension!("altai", 12, "~", like Delfoi;
     stem par_sg: "~ta- like ilmarinen";
     stem ine_sg: "~- like altai";
     stem ill_sg: "~hin- like altai";

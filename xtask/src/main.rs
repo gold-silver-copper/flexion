@@ -67,6 +67,7 @@ mod gate;
 mod lanes;
 mod outcomes;
 mod sig23;
+mod summary;
 mod yardsticks;
 
 use flexion_train::extract::{self, Lexeme, PosData};
@@ -123,12 +124,6 @@ fn run() -> Result<(), String> {
         let b = parsed.rest.first().ok_or(USAGE)?;
         return outcomes::compare(name.as_ref(), b.as_ref(), flag("--apart").as_deref());
     }
-    // Experiments skip the sound-law stage where its input is a run's
-    // before (see `flexion_train::stage`); builds and the READMEs' tenth
-    // never.
-    if matches!(command.as_str(), "try" | "sweep") && !switch("--final") {
-        flexion_train::stage::keep_in(workspace().join("target").join("stage-cache"));
-    }
     let lanes = flag("--lanes")
         .map_or(Ok(1), |n| {
             n.parse::<std::num::NonZeroUsize>().map(usize::from)
@@ -163,7 +158,9 @@ fn run() -> Result<(), String> {
             [lang] if flag("--lanes").is_none() && wrap.is_none() => {
                 build(lang, relearn, ship_only)
             }
-            _ => build_all(&langs, relearn, ship_only, lanes, wrap.as_deref()),
+            // The root README's tables, once every worker has written its crate's.
+            _ => build_all(&langs, relearn, ship_only, lanes, wrap.as_deref())
+                .and_then(|()| summary::write(&workspace())),
         };
     }
     if command == "sig23" {
@@ -196,7 +193,7 @@ fn run() -> Result<(), String> {
     }
     match command.as_str() {
         "extract" => extract_dumps(&lang, flag("--to").map(PathBuf::from), switch("--editors")),
-        "readme" => readme(&lang),
+        "readme" => readme(&lang).and_then(|()| summary::write(&workspace())),
         "try" => {
             let mut settings = choose::Settings::default();
             if let Some(g) = flag("--min-gain") {
@@ -819,7 +816,9 @@ fn try_tenth(
         let names = cell_names(lang, part)?;
         let mut train = training(d, o, shape.lemma_cell);
         let taught = flexion_train::teachers(lang, part, data, |l| {
-            eval::bucket(&l.key) != o.fold && (!o.main_only || l.source == 0)
+            eval::bucket(&l.key) != o.fold
+                && measure::kept(&l.key, o.share)
+                && (!o.main_only || l.source == 0)
         });
         if !taught.is_empty() {
             println!(
@@ -1207,11 +1206,6 @@ fn try_tenth(
             inputs.extend((1..=3).map(eval::Input::Given));
         }
         let cells = flexion_train::cells::Cells::new(lang, part)?;
-        let blocks: Vec<std::ops::Range<usize>> = cells
-            .groups
-            .iter()
-            .map(|g| g.offset..g.offset + g.len())
-            .collect();
         let ids = outcomes::word_ids(&test);
         let groups = outcomes::groups(&test, &on_training);
         let saving = outcomes::Words {
@@ -1243,14 +1237,8 @@ fn try_tenth(
                 );
             }
             println!("    errors: {}", s.census());
-            if blocks.len() > 1 {
-                let (mean, scores) = eval::by_block(out, &blocks);
-                let named: Vec<(String, eval::Score)> = cells
-                    .groups
-                    .iter()
-                    .map(|g| g.name.to_string())
-                    .zip(scores)
-                    .collect();
+            if cells.groups.len() > 1 {
+                let (mean, named) = cells.by_block(out);
                 println!(
                     "    by block: mean {}; {}",
                     mean.map_or("–".to_string(), |m| format!("{:.2}%", 100.0 * m)),
@@ -1293,12 +1281,7 @@ fn try_tenth(
                     .into_iter()
                     .cloned(),
             );
-            let mut seen = std::collections::HashSet::new();
-            let own: Vec<&Lexeme> = d
-                .lexemes
-                .iter()
-                .filter(|l| l.source == 0 && seen.insert(l.key.as_str()))
-                .collect();
+            let own: Vec<&Lexeme> = d.lexemes.iter().filter(|l| l.source == 0).collect();
             let every_entries = extract::to_entries(&every);
             let own_entries: Vec<flexion_learn::Entry> = own.iter().map(|l| l.to_entry()).collect();
             let own_refs: Vec<&flexion_learn::Entry> = own_entries.iter().collect();

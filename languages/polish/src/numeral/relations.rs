@@ -54,9 +54,7 @@ pub(super) static RELATIONS: [Relation<'static>; 59] = [
         Some((INS_NVIR_ANIM, INS_VIR_ANIM))
     ),
     // NOM_VIR_INAN, from NOM_VIR_ANIM.
-    relation!(NOM_VIR_INAN, [NOM_VIR_ANIM], [("~", "~")], rules {
-        "" => [0 3],
-    } listed {}, true, None),
+    relation!(NOM_VIR_INAN, [NOM_VIR_ANIM], [], none, true, None),
     // NOM_NVIR_ANIM, from NOM_N_ANIM.
     relation!(NOM_NVIR_ANIM, [NOM_N_ANIM], [("~", "~")], rules {
         "" => [0 2],
@@ -177,21 +175,16 @@ pub(super) static RELATIONS: [Relation<'static>; 59] = [
     relation!(ACC_N_INAN, [NOM_N_ANIM], [("~", "~")], rules {
         "" => [0 3],
     } listed {}, true, None),
-    // ACC_VIR_ANIM, from NOM_VIR_ANIM. Few or no words have it: changed as NOM_N_ANIM is into ACC_N_ANIM.
-    relation!(
-        ACC_VIR_ANIM,
-        [NOM_VIR_ANIM],
-        [],
-        none,
-        true,
-        Some((NOM_N_ANIM, ACC_N_ANIM))
-    ),
-    // ACC_VIR_INAN, from ACC_VIR_ANIM.
-    relation!(ACC_VIR_INAN, [ACC_VIR_ANIM], [("~", "~")], rules {
-        "" => [0 3],
+    // ACC_VIR_ANIM, from NOM_VIR_ANIM.
+    relation!(ACC_VIR_ANIM, [NOM_VIR_ANIM], [("~", "~")], rules {
+        "" => [0 35],
     } listed {}, true, None),
+    // ACC_VIR_INAN, from ACC_VIR_ANIM.
+    relation!(ACC_VIR_INAN, [ACC_VIR_ANIM], [], none, true, None),
     // ACC_NVIR_ANIM, from NOM_NVIR_ANIM.
-    relation!(ACC_NVIR_ANIM, [NOM_NVIR_ANIM], [], none, true, None),
+    relation!(ACC_NVIR_ANIM, [NOM_NVIR_ANIM], [("~aj", "~u"), ("~", "~")], rules {
+        "" => [1 3, 0 2],
+    } listed {}, true, None),
     // ACC_NVIR_INAN, from ACC_NVIR_ANIM.
     relation!(ACC_NVIR_INAN, [ACC_NVIR_ANIM], [], none, true, None),
     // INS_M_ANIM, from INS_NVIR_ANIM.
@@ -227,7 +220,9 @@ pub(super) static RELATIONS: [Relation<'static>; 59] = [
         "" => [0 3],
     } listed {}, true, None),
     // INS_NVIR_ANIM, from NOM_NVIR_ANIM.
-    relation!(INS_NVIR_ANIM, [NOM_NVIR_ANIM], [], none, true, None),
+    relation!(INS_NVIR_ANIM, [NOM_NVIR_ANIM], [("~aj", "~oma"), ("~e", "~ymi"), ("~g", "~giem")], rules {
+        "" => [0 2, 1 2, 2 1],
+    } listed {}, true, None),
     // INS_NVIR_INAN, from INS_NVIR_ANIM.
     relation!(INS_NVIR_INAN, [INS_NVIR_ANIM], [], none, true, None),
     // LOC_M_ANIM, from GEN_M_ANIM.

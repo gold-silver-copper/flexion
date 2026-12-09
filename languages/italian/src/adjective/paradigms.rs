@@ -81,13 +81,13 @@ const PL_AS_SG: [u16; 5] = [0, 0, 2, 2, 4];
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `gagliardo`: 11,178 words.
+    /// Like `gagliardo`: 11,194 words.
     Gagliardo,
-    /// Like `maggiore`: 7,512 words.
+    /// Like `maggiore`: 7,519 words.
     Maggiore,
-    /// Like `lubrico`: 5,291 words.
+    /// Like `lubrico`: 5,295 words.
     Lubrico,
-    /// Like `rossoblu`: 694 words.
+    /// Like `rossoblu`: 696 words.
     Rossoblu,
     /// Like `centrista`: 504 words.
     Centrista,
@@ -95,9 +95,9 @@ pub enum Declension {
     Carico,
     /// Like `riparatore`: 392 words.
     Riparatore,
-    /// Like `acconcio`: 133 words.
+    /// Like `acconcio`: 134 words.
     Acconcio,
-    /// Like `versipelle`: 86 words.
+    /// Like `versipelle`: 87 words.
     Versipelle,
     /// Like `birbone`: 28 words.
     Birbone,
@@ -140,23 +140,23 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 12] = [
-    // Gagliardo: 11,178 words (peso, libero, monetario, fero, bancario, secondo).
-    declension!("gagliardo", 11178, "~o";
+    // Gagliardo: 11,194 words (peso, libero, monetario, fero, bancario, secondo).
+    declension!("gagliardo", 11194, "~o";
     m: "~o", "~i";
     f: "~a", "~e";
     superlative: "~issimo";
     ),
-    // Maggiore: 7,512 words (acclive, andante, mobile, dilettante, finale, simile). Like Gagliardo, except in 1 cell: m sg.
-    declension!("maggiore", 7512, "~e", like Gagliardo as SG_AS_PL;
+    // Maggiore: 7,519 words (acclive, andante, mobile, dilettante, finale, simile). Like Gagliardo, except in 1 cell: m sg.
+    declension!("maggiore", 7519, "~e", like Gagliardo as SG_AS_PL;
     stem adjective_f: "~- like maggiore";
     m: "~e", _;
     ),
-    // Lubrico: 5,291 words (eccentrico, sacrifico, magnifico, lesbico, acetico, porco). Like Gagliardo.
-    declension!("lubrico", 5291, "~o", like Gagliardo;
+    // Lubrico: 5,295 words (eccentrico, sacrifico, magnifico, lesbico, acetico, porco). Like Gagliardo.
+    declension!("lubrico", 5295, "~o", like Gagliardo;
     stem adjective_f: "~- like lubrico";
     ),
-    // Rossoblu: 694 words (gratis, wireless, standard, bio, baby, banana).
-    declension!("rossoblu", 694, "~";
+    // Rossoblu: 696 words (gratis, wireless, standard, bio, baby, banana).
+    declension!("rossoblu", 696, "~";
     m: "~", "~";
     f: "~", "~";
     ),
@@ -175,13 +175,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 12] = [
     stem adjective_f: "~~ic- like maggiore";
     m: "~o~e", "~o~i";
     ),
-    // Acconcio: 133 words (ghiaccio, sudicio, bigio, accio, riccio, liscio).
-    declension!("acconcio", 133, "~io";
+    // Acconcio: 134 words (ghiaccio, sudicio, bigio, accio, riccio, liscio).
+    declension!("acconcio", 134, "~io";
     m: "~io", "~i";
     f: "~ia", "~e";
     ),
-    // Versipelle: 86 words (single, yankee, ponte, satellite, cringe, esentasse). Like Maggiore.
-    declension!("versipelle", 86, "~e", like Maggiore as PL_AS_SG;
+    // Versipelle: 87 words (single, yankee, ponte, satellite, cringe, esentasse). Like Maggiore.
+    declension!("versipelle", 87, "~e", like Maggiore as PL_AS_SG;
     ),
     // Birbone: 28 words (leggere, signore, poltrone, zuccone, chiacchierone, credulone). Like Gagliardo, except in 2 cells: m sg, superlative.
     declension!("birbone", 28, "~e", like Gagliardo;

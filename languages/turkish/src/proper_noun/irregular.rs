@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 76 forms.
+/// 0 stems, 77 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"anacak	6	anacak'da
@@ -32,7 +32,7 @@ kırgızistan	10	kırgızistan'nın
 laiklik	4	laikliğe
 luhansk	6	luhansk'da
 malazgirt	6	malazgirt'de
-maldivler	1	maldivler	3	maldivler'i	5	maldivler'e	9	maldivler'den	11	maldivler'in	19	maldivlerlerin	20	maldivlerleri	23	maldivlerleri
+maldivler	1	maldivler	3	maldivler'i	5	maldivler'e	7	maldivler'de	9	maldivler'den	11	maldivler'in	19	maldivlerlerin	20	maldivlerleri	23	maldivlerleri
 malezya	4	malezya'ya
 mesih	6	mesihte
 murgul	2	murgul'ı

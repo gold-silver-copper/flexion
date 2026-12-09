@@ -109,7 +109,7 @@ pub(super) static SLOTS: [Slot<'static>; 2] = [
 ];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 11] = [
+pub(super) static TABLES: [EndingTable<'static>; 10] = [
     // lemma like makas: 818 words.
     EndingTable {
         name: Cow::Borrowed("makas"),
@@ -188,36 +188,10 @@ pub(super) static TABLES: [EndingTable<'static>; 11] = [
             "\t~larının\t~larının\t\t\t~larının\t",
         )),
     },
-    // lemma like keyif: 12 words.
-    EndingTable {
-        name: Cow::Borrowed("keyif"),
-        words: 12,
-        slot: 0,
-        table: Cow::Borrowed(concat!(
-            "~\t~ler\t",
-            "\t",
-            "\t",
-            "~te\t\t",
-            "\t\t",
-            "\t",
-            "~leri\t",
-            "\t~lerin\t~leri\t\t\t~leri\t",
-            "\t",
-            "\t~lerini\t~lerini\t\t\t~lerini\t",
-            "\t",
-            "\t~lerine\t~lerine\t\t\t~lerine\t",
-            "\t",
-            "\t~lerinde\t~lerinde\t\t\t~lerinde\t",
-            "\t",
-            "\t~lerinden\t~lerinden\t\t\t~lerinden\t",
-            "\t",
-            "\t~lerinin\t~lerinin\t\t\t~lerinin\t",
-        )),
-    },
-    // noun_acc_sg like dalga: 3,955 words.
+    // noun_acc_sg like dalga: 3,967 words.
     EndingTable {
         name: Cow::Borrowed("dalga"),
-        words: 3955,
+        words: 3967,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~yI\t",
@@ -231,10 +205,10 @@ pub(super) static TABLES: [EndingTable<'static>; 11] = [
             "\t~nIn\t\t\t~nIzIn\t",
         )),
     },
-    // noun_acc_sg like sav: 3,760 words.
+    // noun_acc_sg like sav: 3,781 words.
     EndingTable {
         name: Cow::Borrowed("sav"),
-        words: 3760,
+        words: 3781,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~I\t",
@@ -248,10 +222,10 @@ pub(super) static TABLES: [EndingTable<'static>; 11] = [
             "\t~InIn\t\t\t~InIzIn\t",
         )),
     },
-    // noun_acc_sg like ant: 1,733 words.
+    // noun_acc_sg like ant: 1,750 words.
     EndingTable {
         name: Cow::Borrowed("ant"),
-        words: 1733,
+        words: 1750,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~Iˇ\t",
@@ -265,10 +239,10 @@ pub(super) static TABLES: [EndingTable<'static>; 11] = [
             "\t~InInˇ\t\t\t~InIzInˇ\t",
         )),
     },
-    // noun_acc_sg like yer: 159 words.
+    // noun_acc_sg like kiriş: 851 words.
     EndingTable {
-        name: Cow::Borrowed("yer"),
-        words: 159,
+        name: Cow::Borrowed("kiriş"),
+        words: 851,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~i\t",

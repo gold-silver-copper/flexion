@@ -184,13 +184,8 @@ pub fn left_out(
     (out, by_tenth)
 }
 
-/// Learn from every word without calibration or measurement (local builds).
-pub fn ship<'s>(
-    lang: &Language,
-    script: &'s Script,
-    data: &[PosData],
-    settings: Settings,
-) -> Result<Vec<Learned<'s>>, String> {
+/// `lang` valid, with one part of data for each of its parts of speech.
+fn check(lang: &Language, data: &[PosData]) -> Result<(), String> {
     lang.validate()?;
     if data.len() != lang.parts.len() {
         return Err(format!(
@@ -200,6 +195,17 @@ pub fn ship<'s>(
             data.len()
         ));
     }
+    Ok(())
+}
+
+/// Learn from every word without calibration or measurement (local builds).
+pub fn ship<'s>(
+    lang: &Language,
+    script: &'s Script,
+    data: &[PosData],
+    settings: Settings,
+) -> Result<Vec<Learned<'s>>, String> {
+    check(lang, data)?;
     let orthography = script.orthography();
     let marks = crate::marks(lang, &orthography, data, |_| true, settings)?;
     lang.parts
@@ -226,15 +232,7 @@ pub fn build<'s>(
     data: &[PosData],
     settings: Settings,
 ) -> Result<(Vec<Learned<'s>>, Vec<Measured>), String> {
-    lang.validate()?;
-    if data.len() != lang.parts.len() {
-        return Err(format!(
-            "{}: expected {} parts of data, got {}",
-            lang.name,
-            lang.parts.len(),
-            data.len()
-        ));
-    }
+    check(lang, data)?;
     let orthography = script.orthography();
     let mut grammars = Vec::new();
     let mut measured = Vec::new();
@@ -311,16 +309,18 @@ pub fn build<'s>(
             eval::floor(&orthography, stated, &main, &test_refs, g.lemma_cell)
         };
         let (floor, floor_unseen) = eval::floor_shares(&outcomes, &floored);
-        let against_floor =
-            crate::measure::compare(&eval::against_floor(&outcomes, &floored, |_| true, false));
-        let compatible = (!stated.is_empty()).then(|| Compatible {
-            floor: eval::floor_compatible(&floored),
-            against_floor: crate::measure::compare(&eval::against_floor(
+        let against = |compatible| {
+            crate::measure::compare(&eval::against_floor(
                 &outcomes,
                 &floored,
                 |_| true,
-                true,
-            )),
+                compatible,
+            ))
+        };
+        let against_floor = against(false);
+        let compatible = (!stated.is_empty()).then(|| Compatible {
+            floor: eval::floor_compatible(&floored),
+            against_floor: against(true),
         });
         let ceiling = eval::ceiling(&orthography, &test_refs, &outcomes);
         let (on_training, new_root) = strata(&train, g, &test, &outcomes);
@@ -336,24 +336,12 @@ pub fn build<'s>(
             Score::of_filtered(&outcomes, |o| test.get(o.word).is_some_and(|l| l.of == of))
         });
         let phrases = Score::of(&eval::phrases(&outcomes, &test_refs));
-        let cells = crate::cells::Cells::new(lang, part)?;
-        let blocks: Vec<std::ops::Range<usize>> = cells
-            .groups
-            .iter()
-            .map(|g| g.offset..g.offset + g.len())
-            .collect();
-        let (by_block, block_scores) = eval::by_block(&outcomes, &blocks);
-        let blocks: Vec<(String, Score)> = cells
-            .groups
-            .iter()
-            .map(|g| g.name.to_string())
-            .zip(block_scores)
-            .collect();
-        let mut seen = crate::HashSet::default();
+        let (by_block, blocks) = crate::cells::Cells::new(lang, part)?.by_block(&outcomes);
+        // Every entry, a homograph's each: words typed alike get one answer.
         let own: Vec<&Lexeme> = d
             .lexemes
             .iter()
-            .filter(|l| l.source == 0 && seen.insert(l.key.as_str()))
+            .filter(|l| l.source == 0)
             .take(REPRODUCED)
             .collect();
         let own_entries: Vec<crate::Entry> = own.iter().map(|l| l.to_entry()).collect();

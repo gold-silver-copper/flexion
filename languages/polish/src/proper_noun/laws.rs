@@ -29,7 +29,7 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law3: "e" => "¦" / "{[b|c|d|i|j|l|m|n|p|r|s|t|w|z|ł|ż]}" _ "+{![+|ˇ|¦|°|‹]}{[a|e|i]}{![ˇ]*}ˇ$" | "+{![+|ˇ|¦|°|‹]}{[o]}{![+|ˇ|¦|°|‹]}{![ˇ]*}ˇ$" | "{[c]}+{![+|ˇ|¦|°|‹]}ˇ$" | "{[c]}+{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹|a|e|i|o|u|y|ó|ą|ę]}{![ˇ]*}ˇ$" | "{[k|l|r|z]}+{![+|ˇ|¦|°|‹]}{![ˇ]*}ˇ$";
         // s+u → s+ie: 485 words (achilles, zeus, adonis, sokrates), 23 forms wrong.
         law4: "s+u" => "s+ie";
-        // t+i → +ci: 221 words (malta, alberta, stuttgart, basilicata), 0 forms wrong.
+        // t+i → +ci: 222 words (malta, alberta, stuttgart, basilicata), 0 forms wrong.
         law5: "t+i" => "+ci";
         // d+i → d+zi: 293 words (edward, rwanda, uganda, svalbard), 0 forms wrong.
         law6: "d+i" => "d+zi";

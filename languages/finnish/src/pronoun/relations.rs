@@ -16,7 +16,8 @@ use flexion::{Relation, relation};
 pub(super) static RELATIONS: [Relation<'static>; 27] = [
     // NOM_PL, from ALL_SG.
     relation!(NOM_PL, [ALL_SG], [("~nVllVkin", "~tkAkin"), ("sinulle~", "te~"), ("~llekaan", "~tkAAn"), ("~AnellV", "~e"), ("~inulle", "~e"), ("~llekin", "~tkin"), ("~lle", "~t"), ("~lle", "~tkA")], rules {
-        "" => [6 24, 5 4, 0 2, 1 2, 2 2, 3 2, 4 2, 7 2],
+        "" => [6 27, 5 4, 0 2, 1 2, 2 2, 3 2, 4 2, 7 2],
+        "alle" => [6 11],
         "n" => [5 4, 0 2, 2 2],
     } listed {
         0 => [
@@ -35,19 +36,26 @@ pub(super) static RELATIONS: [Relation<'static>; 27] = [
             "jolle",
         ],
     }, true, None),
-    // GEN_SG, from ALL_SG.
-    relation!(GEN_SG, [ALL_SG], [("~llVkAAn", "~nkAAn"), ("~llekin", "~nkin"), ("~llVVn", "~nsA"), ("~lle", "~n"), ("~lle", "~nkA")], rules {
-        "" => [3 45, 1 7, 0 2, 2 2, 4 2],
-        "e" => [3 45, 4 2],
-        "n" => [1 7, 0 2, 2 2],
-        "in" => [1 7],
-    } listed {}, false, None),
+    // GEN_SG, from NOM_SG.
+    relation!(GEN_SG, [NOM_SG], [("~nen", "~sen"), ("mi~", "min~"), ("~Aä", "~un"), ("~kA", "~nkA"), ("~pi", "~mAn"), ("~tA", "~dAn"), ("~s", "~An"), ("~ä", "~un"), ("~", "~en"), ("~", "~n")], rules {
+        "" => [9 12, 0 7, 7 6, 1 4, 4 3, 2 2, 3 2, 5 2, 6 2, 8 2],
+        "ta" => [5 2],
+        "i" => [4 3, 9 3],
+        "n" => [0 7, 1 3, 8 2],
+        "en" => [0 7],
+        "s" => [6 2],
+        "ä" => [7 6, 2 2, 9 2, 3 1],
+    } listed {
+        7 => [
+            "minä",
+        ],
+    }, true, None),
     // GEN_PL, from PAR_PL.
     relation!(GEN_PL, [PAR_PL], [("~tAkin", "~denkin"), ("~Ako", "~enko"), ("~iA", "~ten"), ("~tA", "~dAn"), ("~tA", "~den"), ("~a", "~en"), ("~ä", "~en")], rules {
-        "" => [5 14, 4 7, 3 6, 0 5, 2 5, 6 3, 1 1],
-        "a" => [5 14, 2 5, 4 3],
+        "" => [5 16, 4 8, 3 6, 0 5, 2 5, 6 3, 1 1],
+        "a" => [5 16, 2 5, 4 4],
         "sia" => [2 5, 5 1],
-        "ta" => [4 3],
+        "ta" => [4 4],
         "n" => [0 5],
         "ä" => [3 6, 4 4, 6 3],
         "iä" => [6 3],
@@ -59,223 +67,247 @@ pub(super) static RELATIONS: [Relation<'static>; 27] = [
             "monensia",
         ],
     }, true, None),
-    // PAR_SG, from ESS_SG.
-    relation!(PAR_SG, [ESS_SG], [("~nVnAkin", "~tAkin"), ("~nAAn", "~AAn"), ("min~", "mit~"), ("~enA", "~A"), ("~enA", "~tA"), ("~nA", "~A"), ("~nA", "~tA")], rules {
-        "" => [5 23, 4 10, 6 8, 2 4, 1 3, 0 2, 3 2],
-        "a" => [5 18, 4 6, 6 3],
-        "ena" => [4 6, 5 2],
-        "n" => [1 3, 2 3, 0 2],
-        "enä" => [4 4, 3 2],
+    // PAR_SG, from GEN_SG.
+    relation!(PAR_SG, [GEN_SG], [("~nVnkin", "~tAkin"), ("~nkin", "~tAkin"), ("~dAn", "~tAA"), ("~mAn", "~pAA"), ("~mmV", "~Amme"), ("~nkA", "~tA"), ("~nnV", "~Anne"), ("~nsA", "~AAn"), ("~An", "~stA"), ("~en", "~tA"), ("~ni", "~Ani"), ("~si", "~Asi"), ("~n", "~A"), ("~n", "~tA")], rules {
+        "" => [12 15, 9 11, 1 4, 13 4, 3 3, 7 3, 0 2, 2 2, 5 2, 8 2, 4 1, 6 1, 10 1, 11 1],
+        "an" => [3 3, 12 3, 2 2, 8 1],
+        "en" => [9 11, 12 1],
+        "in" => [1 4, 0 2, 12 2, 13 1],
+        "un" => [12 8, 13 1],
+        "ä" => [7 3, 5 1],
     } listed {
-        3 => [
-            "yhtenä",
+        0 => [
+            "kenenkin",
         ],
-        5 => [
-            "kaikkena", "minuna",
+        2 => [
+            "moniahdan", "monikahdan",
         ],
-        6 => [
-            "jona", "minä", "sinä", "tänä",
+        8 => [
+            "erään", "moniaan",
+        ],
+        13 => [
+            "tän",
         ],
     }, true, None),
     // PAR_PL, from ESS_PL.
     relation!(PAR_PL, [ESS_PL], [("~nAkAAn", "~AkAAn"), ("~nAkin", "~tAkin"), ("min~", "mit~"), ("~inA", "~jA"), ("~nA", "~A"), ("~nA", "~tA")], rules {
-        "" => [4 18, 5 15, 1 5, 3 4, 2 3, 0 2],
-        "a" => [4 15, 3 4, 5 3],
+        "" => [4 18, 5 16, 3 6, 1 5, 2 3, 0 2],
+        "a" => [4 15, 3 6, 5 4],
+        "oina" => [3 5, 5 2],
         "n" => [1 5, 0 2, 2 2],
         "ä" => [5 12, 4 3],
     } listed {
         4 => [
-            "meikäreikinä", "yksinä",
+            "meikäreikinä",
         ],
         5 => [
-            "joina", "minä", "muina", "noina",
+            "joina", "muina", "noina",
         ],
     }, true, None),
-    // INE_SG, from ALL_SG.
-    relation!(INE_SG, [ALL_SG], [("~llVkAAn", "~ssAkAAn"), ("~llekin", "~ssAkin"), ("~llVVn", "~ssAAn"), ("~lle", "~ssA")], rules {
-        "" => [3 48, 1 8, 2 3, 0 2],
-        "e" => [3 48],
-        "n" => [1 8, 2 3, 0 2],
-        "en" => [2 3],
-        "in" => [1 8],
-    } listed {}, true, None),
-    // INE_PL, from ABE_PL.
-    relation!(INE_PL, [ABE_PL], [("~ttAkAAn", "~ssAkAAn"), ("~ttAkin", "~ssAkin"), ("~ttA", "~ssA")], rules {
-        "" => [2 32, 1 4, 0 3],
-        "a" => [2 22],
-        "n" => [1 4, 0 3],
+    // INE_SG, from ABE_SG.
+    relation!(INE_SG, [ABE_SG], [("~ttAkAAn", "~ssAkAAn"), ("~ttAkin", "~ssAkin"), ("~ttAAn", "~ssAAn"), ("~ttA", "~ssA")], rules {
+        "" => [3 44, 1 4, 0 3, 2 2],
+        "a" => [3 31],
+        "n" => [1 4, 0 3, 2 2],
         "in" => [1 4],
-        "ä" => [2 10],
+        "ä" => [3 13],
     } listed {}, true, None),
+    // INE_PL, from NOM_PL.
+    relation!(INE_PL, [NOM_PL], [("~tkAkin", "~issAkin"), ("~tkin", "~issAkin"), ("~tkA", "~issA"), ("~At", "~issA"), ("~At", "~oissA"), ("~et", "~issA"), ("~t", "~issA"), ("~", "~issA")], rules {
+        "" => [3 9, 5 7, 7 6, 4 4, 1 3, 0 2, 2 2, 6 2],
+        "e" => [7 6],
+        "n" => [1 3, 0 2],
+        "t" => [3 9, 5 7, 4 4, 6 2],
+        "at" => [3 8, 4 4],
+        "et" => [5 7, 6 1],
+    } listed {}, false, None),
     // ELA_SG, from INE_SG.
     relation!(ELA_SG, [INE_SG], [("~sAkAAn", "~tAkAAn"), ("~sAkin", "~tAkin"), ("~sAAn", "~tAAn"), ("~nA", "~tA"), ("~sA", "~tA")], rules {
-        "" => [4 48, 1 8, 2 4, 0 3, 3 1],
-        "a" => [4 31],
+        "" => [4 51, 1 8, 2 4, 0 3, 3 1],
+        "a" => [4 34],
         "n" => [1 8, 2 4, 0 3],
         "in" => [1 8],
         "än" => [2 4, 0 1],
         "ä" => [4 17, 3 1],
     } listed {}, true, None),
-    // ELA_PL, from ABE_PL.
-    relation!(ELA_PL, [ABE_PL], [("~ttAkAAn", "~stAkAAn"), ("~ttAkin", "~stAkin"), ("~ttA", "~stA")], rules {
-        "" => [2 32, 1 4, 0 3],
-        "a" => [2 22],
-        "n" => [1 4, 0 3],
-        "in" => [1 4],
-        "ä" => [2 10],
+    // ELA_PL, from INE_PL.
+    relation!(ELA_PL, [INE_PL], [("~sAkAAn", "~tAkAAn"), ("~sAkin", "~tAkin"), ("~sA", "~tA")], rules {
+        "" => [2 39, 1 7, 0 3],
+        "a" => [2 25],
+        "n" => [1 7, 0 3],
+        "in" => [1 7],
+        "ä" => [2 14],
     } listed {}, true, None),
     // ILL_SG, from GEN_SG.
-    relation!(ILL_SG, [GEN_SG], [("~nkAAn", "~VnkAAn"), ("~nkin", "~Vnkin"), ("~mAn", "~pAAn"), ("~mmV", "~VmmV"), ("~nkA", "~hVn"), ("~nnV", "~VnnV"), ("~nsA", "~VnsA"), ("~ni", "~Vni"), ("~si", "~Vsi"), ("m~", "mih~"), ("~n", "~Vn"), ("~n", "~hVn")], rules {
-        "" => [10 25, 11 8, 2 3, 6 3, 0 2, 1 2, 4 2, 9 2, 3 1, 5 1, 7 1, 8 1],
-        "an" => [10 5, 2 3, 0 1],
-        "en" => [10 12],
-        "un" => [10 5, 11 5],
-        "ä" => [6 3, 4 1],
+    relation!(ILL_SG, [GEN_SG], [("~nkAAn", "~VnkAAn"), ("~nkin", "~Vnkin"), ("~dAn", "~tAAn"), ("~mAn", "~pAAn"), ("~mmV", "~VmmV"), ("~nkA", "~hVn"), ("~nnV", "~VnnV"), ("~nsA", "~VnsA"), ("~ni", "~Vni"), ("~si", "~Vsi"), ("m~", "mih~"), ("~n", "~Vn"), ("~n", "~hVn"), ("~n", "~seVn")], rules {
+        "" => [11 25, 12 8, 3 3, 7 3, 0 2, 1 2, 2 2, 5 2, 10 2, 13 2, 4 1, 6 1, 8 1, 9 1],
+        "dan" => [2 2],
+        "man" => [11 4, 3 3],
+        "en" => [11 12],
+        "un" => [11 5, 12 5],
+        "ä" => [7 3, 5 1],
     } listed {
         0 => [
             "kenenkään", "kumpaisenkaan",
         ],
-        10 => [
-            "minun", "monen", "muutaman",
+        2 => [
+            "moniahdan", "monikahdan",
         ],
         11 => [
+            "minun", "monen", "muutaman",
+        ],
+        12 => [
             "mun", "sun", "tän",
         ],
+        13 => [
+            "erään",
+        ],
     }, true, None),
-    // ILL_PL, from ILL_SG.
-    relation!(ILL_PL, [ILL_SG], [("~nVVnkin", "~ihVnkVn"), ("~hVnkin", "~ihVnkVn"), ("s~nuVn", "te~hVn"), ("~AneVn", "~eihVn"), ("~hteVn", "~ksiVn"), ("~inuVn", "~eihVn"), ("~AAn", "~iVn"), ("~AAn", "~oihVn"), ("~eVn", "~iVn"), ("~Vn", "~ihVn"), ("~", "~")], rules {
-        "" => [6 7, 8 7, 10 5, 1 3, 0 2, 2 2, 3 2, 4 2, 5 2, 7 2, 9 2],
-        "an" => [6 6, 7 2],
-        "en" => [8 7, 3 2, 4 2, 9 1],
-        "in" => [1 3, 10 3, 0 2],
-        "un" => [2 2, 5 2],
+    // ILL_PL, from PAR_PL.
+    relation!(ILL_PL, [PAR_PL], [("~AkAAn", "~VnkAAn"), ("~tAkin", "~hVnkVn"), ("~tAAn", "~hVnkAAn"), ("~Ako", "~Vnko"), ("~jA", "~ihVn"), ("~tA", "~hVn"), ("~tA", "~sVVn"), ("~a", "~Vn"), ("~ä", "~Vn")], rules {
+        "" => [7 15, 5 14, 1 6, 4 6, 8 3, 0 2, 2 2, 6 2, 3 1],
+        "a" => [7 15, 4 6, 5 3, 6 1],
+        "ia" => [7 15],
+        "ja" => [4 6],
+        "ta" => [5 3, 6 1],
+        "n" => [1 6, 0 2, 2 2],
+        "in" => [1 6],
+        "ä" => [5 11, 8 3, 6 1],
+        "iä" => [8 3],
     } listed {
-        0 => [
-            "keneenkin",
-        ],
-        1 => [
-            "itsekuhunkin", "johonkin", "kuhunkin",
-        ],
-        3 => [
-            "häneen",
-        ],
-        4 => [
-            "yhteen",
+        6 => [
+            "eräitä",
         ],
     }, true, None),
     // ADE_SG, from INE_SG.
     relation!(ADE_SG, [INE_SG], [("~ssAkAAn", "~llAkAAn"), ("~ssAkin", "~llAkin"), ("~ssAAn", "~llAAn"), ("~VnA", "~llA"), ("~ssA", "~llA")], rules {
-        "" => [4 48, 1 8, 2 4, 0 3, 3 1],
-        "a" => [4 31],
+        "" => [4 51, 1 8, 2 4, 0 3, 3 1],
+        "a" => [4 34],
         "n" => [1 8, 2 4, 0 3],
         "in" => [1 8],
         "än" => [2 4, 0 1],
         "ä" => [4 17, 3 1],
     } listed {}, true, None),
-    // ADE_PL, from ABE_PL.
-    relation!(ADE_PL, [ABE_PL], [("~ttAkAAn", "~llAkAAn"), ("~ttAkin", "~llAkin"), ("~ttA", "~llA")], rules {
-        "" => [2 32, 1 4, 0 3],
-        "a" => [2 22],
-        "n" => [1 4, 0 3],
-        "in" => [1 4],
-        "ä" => [2 10],
+    // ADE_PL, from INE_PL.
+    relation!(ADE_PL, [INE_PL], [("~ssAkAAn", "~llAkAAn"), ("~ssAkin", "~llAkin"), ("~ssA", "~llA")], rules {
+        "" => [2 39, 1 7, 0 3],
+        "a" => [2 25],
+        "n" => [1 7, 0 3],
+        "in" => [1 7],
+        "ä" => [2 14],
     } listed {}, true, None),
-    // ABL_SG, from INE_SG.
-    relation!(ABL_SG, [INE_SG], [("~ssAkAAn", "~ltAkAAn"), ("~ssAkin", "~ltAkin"), ("~ssAAn", "~ltAAn"), ("~VnA", "~ltA"), ("~ssA", "~ltA")], rules {
-        "" => [4 48, 1 8, 2 4, 0 3, 3 1],
-        "a" => [4 31],
+    // ABL_SG, from ADE_SG.
+    relation!(ABL_SG, [ADE_SG], [("~lAkAAn", "~tAkAAn"), ("~lAkin", "~tAkin"), ("~lAAn", "~tAAn"), ("~lA", "~tA")], rules {
+        "" => [3 52, 1 8, 2 4, 0 3],
+        "a" => [3 34],
         "n" => [1 8, 2 4, 0 3],
         "in" => [1 8],
         "än" => [2 4, 0 1],
-        "ä" => [4 17, 3 1],
+        "ä" => [3 18],
     } listed {}, true, None),
-    // ABL_PL, from ABE_PL.
-    relation!(ABL_PL, [ABE_PL], [("~ttAkAAn", "~ltAkAAn"), ("~ttAkin", "~ltAkin"), ("~ttA", "~ltA")], rules {
-        "" => [2 32, 1 4, 0 3],
-        "a" => [2 22],
-        "n" => [1 4, 0 3],
-        "in" => [1 4],
-        "ä" => [2 10],
+    // ABL_PL, from INE_PL.
+    relation!(ABL_PL, [INE_PL], [("~ssAkAAn", "~ltAkAAn"), ("~ssAkin", "~ltAkin"), ("~ssA", "~ltA")], rules {
+        "" => [2 39, 1 7, 0 3],
+        "a" => [2 25],
+        "n" => [1 7, 0 3],
+        "in" => [1 7],
+        "ä" => [2 14],
     } listed {}, true, None),
-    // ALL_SG, from NOM_SG.
-    relation!(ALL_SG, [NOM_SG], [("~kin", "~llekin"), ("~nen", "~sellV"), ("~Aä", "~ulle"), ("~kA", "~lle"), ("~pi", "~mAlle"), ("~ä", "~ulle"), ("~", "~ellV"), ("~", "~llVVn"), ("~", "~lle")], rules {
-        "" => [8 10, 1 7, 5 6, 0 4, 4 3, 2 2, 3 2, 6 2, 7 2],
-        "e" => [7 2, 8 1],
-        "i" => [4 3, 8 3],
-        "n" => [1 7, 0 4, 6 2],
-        "en" => [1 7],
-        "in" => [0 4],
-        "ä" => [5 6, 2 2, 3 1, 8 1],
+    // ALL_SG, from GEN_SG.
+    relation!(ALL_SG, [GEN_SG], [("~nkAAn", "~llekAAn"), ("~nkin", "~llekin"), ("~mmV", "~llVmmV"), ("~nkA", "~lle"), ("~nko", "~llVko"), ("~nnV", "~llVnnV"), ("~nsA", "~llVVn"), ("~ni", "~llVni"), ("~si", "~llVsi"), ("~n", "~lle")], rules {
+        "" => [9 48, 1 7, 0 4, 3 2, 6 2, 2 1, 4 1, 5 1, 7 1, 8 1],
+        "n" => [9 48, 1 7, 0 4],
+        "en" => [9 16],
+        "in" => [1 7, 9 3],
+        "kin" => [1 7],
+        "ä" => [6 2, 3 1],
+    } listed {
+        0 => [
+            "kenenkään", "kummankaan", "kumpaisenkaan",
+        ],
+    }, true, None),
+    // ALL_PL, from INE_PL.
+    relation!(ALL_PL, [INE_PL], [("~ssAkAAn", "~llekAAn"), ("~ssAkin", "~llekin"), ("~ssA", "~lle")], rules {
+        "" => [2 39, 1 7, 0 3],
+        "a" => [2 25],
+        "n" => [1 7, 0 3],
+        "in" => [1 7],
+        "ä" => [2 14],
     } listed {}, true, None),
-    // ALL_PL, from ILL_PL.
-    relation!(ALL_PL, [ILL_PL], [("~hVnkAAn", "~llekAAn"), ("~hVnkVn", "~llekin"), ("~piVn", "~mille"), ("~hVn", "~lle"), ("~Vn", "~lle")], rules {
-        "" => [3 17, 4 12, 1 6, 2 4, 0 2],
-        "hin" => [3 17],
-        "iin" => [4 12, 2 4],
-        "piin" => [2 4],
-        "kin" => [1 6],
-        "än" => [0 2],
-    } listed {}, true, None),
-    // ESS_SG, from INE_SG.
-    relation!(ESS_SG, [INE_SG], [("~ssAkAAn", "~nAkAAn"), ("~ssAkin", "~nAkin"), ("~mAssA", "~pAnA"), ("~ssAAn", "~nAAn"), ("~ssA", "~nA")], rules {
-        "" => [4 37, 1 7, 2 3, 3 3, 0 2],
-        "a" => [4 24, 2 3],
+    // ESS_SG, from ADE_SG.
+    relation!(ESS_SG, [ADE_SG], [("~llAkAAn", "~nAkAAn"), ("~llAkin", "~nAkin"), ("~dAllA", "~tAnA"), ("~llAAn", "~nAAn"), ("~mAllA", "~pAnA"), ("~llA", "~nA")], rules {
+        "" => [5 39, 1 7, 3 3, 4 3, 0 2, 2 2],
+        "a" => [5 25, 4 3, 2 2],
+        "mmalla" => [4 3],
         "n" => [1 7, 3 3, 0 2],
         "in" => [1 7],
-        "ä" => [4 13],
-    } listed {}, true, None),
+        "ä" => [5 14],
+    } listed {
+        2 => [
+            "moniahdalla", "monikahdalla",
+        ],
+    }, true, None),
     // ESS_PL, from INE_PL.
-    relation!(ESS_PL, [INE_PL], [("~ssAkAAn", "~nAkAAn"), ("~ssAkin", "~nAkin"), ("~missA", "~pinA"), ("~ssA", "~nA")], rules {
-        "" => [3 30, 1 6, 2 4, 0 2],
-        "a" => [3 16, 2 4],
-        "mmissa" => [2 4],
-        "n" => [1 6, 0 2],
-        "in" => [1 6],
-        "ä" => [3 14],
-    } listed {}, true, None),
+    relation!(ESS_PL, [INE_PL], [("~ssAkAAn", "~nAkAAn"), ("~doissa", "~toinA"), ("~ssAkin", "~nAkin"), ("~missA", "~pinA"), ("~ssA", "~nA")], rules {
+        "" => [4 31, 2 6, 3 4, 0 2, 1 2],
+        "a" => [4 17, 3 4, 1 2],
+        "mmissa" => [3 4],
+        "n" => [2 6, 0 2],
+        "in" => [2 6],
+        "ä" => [4 14],
+    } listed {
+        1 => [
+            "moniahdoissa", "monikahdoissa",
+        ],
+    }, true, None),
     // TRA_SG, from ALL_SG.
     relation!(TRA_SG, [ALL_SG], [("~llVkAAn", "~ksikAAn"), ("~llekin", "~ksikVn"), ("~llVVn", "~ksVVn"), ("~lle", "~ksi")], rules {
-        "" => [3 48, 1 8, 2 3, 0 2],
-        "e" => [3 48],
+        "" => [3 51, 1 8, 2 3, 0 2],
+        "e" => [3 51],
         "n" => [1 8, 2 3, 0 2],
         "en" => [2 3],
         "in" => [1 8],
     } listed {}, true, None),
     // TRA_PL, from ALL_PL.
     relation!(TRA_PL, [ALL_PL], [("~llekaan", "~ksVkAAn"), ("~llekään", "~ksVkAAn"), ("~llekin", "~ksVkVn"), ("~lle", "~ksV")], rules {
-        "" => [3 36, 2 7, 0 2, 1 2],
-        "e" => [3 36],
+        "" => [3 39, 2 7, 0 2, 1 2],
+        "e" => [3 39],
         "n" => [2 7, 0 2, 1 2],
         "in" => [2 7],
     } listed {}, true, None),
-    // ABE_SG, from INE_SG.
-    relation!(ABE_SG, [INE_SG], [("~ssAkAAn", "~ttAkAAn"), ("~ssAkin", "~ttAkin"), ("~ssAAn", "~ttAAn"), ("~ssA", "~ttA")], rules {
-        "" => [3 41, 1 4, 0 3, 2 2],
-        "a" => [3 28],
-        "n" => [1 4, 0 3, 2 2],
+    // ABE_SG, from ALL_SG.
+    relation!(ABE_SG, [ALL_SG], [("~llVkAAn", "~ttAkAAn"), ("~llekin", "~ttAkin"), ("~llVVn", "~ttAAn"), ("~lle", "~ttA")], rules {
+        "" => [3 44, 1 4, 0 2, 2 2],
+        "e" => [3 44],
+        "n" => [1 4, 0 2, 2 2],
         "in" => [1 4],
-        "ä" => [3 13],
     } listed {}, true, None),
-    // ABE_PL, from ALL_PL.
-    relation!(ABE_PL, [ALL_PL], [("~llekaan", "~ttAkAAn"), ("~llekin", "~ttAkin"), ("~lle", "~ttA")], rules {
-        "" => [2 32, 1 4, 0 2],
-        "e" => [2 32],
-        "n" => [1 4, 0 2],
+    // ABE_PL, from INE_PL.
+    relation!(ABE_PL, [INE_PL], [("~ssAkAAn", "~ttAkAAn"), ("~ssAkin", "~ttAkin"), ("~ssA", "~ttA")], rules {
+        "" => [2 35, 1 4, 0 3],
+        "a" => [2 25],
+        "n" => [1 4, 0 3],
+        "in" => [1 4],
+        "ä" => [2 10],
     } listed {}, true, None),
     // INS_SG, from ALL_SG. Few or no words have it: changed as ALL_PL is into INS_PL.
-    relation!(INS_SG, [ALL_SG], [], none, true, Some((ALL_PL, INS_PL))),
-    // INS_PL, from ALL_PL.
-    relation!(INS_PL, [ALL_PL], [("~llekaan", "~nkAAn"), ("~llekin", "~nkVn"), ("~lle", "~n")], rules {
-        "" => [2 27, 1 4, 0 2],
-        "e" => [2 27],
+    relation!(INS_SG, [ALL_SG], [("~llekaan", "~nkAAn"), ("~llekin", "~nkVn"), ("~lle", "~n")], rules {
+        "" => [2 30, 1 4, 0 2],
+        "e" => [2 30],
+        "n" => [1 4, 0 2],
+    } listed {}, true, Some((ALL_PL, INS_PL))),
+    // INS_PL, from INE_PL.
+    relation!(INS_PL, [INE_PL], [("~ssAkAAn", "~nkAAn"), ("~ssAkin", "~nkVn"), ("~ssA", "~n")], rules {
+        "" => [2 30, 1 4, 0 2],
+        "a" => [2 25],
         "n" => [1 4, 0 2],
     } listed {}, true, None),
     // COM_SG, from ESS_SG. Few or no words have it: changed as ESS_PL is into COM_PL.
     relation!(COM_SG, [ESS_SG], [], none, true, Some((ESS_PL, COM_PL))),
     // COM_PL, from ESS_PL.
     relation!(COM_PL, [ESS_PL], [("~AkAAn", "~ekAAn"), ("~Akin", "~ekin"), ("~Ako", "~eko"), ("~a~a", "~e~e"), ("~a", "~e"), ("~ä", "~e")], rules {
-        "" => [4 21, 5 4, 0 2, 1 2, 3 2, 2 1],
-        "a" => [4 21, 3 2],
+        "" => [4 24, 5 4, 0 2, 1 2, 3 2, 2 1],
+        "a" => [4 24, 3 2],
         "n" => [0 2, 1 2],
         "ä" => [5 4],
     } listed {

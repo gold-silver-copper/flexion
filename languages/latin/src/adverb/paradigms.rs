@@ -87,20 +87,20 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `rēctē`: 293 words.
+    /// Like `rēctē`: 296 words.
     Rēctē,
     /// Like `singulāriter`: 136 words.
     Singulāriter,
-    /// Like `continenter`: 77 words.
+    /// Like `continenter`: 78 words.
     Continenter,
     /// Like `ōcius`: 22 words.
     Ōcius,
     /// Like `sērō`: 17 words.
     Sērō,
+    /// Like `dītissimē`: 14 words.
+    Dītissimē,
     /// Like `nōminātim`: 13 words.
     Nōminātim,
-    /// Like `dītissimē`: 13 words.
-    Dītissimē,
     /// Like `paene`: 12 words.
     Paene,
     /// Like `variē`: 10 words.
@@ -123,8 +123,8 @@ impl Declension {
         Declension::Continenter,
         Declension::Ōcius,
         Declension::Sērō,
-        Declension::Nōminātim,
         Declension::Dītissimē,
+        Declension::Nōminātim,
         Declension::Paene,
         Declension::Variē,
         Declension::Ūber,
@@ -149,8 +149,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 13] = [
-    // Rēctē: 293 words (piē, lentē, accūrātē, falsē, absolūtē, accumulātē).
-    declension!("rēctē", 293, "~ē";
+    // Rēctē: 296 words (piē, lentē, accūrātē, falsē, absolūtē, accumulātē).
+    declension!("rēctē", 296, "~ē";
     stem comp: "~i- like rēctē";
     adverb: "~ē", _, _;
     ),
@@ -159,8 +159,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 13] = [
     stem comp: "~- like rēctē";
     adverb: "~ter", _, _;
     ),
-    // Continenter: 77 words (incontanter, sapienter, scienter, īnstanter, frequenter, lubenter). Like Paene with `` after each pattern (`r` after e).
-    declension!("continenter", 77, "~er", like Paene with "", "r" after "e";
+    // Continenter: 78 words (incontanter, sapienter, scienter, īnstanter, frequenter, lubenter). Like Paene with `` after each pattern (`r` after e).
+    declension!("continenter", 78, "~er", like Paene with "", "r" after "e";
     ),
     // Ōcius: 22 words (secus, parum, multum, interius, dīvīnius, dulcius).
     declension!("ōcius", 22, "~u~";
@@ -170,13 +170,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 13] = [
     declension!("sērō", 17, "~ō", like Rēctē;
     adverb: "~ō", _, _;
     ),
+    // Dītissimē: 14 words (amārissimē, ferōcissimē, liquidissimē, dīvīnissimē, dulcissimē, dītissimē).
+    declension!("dītissimē", 14, "~~simē";
+    adverb: "~~simē", "~u~", _;
+    ),
     // Nōminātim: 13 words (gravātim, contemptim, agminātim, zōnātim, coniūnctim, nōminātim). Like Singulāriter, except in 1 cell: adverb pos.
     declension!("nōminātim", 13, "~m", like Singulāriter;
     adverb: "~m", _, _;
-    ),
-    // Dītissimē: 13 words (amārissimē, liquidissimē, dīvīnissimē, dulcissimē, dītissimē, plēnissimē).
-    declension!("dītissimē", 13, "~~simē";
-    adverb: "~~simē", "~u~", _;
     ),
     // Paene: 12 words (male, ante, bene, paene, grande, dulce). Like Rēctē, except in 1 cell: adverb pos.
     declension!("paene", 12, "~e", like Rēctē;

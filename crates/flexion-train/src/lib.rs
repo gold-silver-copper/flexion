@@ -49,7 +49,6 @@ pub mod print;
 pub mod report;
 pub mod saved;
 pub mod spec;
-pub mod stage;
 
 use spec::{Language, PartOfSpeech};
 use std::collections::BTreeSet;

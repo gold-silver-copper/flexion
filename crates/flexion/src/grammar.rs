@@ -415,7 +415,7 @@ impl Marks<'_> {
     /// How the root of `key` through the letter at char `i` and two past it
     /// writes that letter, if it is listed.
     pub fn root(&self, key: &str, i: usize) -> Option<char> {
-        let end = i + 3;
+        let end = i.checked_add(3)?;
         if end < ROOT_LETTERS {
             return None;
         }
@@ -1139,7 +1139,10 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             );
             Some((prefixes, prefix, rest, separable, inseparable, rests))
         });
-        let whole = whole * behind.as_ref().map_or(1.0, |b| 1.0 - b.3 - b.4);
+        // The prefix readings are readings of the word as one word: they share
+        // its weight with the word unsplit, beside a compound's parts.
+        let unsplit = whole;
+        let whole = unsplit * behind.as_ref().map_or(1.0, |b| 1.0 - b.3 - b.4);
         // A word spelled some ways, each weighed below one, is left exact:
         // its probabilities may fall so near zero that rounding outgrows the
         // margin.
@@ -1256,6 +1259,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         capitalize,
                     );
                     for (form, p) in [(separated, *separable), (kept, *inseparable)] {
+                        let p = unsplit * p;
                         if p > 0.0 {
                             add(&mut out, scaled(c, form, Vec::new(), p * c.probability));
                         }
@@ -1281,12 +1285,15 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     }
                     let rests = rests.as_ref().and_then(|r| r.get(i)).into_iter().flatten();
                     for b in rests {
-                        out.push(scaled(
-                            b,
-                            format!("{}{joiner}{}", a.form, b.form),
-                            Vec::new(),
-                            each * a.probability * b.probability,
-                        ));
+                        add(
+                            &mut out,
+                            scaled(
+                                b,
+                                format!("{}{joiner}{}", a.form, b.form),
+                                Vec::new(),
+                                each * a.probability * b.probability,
+                            ),
+                        );
                     }
                 }
             }
@@ -2098,32 +2105,17 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             if span == 0 {
                 return true;
             }
-            let cached = min_spans.borrow().get(&group).copied();
-            let min = match cached {
-                Some(m) => m,
-                None => {
-                    let mut best = Some(span);
-                    for (i, other) in self.paradigms.iter().enumerate() {
-                        if i == idx
-                            || other.two_piece_tail_group() != Some(group)
-                            || P::from_index(i).is_none()
-                            || !agrees(i, other)
-                        {
-                            continue;
-                        }
-                        if let Some(other_stems) = stems_of(i, other)
-                            && let Some(other_span) = other.two_piece_tail_span(&other_stems)
-                        {
-                            best = Some(best.map_or(other_span, |m| m.min(other_span)));
-                            if other_span == 0 {
-                                break;
-                            }
-                        }
-                    }
-                    min_spans.borrow_mut().insert(group, best);
-                    best
-                }
-            };
+            // The shortest of the group's, this paradigm's among them.
+            let min = *min_spans.borrow_mut().entry(group).or_insert_with(|| {
+                (self.paradigms.iter().enumerate())
+                    .filter(|&(i, other)| {
+                        other.two_piece_tail_group() == Some(group)
+                            && P::from_index(i).is_some()
+                            && agrees(i, other)
+                    })
+                    .filter_map(|(i, other)| other.two_piece_tail_span(&stems_of(i, other)?))
+                    .min()
+            });
             min == Some(span)
         };
         let mut readings = self.paradigm.read_with_cues(
@@ -3657,6 +3649,42 @@ mod tests {
             forms.iter().any(|f| f == "Sunflōwers") && forms.iter().all(|f| !f.contains("Fl")),
             "expected lowercase `flōwers` on otherwise path without internal capital: {forms:?}"
         );
+
+        // A word read both behind a prefix and as a compound's parts shares one
+        // probability between the readings, and a form two readings write is
+        // one candidate.
+        use crate::Compound::{Each, Last};
+        let split: Grammar<'_, u8, u8, u8> = Grammar {
+            capitalized: false,
+            heads: Heads::default(),
+            compound: Some(crate::choice! {
+                rules { "-" => [Each 1, Last 1], }
+                listed {}
+            }),
+            prefixes: Some(Prefixes {
+                prefixes: Cow::Borrowed(&[Prefix {
+                    letters: Cow::Borrowed("re"),
+                    separable: 5,
+                    inseparable: 5,
+                    words: 10,
+                }]),
+                listed: Cow::Borrowed(&[]),
+                placement: Cow::Borrowed(&[Placement::Before, Placement::Before]),
+                drops: Cow::Borrowed(&[]),
+                junctions: Cow::Borrowed(&[]),
+            }),
+            ..g.clone()
+        };
+        let both = split.candidates("regoes-goes", 1, &Known::default());
+        let total: f32 = both.iter().map(|c| c.probability).sum();
+        assert!(
+            (total - 1.0).abs() < 1e-4 && both.len() > 1,
+            "one word, one probability: {both:?}"
+        );
+        let mut forms: Vec<&str> = both.iter().map(|c| c.form.as_str()).collect();
+        forms.sort_unstable();
+        forms.dedup();
+        assert_eq!(forms.len(), both.len(), "a form is one candidate: {both:?}");
 
         // Turkish `case: Some(&[('İ', 'i'), ('I', 'ı')])`: head joining
         // preserves `I`/`ı` and `İ`/`i` on both Title and Upper recasing.

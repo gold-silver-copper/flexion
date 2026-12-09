@@ -224,10 +224,10 @@ pub(super) static SLOTS: [Slot<'static>; 12] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 89] = [
-    // gen_sg like ilmarinen: 4,470 words.
+    // gen_sg like ilmarinen: 4,481 words.
     EndingTable {
         name: Cow::Borrowed("ilmarinen"),
-        words: 4470,
+        words: 4481,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~t\t",
@@ -238,10 +238,10 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "\t\t\t\t~ttAVn|~ttAnsV\t",
         )),
     },
-    // gen_sg like makedonia: 2,652 words.
+    // gen_sg like makedonia: 2,655 words.
     EndingTable {
         name: Cow::Borrowed("makedonia"),
-        words: 2652,
+        words: 2655,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~t\t",
@@ -252,10 +252,10 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "\t\t\t\t~ttVVn|~ttVnsV\t",
         )),
     },
-    // gen_sg like tokelau: 1,035 words.
+    // gen_sg like tokelau: 1,040 words.
     EndingTable {
         name: Cow::Borrowed("tokelau"),
-        words: 1035,
+        words: 1040,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~tˇ\t",
@@ -266,10 +266,10 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "\t\t\t\t~ttAVnˇ|~ttAnsVˇ\t",
         )),
     },
-    // gen_sg like rita: 390 words.
+    // gen_sg like rita: 392 words.
     EndingTable {
         name: Cow::Borrowed("rita"),
-        words: 390,
+        words: 392,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~tˇ\t",
@@ -369,10 +369,10 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "~ineni\t\t\t\t~ineen|~inensA\t",
         )),
     },
-    // par_pl like makedonia: 1,186 words.
+    // par_pl like makedonia: 1,187 words.
     EndingTable {
         name: Cow::Borrowed("makedonia"),
-        words: 1186,
+        words: 1187,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~oiden|~oitten\t",
@@ -388,10 +388,10 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "~oineni\t\t\t\t~oineen|~oinensA\t",
         )),
     },
-    // par_pl like salo: 921 words.
+    // par_pl like salo: 922 words.
     EndingTable {
         name: Cow::Borrowed("salo"),
-        words: 921,
+        words: 922,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~jen\t",
@@ -483,10 +483,10 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "~öineni\t\t\t\t~öineen|~öinensA\t",
         )),
     },
-    // par_pl like lahti: 165 words.
+    // par_pl like lahti: 166 words.
     EndingTable {
         name: Cow::Borrowed("lahti"),
-        words: 165,
+        words: 166,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~ienˇ\t",
@@ -749,31 +749,31 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "~köineni\t\t\t\t~köineen|~köinensA\t",
         )),
     },
-    // par_sg like ilmarinen: 4,882 words.
+    // par_sg like ilmarinen: 4,894 words.
     EndingTable {
         name: Cow::Borrowed("ilmarinen"),
-        words: 4882,
+        words: 4894,
         slot: 3,
         table: Cow::Borrowed(concat!("~\t", "\t\t\t\t~Vn|~nsV\t",)),
     },
-    // par_sg like makedonia: 2,418 words.
+    // par_sg like makedonia: 2,421 words.
     EndingTable {
         name: Cow::Borrowed("makedonia"),
-        words: 2418,
+        words: 2421,
         slot: 3,
         table: Cow::Borrowed(concat!("~\t", "\t\t\t\t~nsV\t",)),
     },
-    // par_sg like tokelau: 1,110 words.
+    // par_sg like tokelau: 1,115 words.
     EndingTable {
         name: Cow::Borrowed("tokelau"),
-        words: 1110,
+        words: 1115,
         slot: 3,
         table: Cow::Borrowed(concat!("~ˇ\t", "\t\t\t\t~Vnˇ|~nsVˇ\t",)),
     },
-    // par_sg like rita: 322 words.
+    // par_sg like rita: 324 words.
     EndingTable {
         name: Cow::Borrowed("rita"),
-        words: 322,
+        words: 324,
         slot: 3,
         table: Cow::Borrowed(concat!("~ˇ\t", "\t\t\t\t~nsVˇ\t",)),
     },
@@ -808,10 +808,10 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "~ittAni\t~ittAsi\t~ittAmme\t~ittAnne\t~ittAVn|~ittAnsV\t",
         )),
     },
-    // ine_sg like makedonia: 1,767 words.
+    // ine_sg like makedonia: 1,770 words.
     EndingTable {
         name: Cow::Borrowed("makedonia"),
-        words: 1767,
+        words: 1770,
         slot: 4,
         table: Cow::Borrowed(concat!(
             "~assV\t~oissA\t",
@@ -832,10 +832,10 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "~oittAni\t~oittAsi\t~oittAmme\t~oittAnne\t~oittAVn|~oittAnsV\t",
         )),
     },
-    // ine_sg like salo: 1,080 words.
+    // ine_sg like salo: 1,081 words.
     EndingTable {
         name: Cow::Borrowed("salo"),
-        words: 1080,
+        words: 1081,
         slot: 4,
         table: Cow::Borrowed(concat!(
             "~ssA\t~issA\t",
@@ -904,10 +904,10 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "~ittAniˇ\t~ittAsiˇ\t~ittAmmeˇ\t~ittAnneˇ\t~ittAVnˇ|~ittAnsVˇ\t",
         )),
     },
-    // ine_sg like sammatti: 255 words.
+    // ine_sg like sammatti: 259 words.
     EndingTable {
         name: Cow::Borrowed("sammatti"),
-        words: 255,
+        words: 259,
         slot: 4,
         table: Cow::Borrowed(concat!(
             "~issAˇ\t~eissAˇ\t",
@@ -928,10 +928,10 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "~eittAniˇ\t~eittAsiˇ\t~eittAmmeˇ\t~eittAnneˇ\t~eittAVnˇ|~eittAnsVˇ\t",
         )),
     },
-    // ine_sg like rita: 224 words.
+    // ine_sg like rita: 225 words.
     EndingTable {
         name: Cow::Borrowed("rita"),
-        words: 224,
+        words: 225,
         slot: 4,
         table: Cow::Borrowed(concat!(
             "~assVˇ\t~oissAˇ\t",
@@ -1072,10 +1072,10 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "~ttAni\t~ttAsi\t~ttAmme\t~ttAnne\t~ttAVn\t",
         )),
     },
-    // ine_sg like altai: 11 words.
+    // ine_sg like altai: 12 words.
     EndingTable {
         name: Cow::Borrowed("altai"),
-        words: 11,
+        words: 12,
         slot: 4,
         table: Cow::Borrowed(concat!(
             "~ssa\t~ssA\t",
@@ -1336,31 +1336,31 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "~öittAniˇ\t~öittAsiˇ\t~öittAmmeˇ\t~öittAnneˇ\t~öittAVnˇ|~öittAnsVˇ\t",
         )),
     },
-    // ill_sg like ilmarinen: 4,580 words.
+    // ill_sg like ilmarinen: 4,591 words.
     EndingTable {
         name: Cow::Borrowed("ilmarinen"),
-        words: 4580,
+        words: 4591,
         slot: 5,
         table: Cow::Borrowed(concat!("~\t", "\t\t\t\t~sA\t",)),
     },
-    // ill_sg like makedonia: 2,625 words.
+    // ill_sg like makedonia: 2,628 words.
     EndingTable {
         name: Cow::Borrowed("makedonia"),
-        words: 2625,
+        words: 2628,
         slot: 5,
         table: Cow::Borrowed(concat!("~\t", "\t\t\t\t~sV\t",)),
     },
-    // ill_sg like tokelau: 1,106 words.
+    // ill_sg like tokelau: 1,111 words.
     EndingTable {
         name: Cow::Borrowed("tokelau"),
-        words: 1106,
+        words: 1111,
         slot: 5,
         table: Cow::Borrowed(concat!("~ˇ\t", "\t\t\t\t~sAˇ\t",)),
     },
-    // ill_sg like rita: 322 words.
+    // ill_sg like rita: 324 words.
     EndingTable {
         name: Cow::Borrowed("rita"),
-        words: 322,
+        words: 324,
         slot: 5,
         table: Cow::Borrowed(concat!("~ˇ\t", "\t\t\t\t~sVˇ\t",)),
     },
@@ -1371,24 +1371,24 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
         slot: 5,
         table: Cow::Borrowed(concat!("~\t", "\t\t\t\t~sä\t",)),
     },
-    // ill_sg like altai: 29 words.
+    // ill_sg like altai: 30 words.
     EndingTable {
         name: Cow::Borrowed("altai"),
-        words: 29,
+        words: 30,
         slot: 5,
         table: Cow::Borrowed(concat!("~\t", "\t\t\t\t~sa\t",)),
     },
-    // ade_sg like ilmarinen: 7,413 words.
+    // ade_sg like ilmarinen: 7,428 words.
     EndingTable {
         name: Cow::Borrowed("ilmarinen"),
-        words: 7413,
+        words: 7428,
         slot: 6,
         table: Cow::Borrowed(concat!("~\t", "\t\t\t\t~Vn|~nsV\t",)),
     },
-    // ade_sg like tokelau: 1,432 words.
+    // ade_sg like tokelau: 1,439 words.
     EndingTable {
         name: Cow::Borrowed("tokelau"),
-        words: 1432,
+        words: 1439,
         slot: 6,
         table: Cow::Borrowed(concat!("~ˇ\t", "\t\t\t\t~Vnˇ|~nsVˇ\t",)),
     },
@@ -1409,17 +1409,17 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "\t\t\t\t~llAVn|~VllAVn|~llansa|~ellansa\t",
         )),
     },
-    // abl_sg like ilmarinen: 7,413 words.
+    // abl_sg like ilmarinen: 7,428 words.
     EndingTable {
         name: Cow::Borrowed("ilmarinen"),
-        words: 7413,
+        words: 7428,
         slot: 7,
         table: Cow::Borrowed(concat!("~\t", "\t\t\t\t~Vn|~nsV\t",)),
     },
-    // abl_sg like tokelau: 1,432 words.
+    // abl_sg like tokelau: 1,439 words.
     EndingTable {
         name: Cow::Borrowed("tokelau"),
-        words: 1432,
+        words: 1439,
         slot: 7,
         table: Cow::Borrowed(concat!("~ˇ\t", "\t\t\t\t~Vnˇ|~nsVˇ\t",)),
     },
@@ -1440,17 +1440,17 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "\t\t\t\t~ltAVn|~VltAVn|~ltansa|~eltansa\t",
         )),
     },
-    // all_sg like ilmarinen: 7,126 words.
+    // all_sg like ilmarinen: 7,140 words.
     EndingTable {
         name: Cow::Borrowed("ilmarinen"),
-        words: 7126,
+        words: 7140,
         slot: 8,
         table: Cow::Borrowed(concat!("~\t", "\t\t\t\t~en|~nsA\t",)),
     },
-    // all_sg like tokelau: 1,428 words.
+    // all_sg like tokelau: 1,435 words.
     EndingTable {
         name: Cow::Borrowed("tokelau"),
-        words: 1428,
+        words: 1435,
         slot: 8,
         table: Cow::Borrowed(concat!("~ˇ\t", "\t\t\t\t~enˇ|~nsAˇ\t",)),
     },
@@ -1461,10 +1461,10 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
         slot: 8,
         table: Cow::Borrowed(concat!("~\t", "\t\t\t\t~en|~nsä\t",)),
     },
-    // all_sg like altai: 24 words.
+    // all_sg like altai: 25 words.
     EndingTable {
         name: Cow::Borrowed("altai"),
-        words: 24,
+        words: 25,
         slot: 8,
         table: Cow::Borrowed(concat!("~\t", "\t\t\t\t~en|~nsa\t",)),
     },
@@ -1478,17 +1478,17 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "\t\t\t\t~lleen|~VllVVn|~llensa|~ellensa\t",
         )),
     },
-    // ess_sg like ilmarinen: 7,276 words.
+    // ess_sg like ilmarinen: 7,291 words.
     EndingTable {
         name: Cow::Borrowed("ilmarinen"),
-        words: 7276,
+        words: 7291,
         slot: 9,
         table: Cow::Borrowed(concat!("~\t", "\t\t\t\t~Vn|~nsV\t",)),
     },
-    // ess_sg like tokelau: 1,432 words.
+    // ess_sg like tokelau: 1,439 words.
     EndingTable {
         name: Cow::Borrowed("tokelau"),
-        words: 1432,
+        words: 1439,
         slot: 9,
         table: Cow::Borrowed(concat!("~ˇ\t", "\t\t\t\t~Vnˇ|~nsVˇ\t",)),
     },
@@ -1516,17 +1516,17 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "\t\t\t\t~nAVn|~VnAVn|~nansa|~enansa\t",
         )),
     },
-    // tra_sg like ilmarinen: 7,126 words.
+    // tra_sg like ilmarinen: 7,140 words.
     EndingTable {
         name: Cow::Borrowed("ilmarinen"),
-        words: 7126,
+        words: 7140,
         slot: 10,
         table: Cow::Borrowed(concat!("~i\t", "\t\t\t\t~een|~ensA\t",)),
     },
-    // tra_sg like tokelau: 1,428 words.
+    // tra_sg like tokelau: 1,435 words.
     EndingTable {
         name: Cow::Borrowed("tokelau"),
-        words: 1428,
+        words: 1435,
         slot: 10,
         table: Cow::Borrowed(concat!("~iˇ\t", "\t\t\t\t~eenˇ|~ensAˇ\t",)),
     },
@@ -1537,10 +1537,10 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
         slot: 10,
         table: Cow::Borrowed(concat!("~i\t", "\t\t\t\t~een|~ensä\t",)),
     },
-    // tra_sg like altai: 24 words.
+    // tra_sg like altai: 25 words.
     EndingTable {
         name: Cow::Borrowed("altai"),
-        words: 24,
+        words: 25,
         slot: 10,
         table: Cow::Borrowed(concat!("~i\t", "\t\t\t\t~een|~ensa\t",)),
     },
@@ -1554,10 +1554,10 @@ pub(super) static TABLES: [EndingTable<'static>; 89] = [
             "\t\t\t\t~kseen|~VksVVn|~ksensa|~eksensa\t",
         )),
     },
-    // possessive_gen_sg like ilmarinen: 4,515 words.
+    // possessive_gen_sg like ilmarinen: 4,526 words.
     EndingTable {
         name: Cow::Borrowed("ilmarinen"),
-        words: 4515,
+        words: 4526,
         slot: 11,
         table: Cow::Borrowed("~ni\t~si\t~mme\t~nne\t~nsA\t"),
     },

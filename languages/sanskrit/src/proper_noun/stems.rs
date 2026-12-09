@@ -27,10 +27,10 @@ pub(super) static SLOTS: [Slot<'static>; 2] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 3] = [
-    // nom_sg like वामन: 248 words.
+    // nom_sg like वामन: 256 words.
     EndingTable {
         name: Cow::Borrowed("वामन"),
-        words: 248,
+        words: 256,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~ः\t~ाः\t",
@@ -43,10 +43,10 @@ pub(super) static TABLES: [EndingTable<'static>; 3] = [
             "~\t~ाः\t",
         )),
     },
-    // nom_sg like विधि: 36 words.
+    // nom_sg like विधि: 37 words.
     EndingTable {
         name: Cow::Borrowed("विधि"),
-        words: 36,
+        words: 37,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~िः\t~यः\t",
@@ -59,10 +59,10 @@ pub(super) static TABLES: [EndingTable<'static>; 3] = [
             "~\u{947}\t~यः\t",
         )),
     },
-    // nom_du like वामन: 388 words.
+    // nom_du like वामन: 400 words.
     EndingTable {
         name: Cow::Borrowed("वामन"),
-        words: 388,
+        words: 400,
         slot: 1,
         table: Cow::Borrowed(concat!("~ौ\t", "~म\u{94d}\t~ौ\t", "~ौ\t",)),
     },

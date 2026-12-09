@@ -22,7 +22,7 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
     rules {
         // N → that letter; n after none (the letter just before it, if one of d, g, m, n, t): 1,347 words (dictionary, cat, abear, abet), 0 forms wrong.
         law0[iterative]: "{x:[N]}" => "{x|law0[t]}" / "{t:[d|g|m|n|t]?}{g:[+|ˇ|¦|°|‹]*}" _ "";
-        // S → that letter; s after none (the letter just before it, if one of s, x, z): 7,722 words (free, portmanteau, cat, word), 5 forms wrong.
+        // S → that letter; s after none (the letter just before it, if one of s, x, z): 7,723 words (free, portmanteau, cat, word), 5 forms wrong.
         law1[iterative]: "{x:[S]}" => "{x|law1[t]}" / "{t:[s|x|z]?}{g:[+|ˇ|¦|°|‹]*}" _ "";
         // p+n → p+p: 210 words (swap, swop, crap, map), 0 forms wrong.
         law2: "p+n" => "p+p";

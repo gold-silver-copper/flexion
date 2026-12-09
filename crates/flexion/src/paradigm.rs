@@ -149,6 +149,13 @@ pub struct Relation<'a> {
     pub analogy: Option<(u16, u16)>,
 }
 
+/// How a change binds a form: its stems, and whether rule-based selection
+/// may pick it (a listed exception needs only the stems).
+struct Binding<'w> {
+    stems: Stems<'w>,
+    eligible: bool,
+}
+
 impl Relation<'_> {
     /// The one cell it comes from, if it doesn't depend on a feature.
     pub fn source(&self) -> Option<usize> {
@@ -203,57 +210,47 @@ impl Relation<'_> {
         form: &str,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Vec<bool> {
-        Self::fit_changes(olds, form, laws).1
+        Self::fit_changes(olds, form, laws)
+            .into_iter()
+            .map(|b| b.is_some_and(|b| b.eligible))
+            .collect()
     }
 
+    /// Each change's [`Binding`] of `form`, `None` where it doesn't bind.
+    /// A group sharing outer `(head, tail)` shares its head, so its prefix:
+    /// its shortest span is taken over all of it, whatever the longest prefix.
     fn fit_changes<'s, 'w>(
         olds: impl IntoIterator<Item = &'s str>,
         form: &'w str,
         laws: Option<&sound_law::Program<'_>>,
-    ) -> (Vec<Option<Stems<'w>>>, Vec<bool>) {
-        type Meta<'s> = (usize, Option<(&'s str, &'s str, usize)>);
-        let mut stems_by: Vec<Option<Stems<'w>>> = Vec::new();
-        let mut meta: Vec<Option<Meta<'s>>> = Vec::new();
-        let mut longest: Option<usize> = None;
-        for old in olds.into_iter().take(usize::from(u16::MAX) + 1) {
-            let Some(stems) = Self::bind_old(old, form, laws) else {
-                stems_by.push(None);
-                meta.push(None);
-                continue;
-            };
-            let clean = old.strip_suffix(pattern::ALTERNATES).unwrap_or(old);
-            let head = clean.split('~').next().unwrap_or("");
-            let pref = head.len();
-            longest = Some(longest.map_or(pref, |l| l.max(pref)));
-            let two = Paradigm::two_piece_span(old, &stems);
-            stems_by.push(Some(stems));
-            meta.push(Some((pref, two)));
-        }
-        let mut min_span: std::collections::BTreeMap<(&str, &str), usize> =
-            std::collections::BTreeMap::new();
-        for &(pref, two) in meta.iter().flatten() {
-            if Some(pref) == longest
-                && let Some((head, tail, span)) = two
-            {
-                min_span
-                    .entry((head, tail))
-                    .and_modify(|m| *m = (*m).min(span))
-                    .or_insert(span);
-            }
-        }
-        let eligible: Vec<bool> = meta
+    ) -> Vec<Option<Binding<'w>>> {
+        let mut min_span = std::collections::BTreeMap::new();
+        let bound: Vec<_> = olds
             .into_iter()
-            .map(|entry| {
-                let Some((pref, two)) = entry else {
-                    return false;
-                };
-                if Some(pref) != longest {
-                    return false;
+            .take(usize::from(u16::MAX) + 1)
+            .map(|old| {
+                let stems = Self::bind_old(old, form, laws)?;
+                let clean = old.strip_suffix(pattern::ALTERNATES).unwrap_or(old);
+                let pref = clean.split('~').next().unwrap_or("").len();
+                let two = Paradigm::two_piece_span(old, &stems);
+                if let Some((head, tail, span)) = two {
+                    let min = min_span.entry((head, tail)).or_insert(span);
+                    *min = span.min(*min);
                 }
-                two.is_none_or(|(head, tail, span)| min_span.get(&(head, tail)) == Some(&span))
+                Some((stems, pref, two))
             })
             .collect();
-        (stems_by, eligible)
+        let longest = bound.iter().flatten().map(|&(_, pref, _)| pref).max();
+        bound
+            .into_iter()
+            .map(|b| {
+                b.map(|(stems, pref, two)| Binding {
+                    eligible: Some(pref) == longest
+                        && two.is_none_or(|(h, t, span)| min_span.get(&(h, t)) == Some(&span)),
+                    stems,
+                })
+            })
+            .collect()
     }
 
     /// The forms `form` gives (its letters), likeliest first (the order of
@@ -268,18 +265,14 @@ impl Relation<'_> {
         smoothing: f32,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Vec<(String, usize, f32)> {
-        let (stems_by, eligible) =
+        let bindings =
             Self::fit_changes(self.changes.iter().map(|(old, _)| old.as_ref()), form, laws);
         // Attested whole-word exceptions only require structural binding so a
         // leftward 2-piece shift is not vetoed by a closer rightward pattern.
         let listed: Vec<u16> = self.change.iter().flat_map(|c| c.listed(form)).collect();
         let fits = |c: u16| {
-            let i = usize::from(c);
-            if listed.contains(&c) {
-                stems_by.get(i).is_some_and(Option::is_some)
-            } else {
-                eligible.get(i).copied().unwrap_or(false)
-            }
+            let binding = bindings.get(usize::from(c)).and_then(Option::as_ref);
+            binding.is_some_and(|b| b.eligible || listed.contains(&c))
         };
         let readings = self
             .change
@@ -288,7 +281,7 @@ impl Relation<'_> {
         let out: Vec<(String, usize, f32)> = readings
             .filter_map(|r| {
                 let (_, new) = self.changes.get(usize::from(r.value))?;
-                let stems = stems_by.get(usize::from(r.value))?.as_ref()?;
+                let stems = &bindings.get(usize::from(r.value))?.as_ref()?.stems;
                 let lawful = |c: char| c.is_uppercase() || c == pattern::FRONT;
                 let (told, at) = match laws.filter(|_| new.chars().any(lawful)) {
                     None => (pattern::fill(new, stems), pattern::ending_start(new, stems)),

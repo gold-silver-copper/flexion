@@ -1395,13 +1395,15 @@ fn merged_program(
     laws: Vec<Law>,
     program: Option<Program<'static>>,
 ) -> (Vec<Law>, Option<Program<'static>>) {
+    // The laws stated are the laws run: merged only where the merged compile.
     let merged = merge(&laws);
-    if merged.len() < laws.len() {
-        let changes: Vec<Change> = merged.iter().map(|l| l.change.clone()).collect();
-        let program = compile(&changes).or(program);
-        (merged, program)
-    } else {
-        (laws, program)
+    if merged.len() == laws.len() {
+        return (laws, program);
+    }
+    let changes: Vec<Change> = merged.iter().map(|l| l.change.clone()).collect();
+    match compile(&changes) {
+        Some(compiled) => (merged, Some(compiled)),
+        None => (laws, program),
     }
 }
 

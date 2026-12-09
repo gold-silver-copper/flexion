@@ -342,6 +342,26 @@ fn empty_targets_insert_once_at_each_eligible_boundary() {
         rules { break_hiatus: "" => "{v}j" / "{v:V}" _ "{=v}"; }
     };
     assert_eq!(CONTEXT_CAPTURE.apply("aa ae").unwrap(), "aaja ae");
+
+    // Only a target of no atoms matches nothing; iterative insertions reach
+    // byte zero right to left, and an empty insertion changes nothing.
+    const EDGES: RuleSet<'static> = sound_laws! {
+        classes { B = ["b"]; }
+        rules {
+            nullable: "{B?}" => "x";
+            mark[rtl, iterative]: "" => "!";
+            nothing: "" => "";
+        }
+    };
+    assert_eq!(EDGES.apply("ab").unwrap(), "!a!x!");
+
+    // Right to left and one at a time: the insertion on the right is read
+    // by the next match, which it rules out at byte zero.
+    const RIGHT_FIRST: RuleSet<'static> = sound_laws! {
+        classes {}
+        rules { mark[rtl, iterative]: "" => "🙂" / "" _ "éé"; }
+    };
+    assert_eq!(RIGHT_FIRST.apply("ééé").unwrap(), "é🙂éé");
 }
 
 #[test]

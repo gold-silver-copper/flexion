@@ -7,277 +7,192 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 237 stems, 343 forms.
+/// 103 stems, 308 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abeldar	verb_pres_1_sg	abield- like echar
-ablentar	verb_pres_1_sg	ablient- like echar
-abrirse	30	abra	31	abramos	33	abráis	69	abierto
-acender	verb_pres_1_sg	aciend- like curtir
+aborrascarse	57	aborráscate	58	aborrásquese	61	aborrásquense
+acender	30	acienda
 acertar	verb_pres_1_sg	aciert- like echar
-acomendar	verb_pres_1_sg	acomiend- like echar
 acrecentar	verb_pres_1_sg	acrecient- like echar
 adestrar	verb_pres_1_sg	adiestr- like echar
-adormentar	verb_pres_1_sg	adormient- like echar
-aherventar	verb_pres_1_sg	ahervient- like echar
-ahincarse	30	ahínque	58	ahínquese	61	ahínquense
-albeldar	verb_pres_1_sg	albield- like echar
+ahincar	verb_pres_1_sg	ahínc- like echar
 alentar	verb_pres_1_sg	alient- like echar
-aliquebrar	verb_pres_1_sg	aliquiebr- like echar
-almorçar	0	almuerço	2	almuerças	4	almuerça	5	almuerçan	12	almorcé	30	almuerce	31	almorcemos	33	almorcéis
-alzarse	57	álzate	58	álcese	61	álcense
-amelar	verb_pres_1_sg	amiel- like echar
-amelarchiarse	56	amelarchiáte
-andar	verb_pret_1_sg	anduv- like poner
-andarse	verb_pret_1_sg	anduv- like poner
+almorçar	0	almuerço	2	almuerças	4	almuerça	5	almuerçan	12	almorcé	30	almuerce	31	almorcemos	33	almorcéis	57	almuerça
 aneblar	verb_pres_1_sg	aniebl- like echar
 apacentar	verb_pres_1_sg	apacient- like echar
-apernar	verb_pres_1_sg	apiern- like echar
 aplegar	verb_pres_1_sg	aplieg- like echar
 apretar	verb_pres_1_sg	apriet- like echar
-arderse	6	ardía	30	arda	31	ardamos	33	ardáis	57	árdete	69	ardido
+apuñuscarse	57	apuñúscate	58	apuñúsquese	61	apuñúsquense
 arrendar	verb_pres_1_sg	arriend- like echar
-ascender	verb_pres_1_sg	asciend- like curtir
+ascender	30	ascienda
 asentar	verb_pres_1_sg	asient- like echar
 aserrar	verb_pres_1_sg	asierr- like echar
-asir	verb	asir- like echar	57	ase
-aspaventar	verb_pres_1_sg	aspavient- like echar
-atender	verb_pres_1_sg	atiend- like curtir
+asir	18	asiré	57	ase
+atender	30	atienda
 aterrar	verb_pres_1_sg	atierr- like echar
 atestar	verb_pres_1_sg	atiest- like echar
 atravesar	verb_pres_1_sg	atravies- like echar
-aungar	verb_pres_1_sg	aúng- like echar
-autosatisfacerse	57	autosatisfácete
-avaharse	56	avaháte
+autoabastecerse	30	autoabastezca	31	autoabastezcamos	33	autoabastezcáis	57	autoabastécete	58	autoabastézcase	59	autoabastezcámonos	61	autoabastézcanse
+autoaislarse	verb_pres_1_sg	autoaísl- like echar	57	autoaíslate	58	autoaíslese	61	autoaíslense
+autoconvocarse	57	autoconvócate	58	autoconvóquese	61	autoconvóquense
+autocorregirse	30	autocorrija	31	autocorrijamos	33	autocorrijáis	57	autocorrígete	58	autocorríjase	59	autocorrijámonos	61	autocorríjanse
+autodefenderse	30	autodefienda	57	autodefiéndete	58	autodefiéndase	61	autodefiéndanse
+autodescribirse	69	autodescrito
+autodisolverse	30	autodisuelva	57	autodisuélvete	58	autodisuélvase	61	autodisuélvanse	69	autodisuelto
+autoelegirse	30	autoelija	31	autoelijamos	33	autoelijáis	57	autoelígete	58	autoelíjase	59	autoelijámonos	61	autoelíjanse
+autoevaluarse	verb_pres_1_sg	autoevalú- like echar	57	autoevalúate	58	autoevalúese	61	autoevalúense
+autoexigirse	30	autoexija	31	autoexijamos	33	autoexijáis	57	autoexígete	58	autoexíjase	59	autoexijámonos	61	autoexíjanse
+autogobernarse	verb_pres_1_sg	autogobiern- like echar	57	autogobiérnate	58	autogobiérnese	61	autogobiérnense
+autoprotegerse	30	autoproteja	31	autoprotejamos	33	autoprotejáis	57	autoprotégete	58	autoprotéjase	59	autoprotejámonos	61	autoprotéjanse	67	autoprotegerse
+autoreconocerse	30	autoreconozca	31	autoreconozcamos	33	autoreconozcáis	57	autoreconócete	58	autoreconózcase	59	autoreconozcámonos	61	autoreconózcanse
+autorreconocerse	30	autorreconozca	31	autorreconozcamos	33	autorreconozcáis	57	autorreconócete	58	autorreconózcase	59	autorreconozcámonos	61	autorreconózcanse
 aventar	verb_pres_1_sg	avient- like echar
-avergonzar	verb_pres_1_sg	avergüen- like realizar
-avergonzarse	30	avergüence	57	avergüénzate
+avergonzar	30	avergüence
 beldar	verb_pres_1_sg	bield- like echar
 bendecir	69	bendecido
 caber	0	quepo
-caerse	30	caiga	31	caigamos	33	caigáis	57	cáete
+cabrahigar	verb_pres_1_sg	cabrahíg- like echar
 calentar	verb_pres_1_sg	calient- like echar
 cegar	verb_pres_1_sg	cieg- like echar
-cerner	verb_pres_1_sg	ciern- like curtir
-cernirse	30	cierna	57	ciérnete
+cerner	30	cierna
 cerrar	verb_pres_1_sg	cierr- like echar
-chinguiar	verb_pres_1_sg	chingue- like echar
 cimentar	verb_pres_1_sg	cimient- like echar
 cogobernar	verb_pres_1_sg	cogobiern- like echar
-cohibirse	verb_pres_1_sg	cohíb- like freírse
-comenzar	verb_pres_1_sg	comien- like realizar
-compungirse	30	compunja	31	compunjamos	33	compunjáis	57	compúngete
+cohibir	30	cohíba
+comenzar	30	comience
 concertar	verb_pres_1_sg	conciert- like echar
-condolerse	30	conduela	57	conduélete
 confesar	verb_pres_1_sg	confies- like echar
-contradecirse	participle	contradicho- like echar	verb_pres_1_sg	contrad- like seguirse	verb_pret_1_sg	contradij- like reducir	verb_subj_1_pl	contradig- like autoabastecerse	2	contradices	57	contradícete
 contrahacer	12	contrahíce	16	contrahízo
-contrahacerse	12	contrahíce	16	contrahízo
 corroer	55	corroyás
-corroerse	57	corróete	58	corróase	61	corróanse
-crecentar	verb_pres_1_sg	crecient- like echar
-dar	lemma	d- like guiar	verb_pret_1_sg	d- like conocer	verb_subj_1_pl	de- like guiar	12	di	16	dio	30	dé	58	dé
-darse	12	di	13	dimos	16	dio	17	dieron	30	dé	33	deis	37	diéramos	56	date	61	dense
-decender	verb_pres_1_sg	deciend- like curtir
-decernir	gerund	dicirniendo- like echar	verb_pres_1_sg	diciern- like curtir	verb_pret_1_sg	dicirn- like conocer	verb_subj_1_pl	dicirn- like conocer	12	decerní	13	decernimos
+dar	2	das	3	dais	4	da	5	dan	12	di	13	dimos	16	dio	17	dieron	30	dé	32	des	33	deis	35	den	37	diéramos	57	da	61	den	62	des	66	den
 decir	57	di
-defender	verb_pres_1_sg	defiend- like curtir
-dehender	verb_pres_1_sg	dehiend- like curtir
-demonstrar	verb_pres_1_sg	demuestr- like echar
+defender	30	defienda
+dehender	30	dehienda
 denegar	verb_pres_1_sg	denieg- like echar
 dentar	verb_pres_1_sg	dient- like echar
-desacertar	verb_pres_1_sg	desaciert- like echar
-desandar	verb_pret_1_sg	desanduv- like poner
-desasentar	verb_pres_1_sg	desasient- like echar
-desasir	verb	desasir- like echar	57	desase
+derromper	69	derroto
+desasir	18	desasiré	57	desase
 desatentar	verb_pres_1_sg	desatient- like echar
-desaterrar	verb_pres_1_sg	desatierr- like echar
-descender	verb_pres_1_sg	desciend- like curtir
-descerrar	verb_pres_1_sg	descierr- like echar
-desdar	verb_pret_1_sg	desd- like conocer	30	desdé	57	desdá
-desdecirse	participle	desdicho- like echar	verb_pres_1_sg	desd- like seguirse	verb_pret_1_sg	desdij- like reducir	verb_subj_1_pl	desdig- like autoabastecerse	2	desdices	57	desdícete
-desferrar	verb_pres_1_sg	desfierr- like echar
+descender	30	descienda
+descocarse	57	descócate	58	descóquese	61	descóquense
+descomedirse	30	descomida	57	descomídete	58	descomídase	61	descomídanse
+desdar	12	desdí	13	desdimos	16	desdió	17	desdieron	30	desdé	37	desdiéramos
+desencontrarse	verb_pres_1_sg	desencuentr- like echar	57	desencuéntrate	58	desencuéntrese	61	desencuéntrense
+desentenderse	30	desentienda	57	desentiéndete	58	desentiéndase	61	desentiéndanse
+desforzarse	12	desforcé	30	desfuerce	31	desforcemos	33	desforcéis	57	desfuérzate	58	desfuércese	59	desforcémonos	61	desfuércense
 deshelar	verb_pres_1_sg	deshiel- like echar
-desherbar	verb_pres_1_sg	deshierb- like echar
-desherrar	verb_pres_1_sg	deshierr- like echar
-deslendrar	verb_pres_1_sg	desliendr- like echar
-desmelar	verb_pres_1_sg	desmiel- like echar
+desmedirse	30	desmida	57	desmídete	58	desmídase	61	desmídanse
 desmembrar	verb_pres_1_sg	desmiembr- like echar
-desnevar	verb_pres_1_sg	desniev- like echar
 desosar	verb_pres_1_sg	deshues- like echar
-despedrar	verb_pres_1_sg	despiedr- like echar
-despernar	verb_pres_1_sg	despiern- like echar
 despertar	verb_pres_1_sg	despiert- like echar
 desplegar	verb_pres_1_sg	desplieg- like echar
-despoder	gerund	despudiendo- like echar	verb	despodr- like echar	verb_pres_1_sg	despued- like curtir	verb_pret_1_sg	despud- like poner
-desproveer	69	desprovisto
-destentar	verb_pres_1_sg	destient- like echar
 desterrar	verb_pres_1_sg	destierr- like echar
-desvaír	verb_pres_1_sg	desvay- like curtir	verb_subj_1_pl	desvay- like conocer	2	desvaes	57	desvae
+destoserse	57	destósete	58	destósase	61	destósanse
+desvaír	2	desvaes	30	desvaya	31	desvayamos	33	desvayáis
 desventar	verb_pres_1_sg	desvient- like echar
-desvergonzarse	30	desvergüence	57	desvergüénzate
-desviringuiar	verb_pres_1_sg	desviringue- like echar
-discerner	verb_pres_1_sg	disciern- like curtir
+discerner	30	discierna
 dispertar	verb_pres_1_sg	dispiert- like echar
-distinguirse	30	distinga	31	distingamos	33	distingáis	57	distínguete
-dolerse	30	duela	57	duélete
-emparanoiarse	56	emparanoiáte
+distinguir	30	distinga	31	distingamos	33	distingáis
 emparentar	verb_pres_1_sg	emparient- like echar
 empedrar	verb_pres_1_sg	empiedr- like echar
-encender	verb_pres_1_sg	enciend- like curtir
+enamoriscarse	57	enamoríscate	58	enamorísquese	61	enamorísquense
+encender	30	encienda
 encerrar	verb_pres_1_sg	encierr- like echar
 encomendar	verb_pres_1_sg	encomiend- like echar
-encomenzar	verb_pres_1_sg	encomien- like realizar
-endentar	verb_pres_1_sg	endient- like echar
-engorarse	30	engüere	57	engüérate
-engrescarse	57	engréscate	58	engrésquese	61	engrésquense
-enhestar	verb_pres_1_sg	enhiest- like echar
-enlenzar	verb_pres_1_sg	enlien- like realizar
+encomenzar	30	encomience
+enlenzar	30	enlience
 enmendar	verb_pres_1_sg	enmiend- like echar
 enmerdar	verb_pres_1_sg	enmierd- like echar
 ensangrentar	verb_pres_1_sg	ensangrient- like echar
-ensarmentar	verb_pres_1_sg	ensarmient- like echar
-entender	verb_pres_1_sg	entiend- like curtir
+entender	30	entienda
+entercarse	57	entércate	58	entérquese	61	entérquense
 enterrar	verb_pres_1_sg	entierr- like echar
-entrarse	57	éntrate	58	éntrese	61	éntrense
-entrecerrar	verb_pres_1_sg	entrecierr- like echar
-entredecir	57	entredí
-entrepernar	verb_pres_1_sg	entrepiern- like echar
-envergonzar	verb_pres_1_sg	envergüen- like realizar
-ercer	30	yerza	57	yerce
-erguir	gerund	irguiendo- like echar	verb_pres_1_sg	irg- like curtir	verb_pret_1_sg	irgu- like conocer	verb_subj_1_pl	irg- like conocer	12	erguí	13	erguimos	55	yergás
-erguirse	16	irguió	30	yerga	31	irgamos	33	irgáis	37	irguiéramos	57	yérguete	68	irguiéndose
+entredormirse	16	entredurmió	30	entreduerma	31	entredurmamos	33	entredurmáis	37	entredurmiéramos	57	entreduérmete	58	entreduérmase	59	entredurmámonos	61	entreduérmanse	68	entredurmiéndose
+envergonzar	30	envergüence
+ercer	30	yerza
+erguir	16	irguió	30	irga	31	irgamos	33	irgáis	37	irguiéramos	55	yergás	68	irguiendo
 errar	verb_pres_1_sg	yerr- like echar
-errarse	30	yerre	57	yérrate
+escabullirse	16	escabulló	37	escabulléramos	68	escabulléndose
 escarmentar	verb_pres_1_sg	escarmient- like echar
-eser	0	só	1	sedemos	2	sees	3	seedes	4	siede	5	seyen	6	era	9	érades	12	fu	13	fuemos	15	fuestes	16	fo	17	foron	18	seré	21	seredes	27	seríades	30	sa	31	samos	33	seades	36	fuera	37	fuéramos	38	fueras	39	fuérades	41	fueran	42	fuese	44	fueses	47	fuesen	48	fuere	50	fueres	51	fuéredes	53	fueren	54	sos	56	seades	57	sé	58	sea	59	seamos	60	seades	61	sean	68	siendo	69	sido
-esparcirse	30	esparza	31	esparzamos	33	esparzáis	57	espárcete
-estar	verb_pret_1_sg	estuv- like poner	30	esté	57	está	58	esté
-estarse	13	estuvimos	17	estuvieron	30	esté	37	estuviéramos	56	estate	61	estense
-estender	verb_pres_1_sg	estiend- like curtir
+estar	30	esté
+estender	30	estienda
 estregar	verb_pres_1_sg	estrieg- like echar
-extender	verb_pres_1_sg	extiend- like curtir
-extinguirse	30	extinga	31	extingamos	33	extingáis	57	extínguete
+extender	30	extienda
+extinguir	30	extinga	31	extingamos	33	extingáis
 far	3	fais	12	fe	16	fo	33	feis
 ferrar	verb_pres_1_sg	fierr- like echar
 fregar	verb_pres_1_sg	frieg- like echar
-freír	verb_subj_1_pl	fria- like guiar	16	frio
-freírse	69	frito
-fruncirse	30	frunza	31	frunzamos	33	frunzáis	57	frúncete
+freír	16	frio	33	friais
 gobernar	verb_pres_1_sg	gobiern- like echar
 gubernar	verb_pres_1_sg	gubiern- like echar
-haber	verb_pres_1_sg	hay- like curtir	verb_pret_1_sg	hub- like poner	verb_subj_1_pl	hay- like conocer	0	he	1	hemos	2	has	57	habe
-haberse	verb	habr- like echar	verb_pres_1_sg	hay- like curtir	verb_pret_1_sg	hub- like poner	verb_subj_1_pl	hay- like conocer	0	he	1	hemos	2	has	3	habéis	54	has
+haber	0	he	1	hemos	12	hube	13	hubimos	16	hubo	17	hubieron	30	haya	31	hayamos	33	hayáis	37	hubiéramos	57	habe
 hacendar	verb_pres_1_sg	haciend- like echar
-heder	verb_pres_1_sg	hied- like curtir
+heder	30	hieda
 helar	verb_pres_1_sg	hiel- like echar
-hender	verb_pres_1_sg	hiend- like curtir
-her	verb_subj_1_pl	ha- like guiar	3	heis	12	hi	16	hio
+hender	30	hienda
+her	3	heis	12	hi	16	hio	33	hais
 herbar	verb_pres_1_sg	hierb- like echar
 herrar	verb_pres_1_sg	hierr- like echar
 herventar	verb_pres_1_sg	hervient- like echar
-herver	verb_pres_1_sg	hierv- like curtir
-huirse	56	huíte
+herver	30	hierva
 incensar	verb_pres_1_sg	inciens- like echar
-infernar	verb_pres_1_sg	infiern- like echar
-inflarse	57	ínflate	58	ínflese	61	ínflense
-inhestar	30	inhieste	57	inhiesta	69	inhiesto
-intender	verb_pres_1_sg	intiend- like curtir
+intender	30	intienda
 invernar	verb_pres_1_sg	inviern- like echar
-jamerdar	verb_pres_1_sg	jamierd- like echar
-jeder	verb_pres_1_sg	jied- like curtir
-jerber	verb_pres_1_sg	jierb- like curtir
-jerver	verb_pres_1_sg	jierv- like curtir
-jier	participle	jiído- like echar	verb_subj_1_pl	jia- like guiar	3	jieis	13	jiímos	16	jio
-jugarse	verb_pres_1_sg	jueg- like echar	57	juégate	58	juéguese	61	juéguense
+jeder	30	jieda
+jerber	30	jierba
+jerver	30	jierva
+jier	3	jieis	13	jiímos	16	jio	33	jiais	69	jiído
 kgar	3	kgais	12	kgue	16	kgo	33	kgueis
 maldecir	69	maldecido
-maloler	verb_pres_1_sg	malhuel- like curtir
-malpensar	verb_pres_1_sg	malpiens- like echar
 manifestar	verb_pres_1_sg	manifiest- like echar
-mecerse	30	meza	31	mezamos	33	mezáis
 melar	verb_pres_1_sg	miel- like echar
 mentar	verb_pres_1_sg	mient- like echar
 merendar	verb_pres_1_sg	meriend- like echar
-meucar	30	meúque	57	meúca
 miar	3	miais	12	mie	16	mio	33	mieis
-morderse	30	muerda	57	muérdete
-morirse	69	muerto
 negar	verb_pres_1_sg	nieg- like echar
 nevar	verb_pres_1_sg	niev- like echar
-ociarse	57	óciate	58	óciese	61	óciense
-oler	verb_pres_1_sg	huel- like curtir
-ornarse	57	órnate	58	órnese	61	órnense
+oler	30	huela
 pensar	verb_pres_1_sg	piens- like echar
-perder	verb_pres_1_sg	pierd- like curtir
-perniquebrar	verb_pres_1_sg	perniquiebr- like echar
-plañirse	16	plañó	37	plañéramos	68	plañéndose
+perder	30	pierda
 plegar	verb_pres_1_sg	plieg- like echar
-poder	gerund	pudiendo- like echar	verb	podr- like echar	verb_pres_1_sg	pued- like curtir	verb_pret_1_sg	pud- like poner
-podrir	verb_pres_1_sg	pudr- like curtir
-podrirse	30	pudra	57	púdrete
+poder	12	pude	13	pudimos	16	pudo	18	podré	30	pueda	37	pudiéramos	68	pudiendo
 poner	57	pon
-prevalerse	18	prevaldré	30	prevalga	31	prevalgamos	33	prevalgáis	61	preválganse
-protegerse	18	protegeré	30	proteja	31	protejamos	33	protejáis	57	protégete	67	protegerse
+prohibir	30	prohíba
 proveer	69	provisto
-proveerse	69	provisto
-puar	33	pueis	56	pua
 pudrir	69	podrido
-pudrirse	69	podrido
 quebrar	verb_pres_1_sg	quiebr- like echar
 raer	55	rayás
-reabrirse	69	reabierto
-reapretar	verb_pres_1_sg	reapriet- like echar
 reasentar	verb_pres_1_sg	reasient- like echar
-reaventar	verb_pres_1_sg	reavient- like echar
 recentar	verb_pres_1_sg	recient- like echar
 recomendar	verb_pres_1_sg	recomiend- like echar
-recomenzar	verb_pres_1_sg	recomien- like realizar
+recomenzar	30	recomience
 redecir	57	redí
-reencender	verb_pres_1_sg	reenciend- like curtir
+reencender	30	reencienda
 reenterrar	verb_pres_1_sg	reentierr- like echar
-reerguir	verb_pres_1_sg	reírg- like curtir	verb_subj_1_pl	reirg- like conocer
+reerguir	30	reírga	31	reirgamos	33	reirgáis
 refregar	verb_pres_1_sg	refrieg- like echar
-refrescarse	57	refréscate	58	refrésquese	61	refrésquense
 regar	verb_pres_1_sg	rieg- like echar
 regimentar	verb_pres_1_sg	regimient- like echar
 regobernar	verb_pres_1_sg	regobiern- like echar
 rehacer	12	rehíce	16	rehízo
-rehacerse	12	rehíce	16	rehízo
-rehenchir	verb_pres_1_sg	rehínch- like curtir
-rehenchirse	verb_pres_1_sg	rehínch- like freírse
-reherrar	verb_pres_1_sg	rehierr- like echar
-rehuir	verb_pres_1_sg	rehúy- like curtir
-rehuirse	30	rehúya	56	rehuíte	58	rehúyase	61	rehúyanse
-rehundir	verb_pres_1_sg	rehúnd- like curtir
-remecerse	57	remécete	58	remézase	61	remézanse
+rehuir	30	rehúya
+rehundir	30	rehúnda
 remendar	verb_pres_1_sg	remiend- like echar
-remorderse	30	remuerda	57	remuérdete
-rendirse	56	rendite	57	ríndete	58	ríndase	61	ríndanse
 renegar	verb_pres_1_sg	renieg- like echar
 repensar	verb_pres_1_sg	repiens- like echar
 replegar	verb_pres_1_sg	replieg- like echar
-repodrir	verb_pres_1_sg	repudr- like curtir
-repodrirse	30	repudra	57	repúdrete
-repudrir	69	repodrido
-repudrirse	69	repodrido
 requebrar	verb_pres_1_sg	requiebr- like echar
-resarcirse	30	resarza	31	resarzamos	33	resarzáis	57	resárcete
-resegar	verb_pres_1_sg	resieg- like echar
 resembrar	verb_pres_1_sg	resiembr- like echar
-resquebrar	verb_pres_1_sg	resquiebr- like echar
+resfriarse	verb_pres_1_sg	resfrí- like echar	57	resfríate	58	resfríese	61	resfríense
 restregar	verb_pres_1_sg	restrieg- like echar
 retemblar	verb_pres_1_sg	retiembl- like echar
-reunir	verb_pres_1_sg	reún- like curtir
-reunirse	verb_pres_1_sg	reún- like freírse
+reunir	30	reúna
 reventar	verb_pres_1_sg	revient- like echar
-reverter	verb_pres_1_sg	reviert- like curtir
-reír	verb_subj_1_pl	ria- like guiar	16	rio
-reírse	16	reyó	30	rea	31	reamos	33	reáis	37	reyéramos	57	réete	68	reyéndose
+reír	16	rio	33	riais
 roer	55	royás
-romperse	69	roto
+romper	69	roto
 ruar	33	rueis	56	rua
-salirse	18	saldré	30	salga	31	salgamos	33	salgáis	57	salte
 salpimentar	verb_pres_1_sg	salpimient- like echar
 sarmentar	verb_pres_1_sg	sarmient- like echar
 satisfacer	57	satisface
@@ -285,31 +200,21 @@ segar	verb_pres_1_sg	sieg- like echar
 sembrar	verb_pres_1_sg	siembr- like echar
 sementar	verb_pres_1_sg	semient- like echar
 sentar	verb_pres_1_sg	sient- like echar
-ser	0	soy	1	somos	2	eres	4	es	5	son	6	era	12	fui	13	fuimos	16	fue	17	fueron	37	fuéramos	54	sos	69	sido
+ser	0	soy	1	somos	2	eres	4	es	5	son	6	era	7	éramos	12	fui	13	fuimos	16	fue	17	fueron	37	fuéramos	54	sos	57	sé	69	sido
 serrar	verb_pres_1_sg	sierr- like echar
-servirse	56	servite	57	sírvete	58	sírvase	61	sírvanse
-sorregar	verb_pres_1_sg	sorrieg- like echar
 sosegar	verb_pres_1_sg	sosieg- like echar
 soterrar	verb_pres_1_sg	sotierr- like echar
-sumergirse	30	sumerja	31	sumerjamos	33	sumerjáis	57	sumérgete
-tar	lemma	t- like guiar	verb_pret_1_sg	tuv- like poner	verb_subj_1_pl	te- like guiar	30	té
 temblar	verb_pres_1_sg	tiembl- like echar
-tender	verb_pres_1_sg	tiend- like curtir
+tender	30	tienda
 tener	57	ten
 tentar	verb_pres_1_sg	tient- like echar
-transcender	verb_pres_1_sg	transciend- like curtir
-trascender	verb_pres_1_sg	trasciend- like curtir
-trasverter	verb_pres_1_sg	trasviert- like curtir
+transcender	30	transcienda
+trascender	30	trascienda
 travesar	verb_pres_1_sg	travies- like echar
-tropezarse	30	tropiece	57	tropiézate
-untarse	57	úntate	58	úntese	61	úntense
-usarse	57	úsate	58	úsese	61	úsense
-valerse	18	valdré	30	valga	31	valgamos	33	valgáis
 venir	57	ven
 ventar	verb_pres_1_sg	vient- like echar
-ver	2	ves	3	veis	12	vi	16	vio	57	ve
-verse	2	ves	12	vi	16	vio	54	ves	56	mirate
-verter	verb_pres_1_sg	viert- like curtir
+ver	2	ves	3	veis	12	vi	16	vio
+verter	30	vierta
 "#,
     ),
 };

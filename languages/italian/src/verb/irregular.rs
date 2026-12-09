@@ -7,30 +7,30 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 79 stems, 722 forms.
+/// 44 stems, 811 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abbonare	verb_pres_1_sg	abbuon- like girare
-accidere	lemma	accid- like infrociare	verb_impf_1_sg	accide- like infrociare	verb_pres_1_pl	accide- like noiare	verb_pres_1_sg	accid- like girare	3	accidete	4	accide	5	accideno	17	acciseno	23	acciderorno	33	accidete	42	accide	47	accidere	52	accidere
+accidere	verb_impf_1_sg	accide- like annare	verb_pres_1_pl	accide- like solere	verb_pres_1_sg	accid- like annare	4	accide	7	accidemio	9	accidevio	17	acciseno	23	acciderorno	24	acciderebbi	25	accideressimo	26	accideressi	27	accideressivo	29	acciderebbeno	33	accidete	42	accide
+adempiere	0	adempio	2	adempi	3	adempite	4	adempie	5	adempiono	42	adempi	45	adempite
 adempiersi	3	adempite	42	adempiti	45	adempitevi
-adempire	verb_impf_1_sg	adempi- like incattivire
 affocare	4	affuoca	30	affuochi
 alchimiare	2	alchimii	30	alchimii
-alluccare	lemma	allucch- like infrociare	verb_impf_1_sg	allucca- like infrociare	verb_past_1_sg	allucc- like infrociare	verb_pres_1_pl	allucca- like noiare	3	alluccate	5	alluccheno	33	alluccate	47	alluccare	52	alluccare
-andare	0	vado	4	va	18	andrò	26	andresti	30	vada
-annare	lemma	ann- like infrociare	verb_impf_1_sg	anna- like infrociare	verb_past_1_sg	agne- like cadere	verb_pres_1_sg	vad- like girare	0	vo	2	vai	3	annate	4	va	5	vanno	7	annavimo	9	annavivo	17	agnedeno	23	annerorno	42	vai	47	annare	52	annare	55	ito
+alluccare	verb_impf_1_sg	allucca- like annare	verb_past_1_sg	allucc- like annare	verb_pres_1_pl	allucca- like solere	5	alluccheno	7	alluccamio	9	alluccavio	24	alluccherebbi	25	alluccheressimo	26	alluccheressi	27	alluccheressivo	29	alluccherebbeno	33	alluccate
+andare	0	vado	4	va	18	andrò	24	andrei	25	andremmo	27	andreste	30	vada
+annare	4	va	12	agnedi	18	annerò	24	annerebbi	25	anneressimo	27	anneressivo	30	vadi	55	ito
 appercepire	54	appercipiente
 applaudere	55	applauso
-arindare	lemma	arind- like infrociare	verb_impf_1_sg	arinda- like infrociare	verb_past_1_sg	arigne- like cadere	verb_pres_1_sg	arivad- like girare	0	arivò	2	arivai	3	arindate	4	arivà	5	arivanno	13	arignedimo	17	arignedeno	42	ariva'	47	arindare	52	arindare	55	arindato
-arissomigliare	18	arissomigliarò	24	arissomigliaria	25	arissomigliariamo	26	arissomigliarissi	27	arissomigliariavo	29	arissomigliarieno
+arindare	4	arivà	7	arindamio	9	arindavio	12	arignedi	13	arignedimo	18	arinderò	24	arinderebbi	25	arinderessimo	27	arinderessivo	30	arivadi	42	ariva'
+arissomigliare	7	arissomigliamio	9	arissomigliavio	26	arissomigliarissi
 arrolare	verb_pres_1_sg	arruol- like girare
 asciolvere	55	asciolto
 assalire	0	assalgo	5	assalgono	30	assalga
 assistersi	55	assistitosi
 assonare	verb_pres_1_sg	assuon- like girare
-assorbere	verb_impf_1_sg	assorb- like incattivire	verb_past_1_sg	assorb- like incattivire	verb_pres_1_pl	assorbi- like incattivire	3	assorbite
+assorbere	3	assorbite	12	assorbii	14	assorbisti	36	assorbissi	37	assorbissimo	39	assorbiste	40	assorbisse	41	assorbissero	45	assorbite
 assumersi	verb_past_1_sg	assun- like tingersi
-astraere	1	astraggiamo	4	astragge	12	astrassi	18	astrarrò	26	astrarresti	30	astragga	31	astraggiamo	33	astraggiate	44	astraggiamo	55	astratto
+astraere	1	astraggiamo	4	astragge	12	astrassi	18	astrarrò	24	astrarrei	25	astrarremmo	27	astrarreste	30	astragga	31	astraggiamo	33	astraggiate	44	astraggiamo	55	astratto
 astrignere	55	astretto
 audire	4	ode	30	oda
 autoadempiersi	3	autoadempite	45	autoadempitevi
@@ -46,8 +46,6 @@ calere	34	caglia	55	caluto
 chicchiriare	2	chicchirii	30	chicchirii
 chiedersi	55	chiestosi
 comburere	verb_past_1_sg	combus- like volgere
-compiere	0	compio	2	compi	3	compiete	4	compie	5	compiono	42	compi	45	compiete
-compire	verb_impf_1_sg	compi- like incattivire
 concedersi	verb_past_1_sg	concess- like perdersi
 concepire	54	concipiente
 concepirsi	54	concipientesi
@@ -62,7 +60,7 @@ delinquere	55	delitto
 desiare	2	desii	30	desii
 deviare	2	devii	30	devii
 devolvere	55	devoluto
-dicere	1	dicemo	12	dissi	18	dirò	26	diresti	31	dicemo	33	dicete	42	di'	44	dicemo	55	detto
+dicere	1	dicemo	12	dissi	18	dirò	24	direi	25	diremmo	27	direste	31	dicemo	33	dicete	42	di'	44	dicemo	55	detto
 dire	42	di'
 dirigersi	12	diressi	55	direttosi
 dirimere	verb_past_1_sg	diren- like volgere
@@ -76,13 +74,13 @@ disviare	2	disvii	30	disvii
 disviarsi	2	disvii	30	disvii
 dolere	4	duole	55	doluto
 dovere	1	dobbiamo	4	deve	30	debba	31	dobbiamo	33	dobbiate
-elogiare	18	elogerò	26	elogeresti
-empiere	participle_pres	empente- like girare	verb_impf_1_sg	emp- like incattivire	verb_past_1_sg	emp- like incattivire	55	empiuto
+elogiare	18	elogerò	24	elogerei	25	elogeremmo	27	elogereste
+empiere	3	empite	12	empii	14	empisti	36	empissi	37	empissimo	39	empiste	40	empisse	41	empissero	45	empite
 erigersi	12	eressi	55	erettosi
 espandere	verb_past_1_sg	espan- like volgere
 espandersi	verb_past_1_sg	espan- like tingersi
 espiare	2	espii	30	espii
-essere	0	sono	1	siamo	2	sei	3	siete	4	è	5	sono	6	ero	7	eravamo	9	eravate	12	fui	13	fummo	14	fosti	18	sarò	26	saresti	30	sia	31	siamo	33	siate	36	fossi	37	fossimo	39	foste	40	fosse	41	fossero	42	sii	44	siamo	45	siate	53	essendo	55	stato
+essere	0	sono	1	siamo	2	sei	3	siete	4	è	5	sono	6	ero	7	eravamo	9	eravate	12	fui	13	fummo	14	fosti	18	sarò	24	sarei	25	saremmo	27	sareste	30	sia	31	siamo	33	siate	36	fossi	37	fossimo	39	foste	40	fosse	41	fossero	42	sii	44	siamo	45	siate	53	essendo	55	stato
 evolvere	55	evoluto
 evolversi	55	evolutosi
 fare	4	fa
@@ -91,31 +89,34 @@ fire	22	fia	23	fiano
 forviare	2	forvii	30	forvii
 fuoriuscire	4	fuoriesce	30	fuoriesca
 fuorviare	2	fuorvii	30	fuorvii
-gire	0	vado	4	va	30	vada	42	va'
-godersi	18	godrò	26	godresti
+gire	0	vado	4	va	16	gi	30	vada	42	va'
+godersi	18	godrò	24	godrei	25	godremmo	27	godreste
 havere	1	habbiamo	4	ha	12	hebbi	30	habbia	31	habbiamo	33	habbiate	42	habbi	44	habbiamo	45	habbiate
-iacere	1	iacemo	5	iaccio	13	iacestimo	15	iacestivo	18	iacerraio	22	iacerrao	24	iaceria	25	iaceriamo	27	iaceriavo	29	iaceriano	41	iacessino
-imbeversi	12	imbevvi	18	imberrò	26	imberresti
-impeciare	18	impecerò	26	impeceresti
+iacere	1	iacemo	5	iaccio	13	iacestimo	15	iacestivo	18	iacerraio	22	iacerrao	24	iaceria	25	iaceriamo	26	iaceresti	27	iaceriavo	29	iaceriano	41	iacessino
+imbeversi	12	imbevvi	18	imberrò	24	imberrei	25	imberremmo	27	imberreste
+impeciare	18	impecerò	24	impecerei	25	impeceremmo	27	impecereste
+incanaglirsi	42	incanaglisciti	53	incanagliendosi
 indirigere	55	indiritto
 infocare	4	infuoca	30	infuochi
 infocarsi	4	infuoca	30	infuochi	42	infuocati
+infrociare	7	infrociamio	9	infrociavio	18	infrocerò	24	infrocerebbi	25	infroceressimo	27	infroceressivo
 inmiarsi	2	inmii	30	inmii
-intravienire	lemma	intravi- like infrociare	verb_impf_1_sg	intravieni- like infrociare	verb_past_1_sg	intravin- like convenire	verb_pres_1_pl	intravieni- like noiare	verb_pres_1_sg	intraviengh- like infrociare	0	intraviengo	3	intravienite	4	intraviè	17	intravinneno	24	intravienirebbi	25	intravieniressimo	26	intravieniressi	28	intravienirebbe	33	intravienite	42	intraviè	47	intravienire	52	intravienire	53	intravienendo	55	intravienuto
+inorgoglirsi	42	inorgoglisciti	53	inorgogliendosi
+intravienire	0	intraviengo	1	intravienimo	2	intravienghi	4	intraviè	5	intraviengheno	7	intravienimio	9	intravienivio	11	intravieniveno	12	intravinni	14	intravienissi	18	intravierò	24	intravienirebbi	25	intravieniressimo	26	intravieniressi	27	intravieressivo	30	intravienghi	31	intravienimo	33	intravienite	39	intravienissivo	41	intravienissino	44	intravienimo	55	intravienuto
 introvertere	55	introverso
 introvertersi	verb_past_1_sg	introvers- like perdersi
 inviare	2	invii	30	invii
 inviarsi	2	invii	30	invii
-ire	1	imo	3	ite	12	ii	14	isti	18	irò	26	iresti	36	issi	37	issimo	39	iste	40	isse	41	issero	45	ite	53	endo	55	ito
-licere	4	lice	55	lecito
+ire	1	imo	3	ite	12	ii	14	isti	18	irò	24	irei	25	iremmo	27	ireste	36	issi	37	issimo	39	iste	40	isse	41	issero	45	ite	53	endo	55	ito
+licere	verb_past_1_sg	leci- like volgere
 litaniare	2	litanii	30	litanii
-malandare	0	malvado	4	malvà	18	malandrò	26	malandresti	30	malvada
+malandare	0	malvado	4	malvà	18	malandrò	24	malandrei	25	malandremmo	27	malandreste	30	malvada
 manicare	4	manuca	30	manuchi
 mazzolare	verb_pres_1_sg	mazzuol- like girare
 mescere	55	mesciuto
 morirsi	4	muore	30	muoia	42	muoriti	55	mortosi
 nascere	12	nacqui	55	nato
-notare	lemma	not- like infrociare	verb_impf_1_sg	nota- like infrociare	verb_past_1_sg	not- like infrociare	verb_pres_1_pl	nota- like noiare	3	notate	23	noterorno	33	notate	47	notare	52	notare
+notare	7	notamio	9	notavio	18	noterò	24	noterebbi	25	noteressimo	27	noteressivo
 nuocere	0	noccio	5	nocciono	12	nocqui	30	noccia	54	nocente	55	nociuto
 nutrire	54	nutriente
 nutrirsi	54	nutrientesi
@@ -136,8 +137,8 @@ perplettere	12	perplessi
 perplimere	55	perplesso
 piare	2	pii	30	pii
 piovere	12	piovvi
-plaudere	verb_past_1_sg	plaud- like incattivire	14	plaudisti
-possere	0	posso	1	possemo	4	po	5	possono	6	posseva	12	potei	13	potestimo	14	potesti	15	potestivo	18	porraio	23	porranno	26	porresti	31	pozzamo	33	pozzate	36	potessi	37	potessimo	39	potessivo	40	potesse	41	potessino	42	possi	44	pozzamo
+plaudere	12	plaudii	14	plaudisti
+possere	0	posso	1	possemo	4	po	5	possono	6	posseva	12	potei	13	potestimo	14	potesti	15	potestivo	18	porraio	23	porranno	24	porria	25	porriamo	27	porriavo	31	pozzamo	33	pozzate	36	potessi	37	potessimo	39	potessivo	40	potesse	41	potessino	42	possi	44	pozzamo
 potere	1	possiamo	4	può	12	potei	30	possa	31	possiamo	33	possiate
 prefare	55	prefato
 prenascere	12	prenacqui	55	prenato
@@ -145,6 +146,7 @@ prepotere	1	prepossiamo	4	prepuò	12	prepotei	30	prepossa	31	prepossiamo	33	prep
 presummere	verb_past_1_sg	presun- like volgere
 profferire	55	profferto
 provvedersi	12	provvidi
+ramacciare	7	ramacciamio	9	ramacciavio	18	ramaccerò	24	ramaccerebbi	25	ramacceressimo	27	ramacceressivo
 ravvedersi	55	ravvedutosi
 ravviare	2	ravvii	30	ravvii
 ravviarsi	2	ravvii	30	ravvii
@@ -156,21 +158,18 @@ redire	4	riede	30	rieda
 relinquere	55	relitto
 riammollire	54	riammollente
 riandare	0	rivado	4	rivà
-riavere	0	rio	2	riai	4	ria	5	rianno	42	riabbi
-riaversi	0	rio	1	riabbiamo	2	riai	4	ria	5	rianno	12	riebbi	16	riebbe	17	riebbero	24	riavrei	25	riavremmo	26	riavresti	27	riavreste	28	riavrebbe	29	riavrebbero	30	riabbia	31	riabbiamo	32	riabbia	33	riabbiate	34	riabbia	35	riabbiano	42	riabbiati	43	riabbia	44	riabbiamoci	45	riabbiatevi	46	riabbiano	48	riabbia	49	riabbiamoci	50	riabbiatevi	51	riabbiano	53	riavendosi	54	riaventesisi	55	riavutosisi
+riavere	0	riò	2	riai	4	rià	5	rianno	42	riabbi
+riaversi	0	riò	1	riabbiamo	2	riai	4	rià	5	rianno	12	riebbi	16	riebbe	17	riebbero	24	riavrei	25	riavremmo	26	riavresti	27	riavreste	28	riavrebbe	29	riavrebbero	30	riabbia	31	riabbiamo	32	riabbia	33	riabbiate	34	riabbia	35	riabbiano	42	riabbiati	43	riabbia	44	riabbiamoci	45	riabbiatevi	46	riabbiano	48	riabbia	49	riabbiamoci	50	riabbiatevi	51	riabbiano	53	riavendosi	54	riaventesisi	55	riavutosisi
 richerere	12	richiesi	16	richiese	17	richiesero	55	richiesto
-ricreare	16	ricreò
-ricrearsi	16	ricreò
 ricriare	2	ricrii	30	ricrii	32	ricrii	34	ricrii	35	ricriino	43	ricrii	46	ricriino	48	ricrii	51	ricriino
 ridare	0	ridò
 ridarsi	0	ridò
 ridere	12	risi	16	rise	17	risero	55	riso
 ridersi	12	risi	16	rise	17	risero	55	risosi
 riempirsi	0	riempio	4	riempie	5	riempiono	30	riempia	32	riempia	34	riempia	35	riempiano	42	riempiti	43	riempia	46	riempiano	48	riempia	51	riempiano	53	riempiendosi	54	riempientesi
-riessere	0	risono	2	risei	4	rie	5	risono	16	rifù	42	risii	53	riessendo
+riessere	0	risono	2	risei	4	riè	5	risono	16	rifù	42	risii	53	riessendo
 rifare	4	rifà
 rifarsi	4	rifà	42	rifatti
-rifluire	16	rifluì
 rimanere	2	rimani	4	rimane	12	rimasi	16	rimase	17	rimasero	42	rimani	55	rimasto
 rimanersi	2	rimani	4	rimane	12	rimasi	16	rimase	17	rimasero	42	rimaniti	55	rimastosi
 rincorrersi	12	rincorsi	16	rincorse	17	rincorsero	55	rincorsosi
@@ -181,15 +180,14 @@ risapere	0	risò	4	risà	42	risappi
 risolare	0	risuolo	2	risuoli	4	risuola	5	risuolano	30	risuoli	32	risuoli	34	risuoli	35	risuolino	42	risuola	43	risuoli	46	risuolino	48	risuoli	51	risuolino
 risolvere	12	risolsi	16	risolse	17	risolsero	55	risolto
 ristare	0	ristò	4	ristà
-risviare	16	risviò
 ritessere	12	ritessei	16	ritessé	17	ritesserono
 rotare	verb_pres_1_sg	ruot- like girare
 salire	0	salgo	5	salgono	30	salga
 sapere	4	sa	42	sappi
-sapersi	1	sappiamo	4	sa	12	seppi	18	saprò	26	sapresti	30	sappia	31	sappiamo	33	sappiate	42	sappiti	44	sappiamoci	45	sappiatevi	53	sapendosi
-scegnere	lemma	scegn- like infrociare	verb_impf_1_sg	scegne- like infrociare	verb_pres_1_pl	scegne- like noiare	verb_pres_1_sg	scegn- like girare	3	scegnete	4	scegne	5	scegneno	17	scenseno	33	scegnete	42	scegne	47	scegnere	52	scegnere
+sapersi	1	sappiamo	4	sa	12	seppi	18	saprò	24	saprei	25	sapremmo	27	sapreste	30	sappia	31	sappiamo	33	sappiate	42	sappiti	44	sappiamoci	45	sappiatevi	53	sapendosi
+scegnere	verb_impf_1_sg	scegne- like annare	verb_pres_1_pl	scegne- like solere	verb_pres_1_sg	scegn- like annare	4	scegne	7	scegnemio	9	scegnevio	17	scenseno	24	scegnerebbi	25	scegneressimo	26	scegneressi	27	scegneressivo	29	scegnerebbeno	33	scegnete	42	scegne
 scernere	verb_past_1_sg	scer- like volgere
-sciare	2	scii	18	scierò	26	scieresti	30	scii
+sciare	2	scii	18	scierò	24	scierei	25	scieremmo	27	sciereste	30	scii
 scindersi	verb_past_1_sg	sciss- like perdersi
 sciolvere	55	sciolto
 scorare	verb_pres_1_sg	scuor- like girare
@@ -197,9 +195,8 @@ scorarsi	4	scuora	30	scuori	42	scuorati
 sculpere	verb_past_1_sg	scul- like volgere
 scuotersi	verb_past_1_sg	scoss- like perdersi
 sdolere	4	sduole	55	sdoluto
-sdraiarsi	16	sdraio
 secernere	55	secreto
-sedersi	4	siede	18	siederò	26	siederesti	30	sieda	42	siediti
+sedersi	4	siede	18	siederò	24	siederei	25	siederemmo	27	siedereste	30	sieda	42	siediti
 seppellire	55	sepolto
 seppellirsi	55	sepoltosi
 sfarsi	4	sfa	42	sfatti
@@ -221,7 +218,7 @@ spiare	2	spii	30	spii
 spiovere	12	spiovvi
 stare	4	sta
 starsi	4	sta	12	stetti	42	statti
-stregnere	lemma	stregn- like infrociare	verb_impf_1_sg	stregne- like infrociare	verb_pres_1_pl	stregne- like noiare	verb_pres_1_sg	stregn- like girare	3	stregnete	4	stregne	5	stregneno	17	strenseno	33	stregnete	42	stregne	47	stregnere	52	stregnere
+stregnere	verb_impf_1_sg	stregne- like annare	verb_pres_1_pl	stregne- like solere	verb_pres_1_sg	stregn- like annare	4	stregne	7	stregnemio	9	stregnevio	17	strenseno	24	stregnerebbi	25	stregneressimo	26	stregneressi	27	stregneressivo	29	stregnerebbeno	33	stregnete	42	stregne
 striare	2	strii	30	strii
 striarsi	2	strii	30	strii
 strignere	55	stretto
@@ -229,14 +226,14 @@ succedersi	verb_past_1_sg	success- like perdersi
 svegliere	verb_past_1_sg	svel- like volgere
 sviare	2	svii	30	svii
 sviarsi	2	svii	30	svii
-trasparire	verb_past_1_sg	traspar- like incattivire
-traudire	4	traode	18	traudrò	26	traudresti	30	traoda
-udire	4	ode	18	udrò	26	udresti	30	oda
-uprire	verb_impf_1_sg	upri- like infrociare	verb_past_1_sg	uper- like volgere	verb_pres_1_pl	upri- like noiare	verb_pres_1_sg	opr- like girare	4	opre	5	opreno	17	uperseno	24	uprirebbi	25	upriressimo	26	upriressi	27	upriressivo	29	uprirebbeno	33	uprite	41	uprisseno	42	opre	53	uprendo
+trasparire	12	trasparii	55	trasparito
+traudire	4	traode	18	traudrò	24	traudrei	25	traudremmo	27	traudreste	30	traoda
+udire	4	ode	18	udrò	24	udrei	25	udremmo	27	udreste	30	oda
+uprire	verb_impf_1_sg	upri- like annare	verb_past_1_sg	uper- like volgere	verb_pres_1_pl	upri- like solere	verb_pres_1_sg	opr- like annare	4	opre	7	uprimio	9	uprivio	17	uperseno	24	uprirebbi	25	upriressimo	26	upriressi	27	upriressivo	29	uprirebbeno	33	uprite	41	uprisseno	42	opre	53	uprendo
 uscire	4	esce	30	esca
 valersi	4	vale	42	valiti	55	valsosi
-vienire	lemma	vi- like infrociare	verb_impf_1_sg	vieni- like infrociare	verb_past_1_sg	vin- like convenire	verb_pres_1_pl	vieni- like noiare	verb_pres_1_sg	viengh- like infrociare	0	viengo	3	vienite	4	viene	17	vinneno	23	vierorno	33	vienite	42	vie	47	vienire	52	vienire	53	vienendo	55	vienuto
-viversi	18	vivrò	26	vivresti	55	vissutosi
+vienire	0	viengo	1	vienimo	2	vienghi	5	viengheno	7	vienimio	9	vienivio	11	vieniveno	12	vinni	14	vienissi	18	vierò	24	vierebbi	25	vieressimo	27	vieressivo	30	vienghi	31	vienimo	33	vienite	39	vienissivo	41	vienissino	42	viè	44	vienimo	55	vienuto
+viversi	18	vivrò	24	vivrei	25	vivremmo	27	vivreste	55	vissutosi
 volersi	1	vogliamo	2	vuoi	4	vuole	5	vogliono	12	volli	30	voglia	31	vogliamo	33	vogliate	42	vogliti	44	vogliamoci	45	vogliatevi	53	volendosi	54	volentesi
 "#,
     ),

@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 110 stems, 884 forms.
+/// 110 stems, 855 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abuna	4	abunowi
@@ -19,20 +19,16 @@ aerosanie	3	aerosań
 afazya	12	afazyo
 aga	1	agowie
 agonista	3	agonistów
-agresor	7	agresorów
 alkalifil	3	alkafili
 alonż	3	alożny
-ambasador	7	ambasadorów
 amerykaniec	7	amerykańców	12	amerykańcze
 amfimacer	gen_sg	amfimakr- like obraz	7	amfimakry
 anioł	gen_sg	aniele- like hardcore
 ansa	1	anse	7	anse
-antecesor	7	antecesorów
 aprowizator	1	aprowizatorze
 aranżer	7	aranżerów
 archanioł	gen_sg	archaniele- like hardcore	3	archanioły
 asan	4	acanu
-asesor	3	asesorzy
 atmosferyki	1	amtmosferyki	3	amtmosferyków	5	amtmosferykom	7	amtmosferyki
 auriga	1	aurogiwie
 baba-chłop	4	babie-chłopowi	12	babie-chłopie
@@ -79,7 +75,6 @@ błazen	gen_sg	błaźnie- like hardcore
 błąkacz	7	błąkaczy
 cannolo	1	cannoli	3	cannoli	5	cannoli	7	cannoli
 casanova	1	casanovie
-cenzor	7	cenzorów
 chachoł	gen_sg	chach- like warchoł	6	chachła	7	chachłów
 chrzest	gen_sg	chrzt- like obraz	7	chrzty
 chłopek-roztropek	6	chłopka-roztropka	7	chłopków-roztropków
@@ -99,7 +94,6 @@ cokół	gen_sg	coko- like warchoł
 cośkolwiek	2	czegośkolwiek	4	czemuśkolwiek	8	czymśkolwiek	10	czymśkolwiek
 cud	gen_sg	cud- like media
 cudak	7	cudaków
-cykor	7	cykorów
 czarnuch	7	czarnuchów
 czarodziej	3	czarodziei	7	czarodziei
 czarownik	7	czarowników
@@ -152,7 +146,6 @@ fąfel	1	fąfele
 gagatek	7	gagatków
 gamrat	7	gamratów
 garncarnia	3	grancarni
-gate	10	gacie	12	gacie
 gazda	4	gaździe	10	gaździe
 gazownik	7	gazowników
 gałąź	gen_sg	gałęzi- like przestrzeń	lemma	gałąź- like obraz
@@ -166,7 +159,6 @@ gościec	0	gościec
 gość	7	gości	9	gośćmi
 grudzień	lemma	grudzień- like obraz
 gwałtownik	7	gwałtowników
-gwiazdor	7	gwiazdorów
 gwóźdź	gen_sg	gwoździ- like gospodarz
 gzło	3	giezł	10	gźle
 głasnost	gen_sg	głasnosti- like sieć	7	głasnosti
@@ -184,13 +176,12 @@ jajco	8	jajcem
 japoniec	7	japońców
 jastrząb	gen_sg	jastrzębi- like kleszcz	6	jastrzębia
 jaśniepan	4	jaśniepanu	10	jaśniepanu
-jeden	gen_sg	jedn- like woźny	6	jednego	7	jednych	12	jeden
-jedno	gen_sg	jedn- like woźny	12	jedno
+jeden	gen_sg	jedn- like radny	6	jednego	7	jednych	12	jeden
+jedno	gen_sg	jedn- like radny	12	jedno
 jeniec	7	jeńców
 jeździec	1	jeźdźcy	12	jeźdźcze
 junkier	1	junkrowie
-jurodiwyj	gen_sg	jurodiw- like woźny	6	jurodiwego	7	jurodiwych	12	jurodiwyj
-juror	7	jurorów
+jurodiwyj	gen_sg	jurodiw- like radny	6	jurodiwego	7	jurodiwych	12	jurodiwyj
 kalander	7	kalandrów
 kameduła	1	kameduli
 kamrat	7	kamratów
@@ -214,8 +205,6 @@ kolej	2	kolei	3	kolei	4	kolei	10	kolei	12	kolei
 komandor	7	komandorów
 komuch	7	komuchów
 konkuter	2	konkutra
-konkwistador	7	konkwistadorów
-kontratenor	7	kontratenorów
 kontredans	6	kontredansa
 kontrkandydat	7	kontrkandydatów
 kopacz	7	kopaczy
@@ -254,10 +243,8 @@ liść	9	liśćmi
 loża	3	lóż
 lud	12	ludu
 ludzie	9	ludźmi
-major	7	majorów
 margrabia	4	margarbiemu
 matacz	7	mataczy
-matador	7	matadorów
 matcha	3	matchy	5	matchy	7	matchę	9	matchą	13	matcho
 matołek	7	matołków
 matula	12	matulu
@@ -293,7 +280,7 @@ naciągacz	7	naciągaczy
 nibyliść	9	nibyliśćmi
 nic	2	niczego	4	niczemu	8	niczym	10	niczym
 niedbaluch	7	niedbaluchów
-niejeden	gen_sg	niejedn- like woźny	6	niejednego	7	niejednych	12	niejeden
+niejeden	gen_sg	niejedn- like radny	6	niejednego	7	niejednych	12	niejeden
 nieprzyjaciel	3	nieprzyjaciół	7	nieprzyjaciół
 nierób	7	nierobów
 nieuk	1	neuki
@@ -323,10 +310,10 @@ ojciec	gen_sg	ojc- like patron	4	ojcu	6	ojca	7	ojców	10	ojcu
 ojczysko	6	ojczyska
 oko	gen_sg	ocz- like dudy	3	oczu
 okowy	3	oków
-on	gen_sg	j- like woźny	6	jego	8	nim	10	nim
+on	gen_sg	j- like radny	6	jego	8	nim	10	nim
 ona	gen_sg	j- like stara	6	ją	8	nią	10	niej
 oni	3	ich	5	im	7	ich
-ono	gen_sg	j- like woźny	6	je	8	nim	10	nim
+ono	gen_sg	j- like radny	6	je	8	nim	10	nim
 onu	2	jenu	4	wu	6	nu	8	num	10	num
 ony	3	ich	5	im	7	ni
 orzeł	4	orłu
@@ -404,29 +391,24 @@ powstaniec	7	powstańców
 połownik	7	połowników
 praojciec	gen_sg	praojc- like patron	4	praojcu	6	praojca	7	praojców	10	praojcu
 praprzodek	7	praprzodków
-prawnik	7	prawników
 prawnuczek	7	prawnuczków
 praworęki	7	praworękich
-prekursor	7	prekursorów
 prequel	2	prequela
 prezes	7	prezesów
 procent	1	procent	2	procent	3	procent	7	procent
 prodziekan	7	prodziekanów
-profesor	7	profesorów
 profesorostwo	3	profesorostwa	5	profesorostwu	7	profesorostwa
-prowizor	7	prowizorów
 przebieraniec	7	przebierańców
 przeciwnik	7	przeciwników
 przeddzień	gen_sg	przededni- like kleszcz
 przemądrzalec	1	przemądrzalcy
-przeor	7	przeorów
 przepisywacz	7	przepisywaczy
 przodek	7	przodków
 przyjaciel	3	przyjaciół	5	przyjaciołom	7	przyjaciół	9	przyjaciółmi
+przypisaniec	7	przypisańców
 przysłowie	3	przysłów
 przywoływacz	7	przywoływaczy
 przyzywacz	7	przyzywaczy
-psor	7	psorów
 psowacz	7	psowaczów
 pustogłów	gen_sg	pustogłow- like patron
 pułkownik	7	pułkowników
@@ -442,7 +424,6 @@ ratownik	7	ratowników
 raz	3	razy
 rebe	1	rebowie	3	rebów	4	rebemu	6	rebego	7	rebów	10	rebem
 rednacz	7	rednaczy
-rewizor	7	rewizorów
 reż	gen_sg	rż- like moc
 roczek	gen_sg	latk- like usta	3	latek
 rodak	7	rodaków
@@ -491,8 +472,6 @@ soból	gen_sg	sobol- like kleszcz
 solidaruch	7	solidaruchów
 sor	10	sor-ze	12	sor-ze
 spawacz	7	spawaczy
-sponsor	7	sponsorów
-sprawnik	7	sprawników
 sprzedaj	2	sprzedai	3	sprzedai	4	sprzedai	10	sprzedai	12	sprzedai
 sprzymierzeniec	7	sprzymierzeńców
 sprzątacz	7	sprzątaczy
@@ -509,7 +488,6 @@ strugacz	7	strugaczy
 strzygoń	3	strzygoniów
 styczeń	3	styczniów
 stópkarz	7	stópkarze
-sukcesor	7	sukcesorów
 sukinkot	4	sukinkotu
 suv	2	suv-a
 swąd	gen_sg	swędzie- like hardcore	2	swędu	4	swędowi	8	swędem
@@ -535,16 +513,12 @@ słuchacz	7	słuchaczy
 sługa	3	sług	7	sług
 słój	2	słoja
 tamandua	gen_sg	tamandu- like dudy	3	tamandui
-tamburmajor	7	tamburmajorów
 tarczownik	7	tarczowników
 tata	1	tatowie
 tato	4	tacie	6	tatę	8	tatą
 temat-rzeka	7	tematy-rzekach
-tenor	7	tenorów
 tkacz	7	tkaczy
 tocharski	6	tocharskiego	7	tocharskich
-toreador	7	toreadorów
-torreador	7	torreadorów
 tracz	3	traczy	7	traczy
 trajluś	6	trajluś
 trampek	3	trampek
@@ -640,7 +614,6 @@ ziemiokrąg	2	ziemiokręga
 ziewacz	7	ziewaczy
 zmartwychwstaniec	7	zmartwychwstańców
 zmarzluch	7	zmarzluchów
-znachor	7	znachorów
 zorza	3	zórz
 zwiecha	gen_sg	zwiec- like braha	7	zwiechy
 ząb	2	zęba
@@ -656,7 +629,6 @@ zły	1	źli
 łapownik	7	łapowników
 łasuch	7	łasuchów
 łatacz	7	łataczy
-ławnik	7	ławników
 łeb	4	łbu
 łeż	gen_sg	łż- like moc
 łowca-zbieracz	2	łowcy-zbieraczy

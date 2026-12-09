@@ -75,6 +75,21 @@ impl GroupCells<'_> {
 }
 
 impl<'a> Cells<'a> {
+    /// Top-1 by group of cells, each with its name (see [`crate::eval::by_block`]).
+    pub fn by_block(
+        &self,
+        outcomes: &[crate::eval::Outcome],
+    ) -> (Option<f64>, Vec<(String, crate::eval::Score)>) {
+        let blocks: Vec<std::ops::Range<usize>> = self
+            .groups
+            .iter()
+            .map(|g| g.offset..g.offset + g.len())
+            .collect();
+        let (mean, scores) = crate::eval::by_block(outcomes, &blocks);
+        let names = self.groups.iter().map(|g| g.name.to_string());
+        (mean, names.zip(scores).collect())
+    }
+
     pub fn new(lang: &'a Language, pos: &'a PartOfSpeech) -> Result<Cells<'a>, String> {
         let mut groups = Vec::new();
         let mut offset: usize = 0;

@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 51 stems, 148 forms.
+/// 51 stems, 150 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abegge	past	abought- like settle
@@ -102,7 +102,6 @@ mote	past	must- like settle
 myek	past	made- like settle
 overfreight	4	overfraught
 overren	2	overran	4	overrun
-pet	2	pet
 ponzi	3	ponzying
 precum	2	precame
 radge	3	radgin
@@ -120,6 +119,7 @@ shende	past	shent- like settle
 shrinke	2	shrank	4	shrunke
 sk	3	skg
 sleepe	past	slepte- like settle
+slingshoot	2	slingshot	3	slingshooted	4	slingshotted
 smight	past	smote- like break
 spaik	past	spoke- like settle
 speake	2	spoke

@@ -249,6 +249,9 @@ fn read_rows(path: &Path) -> Result<Vec<Row>, String> {
                 .collect::<Vec<_>>()
                 .try_into()
                 .map_err(|_| format!("{}: not three columns", at(i)))?;
+            if lemma.is_empty() || form.is_empty() {
+                return Err(format!("{}: empty lemma or form", at(i)));
+            }
             let raw = nfc(raw);
             Ok(Row {
                 lemma: nfc(lemma),
@@ -413,22 +416,6 @@ enum Overlay {
     Analogy(analogy::ResidualAnalogy),
 }
 
-/// Non-primary factored fallback on a [`Mode::Flat`] part, distinguishing a
-/// plain [`select_factored`] fallback from one refined with sibling-POS donor
-/// laws (`StemMode::Shared`) so fold-local incumbent replay matches deployment.
-enum FlatFallback<'s> {
-    Plain(FactoredRealizer<'s>),
-    SharedStem(FactoredRealizer<'s>),
-}
-
-impl<'s> FlatFallback<'s> {
-    fn realizer(&self) -> &FactoredRealizer<'s> {
-        match self {
-            Self::Plain(r) | Self::SharedStem(r) => r,
-        }
-    }
-}
-
 /// Provenance of a [`Mode::Factored`] primary realizer, used by
 /// [`transducer::select`] to reconstruct the exact deployed incumbent on each CV fold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -444,7 +431,7 @@ enum FactoredOrigin {
 enum Mode<'s> {
     Flat {
         origin: FlatOrigin,
-        fallback: Option<FlatFallback<'s>>,
+        fallback: Option<FactoredRealizer<'s>>,
         overlay: Option<Overlay>,
     },
     Factored {
@@ -483,7 +470,7 @@ impl<'s> PartModel<'s> {
 
     fn factored(&self) -> Option<&FactoredRealizer<'s>> {
         match &self.mode {
-            Mode::Flat { fallback, .. } => fallback.as_ref().map(FlatFallback::realizer),
+            Mode::Flat { fallback, .. } => fallback.as_ref(),
             Mode::Factored { primary, .. } => Some(primary),
         }
     }
@@ -709,11 +696,10 @@ fn encode_and_answer_b(
     decoded
 }
 
+/// The bundle's top-level features, each written as in its canonical string.
 fn bundle_atoms(bundle: &Bundle) -> Vec<String> {
-    split_top(&bundle.canonical)
-        .unwrap_or_default()
-        .into_iter()
-        .map(str::to_string)
+    (bundle.tree.iter())
+        .map(|n| render(std::slice::from_ref(n)))
         .collect()
 }
 
@@ -778,11 +764,7 @@ pub fn run(
         }
     }
     let train = read_rows(&train)?;
-    // The predictors' input and the scorer's gold, apart.
-    let (inputs, golds): (Vec<(String, Bundle, String)>, Vec<String>) = read_rows(&dev)?
-        .into_iter()
-        .map(|r| ((r.lemma, r.bundle, r.raw), r.form))
-        .unzip();
+    let dev = read_rows(&dev)?;
 
     // The language's spelling, without case folding: the task scores case
     // exactly, and capitals are letters. Unconfigured languages infer their
@@ -792,6 +774,19 @@ pub fn run(
         .map(|l| l.spelling.clone())
         .unwrap_or_default();
     spelling.case = None;
+    // A scored lemma is never a training lemma, as the learner tells lemmas
+    // apart (its folds' key), whatever the files are called.
+    let base = script::Script::new(&spelling);
+    let key = |r: &Row| lemma_key(base.orthography(), &r.lemma);
+    let taught: std::collections::BTreeSet<String> = train.iter().map(key).collect();
+    if let Some(r) = dev.iter().find(|r| taught.contains(&key(r))) {
+        return Err(format!("scored lemma {} is a training lemma", r.lemma));
+    }
+    // The predictors' input and the scorer's gold, apart.
+    let (inputs, golds): (Vec<(String, Bundle, String)>, Vec<String>) = dev
+        .into_iter()
+        .map(|r| ((r.lemma, r.bundle, r.raw), r.form))
+        .unzip();
     let train_refs: Vec<&Row> = train.iter().collect();
 
     let baselines = edges::CellRules::learn(edges::Edge::Suffix, &train_refs);
@@ -1380,7 +1375,7 @@ fn learn_pre_transducer<'r, 's>(
                         };
                     }
                     Mode::Flat { fallback, .. } => {
-                        *fallback = Some(FlatFallback::SharedStem(realizer));
+                        *fallback = Some(realizer);
                     }
                     Mode::Factored {
                         primary, origin, ..
@@ -1664,14 +1659,7 @@ fn answer_iter<'a, 's: 'a>(
                         table_cell(&model.flat.grammar, part, lemma, at, &known, &mut tables)
                     } else {
                         fallback.as_ref().and_then(|f| {
-                            predict_factored(
-                                part,
-                                lemma,
-                                bundle,
-                                f.realizer(),
-                                &known,
-                                &mut stem_tables,
-                            )
+                            predict_factored(part, lemma, bundle, f, &known, &mut stem_tables)
                         })
                     }
                 }
@@ -1784,7 +1772,7 @@ fn learn_part<'s>(
                 },
                 FactoredChoice::Flat(fallback) => Mode::Flat {
                     origin: FlatOrigin::Plain,
-                    fallback: fallback.map(FlatFallback::Plain),
+                    fallback,
                     overlay: None,
                 },
             };
@@ -2106,7 +2094,7 @@ fn diagnose_b(
             } => (
                 "",
                 fallback.as_ref().map_or_else(String::new, |f| {
-                    format!(" factored=fallback({})", f.realizer().summary())
+                    format!(" factored=fallback({})", f.summary())
                 }),
                 match overlay {
                     Some(Overlay::Analogy(a)) => format!(" analogy={}", a.summary()),
@@ -2413,9 +2401,58 @@ mod tests {
         };
         assert_eq!(read("go\tV;PST\twent\n"), Ok(1));
         let at = format!("{}:2", path.display());
-        for text in ["a\tN;SG\ta\n\nb\tN;SG\tb\n", "a\tN;SG\ta\nb\tN;ACC()\tb\n"] {
+        for text in [
+            "a\tN;SG\ta\n\nb\tN;SG\tb\n",
+            "a\tN;SG\ta\nb\tN;ACC()\tb\n",
+            "a\tN;SG\ta\nb\tN;SG\t\n",
+            "a\tN;SG\ta\n\tN;SG\tb\n",
+        ] {
             assert!(read(text).is_err_and(|e| e.starts_with(&at)), "{text:?}");
         }
+    }
+
+    #[test]
+    fn a_scored_lemma_that_is_a_training_lemma_is_refused() {
+        let dir = std::env::temp_dir().join(format!("sig23-overlap-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let (train, dev) = (dir.join("x.trn"), dir.join("x.dev"));
+        std::fs::write(&train, "go\tV;PST\twent\nrun\tV;PST\tran\n").expect("train");
+        std::fs::write(&dev, "see\tV;PST\tsaw\nrun\tV;NFIN\trun\n").expect("dev");
+        let ran = run(
+            "xxx",
+            Some(train.clone()),
+            Some(dev),
+            None,
+            false,
+            false,
+            false,
+        );
+        assert_eq!(ran, Err("scored lemma run is a training lemma".into()));
+        // As the learner reads lemmas: Russian drops the stress mark.
+        let dev = dir.join("rus.dev");
+        std::fs::write(&train, "река́\tN;GEN(SG)\tреки́\n").expect("train");
+        std::fs::write(&dev, "река\tN;GEN(SG)\tреки́\n").expect("dev");
+        let ran = run(
+            "rus",
+            Some(train.clone()),
+            Some(dev),
+            None,
+            false,
+            false,
+            false,
+        );
+        assert_eq!(ran, Err("scored lemma река is a training lemma".into()));
+        let same = run(
+            "rus",
+            Some(train.clone()),
+            Some(train),
+            None,
+            false,
+            false,
+            false,
+        );
+        std::fs::remove_dir_all(&dir).expect("clean up");
+        assert!(same.is_err_and(|e| e.ends_with("are one file")));
     }
 
     #[test]
@@ -2541,9 +2578,7 @@ mod tests {
             flat: flat.clone(),
             mode: Mode::Flat {
                 origin: FlatOrigin::Plain,
-                fallback: Some(FlatFallback::Plain(FactoredRealizer::StemGrammar(
-                    Box::new(sg.clone()),
-                ))),
+                fallback: Some(FactoredRealizer::StemGrammar(Box::new(sg.clone()))),
                 overlay: None,
             },
             transducer: None,

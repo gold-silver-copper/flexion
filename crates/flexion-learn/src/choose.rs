@@ -117,16 +117,21 @@ pub fn learn<'a, L: Label + Hash + Ord>(
     settings: Settings,
     fits: impl Fn(&str, L) -> bool,
 ) -> Choice<'a, L> {
+    let mut choice = ruled(examples, settings);
+    collect_exceptions(&mut choice, examples, "", &[], settings.smoothing, &fits);
+    choice
+}
+
+/// The rules `examples` teach, by ending, with no exceptions or cues yet.
+fn ruled<'a, L: Label + Hash + Ord>(examples: &[(String, L)], settings: Settings) -> Choice<'a, L> {
     let mut rules = learn_rules(examples, settings);
     rules.sort_by(|a, b| flexion::by_ending(&a.ending, &b.ending));
-    let mut choice = Choice {
+    Choice {
         side: flexion::Side::End,
         rules: Cow::Owned(rules),
         exceptions: Cow::Owned(Vec::new()),
         cues: Cow::Borrowed(&[]),
-    };
-    collect_exceptions(&mut choice, examples, "", &[], settings.smoothing, &fits);
-    choice
+    }
 }
 
 /// Like [`learn`], additionally selecting auxiliary cues ([`CueKind::Start`],
@@ -140,14 +145,7 @@ pub fn learn_cued<'a, L: Label + Hash + Ord>(
     settings: Settings,
     fits: impl Fn(&str, L) -> bool,
 ) -> Choice<'a, L> {
-    let mut rules = learn_rules(examples, settings);
-    rules.sort_by(|a, b| flexion::by_ending(&a.ending, &b.ending));
-    let mut choice = Choice {
-        side: flexion::Side::End,
-        rules: Cow::Owned(rules),
-        exceptions: Cow::Owned(Vec::new()),
-        cues: Cow::Owned(Vec::new()),
-    };
+    let mut choice = ruled(examples, settings);
     let n_classes = choice
         .rules
         .iter()

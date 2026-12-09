@@ -84,13 +84,13 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `open`: 58,661 words.
+    /// Like `open`: 58,891 words.
     Open,
-    /// Like `craggy`: 1,080 words.
+    /// Like `craggy`: 1,077 words.
     Craggy,
-    /// Like `heavy`: 818 words.
+    /// Like `heavy`: 826 words.
     Heavy,
-    /// Like `soft`: 695 words.
+    /// Like `soft`: 696 words.
     Soft,
     /// Like `tonguey`: 86 words.
     Tonguey,
@@ -137,19 +137,19 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 10] = [
-    // Open: 58,661 words (nonsense, raven, polysemic, adjectival, substantive, fabaceous).
-    declension!("open", 58661, "~";
+    // Open: 58,891 words (nonsense, raven, polysemic, adjectival, substantive, fabaceous).
+    declension!("open", 58891, "~";
     adjective: "~", "more ~", "most ~";
     ),
-    // Craggy: 1,080 words (craggy, country, early, smiley, baby, cherry). Like Soft with `ˇ` after each pattern.
-    declension!("craggy", 1080, "~ˇ", like Soft with "ˇ";
+    // Craggy: 1,077 words (craggy, country, early, smiley, baby, cherry). Like Soft with `ˇ` after each pattern.
+    declension!("craggy", 1077, "~ˇ", like Soft with "ˇ";
     ),
-    // Heavy: 818 words (skunky, beaky, gainly, poofy, seely, steepy).
-    declension!("heavy", 818, "~y";
+    // Heavy: 826 words (mumbly, dribbly, painty, skunky, beaky, gainly).
+    declension!("heavy", 826, "~y";
     adjective: "~y", "~ier", "~iest";
     ),
-    // Soft: 695 words (free, brown, august, minute, abject, able).
-    declension!("soft", 695, "~";
+    // Soft: 696 words (free, brown, august, minute, abject, able).
+    declension!("soft", 696, "~";
     adjective: "~", "~er", "~est";
     ),
     // Tonguey: 86 words (skyey, posey, grapey, stripey, cabbagey, bitey).

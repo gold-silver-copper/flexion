@@ -22,7 +22,7 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law1: "t+i" => "+ci";
         // k+z → +c: 9 words (orka, mokka, siarka, szermierka), 0 forms wrong.
         law2: "k+z" => "+c";
-        // [r|c]+i → +z: 607 words (barter, zero, spacer, war), 10 forms wrong.
+        // [r|c]+i → +z: 608 words (barter, zero, spacer, war), 10 forms wrong.
         law3: "{x:[r|c]}+i" => "{x}+z";
         // d+i → d+zi: 393 words (pseudo, standard, absurd, keyboard), 0 forms wrong.
         law4: "d+i" => "d+zi";
@@ -42,7 +42,7 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law11: "c+s" => "+s";
         // j+y → j+e: 14 words (rój, gronostaj, nastrój, zdrój), 0 forms wrong.
         law12: "j+y" => "j+e";
-        // ś+e → +sie: 30 words (łosoś, łoś, struś, karaś), 0 forms wrong.
+        // ś+e → +sie: 29 words (łosoś, łoś, struś, karaś), 0 forms wrong.
         law13: "ś+e" => "+sie";
         // ż+i → ż+y: 19 words (reportaż, witraż, makijaż, szantaż), 0 forms wrong.
         law14: "ż+i" => "ż+y";

@@ -341,51 +341,51 @@ pub enum Declension {
     Purkaminen,
     /// Like `taso`: 603 words.
     Taso,
-    /// Like `tunnus`: 499 words.
+    /// Like `tunnus`: 506 words.
     Tunnus,
-    /// Like `pato`: 395 words.
+    /// Like `pato`: 394 words.
     Pato,
-    /// Like `pari`: 331 words.
+    /// Like `pari`: 326 words.
     Pari,
-    /// Like `kaappi`: 326 words.
+    /// Like `kaappi`: 324 words.
     Kaappi,
-    /// Like `osa`: 322 words.
+    /// Like `osa`: 321 words.
     Osa,
-    /// Like `sarja`: 311 words.
+    /// Like `sarja`: 313 words.
     Sarja,
     /// Like `ankkuri`: 254 words.
     Ankkuri,
-    /// Like `oikeus`: 193 words.
+    /// Like `oikeus`: 194 words.
     Oikeus,
-    /// Like `pata`: 190 words.
+    /// Like `pata`: 191 words.
     Pata,
-    /// Like `erä`: 170 words.
+    /// Like `erä`: 169 words.
     Erä,
-    /// Like `nappula`: 161 words.
+    /// Like `nappula`: 159 words.
     Nappula,
-    /// Like `keri`: 121 words.
+    /// Like `keri`: 120 words.
     Keri,
-    /// Like `aste`: 111 words.
+    /// Like `aste`: 113 words.
     Aste,
-    /// Like `konversio`: 107 words.
+    /// Like `konversio`: 105 words.
     Konversio,
-    /// Like `suka`: 104 words.
+    /// Like `suka`: 105 words.
     Suka,
     /// Like `piste`: 56 words.
     Piste,
     /// Like `silmukka`: 52 words.
     Silmukka,
+    /// Like `suhde`: 48 words.
+    Suhde,
     /// Like `avain`: 46 words.
     Avain,
-    /// Like `suhde`: 46 words.
-    Suhde,
     /// Like `selkä`: 44 words.
     Selkä,
     /// Like `kuori`: 43 words.
     Kuori,
-    /// Like `tekijä`: 31 words.
+    /// Like `tekijä`: 30 words.
     Tekijä,
-    /// Like `parvi`: 31 words.
+    /// Like `parvi`: 30 words.
     Parvi,
     /// Like `kivi`: 29 words.
     Kivi,
@@ -397,7 +397,7 @@ pub enum Declension {
     Osoitin,
     /// Like `kate`: 23 words.
     Kate,
-    /// Like `liike`: 21 words.
+    /// Like `liike`: 22 words.
     Liike,
     /// Like `hmong`: 21 words.
     Hmong,
@@ -405,6 +405,8 @@ pub enum Declension {
     Äänenvaimennin,
     /// Like `kytkin`: 18 words.
     Kytkin,
+    /// Like `peite`: 17 words.
+    Peite,
     /// Like `puu`: 17 words.
     Puu,
     /// Like `etumies`: 17 words.
@@ -413,8 +415,6 @@ pub enum Declension {
     Luku,
     /// Like `käsi`: 17 words.
     Käsi,
-    /// Like `peite`: 16 words.
-    Peite,
     /// Like `rengas`: 15 words.
     Rengas,
     /// Like `istukas`: 15 words.
@@ -423,22 +423,22 @@ pub enum Declension {
     Lehti,
     /// Like `aika`: 13 words.
     Aika,
-    /// Like `lähde`: 13 words.
-    Lähde,
-    /// Like `olot`: 13 words.
-    Olot,
     /// Like `verkko`: 12 words.
     Verkko,
     /// Like `siemen`: 12 words.
     Siemen,
     /// Like `kaanon`: 12 words.
     Kaanon,
+    /// Like `lähde`: 12 words.
+    Lähde,
     /// Like `siipi`: 12 words.
     Siipi,
+    /// Like `koi`: 12 words.
+    Koi,
+    /// Like `aivot`: 12 words.
+    Aivot,
     /// Like `pää`: 11 words.
     Pää,
-    /// Like `koi`: 11 words.
-    Koi,
     /// Like `hattara`: 10 words.
     Hattara,
     /// Like `perintä`: 10 words.
@@ -563,8 +563,8 @@ impl Declension {
         Declension::Suka,
         Declension::Piste,
         Declension::Silmukka,
-        Declension::Avain,
         Declension::Suhde,
+        Declension::Avain,
         Declension::Selkä,
         Declension::Kuori,
         Declension::Tekijä,
@@ -578,23 +578,23 @@ impl Declension {
         Declension::Hmong,
         Declension::Äänenvaimennin,
         Declension::Kytkin,
+        Declension::Peite,
         Declension::Puu,
         Declension::Etumies,
         Declension::Luku,
         Declension::Käsi,
-        Declension::Peite,
         Declension::Rengas,
         Declension::Istukas,
         Declension::Lehti,
         Declension::Aika,
-        Declension::Lähde,
-        Declension::Olot,
         Declension::Verkko,
         Declension::Siemen,
         Declension::Kaanon,
+        Declension::Lähde,
         Declension::Siipi,
-        Declension::Pää,
         Declension::Koi,
+        Declension::Aivot,
+        Declension::Pää,
         Declension::Hattara,
         Declension::Perintä,
         Declension::Väki,
@@ -673,42 +673,17 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_gen_sg: derived, _, _, _, derived;
     possessive_par_sg: _, _, _, _, "~stAVn|~stAnsV";
     ),
-    // Taso: 603 words (baby, tempo, indigo, sombrero, ajo, dodo). Like Purkaminen, except in 47 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ill sg, ….
+    // Taso: 603 words (baby, tempo, indigo, sombrero, ajo, dodo). Like Purkaminen, except in 7 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3, possessive_gen_pl 2sg, possessive_gen_pl 1pl, ….
     declension!("taso", 603, "~", like Purkaminen;
     stem lemma: "~- like taso";
+    stem noun_gen_sg: "~- like taso";
     stem noun_par_pl: "~- like taso";
-    nom: _, "~t";
-    ine: "~ssA", "~issA";
-    ela: "~stA", "~istA";
-    ill: "~Vn", _;
-    ade: "~llA", "~illA";
-    abl: "~ltA", "~iltA";
-    all: _, "~ille";
-    ess: "~nA", _;
-    abe: "~ttA", "~ittA";
-    possessive_nom_sg: "~ni", _, _, _, "~nsA";
-    possessive_nom_pl: _, "~si", "~mme", "~nne", _;
-    possessive_gen_sg: _, "~si", "~mme", "~nne", _;
+    possessive_nom_pl: derived, _, _, _, derived;
+    possessive_gen_sg: derived, _, _, _, derived;
     possessive_gen_pl: _, derived, derived, derived, _;
-    possessive_ine_sg: _, _, _, _, "~ssAVn|~ssAnsV";
-    possessive_ine_pl: "~issAni", _, _, _, "~issAVn|~issAnsV";
-    possessive_ela_sg: _, _, _, _, "~stAVn|~stAnsV";
-    possessive_ela_pl: "~istAni", _, _, _, "~istAVn|~istAnsV";
-    possessive_ill_sg: _, _, _, _, "~VnsA";
-    possessive_ade_sg: _, _, _, _, "~llAVn|~llAnsV";
-    possessive_ade_pl: "~illAni", _, _, _, "~illAVn|~illAnsV";
-    possessive_abl_sg: _, _, _, _, "~ltAVn|~ltAnsV";
-    possessive_abl_pl: "~iltAni", _, _, _, "~iltAVn|~iltAnsV";
-    possessive_all_sg: _, _, _, _, "~lleen|~llensA";
-    possessive_all_pl: "~illeni", _, _, _, "~illeen|~illensA";
-    possessive_ess_sg: _, _, _, _, "~nAVn|~nAnsV";
-    possessive_tra_sg: _, _, _, _, "~kseen|~ksensA";
-    possessive_tra_pl: _, _, _, _, "~ikseen|~iksensA";
-    possessive_abe_sg: _, _, _, _, "~ttAVn|~ttAnsV";
-    possessive_abe_pl: "~ittAni", _, _, _, "~ittAVn|~ittAnsV";
     ),
-    // Tunnus: 499 words (genus, ape, atlas, opus, kehys, tytär).
-    declension!("tunnus", 499, "~~";
+    // Tunnus: 506 words (genus, ape, atlas, opus, kehys, tytär).
+    declension!("tunnus", 506, "~~";
     stem lemma: "~~- like tunnus";
     stem noun_gen_sg: "~k~- like purkaminen";
     gen_: _, "~~ten|~k~ien";
@@ -723,146 +698,79 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_ess_pl: "~k~inAni", _, _, _, "~k~inAVn|~k~inAnsV";
     possessive_com_pl: "~k~ineni", _, _, _, "~k~ineen|~k~inensA";
     ),
-    // Pato: 395 words (pato, itu, satu, postiennakko, otto, veto). Like Taso with `ˇ` after each pattern.
-    declension!("pato", 395, "~ˇ", like Taso with "ˇ";
+    // Pato: 394 words (pato, itu, satu, postiennakko, otto, veto). Like Taso with `ˇ` after each pattern.
+    declension!("pato", 394, "~ˇ", like Taso with "ˇ";
     ),
-    // Pari: 331 words (khaki, kali, wasabi, kaali, tali, uuni). Like Taso, except in 58 cells: nom pl, gen pl, par pl, ine sg, ine pl, ela sg, ….
-    declension!("pari", 331, "~i", like Taso;
+    // Pari: 326 words (khaki, kali, wasabi, kaali, tali, uuni). Like Taso, except in 18 cells: gen pl, par pl, ill pl, ess pl, possessive_nom_pl 1sg, possessive_nom_pl 3, ….
+    declension!("pari", 326, "~i", like Taso;
     stem lemma: "~i- like taso";
-    nom: _, "~it";
+    stem noun_gen_sg: "~- like pari";
     gen_: _, "~ien";
     par: _, "~ejA";
-    ine: "~issA", "~eissA";
-    ela: "~istA", "~eistA";
-    ill: "~iVn", "~eihin";
-    ade: "~illA", "~eillA";
-    abl: "~iltA", "~eiltA";
-    all: _, "~eille";
-    ess: "~inA", "~einA";
-    abe: "~ittA", "~eittA";
-    possessive_nom_sg: "~ini", _, _, _, "~insA";
-    possessive_nom_pl: _, "~isi", "~imme", "~inne", _;
-    possessive_gen_sg: _, "~isi", "~imme", "~inne", _;
+    ill: _, "~eihin";
+    ess: _, "~einA";
+    possessive_nom_pl: derived, _, _, _, derived;
+    possessive_gen_sg: derived, _, _, _, derived;
     possessive_gen_pl: "~ieni", _, _, _, "~iensA";
     possessive_par_pl: "~ejAni", _, _, _, "~ejAVn|~ejAnsV";
-    possessive_ine_sg: _, _, _, _, "~issAVn|~issAnsV";
-    possessive_ine_pl: "~eissAni", _, _, _, "~eissAVn|~eissAnsV";
-    possessive_ela_sg: _, _, _, _, "~istAVn|~istAnsV";
-    possessive_ela_pl: "~eistAni", _, _, _, "~eistAVn|~eistAnsV";
-    possessive_ill_sg: _, _, _, _, "~iVnsA";
     possessive_ill_pl: "~eihVni", _, _, _, "~eihinsA";
-    possessive_ade_sg: _, _, _, _, "~illAVn|~illAnsV";
-    possessive_ade_pl: "~eillAni", _, _, _, "~eillAVn|~eillAnsV";
-    possessive_abl_sg: _, _, _, _, "~iltAVn|~iltAnsV";
-    possessive_abl_pl: "~eiltAni", _, _, _, "~eiltAVn|~eiltAnsV";
-    possessive_all_sg: _, _, _, _, "~illeen|~illensA";
-    possessive_all_pl: "~eilleni", _, _, _, "~eilleen|~eillensA";
-    possessive_ess_sg: _, _, _, _, "~inAVn|~inAnsV";
     possessive_ess_pl: "~einAni", _, _, _, "~einAVn|~einAnsV";
-    possessive_tra_sg: _, _, _, _, "~ikseen|~iksensA";
-    possessive_tra_pl: _, _, _, _, "~eikseen|~eiksensA";
-    possessive_abe_sg: _, _, _, _, "~ittAVn|~ittAnsV";
-    possessive_abe_pl: "~eittAni", _, _, _, "~eittAVn|~eittAnsV";
     possessive_com_pl: "~eineni", _, _, _, "~eineen|~einensA";
     ),
-    // Kaappi: 326 words (kaappi, äiti, sekunti, voltti, täti, turkki). Like Pari with `ˇ` after each pattern.
-    declension!("kaappi", 326, "~iˇ", like Pari with "ˇ";
+    // Kaappi: 324 words (kaappi, äiti, sekunti, voltti, kaupunki, täti). Like Pari with `ˇ` after each pattern.
+    declension!("kaappi", 324, "~iˇ", like Pari with "ˇ";
     ),
-    // Osa: 322 words (koira, pula, musta, korva, kuula, kura). Like Siemen with `` after each pattern (`a` after ~), except in 33 cells: nom pl, gen pl, par sg, ine sg, ela sg, ill sg, ….
-    declension!("osa", 322, "~a", like Siemen with "", "a" after "~";
-    nom: _, "~at";
-    gen_: _, "~ien";
-    par: "~aV", _;
-    ine: "~assV", _;
-    ela: "~astV", _;
-    ill: "~aVn", _;
-    ade: "~allV", _;
-    abl: "~altV", _;
-    ess: "~anV", _;
-    abe: "~attV", _;
-    possessive_nom_sg: "~ani", _, _, _, "~ansV";
-    possessive_nom_pl: _, "~asi", "~amme", "~anne", _;
-    possessive_gen_sg: _, "~asi", "~amme", "~anne", _;
-    possessive_gen_pl: "~ieni", derived, derived, derived, "~iensA";
-    possessive_par_sg: _, _, _, _, "~aVnsV";
-    possessive_ine_sg: _, _, _, _, "~assVVn|~assVnsV";
-    possessive_ela_sg: _, _, _, _, "~astVVn|~astVnsV";
-    possessive_ill_sg: _, _, _, _, "~aVnsV";
-    possessive_ade_sg: _, _, _, _, "~allVVn|~allVnsV";
-    possessive_abl_sg: _, _, _, _, "~altVVn|~altVnsV";
-    possessive_all_sg: _, _, _, _, "~alleen|~allensA";
-    possessive_ess_sg: _, _, _, _, "~anVVn|~anVnsV";
-    possessive_tra_sg: _, _, _, _, "~akseen|~aksensA";
-    possessive_abe_sg: _, _, _, _, "~attVVn|~attVnsV";
+    // Osa: 321 words (koira, pula, musta, korva, kuula, kura). Like Taso, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
+    declension!("osa", 321, "~a", like Taso;
+    stem lemma: "~a- like osa";
+    stem noun_gen_sg: "~- like osa";
+    stem noun_par_pl: "~i- like osa";
+    possessive_nom_pl: derived, _, _, _, derived;
+    possessive_gen_sg: derived, _, _, _, derived;
     ),
-    // Sarja: 311 words (lama, salsa, matka, kara, sana, gamma). Like Osa, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
-    declension!("sarja", 311, "~a", like Osa;
+    // Sarja: 313 words (lama, salsa, matka, kara, sana, gamma). Like Osa, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
+    declension!("sarja", 313, "~a", like Osa;
     stem noun_gen_sg: "~- like sarja";
     stem noun_par_pl: "~o- like sarja";
     possessive_nom_pl: derived, _, _, _, derived;
     possessive_gen_sg: derived, _, _, _, derived;
     ),
-    // Ankkuri: 254 words (ämpäri, banaani, mittari, versaali, paperi, moottori). Like Hmong with `` after each pattern (`i` after ~), except in 18 cells: gen pl, par pl, com pl, possessive_gen_pl 1sg, possessive_gen_pl 2sg, possessive_gen_pl 1pl, ….
+    // Ankkuri: 254 words (ämpäri, banaani, mittari, versaali, paperi, moottori). Like Hmong with `` after each pattern (`i` after ~), except in 14 cells: gen pl, par pl, com pl, possessive_gen_pl 1sg, possessive_gen_pl 2sg, possessive_gen_pl 1pl, ….
     declension!("ankkuri", 254, "~i", like Hmong with "", "i" after "~";
     gen_: _, "~ien|~eiden|~eitten";
     par: _, "~eitA|~ejA";
     com: _, derived;
     possessive_gen_pl: "~ieni|~eideni|~eitteni", "~iesi|~eidesi|~eittesi", "~iemme|~eidemme|~eittemme", "~ienne|~eidenne|~eittenne", "~iensA|~eidensA|~eittensA";
     possessive_par_pl: "~eitAni|~ejAni", "~eitAsi|~ejAsi", "~eitAmme|~ejAmme", "~eitAnne|~ejAnne", "~eitAVn|~ejAVn|~eitAnsV|~ejansa";
-    possessive_ill_sg: derived, derived, derived, derived, _;
     possessive_ill_pl: "~eihVni", _, _, _, _;
     ),
-    // Oikeus: 193 words (nopeus, tilavuus, pituus, hiljaisuus, vinous, avaruus). Like Taso, except in 47 cells: nom sg, nom pl, par sg, ine sg, ine pl, ela sg, ….
-    declension!("oikeus", 193, "~s", like Taso;
+    // Oikeus: 194 words (nopeus, tilavuus, pituus, hiljaisuus, vinous, avaruus). Like Taso, except in 7 cells: nom sg, par sg, possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3, ….
+    declension!("oikeus", 194, "~s", like Taso;
+    stem noun_gen_sg: "~- like oikeus";
     stem noun_par_pl: "~ksi- like oikeus";
-    nom: "~s", "~det";
+    nom: "~s", _;
     par: "~ttA", _;
-    ine: "~dessA", "~ksissA";
-    ela: "~destA", "~ksistA";
-    ill: "~teVn", _;
-    ade: "~dellA", "~ksillA";
-    abl: "~deltA", "~ksiltA";
-    all: _, "~ksille";
-    ess: "~tenA", _;
-    abe: "~dettA", "~ksittA";
-    possessive_nom_sg: "~teni", _, _, _, "~tensA";
-    possessive_nom_pl: _, "~tesi", "~temme", "~tenne", _;
-    possessive_gen_sg: _, "~tesi", "~temme", "~tenne", _;
+    possessive_nom_pl: derived, _, _, _, derived;
+    possessive_gen_sg: derived, _, _, _, derived;
     possessive_par_sg: _, _, _, _, "~ttAVn|~ttAnsV";
-    possessive_ine_sg: _, _, _, _, "~dessAVn|~dessAnsV";
-    possessive_ine_pl: "~ksissAni", _, _, _, "~ksissAVn|~ksissAnsV";
-    possessive_ela_sg: _, _, _, _, "~destAVn|~destAnsV";
-    possessive_ela_pl: "~ksistAni", _, _, _, "~ksistAVn|~ksistAnsV";
-    possessive_ill_sg: _, _, _, _, "~teVnsA";
-    possessive_ade_sg: _, _, _, _, "~dellAVn|~dellAnsV";
-    possessive_ade_pl: "~ksillAni", _, _, _, "~ksillAVn|~ksillAnsV";
-    possessive_abl_sg: _, _, _, _, "~deltAVn|~deltAnsV";
-    possessive_abl_pl: "~ksiltAni", _, _, _, "~ksiltAVn|~ksiltAnsV";
-    possessive_all_sg: _, _, _, _, "~delleen|~dellensA";
-    possessive_all_pl: "~ksilleni", _, _, _, "~ksilleen|~ksillensA";
-    possessive_ess_sg: _, _, _, _, "~tenAVn|~tenAnsV";
-    possessive_tra_sg: _, _, _, _, "~dekseen|~deksensA";
-    possessive_tra_pl: _, _, _, _, "~ksikseen|~ksiksensA";
-    possessive_abe_sg: _, _, _, _, "~dettAVn|~dettAnsV";
-    possessive_abe_pl: "~ksittAni", _, _, _, "~ksittAVn|~ksittAnsV";
     ),
-    // Pata: 190 words (pata, rata, kita, kappa, markka, virta). Like Sarja with `ˇ` after each pattern.
-    declension!("pata", 190, "~aˇ", like Sarja with "ˇ";
+    // Pata: 191 words (pata, rata, kita, kappa, markka, virta). Like Sarja with `ˇ` after each pattern.
+    declension!("pata", 191, "~aˇ", like Sarja with "ˇ";
     ),
-    // Erä: 170 words (päivä, pitkä, isä, kynä, vihreä, kesä). Like Osa, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
-    declension!("erä", 170, "~ä", like Osa;
+    // Erä: 169 words (päivä, pitkä, isä, kynä, vihreä, kesä). Like Osa, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
+    declension!("erä", 169, "~ä", like Osa;
     stem lemma: "~ä- like osa";
     stem noun_gen_sg: "~- like erä";
     stem noun_par_pl: "~i- like erä";
     possessive_nom_pl: derived, _, _, _, derived;
     possessive_gen_sg: derived, _, _, _, derived;
     ),
-    // Nappula: 161 words (tortilla, harmonia, porkkana, ikkuna, gemena, vasara). Like Sarja.
-    declension!("nappula", 161, "~a", like Sarja;
+    // Nappula: 159 words (tortilla, harmonia, porkkana, ikkuna, gemena, vasara). Like Sarja.
+    declension!("nappula", 159, "~a", like Sarja;
     stem noun_par_pl: "~oi- like nappula";
     ),
-    // Keri: 121 words (keksi, peili, väri, seksi, peli, viini). Like Pari, except in 42 cells: par pl, ine sg, ine pl, ela sg, ela pl, ade sg, ….
-    declension!("keri", 121, "~i", like Pari;
+    // Keri: 120 words (keksi, peili, väri, seksi, peli, viini). Like Pari, except in 58 cells: par pl, ine sg, ine pl, ela sg, ela pl, ade sg, ….
+    declension!("keri", 120, "~i", like Pari;
     stem lemma: "~i- like keri";
     par: _, "~ejÄ";
     ine: "~issä", "~eissÄ";
@@ -876,13 +784,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_par_pl: "~ejÄni", _, _, _, "~ejÄVn|~ejÄnsV";
     possessive_ine_sg: _, _, _, _, "~issäVn|~issänsV";
     possessive_ine_pl: "~eissÄni", _, _, _, "~eissÄVn|~eissÄnsV";
-    possessive_ela_sg: _, _, _, _, "~istäVn|~istänsV";
+    possessive_ela_sg: "~istäni", "~istäsi", "~istämme", "~istänne", "~istäVn|~istänsV";
     possessive_ela_pl: "~eistÄni", _, _, _, "~eistÄVn|~eistÄnsV";
     possessive_ill_sg: _, _, _, _, "~iVnsä";
     possessive_ill_pl: _, _, _, _, "~eihinsÄ";
-    possessive_ade_sg: _, _, _, _, "~illäVn|~illänsV";
+    possessive_ade_sg: "~illäni", "~illäsi", "~illämme", "~illänne", "~illäVn|~illänsV";
     possessive_ade_pl: "~eillÄni", _, _, _, "~eillÄVn|~eillÄnsV";
-    possessive_abl_sg: _, _, _, _, "~iltäVn|~iltänsV";
+    possessive_abl_sg: "~iltäni", "~iltäsi", "~iltämme", "~iltänne", "~iltäVn|~iltänsV";
     possessive_abl_pl: "~eiltÄni", _, _, _, "~eiltÄVn|~eiltÄnsV";
     possessive_all_sg: _, _, _, _, "~illeen|~illensÄ";
     possessive_all_pl: _, _, _, _, "~eilleen|~eillensÄ";
@@ -890,20 +798,20 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_ess_pl: "~einÄni", _, _, _, "~einÄVn|~einÄnsV";
     possessive_tra_sg: _, _, _, _, "~ikseen|~iksensÄ";
     possessive_tra_pl: _, _, _, _, "~eikseen|~eiksensÄ";
-    possessive_abe_sg: _, _, _, _, "~ittäVn|~ittänsV";
+    possessive_abe_sg: "~ittäni", "~ittäsi", "~ittämme", "~ittänne", "~ittäVn|~ittänsV";
     possessive_abe_pl: "~eittÄni", _, _, _, "~eittÄVn|~eittÄnsV";
     possessive_com_pl: _, _, _, _, "~eineen|~einensÄ";
     ),
-    // Aste: 111 words (kale, tietokone, purse, sane, huone, aave). Like Taso, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
-    declension!("aste", 111, "~", like Taso;
+    // Aste: 113 words (kale, tietokone, purse, sane, huone, aave). Like Taso, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
+    declension!("aste", 113, "~", like Taso;
     stem lemma: "~- like aste";
     stem noun_gen_sg: "~- like aste";
     stem noun_par_pl: "~i- like aste";
     possessive_nom_pl: derived, _, _, _, derived;
     possessive_gen_sg: derived, _, _, _, derived;
     ),
-    // Konversio: 107 words (radio, valtio, tau, video, olio, sikiö). Like Taso, except in 7 cells: possessive_ine_pl 3, possessive_ela_pl 3, possessive_ade_pl 3, possessive_abl_pl 3, possessive_all_pl 3, possessive_tra_pl 3, ….
-    declension!("konversio", 107, "~", like Taso;
+    // Konversio: 105 words (radio, valtio, tau, video, olio, sikiö). Like Taso, except in 7 cells: possessive_ine_pl 3, possessive_ela_pl 3, possessive_ade_pl 3, possessive_abl_pl 3, possessive_all_pl 3, possessive_tra_pl 3, ….
+    declension!("konversio", 105, "~", like Taso;
     stem lemma: "~- like tunnus";
     stem noun_par_pl: "~- like konversio";
     possessive_ine_pl: _, _, _, _, "~issAVn|~IssAnsV";
@@ -914,16 +822,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_tra_pl: _, _, _, _, "~ikseen|~IksensA";
     possessive_abe_pl: _, _, _, _, "~ittAVn|~IttAnsV";
     ),
-    // Suka: 104 words (suka, lupa, toukka, kulta, kukka, sukka). Like Maa with `ˇ` after each pattern, except in 16 cells: gen pl, par sg, par pl, ill sg, ill pl, possessive_gen_pl 1sg, ….
-    declension!("suka", 104, "~aˇ", like Maa with "ˇ";
-    gen_: _, "~ienˇ";
-    par: "~aVˇ", "~iAˇ";
-    ill: "~aVnˇ", "~iinˇ";
-    possessive_gen_pl: "~ieniˇ", derived, derived, derived, "~iensAˇ";
-    possessive_par_sg: _, _, _, _, "~aVnsVˇ";
-    possessive_par_pl: "~iAniˇ", _, _, _, "~iAVnˇ|~iAnsVˇ";
-    possessive_ill_sg: _, _, _, _, "~aVnsVˇ";
-    possessive_ill_pl: "~iiniˇ", _, _, _, "~iinsAˇ";
+    // Suka: 105 words (suka, lupa, toukka, kulta, kukka, sukka). Like Osa with `ˇ` after each pattern.
+    declension!("suka", 105, "~aˇ", like Osa with "ˇ";
     ),
     // Piste: 56 words (sine, piste, herne, hie, este, neste). Like Aste, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
     declension!("piste", 56, "~", like Aste;
@@ -933,17 +833,19 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_nom_pl: derived, _, _, _, derived;
     possessive_gen_sg: derived, _, _, _, derived;
     ),
-    // Silmukka: 52 words (lusikka, haarukka, harakka, mustikka, puolukka, tupakka). Like Sarja, except in 12 cells: ill sg, ess sg, possessive_nom_sg 1sg, possessive_nom_sg 3, possessive_nom_pl 2sg, possessive_nom_pl 1pl, ….
+    // Silmukka: 52 words (lusikka, haarukka, harakka, mustikka, mansikka, puolukka). Like Sarja, except in 12 cells: ess sg, possessive_nom_sg 1sg, possessive_nom_sg 3, possessive_nom_pl 2sg, possessive_nom_pl 1pl, possessive_nom_pl 2pl, ….
     declension!("silmukka", 52, "~ka", like Sarja;
     stem lemma: "~ka- like osa";
     stem noun_par_pl: "~- like silmukka";
-    ill: "~kaVn", _;
     ess: "~kanV", _;
     possessive_nom_sg: "~kani", _, _, _, "~kansV";
     possessive_nom_pl: _, "~kasi", "~kamme", "~kanne", _;
     possessive_gen_sg: _, "~kasi", "~kamme", "~kanne", _;
-    possessive_ill_sg: _, _, _, _, "~kaVnsV";
+    possessive_ill_sg: _, "~kaVsi", _, _, "~kaVnsV";
     possessive_ess_sg: _, _, _, _, "~kanVVn|~kanVnsV";
+    ),
+    // Suhde: 48 words (sade, aarre, anne, luode, vanne, pinne). Like Aste with `ˇ` after each pattern.
+    declension!("suhde", 48, "~ˇ", like Aste with "ˇ";
     ),
     // Avain: 46 words (puhelin, kasvain, valaisin, morsian, avain, vahvistin). Like Purkaminen, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
     declension!("avain", 46, "~n", like Purkaminen;
@@ -953,41 +855,23 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_nom_pl: derived, _, _, _, derived;
     possessive_gen_sg: derived, _, _, _, derived;
     ),
-    // Suhde: 46 words (sade, aarre, anne, luode, vanne, pinne). Like Aste with `ˇ` after each pattern.
-    declension!("suhde", 46, "~ˇ", like Aste with "ˇ";
-    ),
     // Selkä: 44 words (leipä, kenkä, setä, ikä, itä, kenttä). Like Erä with `ˇ` after each pattern.
     declension!("selkä", 44, "~äˇ", like Erä with "ˇ";
     ),
-    // Kuori: 43 words (tuuli, nuori, vuori, kieli, ääni, juuri). Like Siemen with `` after each pattern (`i` after ~), except in 36 cells: nom pl, gen pl, ine sg, ela sg, ill sg, ade sg, ….
-    declension!("kuori", 43, "~i", like Siemen with "", "i" after "~";
-    nom: _, "~et";
-    gen_: _, "~ten|~ien";
-    ine: "~essA", _;
-    ela: "~estA", _;
-    ill: "~eVn", _;
-    ade: "~ellA", _;
-    abl: "~eltA", _;
-    ess: "~enA", _;
-    abe: "~ettA", _;
+    // Kuori: 43 words (tuuli, nuori, vuori, kieli, ääni, juuri). Like Osa, except in 12 cells: nom sg, par sg, ins sg, possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, ….
+    declension!("kuori", 43, "~i", like Osa;
+    stem noun_gen_sg: "~- like avain";
+    stem noun_par_pl: "~- like purkaminen";
+    nom: "~i", _;
+    par: "~tA", _;
     ins: "~en", _;
-    possessive_nom_sg: "~eni", _, _, _, "~ensA";
-    possessive_nom_pl: _, "~esi", "~emme", "~enne", _;
-    possessive_gen_sg: _, "~esi", "~emme", "~enne", _;
-    possessive_gen_pl: "~teni|~ieni", "~tesi|~iesi", "~temme|~iemme", "~tenne|~ienne", "~tensA|~iensA";
-    possessive_ine_sg: _, _, _, _, "~essAVn|~essAnsV";
-    possessive_ela_sg: _, _, _, _, "~estAVn|~estAnsV";
-    possessive_ill_sg: _, _, _, _, "~eVnsA";
-    possessive_ade_sg: _, _, _, _, "~ellAVn|~ellAnsV";
-    possessive_abl_sg: _, _, _, _, "~eltAVn|~eltAnsV";
-    possessive_all_sg: _, _, _, _, "~elleen|~ellensA";
-    possessive_ess_sg: _, _, _, _, "~enAVn|~enAnsV";
-    possessive_tra_sg: _, _, _, _, "~ekseen|~eksensA";
-    possessive_abe_sg: _, _, _, _, "~ettAVn|~ettAnsV";
+    possessive_nom_pl: derived, _, _, _, derived;
+    possessive_gen_sg: derived, _, _, _, derived;
+    possessive_par_sg: _, _, _, _, "~tAVn|~tAnsV";
     possessive_ins_sg: _, "~esi", "~emme", "~enne", "~ensa";
     ),
-    // Tekijä: 31 words (päärynä, ympyrä, pähkinä, tekijä, kylpylä, näsiä). Like Erä, except in 19 cells: ine pl, ela pl, ade pl, abl pl, all pl, abe pl, ….
-    declension!("tekijä", 31, "~ä", like Erä;
+    // Tekijä: 30 words (päärynä, ympyrä, pähkinä, tekijä, kylpylä, näsiä). Like Erä, except in 19 cells: ine pl, ela pl, ade pl, abl pl, all pl, abe pl, ….
+    declension!("tekijä", 30, "~ä", like Erä;
     stem noun_par_pl: "~öi- like nappula";
     ine: _, "~öissA";
     ela: _, "~öistA";
@@ -1003,32 +887,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_tra_pl: _, _, _, _, "~öikseen|~öiksensA";
     possessive_abe_pl: "~öittAni", _, _, _, "~öittAVn|~öittAnsV";
     ),
-    // Parvi: 31 words (kuusi, takatalvi, suvi, sormi, povi, tammi). Like Siemen with `` after each pattern (`i` after ~), except in 33 cells: nom pl, gen pl, par sg, ine sg, ela sg, ill sg, ….
-    declension!("parvi", 31, "~i", like Siemen with "", "i" after "~";
-    nom: _, "~et";
-    gen_: _, "~ien";
-    par: "~eA", _;
-    ine: "~essA", _;
-    ela: "~estA", _;
-    ill: "~eVn", _;
-    ade: "~ellA", _;
-    abl: "~eltA", _;
-    ess: "~enA", _;
-    abe: "~ettA", _;
-    possessive_nom_sg: "~eni", _, _, _, "~ensA";
-    possessive_nom_pl: _, "~esi", "~emme", "~enne", _;
-    possessive_gen_sg: _, "~esi", "~emme", "~enne", _;
-    possessive_gen_pl: "~ieni", derived, derived, derived, "~iensA";
-    possessive_par_sg: _, _, _, _, "~eAVn|~eAnsV";
-    possessive_ine_sg: _, _, _, _, "~essAVn|~essAnsV";
-    possessive_ela_sg: _, _, _, _, "~estAVn|~estAnsV";
-    possessive_ill_sg: _, _, _, _, "~eVnsA";
-    possessive_ade_sg: _, _, _, _, "~ellAVn|~ellAnsV";
-    possessive_abl_sg: _, _, _, _, "~eltAVn|~eltAnsV";
-    possessive_all_sg: _, _, _, _, "~elleen|~ellensA";
-    possessive_ess_sg: _, _, _, _, "~enAVn|~enAnsV";
-    possessive_tra_sg: _, _, _, _, "~ekseen|~eksensA";
-    possessive_abe_sg: _, _, _, _, "~ettAVn|~ettAnsV";
+    // Parvi: 30 words (kuusi, takatalvi, suvi, sormi, povi, tammi). Like Kuori, except in 8 cells: ins sg, possessive_gen_pl 2sg, possessive_gen_pl 1pl, possessive_gen_pl 2pl, possessive_ins_sg 2sg, possessive_ins_sg 1pl, ….
+    declension!("parvi", 30, "~i", like Kuori;
+    stem lemma: "~- like parvi";
+    stem noun_par_pl: "~i- like osa";
+    ins: derived, _;
+    possessive_gen_pl: _, derived, derived, derived, _;
+    possessive_ins_sg: _, derived, derived, derived, derived;
     ),
     // Kivi: 29 words (pilvi, hirvi, kivi, liemi, tyvi, helmi). Like Erä, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
     declension!("kivi", 29, "~i", like Erä;
@@ -1037,12 +902,12 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_nom_pl: derived, _, _, _, derived;
     possessive_gen_sg: derived, _, _, _, derived;
     ),
-    // Tarvas: 25 words (taivas, porsas, oinas, ankerias, lounas, patsas). Like Aste with `` after each pattern (`s` after ~), except in 25 cells: par sg, ine sg, ela sg, ill sg, ill pl, ade sg, ….
+    // Tarvas: 25 words (taivas, porsas, oinas, ankerias, lounas, patsas). Like Aste with `` after each pattern (`s` after ~), except in 41 cells: par sg, ine sg, ela sg, ill pl, ade sg, abl sg, ….
     declension!("tarvas", 25, "~s", like Aste with "", "s" after "~";
     par: "~stV", _;
     ine: "~VssV", _;
     ela: "~VstV", _;
-    ill: "~VseVn", "~isVin";
+    ill: _, "~isVin";
     ade: "~VllV", _;
     abl: "~VltV", _;
     ess: "~VnV", _;
@@ -1050,15 +915,15 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_nom_sg: _, _, _, _, "~VnsV";
     possessive_par_sg: _, _, _, _, "~stVVn|~stVnsV";
     possessive_ine_sg: _, _, _, _, "~VssVVn|~VssVnsV";
-    possessive_ela_sg: _, _, _, _, "~VstVVn|~VstVnsV";
-    possessive_ill_sg: _, _, _, _, "~VseVnsA";
+    possessive_ela_sg: "~VstVni", "~VstVsi", "~VstVmme", "~VstVnne", "~VstVVn|~VstVnsV";
+    possessive_ill_sg: _, "~VseVsi", _, _, "~VseVnsA";
     possessive_ill_pl: "~isVVni", derived, derived, derived, "~isVinsA";
-    possessive_ade_sg: _, _, _, _, "~VllVVn|~VllVnsV";
-    possessive_abl_sg: _, _, _, _, "~VltVVn|~VltVnsV";
+    possessive_ade_sg: "~VllVni", "~VllVsi", "~VllVmme", "~VllVnne", "~VllVVn|~VllVnsV";
+    possessive_abl_sg: "~VltVni", "~VltVsi", "~VltVmme", "~VltVnne", "~VltVVn|~VltVnsV";
     possessive_all_sg: _, _, _, _, "~Vlleen|~VllensA";
     possessive_ess_sg: _, _, _, _, "~VnVVn|~VnVnsV";
     possessive_tra_sg: _, _, _, _, "~Vkseen|~VksensA";
-    possessive_abe_sg: _, _, _, _, "~VttVVn|~VttVnsV";
+    possessive_abe_sg: "~VttVni", "~VttVsi", "~VttVmme", "~VttVnne", "~VttVVn|~VttVnsV";
     ),
     // Kausi: 25 words (kynsi, susi, länsi, kausi, vuorokausi, varsi). Like Oikeus with `` after each pattern (`i` after s), except in 33 cells: gen pl, par pl, ine pl, ela pl, ill pl, ade pl, ….
     declension!("kausi", 25, "~si", like Oikeus with "", "i" after "s";
@@ -1109,19 +974,18 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_nom_pl: derived, _, _, _, derived;
     possessive_gen_sg: derived, _, _, _, derived;
     ),
-    // Liike: 21 words (rike, säie, pyyhe, liike, ärsyke, levyke). Like Tunnus, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
-    declension!("liike", 21, "~~", like Tunnus;
+    // Liike: 22 words (rike, säie, pyyhe, liike, ärsyke, levyke). Like Tunnus, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
+    declension!("liike", 22, "~~", like Tunnus;
     stem lemma: "~~- like piste";
     stem noun_gen_sg: "~k~- like liike";
     stem noun_par_pl: "~k~i- like liike";
     possessive_nom_pl: derived, _, _, _, derived;
     possessive_gen_sg: derived, _, _, _, derived;
     ),
-    // Hmong: 21 words (swap, avatar, output, wok, trap, atrium). Like Pari, except in 7 cells: nom sg, com pl, possessive_ill_sg 1sg, possessive_ill_sg 2sg, possessive_ill_sg 1pl, possessive_ill_sg 2pl, ….
+    // Hmong: 21 words (swap, avatar, output, wok, trap, atrium). Like Pari, except in 3 cells: nom sg, com pl, possessive_ill_pl 1sg.
     declension!("hmong", 21, "~", like Pari;
     nom: "~", _;
     com: _, "~peineen";
-    possessive_ill_sg: "~iVni", "~iVsi", "~iVmme", "~iVnne", _;
     possessive_ill_pl: "~eihini", _, _, _, _;
     ),
     // Äänenvaimennin: 20 words (äänenvaimennin, kiihdytin, jäähdytin, puhallin, linnunpelätin, heitin). Like Avain with `ˇ` after each pattern.
@@ -1131,13 +995,21 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     declension!("kytkin", 18, "~n", like Avain;
     stem noun_par_pl: "~- like kytkin";
     ),
-    // Puu: 17 words (luu, kuu, suu, puu, puolikuu, havupuu). Like Aste with `` after each pattern (`u` after ~), except in 33 cells: nom pl, par sg, ine sg, ela sg, ill sg, ill pl, ….
-    declension!("puu", 17, "~u", like Aste with "", "u" after "~";
+    // Peite: 17 words (jännite, hete, heikkojännite, viite, liite, väite). Like Kate, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
+    declension!("peite", 17, "~~", like Kate;
+    stem lemma: "~~- like piste";
+    stem noun_gen_sg: "~t~- like liike";
+    stem noun_par_pl: "~t~i- like liike";
+    possessive_nom_pl: derived, _, _, _, derived;
+    possessive_gen_sg: derived, _, _, _, derived;
+    ),
+    // Puu: 17 words (luu, kuu, suu, puu, puolikuu, havupuu). Like Tarvas, except in 41 cells: nom pl, ine sg, ela sg, ade sg, abl sg, ess sg, ….
+    declension!("puu", 17, "~u", like Tarvas;
+    stem lemma: "~u- like tunnus";
+    stem noun_par_pl: "~i- like puu";
     nom: _, "~ut";
-    par: "~utA", _;
     ine: "~ussA", _;
     ela: "~ustA", _;
-    ill: "~uhVn", "~ihin";
     ade: "~ullA", _;
     abl: "~ultA", _;
     ess: "~unA", _;
@@ -1145,17 +1017,15 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_nom_sg: "~uni", _, _, _, "~unsA";
     possessive_nom_pl: _, "~usi", "~umme", "~unne", _;
     possessive_gen_sg: _, "~usi", "~umme", "~unne", _;
-    possessive_par_sg: _, _, _, _, "~utAVn|~utAnsV";
     possessive_ine_sg: _, _, _, _, "~ussAVn|~ussAnsV";
-    possessive_ela_sg: _, _, _, _, "~ustAVn|~ustAnsV";
-    possessive_ill_sg: _, _, _, _, "~uhVnsA";
-    possessive_ill_pl: "~ihini", derived, derived, derived, "~ihinsA";
-    possessive_ade_sg: _, _, _, _, "~ullAVn|~ullAnsV";
-    possessive_abl_sg: _, _, _, _, "~ultAVn|~ultAnsV";
+    possessive_ela_sg: "~ustAni", "~ustAsi", "~ustAmme", "~ustAnne", "~ustAVn|~ustAnsV";
+    possessive_ill_sg: _, "~uhVsi", _, _, "~uhVnsA";
+    possessive_ade_sg: "~ullAni", "~ullAsi", "~ullAmme", "~ullAnne", "~ullAVn|~ullAnsV";
+    possessive_abl_sg: "~ultAni", "~ultAsi", "~ultAmme", "~ultAnne", "~ultAVn|~ultAnsV";
     possessive_all_sg: _, _, _, _, "~ulleen|~ullensA";
     possessive_ess_sg: _, _, _, _, "~unAVn|~unAnsV";
     possessive_tra_sg: _, _, _, _, "~ukseen|~uksensA";
-    possessive_abe_sg: _, _, _, _, "~uttAVn|~uttAnsV";
+    possessive_abe_sg: "~uttAni", "~uttAsi", "~uttAmme", "~uttAnne", "~uttAVn|~uttAnsV";
     ),
     // Etumies: 17 words (mies, luottamusmies, jousimies, sotamies, pursimies, perämies). Like Oikeus, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
     declension!("etumies", 17, "~s", like Oikeus;
@@ -1165,14 +1035,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_nom_pl: derived, _, _, _, derived;
     possessive_gen_sg: derived, _, _, _, derived;
     ),
-    // Luku: 17 words (suku, puku, luku, alkuluku, kyky, oikoluku). Like Tunnus, except in 47 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ill sg, ….
+    // Luku: 17 words (suku, puku, luku, alkuluku, kyky, oikoluku). Like Tunnus, except in 63 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ade sg, ….
     declension!("luku", 17, "~k~", like Tunnus;
     stem lemma: "~k~- like taso";
     stem noun_par_pl: "~k~- like taso";
     nom: _, "~v~t";
     ine: "~v~ssA", "~v~issA";
     ela: "~v~stA", "~v~istA";
-    ill: "~k~Vn", _;
     ade: "~v~llA", "~v~illA";
     abl: "~v~ltA", "~v~iltA";
     all: _, "~v~ille";
@@ -1184,22 +1053,22 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_gen_pl: _, derived, derived, derived, _;
     possessive_ine_sg: _, _, _, _, "~v~ssAVn|~v~ssAnsV";
     possessive_ine_pl: "~v~issAni", _, _, _, "~v~issAVn|~v~issAnsV";
-    possessive_ela_sg: _, _, _, _, "~v~stAVn|~v~stAnsV";
+    possessive_ela_sg: "~v~stAni", "~v~stAsi", "~v~stAmme", "~v~stAnne", "~v~stAVn|~v~stAnsV";
     possessive_ela_pl: "~v~istAni", _, _, _, "~v~istAVn|~v~istAnsV";
-    possessive_ill_sg: _, _, _, _, "~k~VnsA";
-    possessive_ade_sg: _, _, _, _, "~v~llAVn|~v~llAnsV";
+    possessive_ill_sg: _, "~k~Vsi", _, _, "~k~VnsA";
+    possessive_ade_sg: "~v~llAni", "~v~llAsi", "~v~llAmme", "~v~llAnne", "~v~llAVn|~v~llAnsV";
     possessive_ade_pl: "~v~illAni", _, _, _, "~v~illAVn|~v~illAnsV";
-    possessive_abl_sg: _, _, _, _, "~v~ltAVn|~v~ltAnsV";
+    possessive_abl_sg: "~v~ltAni", "~v~ltAsi", "~v~ltAmme", "~v~ltAnne", "~v~ltAVn|~v~ltAnsV";
     possessive_abl_pl: "~v~iltAni", _, _, _, "~v~iltAVn|~v~iltAnsV";
     possessive_all_sg: _, _, _, _, "~v~lleen|~v~llensA";
     possessive_all_pl: "~v~illeni", _, _, _, "~v~illeen|~v~illensA";
     possessive_ess_sg: _, _, _, _, "~k~nAVn|~k~nAnsV";
     possessive_tra_sg: _, _, _, _, "~v~kseen|~v~ksensA";
     possessive_tra_pl: _, _, _, _, "~v~ikseen|~v~iksensA";
-    possessive_abe_sg: _, _, _, _, "~v~ttAVn|~v~ttAnsV";
+    possessive_abe_sg: "~v~ttAni", "~v~ttAsi", "~v~ttAmme", "~v~ttAnne", "~v~ttAVn|~v~ttAnsV";
     possessive_abe_pl: "~v~ittAni", _, _, _, "~v~ittAVn|~v~ittAnsV";
     ),
-    // Käsi: 17 words (vesi, käsi, mesi, hiisi, hirsi, reisi). Like Kausi, except in 35 cells: par sg, ine sg, ine pl, ela sg, ela pl, ade sg, ….
+    // Käsi: 17 words (vesi, käsi, mesi, hiisi, hirsi, reisi). Like Kausi, except in 51 cells: par sg, ine sg, ine pl, ela sg, ela pl, ade sg, ….
     declension!("käsi", 17, "~si", like Kausi;
     stem noun_par_pl: "~si- like erä";
     par: "~ttä", _;
@@ -1213,28 +1082,20 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_par_sg: _, _, _, _, "~ttäVn|~ttänsV";
     possessive_ine_sg: _, _, _, _, "~dessÄVn|~dessÄnsV";
     possessive_ine_pl: "~sissäni", _, _, _, "~sissäVn|~sissänsV";
-    possessive_ela_sg: _, _, _, _, "~destÄVn|~destÄnsV";
+    possessive_ela_sg: "~destÄni", "~destÄsi", "~destÄmme", "~destÄnne", "~destÄVn|~destÄnsV";
     possessive_ela_pl: "~sistäni", _, _, _, "~sistäVn|~sistänsV";
     possessive_ill_sg: _, _, _, _, "~teVnsÄ";
-    possessive_ade_sg: _, _, _, _, "~dellÄVn|~dellÄnsV";
+    possessive_ade_sg: "~dellÄni", "~dellÄsi", "~dellÄmme", "~dellÄnne", "~dellÄVn|~dellÄnsV";
     possessive_ade_pl: "~silläni", _, _, _, "~silläVn|~sillänsV";
-    possessive_abl_sg: _, _, _, _, "~deltÄVn|~deltÄnsV";
+    possessive_abl_sg: "~deltÄni", "~deltÄsi", "~deltÄmme", "~deltÄnne", "~deltÄVn|~deltÄnsV";
     possessive_abl_pl: "~siltäni", _, _, _, "~siltäVn|~siltänsV";
     possessive_all_sg: _, _, _, _, "~delleen|~dellensÄ";
     possessive_all_pl: _, _, _, _, "~silleen|~sillensÄ";
     possessive_ess_sg: _, _, _, _, "~tenÄVn|~tenÄnsV";
     possessive_tra_sg: _, _, _, _, "~dekseen|~deksensÄ";
     possessive_tra_pl: _, _, _, _, "~sikseen|~siksensÄ";
-    possessive_abe_sg: _, _, _, _, "~dettÄVn|~dettÄnsV";
+    possessive_abe_sg: "~dettÄni", "~dettÄsi", "~dettÄmme", "~dettÄnne", "~dettÄVn|~dettÄnsV";
     possessive_abe_pl: "~sittäni", _, _, _, "~sittäVn|~sittänsV";
-    ),
-    // Peite: 16 words (jännite, hete, heikkojännite, viite, liite, väite). Like Kate, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
-    declension!("peite", 16, "~~", like Kate;
-    stem lemma: "~~- like piste";
-    stem noun_gen_sg: "~t~- like liike";
-    stem noun_par_pl: "~t~i- like liike";
-    possessive_nom_pl: derived, _, _, _, derived;
-    possessive_gen_sg: derived, _, _, _, derived;
     ),
     // Rengas: 15 words (kuningas, allas, parras, kangas, rengas, marras). Like Keihäs with `ˇ` after each pattern, except in 10 cells: par sg, possessive_par_sg 3, possessive_ine_sg 3, possessive_ela_sg 3, possessive_ade_sg 3, possessive_abl_sg 3, ….
     declension!("rengas", 15, "~sˇ", like Keihäs with "ˇ";
@@ -1249,37 +1110,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_tra_sg: _, _, _, _, "~Vkseenˇ|~VksensAˇ";
     possessive_abe_sg: _, _, _, _, "~VttVVnˇ|~VttVnsVˇ";
     ),
-    // Istukas: 15 words (ies, ruis, asiakas, osterivinokas, ehdokas, sokerijuurikas). Like Tunnus, except in 32 cells: nom pl, ine sg, ela sg, ill sg, ade sg, abl sg, ….
+    // Istukas: 15 words (ies, ruis, asiakas, osterivinokas, ehdokas, sokerijuurikas). Like Tunnus, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
     declension!("istukas", 15, "~~s", like Tunnus;
     stem lemma: "~~s- like tunnus";
+    stem noun_gen_sg: "~k~- like ruis";
     stem noun_par_pl: "~k~i- like ruis";
-    nom: _, "~k~Vt";
-    ine: "~k~VssV", _;
-    ela: "~k~VstV", _;
-    ill: "~k~Vseen", _;
-    ade: "~k~VllV", _;
-    abl: "~k~VltV", _;
-    ess: "~k~VnV", _;
-    abe: "~k~VttV", _;
-    possessive_nom_sg: "~k~Vni", _, _, _, "~k~VnsV";
-    possessive_nom_pl: _, "~k~Vsi", "~k~Vmme", "~k~Vnne", _;
-    possessive_gen_sg: _, "~k~Vsi", "~k~Vmme", "~k~Vnne", _;
-    possessive_ine_sg: _, _, _, _, "~k~VssVVn|~k~assansa";
-    possessive_ine_pl: _, _, _, _, "~k~issAVn|~k~issansa";
-    possessive_ela_sg: _, _, _, _, "~k~VstVVn|~k~astansa";
-    possessive_ela_pl: _, _, _, _, "~k~istAVn|~k~istansa";
-    possessive_ill_sg: _, _, _, _, "~k~VseensA";
-    possessive_ade_sg: _, _, _, _, "~k~VllVVn|~k~allansa";
-    possessive_ade_pl: _, _, _, _, "~k~illAVn|~k~illansa";
-    possessive_abl_sg: _, _, _, _, "~k~VltVVn|~k~altansa";
-    possessive_abl_pl: _, _, _, _, "~k~iltAVn|~k~iltansa";
-    possessive_all_sg: _, _, _, _, "~k~Vlleen|~k~allensa";
-    possessive_all_pl: _, _, _, _, "~k~illeen|~k~illensa";
-    possessive_ess_sg: _, _, _, _, "~k~VnVVn|~k~anansa";
-    possessive_tra_sg: _, _, _, _, "~k~Vkseen|~k~aksensa";
-    possessive_tra_pl: _, _, _, _, "~k~ikseen|~k~iksensa";
-    possessive_abe_sg: _, _, _, _, "~k~VttVVn|~k~attansa";
-    possessive_abe_pl: _, _, _, _, "~k~ittAVn|~k~ittansa";
+    possessive_nom_pl: derived, _, _, _, derived;
+    possessive_gen_sg: derived, _, _, _, derived;
     ),
     // Lehti: 14 words (tähti, aamutähti, käärmetähti, lehti, vyyhti, iltatähti). Like Käsi, except in 19 cells: ine pl, ela pl, ade pl, abl pl, all pl, abe pl, ….
     declension!("lehti", 14, "~ti", like Käsi;
@@ -1299,14 +1136,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_tra_pl: _, _, _, _, "~dikseen|~diksensÄ";
     possessive_abe_pl: "~dittÄni", _, _, _, "~dittÄVn|~dittÄnsV";
     ),
-    // Aika: 13 words (aika, vuodenaika, kesäaika, talviaika, keskiaika, kiertoaika). Like Taso, except in 44 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ill sg, ….
+    // Aika: 13 words (aika, vuodenaika, kesäaika, talviaika, keskiaika, kiertoaika). Like Taso, except in 60 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ade sg, ….
     declension!("aika", 13, "~ika", like Taso;
     stem lemma: "~ika- like aika";
     stem noun_par_pl: "~iko- like aika";
     nom: _, "~jVt";
     ine: "~jVssV", "~joissa";
     ela: "~jVstV", "~joista";
-    ill: "~ikaan", _;
     ade: "~jVllV", "~joilla";
     abl: "~jVltV", "~joilta";
     all: _, "~joille";
@@ -1317,49 +1153,22 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_gen_sg: _, "~ikasi", "~ikamme", "~ikanne", _;
     possessive_ine_sg: _, _, _, _, "~jVssVVn|~jVssVnsV";
     possessive_ine_pl: "~joissani", _, _, _, "~joissaan|~joissansa";
-    possessive_ela_sg: _, _, _, _, "~jVstVVn|~jVstVnsV";
+    possessive_ela_sg: "~jVstVni", "~jVstVsi", "~jVstVmme", "~jVstVnne", "~jVstVVn|~jVstVnsV";
     possessive_ela_pl: "~joistani", _, _, _, "~joistaan|~joistansa";
-    possessive_ill_sg: _, _, _, _, "~ikaansa";
-    possessive_ade_sg: _, _, _, _, "~jVllVVn|~jVllVnsV";
+    possessive_ill_sg: _, "~ikaasi", _, _, "~ikaansa";
+    possessive_ade_sg: "~jVllVni", "~jVllVsi", "~jVllVmme", "~jVllVnne", "~jVllVVn|~jVllVnsV";
     possessive_ade_pl: "~joillani", _, _, _, "~joillaan|~joillansa";
-    possessive_abl_sg: _, _, _, _, "~jVltVVn|~jVltVnsV";
+    possessive_abl_sg: "~jVltVni", "~jVltVsi", "~jVltVmme", "~jVltVnne", "~jVltVVn|~jVltVnsV";
     possessive_abl_pl: "~joiltani", _, _, _, "~joiltaan|~joiltansa";
     possessive_all_sg: _, _, _, _, "~jVlleen|~jVllensA";
     possessive_all_pl: "~joilleni", _, _, _, "~joilleen|~joillensa";
     possessive_ess_sg: _, _, _, _, "~ikanaan|~ikanansa";
     possessive_tra_sg: _, _, _, _, "~jVkseen|~jVksensA";
     possessive_tra_pl: _, _, _, _, "~joikseen|~joiksensa";
-    possessive_abe_sg: _, _, _, _, "~jVttVVn|~jVttVnsV";
+    possessive_abe_sg: "~jVttVni", "~jVttVsi", "~jVttVmme", "~jVttVnne", "~jVttVVn|~jVttVnsV";
     possessive_abe_pl: "~joittani", _, _, _, "~joittaan|~joittansa";
     ),
-    // Lähde: 13 words (side, lähde, toimenpide, räjähde, säde, päivänsäde). Like Piste with `ˇ` after each pattern.
-    declension!("lähde", 13, "~ˇ", like Piste with "ˇ";
-    ),
-    // Olot: 13 words (aivot, olut, airut, pikkuaivot, palvelut, farkut). Like Taso with `` after each pattern (`t` after ~), except in 25 cells: par sg, ine sg, ela sg, ill sg, ade sg, abl sg, ….
-    declension!("olot", 13, "~t", like Taso with "", "t" after "~";
-    par: derived, _;
-    ine: derived, _;
-    ela: derived, _;
-    ill: derived, _;
-    ade: derived, _;
-    abl: derived, _;
-    ess: derived, _;
-    abe: derived, _;
-    possessive_nom_sg: derived, _, _, _, derived;
-    possessive_nom_pl: "~ni", _, _, _, "~nsA";
-    possessive_gen_sg: _, derived, derived, derived, _;
-    possessive_par_sg: _, _, _, _, derived;
-    possessive_ine_sg: _, _, _, _, derived;
-    possessive_ela_sg: _, _, _, _, derived;
-    possessive_ill_sg: _, _, _, _, derived;
-    possessive_ade_sg: _, _, _, _, derived;
-    possessive_abl_sg: _, _, _, _, derived;
-    possessive_all_sg: _, _, _, _, derived;
-    possessive_ess_sg: _, _, _, _, derived;
-    possessive_tra_sg: _, _, _, _, derived;
-    possessive_abe_sg: _, _, _, _, derived;
-    ),
-    // Verkko: 12 words (nukke, myrkky, teko, näky, hylky, lieko). Like Luku, except in 32 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ade sg, ….
+    // Verkko: 12 words (nukke, myrkky, teko, näky, hylky, lieko). Like Luku, except in 48 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ade sg, ….
     declension!("verkko", 12, "~k~", like Luku;
     nom: _, "~~t";
     ine: "~~ssA", "~~issA";
@@ -1370,25 +1179,24 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     abe: "~~ttA", "~~ittA";
     possessive_ine_sg: _, _, _, _, "~~ssAVn|~~ssAnsV";
     possessive_ine_pl: "~~issAni", _, _, _, "~~issAVn|~~issAnsV";
-    possessive_ela_sg: _, _, _, _, "~~stAVn|~~stAnsV";
+    possessive_ela_sg: "~~stAni", "~~stAsi", "~~stAmme", "~~stAnne", "~~stAVn|~~stAnsV";
     possessive_ela_pl: "~~istAni", _, _, _, "~~istAVn|~~istAnsV";
-    possessive_ade_sg: _, _, _, _, "~~llAVn|~~llAnsV";
+    possessive_ade_sg: "~~llAni", "~~llAsi", "~~llAmme", "~~llAnne", "~~llAVn|~~llAnsV";
     possessive_ade_pl: "~~illAni", _, _, _, "~~illAVn|~~illAnsV";
-    possessive_abl_sg: _, _, _, _, "~~ltAVn|~~ltAnsV";
+    possessive_abl_sg: "~~ltAni", "~~ltAsi", "~~ltAmme", "~~ltAnne", "~~ltAVn|~~ltAnsV";
     possessive_abl_pl: "~~iltAni", _, _, _, "~~iltAVn|~~iltAnsV";
     possessive_all_sg: _, _, _, _, "~~lleen|~~llensA";
     possessive_all_pl: "~~illeni", _, _, _, "~~illeen|~~illensA";
     possessive_tra_sg: _, _, _, _, "~~kseen|~~ksensA";
     possessive_tra_pl: _, _, _, _, "~~ikseen|~~iksensA";
-    possessive_abe_sg: _, _, _, _, "~~ttAVn|~~ttAnsV";
+    possessive_abe_sg: "~~ttAni", "~~ttAsi", "~~ttAmme", "~~ttAnne", "~~ttAVn|~~ttAnsV";
     possessive_abe_pl: "~~ittAni", _, _, _, "~~ittAVn|~~ittAnsV";
     ),
-    // Siemen: 12 words (siemen, ahven, nivel, paimen, jäsen, höyhen). Like Aste, except in 5 cells: ill sg, possessive_ill_sg 3, possessive_ill_pl 2sg, possessive_ill_pl 1pl, possessive_ill_pl 2pl.
+    // Siemen: 12 words (siemen, ahven, nivel, paimen, jäsen, höyhen). Like Aste, except in 5 cells: possessive_ill_sg 2sg, possessive_ill_sg 3, possessive_ill_pl 2sg, possessive_ill_pl 1pl, possessive_ill_pl 2pl.
     declension!("siemen", 12, "~", like Aste;
     stem lemma: "~- like tunnus";
     stem noun_par_pl: "~- like siemen";
-    ill: "~VVn", _;
-    possessive_ill_sg: _, _, _, _, "~VVnsA";
+    possessive_ill_sg: _, "~VVsi", _, _, "~VVnsA";
     possessive_ill_pl: _, derived, derived, derived, _;
     ),
     // Kaanon: 12 words (diesel, magnum, tandem, denier, afar, röntgen). Like Ankkuri, except in 2 cells: nom sg, possessive_ill_pl 1sg.
@@ -1396,73 +1204,64 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     nom: "~", _;
     possessive_ill_pl: "~eihini", _, _, _, _;
     ),
-    // Siipi: 12 words (sampi, siipi, korpi, kilpi, rupi, läpi). Like Taso, except in 44 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ill sg, ….
+    // Lähde: 12 words (side, lähde, toimenpide, räjähde, säde, päivänsäde). Like Piste with `ˇ` after each pattern.
+    declension!("lähde", 12, "~ˇ", like Piste with "ˇ";
+    ),
+    // Siipi: 12 words (sampi, siipi, korpi, kilpi, rupi, läpi). Like Taso, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
     declension!("siipi", 12, "~pi", like Taso;
     stem lemma: "~p- like parvi";
+    stem noun_gen_sg: "~- like siipi";
     stem noun_par_pl: "~pi- like osa";
-    nom: _, "~vet";
-    ine: "~vessA", "~vissA";
-    ela: "~vestA", "~vistA";
-    ill: "~peVn", _;
-    ade: "~vellA", "~villA";
-    abl: "~veltA", "~viltA";
-    all: _, "~ville";
-    ess: "~penA", _;
-    abe: "~vettA", "~vittA";
-    possessive_nom_sg: "~peni", _, _, _, "~pensA";
-    possessive_nom_pl: _, "~pesi", "~pemme", "~penne", _;
-    possessive_gen_sg: _, "~pesi", "~pemme", "~penne", _;
-    possessive_ine_sg: _, _, _, _, "~vessAVn|~vessAnsV";
-    possessive_ine_pl: "~vissAni", _, _, _, "~vissAVn|~vissAnsV";
-    possessive_ela_sg: _, _, _, _, "~vestAVn|~vestAnsV";
-    possessive_ela_pl: "~vistAni", _, _, _, "~vistAVn|~vistAnsV";
-    possessive_ill_sg: _, _, _, _, "~peVnsA";
-    possessive_ade_sg: _, _, _, _, "~vellAVn|~vellAnsV";
-    possessive_ade_pl: "~villAni", _, _, _, "~villAVn|~villAnsV";
-    possessive_abl_sg: _, _, _, _, "~veltAVn|~veltAnsV";
-    possessive_abl_pl: "~viltAni", _, _, _, "~viltAVn|~viltAnsV";
-    possessive_all_sg: _, _, _, _, "~velleen|~vellensA";
-    possessive_all_pl: "~villeni", _, _, _, "~villeen|~villensA";
-    possessive_ess_sg: _, _, _, _, "~penAVn|~penAnsV";
-    possessive_tra_sg: _, _, _, _, "~vekseen|~veksensA";
-    possessive_tra_pl: _, _, _, _, "~vikseen|~viksensA";
-    possessive_abe_sg: _, _, _, _, "~vettAVn|~vettAnsV";
-    possessive_abe_pl: "~vittAni", _, _, _, "~vittAVn|~vittAnsV";
+    possessive_nom_pl: derived, _, _, _, derived;
+    possessive_gen_sg: derived, _, _, _, derived;
     ),
-    // Pää: 11 words (jää, pää, kyynärpää, luupää, akilleenkantapää, peräpää). Like Aste with `` after each pattern (`ä` after ~), except in 35 cells: nom pl, gen sg, par sg, ine sg, ela sg, ill sg, ….
-    declension!("pää", 11, "~ä", like Aste with "", "ä" after "~";
-    nom: _, "~ät";
-    gen_: "~än", _;
-    par: "~ätV", _;
-    ine: "~ässV", _;
-    ela: "~ästV", _;
-    ill: "~ähVn", "~ihin";
-    ade: "~ällV", _;
-    abl: "~ältV", _;
-    all: "~älle", _;
-    ess: "~änV", _;
-    abe: "~ättV", _;
-    possessive_nom_sg: "~äni", _, _, _, "~änsV";
-    possessive_nom_pl: _, "~äsi", "~ämme", "~änne", _;
-    possessive_gen_sg: _, "~äsi", "~ämme", "~änne", _;
-    possessive_par_sg: _, _, _, _, "~ätVVn|~ätVnsV";
-    possessive_ine_sg: _, _, _, _, "~ässVVn|~ässVnsV";
-    possessive_ela_sg: _, _, _, _, "~ästVVn|~ästVnsV";
-    possessive_ill_sg: _, _, _, _, "~ähVnsV";
-    possessive_ill_pl: "~ihini", derived, derived, derived, "~ihinsA";
-    possessive_ade_sg: _, _, _, _, "~ällVVn|~ällVnsV";
-    possessive_abl_sg: _, _, _, _, "~ältVVn|~ältVnsV";
-    possessive_all_sg: _, _, _, _, "~älleen|~ällensA";
-    possessive_ess_sg: _, _, _, _, "~änVVn|~änVnsV";
-    possessive_tra_sg: _, _, _, _, "~äkseen|~äksensA";
-    possessive_abe_sg: _, _, _, _, "~ättVVn|~ättVnsV";
-    ),
-    // Koi: 11 words (tie, thai, pii, vuo, koi, täi). Like Konversio, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
-    declension!("koi", 11, "~", like Konversio;
+    // Koi: 12 words (ei, tie, thai, pii, vuo, koi). Like Konversio, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
+    declension!("koi", 12, "~", like Konversio;
     stem noun_gen_sg: "~- like koi";
     stem noun_par_pl: "~- like puu";
     possessive_nom_pl: derived, _, _, _, derived;
     possessive_gen_sg: derived, _, _, _, derived;
+    ),
+    // Aivot: 12 words (aivot, olut, airut, pikkuaivot, palvelut, farkut). Like Taso with `` after each pattern (`t` after ~), except in 41 cells: par sg, ine sg, ela sg, ade sg, abl sg, ess sg, ….
+    declension!("aivot", 12, "~t", like Taso with "", "t" after "~";
+    par: derived, _;
+    ine: derived, _;
+    ela: derived, _;
+    ade: derived, _;
+    abl: derived, _;
+    ess: derived, _;
+    abe: derived, _;
+    possessive_nom_sg: derived, _, _, _, derived;
+    possessive_nom_pl: "~ni", _, _, _, "~nsA";
+    possessive_gen_sg: _, derived, derived, derived, _;
+    possessive_par_sg: _, _, _, _, derived;
+    possessive_ine_sg: _, _, _, _, derived;
+    possessive_ela_sg: derived, derived, derived, derived, derived;
+    possessive_ill_sg: _, derived, _, _, derived;
+    possessive_ade_sg: derived, derived, derived, derived, derived;
+    possessive_abl_sg: derived, derived, derived, derived, derived;
+    possessive_all_sg: _, _, _, _, derived;
+    possessive_ess_sg: _, _, _, _, derived;
+    possessive_tra_sg: _, _, _, _, derived;
+    possessive_abe_sg: derived, derived, derived, derived, derived;
+    ),
+    // Pää: 11 words (jää, pää, kyynärpää, luupää, akilleenkantapää, peräpää). Like Erä, except in 19 cells: ine pl, ela pl, ade pl, abl pl, abe pl, possessive_ine_pl 1sg, ….
+    declension!("pää", 11, "~ä", like Erä;
+    stem lemma: "~ä- like tarvas";
+    stem noun_par_pl: "~i- like puu";
+    ine: _, "~issA";
+    ela: _, "~istA";
+    ade: _, "~illA";
+    abl: _, "~iltA";
+    abe: _, "~ittA";
+    possessive_ine_pl: "~issAni", _, _, _, "~issAVn|~issAnsV";
+    possessive_ela_pl: "~istAni", _, _, _, "~istAVn|~istAnsV";
+    possessive_ill_sg: _, "~ähVsi", _, _, "~ähVnsV";
+    possessive_ade_pl: "~illAni", _, _, _, "~illAVn|~illAnsV";
+    possessive_abl_pl: "~iltAni", _, _, _, "~iltAVn|~iltAnsV";
+    possessive_all_pl: _, _, _, _, "~illeen|~illensA";
+    possessive_tra_pl: _, _, _, _, "~ikseen|~iksensA";
+    possessive_abe_pl: "~ittAni", _, _, _, "~ittAVn|~ittAnsV";
     ),
     // Hattara: 10 words (granaattiomena, maruna, ohrana, harava, korona, hattara). Like Osa, except in 43 cells: ine pl, ela pl, ade pl, abl pl, all pl, tra pl, ….
     declension!("hattara", 10, "~a", like Osa;
@@ -1483,104 +1282,38 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_tra_pl: "~oikseni|~ikseni", "~oiksesi|~iksesi", "~oiksemme|~iksemme", "~oiksenne|~iksenne", "~oikseen|~ikseen|~oiksensA|~iksensa";
     possessive_abe_pl: "~oittAni|~ittAni", "~oittAsi|~ittAsi", "~oittAmme|~ittAmme", "~oittAnne|~ittAnne", "~oittAVn|~ittAVn|~oittAnsV|~ittansa";
     ),
-    // Perintä: 10 words (yhdyntä, kysyntä, itsehillintä, hyväksyntä, häirintä, liitäntä). Like Taso, except in 44 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ill sg, ….
+    // Perintä: 10 words (yhdyntä, kysyntä, itsehillintä, hyväksyntä, häirintä, liitäntä). Like Taso, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
     declension!("perintä", 10, "~tä", like Taso;
     stem lemma: "~tä- like osa";
+    stem noun_gen_sg: "~- like perintä";
     stem noun_par_pl: "~tö- like taso";
-    nom: _, "~nAt";
-    ine: "~nAssV", "~nöissA";
-    ela: "~nAstV", "~nöistA";
-    ill: "~täVn", _;
-    ade: "~nAllV", "~nöillA";
-    abl: "~nAltV", "~nöiltA";
-    all: _, "~nöille";
-    ess: "~tänV", _;
-    abe: "~nAttV", "~nöittA";
-    possessive_nom_sg: "~täni", _, _, _, "~tänsV";
-    possessive_nom_pl: _, "~täsi", "~tämme", "~tänne", _;
-    possessive_gen_sg: _, "~täsi", "~tämme", "~tänne", _;
-    possessive_ine_sg: _, _, _, _, "~nAssVVn|~nAssVnsV";
-    possessive_ine_pl: "~nöissAni", _, _, _, "~nöissAVn|~nöissAnsV";
-    possessive_ela_sg: _, _, _, _, "~nAstVVn|~nAstVnsV";
-    possessive_ela_pl: "~nöistAni", _, _, _, "~nöistAVn|~nöistAnsV";
-    possessive_ill_sg: _, _, _, _, "~täVnsV";
-    possessive_ade_sg: _, _, _, _, "~nAllVVn|~nAllVnsV";
-    possessive_ade_pl: "~nöillAni", _, _, _, "~nöillAVn|~nöillAnsV";
-    possessive_abl_sg: _, _, _, _, "~nAltVVn|~nAltVnsV";
-    possessive_abl_pl: "~nöiltAni", _, _, _, "~nöiltAVn|~nöiltAnsV";
-    possessive_all_sg: _, _, _, _, "~nAlleen|~nAllensA";
-    possessive_all_pl: "~nöilleni", _, _, _, "~nöilleen|~nöillensA";
-    possessive_ess_sg: _, _, _, _, "~tänVVn|~tänVnsV";
-    possessive_tra_sg: _, _, _, _, "~nAkseen|~nAksensA";
-    possessive_tra_pl: _, _, _, _, "~nöikseen|~nöiksensA";
-    possessive_abe_sg: _, _, _, _, "~nAttVVn|~nAttVnsV";
-    possessive_abe_pl: "~nöittAni", _, _, _, "~nöittAVn|~nöittAnsV";
+    possessive_nom_pl: derived, _, _, _, derived;
+    possessive_gen_sg: derived, _, _, _, derived;
     ),
-    // Väki: 10 words (hauki, noki, mäki, käki, väki, jalkaväki). Like Taso with `` after each pattern (`ki` after ~), except in 41 cells: nom pl, gen pl, par sg, par pl, ine sg, ela sg, ….
-    declension!("väki", 10, "~ki", like Taso with "", "ki" after "~";
-    nom: _, "~et";
-    gen_: _, "~kien";
-    par: "~keA", "~kiA";
-    ine: "~essA", _;
-    ela: "~estA", _;
-    ill: "~keVn", "~kiin";
-    ade: "~ellA", _;
-    abl: "~eltA", _;
-    ess: "~kenA", "~kinA";
-    abe: "~ettA", _;
+    // Väki: 10 words (hauki, noki, mäki, käki, väki, jalkaväki). Like Parvi, except in 12 cells: ess sg, possessive_nom_sg 1sg, possessive_nom_sg 3, possessive_nom_pl 2sg, possessive_nom_pl 1pl, possessive_nom_pl 2pl, ….
+    declension!("väki", 10, "~ki", like Parvi;
+    stem lemma: "~k- like parvi";
+    stem noun_par_pl: "~ki- like osa";
+    ess: "~kenA", _;
     possessive_nom_sg: "~keni", _, _, _, "~kensA";
     possessive_nom_pl: _, "~kesi", "~kemme", "~kenne", _;
     possessive_gen_sg: _, "~kesi", "~kemme", "~kenne", _;
-    possessive_gen_pl: "~kieni", _, _, _, "~kiensA";
-    possessive_par_sg: _, _, _, _, "~keAVn|~keAnsV";
-    possessive_par_pl: "~kiAni", _, _, _, "~kiAVn|~kiAnsV";
-    possessive_ine_sg: _, _, _, _, "~essAVn|~essAnsV";
-    possessive_ela_sg: _, _, _, _, "~estAVn|~estAnsV";
-    possessive_ill_sg: _, _, _, _, "~keVnsA";
-    possessive_ill_pl: "~kiini", _, _, _, "~kiinsA";
-    possessive_ade_sg: _, _, _, _, "~ellAVn|~ellAnsV";
-    possessive_abl_sg: _, _, _, _, "~eltAVn|~eltAnsV";
-    possessive_all_sg: _, _, _, _, "~elleen|~ellensA";
+    possessive_ill_sg: _, "~keVsi", _, _, "~keVnsA";
     possessive_ess_sg: _, _, _, _, "~kenAVn|~kenAnsV";
-    possessive_ess_pl: "~kinAni", _, _, _, "~kinAVn|~kinAnsV";
-    possessive_tra_sg: _, _, _, _, "~ekseen|~eksensA";
-    possessive_abe_sg: _, _, _, _, "~ettAVn|~ettAnsV";
-    possessive_com_pl: "~kineni", _, _, _, "~kineen|~kinensA";
     ),
-    // Maa: 9 words (harmaa, maa, autiomaa, erämaa, isänmaa, takamaa). Like Aste with `` after each pattern (`a` after ~), except in 33 cells: nom pl, par sg, ine sg, ela sg, ill sg, ill pl, ….
-    declension!("maa", 9, "~a", like Aste with "", "a" after "~";
-    nom: _, "~at";
-    par: "~atV", _;
-    ine: "~assV", _;
-    ela: "~astV", _;
-    ill: "~ahVn", "~ihin";
-    ade: "~allV", _;
-    abl: "~altV", _;
-    ess: "~anV", _;
-    abe: "~attV", _;
-    possessive_nom_sg: "~ani", _, _, _, "~ansV";
-    possessive_nom_pl: _, "~asi", "~amme", "~anne", _;
-    possessive_gen_sg: _, "~asi", "~amme", "~anne", _;
-    possessive_par_sg: _, _, _, _, "~atVVn|~atVnsV";
-    possessive_ine_sg: _, _, _, _, "~assVVn|~assVnsV";
-    possessive_ela_sg: _, _, _, _, "~astVVn|~astVnsV";
-    possessive_ill_sg: _, _, _, _, "~ahVnsV";
-    possessive_ill_pl: "~ihini", derived, derived, derived, "~ihinsA";
-    possessive_ade_sg: _, _, _, _, "~allVVn|~allVnsV";
-    possessive_abl_sg: _, _, _, _, "~altVVn|~altVnsV";
-    possessive_all_sg: _, _, _, _, "~alleen|~allensA";
-    possessive_ess_sg: _, _, _, _, "~anVVn|~anVnsV";
-    possessive_tra_sg: _, _, _, _, "~akseen|~aksensA";
-    possessive_abe_sg: _, _, _, _, "~attVVn|~attVnsV";
+    // Maa: 9 words (harmaa, maa, autiomaa, erämaa, isänmaa, takamaa). Like Osa, except in 2 cells: possessive_ill_sg 2sg, possessive_ill_sg 3.
+    declension!("maa", 9, "~a", like Osa;
+    stem lemma: "~a- like tarvas";
+    stem noun_par_pl: "~i- like puu";
+    possessive_ill_sg: _, "~ahVsi", _, _, "~ahVnsV";
     ),
-    // Työ: 9 words (vyö, työ, keskiyö, lapsityö, käsityö, päivätyö). Like Verkko, except in 25 cells: nom pl, ine sg, ela sg, ill sg, ade sg, abl sg, ….
+    // Työ: 9 words (vyö, työ, keskiyö, lapsityö, käsityö, päivätyö). Like Verkko, except in 41 cells: nom pl, ine sg, ela sg, ade sg, abl sg, ess sg, ….
     declension!("työ", 9, "~y~", like Verkko;
     stem lemma: "~y~- like työ";
     stem noun_par_pl: "~~i- like työ";
     nom: _, "~y~t";
     ine: "~y~ssä", _;
     ela: "~y~stä", _;
-    ill: "~y~hön", _;
     ade: "~y~llä", _;
     abl: "~y~ltä", _;
     ess: "~y~nä", _;
@@ -1589,16 +1322,16 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_nom_pl: _, "~y~si", "~y~mme", "~y~nne", _;
     possessive_gen_sg: _, "~y~si", "~y~mme", "~y~nne", _;
     possessive_ine_sg: _, _, _, _, "~y~ssään|~y~ssänsä";
-    possessive_ela_sg: _, _, _, _, "~y~stään|~y~stänsä";
-    possessive_ill_sg: _, _, _, _, "~y~hönsä";
-    possessive_ade_sg: _, _, _, _, "~y~llään|~y~llänsä";
-    possessive_abl_sg: _, _, _, _, "~y~ltään|~y~ltänsä";
+    possessive_ela_sg: "~y~stäni", "~y~stäsi", "~y~stämme", "~y~stänne", "~y~stään|~y~stänsä";
+    possessive_ill_sg: _, "~y~hösi", _, _, "~y~hönsä";
+    possessive_ade_sg: "~y~lläni", "~y~lläsi", "~y~llämme", "~y~llänne", "~y~llään|~y~llänsä";
+    possessive_abl_sg: "~y~ltäni", "~y~ltäsi", "~y~ltämme", "~y~ltänne", "~y~ltään|~y~ltänsä";
     possessive_all_sg: _, _, _, _, "~y~lleen|~y~llensä";
     possessive_ess_sg: _, _, _, _, "~y~nään|~y~nänsä";
     possessive_tra_sg: _, _, _, _, "~y~kseen|~y~ksensä";
-    possessive_abe_sg: _, _, _, _, "~y~ttään|~y~ttänsä";
+    possessive_abe_sg: "~y~ttäni", "~y~ttäsi", "~y~ttämme", "~y~ttänne", "~y~ttään|~y~ttänsä";
     ),
-    // Kärki: 9 words (kurki, jälki, olki, järki, arki, kylki). Like Väki, except in 32 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ade sg, ….
+    // Kärki: 9 words (kurki, jälki, olki, järki, arki, kylki). Like Väki, except in 48 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ade sg, ….
     declension!("kärki", 9, "~ki", like Väki;
     nom: _, "~jet";
     ine: "~jessA", "~jissA";
@@ -1609,45 +1342,24 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     abe: "~jettA", "~jittA";
     possessive_ine_sg: _, _, _, _, "~jessAVn|~jessAnsV";
     possessive_ine_pl: "~jissAni", _, _, _, "~jissAVn|~jissAnsV";
-    possessive_ela_sg: _, _, _, _, "~jestAVn|~jestAnsV";
+    possessive_ela_sg: "~jestAni", "~jestAsi", "~jestAmme", "~jestAnne", "~jestAVn|~jestAnsV";
     possessive_ela_pl: "~jistAni", _, _, _, "~jistAVn|~jistAnsV";
-    possessive_ade_sg: _, _, _, _, "~jellAVn|~jellAnsV";
+    possessive_ade_sg: "~jellAni", "~jellAsi", "~jellAmme", "~jellAnne", "~jellAVn|~jellAnsV";
     possessive_ade_pl: "~jillAni", _, _, _, "~jillAVn|~jillAnsV";
-    possessive_abl_sg: _, _, _, _, "~jeltAVn|~jeltAnsV";
+    possessive_abl_sg: "~jeltAni", "~jeltAsi", "~jeltAmme", "~jeltAnne", "~jeltAVn|~jeltAnsV";
     possessive_abl_pl: "~jiltAni", _, _, _, "~jiltAVn|~jiltAnsV";
     possessive_all_sg: _, _, _, _, "~jelleen|~jellensA";
     possessive_all_pl: "~jilleni", _, _, _, "~jilleen|~jillensA";
     possessive_tra_sg: _, _, _, _, "~jekseen|~jeksensA";
     possessive_tra_pl: _, _, _, _, "~jikseen|~jiksensA";
-    possessive_abe_sg: _, _, _, _, "~jettAVn|~jettAnsV";
+    possessive_abe_sg: "~jettAni", "~jettAsi", "~jettAmme", "~jettAnne", "~jettAVn|~jettAnsV";
     possessive_abe_pl: "~jittAni", _, _, _, "~jittAVn|~jittAnsV";
     ),
-    // Sakset: 9 words (helmet, sakset, revontulet, nimikirjaimet, näätäeläimet, viikset). Like Siemen with `` after each pattern (`et` after ~), except in 35 cells: nom pl, gen pl, par sg, ine sg, ela sg, ill sg, ….
-    declension!("sakset", 9, "~et", like Siemen with "", "et" after "~";
-    nom: _, "~et";
-    gen_: _, "~ien";
-    par: derived, _;
-    ine: derived, _;
-    ela: derived, _;
-    ill: derived, _;
-    ade: derived, _;
-    abl: derived, _;
-    ess: derived, _;
-    abe: derived, _;
-    possessive_nom_sg: derived, _, _, _, derived;
+    // Sakset: 9 words (helmet, sakset, revontulet, nimikirjaimet, näätäeläimet, viikset). Like Aivot, except in 7 cells: nom sg, nom pl, possessive_nom_pl 1sg, possessive_nom_pl 2sg, possessive_nom_pl 1pl, possessive_nom_pl 2pl, ….
+    declension!("sakset", 9, "~et", like Aivot;
+    stem noun_par_pl: "~i- like osa";
+    nom: "~et", "~et";
     possessive_nom_pl: "~eni", "~esi", "~emme", "~enne", "~ensA";
-    possessive_gen_sg: _, derived, derived, derived, _;
-    possessive_gen_pl: "~ieni", derived, derived, derived, "~iensA";
-    possessive_par_sg: _, _, _, _, derived;
-    possessive_ine_sg: _, _, _, _, derived;
-    possessive_ela_sg: _, _, _, _, derived;
-    possessive_ill_sg: _, _, _, _, derived;
-    possessive_ade_sg: _, _, _, _, derived;
-    possessive_abl_sg: _, _, _, _, derived;
-    possessive_all_sg: _, _, _, _, derived;
-    possessive_ess_sg: _, _, _, _, derived;
-    possessive_tra_sg: _, _, _, _, derived;
-    possessive_abe_sg: _, _, _, _, derived;
     ),
     // Paikka: 9 words (jalka, taka, nahka, vaaka, velka, puujalka). Like Silmukka, except in 14 cells: ins sg, possessive_gen_pl 2sg, possessive_gen_pl 1pl, possessive_gen_pl 2pl, possessive_par_pl 2sg, possessive_par_pl 1pl, ….
     declension!("paikka", 9, "~ka", like Silmukka;
@@ -1663,12 +1375,11 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     stem lemma: "~- like kieli";
     stem noun_par_pl: "~- like kieli";
     ),
-    // Jousi: 8 words (uni, lohi, tuli, tuohi, vuohi, huuli). Like Siemen with `` after each pattern (`i` after ~), except in 25 cells: nom pl, ine sg, ela sg, ill sg, ade sg, abl sg, ….
+    // Jousi: 8 words (uni, lohi, tuli, tuohi, vuohi, huuli). Like Siemen with `` after each pattern (`i` after ~), except in 41 cells: nom pl, ine sg, ela sg, ade sg, abl sg, ess sg, ….
     declension!("jousi", 8, "~i", like Siemen with "", "i" after "~";
     nom: _, "~et";
     ine: "~essA", _;
     ela: "~estA", _;
-    ill: "~eVn", _;
     ade: "~ellA", _;
     abl: "~eltA", _;
     ess: "~enA", _;
@@ -1677,14 +1388,14 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_nom_pl: _, "~esi", "~emme", "~enne", _;
     possessive_gen_sg: _, "~esi", "~emme", "~enne", _;
     possessive_ine_sg: _, _, _, _, "~essAVn|~essAnsV";
-    possessive_ela_sg: _, _, _, _, "~estAVn|~estAnsV";
-    possessive_ill_sg: _, _, _, _, "~eVnsA";
-    possessive_ade_sg: _, _, _, _, "~ellAVn|~ellAnsV";
-    possessive_abl_sg: _, _, _, _, "~eltAVn|~eltAnsV";
+    possessive_ela_sg: "~estAni", "~estAsi", "~estAmme", "~estAnne", "~estAVn|~estAnsV";
+    possessive_ill_sg: _, "~eVsi", _, _, "~eVnsA";
+    possessive_ade_sg: "~ellAni", "~ellAsi", "~ellAmme", "~ellAnne", "~ellAVn|~ellAnsV";
+    possessive_abl_sg: "~eltAni", "~eltAsi", "~eltAmme", "~eltAnne", "~eltAVn|~eltAnsV";
     possessive_all_sg: _, _, _, _, "~elleen|~ellensA";
     possessive_ess_sg: _, _, _, _, "~enAVn|~enAnsV";
     possessive_tra_sg: _, _, _, _, "~ekseen|~eksensA";
-    possessive_abe_sg: _, _, _, _, "~ettAVn|~ettAnsV";
+    possessive_abe_sg: "~ettAni", "~ettAsi", "~ettAmme", "~ettAnne", "~ettAVn|~ettAnsV";
     ),
     // Hiili: 8 words (hiiri, hiili, kotihiiri, metsähiiri, vaivaishiiri, koivuhiiri). Like Kieli.
     declension!("hiili", 8, "~i", like Kieli;
@@ -1698,33 +1409,11 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_nom_pl: derived, _, _, _, derived;
     possessive_gen_sg: derived, _, _, _, derived;
     ),
-    // Kissanristiäiset: 8 words (päättäjäiset, metsäpäästäiset, karhunpeijaiset, arpajaiset, myötäjäiset, kädelliset). Like Siemen with `` after each pattern (`et` after ~), except in 36 cells: nom pl, gen pl, par sg, ine sg, ela sg, ill sg, ….
-    declension!("kissanristiäiset", 8, "~et", like Siemen with "", "et" after "~";
-    nom: _, "~et";
+    // Kissanristiäiset: 8 words (päättäjäiset, metsäpäästäiset, karhunpeijaiset, arpajaiset, myötäjäiset, kädelliset). Like Sakset, except in 7 cells: gen pl, possessive_gen_pl 1sg, possessive_gen_pl 2sg, possessive_gen_pl 1pl, possessive_gen_pl 2pl, possessive_gen_pl 3, ….
+    declension!("kissanristiäiset", 8, "~et", like Sakset;
     gen_: _, "~ten|~ien";
-    par: derived, _;
-    ine: derived, _;
-    ela: derived, _;
-    ill: derived, _;
-    ade: derived, _;
-    abl: derived, _;
-    ess: derived, _;
-    abe: derived, _;
-    possessive_nom_sg: derived, _, _, _, derived;
-    possessive_nom_pl: "~eni", "~esi", "~emme", "~enne", "~ensA";
-    possessive_gen_sg: _, derived, derived, derived, _;
     possessive_gen_pl: "~teni|~ieni", "~tesi|~iesi", "~temme|~iemme", "~tenne|~ienne", "~tensA|~iensA";
-    possessive_par_sg: _, _, _, _, derived;
     possessive_par_pl: _, _, _, _, "~iAVn|~VAnsV";
-    possessive_ine_sg: _, _, _, _, derived;
-    possessive_ela_sg: _, _, _, _, derived;
-    possessive_ill_sg: _, _, _, _, derived;
-    possessive_ade_sg: _, _, _, _, derived;
-    possessive_abl_sg: _, _, _, _, derived;
-    possessive_all_sg: _, _, _, _, derived;
-    possessive_ess_sg: _, _, _, _, derived;
-    possessive_tra_sg: _, _, _, _, derived;
-    possessive_abe_sg: _, _, _, _, derived;
     ),
     // Toimi: 7 words (lumi, luomi, tuomi, toimi, taimi, vastatoimi). Like Kytkin, except in 7 cells: nom sg, par sg, possessive_par_sg 3, possessive_par_pl 1sg, possessive_par_pl 2sg, possessive_par_pl 1pl, ….
     declension!("toimi", 7, "~mi", like Kytkin;
@@ -1733,14 +1422,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_par_sg: _, _, _, _, "~ntAVn|~meAVn|~ntansa|~meansa";
     possessive_par_pl: "~meAni|~miAni", "~meAsi|~miAsi", "~meAmme|~miAmme", "~meAnne|~miAnne", _;
     ),
-    // Veto: 6 words (vety, lyhty, hyöty, yty, sääty, pääty). Like Luku, except in 44 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ill sg, ….
+    // Veto: 6 words (vety, lyhty, hyöty, yty, sääty, pääty). Like Luku, except in 60 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ade sg, ….
     declension!("veto", 6, "~t~", like Luku;
     stem lemma: "~t~- like taso";
     stem noun_par_pl: "~t~- like taso";
     nom: _, "~d~t";
     ine: "~d~ssA", "~d~issA";
     ela: "~d~stA", "~d~istA";
-    ill: "~t~Vn", _;
     ade: "~d~llA", "~d~illA";
     abl: "~d~ltA", "~d~iltA";
     all: _, "~d~ille";
@@ -1751,39 +1439,38 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_gen_sg: _, "~t~si", "~t~mme", "~t~nne", _;
     possessive_ine_sg: _, _, _, _, "~d~ssAVn|~d~ssAnsV";
     possessive_ine_pl: "~d~issAni", _, _, _, "~d~issAVn|~d~issAnsV";
-    possessive_ela_sg: _, _, _, _, "~d~stAVn|~d~stAnsV";
+    possessive_ela_sg: "~d~stAni", "~d~stAsi", "~d~stAmme", "~d~stAnne", "~d~stAVn|~d~stAnsV";
     possessive_ela_pl: "~d~istAni", _, _, _, "~d~istAVn|~d~istAnsV";
-    possessive_ill_sg: _, _, _, _, "~t~VnsA";
-    possessive_ade_sg: _, _, _, _, "~d~llAVn|~d~llAnsV";
+    possessive_ill_sg: _, "~t~Vsi", _, _, "~t~VnsA";
+    possessive_ade_sg: "~d~llAni", "~d~llAsi", "~d~llAmme", "~d~llAnne", "~d~llAVn|~d~llAnsV";
     possessive_ade_pl: "~d~illAni", _, _, _, "~d~illAVn|~d~illAnsV";
-    possessive_abl_sg: _, _, _, _, "~d~ltAVn|~d~ltAnsV";
+    possessive_abl_sg: "~d~ltAni", "~d~ltAsi", "~d~ltAmme", "~d~ltAnne", "~d~ltAVn|~d~ltAnsV";
     possessive_abl_pl: "~d~iltAni", _, _, _, "~d~iltAVn|~d~iltAnsV";
     possessive_all_sg: _, _, _, _, "~d~lleen|~d~llensA";
     possessive_all_pl: "~d~illeni", _, _, _, "~d~illeen|~d~illensA";
     possessive_ess_sg: _, _, _, _, "~t~nAVn|~t~nAnsV";
     possessive_tra_sg: _, _, _, _, "~d~kseen|~d~ksensA";
     possessive_tra_pl: _, _, _, _, "~d~ikseen|~d~iksensA";
-    possessive_abe_sg: _, _, _, _, "~d~ttAVn|~d~ttAnsV";
+    possessive_abe_sg: "~d~ttAni", "~d~ttAsi", "~d~ttAmme", "~d~ttAnne", "~d~ttAVn|~d~ttAnsV";
     possessive_abe_pl: "~d~ittAni", _, _, _, "~d~ittAVn|~d~ittAnsV";
     ),
-    // Kupu: 6 words (riepu, hepo, virtahepo, käpy, häpy, ropo). Like Luku, except in 12 cells: ill sg, ess sg, possessive_nom_sg 1sg, possessive_nom_sg 3, possessive_nom_pl 2sg, possessive_nom_pl 1pl, ….
+    // Kupu: 6 words (riepu, hepo, virtahepo, käpy, häpy, ropo). Like Luku, except in 12 cells: ess sg, possessive_nom_sg 1sg, possessive_nom_sg 3, possessive_nom_pl 2sg, possessive_nom_pl 1pl, possessive_nom_pl 2pl, ….
     declension!("kupu", 6, "~p~", like Luku;
     stem lemma: "~p~- like taso";
     stem noun_par_pl: "~p~- like taso";
-    ill: "~p~Vn", _;
     ess: "~p~nA", _;
     possessive_nom_sg: "~p~ni", _, _, _, "~p~nsA";
     possessive_nom_pl: _, "~p~si", "~p~mme", "~p~nne", _;
     possessive_gen_sg: _, "~p~si", "~p~mme", "~p~nne", _;
-    possessive_ill_sg: _, _, _, _, "~p~VnsA";
+    possessive_ill_sg: _, "~p~Vsi", _, _, "~p~VnsA";
     possessive_ess_sg: _, _, _, _, "~p~nAVn|~p~nAnsV";
     ),
-    // Keihäs: 6 words (kirves, pylväs, keihäs, räystäs, eväs, lähettiläs). Like Aste with `` after each pattern (`s` after ~), except in 25 cells: par sg, ine sg, ela sg, ill sg, ill pl, ade sg, ….
+    // Keihäs: 6 words (kirves, pylväs, keihäs, räystäs, eväs, lähettiläs). Like Aste with `` after each pattern (`s` after ~), except in 41 cells: par sg, ine sg, ela sg, ill pl, ade sg, abl sg, ….
     declension!("keihäs", 6, "~s", like Aste with "", "s" after "~";
     par: "~stA", _;
     ine: "~VssV", _;
     ela: "~VstV", _;
-    ill: "~VseVn", "~isVin";
+    ill: _, "~isVin";
     ade: "~VllV", _;
     abl: "~VltV", _;
     ess: "~VnV", _;
@@ -1791,113 +1478,79 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_nom_sg: _, _, _, _, "~VnsV";
     possessive_par_sg: _, _, _, _, "~stAVn|~stAnsV";
     possessive_ine_sg: _, _, _, _, "~VssVVn|~AssVnsV";
-    possessive_ela_sg: _, _, _, _, "~VstVVn|~AstVnsV";
-    possessive_ill_sg: _, _, _, _, "~VseVnsA";
+    possessive_ela_sg: "~VstVni", "~VstVsi", "~VstVmme", "~VstVnne", "~VstVVn|~AstVnsV";
+    possessive_ill_sg: _, "~VseVsi", _, _, "~VseVnsA";
     possessive_ill_pl: "~isVVni", derived, derived, derived, "~isVinsA";
-    possessive_ade_sg: _, _, _, _, "~VllVVn|~AllVnsV";
-    possessive_abl_sg: _, _, _, _, "~VltVVn|~AltVnsV";
+    possessive_ade_sg: "~VllVni", "~VllVsi", "~VllVmme", "~VllVnne", "~VllVVn|~AllVnsV";
+    possessive_abl_sg: "~VltVni", "~VltVsi", "~VltVmme", "~VltVnne", "~VltVVn|~AltVnsV";
     possessive_all_sg: _, _, _, _, "~Vlleen|~AllensA";
     possessive_ess_sg: _, _, _, _, "~VnVVn|~AnVnsV";
     possessive_tra_sg: _, _, _, _, "~Vkseen|~AksensA";
-    possessive_abe_sg: _, _, _, _, "~VttVVn|~AttVnsV";
+    possessive_abe_sg: "~VttVni", "~VttVsi", "~VttVmme", "~VttVnne", "~VttVVn|~AttVnsV";
     ),
-    // Kiertotatar: 6 words (kuningatar, ruhtinatar, haltijatar, onnetar, taiteilijatar, kiertotatar). Like Kate, except in 48 cells: gen pl, par pl, ine sg, ine pl, ela sg, ela pl, ….
+    // Kiertotatar: 6 words (kuningatar, ruhtinatar, haltijatar, onnetar, taiteilijatar, kiertotatar). Like Kate, except in 22 cells: gen pl, par pl, ill pl, ess pl, possessive_nom_pl 1sg, possessive_nom_pl 3, ….
     declension!("kiertotatar", 6, "~~", like Kate;
     stem lemma: "~~- like tarvas";
+    stem noun_gen_sg: "~t~- like kuningatar";
     gen_: _, "~t~ien|~~ten";
     par: _, "~t~ia";
-    ine: "~t~essa", "~t~issa";
-    ela: "~t~esta", "~t~ista";
-    ill: "~t~een", "~t~iin";
-    ade: "~t~ella", "~t~illa";
-    abl: "~t~elta", "~t~ilta";
-    ess: "~t~ena", "~t~ina";
-    abe: "~t~etta", "~t~itta";
-    possessive_nom_sg: _, _, _, _, "~t~ensa";
+    ill: _, "~t~iin";
+    ess: _, "~t~ina";
+    possessive_nom_pl: derived, _, _, _, derived;
+    possessive_gen_sg: derived, _, _, _, derived;
     possessive_gen_pl: "~t~ieni|~~teni", "~t~iesi|~~tesi", "~t~iemme|~~temme", "~t~ienne|~~tenne", "~t~iensa|~~tensA";
     possessive_par_pl: "~t~iani", _, _, _, "~t~iaan|~t~iAnsV";
-    possessive_ine_sg: _, _, _, _, "~t~essaan|~t~essAnsV";
-    possessive_ine_pl: "~t~issani", _, _, _, "~t~issaan|~t~issAnsV";
-    possessive_ela_sg: _, _, _, _, "~t~estaan|~t~estAnsV";
-    possessive_ela_pl: "~t~istani", _, _, _, "~t~istaan|~t~istAnsV";
-    possessive_ill_sg: _, _, _, _, "~t~eensa";
     possessive_ill_pl: "~t~iini", derived, derived, derived, "~t~iinsa";
-    possessive_ade_sg: _, _, _, _, "~t~ellaan|~t~ellAnsV";
-    possessive_ade_pl: "~t~illani", _, _, _, "~t~illaan|~t~illAnsV";
-    possessive_abl_sg: _, _, _, _, "~t~eltaan|~t~eltAnsV";
-    possessive_abl_pl: "~t~iltani", _, _, _, "~t~iltaan|~t~iltAnsV";
-    possessive_ess_sg: _, _, _, _, "~t~enaan|~t~enAnsV";
     possessive_ess_pl: "~t~inani", _, _, _, "~t~inaan|~t~inAnsV";
-    possessive_abe_sg: _, _, _, _, "~t~ettaan|~t~ettAnsV";
-    possessive_abe_pl: "~t~ittani", _, _, _, "~t~ittaan|~t~ittAnsV";
     ),
-    // Filee: 6 words (glasee, filee, sisäfilee, essee, kanapee, shawnee). Like Aste with `` after each pattern (`e` after ~), except in 33 cells: nom pl, par sg, ine sg, ela sg, ill sg, ill pl, ….
-    declension!("filee", 6, "~e", like Aste with "", "e" after "~";
-    nom: _, "~et";
-    par: "~etA", _;
-    ine: "~essA", _;
-    ela: "~estA", _;
+    // Filee: 6 words (glasee, filee, sisäfilee, essee, kanapee, shawnee). Like Parvi, except in 18 cells: gen pl, par pl, ill sg, ill pl, possessive_gen_pl 1sg, possessive_gen_pl 2sg, ….
+    declension!("filee", 6, "~e", like Parvi;
+    stem lemma: "~e- like tunnus";
+    gen_: _, "~iden|~itten";
+    par: _, "~itA";
     ill: "~ehVn|~eseen", "~ihin|~isVin";
-    ade: "~ellA", _;
-    abl: "~eltA", _;
-    ess: "~enA", _;
-    abe: "~ettA", _;
-    possessive_nom_sg: "~eni", _, _, _, "~ensA";
-    possessive_nom_pl: _, "~esi", "~emme", "~enne", _;
-    possessive_gen_sg: _, "~esi", "~emme", "~enne", _;
-    possessive_par_sg: _, _, _, _, "~etAVn|~etAnsV";
-    possessive_ine_sg: _, _, _, _, "~essAVn|~essAnsV";
-    possessive_ela_sg: _, _, _, _, "~estAVn|~estAnsV";
-    possessive_ill_sg: _, _, _, _, "~ehVnsA|~eseensA";
+    possessive_gen_pl: "~ideni|~itteni", "~idesi|~ittesi", "~idemme|~ittemme", "~idenne|~ittenne", "~idensA|~ittensA";
+    possessive_par_pl: "~itAni", _, _, _, "~itAVn|~itAnsV";
+    possessive_ill_sg: _, "~ehVsi", _, _, "~ehVnsA|~eseensA";
     possessive_ill_pl: "~esVVni|~ihini|~isVVni", "~esVVsi|~ihisi|~isVVsi", "~esVVmme|~ihimme|~isVVmme", "~esVVnne|~ihinne|~isVVnne", "~ihinsA|~isVinsA";
-    possessive_ade_sg: _, _, _, _, "~ellAVn|~ellAnsV";
-    possessive_abl_sg: _, _, _, _, "~eltAVn|~eltAnsV";
-    possessive_all_sg: _, _, _, _, "~elleen|~ellensA";
-    possessive_ess_sg: _, _, _, _, "~enAVn|~enAnsV";
-    possessive_tra_sg: _, _, _, _, "~ekseen|~eksensA";
-    possessive_abe_sg: _, _, _, _, "~ettAVn|~ettAnsV";
     ),
     // Maamerkki: 6 words (maamerkki, takapenkki, polttomerkki, jumbojetti, puumerkki, loppumerkki). Like Keri with `ˇ` after each pattern.
     declension!("maamerkki", 6, "~iˇ", like Keri with "ˇ";
     ),
-    // Värit: 6 words (lasit, rillit, tanssit, värit, näpit, pihdit). Like Hmong with `` after each pattern (`it` after ~), except in 33 cells: par sg, ine sg, ela sg, ill sg, ade sg, abl sg, ….
-    declension!("värit", 6, "~it", like Hmong with "", "it" after "~";
-    par: derived, _;
-    ine: derived, _;
-    ela: derived, _;
-    ill: derived, _;
-    ade: derived, _;
-    abl: derived, _;
-    ess: derived, _;
-    abe: derived, _;
-    com: _, derived;
-    possessive_nom_sg: derived, _, _, _, derived;
-    possessive_nom_pl: "~ini", _, _, _, "~insA";
-    possessive_gen_sg: _, derived, derived, derived, _;
-    possessive_par_sg: _, _, _, _, derived;
-    possessive_par_pl: _, _, _, _, derived;
-    possessive_ine_sg: _, _, _, _, derived;
-    possessive_ela_sg: _, _, _, _, derived;
-    possessive_ill_sg: derived, derived, derived, derived, derived;
-    possessive_ade_sg: _, _, _, _, derived;
-    possessive_abl_sg: _, _, _, _, derived;
-    possessive_all_sg: _, _, _, _, derived;
-    possessive_ess_sg: _, _, _, _, derived;
-    possessive_ess_pl: _, _, _, _, derived;
-    possessive_tra_sg: _, _, _, _, derived;
-    possessive_abe_sg: _, _, _, _, derived;
-    possessive_com_pl: _, _, _, _, derived;
+    // Värit: 6 words (lasit, rillit, tanssit, värit, näpit, pihdit). Like Sakset, except in 37 cells: nom sg, nom pl, par pl, ine pl, ela pl, ill pl, ….
+    declension!("värit", 6, "~it", like Sakset;
+    nom: "~it", "~it";
+    par: _, "~ejA";
+    ine: _, "~eissA";
+    ela: _, "~eistA";
+    ill: _, "~eihin";
+    ade: _, "~eillA";
+    abl: _, "~eiltA";
+    all: _, "~eille";
+    ess: _, "~einA";
+    abe: _, "~eittA";
+    possessive_nom_pl: "~ini", "~isi", "~imme", "~inne", "~insA";
+    possessive_par_pl: "~ejAni", _, _, _, derived;
+    possessive_ine_pl: "~eissAni", _, _, _, "~eissAVn|~eissAnsV";
+    possessive_ela_pl: "~eistAni", _, _, _, "~eistAVn|~eistAnsV";
+    possessive_ill_pl: "~eihini", _, _, _, "~eihinsA";
+    possessive_ade_pl: "~eillAni", _, _, _, "~eillAVn|~eillAnsV";
+    possessive_abl_pl: "~eiltAni", _, _, _, "~eiltAVn|~eiltAnsV";
+    possessive_all_pl: "~eilleni", _, _, _, "~eilleen|~eillensA";
+    possessive_ess_pl: "~einAni", _, _, _, derived;
+    possessive_tra_pl: _, _, _, _, "~eikseen|~eiksensA";
+    possessive_abe_pl: "~eittAni", _, _, _, "~eittAVn|~eittAnsV";
+    possessive_com_pl: "~eineni", _, _, _, derived;
     ),
-    // Lippu: 5 words (ryyppy, hyppy, ryöppy, syrjähyppy, nyppy). Like Verkko, except in 12 cells: ill sg, ess sg, possessive_nom_sg 1sg, possessive_nom_sg 3, possessive_nom_pl 2sg, possessive_nom_pl 1pl, ….
+    // Lippu: 5 words (ryyppy, hyppy, ryöppy, syrjähyppy, nyppy). Like Verkko, except in 12 cells: ess sg, possessive_nom_sg 1sg, possessive_nom_sg 3, possessive_nom_pl 2sg, possessive_nom_pl 1pl, possessive_nom_pl 2pl, ….
     declension!("lippu", 5, "~p~", like Verkko;
     stem lemma: "~p~- like taso";
     stem noun_par_pl: "~p~- like taso";
-    ill: "~p~Vn", _;
     ess: "~p~nA", _;
     possessive_nom_sg: "~p~ni", _, _, _, "~p~nsA";
     possessive_nom_pl: _, "~p~si", "~p~mme", "~p~nne", _;
     possessive_gen_sg: _, "~p~si", "~p~mme", "~p~nne", _;
-    possessive_ill_sg: _, _, _, _, "~p~VnsA";
+    possessive_ill_sg: _, "~p~Vsi", _, _, "~p~VnsA";
     possessive_ess_sg: _, _, _, _, "~p~nAVn|~p~nAnsV";
     ),
     // Koe: 5 words (koe, rae, eläinkoe, jae, hajukoe). Like Tunnus, except in 4 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3.
@@ -1913,13 +1566,12 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     nom: "~", _;
     possessive_ill_pl: "~eihini", _, _, _, _;
     ),
-    // Syy: 5 words (syy, kyy, tekosyy, peltopyy, menyy). Like Aste with `` after each pattern (`y` after ~), except in 33 cells: nom pl, par sg, ine sg, ela sg, ill sg, ill pl, ….
-    declension!("syy", 5, "~y", like Aste with "", "y" after "~";
+    // Syy: 5 words (syy, kyy, tekosyy, peltopyy, menyy). Like Puu, except in 41 cells: nom pl, ine sg, ela sg, ade sg, abl sg, ess sg, ….
+    declension!("syy", 5, "~y", like Puu;
+    stem lemma: "~y- like tunnus";
     nom: _, "~yt";
-    par: "~ytA", _;
     ine: "~yssA", _;
     ela: "~ystA", _;
-    ill: "~yhVn", "~ihin";
     ade: "~yllA", _;
     abl: "~yltA", _;
     ess: "~ynA", _;
@@ -1927,17 +1579,15 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_nom_sg: "~yni", _, _, _, "~ynsA";
     possessive_nom_pl: _, "~ysi", "~ymme", "~ynne", _;
     possessive_gen_sg: _, "~ysi", "~ymme", "~ynne", _;
-    possessive_par_sg: _, _, _, _, "~ytAVn|~ytAnsV";
     possessive_ine_sg: _, _, _, _, "~yssAVn|~yssAnsV";
-    possessive_ela_sg: _, _, _, _, "~ystAVn|~ystAnsV";
-    possessive_ill_sg: _, _, _, _, "~yhVnsA";
-    possessive_ill_pl: "~ihini", derived, derived, derived, "~ihinsA";
-    possessive_ade_sg: _, _, _, _, "~yllAVn|~yllAnsV";
-    possessive_abl_sg: _, _, _, _, "~yltAVn|~yltAnsV";
+    possessive_ela_sg: "~ystAni", "~ystAsi", "~ystAmme", "~ystAnne", "~ystAVn|~ystAnsV";
+    possessive_ill_sg: _, "~yhVsi", _, _, "~yhVnsA";
+    possessive_ade_sg: "~yllAni", "~yllAsi", "~yllAmme", "~yllAnne", "~yllAVn|~yllAnsV";
+    possessive_abl_sg: "~yltAni", "~yltAsi", "~yltAmme", "~yltAnne", "~yltAVn|~yltAnsV";
     possessive_all_sg: _, _, _, _, "~ylleen|~yllensA";
     possessive_ess_sg: _, _, _, _, "~ynAVn|~ynAnsV";
     possessive_tra_sg: _, _, _, _, "~ykseen|~yksensA";
-    possessive_abe_sg: _, _, _, _, "~yttAVn|~yttAnsV";
+    possessive_abe_sg: "~yttAni", "~yttAsi", "~yttAmme", "~yttAnne", "~yttAVn|~yttAnsV";
     ),
     // Askel: 5 words (sammal, askel, lehtisammal, kivisammal, harmosammal).
     declension!("askel", 5, "~";
@@ -1949,32 +1599,15 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_gen_sg: derived, _, _, _, derived;
     possessive_par_sg: _, _, _, _, "~tAVn|~ettAVn|~tansa|~ettansa";
     ),
-    // Alkeet: 5 words (alkeet, lauteet, työvaatteet, kalusteet, puitteet). Like Aste with `` after each pattern (`et` after ~), except in 28 cells: nom pl, par sg, ine sg, ela sg, ill sg, ade sg, ….
-    declension!("alkeet", 5, "~et", like Aste with "", "et" after "~";
-    nom: _, "~et";
-    par: derived, _;
-    ine: derived, _;
-    ela: derived, _;
-    ill: derived, _;
-    ade: derived, _;
-    abl: derived, _;
-    ess: derived, _;
-    abe: derived, _;
-    possessive_nom_sg: derived, _, _, _, derived;
-    possessive_nom_pl: "~Vni", _, _, _, "~VnsA";
-    possessive_gen_sg: _, derived, derived, derived, _;
-    possessive_gen_pl: _, _, _, _, "~idensA|~ittensa";
-    possessive_par_sg: _, _, _, _, derived;
-    possessive_ine_sg: _, _, _, _, derived;
-    possessive_ela_sg: _, _, _, _, derived;
-    possessive_ill_sg: _, _, _, _, derived;
-    possessive_ill_pl: _, _, _, _, "~isVinsA|~ihinsa";
-    possessive_ade_sg: _, _, _, _, derived;
-    possessive_abl_sg: _, _, _, _, derived;
-    possessive_all_sg: _, _, _, _, derived;
-    possessive_ess_sg: _, _, _, _, derived;
-    possessive_tra_sg: _, _, _, _, derived;
-    possessive_abe_sg: _, _, _, _, derived;
+    // Alkeet: 5 words (alkeet, lauteet, työvaatteet, kalusteet, puitteet). Like Sakset, except in 15 cells: gen pl, par pl, ill pl, possessive_gen_pl 1sg, possessive_gen_pl 2sg, possessive_gen_pl 1pl, ….
+    declension!("alkeet", 5, "~et", like Sakset;
+    stem noun_gen_sg: "~- like alkeet";
+    gen_: _, "~iden|~itten";
+    par: _, "~itA";
+    ill: _, "~isVin|~ihin";
+    possessive_gen_pl: "~ideni|~itteni", "~idesi|~ittesi", "~idemme|~ittemme", "~idenne|~ittenne", "~idensA|~ittensa";
+    possessive_par_pl: "~itAni", _, _, _, "~itAVn|~itAnsV";
+    possessive_ill_pl: "~isVini|~ihini", "~isVisi|~ihisi", "~isVimme|~ihimme", "~isVinne|~ihinne", "~isVinsA|~ihinsa";
     ),
     // Piennar: 5 words (manner, tanner, kinner, penger, piennar). Like Askel with `ˇ` after each pattern.
     declension!("piennar", 5, "~ˇ", like Askel with "ˇ";
@@ -1986,47 +1619,29 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_nom_pl: derived, _, _, _, derived;
     possessive_gen_sg: derived, _, _, _, derived;
     ),
-    // Tee: 4 words (tee, gee, lee, kaksoisvee). Like Piste with `` after each pattern (`e` after ~), except in 40 cells: nom pl, par sg, ine sg, ela sg, ill sg, ill pl, ….
-    declension!("tee", 4, "~e", like Piste with "", "e" after "~";
-    nom: _, "~et";
-    par: "~etÄ", _;
-    ine: "~essÄ", _;
-    ela: "~estÄ", _;
-    ill: "~ehVn", "~ihin";
-    ade: "~ellÄ", _;
-    abl: "~eltÄ", _;
-    ess: "~enÄ", _;
-    abe: "~ettÄ", _;
-    possessive_nom_sg: "~eni", _, _, _, "~ensÄ";
-    possessive_nom_pl: _, "~esi", "~emme", "~enne", _;
-    possessive_gen_sg: _, "~esi", "~emme", "~enne", _;
-    possessive_par_sg: _, _, _, _, "~etÄVn|~etÄnsV";
-    possessive_par_pl: _, _, _, _, "~itÄVn|~itänsV";
-    possessive_ine_sg: _, _, _, _, "~essÄVn|~essÄnsV";
-    possessive_ine_pl: _, _, _, _, "~issÄVn|~issänsV";
-    possessive_ela_sg: _, _, _, _, "~estÄVn|~estÄnsV";
-    possessive_ela_pl: _, _, _, _, "~istÄVn|~istänsV";
-    possessive_ill_sg: _, _, _, _, "~ehVnsÄ";
-    possessive_ill_pl: "~ihini", derived, derived, derived, "~ihinsÄ";
-    possessive_ade_sg: _, _, _, _, "~ellÄVn|~ellÄnsV";
-    possessive_ade_pl: _, _, _, _, "~illÄVn|~illänsV";
-    possessive_abl_sg: _, _, _, _, "~eltÄVn|~eltÄnsV";
-    possessive_abl_pl: _, _, _, _, "~iltÄVn|~iltänsV";
-    possessive_all_sg: _, _, _, _, "~elleen|~ellensÄ";
-    possessive_ess_sg: _, _, _, _, "~enÄVn|~enÄnsV";
-    possessive_ess_pl: _, _, _, _, "~inÄVn|~inänsV";
-    possessive_tra_sg: _, _, _, _, "~ekseen|~eksensÄ";
-    possessive_abe_sg: _, _, _, _, "~ettÄVn|~ettÄnsV";
-    possessive_abe_pl: _, _, _, _, "~ittÄVn|~ittänsV";
+    // Tee: 4 words (tee, gee, lee, kaksoisvee). Like Kivi, except in 17 cells: ine pl, ela pl, ade pl, abl pl, abe pl, possessive_ine_pl 1sg, ….
+    declension!("tee", 4, "~e", like Kivi;
+    stem lemma: "~e- like etumies";
+    stem noun_par_pl: "~i- like tee";
+    ine: _, "~issÄ";
+    ela: _, "~istÄ";
+    ade: _, "~illÄ";
+    abl: _, "~iltÄ";
+    abe: _, "~ittÄ";
+    possessive_ine_pl: "~issÄni", _, _, _, "~issÄVn|~issänsV";
+    possessive_ela_pl: "~istÄni", _, _, _, "~istÄVn|~istänsV";
+    possessive_ill_sg: _, "~ehVsi", _, _, "~ehVnsÄ";
+    possessive_ade_pl: "~illÄni", _, _, _, "~illÄVn|~illänsV";
+    possessive_abl_pl: "~iltÄni", _, _, _, "~iltÄVn|~iltänsV";
+    possessive_abe_pl: "~ittÄni", _, _, _, "~ittÄVn|~ittänsV";
     ),
-    // Poika: 4 words (poika, talonpoika, rattopoika, sulhaspoika). Like Kärki, except in 25 cells: nom pl, ine sg, ela sg, ill sg, ade sg, abl sg, ….
+    // Poika: 4 words (poika, talonpoika, rattopoika, sulhaspoika). Like Kärki, except in 41 cells: nom pl, ine sg, ela sg, ade sg, abl sg, ess sg, ….
     declension!("poika", 4, "~ika", like Kärki;
     stem lemma: "~ika- like aika";
     stem noun_par_pl: "~ik- like poika";
     nom: _, "~jAt";
     ine: "~jAssV", _;
     ela: "~jAstV", _;
-    ill: "~ikaan", _;
     ade: "~jAllV", _;
     abl: "~jAltV", _;
     ess: "~ikana", _;
@@ -2035,41 +1650,24 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_nom_pl: _, "~ikasi", "~ikamme", "~ikanne", _;
     possessive_gen_sg: _, "~ikasi", "~ikamme", "~ikanne", _;
     possessive_ine_sg: _, _, _, _, "~jAssVVn|~jAssVnsV";
-    possessive_ela_sg: _, _, _, _, "~jAstVVn|~jAstVnsV";
-    possessive_ill_sg: _, _, _, _, "~ikaansa";
-    possessive_ade_sg: _, _, _, _, "~jAllVVn|~jAllVnsV";
-    possessive_abl_sg: _, _, _, _, "~jAltVVn|~jAltVnsV";
+    possessive_ela_sg: "~jAstVni", "~jAstVsi", "~jAstVmme", "~jAstVnne", "~jAstVVn|~jAstVnsV";
+    possessive_ill_sg: _, "~ikaasi", _, _, "~ikaansa";
+    possessive_ade_sg: "~jAllVni", "~jAllVsi", "~jAllVmme", "~jAllVnne", "~jAllVVn|~jAllVnsV";
+    possessive_abl_sg: "~jAltVni", "~jAltVsi", "~jAltVmme", "~jAltVnne", "~jAltVVn|~jAltVnsV";
     possessive_all_sg: _, _, _, _, "~jAlleen|~jAllensA";
     possessive_ess_sg: _, _, _, _, "~ikanaan|~ikanansa";
     possessive_tra_sg: _, _, _, _, "~jAkseen|~jAksensA";
-    possessive_abe_sg: _, _, _, _, "~jAttVVn|~jAttVnsV";
+    possessive_abe_sg: "~jAttVni", "~jAttVsi", "~jAttVmme", "~jAttVnne", "~jAttVVn|~jAttVnsV";
     ),
-    // Hopea: 4 words (valkea, elohopea, hopea, kulovalkea). Like Aste with `` after each pattern (`a` after ~), except in 35 cells: nom pl, par sg, ine sg, ela sg, ill sg, ade sg, ….
-    declension!("hopea", 4, "~a", like Aste with "", "a" after "~";
-    nom: _, "~at";
-    par: "~aV|~atV", _;
-    ine: "~assV", _;
-    ela: "~astV", _;
-    ill: "~aVn", _;
-    ade: "~allV", _;
-    abl: "~altV", _;
-    ess: "~anV", _;
-    abe: "~attV", _;
-    possessive_nom_sg: "~ani", _, _, _, "~ansV";
-    possessive_nom_pl: _, "~asi", "~amme", "~anne", _;
-    possessive_gen_sg: _, "~asi", "~amme", "~anne", _;
-    possessive_par_sg: _, _, _, _, "~atVVn|~aansa|~atVnsV";
+    // Hopea: 4 words (valkea, elohopea, hopea, kulovalkea). Like Maa, except in 14 cells: ill pl, possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3, possessive_par_pl 1sg, ….
+    declension!("hopea", 4, "~a", like Maa;
+    stem lemma: "~a- like hopea";
+    stem noun_gen_sg: "~- like osa";
+    ill: _, "~isVin|~ihin";
+    possessive_nom_pl: derived, _, _, _, derived;
+    possessive_gen_sg: derived, _, _, _, derived;
     possessive_par_pl: "~atVni|~itVni", "~atVsi|~itVsi", "~atVmme|~itVmme", "~atVnne|~itVnne", _;
-    possessive_ine_sg: _, _, _, _, "~assVVn|~assVnsV";
-    possessive_ela_sg: _, _, _, _, "~astVVn|~astVnsV";
-    possessive_ill_sg: _, _, _, _, "~aVnsV";
-    possessive_ill_pl: "~isVVni|~ihini", "~isVVsi|~ihisi", "~isVVmme|~ihimme", "~isVVnne|~ihinne", _;
-    possessive_ade_sg: _, _, _, _, "~allVVn|~allVnsV";
-    possessive_abl_sg: _, _, _, _, "~altVVn|~altVnsV";
-    possessive_all_sg: _, _, _, _, "~alleen|~allensA";
-    possessive_ess_sg: _, _, _, _, "~anVVn|~anVnsV";
-    possessive_tra_sg: _, _, _, _, "~akseen|~aksensA";
-    possessive_abe_sg: _, _, _, _, "~attVVn|~attVnsV";
+    possessive_ill_pl: "~isVVni|~ihini", "~isVVsi|~ihisi", "~isVVmme|~ihimme", "~isVVnne|~ihinne", "~isVinsA|~ihinsA";
     ),
     // Ydin: 4 words (ydin, säädin, vedin, ulosvedin). Like Osoitin, except in 18 cells: gen pl, par pl, ess pl, possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, ….
     declension!("ydin", 4, "~d~n", like Osoitin;
@@ -2086,15 +1684,15 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_ess_pl: "~t~minÄni", _, _, _, "~t~minÄVn|~t~minÄnsV";
     possessive_com_pl: _, _, _, _, "~t~mineen|~t~minensÄ";
     ),
-    // Metsäkauris: 4 words (kauris, saalis, ruumis, metsäkauris). Like Siemen with `` after each pattern (`s` after ~), except in 18 cells: gen pl, par sg, par pl, ill sg, ill pl, possessive_gen_pl 1sg, ….
+    // Metsäkauris: 4 words (kauris, saalis, ruumis, metsäkauris). Like Siemen with `` after each pattern (`s` after ~), except in 18 cells: gen pl, par sg, par pl, ill pl, possessive_gen_pl 1sg, possessive_gen_pl 2sg, ….
     declension!("metsäkauris", 4, "~s", like Siemen with "", "s" after "~";
     gen_: _, "~Vden|~Vtten";
     par: "~stA", "~VtA";
-    ill: "~VseVn", "~VsVin";
+    ill: _, "~VsVin";
     possessive_gen_pl: "~Vdeni|~Vtteni", "~Vdesi|~Vttesi", "~Vdemme|~Vttemme", "~Vdenne|~Vttenne", "~VdensA|~VttensA";
     possessive_par_sg: _, _, _, _, "~stAVn|~stAnsV";
     possessive_par_pl: "~VtAni", _, _, _, "~VtAVn|~VtAnsV";
-    possessive_ill_sg: _, _, _, _, "~VseVnsA";
+    possessive_ill_sg: _, "~VseVsi", _, _, "~VseVnsA";
     possessive_ill_pl: "~VsVVni", _, _, _, "~VsVinsA";
     possessive_all_sg: _, _, _, _, "~Vlleen|~VllensA";
     possessive_tra_sg: _, _, _, _, "~Vkseen|~VksensA";
@@ -2118,60 +1716,18 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_tra_pl: "~öikseni|~ikseni", "~öiksesi|~iksesi", "~öiksemme|~iksemme", "~öiksenne|~iksenne", "~öikseen|~ikseen|~öiksensA|~iksensä";
     possessive_abe_pl: "~öittAni|~ittAni", "~öittAsi|~ittAsi", "~öittAmme|~ittAmme", "~öittAnne|~ittAnne", "~öittAVn|~ittAVn|~öittAnsV|~ittänsä";
     ),
-    // Takuu: 4 words (takuu, paluu, vastuu, makuu). Like Aste with `` after each pattern (`u` after ~), except in 33 cells: nom pl, par sg, ine sg, ela sg, ill sg, ill pl, ….
-    declension!("takuu", 4, "~u", like Aste with "", "u" after "~";
-    nom: _, "~ut";
-    par: "~utA", _;
-    ine: "~ussA", _;
-    ela: "~ustA", _;
-    ill: "~useVn", "~isVin";
-    ade: "~ullA", _;
-    abl: "~ultA", _;
-    ess: "~unA", _;
-    abe: "~uttA", _;
-    possessive_nom_sg: "~uni", _, _, _, "~unsA";
-    possessive_nom_pl: _, "~usi", "~umme", "~unne", _;
-    possessive_gen_sg: _, "~usi", "~umme", "~unne", _;
-    possessive_par_sg: _, _, _, _, "~utAVn|~utAnsV";
-    possessive_ine_sg: _, _, _, _, "~ussAVn|~ussAnsV";
-    possessive_ela_sg: _, _, _, _, "~ustAVn|~ustAnsV";
-    possessive_ill_sg: _, _, _, _, "~useVnsA";
-    possessive_ill_pl: "~isVVni", derived, derived, derived, "~isVinsA";
-    possessive_ade_sg: _, _, _, _, "~ullAVn|~ullAnsV";
-    possessive_abl_sg: _, _, _, _, "~ultAVn|~ultAnsV";
-    possessive_all_sg: _, _, _, _, "~ulleen|~ullensA";
-    possessive_ess_sg: _, _, _, _, "~unAVn|~unAnsV";
-    possessive_tra_sg: _, _, _, _, "~ukseen|~uksensA";
-    possessive_abe_sg: _, _, _, _, "~uttAVn|~uttAnsV";
+    // Takuu: 4 words (takuu, paluu, vastuu, makuu). Like Puu, except in 5 cells: ill pl, possessive_ill_sg 2sg, possessive_ill_sg 3, possessive_ill_pl 1sg, possessive_ill_pl 3.
+    declension!("takuu", 4, "~u", like Puu;
+    ill: _, "~isVin";
+    possessive_ill_sg: _, "~useVsi", _, _, "~useVnsA";
+    possessive_ill_pl: "~isVVni", _, _, _, "~isVinsA";
     ),
-    // Käräjät: 4 words (myyrät, nisäkkäät, valtiopäivät, käräjät). Like Siemen with `` after each pattern (`ät` after ~), except in 35 cells: nom pl, gen pl, par sg, ine sg, ela sg, ill sg, ….
-    declension!("käräjät", 4, "~ät", like Siemen with "", "ät" after "~";
-    nom: _, "~ät";
-    gen_: _, "~ien";
-    par: derived, _;
-    ine: derived, _;
-    ela: derived, _;
-    ill: derived, _;
-    ade: derived, _;
-    abl: derived, _;
-    ess: derived, _;
-    abe: derived, _;
-    possessive_nom_sg: derived, _, _, _, derived;
+    // Käräjät: 4 words (myyrät, nisäkkäät, valtiopäivät, käräjät). Like Sakset, except in 7 cells: nom sg, nom pl, possessive_nom_pl 1sg, possessive_nom_pl 2sg, possessive_nom_pl 1pl, possessive_nom_pl 2pl, ….
+    declension!("käräjät", 4, "~ät", like Sakset;
+    nom: "~ät", "~ät";
     possessive_nom_pl: "~Ani", "~Asi", "~Amme", "~Anne", "~AnsV";
-    possessive_gen_sg: _, derived, derived, derived, _;
-    possessive_gen_pl: "~ieni", derived, derived, derived, "~iensA";
-    possessive_par_sg: _, _, _, _, derived;
-    possessive_ine_sg: _, _, _, _, derived;
-    possessive_ela_sg: _, _, _, _, derived;
-    possessive_ill_sg: _, _, _, _, derived;
-    possessive_ade_sg: _, _, _, _, derived;
-    possessive_abl_sg: _, _, _, _, derived;
-    possessive_all_sg: _, _, _, _, derived;
-    possessive_ess_sg: _, _, _, _, derived;
-    possessive_tra_sg: _, _, _, _, derived;
-    possessive_abe_sg: _, _, _, _, derived;
     ),
-    // Onki: 4 words (henki, onki, kanki, kiertokanki). Like Väki, except in 32 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ade sg, ….
+    // Onki: 4 words (henki, onki, kanki, kiertokanki). Like Väki, except in 48 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ade sg, ….
     declension!("onki", 4, "~ki", like Väki;
     nom: _, "~get";
     ine: "~gessA", "~gissA";
@@ -2182,17 +1738,17 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     abe: "~gettA", "~gittA";
     possessive_ine_sg: _, _, _, _, "~gessAVn|~gessAnsV";
     possessive_ine_pl: "~gissAni", _, _, _, "~gissAVn|~gissAnsV";
-    possessive_ela_sg: _, _, _, _, "~gestAVn|~gestAnsV";
+    possessive_ela_sg: "~gestAni", "~gestAsi", "~gestAmme", "~gestAnne", "~gestAVn|~gestAnsV";
     possessive_ela_pl: "~gistAni", _, _, _, "~gistAVn|~gistAnsV";
-    possessive_ade_sg: _, _, _, _, "~gellAVn|~gellAnsV";
+    possessive_ade_sg: "~gellAni", "~gellAsi", "~gellAmme", "~gellAnne", "~gellAVn|~gellAnsV";
     possessive_ade_pl: "~gillAni", _, _, _, "~gillAVn|~gillAnsV";
-    possessive_abl_sg: _, _, _, _, "~geltAVn|~geltAnsV";
+    possessive_abl_sg: "~geltAni", "~geltAsi", "~geltAmme", "~geltAnne", "~geltAVn|~geltAnsV";
     possessive_abl_pl: "~giltAni", _, _, _, "~giltAVn|~giltAnsV";
     possessive_all_sg: _, _, _, _, "~gelleen|~gellensA";
     possessive_all_pl: "~gilleni", _, _, _, "~gilleen|~gillensA";
     possessive_tra_sg: _, _, _, _, "~gekseen|~geksensA";
     possessive_tra_pl: _, _, _, _, "~gikseen|~giksensA";
-    possessive_abe_sg: _, _, _, _, "~gettAVn|~gettAnsV";
+    possessive_abe_sg: "~gettAni", "~gettAsi", "~gettAmme", "~gettAnne", "~gettAVn|~gettAnsV";
     possessive_abe_pl: "~gittAni", _, _, _, "~gittAVn|~gittAnsV";
     ),
     // Vehje: 4 words (hylje, vehje, sulje, rahje). Like Koe, except in 24 cells: possessive_gen_pl 2sg, possessive_gen_pl 1pl, possessive_gen_pl 2pl, possessive_par_pl 3, possessive_ine_sg 3, possessive_ine_pl 3, ….
@@ -2203,24 +1759,24 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_par_pl: _, _, _, _, derived;
     possessive_ine_sg: _, _, _, _, derived;
     possessive_ine_pl: _, _, _, _, derived;
-    possessive_ela_sg: _, _, _, _, derived;
-    possessive_ela_pl: _, _, _, _, derived;
+    possessive_ela_sg: _, _, _, _, "~k~estAVn";
+    possessive_ela_pl: _, _, _, _, "~k~istAVn";
     possessive_ill_pl: _, derived, derived, derived, _;
-    possessive_ade_sg: _, _, _, _, derived;
-    possessive_ade_pl: _, _, _, _, derived;
-    possessive_abl_sg: _, _, _, _, derived;
-    possessive_abl_pl: _, _, _, _, derived;
+    possessive_ade_sg: _, _, _, _, "~k~ellAVn";
+    possessive_ade_pl: _, _, _, _, "~k~illAVn";
+    possessive_abl_sg: _, _, _, _, "~k~eltAVn";
+    possessive_abl_pl: _, _, _, _, "~k~iltAVn";
     possessive_all_sg: _, _, _, _, derived;
     possessive_all_pl: _, _, _, _, derived;
     possessive_ess_sg: _, _, _, _, derived;
     possessive_ess_pl: _, _, _, _, derived;
     possessive_tra_sg: _, _, _, _, derived;
     possessive_tra_pl: _, _, _, _, derived;
-    possessive_abe_sg: _, _, _, _, derived;
-    possessive_abe_pl: _, _, _, _, derived;
+    possessive_abe_sg: _, _, _, _, "~k~ettAVn";
+    possessive_abe_pl: _, _, _, _, "~k~ittAVn";
     possessive_com_pl: _, _, _, _, derived;
     ),
-    // Lapa: 3 words (kampa, salpa, kalpa). Like Lupa, except in 32 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ade sg, ….
+    // Lapa: 3 words (kampa, salpa, kalpa). Like Lupa, except in 48 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ade sg, ….
     declension!("lapa", 3, "~pa", like Lupa;
     stem noun_par_pl: "~po- like taso";
     nom: _, "~vVt";
@@ -2232,27 +1788,26 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     abe: "~vVttV", "~voittA";
     possessive_ine_sg: _, _, _, _, "~vVssVVn|~vVssVnsV";
     possessive_ine_pl: "~voissAni", _, _, _, "~voissAVn|~voissAnsV";
-    possessive_ela_sg: _, _, _, _, "~vVstVVn|~vVstVnsV";
+    possessive_ela_sg: "~vVstVni", "~vVstVsi", "~vVstVmme", "~vVstVnne", "~vVstVVn|~vVstVnsV";
     possessive_ela_pl: "~voistAni", _, _, _, "~voistAVn|~voistAnsV";
-    possessive_ade_sg: _, _, _, _, "~vVllVVn|~vVllVnsV";
+    possessive_ade_sg: "~vVllVni", "~vVllVsi", "~vVllVmme", "~vVllVnne", "~vVllVVn|~vVllVnsV";
     possessive_ade_pl: "~voillAni", _, _, _, "~voillAVn|~voillAnsV";
-    possessive_abl_sg: _, _, _, _, "~vVltVVn|~vVltVnsV";
+    possessive_abl_sg: "~vVltVni", "~vVltVsi", "~vVltVmme", "~vVltVnne", "~vVltVVn|~vVltVnsV";
     possessive_abl_pl: "~voiltAni", _, _, _, "~voiltAVn|~voiltAnsV";
     possessive_all_sg: _, _, _, _, "~vVlleen|~vVllensA";
     possessive_all_pl: "~voilleni", _, _, _, "~voilleen|~voillensA";
     possessive_tra_sg: _, _, _, _, "~vVkseen|~vVksensA";
     possessive_tra_pl: _, _, _, _, "~voikseen|~voiksensA";
-    possessive_abe_sg: _, _, _, _, "~vVttVVn|~vVttVnsV";
+    possessive_abe_sg: "~vVttVni", "~vVttVsi", "~vVttVmme", "~vVttVnne", "~vVttVVn|~vVttVnsV";
     possessive_abe_pl: "~voittAni", _, _, _, "~voittAVn|~voittAnsV";
     ),
-    // Leipä: 3 words (syöpä, verisyöpä, sepä). Like Siipi, except in 42 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ill sg, ….
+    // Leipä: 3 words (syöpä, verisyöpä, sepä). Like Siipi, except in 58 cells: nom pl, ine sg, ine pl, ela sg, ela pl, ade sg, ….
     declension!("leipä", 3, "~pä", like Siipi;
     stem lemma: "~pä- like osa";
     stem noun_par_pl: "~pi- like lehti";
     nom: _, "~vÄt";
     ine: "~vÄssV", "~vissÄ";
     ela: "~vÄstV", "~vistÄ";
-    ill: "~päVn", _;
     ade: "~vÄllV", "~villÄ";
     abl: "~vÄltV", "~viltÄ";
     ess: "~pänV", _;
@@ -2262,22 +1817,22 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_gen_sg: _, "~päsi", "~pämme", "~pänne", _;
     possessive_ine_sg: _, _, _, _, "~vÄssVVn|~vÄssVnsV";
     possessive_ine_pl: "~vissÄni", _, _, _, "~vissÄVn|~vissÄnsV";
-    possessive_ela_sg: _, _, _, _, "~vÄstVVn|~vÄstVnsV";
+    possessive_ela_sg: "~vÄstVni", "~vÄstVsi", "~vÄstVmme", "~vÄstVnne", "~vÄstVVn|~vÄstVnsV";
     possessive_ela_pl: "~vistÄni", _, _, _, "~vistÄVn|~vistÄnsV";
-    possessive_ill_sg: _, _, _, _, "~päVnsV";
-    possessive_ade_sg: _, _, _, _, "~vÄllVVn|~vÄllVnsV";
+    possessive_ill_sg: _, "~päVsi", _, _, "~päVnsV";
+    possessive_ade_sg: "~vÄllVni", "~vÄllVsi", "~vÄllVmme", "~vÄllVnne", "~vÄllVVn|~vÄllVnsV";
     possessive_ade_pl: "~villÄni", _, _, _, "~villÄVn|~villÄnsV";
-    possessive_abl_sg: _, _, _, _, "~vÄltVVn|~vÄltVnsV";
+    possessive_abl_sg: "~vÄltVni", "~vÄltVsi", "~vÄltVmme", "~vÄltVnne", "~vÄltVVn|~vÄltVnsV";
     possessive_abl_pl: "~viltÄni", _, _, _, "~viltÄVn|~viltÄnsV";
     possessive_all_sg: _, _, _, _, "~vÄlleen|~vÄllensA";
     possessive_all_pl: _, _, _, _, "~villeen|~villensÄ";
     possessive_ess_sg: _, _, _, _, "~pänVVn|~pänVnsV";
     possessive_tra_sg: _, _, _, _, "~vÄkseen|~vÄksensA";
     possessive_tra_pl: _, _, _, _, "~vikseen|~viksensÄ";
-    possessive_abe_sg: _, _, _, _, "~vÄttVVn|~vÄttVnsV";
+    possessive_abe_sg: "~vÄttVni", "~vÄttVsi", "~vÄttVmme", "~vÄttVnne", "~vÄttVVn|~vÄttVnsV";
     possessive_abe_pl: "~vittÄni", _, _, _, "~vittÄVn|~vittÄnsV";
     ),
-    // Maahockey: 3 words (body, curry, copy). Like Taso, except in 44 cells: par sg, par pl, ine sg, ine pl, ela sg, ela pl, ….
+    // Maahockey: 3 words (body, curry, copy). Like Taso, except in 60 cells: par sg, par pl, ine sg, ine pl, ela sg, ela pl, ….
     declension!("maahockey", 3, "~", like Taso;
     par: "~I", "~jI";
     ine: "~ssI", "~issa";
@@ -2292,13 +1847,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_par_pl: "~jIni", _, _, _, "~jIVn|~jInsV";
     possessive_ine_sg: _, _, _, _, "~ssIVn|~ssInsV";
     possessive_ine_pl: "~issani", _, _, _, "~issaVn|~issansV";
-    possessive_ela_sg: _, _, _, _, "~stIVn|~stInsV";
+    possessive_ela_sg: "~stIni", "~stIsi", "~stImme", "~stInne", "~stIVn|~stInsV";
     possessive_ela_pl: "~istani", _, _, _, "~istaVn|~istansV";
     possessive_ill_sg: _, _, _, _, "~VnsI";
     possessive_ill_pl: _, _, _, _, "~ihinsa";
-    possessive_ade_sg: _, _, _, _, "~llIVn|~llInsV";
+    possessive_ade_sg: "~llIni", "~llIsi", "~llImme", "~llInne", "~llIVn|~llInsV";
     possessive_ade_pl: "~illani", _, _, _, "~illaVn|~illansV";
-    possessive_abl_sg: _, _, _, _, "~ltIVn|~ltInsV";
+    possessive_abl_sg: "~ltIni", "~ltIsi", "~ltImme", "~ltInne", "~ltIVn|~ltInsV";
     possessive_abl_pl: "~iltani", _, _, _, "~iltaVn|~iltansV";
     possessive_all_sg: _, _, _, _, "~lleen|~llensI";
     possessive_all_pl: _, _, _, _, "~illeen|~illensa";
@@ -2306,17 +1861,17 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_ess_pl: "~inani", _, _, _, "~inaVn|~inansV";
     possessive_tra_sg: _, _, _, _, "~kseen|~ksensI";
     possessive_tra_pl: _, _, _, _, "~ikseen|~iksensa";
-    possessive_abe_sg: _, _, _, _, "~ttIVn|~ttInsV";
+    possessive_abe_sg: "~ttIni", "~ttIsi", "~ttImme", "~ttInne", "~ttIVn|~ttInsV";
     possessive_abe_pl: "~ittani", _, _, _, "~ittaVn|~ittansV";
     possessive_com_pl: _, _, _, _, "~ineen|~inensa";
     ),
-    // Hammas: 3 words (lammas, hammas, kulmahammas). Like Kuve, except in 34 cells: nom sg, nom pl, par sg, ine sg, ela sg, ill sg, ….
+    // Hammas: 3 words (lammas, hammas, kulmahammas). Like Kuve, except in 47 cells: nom pl, ine sg, ela sg, ill pl, ade sg, abl sg, ….
     declension!("hammas", 3, "~m~s", like Kuve;
-    nom: "~m~s", "~p~Vt";
-    par: "~m~sta", _;
+    stem lemma: "~m~s- like hammas";
+    nom: _, "~p~Vt";
     ine: "~p~VssV", _;
     ela: "~p~VstV", _;
-    ill: "~p~Vseen", "~p~isiin";
+    ill: _, "~p~isiin";
     ade: "~p~VllV", _;
     abl: "~p~VltV", _;
     ess: "~p~VnV", _;
@@ -2324,17 +1879,16 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_nom_sg: "~p~Vni", _, _, _, "~p~VnsV";
     possessive_nom_pl: _, "~p~Vsi", "~p~Vmme", "~p~Vnne", _;
     possessive_gen_sg: _, "~p~Vsi", "~p~Vmme", "~p~Vnne", _;
-    possessive_par_sg: _, _, _, _, "~m~staan|~m~stansa";
     possessive_ine_sg: _, _, _, _, "~p~VssVVn|~p~VssVnsV";
-    possessive_ela_sg: _, _, _, _, "~p~VstVVn|~p~VstVnsV";
-    possessive_ill_sg: _, _, _, _, "~p~VseensA";
+    possessive_ela_sg: "~p~VstVni", "~p~VstVsi", "~p~VstVmme", "~p~VstVnne", "~p~VstVVn|~p~VstVnsV";
+    possessive_ill_sg: _, "~p~Vseesi", _, _, "~p~VseensA";
     possessive_ill_pl: "~p~isiini", derived, derived, derived, "~p~isiinsA";
-    possessive_ade_sg: _, _, _, _, "~p~VllVVn|~p~VllVnsV";
-    possessive_abl_sg: _, _, _, _, "~p~VltVVn|~p~VltVnsV";
+    possessive_ade_sg: "~p~VllVni", "~p~VllVsi", "~p~VllVmme", "~p~VllVnne", "~p~VllVVn|~p~VllVnsV";
+    possessive_abl_sg: "~p~VltVni", "~p~VltVsi", "~p~VltVmme", "~p~VltVnne", "~p~VltVVn|~p~VltVnsV";
     possessive_all_sg: _, _, _, _, "~p~Vlleen|~p~VllensA";
     possessive_ess_sg: _, _, _, _, "~p~VnVVn|~p~VnVnsV";
     possessive_tra_sg: _, _, _, _, "~p~Vkseen|~p~VksensA";
-    possessive_abe_sg: _, _, _, _, "~p~VttVVn|~p~VttVnsV";
+    possessive_abe_sg: "~p~VttVni", "~p~VttVsi", "~p~VttVmme", "~p~VttVnne", "~p~VttVVn|~p~VttVnsV";
     ),
     // Komme: 3 words (komme, lumme, ommel). Like Kuve, except in 27 cells: nom sg, par sg, possessive_gen_pl 2sg, possessive_gen_pl 1pl, possessive_gen_pl 2pl, possessive_par_sg 3, ….
     declension!("komme", 3, "~m~", like Kuve;
@@ -2346,82 +1900,41 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_par_pl: _, _, _, _, derived;
     possessive_ine_sg: _, _, _, _, derived;
     possessive_ine_pl: _, _, _, _, derived;
-    possessive_ela_sg: _, _, _, _, derived;
-    possessive_ela_pl: _, _, _, _, derived;
+    possessive_ela_sg: _, _, _, _, "~p~estAVn";
+    possessive_ela_pl: _, _, _, _, "~p~istAVn";
     possessive_ill_pl: _, derived, derived, derived, _;
-    possessive_ade_sg: _, _, _, _, derived;
-    possessive_ade_pl: _, _, _, _, derived;
-    possessive_abl_sg: _, _, _, _, derived;
-    possessive_abl_pl: _, _, _, _, derived;
+    possessive_ade_sg: _, _, _, _, "~p~ellAVn";
+    possessive_ade_pl: _, _, _, _, "~p~illAVn";
+    possessive_abl_sg: _, _, _, _, "~p~eltAVn";
+    possessive_abl_pl: _, _, _, _, "~p~iltAVn";
     possessive_all_sg: _, _, _, _, derived;
     possessive_all_pl: _, _, _, _, derived;
     possessive_ess_sg: _, _, _, _, derived;
     possessive_ess_pl: _, _, _, _, derived;
     possessive_tra_sg: _, _, _, _, derived;
     possessive_tra_pl: _, _, _, _, derived;
-    possessive_abe_sg: _, _, _, _, derived;
-    possessive_abe_pl: _, _, _, _, derived;
+    possessive_abe_sg: _, _, _, _, "~p~ettAVn";
+    possessive_abe_pl: _, _, _, _, "~p~ittAVn";
     possessive_com_pl: _, _, _, _, derived;
     ),
-    // Bokserit: 3 words (polttarit, kroaatit, bokserit). Like Kaanon with `` after each pattern (`it` after ~), except in 31 cells: par sg, par pl, ine sg, ela sg, ill sg, ade sg, ….
-    declension!("bokserit", 3, "~it", like Kaanon with "", "it" after "~";
-    par: derived, "~eitA|~eja";
-    ine: derived, _;
-    ela: derived, _;
-    ill: derived, _;
-    ade: derived, _;
-    abl: derived, _;
-    ess: derived, _;
-    abe: derived, _;
-    possessive_nom_sg: derived, _, _, _, derived;
-    possessive_nom_pl: "~ini", _, _, _, "~insA";
-    possessive_gen_sg: _, derived, derived, derived, _;
-    possessive_gen_pl: _, _, _, _, "~iensA|~eidensa|~eittensa";
-    possessive_par_sg: _, _, _, _, derived;
-    possessive_par_pl: "~eitAni|~ejani", "~eitAsi|~ejasi", "~eitAmme|~ejamme", "~eitAnne|~ejanne", _;
-    possessive_ine_sg: _, _, _, _, derived;
-    possessive_ela_sg: _, _, _, _, derived;
-    possessive_ill_sg: _, _, _, _, derived;
-    possessive_ade_sg: _, _, _, _, derived;
-    possessive_abl_sg: _, _, _, _, derived;
-    possessive_all_sg: _, _, _, _, derived;
-    possessive_ess_sg: _, _, _, _, derived;
-    possessive_tra_sg: _, _, _, _, derived;
-    possessive_abe_sg: _, _, _, _, derived;
+    // Bokserit: 3 words (polttarit, kroaatit, bokserit). Like Värit, except in 14 cells: gen pl, par pl, possessive_gen_pl 1sg, possessive_gen_pl 2sg, possessive_gen_pl 1pl, possessive_gen_pl 2pl, ….
+    declension!("bokserit", 3, "~it", like Värit;
+    gen_: _, "~ien|~eiden|~eitten";
+    par: _, "~eitA|~eja";
+    possessive_gen_pl: "~ieni|~eideni|~eitteni", "~iesi|~eidesi|~eittesi", "~iemme|~eidemme|~eittemme", "~ienne|~eidenne|~eittenne", "~iensA|~eidensa|~eittensa";
+    possessive_par_pl: "~eitAni|~ejani", "~eitAsi|~ejasi", "~eitAmme|~ejamme", "~eitAnne|~ejanne", "~eitAVn|~ejAVn|~eitAnsV|~ejansa";
+    possessive_ess_pl: _, _, _, _, "~einAVn|~einAnsV";
+    possessive_com_pl: _, _, _, _, "~eineen|~einensA";
     ),
-    // Opas: 3 words (opas, lipas, matkaopas). Like Hammas, except in 36 cells: nom pl, ine sg, ela sg, ill sg, ade sg, abl sg, ….
+    // Opas: 3 words (opas, lipas, matkaopas). Like Hammas, except in 8 cells: possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3, possessive_gen_pl 3, possessive_par_pl 3, ….
     declension!("opas", 3, "~~s", like Hammas;
     stem lemma: "~~s- like tarvas";
-    nom: _, "~p~at";
-    ine: "~p~assA", _;
-    ela: "~p~astA", _;
-    ill: "~p~aseen", _;
-    ade: "~p~allA", _;
-    abl: "~p~altA", _;
-    ess: "~p~ana", _;
-    abe: "~p~attA", _;
-    possessive_nom_sg: "~p~ani", _, _, _, "~p~ansA";
-    possessive_nom_pl: _, "~p~asi", "~p~amme", "~p~anne", _;
-    possessive_gen_sg: _, "~p~asi", "~p~amme", "~p~anne", _;
+    stem noun_gen_sg: "~p~- like opas";
+    possessive_nom_pl: derived, _, _, _, derived;
+    possessive_gen_sg: derived, _, _, _, derived;
     possessive_gen_pl: _, _, _, _, "~p~idensA|~p~ittensa";
     possessive_par_pl: _, _, _, _, "~p~itaan|~p~itansa";
-    possessive_ine_sg: _, _, _, _, "~p~assaan|~p~assansa";
-    possessive_ine_pl: _, _, _, _, "~p~issaan|~p~issansa";
-    possessive_ela_sg: _, _, _, _, "~p~astaan|~p~astansa";
-    possessive_ela_pl: _, _, _, _, "~p~istaan|~p~istansa";
-    possessive_ill_sg: _, _, _, _, "~p~aseensA";
-    possessive_ade_sg: _, _, _, _, "~p~allaan|~p~allansa";
-    possessive_ade_pl: _, _, _, _, "~p~illaan|~p~illansa";
-    possessive_abl_sg: _, _, _, _, "~p~altaan|~p~altansa";
-    possessive_abl_pl: _, _, _, _, "~p~iltaan|~p~iltansa";
-    possessive_all_sg: _, _, _, _, "~p~alleen|~p~allensa";
-    possessive_all_pl: _, _, _, _, "~p~illeen|~p~illensa";
-    possessive_ess_sg: _, _, _, _, "~p~anaan|~p~anansa";
     possessive_ess_pl: _, _, _, _, "~p~inaan|~p~inansa";
-    possessive_tra_sg: _, _, _, _, "~p~akseen|~p~aksensa";
-    possessive_tra_pl: _, _, _, _, "~p~ikseen|~p~iksensa";
-    possessive_abe_sg: _, _, _, _, "~p~attaan|~p~attansa";
-    possessive_abe_pl: _, _, _, _, "~p~ittaan|~p~ittansa";
     possessive_com_pl: _, _, _, _, "~p~ineen|~p~inensa";
     ),
     // Lapsi: 3 words (lapsi, opetuslapsi, sotalapsi). Like Kuve, except in 22 cells: nom sg, gen pl, par sg, par pl, ill pl, possessive_nom_pl 1sg, ….
@@ -2438,30 +1951,23 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_par_pl: "~p~iani", _, _, _, "~p~iaan|~p~iansa";
     possessive_ill_pl: "~p~iini", derived, derived, derived, "~p~iinsA";
     ),
-    // Markkinat: 3 words (kakkulat, talvikisat, markkinat). Like Nappula with `` after each pattern (`t` after a), except in 29 cells: par sg, ine sg, ela sg, ill sg, ade sg, abl sg, ….
-    declension!("markkinat", 3, "~at", like Nappula with "", "t" after "a";
-    par: derived, _;
-    ine: derived, _;
-    ela: derived, _;
-    ill: derived, _;
-    ade: derived, _;
-    abl: derived, _;
-    ess: derived, _;
-    abe: derived, _;
-    possessive_nom_sg: derived, _, _, _, derived;
-    possessive_nom_pl: "~Ani", "~Asi", "~Amme", "~Anne", "~AnsV";
-    possessive_gen_sg: _, derived, derived, derived, _;
-    possessive_par_sg: _, _, _, _, derived;
-    possessive_ine_sg: _, _, _, _, derived;
-    possessive_ela_sg: _, _, _, _, derived;
-    possessive_ill_sg: _, _, _, _, derived;
-    possessive_ill_pl: "~oihini", _, _, _, _;
-    possessive_ade_sg: _, _, _, _, derived;
-    possessive_abl_sg: _, _, _, _, derived;
-    possessive_all_sg: _, _, _, _, derived;
-    possessive_ess_sg: _, _, _, _, derived;
-    possessive_tra_sg: _, _, _, _, derived;
-    possessive_abe_sg: _, _, _, _, derived;
+    // Markkinat: 3 words (kakkulat, talvikisat, markkinat). Like Käräjät, except in 21 cells: nom sg, nom pl, ine pl, ela pl, ade pl, abl pl, ….
+    declension!("markkinat", 3, "~at", like Käräjät;
+    stem noun_par_pl: "~oi- like puu";
+    nom: "~at", "~at";
+    ine: _, "~oissA";
+    ela: _, "~oistA";
+    ade: _, "~oillA";
+    abl: _, "~oiltA";
+    all: _, "~oille";
+    abe: _, "~oittA";
+    possessive_ine_pl: "~oissAni", _, _, _, "~oissAVn|~oissAnsV";
+    possessive_ela_pl: "~oistAni", _, _, _, "~oistAVn|~oistAnsV";
+    possessive_ade_pl: "~oillAni", _, _, _, "~oillAVn|~oillAnsV";
+    possessive_abl_pl: "~oiltAni", _, _, _, "~oiltAVn|~oiltAnsV";
+    possessive_all_pl: "~oilleni", _, _, _, "~oilleen|~oillensA";
+    possessive_tra_pl: _, _, _, _, "~oikseen|~oiksensA";
+    possessive_abe_pl: "~oittAni", _, _, _, "~oittAVn|~oittAnsV";
     ),
     // Ahdin: 3 words (kudin, johdin, ahdin). Like Osoitin, except in 10 cells: gen pl, possessive_nom_pl 1sg, possessive_nom_pl 3, possessive_gen_sg 1sg, possessive_gen_sg 3, possessive_gen_pl 1sg, ….
     declension!("ahdin", 3, "~d~n", like Osoitin;
@@ -2472,14 +1978,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_gen_sg: derived, _, _, _, derived;
     possessive_gen_pl: "~t~mVeni|~d~nteni", "~t~mVesi|~d~ntesi", "~t~mVemme|~d~ntemme", "~t~mVenne|~d~ntenne", "~t~mVensA|~d~ntensA";
     ),
-    // Hässäkkä: 3 words (lehdykkä, hässäkkä, räpäkkä). Like Tekijä, except in 25 cells: nom pl, ine sg, ela sg, ill sg, ade sg, abl sg, ….
+    // Hässäkkä: 3 words (lehdykkä, hässäkkä, räpäkkä). Like Tekijä, except in 41 cells: nom pl, ine sg, ela sg, ade sg, abl sg, ess sg, ….
     declension!("hässäkkä", 3, "~kä", like Tekijä;
     stem lemma: "~kä- like osa";
     stem noun_par_pl: "~- like hässäkkä";
     nom: _, "~At";
     ine: "~AssV", _;
     ela: "~AstV", _;
-    ill: "~käVn", _;
     ade: "~AllV", _;
     abl: "~AltV", _;
     ess: "~känV", _;
@@ -2488,13 +1993,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 101] = [
     possessive_nom_pl: _, "~käsi", "~kämme", "~känne", _;
     possessive_gen_sg: _, "~käsi", "~kämme", "~känne", _;
     possessive_ine_sg: _, _, _, _, "~AssVVn|~AssVnsV";
-    possessive_ela_sg: _, _, _, _, "~AstVVn|~AstVnsV";
-    possessive_ill_sg: _, _, _, _, "~käVnsV";
-    possessive_ade_sg: _, _, _, _, "~AllVVn|~AllVnsV";
-    possessive_abl_sg: _, _, _, _, "~AltVVn|~AltVnsV";
+    possessive_ela_sg: "~AstVni", "~AstVsi", "~AstVmme", "~AstVnne", "~AstVVn|~AstVnsV";
+    possessive_ill_sg: _, "~käVsi", _, _, "~käVnsV";
+    possessive_ade_sg: "~AllVni", "~AllVsi", "~AllVmme", "~AllVnne", "~AllVVn|~AllVnsV";
+    possessive_abl_sg: "~AltVni", "~AltVsi", "~AltVmme", "~AltVnne", "~AltVVn|~AltVnsV";
     possessive_all_sg: _, _, _, _, "~Alleen|~AllensA";
     possessive_ess_sg: _, _, _, _, "~känVVn|~känVnsV";
     possessive_tra_sg: _, _, _, _, "~Akseen|~AksensA";
-    possessive_abe_sg: _, _, _, _, "~AttVVn|~AttVnsV";
+    possessive_abe_sg: "~AttVni", "~AttVsi", "~AttVmme", "~AttVnne", "~AttVVn|~AttVnsV";
     ),
 ];
