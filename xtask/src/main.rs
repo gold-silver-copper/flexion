@@ -123,14 +123,7 @@ fn run() -> Result<(), String> {
     };
     parsed.validate_for(command)?;
     if let Some(dir) = parsed.values.get("--workspace") {
-        let dir = PathBuf::from(dir);
-        if !is_workspace(&dir) {
-            return Err(format!(
-                "--workspace {}: no cargo workspace there",
-                dir.display()
-            ));
-        }
-        let _ = WORKSPACE.set(dir);
+        let _ = WORKSPACE.set(given_workspace(dir)?);
     }
     let flag = |f: &str| parsed.values.get(f).cloned();
     let switch = |f: &str| parsed.switches.contains(f);
@@ -2281,6 +2274,19 @@ fn inspect(
 /// checkout than the one it was built from.
 static WORKSPACE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 
+/// `--workspace`'s directory as an absolute, canonical path, resolved once
+/// before any worker is scheduled (a worker started in another directory
+/// then writes where its parent does).
+fn given_workspace(dir: &str) -> Result<PathBuf, String> {
+    let real = std::path::Path::new(dir)
+        .canonicalize()
+        .map_err(|e| format!("--workspace {dir}: {e}"))?;
+    if !is_workspace(&real) {
+        return Err(format!("--workspace {dir}: no cargo workspace there"));
+    }
+    Ok(real)
+}
+
 /// The workspace this run writes into (crates, READMEs, the build cache):
 /// `--workspace`'s, or else the one the current directory is in, which must
 /// be the one this binary was built from.
@@ -2486,7 +2492,7 @@ fn build_all(
     lanes: usize,
     wrap: Option<&str>,
 ) -> Result<(), String> {
-    let jobs = build_jobs(langs, relearn, ship_only, &workspace()?);
+    let jobs = build_jobs(langs, relearn, ship_only, &workspace()?)?;
     lanes::run(jobs, lanes::Kind::Build, lanes, wrap, |_, _| {})
 }
 
@@ -2498,22 +2504,25 @@ fn build_jobs(
     relearn: bool,
     ship_only: bool,
     workspace: &std::path::Path,
-) -> Vec<lanes::Job> {
+) -> Result<Vec<lanes::Job>, String> {
     let logs = workspace.join("target").join("build-cache").join("logs");
-    langs
+    let at = workspace
+        .to_str()
+        .ok_or_else(|| format!("{}: not UTF-8", workspace.display()))?;
+    Ok(langs
         .iter()
         .map(|l| lanes::Job {
             lang: l.name,
             args: ["build", l.name, "--worker", "--workspace"]
                 .into_iter()
                 .map(str::to_string)
-                .chain([workspace.to_string_lossy().into_owned()])
+                .chain([at.to_string()])
                 .chain(relearn.then(|| "--relearn".to_string()))
                 .chain(ship_only.then(|| "--ship-only".to_string()))
                 .collect(),
             log: logs.join(format!("{}.log", l.name)),
         })
-        .collect()
+        .collect())
 }
 
 /// One letter per accent place, for patterns printed in a row.
@@ -2794,7 +2803,7 @@ mod tests {
     #[test]
     fn build_workers_leave_the_root_readme_to_their_parent() {
         let langs = [flexion_configs::french::language()];
-        let jobs = super::build_jobs(&langs, true, false, std::path::Path::new("/w"));
+        let jobs = super::build_jobs(&langs, true, false, std::path::Path::new("/w")).unwrap();
         let args = jobs.first().map(|j| j.args.clone()).unwrap_or_default();
         assert_eq!(args.get(..2), Some(&["build".into(), "french".into()][..]));
         let flags = Flags::parse(args.get(2..).unwrap_or_default()).unwrap();
@@ -2824,6 +2833,13 @@ mod tests {
         assert!(elsewhere.contains("--workspace"), "{elsewhere}");
         assert!(found(std::path::Path::new("/")).is_err());
         assert!(super::is_workspace(&second) && !super::is_workspace(&second.join("xtask")));
+        // `--workspace` given relative or roundabout: one absolute path.
+        let given = super::given_workspace(&first.join("xtask/..").to_string_lossy());
+        assert_eq!(given, Ok(first.canonicalize().unwrap()));
+        let here = std::env::current_dir().unwrap();
+        let up = super::given_workspace("..").unwrap();
+        assert!(up.is_absolute() && up == here.join("..").canonicalize().unwrap());
+        assert!(super::given_workspace(&second.join("xtask").to_string_lossy()).is_err());
         std::fs::remove_dir_all(&root).unwrap();
     }
 
