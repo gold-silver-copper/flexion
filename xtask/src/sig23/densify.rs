@@ -426,12 +426,14 @@ mod tests {
             origin: FlatOrigin::CopySeeded,
             fallback: None,
             overlay: None,
+            transducer: None,
         };
         assert!(!eligible(&model, &rows));
         model.mode = Mode::Flat {
             origin: FlatOrigin::Heads(heads::Policy::Listed, 5),
             fallback: None,
             overlay: None,
+            transducer: None,
         };
         assert!(!eligible(&model, &rows));
         model.mode = Mode::Flat {
@@ -441,6 +443,7 @@ mod tests {
                 edges::Edge::Suffix,
                 &rows[..1],
             ))),
+            transducer: None,
         };
         assert!(!eligible(&model, &rows));
     }

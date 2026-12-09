@@ -187,29 +187,34 @@ impl EdgeStats {
                 cells.insert(cell.clone(), rules);
             }
         }
-        ResidualAnalogy {
-            edge: policy.edge,
-            min_len: policy.min_len,
-            cells,
-        }
+        ResidualAnalogy { policy, cells }
     }
 }
 
 #[derive(Clone)]
 pub(super) struct ResidualAnalogy {
-    edge: Edge,
-    min_len: usize,
+    policy: Policy,
     /// Per canonical cell: oriented edge slice -> unanimous anchored residual edit.
     cells: BTreeMap<String, BTreeMap<String, Edit>>,
 }
 
 impl ResidualAnalogy {
+    pub(super) fn fit_fold(
+        &self,
+        orth: flexion::Orthography<'_>,
+        flat: &FlatModel<'_>,
+        fit: &[&Row],
+    ) -> Self {
+        let preds = bare_predictions(flat, fit);
+        EdgeStats::build(orth, self.policy.edge, fit, &preds).extract(self.policy)
+    }
+
     pub(super) fn predict(&self, bundle: &Bundle, lemma: &str) -> Option<String> {
         let rules = self.cells.get(&bundle.canonical)?;
-        let oriented = self.edge.orient(lemma);
-        for slice in edge_slices(&oriented, self.min_len) {
+        let oriented = self.policy.edge.orient(lemma);
+        for slice in edge_slices(&oriented, self.policy.min_len) {
             if let Some(edit) = rules.get(slice) {
-                return apply_forward(self.edge, edit, lemma).filter(|s| !s.is_empty());
+                return apply_forward(self.policy.edge, edit, lemma).filter(|s| !s.is_empty());
             }
         }
         None
@@ -218,8 +223,8 @@ impl ResidualAnalogy {
     pub(super) fn summary(&self) -> String {
         format!(
             "{:?}(len>={},cells={})",
-            self.edge,
-            self.min_len,
+            self.policy.edge,
+            self.policy.min_len,
             self.cells.len()
         )
     }

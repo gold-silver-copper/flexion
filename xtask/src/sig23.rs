@@ -18,6 +18,7 @@ mod combine;
 mod densify;
 mod edges;
 mod heads;
+mod transducer;
 mod wiktionary;
 
 use flexion_learn::{Entry, choose, learn, script};
@@ -410,6 +411,7 @@ enum Mode<'s> {
         origin: FlatOrigin,
         fallback: Option<FactoredRealizer<'s>>,
         overlay: Option<Overlay>,
+        transducer: Option<Box<transducer::BidirTransducer>>,
     },
     Factored {
         primary: FactoredRealizer<'s>,
@@ -436,6 +438,7 @@ impl<'s> PartModel<'s> {
                 origin,
                 fallback: None,
                 overlay: None,
+                transducer: None,
             },
             factored_gate: None,
         }
@@ -1281,6 +1284,16 @@ fn learn_all<'r, 's>(
         &mut learned,
         log,
     )?;
+    transducer::select(
+        orthography,
+        infer_spelling,
+        codec,
+        rows,
+        &parts,
+        &mut flat_cache,
+        &mut learned,
+        log,
+    )?;
     Ok(learned)
 }
 
@@ -1476,41 +1489,42 @@ fn answer_iter<'a, 's: 'a>(
             let model = model?;
             match &model.mode {
                 Mode::Flat {
-                    fallback, overlay, ..
+                    fallback,
+                    overlay,
+                    transducer,
+                    ..
                 } => {
-                    if let Some(form) = overlay.as_ref().and_then(|o| match o {
+                    let incumbent = if let Some(form) = overlay.as_ref().and_then(|o| match o {
                         Overlay::Aligned(e) => e.predict(bundle, lemma),
                         Overlay::Analogy(a) => a.predict(bundle, lemma),
                     }) {
-                        return Some(form);
+                        Some(form)
+                    } else if let Some(&at) = model.flat.cells.get(&bundle.canonical) {
+                        table_cell(&model.flat.grammar, part, lemma, at, &known, &mut tables)
+                    } else {
+                        fallback.as_ref().and_then(|f| {
+                            predict_factored(part, lemma, bundle, f, &known, &mut stem_tables)
+                        })
+                    };
+                    match transducer {
+                        Some(td) => td.predict(bundle, lemma, incumbent.as_deref()),
+                        None => incumbent,
                     }
-                    if let Some(&at) = model.flat.cells.get(&bundle.canonical) {
-                        return table_cell(
-                            &model.flat.grammar,
-                            part,
-                            lemma,
-                            at,
-                            &known,
-                            &mut tables,
-                        );
-                    }
-                    fallback.as_ref().and_then(|f| {
-                        predict_factored(part, lemma, bundle, f, &known, &mut stem_tables)
-                    })
                 }
                 Mode::Factored {
                     primary, aligned, ..
                 } => {
                     if let Some(form) = aligned.as_ref().and_then(|e| e.predict(bundle, lemma)) {
-                        return Some(form);
-                    }
-                    if let Some(ans) =
+                        Some(form)
+                    } else if let Some(ans) =
                         predict_factored(part, lemma, bundle, primary, &known, &mut stem_tables)
                     {
-                        return Some(ans);
+                        Some(ans)
+                    } else {
+                        model.flat.cells.get(&bundle.canonical).and_then(|&at| {
+                            table_cell(&model.flat.grammar, part, lemma, at, &known, &mut tables)
+                        })
                     }
-                    let &at = model.flat.cells.get(&bundle.canonical)?;
-                    table_cell(&model.flat.grammar, part, lemma, at, &known, &mut tables)
                 }
             }
         })
@@ -1602,6 +1616,7 @@ fn learn_part<'s>(
                     origin: FlatOrigin::Plain,
                     fallback,
                     overlay: None,
+                    transducer: None,
                 },
             };
             (flat, mode)
@@ -1631,6 +1646,30 @@ fn single_word_cell_count(rs: &[&Row]) -> usize {
         .len()
 }
 
+fn fit_factored_kind<'s>(
+    orthography: flexion::Orthography<'s>,
+    part: &str,
+    template: &FactoredRealizer<'_>,
+    rows: &[&Row],
+) -> Result<Option<FactoredRealizer<'s>>, String> {
+    use flexion_learn::factor::{Factored, PrefixSlots, StemEnding};
+    let samples = to_samples(rows);
+    let cell_count = single_word_cell_count(rows);
+    Ok(match template {
+        FactoredRealizer::Direct(Factored::PrefixSlots(_)) => PrefixSlots::learn(&samples)
+            .map(|p| FactoredRealizer::Direct(Factored::PrefixSlots(Box::new(p)))),
+        FactoredRealizer::Direct(Factored::StemEnding(_)) => {
+            StemEnding::learn(&samples).map(|s| FactoredRealizer::Direct(Factored::StemEnding(s)))
+        }
+        FactoredRealizer::StemGrammar(_) => flexion_learn::factor::decompose_stems(&samples)
+            .and_then(|d| {
+                StemGrammar::from_decomposition(orthography, part, d, cell_count).transpose()
+            })
+            .transpose()?
+            .map(|sg| FactoredRealizer::StemGrammar(Box::new(sg))),
+    })
+}
+
 /// Select a compositional feature-factored realizer strictly on a 20%
 /// canonical-key-disjoint `.trn` holdout (never reads `.dev` or `.tst`),
 /// deriving fold-local vowels from `fit` alone when vowels are inferred. Each
@@ -1643,7 +1682,7 @@ fn select_factored<'s>(
     rows: &[&Row],
     holdout_div: u64,
 ) -> Result<(FactoredChoice<'s>, Option<String>), String> {
-    use flexion_learn::factor::{Factored, PrefixSlots, StemEnding};
+    use flexion_learn::factor::Factored;
     if rows.len() < 200 {
         return Ok((FactoredChoice::Flat(None), None));
     }
@@ -1719,24 +1758,8 @@ fn select_factored<'s>(
     if !primary && !fallback_ok {
         return Ok((FactoredChoice::Flat(None), gate_note));
     }
-    let all_samples = to_samples(rows);
-    let all_cell_count = single_word_cell_count(rows);
     let full = match cands.get(winner_idx) {
-        Some(FactoredRealizer::Direct(Factored::PrefixSlots(_))) => {
-            PrefixSlots::learn(&all_samples)
-                .map(|p| FactoredRealizer::Direct(Factored::PrefixSlots(Box::new(p))))
-        }
-        Some(FactoredRealizer::Direct(Factored::StemEnding(_))) => StemEnding::learn(&all_samples)
-            .map(|s| FactoredRealizer::Direct(Factored::StemEnding(s))),
-        Some(FactoredRealizer::StemGrammar(_)) => {
-            flexion_learn::factor::decompose_stems(&all_samples)
-                .and_then(|d| {
-                    StemGrammar::from_decomposition(orthography, part, d, all_cell_count)
-                        .transpose()
-                })
-                .transpose()?
-                .map(|sg| FactoredRealizer::StemGrammar(Box::new(sg)))
-        }
+        Some(template) => fit_factored_kind(orthography, part, template, rows)?,
         None => None,
     };
     let choice = match (full, primary) {
@@ -1906,9 +1929,12 @@ fn diagnose_b(
             .iter()
             .map(|c| format!("{:?}({}@{})", c.kind, c.rules.len(), c.weight))
             .collect();
-        let (flat_tag, factored_info, analogy_info) = match &l.mode {
+        let (flat_tag, factored_info, analogy_info, td_info) = match &l.mode {
             Mode::Flat {
-                fallback, overlay, ..
+                fallback,
+                overlay,
+                transducer,
+                ..
             } => (
                 "",
                 fallback.as_ref().map_or_else(String::new, |f| {
@@ -1918,10 +1944,14 @@ fn diagnose_b(
                     Some(Overlay::Analogy(a)) => format!(" analogy={}", a.summary()),
                     _ => String::new(),
                 },
+                transducer
+                    .as_ref()
+                    .map_or_else(String::new, |t| format!(" transducer={}", t.summary())),
             ),
             Mode::Factored { primary, fit80, .. } => (
                 if *fit80 { " flat=80%-fit" } else { "" },
                 format!(" factored=PRIMARY({})", primary.summary()),
+                String::new(),
                 String::new(),
             ),
         };
@@ -1929,7 +1959,7 @@ fn diagnose_b(
             println!("    primary: aligned {edge:?}");
         }
         println!(
-            "  [diag {part}] paradigms={} rules={} cues={:?} laws={} relations={} compounds={} heads={} accent={} marks={} prefixes={:?}{flat_tag}{factored_info}{analogy_info}",
+            "  [diag {part}] paradigms={} rules={} cues={:?} laws={} relations={} compounds={} heads={} accent={} marks={} prefixes={:?}{flat_tag}{factored_info}{analogy_info}{td_info}",
             g.paradigms.len(),
             g.paradigm.rules.len(),
             cues,
@@ -2343,6 +2373,7 @@ mod tests {
                 origin: FlatOrigin::Plain,
                 fallback: Some(FactoredRealizer::StemGrammar(Box::new(sg.clone()))),
                 overlay: None,
+                transducer: None,
             },
             factored_gate: None,
         };
