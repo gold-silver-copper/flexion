@@ -117,6 +117,7 @@ fn onset(next: &str) -> Onset {
 /// assert_eq!(before_noun("buono", Gender::Feminine, Number::Singular, "amica").as_deref(), Some("buon'"));
 /// assert_eq!(before_noun("Santo", Gender::Masculine, Number::Singular, "Marco").as_deref(), Some("San"));
 /// assert_eq!(before_noun("BELLO", Gender::Masculine, Number::Singular, "libro").as_deref(), Some("BEL"));
+/// assert_eq!(before_noun("BEllo", Gender::Masculine, Number::Singular, "libro").as_deref(), Some("Bel"));
 /// assert_eq!(before_noun("rosso", Gender::Masculine, Number::Singular, "libro"), None);
 /// ```
 pub fn before_noun(adjective: &str, gender: Gender, number: Number, next: &str) -> Option<String> {
@@ -168,7 +169,11 @@ pub fn before_noun(adjective: &str, gender: Gender, number: Number, next: &str) 
 fn match_case(model: &str, form: &str) -> String {
     let mut letters = model.chars().filter(|c| c.is_alphabetic());
     match (letters.next(), letters.next()) {
-        (Some(a), Some(b)) if a.is_uppercase() && b.is_uppercase() => form.to_uppercase(),
+        (Some(a), Some(b))
+            if a.is_uppercase() && b.is_uppercase() && letters.all(char::is_uppercase) =>
+        {
+            form.to_uppercase()
+        }
         (Some(a), _) if a.is_uppercase() => {
             let mut cs = form.chars();
             match cs.next() {

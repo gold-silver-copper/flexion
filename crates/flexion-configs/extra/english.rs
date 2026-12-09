@@ -70,12 +70,24 @@ pub fn conjugate(word: &str, tense: Tense, person: Person, number: Number) -> St
     }
 }
 
+fn is_all_caps(word: &str) -> bool {
+    let mut letters = word.chars().filter(|c| c.is_alphabetic());
+    matches!(letters.next(), Some(a) if a.is_uppercase())
+        && matches!(letters.next(), Some(b) if b.is_uppercase())
+        && letters.all(char::is_uppercase)
+}
+
 fn match_case(model: &str, form: &str) -> String {
-    let mut letters = model.chars().filter(|c| c.is_alphabetic());
-    match (letters.next(), letters.next()) {
-        (Some(a), Some(b)) if a.is_uppercase() && b.is_uppercase() => form.to_uppercase(),
-        (Some(a), _) if a.is_uppercase() => capitalize_first(form),
-        _ => form.to_string(),
+    if is_all_caps(model) {
+        form.to_uppercase()
+    } else if model
+        .chars()
+        .find(|c| c.is_alphabetic())
+        .is_some_and(char::is_uppercase)
+    {
+        capitalize_first(form)
+    } else {
+        form.to_string()
     }
 }
 
@@ -114,23 +126,22 @@ pub fn pronoun(person: Person, number: Number, gender: Gender, case: Case) -> &'
 }
 
 /// `'s`, or a bare `'` after a final `s` (`dog's`, `dogs'`, `James'`, `BOSS'`, `DOG'S`).
+/// All-uppercase inputs of two or more letters take `'S`; mixed-case inputs take `'s`.
 ///
 /// ```
 /// use english::*;
 /// assert_eq!(add_possessive("dog"), "dog's");
 /// assert_eq!(add_possessive("DOG"), "DOG'S");
+/// assert_eq!(add_possessive("D'Angelo"), "D'Angelo's");
 /// assert_eq!(add_possessive("BOSS"), "BOSS'");
 /// ```
 pub fn add_possessive(word: &str) -> String {
     if word.ends_with(['s', 'S']) {
         format!("{word}'")
+    } else if is_all_caps(word) {
+        format!("{word}'S")
     } else {
-        let mut letters = word.chars().filter(|c| c.is_alphabetic());
-        let suffix = match (letters.next(), letters.next()) {
-            (Some(a), Some(b)) if a.is_uppercase() && b.is_uppercase() => "'S",
-            _ => "'s",
-        };
-        format!("{word}{suffix}")
+        format!("{word}'s")
     }
 }
 

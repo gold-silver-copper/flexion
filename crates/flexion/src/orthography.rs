@@ -193,7 +193,7 @@ impl Orthography<'_> {
                 out.push(c);
             }
         }
-        out
+        nfc(&out)
     }
 
     /// `word` in Unicode's composed form (NFC), a mark a lookup ignores
@@ -217,6 +217,7 @@ impl Orthography<'_> {
         let is_stressed = |x: char| self.stressed.iter().any(|e| e.0 == x);
         let mut out = String::with_capacity(base.len());
         let mut chars = base.chars().peekable();
+        let mut changed = false;
         while let Some(c) = chars.next() {
             let joined = chars.peek().filter(|&&m| joinable(m)).and_then(|&m| {
                 let plain = self.fold(c);
@@ -228,15 +229,17 @@ impl Orthography<'_> {
             });
             if joined.is_some() {
                 chars.next();
+                changed = true;
             }
             out.push(joined.unwrap_or(c));
         }
-        out
+        if changed { nfc(&out) } else { out }
     }
 
     /// Stress kind of a standalone combining stress mark (either listed in
     /// [`Self::stress_marks`] directly or forming an entry in [`Self::stressed`]
-    /// over `prev`'s folded base, such as Greek grave alias `\u{300}` on `ᾱ`).
+    /// over `prev`'s unstressed folded base, such as Greek grave alias `\u{300}`
+    /// on `ᾱ` or `ᾶ`).
     fn stress_mark_kind(&self, c: char, prev: Option<char>) -> Option<u8> {
         if let Some(kind) = self.stress_marks.chars().position(|m| m == c) {
             return Some(u8::try_from(kind).unwrap_or(0));
@@ -245,7 +248,8 @@ impl Orthography<'_> {
             return None;
         }
         let prev = prev?;
-        let mut one = [self.fold(prev), c].into_iter().nfc();
+        let plain = self.unstressed(prev, None).map_or(prev, |(p, _)| p);
+        let mut one = [self.fold(plain), c].into_iter().nfc();
         match (one.next(), one.next()) {
             (Some(x), None) => self.stressed.iter().find(|e| e.0 == x).map(|e| e.2),
             _ => None,
@@ -497,22 +501,26 @@ impl Recension<'_> {
     /// (keeping titla intact).
     pub fn normalize(&self, surface: &str) -> Vec<String> {
         let strip = |canonical: &str| -> String {
-            canonical
-                .chars()
-                .filter_map(|c| {
-                    if self.orthography.stress_marks.contains(c)
-                        || self.orthography.dropped.contains(c)
-                    {
-                        None
-                    } else if let Some(&(_, base, _)) =
-                        self.orthography.stressed.iter().find(|&&(p, _, _)| p == c)
-                    {
-                        Some(base)
-                    } else {
-                        Some(c)
-                    }
-                })
-                .collect()
+            let mut prev = None;
+            let mut out = String::with_capacity(canonical.len());
+            for c in canonical.chars() {
+                if self.orthography.stress_mark_kind(c, prev).is_some()
+                    || self.orthography.dropped.contains(c)
+                {
+                    continue;
+                }
+                let base = self
+                    .orthography
+                    .stressed
+                    .iter()
+                    .find(|&&(p, _, _)| p == c)
+                    .map_or(c, |&(_, base, _)| base);
+                if !unicode_normalization::char::is_combining_mark(base) {
+                    prev = Some(base);
+                }
+                out.push(base);
+            }
+            out
         };
         let canonical = |s: &str| {
             self.orthography
@@ -844,6 +852,9 @@ mod tests {
         assert_eq!(w.stress, Some(Stress { vowel: 3, kind: 0 }));
         assert_eq!(russian.read("Ѐдва").letters, "едва");
         assert_eq!(russian.read("ёлка").letters, "ёлка");
+        // Removing a dropped grave must recompose across scalar boundaries (`все\u{300}\u{308}` -> `всё`).
+        assert_eq!(russian.read("все\u{300}\u{308}").letters, "всё");
+        assert_eq!(russian.read("\u{0450}\u{308}").letters, "ё");
 
         // Latin: precomposed breves (`ă`, `ŏ`) are stripped while macrons (`ō`)
         // in `vowels` are preserved and ambiguous `ō\u{306}` keeps `ō`.
@@ -867,13 +878,15 @@ mod tests {
         assert_eq!(latin.read("ō\u{306}").letters, "ō");
 
         // Ancient Greek: free grave alias `\u{300}` on macron `ᾱ` extracts acute
-        // stress (`kind: 0`) without folding away the macron.
+        // stress (`kind: 0`) without folding away the macron, beats an earlier
+        // circumflex on `ᾶ\u{300}`, recomposes joined breathings in phrases, and
+        // matches recension abbreviations consistently with `\u{301}`.
         let greek = Orthography {
             case: Some(&[]),
-            vowels: "αεηιουωᾰᾱ",
+            vowels: "αεηιουωᾰᾱἀἄ",
             stress_marks: "\u{301}\u{342}",
-            stressed: &[('ά', 'α', 0), ('ὰ', 'α', 0)],
-            folded: &[('ᾰ', 'α'), ('ᾱ', 'α')],
+            stressed: &[('ά', 'α', 0), ('ὰ', 'α', 0), ('ᾶ', 'ᾱ', 1), ('ἄ', 'ἀ', 0)],
+            folded: &[('ἀ', 'α'), ('ἄ', 'α'), ('ᾰ', 'α'), ('ᾱ', 'α')],
             ..Orthography::default()
         };
         let grave = greek.read("ᾱ\u{300}");
@@ -881,5 +894,25 @@ mod tests {
         assert_eq!(grave.letters, "ᾱ");
         assert_eq!(grave.stress, Some(Stress { vowel: 0, kind: 0 }));
         assert_eq!(grave, acute);
+        let double = greek.read("ᾶ\u{300}");
+        assert_eq!(double.letters, "ᾱ");
+        assert_eq!(double.stress, Some(Stress { vowel: 0, kind: 0 }));
+        let phrase_joined = greek.read("ἡ ᾰ\u{313}\u{301}νθρωπος");
+        let phrase_nfc = greek.read("ἡ ἄνθρωπος");
+        assert_eq!(phrase_joined.letters, phrase_nfc.letters);
+        assert_eq!(
+            greek.key(&phrase_joined.letters),
+            greek.key(&phrase_nfc.letters)
+        );
+        let recension = Recension {
+            name: "test",
+            orthography: greek,
+            abbreviations: &[("ᾱ", "alpha")],
+            from_surface: sound_law::Program::from_rules(&[]),
+            to_surface: sound_law::Program::from_rules(&[]),
+            overrides: &[],
+        };
+        assert_eq!(recension.normalize("ᾱ\u{301}"), vec!["alpha"]);
+        assert_eq!(recension.normalize("ᾱ\u{300}"), vec!["alpha"]);
     }
 }

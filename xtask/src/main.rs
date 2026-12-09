@@ -76,7 +76,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::Instant;
 
-const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|sweep|audit|nonce|bench|inspect> <language|dir> [flags]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] [--diagnose]; cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
+const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|bench|inspect> <language> [flags]; \
+cargo xtask nonce <language> <file>; \
+cargo xtask sweep <dir> [--only a,b | --one <lang>] [--lanes N] [--wrap <cmd>] [--final] [--diagnose] [--pool]; \
+cargo xtask compare <a> <b> [--apart <text>]; \
+cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] [--diagnose]; \
+cargo xtask gate [-p <pkg> | --cost <all|a,b>] [--max-rss-mb N]";
 
 fn main() {
     if let Err(e) = run() {
@@ -93,6 +98,9 @@ fn run() -> Result<(), String> {
     let (Some(command), Some(name)) = (args.first(), args.get(1)) else {
         return Err(USAGE.into());
     };
+    if name.starts_with('-') {
+        return Err(USAGE.into());
+    }
     let parsed = Flags::parse(args.get(2..).unwrap_or_default())?;
     parsed.validate_for(command)?;
     let flag = |f: &str| parsed.values.get(f).cloned();
@@ -308,7 +316,7 @@ impl Flags {
         let mut out = Flags::default();
         let mut args = args.iter();
         while let Some(a) = args.next() {
-            if !a.starts_with("--") {
+            if !a.starts_with('-') {
                 out.rest.push(a.clone());
             } else if SWITCHES.contains(&a.as_str()) {
                 out.switches.insert(a.clone());
@@ -326,62 +334,94 @@ impl Flags {
         Ok(out)
     }
     fn validate_for(&self, command: &str) -> Result<(), String> {
-        let allowed: &[&str] = match command {
-            "extract" => &["--to", "--editors"],
-            "build" => &["--relearn", "--ship-only", "--lanes", "--wrap"],
-            "readme" | "nonce" => &[],
-            "compare" => &["--apart"],
-            "sweep" => &[
-                "--final",
-                "--diagnose",
-                "--pool",
-                "--one",
-                "--only",
-                "--lanes",
-                "--wrap",
-            ],
-            "sig23" => &[
-                "--train",
-                "--dev",
-                "--out",
-                "--wiktionary",
-                "--combine",
-                "--diagnose",
-            ],
-            "try" => &[
-                "--pos",
-                "--errors",
-                "--quick",
-                "--fold",
-                "--final",
-                "--given",
-                "--save",
-                "--hold-cells",
-                "--train-share",
-                "--drop-cells",
-                "--pool",
-                "--diagnose",
-                "--without-editions",
-                "--min-gain",
-                "--rule-bits",
-                "--letter-bits",
-                "--smoothing",
-            ],
-            "audit" => &["--pos", "--cells", "--n", "--fold", "--final"],
-            "bench" => &["--pos", "--dump"],
-            "inspect" => &[
-                "--pos",
-                "--word",
-                "--holdout",
-                "--parts",
-                "--fold",
-                "--final",
-            ],
+        let (allowed, extra_args): (&[&str], usize) = match command {
+            "extract" => (&["--to", "--editors"], 0),
+            "build" => (&["--relearn", "--ship-only", "--lanes", "--wrap"], 0),
+            "readme" => (&[], 0),
+            "nonce" => (&[], 1),
+            "compare" => (&["--apart"], 1),
+            "sweep" => (
+                &[
+                    "--final",
+                    "--diagnose",
+                    "--pool",
+                    "--one",
+                    "--only",
+                    "--lanes",
+                    "--wrap",
+                ],
+                0,
+            ),
+            "sig23" => (
+                &[
+                    "--train",
+                    "--dev",
+                    "--out",
+                    "--wiktionary",
+                    "--combine",
+                    "--diagnose",
+                ],
+                0,
+            ),
+            "try" => (
+                &[
+                    "--pos",
+                    "--errors",
+                    "--quick",
+                    "--fold",
+                    "--final",
+                    "--given",
+                    "--save",
+                    "--hold-cells",
+                    "--train-share",
+                    "--drop-cells",
+                    "--pool",
+                    "--diagnose",
+                    "--without-editions",
+                    "--min-gain",
+                    "--rule-bits",
+                    "--letter-bits",
+                    "--smoothing",
+                ],
+                0,
+            ),
+            "audit" => (&["--pos", "--cells", "--n", "--fold", "--final"], 0),
+            "bench" => (&["--pos", "--dump"], 0),
+            "inspect" => (
+                &[
+                    "--pos",
+                    "--word",
+                    "--holdout",
+                    "--parts",
+                    "--fold",
+                    "--final",
+                ],
+                0,
+            ),
             _ => return Err(USAGE.into()),
         };
         for f in self.values.keys().chain(&self.switches) {
             if !allowed.contains(&f.as_str()) {
                 return Err(format!("{f} is not valid for `{command}`"));
+            }
+        }
+        if self.rest.len() != extra_args {
+            return match self.rest.get(extra_args) {
+                Some(stray) => Err(format!("{command}: unexpected argument {stray}")),
+                None => Err(USAGE.into()),
+            };
+        }
+        if command == "inspect"
+            && !self.switches.contains("--holdout")
+            && (self.values.contains_key("--fold") || self.switches.contains("--final"))
+        {
+            return Err("inspect: --fold and --final require --holdout".into());
+        }
+        if command == "sweep" && self.values.contains_key("--one") {
+            for f in ["--only", "--lanes", "--wrap"] {
+                if self.values.contains_key(f) {
+                    return Err(format!("sweep: {f} cannot be combined with --one"));
+                }
             }
         }
         Ok(())
@@ -2408,15 +2448,48 @@ mod tests {
         let pos = f.as_ref().ok().and_then(|f| f.values.get("--pos"));
         assert_eq!(pos.map(String::as_str), Some("noun"));
         assert!(f.as_ref().is_ok_and(|f| f.switches.contains("--quick")));
-        // A flag never swallows the next one, a typo isn't ignored, and a
-        // value isn't given twice.
-        for bad in ["--pos --quick", "--qucik", "--pos", "--fold 1 --fold 2"] {
+        // A flag never swallows the next one, a typo or short flag isn't ignored,
+        // and a value isn't given twice.
+        for bad in [
+            "--pos --quick",
+            "--qucik",
+            "-p english",
+            "-h",
+            "--pos",
+            "--fold 1 --fold 2",
+        ] {
             assert!(parse(bad).is_err(), "{bad}");
         }
-        // Inapplicable flags are rejected per command instead of silently ignored.
+        // Inapplicable flags, incompatible modes, and wrong positional counts
+        // are rejected per command instead of silently ignored.
         assert!(parse("--dev foo.dev").unwrap().validate_for("try").is_err());
         assert!(parse("--pos noun").unwrap().validate_for("build").is_err());
         assert!(parse("--fold 3").unwrap().validate_for("sig23").is_err());
+        assert!(parse("--fold 3").unwrap().validate_for("inspect").is_err());
+        assert!(parse("--final").unwrap().validate_for("inspect").is_err());
+        assert!(
+            parse("--holdout --fold 3")
+                .unwrap()
+                .validate_for("inspect")
+                .is_ok()
+        );
+        assert!(
+            parse("--one italian --only turkish")
+                .unwrap()
+                .validate_for("sweep")
+                .is_err()
+        );
+        assert!(
+            parse("--one italian --lanes 2")
+                .unwrap()
+                .validate_for("sweep")
+                .is_err()
+        );
+        assert!(parse("b extra").unwrap().validate_for("compare").is_err());
+        assert!(parse("").unwrap().validate_for("compare").is_err());
+        assert!(parse("b").unwrap().validate_for("compare").is_ok());
+        assert!(parse("").unwrap().validate_for("nonce").is_err());
+        assert!(parse("file.tsv").unwrap().validate_for("nonce").is_ok());
         assert!(
             parse("--train a --dev b --diagnose")
                 .unwrap()

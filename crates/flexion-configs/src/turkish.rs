@@ -494,20 +494,30 @@ impl Hooks for TurkishHooks {
             .map(|f| f.form.clone())
             .collect();
         let mut forms = Vec::new();
-        if table.len() == VERB_TABLE {
-            for (place, form) in table.into_iter().enumerate() {
+        // Entries with a second related table (such as `bilmek` followed by the
+        // `-ebilmek` suffix table, 2 × VERB_TABLE rows) pick the block matching
+        // the lemma's infinitive at place 209; non-multiple tables are rejected.
+        let (chunks, rem) = table.as_chunks::<VERB_TABLE>();
+        let selected = chunks
+            .iter()
+            .find(|chunk| chunk.get(209).is_some_and(|inf| inf == &entry.word))
+            .or_else(|| chunks.first());
+        if rem.is_empty()
+            && let Some(chunk) = selected
+        {
+            for (place, form) in chunk.iter().enumerate() {
                 let Some(tags) = verb_cell(place) else {
                     continue;
                 };
                 let misbuilt = tags.contains(&"ability-abilitative")
                     && tags.contains(&"polarity-positive")
-                    && (tags.contains(&"tense-aorist") || tags.contains(&"converb-ken"))
-                    && !form.contains("bilir");
+                    && ((tags.contains(&"tense-aorist") && !form.contains("bilir"))
+                        || (tags.contains(&"converb-ken") && !form.ends_with("bilirken")));
                 if form == "-" || misbuilt {
                     continue;
                 }
                 forms.push(Form {
-                    form,
+                    form: form.clone(),
                     tags: tags.into_iter().map(String::from).collect(),
                     source: Some("conjugation".into()),
                     ..Form::default()
@@ -538,9 +548,9 @@ mod tests {
     }
 
     #[test]
-    fn verb_hooks_reject_misbuilt_abilitative_ken_and_oversized_tables() {
-        let mk_entry = |forms| Entry {
-            word: "atmak".into(),
+    fn verb_hooks_filter_misbuilt_abilitative_ken_and_select_valid_tables() {
+        let mk_entry = |word: &str, forms| Entry {
+            word: word.into(),
             pos: "verb".into(),
             lang_code: "tr".into(),
             forms,
@@ -551,15 +561,17 @@ mod tests {
             categories: Vec::new(),
             hyphenations: Vec::new(),
         };
-        let mut entry = mk_entry(
-            (0..VERB_TABLE)
+        let mk_table = |fill: &str, inf: &str| {
+            let mut rows: Vec<Form> = (0..VERB_TABLE)
                 .map(|_| Form {
-                    form: "atabilirim".into(),
+                    form: fill.into(),
                     source: Some("conjugation".into()),
                     ..Form::default()
                 })
-                .collect(),
-        );
+                .collect();
+            rows[209].form = inf.into();
+            rows
+        };
         let ken_place = (0..VERB_TABLE)
             .find(|&p| {
                 verb_cell(p).is_some_and(|t| {
@@ -569,22 +581,47 @@ mod tests {
                 })
             })
             .expect("abilitative positive -ken place");
-        entry.forms[ken_place].form = "atabilarken".into();
-        TurkishHooks.repair("verb", &mut entry);
+
+        // Misbuilt `-ken` (`atabilarken`, and multiword `bilirkişi olabilurken`)
+        // is dropped while valid forms (`atabilirken`, `bilirim`) survive.
+        let mut bad = mk_entry("atmak", mk_table("atabilirim", "atmak"));
+        bad.forms[ken_place].form = "atabilarken".into();
+        TurkishHooks.repair("verb", &mut bad);
+        assert!(!bad.forms.iter().any(|f| f.form == "atabilarken"));
+        assert!(bad.forms.iter().any(|f| f.form == "atabilirim"));
+
+        let mut bad_multi = mk_entry("olmak", mk_table("olabilirim", "olmak"));
+        bad_multi.forms[ken_place].form = "bilirkişi olabilurken".into();
+        TurkishHooks.repair("verb", &mut bad_multi);
         assert!(
-            !entry.forms.iter().any(|f| f.form == "atabilarken"),
-            "misbuilt abilitative -ken form must be filtered out"
+            !bad_multi
+                .forms
+                .iter()
+                .any(|f| f.form == "bilirkişi olabilurken")
         );
-        // Oversized table (> VERB_TABLE rows) must not be silently truncated.
-        let mut oversized = mk_entry(
-            (0..=VERB_TABLE)
-                .map(|_| Form {
-                    form: "atabilirim".into(),
-                    source: Some("conjugation".into()),
-                    ..Form::default()
-                })
-                .collect(),
-        );
+
+        let mut good = mk_entry("atmak", mk_table("atabilirim", "atmak"));
+        good.forms[ken_place].form = "atabilirken".into();
+        TurkishHooks.repair("verb", &mut good);
+        assert!(good.forms.iter().any(|f| f.form == "atabilirken"));
+
+        // Two complete tables (`bilmek` + `-ebilmek`, 2 × VERB_TABLE rows) keep
+        // `bilmek`'s table rather than discarding the verb.
+        let mut two_tables = mk_table("bilirim", "bilmek");
+        two_tables.extend(mk_table("-ebilirim", "-ebilmek"));
+        let mut bilmek = mk_entry("bilmek", two_tables);
+        TurkishHooks.repair("verb", &mut bilmek);
+        assert!(bilmek.forms.iter().any(|f| f.form == "bilirim"));
+        assert!(!bilmek.forms.iter().any(|f| f.form == "-ebilirim"));
+
+        // Non-multiple malformed table (VERB_TABLE + 1 rows) is rejected.
+        let mut malformed = mk_table("atabilirim", "atmak");
+        malformed.push(Form {
+            form: "extra".into(),
+            source: Some("conjugation".into()),
+            ..Form::default()
+        });
+        let mut oversized = mk_entry("atmak", malformed);
         TurkishHooks.repair("verb", &mut oversized);
         assert!(oversized.forms.is_empty());
     }
