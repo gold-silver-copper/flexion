@@ -206,10 +206,10 @@ impl Orthography<'_> {
     /// length unsure, is `ō`, not `ŏ`), and not a stress mark or stress alias
     /// (Greek `ᾱ\u{300}` keeps its macron rather than folding to `ὰ`).
     fn composed(&self, word: &str) -> String {
-        self.compose(word, true)
+        self.compose(word, true, false)
     }
 
-    fn compose(&self, word: &str, strip_dropped: bool) -> String {
+    fn compose(&self, word: &str, strip_dropped: bool, allow_stressed: bool) -> String {
         let base = if strip_dropped {
             self.strip_precomposed_dropped(word)
         } else {
@@ -234,7 +234,7 @@ impl Orthography<'_> {
                 let plain = self.fold(c);
                 let mut one = [plain, m].into_iter().nfc();
                 match (plain != c, one.next(), one.next()) {
-                    (true, Some(x), None) if !is_stressed(x) => Some(x),
+                    (true, Some(x), None) if allow_stressed || !is_stressed(x) => Some(x),
                     _ => None,
                 }
             });
@@ -295,7 +295,7 @@ impl Orthography<'_> {
         // on the same lowercase footing as lowercase input.
         let lower = self.lower_text(&original);
         let folded = match pre_fold {
-            Some(program) => self.composed(&program.apply(&self.compose(&lower, false))),
+            Some(program) => self.composed(&program.apply(&self.compose(&lower, false, false))),
             None => self.composed(&lower),
         };
         let word: &str = &folded;
@@ -306,7 +306,7 @@ impl Orthography<'_> {
                 .map(|c| self.lower_char(c))
                 .collect();
             return Written {
-                letters: self.compose(&raw, false),
+                letters: self.compose(&raw, false, true),
                 stress: None,
                 casing,
             };
@@ -368,8 +368,8 @@ impl Orthography<'_> {
             let at_and_after = letters.get(prefix..)?;
             let (count, still_vowel) = if needs_recompose {
                 (
-                    self.vowel_count(&self.compose(before, false)),
-                    self.compose(at_and_after, false)
+                    self.vowel_count(&self.compose(before, false, false)),
+                    self.compose(at_and_after, false, false)
                         .chars()
                         .next()
                         .is_some_and(|c| self.is_vowel(c)),
@@ -388,7 +388,7 @@ impl Orthography<'_> {
                 .flatten()
         });
         if needs_recompose {
-            letters = self.compose(&letters, false);
+            letters = self.compose(&letters, false, false);
         }
         // A letter like `ё` stresses a word that marks none.
         let implicit = || {
@@ -562,11 +562,11 @@ impl Recension<'_> {
                 }
                 out.push(base);
             }
-            nfc(&out)
+            self.orthography.compose(&out, false, false)
         };
         let canonical = |s: &str| {
             self.orthography
-                .compose(&self.orthography.lowercase_str(s), false)
+                .compose(&self.orthography.lowercase_str(s), false, false)
         };
         let key = canonical(surface);
         let akey = strip(&self.orthography.strip_precomposed_dropped(&key));
@@ -1006,6 +1006,7 @@ mod tests {
                 ('ἵ', 'ι'),
                 ('ᾰ', 'α'),
                 ('ᾱ', 'α'),
+                ('ῐ', 'ι'),
                 ('ῑ', 'ι'),
                 ('ῡ', 'υ'),
             ],
@@ -1034,15 +1035,27 @@ mod tests {
             greek.key(&phrase_joined.letters),
             greek.key(&phrase_nfc.letters)
         );
+        // Phrase lookup joins length-marked vowels with grave accents (`δῐᾰ̀ πᾰντός`
+        // / `θεᾱ\u{300} καλή`) so their lookup keys match length-free spellings.
+        assert_eq!(
+            greek.key(&greek.read("θεᾱ\u{300} καλή").letters),
+            greek.key(&greek.read("θεὰ καλή").letters)
+        );
+        assert_eq!(
+            greek.key(&greek.read("δῐᾰ\u{300} πᾰντός").letters),
+            greek.key(&greek.read("διὰ παντός").letters)
+        );
         let recension = Recension {
             name: "test",
             orthography: greek,
-            abbreviations: &[("ᾱ", "alpha")],
+            abbreviations: &[("ᾱ", "alpha"), ("ἱ", "rough_i")],
             from_surface: sound_law::Program::from_rules(&[]),
             to_surface: sound_law::Program::from_rules(&[]),
             overrides: &[],
         };
         assert_eq!(recension.normalize("ᾱ\u{301}"), vec!["alpha"]);
         assert_eq!(recension.normalize("ᾱ\u{300}"), vec!["alpha"]);
+        assert_eq!(recension.normalize("ῑ\u{314}"), vec!["rough_i"]);
+        assert_eq!(recension.normalize("ῑ\u{301}\u{314}"), vec!["rough_i"]);
     }
 }
