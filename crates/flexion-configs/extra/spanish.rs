@@ -13,7 +13,8 @@ pub enum PronounCase {
     DirectObject,
     /// The indirect object, before the verb (`me`, `le`).
     IndirectObject,
-    /// After a preposition (`para mí`, `con ella`).
+    /// After a preposition (`para mí`, `con ella`; `con` fuses with `mí`, `ti`,
+    /// and reflexive `sí` into `conmigo`, `contigo`, `consigo`).
     Prepositional,
     /// The reflexive object (`me lavo`, `se lava`).
     Reflexive,
@@ -29,7 +30,12 @@ pub enum PronounCase {
 /// assert_eq!(personal_pronoun(Person::Third, Number::Singular, Gender::Feminine, PronounCase::DirectObject), "la");
 /// assert_eq!(personal_pronoun(Person::First, Number::Plural, Gender::Feminine, PronounCase::Subject), "nosotras");
 /// ```
-pub fn personal_pronoun(person: Person, number: Number, gender: Gender, case: PronounCase) -> &'static str {
+pub fn personal_pronoun(
+    person: Person,
+    number: Number,
+    gender: Gender,
+    case: PronounCase,
+) -> &'static str {
     let feminine = gender == Gender::Feminine;
     // subject, direct object, indirect object, prepositional, reflexive
     let row: [&'static str; 5] = match (person, number) {
@@ -37,7 +43,9 @@ pub fn personal_pronoun(person: Person, number: Number, gender: Gender, case: Pr
         (Person::Second, Number::Singular) => ["tú", "te", "te", "ti", "te"],
         (Person::Third, Number::Singular) if feminine => ["ella", "la", "le", "ella", "se"],
         (Person::Third, Number::Singular) => ["él", "lo", "le", "él", "se"],
-        (Person::First, Number::Plural) if feminine => ["nosotras", "nos", "nos", "nosotras", "nos"],
+        (Person::First, Number::Plural) if feminine => {
+            ["nosotras", "nos", "nos", "nosotras", "nos"]
+        }
         (Person::First, Number::Plural) => ["nosotros", "nos", "nos", "nosotros", "nos"],
         (Person::Second, Number::Plural) if feminine => ["vosotras", "os", "os", "vosotras", "os"],
         (Person::Second, Number::Plural) => ["vosotros", "os", "os", "vosotros", "os"],

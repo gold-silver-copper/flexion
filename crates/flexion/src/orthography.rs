@@ -253,13 +253,13 @@ impl Orthography<'_> {
             .map(|(i, _)| i)
             .next_back();
         let mut letters = String::with_capacity(word.len());
-        let mut vowels: u8 = 0;
+        let mut vowels: usize = 0;
         let mut stress = None;
         for (i, c) in word.char_indices() {
             let main = Some(i) == last;
             if is_mark(c) {
                 // A mark stresses the vowel before it.
-                if main && let Some(v) = vowels.checked_sub(1) {
+                if main && let Some(v) = vowels.checked_sub(1).and_then(|v| u8::try_from(v).ok()) {
                     let kind = self.stress_marks.chars().position(|m| m == c).unwrap_or(0);
                     stress = Some(Stress {
                         vowel: v,
@@ -278,13 +278,12 @@ impl Orthography<'_> {
             let c = self.lower_char(c);
             letters.push(c);
             if self.is_vowel(c) {
-                if let Some(kind) = kind {
-                    stress = Some(Stress {
-                        vowel: vowels,
-                        kind,
-                    });
+                if let Some(kind) = kind
+                    && let Ok(v) = u8::try_from(vowels)
+                {
+                    stress = Some(Stress { vowel: v, kind });
                 }
-                vowels = vowels.saturating_add(1);
+                vowels += 1;
             }
         }
         // A letter like `ё` stresses a word that marks none.
@@ -293,7 +292,11 @@ impl Orthography<'_> {
             let vowel = u8::try_from(self.vowel_count(letters.get(..at)?)).ok()?;
             Some(Stress { vowel, kind: 0 })
         };
-        let stress = stress.or_else(implicit);
+        let stress = if last.is_some() {
+            stress
+        } else {
+            stress.or_else(implicit)
+        };
         Written {
             letters,
             stress,
@@ -337,11 +340,13 @@ impl Orthography<'_> {
                 _ => self.initial_only(&self.recase(letters, casing)),
             };
         }
-        let mut vowel: u8 = 0;
+        let mut vowel: usize = 0;
         for c in letters.chars() {
             let is_vowel = self.is_vowel(c);
             match marked {
-                Some(s) if is_vowel && s.vowel == vowel && !self.implicit.contains(c) => {
+                Some(s)
+                    if is_vowel && usize::from(s.vowel) == vowel && !self.implicit.contains(c) =>
+                {
                     match self.stressed.iter().find(|e| e.1 == c && e.2 == s.kind) {
                         Some(&(composed, _, _)) => out.push(composed),
                         None => {
@@ -355,7 +360,7 @@ impl Orthography<'_> {
                 _ => out.push(c),
             }
             if is_vowel {
-                vowel = vowel.saturating_add(1);
+                vowel += 1;
             }
         }
         self.initial_only(&self.recase(&out, casing))
@@ -768,5 +773,50 @@ mod tests {
         };
         assert_eq!(override_decomposable.initial_only("ᾰἰ"), "ᾰἰ");
         assert_eq!(override_decomposable.initial_only("Ᾰἰ"), "Ᾰἰ");
+    }
+
+    #[test]
+    fn stress_vowel_counters_do_not_saturate_past_u8_max() {
+        let o = Orthography {
+            vowels: "aаё",
+            stress_marks: "\u{301}",
+            stressed: &[('á', 'a', 0)],
+            implicit: "ё",
+            ..Orthography::default()
+        };
+        let long = "a".repeat(260);
+        // Writing stress at vowel 255 marks only vowel 255, not vowels 256..260.
+        let written = o.write(
+            &long,
+            Some(Stress {
+                vowel: 255,
+                kind: 0,
+            }),
+            Casing::Lower,
+        );
+        assert_eq!(written.chars().filter(|&c| c == 'á').count(), 1);
+        assert_eq!(written.chars().position(|c| c == 'á'), Some(255));
+        // Precomposed branch: vowel 255 succeeds, vowel 256 returns None.
+        assert_eq!(
+            o.read(&format!("{}á", "a".repeat(255))).stress,
+            Some(Stress {
+                vowel: 255,
+                kind: 0
+            })
+        );
+        assert_eq!(o.read(&format!("{}á", "a".repeat(256))).stress, None);
+        // Standalone combining-mark branch (Cyrillic `а` + U+0301 stays
+        // decomposed in NFC): vowel 255 succeeds, vowel 256 returns None.
+        assert_eq!(
+            o.read(&format!("{}\u{301}", "а".repeat(256))).stress,
+            Some(Stress {
+                vowel: 255,
+                kind: 0
+            })
+        );
+        assert_eq!(o.read(&format!("{}\u{301}", "а".repeat(257))).stress, None);
+        // An out-of-range explicit mark does not fall back to an earlier
+        // implicit vowel (`ё` at index 0).
+        assert_eq!(o.read(&format!("ё{}\u{301}", "а".repeat(256))).stress, None);
     }
 }

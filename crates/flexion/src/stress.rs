@@ -215,7 +215,7 @@ pub struct Prosody<'a> {
 pub struct Syllable {
     /// Its vowel that carries an accent (a diphthong's second), counted
     /// among the word's vowels.
-    pub vowel: u8,
+    pub vowel: usize,
     /// Where it starts in the word, in bytes.
     pub at: usize,
     pub long: bool,
@@ -235,7 +235,7 @@ impl Prosody<'_> {
         // syllable it makes is a final short diphthong's.
         let mut open: Option<char> = None;
         let mut short_final = false;
-        let mut vowel: u8 = 0;
+        let mut vowel: usize = 0;
         let among = |list: &[&str], (a, b): (char, char)| list.iter().any(|d| d.chars().eq([a, b]));
         for (at, c) in letters.char_indices() {
             if !orthography.is_vowel(c) {
@@ -263,7 +263,7 @@ impl Prosody<'_> {
                     open = Some(c);
                 }
             }
-            vowel = vowel.saturating_add(1);
+            vowel += 1;
         }
         // A final -αι, -οι is short (consonants after it don't count: the
         // flag is cleared by any consonant), and so are the short endings'.
@@ -301,7 +301,7 @@ impl Prosody<'_> {
             self.acute
         };
         Some(Stress {
-            vowel: syllable.vowel,
+            vowel: u8::try_from(syllable.vowel).ok()?,
             kind,
         })
     }
@@ -319,11 +319,13 @@ pub fn positions(orthography: &Orthography<'_>, letters: &str) -> usize {
 /// The position (syllable, or vowel without [`Prosody`]) a stress is on.
 pub fn position(orthography: &Orthography<'_>, letters: &str, stress: Stress) -> usize {
     match &orthography.prosody {
-        Some(p) => p
-            .syllables(orthography, letters, false)
-            .iter()
-            .rposition(|s| s.vowel <= stress.vowel)
-            .unwrap_or(0),
+        Some(p) => {
+            let syllables = p.syllables(orthography, letters, false);
+            syllables
+                .iter()
+                .position(|s| usize::from(stress.vowel) <= s.vowel)
+                .unwrap_or_else(|| syllables.len().saturating_sub(1))
+        }
         None => usize::from(stress.vowel),
     }
 }
@@ -361,7 +363,10 @@ pub fn tag(orthography: &Orthography<'_>, letters: &str, stress: Option<Stress>)
             // Each syllable spans vowels from the previous syllable's carrier
             // through `s.vowel`, so the first syllable with `g.vowel <= s.vowel`
             // contains `g.vowel` (including either vowel of a diphthong).
-            let Some(pos) = syllables.iter().position(|s| g.vowel <= s.vowel) else {
+            let Some(pos) = syllables
+                .iter()
+                .position(|s| usize::from(g.vowel) <= s.vowel)
+            else {
                 return String::new();
             };
             (n, pos)
@@ -630,6 +635,38 @@ mod tests {
         assert_eq!(
             tag(&plain, "aaaaaaaaaaaa", Some(Stress { vowel: 0, kind: 0 })),
             "a9"
+        );
+        // Prosody syllables past vowel 255 do not saturate onto index 255, and
+        // `position` matches `tag` on diphthong first vowels (both ordinary
+        // `παιδευω` and a diphthong crossing 255/256).
+        let long_grc = "α".repeat(260);
+        let p = GREEK.prosody.expect("greek prosody");
+        let syls = p.syllables(&GREEK, &long_grc, false);
+        assert_eq!(syls.last().map(|s| s.vowel), Some(259));
+        assert_eq!(p.accent(&syls, 259, 0), None);
+        assert_eq!(position(&GREEK, "παιδευω", Stress { vowel: 2, kind: 0 }), 1);
+        let boundary_diphthong = format!("{}ι", "α".repeat(256));
+        assert_eq!(
+            position(
+                &GREEK,
+                &boundary_diphthong,
+                Stress {
+                    vowel: 255,
+                    kind: 0
+                }
+            ),
+            255
+        );
+        assert_eq!(
+            tag(
+                &GREEK,
+                &boundary_diphthong,
+                Some(Stress {
+                    vowel: 255,
+                    kind: 0
+                })
+            ),
+            "a0"
         );
     }
 }

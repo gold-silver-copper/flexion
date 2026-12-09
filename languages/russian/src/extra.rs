@@ -13,8 +13,11 @@ pub enum PronounGender {
     Neuter,
 }
 
-/// A personal pronoun. Third person forms after a preposition take
-/// `н-` (`у него`): pass `after_preposition: true` for those.
+/// A personal pronoun. Pass `after_preposition: true` when governed by a
+/// preposition that triggers initial `н-` on third-person forms (primary
+/// prepositions like `у него`, `к нему`, and genitive-governing derived
+/// prepositions like `около него`); pass `false` after dative derived
+/// prepositions that do not (`благодаря ему`, `вопреки ей`).
 ///
 /// ```
 /// use russian::*;

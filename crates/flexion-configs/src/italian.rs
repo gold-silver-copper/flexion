@@ -69,7 +69,7 @@ const PRONOUNS: &[&str] = &["mi", "ti", "si", "ci", "vi"];
 /// one after a glide: `più`, `può`).
 const ACCENTED: &[&str] = &[
     "dà", "dì", "è", "là", "lì", "né", "sé", "sì", "tè", "ciò", "già", "giù", "più", "può", "piè",
-    "scià", "fé", "ché",
+    "diè", "scià", "fé", "ché",
 ];
 
 pub fn language() -> Language {
@@ -236,28 +236,40 @@ pub fn standard(form: &str) -> String {
 }
 
 fn standard_word(word: &str) -> String {
+    use unicode_normalization::UnicodeNormalization as _;
+    let word: String = word.nfc().collect();
     let plain = |c: char| match c {
         'à' => 'a',
         'è' | 'é' => 'e',
         'ì' | 'í' => 'i',
         'ò' | 'ó' => 'o',
         'ù' | 'ú' => 'u',
+        'À' => 'A',
+        'È' | 'É' => 'E',
+        'Ì' | 'Í' => 'I',
+        'Ò' | 'Ó' => 'O',
+        'Ù' | 'Ú' => 'U',
         _ => c,
     };
-    let vowel = |c: char| "aeiou".contains(plain(c));
+    let is_vowel = |c: char| "aeiouAEIOU".contains(plain(c));
     let chars: Vec<char> = word.chars().collect();
-    let groups = chars
+    // `u` after `q` is part of the `qu` onset (`quà`, `quì`), not a vowel.
+    // Every Italian word with two or more vowels keeps a final written accent
+    // (hiatus polysyllables like `creò`, `fluì`, `sciò`, `spiò`, `sviò`, and
+    // rising-diphthong monosyllables like `già`, `più`, `può`, `diè`).
+    let vowels = chars
         .iter()
         .enumerate()
         .filter(|&(i, &c)| {
-            vowel(c)
-                && !i
-                    .checked_sub(1)
-                    .and_then(|p| chars.get(p))
-                    .is_some_and(|&p| vowel(p))
+            is_vowel(c)
+                && !(matches!(c, 'u' | 'U')
+                    && i.checked_sub(1)
+                        .and_then(|p| chars.get(p))
+                        .is_some_and(|&p| matches!(p, 'q' | 'Q')))
         })
         .count();
-    let keep_final = groups > 1 || ACCENTED.contains(&word);
+    let lower = word.to_lowercase();
+    let keep_final = vowels > 1 || ACCENTED.contains(&lower.as_str());
     let last = chars.len().saturating_sub(1);
     chars
         .iter()
@@ -425,3 +437,33 @@ impl Hooks for ItalianHooks {
 }
 
 const README: &str = include_str!("../readme/italian.md");
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn standard_preserves_final_accent_across_hiatus_and_drops_monosyllables() {
+        assert_eq!(standard("creò"), "creò");
+        assert_eq!(standard("beò"), "beò");
+        assert_eq!(standard("fluì"), "fluì");
+        assert_eq!(standard("fruì"), "fruì");
+        assert_eq!(standard("bruì"), "bruì");
+        assert_eq!(standard("sciò"), "sciò");
+        assert_eq!(standard("spiò"), "spiò");
+        assert_eq!(standard("sviò"), "sviò");
+        assert_eq!(standard("diè"), "diè");
+        assert_eq!(standard("prenderò"), "prenderò");
+        assert_eq!(standard("può"), "può");
+        assert_eq!(standard("Può"), "Può");
+        assert_eq!(standard("già"), "già");
+        assert_eq!(standard("Già"), "Già");
+        assert_eq!(standard("più"), "più");
+        assert_eq!(standard("fà"), "fa");
+        assert_eq!(standard("fa\u{300}"), "fa");
+        assert_eq!(standard("quà"), "qua");
+        assert_eq!(standard("quì"), "qui");
+        assert_eq!(standard("qui\u{300}"), "qui");
+        assert_eq!(standard("pàdre"), "padre");
+    }
+}

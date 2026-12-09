@@ -13,7 +13,8 @@ pub enum PronounCase {
     DirectObject,
     /// The indirect object, before the verb (`me`, `le`).
     IndirectObject,
-    /// After a preposition (`para mí`, `con ella`).
+    /// After a preposition (`para mí`, `con ella`; `con` fuses with `mí`, `ti`,
+    /// and reflexive `sí` into `conmigo`, `contigo`, `consigo`).
     Prepositional,
     /// The reflexive object (`me lavo`, `se lava`).
     Reflexive,
