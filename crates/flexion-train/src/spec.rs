@@ -247,21 +247,58 @@ impl Language {
 
     /// Check internal consistency: every name refers to something that exists.
     pub fn validate(&self) -> Result<(), String> {
+        let valid_ident = |s: &str| {
+            let mut chars = s.chars();
+            chars
+                .next()
+                .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+        };
+        let mut seen_features = std::collections::HashSet::new();
+        for f in &self.features {
+            if !seen_features.insert(f.name) {
+                return Err(format!("duplicate feature {}", f.name));
+            }
+        }
         let mut seen_parts = std::collections::HashSet::new();
+        let mut seen_groups = std::collections::HashSet::new();
         for p in &self.parts {
+            if !valid_ident(p.name) {
+                return Err(format!("invalid part name {:?}", p.name));
+            }
             if !seen_parts.insert(p.name) {
                 return Err(format!("{}: duplicate part of speech", p.name));
             }
+            if p.wiktionary.is_empty() {
+                return Err(format!("{}: empty wiktionary part list", p.name));
+            }
+            if p.groups.is_empty() {
+                return Err(format!("{}: no groups", p.name));
+            }
             let unknown =
                 |fs: &[&'static str]| fs.iter().find(|f| self.feature(f).is_none()).copied();
-            let mut seen_groups = std::collections::HashSet::new();
             for g in &p.groups {
+                if !valid_ident(g.name) {
+                    return Err(format!("{}: invalid group name {:?}", p.name, g.name));
+                }
                 if !seen_groups.insert(g.name) {
                     return Err(format!("{}: duplicate group {}", p.name, g.name));
                 }
                 if let Some(f) = unknown(&g.features) {
                     return Err(format!(
                         "{}: group {} uses unknown feature {f}",
+                        p.name, g.name
+                    ));
+                }
+                let mut seen_axes = std::collections::HashSet::new();
+                for &f in &g.features {
+                    if !seen_axes.insert(f) {
+                        return Err(format!("{}: group {} repeats feature {f}", p.name, g.name));
+                    }
+                }
+                if p.forms == FormSource::All && g.from_head {
+                    return Err(format!(
+                        "{}: group {} uses from_head with FormSource::All",
                         p.name, g.name
                     ));
                 }
@@ -273,9 +310,23 @@ impl Language {
                         ));
                     }
                 }
+                if g.all.iter().any(|t| g.none.contains(t))
+                    || (!g.any.is_empty() && g.any.iter().all(|t| g.none.contains(t)))
+                {
+                    return Err(format!(
+                        "{}: group {} has contradictory tags",
+                        p.name, g.name
+                    ));
+                }
             }
             if let Some(f) = unknown(&p.inherent) {
                 return Err(format!("{}: unknown inherent feature {f}", p.name));
+            }
+            let mut seen_inherent = std::collections::HashSet::new();
+            for &f in &p.inherent {
+                if !seen_inherent.insert(f) {
+                    return Err(format!("{}: repeats inherent feature {f}", p.name));
+                }
             }
             let resolved = crate::cells::ResolvedCells::new(self, p)?;
             for &(src_part, src_group) in &p.lemmas_from {
@@ -297,7 +348,14 @@ impl Language {
                     .iter()
                     .find(|q| q.name == h)
                     .ok_or(format!("{}: learns from no part {h}", p.name))?;
-                if crate::cells::Cells::new(self, host)?.total != resolved.cells.total {
+                let host_cells = crate::cells::Cells::new(self, host)?;
+                let layout = |c: &crate::cells::Cells<'_>| -> Vec<Vec<&'static str>> {
+                    c.groups
+                        .iter()
+                        .map(|g| g.features.iter().map(|f| f.name).collect())
+                        .collect()
+                };
+                if layout(&host_cells) != layout(&resolved.cells) {
                     return Err(format!("{}: learns from {h}, whose cells differ", p.name));
                 }
             }

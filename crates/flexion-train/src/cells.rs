@@ -77,21 +77,27 @@ impl GroupCells<'_> {
 impl<'a> Cells<'a> {
     pub fn new(lang: &'a Language, pos: &'a PartOfSpeech) -> Result<Cells<'a>, String> {
         let mut groups = Vec::new();
-        let mut offset = 0;
+        let mut offset: usize = 0;
         for g in &pos.groups {
             let features = g
                 .features
                 .iter()
                 .map(|f| lang.feature(f).ok_or(format!("unknown feature {f}")))
                 .collect::<Result<Vec<_>, _>>()?;
-            let gc = GroupCells {
+            let len = features
+                .iter()
+                .try_fold(1usize, |acc, f| acc.checked_mul(f.values.len()))
+                .ok_or_else(|| format!("{}: group {} cell count overflows", pos.name, g.name))?;
+            let next = offset
+                .checked_add(len)
+                .ok_or_else(|| format!("{}: total cell count overflows", pos.name))?;
+            groups.push(GroupCells {
                 name: g.name,
                 offset,
                 features,
                 group: g,
-            };
-            offset += gc.len();
-            groups.push(gc);
+            });
+            offset = next;
         }
         Ok(Cells {
             groups,

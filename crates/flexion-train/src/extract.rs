@@ -415,6 +415,7 @@ fn read_dump(
     mut order: usize,
     edition: Option<(u8, &str)>,
 ) -> Result<(Vec<PosData>, kaikki::Stats), String> {
+    lang.validate()?;
     let cells = lang
         .parts
         .iter()

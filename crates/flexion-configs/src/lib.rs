@@ -273,18 +273,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn part_parses_any_head_and_multiple_citations() {
-        let p = part(
+    fn part_parses_all_fields_source_modes_any_head_and_multiple_citations() {
+        let t = part(
             FormSource::Tables,
             (
                 [
                     "noun",
                     "Nouns.",
-                    "noun",
-                    "t*",
+                    "noun pron",
+                    "t* u*",
                     "noun Nom",
                     "noun Gen; noun Acc",
-                    "Gender",
+                    "Gender Animacy",
                 ],
                 &[
                     ["noun", "Plain.", "Case req ?a ?b !no"],
@@ -292,28 +292,51 @@ mod tests {
                 ],
             ),
         );
-        assert_eq!(p.forms, FormSource::Tables);
-        assert_eq!(p.lemma, Some(("noun", vec!["Nom"])));
+        assert_eq!(t.name, "noun");
+        assert_eq!(t.doc, "Nouns.");
+        assert_eq!(t.wiktionary, vec!["noun", "pron"]);
+        assert_eq!(t.templates, vec!["t*", "u*"]);
+        assert_eq!(t.forms, FormSource::Tables);
+        assert_eq!(t.lemma, Some(("noun", vec!["Nom"])));
         assert_eq!(
-            p.citation,
+            t.citation,
             vec![("noun", vec!["Gen"]), ("noun", vec!["Acc"])]
         );
-        assert_eq!(p.groups[0].features, vec!["Case"]);
-        assert_eq!(p.groups[0].all, vec!["req"]);
-        assert_eq!(p.groups[0].any, vec!["a", "b"]);
-        assert_eq!(p.groups[0].none, vec!["no"]);
-        assert!(!p.groups[0].from_head);
-        assert!(p.groups[1].from_head);
-        assert_eq!(p.groups[1].all, vec!["comparative"]);
+        assert_eq!(t.inherent, vec!["Gender", "Animacy"]);
+        assert_eq!(t.groups[0].features, vec!["Case"]);
+        assert_eq!(t.groups[0].all, vec!["req"]);
+        assert_eq!(t.groups[0].any, vec!["a", "b"]);
+        assert_eq!(t.groups[0].none, vec!["no"]);
+        assert!(!t.groups[0].from_head);
+        assert!(t.groups[1].from_head);
+        assert_eq!(t.groups[1].all, vec!["comparative"]);
+
+        let a = part(
+            FormSource::All,
+            (
+                ["verb", "Verbs.", "verb", "", "verb Inf", "", ""],
+                &[["verb", "All forms.", "VerbForm"]],
+            ),
+        );
+        assert_eq!(a.forms, FormSource::All);
+        assert_eq!(a.wiktionary, vec!["verb"]);
+        assert!(a.templates.is_empty());
+        assert!(a.inherent.is_empty());
     }
 
     #[test]
-    fn validate_rejects_malformed_specs_duplicates_and_bad_lemmas_from() {
-        let base = english::language();
-        assert!(base.validate().is_ok());
+    fn validate_rejects_malformed_specs_contradictions_duplicates_and_layout_mismatches() {
+        assert!(english::language().validate().is_ok());
 
-        // Malformed tokens (`!`, `?`, `!!tag`, `@typo`) are caught by validate().
-        for bad_spec in ["Number !", "Number ?", "Number !!foo", "Number @typo"] {
+        // Malformed tokens (`!`, `?`, `!!tag`, `@typo`) and contradictory selectors fail.
+        for bad_spec in [
+            "Number !",
+            "Number ?",
+            "Number !!foo",
+            "Number @typo",
+            "Number plural !plural",
+            "Number ?plural !plural",
+        ] {
             let mut lang = english::language();
             lang.parts = vec![part(
                 FormSource::All,
@@ -325,7 +348,29 @@ mod tests {
             assert!(lang.validate().is_err(), "expected error for {bad_spec:?}");
         }
 
-        // Empty `;` citation segment is not silently dropped.
+        // Partial overlap (`?singular ?plural !plural`) still has a satisfiable branch.
+        let mut partial_any = english::language();
+        partial_any.parts = vec![part(
+            FormSource::All,
+            (
+                ["noun", "", "noun", "", "noun Singular", "", ""],
+                &[["noun", "", "Number ?singular ?plural !plural"]],
+            ),
+        )];
+        assert!(partial_any.validate().is_ok());
+
+        // `@head` is rejected on `FormSource::All`.
+        let mut head_on_all = english::language();
+        head_on_all.parts = vec![part(
+            FormSource::All,
+            (
+                ["noun", "", "noun", "", "noun Singular", "", ""],
+                &[["noun", "", "Number @head"]],
+            ),
+        )];
+        assert!(head_on_all.validate().is_err());
+
+        // Empty `;` citation segments fail, even if someone tries to add an empty-named group.
         for bad_cit in [
             "noun Plural; ",
             "; noun Plural",
@@ -336,26 +381,132 @@ mod tests {
                 FormSource::All,
                 (
                     ["noun", "", "noun", "", "noun Singular", bad_cit, ""],
-                    &[["noun", "", "Number"]],
+                    &[["noun", "", "Number"], ["", "", ""]],
                 ),
             )];
             assert!(lang.validate().is_err(), "expected error for {bad_cit:?}");
         }
 
-        // Duplicate part names and duplicate group names are rejected.
+        // Invalid identifiers, empty wiktionary/groups, duplicate parts, cross-part duplicate
+        // groups, duplicate features, repeated group axes, and overflow all fail without panic.
+        let mut bad_ident = english::language();
+        bad_ident.parts[0].groups[0].name = "bad-name";
+        assert!(bad_ident.validate().is_err());
+
+        let mut empty_wikt = english::language();
+        empty_wikt.parts[0].wiktionary.clear();
+        assert!(empty_wikt.validate().is_err());
+
+        let mut no_groups = english::language();
+        no_groups.parts[0].groups.clear();
+        no_groups.parts[0].lemma = None;
+        no_groups.parts[0].citation.clear();
+        assert!(no_groups.validate().is_err());
+
         let mut dup_part = english::language();
         let p0 = dup_part.parts[0].clone();
         dup_part.parts.push(p0);
         assert!(dup_part.validate().is_err());
 
-        let mut dup_group = english::language();
-        let g0 = dup_group.parts[0].groups[0].clone();
-        dup_group.parts[0].groups.push(g0);
-        assert!(dup_group.validate().is_err());
+        let mut cross_part_dup_group = english::language();
+        cross_part_dup_group.parts[0].groups.push(Group {
+            name: "shared",
+            ..Group::default()
+        });
+        cross_part_dup_group.parts[1].groups.push(Group {
+            name: "shared",
+            ..Group::default()
+        });
+        assert!(cross_part_dup_group.validate().is_err());
 
-        // Unresolved `lemmas_from` references are rejected.
+        let mut dup_feature = english::language();
+        dup_feature.features.push(flexion_train::spec::Feature {
+            name: "Number",
+            doc: "",
+            values: vec![],
+            unspecified_means_all: false,
+        });
+        assert!(dup_feature.validate().is_err());
+
+        let mut repeated_axis = english::language();
+        repeated_axis.parts = vec![part(
+            FormSource::All,
+            (
+                ["noun", "", "noun", "", "", "", ""],
+                &[["noun", "", "Number Number"]],
+            ),
+        )];
+        assert!(repeated_axis.validate().is_err());
+
+        // Overflowing cell product returns `Err` instead of panicking.
+        let mut overflow = english::language();
+        overflow.features.clear();
+        let names: Vec<&'static str> = (0..usize::BITS)
+            .map(|i| &*Box::leak(format!("F{i}").into_boxed_str()))
+            .collect();
+        for &name in &names {
+            overflow.features.push(flexion_train::spec::Feature {
+                name,
+                doc: "",
+                values: vec![
+                    flexion_train::spec::Value {
+                        name: "A",
+                        short: "a",
+                        all: vec!["a"],
+                        none: vec![],
+                    },
+                    flexion_train::spec::Value {
+                        name: "B",
+                        short: "b",
+                        all: vec!["b"],
+                        none: vec![],
+                    },
+                ],
+                unspecified_means_all: false,
+            });
+        }
+        overflow.parts = vec![PartOfSpeech {
+            name: "noun",
+            wiktionary: vec!["noun"],
+            groups: vec![Group {
+                name: "noun",
+                features: names,
+                ..Group::default()
+            }],
+            ..PartOfSpeech::default()
+        }];
+        assert!(overflow.validate().is_err());
+
+        // Unresolved `lemmas_from` references fail.
         let mut bad_ref = english::language();
         bad_ref.parts[0].lemmas_from = vec![("verb", "missing_group")];
         assert!(bad_ref.validate().is_err());
+
+        // `learns_from` rejects same-size axis reordering.
+        let mut bad_learns = turkish::language();
+        let adj = bad_learns
+            .parts
+            .iter_mut()
+            .find(|p| p.name == "adjective")
+            .unwrap();
+        adj.groups[1].features.swap(1, 2);
+        assert!(bad_learns.validate().is_err());
+
+        // Production extraction rejects malformed configs instead of silently dropping forms.
+        let mut bad_extract = english::language();
+        bad_extract.parts = vec![part(
+            FormSource::All,
+            (
+                ["noun", "", "noun", "", "noun Singular", "", ""],
+                &[["noun", "", "Number @typo"]],
+            ),
+        )];
+        let script = flexion_train::script::Script::new(&bad_extract.spelling);
+        let fixture =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/english.jsonl");
+        let err = flexion_train::extract::extract(&bad_extract, &script.orthography(), &fixture)
+            .err()
+            .unwrap_or_default();
+        assert!(err.contains("@typo"), "unexpected error: {err}");
     }
 }

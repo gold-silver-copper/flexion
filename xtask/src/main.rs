@@ -2574,18 +2574,41 @@ mod tests {
                 .validate_for("try")
                 .is_ok()
         );
-        // Switch with `=value` is rejected; repeated switches succeed.
+        // Switch with `=value` is rejected; repeated switches stay set.
         assert!(parse("--final=1").is_err());
-        assert!(
-            parse("--quick --quick")
-                .unwrap()
-                .validate_for("try")
-                .is_ok()
-        );
-        // Default TryOptions keeps 100% of training words on the development tenth.
-        let defaults = super::TryOptions::default();
-        assert_eq!(defaults.share, 100);
-        assert_eq!(defaults.fold, super::eval::DEVELOP);
+        let repeated = parse("--quick --quick").unwrap();
+        assert!(repeated.validate_for("try").is_ok());
+        assert!(repeated.switches.contains("--quick"));
+        // Every known flag accepts its documented commands (catches typos in `flag_spec`).
+        for (cmd, sample) in [
+            ("extract", "--to out.json --editors"),
+            ("build", "--relearn --ship-only --lanes 2 --wrap echo"),
+            ("readme", ""),
+            ("nonce", "file.tsv"),
+            ("compare", "other.tsv --apart noun"),
+            (
+                "sweep",
+                "--final --diagnose --pool --only english --lanes 2 --wrap echo",
+            ),
+            ("sweep", "--one english"),
+            (
+                "sig23",
+                "--train a --dev b --out c --wiktionary --combine --diagnose",
+            ),
+            (
+                "try",
+                "--pos noun --errors 5 --quick --fold 3 --final --given --save a --hold-cells auto --train-share 50 --drop-cells 10 --pool --diagnose --without-editions --min-gain 2 --rule-bits 3 --letter-bits 4 --smoothing 0.5",
+            ),
+            ("audit", "--pos noun --cells 0 --n 10 --fold 2 --final"),
+            ("bench", "--pos noun --dump a.jsonl"),
+            (
+                "inspect",
+                "--pos noun --word cat --parts --holdout --fold 2 --final",
+            ),
+        ] {
+            let parsed = parse(sample).unwrap_or_else(|e| panic!("{cmd}: {e}"));
+            assert!(parsed.validate_for(cmd).is_ok(), "{cmd}: {sample}");
+        }
     }
 
     #[test]
