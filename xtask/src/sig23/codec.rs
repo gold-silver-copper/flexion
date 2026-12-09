@@ -75,6 +75,7 @@ fn is_deva_matra(c: char) -> bool {
 fn is_deva_post_sign(c: char) -> bool {
     ('\u{0900}'..='\u{0903}').contains(&c)
         || ('\u{0951}'..='\u{0954}').contains(&c)
+        || ('\u{A8E0}'..='\u{A8F1}').contains(&c)
         || (('\u{1CD0}'..='\u{1CFF}').contains(&c)
             && unicode_normalization::char::is_combining_mark(c))
 }
@@ -220,11 +221,34 @@ impl Codec {
                     }
                     if is_deva_consonant(c) {
                         out.push(c);
-                        if !has_precomposed_nukta(c)
-                            && chars.peek() == Some(&DEVA_NUKTA)
-                            && let Some(nukta) = chars.next()
-                        {
-                            out.push(nukta);
+                        let mut reordered_signs = Vec::new();
+                        if !has_precomposed_nukta(c) {
+                            if chars.peek() == Some(&DEVA_NUKTA)
+                                && let Some(nukta) = chars.next()
+                            {
+                                out.push(nukta);
+                            } else {
+                                // NFC orders combining marks with ccc < 7 (e.g.
+                                // Vedic `U+1CD4`) ahead of nukta (ccc = 7); keep
+                                // the nukta attached and emit those signs after
+                                // the consonant's vowel/virama token.
+                                let mut look = chars.clone();
+                                let mut count = 0usize;
+                                while look.peek().is_some_and(|&m| is_deva_post_sign(m)) {
+                                    look.next();
+                                    count += 1;
+                                }
+                                if count > 0 && look.peek() == Some(&DEVA_NUKTA) {
+                                    for _ in 0..count {
+                                        if let Some(m) = chars.next() {
+                                            reordered_signs.push(m);
+                                        }
+                                    }
+                                    if let Some(nukta) = chars.next() {
+                                        out.push(nukta);
+                                    }
+                                }
+                            }
                         }
                         if chars.peek() == Some(&DEVA_VIRAMA) {
                             chars.next();
@@ -244,6 +268,7 @@ impl Codec {
                         } else {
                             out.push(DEVA_INHERENT_A);
                         }
+                        out.extend(reordered_signs);
                     } else {
                         out.push(c);
                     }
@@ -474,6 +499,9 @@ mod tests {
             "ॻा",
             "क\u{094E}े",
             "डॉक्टर",
+            "अ\u{A8E1}",
+            "क\u{093C}\u{1CD4}",
+            "क\u{1CD4}\u{093C}",
         ] {
             let enc = Codec::Devanagari.encode(word).expect("encode");
             let dec = Codec::Devanagari.decode(&enc).expect("decode");
@@ -529,6 +557,7 @@ mod tests {
             "क ंक",
             "क।ं",
             "अ \u{1CD4}अ",
+            "अ \u{A8E1}अ",
             "न\u{093C}",
             "क\u{1CD4}",
             &DEVA_INHERENT_A.to_string(),
@@ -546,6 +575,7 @@ mod tests {
         assert_eq!(Codec::Devanagari.encode("क ंक"), None);
         assert_eq!(Codec::Devanagari.encode("क।ं"), None);
         assert_eq!(Codec::Devanagari.encode("अ \u{1CD4}अ"), None);
+        assert_eq!(Codec::Devanagari.encode("अ \u{A8E1}अ"), None);
         assert_eq!(Codec::Devanagari.encode(&DEVA_INHERENT_A.to_string()), None);
     }
 

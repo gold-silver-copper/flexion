@@ -692,7 +692,7 @@ fn encode_and_answer_b(
     let mut decoded = vec![None; queries.len()];
     for (idx, ans) in valid_idx.into_iter().zip(answer_b(learned, &valid_queries)) {
         if let Some(slot) = decoded.get_mut(idx) {
-            *slot = ans.and_then(|s| codec.decode(&s));
+            *slot = ans.and_then(|s| codec.decode(&nfc(&s)));
         }
     }
     decoded
