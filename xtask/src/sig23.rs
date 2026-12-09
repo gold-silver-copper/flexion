@@ -725,7 +725,8 @@ fn bundle_atoms(bundle: &Bundle) -> Vec<String> {
 /// `<code>.dev` there), the rows' answers written to `out` if given. With
 /// `wiktionary`, also score system W from the Wiktionary cache, and with
 /// `combine` system C. With `diagnose`, print grammar anatomy and a class vs
-/// build error census for System B.
+/// build error census for System B. With `generic`, the language's spelling
+/// configuration is not read, as for a code that has none.
 #[allow(clippy::too_many_arguments)]
 pub fn run(
     code: &str,
@@ -735,12 +736,18 @@ pub fn run(
     wiktionary: bool,
     combine: bool,
     diagnose: bool,
+    generic: bool,
 ) -> Result<(), String> {
     if combine && !wiktionary {
         return Err("--combine needs --wiktionary".into());
     }
+    if generic && wiktionary {
+        return Err(
+            "--wiktionary reads the language's configuration, which --generic leaves out".into(),
+        );
+    }
     let started = Instant::now();
-    let (name, lang) = match config(code) {
+    let (name, lang) = match config(code).filter(|_| !generic) {
         Some(name) => (
             name,
             Some(flexion_configs::by_name(name).ok_or(format!("no language {name}"))?),
@@ -2447,6 +2454,7 @@ mod tests {
             false,
             false,
             false,
+            false,
         );
         assert_eq!(ran, Err("scored lemma run is a training lemma".into()));
         // As the learner reads lemmas: Russian drops the stress mark.
@@ -2456,18 +2464,32 @@ mod tests {
         let ran = run(
             "rus",
             Some(train.clone()),
-            Some(dev),
+            Some(dev.clone()),
             None,
+            false,
             false,
             false,
             false,
         );
         assert_eq!(ran, Err("scored lemma река is a training lemma".into()));
+        // Without the configuration, the stress mark is a letter of its own.
+        let generic = run(
+            "rus",
+            Some(train.clone()),
+            Some(dev.clone()),
+            None,
+            false,
+            false,
+            false,
+            true,
+        );
+        assert_eq!(generic, Ok(()));
         let same = run(
             "rus",
             Some(train.clone()),
             Some(train),
             None,
+            false,
             false,
             false,
             false,

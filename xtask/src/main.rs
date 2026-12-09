@@ -85,7 +85,7 @@ const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|bench|in
 cargo xtask nonce <language> <file>; \
 cargo xtask sweep <dir> [--only a,b | --one <lang>] [--lanes N] [--wrap <cmd>] [--final] [--diagnose] [--pool]; \
 cargo xtask compare <a> <b> [--apart <text>]; \
-cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] [--diagnose]; \
+cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] [--diagnose] [--generic]; \
 cargo xtask sig23 all [--out-dir <dir>] [--lanes N] [--dirty]; \
 cargo xtask gate [-p <pkg> | --cost <all|a,b>] [--max-rss-mb N]";
 
@@ -214,7 +214,17 @@ fn run() -> Result<(), String> {
             switch("--combine"),
             switch("--diagnose"),
         );
-        return sig23::run(name, path("--train"), path("--dev"), path("--out"), w, c, d);
+        let g = switch("--generic");
+        return sig23::run(
+            name,
+            path("--train"),
+            path("--dev"),
+            path("--out"),
+            w,
+            c,
+            d,
+            g,
+        );
     }
     let lang = flexion_configs::by_name(name).ok_or(format!("no language {name}"))?;
     let percent = |f: &str, default: u8| {
@@ -351,6 +361,7 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         "--diagnose"         => (false, &["sweep", "sig23", "try"]),
         "--dirty"            => (false, &["sig23"]),
         "--editors"          => (false, &["extract"]),
+        "--generic"          => (false, &["sig23"]),
         "--final"            => (false, &["sweep", "try", "audit", "inspect"]),
         "--given"            => (false, &["try"]),
         "--holdout"          => (false, &["inspect"]),

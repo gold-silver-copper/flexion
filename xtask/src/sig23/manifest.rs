@@ -2,7 +2,9 @@
 //! its own, and `manifest.tsv` saying what the scores came from: the commit
 //! this binary was built from, whether its tree had changes, the hash of each
 //! training and scored file, and per language its rows and how many each
-//! system got right, with their total.
+//! system got right, with their total. B is scored twice where the language
+//! has a spelling configuration: with it, and without (`--generic`, as every
+//! other language is).
 
 use super::right;
 use std::path::{Path, PathBuf};
@@ -50,6 +52,8 @@ struct Line {
     rows: usize,
     a: usize,
     b: usize,
+    /// B without the language's configuration (`b` where it has none).
+    generic: usize,
 }
 
 /// `git -C dir <args>`'s output.
@@ -116,29 +120,41 @@ fn tally(tsv: &str) -> Result<(usize, usize, usize), String> {
 /// per language and their total.
 fn render(sha: &str, changed: bool, lines: &[Line]) -> String {
     let mut out = format!(
-        "commit\t{sha}\ndirty\t{}\ncode\ttrn (git hash-object)\tdev (git hash-object)\trows\tA\tB\n",
+        "commit\t{sha}\ndirty\t{}\ncode\ttrn (git hash-object)\tdev (git hash-object)\trows\tA\tB\tB generic\n",
         if changed { "yes" } else { "no" }
     );
-    let (mut rows, mut a, mut b) = (0, 0, 0);
+    let (mut rows, mut a, mut b, mut generic) = (0, 0, 0, 0);
     for l in lines {
         out.push_str(&format!(
-            "{}\t{}\t{}\t{}\t{}\t{}\n",
-            l.code, l.trn, l.dev, l.rows, l.a, l.b
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            l.code, l.trn, l.dev, l.rows, l.a, l.b, l.generic
         ));
         rows += l.rows;
         a += l.a;
         b += l.b;
+        generic += l.generic;
     }
-    out.push_str(&format!("total\t\t\t{rows}\t{a}\t{b}\n"));
+    out.push_str(&format!("total\t\t\t{rows}\t{a}\t{b}\t{generic}\n"));
     out
 }
 
 /// Score one language in a process of its own, its output in
-/// `<out>/<code>.log` and its answers in `<out>/<code>.tsv`; the answers.
-fn score(exe: &Path, code: &str, out: &Path) -> Result<String, String> {
+/// `<out>/<code>.log` and its answers in `<out>/<code>.tsv` (with `generic`,
+/// `<code>.generic.*`); its rows and A's and B's right answers.
+fn score(
+    exe: &Path,
+    code: &str,
+    generic: bool,
+    out: &Path,
+) -> Result<(usize, usize, usize), String> {
+    let stem = if generic {
+        format!("{code}.generic")
+    } else {
+        code.to_string()
+    };
     let (tsv, log) = (
-        out.join(format!("{code}.tsv")),
-        out.join(format!("{code}.log")),
+        out.join(format!("{stem}.tsv")),
+        out.join(format!("{stem}.log")),
     );
     let file = std::fs::File::create(&log).map_err(|e| format!("{}: {e}", log.display()))?;
     let err = file
@@ -147,15 +163,17 @@ fn score(exe: &Path, code: &str, out: &Path) -> Result<String, String> {
     let status = Command::new(exe)
         .args(["sig23", code, "--out"])
         .arg(&tsv)
+        .args(generic.then_some("--generic"))
         .stdin(Stdio::null())
         .stdout(file)
         .stderr(err)
         .status()
         .map_err(|e| format!("{}: {e}", exe.display()))?;
     if !status.success() {
-        return Err(format!("{code}: {status}; see {}", log.display()));
+        return Err(format!("{stem}: {status}; see {}", log.display()));
     }
-    std::fs::read_to_string(&tsv).map_err(|e| format!("{}: {e}", tsv.display()))
+    let text = std::fs::read_to_string(&tsv).map_err(|e| format!("{}: {e}", tsv.display()))?;
+    tally(&text).map_err(|e| format!("{}: {e}", tsv.display()))
 }
 
 /// `cargo xtask sig23 all`: score every language, `lanes` at once, into
@@ -181,9 +199,12 @@ pub(crate) fn all(out_dir: Option<PathBuf>, dirty: bool, lanes: usize) -> Result
     let lane = || {
         let mut done = Vec::new();
         while let Some(&code) = CODES.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
-            let line = score(&exe, code, &out).and_then(|tsv| {
-                let (rows, a, b) = tally(&tsv).map_err(|e| format!("{code}.tsv: {e}"))?;
-                println!("  {code}: rows {rows} | A {a} | B {b}");
+            let line = score(&exe, code, false, &out).and_then(|(rows, a, b)| {
+                let generic = match super::config(code) {
+                    Some(_) => score(&exe, code, true, &out)?.2,
+                    None => b,
+                };
+                println!("  {code}: rows {rows} | A {a} | B {b} | B generic {generic}");
                 Ok(Line {
                     code: code.to_string(),
                     trn: hash(format!("{code}.trn"))?,
@@ -191,6 +212,7 @@ pub(crate) fn all(out_dir: Option<PathBuf>, dirty: bool, lanes: usize) -> Result
                     rows,
                     a,
                     b,
+                    generic,
                 })
             });
             done.push(line);
@@ -226,18 +248,22 @@ mod tests {
 
     #[test]
     fn manifest_total_is_the_sum_of_its_languages() {
-        let line = |code: &str, rows, a, b| Line {
+        let line = |code: &str, rows, a, b, generic| Line {
             code: code.into(),
             trn: "t".into(),
             dev: "d".into(),
             rows,
             a,
             b,
+            generic,
         };
         let text = render(
             "abc",
             true,
-            &[line("deu", 1000, 774, 848), line("swa", 1000, 644, 969)],
+            &[
+                line("deu", 1000, 774, 848, 840),
+                line("swa", 1000, 644, 969, 969),
+            ],
         );
         let table: Vec<Vec<&str>> = text
             .lines()
@@ -245,7 +271,7 @@ mod tests {
             .map(|l| l.split('\t').collect())
             .collect();
         let (body, total) = table.split_at(table.len() - 1);
-        for col in 3..6 {
+        for col in 3..7 {
             let sum: usize = body.iter().map(|l| l[col].parse::<usize>().unwrap()).sum();
             assert_eq!(total[0][col].parse::<usize>().unwrap(), sum, "column {col}");
         }
