@@ -1,6 +1,6 @@
 //! Choose a compound-head inventory per recipient POS, not per spelling.
 //! Only names are shared; inflection and all exceptions remain local.
-use super::{Learned, Row, learn_flat, right, script};
+use super::{FoldFlatCache, Learned, Row, right};
 use std::collections::{BTreeMap, BTreeSet};
 
 type Grammar<'a> = flexion::Grammar<'a, u16, u16, u8>;
@@ -61,8 +61,12 @@ fn apply(g: &mut Grammar<'_>, policy: Policy, names: &Names) {
 }
 
 fn score(g: &Grammar<'_>, lemma: &str, probes: &[(usize, &Row)]) -> usize {
-    let table = g.table(
+    let mut req: Vec<usize> = probes.iter().map(|&(at, _)| at).collect();
+    req.sort_unstable();
+    req.dedup();
+    let forms = g.table_cells_top1(
         lemma,
+        &req,
         &flexion::Known {
             full: true,
             ..Default::default()
@@ -71,13 +75,12 @@ fn score(g: &Grammar<'_>, lemma: &str, probes: &[(usize, &Row)]) -> usize {
     probes
         .iter()
         .filter(|(at, r)| {
-            right(
-                table
-                    .get(*at)
-                    .and_then(|c| c.first())
-                    .map(|p| p.form.as_str()),
-                &r.form,
-            )
+            let form = req
+                .binary_search(at)
+                .ok()
+                .and_then(|pos| forms.get(pos))
+                .and_then(Option::as_deref);
+            right(form, &r.form)
         })
         .count()
 }
@@ -91,26 +94,20 @@ struct Evidence {
 
 pub(super) fn select<'r>(
     orth: flexion::Orthography<'_>,
-    infer: Option<&script::Spelling>,
     rows: &[&'r Row],
     copy_promoted: &BTreeSet<&str>,
-    fold_div: u64,
+    flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
     learned: &mut BTreeMap<&'r str, Learned<'_>>,
 ) -> Result<BTreeMap<&'r str, i64>, String> {
+    let div = flat_cache.div();
     let mut evidence = BTreeMap::<(&str, Policy), Evidence>::new();
     for fold in 0..5 {
         let (held, fit): (Vec<_>, Vec<_>) = rows
             .iter()
             .copied()
-            .partition(|r| (flexion_learn::eval::hash(&r.lemma) / fold_div) % 5 == fold);
-        let inventory = infer.map(|s| {
-            script::Script::with_inferred_vowels(
-                s,
-                &script::infer_vowels(fit.iter().map(|r| r.lemma.as_str()), false),
-            )
-        });
-        let orth = inventory.as_ref().map_or(orth, script::Script::orthography);
-        let policies = inventories(orth, &fit);
+            .partition(|r| (flexion_learn::eval::hash(&r.lemma) / div) % 5 == fold);
+        let fold_orth = flat_cache.orth(fold);
+        let policies = inventories(fold_orth, &fit);
         if policies.values().all(BTreeSet::is_empty) {
             continue;
         }
@@ -124,15 +121,12 @@ pub(super) fn select<'r>(
             for r in held.iter().filter(|r| r.bundle.part == part) {
                 probes.entry(&r.lemma).or_default().push(r);
             }
-            let train: Vec<_> = fit
-                .iter()
-                .copied()
-                .filter(|r| r.bundle.part == part)
-                .collect();
-            if train.is_empty() || probes.is_empty() {
+            if probes.is_empty() {
                 continue;
             }
-            let (cells, mut out) = learn_flat(orth, part, &train, false)?;
+            let Some((cells, grammar, _)) = flat_cache.get_mut(fold, part)? else {
+                continue;
+            };
             let probes: Vec<_> = probes
                 .into_iter()
                 .map(|(lemma, rs)| {
@@ -140,16 +134,16 @@ pub(super) fn select<'r>(
                         .into_iter()
                         .filter_map(|r| Some((*cells.get(&r.bundle.canonical)?, r)))
                         .collect();
-                    (lemma, score(&out.grammar, lemma, &rs), rs)
+                    (lemma, score(grammar, lemma, &rs), rs)
                 })
                 .filter(|(_, _, rs)| !rs.is_empty())
                 .collect();
-            let original = out.grammar.heads.clone();
+            let original = grammar.heads.clone();
             for (&policy, names) in &policies {
-                apply(&mut out.grammar, policy, names);
+                apply(grammar, policy, names);
                 let e = evidence.entry((part, policy)).or_default();
                 for (lemma, base, rs) in &probes {
-                    let after = score(&out.grammar, lemma, rs);
+                    let after = score(grammar, lemma, rs);
                     let delta = i64::try_from(after)
                         .unwrap_or(i64::MAX)
                         .saturating_sub(i64::try_from(*base).unwrap_or(i64::MAX));
@@ -157,7 +151,7 @@ pub(super) fn select<'r>(
                     e.winning_lemmas += usize::from(after > *base);
                     e.losing_lemmas += usize::from(after < *base);
                 }
-                out.grammar.heads = original.clone();
+                grammar.heads = original.clone();
             }
         }
     }
@@ -189,8 +183,39 @@ pub(super) fn select<'r>(
 
 #[cfg(test)]
 mod tests {
+    use super::super::{FoldOrthographies, learn_flat};
     use super::*;
     use std::borrow::Cow;
+
+    fn run_select<'r>(
+        orth: flexion::Orthography<'_>,
+        rows: &[&'r Row],
+        copy_promoted: &BTreeSet<&str>,
+        learned: &mut BTreeMap<&'r str, Learned<'_>>,
+    ) {
+        let mut parts: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
+        for &r in rows {
+            parts.entry(&r.bundle.part).or_default().push(r);
+        }
+        let fold_orths = FoldOrthographies::new(orth, None, rows, 1);
+        let mut cache = FoldFlatCache::new(&fold_orths, &parts, 1);
+        let pre_heads: Vec<_> = (0..5u64)
+            .map(|f| {
+                cache
+                    .get(f, "N")
+                    .expect("pre")
+                    .map(|(_, g, _)| g.heads.clone())
+            })
+            .collect();
+        select(orth, rows, copy_promoted, &mut cache, learned).expect("select");
+        for (f, before) in (0..5u64).zip(pre_heads) {
+            let after = cache
+                .get(f, "N")
+                .expect("post")
+                .map(|(_, g, _)| g.heads.clone());
+            assert_eq!(after, before, "fold {f} cached heads mutated");
+        }
+    }
 
     fn mk_row(lemma: &str, bundle: &str, form: &str) -> Row {
         Row {
@@ -313,7 +338,7 @@ mod tests {
             },
         )]);
         let empty = BTreeSet::new();
-        select(orth, None, &refs, &empty, 1, &mut learned0).expect("select positive");
+        run_select(orth, &refs, &empty, &mut learned0);
         assert!(
             learned0.get("N").expect("N").grammar.heads.words.len() > before0.len(),
             "positive control must promote at least one listed head"
@@ -337,7 +362,7 @@ mod tests {
             },
         )]);
         let promoted = BTreeSet::from(["N"]);
-        select(orth, None, &refs, &promoted, 1, &mut learned).expect("select skipped");
+        run_select(orth, &refs, &promoted, &mut learned);
         assert_eq!(
             learned.get("N").expect("N").grammar.heads.words,
             before_heads
@@ -372,7 +397,7 @@ mod tests {
                 flat_is_fit: false,
             },
         )]);
-        select(orth, None, &refs2, &empty, 1, &mut learned2).expect("select guarded");
+        run_select(orth, &refs2, &empty, &mut learned2);
         assert_eq!(learned2.get("N").expect("N").grammar.heads.words, before2);
     }
 }

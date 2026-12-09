@@ -19,7 +19,10 @@
 //! orthography-key-disjoint `.trn` CV with zero fold regressions, at least
 //! 0.5 percentage points and 3 rows pooled gain, and at least 2 winning lexemes
 //! with 2:1 lexeme precision (`winning_lemmas >= 2 * losing_lemmas`).
-use super::{Bundle, Learned, Row, edges::Edge, learn_flat, nfc, right, script};
+use super::{
+    Bundle, FoldFlatCache, Learned, Row, edges::Edge, learn_flat, nfc, predict_flat_rows, right,
+    script,
+};
 use flexion_learn::factor::Edit;
 use std::borrow::Cow;
 use std::cmp::Reverse;
@@ -118,50 +121,12 @@ fn generalizing<'s>(g: &Grammar<'s>) -> Grammar<'s> {
     bare
 }
 
-/// Predict top-1 forms for `rows` querying only each lemma's observed cell
-/// indices via `Grammar::table_cells_top1`, bounding memory to observed rows.
-fn predict_rows(
-    grammar: &Grammar<'_>,
-    cells: &BTreeMap<String, usize>,
-    rows: &[&Row],
-) -> Vec<Option<String>> {
-    let known = flexion::Known {
-        forms: &[],
-        inherent: &[],
-        full: true,
-    };
-    let mut by_lemma: BTreeMap<&str, Vec<(usize, usize)>> = BTreeMap::new();
-    for (idx, r) in rows.iter().enumerate() {
-        if let Some(&at) = cells.get(&r.bundle.canonical) {
-            by_lemma
-                .entry(r.lemma.as_str())
-                .or_default()
-                .push((idx, at));
-        }
-    }
-    let mut out = vec![None; rows.len()];
-    for (lemma, items) in by_lemma {
-        let mut req: Vec<usize> = items.iter().map(|&(_, at)| at).collect();
-        req.sort_unstable();
-        req.dedup();
-        let forms = grammar.table_cells_top1(lemma, &req, &known);
-        for (idx, at) in items {
-            if let Ok(pos) = req.binary_search(&at)
-                && let Some(slot) = out.get_mut(idx)
-            {
-                *slot = forms.get(pos).cloned().flatten();
-            }
-        }
-    }
-    out
-}
-
 fn bare_predictions(
     grammar: &Grammar<'_>,
     cells: &BTreeMap<String, usize>,
     rows: &[&Row],
 ) -> Vec<Option<String>> {
-    predict_rows(&generalizing(grammar), cells, rows)
+    predict_flat_rows(&generalizing(grammar), cells, rows)
 }
 
 fn edge_slices(s: &str, min_len: usize) -> impl Iterator<Item = &str> {
@@ -368,18 +333,67 @@ fn tally_fold(
     (after_count, wins, losses)
 }
 
-pub(super) fn select<'s>(
+/// Whether every row's canonical orthography key equals its raw lemma, making
+/// `fold_of(orthography, lemma, div)` identical to `FoldFlatCache`'s partition
+/// (including corpus-wide Sukhotin inference).
+fn cache_partition_matches(orthography: flexion::Orthography<'_>, rows: &[&Row]) -> bool {
+    rows.iter()
+        .all(|r| lemma_key(orthography, &r.lemma) == r.lemma)
+}
+
+fn score_fold(
+    orth: flexion::Orthography<'_>,
+    cells: &BTreeMap<String, usize>,
+    grammar: &Grammar<'_>,
+    fit: &[&Row],
+    held: &[&Row],
+    active: &mut BTreeSet<Policy>,
+    ev: &mut BTreeMap<Policy, Evidence>,
+) {
+    let base_ans = predict_flat_rows(grammar, cells, held);
+    let base_ok: Vec<bool> = base_ans
+        .iter()
+        .zip(held)
+        .map(|(a, r)| right(a.as_deref(), &r.form))
+        .collect();
+    let base_count = base_ok.iter().filter(|&&x| x).count();
+    let fit_preds = bare_predictions(grammar, cells, fit);
+    let stats_by_edge: BTreeMap<Edge, EdgeStats> = [Edge::Suffix, Edge::Prefix]
+        .into_iter()
+        .filter(|&edge| active.iter().any(|p| p.edge == edge))
+        .map(|edge| (edge, EdgeStats::build(orth, edge, fit, &fit_preds)))
+        .collect();
+    for policy in active.iter().copied().collect::<Vec<_>>() {
+        let Some(stats) = stats_by_edge.get(&policy.edge) else {
+            continue;
+        };
+        let analogy = stats.extract(policy);
+        let (after_count, wins, losses) = tally_fold(orth, &analogy, &base_ans, &base_ok, held);
+        let e = ev.entry(policy).or_default();
+        e.folds.push((base_count, after_count, held.len()));
+        e.winning_lemmas += wins;
+        e.losing_lemmas += losses;
+        if after_count < base_count {
+            active.remove(&policy);
+        }
+    }
+}
+
+pub(super) fn select<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer: Option<&script::Spelling>,
     rows: &[&Row],
-    parts: &BTreeMap<&str, Vec<&Row>>,
+    parts: &BTreeMap<&'r str, Vec<&Row>>,
     skip: &BTreeSet<&str>,
-    fold_div: u64,
-    learned: &mut BTreeMap<&str, Learned<'s>>,
+    flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
+    learned: &mut BTreeMap<&'r str, Learned<'s>>,
 ) -> Result<(), String> {
-    let div = fold_div.max(1);
+    let div = flat_cache.div();
     let all_policies = policies();
-    // Fold-local vowel cache keyed by the same orthography-key partition used below.
+    let reuse_cache = cache_partition_matches(orthography, rows);
+    // Fold-local vowel cache used only when `orth.key` differs from raw lemma
+    // on at least one row (so orthography-key partitioning differs from raw-lemma
+    // partitioning in `FoldFlatCache`).
     let mut fold_inferred: BTreeMap<u64, String> = BTreeMap::new();
     for (&part, part_rows) in parts {
         let Some(cur) = learned.get(part) else {
@@ -404,44 +418,33 @@ pub(super) fn select<'s>(
             if held.len() < 20 || fit.len() < 100 {
                 break;
             }
-            let script = infer.map(|spelling| {
-                let inf = fold_inferred.entry(fold).or_insert_with(|| {
-                    let lemmas = rows.iter().filter(|r| !in_fold(r));
-                    script::infer_vowels(lemmas.map(|r| r.lemma.as_str()), false)
-                });
-                script::Script::with_inferred_vowels(spelling, inf)
-            });
-            let orth = script
-                .as_ref()
-                .map_or(orthography, script::Script::orthography);
-            let (cells, out) = learn_flat(orth, part, &fit, false)?;
-            let base_ans = predict_rows(&out.grammar, &cells, &held);
-            let base_ok: Vec<bool> = base_ans
-                .iter()
-                .zip(&held)
-                .map(|(a, r)| right(a.as_deref(), &r.form))
-                .collect();
-            let base_count = base_ok.iter().filter(|&&x| x).count();
-            let fit_preds = bare_predictions(&out.grammar, &cells, &fit);
-            let stats_by_edge: BTreeMap<Edge, EdgeStats> = [Edge::Suffix, Edge::Prefix]
-                .into_iter()
-                .filter(|&edge| active.iter().any(|p| p.edge == edge))
-                .map(|edge| (edge, EdgeStats::build(orth, edge, &fit, &fit_preds)))
-                .collect();
-            for policy in active.iter().copied().collect::<Vec<_>>() {
-                let Some(stats) = stats_by_edge.get(&policy.edge) else {
-                    continue;
+            if reuse_cache {
+                let orth = flat_cache.orth(fold);
+                let Some((cells, grammar, _)) = flat_cache.get(fold, part)? else {
+                    break;
                 };
-                let analogy = stats.extract(policy);
-                let (after_count, wins, losses) =
-                    tally_fold(orth, &analogy, &base_ans, &base_ok, &held);
-                let e = ev.entry(policy).or_default();
-                e.folds.push((base_count, after_count, held.len()));
-                e.winning_lemmas += wins;
-                e.losing_lemmas += losses;
-                if after_count < base_count {
-                    active.remove(&policy);
-                }
+                score_fold(orth, cells, grammar, &fit, &held, &mut active, &mut ev);
+            } else {
+                let script = infer.map(|spelling| {
+                    let inf = fold_inferred.entry(fold).or_insert_with(|| {
+                        let lemmas = rows.iter().filter(|r| !in_fold(r));
+                        script::infer_vowels(lemmas.map(|r| r.lemma.as_str()), false)
+                    });
+                    script::Script::with_inferred_vowels(spelling, inf)
+                });
+                let orth = script
+                    .as_ref()
+                    .map_or(orthography, script::Script::orthography);
+                let (cells, out) = learn_flat(orth, part, &fit, false)?;
+                score_fold(
+                    orth,
+                    &cells,
+                    &out.grammar,
+                    &fit,
+                    &held,
+                    &mut active,
+                    &mut ev,
+                );
             }
         }
         for (policy, e) in &ev {
@@ -836,5 +839,20 @@ mod tests {
             .position(|r| r.lemma == "gast" && r.raw == "N;NOM(PL)")
             .expect("gast pl");
         assert_ne!(preds[pl_idx].as_deref(), Some("gäste"));
+    }
+
+    #[test]
+    fn cache_partition_matches_detects_orthography_key_divergence() {
+        let rus = flexion_configs::by_name("russian").expect("russian");
+        let mut spelling = rus.spelling.clone();
+        spelling.case = None;
+        let sc = script::Script::new(&spelling);
+        let orth = sc.orthography();
+        let plain = [mk_row("вода", "N;NOM(SG)", "вода")];
+        let plain_refs: Vec<&Row> = plain.iter().collect();
+        assert!(cache_partition_matches(orth, &plain_refs));
+        let stressed = [mk_row("вода\u{0301}", "N;NOM(SG)", "вода\u{0301}")];
+        let stressed_refs: Vec<&Row> = stressed.iter().collect();
+        assert!(!cache_partition_matches(orth, &stressed_refs));
     }
 }
