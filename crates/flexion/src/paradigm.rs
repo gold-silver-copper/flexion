@@ -165,23 +165,7 @@ impl Relation<'_> {
         smoothing: f32,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Option<(String, usize)> {
-        self.apply_inner(None, form, smoothing, laws)
-            .into_iter()
-            .next()
-            .map(|(f, at, _)| (f, at))
-    }
-
-    /// Like [`Self::told`], ignoring precomposed non-stress dropped marks on
-    /// `orthography`.
-    pub(crate) fn told_with(
-        &self,
-        orthography: &Orthography<'_>,
-        form: &str,
-        smoothing: f32,
-        laws: Option<&sound_law::Program<'_>>,
-    ) -> Option<(String, usize)> {
-        let o = (!orthography.dropped.is_empty()).then_some(orthography);
-        self.apply_inner(o, form, smoothing, laws)
+        self.apply(form, smoothing, laws)
             .into_iter()
             .next()
             .map(|(f, at, _)| (f, at))
@@ -197,36 +181,14 @@ impl Relation<'_> {
         form: &'w str,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Option<Stems<'w>> {
-        Self::bind_old_inner(None, old, form, laws)
-    }
-
-    fn bind_old_inner<'w>(
-        orthography: Option<&Orthography<'_>>,
-        old: &str,
-        form: &'w str,
-        laws: Option<&sound_law::Program<'_>>,
-    ) -> Option<Stems<'w>> {
-        let norm = |c: char| {
-            orthography
-                .and_then(|o| o.strip_dropped_char(c))
-                .unwrap_or(c)
-        };
-        let class = |a: char, b: char| {
-            norm(a) == norm(b) || (laws.is_some() && b.is_uppercase() && !a.is_uppercase())
-        };
-        let stems = match orthography {
-            Some(o) => o.bind_pattern(old, form, class)?,
-            None => pattern::bind_by(old, form, class)?,
-        };
+        let class =
+            |a: char, b: char| a == b || (laws.is_some() && b.is_uppercase() && !a.is_uppercase());
+        let stems = pattern::bind_by(old, form, class)?;
         if let Some(laws) = laws
             && old.chars().any(char::is_uppercase)
+            && pattern::unmarked(&laws.apply(&pattern::fill_marked(old, &stems))).0 != form
         {
-            let rendered = pattern::unmarked(&laws.apply(&pattern::fill_marked(old, &stems))).0;
-            if rendered != form
-                && !orthography.is_some_and(|o| o.strip_precomposed_dropped(&rendered) == form)
-            {
-                return None;
-            }
+            return None;
         }
         Some(stems)
     }
@@ -241,62 +203,54 @@ impl Relation<'_> {
         form: &str,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Vec<bool> {
-        Self::fit_changes(None, olds, form, laws).1
+        Self::fit_changes(olds, form, laws).1
     }
 
     fn fit_changes<'s, 'w>(
-        orthography: Option<&Orthography<'_>>,
         olds: impl IntoIterator<Item = &'s str>,
         form: &'w str,
         laws: Option<&sound_law::Program<'_>>,
     ) -> (Vec<Option<Stems<'w>>>, Vec<bool>) {
-        type Meta = (usize, Option<(String, String, usize)>);
+        type Meta<'s> = (usize, Option<(&'s str, &'s str, usize)>);
         let mut stems_by: Vec<Option<Stems<'w>>> = Vec::new();
-        let mut meta: Vec<Option<Meta>> = Vec::new();
+        let mut meta: Vec<Option<Meta<'s>>> = Vec::new();
         let mut longest: Option<usize> = None;
-        let norm_lit = |s: &str| match orthography {
-            Some(o) => o.strip_precomposed_dropped(s),
-            None => s.to_string(),
-        };
         for old in olds.into_iter().take(usize::from(u16::MAX) + 1) {
-            let Some(stems) = Self::bind_old_inner(orthography, old, form, laws) else {
+            let Some(stems) = Self::bind_old(old, form, laws) else {
                 stems_by.push(None);
                 meta.push(None);
                 continue;
             };
             let clean = old.strip_suffix(pattern::ALTERNATES).unwrap_or(old);
             let head = clean.split('~').next().unwrap_or("");
-            let pref = norm_lit(head).chars().count();
+            let pref = head.len();
             longest = Some(longest.map_or(pref, |l| l.max(pref)));
-            let two = Paradigm::two_piece_span(old, &stems)
-                .map(|(h, t, span)| (norm_lit(h), norm_lit(t), span));
+            let two = Paradigm::two_piece_span(old, &stems);
             stems_by.push(Some(stems));
             meta.push(Some((pref, two)));
         }
         let mut min_span: std::collections::BTreeMap<(&str, &str), usize> =
             std::collections::BTreeMap::new();
-        for (pref, two) in meta.iter().flatten() {
-            if Some(*pref) == longest
+        for &(pref, two) in meta.iter().flatten() {
+            if Some(pref) == longest
                 && let Some((head, tail, span)) = two
             {
                 min_span
-                    .entry((head.as_str(), tail.as_str()))
-                    .and_modify(|m| *m = (*m).min(*span))
-                    .or_insert(*span);
+                    .entry((head, tail))
+                    .and_modify(|m| *m = (*m).min(span))
+                    .or_insert(span);
             }
         }
         let eligible: Vec<bool> = meta
-            .iter()
+            .into_iter()
             .map(|entry| {
                 let Some((pref, two)) = entry else {
                     return false;
                 };
-                if Some(*pref) != longest {
+                if Some(pref) != longest {
                     return false;
                 }
-                two.as_ref().is_none_or(|(head, tail, span)| {
-                    min_span.get(&(head.as_str(), tail.as_str())) == Some(span)
-                })
+                two.is_none_or(|(head, tail, span)| min_span.get(&(head, tail)) == Some(&span))
             })
             .collect();
         (stems_by, eligible)
@@ -314,83 +268,33 @@ impl Relation<'_> {
         smoothing: f32,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Vec<(String, usize, f32)> {
-        self.apply_inner(None, form, smoothing, laws)
-    }
-
-    /// Like [`Self::apply`], ignoring precomposed non-stress dropped marks on
-    /// `orthography`.
-    pub(crate) fn apply_with(
-        &self,
-        orthography: &Orthography<'_>,
-        form: &str,
-        smoothing: f32,
-        laws: Option<&sound_law::Program<'_>>,
-    ) -> Vec<(String, usize, f32)> {
-        let o = (!orthography.dropped.is_empty()).then_some(orthography);
-        self.apply_inner(o, form, smoothing, laws)
-    }
-
-    fn apply_inner(
-        &self,
-        orthography: Option<&Orthography<'_>>,
-        form: &str,
-        smoothing: f32,
-        laws: Option<&sound_law::Program<'_>>,
-    ) -> Vec<(String, usize, f32)> {
-        let norm_form = orthography.map(|o| o.strip_precomposed_dropped(form));
-        let form = norm_form.as_deref().unwrap_or(form);
-        let (stems_by, eligible) = Self::fit_changes(
-            orthography,
-            self.changes.iter().map(|(old, _)| old.as_ref()),
-            form,
-            laws,
-        );
+        let (stems_by, eligible) =
+            Self::fit_changes(self.changes.iter().map(|(old, _)| old.as_ref()), form, laws);
         // Attested whole-word exceptions only require structural binding so a
         // leftward 2-piece shift is not vetoed by a closer rightward pattern.
-        let mut listed: Vec<u16> = Vec::new();
-        if let Some(c) = self.change.as_ref() {
-            listed.extend(c.listed(form));
-            if let Some(o) = orthography {
-                for &(ref w, l) in c.exceptions.iter() {
-                    if w.as_ref() != form
-                        && o.strip_precomposed_dropped(w) == form
-                        && !listed.contains(&l)
-                    {
-                        listed.push(l);
-                    }
-                }
+        let listed: Vec<u16> = self.change.iter().flat_map(|c| c.listed(form)).collect();
+        let fits = |c: u16| {
+            let i = usize::from(c);
+            if listed.contains(&c) {
+                stems_by.get(i).is_some_and(Option::is_some)
+            } else {
+                eligible.get(i).copied().unwrap_or(false)
             }
-        }
-        let listed_fit: Vec<u16> = listed
-            .into_iter()
-            .filter(|&c| stems_by.get(usize::from(c)).is_some_and(Option::is_some))
-            .collect();
-        let chosen: Vec<(u16, f32)> = if !listed_fit.is_empty() {
-            #[allow(clippy::cast_precision_loss)]
-            let p = 1.0 / listed_fit.len() as f32;
-            listed_fit.into_iter().map(|c| (c, p)).collect()
-        } else {
-            self.change
-                .iter()
-                .flat_map(|c| {
-                    c.read(form, smoothing, |idx| {
-                        eligible.get(usize::from(idx)).copied().unwrap_or(false)
-                    })
-                })
-                .map(|r| (r.value, r.probability))
-                .collect()
         };
-        let out: Vec<(String, usize, f32)> = chosen
-            .into_iter()
-            .filter_map(|(value, probability)| {
-                let (_, new) = self.changes.get(usize::from(value))?;
-                let stems = stems_by.get(usize::from(value))?.as_ref()?;
+        let readings = self
+            .change
+            .iter()
+            .flat_map(|c| c.read(form, smoothing, fits));
+        let out: Vec<(String, usize, f32)> = readings
+            .filter_map(|r| {
+                let (_, new) = self.changes.get(usize::from(r.value))?;
+                let stems = stems_by.get(usize::from(r.value))?.as_ref()?;
                 let lawful = |c: char| c.is_uppercase() || c == pattern::FRONT;
                 let (told, at) = match laws.filter(|_| new.chars().any(lawful)) {
                     None => (pattern::fill(new, stems), pattern::ending_start(new, stems)),
                     Some(laws) => pattern::unmarked(&laws.apply(&pattern::fill_marked(new, stems))),
                 };
-                Some((told, at, probability))
+                Some((told, at, r.probability))
             })
             .collect();
         // No change, or none fits its ending: the form itself (as a guess).
@@ -410,68 +314,24 @@ impl Relation<'_> {
         smoothing: f32,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Vec<String> {
-        self.sources_inner(None, form, smoothing, laws)
-    }
-
-    /// Like [`Self::sources`], ignoring precomposed non-stress dropped marks
-    /// declared on `orthography` (such as Latin breves in `~uēsce → ~ŭī`).
-    pub(crate) fn sources_with(
-        &self,
-        orthography: &Orthography<'_>,
-        form: &str,
-        smoothing: f32,
-        laws: Option<&sound_law::Program<'_>>,
-    ) -> Vec<String> {
-        let o = (!orthography.dropped.is_empty()).then_some(orthography);
-        self.sources_inner(o, form, smoothing, laws)
-    }
-
-    fn sources_inner(
-        &self,
-        orthography: Option<&Orthography<'_>>,
-        form: &str,
-        smoothing: f32,
-        laws: Option<&sound_law::Program<'_>>,
-    ) -> Vec<String> {
         if self.changes.is_empty() {
             return vec![form.to_string()];
         }
-        let norm_form = orthography.map(|o| o.strip_precomposed_dropped(form));
-        let form = norm_form.as_deref().unwrap_or(form);
         let mut out: Vec<String> = Vec::new();
-        let norm = |c: char| {
-            orthography
-                .and_then(|o| o.strip_dropped_char(c))
-                .unwrap_or(c)
-        };
-        let class = |a: char, b: char| {
-            norm(a) == norm(b) || (laws.is_some() && b.is_uppercase() && !a.is_uppercase())
-        };
+        let class =
+            |a: char, b: char| a == b || (laws.is_some() && b.is_uppercase() && !a.is_uppercase());
         let lawful = |c: char| c.is_uppercase() || c == pattern::FRONT;
         for (old, new) in self.changes.iter() {
             let new = new.replace(pattern::FRONT, "");
-            let Some(pieces) = (match orthography {
-                Some(o) => o.bind_pattern(&new, form, class),
-                None => pattern::bind_by(&new, form, class),
-            }) else {
+            let Some(pieces) = pattern::bind_by(&new, form, class) else {
                 continue;
             };
             let source = match laws.filter(|_| old.chars().any(lawful)) {
                 None => pattern::fill(old, &pieces),
                 Some(laws) => pattern::unmarked(&laws.apply(&pattern::fill_marked(old, &pieces))).0,
             };
-            let again = self
-                .apply_inner(orthography, &source, smoothing, laws)
-                .into_iter()
-                .next()
-                .map(|(f, at, _)| (f, at));
-            let matches = again.is_some_and(|(again, _)| {
-                again == form
-                    || orthography.is_some_and(|o| {
-                        o.strip_precomposed_dropped(&again) == o.strip_precomposed_dropped(form)
-                    })
-            });
-            if matches && !out.contains(&source) {
+            let again = self.told(&source, smoothing, laws);
+            if again.is_some_and(|(again, _)| again == form) && !out.contains(&source) {
                 out.push(source);
             }
         }
@@ -484,7 +344,7 @@ impl<'a> Paradigm<'a> {
     /// matching letters as `orthography` looks them up.
     pub fn stems<'w>(&self, orthography: &Orthography<'_>, lemma: &'w str) -> Option<Stems<'w>> {
         let o = orthography;
-        o.bind_pattern(&self.lemma, lemma, |a, b| a == b || o.fold(a) == o.fold(b))
+        pattern::bind_by(&self.lemma, lemma, |a, b| a == b || o.fold(a) == o.fold(b))
     }
 
     /// Outer `(head, tail)` of a 2-piece stem-internal pattern

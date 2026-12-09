@@ -1000,10 +1000,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             let cached: Vec<Option<Vec<&str>>> = self
                 .paradigms
                 .iter()
-                .map(|par| {
-                    self.orthography
-                        .bind_pattern(par.lemma.as_ref(), &word.letters, same_base)
-                })
+                .map(|par| pattern::bind_by(par.lemma.as_ref(), &word.letters, same_base))
                 .collect();
             inflections = self.select_inflections_with(
                 (&key, &stress_tag),
@@ -1464,12 +1461,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         steps: usize,
     ) -> Option<(String, usize)> {
         let (relation, source) = self.listed_source(listed, cell, steps)?;
-        relation.told_with(
-            &self.orthography,
-            &source,
-            self.smoothing,
-            self.laws.as_ref(),
-        )
+        relation.told(&source, self.smoothing, self.laws.as_ref())
     }
 
     /// The relation (its changes' owner: see [`Grammar::changing`]) that
@@ -1616,11 +1608,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             let built = pattern.map_or_else(Vec::new, |p| {
                 crate::paradigm::filled(&p, self.laws.as_ref(), stems)
             });
-            if built.iter().any(|(b, _)| {
-                b == form
-                    || (!self.orthography.dropped.is_empty()
-                        && self.orthography.strip_precomposed_dropped(b) == *form)
-            }) {
+            if built.iter().any(|(b, _)| b == form) {
                 continue;
             }
             let Some((s, slot, position)) = self.space().slot_of(*cell) else {
@@ -1643,23 +1631,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 // doesn't build that source form itself (Finnish `madon`
                 // from `madot`, which `mato` builds: its stem alternates).
                 let stem = match entry(position) {
-                    Some(p) => crate::stems::stem_of(
-                        &self.orthography,
-                        p,
-                        form,
-                        lemma,
-                        self.laws.as_ref(),
-                    )?,
+                    Some(p) => crate::stems::stem_of(p, form, lemma, self.laws.as_ref())?,
                     None => {
                         let relation = self.changing(self.relation(*cell)?);
                         let source = self.relation(*cell)?.source()?;
                         let p = entry(slot.position(source)?)?;
-                        let backs = relation.sources_with(
-                            &self.orthography,
-                            form,
-                            self.smoothing,
-                            self.laws.as_ref(),
-                        );
+                        let backs = relation.sources(form, self.smoothing, self.laws.as_ref());
                         let built = paradigm.built_in(
                             &self.paradigms,
                             self.space(),
@@ -1671,13 +1648,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                             return None;
                         }
                         backs.iter().find_map(|back| {
-                            crate::stems::stem_of(
-                                &self.orthography,
-                                p,
-                                back,
-                                lemma,
-                                self.laws.as_ref(),
-                            )
+                            crate::stems::stem_of(p, back, lemma, self.laws.as_ref())
                         })?
                     }
                 };
@@ -1824,12 +1795,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     let Some((usual, ending)) = forms.first() else {
                         continue;
                     };
-                    for (changed, at, r) in relation.apply_with(
-                        &self.orthography,
-                        usual,
-                        self.smoothing,
-                        self.laws.as_ref(),
-                    ) {
+                    for (changed, at, r) in
+                        relation.apply(usual, self.smoothing, self.laws.as_ref())
+                    {
                         out.push((vec![(changed, (*ending).min(at))], p * q * r));
                     }
                 }
@@ -2040,18 +2008,13 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // lists) agrees with any paradigm: German `geschehen` lists
         // `geschieh-`, which its paradigm alone doesn't build.
         let line = self.irregular.line(key);
-        let matches_form = |built: &str, form: &str| {
-            built == form
-                || (!self.orthography.dropped.is_empty()
-                    && self.orthography.strip_precomposed_dropped(built) == form)
-        };
         let lines = |cell: usize, form: &str| {
             line.is_some_and(|l| {
                 let listed = u16::try_from(cell).ok().and_then(|c| listed_in(l, c));
                 listed.is_some_and(|f| self.orthography.read(f).letters == form)
                     || self
                         .stem_built(l, cell)
-                        .is_some_and(|(forms, ..)| forms.iter().any(|(f, _)| matches_form(f, form)))
+                        .is_some_and(|(forms, ..)| forms.iter().any(|(f, _)| f == form))
             })
         };
         self.select_inflections(letters, (key, stress), None, inherent, None, |_, p| {
@@ -2065,7 +2028,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     || self
                         .build_ref(&stems, key, inherent, *cell, &mut built)
                         .iter()
-                        .any(|(forms, _)| forms.iter().any(|(built, _)| matches_form(built, form)))
+                        .any(|(forms, _)| forms.iter().any(|(built, _)| built == form))
             })
         })
     }
@@ -2098,19 +2061,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         end_key.push(WORD_END);
         end_key.push_str(key);
         let listed: std::cell::OnceCell<Vec<P>> = std::cell::OnceCell::new();
-        let norm_group = |(head, tail): (&str, &str)| -> (String, String) {
-            if self.orthography.dropped.is_empty() {
-                (head.to_string(), tail.to_string())
-            } else {
-                (
-                    self.orthography.strip_precomposed_dropped(head),
-                    self.orthography.strip_precomposed_dropped(tail),
-                )
-            }
-        };
-        let min_spans: std::cell::RefCell<
-            std::collections::BTreeMap<(String, String), Option<usize>>,
-        > = std::cell::RefCell::new(std::collections::BTreeMap::new());
+        let min_spans: std::cell::RefCell<std::collections::BTreeMap<(&str, &str), Option<usize>>> =
+            std::cell::RefCell::new(std::collections::BTreeMap::new());
         let fits = |p: P| {
             let idx = p.index();
             let Some(par) = self.paradigms.get(idx) else {
@@ -2119,7 +2071,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             if !agrees(idx, par) {
                 return false;
             }
-            let Some(group) = par.two_piece_tail_group().map(norm_group) else {
+            let Some(group) = par.two_piece_tail_group() else {
                 return true;
             };
             if listed
@@ -2144,7 +2096,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     let mut best = Some(span);
                     for (i, other) in self.paradigms.iter().enumerate() {
                         if i == idx
-                            || other.two_piece_tail_group().map(norm_group).as_ref() != Some(&group)
+                            || other.two_piece_tail_group() != Some(group)
                             || P::from_index(i).is_none()
                             || !agrees(i, other)
                         {

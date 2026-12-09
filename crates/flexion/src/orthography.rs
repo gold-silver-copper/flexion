@@ -140,47 +140,11 @@ impl Orthography<'_> {
         self.vowels.contains(c)
     }
 
-    /// The letter in [`Self::folded`] that `c` maps to, or `c` itself.
-    fn fold_table(&self, c: char) -> char {
+    /// The letter a lookup reads `c` as (see [`Orthography::folded`]).
+    pub fn fold(&self, c: char) -> char {
         match self.folded.binary_search_by_key(&c, |e| e.0) {
             Ok(i) => self.folded.get(i).map_or(c, |e| e.1),
             Err(_) => c,
-        }
-    }
-
-    /// If `c` is an unknown precomposed character carrying a non-stress mark
-    /// from [`Self::dropped`] (such as Latin `ĭ` or Russian `ѐ`) and stripping
-    /// those marks leaves a single NFC character, return that character.
-    pub(crate) fn strip_dropped_char(&self, c: char) -> Option<char> {
-        if c.is_ascii()
-            || self.dropped.is_empty()
-            || unicode_normalization::char::is_combining_mark(c)
-            || self.is_vowel(c)
-            || self.stressed.iter().any(|e| e.0 == c)
-            || self.folded.binary_search_by_key(&c, |e| e.0).is_ok()
-        {
-            return None;
-        }
-        let drop_mark = |m: char| self.dropped.contains(m) && !self.stress_marks.contains(m);
-        if !c.nfd().any(drop_mark) {
-            return None;
-        }
-        let mut out = c.nfd().filter(|&m| !drop_mark(m)).nfc();
-        match (out.next(), out.next()) {
-            (Some(x), None) => Some(x),
-            _ => None,
-        }
-    }
-
-    /// The letter a lookup reads `c` as (see [`Orthography::folded`]),
-    /// also stripping precomposed non-stress [`Self::dropped`] marks so
-    /// pattern and key matching agree with [`Self::read`].
-    pub fn fold(&self, c: char) -> char {
-        let folded = self.fold_table(c);
-        if folded != c {
-            folded
-        } else {
-            self.strip_dropped_char(c).map_or(c, |x| self.fold_table(x))
         }
     }
 
@@ -189,78 +153,12 @@ impl Orthography<'_> {
         letters.chars().map(|c| self.fold(c)).collect()
     }
 
-    /// Whether `self.key(letters) == key`, without allocating on the common path.
+    /// Whether `self.key(letters) == key`, without allocating.
     pub(crate) fn key_eq(&self, letters: &str, key: &str) -> bool {
-        if self.folded.is_empty() && self.dropped.is_empty() {
+        if self.folded.is_empty() {
             letters == key
-        } else if letters.chars().map(|c| self.fold(c)).eq(key.chars()) {
-            true
-        } else if !self.dropped.is_empty() && !letters.is_ascii() {
-            self.strip_precomposed_dropped(letters)
-                .chars()
-                .map(|c| self.fold(c))
-                .eq(key.chars())
         } else {
-            false
-        }
-    }
-
-    /// Strip any mark in [`Self::dropped`] that NFC precomposed into `c` when
-    /// `c` itself is not a recognized vowel, stressed letter, or folded letter
-    /// (for example, Russian `ѐ`/`ѝ` or Latin `ă`/`ŏ` when `\u{300}`/`\u{306}`
-    /// is dropped, while preserving Latin `ō` and Russian `ё`).
-    pub(crate) fn strip_precomposed_dropped(&self, word: &str) -> String {
-        if word.is_ascii()
-            && (self.dropped.is_empty() || !self.dropped.chars().any(|c| c.is_ascii()))
-        {
-            return word.to_string();
-        }
-        let base = nfc(word);
-        if self.dropped.is_empty() {
-            return base;
-        }
-        let known = |c: char| {
-            self.is_vowel(c)
-                || self.stressed.iter().any(|e| e.0 == c)
-                || self.folded.binary_search_by_key(&c, |e| e.0).is_ok()
-        };
-        let drop_mark = |m: char| self.dropped.contains(m) && !self.stress_marks.contains(m);
-        let strip_char = |c: char| {
-            !unicode_normalization::char::is_combining_mark(c)
-                && !known(c)
-                && c.nfd().any(drop_mark)
-        };
-        if !base.chars().any(|c| drop_mark(c) || strip_char(c)) {
-            return base;
-        }
-        let mut out = String::with_capacity(base.len());
-        for c in base.chars() {
-            if drop_mark(c) {
-                continue;
-            }
-            if strip_char(c) {
-                out.extend(c.nfd().filter(|&m| !drop_mark(m)).nfc());
-            } else {
-                out.push(c);
-            }
-        }
-        nfc(&out)
-    }
-
-    /// Bind `pattern` to `word` with `same`, normalizing precomposed non-stress
-    /// [`Self::dropped`] marks in `pattern` first so cluster-level reductions
-    /// (such as `~ѐ\u{308}` → `~ё`) match [`Self::read`] output.
-    pub(crate) fn bind_pattern<'w>(
-        &self,
-        pattern: &str,
-        word: &'w str,
-        same: impl Fn(char, char) -> bool + Copy,
-    ) -> Option<Vec<&'w str>> {
-        if self.dropped.is_empty() {
-            crate::pattern::bind_by(pattern, word, same)
-        } else {
-            let pat = self.strip_precomposed_dropped(pattern);
-            crate::pattern::bind_by(&pat, word, same)
+            letters.chars().map(|c| self.fold(c)).eq(key.chars())
         }
     }
 
@@ -268,14 +166,8 @@ impl Orthography<'_> {
     /// that can't join its letter joining it without the letter's own (`ᾰ`
     /// with a breathing, which no character writes, is `ἀ`), so that each
     /// letter is one character. Not a mark reading drops (Latin `ō̆`, its
-    /// length unsure, is `ō`, not `ŏ`), and not a stress mark or stress alias
-    /// (Greek `ᾱ\u{300}` keeps its macron rather than folding to `ὰ`).
-    fn compose(&self, word: &str, strip_dropped: bool, keep_stress: bool) -> String {
-        let base = if strip_dropped {
-            self.strip_precomposed_dropped(word)
-        } else {
-            nfc(word)
-        };
+    /// length unsure, is `ō`, not `ŏ`).
+    fn composed(&self, word: &str) -> String {
         let joinable = |m: char| {
             unicode_normalization::char::is_combining_mark(m)
                 && !self.stress_marks.contains(m)
@@ -283,119 +175,28 @@ impl Orthography<'_> {
         };
         // Nothing to join: no letter folds (so none is ever replaced), or the
         // word is composed with no mark that could join.
-        if self.folded.is_empty() || !base.chars().any(joinable) {
-            return base;
+        if self.folded.is_empty()
+            || (unicode_normalization::is_nfc(word) && !word.chars().any(joinable))
+        {
+            return nfc(word);
         }
-        let is_stressed = |x: char| self.stressed.iter().any(|e| e.0 == x);
-        let mut out = String::with_capacity(base.len());
-        let mut chars = base.chars().peekable();
-        let mut changed = false;
+        let mut out = String::with_capacity(word.len());
+        let mut chars = word.nfc().peekable();
         while let Some(c) = chars.next() {
             let joined = chars.peek().filter(|&&m| joinable(m)).and_then(|&m| {
-                let plain = self.fold_table(c);
+                let plain = self.fold(c);
                 let mut one = [plain, m].into_iter().nfc();
                 match (plain != c, one.next(), one.next()) {
-                    (true, Some(x), None) if !keep_stress || !is_stressed(x) => Some(x),
+                    (true, Some(x), None) => Some(x),
                     _ => None,
                 }
             });
             if joined.is_some() {
                 chars.next();
-                changed = true;
             }
             out.push(joined.unwrap_or(c));
         }
-        if changed { nfc(&out) } else { out }
-    }
-
-    /// True iff `nfc(kept)` and `nfc(aliased)` agree everywhere except where
-    /// `kept` has an uncomposed folded-letter + combining-mark cluster (e.g.
-    /// `ᾱ\u{300}` or `ᾱ\u{300}\u{345}`) at the exact position where `aliased`
-    /// has its NFC composition over `fold_table(k)` (`ὰ` or `ᾲ`) carrying a
-    /// stress alias.
-    fn differs_only_by_stress_aliases(&self, kept: &str, aliased: &str) -> bool {
-        let kept_nfc = nfc(kept);
-        let aliased_nfc = nfc(aliased);
-        let mut ks = kept_nfc.chars().peekable();
-        let mut as_ = aliased_nfc.chars();
-        loop {
-            match (ks.next(), as_.next()) {
-                (None, None) => return true,
-                (Some(k), Some(a)) if k == a => continue,
-                (Some(k), Some(a)) => {
-                    let plain = self.fold_table(k);
-                    if plain == k {
-                        return false;
-                    }
-                    let mut marks = Vec::new();
-                    while let Some(&m) = ks
-                        .peek()
-                        .filter(|&&m| unicode_normalization::char::is_combining_mark(m))
-                    {
-                        marks.push(m);
-                        ks.next();
-                    }
-                    let Some(&first_mark) = marks.first() else {
-                        return false;
-                    };
-                    if self.stress_marks.contains(first_mark) || self.dropped.contains(first_mark) {
-                        return false;
-                    }
-                    let mut first_comp = [plain, first_mark].into_iter().nfc();
-                    let is_alias = matches!(
-                        (first_comp.next(), first_comp.next()),
-                        (Some(x), None) if self.stressed.iter().any(|e| e.0 == x)
-                    );
-                    if !is_alias {
-                        return false;
-                    }
-                    let mut full = std::iter::once(plain).chain(marks).nfc();
-                    if !matches!((full.next(), full.next()), (Some(x), None) if x == a) {
-                        return false;
-                    }
-                }
-                _ => return false,
-            }
-        }
-    }
-
-    /// Apply a surface `program` while preserving single-word free stress
-    /// aliases (like Greek `ᾱ\u{300}`) when no rule depends on the precomposed
-    /// alias (`θεὰ`), yet firing alias rules even when other rules also rewrite
-    /// the word.
-    fn apply_pre_fold(&self, lower: &str, program: &sound_law::Program<'_>) -> String {
-        let kept = self.compose(lower, false, !lower.contains(' '));
-        let applied_kept = program.apply(&kept);
-        let aliased = self.compose(lower, false, false);
-        if aliased == kept {
-            return applied_kept;
-        }
-        let applied_aliased = program.apply(&aliased);
-        if self.differs_only_by_stress_aliases(&applied_kept, &applied_aliased) {
-            applied_kept
-        } else {
-            applied_aliased
-        }
-    }
-
-    /// Stress kind of a standalone combining stress mark (either listed in
-    /// [`Self::stress_marks`] directly or forming an entry in [`Self::stressed`]
-    /// over `prev`'s unstressed folded base, such as Greek grave alias `\u{300}`
-    /// on `ᾱ` or `ᾶ`).
-    fn stress_mark_kind(&self, c: char, prev: Option<char>) -> Option<u8> {
-        if let Some(kind) = self.stress_marks.chars().position(|m| m == c) {
-            return Some(u8::try_from(kind).unwrap_or(0));
-        }
-        if !unicode_normalization::char::is_combining_mark(c) || self.dropped.contains(c) {
-            return None;
-        }
-        let prev = prev?;
-        let plain = self.unstressed(prev, None).map_or(prev, |(p, _)| p);
-        let mut one = [self.fold(plain), c].into_iter().nfc();
-        match (one.next(), one.next()) {
-            (Some(x), None) => self.stressed.iter().find(|e| e.0 == x).map(|e| e.2),
-            _ => None,
-        }
+        out
     }
 
     /// How many vowels `letters` has.
@@ -424,105 +225,66 @@ impl Orthography<'_> {
         // Lowercase first so uppercase letters (including Greek `Ᾰ\u{313}`,
         // `Ἄδωνις`, and OCS `Ꙋ`) enter lookup composition and pre-fold laws
         // on the same lowercase footing as lowercase input.
-        let lower = self.lower_text(&original);
+        let composed = self.composed(&self.lower_text(&original));
         let folded = match pre_fold {
-            Some(program) => {
-                let rewritten = self.apply_pre_fold(&lower, program);
-                self.compose(&rewritten, true, !rewritten.contains(' '))
-            }
-            None => self.compose(&lower, true, !lower.contains(' ')),
+            Some(program) => self.composed(&program.apply(&composed)),
+            None => composed,
         };
         let word: &str = &folded;
         if word.contains(' ') {
-            let raw: String = word
+            let letters = word
                 .chars()
                 .filter(|&c| !self.dropped.contains(c))
                 .map(|c| self.lower_char(c))
                 .collect();
             return Written {
-                letters: self.compose(&raw, false, false),
+                letters,
                 stress: None,
                 casing,
             };
         }
         // The word's stress is its last stress mark (a compound's head,
         // `мастер-цили́ндр`); marks before it are dropped.
+        let is_mark = |c: char| self.stress_marks.contains(c);
         let is_stressed = |c: char| self.stressed.iter().any(|e| e.0 == c);
-        let mut last = None;
-        let mut prev_letter = None;
-        for (i, c) in word.char_indices() {
-            if self.stress_mark_kind(c, prev_letter).is_some() || is_stressed(c) {
-                last = Some(i);
-            }
-            if !unicode_normalization::char::is_combining_mark(c) {
-                prev_letter = Some(c);
-            }
-        }
+        let last = word
+            .char_indices()
+            .filter(|&(_, c)| is_mark(c) || is_stressed(c))
+            .map(|(i, _)| i)
+            .next_back();
         let mut letters = String::with_capacity(word.len());
-        let mut last_vowel_prefix: Option<usize> = None;
-        let mut stress_at: Option<(usize, u8)> = None;
-        let mut prev = None;
-        let mut needs_recompose = false;
+        let mut vowels: usize = 0;
+        let mut stress = None;
         for (i, c) in word.char_indices() {
             let main = Some(i) == last;
-            if let Some(kind) = self.stress_mark_kind(c, prev) {
+            if is_mark(c) {
                 // A mark stresses the vowel before it.
-                if main && let Some(prefix) = last_vowel_prefix {
-                    stress_at = Some((prefix, kind));
+                if main && let Some(v) = vowels.checked_sub(1).and_then(|v| u8::try_from(v).ok()) {
+                    let kind = self.stress_marks.chars().position(|m| m == c).unwrap_or(0);
+                    stress = Some(Stress {
+                        vowel: v,
+                        kind: u8::try_from(kind).unwrap_or(0),
+                    });
                 }
-                needs_recompose = true;
                 continue;
             }
             if self.dropped.contains(c) {
-                needs_recompose = true;
                 continue;
             }
             let (c, kind) = match self.unstressed(c, letters.chars().next_back()) {
-                Some((plain, kind)) => {
-                    needs_recompose = true;
-                    (plain, main.then_some(kind))
-                }
+                Some((plain, kind)) => (plain, main.then_some(kind)),
                 None => (c, None),
             };
             let c = self.lower_char(c);
-            if !unicode_normalization::char::is_combining_mark(c) {
-                prev = Some(c);
-            }
-            let prefix = letters.len();
             letters.push(c);
             if self.is_vowel(c) {
-                last_vowel_prefix = Some(prefix);
-                if let Some(kind) = kind {
-                    stress_at = Some((prefix, kind));
+                if let Some(kind) = kind
+                    && let Ok(v) = u8::try_from(vowels)
+                {
+                    stress = Some(Stress { vowel: v, kind });
                 }
+                vowels += 1;
             }
-        }
-        let stress = stress_at.and_then(|(prefix, kind)| {
-            let before = letters.get(..prefix)?;
-            let at_and_after = letters.get(prefix..)?;
-            let (count, still_vowel) = if needs_recompose {
-                (
-                    self.vowel_count(&self.compose(before, false, true)),
-                    self.compose(at_and_after, false, true)
-                        .chars()
-                        .next()
-                        .is_some_and(|c| self.is_vowel(c)),
-                )
-            } else {
-                (
-                    self.vowel_count(before),
-                    at_and_after
-                        .chars()
-                        .next()
-                        .is_some_and(|c| self.is_vowel(c)),
-                )
-            };
-            still_vowel
-                .then(|| u8::try_from(count).ok().map(|vowel| Stress { vowel, kind }))
-                .flatten()
-        });
-        if needs_recompose {
-            letters = self.compose(&letters, false, true);
         }
         // A letter like `ё` stresses a word that marks none.
         let implicit = || {
@@ -594,7 +356,7 @@ impl Orthography<'_> {
                 _ => out.push(c),
             }
             if is_vowel {
-                vowel = vowel.saturating_add(1);
+                vowel += 1;
             }
         }
         self.initial_only(&self.recase(&out, casing))
@@ -679,59 +441,41 @@ impl Recension<'_> {
     /// (keeping titla intact).
     pub fn normalize(&self, surface: &str) -> Vec<String> {
         let strip = |canonical: &str| -> String {
-            let mut prev = None;
-            let mut out = String::with_capacity(canonical.len());
-            for c in canonical.chars() {
-                if self.orthography.stress_mark_kind(c, prev).is_some()
-                    || self.orthography.dropped.contains(c)
-                {
-                    continue;
-                }
-                let base = self
-                    .orthography
-                    .stressed
-                    .iter()
-                    .find(|&&(p, _, _)| p == c)
-                    .map_or(c, |&(_, base, _)| base);
-                if !unicode_normalization::char::is_combining_mark(base) {
-                    prev = Some(base);
-                }
-                out.push(base);
-            }
-            self.orthography.compose(&out, false, true)
+            canonical
+                .chars()
+                .filter_map(|c| {
+                    if self.orthography.stress_marks.contains(c)
+                        || self.orthography.dropped.contains(c)
+                    {
+                        None
+                    } else if let Some(&(_, base, _)) =
+                        self.orthography.stressed.iter().find(|&&(p, _, _)| p == c)
+                    {
+                        Some(base)
+                    } else {
+                        Some(c)
+                    }
+                })
+                .collect()
         };
         let canonical = |s: &str| {
-            let lower = self.orthography.lowercase_str(s);
             self.orthography
-                .compose(&lower, false, !lower.contains(' '))
+                .composed(&self.orthography.lowercase_str(s))
         };
-        let lower_surface = self.orthography.lowercase_str(surface);
-        let single_word = !lower_surface.contains(' ');
-        let key = self.orthography.compose(&lower_surface, false, single_word);
-        let akey = strip(&self.orthography.strip_precomposed_dropped(&key));
-        let aliased_akey = single_word.then(|| {
-            let ak = self.orthography.compose(&lower_surface, false, false);
-            strip(&self.orthography.strip_precomposed_dropped(&ak))
-        });
+        let key = canonical(surface);
+        let akey = strip(&key);
         let mut out: Vec<String> = Vec::new();
-        for &(abbr, expansion) in self.abbreviations {
-            let exact =
-                strip(&self.orthography.strip_precomposed_dropped(&canonical(abbr))) == akey;
-            let aliased = aliased_akey.as_deref().is_some_and(|want| {
-                let c =
-                    self.orthography
-                        .compose(&self.orthography.lowercase_str(abbr), false, false);
-                strip(&self.orthography.strip_precomposed_dropped(&c)) == want
-            });
-            if (exact || aliased) && !out.iter().any(|o| o == expansion) {
+        for &(_, expansion) in self
+            .abbreviations
+            .iter()
+            .filter(|e| strip(&canonical(e.0)) == akey)
+        {
+            if !out.iter().any(|o| o == expansion) {
                 out.push(expansion.to_string());
             }
         }
         if out.is_empty() {
-            out.push(
-                self.orthography
-                    .apply_pre_fold(&lower_surface, &self.from_surface),
-            );
+            out.push(self.from_surface.apply(&key));
         }
         out
     }
@@ -1028,319 +772,29 @@ mod tests {
     }
 
     #[test]
-    fn dropped_precomposed_marks_and_stress_aliases_preserve_base_letters() {
-        // Russian: grave accent composes `е + \u{300}` into `ѐ` (U+0450) in NFC,
-        // but must still be dropped while keeping `ё` intact.
-        let russian = Orthography {
-            case: Some(&[]),
-            vowels: "аеёиоуыэюя",
+    fn stress_vowel_counters_do_not_saturate_past_u8_max() {
+        let o = Orthography {
+            vowels: "a",
             stress_marks: "\u{301}",
-            dropped: "\u{301}\u{300}",
-            implicit: "ё",
+            stressed: &[('á', 'a', 0)],
             ..Orthography::default()
         };
-        let w = russian.read("сѐверо-за́падный");
-        assert_eq!(w.letters, "северо-западный");
-        assert_eq!(w.stress, Some(Stress { vowel: 3, kind: 0 }));
-        assert_eq!(russian.read("Ѐдва").letters, "едва");
-        assert_eq!(russian.read("ёлка").letters, "ёлка");
-        // Removing a dropped or stress mark must recompose across scalar
-        // boundaries (`все\u{300}\u{308}`, `все\u{300}\u{300}\u{308}`, `все\u{301}\u{308}` -> `всё`).
-        assert_eq!(russian.read("все\u{300}\u{308}").letters, "всё");
-        assert_eq!(russian.read("все\u{300}\u{300}\u{308}").letters, "всё");
-        let acute_yo = russian.read("все\u{301}\u{308}");
-        assert_eq!(acute_yo.letters, "всё");
-        assert_eq!(acute_yo.stress, Some(Stress { vowel: 0, kind: 0 }));
-        assert_eq!(russian.read("все\u{301}\u{308} дома").letters, "всё дома");
-        assert_eq!(russian.read("\u{0450}\u{308}").letters, "ё");
-        // Removing an earlier acute lets `и\u{306}` recompose to `й`, so the
-        // final stress index must match the composed vowels (`райо́н`).
-        let rayon = russian.read("раи\u{301}\u{306}о\u{301}н");
-        assert_eq!(rayon.letters, "район");
-        assert_eq!(rayon.stress, Some(Stress { vowel: 1, kind: 0 }));
-        assert_eq!(
-            russian.write(&rayon.letters, rayon.stress, rayon.casing),
-            "райо\u{301}н"
-        );
-        // When removing the acute lets the stressed `и` itself merge into
-        // non-vowel `й`, the orphaned stress is dropped rather than pointing
-        // past the word's vowels.
-        let krai = russian.read("краи\u{301}\u{306}");
-        assert_eq!(krai.letters, "край");
-        assert_eq!(krai.stress, None);
-        // Same check when built-in precomposed stress (`ѝ` -> `и`) is removed.
-        let ocs_grave = Orthography {
-            case: Some(&[]),
-            vowels: "аеиоу",
-            stressed: &[('ѝ', 'и', 0)],
-            ..Orthography::default()
-        };
-        let krai_pre = ocs_grave.read("краи\u{300}\u{306}");
-        assert_eq!(krai_pre.letters, "край");
-        assert_eq!(krai_pre.stress, None);
-        // Recension abbreviation matching recomposes after stripping marks while
-        // keeping dropped marks intact until after `from_surface` runs in both
-        // `normalize` and `read`.
-        let ru_rec = Recension {
-            name: "ru",
-            orthography: russian,
-            abbreviations: &[("всё", "vsyo")],
-            from_surface: sound_law::Program::from_rules(&[]),
-            to_surface: sound_law::Program::from_rules(&[]),
-            overrides: &[],
-        };
-        assert_eq!(ru_rec.normalize("все\u{301}\u{308}"), vec!["vsyo"]);
-        let ocs_laws = crate::laws! {
-            classes {}
-            rules {
-                az: "а\u{486}зъ" => "аз";
-            }
-        };
-        let ocs_rec = Recension {
-            name: "ocs",
-            orthography: Orthography {
-                case: Some(&[]),
-                vowels: "аеиоуъыьѣѧѩѫѭ",
-                dropped: "\u{486}",
-                ..Orthography::default()
-            },
-            abbreviations: &[],
-            from_surface: ocs_laws,
-            to_surface: sound_law::Program::from_rules(&[]),
-            overrides: &[],
-        };
-        assert_eq!(ocs_rec.normalize("а\u{486}зъ"), vec!["аз"]);
-        assert_eq!(ocs_rec.read("а\u{486}зъ").letters, "аз");
-        assert_eq!(ocs_rec.normalize("а\u{486}з"), vec!["а\u{486}з"]);
-
-        // Latin: precomposed breves (`ă`, `ŏ`) are stripped while macrons (`ō`)
-        // in `vowels` are preserved and ambiguous `ō\u{306}` keeps `ō`.
-        let latin = Orthography {
-            case: Some(&[]),
-            vowels: "aeiouyāēīōūȳ",
-            dropped: "\u{306}\u{304}",
-            folded: &[
-                ('ā', 'a'),
-                ('ē', 'e'),
-                ('ī', 'i'),
-                ('ō', 'o'),
-                ('ū', 'u'),
-                ('ȳ', 'y'),
-            ],
-            ..Orthography::default()
-        };
-        assert_eq!(latin.read("ăqua").letters, "aqua");
-        assert_eq!(latin.read("rŏsa").letters, "rosa");
-        assert_eq!(latin.vowel_count(&latin.read("rŏsa").letters), 2);
-        assert_eq!(latin.read("ō\u{306}").letters, "ō");
-
-        // Ancient Greek: free grave alias `\u{300}` on macron `ᾱ` extracts acute
-        // stress (`kind: 0`) without folding away the macron, beats an earlier
-        // circumflex on `ᾶ\u{300}`, recomposes joined breathings in phrases, and
-        // matches recension abbreviations consistently with `\u{301}`.
-        let greek = Orthography {
-            case: Some(&[]),
-            vowels: "αεηιουωᾰᾱῑἀἄἱἵ",
-            stress_marks: "\u{301}\u{342}",
-            stressed: &[
-                ('ά', 'α', 0),
-                ('ὰ', 'α', 0),
-                ('ί', 'ι', 0),
-                ('ᾶ', 'ᾱ', 1),
-                ('ἄ', 'ἀ', 0),
-                ('ἵ', 'ἱ', 0),
-            ],
-            // Matches the shipped Ancient Greek fold table shape: unaccented
-            // breathings and length marks fold, while accented breathing
-            // letters (`ἄ`, `ἵ`) are in `stressed` only (not in `folded`).
-            folded: &[
-                ('ἀ', 'α'),
-                ('ἱ', 'ι'),
-                ('ᾰ', 'α'),
-                ('ᾱ', 'α'),
-                ('ῐ', 'ι'),
-                ('ῑ', 'ι'),
-                ('ῡ', 'υ'),
-            ],
-            ..Orthography::default()
-        };
-        let grave = greek.read("ᾱ\u{300}");
-        let acute = greek.read("ᾱ\u{301}");
-        assert_eq!(grave.letters, "ᾱ");
-        assert_eq!(grave.stress, Some(Stress { vowel: 0, kind: 0 }));
-        assert_eq!(grave, acute);
-        let double = greek.read("ᾶ\u{300}");
-        assert_eq!(double.letters, "ᾱ");
-        assert_eq!(double.stress, Some(Stress { vowel: 0, kind: 0 }));
-        // Stress preceding a breathing (`ῑ́̔δρῡσᾰ`) recomposes the breathing via
-        // lookup composition after stress removal so its key matches `ἵδρυσα`.
-        let hidrysa_marked = greek.read("ῑ\u{301}\u{314}δρῡσᾰ");
-        let hidrysa_plain = greek.read("ἵδρυσα");
-        assert_eq!(
-            greek.key(&hidrysa_marked.letters),
-            greek.key(&hidrysa_plain.letters)
-        );
-        let phrase_joined = greek.read("ἡ ᾰ\u{313}\u{301}νθρωπος");
-        let phrase_nfc = greek.read("ἡ ἄνθρωπος");
-        assert_eq!(phrase_joined.letters, phrase_nfc.letters);
-        assert_eq!(
-            greek.key(&phrase_joined.letters),
-            greek.key(&phrase_nfc.letters)
-        );
-        // Phrase lookup preserves length marks with explicit stress marks
-        // while keeping the 1-to-1 scalar invariant required by restoration,
-        // and still composes grave aliases (`θεᾱ̀ καλή` == `θεὰ καλή`) before
-        // `pre_fold` and lookup keys just like `main`.
-        let phrase_acute = greek.read("ἡ πῑ\u{301}ειρᾰ");
-        assert_eq!(phrase_acute.letters, "ἡ πῑ\u{301}ειρᾰ");
-        assert_eq!(
-            greek.key(&phrase_acute.letters).chars().count(),
-            phrase_acute.letters.chars().count()
-        );
-        let phrase_grave_marked = greek.read("θεᾱ\u{300} καλή");
-        let phrase_grave_plain = greek.read("θεὰ καλή");
-        assert_eq!(phrase_grave_marked.letters, phrase_grave_plain.letters);
-        assert_eq!(
-            greek.key(&phrase_grave_marked.letters),
-            greek.key(&phrase_grave_plain.letters)
-        );
-        let phrase_laws = crate::laws! {
-            classes {}
-            rules {
-                thea: "θεὰ" => "θεα";
-            }
-        };
-        assert_eq!(
-            greek
-                .read_with("θεᾱ\u{300} καλή", Some(&phrase_laws))
-                .letters,
-            greek.read_with("θεὰ καλή", Some(&phrase_laws)).letters
-        );
-        // Single-word `pre_fold` rules written against `θεὰ` still fire on
-        // `θεᾱ\u{300}` even when another rule also rewrites the word, while
-        // words not matched by an alias rule keep their macron.
-        let multi_laws = crate::laws! {
-            classes {}
-            rules {
-                thea: "θεὰ" => "θεα";
-                kappa: "κ" => "χ";
-            }
-        };
-        assert_eq!(
-            greek.read_with("θεᾱ\u{300}", Some(&phrase_laws)),
-            greek.read_with("θεὰ", Some(&phrase_laws))
-        );
-        assert_eq!(
-            greek.read_with("θεᾱ\u{300}κ", Some(&multi_laws)),
-            greek.read_with("θεὰκ", Some(&multi_laws))
-        );
-        let kappa_only = crate::laws! {
-            classes {}
-            rules {
-                kappa: "κ" => "ι\u{308}";
-            }
-        };
-        assert_eq!(
-            greek.read_with("ᾱ\u{300}κ", Some(&kappa_only)),
-            greek.read("ᾱ\u{301}ϊ")
-        );
-        assert_eq!(greek.read_with("ᾱ\u{300}", Some(&phrase_laws)), grave);
-        // A surface rule that rewrites `ὰ` to `ᾰ\u{300}` still fires on `ᾱ\u{300}`
-        // (and when another rule `κ → χ` also rewrites the word) even though
-        // both fold back to `ὰ` under lookup composition.
-        let shorten_laws = crate::laws! {
-            classes {}
-            rules {
-                shorten: "ὰ" => "ᾰ\u{300}";
-                kappa: "κ" => "χ";
-            }
-        };
-        let shorten_rec = Recension {
-            name: "shorten",
-            orthography: greek,
-            abbreviations: &[],
-            from_surface: shorten_laws,
-            to_surface: sound_law::Program::from_rules(&[]),
-            overrides: &[],
-        };
-        assert_eq!(shorten_rec.normalize("ᾱ\u{300}"), vec!["ᾰ\u{300}"]);
-        assert_eq!(shorten_rec.normalize("ᾱ\u{300}κ"), vec!["ᾰ\u{300}χ"]);
-        // An unrelated rule that itself emits a stress alias (`κ → ᾰ\u{300}`)
-        // must not erase an untouched initial macron (`ᾱ\u{300}κ` -> `ᾱ\u{300}ᾰ\u{300}`).
-        let emit_alias_laws = crate::laws! {
-            classes {}
-            rules {
-                emit: "κ" => "ᾰ\u{300}";
-            }
-        };
-        let emit_alias_rec = Recension {
-            name: "emit_alias",
-            orthography: greek,
-            abbreviations: &[],
-            from_surface: emit_alias_laws,
-            to_surface: sound_law::Program::from_rules(&[]),
-            overrides: &[],
-        };
-        assert_eq!(
-            emit_alias_rec.normalize("ᾱ\u{300}κ"),
-            vec!["ᾱ\u{300}ᾰ\u{300}"]
-        );
-        // An unrelated rule that appends a combining mark (`κ → \u{345}` iota
-        // subscript) onto `ᾱ\u{300}` must keep the macron even though `ὰ\u{345}`
-        // NFC-composes to `ᾲ`.
-        let iota_sub_laws = crate::laws! {
-            classes {}
-            rules {
-                sub: "κ" => "\u{345}";
-            }
-        };
-        let iota_sub_rec = Recension {
-            name: "iota_sub",
-            orthography: greek,
-            abbreviations: &[],
-            from_surface: iota_sub_laws,
-            to_surface: sound_law::Program::from_rules(&[]),
-            overrides: &[],
-        };
-        assert_eq!(iota_sub_rec.normalize("ᾱ\u{300}κ"), vec!["ᾱ\u{300}\u{345}"]);
-        // Stress at the last representable `u8` vowel index (255) writes
-        // exactly one accent instead of saturating onto trailing vowels.
-        let long_word = format!("{}ῑ\u{301}α", "α".repeat(255));
-        let long_read = greek.read(&long_word);
-        assert_eq!(
-            long_read.stress,
+        let long = "a".repeat(260);
+        // Writing stress at vowel 255 marks only vowel 255, not vowels 256..260.
+        let written = o.write(
+            &long,
             Some(Stress {
                 vowel: 255,
-                kind: 0
-            })
+                kind: 0,
+            }),
+            Casing::Lower,
         );
-        let long_written = greek.write(&long_read.letters, long_read.stress, long_read.casing);
-        assert_eq!(long_written, long_word);
-        let recension = Recension {
-            name: "test",
-            orthography: greek,
-            abbreviations: &[
-                ("ᾱ", "alpha"),
-                ("ἱ", "rough_i"),
-                ("θεὰ", "plain"),
-                ("θεᾱ\u{300}", "long"),
-                ("θεᾱ\u{300}ς", "goddess_stored"),
-                ("θεὰ καλή", "goddess"),
-            ],
-            from_surface: sound_law::Program::from_rules(&[]),
-            to_surface: sound_law::Program::from_rules(&[]),
-            overrides: &[],
-        };
-        assert_eq!(recension.normalize("ᾱ\u{301}"), vec!["alpha"]);
-        assert_eq!(recension.normalize("ᾱ\u{300}"), vec!["alpha"]);
-        assert_eq!(recension.normalize("ῑ\u{314}"), vec!["rough_i"]);
-        assert_eq!(recension.normalize("ῑ\u{301}\u{314}"), vec!["rough_i"]);
-        // Both spellings return every matching expansion in table order.
-        assert_eq!(recension.normalize("θεᾱ\u{300}"), vec!["plain", "long"]);
-        assert_eq!(recension.normalize("θεὰ"), vec!["plain", "long"]);
-        assert_eq!(recension.normalize("θεὰς"), vec!["goddess_stored"]);
-        assert_eq!(recension.normalize("θεᾱ\u{300}ς"), vec!["goddess_stored"]);
-        assert_eq!(recension.normalize("θεᾱ\u{300} καλή"), vec!["goddess"]);
-        assert_eq!(recension.normalize("θεὰ καλή"), vec!["goddess"]);
+        assert_eq!(written.chars().filter(|&c| c == 'á').count(), 1);
+        assert_eq!(written.chars().position(|c| c == 'á'), Some(255));
+        // Reading stress past index 255 returns None instead of saturating to 254/255.
+        let past_mark = format!("{long}\u{301}");
+        assert_eq!(o.read(&past_mark).stress, None);
+        let past_pre = format!("{long}á");
+        assert_eq!(o.read(&past_pre).stress, None);
     }
 }

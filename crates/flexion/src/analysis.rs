@@ -221,17 +221,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let laws = self.laws.as_ref();
         let class = |l: char| laws.is_some() && l.is_uppercase();
         let fold = |l: char| if class(l) { ANY } else { o.fold(l) };
-        let backwards = |ending: &str| -> Vec<char> {
-            if o.dropped.is_empty() {
-                ending.chars().rev().map(fold).collect()
-            } else {
-                o.strip_precomposed_dropped(ending)
-                    .chars()
-                    .rev()
-                    .map(fold)
-                    .collect()
-            }
-        };
+        let backwards = |ending: &str| -> Vec<char> { ending.chars().rev().map(fold).collect() };
         let mut out = Vec::new();
         let mut all_patterns = if self.paradigms.is_empty() {
             Vec::new()
@@ -285,13 +275,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                             ending: end.to_string(),
                         },
                     };
-                    let raw_end = ending(v);
-                    if o.dropped.is_empty() {
-                        out.push(bound(backwards(raw_end), raw_end));
-                    } else {
-                        let norm_end = o.strip_precomposed_dropped(raw_end);
-                        out.push(bound(backwards(&norm_end), &norm_end));
-                    }
+                    out.push(bound(backwards(ending(v)), ending(v)));
                     let (Some(laws), Some(stems)) = (laws, &stems) else {
                         continue;
                     };
@@ -548,8 +532,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// first ([`STEPS`] such forms at most).
     fn propose(&self, index: &Index<'_>, letters: &str, words: &mut Words) {
         let record = |words: &mut Words, word: &str, p: Option<u16>, cell: u16| {
-            let entry = if self.orthography.folded.is_empty() && self.orthography.dropped.is_empty()
-            {
+            let entry = if self.orthography.folded.is_empty() {
                 if let Some(entry) = words.get_mut(word) {
                     entry
                 } else {
@@ -575,15 +558,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // of a cell read once (the root counts as 1).
         let mut queue = std::collections::VecDeque::new();
         let (mut read, mut queued) = (BTreeMap::new(), std::collections::BTreeSet::new());
-        let norm_source = |s: String| {
-            if self.orthography.dropped.is_empty() {
-                s
-            } else {
-                self.orthography.strip_precomposed_dropped(&s)
-            }
-        };
         for (cell, source, s) in told {
-            let next = (norm_source(source), s, cell);
+            let next = (source, s, cell);
             if queued.insert(next.clone()) {
                 queue.push_back(next);
             }
@@ -602,7 +578,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 record(words, word, *p, says);
             }
             for (_, source, s) in told.iter() {
-                let next = (norm_source(source.clone()), *s, says);
+                let next = (source.clone(), *s, says);
                 if queued.insert(next.clone()) {
                     queue.push_back(next);
                 }
@@ -664,9 +640,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 let Some(r) = self.relation(e.cell.into()) else {
                     continue;
                 };
-                for source in
-                    self.changing(r)
-                        .sources_with(o, letters, self.smoothing, self.laws.as_ref())
+                for source in self
+                    .changing(r)
+                    .sources(letters, self.smoothing, self.laws.as_ref())
                 {
                     told.extend(r.from.iter().map(|&s| (e.cell, source.clone(), s)));
                 }
@@ -681,14 +657,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 form_buf.extend(chars.get(..n)?.iter().copied());
                 form_buf.push_str(end);
                 let stems =
-                    o.bind_pattern(v, &form_buf, |a, b| a == b || o.fold(a) == o.fold(b))?;
+                    pattern::bind_by(v, &form_buf, |a, b| a == b || o.fold(a) == o.fold(b))?;
                 let lemma = self.paradigms.get(usize::from(*paradigm))?.lemma.as_ref();
-                let filled = pattern::fill(pattern::variants(lemma).next()?, &stems);
-                Some(if o.dropped.is_empty() {
-                    filled
-                } else {
-                    o.strip_precomposed_dropped(&filled)
-                })
+                Some(pattern::fill(pattern::variants(lemma).next()?, &stems))
             });
             found.extend(word.as_ref().map(|w| (w.clone(), Some(*paradigm), e.cell)));
         }
@@ -1168,345 +1139,5 @@ mod tests {
             let _ = g.analyze(&idx, &s, 4);
         }
         assert_eq!(idx.cache.lock().expect("lock").len(), ANALYZE_CACHE_LIMIT);
-    }
-
-    #[test]
-    fn built_listed_forms_with_precomposed_dropped_marks_analyze_consistently() {
-        // Mirrors Latin `coniux` whose checked-in stem builds `coniŭx` while
-        // `Orthography::read` strips precomposed breves (`\u{306}`).
-        let latin_mini = Orthography {
-            case: Some(&[]),
-            vowels: "aeiouyāēīōūȳ",
-            dropped: "\u{306}\u{304}",
-            folded: &[('ā', 'a'), ('ē', 'e'), ('ī', 'i'), ('ō', 'o'), ('ū', 'u')],
-            ..Orthography::default()
-        };
-        let g: Grammar<'static, u8> = Grammar {
-            orthography: latin_mini,
-            slots: Borrowed(&[crate::Slot {
-                name: Borrowed("lemma"),
-                cells: Borrowed(&[0, 1]),
-            }]),
-            tables: Borrowed(&[crate::EndingTable {
-                name: Borrowed("p0"),
-                words: 1,
-                slot: 0,
-                table: Borrowed("~\t~is"),
-            }]),
-            irregular: Irregular {
-                table: Borrowed("coniux\tlemma\tconiŭx- like p0"),
-            },
-            paradigms: Owned(vec![
-                Paradigm {
-                    name: Borrowed("p0"),
-                    words: 1,
-                    lemma: Borrowed("~"),
-                    parent: None,
-                    inherent: Borrowed(&[]),
-                    table: Borrowed("~\t~is"),
-                    stems: Borrowed(""),
-                    reads: None,
-                    affix: None,
-                },
-                // Mirrors shipped Latin paradigms containing precomposed breves
-                // in prefixes (`ĭā~a` / `Iadera`) and endings (`~ĭus` / `commissōrĭus`).
-                Paradigm {
-                    name: Borrowed("iadera"),
-                    words: 1,
-                    lemma: Borrowed("ĭā~a"),
-                    parent: None,
-                    inherent: Borrowed(&[]),
-                    table: Borrowed("ĭā~a\tĭā~ae"),
-                    stems: Borrowed(""),
-                    reads: None,
-                    affix: None,
-                },
-                Paradigm {
-                    name: Borrowed("commissorius"),
-                    words: 1,
-                    lemma: Borrowed("~ĭus"),
-                    parent: None,
-                    inherent: Borrowed(&[]),
-                    table: Borrowed("~ĭus\t~ĭī"),
-                    stems: Borrowed(""),
-                    reads: None,
-                    affix: None,
-                },
-            ]),
-            relations: Owned(vec![Relation {
-                cell: 1,
-                from: Borrowed(&[0]),
-                changes: Borrowed(&[(Borrowed("~uēsce"), Borrowed("~ŭī"))]),
-                change: Some(choice! { rules { "" => [0 10] } listed {} }),
-                listed: true,
-                analogy: None,
-            }]),
-            ..Grammar::bare(2)
-        };
-        let idx = g.index();
-        for query in ["coniŭx", "coniux"] {
-            let got = g.analyze(&idx, query, 4);
-            assert!(
-                got.readings
-                    .iter()
-                    .any(|r| r.lemma == "coniux" && r.cells.contains(&0)),
-                "missed {query}: {got:?}"
-            );
-        }
-        for query in ["ĭādera", "iādera", "iadera"] {
-            let got = g.analyze(&idx, query, 4);
-            assert!(
-                got.readings
-                    .iter()
-                    .any(|r| r.paradigm == Some(1) && r.cells.contains(&0)),
-                "missed regular prefix-breve paradigm for {query}: {got:?}"
-            );
-            // Forward generation and known-form filtering agree on both spellings.
-            assert!(
-                g.built_as(query, 1)
-                    .get(1)
-                    .is_some_and(|fs| fs.iter().any(|f| f == "ĭāderae"))
-            );
-            let known_gen = Known {
-                forms: &[(1, "ĭāderae")],
-                ..Known::default()
-            };
-            assert!(
-                g.readings(query, &known_gen).iter().any(|r| r.value == 1),
-                "known genitive excluded paradigm 1 for {query}"
-            );
-        }
-        for (query, expected_gen) in [
-            ("commissōrĭus", "commissōrĭī"),
-            ("commissorius", "commissorĭī"),
-        ] {
-            let got = g.analyze(&idx, query, 4);
-            assert!(
-                got.readings
-                    .iter()
-                    .any(|r| r.paradigm == Some(2) && r.cells.contains(&0)),
-                "missed regular ending-breve paradigm for {query}: {got:?}"
-            );
-            assert!(
-                g.built_as(query, 2)
-                    .get(1)
-                    .is_some_and(|fs| fs.iter().any(|f| f == expected_gen)),
-                "forward built_as failed for {query}"
-            );
-        }
-        // Relation reverse-binding (`~uēsce → ~ŭī`) and forward application
-        // (`~ŭ → ~ī`) both match dropped-mark-stripped inputs.
-        let rel_sources = g.relations[0].sources_with(&g.orthography, "consuī", 2.0, None);
-        assert_eq!(rel_sources, vec!["consuēsce"]);
-        let fwd_rel = Relation {
-            cell: 1,
-            from: Borrowed(&[0]),
-            changes: Borrowed(&[(Borrowed("~ŭ"), Borrowed("~ī"))]),
-            change: Some(choice! { rules { "" => [0 10] } listed {} }),
-            listed: true,
-            analogy: None,
-        };
-        assert_eq!(
-            fwd_rel
-                .told_with(&g.orthography, "rosu", 2.0, None)
-                .map(|(f, _)| f)
-                .as_deref(),
-            Some("rosī")
-        );
-        // Prefix specificity ranks by matched character count, not UTF-8 bytes
-        // (`in~` beats `ĭ~` on `inter` even when `ĭ~` has higher rule weight).
-        let pref_rel = Relation {
-            cell: 1,
-            from: Borrowed(&[0]),
-            changes: Borrowed(&[
-                (Borrowed("ĭ~"), Borrowed("short~")),
-                (Borrowed("in~"), Borrowed("long~")),
-            ]),
-            change: Some(choice! { rules { "" => [0 90, 1 10] } listed {} }),
-            listed: true,
-            analogy: None,
-        };
-        assert_eq!(
-            pref_rel
-                .told_with(&g.orthography, "inter", 2.0, None)
-                .map(|(f, _)| f)
-                .as_deref(),
-            Some("longter")
-        );
-        // Two-piece outer grouping normalizes dropped marks so `ĭ~a~` and
-        // `i~b~` share one group and the rightmost change (`b`) wins.
-        let two_rel = Relation {
-            cell: 1,
-            from: Borrowed(&[0]),
-            changes: Borrowed(&[
-                (Borrowed("ĭ~a~"), Borrowed("ĭ~A~")),
-                (Borrowed("i~b~"), Borrowed("i~B~")),
-            ]),
-            change: Some(choice! { rules { "" => [0 90, 1 10] } listed {} }),
-            listed: true,
-            analogy: None,
-        };
-        assert_eq!(
-            two_rel
-                .told_with(&g.orthography, "ixaybz", 2.0, None)
-                .map(|(f, _)| f)
-                .as_deref(),
-            Some("ixayBz")
-        );
-        // Supplied principal part fixes a breve-marked stem (`stem_of`).
-        assert_eq!(
-            crate::stems::stem_of(&g.orthography, "ĭā~ae", "iādertae", "iādera", None).as_deref(),
-            Some("dert")
-        );
-        // Multi-hop sources_with: `~ēs → ~u` + `~ŭ → ~a` on `rosa` (`sources`
-        // normalizes both `again` and `form` when round-tripping).
-        let hop_rel = Relation {
-            cell: 1,
-            from: Borrowed(&[0]),
-            changes: Borrowed(&[
-                (Borrowed("~ēs"), Borrowed("~u")),
-                (Borrowed("~ŭ"), Borrowed("~a")),
-            ]),
-            change: Some(choice! { rules { "" => [1 10] } listed {} }),
-            listed: true,
-            analogy: None,
-        };
-        assert_eq!(
-            hop_rel.sources_with(&g.orthography, "rosa", 2.0, None),
-            vec!["rosŭ"]
-        );
-        // Listed relation exceptions keyed with a precomposed dropped mark
-        // (`rŏsa`) still apply when the caller supplies the read form `rosa`.
-        let exc_rel = Relation {
-            cell: 1,
-            from: Borrowed(&[0]),
-            changes: Borrowed(&[
-                (Borrowed("~a"), Borrowed("~ae")),
-                (Borrowed("~a"), Borrowed("~ārum")),
-            ]),
-            change: Some(choice! { rules { "" => [0 90] } listed { 1 => ["rŏsa"] } }),
-            listed: true,
-            analogy: None,
-        };
-        assert_eq!(
-            exc_rel
-                .told_with(&g.orthography, "rosa", 2.0, None)
-                .map(|(f, _)| f)
-                .as_deref(),
-            Some("rosārum")
-        );
-        // Paradigm selection groups two-piece patterns after stripping
-        // dropped marks (`ĭ~a~s` and `i~b~s` share one group; closer `b` wins).
-        let group_g: Grammar<'static, u8> = Grammar {
-            orthography: g.orthography,
-            paradigms: Owned(vec![
-                Paradigm {
-                    name: Borrowed("left"),
-                    words: 90,
-                    lemma: Borrowed("ĭ~a~s"),
-                    parent: None,
-                    inherent: Borrowed(&[]),
-                    table: Borrowed("ĭ~a~s\tĭ~A~s"),
-                    stems: Borrowed(""),
-                    reads: None,
-                    affix: None,
-                },
-                Paradigm {
-                    name: Borrowed("right"),
-                    words: 10,
-                    lemma: Borrowed("i~b~s"),
-                    parent: None,
-                    inherent: Borrowed(&[]),
-                    table: Borrowed("i~b~s\ti~B~s"),
-                    stems: Borrowed(""),
-                    reads: None,
-                    affix: None,
-                },
-            ]),
-            paradigm: choice! { rules { "" => [0 90, 1 10] } listed {} },
-            ..Grammar::bare(2)
-        };
-        let group_readings = group_g.readings("ixaybzs", &Known::default());
-        assert_eq!(
-            group_readings.first().map(|r| r.value),
-            Some(1),
-            "rightmost pattern `i~b~s` should beat `ĭ~a~s`: {group_readings:?}"
-        );
-        // Empty `folded` with non-empty `dropped` (Russian `ѐ` -> `е`) still
-        // keys `propose` through `Orthography::key` so listed overrides apply,
-        // and cluster-reducing patterns (`~ѐ\u{308}` -> `~ё`) bind, build, and
-        // reverse-analyze their own literal spelling.
-        let ru_grave: Grammar<'static, u8> = Grammar {
-            orthography: Orthography {
-                case: Some(&[]),
-                vowels: "аеёиоуыэюя",
-                stress_marks: "\u{301}",
-                dropped: "\u{301}\u{300}",
-                ..Orthography::default()
-            },
-            paradigms: Owned(vec![
-                Paradigm {
-                    name: Borrowed("ru0"),
-                    words: 1,
-                    lemma: Borrowed("сѐве~"),
-                    parent: None,
-                    inherent: Borrowed(&[]),
-                    table: Borrowed("сѐве~\tсѐве~е"),
-                    stems: Borrowed(""),
-                    reads: None,
-                    affix: None,
-                },
-                Paradigm {
-                    name: Borrowed("ru1"),
-                    words: 1,
-                    lemma: Borrowed("~ѐ\u{308}"),
-                    parent: None,
-                    inherent: Borrowed(&[]),
-                    table: Borrowed("~ѐ\u{308}\t~ѐ\u{308}м"),
-                    stems: Borrowed(""),
-                    reads: None,
-                    affix: None,
-                },
-            ]),
-            paradigm: choice! { rules { "" => [0 1, 1 1] } listed {} },
-            irregular: Irregular::new(&[("север".into(), 1, "северу".into())], &[]),
-            ..Grammar::bare(2)
-        };
-        let ru_idx = ru_grave.index();
-        assert!(
-            ru_grave
-                .analyze(&ru_idx, "севеке", 4)
-                .readings
-                .iter()
-                .any(|r| r.paradigm == Some(0) && r.cells.contains(&1)),
-            "unlisted stem should analyze through paradigm 0"
-        );
-        let ru_got = ru_grave.analyze(&ru_idx, "севере", 4);
-        assert!(
-            !ru_got
-                .readings
-                .iter()
-                .any(|r| ru_grave.orthography.key(&r.lemma) == "север" && r.cells.contains(&1)),
-            "override should suppress regular cell 1 for север: {ru_got:?}"
-        );
-        for query in ["всѐ\u{308}", "всё"] {
-            assert!(
-                ru_grave
-                    .built_as(query, 1)
-                    .get(1)
-                    .is_some_and(|fs| fs.iter().any(|f| f == "всѐ\u{308}м")),
-                "cluster-normalized pattern `~ѐ\\u{{308}}` failed to build for {query}"
-            );
-            for surface in ["всём", "всѐ\u{308}м"] {
-                let analyzed = ru_grave.analyze(&ru_idx, surface, 4);
-                assert!(
-                    analyzed
-                        .readings
-                        .iter()
-                        .any(|r| r.paradigm == Some(1) && r.cells.contains(&1)),
-                    "cluster-normalized pattern `~ѐ\\u{{308}}` failed to analyze {surface}: {analyzed:?}"
-                );
-            }
-        }
     }
 }
