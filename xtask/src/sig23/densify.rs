@@ -42,7 +42,9 @@ fn impute(
     let mut tables: BTreeMap<&str, Option<Vec<(usize, &str)>>> = BTreeMap::new();
     for r in rows {
         let entry = tables.entry(&r.lemma).or_insert_with(|| Some(Vec::new()));
-        if let Some(&at) = cells.get(&r.bundle.canonical) {
+        if r.form == super::codec::UNENCODABLE {
+            *entry = None;
+        } else if let Some(&at) = cells.get(&r.bundle.canonical) {
             if let Some(forms) = entry {
                 forms.push((at, &r.form));
             }

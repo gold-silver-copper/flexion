@@ -29,7 +29,7 @@ pub(super) struct CellRules {
 impl CellRules {
     pub(super) fn learn(edge: Edge, rows: &[&Row]) -> Self {
         let mut cells = BTreeMap::<_, Vec<_>>::new();
-        for r in rows {
+        for r in rows.iter().filter(|r| r.form != super::codec::UNENCODABLE) {
             cells
                 .entry(r.bundle.canonical.as_str())
                 .or_default()

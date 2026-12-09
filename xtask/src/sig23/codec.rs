@@ -39,6 +39,11 @@ const VOWEL_TOK: [char; 8] = [
 /// Alphabetic (`General_Category = Lo`), caseless, NFC-stable inherent-`a`
 /// token (`U+10608`, Linear A sign) for Devanagari abugida encoding.
 const DEVA_INHERENT_A: char = '\u{10608}';
+/// Sentinel assigned to gold forms that cannot be represented in an active
+/// abugida codec so [`Codec::detect`] inspects only unlabeled lemmas (no
+/// held-out gold leak across CV folds). Learners skip rows with this sentinel,
+/// and no valid encoded prediction can ever match it.
+pub(super) const UNENCODABLE: &str = "\u{FFFF}";
 const DEVA_NUKTA: char = '\u{093C}';
 const DEVA_VIRAMA: char = '\u{094D}';
 const ZWJ: char = '\u{200D}';
@@ -261,10 +266,9 @@ fn ethiopic_base_row(c: char) -> Option<usize> {
 }
 
 impl Codec {
-    /// Choose a codec purely from training text script evidence (never language
-    /// codes). Activates `Ethiopic` or `Devanagari` iff the rows contain that
-    /// abugida's syllables, no sentinel collisions occur, and every training
-    /// string encodes losslessly.
+    /// Choose a codec purely from unlabeled training lemma script evidence
+    /// (never language codes and never gold `form` strings, so held-out gold
+    /// forms cannot leak into codec selection or CV fold representations).
     pub(super) fn detect(train: &[impl std::borrow::Borrow<Row>]) -> Self {
         let mut has_ethiopic = false;
         let mut has_deva = false;
@@ -272,7 +276,11 @@ impl Codec {
         let mut deva_collision = false;
         for r in train {
             let r = r.borrow();
-            for c in r.lemma.chars().chain(r.form.chars()) {
+            for c in r.lemma.chars() {
+                if c == '\u{FFFF}' {
+                    ethiopic_collision = true;
+                    deva_collision = true;
+                }
                 if vowel_order(c).is_some() {
                     ethiopic_collision = true;
                 }
@@ -292,11 +300,9 @@ impl Codec {
         } else if has_deva
             && !deva_collision
             && !has_ethiopic
-            && train.iter().all(|r| {
-                let r = r.borrow();
-                Self::Devanagari.encode(&r.lemma).is_some()
-                    && Self::Devanagari.encode(&r.form).is_some()
-            })
+            && train
+                .iter()
+                .all(|r| Self::Devanagari.encode(&r.borrow().lemma).is_some())
         {
             Self::Devanagari
         } else {
@@ -329,6 +335,9 @@ impl Codec {
         match self {
             Self::Identity => Some(s),
             Self::Ethiopic => {
+                if s.contains('\u{FFFF}') {
+                    return None;
+                }
                 let mut out = String::with_capacity(s.len().saturating_mul(2));
                 for c in s.chars() {
                     if vowel_order(c).is_some() {
@@ -344,6 +353,9 @@ impl Codec {
                 Some(out)
             }
             Self::Devanagari => {
+                if s.contains('\u{FFFF}') {
+                    return None;
+                }
                 let enc = encode_deva_raw(&s)?;
                 // Verify exact NFC-stable bijective round-trip: `enc` must
                 // already be in NFC and decode back to `nfc(s)`, guaranteeing
@@ -363,6 +375,9 @@ impl Codec {
         match self {
             Self::Identity => Some(s),
             Self::Ethiopic => {
+                if s.contains('\u{FFFF}') {
+                    return None;
+                }
                 let mut out = String::with_capacity(s.len());
                 let mut chars = s.chars();
                 while let Some(c) = chars.next() {
@@ -391,14 +406,19 @@ impl Codec {
                 Some(nfc(&out))
             }
             Self::Devanagari => {
+                if s.contains('\u{FFFF}') {
+                    return None;
+                }
                 let dec = decode_deva_raw(&s)?;
                 (encode_deva_raw(&dec).as_deref() == Some(raw)).then_some(dec)
             }
         }
     }
 
-    /// Encode every training row losslessly; errors only if an invariant
-    /// (verified by [`Self::detect`]) is violated.
+    /// Encode every training row: lemmas must encode losslessly (guaranteed by
+    /// [`Self::detect`]); any unencodable gold `form` is mapped to
+    /// [`UNENCODABLE`] so learners skip it while held-out scoring still counts
+    /// it as a miss (matching decoded surface scoring).
     pub(super) fn encode_rows(
         self,
         rows: &[impl std::borrow::Borrow<Row>],
@@ -411,7 +431,7 @@ impl Codec {
                     .ok_or_else(|| format!("codec {self:?} failed to encode lemma {}", r.lemma))?;
                 let form = self
                     .encode(&r.form)
-                    .ok_or_else(|| format!("codec {self:?} failed to encode form {}", r.form))?;
+                    .unwrap_or_else(|| UNENCODABLE.to_string());
                 Ok(Row {
                     lemma,
                     bundle: r.bundle.clone(),
@@ -659,7 +679,7 @@ mod tests {
         assert_eq!(Codec::detect(&[mk_row("walk", "walked")]), Codec::Identity);
         assert_eq!(Codec::detect(&[mk_row("ሀብት", "ሀብቱ")]), Codec::Ethiopic);
         assert_eq!(Codec::detect(&[mk_row("राम", "रामः")]), Codec::Devanagari);
-        // Any sentinel token or malformed Devanagari in training text forces Identity fallback.
+        // Any sentinel token or malformed Devanagari in a lemma forces Identity fallback.
         let colliding = format!("ሀብት{}", VOWEL_TOK[0]);
         assert_eq!(Codec::detect(&[mk_row(&colliding, "ሀብቱ")]), Codec::Identity);
         let deva_colliding = format!("राम{DEVA_INHERENT_A}");
@@ -667,7 +687,21 @@ mod tests {
             Codec::detect(&[mk_row(&deva_colliding, "रामः")]),
             Codec::Identity
         );
-        assert_eq!(Codec::detect(&[mk_row("राम", "क्ा")]), Codec::Identity);
+        assert_eq!(Codec::detect(&[mk_row("क्ा", "रामः")]), Codec::Identity);
+        // Gold forms never influence codec detection (no CV leak from held-out
+        // gold); an unencodable gold form encodes to UNENCODABLE, which is
+        // excluded from `fit` while remaining unmatchable in `held`.
+        let clean = [mk_row("राम", "रामः"), mk_row("देव", "का")];
+        let noisy = [mk_row("राम", "रामः"), mk_row("देव", "क्ा")];
+        assert_eq!(Codec::detect(&clean), Codec::Devanagari);
+        assert_eq!(Codec::detect(&noisy), Codec::Devanagari);
+        let enc_clean = Codec::Devanagari.encode_rows(&clean).expect("clean");
+        let enc_noisy = Codec::Devanagari.encode_rows(&noisy).expect("noisy");
+        assert_eq!(enc_clean[0].lemma, enc_noisy[0].lemma);
+        assert_eq!(enc_clean[0].form, enc_noisy[0].form);
+        assert_eq!(enc_clean[1].lemma, enc_noisy[1].lemma);
+        assert_eq!(enc_noisy[1].form, UNENCODABLE);
+        assert_eq!(Codec::Devanagari.decode(UNENCODABLE), None);
         // Ethiopic precedence holds on mixed-script rows without token collisions.
         let mixed = mk_row("ሀक", "ሁक");
         assert_eq!(Codec::detect(&[&mixed]), Codec::Ethiopic);

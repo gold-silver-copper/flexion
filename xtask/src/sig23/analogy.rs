@@ -143,6 +143,9 @@ impl EdgeStats {
         let mut lexeme_ids: BTreeMap<String, u32> = BTreeMap::new();
         let mut cells: BTreeMap<String, BTreeMap<String, SliceStats>> = BTreeMap::new();
         for (r, pred) in rows.iter().zip(preds) {
+            if r.form == super::codec::UNENCODABLE {
+                continue;
+            }
             let key = lemma_key(orth, &r.lemma);
             let next_id = u32::try_from(lexeme_ids.len()).unwrap_or(u32::MAX);
             let lexeme_id = *lexeme_ids.entry(key).or_insert(next_id);

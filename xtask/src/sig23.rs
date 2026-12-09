@@ -621,9 +621,12 @@ fn partition_fold<'r>(
     fold: u64,
     div: u64,
 ) -> (Vec<&'r Row>, Vec<&'r Row>) {
-    rows.iter()
+    let (held, mut fit): (Vec<&'r Row>, Vec<&'r Row>) = rows
+        .iter()
         .copied()
-        .partition(|r| fold_of(orth, &r.lemma, div) == fold)
+        .partition(|r| fold_of(orth, &r.lemma, div) == fold);
+    fit.retain(|r| r.form != codec::UNENCODABLE);
+    (held, fit)
 }
 
 fn count_right(answers: &[Option<String>], rows: &[&Row]) -> usize {
@@ -1774,6 +1777,7 @@ fn learn_part<'s>(
 
 fn to_samples<'a>(rs: &[&'a Row]) -> Vec<flexion_learn::factor::Sample<'a>> {
     rs.iter()
+        .filter(|r| r.form != codec::UNENCODABLE)
         .map(|r| flexion_learn::factor::Sample {
             lemma: &r.lemma,
             atoms: bundle_atoms(&r.bundle),
@@ -1783,7 +1787,7 @@ fn to_samples<'a>(rs: &[&'a Row]) -> Vec<flexion_learn::factor::Sample<'a>> {
 }
 fn single_word_cell_count(rs: &[&Row]) -> usize {
     rs.iter()
-        .filter(|r| !r.form.contains(' '))
+        .filter(|r| r.form != codec::UNENCODABLE && !r.form.contains(' '))
         .map(|r| r.bundle.canonical.as_str())
         .collect::<BTreeSet<_>>()
         .len()
@@ -1928,7 +1932,7 @@ fn learn_flat_with_harmony<'s>(
 ) -> Result<FlatModel<'s>, String> {
     // The cells: the distinct trees, sorted.
     let mut trees: BTreeMap<&str, &[Node]> = BTreeMap::new();
-    for r in rows {
+    for r in rows.iter().filter(|r| r.form != codec::UNENCODABLE) {
         trees.entry(&r.bundle.canonical).or_insert(&r.bundle.tree);
     }
     let cells: BTreeMap<String, usize> = (trees.keys().enumerate())
@@ -1937,7 +1941,7 @@ fn learn_flat_with_harmony<'s>(
     // The partial tables by lemma, lemmas in order of first appearance.
     let mut order: Vec<&str> = Vec::new();
     let mut tables: BTreeMap<&str, Vec<Vec<String>>> = BTreeMap::new();
-    for r in rows {
+    for r in rows.iter().filter(|r| r.form != codec::UNENCODABLE) {
         let table = tables.entry(&r.lemma).or_insert_with(|| {
             order.push(&r.lemma);
             vec![Vec::new(); trees.len()]

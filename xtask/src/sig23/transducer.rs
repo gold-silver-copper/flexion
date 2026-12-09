@@ -673,6 +673,11 @@ fn beam_search(
 
 impl UniTransducer {
     fn train(orth: flexion::Orthography<'_>, rows: &[&Row], reverse: bool) -> Self {
+        let rows: Vec<&Row> = rows
+            .iter()
+            .copied()
+            .filter(|r| r.form != super::codec::UNENCODABLE)
+            .collect();
         let orient = |s: &str| -> Vec<char> {
             if reverse {
                 s.chars().rev().collect()
@@ -1713,8 +1718,7 @@ mod tests {
     fn vote_consensus_requires_both_directions_to_override_incumbent() {
         let fwd = vec![("alt_f".to_string(), 100)];
         let bwd_disagree = vec![("alt_b".to_string(), 100)];
-        // When L→R (`2.0`) and R→L (`2.0`) disagree, VoteConsensus holds the incumbent,
-        // even if the incumbent appears in one beam with a negative raw score.
+        // When L→R (`2.0`) and R→L (`2.0`) disagree, VoteConsensus holds the incumbent.
         assert_eq!(
             combine_candidates(
                 Policy::VoteConsensus,
@@ -1784,7 +1788,8 @@ mod tests {
             .as_deref(),
             Some("inc")
         );
-        // When both L→R and R→L agree (`4.0 > 2.2`), VoteConsensus overrides.
+        // When both L→R and R→L agree on top-1 (`4.0 > 2.2`) OR on a shared
+        // runner-up (`1.25 + 1.25 = 2.5 > 2.2`), VoteConsensus overrides.
         let bwd_agree = vec![("alt_f".to_string(), 100)];
         assert_eq!(
             combine_candidates(
@@ -1796,6 +1801,19 @@ mod tests {
             )
             .as_deref(),
             Some("alt_f")
+        );
+        let fwd_runner = vec![("x".to_string(), 100), ("alt".to_string(), 75)];
+        let bwd_runner = vec![("y".to_string(), 100), ("alt".to_string(), 75)];
+        assert_eq!(
+            combine_candidates(
+                Policy::VoteConsensus,
+                Codec::Identity,
+                &fwd_runner,
+                &bwd_runner,
+                Some("inc")
+            )
+            .as_deref(),
+            Some("alt")
         );
         // Orthography-derived vowel inventory recognizes accented Greek vowels
         // (`ἄ`, `ά`) without misclassifying Russian `й` (NFD `и` + breve) as a vowel.
@@ -1980,6 +1998,64 @@ mod tests {
         assert_eq!(replayed_fallback, deployed_fallback);
         assert_eq!(replayed_fallback[1].as_deref(), Some("khalami"));
         assert_eq!(replayed_fallback[2].as_deref(), Some("bhareta"));
+        // 3. Proves fold replay genuinely refits BOTH `primary` and `aligned`
+        // from `fit` instead of reusing the supplied full-data model: build a
+        // stale `primary` (different FUT stem `osy` -> `khalosynti`) and stale
+        // `aligned` (`-stalealigned`), verify `stale_model` disagrees on BOTH
+        // `held[0]` and `held[1]`, then confirm replay over `fit` ignores the
+        // stale models and reproduces `deployed_aligned`.
+        let stale_owned: Vec<Row> = owned
+            .iter()
+            .map(|r| {
+                let form = if r.bundle.canonical == held_owned[1].bundle.canonical
+                    && r.lemma.starts_with('k')
+                {
+                    format!("zo{}ami", r.lemma)
+                } else {
+                    r.form.replace("isy", "osy")
+                };
+                mk_row(&r.lemma, &r.bundle.canonical, &form)
+            })
+            .collect();
+        let stale_refs: Vec<&Row> = stale_owned.iter().collect();
+        let (super::super::FactoredChoice::Primary(stale_primary, _), _) =
+            super::super::select_factored(orth, None, "V", &stale_refs, 5)?
+        else {
+            return Err("expected stale primary".into());
+        };
+        let stale_aligned =
+            super::super::edges::CellRules::learn(super::super::edges::Edge::Prefix, &stale_refs);
+        let stale_model = PartModel {
+            flat: flat.clone(),
+            mode: Mode::Factored {
+                primary: stale_primary,
+                origin: FactoredOrigin::Selected,
+                fit80: false,
+                aligned: Some(stale_aligned),
+            },
+            transducer: None,
+            factored_gate: None,
+        };
+        let stale_answers = answer_iter(
+            held.iter()
+                .map(|r| ("V", Some(&stale_model), r.lemma.as_str(), &r.bundle)),
+        );
+        assert_ne!(stale_answers[0], deployed_aligned[0]);
+        assert_ne!(stale_answers[1], deployed_aligned[1]);
+        let replayed_from_stale = fold_incumbent_answers(
+            orth,
+            None,
+            Codec::Identity,
+            "V",
+            &stale_model,
+            &flat,
+            &[],
+            &[],
+            &fit,
+            &held,
+            1,
+        )?;
+        assert_eq!(replayed_from_stale, deployed_aligned);
         Ok(())
     }
 }
