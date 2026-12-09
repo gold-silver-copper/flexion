@@ -408,7 +408,8 @@ pub const ROOT_LETTERS: usize = 4;
 
 /// How likely a letter is as its root writes it: the share of the letters
 /// roots decide on held-out Latin and Greek lemmas that they get right (244
-/// of 250).
+/// of 250, on tenth 2, the development tenth `try` scored by default when
+/// this was measured).
 const ROOT_TRUST: f32 = 0.97;
 
 impl Marks<'_> {
@@ -575,6 +576,14 @@ pub(crate) enum LineCell<'l> {
         also: Forms,
         stem: Option<(&'l str, &'l str)>,
     },
+}
+
+/// `known`, its word spelled as written: no marks restored.
+fn as_written(known: Known<'_>) -> Known<'_> {
+    Known {
+        full: true,
+        ..known
+    }
 }
 
 fn with_forms<R>(
@@ -857,7 +866,19 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         projection: Option<&std::cell::Cell<bool>>,
         top1: bool,
     ) -> Vec<Vec<Candidate<'_>>> {
-        self.unsharpened_cased(lemma, cells, known, projection, top1, self.capitalized)
+        let mut lists =
+            self.unsharpened_cased(lemma, cells, known, projection, top1, self.capitalized);
+        // A word typed with capitals inside it keeps them (`iPhones`).
+        if self.orthography.folds_case() && lemma.chars().skip(1).any(char::is_uppercase) {
+            let o = &self.orthography;
+            for c in lists.iter_mut().flatten() {
+                c.form = o.capitals_of(lemma, &c.form);
+                for a in &mut c.also {
+                    *a = o.capitals_of(lemma, a);
+                }
+            }
+        }
+        lists
     }
 
     fn unsharpened_cased(
@@ -875,6 +896,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // full: the dictionary's headword may leave off marks its forms
         // have), or as its letters say.
         let (letters, spelled, otherwise) = self.resolve_spelling(&word.letters, &key, known.full);
+        let respelled = letters != word.letters;
         word.letters = letters;
         let casing = if capitalize {
             Casing::Title
@@ -960,16 +982,18 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         self.orthography.recase(&format!("{front}{form}"), casing)
                     }
                 };
+                // Two of the head's forms may recase alike (`straße`,
+                // `strasse`: `HAUPTSTRASSE`): one candidate.
                 return lists
                     .into_iter()
                     .map(|list| {
-                        list.into_iter()
-                            .map(|c| Candidate {
-                                form: joined(&c.form),
-                                also: c.also.iter().map(|a| joined(a)).collect(),
-                                ..c
-                            })
-                            .collect()
+                        let mut out = Vec::with_capacity(list.len());
+                        for c in list {
+                            let also = c.also.iter().map(|a| joined(a)).collect();
+                            let form = joined(&c.form);
+                            add(&mut out, Candidate { form, also, ..c });
+                        }
+                        out
                     })
                     .collect();
             }
@@ -1072,12 +1096,19 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             })
             .collect();
         // A word written in parts: as one word, part by part, or its first
-        // part with the rest kept.
+        // part with the rest kept. Its parts are those of the spelling read
+        // (its weight once, over every reading: the next spellings are read
+        // below), each read as written.
+        let spelled_lemma = if respelled {
+            Cow::Owned(self.orthography.write(&word.letters, word.stress, casing))
+        } else {
+            Cow::Borrowed(lemma)
+        };
         let parted = JOINERS
             .iter()
-            .filter_map(|&j| Some((lemma.find(j)?, j)))
+            .filter_map(|&j| Some((spelled_lemma.find(j)?, j)))
             .min()
-            .and_then(|(_, j)| Some((lemma.split_once(j)?, j)));
+            .and_then(|(_, j)| Some((spelled_lemma.split_once(j)?, j)));
         let (whole, parts) = match (&self.compound, parted) {
             (Some(compound), Some(((first, rest), joiner))) => {
                 let first_key = self.orthography.key(&self.orthography.read(first).letters);
@@ -1089,7 +1120,15 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         .find(|r| r.value == c)
                         .map_or(0.0, |r| r.probability)
                 };
-                let (each, kept) = (p(Compound::Each), p(Compound::First));
+                let (mut last, mut each, mut kept) =
+                    (p(Compound::Last), p(Compound::Each), p(Compound::First));
+                // A first part no listing or rule with evidence reads as a
+                // word of this part of speech (German `ab` of `ab-lachen`, as
+                // a verb) is kept as written: the word read as one.
+                if each + kept > 0.0 && !self.readable(first) {
+                    (last, each, kept) = (last + each + kept, 0.0, 0.0);
+                }
+                let (each, kept) = (spelled * each, spelled * kept);
                 // The forms given, of the first part: without the rest.
                 let (tail, head) = (format!("{joiner}{rest}"), format!("{rest}{joiner}"));
                 let given: Vec<(usize, &str)> = known
@@ -1104,14 +1143,15 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     ..*known
                 };
                 let firsts = (each + kept > 0.0).then(|| {
-                    let known = if kept > 0.0 { &base } else { &Known::default() };
-                    top(self.unsharpened_cased(first, cells, known, projection, false, capitalize))
+                    let known = as_written(if kept > 0.0 { base } else { Known::default() });
+                    top(self.unsharpened_cased(first, cells, &known, projection, false, capitalize))
                 });
                 let rests = (each > 0.0).then(|| {
-                    top(self.unsharpened_cased(rest, cells, known, projection, false, capitalize))
+                    let known = as_written(*known);
+                    top(self.unsharpened_cased(rest, cells, &known, projection, false, capitalize))
                 });
                 (
-                    p(Compound::Last),
+                    last,
                     firsts.map(|firsts| (firsts, rests, joiner, rest, each, kept)),
                 )
             }
@@ -1130,10 +1170,15 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 .nth(letters)
                 .map_or(word.letters.len(), |(i, _)| i);
             let (prefix, rest) = word.letters.split_at(at);
-            // The forms given, kept behind the prefix: the rest's.
+            // A prefix written apart (`ab-lachen`) is a part: see above.
+            if rest.starts_with(JOINERS) {
+                return None;
+            }
+            // The forms given, kept behind the prefix: the rest's, as the
+            // word is spelled.
             let key_of = self.orthography.key(prefix);
             let rests = with_forms(
-                known,
+                &as_written(*known),
                 |f| prefixes.unjoin(&key_of, prefix, &self.orthography.read(f).letters),
                 |base| top(self.unsharpened_cased(rest, cells, base, projection, false, false)),
             );
@@ -1259,7 +1304,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         capitalize,
                     );
                     for (form, p) in [(separated, *separable), (kept, *inseparable)] {
-                        let p = unsplit * p;
+                        let p = spelled * unsplit * p;
                         if p > 0.0 {
                             add(&mut out, scaled(c, form, Vec::new(), p * c.probability));
                         }
@@ -1868,6 +1913,21 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             }
             (None, _) => (letters.to_string(), 1.0, Vec::new()),
         }
+    }
+
+    /// Whether `part` (a compound's first part, as written) reads as a word
+    /// of this part of speech: listed, or a rule with evidence gives it a
+    /// paradigm it fits.
+    fn readable(&self, part: &str) -> bool {
+        let word = self.orthography.read(part);
+        let key = self.orthography.key(&word.letters);
+        if self.lists(&key) {
+            return true;
+        }
+        let (letters, _, _) = self.resolve_spelling(&word.letters, &key, true);
+        let tag = crate::stress::tag(&self.orthography, &letters, word.stress);
+        let readings = self.inflections(&letters, &key, &tag, &Known::default());
+        readings.iter().any(|i| i.reading.rule.is_some())
     }
 
     /// The paradigms `lemma` can follow, likeliest first, each with how
@@ -3685,6 +3745,13 @@ mod tests {
         forms.sort_unstable();
         forms.dedup();
         assert_eq!(forms.len(), both.len(), "a form is one candidate: {both:?}");
+        // A word spelled two ways (`log`, `lōg`) and read behind a prefix or
+        // in parts: each spelling's weight once, over all its readings.
+        for word in ["relog", "log-goes", "relog-goes", "goes-log"] {
+            let got = split.candidates(word, 1, &Known::default());
+            let total: f32 = got.iter().map(|c| c.probability).sum();
+            assert!((total - 1.0).abs() < 1e-5, "{word}: {total} {got:?}");
+        }
 
         // Turkish `case: Some(&[('İ', 'i'), ('I', 'ı')])`: head joining
         // preserves `I`/`ı` and `İ`/`i` on both Title and Upper recasing.
@@ -3709,6 +3776,140 @@ mod tests {
         assert_eq!(tr.best("İzmirışık", 1, &Known::default()), "İzmirışıks");
         assert_eq!(tr.best("IĞDIRIŞIK", 1, &Known::default()), "IĞDIRIŞIKS");
         assert_eq!(tr.best("İZMİRIŞIK", 1, &Known::default()), "İZMİRIŞIKS");
+    }
+
+    #[test]
+    fn a_compound_s_first_part_no_rule_reads_is_kept_as_written() {
+        use crate::Compound::Each;
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            paradigms: Cow::Owned(vec![Paradigm {
+                name: Cow::Borrowed("lachen"),
+                words: 10,
+                lemma: Cow::Borrowed("~en"),
+                parent: None,
+                inherent: Cow::Borrowed(&[]),
+                table: Cow::Borrowed("~en\t~e\t"),
+                stems: Cow::Borrowed(""),
+                reads: None,
+                affix: None,
+            }]),
+            paradigm: crate::choice! {
+                rules { "" => [0 10] regular, }
+                listed {}
+            },
+            compound: Some(crate::choice! {
+                rules { "-" => [Each 1], }
+                listed {}
+            }),
+            prefixes: Some(Prefixes {
+                prefixes: Cow::Borrowed(&[Prefix {
+                    letters: Cow::Borrowed("ab"),
+                    separable: 10,
+                    inseparable: 0,
+                    words: 10,
+                }]),
+                listed: Cow::Borrowed(&[]),
+                placement: Cow::Borrowed(&[Placement::Before, Placement::After]),
+                drops: Cow::Borrowed(&[]),
+                junctions: Cow::Borrowed(&[]),
+            }),
+            ..Grammar::bare(2)
+        };
+        let forms = |word| -> Vec<(String, f32)> {
+            let got = g.candidates(word, 1, &Known::default());
+            got.into_iter().map(|c| (c.form, c.probability)).collect()
+        };
+        // `ab` fits no paradigm: not `abe-lache`; nor, written apart, is it
+        // a prefix (`-lache ab`).
+        assert_eq!(forms("ab-lachen"), [("ab-lache".to_string(), 1.0)]);
+        assert_eq!(g.best("ablachen", 1, &Known::default()), "lache ab");
+        // `sehen` does: part by part.
+        assert_eq!(forms("sehen-lachen"), [("sehe-lache".to_string(), 1.0)]);
+    }
+
+    #[test]
+    fn a_word_s_capitals_are_copied_letter_by_letter() {
+        let paradigm = |lemma, table| Paradigm {
+            name: Cow::Borrowed("reg"),
+            words: 10,
+            lemma: Cow::Borrowed(lemma),
+            parent: None,
+            inherent: Cow::Borrowed(&[]),
+            table: Cow::Borrowed(table),
+            stems: Cow::Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let grammar = |p, capitalized| -> Grammar<'_, u8, u8, u8> {
+            Grammar {
+                orthography: Orthography {
+                    case: Some(&[]),
+                    ..Orthography::default()
+                },
+                capitalized,
+                paradigms: Cow::Owned(vec![p]),
+                paradigm: crate::choice! {
+                    rules { "" => [0 10] regular, }
+                    listed {}
+                },
+                ..Grammar::bare(2)
+            }
+        };
+        let english = grammar(paradigm("~", "~\t~s\t"), false);
+        let plural = |w| english.best(w, 1, &Known::default());
+        assert_eq!(plural("iPhone"), "iPhones");
+        assert_eq!(plural("McDonald"), "McDonalds");
+        assert_eq!(plural("NASA"), "NASAS");
+        assert_eq!(plural("dog"), "dogs");
+        // German nouns, capitalized by the grammar: as before.
+        let german = grammar(paradigm("~a~", "~a~\t~ä~er\t"), true);
+        let plural = |w| german.best(w, 1, &Known::default());
+        assert_eq!(plural("Haus"), "Häuser");
+        assert_eq!(plural("haus"), "Häuser");
+        assert_eq!(plural("FreiHaus"), "FreiHäuser");
+    }
+
+    #[test]
+    fn a_head_s_forms_that_recase_alike_are_one_candidate() {
+        // The head `straße` writes cell 1 `straße` or `strasse`, half each;
+        // both are `STRASSE` in capitals.
+        let paradigm = |name, lemma, table| Paradigm {
+            name: Cow::Borrowed(name),
+            words: 10,
+            lemma: Cow::Borrowed(lemma),
+            parent: None,
+            inherent: Cow::Borrowed(&[]),
+            table: Cow::Borrowed(table),
+            stems: Cow::Borrowed(""),
+            reads: None,
+            affix: None,
+        };
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            orthography: Orthography {
+                case: Some(&[]),
+                ..Orthography::default()
+            },
+            paradigms: Cow::Owned(vec![
+                paradigm("same", "~", "~\t~\t"),
+                paradigm("ss", "~ße", "~ße\t~sse\t"),
+            ]),
+            paradigm: crate::choice! {
+                rules { "" => [0 10, 1 10] regular, }
+                listed {}
+            },
+            heads: Heads {
+                words: Cow::Borrowed(&[Cow::Borrowed("straße")]),
+                ..Heads::default()
+            },
+            ..Grammar::bare(2)
+        };
+        let got = g.candidates("HAUPTSTRAẞE", 1, &Known::default());
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert!(
+            got.iter()
+                .all(|c| c.form == "HAUPTSTRASSE" && (c.probability - 1.0).abs() < 1e-5),
+            "{got:?}"
+        );
     }
 
     #[test]
