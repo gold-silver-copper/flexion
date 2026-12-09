@@ -2210,6 +2210,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             .unwrap_or_default();
         let given = word.stress;
         let given_at = given.map(|g| stress::position(o, letters, g));
+        let same_stress = |placed: Option<crate::Stress>, g: crate::Stress| {
+            placed.is_some_and(|p| {
+                p.kind == g.kind && stress::position(o, letters, p) == given_at.unwrap_or(0)
+            })
+        };
         let fits = |a: A| {
             accent.class_of(a).is_some_and(|class| {
                 let place = self.lemma_cell.and_then(|c| accent.place(class.pattern, c));
@@ -2217,7 +2222,10 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     return true;
                 };
                 let at = given_at.unwrap_or(0);
-                stress::place(o, letters, lemma_ending, lemma_finals, place, at) == Some(g)
+                same_stress(
+                    stress::place(o, letters, lemma_ending, lemma_finals, place, at),
+                    g,
+                )
             })
         };
         let mut classes = accent.class.read(&o.key(letters), self.smoothing, fits);
@@ -2229,7 +2237,10 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         };
         let stem_matches = |class: &crate::stress::StressClass<'_>, g: crate::Stress| {
             stored_of(class).is_some_and(|s| {
-                stress::place(o, letters, lemma_ending, lemma_finals, Place::Stem, s) == Some(g)
+                same_stress(
+                    stress::place(o, letters, lemma_ending, lemma_finals, Place::Stem, s),
+                    g,
+                )
             })
         };
         // A stress homograph's listed classes (`о́рган`, `орга́н`): those whose
@@ -3776,5 +3787,79 @@ mod tests {
         assert_eq!(bare_marks.rules.read("a#n", 1.0, |_| true)[0].value, 'a');
         assert!(bare.prefixes.as_ref().expect("prefixes").listed.is_empty());
         assert!(bare.spellings.is_empty());
+    }
+
+    #[test]
+    fn accent_class_selection_matches_first_vowel_stress_on_diphthong() {
+        let greek = Orthography {
+            vowels: "αεηιουω",
+            stress_marks: "\u{301}\u{342}",
+            stressed: &[('έ', 'ε', 0), ('ύ', 'υ', 0), ('ώ', 'ω', 0)],
+            prosody: Some(crate::Prosody {
+                diphthongs: &["αι", "ευ"],
+                hiatus: "",
+                long: "ηω",
+                short_finals: &[],
+                short_endings: &[],
+                acute: 0,
+                circumflex: 1,
+            }),
+            ..Orthography::default()
+        };
+        let g: Grammar<'static, u8> = Grammar {
+            orthography: greek,
+            lemma_cell: Some(0),
+            paradigms: Cow::Owned(vec![Paradigm {
+                name: Cow::Borrowed("v"),
+                words: 1,
+                lemma: Cow::Borrowed("~ω"),
+                parent: None,
+                inherent: Cow::Borrowed(&[]),
+                table: Cow::Borrowed("~ω\t~εις"),
+                stems: Cow::Borrowed(""),
+                reads: None,
+                affix: None,
+            }]),
+            paradigm: crate::choice! { rules { "" => [0 10] } listed {} },
+            accent: Some(Accent {
+                patterns: Cow::Borrowed(&[
+                    AccentPattern {
+                        name: Cow::Borrowed("stem"),
+                        words: 10,
+                        parent: None,
+                        places: Cow::Borrowed("Stem\tStem\t"),
+                    },
+                    AccentPattern {
+                        name: Cow::Borrowed("end"),
+                        words: 1,
+                        parent: None,
+                        places: Cow::Borrowed("Ending\tEnding\t"),
+                    },
+                ]),
+                classes: Cow::Borrowed(&[
+                    StressClass {
+                        name: Cow::Borrowed("stem"),
+                        pattern: 0,
+                        vowel: Some(1),
+                        words: 10,
+                    },
+                    StressClass {
+                        name: Cow::Borrowed("end"),
+                        pattern: 1,
+                        vowel: None,
+                        words: 1,
+                    },
+                ]),
+                class: crate::choice! { rules { "" => [0 10, 1 1] } listed {} },
+                circumflex: Cow::Borrowed(&[]),
+                long_finals: Cow::Borrowed(&[]),
+            }),
+            ..Grammar::bare(2)
+        };
+        // Supplying acute on `ε` (first vowel of `ευ` in `παιδευω`) must match
+        // the Stem class whose carrier is `υ` (second vowel of the same syllable)
+        // rather than discarding it and falling back to Ending (`παιδευώ`).
+        let table = g.table("παιδέυω", &Known::default());
+        assert_eq!(table[0].first().map(|c| c.form.as_str()), Some("παιδεύω"));
     }
 }
