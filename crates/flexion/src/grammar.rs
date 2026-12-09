@@ -868,8 +868,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     ) -> Vec<Vec<Candidate<'_>>> {
         let mut lists =
             self.unsharpened_cased(lemma, cells, known, projection, top1, self.capitalized);
-        // A word typed with capitals inside it keeps them (`iPhones`).
-        if self.orthography.folds_case() && lemma.chars().skip(1).any(char::is_uppercase) {
+        // A word typed with capitals inside it keeps them (`iPhones`); one
+        // typed all in capitals (`HUND`) is cased as the grammar cases it.
+        if self.orthography.folds_case()
+            && lemma.chars().skip(1).any(char::is_uppercase)
+            && lemma.chars().any(char::is_lowercase)
+        {
             let o = &self.orthography;
             for c in lists.iter_mut().flatten() {
                 c.form = o.capitals_of(lemma, &c.form);
@@ -3867,6 +3871,11 @@ mod tests {
         assert_eq!(plural("Haus"), "Häuser");
         assert_eq!(plural("haus"), "Häuser");
         assert_eq!(plural("FreiHaus"), "FreiHäuser");
+        // Typed all in capitals: the grammar's casing, not `HUNDe`.
+        let german = grammar(paradigm("~", "~\t~e\t"), true);
+        let plural = |w| german.best(w, 1, &Known::default());
+        assert_eq!(plural("HUND"), "Hunde");
+        assert_eq!(plural("Hund"), "Hunde");
     }
 
     #[test]
