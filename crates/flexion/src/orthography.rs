@@ -162,12 +162,48 @@ impl Orthography<'_> {
         }
     }
 
+    /// Strip any mark in [`Self::dropped`] that NFC precomposed into `c` when
+    /// `c` itself is not a recognized vowel, stressed letter, or folded letter
+    /// (for example, Russian `ѐ`/`ѝ` or Latin `ă`/`ŏ` when `\u{300}`/`\u{306}`
+    /// is dropped, while preserving Latin `ō` and Russian `ё`).
+    fn strip_precomposed_dropped(&self, word: &str) -> String {
+        let base = nfc(word);
+        if self.dropped.is_empty() {
+            return base;
+        }
+        let known = |c: char| {
+            self.is_vowel(c)
+                || self.stressed.iter().any(|e| e.0 == c)
+                || self.folded.binary_search_by_key(&c, |e| e.0).is_ok()
+        };
+        let drop_mark = |m: char| self.dropped.contains(m) && !self.stress_marks.contains(m);
+        let strip_char = |c: char| {
+            !unicode_normalization::char::is_combining_mark(c)
+                && !known(c)
+                && c.nfd().any(drop_mark)
+        };
+        if !base.chars().any(strip_char) {
+            return base;
+        }
+        let mut out = String::with_capacity(base.len());
+        for c in base.chars() {
+            if strip_char(c) {
+                out.extend(c.nfd().filter(|&m| !drop_mark(m)).nfc());
+            } else {
+                out.push(c);
+            }
+        }
+        out
+    }
+
     /// `word` in Unicode's composed form (NFC), a mark a lookup ignores
     /// that can't join its letter joining it without the letter's own (`ᾰ`
     /// with a breathing, which no character writes, is `ἀ`), so that each
     /// letter is one character. Not a mark reading drops (Latin `ō̆`, its
-    /// length unsure, is `ō`, not `ŏ`).
+    /// length unsure, is `ō`, not `ŏ`), and not a stress mark or stress alias
+    /// (Greek `ᾱ\u{300}` keeps its macron rather than folding to `ὰ`).
     fn composed(&self, word: &str) -> String {
+        let base = self.strip_precomposed_dropped(word);
         let joinable = |m: char| {
             unicode_normalization::char::is_combining_mark(m)
                 && !self.stress_marks.contains(m)
@@ -175,19 +211,18 @@ impl Orthography<'_> {
         };
         // Nothing to join: no letter folds (so none is ever replaced), or the
         // word is composed with no mark that could join.
-        if self.folded.is_empty()
-            || (unicode_normalization::is_nfc(word) && !word.chars().any(joinable))
-        {
-            return nfc(word);
+        if self.folded.is_empty() || !base.chars().any(joinable) {
+            return base;
         }
-        let mut out = String::with_capacity(word.len());
-        let mut chars = word.nfc().peekable();
+        let is_stressed = |x: char| self.stressed.iter().any(|e| e.0 == x);
+        let mut out = String::with_capacity(base.len());
+        let mut chars = base.chars().peekable();
         while let Some(c) = chars.next() {
             let joined = chars.peek().filter(|&&m| joinable(m)).and_then(|&m| {
                 let plain = self.fold(c);
                 let mut one = [plain, m].into_iter().nfc();
                 match (plain != c, one.next(), one.next()) {
-                    (true, Some(x), None) => Some(x),
+                    (true, Some(x), None) if !is_stressed(x) => Some(x),
                     _ => None,
                 }
             });
@@ -197,6 +232,24 @@ impl Orthography<'_> {
             out.push(joined.unwrap_or(c));
         }
         out
+    }
+
+    /// Stress kind of a standalone combining stress mark (either listed in
+    /// [`Self::stress_marks`] directly or forming an entry in [`Self::stressed`]
+    /// over `prev`'s folded base, such as Greek grave alias `\u{300}` on `ᾱ`).
+    fn stress_mark_kind(&self, c: char, prev: Option<char>) -> Option<u8> {
+        if let Some(kind) = self.stress_marks.chars().position(|m| m == c) {
+            return Some(u8::try_from(kind).unwrap_or(0));
+        }
+        if !unicode_normalization::char::is_combining_mark(c) || self.dropped.contains(c) {
+            return None;
+        }
+        let prev = prev?;
+        let mut one = [self.fold(prev), c].into_iter().nfc();
+        match (one.next(), one.next()) {
+            (Some(x), None) => self.stressed.iter().find(|e| e.0 == x).map(|e| e.2),
+            _ => None,
+        }
     }
 
     /// How many vowels `letters` has.
@@ -245,26 +298,27 @@ impl Orthography<'_> {
         }
         // The word's stress is its last stress mark (a compound's head,
         // `мастер-цили́ндр`); marks before it are dropped.
-        let is_mark = |c: char| self.stress_marks.contains(c);
         let is_stressed = |c: char| self.stressed.iter().any(|e| e.0 == c);
-        let last = word
-            .char_indices()
-            .filter(|&(_, c)| is_mark(c) || is_stressed(c))
-            .map(|(i, _)| i)
-            .next_back();
+        let mut last = None;
+        let mut prev_letter = None;
+        for (i, c) in word.char_indices() {
+            if self.stress_mark_kind(c, prev_letter).is_some() || is_stressed(c) {
+                last = Some(i);
+            }
+            if !unicode_normalization::char::is_combining_mark(c) {
+                prev_letter = Some(c);
+            }
+        }
         let mut letters = String::with_capacity(word.len());
         let mut vowels: u8 = 0;
         let mut stress = None;
+        let mut prev = None;
         for (i, c) in word.char_indices() {
             let main = Some(i) == last;
-            if is_mark(c) {
+            if let Some(kind) = self.stress_mark_kind(c, prev) {
                 // A mark stresses the vowel before it.
                 if main && let Some(v) = vowels.checked_sub(1) {
-                    let kind = self.stress_marks.chars().position(|m| m == c).unwrap_or(0);
-                    stress = Some(Stress {
-                        vowel: v,
-                        kind: u8::try_from(kind).unwrap_or(0),
-                    });
+                    stress = Some(Stress { vowel: v, kind });
                 }
                 continue;
             }
@@ -276,6 +330,9 @@ impl Orthography<'_> {
                 None => (c, None),
             };
             let c = self.lower_char(c);
+            if !unicode_normalization::char::is_combining_mark(c) {
+                prev = Some(c);
+            }
             letters.push(c);
             if self.is_vowel(c) {
                 if let Some(kind) = kind {
@@ -768,5 +825,61 @@ mod tests {
         };
         assert_eq!(override_decomposable.initial_only("ᾰἰ"), "ᾰἰ");
         assert_eq!(override_decomposable.initial_only("Ᾰἰ"), "Ᾰἰ");
+    }
+
+    #[test]
+    fn dropped_precomposed_marks_and_stress_aliases_preserve_base_letters() {
+        // Russian: grave accent composes `е + \u{300}` into `ѐ` (U+0450) in NFC,
+        // but must still be dropped while keeping `ё` intact.
+        let russian = Orthography {
+            case: Some(&[]),
+            vowels: "аеёиоуыэюя",
+            stress_marks: "\u{301}",
+            dropped: "\u{301}\u{300}",
+            implicit: "ё",
+            ..Orthography::default()
+        };
+        let w = russian.read("сѐверо-за́падный");
+        assert_eq!(w.letters, "северо-западный");
+        assert_eq!(w.stress, Some(Stress { vowel: 3, kind: 0 }));
+        assert_eq!(russian.read("Ѐдва").letters, "едва");
+        assert_eq!(russian.read("ёлка").letters, "ёлка");
+
+        // Latin: precomposed breves (`ă`, `ŏ`) are stripped while macrons (`ō`)
+        // in `vowels` are preserved and ambiguous `ō\u{306}` keeps `ō`.
+        let latin = Orthography {
+            case: Some(&[]),
+            vowels: "aeiouyāēīōūȳ",
+            dropped: "\u{306}\u{304}",
+            folded: &[
+                ('ā', 'a'),
+                ('ē', 'e'),
+                ('ī', 'i'),
+                ('ō', 'o'),
+                ('ū', 'u'),
+                ('ȳ', 'y'),
+            ],
+            ..Orthography::default()
+        };
+        assert_eq!(latin.read("ăqua").letters, "aqua");
+        assert_eq!(latin.read("rŏsa").letters, "rosa");
+        assert_eq!(latin.vowel_count(&latin.read("rŏsa").letters), 2);
+        assert_eq!(latin.read("ō\u{306}").letters, "ō");
+
+        // Ancient Greek: free grave alias `\u{300}` on macron `ᾱ` extracts acute
+        // stress (`kind: 0`) without folding away the macron.
+        let greek = Orthography {
+            case: Some(&[]),
+            vowels: "αεηιουωᾰᾱ",
+            stress_marks: "\u{301}\u{342}",
+            stressed: &[('ά', 'α', 0), ('ὰ', 'α', 0)],
+            folded: &[('ᾰ', 'α'), ('ᾱ', 'α')],
+            ..Orthography::default()
+        };
+        let grave = greek.read("ᾱ\u{300}");
+        let acute = greek.read("ᾱ\u{301}");
+        assert_eq!(grave.letters, "ᾱ");
+        assert_eq!(grave.stress, Some(Stress { vowel: 0, kind: 0 }));
+        assert_eq!(grave, acute);
     }
 }

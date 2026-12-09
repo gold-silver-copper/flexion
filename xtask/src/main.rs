@@ -76,7 +76,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::Instant;
 
-const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|nonce|bench|inspect> <language> [--relearn] [--ship-only] [--lanes N] [--wrap <command>] [--pos <part of speech>] [--errors N] [--quick] [--fold N] [--final] [--given] [--save <file>] [--hold-cells auto|<cells>] [--train-share N] [--drop-cells N] [--pool] [--diagnose] [--without-editions] [--word <a,b>] [--parts] [--cells weak|<cells>] [--n N] [--dump <file>] [<file>]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] [--diagnose] (default: ~/.cache/flexion/sigmorphon2023/<code>.trn and <code>.dev); cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
+const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|sweep|audit|nonce|bench|inspect> <language|dir> [flags]; cargo xtask compare <a> <b> [--apart <text>]; cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] [--diagnose]; cargo xtask gate [-p <pkg>] [--cost <all|a,b>] [--max-rss-mb N]";
 
 fn main() {
     if let Err(e) = run() {
@@ -94,14 +94,9 @@ fn run() -> Result<(), String> {
         return Err(USAGE.into());
     };
     let parsed = Flags::parse(args.get(2..).unwrap_or_default())?;
+    parsed.validate_for(command)?;
     let flag = |f: &str| parsed.values.get(f).cloned();
     let switch = |f: &str| parsed.switches.contains(f);
-    if (switch("--wiktionary") || switch("--combine")) && command != "sig23" {
-        return Err("--wiktionary and --combine are only for sig23".into());
-    }
-    if switch("--ship-only") && command != "build" {
-        return Err("--ship-only is only for build".into());
-    }
     if command == "compare" {
         let b = parsed.rest.first().ok_or(USAGE)?;
         return outcomes::compare(name.as_ref(), b.as_ref(), flag("--apart").as_deref());
@@ -329,6 +324,67 @@ impl Flags {
             }
         }
         Ok(out)
+    }
+    fn validate_for(&self, command: &str) -> Result<(), String> {
+        let allowed: &[&str] = match command {
+            "extract" => &["--to", "--editors"],
+            "build" => &["--relearn", "--ship-only", "--lanes", "--wrap"],
+            "readme" | "nonce" => &[],
+            "compare" => &["--apart"],
+            "sweep" => &[
+                "--final",
+                "--diagnose",
+                "--pool",
+                "--one",
+                "--only",
+                "--lanes",
+                "--wrap",
+            ],
+            "sig23" => &[
+                "--train",
+                "--dev",
+                "--out",
+                "--wiktionary",
+                "--combine",
+                "--diagnose",
+            ],
+            "try" => &[
+                "--pos",
+                "--errors",
+                "--quick",
+                "--fold",
+                "--final",
+                "--given",
+                "--save",
+                "--hold-cells",
+                "--train-share",
+                "--drop-cells",
+                "--pool",
+                "--diagnose",
+                "--without-editions",
+                "--min-gain",
+                "--rule-bits",
+                "--letter-bits",
+                "--smoothing",
+            ],
+            "audit" => &["--pos", "--cells", "--n", "--fold", "--final"],
+            "bench" => &["--pos", "--dump"],
+            "inspect" => &[
+                "--pos",
+                "--word",
+                "--holdout",
+                "--parts",
+                "--fold",
+                "--final",
+            ],
+            _ => return Err(USAGE.into()),
+        };
+        for f in self.values.keys().chain(&self.switches) {
+            if !allowed.contains(&f.as_str()) {
+                return Err(format!("{f} is not valid for `{command}`"));
+            }
+        }
+        Ok(())
     }
 }
 
@@ -2357,6 +2413,22 @@ mod tests {
         for bad in ["--pos --quick", "--qucik", "--pos", "--fold 1 --fold 2"] {
             assert!(parse(bad).is_err(), "{bad}");
         }
+        // Inapplicable flags are rejected per command instead of silently ignored.
+        assert!(parse("--dev foo.dev").unwrap().validate_for("try").is_err());
+        assert!(parse("--pos noun").unwrap().validate_for("build").is_err());
+        assert!(parse("--fold 3").unwrap().validate_for("sig23").is_err());
+        assert!(
+            parse("--train a --dev b --diagnose")
+                .unwrap()
+                .validate_for("sig23")
+                .is_ok()
+        );
+        assert!(
+            parse("--pos noun --quick --fold 3")
+                .unwrap()
+                .validate_for("try")
+                .is_ok()
+        );
     }
 
     #[test]

@@ -245,7 +245,10 @@ fn standard_word(word: &str) -> String {
         _ => c,
     };
     let vowel = |c: char| "aeiou".contains(plain(c));
+    let high = |c: char| matches!(plain(c), 'i' | 'u');
     let chars: Vec<char> = word.chars().collect();
+    // Adjacent vowels stay in one syllable group only when at least one is a
+    // high glide (`i`, `u`); two non-high vowels (`creò`, `beò`) form a hiatus.
     let groups = chars
         .iter()
         .enumerate()
@@ -254,7 +257,7 @@ fn standard_word(word: &str) -> String {
                 && !i
                     .checked_sub(1)
                     .and_then(|p| chars.get(p))
-                    .is_some_and(|&p| vowel(p))
+                    .is_some_and(|&p| vowel(p) && (high(p) || high(c)))
         })
         .count();
     let keep_final = groups > 1 || ACCENTED.contains(&word);
@@ -425,3 +428,20 @@ impl Hooks for ItalianHooks {
 }
 
 const README: &str = include_str!("../readme/italian.md");
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn standard_preserves_final_accent_across_hiatus_and_drops_monosyllables() {
+        assert_eq!(standard("creò"), "creò");
+        assert_eq!(standard("beò"), "beò");
+        assert_eq!(standard("prenderò"), "prenderò");
+        assert_eq!(standard("può"), "può");
+        assert_eq!(standard("già"), "già");
+        assert_eq!(standard("fà"), "fa");
+        assert_eq!(standard("quà"), "qua");
+        assert_eq!(standard("pàdre"), "padre");
+    }
+}

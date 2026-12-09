@@ -115,16 +115,19 @@ fn onset(next: &str) -> Onset {
 /// assert_eq!(before_noun("bello", Gender::Masculine, Number::Plural, "occhi").as_deref(), Some("begli"));
 /// assert_eq!(before_noun("quello", Gender::Masculine, Number::Singular, "libro").as_deref(), Some("quel"));
 /// assert_eq!(before_noun("buono", Gender::Feminine, Number::Singular, "amica").as_deref(), Some("buon'"));
+/// assert_eq!(before_noun("Santo", Gender::Masculine, Number::Singular, "Marco").as_deref(), Some("San"));
+/// assert_eq!(before_noun("BELLO", Gender::Masculine, Number::Singular, "libro").as_deref(), Some("BEL"));
 /// assert_eq!(before_noun("rosso", Gender::Masculine, Number::Singular, "libro"), None);
 /// ```
 pub fn before_noun(adjective: &str, gender: Gender, number: Number, next: &str) -> Option<String> {
+    let lower = crate::orthography::ORTHOGRAPHY.lowercase_str(adjective);
     let o = onset(next);
     let masculine = gender == Gender::Masculine;
     let singular = number == Number::Singular;
-    let form = match adjective {
+    let form = match lower.as_str() {
         // Like the article (`il`, `lo`, `l'`; `i`, `gli`).
         "bello" | "quello" => {
-            let stem = adjective.strip_suffix("llo")?;
+            let stem = lower.strip_suffix("llo")?;
             match (masculine, singular, o) {
                 (_, true, Onset::Vowel) => format!("{stem}ll'"),
                 (true, true, Onset::Plain) => format!("{stem}l"),
@@ -159,5 +162,20 @@ pub fn before_noun(adjective: &str, gender: Gender, number: Number, next: &str) 
         },
         _ => return None,
     };
-    Some(form)
+    Some(match_case(adjective, &form))
+}
+
+fn match_case(model: &str, form: &str) -> String {
+    let mut letters = model.chars().filter(|c| c.is_alphabetic());
+    match (letters.next(), letters.next()) {
+        (Some(a), Some(b)) if a.is_uppercase() && b.is_uppercase() => form.to_uppercase(),
+        (Some(a), _) if a.is_uppercase() => {
+            let mut cs = form.chars();
+            match cs.next() {
+                Some(first) => first.to_uppercase().chain(cs).collect(),
+                None => String::new(),
+            }
+        }
+        _ => form.to_string(),
+    }
 }

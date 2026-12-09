@@ -491,7 +491,6 @@ impl Hooks for TurkishHooks {
                         .iter()
                         .any(|t| t == "table-tags" || t == "inflection-template")
             })
-            .take(VERB_TABLE)
             .map(|f| f.form.clone())
             .collect();
         let mut forms = Vec::new();
@@ -502,7 +501,7 @@ impl Hooks for TurkishHooks {
                 };
                 let misbuilt = tags.contains(&"ability-abilitative")
                     && tags.contains(&"polarity-positive")
-                    && tags.contains(&"tense-aorist")
+                    && (tags.contains(&"tense-aorist") || tags.contains(&"converb-ken"))
                     && !form.contains("bilir");
                 if form == "-" || misbuilt {
                     continue;
@@ -536,5 +535,57 @@ mod tests {
         let has = |place: usize, tag: &str| verb_cell(place).is_some_and(|t| t.contains(&tag));
         assert!(has(209, "infinitive") && has(211, "participle-imperfective"));
         assert!(has(235 + 209, "polarity-negative") && has(235 + 209, "infinitive"));
+    }
+
+    #[test]
+    fn verb_hooks_reject_misbuilt_abilitative_ken_and_oversized_tables() {
+        let mk_entry = |forms| Entry {
+            word: "atmak".into(),
+            pos: "verb".into(),
+            lang_code: "tr".into(),
+            forms,
+            senses: Vec::new(),
+            head_templates: Vec::new(),
+            inflection_templates: Vec::new(),
+            tags: Vec::new(),
+            categories: Vec::new(),
+            hyphenations: Vec::new(),
+        };
+        let mut entry = mk_entry(
+            (0..VERB_TABLE)
+                .map(|_| Form {
+                    form: "atabilirim".into(),
+                    source: Some("conjugation".into()),
+                    ..Form::default()
+                })
+                .collect(),
+        );
+        let ken_place = (0..VERB_TABLE)
+            .find(|&p| {
+                verb_cell(p).is_some_and(|t| {
+                    t.contains(&"ability-abilitative")
+                        && t.contains(&"polarity-positive")
+                        && t.contains(&"converb-ken")
+                })
+            })
+            .expect("abilitative positive -ken place");
+        entry.forms[ken_place].form = "atabilarken".into();
+        TurkishHooks.repair("verb", &mut entry);
+        assert!(
+            !entry.forms.iter().any(|f| f.form == "atabilarken"),
+            "misbuilt abilitative -ken form must be filtered out"
+        );
+        // Oversized table (> VERB_TABLE rows) must not be silently truncated.
+        let mut oversized = mk_entry(
+            (0..=VERB_TABLE)
+                .map(|_| Form {
+                    form: "atabilirim".into(),
+                    source: Some("conjugation".into()),
+                    ..Form::default()
+                })
+                .collect(),
+        );
+        TurkishHooks.repair("verb", &mut oversized);
+        assert!(oversized.forms.is_empty());
     }
 }

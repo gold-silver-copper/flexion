@@ -113,12 +113,24 @@ pub fn pronoun(person: Person, number: Number, gender: Gender, case: Case) -> &'
     }
 }
 
-/// `'s`, or a bare `'` after a final `s` (`dog's`, `dogs'`, `James'`, `BOSS'`).
+/// `'s`, or a bare `'` after a final `s` (`dog's`, `dogs'`, `James'`, `BOSS'`, `DOG'S`).
+///
+/// ```
+/// use english::*;
+/// assert_eq!(add_possessive("dog"), "dog's");
+/// assert_eq!(add_possessive("DOG"), "DOG'S");
+/// assert_eq!(add_possessive("BOSS"), "BOSS'");
+/// ```
 pub fn add_possessive(word: &str) -> String {
     if word.ends_with(['s', 'S']) {
         format!("{word}'")
     } else {
-        format!("{word}'s")
+        let mut letters = word.chars().filter(|c| c.is_alphabetic());
+        let suffix = match (letters.next(), letters.next()) {
+            (Some(a), Some(b)) if a.is_uppercase() && b.is_uppercase() => "'S",
+            _ => "'s",
+        };
+        format!("{word}{suffix}")
     }
 }
 
