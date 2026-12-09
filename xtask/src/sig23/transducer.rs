@@ -993,46 +993,61 @@ impl BidirTransducer {
     }
 }
 
+fn is_eligible(model: &PartModel<'_>) -> bool {
+    match &model.mode {
+        Mode::Flat {
+            origin: FlatOrigin::Plain | FlatOrigin::Heads(..) | FlatOrigin::Densified(_),
+            ..
+        } => true,
+        // Cap Factored transducer CV at 1,000 flat cells and restrict to
+        // `FactoredOrigin::Selected` (excluding `fit80` high-cell tables and
+        // stem-promoted parts).
+        Mode::Factored {
+            fit80: false,
+            origin: FactoredOrigin::Selected,
+            ..
+        } => model.flat.cells.len() <= 1000,
+        _ => false,
+    }
+}
+
 /// Train the exact pre-transducer deployment pipeline on outer-fold `fit` rows
 /// across the whole corpus (with fold-local inferred orthography and inner
 /// holdout divisor `div * 5`) and return each requested part's incumbent
-/// predictions on its outer-fold `held` rows.
+/// predictions on its outer-fold `held` rows, gated by fold-local
+/// [`is_eligible`].
 ///
 /// Because this runs [`learn_pre_transducer`] directly on outer-fold training
-/// data without consulting any full-data [`PartModel`] or held-out row, fold
-/// incumbents have both zero CV leakage and exact deployment fidelity across
-/// every pre-transducer stage (copy-harmony, stem CV, compound heads +
-/// `beats_head`, aligned edges, densification, and residual analogy).
+/// data without consulting any full-data [`PartModel`] or held-out row, both
+/// fold eligibility and fold incumbent answers have zero CV leakage and exact
+/// deployment fidelity across every pre-transducer stage (copy-harmony, stem
+/// CV, compound heads + `beats_head`, aligned edges, densification, and
+/// residual analogy).
 fn fold_incumbent_answers<'r>(
-    orthography: flexion::Orthography<'_>,
+    fold_orth: flexion::Orthography<'_>,
     infer: Option<&script::Spelling>,
     codec: Codec,
-    rows: &[&'r Row],
-    fold: u64,
+    corpus_fit: &[&'r Row],
     div: u64,
     held_by_part: &[(&'r str, &[&'r Row])],
 ) -> Result<BTreeMap<&'r str, Vec<Option<String>>>, String> {
-    let (_, corpus_fit) = partition_fold(orthography, rows, fold, div);
-    let fold_script = infer.map(|s| infer_script(s, &corpus_fit));
-    let fold_orth = fold_script
-        .as_ref()
-        .map_or(orthography, script::Script::orthography);
     let fold_models = learn_pre_transducer(
         fold_orth,
         infer,
         codec,
-        &corpus_fit,
+        corpus_fit,
         div.saturating_mul(5),
         &mut Vec::new(),
     )?;
     Ok(held_by_part
         .iter()
-        .map(|&(part, held)| {
+        .filter_map(|&(part, held)| {
+            let model = fold_models.get(part).filter(|m| is_eligible(m))?;
             let ans = answer_iter(
                 held.iter()
-                    .map(|r| (part, fold_models.get(part), r.lemma.as_str(), &r.bundle)),
+                    .map(|r| (part, Some(model), r.lemma.as_str(), &r.bundle)),
             );
-            (part, ans)
+            Some((part, ans))
         })
         .collect())
 }
@@ -1051,39 +1066,26 @@ pub(super) fn select<'r, 's>(
     for &r in rows {
         parts.entry(&r.bundle.part).or_default().push(r);
     }
-    let eligible_parts: Vec<&'r str> = parts
+    // Admit parts to outer CV strictly from unlabeled row count (`>= 200`) so
+    // full-data gold labels never influence CV admission; fold-local
+    // `is_eligible` gates each fold (dropping `fit80` / stem-promoted /
+    // `CopySeeded` parts on fold 0), and full-data `is_eligible` gates final
+    // installation only.
+    let candidate_parts: Vec<&'r str> = parts
         .iter()
-        .filter_map(|(&part, part_rows)| {
-            let cur = learned.get(part)?;
-            let eligible = match &cur.mode {
-                Mode::Flat {
-                    origin: FlatOrigin::Plain | FlatOrigin::Heads(..) | FlatOrigin::Densified(_),
-                    ..
-                } => true,
-                // Cap Factored transducer CV at 1,000 flat cells and restrict
-                // to `FactoredOrigin::Selected` (excluding `fit80` high-cell
-                // tables and stem-promoted parts).
-                Mode::Factored {
-                    fit80: false,
-                    origin: FactoredOrigin::Selected,
-                    ..
-                } => cur.flat.cells.len() <= 1000,
-                _ => false,
-            };
-            (eligible && part_rows.len() >= 200).then_some(part)
-        })
+        .filter_map(|(&part, part_rows)| (part_rows.len() >= 200).then_some(part))
         .collect();
-    if eligible_parts.is_empty() {
+    if candidate_parts.is_empty() {
         return Ok(());
     }
     let mut ev: BTreeMap<&'r str, BTreeMap<Policy, CvEvidence>> = BTreeMap::new();
-    let mut active: BTreeMap<&'r str, BTreeSet<Policy>> = eligible_parts
+    let mut active: BTreeMap<&'r str, BTreeSet<Policy>> = candidate_parts
         .iter()
         .map(|&p| (p, BTreeSet::from(POLICIES)))
         .collect();
     for fold in 0..5u64 {
         let mut round_parts: Vec<(&'r str, Vec<&'r Row>, Vec<&'r Row>)> = Vec::new();
-        for &part in &eligible_parts {
+        for &part in &candidate_parts {
             let Some(act) = active.get_mut(part) else {
                 continue;
             };
@@ -1114,9 +1116,12 @@ pub(super) fn select<'r, 's>(
             .map(|(part, held, _)| (*part, held.as_slice()))
             .collect();
         let fold_base_ans =
-            fold_incumbent_answers(orthography, infer, codec, rows, fold, div, &held_refs)?;
+            fold_incumbent_answers(fold_orth, infer, codec, &corpus_fit, div, &held_refs)?;
         for (part, held, fit) in round_parts {
             let Some(base_ans) = fold_base_ans.get(part) else {
+                if let Some(act) = active.get_mut(part) {
+                    act.clear();
+                }
                 continue;
             };
             let base_ok: Vec<bool> = base_ans
@@ -1158,7 +1163,7 @@ pub(super) fn select<'r, 's>(
             }
         }
     }
-    for &part in &eligible_parts {
+    for &part in &candidate_parts {
         let Some(part_rows) = parts.get(part) else {
             continue;
         };
@@ -1183,6 +1188,7 @@ pub(super) fn select<'r, 's>(
             .map(|(&policy, e)| (e.gain(), policy));
         if let Some((gain, policy)) = best
             && let Some(model) = learned.get_mut(part)
+            && is_eligible(model)
         {
             log.push(format!(
                 "  {part}: transducer CV accepted ({policy:?}, +{gain} rows)"
@@ -1577,12 +1583,14 @@ mod tests {
             orth,
             None,
             Codec::Identity,
-            &fit_refs,
-            0,
+            &outer_fit,
             1,
             &[("V", held_refs.as_slice())],
         )?;
         assert_eq!(fold_clean.get("V"), Some(&direct_ans));
+        // Mutating every held-out fold-0 gold form (plus adding a fold-0
+        // sibling `N` row) leaves outer-fold-0 `corpus_fit`, fold-local
+        // admission, and incumbent answers bit-for-bit identical.
         let mut mutated_owned: Vec<Row> = fit_owned
             .iter()
             .map(|r| {
@@ -1597,33 +1605,63 @@ mod tests {
         let fold0_lemma = outer_held[0].lemma.clone();
         mutated_owned.push(mk_row(&fold0_lemma, "N;NOM(SG)", "xxxxx"));
         let mutated_refs: Vec<&Row> = mutated_owned.iter().collect();
+        let (_, mutated_fit) = partition_fold(orth, &mutated_refs, 0, 1);
         let fold_mut = fold_incumbent_answers(
             orth,
             None,
             Codec::Identity,
-            &mutated_refs,
-            0,
+            &mutated_fit,
             1,
             &[("V", held_refs.as_slice())],
         )?;
         assert_eq!(fold_mut.get("V"), Some(&direct_ans));
 
-        // 3. Uniform sparse grid (no `ga-` exception): `learn_pre_transducer`
-        // selects `Mode::Factored { aligned: None, .. }`, `primary` explicitly
-        // abstains on `V;COND;NOM(1;SG)`, and `flat` supplies `bhareta`.
-        let uniform_owned: Vec<Row> = fit_owned
-            .iter()
-            .map(|r| {
-                let form = if r.bundle.canonical == held_owned[1].bundle.canonical
-                    && r.lemma.starts_with('k')
-                {
-                    format!("{}ami", r.lemma)
-                } else {
-                    r.form.clone()
-                };
-                mk_row(&r.lemma, &r.bundle.canonical, &form)
-            })
-            .collect();
+        // 3. Uniform sparse grid (no `ga-` exception): a 3-class suffix grid
+        // where `learn_pre_transducer` strictly selects
+        // `Mode::Factored { primary, aligned: None, .. }`, `primary` explicitly
+        // abstains on `V;COND;NOM(1;SG)` under deployment's
+        // `Known { full: true, .. }`, and `flat` supplies `bhareta`.
+        let mut uniform_owned = Vec::new();
+        for (ti, tense) in ["PRS", "FUT", "PST", "IMP"].into_iter().enumerate() {
+            for (ni, (nom, end)) in [
+                ("NOM(1;SG)", "mi"),
+                ("NOM(2;SG)", "si"),
+                ("NOM(3;SG)", "ti"),
+                ("NOM(3;PL)", "nti"),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                if tense == "FUT" && nom == "NOM(3;PL)" {
+                    continue;
+                }
+                for (ri, &r) in roots.iter().enumerate() {
+                    if (ri + ti + ni) % 2 != 0 {
+                        continue;
+                    }
+                    let st_add = match (r.chars().last(), ti) {
+                        (Some('r' | 'l'), 0) => "a",
+                        (Some('r' | 'l'), 1) => "isy",
+                        (Some('r' | 'l'), 2) => "ev",
+                        (Some('r' | 'l'), _) => "ak",
+                        (Some('m' | 'n'), 0) => "o",
+                        (Some('m' | 'n'), 1) => "osy",
+                        (Some('m' | 'n'), 2) => "ov",
+                        (Some('m' | 'n'), _) => "ok",
+                        (_, 0) => "u",
+                        (_, 1) => "usy",
+                        (_, 2) => "uv",
+                        _ => "uk",
+                    };
+                    uniform_owned.push(mk_row(
+                        r,
+                        &format!("V;{tense};{nom}"),
+                        &format!("{r}{st_add}{end}"),
+                    ));
+                }
+            }
+        }
+        uniform_owned.push(mk_row("bhar", "V;COND;NOM(1;SG)", "bhareta"));
         let uniform_fit: Vec<&Row> = uniform_owned.iter().collect();
         let uniform_models = learn_pre_transducer(
             orth,
@@ -1634,30 +1672,28 @@ mod tests {
             &mut Vec::new(),
         )?;
         let uniform_v = uniform_models.get("V").expect("uniform V model");
-        let uniform_primary = match &uniform_v.mode {
-            Mode::Factored {
-                primary,
-                aligned: None,
-                ..
-            } => primary,
-            Mode::Flat {
-                fallback: Some(super::super::FlatFallback::Plain(primary)),
-                overlay: None,
-                ..
-            } => primary,
-            _ => {
-                return Err(
-                    "expected unaligned Factored or Flat(Plain fallback) on uniform grid".into(),
-                );
-            }
+        let Mode::Factored {
+            primary,
+            aligned: None,
+            ..
+        } = &uniform_v.mode
+        else {
+            return Err(format!(
+                "expected Mode::Factored with aligned: None on uniform grid; gate={:?}",
+                uniform_v.factored_gate
+            ));
+        };
+        let deploy_known = flexion::Known {
+            full: true,
+            ..Default::default()
         };
         assert!(
             predict_factored(
                 "V",
                 &held_owned[2].lemma,
                 &held_owned[2].bundle,
-                uniform_primary,
-                &flexion::Known::default(),
+                primary,
+                &deploy_known,
                 &mut TableCache::new(),
             )
             .is_none()
@@ -1678,8 +1714,10 @@ mod tests {
 
         // 4. Zero-gain fold discrimination: dense grid where `ga-` appears only
         // for `k`-initial roots in inner folds 1..5 (none in inner fold 0) has
-        // fold 0 delta == 0, so `learn_pre_transducer` installs no aligned edge
-        // and predicts regular `khalami`.
+        // exact 5-fold prefix deltas `[0, +, +, +, +]` — strictly positive
+        // total and no negative fold. Deployment's `Trials::applies` requires
+        // `delta > 0` on all 5 folds, so `learn_pre_transducer` installs no
+        // aligned edge and predicts regular `khalami`.
         let mut zero_owned = Vec::new();
         for (tense, st_add) in [("PRS", "a"), ("FUT", "isy"), ("PST", "ev")] {
             for (nom, end) in [
@@ -1702,6 +1740,34 @@ mod tests {
             }
         }
         let zero_fit: Vec<&Row> = zero_owned.iter().collect();
+        let mut check_trials = edges::Trials::default();
+        for inner_fold in 0..5u64 {
+            let (inner_held, inner_fit) = partition_fold(orth, &zero_fit, inner_fold, 5);
+            assert!(inner_held.len() >= 20 && inner_fit.len() >= 100);
+            let fold_base = super::super::learn_part(
+                orth,
+                None,
+                "V",
+                &inner_fit,
+                25,
+                || super::super::learn_flat(orth, "V", &inner_fit),
+                &mut Vec::new(),
+            )?;
+            let base_ans = answer_iter(
+                inner_held
+                    .iter()
+                    .map(|r| ("V", Some(&fold_base), r.lemma.as_str(), &r.bundle)),
+            );
+            check_trials.score("V", &base_ans, &base_ans, &inner_fit, &inner_held);
+        }
+        let p_deltas = check_trials
+            .part_deltas(edges::Edge::Prefix, "V")
+            .expect("prefix deltas");
+        assert_eq!(p_deltas.len(), 5);
+        assert_eq!(p_deltas[0], 0);
+        assert!(p_deltas[1..].iter().all(|&d| d > 0));
+        assert_eq!(check_trials.winner(), None);
+        assert!(!check_trials.applies(edges::Edge::Prefix, "V"));
         let zero_models =
             learn_pre_transducer(orth, None, Codec::Identity, &zero_fit, 5, &mut Vec::new())?;
         let zero_v = zero_models.get("V").expect("zero-fold V model");

@@ -1113,10 +1113,12 @@ fn is_shared_law(law: &flexion_learn::laws::Law) -> bool {
         && matches!(law.change, flexion_learn::laws::Change::Tier { .. })
 }
 
-/// System B: learn one grammar per part of speech, then run 5-fold
-/// canonical-key-disjoint `.trn` cross-validation across all refinement stages.
-/// Pass `fold_div = 1` at top level and `fold_div = 5` inside `--combine`,
-/// whose outer `hash(key) % 5 == 0` holdout would otherwise empty inner fold 0.
+/// Pre-transducer stages of System B: learn one grammar per part of speech and
+/// run copy-harmony, stem CV, compound-head CV, aligned-edge trials (including
+/// `beats_head`), self-densification, and residual analogy via strict 5-fold
+/// canonical-key-disjoint `.trn` cross-validation. Pass `fold_div = 1` at top
+/// level and `fold_div = 5` inside `--combine` or outer transducer CV folds,
+/// where reusing `fold_div = 1` would leave inner fold 0 empty.
 fn learn_pre_transducer<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer_spelling: Option<&script::Spelling>,
@@ -1435,6 +1437,8 @@ fn learn_pre_transducer<'r, 's>(
     Ok(learned)
 }
 
+/// System B: run [`learn_pre_transducer`] followed by outer-CV-gated
+/// bidirectional character-action transducer selection.
 fn learn_all<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer_spelling: Option<&script::Spelling>,
