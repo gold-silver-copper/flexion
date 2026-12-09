@@ -150,7 +150,8 @@ mod tests {
 
     #[test]
     fn the_root_readme_has_the_crate_readmes_numbers() {
-        let (_, old, new) = super::rewritten(&crate::workspace()).expect("root README");
+        let (_, old, new) =
+            super::rewritten(&crate::workspace().expect("workspace")).expect("root README");
         assert!(
             old == new,
             "README.md is stale: run `cargo xtask readme <a language built>`"
