@@ -962,19 +962,39 @@ mod tests {
             assert!(spliced_entry.forms.is_empty(), "should reject {pos_inf}");
         }
 
-        // Populated foreign abilitative blocks with `"-"` at place 209 are
-        // rejected (missing anchor is not a wildcard for a populated block).
-        let mut dash_splice = mk_entry(
+        // Populated blocks with `"-"` at place 209 are rejected individually
+        // for each of blocks 1, 2, and 3 (with all other blocks valid), while
+        // an entirely empty (`"-"`) block 1 passes.
+        for bad_block in 1..=3usize {
+            let mut spec = [
+                ("no-table-tags", 235usize, "atmak", "atarım"),
+                ("negative", 235, "atmamak", "atmam"),
+                ("no-table-tags", 235, "atabilmek", "atabilirim"),
+                ("no-table-tags", 235, "atamamak", "atamam"),
+            ];
+            spec[bad_block].2 = "-";
+            spec[bad_block].3 = "alabilirim";
+            let mut dash_pop = mk_entry("atmak", mk_marked(&spec));
+            TurkishHooks.repair("verb", &mut dash_pop);
+            assert!(
+                dash_pop.forms.is_empty(),
+                "populated block {bad_block} with '-' anchor must be rejected"
+            );
+        }
+        let mut empty_block_valid = mk_entry(
             "atmak",
             mk_marked(&[
-                ("no-table-tags", 235, "atmak", "atabilirim"),
-                ("negative", 235, "atmamak", "atmam"),
-                ("no-table-tags", 235, "-", "alabilirim"),
-                ("no-table-tags", 235, "-", "alamam"),
+                ("no-table-tags", 235, "atmak", "atarım"),
+                ("negative", 235, "-", "-"),
+                ("no-table-tags", 235, "atabilmek", "atabilirim"),
+                ("no-table-tags", 235, "atamamak", "atamam"),
             ]),
         );
-        TurkishHooks.repair("verb", &mut dash_splice);
-        assert!(dash_splice.forms.is_empty());
+        TurkishHooks.repair("verb", &mut empty_block_valid);
+        assert!(
+            empty_block_valid.forms.iter().any(|f| f.form == "atarım"),
+            "entirely empty '-' block 1 must be accepted"
+        );
 
         // Valid 4×235 marked tables exercising all three documented stem
         // alternations (`t -> d` softening, `de -> diy` raising, and vowel-final

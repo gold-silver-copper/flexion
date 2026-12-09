@@ -3873,12 +3873,13 @@ mod tests {
         assert_eq!(table[0].first().map(|c| c.form.as_str()), Some("παιδεύω"));
         // Listed homograph classes exercise `stem_matches`: on a short-final
         // lemma `~ον` (`παιδευον`, 3 syllables `παι`/`δευ`/`ον`), class 0
-        // (`vowel: Some(2)`, antepenult `αι`, weight 10) produces `παίδευον` /
-        // `παίδευος`, while class 1 (`vowel: Some(1)`, long penult `ευ` before
-        // short ultima, weight 5) produces circumflex `παιδεῦον` / `παιδεῦος`.
-        // Supplying circumflex on `ε` (`παιδε\u{342}υον`, first vowel of `ευ`)
-        // must match class 1 (`παιδεῦος`) over higher-weight class 0, while
-        // acute on `ι` (`παίδευον`) selects class 0 (`παίδευος`).
+        // (`vowel: Some(2)`, antepenult `αι`, weight 10, pattern `Stem\tEnding`)
+        // produces `παίδευον` / `παιδευός`, while class 1 (`vowel: Some(1)`,
+        // long penult `ευ` before short ultima, weight 5, pattern `Stem\tStem`)
+        // produces circumflex `παιδεῦον` / `παιδεῦος`. Supplying circumflex on
+        // `ε` (`παιδε\u{342}υον`, first vowel of `ευ`) must filter down to ONLY
+        // class 1 (`παιδεῦος`) over higher-weight class 0, while acute on `ι`
+        // (`παίδευον`) filters down to ONLY class 0 (`παιδευός`).
         let homograph_orth = Orthography {
             stressed: &[
                 ('ά', 'α', 0),
@@ -3906,12 +3907,20 @@ mod tests {
             }]),
             paradigm: g.paradigm.clone(),
             accent: Some(Accent {
-                patterns: Cow::Borrowed(&[AccentPattern {
-                    name: Cow::Borrowed("stem"),
-                    words: 10,
-                    parent: None,
-                    places: Cow::Borrowed("Stem\tStem\t"),
-                }]),
+                patterns: Cow::Borrowed(&[
+                    AccentPattern {
+                        name: Cow::Borrowed("stem-end"),
+                        words: 10,
+                        parent: None,
+                        places: Cow::Borrowed("Stem\tEnding\t"),
+                    },
+                    AccentPattern {
+                        name: Cow::Borrowed("stem-stem"),
+                        words: 5,
+                        parent: None,
+                        places: Cow::Borrowed("Stem\tStem\t"),
+                    },
+                ]),
                 classes: Cow::Borrowed(&[
                     StressClass {
                         name: Cow::Borrowed("early"),
@@ -3921,7 +3930,7 @@ mod tests {
                     },
                     StressClass {
                         name: Cow::Borrowed("diphthong"),
-                        pattern: 0,
+                        pattern: 1,
                         vowel: Some(1),
                         words: 5,
                     },
@@ -3935,26 +3944,54 @@ mod tests {
             }),
             ..Grammar::bare(2)
         };
+        let check_single_class =
+            |probe: &str, want_place1: crate::stress::Place, want_pos: usize| {
+                let w = homograph.orthography.read(probe);
+                let key = homograph.orthography.key(&w.letters);
+                let inf = homograph.inflections(&w.letters, &key, "", &Known::default());
+                let classes = homograph.classes_for(&w, &inf[0], &[0, 1], false);
+                assert_eq!(classes.len(), 1, "{probe} should narrow to one class");
+                assert_eq!(
+                    classes[0].1,
+                    vec![Some(crate::stress::Place::Stem), Some(want_place1)],
+                    "{probe} selected wrong accent pattern"
+                );
+                assert_eq!(
+                    classes[0].2, want_pos,
+                    "{probe} selected wrong stem position"
+                );
+            };
+        check_single_class("παιδε\u{342}υον", crate::stress::Place::Stem, 1);
+        check_single_class("παίδευον", crate::stress::Place::Ending, 0);
         let htable = homograph.table("παιδε\u{342}υον", &Known::default());
         assert_eq!(htable[0].first().map(|c| c.form.as_str()), Some("παιδεῦον"));
         assert_eq!(htable[1].first().map(|c| c.form.as_str()), Some("παιδεῦος"));
         let early_table = homograph.table("παίδευον", &Known::default());
         assert_eq!(
             early_table[1].first().map(|c| c.form.as_str()),
-            Some("παίδευος")
+            Some("παιδευός")
         );
         // Compound-head recognition accepts equivalent first-vowel diphthong
         // stress (`προσπαιδέυω` -> head `παιδεύω`, preserving head's irregular
         // cell 1), while rejecting both a genuinely different syllable
         // (`προσπαίδευω`) and a same-syllable wrong accent kind (`προσπαιδεῦω`).
-        // All three inputs resolve to head `παιδευω` before the stress guard runs.
+        // The head carries an explicit irregular cell 0 (`παιδεύω`, syllable 1,
+        // acute) so `προσπαιδεῦω` matches on syllable position and is rejected
+        // SOLELY by `got.kind == typed.kind`, while `προσπαίδευω` matches on
+        // kind and is rejected SOLELY by `stress::position`.
         let compound_g: Grammar<'static, u8> = Grammar {
             orthography: homograph_orth,
             heads: Heads {
                 words: Cow::Borrowed(&[Cow::Borrowed("παιδευω")]),
                 ..Heads::default()
             },
-            irregular: Irregular::new(&[("παιδευω".into(), 1, "παιδεύομαι".into())], &[]),
+            irregular: Irregular::new(
+                &[
+                    ("παιδευω".into(), 0, "παιδεύω".into()),
+                    ("παιδευω".into(), 1, "παιδεύομαι".into()),
+                ],
+                &[],
+            ),
             ..g
         };
         for probe in ["προσπαιδέυω", "προσπαίδευω", "προσπαιδεῦω"]
