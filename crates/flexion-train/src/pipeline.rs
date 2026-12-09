@@ -125,7 +125,7 @@ pub fn small(part: &crate::spec::PartOfSpeech, held_out: usize) -> bool {
 
 /// How a new word of a small part of speech does: each of its own words
 /// (`own`) left out of `every` in turn (each tenth, where `own` has more
-/// than ten words), the grammar learned on the rest and asked for
+/// than ten words, homographs counted once), the grammar learned on the rest and asked for
 /// the word's forms from the headword. Its outcomes, by place in `own`, and
 /// whether a tenth was left out at a time. No sharpness is fitted: it
 /// doesn't move top-1.
@@ -149,7 +149,8 @@ pub fn left_out(
             Fold::Word(key)
         }
     }
-    let by_tenth = own.len() > 10;
+    let words: crate::HashSet<&str> = own.iter().map(|l| l.key.as_str()).collect();
+    let by_tenth = words.len() > 10;
     let mut folds: std::collections::BTreeMap<_, Vec<usize>> = Default::default();
     for (i, l) in own.iter().enumerate() {
         folds.entry(fold(&l.key, by_tenth)).or_default().push(i);
@@ -567,6 +568,18 @@ mod tests {
             )
         };
         assert!(!run(10).1);
+        // Eleven entries, ten words: a homograph is one word left out.
+        let mut homographs = own[..10].to_vec();
+        homographs.push(own[0]);
+        let asked = left_out(
+            Default::default(),
+            "",
+            &shape,
+            &every,
+            &homographs,
+            Settings::default(),
+        );
+        assert!(!asked.1);
         let (out, by_tenth) = run(11);
         assert!(by_tenth);
         assert_eq!(
