@@ -102,8 +102,11 @@ impl Codec {
         }
     }
 
+    /// True iff `s` is strictly canonical in the image of [`Self::encode`]
+    /// (NFC-normalized and decodable with exact round-trip `encode(decode(s)) == Some(s)`).
     pub(super) fn is_valid_encoded(self, s: &str) -> bool {
-        self.decode(s).is_some()
+        self.decode(s)
+            .is_some_and(|d| self.encode(&d).as_deref() == Some(s))
     }
 
     pub(super) fn encode(self, s: &str) -> Option<String> {
@@ -129,12 +132,10 @@ impl Codec {
     }
 
     pub(super) fn decode(self, s: &str) -> Option<String> {
+        let s = nfc(s);
         match self {
-            Self::Identity => Some(nfc(s)),
+            Self::Identity => Some(s),
             Self::Ethiopic => {
-                if nfc(s) != s {
-                    return None;
-                }
                 let mut out = String::with_capacity(s.len());
                 let mut chars = s.chars();
                 while let Some(c) = chars.next() {
@@ -260,17 +261,25 @@ mod tests {
             Codec::Ethiopic.decode(&format!("\u{1250}{}", VOWEL_TOK[7])),
             None
         );
-        // Bare base without vowel order, raw non-base syllable, non-NFC mixed
-        // stream, stray vowel order, and sentinel collision.
+        // Bare base without vowel order, raw non-base syllable, stray vowel order,
+        // and sentinel collision are rejected by decode.
         assert_eq!(Codec::Ethiopic.decode("\u{1200}"), None);
         assert_eq!(Codec::Ethiopic.decode("\u{1201}"), None);
         assert_eq!(Codec::Ethiopic.decode("\u{1207}"), None);
-        assert_eq!(
-            Codec::Ethiopic.decode(&format!("\u{1200}{}e\u{0301}", VOWEL_TOK[1])),
-            None
-        );
         assert_eq!(Codec::Ethiopic.decode(&VOWEL_TOK[0].to_string()), None);
         assert_eq!(Codec::Ethiopic.encode(&VOWEL_TOK[0].to_string()), None);
+        // Non-NFC passthrough (decomposed e + combining acute) decodes consistently
+        // with NFC-based scoring (`right`), while `is_valid_encoded` rejects it as
+        // non-canonical so imputation never stores unnormalized strings.
+        let nfd_mixed = format!("\u{1200}{}e\u{0301}", VOWEL_TOK[1]);
+        assert_eq!(Codec::Ethiopic.decode(&nfd_mixed).as_deref(), Some("ሁé"));
+        assert!(!Codec::Ethiopic.is_valid_encoded(&nfd_mixed));
+        assert!(Codec::Ethiopic.is_valid_encoded(&format!("\u{1200}{}é", VOWEL_TOK[1])));
+        // Equivalence between encoded NFC equality (`right`) and decoded surface
+        // equality: `nfc(cand) == enc_gold` iff `decode(cand) == Some(nfc(gold))`.
+        let enc_gold = Codec::Ethiopic.encode("ሁé").expect("enc_gold");
+        assert_eq!(nfc(&nfd_mixed), enc_gold);
+        assert_eq!(Codec::Ethiopic.decode(&nfd_mixed).as_deref(), Some("ሁé"));
     }
 
     #[test]

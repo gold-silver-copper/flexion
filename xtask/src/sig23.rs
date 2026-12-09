@@ -2058,11 +2058,11 @@ fn diagnose_b(
             if found_p {
                 any_p += 1;
                 in_other_p += 1;
-            } else if codec.is_valid_encoded(first)
+            } else if codec.decode(first).is_some()
                 && unmarked(&orthography, first) == unmarked(&orthography, &gold_nfc)
             {
                 marks_only += 1;
-            } else if codec.is_valid_encoded(first)
+            } else if codec.decode(first).is_some()
                 && orthography.read(first).letters == orthography.read(&gold_nfc).letters
             {
                 accent_only += 1;
