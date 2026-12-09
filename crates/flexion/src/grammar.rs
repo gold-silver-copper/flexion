@@ -577,6 +577,14 @@ pub(crate) enum LineCell<'l> {
     },
 }
 
+/// `known`, its word spelled as written: no marks restored.
+fn as_written(known: Known<'_>) -> Known<'_> {
+    Known {
+        full: true,
+        ..known
+    }
+}
+
 fn with_forms<R>(
     known: &Known<'_>,
     map: impl Fn(&str) -> Option<String>,
@@ -875,6 +883,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // full: the dictionary's headword may leave off marks its forms
         // have), or as its letters say.
         let (letters, spelled, otherwise) = self.resolve_spelling(&word.letters, &key, known.full);
+        let respelled = letters != word.letters;
         word.letters = letters;
         let casing = if capitalize {
             Casing::Title
@@ -1074,12 +1083,19 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             })
             .collect();
         // A word written in parts: as one word, part by part, or its first
-        // part with the rest kept.
+        // part with the rest kept. Its parts are those of the spelling read
+        // (its weight once, over every reading: the next spellings are read
+        // below), each read as written.
+        let spelled_lemma = if respelled {
+            Cow::Owned(self.orthography.write(&word.letters, word.stress, casing))
+        } else {
+            Cow::Borrowed(lemma)
+        };
         let parted = JOINERS
             .iter()
-            .filter_map(|&j| Some((lemma.find(j)?, j)))
+            .filter_map(|&j| Some((spelled_lemma.find(j)?, j)))
             .min()
-            .and_then(|(_, j)| Some((lemma.split_once(j)?, j)));
+            .and_then(|(_, j)| Some((spelled_lemma.split_once(j)?, j)));
         let (whole, parts) = match (&self.compound, parted) {
             (Some(compound), Some(((first, rest), joiner))) => {
                 let first_key = self.orthography.key(&self.orthography.read(first).letters);
@@ -1091,7 +1107,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         .find(|r| r.value == c)
                         .map_or(0.0, |r| r.probability)
                 };
-                let (each, kept) = (p(Compound::Each), p(Compound::First));
+                let (each, kept) = (spelled * p(Compound::Each), spelled * p(Compound::First));
                 // The forms given, of the first part: without the rest.
                 let (tail, head) = (format!("{joiner}{rest}"), format!("{rest}{joiner}"));
                 let given: Vec<(usize, &str)> = known
@@ -1106,11 +1122,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     ..*known
                 };
                 let firsts = (each + kept > 0.0).then(|| {
-                    let known = if kept > 0.0 { &base } else { &Known::default() };
-                    top(self.unsharpened_cased(first, cells, known, projection, false, capitalize))
+                    let known = as_written(if kept > 0.0 { base } else { Known::default() });
+                    top(self.unsharpened_cased(first, cells, &known, projection, false, capitalize))
                 });
                 let rests = (each > 0.0).then(|| {
-                    top(self.unsharpened_cased(rest, cells, known, projection, false, capitalize))
+                    let known = as_written(*known);
+                    top(self.unsharpened_cased(rest, cells, &known, projection, false, capitalize))
                 });
                 (
                     p(Compound::Last),
@@ -1132,10 +1149,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 .nth(letters)
                 .map_or(word.letters.len(), |(i, _)| i);
             let (prefix, rest) = word.letters.split_at(at);
-            // The forms given, kept behind the prefix: the rest's.
+            // The forms given, kept behind the prefix: the rest's, as the
+            // word is spelled.
             let key_of = self.orthography.key(prefix);
             let rests = with_forms(
-                known,
+                &as_written(*known),
                 |f| prefixes.unjoin(&key_of, prefix, &self.orthography.read(f).letters),
                 |base| top(self.unsharpened_cased(rest, cells, base, projection, false, false)),
             );
@@ -1261,7 +1279,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         capitalize,
                     );
                     for (form, p) in [(separated, *separable), (kept, *inseparable)] {
-                        let p = unsplit * p;
+                        let p = spelled * unsplit * p;
                         if p > 0.0 {
                             add(&mut out, scaled(c, form, Vec::new(), p * c.probability));
                         }
@@ -3687,6 +3705,13 @@ mod tests {
         forms.sort_unstable();
         forms.dedup();
         assert_eq!(forms.len(), both.len(), "a form is one candidate: {both:?}");
+        // A word spelled two ways (`log`, `lōg`) and read behind a prefix or
+        // in parts: each spelling's weight once, over all its readings.
+        for word in ["relog", "log-goes", "relog-goes", "goes-log"] {
+            let got = split.candidates(word, 1, &Known::default());
+            let total: f32 = got.iter().map(|c| c.probability).sum();
+            assert!((total - 1.0).abs() < 1e-5, "{word}: {total} {got:?}");
+        }
 
         // Turkish `case: Some(&[('İ', 'i'), ('I', 'ı')])`: head joining
         // preserves `I`/`ı` and `İ`/`i` on both Title and Upper recasing.
