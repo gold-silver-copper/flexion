@@ -132,6 +132,9 @@ impl Codec {
         match self {
             Self::Identity => Some(nfc(s)),
             Self::Ethiopic => {
+                if nfc(s) != s {
+                    return None;
+                }
                 let mut out = String::with_capacity(s.len());
                 let mut chars = s.chars();
                 while let Some(c) = chars.next() {
@@ -257,11 +260,15 @@ mod tests {
             Codec::Ethiopic.decode(&format!("\u{1250}{}", VOWEL_TOK[7])),
             None
         );
-        // Bare base without vowel order, raw non-base syllable, stray vowel order,
-        // and sentinel collision.
+        // Bare base without vowel order, raw non-base syllable, non-NFC mixed
+        // stream, stray vowel order, and sentinel collision.
         assert_eq!(Codec::Ethiopic.decode("\u{1200}"), None);
         assert_eq!(Codec::Ethiopic.decode("\u{1201}"), None);
         assert_eq!(Codec::Ethiopic.decode("\u{1207}"), None);
+        assert_eq!(
+            Codec::Ethiopic.decode(&format!("\u{1200}{}e\u{0301}", VOWEL_TOK[1])),
+            None
+        );
         assert_eq!(Codec::Ethiopic.decode(&VOWEL_TOK[0].to_string()), None);
         assert_eq!(Codec::Ethiopic.encode(&VOWEL_TOK[0].to_string()), None);
     }

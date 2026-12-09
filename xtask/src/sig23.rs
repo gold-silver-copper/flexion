@@ -1968,6 +1968,10 @@ fn diagnose_b(
     let mut gap_samples: Vec<(String, String, String, String)> = Vec::new();
     let mut class_samples: Vec<(String, String, String, String, usize)> = Vec::new();
     for (&(lemma, bundle, raw), gold) in inputs.iter().zip(golds) {
+        let (Some(enc_lemma), Some(enc_gold)) = (codec.encode(lemma), codec.encode(gold)) else {
+            unencodable += 1;
+            continue;
+        };
         let part = bundle.part.as_str();
         let Some(at) = learned
             .get(part)
@@ -1975,10 +1979,6 @@ fn diagnose_b(
             .copied()
         else {
             unseen += 1;
-            continue;
-        };
-        let (Some(enc_lemma), Some(enc_gold)) = (codec.encode(lemma), codec.encode(gold)) else {
-            unencodable += 1;
             continue;
         };
         by_lemma
@@ -1989,7 +1989,11 @@ fn diagnose_b(
     let cand_has = |c: &flexion::Candidate<'_>, want: &str| {
         nfc(&c.form) == want || c.also.iter().any(|a| nfc(a) == want)
     };
-    let show = |s: &str| codec.decode(s).unwrap_or_else(|| s.to_string());
+    let show = |s: &str| {
+        codec
+            .decode(s)
+            .unwrap_or_else(|| format!("<invalid:{}>", s.escape_unicode()))
+    };
     for ((part, lemma), rows) in by_lemma {
         let Some(l) = learned.get(part) else {
             continue;
