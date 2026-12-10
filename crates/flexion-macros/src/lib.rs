@@ -94,7 +94,8 @@ fn expand(input: TokenStream) -> Result<TokenStream, String> {
 
 /// The text of a string literal as the printer writes it (`"a\u{301}"`):
 /// plain quotes, and only the escapes `\\`, `\"`, `\n`, `\t`, `\r` and
-/// `\u{…}`. Anything else (a raw string, `\x41`, a line continued by `\`)
+/// `\u{…}`, with no line break or tab written out (the printer escapes
+/// them). Anything else (a raw string, `\x41`, a line continued by `\`)
 /// is an error naming the literal. `sound-law-macros` reads its strings
 /// the same way.
 fn unquote(literal: &str) -> Result<String, String> {
@@ -106,6 +107,11 @@ fn unquote(literal: &str) -> Result<String, String> {
     let mut out = String::with_capacity(inner.len());
     let mut chars = inner.chars();
     while let Some(c) = chars.next() {
+        if matches!(c, '\n' | '\r' | '\t') {
+            return Err(format!(
+                "listed!: a line break or tab written out in {literal}: write it as an escape"
+            ));
+        }
         if c != '\\' {
             out.push(c);
             continue;
@@ -159,6 +165,9 @@ mod tests {
             r#""\u{1234567}""#,
             r#""\u{D800}""#,
             r#"b"a""#,
+            "\"a\nb\"",
+            "\"a\r\nb\"",
+            "\"a\tb\"",
         ] {
             let err = unquote(bad).err();
             assert!(
