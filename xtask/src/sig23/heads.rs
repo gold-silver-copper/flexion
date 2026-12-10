@@ -63,7 +63,6 @@ fn apply(g: &mut Grammar<'_>, policy: Policy, names: &Names) {
     words.dedup();
 }
 
-#[cfg(test)]
 pub(super) fn apply_for_rows(
     orth: flexion::Orthography<'_>,
     rows: &[&Row],
