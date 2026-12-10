@@ -446,7 +446,7 @@ mod tests {
                 entries.contains("colour") && entries.contains("color"),
                 "{pos}"
             );
-            assert!(of.get("colour").is_some(), "{pos}");
+            assert!(of.contains_key("colour"), "{pos}");
             assert_eq!(of.get("colour"), of.get("color"), "{pos}");
         }
         // Two nouns sharing a plural whose page, without a table, is a form
@@ -462,7 +462,7 @@ mod tests {
             ],
         );
         assert!(!entries.contains("brethren"), "a page, not an entry");
-        assert!(of.get("brother").is_some());
+        assert!(of.contains_key("brother"));
         assert_eq!(of.get("brother"), of.get("brethre"));
     }
 
