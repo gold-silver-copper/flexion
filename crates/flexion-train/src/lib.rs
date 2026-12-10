@@ -116,10 +116,14 @@ impl Split {
 /// part of speech `keep` keeps (those trained on): the rules from their
 /// lemmas, the roots from every form of theirs. A form-of page (Latin
 /// `abditus`, a participle of `abdō`) votes on the roots with the word
-/// whose table lists its headword, if `keep` keeps both: else a held-out
+/// whose table first lists its headword, if both teach: else a held-out
 /// word's forms would teach the roots it is scored with. Without such a
-/// word it doesn't vote. For the same reason a kept word whose table lists
-/// a held-out page's headword teaches nothing.
+/// word it doesn't vote (its lemma still teaches the rules). A word teaches
+/// if `keep` keeps it and, of its own, no table of it lists the headword of
+/// a form-of page `keep` doesn't keep (any tenth not trained on, dev too):
+/// its forms spell that page's headword, which may be scored. A page whose
+/// word doesn't teach teaches nothing. With every word kept, every word
+/// teaches.
 pub fn marks(
     lang: &Language,
     orthography: &flexion::Orthography<'_>,
@@ -135,6 +139,7 @@ pub fn marks(
         return Ok(None);
     }
     let read = |f: &str| orthography.read(f).letters;
+    let page = |l: &extract::Lexeme| orthography.key(&read(&l.full));
     // Every word, numbered across the parts of speech.
     let words: Vec<(usize, &str, Option<usize>, &extract::Lexeme)> = (lang.parts.iter())
         .zip(data)
@@ -143,52 +148,47 @@ pub fn marks(
         .enumerate()
         .map(|(i, (part, cell, l))| (i, part, cell, l))
         .collect();
-    let kept: Vec<bool> = words.iter().map(|w| keep(w.3)).collect();
-    let kept_at = |i: usize| kept.get(i).copied().unwrap_or(false);
+    // The headwords of the form-of pages not kept.
+    let unkept: HashSet<String> = (words.iter())
+        .filter(|w| w.3.of == Of::Form && !keep(w.3))
+        .map(|w| page(w.3))
+        .collect();
     // Each form-of page's word, kept or not: the first whose table lists
     // its headword as a form (not as its own lemma: the noun `nexus` is no
-    // form of the participle's).
+    // form of the participle's). And whether each word teaches.
     let mut owners: HashMap<String, Option<usize>> = (words.iter())
         .filter(|w| w.3.of == Of::Form)
-        .map(|w| (orthography.key(&read(&w.3.full)), None))
+        .map(|w| (page(w.3), None))
         .collect();
+    let mut teaches: Vec<bool> = words.iter().map(|w| keep(w.3)).collect();
     for &(i, _, cell, l) in words.iter().filter(|w| w.3.of != Of::Form) {
         let forms = (l.cells.iter().enumerate()).filter(|&(c, _)| Some(c) != cell);
         for f in forms.flat_map(|(_, fs)| fs) {
-            if let Some(owner @ None) = owners.get_mut(&orthography.key(&read(f))) {
+            let key = orthography.key(&read(f));
+            if let Some(owner @ None) = owners.get_mut(&key) {
                 *owner = Some(i);
+            }
+            if unkept.contains(&key)
+                && let Some(t) = teaches.get_mut(i)
+            {
+                *t = false;
             }
         }
     }
-    // A word owning a form-of page not kept: its forms spell the page's
-    // headword, which is scored, so it doesn't teach the marks either.
-    let owns_unkept: HashSet<usize> = (words.iter())
-        .filter(|w| w.3.of == Of::Form && !kept_at(w.0))
-        .filter_map(|w| {
-            owners
-                .get(&orthography.key(&read(&w.3.full)))
-                .copied()
-                .flatten()
-        })
-        .collect();
+    let teaches = |i: usize| teaches.get(i).copied().unwrap_or(false);
     let mut seen = HashSet::default();
     let mut spelled: Vec<(String, String, &str)> = Vec::new();
     let mut voters: Vec<marks::Voter<'_>> = Vec::new();
     for &(i, part, cell, l) in &words {
-        if !kept_at(i) || owns_unkept.contains(&i) {
+        let owner = match l.of {
+            Of::Form => owners.get(&page(l)).copied().flatten(),
+            _ => Some(i),
+        };
+        if !teaches(i) || owner.is_some_and(|o| !teaches(o)) {
             continue;
         }
         let letters = learn::spelled(orthography, cell, &l.full, &l.cells);
         let key = orthography.key(&letters);
-        let owner = match l.of {
-            // A page whose word isn't kept doesn't vote.
-            Of::Form => owners
-                .get(&orthography.key(&read(&l.full)))
-                .copied()
-                .flatten()
-                .filter(|&o| kept_at(o) && !owns_unkept.contains(&o)),
-            _ => Some(i),
-        };
         if let Some(owner) = owner {
             let forms = l.cells.iter().flatten().map(|f| read(f));
             let spellings: BTreeSet<String> =
@@ -413,8 +413,9 @@ mod tests {
         let script = script::Script::new(&lang.spelling);
         let o = script.orthography();
         // The lemmas teach the rules a short `a`. The page `kos` is a form
-        // of `kor`, `nos` of `nor`. `kor`'s form `kor` and `wor`'s write the
-        // root `stala`, the page `nos`'s form `nos` and `vor`'s `glapo`: two
+        // of `kor`, listed by `zor` too, `nos` of `nor`, listed by `tor`
+        // too. `kor`'s and `zor`'s form `kor` and `wor`'s write the root
+        // `stala`, the page `nos`'s form `nos` and `vor`'s `glapo`: two
         // words writing it long list it.
         let data = |kor: &str, nos: &str| {
             let mut lexemes: Vec<extract::Lexeme> =
@@ -423,9 +424,11 @@ mod tests {
                     .into();
             lexemes.extend([
                 word("kor", Own, &["kor", "kos", kor]),
+                word("zor", Own, &["zor", "kos", kor]),
                 word("kos", Form, &["kos"]),
                 word("wor", Own, &["wor", "stālam"]),
                 word("nor", Own, &["nor", "nos"]),
+                word("tor", Own, &["tor", "nos"]),
                 word("nos", Form, &["nos", nos]),
                 word("vor", Own, &["vor", "glāpon"]),
             ]);
@@ -450,12 +453,42 @@ mod tests {
         let base = model("stālas", "glāpos", &all);
         assert_ne!(base, model("stalas", "glāpos", &all));
         assert_ne!(base, model("stālas", "glapos", &all));
-        // The page `kos` and the word `nor` held out: `kor`'s forms spell the
-        // scored `kos` and teach nothing, and `nos` doesn't vote.
+        // The page `kos` and the word `nor` held out: `kor`'s and `zor`'s
+        // forms spell the scored `kos` and teach nothing, and `nos`, whose
+        // word is `nor` (not `tor`, listing it later), doesn't vote.
         let held = |l: &extract::Lexeme| l.full != "kos" && l.full != "nor";
         let base = model("stālas", "glāpos", &held);
         assert_eq!(base, model("stalas", "glāpos", &held), "kor taught");
         assert_eq!(base, model("stālas", "glapos", &held), "nos voted");
+    }
+
+    #[test]
+    fn a_page_whose_word_is_held_out_teaches_the_rules_nothing() {
+        use extract::Of::{Form, Own};
+        let lang = one_part(spec::Spelling {
+            vowels: "aeiouā",
+            fold: vec![('ā', 'a')],
+            ..spec::Spelling::default()
+        });
+        let script = script::Script::new(&lang.spelling);
+        let o = script.orthography();
+        // The page `nās`, a form of `nor`, is the only lemma writing a mark.
+        let mut lexemes: Vec<extract::Lexeme> = ["bara", "dama", "gana", "stara"]
+            .map(|w| word(w, Own, &[w]))
+            .into();
+        lexemes.extend([
+            word("nor", Own, &["nor", "nas"]),
+            word("nās", Form, &["nās"]),
+        ]);
+        let data = [extract::PosData {
+            lexemes,
+            ..extract::PosData::default()
+        }];
+        let model = |keep: &dyn Fn(&extract::Lexeme) -> bool| {
+            marks(&lang, &o, &data, keep, choose::Settings::default()).unwrap()
+        };
+        assert!(model(&|_| true).is_some());
+        assert!(model(&|l| l.full != "nor").is_none());
     }
 
     #[test]
