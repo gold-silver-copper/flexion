@@ -517,6 +517,29 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    #[test]
+    fn a_share_outside_0_to_1_is_refused() {
+        let dir = scratch("share");
+        let lang = flexion_configs::by_name("latin").unwrap();
+        let data = vec![PosData::default(); lang.parts.len()];
+        let header = Header {
+            made_by: 1,
+            dumps: vec![("Latin.jsonl".to_string(), 3, "0123456789abcdef".to_string())],
+        };
+        // A salt of its own, apart from the list.
+        let (salt, to) = (dir.join("salt"), dir.join("lists"));
+        std::fs::write(&salt, "pepper\n").unwrap();
+        for share in [f64::NAN, 0.0, 1.0, 0.05] {
+            let ask = Seal {
+                salt_file: &salt,
+                share,
+                to: &to,
+            };
+            match seal(&lang, &header, &data, &ask) {
+                Ok(()) => assert_eq!(share, 0.05),
+                Err(e) => assert!(e.contains("--share"), "{share}: {e}"),
+            }
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

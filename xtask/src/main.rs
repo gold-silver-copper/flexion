@@ -622,14 +622,32 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>, examples: bool) -> Result
 /// The language's extract without its sealed entries (see
 /// [`load_with`]): what every command learns from, scores on and shows.
 fn load(lang: &Language) -> Result<Vec<PosData>, String> {
-    Ok(load_with(lang, sealed_list(lang)?.as_ref())?.0)
+    kept_at(lang, &cache(lang), sealed_list(lang)?.as_ref())
 }
 
-/// The language's whole extract, with its header: only `seal` reads it so.
+/// The extract at `path` without the entries `sealed` seals (see
+/// [`split_at`]).
+fn kept_at(
+    lang: &Language,
+    path: &std::path::Path,
+    sealed: Option<&flexion_train::families::Sealed>,
+) -> Result<Vec<PosData>, String> {
+    Ok(split_at(lang, path, sealed)?.0)
+}
+
+/// The language's whole extract, with its header: only `seal` is given it
+/// so.
 fn load_extract(lang: &Language) -> Result<(extract::Header, Vec<PosData>), String> {
+    extract_at(lang, &cache(lang))
+}
+
+/// The whole extract of `lang`'s at `path`, with its header.
+fn extract_at(
+    lang: &Language,
+    path: &std::path::Path,
+) -> Result<(extract::Header, Vec<PosData>), String> {
     lang.validate()?;
-    let path = cache(lang);
-    let (header, data) = extract::load(lang, &config_source(), &path)?;
+    let (header, data) = extract::load(lang, &config_source(), path)?;
     if data.len() != lang.parts.len() {
         return Err(format!(
             "{}: cache has {} parts, expected {}",
@@ -647,7 +665,16 @@ fn load_with(
     lang: &Language,
     sealed: Option<&flexion_train::families::Sealed>,
 ) -> Result<(Vec<PosData>, Vec<PosData>), String> {
-    let (header, data) = load_extract(lang)?;
+    split_at(lang, &cache(lang), sealed)
+}
+
+/// The extract at `path`, split as [`load_with`] splits it.
+fn split_at(
+    lang: &Language,
+    path: &std::path::Path,
+    sealed: Option<&flexion_train::families::Sealed>,
+) -> Result<(Vec<PosData>, Vec<PosData>), String> {
+    let (header, data) = extract_at(lang, path)?;
     match sealed {
         None => Ok((data, Vec::new())),
         Some(s) => {
@@ -667,10 +694,10 @@ fn sealed_list(lang: &Language) -> Result<Option<flexion_train::families::Sealed
     sealed::of(lang.name, sealed::PINS, &dir)
 }
 
-/// `--sealed=<dir>` again, for a worker, where it was given: one argument,
-/// whatever the directory's name starts with.
-fn sealed_args() -> Option<String> {
-    SEALED.get().map(|d| format!("--sealed={d}"))
+/// `--sealed=<dir>` again, for a worker, where it was given (`dir`): one
+/// argument, whatever the directory's name starts with.
+fn sealed_args(dir: Option<&str>) -> Option<String> {
+    dir.map(|d| format!("--sealed={d}"))
 }
 
 /// Each file's name, with its text, from the configs' source.
@@ -1672,7 +1699,7 @@ struct Sweep {
 
 /// Build child worker arguments for `sweep`, prefixing dash-leading paths with
 /// `./` so the child parser does not treat them as flags.
-fn sweep_worker_args(run: &Sweep, lang: &str) -> Vec<String> {
+fn sweep_worker_args(run: &Sweep, lang: &str, sealed: Option<&str>) -> Vec<String> {
     let raw = run.dir.to_string_lossy();
     let safe_dir = if raw.starts_with('-') {
         format!("./{raw}")
@@ -1688,7 +1715,7 @@ fn sweep_worker_args(run: &Sweep, lang: &str) -> Vec<String> {
         .into_iter()
         .chain(flags.iter().filter(|f| f.1).map(|f| f.0))
         .map(str::to_string)
-        .chain(sealed_args())
+        .chain(sealed_args(sealed))
         .collect()
 }
 
@@ -1729,7 +1756,7 @@ fn sweep(
         .iter()
         .map(|&lang| lanes::Job {
             lang,
-            args: sweep_worker_args(run, lang),
+            args: sweep_worker_args(run, lang, SEALED.get().map(String::as_str)),
             log: dir.join(format!("{lang}.log")),
         })
         .collect();
@@ -2675,7 +2702,8 @@ fn build_all(
     lanes: usize,
     wrap: Option<&str>,
 ) -> Result<(), String> {
-    let jobs = build_jobs(langs, relearn, ship_only, &workspace()?)?;
+    let sealed = SEALED.get().map(String::as_str);
+    let jobs = build_jobs(langs, relearn, ship_only, &workspace()?, sealed)?;
     lanes::run(jobs, lanes::Kind::Build, lanes, wrap, |_, _| {})
 }
 
@@ -2687,6 +2715,7 @@ fn build_jobs(
     relearn: bool,
     ship_only: bool,
     workspace: &std::path::Path,
+    sealed: Option<&str>,
 ) -> Result<Vec<lanes::Job>, String> {
     let logs = workspace.join("target").join("build-cache").join("logs");
     let at = workspace
@@ -2702,7 +2731,7 @@ fn build_jobs(
                 .chain([at.to_string()])
                 .chain(relearn.then(|| "--relearn".to_string()))
                 .chain(ship_only.then(|| "--ship-only".to_string()))
-                .chain(sealed_args())
+                .chain(sealed_args(sealed))
                 .collect(),
             log: logs.join(format!("{}.log", l.name)),
         })
@@ -2820,14 +2849,21 @@ mod tests {
                 pool: false,
             },
             "english",
+            Some("-lists"),
         );
         assert_eq!(worker_args[0], "sweep");
         assert_eq!(worker_args[1], "./-results");
         assert!(!worker_args[1].starts_with('-'));
-        assert!(
-            Flags::parse(&worker_args[2..])
-                .and_then(|f| f.validate_for("sweep").map(|()| f))
-                .is_ok_and(|f| f.values.get("--one").map(String::as_str) == Some("english"))
+        let child = Flags::parse(&worker_args[2..])
+            .and_then(|f| f.validate_for("sweep").map(|()| f))
+            .unwrap();
+        assert_eq!(
+            child.values.get("--one").map(String::as_str),
+            Some("english")
+        );
+        assert_eq!(
+            child.values.get("--sealed").map(String::as_str),
+            Some("-lists")
         );
         assert!(
             parse("--word=-ebilmek --word foo")
@@ -3263,7 +3299,14 @@ mod tests {
     #[test]
     fn build_workers_leave_the_root_readme_to_their_parent() {
         let langs = [flexion_configs::french::language()];
-        let jobs = super::build_jobs(&langs, true, false, std::path::Path::new("/w")).unwrap();
+        let jobs = super::build_jobs(
+            &langs,
+            true,
+            false,
+            std::path::Path::new("/w"),
+            Some("-lists"),
+        )
+        .unwrap();
         let args = jobs.first().map(|j| j.args.clone()).unwrap_or_default();
         assert_eq!(args.get(..2), Some(&["build".into(), "french".into()][..]));
         let flags = Flags::parse(args.get(2..).unwrap_or_default()).unwrap();
@@ -3280,6 +3323,9 @@ mod tests {
         // And write where their parent does.
         let at = flags.values.get("--workspace").map(String::as_str);
         assert_eq!(at, Some("/w"));
+        // And learn without the lists their parent was given.
+        let lists = flags.values.get("--sealed").map(String::as_str);
+        assert_eq!(lists, Some("-lists"));
     }
 
     /// A scratch directory of the test's own.
@@ -3355,6 +3401,33 @@ mod tests {
         assert!(super::sealed::examples("czech", super::sealed::PINS, false).is_ok());
     }
 
+    #[test]
+    fn loading_gives_only_the_kept_entries() {
+        use flexion_train::families;
+        let dir = scratch("loading");
+        let keys = |d: &[super::PosData]| -> Vec<String> {
+            (d.iter().flat_map(|d| &d.lexemes))
+                .map(|l| l.key.clone())
+                .collect()
+        };
+        let turkish = flexion_configs::by_name("turkish").unwrap();
+        let (header, path) = extract_of(&turkish, &["kedi", "ev", "göz", "el", "kedi"], &dir);
+        let list = families::list(&["ev".to_string(), "kedi".to_string()]);
+        std::fs::write(dir.join("turkish.txt"), &list).unwrap();
+        let pins = families::pin_line("turkish", &list, &header);
+        let sealed = super::sealed::of("turkish", &pins, &dir).unwrap();
+        let kept = super::kept_at(&turkish, &path, sealed.as_ref()).unwrap();
+        assert_eq!(keys(&kept), ["göz", "el"]);
+        assert!(kept.iter().all(|d| d.pages.is_empty()));
+        // A language not shipped, without a pin: loaded whole.
+        let czech = flexion_configs::by_name("czech").unwrap();
+        let (_, path) = extract_of(&czech, &["kedi", "ev", "göz"], &dir);
+        let none = super::sealed::of("czech", &pins, &dir).unwrap();
+        assert!(none.is_none());
+        let whole = super::kept_at(&czech, &path, none.as_ref()).unwrap();
+        assert_eq!(keys(&whole), ["kedi", "ev", "göz"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
     #[test]
     fn xtask_writes_only_into_the_checkout_it_was_built_from() {
         let root = std::env::temp_dir().join(format!("xtask-workspace-{}", std::process::id()));

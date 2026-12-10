@@ -322,19 +322,17 @@ fn read_file<T: serde::de::DeserializeOwned>(
     })?;
     // Where it failed, never what it read: an extract holds sealed words.
     let file: File<T> = serde_json::from_slice(&bytes).map_err(|e| {
-        if bytes.trim_ascii_start().starts_with(b"[") {
-            format!(
-                "{}: has no header, so what made it is unknown: {again}",
-                path.display()
-            )
+        let what = if bytes.trim_ascii_start().starts_with(b"[") {
+            "has no header, so what made it is unknown"
         } else {
-            format!(
-                "{}: not a readable extract (line {}, column {}): {again}",
-                path.display(),
-                e.line(),
-                e.column()
-            )
-        }
+            "not a readable extract"
+        };
+        format!(
+            "{}: {what} (line {}, column {}): {again}",
+            path.display(),
+            e.line(),
+            e.column()
+        )
     })?;
     if file.header.dumps.is_empty() {
         return Err(format!(
@@ -1092,6 +1090,36 @@ mod tests {
         refused(&lang, "hooks");
         std::fs::remove_file(&cache).unwrap();
         refused(&lang, "hooks");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_parse_error_says_where_never_what() {
+        let dir = scratch("parse");
+        let lang = plain();
+        let cache = dir.join("plain.json");
+        let dumps = vec![("Plain.jsonl".into(), 3, "0123456789abcdef".into())];
+        let made_by = made_by(&lang, "hooks").unwrap();
+        let canary =
+            r#"{"lemma":"a","full":"a","key":"a","cells":[],"inherent":[],"order":"canary"}"#;
+        write(
+            &cache,
+            &Header { made_by, dumps },
+            &format!("[{{\"lexemes\":[{canary}]}}]"),
+        );
+        let e = load(&lang, "hooks", &cache).unwrap_err();
+        assert!(
+            e.contains("(line 1, column ") && !e.contains("canary"),
+            "{e}"
+        );
+        // Without a header too.
+        std::fs::write(&cache, r#"["canary"]"#).unwrap();
+        let e = load(&lang, "hooks", &cache).unwrap_err();
+        assert!(e.contains("no header"), "{e}");
+        assert!(
+            e.contains("(line 1, column ") && !e.contains("canary"),
+            "{e}"
+        );
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
