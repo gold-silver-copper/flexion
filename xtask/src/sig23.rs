@@ -474,7 +474,6 @@ struct PartModel<'s> {
 }
 
 impl<'s> PartModel<'s> {
-    #[cfg(test)]
     fn from_flat(flat: FlatModel<'s>, origin: FlatOrigin) -> Self {
         Self {
             flat,
@@ -592,32 +591,6 @@ impl CvEvidence {
             && self.winning_lemmas >= 2
             && self.winning_lemmas.saturating_mul(win_mul)
                 >= self.losing_lemmas.saturating_mul(loss_mul)
-    }
-}
-
-/// Reconstruct the fold-local effective flat grammar matching `origin`.
-#[allow(clippy::too_many_arguments)]
-fn effective_fold_flat<'a, 'b>(
-    orth: flexion::Orthography<'a>,
-    infer: Option<&script::Spelling>,
-    codec: codec::Codec,
-    part: &str,
-    fold_flat: &'b FlatModel<'a>,
-    corpus_fit: &[&Row],
-    fit: &[&Row],
-    div: u64,
-    origin: FlatOrigin,
-) -> Result<std::borrow::Cow<'b, FlatModel<'a>>, String> {
-    match origin {
-        FlatOrigin::Plain | FlatOrigin::CopySeeded => Ok(std::borrow::Cow::Borrowed(fold_flat)),
-        FlatOrigin::Heads(policy, _) => {
-            let mut g = fold_flat.clone();
-            heads::apply_for_rows(orth, corpus_fit, policy, &mut g.grammar);
-            Ok(std::borrow::Cow::Owned(g))
-        }
-        FlatOrigin::Densified(imp) => Ok(std::borrow::Cow::Owned(densify::relearn(
-            orth, infer, codec, part, fit, fold_flat, imp, div,
-        )?)),
     }
 }
 
@@ -1314,16 +1287,9 @@ fn learn_pre_transducer<'r, 's>(
                 }
             ))
             .then(|| predict_flat_rows(&fold_base.flat.grammar, &fold_base.flat.cells, &held));
-            let full_is_flat = !matches!(
-                learned.get(part).map(|m| &m.mode),
-                Some(Mode::Factored { .. })
-            );
-            let full_flat_only = if full_is_flat {
-                fold_flat_answers(&mut flat_cache, fold, part, &held, &fold_base)?
-            } else {
-                None
-            };
-            let edge_flat_answers = full_flat_only
+            // The fold's own flat grammar, as `heads::select` scores against.
+            let fold_flat_only = fold_flat_answers(&mut flat_cache, fold, part, &held, &fold_base)?;
+            let edge_flat_answers = fold_flat_only
                 .as_deref()
                 .or(base_flat_answers.as_deref())
                 .unwrap_or(&base_answers);
