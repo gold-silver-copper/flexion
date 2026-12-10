@@ -2478,17 +2478,22 @@ mod tests {
         );
         assert_eq!(ran, Err("scored lemma река is a training lemma".into()));
         // Without the configuration, the stress mark is a letter of its own.
+        let out = dir.join("out.tsv");
         let generic = run(
             "rus",
             Some(train.clone()),
             Some(dev.clone()),
-            None,
+            Some(out.clone()),
             false,
             false,
             false,
             true,
         );
         assert_eq!(generic, Ok(()));
+        // The answers written are headed as `sig23 all` reads them.
+        let written = std::fs::read_to_string(&out).expect("answers");
+        let header: Vec<&str> = written.lines().next().unwrap_or("").split('\t').collect();
+        assert_eq!(header.get(3..5), Some(&["suffix rules (ours)", "B"][..]));
         let same = run(
             "rus",
             Some(train.clone()),

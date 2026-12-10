@@ -169,7 +169,7 @@ fn score(
     exe: &Path,
     code: &str,
     generic: bool,
-    out: &Path,
+    Begun { out, .. }: &Begun,
 ) -> Result<(usize, usize, usize), String> {
     let stem = if generic {
         format!("{code}.generic")
@@ -198,17 +198,26 @@ fn score(
     tally(&text).map_err(|e| format!("{}: {e}", tsv.display()))
 }
 
+/// A run's output directory with no manifest in it, and where its manifest
+/// goes. Only [`begin`] makes one and only with one does [`score`] replace
+/// answers, so no child runs before an earlier run's manifest is gone.
+#[derive(Debug, PartialEq)]
+struct Begun {
+    out: PathBuf,
+    manifest: PathBuf,
+}
+
 /// Make `out` and remove a manifest there from an earlier run, before any
 /// child replaces that run's answers: a run that fails leaves no manifest
-/// describing other answers. The path the new manifest goes to.
-fn begin(out: &Path) -> Result<PathBuf, String> {
-    std::fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
-    let path = out.join("manifest.tsv");
-    match std::fs::remove_file(&path) {
+/// describing other answers.
+fn begin(out: PathBuf) -> Result<Begun, String> {
+    std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
+    let manifest = out.join("manifest.tsv");
+    match std::fs::remove_file(&manifest) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-            Err(format!("{}: {e}", path.display()))
+            Err(format!("{}: {e}", manifest.display()))
         }
-        _ => Ok(path),
+        _ => Ok(Begun { out, manifest }),
     }
 }
 
@@ -226,8 +235,8 @@ pub(crate) fn all(out_dir: Option<PathBuf>, dirty: bool, lanes: usize) -> Result
     let started = Instant::now();
     let checkout = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
     let (sha, changed) = commit(&checkout, dirty)?;
-    let out = out_dir.unwrap_or_else(|| checkout.join("target/sig23"));
-    let path = begin(&out)?;
+    let begun = begin(out_dir.unwrap_or_else(|| checkout.join("target/sig23")))?;
+    let path = &begun.manifest;
     let exe = std::env::current_exe().map_err(|e| format!("this program: {e}"))?;
     let data = crate::home().join(".cache/flexion/sigmorphon2023");
     let hash = |file: String| {
@@ -241,9 +250,9 @@ pub(crate) fn all(out_dir: Option<PathBuf>, dirty: bool, lanes: usize) -> Result
     let lane = || {
         let mut done = Vec::new();
         while let Some(&code) = CODES.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
-            let line = score(&exe, code, false, &out).and_then(|(rows, a, b)| {
+            let line = score(&exe, code, false, &begun).and_then(|(rows, a, b)| {
                 let generic = match super::config(code) {
-                    Some(_) => score(&exe, code, true, &out)?.2,
+                    Some(_) => score(&exe, code, true, &begun)?.2,
                     None => b,
                 };
                 println!(
@@ -280,7 +289,7 @@ pub(crate) fn all(out_dir: Option<PathBuf>, dirty: bool, lanes: usize) -> Result
     .collect::<Result<Vec<Line>, String>>()?;
     lines.sort_by(|x, y| x.code.cmp(&y.code));
     let manifest = render(&sha, changed, &lines);
-    std::fs::write(&path, &manifest).map_err(|e| format!("{}: {e}", path.display()))?;
+    std::fs::write(path, &manifest).map_err(|e| format!("{}: {e}", path.display()))?;
     print!("{manifest}");
     println!(
         "  {} in {:.1}s",
@@ -354,10 +363,18 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("sig23-begin-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let out = dir.join("out");
-        assert_eq!(begin(&out), Ok(out.join("manifest.tsv")));
+        let begun = Begun {
+            out: out.clone(),
+            manifest: out.join("manifest.tsv"),
+        };
+        assert_eq!(begin(out.clone()).as_ref(), Ok(&begun));
         std::fs::write(out.join("manifest.tsv"), "commit\told\n").unwrap();
         std::fs::write(out.join("deu.tsv"), "answers").unwrap();
-        assert_eq!(begin(&out), Ok(out.join("manifest.tsv")));
+        let begun = Begun {
+            out: out.clone(),
+            manifest: out.join("manifest.tsv"),
+        };
+        assert_eq!(begin(out.clone()).as_ref(), Ok(&begun));
         assert!(!out.join("manifest.tsv").exists());
         assert!(out.join("deu.tsv").exists());
         std::fs::remove_dir_all(&dir).unwrap();
