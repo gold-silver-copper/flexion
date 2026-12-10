@@ -202,6 +202,7 @@ fn run() -> Result<(), String> {
             "--wiktionary",
             "--combine",
             "--diagnose",
+            "--generic",
         ];
         let every = ["--out-dir", "--dirty", "--lanes"];
         if name == "all" {
