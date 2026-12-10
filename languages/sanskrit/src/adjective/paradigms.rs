@@ -1,6 +1,6 @@
 //! The declensions, commonest first, each named after a word that follows it.
 //!
-//! A pattern is the form with `~` where the stem goes (`~ु`, `मनु`: the stem and `ु`). A stem in two pieces (`~~`, `घटक`) has
+//! A pattern is the form with `~` where the stem goes (`~ु`, `ययु`: the stem and `ु`). A stem in two pieces (`~~`, `घटक`) has
 //! letters between them that other forms may drop or change.
 //! Alternatives are separated by `|`, the usual one first. A capital (`A`)
 //! is a class letter: a harmony law in `laws.rs` writes it, by the
@@ -192,38 +192,38 @@ macro_rules! view {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `धृत`: 1,208 words.
+    /// Like `धृत`: 1,146 words.
     धृत,
-    /// Like `मूढ`: 195 words.
+    /// Like `मूढ`: 185 words.
     मूढ,
-    /// Like `वामन`: 110 words.
+    /// Like `वामन`: 107 words.
     वामन,
-    /// Like `हार`: 65 words.
+    /// Like `हार`: 60 words.
     हार,
-    /// Like `भाविन्`: 64 words.
+    /// Like `भाविन्`: 60 words.
     भाविन,
-    /// Like `मनु`: 34 words.
-    मनु,
-    /// Like `रसवत्`: 33 words.
-    रसवत,
+    /// Like `ययु`: 31 words.
+    ययु,
     /// Like `घटक`: 30 words.
     घटक,
-    /// Like `शुचि`: 29 words.
+    /// Like `रसवत्`: 29 words.
+    रसवत,
+    /// Like `शुचि`: 26 words.
     शुचि,
-    /// Like `धायस्`: 23 words.
-    धायस,
     /// Like `हितकर`: 21 words.
     हितकर,
-    /// Like `ज्यायस्`: 18 words.
+    /// Like `धायस्`: 19 words.
+    धायस,
+    /// Like `ज्यायस्`: 17 words.
     जयायस,
-    /// Like `ऋतावन्`: 16 words.
-    ऋतावन,
     /// Like `भारिन्`: 15 words.
     भारिन,
-    /// Like `इषिर`: 14 words.
-    इषिर,
+    /// Like `ऋतावन्`: 15 words.
+    ऋतावन,
     /// Like `धृषु`: 14 words.
     धृषु,
+    /// Like `इषिर`: 13 words.
+    इषिर,
     /// Like `लीन`: 12 words.
     लीन,
     /// Like `छिद्`: 12 words.
@@ -246,16 +246,14 @@ pub enum Declension {
     पा,
     /// Like `महात्मन्`: 6 words.
     महातमन,
-    /// Like `स्पृश्`: 5 words.
-    सपृश,
-    /// Like `वी`: 5 words.
-    वी,
     /// Like `जू`: 5 words.
     जू,
-    /// Like `दूढी`: 4 words.
-    दूढी,
+    /// Like `वी`: 5 words.
+    वी,
     /// Like `अमनस्`: 4 words.
     अमनस,
+    /// Like `स्पृश्`: 4 words.
+    सपृश,
     /// Like `प्राञ्च्`: 4 words.
     पराञच,
     /// Like `एकैक`: 3 words.
@@ -264,6 +262,8 @@ pub enum Declension {
     रघु,
     /// Like `लिह्`: 3 words.
     लिह,
+    /// Like `रथी`: 3 words.
+    रथी,
     /// Like `कृश`: 3 words.
     कृश,
     /// Like `मुच्`: 2 words.
@@ -276,29 +276,27 @@ pub enum Declension {
     दविष,
     /// Like `निर्ऋति`: 1 word.
     निरऋति,
-    /// Like `नैर्ऋत`: 1 word.
-    नैरऋत,
 }
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 43] = [
+    pub const ALL: [Declension; 42] = [
         Declension::धृत,
         Declension::मूढ,
         Declension::वामन,
         Declension::हार,
         Declension::भाविन,
-        Declension::मनु,
-        Declension::रसवत,
+        Declension::ययु,
         Declension::घटक,
+        Declension::रसवत,
         Declension::शुचि,
-        Declension::धायस,
         Declension::हितकर,
+        Declension::धायस,
         Declension::जयायस,
-        Declension::ऋतावन,
         Declension::भारिन,
-        Declension::इषिर,
+        Declension::ऋतावन,
         Declension::धृषु,
+        Declension::इषिर,
         Declension::लीन,
         Declension::छिद,
         Declension::बहुवरीहि,
@@ -310,22 +308,21 @@ impl Declension {
         Declension::उशिज,
         Declension::पा,
         Declension::महातमन,
-        Declension::सपृश,
-        Declension::वी,
         Declension::जू,
-        Declension::दूढी,
+        Declension::वी,
         Declension::अमनस,
+        Declension::सपृश,
         Declension::पराञच,
         Declension::एकैक,
         Declension::रघु,
         Declension::लिह,
+        Declension::रथी,
         Declension::कृश,
         Declension::मुच,
         Declension::परबुध,
         Declension::एवंगत,
         Declension::दविष,
         Declension::निरऋति,
-        Declension::नैरऋत,
     ];
 
     /// Its table.
@@ -343,9 +340,9 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
-    // धृत: 1,208 words (ज, द, कमल, बुद्ध, सह, मूर्ख).
-    declension!("धृत", 1208, "~";
+pub(super) static DECLENSIONS: [Paradigm<'static>; 42] = [
+    // धृत: 1,146 words (ज, द, कमल, बुद्ध, सह, मधुर).
+    declension!("धृत", 1146, "~";
     stem adjective: "~- like धृत";
     stem adjective_f: "~- like धृत";
     nom_m: _, "~ौ", "~ाः";
@@ -356,8 +353,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     ins_m: "~ेA", _, _;
     ins_n: _, derived, derived;
     dat_m: "~ाय", derived, _;
+    dat_f: _, derived, _;
     dat_n: "~ाय", derived, derived;
     abl_m: "~ात्", derived, derived;
+    abl_f: _, derived, _;
     abl_n: "~ात्", derived, derived;
     gen_m: "~स्य", "~योः", "~ाAाम्";
     gen_f: derived, _, _;
@@ -369,37 +368,39 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     comparative: "~तर";
     superlative: "~तम";
     ),
-    // मूढ: 195 words (भारत, देव, गणित, विशेषण, वैज्ञानिक, लेखन). Like धृत, except in 5 cells: acc_f du, gen_f sg, voc_f du, voc_f pl, comparative.
-    declension!("मूढ", 195, "~", like धृत;
+    // मूढ: 185 words (भारत, देव, गणित, विशेषण, वैज्ञानिक, लेखन). Like धृत, except in 7 cells: acc_f du, dat_f du, abl_f du, gen_f sg, voc_f du, voc_f pl, ….
+    declension!("मूढ", 185, "~", like धृत;
     stem adjective_f: "~- like मूढ";
     acc_f: _, derived, _;
+    dat_f: _, derived, _;
+    abl_f: _, derived, _;
     gen_f: derived, _, _;
     voc_f: _, derived, derived;
     comparative: derived;
     ),
-    // वामन: 110 words (जन, दूरदर्शन, दिन, कठिन, बुध्न, अर्जुन). Like धृत, except in 2 cells: comparative, superlative.
-    declension!("वामन", 110, "~", like धृत;
+    // वामन: 107 words (जन, दूरदर्शन, दिन, कठिन, बुध्न, अर्जुन). Like धृत, except in 2 cells: comparative, superlative.
+    declension!("वामन", 107, "~", like धृत;
     comparative: "~ीयस्";
     superlative: "~िष्ठ";
     ),
-    // हार: 65 words (सर्प, कार, क्षौर, गौर, अक्ष, ऋक्ष). Like मूढ, except in 1 cell: superlative.
-    declension!("हार", 65, "~", like मूढ;
+    // हार: 60 words (सर्प, कार, क्षौर, गौर, अक्ष, ऋक्ष). Like मूढ, except in 1 cell: superlative.
+    declension!("हार", 60, "~", like मूढ;
     superlative: derived;
     ),
-    // भाविन: 64 words (हस्तिन्, मायिन्, केशिन्, एकाकिन्, ज्ञानिन्, घातिन्).
-    declension!("भाविन्", 64, "~िन्";
+    // भाविन: 60 words (हस्तिन्, केशिन्, एकाकिन्, ज्ञानिन्, घातिन्, ऋणिन्).
+    declension!("भाविन्", 60, "~िन्";
     nom_m: "~ी", "~िAौ", "~िAः";
     nom_f: "~िAी", "~िन्यौ", "~िन्यः";
     nom_n: "~ि", "~िAी", "~ीAि";
     acc_m: "~िAम्", _, "~िAः";
     acc_f: "~िAीम्", _, "~िAीः";
     ins_m: "~िAा", "~िभ्याम्", "~िभिः";
-    ins_f: "~िन्या", _, "~िAीभिः";
+    ins_f: "~िन्या", "~िAीभ्याम्", _;
     dat_m: "~िAे", _, "~िभ्यः";
-    dat_f: "~िन्यै", "~िAीभ्याम्", _;
+    dat_f: "~िन्यै", _, _;
     dat_n: "~िAे", _, _;
     abl_m: "~िAः", _, _;
-    abl_f: "~िन्याः", "~िAीभ्याम्", "~िAीभ्यः";
+    abl_f: "~िन्याः", _, "~िAीभ्यः";
     abl_n: "~िAः", _, _;
     gen_m: "~िAः", "~िAोः", "~िAाम्";
     gen_f: _, _, "~िAीनाम्";
@@ -413,20 +414,20 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     comparative: "~ीयस्";
     superlative: "~िष्ठ";
     ),
-    // मनु: 34 words (वायु, पृदाकुसानु, मनु, स्थाणु, पाण्डु, सेतु).
-    declension!("मनु", 34, "~ु";
+    // ययु: 31 words (वायु, पृदाकुसानु, स्थाणु, पाण्डु, सेतु, शम्भु).
+    declension!("ययु", 31, "~ु";
     nom_m: "~ुः", "~ू", "~वः";
     nom_f: "~ुः", "~ू", "~वः";
     nom_n: "~ु", "~ुAी", "~ूAि";
     acc_m: "~ुम्", _, "~ूA्";
     acc_f: "~ुम्", _, "~ूः";
     ins_m: "~ुAा", "~ुभ्याम्", "~ुभिः";
-    ins_f: "~्वा", _, "~ुभिः";
+    ins_f: "~्वा", "~ुभ्याम्", _;
     dat_m: "~वे", _, "~ुभ्यः";
-    dat_f: "~वे|~्वै", "~ुभ्याम्", _;
+    dat_f: "~वे|~्वै", _, _;
     dat_n: "~ुAे|~वे", _, _;
     abl_m: "~ोः", _, _;
-    abl_f: "~ोः|~्वाः", "~ुभ्याम्", "~ुभ्यः";
+    abl_f: "~ोः|~्वाः", _, "~ुभ्यः";
     abl_n: "~ुAः|~ोः", _, _;
     gen_m: "~ोः", "~्वोः", "~ूAाम्";
     gen_f: _, _, "~ूAाम्";
@@ -437,29 +438,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     voc_m: "~ो", _, _;
     voc_f: "~ो", _, _;
     voc_n: "~ु|~ो", _, _;
-    ),
-    // रसवत: 33 words (जगत्, अंशुमत्, हिमवत्, महत्, भगवत्, अन्तवत्).
-    declension!("रसवत्", 33, "~त्";
-    stem adjective_f: "~त- like मूढ";
-    nom_m: "~ान्", "~न्तौ", "~न्तः";
-    nom_n: "~त्", "~ती", "~न्ति";
-    acc_m: "~न्तम्", _, "~तः";
-    acc_f: _, derived, _;
-    ins_m: "~ता", "~द्भ्याम्", "~द्भिः";
-    dat_m: "~ते", _, "~द्भ्यः";
-    dat_n: "~ते", _, _;
-    abl_m: "~तः", _, _;
-    abl_n: "~तः", _, _;
-    gen_m: "~तः", "~तोः", "~ताम्";
-    gen_f: derived, _, _;
-    gen_n: "~तः", "~तोः", _;
-    loc_m: "~ति", _, "~त्सु";
-    loc_n: "~ति", _, _;
-    voc_m: "~न्", _, _;
-    voc_f: _, derived, derived;
-    voc_n: "~त्", _, _;
-    comparative: "~त्तर";
-    superlative: "~त्तम";
     ),
     // घटक: 30 words (आवश्यक, अंशक, विदूषक, जनक, नन्दक, खानक).
     declension!("घटक", 30, "~~";
@@ -473,8 +451,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     ins_m: "~~ेA", _, _;
     ins_n: _, derived, derived;
     dat_m: "~~ाय", derived, _;
+    dat_f: _, derived, _;
     dat_n: "~~ाय", derived, derived;
     abl_m: "~~ात्", derived, derived;
+    abl_f: _, derived, _;
     abl_n: "~~ात्", derived, derived;
     gen_m: "~~स्य", "~~योः", "~~ाAाम्";
     gen_f: derived, _, _;
@@ -484,18 +464,43 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     voc_f: _, derived, derived;
     voc_n: _, _, derived;
     ),
-    // शुचि: 29 words (संधि, अभि, गभस्ति, पुलस्ति, वसति, रुचि). Like भाविन, except in 37 cells: nom_m sg, nom_m du, nom_m pl, nom_f sg, nom_f du, nom_f pl, ….
-    declension!("शुचि", 29, "~ि", like भाविन;
+    // रसवत: 29 words (जगत्, अंशुमत्, हिमवत्, भगवत्, अन्तवत्, अनन्तवत्).
+    declension!("रसवत्", 29, "~त्";
+    stem adjective_f: "~त- like मूढ";
+    nom_m: "~ान्", "~न्तौ", "~न्तः";
+    nom_n: "~त्", "~ती", "~न्ति";
+    acc_m: "~न्तम्", _, "~तः";
+    acc_f: _, derived, _;
+    ins_m: "~ता", "~द्भ्याम्", "~द्भिः";
+    dat_m: "~ते", _, "~द्भ्यः";
+    dat_f: _, derived, _;
+    dat_n: "~ते", _, _;
+    abl_m: "~तः", _, _;
+    abl_f: _, derived, _;
+    abl_n: "~तः", _, _;
+    gen_m: "~तः", "~तोः", "~ताम्";
+    gen_f: derived, _, _;
+    gen_n: "~तः", "~तोः", _;
+    loc_m: "~ति", _, "~त्सु";
+    loc_n: "~ति", _, _;
+    voc_m: "~न्", _, _;
+    voc_f: _, derived, derived;
+    voc_n: "~त्", _, _;
+    comparative: "~त्तर";
+    superlative: "~त्तम";
+    ),
+    // शुचि: 26 words (संधि, अभि, गभस्ति, पुलस्ति, वसति, रुचि). Like भाविन, except in 35 cells: nom_m sg, nom_m du, nom_m pl, nom_f sg, nom_f du, nom_f pl, ….
+    declension!("शुचि", 26, "~ि", like भाविन;
     nom_m: "~िः", "~ी", "~यः";
     nom_f: "~िः", "~ी", "~यः";
     acc_m: "~िम्", _, "~ीA्";
     acc_f: "~िम्", _, "~ीः";
-    ins_f: "~्या", _, "~िभिः";
+    ins_f: "~्या", "~िभ्याम्", _;
     dat_m: "~ये", _, _;
-    dat_f: "~ये|~्यै", "~िभ्याम्", _;
+    dat_f: "~ये|~्यै", _, _;
     dat_n: "~िAे|~ये", _, _;
     abl_m: "~ेः", _, _;
-    abl_f: "~ेः|~्याः", "~िभ्याम्", "~िभ्यः";
+    abl_f: "~ेः|~्याः", _, "~िभ्यः";
     abl_n: "~िAः|~ेः", _, _;
     gen_m: "~ेः", "~्योः", "~ीAाम्";
     gen_f: _, _, "~ीAाम्";
@@ -509,20 +514,45 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     comparative: derived;
     superlative: derived;
     ),
-    // धायस: 23 words (रिशादस्, स्वपस्, सुश्रवस्, सुशेवस्, वीतिराधस्, वपुस्).
-    declension!("धायस्", 23, "~स्";
+    // हितकर: 21 words (अरित्र, अग्निहोत्र, चित्र, सिंहदंष्ट्र, दरिद्र, विचित्र).
+    declension!("हितकर", 21, "~ि~~र";
+    stem adjective_f: "~ि~~र- like हितकर";
+    nom_m: "~ि~~रः", "~ि~~रौ", "~ि~~राः";
+    nom_n: "~ि~~रम्", "~ि~~रे", "~ि~~राणि";
+    acc_m: "~ि~~रम्", _, "~ि~~रान्";
+    acc_f: _, derived, _;
+    ins_m: "~ि~~रेण", "~ि~~राभ्याम्", "~ि~~रैः";
+    dat_m: "~ि~~राय", _, "~ि~~रेभ्यः";
+    dat_f: _, derived, _;
+    dat_n: "~ि~~राय", _, _;
+    abl_m: "~ि~~रात्", _, _;
+    abl_f: _, derived, _;
+    abl_n: "~ि~~रात्", _, _;
+    gen_m: "~ि~~रस्य", "~ि~~रयोः", "~ि~~राणाम्";
+    gen_f: derived, _, _;
+    gen_n: "~ि~~रस्य", "~ि~~रयोः", _;
+    loc_m: "~ि~~रे", _, "~ि~~रेषु";
+    loc_n: "~ि~~रे", _, _;
+    voc_m: "~ि~~र", _, _;
+    voc_f: _, derived, derived;
+    voc_n: "~ि~~र", _, _;
+    comparative: "~े~ीयस~";
+    superlative: "~े~िष~ठ";
+    ),
+    // धायस: 19 words (स्वपस्, सुश्रवस्, वीतिराधस्, वपुस्, तवस्, दुर्मनस्).
+    declension!("धायस्", 19, "~स्";
     nom_m: "~ाः", "~सौ", "~सः";
     nom_f: "~ाः", "~सौ", "~सः";
     nom_n: "~ः", "~सी", "~ांसि";
     acc_m: "~सम्", _, "~सः";
     acc_f: "~सम्", _, "~सः";
     ins_m: "~सा", "~ोभ्याम्", "~ोभिः";
-    ins_f: "~सा", _, "~ोभिः";
+    ins_f: "~सा", "~ोभ्याम्", _;
     dat_m: "~से", _, "~ोभ्यः";
-    dat_f: "~से", "~ोभ्याम्", _;
+    dat_f: "~से", _, _;
     dat_n: "~से", _, _;
     abl_m: "~सः", _, _;
-    abl_f: "~सः", "~ोभ्याम्", "~ोभ्यः";
+    abl_f: "~सः", _, "~ोभ्यः";
     abl_n: "~सः", _, _;
     gen_m: "~सः", "~सोः", "~साम्";
     gen_f: _, _, "~साम्";
@@ -536,61 +566,19 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     comparative: "~ीयस्";
     superlative: "~स्तम";
     ),
-    // हितकर: 21 words (अरित्र, अग्निहोत्र, चित्र, सिंहदंष्ट्र, दरिद्र, विचित्र).
-    declension!("हितकर", 21, "~ि~~र";
-    stem adjective_f: "~ि~~र- like हितकर";
-    nom_m: "~ि~~रः", "~ि~~रौ", "~ि~~राः";
-    nom_n: "~ि~~रम्", "~ि~~रे", "~ि~~राणि";
-    acc_m: "~ि~~रम्", _, "~ि~~रान्";
-    acc_f: _, derived, _;
-    ins_m: "~ि~~रेण", "~ि~~राभ्याम्", "~ि~~रैः";
-    dat_m: "~ि~~राय", _, "~ि~~रेभ्यः";
-    dat_n: "~ि~~राय", _, _;
-    abl_m: "~ि~~रात्", _, _;
-    abl_n: "~ि~~रात्", _, _;
-    gen_m: "~ि~~रस्य", "~ि~~रयोः", "~ि~~राणाम्";
-    gen_f: derived, _, _;
-    gen_n: "~ि~~रस्य", "~ि~~रयोः", _;
-    loc_m: "~ि~~रे", _, "~ि~~रेषु";
-    loc_n: "~ि~~रे", _, _;
-    voc_m: "~ि~~र", _, _;
-    voc_f: _, derived, derived;
-    voc_n: "~ि~~र", _, _;
-    comparative: "~े~ीयस~";
-    superlative: "~े~िष~ठ";
-    ),
-    // जयायस: 18 words (श्रेयस्, वस्यस्, नेदीयस्, मलीयस्, ज्यायस्, ओजीयस्). Like धायस, except in 11 cells: nom_m sg, nom_m du, nom_m pl, acc_m sg, acc_f du, gen_f sg, ….
-    declension!("ज्यायस्", 18, "~स्", like धायस;
+    // जयायस: 17 words (श्रेयस्, वस्यस्, नेदीयस्, मलीयस्, ज्यायस्, ओजीयस्). Like धायस, except in 13 cells: nom_m sg, nom_m du, nom_m pl, acc_m sg, acc_f du, dat_f du, ….
+    declension!("ज्यायस्", 17, "~स्", like धायस;
     stem adjective_f: "~स- like मूढ";
     nom_m: "~ान्", "~ांसौ", "~ांसः";
     acc_m: "~ांसम्", _, _;
     acc_f: _, derived, _;
+    dat_f: _, derived, _;
+    abl_f: _, derived, _;
     gen_f: derived, _, _;
     voc_m: "~न्", _, _;
     voc_f: _, derived, derived;
     comparative: derived;
     superlative: derived;
-    ),
-    // ऋतावन: 16 words (वृत्रहन्, ऋतावन्, रक्षोहन्, वृषन्, हन्, यावन्).
-    declension!("ऋतावन्", 16, "~न्";
-    stem adjective_f: "~र- like मूढ";
-    nom_m: "~ा", "~ाAौ", "~ाAः";
-    nom_n: "~", "~्Aी|~Aी", "~ाAि";
-    acc_m: "~ाAम्", _, "~्Aः";
-    acc_f: _, derived, _;
-    ins_m: "~्Aा", "~भ्याम्", "~भिः";
-    dat_m: "~्Aे", _, "~भ्यः";
-    dat_n: "~्Aे", _, _;
-    abl_m: "~्Aः", _, _;
-    abl_n: "~्Aः", _, _;
-    gen_m: "~्Aः", "~्Aोः", "~्Aाम्";
-    gen_f: derived, _, _;
-    gen_n: "~्Aः", "~्Aोः", _;
-    loc_m: "~्Aि|~Aि", _, "~सु";
-    loc_n: "~्Aि|~Aि", _, _;
-    voc_m: "~न्", _, _;
-    voc_f: _, derived, derived;
-    voc_n: "~न्|~", _, _;
     ),
     // भारिन: 15 words (मन्त्रिन्, अवत्रापिन्, अहंकारिन्, रङ्गिन्, फिरङ्गिन्, करिन्). Like भाविन, except in 9 cells: nom_f du, nom_f pl, ins_f sg, dat_f sg, abl_f sg, loc_f sg, ….
     declension!("भारिन्", 15, "~िन्", like भाविन;
@@ -602,8 +590,35 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     comparative: derived;
     superlative: derived;
     ),
-    // इषिर: 14 words (शिशिर, अजिर, रुधिर, स्थिर, बधिर, मेधिर).
-    declension!("इषिर", 14, "~िर";
+    // ऋतावन: 15 words (वृत्रहन्, ऋतावन्, रक्षोहन्, हन्, यावन्, यातयामन्).
+    declension!("ऋतावन्", 15, "~न्";
+    stem adjective_f: "~र- like मूढ";
+    nom_m: "~ा", "~ाAौ", "~ाAः";
+    nom_n: "~", "~्नी|~नी", "~ाAि";
+    acc_m: "~ाAम्", _, "~्नः";
+    acc_f: _, derived, _;
+    ins_m: "~्ना", "~भ्याम्", "~भिः";
+    dat_m: "~्Aे", _, "~भ्यः";
+    dat_f: _, derived, _;
+    dat_n: "~्ने", _, _;
+    abl_m: "~्Aः", _, _;
+    abl_f: _, derived, _;
+    abl_n: "~्नः", _, _;
+    gen_m: "~्Aः", "~्नोः", "~्नाम्";
+    gen_f: derived, _, _;
+    gen_n: "~्नः", "~्नोः", _;
+    loc_m: "~्नि|~नि", _, "~सु";
+    loc_n: "~्नि|~नि", _, _;
+    voc_m: "~न्", _, _;
+    voc_f: _, derived, derived;
+    voc_n: "~न्|~", _, _;
+    ),
+    // धृषु: 14 words (दारु, तरु, पुरु, दीर्घायु, धृषु, रिपु). Like ययु, except in 1 cell: acc_m pl.
+    declension!("धृषु", 14, "~ु", like ययु;
+    acc_m: _, _, "~ून्";
+    ),
+    // इषिर: 13 words (शिशिर, अजिर, रुधिर, स्थिर, बधिर, मेधिर).
+    declension!("इषिर", 13, "~िर";
     stem adjective: "~िर- like धृत";
     stem adjective_f: "~िर- like धृत";
     nom_m: _, "~िरौ", "~िराः";
@@ -614,8 +629,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     ins_m: "~िरेA", _, _;
     ins_n: _, derived, derived;
     dat_m: "~िराय", derived, _;
+    dat_f: _, derived, _;
     dat_n: "~िराय", derived, derived;
     abl_m: "~िरात्", derived, derived;
+    abl_f: _, derived, _;
     abl_n: "~िरात्", derived, derived;
     gen_m: "~िरस्य", "~िरयोः", "~िराAाम्";
     gen_f: derived, _, _;
@@ -626,10 +643,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     voc_n: _, _, derived;
     comparative: "~ेयस्";
     superlative: "~ेष्ठ";
-    ),
-    // धृषु: 14 words (दारु, तरु, पुरु, दीर्घायु, धृषु, रिपु). Like मनु, except in 1 cell: acc_m pl.
-    declension!("धृषु", 14, "~ु", like मनु;
-    acc_m: _, _, "~ून्";
     ),
     // लीन: 12 words (दीन, कनीन, प्राचीन, नवीन, हीन, कालीन).
     declension!("लीन", 12, "~ीन";
@@ -643,8 +656,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     ins_m: "~ीनेA", _, _;
     ins_n: _, derived, derived;
     dat_m: "~ीनाय", derived, _;
+    dat_f: _, derived, _;
     dat_n: "~ीनाय", derived, derived;
     abl_m: "~ीनात्", derived, derived;
+    abl_f: _, derived, _;
     abl_n: "~ीनात्", derived, derived;
     gen_m: "~ीनस्य", "~ीनयोः", "~ीनाAाम्";
     gen_f: derived, _, _;
@@ -656,7 +671,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     comparative: "~ीयस्";
     superlative: "~िष्ठ";
     ),
-    // छिद: 12 words (उपस्थसद्, पुरुषाद्, यातुविद्, सद्, विद्, छिद्). Like रसवत, except in 37 cells: nom_m sg, nom_m du, nom_m pl, nom_f sg, nom_f du, nom_f pl, ….
+    // छिद: 12 words (उपस्थसद्, पुरुषाद्, यातुविद्, सद्, विद्, छिद्). Like रसवत, except in 35 cells: nom_m sg, nom_m du, nom_m pl, nom_f sg, nom_f du, nom_f pl, ….
     declension!("छिद्", 12, "~द्", like रसवत;
     nom_m: "~त्", "~दौ", "~दः";
     nom_f: "~त्", "~दौ", "~दः";
@@ -664,12 +679,12 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     acc_m: "~दम्", _, "~दः";
     acc_f: "~दम्", _, "~दः";
     ins_m: "~दा", _, _;
-    ins_f: "~दा", _, "~द्भिः";
+    ins_f: "~दा", "~द्भ्याम्", _;
     dat_m: "~दे", _, _;
-    dat_f: "~दे", "~द्भ्याम्", _;
+    dat_f: "~दे", _, _;
     dat_n: "~दे", _, _;
     abl_m: "~दः", _, _;
-    abl_f: "~दः", "~द्भ्याम्", "~द्भ्यः";
+    abl_f: "~दः", _, "~द्भ्यः";
     abl_n: "~दः", _, _;
     gen_m: "~दः", "~दोः", "~दाम्";
     gen_f: _, _, "~दाम्";
@@ -684,10 +699,12 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     declension!("बहुव्रीहि", 12, "~ि", like शुचि;
     acc_m: _, _, "~ीन्";
     ),
-    // लघु: 11 words (अणु, बहु, लघु, अंहु, आशु, वसु). Like मनु, except in 6 cells: acc_f du, gen_f sg, voc_f du, voc_f pl, comparative, superlative.
-    declension!("लघु", 11, "~ु", like मनु;
+    // लघु: 11 words (अणु, बहु, लघु, अंहु, आशु, वसु). Like ययु, except in 8 cells: acc_f du, dat_f du, abl_f du, gen_f sg, voc_f du, voc_f pl, ….
+    declension!("लघु", 11, "~ु", like ययु;
     stem adjective_f: "~्व- like मूढ";
     acc_f: _, derived, _;
+    dat_f: _, derived, _;
+    abl_f: _, derived, _;
     gen_f: derived, _, _;
     voc_f: _, derived, derived;
     comparative: "~ीयस्";
@@ -703,8 +720,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     ins_m: "~्रा", "~ृभ्याम्", "~ृभिः";
     ins_n: "~ृAा|~्रा", _, _;
     dat_m: "~्रे", _, "~ृभ्यः";
+    dat_f: _, derived, _;
     dat_n: "~ृAे|~्रे", _, _;
     abl_m: "~ुः", _, _;
+    abl_f: _, derived, _;
     abl_n: "~ृAः|~ुः", _, _;
     gen_m: "~ुः", "~्रोः", "~ॄAाम्";
     gen_f: derived, _, _;
@@ -727,8 +746,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     ins_m: "~ूरेA", _, _;
     ins_n: _, derived, derived;
     dat_m: "~ूराय", derived, _;
+    dat_f: _, derived, _;
     dat_n: "~ूराय", derived, derived;
     abl_m: "~ूरात्", derived, derived;
+    abl_f: _, derived, _;
     abl_n: "~ूरात्", derived, derived;
     gen_m: "~ूरस्य", "~ूरयोः", "~ूराAाम्";
     gen_f: derived, _, _;
@@ -740,7 +761,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     comparative: "~वीयस्";
     superlative: "~विष्ठ";
     ),
-    // सरवजित: 7 words (विद्युत्, दशत्, हरित्, सर्वजित्, च्युत्, श्चुत्). Like रसवत, except in 30 cells: nom_m sg, nom_f sg, nom_f du, nom_f pl, acc_m du, acc_f sg, ….
+    // सरवजित: 7 words (विद्युत्, दशत्, हरित्, सर्वजित्, च्युत्, श्चुत्). Like रसवत, except in 28 cells: nom_m sg, nom_f sg, nom_f du, nom_f pl, acc_m du, acc_f sg, ….
     declension!("सर्वजित्", 7, "~त्", like रसवत;
     stem adjective_nom_m_du: "~त- like भारिन्";
     nom_m: "~त्", _, _;
@@ -748,10 +769,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     acc_m: _, derived, _;
     acc_f: "~तम्", _, "~तः";
     acc_n: _, derived, _;
-    ins_f: "~ता", _, "~द्भिः";
+    ins_f: "~ता", "~द्भ्याम्", _;
     ins_n: derived, _, _;
-    dat_f: "~ते", "~द्भ्याम्", _;
-    abl_f: "~तः", "~द्भ्याम्", "~द्भ्यः";
+    dat_f: "~ते", _, _;
+    abl_f: "~तः", _, "~द्भ्यः";
     gen_f: _, _, "~ताम्";
     gen_n: _, _, derived;
     loc_m: _, derived, _;
@@ -779,11 +800,11 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     acc_f: "~जम्", _, "~जः";
     acc_n: _, derived, _;
     ins_m: _, "~ग्भ्याम्", "~ग्भिः";
-    ins_f: "~जा", _, "~ग्भिः";
+    ins_f: "~जा", "~ग्भ्याम्", _;
     ins_n: derived, _, _;
     dat_m: _, _, "~ग्भ्यः";
-    dat_f: "~जे", "~ग्भ्याम्", _;
-    abl_f: "~जः", "~ग्भ्याम्", "~ग्भ्यः";
+    dat_f: "~जे", _, _;
+    abl_f: "~जः", _, "~ग्भ्यः";
     gen_f: _, _, "~जाम्";
     gen_n: _, _, derived;
     loc_m: _, derived, "~क्षु";
@@ -810,19 +831,19 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     comparative: derived;
     superlative: derived;
     ),
-    // महातमन: 6 words (प्रज्ञात्मन्, शर्मन्, महात्मन्, भस्मन्, युग्मन्, अकृतात्मन्). Like ऋतावन, except in 31 cells: nom_f sg, nom_f du, nom_f pl, nom_n du, acc_m pl, acc_f sg, ….
+    // महातमन: 6 words (प्रज्ञात्मन्, शर्मन्, महात्मन्, भस्मन्, युग्मन्, अकृतात्मन्). Like ऋतावन, except in 29 cells: nom_f sg, nom_f du, nom_f pl, nom_n du, acc_m pl, acc_f sg, ….
     declension!("महात्मन्", 6, "~न्", like ऋतावन;
     nom_f: "~ा", "~ाAौ", "~ाAः";
     nom_n: _, "~Aी", _;
     acc_m: _, _, "~Aः";
     acc_f: "~ाAम्", _, "~Aः";
     ins_m: "~Aा", _, _;
-    ins_f: "~Aा", _, "~भिः";
+    ins_f: "~Aा", "~भ्याम्", _;
     dat_m: "~Aे", _, _;
-    dat_f: "~Aे", "~भ्याम्", _;
+    dat_f: "~Aे", _, _;
     dat_n: "~Aे", _, _;
     abl_m: "~Aः", _, _;
-    abl_f: "~Aः", "~भ्याम्", "~भ्यः";
+    abl_f: "~Aः", _, "~भ्यः";
     abl_n: "~Aः", _, _;
     gen_m: "~Aः", "~Aोः", "~Aाम्";
     gen_f: _, _, "~Aाम्";
@@ -832,8 +853,73 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     loc_n: "~Aि", _, _;
     voc_f: "~न्", _, _;
     ),
-    // सपृश: 5 words (सदृश्, स्पृश्, हृदिस्पृश्, कीदृश्, ईदृश्). Like उशिज, except in 20 cells: nom_f du, nom_f pl, nom_n pl, acc_m du, acc_f sg, acc_f pl, ….
-    declension!("स्पृश्", 5, "~श्", like उशिज;
+    // जू: 5 words (असितभ्रू, सू, जू, प्रभू, सर्वतनू).
+    declension!("जू", 5, "~ू";
+    nom_m: "~ूः", "~ुवौ", "~ुवः";
+    nom_f: "~ूः", "~ुवौ", "~ुवः";
+    nom_n: "~ु", "~ुAी", "~ूAि";
+    acc_m: "~ुवम्", _, "~ुवः";
+    acc_f: "~ुवम्", _, "~ुवः";
+    ins_m: "~ुवा", "~ूभ्याम्", "~ूभिः";
+    ins_f: "~ुवा", "~ूभ्याम्", _;
+    ins_n: "~ुAा", "~ुभ्याम्", "~ुभिः";
+    dat_m: "~ुवे", _, "~ूभ्यः";
+    dat_f: "~ुवे", _, _;
+    dat_n: "~ुAे|~वे", "~ुभ्याम्", "~ुभ्यः";
+    abl_m: "~ुवः", _, _;
+    abl_f: "~ुवः", _, "~ूभ्यः";
+    abl_n: "~ुAः|~ोः", "~ुभ्याम्", "~ुभ्यः";
+    gen_m: "~ुवः", "~ुवोः", "~ुवाम्|~ूनाम्";
+    gen_f: _, _, "~ुवाम्|~ूनाम्";
+    gen_n: "~ुAः|~ोः", "~ुAोः|~्वोः", "~ूAाम्";
+    loc_m: "~ुवि", _, "~ूषु";
+    loc_f: "~ुवि", "~ुवोः", "~ूषु";
+    loc_n: "~ुAि|~ौ", _, "~ुषु";
+    voc_m: "~ूः", _, _;
+    voc_f: "~ूः", _, _;
+    voc_n: "~ु|~ो", _, _;
+    ),
+    // वी: 5 words (श्री, प्री, वी, शी, दुर्धी).
+    declension!("वी", 5, "~ी";
+    nom_m: "~ीः", "~ियौ", "~ियः";
+    nom_f: "~ीः", "~ियौ", "~ियः";
+    nom_n: "~ि", "~िAी", "~ीAि";
+    acc_m: "~ियम्", _, "~ियः";
+    acc_f: "~ियम्", _, "~ियः";
+    ins_m: "~िया", "~ीभ्याम्", "~ीभिः";
+    ins_f: "~िया", "~ीभ्याम्", _;
+    ins_n: "~िAा", "~िभ्याम्", "~िभिः";
+    dat_m: "~िये", _, "~ीभ्यः";
+    dat_f: "~िये", _, _;
+    dat_n: "~िAे|~ये", "~िभ्याम्", "~िभ्यः";
+    abl_m: "~ियः", _, _;
+    abl_f: "~ियः", _, "~ीभ्यः";
+    abl_n: "~िAः|~ेः", "~िभ्याम्", "~िभ्यः";
+    gen_m: "~ियः", "~ियोः", "~ियाम्|~ीनाम्";
+    gen_f: _, _, "~ियाम्|~ीनाम्";
+    gen_n: "~िAः|~ेः", "~िAोः|~्योः", "~ीAाम्";
+    loc_m: "~ियि", _, "~ीषु";
+    loc_f: "~ियि", "~ियोः", "~ीषु";
+    loc_n: "~िAि|~ौ", _, "~िषु";
+    voc_m: "~ीः", _, _;
+    voc_f: "~ीः", _, _;
+    voc_n: "~ि|~े", _, _;
+    ),
+    // अमनस: 4 words (अमनस्, क्लान्तमनस्, रंहस्, तरस्). Like जयायस, except in 11 cells: nom_m sg, acc_m du, acc_n du, ins_n sg, gen_n pl, loc_m du, ….
+    declension!("अमनस्", 4, "~स्", like जयायस;
+    stem adjective_nom_m_du: "~स- like भारिन्";
+    nom_m: "~ाः", _, _;
+    acc_m: _, derived, _;
+    acc_n: _, derived, _;
+    ins_n: derived, _, _;
+    gen_n: _, _, derived;
+    loc_m: _, derived, _;
+    loc_n: _, derived, _;
+    voc_m: "~ः", derived, derived;
+    voc_n: _, derived, _;
+    ),
+    // सपृश: 4 words (सदृश्, स्पृश्, हृदिस्पृश्, ईदृश्). Like उशिज, except in 20 cells: nom_f du, nom_f pl, nom_n pl, acc_m du, acc_f sg, acc_f pl, ….
+    declension!("स्पृश्", 4, "~श्", like उशिज;
     stem adjective_nom_m_du: "~श- like भारिन्";
     nom_f: _, "~शौ", "~शः";
     nom_n: _, _, "~ंशि";
@@ -852,107 +938,29 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     voc_m: _, derived, derived;
     voc_n: _, derived, _;
     ),
-    // वी: 5 words (श्री, प्री, वी, शी, दुर्धी).
-    declension!("वी", 5, "~ी";
-    nom_m: "~ीः", "~ियौ", "~ियः";
-    nom_f: "~ीः", "~ियौ", "~ियः";
-    nom_n: "~ि", "~िAी", "~ीAि";
-    acc_m: "~ियम्", _, "~ियः";
-    acc_f: "~ियम्", _, "~ियः";
-    ins_m: "~िया", "~ीभ्याम्", "~ीभिः";
-    ins_f: "~िया", _, "~ीभिः";
-    ins_n: "~िAा", "~िभ्याम्", "~िभिः";
-    dat_m: "~िये", _, "~ीभ्यः";
-    dat_f: "~िये", "~ीभ्याम्", _;
-    dat_n: "~िAे|~ये", "~िभ्याम्", "~िभ्यः";
-    abl_m: "~ियः", _, _;
-    abl_f: "~ियः", "~ीभ्याम्", "~ीभ्यः";
-    abl_n: "~िAः|~ेः", "~िभ्याम्", "~िभ्यः";
-    gen_m: "~ियः", "~ियोः", "~ियाम्|~ीनाम्";
-    gen_f: _, _, "~ियाम्|~ीनाम्";
-    gen_n: "~िAः|~ेः", "~िAोः|~्योः", "~ीAाम्";
-    loc_m: "~ियि", _, "~ीषु";
-    loc_f: "~ियि", "~ियोः", "~ीषु";
-    loc_n: "~िAि|~ौ", _, "~िषु";
-    voc_m: "~ीः", _, _;
-    voc_f: "~ीः", _, _;
-    voc_n: "~ि|~े", _, _;
-    ),
-    // जू: 5 words (असितभ्रू, सू, जू, प्रभू, सर्वतनू).
-    declension!("जू", 5, "~ू";
-    nom_m: "~ूः", "~ुवौ", "~ुवः";
-    nom_f: "~ूः", "~ुवौ", "~ुवः";
-    nom_n: "~ु", "~ुAी", "~ूAि";
-    acc_m: "~ुवम्", _, "~ुवः";
-    acc_f: "~ुवम्", _, "~ुवः";
-    ins_m: "~ुवा", "~ूभ्याम्", "~ूभिः";
-    ins_f: "~ुवा", _, "~ूभिः";
-    ins_n: "~ुAा", "~ुभ्याम्", "~ुभिः";
-    dat_m: "~ुवे", _, "~ूभ्यः";
-    dat_f: "~ुवे", "~ूभ्याम्", _;
-    dat_n: "~ुAे|~वे", "~ुभ्याम्", "~ुभ्यः";
-    abl_m: "~ुवः", _, _;
-    abl_f: "~ुवः", "~ूभ्याम्", "~ूभ्यः";
-    abl_n: "~ुAः|~ोः", "~ुभ्याम्", "~ुभ्यः";
-    gen_m: "~ुवः", "~ुवोः", "~ुवाम्|~ूनाम्";
-    gen_f: _, _, "~ुवाम्|~ूनाम्";
-    gen_n: "~ुAः|~ोः", "~ुAोः|~्वोः", "~ूAाम्";
-    loc_m: "~ुवि", _, "~ूषु";
-    loc_f: "~ुवि", "~ुवोः", "~ूषु";
-    loc_n: "~ुAि|~ौ", _, "~ुषु";
-    voc_m: "~ूः", _, _;
-    voc_f: "~ूः", _, _;
-    voc_n: "~ु|~ो", _, _;
-    ),
-    // दूढी: 4 words (वीतभी, रथी, दूढी, अकृशलक्ष्मी). Like वी, except in 21 cells: nom_m du, nom_m pl, nom_f du, nom_f pl, acc_m sg, acc_m pl, ….
-    declension!("दूढी", 4, "~ी", like वी;
-    nom_m: _, "~्यौ", "~्यः";
-    nom_f: _, "~्यौ", "~्यः";
-    acc_m: "~्यम्", _, "~्यः";
-    acc_f: "~्यम्", _, "~्यः";
-    ins_m: "~्या", _, _;
-    ins_f: "~्या", _, _;
-    dat_m: "~्ये", _, _;
-    dat_f: "~्ये", _, _;
-    abl_m: "~्यः", _, _;
-    abl_f: "~्यः", _, _;
-    gen_m: "~्यः", "~्योः", "~्याम्";
-    gen_f: _, _, "~्याम्";
-    loc_m: "~्यि", _, _;
-    loc_f: "~्यि", "~्योः", _;
-    ),
-    // अमनस: 4 words (अमनस्, क्लान्तमनस्, रंहस्, तरस्). Like जयायस, except in 11 cells: nom_m sg, acc_m du, acc_n du, ins_n sg, gen_n pl, loc_m du, ….
-    declension!("अमनस्", 4, "~स्", like जयायस;
-    stem adjective_nom_m_du: "~स- like भारिन्";
-    nom_m: "~ाः", _, _;
-    acc_m: _, derived, _;
-    acc_n: _, derived, _;
-    ins_n: derived, _, _;
-    gen_n: _, _, derived;
-    loc_m: _, derived, _;
-    loc_n: _, derived, _;
-    voc_m: "~ः", derived, derived;
-    voc_n: _, derived, _;
-    ),
-    // पराञच: 4 words (प्राञ्च्, अवाञ्च्, न्यञ्च्, उदञ्च्). Like उशिज, except in 24 cells: nom_m sg, nom_m du, nom_m pl, nom_n du, nom_n pl, acc_m sg, ….
+    // पराञच: 4 words (प्राञ्च्, अवाञ्च्, न्यञ्च्, उदञ्च्). Like उशिज, except in 35 cells: nom_m sg, nom_m du, nom_m pl, nom_f sg, nom_f du, nom_f pl, ….
     declension!("प्राञ्च्", 4, "~ञ्च्", like उशिज;
-    stem adjective_f: "~च- like न्यञ्च्";
     nom_m: "~ङ्", "~ञ्चौ", "~ञ्चः";
+    nom_f: "~ची", "~च्यौ", "~च्यः";
     nom_n: _, "~ची", "~ञ्चि";
     acc_m: "~ञ्चम्", _, "~चः";
-    acc_f: _, derived, _;
+    acc_f: "~चीम्", _, "~चीः";
     ins_m: "~चा", _, _;
+    ins_f: "~च्या", "~चीभ्याम्", _;
     dat_m: "~चे", _, _;
+    dat_f: "~च्यै", _, _;
     dat_n: "~चे", _, _;
     abl_m: "~चः", _, _;
+    abl_f: "~च्याः", _, "~चीभ्यः";
     abl_n: "~चः", _, _;
     gen_m: "~चः", "~चोः", "~चाम्";
-    gen_f: derived, _, _;
+    gen_f: _, _, "~चीनाम्";
     gen_n: "~चः", "~चोः", _;
     loc_m: "~चि", _, _;
+    loc_f: "~च्याम्", "~च्योः", "~चीषु";
     loc_n: "~चि", _, _;
     voc_m: "~ङ्", _, _;
-    voc_f: _, derived, derived;
+    voc_f: "~चि", _, _;
     ),
     // एकैक: 3 words (विश्व, इतर, एकैक). Like धृत, except in 14 cells: nom_m pl, dat_m sg, dat_f sg, dat_n sg, abl_m sg, abl_f sg, ….
     declension!("एकैक", 3, "~", like धृत;
@@ -985,11 +993,11 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     acc_f: "~हम्", _, "~हः";
     acc_n: _, derived, _;
     ins_m: _, "~ड्भ्याम्", "~ड्भिः";
-    ins_f: "~हा", _, "~ड्भिः";
+    ins_f: "~हा", "~ड्भ्याम्", _;
     ins_n: derived, _, _;
     dat_m: _, _, "~ड्भ्यः";
-    dat_f: "~हे", "~ड्भ्याम्", _;
-    abl_f: "~हः", "~ड्भ्याम्", "~ड्भ्यः";
+    dat_f: "~हे", _, _;
+    abl_f: "~हः", _, "~ड्भ्यः";
     gen_f: _, _, "~हाम्";
     gen_n: _, _, derived;
     loc_m: _, derived, "~ट्षु";
@@ -999,30 +1007,52 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     voc_f: "~ट्", _, _;
     voc_n: "~ट्", derived, _;
     ),
+    // रथी: 3 words (वीतभी, रथी, अकृशलक्ष्मी). Like वी, except in 20 cells: nom_m sg, nom_m du, nom_m pl, acc_m sg, acc_m pl, acc_f du, ….
+    declension!("रथी", 3, "~ी", like वी;
+    stem adjective_f: "~- like मूढ";
+    nom_m: "~ी", "~्यौ", "~्यः";
+    acc_m: "~ीम्", _, "~ीः";
+    acc_f: _, derived, _;
+    ins_m: "~्या", _, _;
+    dat_m: "~्यै", _, _;
+    dat_f: _, derived, _;
+    abl_m: "~्याः", _, _;
+    abl_f: _, derived, _;
+    gen_m: "~्याः", "~्योः", "~ीAाम्";
+    gen_f: derived, _, _;
+    gen_n: _, _, derived;
+    loc_m: "~्याम्", _, _;
+    voc_m: "~ि", _, _;
+    voc_f: _, derived, derived;
+    ),
     // कृश: 3 words (कृश, भृश, वृक्षकेश).
     declension!("कृश", 3, "~ृ~";
+    stem adjective: "~ृ~- like कृश";
     stem adjective_f: "~ृ~- like कृश";
-    nom_m: "~ृ~ः", "~ृ~ौ", "~ृ~ाः";
-    nom_n: "~ृ~म्", "~ृ~े", "~ृ~ानि";
+    nom_m: _, "~ृ~ौ", "~ृ~ाः";
+    nom_n: _, "~ृ~े", _;
     acc_m: "~ृ~म्", _, "~ृ~ान्";
     acc_f: _, derived, _;
-    ins_m: "~ृ~ेन", "~ृ~ाभ्याम्", "~ृ~ैः";
-    dat_m: "~ृ~ाय", _, "~ृ~ेभ्यः";
-    dat_n: "~ृ~ाय", _, _;
-    abl_m: "~ृ~ात्", _, _;
-    abl_n: "~ृ~ात्", _, _;
+    acc_n: derived, _, derived;
+    ins_m: "~ृ~ेन", _, _;
+    ins_n: _, derived, derived;
+    dat_m: "~ृ~ाय", derived, _;
+    dat_f: _, derived, _;
+    dat_n: "~ृ~ाय", derived, derived;
+    abl_m: "~ृ~ात्", derived, derived;
+    abl_f: _, derived, _;
+    abl_n: "~ृ~ात्", derived, derived;
     gen_m: "~ृ~स्य", "~ृ~योः", "~ृ~ानाम्";
     gen_f: derived, _, _;
     gen_n: "~ृ~स्य", "~ृ~योः", _;
-    loc_m: "~ृ~े", _, "~ृ~ेषु";
-    loc_n: "~ृ~े", _, _;
-    voc_m: "~ृ~", _, _;
+    loc_m: "~ृ~े", _, _;
+    loc_n: "~ृ~े", _, derived;
     voc_f: _, derived, derived;
-    voc_n: "~ृ~", _, _;
+    voc_n: _, _, derived;
     comparative: "~्र~ीयस्";
     superlative: "~्र~िष्ठ";
     ),
-    // मुच: 2 words (अर्च्, मुच्). Like पराञच, except in 28 cells: nom_m sg, nom_f sg, nom_f du, nom_f pl, acc_m du, acc_f sg, ….
+    // मुच: 2 words (अर्च्, मुच्). Like पराञच, except in 26 cells: nom_m sg, nom_f sg, nom_f du, nom_f pl, acc_m du, acc_f sg, ….
     declension!("मुच्", 2, "~च्", like पराञच;
     stem adjective_nom_m_du: "~च- like भारिन्";
     nom_m: "~क्", _, _;
@@ -1030,10 +1060,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     acc_m: _, derived, _;
     acc_f: "~चम्", _, "~चः";
     acc_n: _, derived, _;
-    ins_f: "~चा", _, "~ग्भिः";
+    ins_f: "~चा", "~ग्भ्याम्", _;
     ins_n: derived, _, _;
-    dat_f: "~चे", "~ग्भ्याम्", _;
-    abl_f: "~चः", "~ग्भ्याम्", "~ग्भ्यः";
+    dat_f: "~चे", _, _;
+    abl_f: "~चः", _, "~ग्भ्यः";
     gen_f: _, _, "~चाम्";
     gen_n: _, _, derived;
     loc_m: _, derived, _;
@@ -1053,11 +1083,11 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     acc_f: "~ब~धम्", _, "~ब~धः";
     acc_n: _, derived, _;
     ins_m: _, "~भ~द्भ्याम्", "~भ~द्भिः";
-    ins_f: "~ब~धा", _, "~भ~द्भिः";
+    ins_f: "~ब~धा", "~भ~द्भ्याम्", _;
     ins_n: derived, _, _;
     dat_m: _, _, "~भ~द्भ्यः";
-    dat_f: "~ब~धे", "~भ~द्भ्याम्", _;
-    abl_f: "~ब~धः", "~भ~द्भ्याम्", "~भ~द्भ्यः";
+    dat_f: "~ब~धे", _, _;
+    abl_f: "~ब~धः", _, "~भ~द्भ्यः";
     gen_f: _, _, "~ब~धाम्";
     gen_n: _, _, derived;
     loc_m: _, derived, "~भ~त्सु";
@@ -1069,23 +1099,26 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     ),
     // एवंगत: 1 word (एवंगत).
     declension!("एवंगत", 1, "~ं~";
-    stem adjective_nom_m_du: "~ङ्~- like नैर्ऋत";
+    stem adjective: "~ङ्~- like कृश";
+    stem adjective_nom_m_du: "~ङ्~- like एवंगत";
     stem adjective_f: "~ङ्~- like कृश";
-    nom_m: "~ङ्~ः", _, _;
-    nom_n: "~ङ्~म्", _, "~ङ्~ानि";
     acc_m: _, derived, _;
     acc_f: _, derived, _;
-    acc_n: _, derived, _;
-    ins_m: _, "~ङ्~ाभ्याम्", "~ङ्~ैः";
-    ins_n: derived, _, _;
-    dat_m: _, _, "~ङ्~ेभ्यः";
+    acc_n: derived, derived, derived;
+    ins_n: derived, derived, derived;
+    dat_m: _, derived, _;
+    dat_f: _, derived, _;
+    dat_n: _, derived, derived;
+    abl_m: _, derived, derived;
+    abl_f: _, derived, _;
+    abl_n: _, derived, derived;
     gen_f: derived, _, _;
     gen_n: _, _, derived;
-    loc_m: _, derived, "~ङ्~ेषु";
-    loc_n: _, derived, _;
-    voc_m: "~ङ्~", derived, derived;
+    loc_m: _, derived, _;
+    loc_n: _, derived, derived;
+    voc_m: _, derived, derived;
     voc_f: _, derived, derived;
-    voc_n: "~ङ्~", derived, _;
+    voc_n: _, derived, derived;
     ),
     // दविष: 1 word (द्विष्). Like लिह, except in 20 cells: nom_f du, nom_f pl, nom_n pl, acc_m du, acc_f sg, acc_f pl, ….
     declension!("द्विष्", 1, "~ष्", like लिह;
@@ -1109,32 +1142,27 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 43] = [
     ),
     // निरऋति: 1 word (निर्ऋति).
     declension!("निर्ऋति", 1, "~्ऋ~ि";
-    stem adjective_f: "~ृ~- like निर्ऋति";
     nom_m: "~ृ~िः", "~ृ~ी", "~ृ~यः";
+    nom_f: "~ृ~िः", "~ृ~ी", "~ृ~यः";
     nom_n: "~ृ~ि", "~ृ~िनी", "~ृ~ीनि";
     acc_m: "~ृ~िम्", _, "~ृ~ीन्";
-    acc_f: _, derived, _;
+    acc_f: "~ृ~िम्", _, "~ृ~ीः";
     ins_m: "~ृ~िना", "~ृ~िभ्याम्", "~ृ~िभिः";
+    ins_f: "~ृ~्या", "~ृ~िभ्याम्", _;
     dat_m: "~ृ~ये", _, "~ृ~िभ्यः";
+    dat_f: "~ृ~ये|~ृ~्यै", _, _;
     dat_n: "~ृ~िने|~ृ~ये", _, _;
     abl_m: "~ृ~ेः", _, _;
+    abl_f: "~ृ~ेः|~ृ~्याः", _, "~ृ~िभ्यः";
     abl_n: "~ृ~िनः|~ृ~ेः", _, _;
     gen_m: "~ृ~ेः", "~ृ~्योः", "~ृ~ीनाम्";
-    gen_f: derived, _, _;
+    gen_f: _, _, "~ृ~ीनाम्";
     gen_n: "~ृ~िनः|~ृ~ेः", "~ृ~िनोः|~ृ~्योः", _;
     loc_m: "~ृ~ौ", _, "~ृ~िषु";
+    loc_f: "~ृ~ौ|~ृ~्याम्", "~ृ~्योः", "~ृ~िषु";
     loc_n: "~ृ~िनि|~ृ~ौ", _, _;
     voc_m: "~ृ~े", _, _;
-    voc_f: _, derived, derived;
+    voc_f: "~ृ~े", _, _;
     voc_n: "~ृ~ि|~ृ~े", _, _;
-    ),
-    // नैरऋत: 1 word (नैर्ऋत). Like कृश, except in 6 cells: acc_f du, gen_f sg, voc_f du, voc_f pl, comparative, superlative.
-    declension!("नैर्ऋत", 1, "~्ऋ~", like कृश;
-    stem adjective_f: "~ृ~- like न्यञ्च्";
-    acc_f: _, derived, _;
-    gen_f: derived, _, _;
-    voc_f: _, derived, derived;
-    comparative: derived;
-    superlative: derived;
     ),
 ];

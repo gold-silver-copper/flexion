@@ -7,14 +7,14 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 77 forms.
+/// 0 stems, 75 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"anacak	6	anacak'da
 aşil	4	aşil'e	17	aşilleri
 belarus	2	belarus'ı
 beyaz rusya	7	beyaz rusyalardan
-birleşik arap emirlikleri	4	birleşik arap emirlikleri'ne	6	birleşik arap emirlikleri'nde	12	birleşik arap emirlikleri'm	13	birleşik arap emirlikleri'n	14	birleşik arap emirlikleri'si	15	birleşik arap emirlikleri'miz	16	birleşik arap emirlikleri'niz	17	birleşik arap emirlikleri'si
+birleşik arap emirlikleri	4	birleşik arap emirlikleri'ne	12	birleşik arap emirlikleri'm	13	birleşik arap emirlikleri'n	14	birleşik arap emirlikleri'si	15	birleşik arap emirlikleri'miz	16	birleşik arap emirlikleri'niz	17	birleşik arap emirlikleri'si
 boşnak	6	boşnak'da
 doğubayazıt	6	doğubayazıt'da
 gümüş	6	gümüş'de	12	gümüş'im
@@ -24,15 +24,15 @@ iskilip	6	iskilip'de
 israil	1	israiller	3	israilleri	5	israillere	7	israillerde	9	israillerden	11	israillerin	14	israil'ı	18	israillarım	19	israilların	20	israilları	23	israilları
 kavimler göçü	6	kavimler göçüde
 kavmiyetçilik	4	kavmiyetçiliğe
-kemal	2	kemal'i	4	kemal'e	6	kemal'de	18	kemallerim
-kerkük	4	kirkuk'a	17	kerkükları
+kemal	2	kemal'i	4	kemal'e	18	kemallerim
+kerkük	4	kirkuk'a	6	kerkükta	8	kerküktan	17	kerkükları
 konstantinopolis	6	konstantinopolis'de
-kürt	4	kürde	17	kürtleri
+kürt	4	kürde	6	kürtte	8	kürtten	17	kürtleri
 kırgızistan	10	kırgızistan'nın
 laiklik	4	laikliğe
 luhansk	6	luhansk'da
 malazgirt	6	malazgirt'de
-maldivler	1	maldivler	3	maldivler'i	5	maldivler'e	7	maldivler'de	9	maldivler'den	11	maldivler'in	19	maldivlerlerin	20	maldivlerleri	23	maldivlerleri
+maldivler	1	maldivler	3	maldivler'i	19	maldivlerlerin	20	maldivlerleri	23	maldivlerleri
 malezya	4	malezya'ya
 mesih	6	mesihte
 murgul	2	murgul'ı

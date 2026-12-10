@@ -118,66 +118,66 @@ macro_rules! feature {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `рокпорт`: 1,361 words.
+    /// Like `рокпорт`: 1,304 words.
     Рокпорт,
-    /// Like `слава`: 586 words.
+    /// Like `слава`: 549 words.
     Слава,
-    /// Like `македония`: 235 words.
+    /// Like `македония`: 230 words.
     Македония,
-    /// Like `люксембург`: 125 words.
+    /// Like `люксембург`: 114 words.
     Люксембург,
-    /// Like `хиль`: 84 words.
+    /// Like `хиль`: 83 words.
     Хиль,
-    /// Like `париж`: 69 words.
+    /// Like `париж`: 68 words.
     Париж,
-    /// Like `алтай`: 67 words.
+    /// Like `алтай`: 65 words.
     Алтай,
-    /// Like `дмитрий`: 53 words.
+    /// Like `дмитрий`: 50 words.
     Дмитрий,
-    /// Like `русь`: 47 words.
-    Русь,
     /// Like `валя`: 44 words.
     Валя,
-    /// Like `николаево`: 36 words.
+    /// Like `пермь`: 40 words.
+    Пермь,
+    /// Like `николаево`: 32 words.
     Николаево,
-    /// Like `рыбы`: 31 words.
+    /// Like `рыбы`: 29 words.
     Рыбы,
-    /// Like `рея`: 28 words.
-    Рея,
-    /// Like `запорожье`: 27 words.
+    /// Like `запорожье`: 26 words.
     Запорожье,
     /// Like `катюша`: 25 words.
     Катюша,
-    /// Like `камчатка`: 20 words.
+    /// Like `рея`: 24 words.
+    Рея,
+    /// Like `камчатка`: 19 words.
     Камчатка,
-    /// Like `дарья`: 19 words.
+    /// Like `дарья`: 18 words.
     Дарья,
     /// Like `николаевская`: 14 words.
     Николаевская,
     /// Like `белоснежка`: 10 words.
     Белоснежка,
-    /// Like `азов`: 10 words.
-    Азов,
     /// Like `варенька`: 10 words.
     Варенька,
-    /// Like `урожайное`: 10 words.
-    Урожайное,
-    /// Like `погребки`: 10 words.
-    Погребки,
+    /// Like `азов`: 9 words.
+    Азов,
     /// Like `илия`: 9 words.
     Илия,
+    /// Like `урожайное`: 9 words.
+    Урожайное,
     /// Like `николаевский`: 9 words.
     Николаевский,
     /// Like `писание`: 8 words.
     Писание,
+    /// Like `погребки`: 8 words.
+    Погребки,
     /// Like `весы`: 7 words.
     Весы,
-    /// Like `овен`: 7 words.
-    Овен,
+    /// Like `гавайи`: 7 words.
+    Гавайи,
     /// Like `альбац`: 6 words.
     Альбац,
-    /// Like `гавайи`: 6 words.
-    Гавайи,
+    /// Like `овен`: 6 words.
+    Овен,
     /// Like `кремль`: 6 words.
     Кремль,
     /// Like `двина`: 6 words.
@@ -207,28 +207,28 @@ impl Declension {
         Declension::Париж,
         Declension::Алтай,
         Declension::Дмитрий,
-        Declension::Русь,
         Declension::Валя,
+        Declension::Пермь,
         Declension::Николаево,
         Declension::Рыбы,
-        Declension::Рея,
         Declension::Запорожье,
         Declension::Катюша,
+        Declension::Рея,
         Declension::Камчатка,
         Declension::Дарья,
         Declension::Николаевская,
         Declension::Белоснежка,
-        Declension::Азов,
         Declension::Варенька,
-        Declension::Урожайное,
-        Declension::Погребки,
+        Declension::Азов,
         Declension::Илия,
+        Declension::Урожайное,
         Declension::Николаевский,
         Declension::Писание,
+        Declension::Погребки,
         Declension::Весы,
-        Declension::Овен,
-        Declension::Альбац,
         Declension::Гавайи,
+        Declension::Альбац,
+        Declension::Овен,
         Declension::Кремль,
         Declension::Двина,
         Declension::Олонец,
@@ -255,20 +255,20 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 38] = [
-    // Рокпорт: 1,361 words (смолян, христос, юпитер, ирак, рейн, заир).
-    declension!("рокпорт", 1361, "~", [gender: Masculine];
+    // Рокпорт: 1,304 words (смолян, христос, юпитер, ирак, рейн, заир).
+    declension!("рокпорт", 1304, "~", [gender: Masculine];
     stem gen_sg: "~- like рокпорт";
     nom: "~", _;
     ),
-    // Слава: 586 words (украина, луизиана, москва, канада, европа, герцеговина). Like Рокпорт, except in 4 cells: gen sg, gen pl, dat sg, ins sg.
-    declension!("слава", 586, "~а", like Рокпорт;
+    // Слава: 549 words (украина, москва, канада, герцеговина, коста-рика, мексика). Like Рокпорт, except in 4 cells: gen sg, gen pl, dat sg, ins sg.
+    declension!("слава", 549, "~а", like Рокпорт;
     stem lemma: "~- like слава";
     gen_: "~ы", "~";
     dat: "~е", _;
     ins: "~ой|~ою", _;
     ),
-    // Македония: 235 words (россия, боливия, босния, бразилия, колумбия, македония).
-    declension!("македония", 235, "~я", [gender: Feminine];
+    // Македония: 230 words (россия, боливия, босния, бразилия, колумбия, македония).
+    declension!("македония", 230, "~я", [gender: Feminine];
     nom: "~я", "~и";
     gen_: "~и", "~й";
     dat: "~и", "~ям";
@@ -276,13 +276,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 38] = [
     ins: "~ей|~ею", _;
     prep: "~и", "~ях";
     ),
-    // Люксембург: 125 words (бангкок, архангельск, санкт-петербург, владивосток, выборг, банкок). Like Рокпорт, except in 2 cells: nom pl, ins pl.
-    declension!("люксембург", 125, "~", [gender: Masculine, animacy: Inanimate], like Рокпорт;
+    // Люксембург: 114 words (бангкок, архангельск, санкт-петербург, владивосток, выборг, банкок). Like Рокпорт, except in 2 cells: nom pl, ins pl.
+    declension!("люксембург", 114, "~", [gender: Masculine, animacy: Inanimate], like Рокпорт;
     nom: _, "~и";
     ins: _, "~ами";
     ),
-    // Хиль: 84 words (израиль, господь, чернобыль, брюссель, неаполь, тайвань). Like Македония, except in 7 cells: nom sg, gen sg, gen pl, dat sg, acc sg, ins sg, ….
-    declension!("хиль", 84, "~ь", [gender: Masculine], like Македония;
+    // Хиль: 83 words (израиль, господь, чернобыль, брюссель, неаполь, тайвань). Like Македония, except in 7 cells: nom sg, gen sg, gen pl, dat sg, acc sg, ins sg, ….
+    declension!("хиль", 83, "~ь", [gender: Masculine], like Македония;
     nom: "~ь", _;
     gen_: "~я", "~ей";
     dat: "~ю", _;
@@ -290,27 +290,20 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 38] = [
     ins: "~ем", _;
     prep: "~е", _;
     ),
-    // Париж: 69 words (гринвич, париж, ла-манш, смерш, идиш, галич). Like Рокпорт, except in 3 cells: nom pl, gen pl, ins sg.
-    declension!("париж", 69, "~", [gender: Masculine], like Рокпорт;
+    // Париж: 68 words (гринвич, париж, ла-манш, смерш, идиш, галич). Like Рокпорт, except in 3 cells: nom pl, gen pl, ins sg.
+    declension!("париж", 68, "~", [gender: Masculine], like Рокпорт;
     nom: _, "~и";
     gen_: _, "~ей";
     ins: "~ем", _;
     ),
-    // Алтай: 67 words (китай, дунай, бомбей, уругвай, авдей, андрей). Like Хиль, except in 2 cells: nom sg, gen pl.
-    declension!("алтай", 67, "~й", [gender: Masculine], like Хиль;
+    // Алтай: 65 words (китай, дунай, бомбей, уругвай, авдей, андрей). Like Хиль, except in 2 cells: nom sg, gen pl.
+    declension!("алтай", 65, "~й", [gender: Masculine], like Хиль;
     nom: "~й", _;
     gen_: _, "~ев";
     ),
-    // Дмитрий: 53 words (меркурий, дмитрий, григорий, анатолий, георгий, евгений). Like Алтай, except in 1 cell: prep sg.
-    declension!("дмитрий", 53, "~й", [gender: Masculine], like Алтай;
+    // Дмитрий: 50 words (меркурий, дмитрий, григорий, анатолий, евгений, юрий). Like Алтай, except in 1 cell: prep sg.
+    declension!("дмитрий", 50, "~й", [gender: Masculine], like Алтай;
     prep: "~и", _;
-    ),
-    // Русь: 47 words (беларусь, сибирь, парень, казань, русь, богоматерь). Like Македония, except in 4 cells: nom sg, gen pl, acc sg, ins sg.
-    declension!("русь", 47, "~ь", [gender: Feminine], like Македония;
-    nom: "~ь", _;
-    gen_: _, "~ей";
-    acc: "~ь", _;
-    ins: "~ью", _;
     ),
     // Валя: 44 words (аня, женя, тоня, генуя, падуя, костя). Like Македония, except in 3 cells: gen pl, dat sg, prep sg.
     declension!("валя", 44, "~я", like Македония;
@@ -318,26 +311,29 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 38] = [
     dat: "~е", _;
     prep: "~е", _;
     ),
-    // Николаево: 36 words (сараево, рождество, косово, кемерово, иваново, гродно). Like Рокпорт with `` after each pattern (`о` after ~), except in 3 cells: nom pl, gen pl, acc sg.
-    declension!("николаево", 36, "~о", like Рокпорт with "", "о" after "~";
+    // Пермь: 40 words (беларусь, сибирь, парень, казань, пермь, тверь). Like Македония, except in 4 cells: nom sg, gen pl, acc sg, ins sg.
+    declension!("пермь", 40, "~ь", [gender: Feminine], like Македония;
+    nom: "~ь", _;
+    gen_: _, "~ей";
+    acc: "~ь", _;
+    ins: "~ью", _;
+    ),
+    // Николаево: 32 words (сараево, рождество, косово, кемерово, иваново, гродно). Like Рокпорт with `` after each pattern (`о` after ~), except in 3 cells: nom pl, gen pl, acc sg.
+    declension!("николаево", 32, "~о", like Рокпорт with "", "о" after "~";
     nom: _, "~а";
     gen_: _, "~";
     acc: "~о", _;
     ),
-    // Рыбы: 31 words (афины, балканы, альпы, анды, рыбы, филиппины). Like Рокпорт, except in 6 cells: nom sg, gen sg, gen pl, dat sg, ins sg, prep sg.
-    declension!("рыбы", 31, "~ы", [animacy: Inanimate], like Рокпорт;
+    // Рыбы: 29 words (афины, балканы, альпы, анды, рыбы, чебоксары). Like Рокпорт, except in 6 cells: nom sg, gen sg, gen pl, dat sg, ins sg, prep sg.
+    declension!("рыбы", 29, "~ы", [animacy: Inanimate], like Рокпорт;
     nom: "~ы", _;
     gen_: derived, "~";
     dat: derived, _;
     ins: derived, _;
     prep: derived, _;
     ),
-    // Рея: 28 words (корея, пангея, адыгея, эритрея, гвинея, прая). Like Валя, except in 1 cell: gen pl.
-    declension!("рея", 28, "~я", [gender: Feminine], like Валя;
-    gen_: _, "~й";
-    ),
-    // Запорожье: 27 words (солнце, закавказье, приднестровье, приморье, подмосковье, запорожье). Like Хиль, except in 5 cells: nom sg, nom pl, gen pl, dat pl, prep pl.
-    declension!("запорожье", 27, "~е", [gender: Neuter, animacy: Inanimate], like Хиль;
+    // Запорожье: 26 words (солнце, приднестровье, приморье, подмосковье, запорожье, берестье). Like Хиль, except in 5 cells: nom sg, nom pl, gen pl, dat pl, prep pl.
+    declension!("запорожье", 26, "~е", [gender: Neuter, animacy: Inanimate], like Хиль;
     nom: "~е", derived;
     gen_: _, derived;
     dat: _, derived;
@@ -350,8 +346,12 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 38] = [
     acc: _, "~";
     ins: "~ей|~ею", _;
     ),
-    // Камчатка: 20 words (аляска, небраска, глинка, камчатка, чукотка, находка).
-    declension!("камчатка", 20, "~~а";
+    // Рея: 24 words (корея, пангея, адыгея, эритрея, гвинея, прая). Like Валя, except in 1 cell: gen pl.
+    declension!("рея", 24, "~я", [gender: Feminine], like Валя;
+    gen_: _, "~й";
+    ),
+    // Камчатка: 19 words (аляска, небраска, глинка, камчатка, чукотка, находка).
+    declension!("камчатка", 19, "~~а";
     stem lemma: "~~- like слава";
     nom: _, "~~и";
     gen_: "~~и", "~о~";
@@ -359,8 +359,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 38] = [
     ins: "~~ой", _;
     prep: "~~е", "~~ах";
     ),
-    // Дарья: 19 words (ангилья, анталья, болонья, вентимилья, наталья, софья).
-    declension!("дарья", 19, "~ья", [gender: Feminine];
+    // Дарья: 18 words (анталья, болонья, вентимилья, наталья, софья, дарья).
+    declension!("дарья", 18, "~ья", [gender: Feminine];
     nom: "~ья", "~ьи";
     gen_: "~ьи", "~ий";
     dat: "~ье", "~ьям";
@@ -382,10 +382,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 38] = [
     gen_: _, "~е~";
     ins: "~~ой|~~ою", _;
     ),
-    // Азов: 10 words (киров, калинин, данил, азов, уильям, царицын). Like Рокпорт, except in 2 cells: acc sg, acc pl.
-    declension!("азов", 10, "~", [gender: Masculine, animacy: Animate], like Рокпорт;
-    acc: "~", "~ы";
-    ),
     // Варенька: 10 words (кузька, катенька, диканька, дашенька, мишенька, машенька).
     declension!("варенька", 10, "~ь~а";
     stem lemma: "~ь~- like слава";
@@ -395,22 +391,21 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 38] = [
     ins: "~ь~ой|~ь~ою", _;
     prep: "~ь~е", "~ь~ах";
     ),
-    // Урожайное: 10 words (лазаревское, южное, каменское, снежное, кальмиусское, урожайное). Like Запорожье, except in 5 cells: nom sg, gen sg, dat sg, ins sg, prep sg.
-    declension!("урожайное", 10, "~ое", [gender: Neuter, animacy: Inanimate], like Запорожье;
+    // Азов: 9 words (киров, калинин, азов, уильям, царицын, вилдерс). Like Рокпорт, except in 2 cells: acc sg, acc pl.
+    declension!("азов", 9, "~", [gender: Masculine, animacy: Animate], like Рокпорт;
+    acc: "~", "~ы";
+    ),
+    // Илия: 9 words (земля, илья, чечня, санья, амударья, аму-дарья). Like Рея, except in 1 cell: ins sg.
+    declension!("илия", 9, "~я", like Рея;
+    ins: "~ёй|~ёю", _;
+    ),
+    // Урожайное: 9 words (лазаревское, южное, каменское, кальмиусское, урожайное, старое). Like Запорожье, except in 5 cells: nom sg, gen sg, dat sg, ins sg, prep sg.
+    declension!("урожайное", 9, "~ое", [gender: Neuter, animacy: Inanimate], like Запорожье;
     nom: "~ое", _;
     gen_: "~ого", _;
     dat: "~ому", _;
     ins: "~ым", _;
     prep: "~ом", _;
-    ),
-    // Погребки: 10 words (сочи, аппалачи, любавичи, соловки, ессентуки, горки). Like Рыбы, except in 3 cells: nom sg, nom pl, gen pl.
-    declension!("погребки", 10, "~и", [animacy: Inanimate], like Рыбы;
-    nom: "~и", "~и";
-    gen_: _, "~ов";
-    ),
-    // Илия: 9 words (земля, илья, чечня, санья, амударья, аму-дарья). Like Рея, except in 1 cell: ins sg.
-    declension!("илия", 9, "~я", like Рея;
-    ins: "~ёй|~ёю", _;
     ),
     // Николаевский: 9 words (возничий, нижний, ыныкчанский, хмельницкий, кропивницкий, керенский). Like Урожайное, except in 6 cells: nom sg, nom pl, gen pl, dat pl, ins sg, prep pl.
     declension!("николаевский", 9, "~ий", [gender: Masculine], like Урожайное;
@@ -425,26 +420,31 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 38] = [
     nom: "~е", "~я";
     gen_: _, "~й";
     ),
+    // Погребки: 8 words (аппалачи, любавичи, соловки, ессентуки, горки, пологи). Like Рыбы, except in 3 cells: nom sg, nom pl, gen pl.
+    declension!("погребки", 8, "~и", [animacy: Inanimate], like Рыбы;
+    nom: "~и", "~и";
+    gen_: _, "~ов";
+    ),
     // Весы: 7 words (нидерланды, близнецы, весы, штаты, каракумы, черновцы). Like Рыбы, except in 1 cell: gen pl.
     declension!("весы", 7, "~ы", [gender: Masculine], like Рыбы;
     gen_: _, "~ов";
     ),
-    // Овен: 7 words (египет, павел, овен, донец, резец, березовец). Like Камчатка, except in 2 cells: nom sg, acc sg.
-    declension!("овен", 7, "~е~", [gender: Masculine], like Камчатка;
-    stem gen_sg: "~~- like рокпорт";
-    nom: "~е~", _;
-    acc: derived, _;
+    // Гавайи: 7 words (гималаи, гавайи, пиренеи, сочи, жигули, стабии). Like Погребки, except in 3 cells: gen pl, dat pl, prep pl.
+    declension!("гавайи", 7, "~и", [animacy: Inanimate], like Погребки;
+    gen_: _, "~ев";
+    dat: _, "~ям";
+    prep: _, "~ях";
     ),
     // Альбац: 6 words (карловац, вадуц, кац, альбац, королевец, суэц). Like Рокпорт, except in 2 cells: gen pl, ins sg.
     declension!("альбац", 6, "~", [gender: Masculine], like Рокпорт;
     gen_: _, "~ев";
     ins: "~ем", _;
     ),
-    // Гавайи: 6 words (гималаи, гавайи, пиренеи, жигули, стабии, помпеи). Like Погребки, except in 3 cells: gen pl, dat pl, prep pl.
-    declension!("гавайи", 6, "~и", [animacy: Inanimate], like Погребки;
-    gen_: _, "~ев";
-    dat: _, "~ям";
-    prep: _, "~ях";
+    // Овен: 6 words (египет, павел, овен, резец, березовец, трускавец). Like Камчатка, except in 2 cells: nom sg, acc sg.
+    declension!("овен", 6, "~е~", [gender: Masculine], like Камчатка;
+    stem gen_sg: "~~- like рокпорт";
+    nom: "~е~", _;
+    acc: derived, _;
     ),
     // Кремль: 6 words (викисловарь, кремль, дудь, ирпень, кушнарь, коваль). Like Хиль, except in 1 cell: ins sg.
     declension!("кремль", 6, "~ь", [gender: Masculine], like Хиль;

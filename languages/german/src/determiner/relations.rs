@@ -14,42 +14,58 @@ use flexion::{Relation, relation};
 // words they get wrong (`none`: the form itself), whether it tells listed
 // words' forms, and the pair of cells it is by analogy with.
 pub(super) static RELATIONS: [Relation<'static>; 15] = [
-    // NOM_F, from GEN_F.
-    relation!(NOM_F, [GEN_F], [("der~n", "die~"), ("~n", "~"), ("~r", "~")], rules {
-        "" => [2 27, 1 6, 0 2],
-        "n" => [1 6, 0 2],
-        "r" => [2 27],
+    // NOM_F, from NOM_N.
+    relation!(NOM_F, [NOM_N], [("das~", "die~"), ("~s", "~"), ("~", "~"), ("~", "~e")], rules {
+        "" => [1 13, 3 13, 2 6, 0 2],
+        "e" => [2 6, 0 2],
+        "n" => [3 8],
+        "r" => [3 5],
+        "s" => [1 13],
     } listed {}, true, None),
     // NOM_N, from NOM_M.
     relation!(NOM_N, [NOM_M], [], none, true, None),
     // NOM_PL, from NOM_F.
     relation!(NOM_PL, [NOM_F], [("~", "~"), ("~", "~n")], rules {
-        "" => [0 25, 1 9],
+        "" => [0 24, 1 9],
         "ge" => [1 7],
     } listed {
         1 => [
             "dieselbe",
         ],
     }, true, None),
-    // GEN_M, from GEN_F.
-    relation!(GEN_M, [GEN_F], [], none, true, None),
-    // GEN_F, from NOM_M.
-    relation!(GEN_F, [NOM_M], [], none, true, None),
+    // GEN_M, from NOM_N.
+    relation!(GEN_M, [NOM_N], [("da~", "de~n"), ("~", "~"), ("~", "~es"), ("~", "~n")], rules {
+        "" => [1 13, 2 13, 3 6, 0 2],
+        "e" => [3 6, 0 2],
+        "n" => [2 8],
+        "r" => [2 5],
+        "s" => [1 13],
+    } listed {}, true, None),
+    // GEN_F, from GEN_M.
+    relation!(GEN_F, [GEN_M], [("des~", "der~"), ("~s", "~r"), ("~", "~")], rules {
+        "" => [1 27, 2 6, 0 2],
+        "n" => [2 6, 0 2],
+        "s" => [1 27],
+    } listed {}, true, None),
     // GEN_N, from GEN_M.
     relation!(GEN_N, [GEN_M], [], none, true, None),
     // GEN_PL, from GEN_F.
     relation!(GEN_PL, [GEN_F], [], none, true, None),
-    // DAT_M, from GEN_F.
-    relation!(DAT_M, [GEN_F], [], none, true, None),
+    // DAT_M, from GEN_M.
+    relation!(DAT_M, [GEN_M], [("des~", "dem~"), ("~s", "~m"), ("~", "~")], rules {
+        "" => [1 27, 2 6, 0 2],
+        "n" => [2 6, 0 2],
+        "s" => [1 27],
+    } listed {}, true, None),
     // DAT_F, from GEN_F.
     relation!(DAT_F, [GEN_F], [], none, true, None),
     // DAT_N, from DAT_M.
     relation!(DAT_N, [DAT_M], [], none, true, None),
-    // DAT_PL, from GEN_F.
-    relation!(DAT_PL, [GEN_F], [("der~", "den~"), ("~r", "~n"), ("~", "~")], rules {
-        "" => [1 26, 2 6, 0 2],
+    // DAT_PL, from GEN_M.
+    relation!(DAT_PL, [GEN_M], [("des~", "den~"), ("~s", "~n"), ("~", "~")], rules {
+        "" => [1 25, 2 6, 0 2],
         "n" => [2 6, 0 2],
-        "r" => [1 26],
+        "s" => [1 25],
     } listed {}, true, None),
     // ACC_M, from DAT_PL.
     relation!(ACC_M, [DAT_PL], [], none, true, None),

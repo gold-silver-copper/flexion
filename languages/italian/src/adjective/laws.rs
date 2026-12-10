@@ -16,7 +16,7 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // i+i → i+: 484 words (monetario, bancario, ordinario, ovvio), 11 forms wrong.
+        // i+i → i+: 475 words (monetario, bancario, ordinario, ovvio), 11 forms wrong.
         law0: "i+i" => "i+";
     }
 };

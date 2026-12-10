@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 14 stems, 37 forms.
+/// 12 stems, 36 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"aborigen	adjective_pl	aborígenes- like natural
@@ -16,7 +16,6 @@ antidesahucio	2	antideshucio
 antiguo	4	antiquísimo
 benidormí	2	benidormina
 buenmozo	2	buenamoza
-cgd	adjective_pl	cgds- like natural
 difícil	4	dificilísimo
 dilettante	adjective_pl	dilettanti- like natural
 engagé	1	engagés	2	engagée
@@ -24,8 +23,6 @@ fiel	4	fidelísimo
 fifero	3	fiferos
 fuerte	4	fortísimo
 gay	adjective_pl	gais- like natural
-hexadecanoico	2	hexdecanoica
-jdd	adjective_pl	jdds- like natural
 joven	1	jóvenes	3	jóvenes	4	jovencísimo
 limpio	4	limpísimo
 luengo	4	longuísimo

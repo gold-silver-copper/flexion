@@ -93,12 +93,12 @@ const M_AS_F: [u16; 4] = [2, 3, 2, 3];
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `aucun`: 23 words.
+    /// Like `aucun`: 22 words.
     Aucun,
-    /// Like `mesdits`: 6 words.
-    Mesdits,
     /// Like `mesdites`: 5 words.
     Mesdites,
+    /// Like `mesdits`: 5 words.
+    Mesdits,
     /// Like `mon`: 3 words.
     Mon,
     /// Like `nul`: 3 words.
@@ -117,8 +117,8 @@ impl Declension {
     /// Every declension, in order.
     pub const ALL: [Declension; 9] = [
         Declension::Aucun,
-        Declension::Mesdits,
         Declension::Mesdites,
+        Declension::Mesdits,
         Declension::Mon,
         Declension::Nul,
         Declension::Mondit,
@@ -143,18 +143,18 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
-    // Aucun: 23 words (tout, certain, du, un, ce, le).
-    declension!("aucun", 23, "~";
+    // Aucun: 22 words (tout, certain, du, un, ce, le).
+    declension!("aucun", 22, "~";
     stem pl: "~- like tes";
     m: "~", _;
     f: "~e", _;
     ),
-    // Mesdits: 6 words (mesdits, tesdits, sesdits, nosdits, vosdits, leursdits). Like Aucun with `ˇ` after each pattern.
-    declension!("mesdits", 6, "~ˇ", like Aucun with "ˇ";
-    ),
     // Mesdites: 5 words (mesdites, sesdites, nosdites, vosdites, leursdites).
     declension!("mesdites", 5, "~e~";
     m: "~e~", "~~";
+    ),
+    // Mesdits: 5 words (mesdits, tesdits, nosdits, vosdits, leursdits). Like Aucun with `ˇ` after each pattern.
+    declension!("mesdits", 5, "~ˇ", like Aucun with "ˇ";
     ),
     // Mon: 3 words (son, ton, mon). Like Aucun, except in 2 cells: m sg, f sg.
     declension!("mon", 3, "~on", like Aucun as M_AS_F;

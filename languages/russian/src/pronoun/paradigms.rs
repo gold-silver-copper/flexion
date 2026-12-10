@@ -1,6 +1,6 @@
 //! The declensions, commonest first, each named after a word that follows it.
 //!
-//! A pattern is the form with `~` where the stem goes (`~ый`, `оный`: the stem and `ый`).
+//! A pattern is the form with `~` where the stem goes (`~й`, `свой`: the stem and `й`).
 //! Alternatives are separated by `|`, the usual one first.
 
 use flexion::Paradigm;
@@ -150,7 +150,7 @@ macro_rules! view {
     };
 }
 
-/// What a declension adds after each pattern of the one it is like (`with "", "от" after "~"`: ``, or `от`
+/// What a declension adds after each pattern of the one it is like (`with "", "ой" after "~"`: ``, or `ой`
 /// where that pattern ends in `~`).
 macro_rules! affix {
     () => {
@@ -171,22 +171,20 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
+    /// Like `свой`: 8 words.
+    Свой,
     /// Like `оный`: 7 words.
     Оный,
-    /// Like `свой`: 5 words.
-    Свой,
-    /// Like `чей`: 4 words.
-    Чей,
-    /// Like `иной`: 4 words.
-    Иной,
     /// Like `всякий`: 4 words.
     Всякий,
     /// Like `другой`: 3 words.
     Другой,
-    /// Like `наш`: 2 words.
-    Наш,
+    /// Like `каковой`: 3 words.
+    Каковой,
     /// Like `тот`: 2 words.
     Тот,
+    /// Like `наш`: 1 word.
+    Наш,
     /// Like `сам`: 1 word.
     Сам,
     /// Like `иже`: 1 word.
@@ -195,15 +193,14 @@ pub enum Declension {
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 10] = [
-        Declension::Оный,
+    pub const ALL: [Declension; 9] = [
         Declension::Свой,
-        Declension::Чей,
-        Declension::Иной,
+        Declension::Оный,
         Declension::Всякий,
         Declension::Другой,
-        Declension::Наш,
+        Declension::Каковой,
         Declension::Тот,
+        Declension::Наш,
         Declension::Сам,
         Declension::Иже,
     ];
@@ -223,109 +220,76 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 10] = [
-    // Оный: 7 words (самый, который, каждый, некоторый, подобный, оный).
-    declension!("оный", 7, "~ый";
-    nom_m: _, "~ый";
-    nom_f: "~ая", _;
-    nom_n: "~ое", _;
-    nom_pl: "~ые", _;
-    gen_m: "~ого", _;
-    gen_f: _, "~ой";
-    gen_pl: "~ых", _;
-    dat_m: _, "~ому";
-    dat_f: "~ой", "~ой";
-    dat_n: "~ому", "~ому";
-    dat_pl: _, "~ым";
-    acc_m: _, "~ый";
-    acc_f: "~ую", _;
-    ins_m: "~ым", "~ым";
-    ins_f: "~ой|~ою", "~ой|~ою";
-    ins_n: "~ым", "~ым";
-    ins_pl: _, "~ыми";
-    prep_m: "~ом", _;
-    prep_f: "~ой", "~ой";
-    ),
-    // Свой: 5 words (мой, твой, свой, кой, никой).
-    declension!("свой", 5, "~й";
+pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
+    // Свой: 8 words (мой, твой, свой, чей, сей, кой).
+    declension!("свой", 8, "~й";
     nom_m: _, "~й";
     nom_f: "~я", _;
     nom_n: "~ё", _;
     nom_pl: "~и", _;
-    gen_m: "~его", _;
-    gen_f: _, "~ей";
+    gen_m: _, "~его";
+    gen_f: "~ей", _;
+    gen_n: "~его", "~его";
     gen_pl: "~их", _;
     dat_m: _, "~ему";
-    dat_f: "~ей", "~ей";
     dat_n: "~ему", "~ему";
     dat_pl: _, "~им";
-    acc_m: _, "~й";
+    acc_m: "~его", "~й";
     acc_f: "~ю", _;
     ins_m: "~им", "~им";
     ins_f: "~ей|~ею", "~ей|~ею";
     ins_n: "~им", "~им";
     ins_pl: _, "~ими";
     prep_m: "~ём", _;
-    prep_f: "~ей", "~ей";
     ),
-    // Чей: 4 words (чей, сей, ничей, кое-чей).
-    declension!("чей", 4, "~ей";
-    nom_m: _, "~ей";
-    nom_f: "~ья", _;
-    nom_n: "~ьё", _;
-    nom_pl: "~ьи", _;
-    gen_m: "~ьего", _;
-    gen_f: _, "~ьей";
-    gen_pl: "~ьих", _;
-    dat_m: _, "~ьему";
-    dat_f: "~ьей", "~ьей";
-    dat_n: "~ьему", "~ьему";
-    dat_pl: _, "~ьим";
-    acc_m: _, "~ей";
-    acc_f: "~ью", _;
-    ins_m: "~ьим", "~ьим";
-    ins_f: "~ьей|~ьею", "~ьей|~ьею";
-    ins_n: "~ьим", "~ьим";
-    ins_pl: _, "~ьими";
-    prep_m: "~ьём", _;
-    prep_f: "~ьей", "~ьей";
+    // Оный: 7 words (самый, который, каждый, некоторый, подобный, оный). Like Свой, except in 24 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, gen_m inan, gen_f anim, ….
+    declension!("оный", 7, "~ый", like Свой;
+    nom_m: _, "~ый";
+    nom_f: "~ая", _;
+    nom_n: "~ое", _;
+    nom_pl: "~ые", _;
+    gen_m: _, "~ого";
+    gen_f: "~ой", _;
+    gen_n: "~ого", "~ого";
+    gen_pl: "~ых", _;
+    dat_m: _, "~ому";
+    dat_n: "~ому", "~ому";
+    dat_pl: _, "~ым";
+    acc_m: "~ого", "~ый";
+    acc_f: "~ую", _;
+    ins_m: "~ым", "~ым";
+    ins_f: "~ой|~ою", "~ой|~ою";
+    ins_n: "~ым", "~ым";
+    ins_pl: _, "~ыми";
+    prep_m: "~ом", _;
     ),
-    // Иной: 4 words (иной, любой, таковой, каковой). Like Оный, except in 2 cells: nom_m inan, acc_m inan.
-    declension!("иной", 4, "~ой", like Оный;
-    nom_m: _, "~ой";
-    acc_m: _, "~ой";
-    ),
-    // Всякий: 4 words (некий, всякий, этакий, эдакий). Like Оный, except in 16 cells: nom_m inan, nom_pl anim, gen_f anim, gen_f inan, gen_pl anim, dat_f anim, ….
+    // Всякий: 4 words (некий, всякий, этакий, эдакий). Like Оный, except in 10 cells: nom_m inan, nom_pl anim, gen_pl anim, dat_pl inan, acc_m inan, ins_m anim, ….
     declension!("всякий", 4, "~ий", like Оный;
     nom_m: _, "~ий";
     nom_pl: "~ие", _;
-    gen_f: "~ой", derived;
     gen_pl: "~их", _;
-    dat_f: derived, derived;
     dat_pl: _, "~им";
     acc_m: _, "~ий";
     ins_m: "~им", "~им";
     ins_n: "~им", "~им";
     ins_pl: _, "~ими";
-    prep_f: derived, derived;
     ),
-    // Другой: 3 words (другой, кое-какой, никакой). Like Иной, except in 8 cells: nom_pl anim, gen_pl anim, dat_pl inan, ins_m anim, ins_m inan, ins_n anim, ….
-    declension!("другой", 3, "~ой", like Иной;
-    nom_pl: "~ие", _;
-    gen_pl: "~их", _;
-    dat_pl: _, "~им";
-    ins_m: "~им", "~им";
-    ins_n: "~им", "~им";
-    ins_pl: _, "~ими";
+    // Другой: 3 words (другой, кое-какой, никакой). Like Всякий, except in 2 cells: nom_m inan, acc_m inan.
+    declension!("другой", 3, "~ой", like Всякий;
+    nom_m: _, "~ой";
+    acc_m: _, "~ой";
     ),
-    // Наш: 2 words (ваш, наш). Like Свой, except in 6 cells: nom_m inan, nom_f anim, nom_n anim, acc_m inan, acc_f anim, prep_m anim.
-    declension!("наш", 2, "~", like Свой;
-    nom_m: _, "~";
-    nom_f: "~а", _;
-    nom_n: "~е", _;
-    acc_m: _, "~";
-    acc_f: "~у", _;
-    prep_m: "~ем", _;
+    // Каковой: 3 words (любой, таковой, каковой). Like Сам with `` after each pattern (`ой` after ~), except in 11 cells: nom_f anim, nom_n anim, nom_pl anim, gen_pl anim, dat_pl inan, acc_f anim, ….
+    declension!("каковой", 3, "~ой", like Сам with "", "ой" after "~";
+    nom_f: "~ая", _;
+    nom_n: "~ое", _;
+    nom_pl: "~ые", _;
+    gen_pl: "~ых", _;
+    dat_pl: _, "~ым";
+    acc_f: "~ую", _;
+    ins_m: "~ым", "~ым";
+    ins_n: "~ым", "~ым";
+    ins_pl: _, "~ыми";
     ),
     // Тот: 2 words (этот, тот). Like Сам with `` after each pattern (`от` after ~), except in 9 cells: nom_pl anim, gen_pl anim, dat_pl inan, acc_f anim, ins_m anim, ins_m inan, ….
     declension!("тот", 2, "~от", like Сам with "", "от" after "~";
@@ -337,8 +301,17 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 10] = [
     ins_n: "~ем", "~ем";
     ins_pl: _, "~еми";
     ),
-    // Сам: 1 word (сам). Like Другой, except in 6 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, acc_m inan, acc_f anim.
-    declension!("сам", 1, "~", like Другой;
+    // Наш: 1 word (наш). Like Свой, except in 6 cells: nom_m inan, nom_f anim, nom_n anim, acc_m inan, acc_f anim, prep_m anim.
+    declension!("наш", 1, "~", like Свой;
+    nom_m: _, "~";
+    nom_f: "~а", _;
+    nom_n: "~е", _;
+    acc_m: _, "~";
+    acc_f: "~у", _;
+    prep_m: "~ем", _;
+    ),
+    // Сам: 1 word (сам). Like Всякий, except in 6 cells: nom_m inan, nom_f anim, nom_n anim, nom_pl anim, acc_m inan, acc_f anim.
+    declension!("сам", 1, "~", like Всякий;
     nom_m: _, "~";
     nom_f: "~а", _;
     nom_n: "~о", _;

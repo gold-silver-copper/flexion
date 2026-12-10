@@ -1,6 +1,6 @@
 //! The conjugations, commonest first, each named after a word that follows it.
 //!
-//! A pattern is the form with `~` where the stem goes (`~er`, `passer`: the stem and `er`). A stem in two pieces (`~~ler`, `appeler`) has
+//! A pattern is the form with `~` where the stem goes (`~er`, `passer`: the stem and `er`). A stem in two pieces (`~e~er`, `relever`) has
 //! letters between them that other forms may drop or change.
 //! Alternatives are separated by `|`, the usual one first. A `ˇ` ends
 //! the patterns of a conjugation whose stems alternate: the laws in `laws.rs`
@@ -185,78 +185,74 @@ macro_rules! affix {
 /// Every conjugation learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Conjugation {
-    /// Like `passer`: 5,886 words.
+    /// Like `passer`: 5,600 words.
     Passer,
-    /// Like `badger`: 492 words.
+    /// Like `badger`: 389 words.
     Badger,
-    /// Like `établir`: 326 words.
+    /// Like `établir`: 314 words.
     Établir,
-    /// Like `rendre`: 60 words.
+    /// Like `relever`: 84 words.
+    Relever,
+    /// Like `rendre`: 57 words.
     Rendre,
-    /// Like `appuyer`: 59 words.
+    /// Like `appuyer`: 54 words.
     Appuyer,
-    /// Like `réduire`: 48 words.
+    /// Like `réduire`: 46 words.
     Réduire,
     /// Like `appeler`: 41 words.
     Appeler,
-    /// Like `jeter`: 35 words.
+    /// Like `jeter`: 33 words.
     Jeter,
-    /// Like `tenir`: 31 words.
+    /// Like `tenir`: 29 words.
     Tenir,
-    /// Like `poindre`: 30 words.
+    /// Like `poindre`: 29 words.
     Poindre,
-    /// Like `remettre`: 18 words.
+    /// Like `remettre`: 17 words.
     Remettre,
-    /// Like `récupérer`: 16 words.
+    /// Like `récupérer`: 15 words.
     Récupérer,
-    /// Like `connaître`: 15 words.
+    /// Like `connaître`: 14 words.
     Connaître,
-    /// Like `paitre`: 15 words.
+    /// Like `paitre`: 14 words.
     Paitre,
-    /// Like `confire`: 15 words.
-    Confire,
-    /// Like `faire`: 12 words.
-    Faire,
-    /// Like `soustraire`: 12 words.
-    Soustraire,
     /// Like `prendre`: 12 words.
     Prendre,
-    /// Like `rabattre`: 12 words.
+    /// Like `confire`: 12 words.
+    Confire,
+    /// Like `faire`: 11 words.
+    Faire,
+    /// Like `rabattre`: 11 words.
     Rabattre,
-    /// Like `courir`: 11 words.
-    Courir,
+    /// Like `soustraire`: 10 words.
+    Soustraire,
     /// Like `ouvrir`: 10 words.
     Ouvrir,
     /// Like `revêtir`: 10 words.
     Revêtir,
-    /// Like `recueillir`: 9 words.
-    Recueillir,
-    /// Like `sentir`: 8 words.
-    Sentir,
-    /// Like `concevoir`: 7 words.
+    /// Like `courir`: 10 words.
+    Courir,
+    /// Like `concevoir`: 9 words.
     Concevoir,
+    /// Like `recueillir`: 8 words.
+    Recueillir,
+    /// Like `sentir`: 7 words.
+    Sentir,
     /// Like `dissoudre`: 7 words.
     Dissoudre,
-    /// Like `éclore`: 6 words.
-    Éclore,
     /// Like `requérir`: 6 words.
     Requérir,
     /// Like `resver`: 6 words.
     Resver,
-    /// Like `promouvoir`: 6 words.
-    Promouvoir,
-    /// Like `prévoir`: 5 words.
-    Prévoir,
+    /// Like `voir`: 5 words.
+    Voir,
     /// Like `valoir`: 5 words.
     Valoir,
+    /// Like `enclore`: 5 words.
+    Enclore,
     /// Like `pourvoir`: 5 words.
     Pourvoir,
-    /// Like `rompre`: 5 words.
-    Rompre,
     /// Like `inclure`: 5 words.
     Inclure,
-    /// Like `havoir`: 5 words.
-    Havoir,
     /// Like `endormir`: 4 words.
     Endormir,
     /// Like `lire`: 4 words.
@@ -271,6 +267,8 @@ pub enum Conjugation {
     Ouïr,
     /// Like `accroitre`: 4 words.
     Accroitre,
+    /// Like `promouvoir`: 4 words.
+    Promouvoir,
     /// Like `asseoir`: 4 words.
     Asseoir,
     /// Like `emboire`: 3 words.
@@ -281,18 +279,18 @@ pub enum Conjugation {
     Servir,
     /// Like `fuir`: 3 words.
     Fuir,
+    /// Like `rire`: 3 words.
+    Rire,
     /// Like `poursuivre`: 3 words.
     Poursuivre,
     /// Like `croire`: 3 words.
     Croire,
-    /// Like `recoudre`: 3 words.
-    Recoudre,
+    /// Like `rompre`: 3 words.
+    Rompre,
     /// Like `bouillir`: 3 words.
     Bouillir,
     /// Like `luire`: 3 words.
     Luire,
-    /// Like `redevoir`: 3 words.
-    Redevoir,
     /// Like `haïr`: 1 word.
     Haïr,
     /// Like `arguër`: 1 word.
@@ -301,10 +299,11 @@ pub enum Conjugation {
 
 impl Conjugation {
     /// Every conjugation, in order.
-    pub const ALL: [Conjugation; 56] = [
+    pub const ALL: [Conjugation; 55] = [
         Conjugation::Passer,
         Conjugation::Badger,
         Conjugation::Établir,
+        Conjugation::Relever,
         Conjugation::Rendre,
         Conjugation::Appuyer,
         Conjugation::Réduire,
@@ -316,28 +315,25 @@ impl Conjugation {
         Conjugation::Récupérer,
         Conjugation::Connaître,
         Conjugation::Paitre,
+        Conjugation::Prendre,
         Conjugation::Confire,
         Conjugation::Faire,
-        Conjugation::Soustraire,
-        Conjugation::Prendre,
         Conjugation::Rabattre,
-        Conjugation::Courir,
+        Conjugation::Soustraire,
         Conjugation::Ouvrir,
         Conjugation::Revêtir,
+        Conjugation::Courir,
+        Conjugation::Concevoir,
         Conjugation::Recueillir,
         Conjugation::Sentir,
-        Conjugation::Concevoir,
         Conjugation::Dissoudre,
-        Conjugation::Éclore,
         Conjugation::Requérir,
         Conjugation::Resver,
-        Conjugation::Promouvoir,
-        Conjugation::Prévoir,
+        Conjugation::Voir,
         Conjugation::Valoir,
+        Conjugation::Enclore,
         Conjugation::Pourvoir,
-        Conjugation::Rompre,
         Conjugation::Inclure,
-        Conjugation::Havoir,
         Conjugation::Endormir,
         Conjugation::Lire,
         Conjugation::Plaire,
@@ -345,17 +341,18 @@ impl Conjugation {
         Conjugation::Moudre,
         Conjugation::Ouïr,
         Conjugation::Accroitre,
+        Conjugation::Promouvoir,
         Conjugation::Asseoir,
         Conjugation::Emboire,
         Conjugation::Survivre,
         Conjugation::Servir,
         Conjugation::Fuir,
+        Conjugation::Rire,
         Conjugation::Poursuivre,
         Conjugation::Croire,
-        Conjugation::Recoudre,
+        Conjugation::Rompre,
         Conjugation::Bouillir,
         Conjugation::Luire,
-        Conjugation::Redevoir,
         Conjugation::Haïr,
         Conjugation::Arguër,
     ];
@@ -375,9 +372,9 @@ impl flexion::Label for Conjugation {
     }
 }
 
-pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
-    // Passer: 5,886 words (abhorrer, abjurer, absconder, absenter, absorber, abuser).
-    conjugation!("passer", 5886, "~er";
+pub(super) static CONJUGATIONS: [Paradigm<'static>; 55] = [
+    // Passer: 5,600 words (abhorrer, abjurer, absconder, absenter, absorber, abuser).
+    conjugation!("passer", 5600, "~er";
     stem verb_pres_1_sg: "~e- like passer";
     stem verb_pres_1_pl: "~- like passer";
     stem verb_: "~e- like passer";
@@ -389,11 +386,11 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     imperative: derived, derived, derived;
     infinitive: "~er";
     ),
-    // Badger: 492 words (badger, voyager, lever, pécher, accélérer, manager). Like Passer with `ˇ` after each pattern.
-    conjugation!("badger", 492, "~erˇ", like Passer with "ˇ";
+    // Badger: 389 words (badger, voyager, pécher, accélérer, manager, singer). Like Passer with `ˇ` after each pattern.
+    conjugation!("badger", 389, "~erˇ", like Passer with "ˇ";
     ),
-    // Établir: 326 words (pleuvoir, avoir, polir, abolir, tapir, approfondir).
-    conjugation!("établir", 326, "~ir";
+    // Établir: 314 words (pleuvoir, avoir, polir, abolir, tapir, approfondir).
+    conjugation!("établir", 314, "~ir";
     stem verb_pres_1_sg: "~i- like établir";
     stem verb_pres_1_pl: "~iss- like passer";
     stem verb_: "~isse- like passer";
@@ -405,16 +402,34 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     imperative: derived, derived, derived;
     infinitive: "~ir";
     ),
-    // Rendre: 60 words (être, vendre, mordre, descendre, entendre, vaincre). Like Passer, except in 2 cells: imperative tu, infinitive.
-    conjugation!("rendre", 60, "~re", like Passer;
+    // Relever: 84 words (lever, élever, peser, acheter, déchiqueter, celer).
+    conjugation!("relever", 84, "~e~er";
+    stem verb_pres_1_sg: "~è~e- like passer";
+    stem verb_pres_1_pl: "~e~- like passer";
+    stem verb_: "~è~e- like passer";
+    stem verb_past_1_sg: "~e~- like passer";
+    stem verb: "~è~er- like passer";
+    impf_2: derived, _;
+    subj_1: _, derived;
+    subj_3: derived, derived;
+    imperative: derived, derived, derived;
+    infinitive: "~e~er";
+    ),
+    // Rendre: 57 words (être, vendre, mordre, descendre, entendre, vaincre).
+    conjugation!("rendre", 57, "~re";
     stem verb_pres_1_sg: "~- like rendre";
+    stem verb_pres_1_pl: "~- like passer";
+    stem verb_: "~e- like passer";
     stem verb_past_1_sg: "~- like rendre";
     stem verb: "~r- like passer";
-    imperative: derived, _, _;
+    impf_2: derived, _;
+    subj_1: _, derived;
+    subj_3: derived, derived;
+    imperative: derived, derived, derived;
     infinitive: "~re";
     ),
-    // Appuyer: 59 words (tutoyer, vouvoyer, flyer, nettoyer, employer, envoyer).
-    conjugation!("appuyer", 59, "~yer";
+    // Appuyer: 54 words (tutoyer, vouvoyer, flyer, nettoyer, employer, appuyer).
+    conjugation!("appuyer", 54, "~yer";
     stem verb_pres_1_sg: "~ie- like passer";
     stem verb_pres_1_pl: "~y- like passer";
     stem verb_: "~ie- like passer";
@@ -426,21 +441,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     imperative: derived, derived, derived;
     infinitive: "~yer";
     ),
-    // Réduire: 48 words (construire, cuire, écrire, traduire, produire, détruire). Like Rendre, except in 16 cells: impf_2 sg, past_1 sg, past_1 pl, past_2 sg, past_2 pl, past_3 sg, ….
-    conjugation!("réduire", 48, "~re", like Rendre;
+    // Réduire: 46 words (construire, cuire, traduire, produire, détruire, conduire). Like Rendre, except in 7 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative tu, imperative nous, ….
+    conjugation!("réduire", 46, "~re", like Rendre;
     stem verb_pres_1_sg: "~- like établir";
     stem verb_pres_1_pl: "~s- like passer";
     stem verb_: "~se- like passer";
+    stem verb_past_1_sg: "~- like réduire";
     impf_2: derived, _;
-    past_1: "~sis", "~sîmes";
-    past_2: "~sis", "~sîtes";
-    past_3: "~sit", "~sirent";
     subj_1: _, derived;
     subj_3: derived, derived;
-    subj_impf_1: "~sisse", _;
-    subj_impf_3: "~sît", _;
     imperative: derived, derived, derived;
-    participle: _, "~t";
     ),
     // Appeler: 41 words (épeler, appeler, modeler, rappeler, renouveler, ficeler).
     conjugation!("appeler", 41, "~~ler";
@@ -461,8 +471,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     imperative: _, derived, derived;
     infinitive: "~~ler";
     ),
-    // Jeter: 35 words (jeter, banqueter, décolleter, riveter, feuilleter, projeter).
-    conjugation!("jeter", 35, "~~ter";
+    // Jeter: 33 words (jeter, banqueter, décolleter, riveter, feuilleter, projeter).
+    conjugation!("jeter", 33, "~~ter";
     stem verb_pres_1_pl: "~~t- like passer";
     stem verb_past_1_sg: "~~t- like passer";
     pres_1: "~~tte|~èt~", _;
@@ -480,57 +490,59 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     imperative: _, derived, derived;
     infinitive: "~~ter";
     ),
-    // Tenir: 31 words (souvenir, devenir, venir, obtenir, tenir, intervenir).
-    conjugation!("tenir", 31, "~e~ir";
+    // Tenir: 29 words (souvenir, devenir, venir, obtenir, tenir, soutenir).
+    conjugation!("tenir", 29, "~e~ir";
     stem verb_pres_1_sg: "~ie~- like établir";
     stem verb_pres_1_pl: "~e~- like passer";
     stem verb_: "~ie~ne- like passer";
     stem verb: "~ie~dr- like passer";
     impf_2: derived, _;
     past_1: "~i~s", "~î~mes";
-    past_2: "~i~s", "~î~tes";
+    past_2: "~i~s", _;
     past_3: "~i~t", "~i~rent";
     subj_1: _, derived;
     subj_3: derived, derived;
-    subj_impf_1: "~i~sse", _;
-    subj_impf_3: "~î~t", _;
+    subj_impf_1: "~i~sse", "~i~ssions";
+    subj_impf_2: "~i~sses", "~i~ssiez";
+    subj_impf_3: "~î~t", "~i~ssent";
     imperative: derived, derived, derived;
     infinitive: "~e~ir";
     participle: _, "~e~u";
     ),
-    // Poindre: 30 words (plaindre, éteindre, joindre, craindre, peindre, atteindre).
-    conjugation!("poindre", 30, "~~dre";
+    // Poindre: 29 words (plaindre, éteindre, joindre, craindre, peindre, atteindre).
+    conjugation!("poindre", 29, "~~dre";
     stem verb_pres_1_sg: "~~- like établir";
     stem verb_pres_1_pl: "~g~- like passer";
     stem verb_: "~g~e- like passer";
     stem verb: "~~dr- like passer";
     impf_2: derived, _;
     past_1: "~g~is", "~g~îmes";
-    past_2: "~g~is", "~g~îtes";
+    past_2: "~g~is", _;
     past_3: "~g~it", "~g~irent";
     subj_1: _, derived;
     subj_3: derived, derived;
-    subj_impf_1: "~g~isse", _;
-    subj_impf_3: "~g~ît", _;
+    subj_impf_1: "~g~isse", "~g~issions";
+    subj_impf_2: "~g~isses", "~g~issiez";
+    subj_impf_3: "~g~ît", "~g~issent";
     imperative: derived, derived, derived;
     infinitive: "~~dre";
     participle: _, "~~t";
     ),
-    // Remettre: 18 words (remettre, mettre, émettre, promettre, permettre, commettre). Like Établir, except in 9 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative tu, imperative nous, ….
-    conjugation!("remettre", 18, "~ettre", like Établir;
+    // Remettre: 17 words (remettre, mettre, émettre, promettre, permettre, commettre).
+    conjugation!("remettre", 17, "~ettre";
     stem verb_pres_1_sg: "~et- like rendre";
     stem verb_pres_1_pl: "~ett- like passer";
     stem verb_: "~ette- like passer";
+    stem verb_past_1_sg: "~- like remettre";
     stem verb: "~ettr- like passer";
     impf_2: derived, _;
     subj_1: _, derived;
     subj_3: derived, derived;
     imperative: derived, derived, derived;
     infinitive: "~ettre";
-    participle: _, "~is";
     ),
-    // Récupérer: 16 words (persévérer, célébrer, aérer, zébrer, décérébrer, révéler).
-    conjugation!("récupérer", 16, "~é~er";
+    // Récupérer: 15 words (persévérer, célébrer, aérer, zébrer, révéler, blasphémer).
+    conjugation!("récupérer", 15, "~é~er";
     stem verb_pres_1_sg: "~è~e- like passer";
     stem verb_pres_1_pl: "~é~- like passer";
     stem verb_: "~è~e- like passer";
@@ -547,8 +559,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     imperative: derived, derived, derived;
     infinitive: "~é~er";
     ),
-    // Connaître: 15 words (naître, renaître, connaître, reconnaître, paraître, disparaître). Like Rendre, except in 8 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative tu, imperative nous, ….
-    conjugation!("connaître", 15, "~aître", like Rendre;
+    // Connaître: 14 words (naître, renaître, connaître, reconnaître, paraître, disparaître).
+    conjugation!("connaître", 14, "~aître";
     stem verb_pres_1_sg: "~a- like connaître";
     stem verb_pres_1_pl: "~aiss- like passer";
     stem verb_: "~aisse- like passer";
@@ -560,46 +572,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     imperative: derived, derived, derived;
     infinitive: "~aître";
     ),
-    // Paitre: 15 words (naitre, reconnaitre, paraitre, disparaitre, connaitre, paitre). Like Connaître, except in 2 cells: imperative tu, infinitive.
-    conjugation!("paitre", 15, "~aitre", like Connaître;
+    // Paitre: 14 words (naitre, reconnaitre, paraitre, disparaitre, connaitre, paitre). Like Connaître, except in 2 cells: imperative tu, infinitive.
+    conjugation!("paitre", 14, "~aitre", like Connaître;
     stem verb_pres_1_sg: "~ai- like établir";
     stem verb: "~aitr- like passer";
     imperative: derived, _, _;
     infinitive: "~aitre";
-    ),
-    // Confire: 15 words (dire, contredire, redire, suffire, interdire, maudire). Like Établir with `` after each pattern (`e` after r), except in 10 cells: pres_1 pl, pres_2 pl, pres_3 pl, impf_1 sg, impf_1 pl, subj_1 sg, ….
-    conjugation!("confire", 15, "~ire", like Établir with "", "e" after "r";
-    pres_1: _, "~isons";
-    pres_2: _, "~isez";
-    pres_3: _, "~isent";
-    impf_1: "~isais", "~isions";
-    subj_1: "~ise", _;
-    subj_2: "~ises", "~isiez";
-    participle: "~isant", "~it";
-    ),
-    // Faire: 12 words (faire, refaire, contrefaire, défaire, satisfaire, parfaire). Like Établir, except in 14 cells: pres_1 pl, pres_2 pl, pres_3 pl, impf_1 sg, impf_1 pl, subj_1 sg, ….
-    conjugation!("faire", 12, "~aire", like Établir;
-    stem verb_pres_1_sg: "~ai- like établir";
-    stem verb: "~er- like passer";
-    pres_1: _, "~aisons";
-    pres_2: _, "~aites";
-    pres_3: _, "~ont";
-    impf_1: "~aisais", "~aisions";
-    subj_1: "~asse", "~assions";
-    subj_2: "~asses", "~assiez";
-    subj_3: _, "~assent";
-    imperative: derived, _, _;
-    infinitive: "~aire";
-    participle: "~aisant", "~ait";
-    ),
-    // Soustraire: 12 words (traire, distraire, soustraire, abstraire, extraire, frire). Like Fuir with `` after each pattern (`e` after r), except in 9 cells: past_1 sg, past_1 pl, past_2 sg, past_2 pl, past_3 sg, past_3 pl, ….
-    conjugation!("soustraire", 12, "~ire", like Fuir with "", "e" after "r";
-    past_1: "~yai", "~yâmes";
-    past_2: "~yas", "~yâtes";
-    past_3: "~ya", "~yèrent";
-    subj_impf_1: "~yasse", _;
-    subj_impf_3: "~yât", _;
-    participle: _, "~it";
     ),
     // Prendre: 12 words (prendre, comprendre, apprendre, surprendre, reprendre, entreprendre). Like Remettre, except in 8 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative tu, imperative nous, ….
     conjugation!("prendre", 12, "~endre", like Remettre;
@@ -613,8 +591,37 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     imperative: derived, derived, derived;
     infinitive: "~endre";
     ),
-    // Rabattre: 12 words (foutre, battre, croître, abattre, combattre, rabattre). Like Rendre, except in 7 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative nous, imperative vous, ….
-    conjugation!("rabattre", 12, "~tre", like Rendre;
+    // Confire: 12 words (dire, contredire, redire, suffire, interdire, circoncire). Like Établir with `` after each pattern (`e` after r), except in 12 cells: pres_1 pl, pres_2 pl, pres_3 pl, impf_1 sg, impf_1 pl, impf_3 sg, ….
+    conjugation!("confire", 12, "~ire", like Établir with "", "e" after "r";
+    pres_1: _, "~isons";
+    pres_2: _, "~isez";
+    pres_3: _, "~isent";
+    impf_1: "~isais", "~isions";
+    impf_3: "~isait", "~isaient";
+    subj_1: "~ise", _;
+    subj_2: "~ises", "~isiez";
+    participle: "~isant", "~it";
+    ),
+    // Faire: 11 words (faire, refaire, contrefaire, défaire, satisfaire, parfaire).
+    conjugation!("faire", 11, "~aire";
+    stem verb_pres_1_sg: "~ai- like établir";
+    stem verb_past_1_sg: "~- like faire";
+    stem verb: "~er- like passer";
+    pres_1: _, "~aisons";
+    pres_2: _, "~aites";
+    pres_3: _, "~ont";
+    impf_1: "~aisais", "~aisions";
+    impf_3: "~aisait", "~aisaient";
+    subj_1: "~asse", "~assions";
+    subj_2: "~asses", "~assiez";
+    subj_3: _, "~assent";
+    imperative: derived, _, _;
+    infinitive: "~aire";
+    participle: "~aisant", _;
+    ),
+    // Rabattre: 11 words (foutre, battre, croître, abattre, combattre, rabattre).
+    conjugation!("rabattre", 11, "~tre";
+    stem verb_pres_1_sg: "~- like rendre";
     stem verb_pres_1_pl: "~t- like passer";
     stem verb_: "~te- like passer";
     stem verb_past_1_sg: "~t- like rendre";
@@ -622,15 +629,18 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     impf_2: derived, _;
     subj_1: _, derived;
     subj_3: derived, derived;
-    imperative: _, derived, derived;
+    imperative: derived, derived, derived;
     infinitive: "~tre";
     ),
-    // Courir: 11 words (mourir, courir, secourir, recourir, accourir, encourir). Like Rendre, except in 2 cells: imperative tu, infinitive.
-    conjugation!("courir", 11, "~ir", like Rendre;
-    stem verb_pres_1_sg: "~- like établir";
-    stem verb_past_1_sg: "~- like paitre";
-    imperative: derived, _, _;
-    infinitive: "~ir";
+    // Soustraire: 10 words (traire, distraire, soustraire, extraire, frire, braire). Like Fuir with `` after each pattern (`e` after r), except in 12 cells: past_1 sg, past_1 pl, past_2 sg, past_3 sg, past_3 pl, subj_impf_1 sg, ….
+    conjugation!("soustraire", 10, "~ire", like Fuir with "", "e" after "r";
+    past_1: "~yai", "~yâmes";
+    past_2: "~yas", _;
+    past_3: "~ya", "~yèrent";
+    subj_impf_1: "~yasse", "~yassions";
+    subj_impf_2: "~yasses", "~yassiez";
+    subj_impf_3: "~yât", "~yassent";
+    participle: _, "~it";
     ),
     // Ouvrir: 10 words (découvrir, ouvrir, offrir, souffrir, couvrir, rouvrir).
     conjugation!("ouvrir", 10, "~~ir";
@@ -640,12 +650,13 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     stem verb: "~~ir- like passer";
     impf_2: derived, _;
     past_1: "~~is", "~~îmes";
-    past_2: "~~is", "~~îtes";
+    past_2: "~~is", _;
     past_3: "~~it", "~~irent";
     subj_1: _, derived;
     subj_3: derived, derived;
-    subj_impf_1: "~~isse", _;
-    subj_impf_3: "~~ît", _;
+    subj_impf_1: "~~isse", "~~issions";
+    subj_impf_2: "~~isses", "~~issiez";
+    subj_impf_3: "~~ît", "~~issent";
     imperative: derived, derived, derived;
     infinitive: "~~ir";
     participle: _, "~e~t";
@@ -655,8 +666,27 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     stem verb: "~ir- like passer";
     infinitive: "~ir";
     ),
-    // Recueillir: 9 words (accueillir, faillir, cueillir, recueillir, tressaillir, défaillir). Like Revêtir, except in 13 cells: fut_1 sg, fut_1 pl, fut_2 sg, fut_2 pl, fut_3 sg, fut_3 pl, ….
-    conjugation!("recueillir", 9, "~ir", like Revêtir;
+    // Courir: 10 words (mourir, courir, secourir, accourir, encourir, férir). Like Rendre, except in 2 cells: imperative tu, infinitive.
+    conjugation!("courir", 10, "~ir", like Rendre;
+    stem verb_pres_1_sg: "~- like établir";
+    stem verb_past_1_sg: "~- like paitre";
+    imperative: derived, _, _;
+    infinitive: "~ir";
+    ),
+    // Concevoir: 9 words (devoir, recevoir, apercevoir, décevoir, concevoir, redevoir). Like Connaître, except in 8 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative tu, imperative nous, ….
+    conjugation!("concevoir", 9, "~evoir", like Connaître;
+    stem verb_pres_1_sg: "~oi- like établir";
+    stem verb_pres_1_pl: "~ev- like passer";
+    stem verb_: "~oive- like passer";
+    stem verb: "~evr- like passer";
+    impf_2: derived, _;
+    subj_1: _, derived;
+    subj_3: derived, derived;
+    imperative: derived, derived, derived;
+    infinitive: "~evoir";
+    ),
+    // Recueillir: 8 words (accueillir, faillir, cueillir, recueillir, tressaillir, assaillir). Like Revêtir, except in 13 cells: fut_1 sg, fut_1 pl, fut_2 sg, fut_2 pl, fut_3 sg, fut_3 pl, ….
+    conjugation!("recueillir", 8, "~ir", like Revêtir;
     stem verb_pres_1_sg: "~e- like passer";
     stem verb_past_1_sg: "~- like établir";
     fut_1: "~irai|~erai", "~irons|~erons";
@@ -667,57 +697,26 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     cond_3: "~irait|~erait", "~iraient|~eraient";
     imperative: derived, _, _;
     ),
-    // Sentir: 8 words (mentir, sentir, repentir, consentir, démentir, ressentir). Like Rabattre, except in 2 cells: imperative tu, infinitive.
-    conjugation!("sentir", 8, "~tir", like Rabattre;
+    // Sentir: 7 words (mentir, sentir, repentir, consentir, démentir, pressentir). Like Rabattre, except in 2 cells: imperative tu, infinitive.
+    conjugation!("sentir", 7, "~tir", like Rabattre;
     stem verb_pres_1_sg: "~- like établir";
     stem verb_past_1_sg: "~t- like établir";
     stem verb: "~tir- like passer";
     imperative: derived, _, _;
     infinitive: "~tir";
     ),
-    // Concevoir: 7 words (recevoir, apercevoir, décevoir, concevoir, percevoir, repercevoir).
-    conjugation!("concevoir", 7, "~cevoir";
-    stem verb_pres_1_sg: "~çoi- like établir";
-    stem verb_pres_1_pl: "~cev- like passer";
-    stem verb_: "~çoive- like passer";
-    stem verb_past_1_sg: "~ç- like paitre";
-    stem verb: "~cevr- like passer";
-    impf_2: derived, _;
-    subj_1: _, derived;
-    subj_3: derived, derived;
-    imperative: derived, derived, derived;
-    infinitive: "~cevoir";
-    ),
     // Dissoudre: 7 words (résoudre, absoudre, dissoudre, autodissoudre, soudre, resoudre).
     conjugation!("dissoudre", 7, "~udre";
     stem verb_pres_1_sg: "~u- like établir";
     stem verb_pres_1_pl: "~lv- like passer";
     stem verb_: "~lve- like passer";
+    stem verb_past_1_sg: "~- like dissoudre";
     stem verb: "~udr- like passer";
     impf_2: derived, _;
-    past_1: "~lus", "~lûmes";
-    past_2: "~lus", "~lûtes";
-    past_3: "~lut", "~lurent";
     subj_1: _, derived;
     subj_3: derived, derived;
-    subj_impf_1: "~lusse", _;
-    subj_impf_3: "~lût", _;
     imperative: derived, derived, derived;
     infinitive: "~udre";
-    participle: _, "~us";
-    ),
-    // Éclore: 6 words (clore, éclore, déclore, enclore, forclore, reclore).
-    conjugation!("éclore", 6, "~ore";
-    stem verb_pres_1_pl: "~os- like éclore";
-    stem verb_: "~ose- like passer";
-    stem verb: "~or- like passer";
-    pres_1: "~os", _;
-    pres_2: "~os", _;
-    pres_3: "~ôt", _;
-    subj_3: derived, derived;
-    imperative: _, derived, derived;
-    infinitive: "~ore";
-    participle: _, "~os";
     ),
     // Requérir: 6 words (requérir, acquérir, conquérir, enquérir, reconquérir, quérir). Like Remettre, except in 8 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative tu, imperative nous, ….
     conjugation!("requérir", 6, "~érir", like Remettre;
@@ -731,29 +730,17 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     imperative: derived, derived, derived;
     infinitive: "~érir";
     ),
-    // Resver: 6 words (resver, esloigner, brusler, esposer, gascher, ruisseller). Like Passer, except in 7 cells: impf_1 sg, past_1 sg, past_1 pl, past_2 pl, fut_1 sg, cond_2 sg, ….
+    // Resver: 6 words (resver, esloigner, brusler, esposer, gascher, ruisseller). Like Passer, except in 8 cells: impf_1 sg, impf_3 sg, impf_3 pl, past_1 sg, past_1 pl, fut_1 sg, ….
     conjugation!("resver", 6, "~er", like Passer;
     impf_1: "~ois", _;
+    impf_3: "~oit", "~oient";
     past_1: "~oi", "~asmes";
-    past_2: _, "~astes";
     fut_1: "~eroi", _;
     cond_2: "~erois", _;
     subj_impf_3: "~ast", _;
     ),
-    // Promouvoir: 6 words (pouvoir, mouvoir, émouvoir, promouvoir, repouvoir, remouvoir). Like Connaître, except in 8 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative tu, imperative nous, ….
-    conjugation!("promouvoir", 6, "~ouvoir", like Connaître;
-    stem verb_pres_1_sg: "~eu- like établir";
-    stem verb_pres_1_pl: "~ouv- like passer";
-    stem verb_: "~euve- like passer";
-    stem verb: "~ouvr- like passer";
-    impf_2: derived, _;
-    subj_1: _, derived;
-    subj_3: derived, derived;
-    imperative: derived, derived, derived;
-    infinitive: "~ouvoir";
-    ),
-    // Prévoir: 5 words (voir, soir, revoir, prévoir, entrevoir). Like Requérir, except in 8 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative tu, imperative nous, ….
-    conjugation!("prévoir", 5, "~oir", like Requérir;
+    // Voir: 5 words (voir, soir, revoir, prévoir, entrevoir). Like Requérir, except in 8 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative tu, imperative nous, ….
+    conjugation!("voir", 5, "~oir", like Requérir;
     stem verb_pres_1_sg: "~oi- like établir";
     stem verb_pres_1_pl: "~oy- like passer";
     stem verb_: "~oie- like passer";
@@ -776,46 +763,40 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     imperative: derived, derived, derived;
     infinitive: "~loir";
     ),
-    // Pourvoir: 5 words (choir, pourvoir, déchoir, dépourvoir, échoir). Like Prévoir.
-    conjugation!("pourvoir", 5, "~oir", like Prévoir;
+    // Enclore: 5 words (clore, déclore, enclore, forclore, reclore).
+    conjugation!("enclore", 5, "~ore";
+    stem verb_: "~ose- like passer";
+    stem verb: "~or- like passer";
+    pres_1: "~os", "~osons";
+    pres_2: "~os", "~osez";
+    pres_3: "~ôt", _;
+    subj_1: _, "~osions";
+    subj_2: _, "~osiez";
+    subj_3: derived, derived;
+    infinitive: "~ore";
+    participle: "~osant", "~os";
+    ),
+    // Pourvoir: 5 words (choir, pourvoir, déchoir, dépourvoir, échoir). Like Voir.
+    conjugation!("pourvoir", 5, "~oir", like Voir;
     stem verb_past_1_sg: "~- like paitre";
     stem verb: "~oir- like passer";
     ),
-    // Rompre: 5 words (rire, rompre, sourire, interrompre, corrompre). Like Rendre, except in 1 cell: imperative tu.
-    conjugation!("rompre", 5, "~re", like Rendre;
-    stem verb_pres_1_sg: "~- like établir";
-    imperative: derived, _, _;
-    ),
-    // Inclure: 5 words (inclure, conclure, exclure, transclure, occlure). Like Connaître, except in 9 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative tu, imperative nous, ….
-    conjugation!("inclure", 5, "~ure", like Connaître;
+    // Inclure: 5 words (inclure, conclure, exclure, transclure, occlure).
+    conjugation!("inclure", 5, "~ure";
     stem verb_pres_1_sg: "~u- like établir";
     stem verb_pres_1_pl: "~u- like passer";
     stem verb_: "~ue- like passer";
+    stem verb_past_1_sg: "~- like inclure";
     stem verb: "~ur- like passer";
     impf_2: derived, _;
     subj_1: _, derived;
     subj_3: derived, derived;
     imperative: derived, derived, derived;
     infinitive: "~ure";
-    participle: _, "~us";
     ),
-    // Havoir: 5 words (savoir, assavoir, ravoir, havoir, réavoir).
-    conjugation!("havoir", 5, "~avoir";
-    stem verb_past_1_sg: "~e- like paitre";
-    stem verb: "~aur- like passer";
-    pres_1: "~ai", "~avons";
-    pres_2: "~as", "~avez";
-    pres_3: "~a", "~ont";
-    impf_1: "~avais", "~avions";
-    subj_1: "~aie", "~ayons";
-    subj_2: "~aies", "~ayez";
-    subj_3: "~ait", "~aient";
-    imperative: "~aie", "~ayons", "~ayez";
-    infinitive: "~avoir";
-    participle: "~ayant", _;
-    ),
-    // Endormir: 4 words (dormir, endormir, rendormir, redormir). Like Réduire, except in 7 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative nous, imperative vous, ….
-    conjugation!("endormir", 4, "~mir", like Réduire;
+    // Endormir: 4 words (dormir, endormir, rendormir, redormir).
+    conjugation!("endormir", 4, "~mir";
+    stem verb_pres_1_sg: "~- like établir";
     stem verb_pres_1_pl: "~m- like passer";
     stem verb_: "~me- like passer";
     stem verb_past_1_sg: "~m- like établir";
@@ -823,7 +804,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     impf_2: derived, _;
     subj_1: _, derived;
     subj_3: derived, derived;
-    imperative: _, derived, derived;
+    imperative: derived, derived, derived;
     infinitive: "~mir";
     ),
     // Lire: 4 words (lire, relire, élire, réélire). Like Confire.
@@ -884,8 +865,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     infinitive: "~uïr";
     participle: "~uïssant|~yant", _;
     ),
-    // Accroitre: 4 words (croitre, décroitre, accroitre, recroitre). Like Pourvoir, except in 7 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative nous, imperative vous, ….
-    conjugation!("accroitre", 4, "~oitre", like Pourvoir;
+    // Accroitre: 4 words (croitre, décroitre, accroitre, recroitre). Like Concevoir, except in 7 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative nous, imperative vous, ….
+    conjugation!("accroitre", 4, "~oitre", like Concevoir;
     stem verb_pres_1_pl: "~oiss- like passer";
     stem verb_: "~oisse- like passer";
     stem verb: "~oitr- like passer";
@@ -895,18 +876,28 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     imperative: _, derived, derived;
     infinitive: "~oitre";
     ),
+    // Promouvoir: 4 words (pouvoir, mouvoir, promouvoir, remouvoir). Like Connaître, except in 8 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative tu, imperative nous, ….
+    conjugation!("promouvoir", 4, "~ouvoir", like Connaître;
+    stem verb_pres_1_sg: "~eu- like établir";
+    stem verb_pres_1_pl: "~ouv- like passer";
+    stem verb_: "~euve- like passer";
+    stem verb: "~ouvr- like passer";
+    impf_2: derived, _;
+    subj_1: _, derived;
+    subj_3: derived, derived;
+    imperative: derived, derived, derived;
+    infinitive: "~ouvoir";
+    ),
     // Asseoir: 4 words (seoir, asseoir, rasseoir, surseoir).
     conjugation!("asseoir", 4, "~eoir";
     stem verb_pres_1_sg: "~- like asseoir";
+    stem verb_past_1_sg: "~- like remettre";
     pres_1: _, "~oyons|~eyons";
     pres_2: _, "~oyez|~eyez";
     pres_3: _, "~oient|~eyent";
     impf_1: "~oyais|~eyais", "~oyions|~eyions";
     impf_2: _, "~oyiez|~eyiez";
     impf_3: "~oyait|~eyait", "~oyaient|~eyaient";
-    past_1: "~is", "~îmes";
-    past_2: "~is", "~îtes";
-    past_3: "~it", "~irent";
     fut_1: "~oirai|~iérai", "~oirons|~iérons";
     fut_2: "~oiras|~iéras", "~oirez|~iérez";
     fut_3: "~oira|~iéra", "~oiront|~iéront";
@@ -915,24 +906,24 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     cond_3: "~oirait|~iérait", "~oiraient|~iéraient";
     subj_1: "~oie|~eye", _;
     subj_2: "~oies|~eyes", _;
-    subj_impf_1: "~isse", _;
-    subj_impf_3: "~ît", _;
     imperative: derived, _, _;
     infinitive: "~eoir";
-    participle: "~oyant|~eyant", "~is";
+    participle: "~oyant|~eyant", _;
     ),
-    // Emboire: 3 words (boire, reboire, emboire). Like Pourvoir with `` after each pattern (`e` after r), except in 9 cells: pres_1 pl, pres_2 pl, pres_3 pl, impf_1 sg, impf_1 pl, subj_1 sg, ….
+    // Emboire: 3 words (boire, reboire, emboire). Like Pourvoir with `` after each pattern (`e` after r), except in 11 cells: pres_1 pl, pres_2 pl, pres_3 pl, impf_1 sg, impf_1 pl, impf_3 sg, ….
     conjugation!("emboire", 3, "~oire", like Pourvoir with "", "e" after "r";
     pres_1: _, "~uvons";
     pres_2: _, "~uvez";
     pres_3: _, "~oivent";
     impf_1: "~uvais", "~uvions";
+    impf_3: "~uvait", "~uvaient";
     subj_1: "~oive", _;
     subj_2: "~oives", "~uviez";
     participle: "~uvant", _;
     ),
-    // Survivre: 3 words (vivre, survivre, revivre). Like Établir, except in 7 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative nous, imperative vous, ….
-    conjugation!("survivre", 3, "~ivre", like Établir;
+    // Survivre: 3 words (vivre, survivre, revivre).
+    conjugation!("survivre", 3, "~ivre";
+    stem verb_pres_1_sg: "~i- like établir";
     stem verb_pres_1_pl: "~iv- like passer";
     stem verb_: "~ive- like passer";
     stem verb_past_1_sg: "~éc- like paitre";
@@ -940,11 +931,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     impf_2: derived, _;
     subj_1: _, derived;
     subj_3: derived, derived;
-    imperative: _, derived, derived;
+    imperative: derived, derived, derived;
     infinitive: "~ivre";
     ),
-    // Servir: 3 words (servir, resservir, desservir). Like Réduire, except in 7 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative nous, imperative vous, ….
-    conjugation!("servir", 3, "~vir", like Réduire;
+    // Servir: 3 words (servir, resservir, desservir).
+    conjugation!("servir", 3, "~vir";
+    stem verb_pres_1_sg: "~- like établir";
     stem verb_pres_1_pl: "~v- like passer";
     stem verb_: "~ve- like passer";
     stem verb_past_1_sg: "~v- like établir";
@@ -952,7 +944,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     impf_2: derived, _;
     subj_1: _, derived;
     subj_3: derived, derived;
-    imperative: _, derived, derived;
+    imperative: derived, derived, derived;
     infinitive: "~vir";
     ),
     // Fuir: 3 words (fuir, enfuir, refuir). Like Établir, except in 6 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative nous, imperative vous.
@@ -964,6 +956,15 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     subj_3: derived, derived;
     imperative: _, derived, derived;
     ),
+    // Rire: 3 words (rire, sourire, bruire). Like Fuir with `` after each pattern (`e` after r), except in 8 cells: pres_1 pl, pres_2 pl, impf_1 sg, impf_1 pl, impf_3 sg, impf_3 pl, ….
+    conjugation!("rire", 3, "~ire", like Fuir with "", "e" after "r";
+    pres_1: _, "~ions";
+    pres_2: _, "~iez";
+    impf_1: "~iais", "~iions";
+    impf_3: "~iait", "~iaient";
+    subj_2: _, "~iiez";
+    participle: "~iant", _;
+    ),
     // Poursuivre: 3 words (suivre, poursuivre, ensuivre). Like Servir, except in 1 cell: infinitive.
     conjugation!("poursuivre", 3, "~vre", like Servir;
     stem verb: "~vr- like passer";
@@ -972,16 +973,14 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     // Croire: 3 words (croire, recroire, mécroire). Like Pourvoir with `` after each pattern (`e` after r).
     conjugation!("croire", 3, "~oire", like Pourvoir with "", "e" after "r";
     ),
-    // Recoudre: 3 words (coudre, recoudre, découdre). Like Réduire, except in 2 cells: imperative tu, infinitive.
-    conjugation!("recoudre", 3, "~dre", like Réduire;
-    stem verb_pres_1_sg: "~d- like rendre";
-    stem verb_past_1_sg: "~s- like rendre";
-    stem verb: "~dr- like passer";
+    // Rompre: 3 words (rompre, interrompre, corrompre). Like Rendre, except in 1 cell: imperative tu.
+    conjugation!("rompre", 3, "~re", like Rendre;
+    stem verb_pres_1_sg: "~- like établir";
     imperative: derived, _, _;
-    infinitive: "~dre";
     ),
-    // Bouillir: 3 words (bouillir, rebouillir, débouillir). Like Réduire, except in 7 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative nous, imperative vous, ….
-    conjugation!("bouillir", 3, "~illir", like Réduire;
+    // Bouillir: 3 words (bouillir, rebouillir, débouillir).
+    conjugation!("bouillir", 3, "~illir";
+    stem verb_pres_1_sg: "~- like établir";
     stem verb_pres_1_pl: "~ill- like passer";
     stem verb_: "~ille- like passer";
     stem verb_past_1_sg: "~ill- like établir";
@@ -989,29 +988,22 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     impf_2: derived, _;
     subj_1: _, derived;
     subj_3: derived, derived;
-    imperative: _, derived, derived;
+    imperative: derived, derived, derived;
     infinitive: "~illir";
     ),
-    // Luire: 3 words (luire, reluire, traluire). Like Confire, except in 8 cells: past_1 sg, past_1 pl, past_2 sg, past_2 pl, past_3 pl, subj_impf_1 sg, ….
+    // Luire: 3 words (luire, reluire, traluire). Like Confire, except in 12 cells: past_1 sg, past_1 pl, past_2 sg, past_2 pl, past_3 pl, subj_impf_1 sg, ….
     conjugation!("luire", 3, "~ire", like Confire;
     past_1: "~is|~isis", "~îmes|~isîmes";
     past_2: "~is|~isis", "~îtes|~isîtes";
     past_3: _, "~irent|~isirent";
-    subj_impf_1: "~isisse", _;
-    subj_impf_3: "~isît", _;
+    subj_impf_1: "~isisse", "~isissions";
+    subj_impf_2: "~isisses", "~isissiez";
+    subj_impf_3: "~isît", "~isissent";
     participle: _, "~i";
     ),
-    // Redevoir: 3 words (devoir, redevoir, ramentevoir). Like Emboire, except in 5 cells: impf_2 sg, subj_1 pl, imperative nous, imperative vous, infinitive.
-    conjugation!("redevoir", 3, "~evoir", like Emboire;
-    stem verb_pres_1_pl: "~ev- like passer";
-    stem verb: "~evr- like passer";
-    impf_2: derived, _;
-    subj_1: _, derived;
-    imperative: _, derived, derived;
-    infinitive: "~evoir";
-    ),
-    // Haïr: 1 word (haïr). Like Établir, except in 7 cells: impf_2 sg, subj_1 pl, subj_3 sg, subj_3 pl, imperative nous, imperative vous, ….
-    conjugation!("haïr", 1, "~ïr", like Établir;
+    // Haïr: 1 word (haïr).
+    conjugation!("haïr", 1, "~ïr";
+    stem verb_pres_1_sg: "~i- like établir";
     stem verb_pres_1_pl: "~ïss- like passer";
     stem verb_: "~ïsse- like passer";
     stem verb_past_1_sg: "~ï- like ouïr";
@@ -1019,26 +1011,23 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 56] = [
     impf_2: derived, _;
     subj_1: _, derived;
     subj_3: derived, derived;
-    imperative: _, derived, derived;
+    imperative: derived, derived, derived;
     infinitive: "~ïr";
     ),
     // Arguër: 1 word (arguër).
     conjugation!("arguër", 1, "~uër";
     stem verb_pres_1_sg: "~uë- like passer";
     stem verb_: "~uë- like passer";
+    stem verb_past_1_sg: "~- like arguër";
     stem verb: "~uër- like passer";
     pres_1: _, "~üons";
     pres_2: _, "~uëz";
     impf_1: "~üais", "~uïons|~üions";
     impf_2: _, "~uïez|~üiez";
-    past_1: "~üai", "~üâmes";
-    past_2: "~üas", "~üâtes";
-    past_3: "~üa", "~üèrent|~uërent";
+    impf_3: "~üait", "~üaient";
     subj_3: derived, derived;
-    subj_impf_1: "~üasse", _;
-    subj_impf_3: "~üât", _;
     imperative: derived, _, _;
     infinitive: "~uër";
-    participle: "~üant|~uänt", "~üé";
+    participle: "~üant|~uänt", _;
     ),
 ];

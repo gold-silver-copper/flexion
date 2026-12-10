@@ -90,136 +90,136 @@ const SG_AS_PL: [u16; 2] = [1, 1];
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `line`: 197,852 words.
+    /// Like `line`: 188,117 words.
     Line,
-    /// Like `body`: 12,189 words.
+    /// Like `body`: 11,578 words.
     Body,
-    /// Like `wash`: 7,549 words.
+    /// Like `wash`: 7,176 words.
     Wash,
-    /// Like `silverfish`: 2,615 words.
+    /// Like `silverfish`: 2,498 words.
     Silverfish,
-    /// Like `man`: 1,735 words.
+    /// Like `man`: 1,624 words.
     Man,
-    /// Like `synthesis`: 1,687 words.
+    /// Like `synthesis`: 1,579 words.
     Synthesis,
-    /// Like `medium`: 1,459 words.
+    /// Like `medium`: 1,382 words.
     Medium,
-    /// Like `focus`: 801 words.
+    /// Like `focus`: 766 words.
     Focus,
-    /// Like `aura`: 535 words.
+    /// Like `aura`: 509 words.
     Aura,
-    /// Like `lexicon`: 439 words.
+    /// Like `lexicon`: 420 words.
     Lexicon,
-    /// Like `glans`: 202 words.
+    /// Like `glans`: 194 words.
     Glans,
-    /// Like `omphalos`: 178 words.
+    /// Like `omphalos`: 166 words.
     Omphalos,
-    /// Like `matrix`: 156 words.
+    /// Like `matrix`: 146 words.
     Matrix,
-    /// Like `stigma`: 117 words.
+    /// Like `stigma`: 111 words.
     Stigma,
-    /// Like `leaf`: 98 words.
+    /// Like `leaf`: 91 words.
     Leaf,
-    /// Like `tasto`: 96 words.
+    /// Like `tasto`: 89 words.
     Tasto,
-    /// Like `madrich`: 77 words.
+    /// Like `madrich`: 75 words.
     Madrich,
-    /// Like `life`: 75 words.
+    /// Like `life`: 71 words.
     Life,
-    /// Like `foot`: 48 words.
+    /// Like `foot`: 46 words.
     Foot,
-    /// Like `apex`: 41 words.
+    /// Like `apex`: 37 words.
     Apex,
-    /// Like `child`: 36 words.
+    /// Like `child`: 33 words.
     Child,
-    /// Like `blin`: 35 words.
+    /// Like `blin`: 33 words.
     Blin,
-    /// Like `tekufah`: 35 words.
+    /// Like `tekufah`: 33 words.
     Tekufah,
-    /// Like `mouse`: 33 words.
+    /// Like `mouse`: 32 words.
     Mouse,
-    /// Like `metazoan`: 30 words.
-    Metazoan,
-    /// Like `mage`: 28 words.
+    /// Like `mage`: 27 words.
     Mage,
-    /// Like `person`: 25 words.
-    Person,
+    /// Like `metazoan`: 26 words.
+    Metazoan,
     /// Like `abendmusik`: 25 words.
     Abendmusik,
     /// Like `eros`: 24 words.
     Eros,
     /// Like `jynx`: 24 words.
     Jynx,
-    /// Like `quiz`: 22 words.
-    Quiz,
-    /// Like `lira`: 21 words.
+    /// Like `person`: 23 words.
+    Person,
+    /// Like `lira`: 20 words.
     Lira,
-    /// Like `alumna`: 20 words.
+    /// Like `wiz`: 20 words.
+    Wiz,
+    /// Like `alumna`: 19 words.
     Alumna,
-    /// Like `exotic`: 20 words.
-    Exotic,
-    /// Like `tableau`: 19 words.
+    /// Like `tableau`: 17 words.
     Tableau,
-    /// Like `genus`: 17 words.
-    Genus,
-    /// Like `schutzstaffel`: 17 words.
+    /// Like `schutzstaffel`: 16 words.
     Schutzstaffel,
-    /// Like `bitumen`: 16 words.
+    /// Like `vas`: 16 words.
+    Vas,
+    /// Like `genus`: 15 words.
+    Genus,
+    /// Like `bitumen`: 14 words.
     Bitumen,
-    /// Like `fisherfolk`: 15 words.
-    Fisherfolk,
     /// Like `pedale`: 14 words.
     Pedale,
     /// Like `umbo`: 13 words.
     Umbo,
-    /// Like `mitzva`: 13 words.
-    Mitzva,
     /// Like `bes`: 12 words.
     Bes,
-    /// Like `stirps`: 12 words.
-    Stirps,
-    /// Like `money`: 11 words.
+    /// Like `pocketful`: 12 words.
+    Pocketful,
+    /// Like `mitzva`: 11 words.
+    Mitzva,
+    /// Like `money`: 10 words.
     Money,
-    /// Like `toxotes`: 11 words.
+    /// Like `toxotes`: 10 words.
     Toxotes,
+    /// Like `stirps`: 10 words.
+    Stirps,
     /// Like `ordo`: 10 words.
     Ordo,
     /// Like `intaglio`: 7 words.
     Intaglio,
     /// Like `kotlet`: 7 words.
     Kotlet,
-    /// Like `melamed`: 7 words.
-    Melamed,
-    /// Like `fomes`: 6 words.
-    Fomes,
     /// Like `asclepiades`: 6 words.
     Asclepiades,
     /// Like `kore`: 6 words.
     Kore,
     /// Like `kylix`: 6 words.
     Kylix,
-    /// Like `krouzek`: 6 words.
-    Krouzek,
+    /// Like `melamed`: 6 words.
+    Melamed,
     /// Like `notzri`: 5 words.
     Notzri,
     /// Like `speso`: 5 words.
     Speso,
-    /// Like `vomitus`: 5 words.
-    Vomitus,
     /// Like `formans`: 5 words.
     Formans,
     /// Like `perek`: 5 words.
     Perek,
     /// Like `vraka`: 5 words.
     Vraka,
+    /// Like `krouzek`: 5 words.
+    Krouzek,
     /// Like `corpus`: 4 words.
     Corpus,
     /// Like `fondaco`: 4 words.
     Fondaco,
+    /// Like `fomes`: 4 words.
+    Fomes,
     /// Like `menorah`: 4 words.
     Menorah,
     /// Like `ceras`: 4 words.
     Ceras,
+    /// Like `vomitus`: 4 words.
+    Vomitus,
     /// Like `raphe`: 4 words.
     Raphe,
     /// Like `stira`: 4 words.
@@ -289,47 +289,47 @@ impl Declension {
         Declension::Blin,
         Declension::Tekufah,
         Declension::Mouse,
-        Declension::Metazoan,
         Declension::Mage,
-        Declension::Person,
+        Declension::Metazoan,
         Declension::Abendmusik,
         Declension::Eros,
         Declension::Jynx,
-        Declension::Quiz,
+        Declension::Person,
         Declension::Lira,
+        Declension::Wiz,
         Declension::Alumna,
-        Declension::Exotic,
         Declension::Tableau,
-        Declension::Genus,
         Declension::Schutzstaffel,
+        Declension::Vas,
+        Declension::Genus,
         Declension::Bitumen,
-        Declension::Fisherfolk,
         Declension::Pedale,
         Declension::Umbo,
-        Declension::Mitzva,
         Declension::Bes,
-        Declension::Stirps,
+        Declension::Pocketful,
+        Declension::Mitzva,
         Declension::Money,
         Declension::Toxotes,
+        Declension::Stirps,
         Declension::Ordo,
         Declension::Intaglio,
         Declension::Kotlet,
-        Declension::Melamed,
-        Declension::Fomes,
         Declension::Asclepiades,
         Declension::Kore,
         Declension::Kylix,
-        Declension::Krouzek,
+        Declension::Melamed,
         Declension::Notzri,
         Declension::Speso,
-        Declension::Vomitus,
         Declension::Formans,
         Declension::Perek,
         Declension::Vraka,
+        Declension::Krouzek,
         Declension::Corpus,
         Declension::Fondaco,
+        Declension::Fomes,
         Declension::Menorah,
         Declension::Ceras,
+        Declension::Vomitus,
         Declension::Raphe,
         Declension::Stira,
         Declension::Tripus,
@@ -368,100 +368,96 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 85] = [
-    // Line: 197,852 words (free, encyclopedia, portmanteau, encyclopaedia, cat, word).
-    declension!("line", 197852, "~";
+    // Line: 188,117 words (free, portmanteau, encyclopaedia, cat, word, livre).
+    declension!("line", 188117, "~";
     noun: "~", "~s";
     ),
-    // Body: 12,189 words (dictionary, lexicography, etymology, abbacy, abditory, abecedary). Like Blin with `es` after each pattern (`y` after ~).
-    declension!("body", 12189, "~y", like Blin with "es", "y" after "~";
+    // Body: 11,578 words (dictionary, lexicography, etymology, abbacy, abditory, abecedary). Like Blin with `es` after each pattern (`y` after ~).
+    declension!("body", 11578, "~y", like Blin with "es", "y" after "~";
     ),
-    // Wash: 7,549 words (march, abbess, abjectness, ableness, abortiveness, abraxas). Like Line, except in 1 cell: noun pl.
-    declension!("wash", 7549, "~", like Line;
+    // Wash: 7,176 words (march, abbess, abjectness, ableness, abortiveness, abraxas). Like Line, except in 1 cell: noun pl.
+    declension!("wash", 7176, "~", like Line;
     noun: _, "~es";
     ),
-    // Silverfish: 2,615 words (semantics, craft, abatis, abatvoix, english, bpd). Like Line.
-    declension!("silverfish", 2615, "~", like Line as PL_AS_SG;
+    // Silverfish: 2,498 words (semantics, craft, abatis, abatvoix, english, bpd). Like Line.
+    declension!("silverfish", 2498, "~", like Line as PL_AS_SG;
     ),
-    // Man: 1,735 words (chairman, man, hardwareman, woman, englishman, hammerman). Like Aura with `a~` after each pattern (`~` after e).
-    declension!("man", 1735, "~a~", like Aura with "a~", "~" after "e";
+    // Man: 1,624 words (chairman, man, woman, englishman, hammerman, businessman). Like Aura with `a~` after each pattern (`~` after e).
+    declension!("man", 1624, "~a~", like Aura with "a~", "~" after "e";
     ),
-    // Synthesis: 1,687 words (abiogenesis, gnosis, acidosis, analysis, basis, crisis). Like Aura with `i~` after each pattern (`~` after e).
-    declension!("synthesis", 1687, "~i~", like Aura with "i~", "~" after "e";
+    // Synthesis: 1,579 words (abiogenesis, gnosis, acidosis, analysis, basis, crisis). Like Aura with `i~` after each pattern (`~` after e).
+    declension!("synthesis", 1579, "~i~", like Aura with "i~", "~" after "e";
     ),
-    // Medium: 1,459 words (abomasum, millennium, credendum, haustorium, corrigendum, phylum). Like Exotic with `` after each pattern (`um` after ~).
-    declension!("medium", 1459, "~um", like Exotic with "", "um" after "~";
+    // Medium: 1,382 words (abomasum, millennium, credendum, haustorium, corrigendum, phylum). Like Vas with `` after each pattern (`um` after ~).
+    declension!("medium", 1382, "~um", like Vas with "", "um" after "~";
     ),
-    // Focus: 801 words (thesaurus, abaciscus, abaculus, abacus, acarus, stylus). Like Blin with `` after each pattern (`us` after ~).
-    declension!("focus", 801, "~us", like Blin with "", "us" after "~";
+    // Focus: 766 words (thesaurus, abaciscus, abaculus, abacus, acarus, stylus). Like Blin with `` after each pattern (`us` after ~).
+    declension!("focus", 766, "~us", like Blin with "", "us" after "~";
     ),
-    // Aura: 535 words (fabella, pupa, vertebra, abolla, familia, larva). Like Line, except in 1 cell: noun pl.
-    declension!("aura", 535, "~", like Line;
+    // Aura: 509 words (fabella, pupa, vertebra, abolla, familia, larva). Like Line, except in 1 cell: noun pl.
+    declension!("aura", 509, "~", like Line;
     noun: _, "~e";
     ),
-    // Lexicon: 439 words (hexahedron, tetrahedron, pyramidion, eidolon, polyhedron, lexicon). Like Exotic with `` after each pattern (`on` after ~).
-    declension!("lexicon", 439, "~on", like Exotic with "", "on" after "~";
+    // Lexicon: 420 words (hexahedron, tetrahedron, pyramidion, eidolon, polyhedron, lexicon). Like Vas with `` after each pattern (`on` after ~).
+    declension!("lexicon", 420, "~on", like Vas with "", "on" after "~";
     ),
-    // Glans: 202 words (absis, pyramis, pes, apoapsis, periapsis, enteritis).
-    declension!("glans", 202, "~~";
+    // Glans: 194 words (absis, pyramis, pes, apoapsis, periapsis, enteritis).
+    declension!("glans", 194, "~~";
     noun: "~~", "~de~";
     ),
-    // Omphalos: 178 words (mythos, ouroboros, eromenos, temenos, logos, dromos). Like Blin with `` after each pattern (`s` after ~).
-    declension!("omphalos", 178, "~s", like Blin with "", "s" after "~";
+    // Omphalos: 166 words (mythos, ouroboros, temenos, dromos, kourotrophos, psogos). Like Blin with `` after each pattern (`s` after ~).
+    declension!("omphalos", 166, "~s", like Blin with "", "s" after "~";
     ),
-    // Matrix: 156 words (hallux, generatrix, matrix, appendix, calx, faux).
-    declension!("matrix", 156, "~x";
+    // Matrix: 146 words (hallux, generatrix, matrix, appendix, calx, faux).
+    declension!("matrix", 146, "~x";
     noun: "~x", "~ces";
     ),
-    // Stigma: 117 words (smegma, schema, stigma, lymphoma, stoma, problema). Like Line, except in 1 cell: noun pl.
-    declension!("stigma", 117, "~", like Line;
+    // Stigma: 111 words (smegma, schema, stigma, lymphoma, stoma, problema). Like Line, except in 1 cell: noun pl.
+    declension!("stigma", 111, "~", like Line;
     noun: _, "~ta";
     ),
-    // Leaf: 98 words (aardwolf, wolf, self, calf, elf, half).
-    declension!("leaf", 98, "~f";
+    // Leaf: 91 words (aardwolf, wolf, self, calf, elf, half).
+    declension!("leaf", 91, "~f";
     noun: "~f", "~ves";
     ),
-    // Tasto: 96 words (glissando, zucchino, gelato, corno, spaghetto, graffito). Like Blin with `` after each pattern (`o` after ~).
-    declension!("tasto", 96, "~o", like Blin with "", "o" after "~";
+    // Tasto: 89 words (glissando, zucchino, gelato, corno, spaghetto, graffito). Like Blin with `` after each pattern (`o` after ~).
+    declension!("tasto", 89, "~o", like Blin with "", "o" after "~";
     ),
-    // Madrich: 77 words (ars, kibbutz, hassid, minyan, zuz, gaon). Like Line, except in 1 cell: noun pl.
-    declension!("madrich", 77, "~", like Line;
+    // Madrich: 75 words (ars, kibbutz, hassid, minyan, zuz, gaon). Like Line, except in 1 cell: noun pl.
+    declension!("madrich", 75, "~", like Line;
     noun: _, "~im";
     ),
-    // Life: 75 words (wife, life, knife, alewife, jackknife, housewife).
-    declension!("life", 75, "~f~";
+    // Life: 71 words (wife, life, knife, alewife, jackknife, housewife).
+    declension!("life", 71, "~f~";
     noun: "~f~", "~v~s";
     ),
-    // Foot: 48 words (tooth, foot, goose, tenderfoot, bucktooth, leadfoot). Like Aura with `e~` after each pattern (`oo~` after ~).
-    declension!("foot", 48, "~oo~", like Aura with "e~", "oo~" after "~";
+    // Foot: 46 words (tooth, foot, goose, tenderfoot, bucktooth, leadfoot). Like Aura with `e~` after each pattern (`oo~` after ~).
+    declension!("foot", 46, "~oo~", like Aura with "e~", "oo~" after "~";
     ),
-    // Apex: 41 words (apex, pollex, vertex, pontifex, vortex, codex). Like Blin with `c~s` after each pattern (`~x` after ~).
-    declension!("apex", 41, "~~x", like Blin with "c~s", "~x" after "~";
+    // Apex: 37 words (apex, pollex, vertex, pontifex, vortex, codex). Like Blin with `c~s` after each pattern (`~x` after ~).
+    declension!("apex", 37, "~~x", like Blin with "c~s", "~x" after "~";
     ),
-    // Child: 36 words (child, grandchild, lovechild, godchild, stepchild, schoolchild). Like Line, except in 1 cell: noun pl.
-    declension!("child", 36, "~", like Line;
+    // Child: 33 words (child, grandchild, lovechild, godchild, stepchild, schoolchild). Like Line, except in 1 cell: noun pl.
+    declension!("child", 33, "~", like Line;
     noun: _, "~ren";
     ),
-    // Blin: 35 words (sent, triumvir, garda, kroon, monsignor, hetaira). Like Line, except in 1 cell: noun pl.
-    declension!("blin", 35, "~", like Line;
+    // Blin: 33 words (sent, triumvir, garda, kroon, hetaira, apella). Like Line, except in 1 cell: noun pl.
+    declension!("blin", 33, "~", like Line;
     noun: _, "~i";
     ),
-    // Tekufah: 35 words (tzedakah, matzah, massebah, sufganiyah, petuhah, petuchah).
-    declension!("tekufah", 35, "~ah";
+    // Tekufah: 33 words (tzedakah, matzah, massebah, sufganiyah, petuhah, petuchah).
+    declension!("tekufah", 33, "~ah";
     noun: "~ah", "~ot";
     ),
-    // Mouse: 33 words (mouse, dormouse, louse, woodlouse, titmouse, flittermouse). Like Blin with `c~` after each pattern (`ous~` after ~).
-    declension!("mouse", 33, "~ous~", like Blin with "c~", "ous~" after "~";
+    // Mouse: 32 words (mouse, dormouse, louse, woodlouse, titmouse, flittermouse). Like Blin with `c~` after each pattern (`ous~` after ~).
+    declension!("mouse", 32, "~ous~", like Blin with "c~", "ous~" after "~";
     ),
-    // Metazoan: 30 words (bryozoan, metazoan, protozoan, micrometazoan, cubozoan, hydrozoan).
-    declension!("metazoan", 30, "~n";
+    // Mage: 27 words (dilettante, duce, mage, genie, zampone, cognoscente). Like Blin with `` after each pattern (`e` after ~).
+    declension!("mage", 27, "~e", like Blin with "", "e" after "~";
+    ),
+    // Metazoan: 26 words (bryozoan, metazoan, micrometazoan, cubozoan, hydrozoan, anthozoan).
+    declension!("metazoan", 26, "~n";
     noun: "~n", "~|~ns";
-    ),
-    // Mage: 28 words (dilettante, duce, mage, genie, zampone, cognoscente). Like Blin with `` after each pattern (`e` after ~).
-    declension!("mage", 28, "~e", like Blin with "", "e" after "~";
-    ),
-    // Person: 25 words (person, conperson, layperson, floorperson, linesperson, catperson).
-    declension!("person", 25, "~rs~n";
-    noun: "~rs~n", "~~ple";
     ),
     // Abendmusik: 25 words (ox, ahlspiess, ubermensch, luftmensch, frau, herr). Like Line, except in 1 cell: noun pl.
     declension!("abendmusik", 25, "~", like Line;
@@ -475,37 +471,38 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 85] = [
     declension!("jynx", 24, "~x", like Matrix;
     noun: _, "~ges";
     ),
-    // Quiz: 22 words (quiz, lez, fez, spaz, schnoz, whiz). Like Line, except in 1 cell: noun pl.
-    declension!("quiz", 22, "~", like Line;
+    // Person: 23 words (person, conperson, floorperson, linesperson, catperson, flyperson).
+    declension!("person", 23, "~rs~n";
+    noun: "~rs~n", "~~ple";
+    ),
+    // Lira: 20 words (lira, zucchina, libbra, frottola, farinata, fiamma). Like Aura with `` after each pattern (`a` after ~).
+    declension!("lira", 20, "~a", like Aura with "", "a" after "~";
+    ),
+    // Wiz: 20 words (lez, fez, spaz, schnoz, whiz, prez). Like Line, except in 1 cell: noun pl.
+    declension!("wiz", 20, "~", like Line;
     noun: _, "~zes";
     ),
-    // Lira: 21 words (lira, zucchina, libbra, frottola, farinata, braciola). Like Aura with `` after each pattern (`a` after ~).
-    declension!("lira", 21, "~a", like Aura with "", "a" after "~";
+    // Alumna: 19 words (suka, alumna, sastruga, squadrista, capicola, sinta). Like Blin with `` after each pattern (`a` after ~).
+    declension!("alumna", 19, "~a", like Blin with "", "a" after "~";
     ),
-    // Alumna: 20 words (suka, alumna, sastruga, squadrista, pisanka, capicola). Like Blin with `` after each pattern (`a` after ~).
-    declension!("alumna", 20, "~a", like Blin with "", "a" after "~";
+    // Tableau: 17 words (beau, tableau, adieu, gateau, milieu, bateau). Like Line, except in 1 cell: noun pl.
+    declension!("tableau", 17, "~", like Line;
+    noun: _, "~x|~s";
     ),
-    // Exotic: 20 words (cornu, exotic, genu, vas, lev, geas). Like Line, except in 1 cell: noun pl.
-    declension!("exotic", 20, "~", like Line;
-    noun: _, "~a";
-    ),
-    // Tableau: 19 words (beau, tableau, adieu, gateau, milieu, bateau). Like Line, except in 1 cell: noun pl.
-    declension!("tableau", 19, "~", like Line;
-    noun: _, "~x";
-    ),
-    // Genus: 17 words (genus, vulnus, latus, ulcus, viscus, nothogenus). Like Aura with `ra` after each pattern (`us` after ~).
-    declension!("genus", 17, "~us", like Aura with "ra", "us" after "~";
-    ),
-    // Schutzstaffel: 17 words (ee, pease, frikadelle, kartoffel, ursprache, kanone). Like Line, except in 1 cell: noun pl.
-    declension!("schutzstaffel", 17, "~", like Line;
+    // Schutzstaffel: 16 words (ee, pease, frikadelle, kartoffel, ursprache, kanone). Like Line, except in 1 cell: noun pl.
+    declension!("schutzstaffel", 16, "~", like Line;
     noun: _, "~n";
     ),
-    // Bitumen: 16 words (nomen, rumen, numen, bitumen, crimen, foramen). Like Man, except in 1 cell: noun pl.
-    declension!("bitumen", 16, "~e~", like Man as SG_AS_PL;
-    noun: _, "~i~a";
+    // Vas: 16 words (cornu, genu, vas, lev, geas, koulouri). Like Line, except in 1 cell: noun pl.
+    declension!("vas", 16, "~", like Line;
+    noun: _, "~a";
     ),
-    // Fisherfolk: 15 words (passerby, pocketful, tubful, fisherfolk, courtmartial, swagful). Like Line with `~` after each pattern.
-    declension!("fisherfolk", 15, "~~", like Line with "~";
+    // Genus: 15 words (genus, vulnus, latus, ulcus, viscus, subgenus). Like Aura with `ra` after each pattern (`us` after ~).
+    declension!("genus", 15, "~us", like Aura with "ra", "us" after "~";
+    ),
+    // Bitumen: 14 words (nomen, rumen, numen, bitumen, foramen, binomen). Like Man, except in 1 cell: noun pl.
+    declension!("bitumen", 14, "~e~", like Man as SG_AS_PL;
+    noun: _, "~i~a";
     ),
     // Pedale: 14 words (quale, centrale, insigne, memorabile, marginale, radiale). Like Blin with `a` after each pattern (`e` after ~).
     declension!("pedale", 14, "~e", like Blin with "a", "e" after "~";
@@ -514,24 +511,27 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 85] = [
     declension!("umbo", 13, "~", like Line;
     noun: _, "~nes";
     ),
-    // Mitzva: 13 words (mitzva, tzedaka, halacha, moshava, matza, sefira). Like Tekufah, except in 1 cell: noun sg.
-    declension!("mitzva", 13, "~a", like Tekufah;
-    noun: "~a", _;
-    ),
     // Bes: 12 words (es, dis, bes, lis, tas, dorcas). Like Line, except in 1 cell: noun pl.
     declension!("bes", 12, "~", like Line;
     noun: _, "~ses";
     ),
-    // Stirps: 12 words (urbs, polis, erinys, labrys, stirps, prytanis). Like Aura with `~` after each pattern.
-    declension!("stirps", 12, "~~", like Aura with "~";
+    // Pocketful: 12 words (passerby, pocketful, tubful, courtmartial, swagful, courtful). Like Line with `~` after each pattern.
+    declension!("pocketful", 12, "~~", like Line with "~";
     ),
-    // Money: 11 words (money, covey, fogey, curtsey, jarvey, cartooney).
-    declension!("money", 11, "~~y";
+    // Mitzva: 11 words (mitzva, tzedaka, halacha, moshava, matza, sefira). Like Tekufah, except in 1 cell: noun sg.
+    declension!("mitzva", 11, "~a", like Tekufah;
+    noun: "~a", _;
+    ),
+    // Money: 10 words (money, covey, fogey, jarvey, cartooney, orangey).
+    declension!("money", 10, "~~y";
     noun: "~~y", "~i~s|~~ys";
     ),
-    // Toxotes: 11 words (erastes, toxotes, agonothetes, metretes, protostates, bouleutes). Like Wash, except in 1 cell: noun pl.
-    declension!("toxotes", 11, "~es", like Wash as SG_AS_PL;
+    // Toxotes: 10 words (erastes, toxotes, agonothetes, metretes, protostates, myroblytes). Like Wash, except in 1 cell: noun pl.
+    declension!("toxotes", 10, "~es", like Wash as SG_AS_PL;
     noun: _, "~ai";
+    ),
+    // Stirps: 10 words (polis, erinys, stirps, prytanis, panegyris, nyctalops). Like Aura with `~` after each pattern.
+    declension!("stirps", 10, "~~", like Aura with "~";
     ),
     // Ordo: 10 words (ordo, imago, cardo, propago, suffrago, margo). Like Blin with `nes` after each pattern (`o` after ~).
     declension!("ordo", 10, "~o", like Blin with "nes", "o" after "~";
@@ -544,27 +544,20 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 85] = [
     declension!("kotlet", 7, "~", like Line;
     noun: _, "~y";
     ),
-    // Melamed: 7 words (kofer, melamed, yored, shomer, poseq, misnaged). Like Bitumen, except in 1 cell: noun pl.
-    declension!("melamed", 7, "~e~", like Bitumen;
-    noun: _, "~~im";
-    ),
-    // Fomes: 6 words (eques, stipes, limes, termes, fomes, vicecomes). Like Blin with `t~` after each pattern (`~` after ~).
-    declension!("fomes", 6, "~~", like Blin with "t~", "~" after "~";
-    ),
     // Asclepiades: 6 words (hermes, cerastes, psaltes, asclepiades, protopsaltis, mystes). Like Man, except in 1 cell: noun sg.
     declension!("asclepiades", 6, "~~s", like Man as PL_AS_SG;
     noun: "~~s", _;
     ),
-    // Kore: 6 words (kore, arche, spithame, hekte, oinokhoe, drakhme). Like Exotic with `e` after each pattern (`i` after a).
-    declension!("kore", 6, "~e", like Exotic with "e", "i" after "a";
+    // Kore: 6 words (kore, arche, spithame, hekte, oinokhoe, drakhme). Like Vas with `e` after each pattern (`i` after a).
+    declension!("kore", 6, "~e", like Vas with "e", "i" after "a";
     ),
     // Kylix: 6 words (phylax, kylix, somatophylax, nomophylax, larnax, khoinix). Like Matrix, except in 1 cell: noun pl.
     declension!("kylix", 6, "~x", like Matrix;
     noun: _, "~kes";
     ),
-    // Krouzek: 6 words (chervonets, tchervonets, strelets, popovets, bezpopovets, krouzek). Like Bitumen, except in 1 cell: noun pl.
-    declension!("krouzek", 6, "~e~", like Bitumen;
-    noun: _, "~~y";
+    // Melamed: 6 words (kofer, melamed, shomer, poseq, misnaged, mitnaged). Like Bitumen, except in 1 cell: noun pl.
+    declension!("melamed", 6, "~e~", like Bitumen;
+    noun: _, "~~im";
     ),
     // Notzri: 5 words (ashkenazi, illui, losse, ashkephardi, notzri). Like Line, except in 1 cell: noun pl.
     declension!("notzri", 5, "~", like Line;
@@ -574,18 +567,19 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 85] = [
     declension!("speso", 5, "~", like Line;
     noun: _, "~j";
     ),
-    // Vomitus: 5 words (vomitus, generalissimus, pangasius, cytofilius, systylius). Like Exotic with `` after each pattern (`us` after ~).
-    declension!("vomitus", 5, "~us", like Exotic with "", "us" after "~";
-    ),
     // Formans: 5 words (definiens, explanans, accidens, explicans, formans). Like Omphalos, except in 1 cell: noun pl.
     declension!("formans", 5, "~s", like Omphalos;
     noun: _, "~tia";
     ),
-    // Perek: 5 words (sefer, perek, pesher, pereq, shoresh). Like Exotic with `e~` after each pattern (`~im` after a).
-    declension!("perek", 5, "~e~", like Exotic with "e~", "~im" after "a";
+    // Perek: 5 words (sefer, perek, pesher, pereq, shoresh). Like Vas with `e~` after each pattern (`~im` after a).
+    declension!("perek", 5, "~e~", like Vas with "e~", "~im" after "a";
     ),
     // Vraka: 5 words (mantinada, xueta, vraka, archontia, flaouna). Like Wash with `` after each pattern (`a` after ~).
     declension!("vraka", 5, "~a", like Wash with "", "a" after "~";
+    ),
+    // Krouzek: 5 words (chervonets, tchervonets, strelets, popovets, krouzek). Like Bitumen, except in 1 cell: noun pl.
+    declension!("krouzek", 5, "~e~", like Bitumen;
+    noun: _, "~~y";
     ),
     // Corpus: 4 words (corpus, pectus, subcorpus, metacorpus). Like Focus, except in 1 cell: noun pl.
     declension!("corpus", 4, "~us", like Focus;
@@ -595,14 +589,20 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 85] = [
     declension!("fondaco", 4, "~o", like Tasto;
     noun: _, "~hi";
     ),
+    // Fomes: 4 words (eques, stipes, termes, fomes). Like Blin with `t~` after each pattern (`~` after ~).
+    declension!("fomes", 4, "~~", like Blin with "t~", "~" after "~";
+    ),
     // Menorah: 4 words (menorah, sephirah, neginah, sefirah). Like Mitzva with `h` after each pattern.
     declension!("menorah", 4, "~ah", like Mitzva with "h";
     ),
     // Ceras: 4 words (teras, ceras, hemiteras, orthoceras). Like Stigma with `` after each pattern (`s` after ~).
     declension!("ceras", 4, "~s", like Stigma with "", "s" after "~";
     ),
-    // Raphe: 4 words (agape, raphe, parabole, scolopale). Like Exotic with `~` after each pattern.
-    declension!("raphe", 4, "~~", like Exotic with "~";
+    // Vomitus: 4 words (vomitus, generalissimus, pangasius, systylius). Like Vas with `` after each pattern (`us` after ~).
+    declension!("vomitus", 4, "~us", like Vas with "", "us" after "~";
+    ),
+    // Raphe: 4 words (agape, raphe, parabole, scolopale). Like Vas with `~` after each pattern.
+    declension!("raphe", 4, "~~", like Vas with "~";
     ),
     // Stira: 4 words (stira, brocha, drasha, tefila). Like Lira, except in 1 cell: noun pl.
     declension!("stira", 4, "~a", like Lira;
@@ -622,8 +622,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 85] = [
     declension!("wunderkind", 3, "~", like Line;
     noun: _, "~er";
     ),
-    // Rebetiko: 3 words (braccio, rebetiko, filakto). Like Exotic with `` after each pattern (`o` after ~).
-    declension!("rebetiko", 3, "~o", like Exotic with "", "o" after "~";
+    // Rebetiko: 3 words (braccio, rebetiko, filakto). Like Vas with `` after each pattern (`o` after ~).
+    declension!("rebetiko", 3, "~o", like Vas with "", "o" after "~";
     ),
     // Krone: 3 words (krone, tengwa, kransekage). Like Line, except in 1 cell: noun pl.
     declension!("krone", 3, "~", like Line;

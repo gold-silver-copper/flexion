@@ -16,23 +16,23 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // i+e → +ī: 911 words (servius, aquārius, pius, asclēpius), 18 forms wrong.
+        // i+e → +ī: 868 words (servius, aquārius, pius, asclēpius), 17 forms wrong.
         law0: "i+e" => "+ī";
-        // ī+ī → ī+: 551 words (padī, darī, geminī, dānī), 22 forms wrong.
+        // ī+ī → ī+: 528 words (padī, darī, geminī, dānī), 22 forms wrong.
         law1: "ī+ī" => "ī+";
-        // ī+ō → +ō: 550 words (padī, darī, geminī, dānī), 25 forms wrong.
+        // ī+ō → +ō: 527 words (padī, darī, geminī, dānī), 25 forms wrong.
         law2: "ī+ō" => "+ō";
         // ia+e → ia+: 13 words (tiberias, abantias, jūlias, īlias), 0 forms wrong.
         law3: "ia+e" => "ia+";
-        // [n|r|l|u|t|o|d]+nī → +ī: 144 words (saskatchewan, babylōn, charōn, rāchēl), 2 forms wrong.
+        // [n|r|l|u|t|o|d]+nī → +ī: 136 words (babylōn, charōn, ōrīōn, simōn), 2 forms wrong.
         law4: "{x:[n|r|l|u|t|o|d]}+nī" => "{x}+ī";
-        // [n|r|l|t|o|d]+ne → +e: 144 words (saskatchewan, babylōn, charōn, rāchēl), 4 forms wrong.
+        // [n|r|l|t|o|d]+ne → +e: 136 words (babylōn, charōn, ōrīōn, simōn), 4 forms wrong.
         law5: "{x:[n|r|l|t|o|d]}+ne" => "{x}+e";
-        // [n|r|l|t|o|d]+ni → +i: 144 words (saskatchewan, babylōn, charōn, rāchēl), 6 forms wrong.
+        // [n|r|l|t|o|d]+ni → +i: 136 words (babylōn, charōn, ōrīōn, simōn), 6 forms wrong.
         law6: "{x:[n|r|l|t|o|d]}+ni" => "{x}+i";
         // sa+e → sa+: 6 words (asa, charbrusa, elusa, namusa), 0 forms wrong.
         law7: "sa+e" => "sa+";
-        // te+t → t+: 11 words (bibracte, carpentoracte, nepete, praeneste), 0 forms wrong.
+        // te+t → t+: 10 words (bibracte, carpentoracte, nepete, praeneste), 0 forms wrong.
         law8: "te+t" => "t+";
         // ū+t → +unt: 8 words (hiericūs, daphnūs, elaeūs, phȳcūs), 0 forms wrong.
         law9: "ū+t" => "+unt";

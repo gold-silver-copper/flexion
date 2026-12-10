@@ -15,20 +15,20 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         Prefix {
             letters: Cow::Borrowed("प्र"),
             separable: 0,
-            inseparable: 15,
-            words: 16,
+            inseparable: 14,
+            words: 15,
         },
         Prefix {
             letters: Cow::Borrowed("वि"),
             separable: 0,
-            inseparable: 18,
-            words: 19,
+            inseparable: 17,
+            words: 18,
         },
         Prefix {
             letters: Cow::Borrowed("स्"),
             separable: 0,
-            inseparable: 37,
-            words: 37,
+            inseparable: 33,
+            words: 33,
         },
     ]),
     listed: Cow::Borrowed(&[

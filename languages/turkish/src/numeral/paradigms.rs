@@ -1,9 +1,7 @@
 //! The declensions, commonest first, each named after a word that follows it.
 //!
 //! A pattern is the form with `~` where the stem goes.
-//! Alternatives are separated by `|`, the usual one first. A capital (`A`)
-//! is a class letter: a harmony law in `laws.rs` writes it, by the
-//! letter before it.
+//! Alternatives are separated by `|`, the usual one first.
 
 use flexion::Paradigm;
 
@@ -83,15 +81,13 @@ macro_rules! view {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `milyon`: 4 words.
+    /// Like `milyon`: 6 words.
     Milyon,
-    /// Like `beş`: 3 words.
-    Beş,
 }
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 2] = [Declension::Milyon, Declension::Beş];
+    pub const ALL: [Declension; 1] = [Declension::Milyon];
 
     /// Its table.
     pub fn paradigm(self) -> Option<&'static Paradigm<'static>> {
@@ -108,18 +104,14 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 2] = [
-    // Milyon: 4 words (on, altmış, milyon, sekstilyon).
-    declension!("milyon", 4, "~";
-    nom: "~", _;
-    acc: "~u", "~lArı";
-    loc: "~dA", _;
-    gen_: _, "~lArın";
-    ),
-    // Beş: 3 words (bin, dört, beş). Like Milyon, except in 4 cells: acc sg, acc pl, loc sg, gen pl.
-    declension!("beş", 3, "~", like Milyon;
-    acc: "~i", "~lAri";
-    loc: "~tA", _;
-    gen_: _, "~lArin";
+pub(super) static DECLENSIONS: [Paradigm<'static>; 1] = [
+    // Milyon: 6 words (on, bin, beş, altmış, milyon, sekstilyon).
+    declension!("milyon", 6, "~";
+    nom: "~", "~lar";
+    acc: "~u", "~ları";
+    dat: "~a", "~lara";
+    loc: _, "~larda";
+    abl: _, "~lardan";
+    gen_: _, "~ların";
     ),
 ];

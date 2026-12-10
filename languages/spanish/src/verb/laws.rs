@@ -16,51 +16,51 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // g+e → g+ue: 358 words (llegar, delegar, fatigar, cabalgar), 4 forms wrong.
-        law0: "g+e" => "g+ue";
-        // g+é → g+ué: 357 words (llegar, delegar, fatigar, cabalgar), 0 forms wrong.
-        law1: "g+é" => "g+ué";
-        // ic+e → i+que: 284 words (ubicar, justificar, indicar, identificar), 0 forms wrong.
-        law2: "ic+e" => "i+que";
-        // ic+é → i+qué: 284 words (ubicar, justificar, indicar, identificar), 0 forms wrong.
-        law3: "ic+é" => "i+qué";
-        // o → ue after [c|d|f|l|m|p|r|s|t|v] in alternating stems (ˇ), before +.a$, +.a[n|s]$, +.o, b+[a|e|i|o|u|í|ü]$, b+[a|e|i|o|u|í|ü][n|s]$, b.+[a|e|i|o|u|í|ü]$, b.+[a|e|i|o|u|í|ü][n|s]$, [d|ñ]+[a|e|i|o|u|í|ü]$, l+a$, l+a[n|s]$, l+e$, l+e[n|s], l+o, l[d|t]+[a|e|i|o|u|í|ü]$, ll+[a|e|i|o|u|í|ü]$, ll+[a|e|i|o|u|í|ü][n|s]$, n+[a|e|i|o|u|í|ü]$, n+[a|e|i|o|u|í|ü][n|s]$, nt+[a|e|i|o|u|í|ü]$, nt+[a|e|i|o|u|í|ü][n|s]$, r+[a|e|i|o|u|í|ü]$, r+[^a|e|i|o|u|í|ü]a$, r+[^a|e|i|o|u|í|ü]a[n|s]$, r+[^a|e|i|o|u|í|ü]o, rd+a$, rd+a[n|s]$, rd+e$, rd+e[n|s], rd+o, rm+[a|e], rn+[a|e|i|o|u|í|ü]$, rn+[a|e|i|o|u|í|ü][n|s]$, s+[a|e|i|o|u|í|ü]$, st+[a|e|i|o|u|í|ü]$, st+[a|e|i|o|u|í|ü][n|s]$, v+a$, v+a.$, v+e$: 71 words (sonar, volar, llover, doler), 10 forms wrong.
-        law4: "o" => "ue¦" / "{[c|d|f|l|m|p|r|s|t|v]}" _ "+{![+|ˇ|¦|°|‹]}{[a]}ˇ$" | "+{![+|ˇ|¦|°|‹]}{[a]}{[n|s]}ˇ$" | "+{![+|ˇ|¦|°|‹]}{[o]}{![ˇ]*}ˇ$" | "{[b]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[b]}+{[a|e|i|o|u|í|ü]}{[n|s]}ˇ$" | "{[b]}{![+|ˇ|¦|°|‹]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[b]}{![+|ˇ|¦|°|‹]}+{[a|e|i|o|u|í|ü]}{[n|s]}ˇ$" | "{[d|ñ]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[l]}+{[a]}ˇ$" | "{[l]}+{[a]}{[n|s]}ˇ$" | "{[l]}+{[e]}ˇ$" | "{[l]}+{[e]}{[n|s]}{![ˇ]*}ˇ$" | "{[l]}+{[o]}{![ˇ]*}ˇ$" | "{[l]}{[d|t]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[l]}{[l]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[l]}{[l]}+{[a|e|i|o|u|í|ü]}{[n|s]}ˇ$" | "{[n]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[n]}+{[a|e|i|o|u|í|ü]}{[n|s]}ˇ$" | "{[n]}{[t]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[n]}{[t]}+{[a|e|i|o|u|í|ü]}{[n|s]}ˇ$" | "{[r]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[r]}+{![+|ˇ|¦|°|‹|a|e|i|o|u|í|ü]}{[a]}ˇ$" | "{[r]}+{![+|ˇ|¦|°|‹|a|e|i|o|u|í|ü]}{[a]}{[n|s]}ˇ$" | "{[r]}+{![+|ˇ|¦|°|‹|a|e|i|o|u|í|ü]}{[o]}{![ˇ]*}ˇ$" | "{[r]}{[d]}+{[a]}ˇ$" | "{[r]}{[d]}+{[a]}{[n|s]}ˇ$" | "{[r]}{[d]}+{[e]}ˇ$" | "{[r]}{[d]}+{[e]}{[n|s]}{![ˇ]*}ˇ$" | "{[r]}{[d]}+{[o]}{![ˇ]*}ˇ$" | "{[r]}{[m]}+{[a|e]}{![ˇ]*}ˇ$" | "{[r]}{[n]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[r]}{[n]}+{[a|e|i|o|u|í|ü]}{[n|s]}ˇ$" | "{[s]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[s]}{[t]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[s]}{[t]}+{[a|e|i|o|u|í|ü]}{[n|s]}ˇ$" | "{[v]}+{[a]}ˇ$" | "{[v]}+{[a]}{![+|ˇ|¦|°|‹]}ˇ$" | "{[v]}+{[e]}ˇ$";
-        // nc+e → n+que: 74 words (roncar, ahincar, hincar, brincar), 4 forms wrong.
+        // ic+e → i+que: 315 words (ubicar, justificar, indicar, modificar), 0 forms wrong.
+        law0: "ic+e" => "i+que";
+        // ic+é → i+qué: 315 words (ubicar, justificar, indicar, modificar), 0 forms wrong.
+        law1: "ic+é" => "i+qué";
+        // g+e → g+ue: 344 words (llegar, delegar, fatigar, cabalgar), 4 forms wrong.
+        law2: "g+e" => "g+ue";
+        // g+é → g+ué: 344 words (llegar, delegar, fatigar, cabalgar), 0 forms wrong.
+        law3: "g+é" => "g+ué";
+        // o → ue after [c|d|f|l|m|p|r|s|t|v] in alternating stems (ˇ), before +.a$, +.a[n|s]$, +.o, b+[a|e|i|o|u|í|ü]$, b+[a|e|i|o|u|í|ü][n|s]$, b.+[a|e|i|o|u|í|ü]$, b.+[a|e|i|o|u|í|ü][n|s]$, [d|ñ]+[a|e|i|o|u|í|ü]$, l+a$, l+a[n|s]$, l+e$, l+e[n|s], l+o, l.+e$, l.+e.$, n+[a|e|i|o|u|í|ü]$, n+[a|e|i|o|u|í|ü][n|s]$, nt+[a|e|i|o|u|í|ü]$, nt+[a|e|i|o|u|í|ü][n|s]$, r+e.$, r+z[a|e|i|o|u|í|ü]$, r+z[a|e|i|o|u|í|ü][n|s]$, rd+a$, rd+a[n|s]$, rd+e$, rd+e[n|s], rd+o, rm+[a|e], rn+[a|e|i|o|u|í|ü]$, rn+[a|e|i|o|u|í|ü][n|s]$, s+[a|e|i|o|u|í|ü]$, st+[a|e|i|o|u|í|ü]$, st+[a|e|i|o|u|í|ü][n|s]$, v+a$, v+a.$, v+e$: 65 words (sonar, volar, llover, doler), 2 forms wrong.
+        law4: "o" => "ue¦" / "{[c|d|f|l|m|p|r|s|t|v]}" _ "+{![+|ˇ|¦|°|‹]}{[a]}ˇ$" | "+{![+|ˇ|¦|°|‹]}{[a]}{[n|s]}ˇ$" | "+{![+|ˇ|¦|°|‹]}{[o]}{![ˇ]*}ˇ$" | "{[b]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[b]}+{[a|e|i|o|u|í|ü]}{[n|s]}ˇ$" | "{[b]}{![+|ˇ|¦|°|‹]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[b]}{![+|ˇ|¦|°|‹]}+{[a|e|i|o|u|í|ü]}{[n|s]}ˇ$" | "{[d|ñ]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[l]}+{[a]}ˇ$" | "{[l]}+{[a]}{[n|s]}ˇ$" | "{[l]}+{[e]}ˇ$" | "{[l]}+{[e]}{[n|s]}{![ˇ]*}ˇ$" | "{[l]}+{[o]}{![ˇ]*}ˇ$" | "{[l]}{![+|ˇ|¦|°|‹]}+{[e]}ˇ$" | "{[l]}{![+|ˇ|¦|°|‹]}+{[e]}{![+|ˇ|¦|°|‹]}ˇ$" | "{[n]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[n]}+{[a|e|i|o|u|í|ü]}{[n|s]}ˇ$" | "{[n]}{[t]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[n]}{[t]}+{[a|e|i|o|u|í|ü]}{[n|s]}ˇ$" | "{[r]}+{[e]}{![+|ˇ|¦|°|‹]}ˇ$" | "{[r]}+{[z]}{[a|e|i|o|u|í|ü]}ˇ$" | "{[r]}+{[z]}{[a|e|i|o|u|í|ü]}{[n|s]}ˇ$" | "{[r]}{[d]}+{[a]}ˇ$" | "{[r]}{[d]}+{[a]}{[n|s]}ˇ$" | "{[r]}{[d]}+{[e]}ˇ$" | "{[r]}{[d]}+{[e]}{[n|s]}{![ˇ]*}ˇ$" | "{[r]}{[d]}+{[o]}{![ˇ]*}ˇ$" | "{[r]}{[m]}+{[a|e]}{![ˇ]*}ˇ$" | "{[r]}{[n]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[r]}{[n]}+{[a|e|i|o|u|í|ü]}{[n|s]}ˇ$" | "{[s]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[s]}{[t]}+{[a|e|i|o|u|í|ü]}ˇ$" | "{[s]}{[t]}+{[a|e|i|o|u|í|ü]}{[n|s]}ˇ$" | "{[v]}+{[a]}ˇ$" | "{[v]}+{[a]}{![+|ˇ|¦|°|‹]}ˇ$" | "{[v]}+{[e]}ˇ$";
+        // nc+e → n+que: 82 words (roncar, ahincar, hincar, brincar), 4 forms wrong.
         law5: "nc+e" => "n+que";
-        // nc+é → n+qué: 74 words (roncar, ahincar, hincar, brincar), 0 forms wrong.
+        // nc+é → n+qué: 82 words (roncar, ahincar, hincar, brincar), 0 forms wrong.
         law6: "nc+é" => "n+qué";
-        // [ñ|b|l]+ya → +a: 40 words (bullir, plañir, mullir, muñir), 0 forms wrong.
-        law7: "{x:[ñ|b|l]}+ya" => "{x}+a";
-        // [ñ|b|l]+yá → +á: 40 words (bullir, plañir, mullir, muñir), 0 forms wrong.
-        law8: "{x:[ñ|b|l]}+yá" => "{x}+á";
-        // [ñ|l|y|i]+yé → +é: 40 words (bullir, plañir, mullir, muñir), 0 forms wrong.
-        law9: "{x:[ñ|l|y|i]}+yé" => "{x}+é";
-        // rc+e → r+que: 45 words (embarcar, marcar, acercar, recercar), 0 forms wrong.
-        law10: "rc+e" => "r+que";
-        // rc+é → r+qué: 45 words (embarcar, marcar, acercar, recercar), 0 forms wrong.
-        law11: "rc+é" => "r+qué";
-        // gu+e → g+üe: 35 words (averiguar, atestiguar, menguar, aguar), 4 forms wrong.
-        law12: "gu+e" => "g+üe";
-        // gu+é → g+üé: 35 words (averiguar, atestiguar, menguar, aguar), 0 forms wrong.
-        law13: "gu+é" => "g+üé";
-        // zd+ → +d: 33 words (tender, perder, encender, defender), 0 forms wrong.
-        law14: "zd+" => "+d";
-        // [ñ|l]+y → +: 41 words (atañer, plañir, muñir, gruñir), 0 forms wrong.
-        law15: "{x:[ñ|l]}+y" => "{x}+";
-        // lc+e → l+que: 18 words (calcar, revolcar, volcar, remolcar), 0 forms wrong.
-        law16: "lc+e" => "l+que";
-        // lc+é → l+qué: 18 words (calcar, revolcar, volcar, remolcar), 0 forms wrong.
-        law17: "lc+é" => "l+qué";
-        // zc+e → z+que: 6 words (pellizcar, pizcar, bizcar, peñizcar), 0 forms wrong.
-        law18: "zc+e" => "z+que";
-        // zc+é → z+qué: 6 words (pellizcar, pizcar, bizcar, peñizcar), 0 forms wrong.
-        law19: "zc+é" => "z+qué";
+        // [b|ñ|l]+ya → +a: 37 words (bullir, plañir, mullir, muñir), 0 forms wrong.
+        law7: "{x:[b|ñ|l]}+ya" => "{x}+a";
+        // [b|ñ|l]+yá → +á: 37 words (bullir, plañir, mullir, muñir), 0 forms wrong.
+        law8: "{x:[b|ñ|l]}+yá" => "{x}+á";
+        // rc+e → r+que: 54 words (embarcar, marcar, acercar, recercar), 0 forms wrong.
+        law9: "rc+e" => "r+que";
+        // rc+é → r+qué: 54 words (embarcar, marcar, acercar, recercar), 0 forms wrong.
+        law10: "rc+é" => "r+qué";
+        // [ñ|l|y|i]+yé → +é: 37 words (bullir, plañir, mullir, muñir), 0 forms wrong.
+        law11: "{x:[ñ|l|y|i]}+yé" => "{x}+é";
+        // uc+é → u+qué: 36 words (educar, caducar, machucar, acurrucar), 0 forms wrong.
+        law12: "uc+é" => "u+qué";
+        // gu+e → g+üe: 33 words (averiguar, menguar, aguar, apaciguar), 4 forms wrong.
+        law13: "gu+e" => "g+üe";
+        // gu+é → g+üé: 33 words (averiguar, menguar, aguar, apaciguar), 0 forms wrong.
+        law14: "gu+é" => "g+üé";
+        // zd+ → +d: 31 words (tender, perder, encender, defender), 0 forms wrong.
+        law15: "zd+" => "+d";
+        // [ñ|l]+y → +: 38 words (atañer, plañir, muñir, fuñir), 0 forms wrong.
+        law16: "{x:[ñ|l]}+y" => "{x}+";
+        // lc+e → l+que: 21 words (calcar, revolcar, volcar, remolcar), 0 forms wrong.
+        law17: "lc+e" => "l+que";
+        // lc+é → l+qué: 21 words (calcar, revolcar, volcar, remolcar), 0 forms wrong.
+        law18: "lc+é" => "l+qué";
+        // zc+e → z+que: 7 words (pellizcar, pizcar, bizcar, peñizcar), 0 forms wrong.
+        law19: "zc+e" => "z+que";
+        // zc+é → z+qué: 7 words (pellizcar, pizcar, bizcar, peñizcar), 0 forms wrong.
+        law20: "zc+é" => "z+qué";
         // zt+ → +t: 6 words (verter, entrometerse, entremeterse, cometerse), 0 forms wrong.
-        law20: "zt+" => "+t";
-        // c+e → +que before [p|ˇ]: 141 words (caber, buscar, rascar, tocar), 0 forms wrong.
-        law21: "c+e" => "+que" / "" _ "{[p|ˇ]}";
-        // eg+ue → +iegue before ˇ: 22 words (negar, renegar, fregar, regar), 0 forms wrong.
+        law21: "zt+" => "+t";
+        // eg+ue → +iegue before ˇ: 21 words (negar, renegar, fregar, regar), 0 forms wrong.
         law22: "eg+ue" => "+iegue" / "" _ "{[ˇ]}";
     }
 };

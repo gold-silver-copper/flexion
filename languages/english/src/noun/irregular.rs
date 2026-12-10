@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 244 forms.
+/// 0 stems, 232 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"aandblom	1	aandblomme
@@ -32,7 +32,6 @@ balebos	1	balebatim
 baleboste	1	balebatim
 ballotful	1	ballotsful
 barbiton	1	barbitoi
-bedroomful	1	bedroomsful
 benennungsmotiv	1	bennenungsmotive
 blanketful	1	blanketsful
 boiko	1	boiky
@@ -47,7 +46,6 @@ cheval	1	chevaux
 chitalishte	1	chitalishta
 chylde	1	chyldren
 cilery	1	cileres
-citrobacteriosis	1	citrobacteroses
 competitrix	1	competrices
 connivence	1	connivencies
 courtful	1	courtsful
@@ -70,20 +68,17 @@ englyn	1	englynion
 enterocoely	1	enterocoelia
 epitaphion	1	epitaphoi
 eques	1	equites
-ethnos	1	ethne
 ethos	1	ethe
 eyrir	1	aurar
 farariya	1	farari
 feis	1	feiseanna
 feormfultum	1	feormfultumas
 finalis	1	finalia
-fisherfolk	1	fishersfolk
 fomes	1	fomites
 footpaw	1	feetpaws
 forfid	1	forfeda
 forschungsstipendium	1	forschungsstipendien
 fut	1	feet
-gaelscoil	1	gaelscoileanna
 galdr	1	galdrar
 gentilhomme	1	gentilshommes
 gepik	1	qepik
@@ -112,16 +107,13 @@ kichel	1	kichlach
 kilil	1	kililoch
 kohein	1	kohanim
 koruna	1	korun
-kozunak	1	kozunaci
 krona	1	kronor
 kroppkaka	1	kroppkakor
 kruidnoot	1	kruidnoten
 kwerekwere	1	amakwerekwere
-landdros	1	landdroste
 leu	1	lei
 liber	1	libri
 likuta	1	makuta
-limes	1	limites
 lithp	1	lithpth
 lochage	1	lochagoi
 machloket	1	machlokot
@@ -133,7 +125,6 @@ midcingulum	1	midcinguli
 middah	1	middos
 mintaqah	1	manatiq
 minyen	1	minyonim
-miqweh	1	miqwot
 misr	1	amsar
 mitpachat	1	mitpachot
 mkhare	1	mkharebi
@@ -150,7 +141,6 @@ mutawwa	1	mutaween
 muttawa	1	muttaween
 muwashshah	1	muwashshahat
 myometritis	1	endometritides
-nahuatl	1	nahua
 namus	1	nawamis
 naqareh	1	naqarat
 neighborhoodful	1	neighborhoodsful
@@ -212,7 +202,6 @@ shammes	1	shammosim
 shangaan	1	shangani
 shegetz	1	shkotzim
 shittah	1	shittim
-shrubful	1	shrubsful
 shtiebel	1	shtieblach
 sinciput	1	sincipita
 singhalese	1	cingalese
@@ -240,7 +229,6 @@ umzulu	1	amazulu
 upcountry	1	further
 ushabti	1	ushabtiu
 utum	1	atam
-vicecomes	1	vicecomites
 vis	1	vires
 voceru	1	voceri
 walian	1	welsh

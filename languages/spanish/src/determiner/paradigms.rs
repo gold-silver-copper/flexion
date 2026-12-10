@@ -1,6 +1,6 @@
 //! The declensions, commonest first, each named after a word that follows it.
 //!
-//! A pattern is the form with `~` where the stem goes (`~o`, `poco`: the stem and `o`). A stem in two pieces (`~o~`, `docientos`) has
+//! A pattern is the form with `~` where the stem goes (`~e`, `ése`: the stem and `e`). A stem in two pieces (`~o~`, `docientos`) has
 //! letters between them that other forms may drop or change.
 //! Alternatives are separated by `|`, the usual one first.
 
@@ -63,34 +63,35 @@ macro_rules! view {
     };
 }
 
+/// A view: per cell (in the cells' order), the cell of the declension it is
+/// like that it reads (`f_as_m`: one value read as another).
+const F_AS_M: [u16; 4] = [0, 1, 0, 1];
+
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `poco`: 37 words.
-    Poco,
-    /// Like `docientos`: 15 words.
+    /// Like `aquél`: 38 words.
+    Aquél,
+    /// Like `docientos`: 14 words.
     Docientos,
-    /// Like `tal`: 9 words.
-    Tal,
     /// Like `ése`: 6 words.
     Ése,
     /// Like `nosotros`: 6 words.
     Nosotros,
-    /// Like `mvd`: 3 words.
-    Mvd,
+    /// Like `tal`: 5 words.
+    Tal,
     /// Like `nosotres`: 2 words.
     Nosotres,
 }
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 7] = [
-        Declension::Poco,
+    pub const ALL: [Declension; 6] = [
+        Declension::Aquél,
         Declension::Docientos,
-        Declension::Tal,
         Declension::Ése,
         Declension::Nosotros,
-        Declension::Mvd,
+        Declension::Tal,
         Declension::Nosotres,
     ];
 
@@ -109,34 +110,30 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 7] = [
-    // Poco: 37 words (tanto, uno, todo, mucho, poco, otro).
-    declension!("poco", 37, "~o";
-    m: "~o", "~os";
-    f: "~a", "~as";
+pub(super) static DECLENSIONS: [Paradigm<'static>; 6] = [
+    // Aquél: 38 words (tanto, uno, todo, mucho, poco, aquel).
+    declension!("aquél", 38, "~";
+    m: "~", "~los";
+    f: "~la", "~las";
     ),
-    // Docientos: 15 words (los, vosotros, quinientos, nosotras, doscientos, setecientos).
-    declension!("docientos", 15, "~o~";
+    // Docientos: 14 words (vosotros, quinientos, nosotras, doscientos, setecientos, novecientos).
+    declension!("docientos", 14, "~o~";
     m: "~o~", _;
     f: "~a~", _;
     ),
-    // Tal: 9 words (el, un, él, tal, ud, aquel).
-    declension!("tal", 9, "~";
-    m: "~", "~es";
-    f: "~", "~es";
-    ),
-    // Ése: 6 words (ese, este, ése, éste, aqueste, aquese). Like Poco, except in 1 cell: m sg.
-    declension!("ése", 6, "~e", like Poco;
-    m: "~e", _;
+    // Ése: 6 words (ese, este, ése, éste, aqueste, aquese).
+    declension!("ése", 6, "~e";
+    m: "~e", "~os";
+    f: "~a", "~as";
     ),
     // Nosotros: 6 words (nosotros, ambos, varios, sendos, dambos, entrambos). Like Docientos, except in 2 cells: f sg, f pl.
     declension!("nosotros", 6, "~o~", like Docientos;
     f: derived, "~a~";
     ),
-    // Mvd: 3 words (la, ella, mvd). Like Tal, except in 2 cells: m pl, f pl.
-    declension!("mvd", 3, "~", like Tal;
-    m: _, "~s";
-    f: _, "~s";
+    // Tal: 5 words (un, tal, cuál, unx, mvd). Like Aquél, except in 2 cells: m pl, f pl.
+    declension!("tal", 5, "~", like Aquél as F_AS_M;
+    m: _, "~es";
+    f: _, "~es";
     ),
     // Nosotres: 2 words (vosotres, nosotres). Like Docientos.
     declension!("nosotres", 2, "~e~", like Docientos;

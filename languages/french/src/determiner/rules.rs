@@ -7,10 +7,10 @@
 use super::paradigms::Declension::{self, *};
 use flexion::Choice;
 
-/// 14 rules and 12 listed words.
+/// 14 rules and 11 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
-        "" => [Aucun 23, Mesdits 6, Mesdites 5, Mon 3, Nul 3, Mondit 3, Madite 3, Notredite 2, Leurdite 1],
+        "" => [Aucun 22, Mesdites 5, Mesdits 5, Mon 3, Nul 3, Mondit 3, Madite 3, Notredite 2, Leurdite 1],
         "e" => [Madite 3, Aucun 2, Notredite 2, Leurdite 1],
         "adite" => [Madite 3] regular,
         "edite" => [Notredite 2] regular,
@@ -18,17 +18,17 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         "n" => [Aucun 12, Mon 3] regular,
         "on" => [Mon 3] regular,
         "un" => [Aucun 11] regular,
-        "s" => [Mesdits 6, Mesdites 5, Aucun 2],
+        "s" => [Mesdites 5, Mesdits 5, Aucun 2],
         "es" => [Mesdites 5, Aucun 2] regular,
-        "ts" => [Mesdits 6] regular,
-        "its" => [Mesdits 6] regular,
-        "t" => [Aucun 6, Mondit 3] regular,
+        "ts" => [Mesdits 5] regular,
+        "its" => [Mesdits 5] regular,
+        "t" => [Aucun 5, Mondit 3] regular,
         "ndit" => [Mondit 3] regular,
     }
     listed {
         Aucun => [
-            "#ce", "#du", "#le", "#ledit", "#leurdit", "#notredit", "#tes", "#tesdites", "#tout",
-            "#un", "#votredit",
+            "#ce", "#du", "#le", "#ledit", "#leurdit", "#tes", "#tesdites", "#tout", "#un",
+            "#votredit",
         ],
         Leurdite => [
             "#leurdite",

@@ -7,12 +7,11 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 8 forms.
+/// 0 stems, 6 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"adagio	2	adagissimo
 assai	2	assaissimo
-bene	1	meglio	2	benissimo
 lentamente	2	lentissimamente
 male	1	peggio	2	malissimo
 velocemente	2	velocissimamente

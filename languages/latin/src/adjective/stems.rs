@@ -35,26 +35,26 @@ pub(super) static SLOTS: [Slot<'static>; 3] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 15] = [
-    // lemma like iacitūrus: 19,006 words.
+    // lemma like iacitūrus: 18,100 words.
     EndingTable {
         name: Cow::Borrowed("iacitūrus"),
-        words: 19006,
+        words: 18100,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~us\t", "~a\t", "~um\t", "~um\t", "~e\t", "~a\t", "~um\t",
         )),
     },
-    // lemma like dēmittēns: 5,332 words.
+    // lemma like dēmittēns: 5,080 words.
     EndingTable {
         name: Cow::Borrowed("dēmittēns"),
-        words: 5332,
+        words: 5080,
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~\t", "~\t", "~\t", "~\t", "~\t", "~\t",)),
     },
-    // lemma like pinguis: 2,215 words.
+    // lemma like pinguis: 2,089 words.
     EndingTable {
         name: Cow::Borrowed("pinguis"),
-        words: 2215,
+        words: 2089,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~is\t", "~is\t", "~e\t", "~e\t", "~is\t", "~is\t", "~e\t",
@@ -69,10 +69,10 @@ pub(super) static TABLES: [EndingTable<'static>; 15] = [
             "ï~us\t", "ï~a\t", "ï~um\t", "ï~um\t", "ï~e\t", "ï~a\t", "ï~um\t",
         )),
     },
-    // adjective like iacitūrus: 19,245 words.
+    // adjective like iacitūrus: 18,325 words.
     EndingTable {
         name: Cow::Borrowed("iacitūrus"),
-        words: 19245,
+        words: 18325,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ī\t",
@@ -95,10 +95,10 @@ pub(super) static TABLES: [EndingTable<'static>; 15] = [
             "~a\t",
         )),
     },
-    // adjective like dēmittēns: 4,754 words.
+    // adjective like dēmittēns: 4,525 words.
     EndingTable {
         name: Cow::Borrowed("dēmittēns"),
-        words: 4754,
+        words: 4525,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ēs\t",
@@ -121,10 +121,10 @@ pub(super) static TABLES: [EndingTable<'static>; 15] = [
             "~ia\t",
         )),
     },
-    // adjective like pinguis: 2,230 words.
+    // adjective like pinguis: 2,104 words.
     EndingTable {
         name: Cow::Borrowed("pinguis"),
-        words: 2230,
+        words: 2104,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ēs\t",
@@ -147,10 +147,10 @@ pub(super) static TABLES: [EndingTable<'static>; 15] = [
             "~ia\t",
         )),
     },
-    // adjective like sōns: 381 words.
+    // adjective like sōns: 271 words.
     EndingTable {
         name: Cow::Borrowed("sōns"),
-        words: 381,
+        words: 271,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ēsˇ\t",
@@ -173,10 +173,10 @@ pub(super) static TABLES: [EndingTable<'static>; 15] = [
             "~iaˇ\t",
         )),
     },
-    // adjective like iners: 162 words.
+    // adjective like fugāx: 251 words.
     EndingTable {
-        name: Cow::Borrowed("iners"),
-        words: 162,
+        name: Cow::Borrowed("fugāx"),
+        words: 251,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ēs\t",
@@ -197,6 +197,32 @@ pub(super) static TABLES: [EndingTable<'static>; 15] = [
             "~ēs\t",
             "~ēs\t",
             "~ia\t",
+        )),
+    },
+    // adjective like hȳoīdēs: 37 words.
+    EndingTable {
+        name: Cow::Borrowed("hȳoīdēs"),
+        words: 37,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~ēs\t",
+            "~ēs\t",
+            "~a|~ia\t",
+            "~is\t~um|~ium\t",
+            "~is\t~um|~ium\t",
+            "~is\t~um|~ium\t",
+            "~ī\t~ibus\t",
+            "~ī\t~ibus\t",
+            "~ī\t~ibus\t",
+            "~em\t~īs|~ēs\t",
+            "~em\t~īs|~ēs\t",
+            "~a|~ia\t",
+            "~e|~ī\t~ibus\t",
+            "~e|~ī\t~ibus\t",
+            "~e|~ī\t~ibus\t",
+            "~ēs\t",
+            "~ēs\t",
+            "~a|~ia\t",
         )),
     },
     // adjective like dīves: 15 words.
@@ -251,32 +277,25 @@ pub(super) static TABLES: [EndingTable<'static>; 15] = [
             "ï~a\t",
         )),
     },
-    // comparative like iacitūrus: 24,987 words.
+    // comparative like iacitūrus: 23,862 words.
     EndingTable {
         name: Cow::Borrowed("iacitūrus"),
-        words: 24987,
+        words: 23862,
         slot: 2,
         table: Cow::Borrowed(concat!("~or\t", "~ssimus\t",)),
     },
-    // comparative like sōns: 381 words.
+    // comparative like sōns: 271 words.
     EndingTable {
         name: Cow::Borrowed("sōns"),
-        words: 381,
+        words: 271,
         slot: 2,
         table: Cow::Borrowed(concat!("~orˇ\t", "~ssimusˇ\t",)),
     },
-    // comparative like miser: 215 words.
+    // comparative like miser: 205 words.
     EndingTable {
         name: Cow::Borrowed("miser"),
-        words: 215,
+        words: 205,
         slot: 2,
         table: Cow::Borrowed(concat!("~ior\t", "~rimus\t",)),
-    },
-    // comparative like dexter: 4 words.
-    EndingTable {
-        name: Cow::Borrowed("dexter"),
-        words: 4,
-        slot: 2,
-        table: Cow::Borrowed(concat!("~erior\t", "~imus\t",)),
     },
 ];

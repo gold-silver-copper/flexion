@@ -14,8 +14,8 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
     prefixes: Cow::Borrowed(&[Prefix {
         letters: Cow::Borrowed("ri"),
         separable: 0,
-        inseparable: 1800,
-        words: 1802,
+        inseparable: 1737,
+        words: 1739,
     }]),
     listed: Cow::Borrowed(&[
         (Cow::Borrowed("riabbonare"), Separation::Neither),

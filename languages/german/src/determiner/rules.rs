@@ -10,12 +10,12 @@ use flexion::Choice;
 /// 6 rules and 8 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
-        "" => [Keiner 15, Sein 13, Ihrige 8],
+        "" => [Keiner 14, Sein 13, Ihrige 8],
         "e" => [Ihrige 8] regular,
         "ge" => [Ihrige 7] regular,
         "n" => [Sein 8] regular,
-        "r" => [Keiner 15, Sein 5] regular,
-        "ner" => [Keiner 8] regular,
+        "r" => [Keiner 14, Sein 5] regular,
+        "ner" => [Keiner 7] regular,
     }
     listed {
         Keiner => [

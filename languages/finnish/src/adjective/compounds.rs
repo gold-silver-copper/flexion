@@ -6,11 +6,11 @@
 use flexion::Choice;
 use flexion::Compound::{self, *};
 
-/// 4 rules and 16 listed first parts.
+/// 4 rules and 15 listed first parts.
 pub(super) const COMPOUND: Choice<'static, Compound> = flexion::choice! {
     rules {
         " " => [Last 1],
-        "-" => [Last 141, Each 13],
+        "-" => [Last 134, Each 12],
         "ka-" => [Last 3, Each 3],
         "s-" => [Last 18],
     }
@@ -19,7 +19,7 @@ pub(super) const COMPOUND: Choice<'static, Compound> = flexion::choice! {
             "ala-", "kauko-", "keski-",
         ],
         Each => [
-            "ala-", "esi-", "etä-", "kauko-", "keski-", "liki-", "lähi-", "pika-", "seka-", "sisä-",
+            "ala-", "esi-", "kauko-", "keski-", "liki-", "lähi-", "pika-", "seka-", "sisä-",
             "taka-", "ulko-", "ylä-",
         ],
     }

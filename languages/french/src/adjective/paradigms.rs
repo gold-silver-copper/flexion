@@ -95,27 +95,27 @@ const PL_AS_SG: [u16; 5] = [0, 0, 2, 2, 4];
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `simple`: 9,056 words.
+    /// Like `simple`: 8,573 words.
     Simple,
-    /// Like `chaud`: 4,615 words.
+    /// Like `chaud`: 4,401 words.
     Chaud,
-    /// Like `moyen`: 1,309 words.
+    /// Like `moyen`: 1,226 words.
     Moyen,
-    /// Like `trivial`: 891 words.
+    /// Like `trivial`: 845 words.
     Trivial,
-    /// Like `chaleureux`: 585 words.
+    /// Like `chaleureux`: 559 words.
     Chaleureux,
-    /// Like `vif`: 543 words.
+    /// Like `vif`: 519 words.
     Vif,
-    /// Like `manuel`: 367 words.
+    /// Like `manuel`: 345 words.
     Manuel,
-    /// Like `dar`: 230 words.
+    /// Like `dar`: 221 words.
     Dar,
-    /// Like `régulier`: 220 words.
+    /// Like `régulier`: 215 words.
     Régulier,
-    /// Like `fellateur`: 209 words.
+    /// Like `fellateur`: 197 words.
     Fellateur,
-    /// Like `rageur`: 143 words.
+    /// Like `rageur`: 142 words.
     Rageur,
     /// Like `beau`: 10 words.
     Beau,
@@ -127,13 +127,11 @@ pub enum Declension {
     Franc,
     /// Like `faux`: 3 words.
     Faux,
-    /// Like `pécheur`: 3 words.
-    Pécheur,
 }
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 17] = [
+    pub const ALL: [Declension; 16] = [
         Declension::Simple,
         Declension::Chaud,
         Declension::Moyen,
@@ -150,7 +148,6 @@ impl Declension {
         Declension::Long,
         Declension::Franc,
         Declension::Faux,
-        Declension::Pécheur,
     ];
 
     /// Its table.
@@ -168,53 +165,53 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 17] = [
-    // Simple: 9,056 words (gratis, abaxial, abominable, absorbable, acceptable, accessible).
-    declension!("simple", 9056, "~";
+pub(super) static DECLENSIONS: [Paradigm<'static>; 16] = [
+    // Simple: 8,573 words (gratis, abaxial, abominable, absorbable, acceptable, accessible).
+    declension!("simple", 8573, "~";
     stem adjective_m: "~- like simple";
     stem adjective_f_sg: "~- like simple";
     ),
-    // Chaud: 4,615 words (gratuit, aberrant, abject, abrupt, nu, absent). Like Simple.
-    declension!("chaud", 4615, "~", like Simple;
+    // Chaud: 4,401 words (gratuit, aberrant, abject, abrupt, nu, absent). Like Simple.
+    declension!("chaud", 4401, "~", like Simple;
     stem adjective_f_sg: "~e- like simple";
     ),
-    // Moyen: 1,309 words (chien, sot, moron, con, tien, mien). Like Simple.
-    declension!("moyen", 1309, "~", like Simple;
+    // Moyen: 1,226 words (chien, sot, moron, con, tien, alsacien). Like Simple.
+    declension!("moyen", 1226, "~", like Simple;
     stem adjective_f_sg: "~ne- like simple";
     ),
-    // Trivial: 891 words (adjectival, abbatial, abdominal, abnormal, abyssal, plural). Like Manuel with `` after each pattern (`l` after ~), except in 1 cell: m pl.
-    declension!("trivial", 891, "~l", like Manuel with "", "l" after "~";
+    // Trivial: 845 words (adjectival, abbatial, abdominal, abnormal, abyssal, plural). Like Manuel with `` after each pattern (`l` after ~), except in 1 cell: m pl.
+    declension!("trivial", 845, "~l", like Manuel with "", "l" after "~";
     m: _, "~ux";
     ),
-    // Chaleureux: 585 words (gueux, heureux, paresseux, nuageux, douteux, merdeux).
-    declension!("chaleureux", 585, "~x";
+    // Chaleureux: 559 words (gueux, heureux, paresseux, nuageux, douteux, merdeux).
+    declension!("chaleureux", 559, "~x";
     stem adjective_f_sg: "~se- like simple";
     m: "~x", "~x";
     ),
-    // Vif: 543 words (vif, neuf, massif, serf, naïf, sauf).
-    declension!("vif", 543, "~f";
+    // Vif: 519 words (vif, neuf, massif, serf, naïf, sauf).
+    declension!("vif", 519, "~f";
     stem adjective_m: "~f- like simple";
     stem adjective_f_sg: "~ve- like simple";
     ),
-    // Manuel: 367 words (duel, cruel, éventuel, pluriel, mortel, gentil). Like Simple.
-    declension!("manuel", 367, "~", like Simple;
+    // Manuel: 345 words (duel, cruel, éventuel, pluriel, mortel, gentil). Like Simple.
+    declension!("manuel", 345, "~", like Simple;
     stem adjective_f_sg: "~le- like simple";
     ),
-    // Dar: 230 words (orange, bio, poison, dar, nickel, cool). Like Simple.
-    declension!("dar", 230, "~", like Simple as PL_AS_SG;
+    // Dar: 221 words (orange, bio, dar, nickel, cool, fuchsia). Like Simple.
+    declension!("dar", 221, "~", like Simple as PL_AS_SG;
     ),
-    // Régulier: 220 words (secret, quiet, fier, premier, cher, léger).
-    declension!("régulier", 220, "~e~";
+    // Régulier: 215 words (secret, quiet, fier, premier, cher, léger).
+    declension!("régulier", 215, "~e~";
     stem adjective_m: "~e~- like simple";
     stem adjective_f_sg: "~è~e- like simple";
     ),
-    // Fellateur: 209 words (observateur, moteur, directeur, provocateur, transformateur, formateur).
-    declension!("fellateur", 209, "~eu~";
+    // Fellateur: 197 words (observateur, moteur, directeur, provocateur, transformateur, formateur).
+    declension!("fellateur", 197, "~eu~";
     stem adjective_m: "~eu~- like simple";
     stem adjective_f_sg: "~~ice- like simple";
     ),
-    // Rageur: 143 words (poseur, bricoleur, joueur, voyageur, voleur, songeur). Like Chaleureux.
-    declension!("rageur", 143, "~r", like Chaleureux;
+    // Rageur: 142 words (poseur, bricoleur, joueur, voyageur, voleur, songeur). Like Chaleureux.
+    declension!("rageur", 142, "~r", like Chaleureux;
     stem adjective_m: "~r- like simple";
     ),
     // Beau: 10 words (beau, nouveau, puceau, tourangeau, manceau, quadrijumeau).
@@ -239,10 +236,5 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 17] = [
     // Faux: 3 words (faux, roux, archifaux). Like Chaleureux.
     declension!("faux", 3, "~x", like Chaleureux;
     stem adjective_f_sg: "~sse- like simple";
-    ),
-    // Pécheur: 3 words (pécheur, vengeur, enchanteur).
-    declension!("pécheur", 3, "~u~";
-    stem adjective_m: "~u~- like simple";
-    stem adjective_f_sg: "~~esse- like simple";
     ),
 ];

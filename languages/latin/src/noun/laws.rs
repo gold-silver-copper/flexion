@@ -19,34 +19,34 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law0 = [("s", "d") => "s", ("s", "e") => "¦", ("s", "g") => "s", ("s", "l") => "s", ("s", "m") => "s", ("s", "n") => "s", ("s", "p") => "¦", ("s", "ā") => "¦", ("s", "ē") => "¦", ("s", "ō") => "¦", ("s", "ū") => "¦", ("us", "d") => "e¦", ("us", "e") => "us", ("us", "g") => "us", ("us", "l") => "e¦", ("us", "m") => "e¦", ("us", "n") => "e¦", ("us", "p") => "us", ("us", "ā") => "us", ("us", "ē") => "us", ("us", "ō") => "us", ("us", "ū") => "us", ("ō", "d") => "i¦", ("ō", "e") => "ō", ("ō", "g") => "i¦", ("ō", "l") => "ō", ("ō", "m") => "ō", ("ō", "n") => "ō", ("ō", "p") => "ō", ("ō", "ā") => "ō", ("ō", "ē") => "ō", ("ō", "ō") => "ō", ("ō", "ū") => "ō"];
     }
     rules {
-        // s → ∅ after [e|p|ā|ē|ō|ū]; ō → i after [d|g]; us → e after [d|l|m|n] in alternating stems (ˇ), before +[e|i|n|r|t|u|ē]: 799 words (ōs, genus, onus, cōs), 0 forms wrong.
+        // s → ∅ after [e|p|ā|ē|ō|ū]; ō → i after [d|g]; us → e after [d|l|m|n] in alternating stems (ˇ), before +[e|i|n|r|t|u|ē]: 814 words (ōs, genus, onus, cōs), 0 forms wrong.
         law0: "{x:[s|us|ō]}" => "{x|law0[l]}" / "{l:[d|e|g|l|m|n|p|ā|ē|ō|ū]}" _ "+{[e|i|n|r|t|u|ē]}{![ˇ]*}ˇ$";
-        // s+t → +t: 6 words (erysipelas, mārs, rinoceros, quirīs), 0 forms wrong.
+        // s+t → +t: 7 words (pancreas, mārs, rinoceros, quirīs), 0 forms wrong.
         law1: "s+t" => "+t";
-        // x+e → +ce: 296 words (bōx, lynx, hallux, generātrīx), 17 forms wrong.
+        // x+e → +ce: 293 words (lynx, hallux, generātrīx, mātrīx), 18 forms wrong.
         law2: "x+e" => "+ce";
-        // x+ē → +cē: 295 words (bōx, lynx, hallux, generātrīx), 36 forms wrong.
+        // x+ē → +cē: 292 words (lynx, hallux, generātrīx, mātrīx), 36 forms wrong.
         law3: "x+ē" => "+cē";
         // i+i → i+: 15 words (axis, anguis, orexis, unguis), 0 forms wrong.
         law4: "i+i" => "i+";
-        // [r|n|l|x]+n → +: 120 words (sōl, martyr, ēr, massētēr), 10 forms wrong.
+        // [r|n|l|x]+n → +: 116 words (sōl, martyr, ēr, massētēr), 10 forms wrong.
         law5: "{x:[r|n|l|x]}+n" => "{x}+";
-        // a+e → a+: 17 words (addax, manna, victuma, lacruma), 0 forms wrong.
+        // a+e → a+: 20 words (pancreas, addax, erysipelas, manna), 0 forms wrong.
         law6: "a+e" => "a+";
-        // [p|b|m|ō]+tē → +ē: 25 words (urbs, cyclōps, grȳps, thrīps), 2 forms wrong.
-        law7: "{x:[p|b|m|ō]}+tē" => "{x}+ē";
-        // ēn+t → +ent: 28 words (lēns, dēns, mēns, gēns), 0 forms wrong.
+        // [p|b|ō|m|y]+tē → +ē: 25 words (urbs, cyclōps, grȳps, thrīps), 2 forms wrong.
+        law7: "{x:[p|b|ō|m|y]}+tē" => "{x}+ē";
+        // ēn+t → +ent: 27 words (lēns, dēns, mēns, gēns), 0 forms wrong.
         law8: "ēn+t" => "+ent";
         // us+r → +er: 4 words (opus, latus, ulcus, vīscus), 0 forms wrong.
         law9: "us+r" => "+er";
-        // p+t → p+: 20 words (cyclōps, grȳps, thrīps, ops), 0 forms wrong.
+        // p+t → p+: 19 words (cyclōps, grȳps, thrīps, ops), 0 forms wrong.
         law10: "p+t" => "p+";
-        // ān+t → +ant: 16 words (accūsāns, īnfāns, elephāns, quadrāns), 0 forms wrong.
+        // ān+t → +ant: 15 words (accūsāns, elephāns, quadrāns, octāns), 0 forms wrong.
         law11: "ān+t" => "+ant";
+        // iī+ → i+: 10 words (aquāriī, eximiī, stadiī, rōrāriī), 0 forms wrong.
+        law12: "iī+" => "i+";
         // xi+ē → x+ē: 9 words (axis, orexis, syntaxis, rīxis), 0 forms wrong.
-        law12: "xi+ē" => "x+ē";
-        // iī+ → i+: 7 words (aquāriī, eximiī, stadiī, rōrāriī), 0 forms wrong.
-        law13: "iī+" => "i+";
+        law13: "xi+ē" => "x+ē";
         // [n|r|t]+b → +ib: 7 words (vetera, tormina, arōmata, posteriōra), 0 forms wrong.
         law14: "{x:[n|r|t]}+b" => "{x}+ib";
         // ui+e → u+e: 6 words (anguis, unguis, ninguis, torquis), 0 forms wrong.

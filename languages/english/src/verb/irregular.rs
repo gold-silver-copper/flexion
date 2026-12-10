@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 51 stems, 150 forms.
+/// 47 stems, 141 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abegge	past	abought- like settle
@@ -33,18 +33,15 @@ bless	past	blest- like settle
 blowe	2	blewe	4	blowne
 bmx	1	bmxs
 born	2	bornt	3	bornin
-breake	past	broke- like break
+braai	3	braaing
 bringe	past	broughte- like settle
 buie	past	bought- like settle
 can	2	could	3	able
 caut	1	cauteth
-chor	3	chorrin
-chuse	past	chose- like break
+chuse	past	chose- like steal
 clep	2	clept	3	clepping
 coom	2	came
-cotch	past	caught- like settle
 cum	2	came	4	come
-darf	3	durving
 de	1	diz	2	did	4	dyun
 dee	past	dyun- like settle	1	diz
 deeky	2	deekied	3	deekyin
@@ -64,14 +61,13 @@ forbid	2	forbade	4	forbidden
 foretel	past	foretold- like settle
 forewit	past	forewist- like settle	1	forewot
 forgoe	past	for- like overgo
-forhele	past	forhole- like break
+forhele	past	forhole- like steal
 forlat	2	forleet	4	forlatten
 forlese	past	forlor- like wear
 forswing	4	forswungen
 forswink	4	forswunken
 fuq	3	fuqqing	4	fuqqed
 gan	2	went	3	gawn	4	gane
-gar	2	gart	3	garring
 git	2	got	4	gotten
 go	2	went
 got	2	had
@@ -87,7 +83,6 @@ hev	past	hed- like settle	1	hes
 ho	3	hoeing
 hould	past	held- like settle
 hx	1	hxs
-inwork	past	inwrought- like settle
 lade	4	laden
 leaue	past	left- like settle
 leese	past	lor- like wear
@@ -101,7 +96,6 @@ moonrun	4	moonran
 mote	past	must- like settle
 myek	past	made- like settle
 overfreight	4	overfraught
-overren	2	overran	4	overrun
 ponzi	3	ponzying
 precum	2	precame
 radge	3	radgin
@@ -118,12 +112,11 @@ shear	4	shorn
 shende	past	shent- like settle
 shrinke	2	shrank	4	shrunke
 sk	3	skg
+skibidi	3	skibiding
 sleepe	past	slepte- like settle
 slingshoot	2	slingshot	3	slingshooted	4	slingshotted
-smight	past	smote- like break
-spaik	past	spoke- like settle
-speake	2	spoke
-steale	past	stole- like break
+smight	past	smote- like steal
+steale	past	stole- like steal
 sticke	past	stuck- like settle
 strikethrough	past	struckthrough- like settle	1	strikesthrough
 stryde	past	strode- like settle
@@ -131,7 +124,6 @@ surbeat	4	surbeaten
 swally	1	swallys
 sweare	2	swore	4	sworne
 swike	4	swicken
-tak	2	teuk	3	takkin	4	takken
 tek	2	took	4	tekken
 thinck	past	thought- like settle
 thinke	past	thought- like settle
@@ -156,7 +148,6 @@ wit	past	wist- like settle	1	wot
 wright	2	wrighten	3	wrought
 wuv	1	wuvz
 x	1	xs
-zzz	1	zzzs
 "#,
     ),
 };

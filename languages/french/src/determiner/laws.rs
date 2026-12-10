@@ -16,7 +16,7 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // s+ → + after [e|t] before [e|s]: 7 words (mesdits, tesdits, tesdites, sesdits), 0 forms wrong.
+        // s+ → + after [e|t] before [e|s]: 6 words (mesdits, tesdits, tesdites, nosdits), 0 forms wrong.
         law0: "s+" => "+" / "{[e|t]}" _ "{[e|s]}";
     }
 };

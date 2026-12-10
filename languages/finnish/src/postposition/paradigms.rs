@@ -85,8 +85,8 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `uhalla`: 31 words.
-    Uhalla,
+    /// Like `kanssa`: 30 words.
+    Kanssa,
     /// Like `lävitse`: 9 words.
     Lävitse,
     /// Like `perään`: 3 words.
@@ -102,7 +102,7 @@ pub enum Declension {
 impl Declension {
     /// Every declension, in order.
     pub const ALL: [Declension; 6] = [
-        Declension::Uhalla,
+        Declension::Kanssa,
         Declension::Lävitse,
         Declension::Perään,
         Declension::Mukaan,
@@ -126,28 +126,28 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 6] = [
-    // Uhalla: 31 words (kanssa, myötä, kautta, mielestä, takia, puolesta).
-    declension!("uhalla", 31, "~";
-    postposition: "~", "~ni", "~si", "~mme", _, "~Vn|~nsV";
+    // Kanssa: 30 words (kanssa, myötä, kautta, mielestä, takia, puolesta).
+    declension!("kanssa", 30, "~";
+    postposition: "~", _, _, "~mme", _, "~Vn|~nsV";
     ),
-    // Lävitse: 9 words (lävitse, vierelle, tilalle, rinnalle, sivuitse, etupuolitse). Like Uhalla, except in 1 cell: postposition 3.
-    declension!("lävitse", 9, "~", like Uhalla;
+    // Lävitse: 9 words (lävitse, vierelle, tilalle, rinnalle, sivuitse, etupuolitse). Like Kanssa, except in 1 cell: postposition 3.
+    declension!("lävitse", 9, "~", like Kanssa;
     postposition: _, _, _, _, _, "~Vn|~nsa";
     ),
-    // Perään: 3 words (jälkeen, viereen, perään). Like Uhalla with `` after each pattern (`n` after ~), except in 1 cell: postposition 3.
-    declension!("perään", 3, "~n", like Uhalla with "", "n" after "~";
+    // Perään: 3 words (jälkeen, viereen, perään). Like Kanssa with `` after each pattern (`n` after ~), except in 1 cell: postposition 3.
+    declension!("perään", 3, "~n", like Kanssa with "", "n" after "~";
     postposition: _, _, _, _, _, "~nsä";
     ),
-    // Mukaan: 3 words (mukaan, puoleen, sekaan). Like Uhalla with `` after each pattern (`n` after ~), except in 1 cell: postposition 3.
-    declension!("mukaan", 3, "~n", like Uhalla with "", "n" after "~";
+    // Mukaan: 3 words (mukaan, puoleen, sekaan). Like Kanssa with `` after each pattern (`n` after ~), except in 1 cell: postposition 3.
+    declension!("mukaan", 3, "~n", like Kanssa with "", "n" after "~";
     postposition: _, _, _, _, _, "~nsa";
     ),
-    // Vuoksi: 3 words (vuoksi, lisäksi, hyväksi).
-    declension!("vuoksi", 3, "~i";
-    postposition: "~i", "~eni", "~esi", "~emme", _, "~eVn|~ensä";
+    // Vuoksi: 3 words (vuoksi, lisäksi, hyväksi). Like Kanssa, except in 3 cells: postposition plain, postposition 1pl, postposition 3.
+    declension!("vuoksi", 3, "~i", like Kanssa;
+    postposition: "~i", _, _, "~emme", _, "~eVn|~ensä";
     ),
-    // Kaikkineen: 1 word (kaikkineen). Like Uhalla with `` after each pattern (`en` after ~), except in 1 cell: postposition 3.
-    declension!("kaikkineen", 1, "~en", like Uhalla with "", "en" after "~";
+    // Kaikkineen: 1 word (kaikkineen). Like Kanssa with `` after each pattern (`en` after ~), except in 1 cell: postposition 3.
+    declension!("kaikkineen", 1, "~en", like Kanssa with "", "en" after "~";
     postposition: _, _, _, _, _, "~en|~nsa";
     ),
 ];

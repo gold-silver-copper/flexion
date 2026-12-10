@@ -19,7 +19,7 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law0 = [("V", "a") => "a", ("V", "e") => "e", ("V", "i") => "i", ("V", "o") => "o", ("V", "u") => "u", ("V", "y") => "y", ("V", "ä") => "ä", ("V", "ö") => "ö", ("V", "") => "a"];
     }
     rules {
-        // V → that letter; a after none (the nearest of a, e, i, o, u, y, ä, ö before it, as written): 41 words (kanssa, myötä, lävitse, kautta), 0 forms wrong.
+        // V → that letter; a after none (the nearest of a, e, i, o, u, y, ä, ö before it, as written): 40 words (kanssa, myötä, lävitse, kautta), 0 forms wrong.
         law0[iterative]: "{x:[V]}" => "{x|law0[t]}" / "{t:[a|e|i|o|u|y|ä|ö]?}{g:![a|e|i|o|u|y|ä|ö]*}" _ "";
     }
 };

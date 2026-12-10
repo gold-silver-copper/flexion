@@ -18,6 +18,6 @@ pub(super) static RELATIONS: [Relation<'static>; 2] = [
     relation!(ADVERB_COMP, [ADVERB_POS], [], none, true, None),
     // ADVERB_SUP, from ADVERB_COMP.
     relation!(ADVERB_SUP, [ADVERB_COMP], [("~", "naj~")], rules {
-        "" => [0 705],
+        "" => [0 671],
     } listed {}, true, None),
 ];

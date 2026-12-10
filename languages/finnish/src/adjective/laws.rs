@@ -22,21 +22,25 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law3 = [("p", "h") => "p", ("p", "i") => "p", ("p", "l") => "p", ("p", "p") => "¦", ("p", "t") => "p", ("t", "h") => "d¦", ("t", "i") => "d¦", ("t", "l") => "l¦", ("t", "p") => "t", ("t", "t") => "¦"];
     }
     rules {
-        // A → ä after -, y, ä, ö, none; a after a, o, u (the nearest of -, a, o, u, y, ä, ö before it, as written): 12,279 words (beige, indigo, khaki, vapaa), 519 forms wrong.
+        // A → ä after -, y, ä, ö, none; a after a, o, u (the nearest of -, a, o, u, y, ä, ö before it, as written): 12,270 words (beige, indigo, khaki, vapaa), 552 forms wrong.
         law0[iterative]: "{x:[A]}" => "{x|law0[t]}" / "{t:[-|a|o|u|y|ä|ö]?}{g:![-|a|o|u|y|ä|ö]*}" _ "";
-        // O → o after a, u, none; ö after i, ä (the nearest of a, i, u, ä before it, as written): 78 words (halpa, purppura, matta, hatara), 0 forms wrong.
+        // O → o after a, u, none; ö after i, ä (the nearest of a, i, u, ä before it, as written): 89 words (halpa, purppura, matta, hatara), 0 forms wrong.
         law1[iterative]: "{x:[O]}" => "{x|law1[t]}" / "{t:[a|i|u|ä]?}{g:![a|i|u|ä]*}" _ "";
-        // V → that letter; a after none (the nearest of a, e, i, o, u, y, ä, ö before it, as written): 2,063 words (beige, indigo, khaki, vapaa), 3 forms wrong.
+        // V → that letter; a after none (the nearest of a, e, i, o, u, y, ä, ö before it, as written): 2,070 words (beige, indigo, khaki, vapaa), 0 forms wrong.
         law2[iterative]: "{x:[V]}" => "{x|law2[t]}" / "{t:[a|e|i|o|u|y|ä|ö]?}{g:![a|e|i|o|u|y|ä|ö]*}" _ "";
-        // t → ∅ after t; t → d after [h|i]; t → l after l; p → ∅ after p in alternating stems (ˇ), before +[a|i][^a|e|i|o|u|y|ä|ö]$, +[a|i][^a|e|i|o|u|y|ä|ö].., +e.[^a|e|i|o|u|y|ä|ö]$, +e.[^a|e|i|o|u|y|ä|ö].[a|e|i|o|u|y|ä|ö], +o...[a|e|i|o|u|y|ä|ö], .+i.$, .+i..[a|e|i|o|u|y|ä|ö], .+[k|l|m|s|t], .+n$: 403 words (violetti, rutto, mahti, loppu), 7 forms wrong.
+        // t → ∅ after t; t → d after [h|i]; t → l after l; p → ∅ after p in alternating stems (ˇ), before +[a|i][^a|e|i|o|u|y|ä|ö]$, +[a|i][^a|e|i|o|u|y|ä|ö].., +e.[^a|e|i|o|u|y|ä|ö]$, +e.[^a|e|i|o|u|y|ä|ö].[a|e|i|o|u|y|ä|ö], +o...[a|e|i|o|u|y|ä|ö], .+i.$, .+i..[a|e|i|o|u|y|ä|ö], .+[k|l|m|s|t], .+n$: 402 words (violetti, rutto, mahti, loppu), 7 forms wrong.
         law3: "{x:[p|t]}" => "{x|law3[l]}" / "{l:[h|i|l|p|t]}" _ "+{[a|i]}{![+|ˇ|¦|°|‹|a|e|i|o|u|y|ä|ö]}ˇ$" | "+{[a|i]}{![+|ˇ|¦|°|‹|a|e|i|o|u|y|ä|ö]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹]}{![ˇ]*}ˇ$" | "+{[e]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹|a|e|i|o|u|y|ä|ö]}ˇ$" | "+{[e]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹|a|e|i|o|u|y|ä|ö]}{![+|ˇ|¦|°|‹]}{[a|e|i|o|u|y|ä|ö]}{![ˇ]*}ˇ$" | "+{[o]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹]}{[a|e|i|o|u|y|ä|ö]}{![ˇ]*}ˇ$" | "{![+|ˇ|¦|°|‹]}+{[i]}{![+|ˇ|¦|°|‹]}ˇ$" | "{![+|ˇ|¦|°|‹]}+{[i]}{![+|ˇ|¦|°|‹]}{![+|ˇ|¦|°|‹]}{[a|e|i|o|u|y|ä|ö]}{![ˇ]*}ˇ$" | "{![+|ˇ|¦|°|‹]}+{[k|l|m|s|t]}{![ˇ]*}ˇ$" | "{![+|ˇ|¦|°|‹]}+{[n]}ˇ$";
+        // i+e → +e: 7 words (makaaberi, populaari, primaari, partikulaari), 0 forms wrong.
+        law4: "i+e" => "+e";
         // da+a → +taa: 8 words (hidas, puhdas, ahdas, epäpuhdas), 0 forms wrong.
-        law4: "da+a" => "+taa";
+        law5: "da+a" => "+taa";
         // da+i → +tai: 8 words (hidas, puhdas, ahdas, epäpuhdas), 0 forms wrong.
-        law5: "da+i" => "+tai";
-        // mi+mi → +pimi: 6 words (lämmin, uunilämmin, käyttölämmin, lypsylämmin), 0 forms wrong.
-        law6: "mi+mi" => "+pimi";
-        // mi+mä → +pimä: 6 words (lämmin, uunilämmin, käyttölämmin, lypsylämmin), 0 forms wrong.
-        law7: "mi+mä" => "+pimä";
+        law6: "da+i" => "+tai";
+        // mi+mi → +pimi: 8 words (lämmin, uunilämmin, käyttölämmin, lypsylämmin), 0 forms wrong.
+        law7: "mi+mi" => "+pimi";
+        // mi+mä → +pimä: 8 words (lämmin, uunilämmin, käyttölämmin, lypsylämmin), 0 forms wrong.
+        law8: "mi+mä" => "+pimä";
+        // kä+ → k+ after t: 5 words (kokopitkä, puolipitkä, tasapitkä, esikoispitkä), 0 forms wrong.
+        law9: "kä+" => "k+" / "{[t]}" _ "";
     }
 };

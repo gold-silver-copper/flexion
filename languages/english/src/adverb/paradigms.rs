@@ -81,13 +81,13 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `flat`: 12,468 words.
+    /// Like `flat`: 11,858 words.
     Flat,
-    /// Like `sharply`: 87 words.
+    /// Like `sharply`: 83 words.
     Sharply,
     /// Like `down`: 41 words.
     Down,
-    /// Like `low`: 37 words.
+    /// Like `low`: 36 words.
     Low,
 }
 
@@ -116,19 +116,19 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 4] = [
-    // Flat: 12,468 words (free, abaft, abandonedly, abasedly, abashedly, abeam).
-    declension!("flat", 12468, "~";
+    // Flat: 11,858 words (free, abandonedly, abasedly, abashedly, abeam, abidingly).
+    declension!("flat", 11858, "~";
     adverb: "~", "more ~", "most ~";
     ),
-    // Sharply: 87 words (early, silly, quickly, slowly, goodly, easy). Like Low with `ˇ` after each pattern.
-    declension!("sharply", 87, "~ˇ", like Low with "ˇ";
+    // Sharply: 83 words (early, silly, quickly, slowly, goodly, easy). Like Low with `ˇ` after each pattern.
+    declension!("sharply", 83, "~ˇ", like Low with "ˇ";
     ),
     // Down: 41 words (north, east, south, west, northeast, northwest).
     declension!("down", 41, "~";
     adverb: "~", "further ~|farther ~", "furthest ~|farthest ~";
     ),
-    // Low: 37 words (slow, close, small, thick, hard, light).
-    declension!("low", 37, "~";
+    // Low: 36 words (slow, close, small, thick, hard, light).
+    declension!("low", 36, "~";
     adverb: "~", "~er", "~est";
     ),
 ];

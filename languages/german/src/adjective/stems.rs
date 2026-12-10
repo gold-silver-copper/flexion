@@ -177,10 +177,10 @@ pub(super) static SLOTS: [Slot<'static>; 3] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 7] = [
-    // lemma like veraltet: 14,703 words.
+    // lemma like veraltet: 13,959 words.
     EndingTable {
         name: Cow::Borrowed("veraltet"),
-        words: 14703,
+        words: 13959,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "\t~e\t\t~e\t",
@@ -198,10 +198,10 @@ pub(super) static TABLES: [EndingTable<'static>; 7] = [
             "~\t",
         )),
     },
-    // lemma like träge: 24 words.
+    // lemma like träge: 23 words.
     EndingTable {
         name: Cow::Borrowed("träge"),
-        words: 24,
+        words: 23,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "\t~\t\t~\t",
@@ -219,10 +219,10 @@ pub(super) static TABLES: [EndingTable<'static>; 7] = [
             "~\t",
         )),
     },
-    // predicative_comp like veraltet: 14,846 words.
+    // predicative_comp like veraltet: 14,094 words.
     EndingTable {
         name: Cow::Borrowed("veraltet"),
-        words: 14846,
+        words: 14094,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~er\t\t\t~e\t",
@@ -261,10 +261,10 @@ pub(super) static TABLES: [EndingTable<'static>; 7] = [
             "ä~\t",
         )),
     },
-    // superlative like veraltet: 14,854 words.
+    // superlative like veraltet: 14,102 words.
     EndingTable {
         name: Cow::Borrowed("veraltet"),
-        words: 14854,
+        words: 14102,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~r\t\t\t~\t",

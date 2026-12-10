@@ -63,7 +63,7 @@ macro_rules! view {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `molto`: 8 words.
+    /// Like `molto`: 7 words.
     Molto,
 }
 
@@ -87,8 +87,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 1] = [
-    // Molto: 8 words (male, piano, adagio, bene, molto, assai).
-    declension!("molto", 8, "~~";
+    // Molto: 7 words (male, piano, adagio, molto, assai, velocemente).
+    declension!("molto", 7, "~~";
     adverb: "~~", _, "~issim~";
     ),
 ];

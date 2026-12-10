@@ -16,38 +16,40 @@ use flexion::{Relation, relation};
 pub(super) static RELATIONS: [Relation<'static>; 47] = [
     // NOM_M_ANIM, from NOM_M_INAN.
     relation!(NOM_M_ANIM, [NOM_M_INAN], [("~", "~")], rules {
-        "" => [0 33],
+        "" => [0 30],
     } listed {}, true, None),
-    // NOM_F_ANIM, from NOM_N_ANIM.
-    relation!(NOM_F_ANIM, [NOM_N_ANIM], [("~ое", "~ая"), ("~е", "~а"), ("~е", "~я"), ("~о", "~а"), ("~ё", "~я")], rules {
-        "" => [0 18, 4 6, 2 3, 3 3, 1 2],
-        "е" => [0 18, 2 3, 1 2],
-        "ше" => [1 2],
-        "о" => [3 3],
-        "ё" => [4 6],
-    } listed {
-        2 => [
-            "кое", "никое",
-        ],
-    }, true, None),
+    // NOM_F_ANIM, from GEN_F_ANIM.
+    relation!(NOM_F_ANIM, [GEN_F_ANIM], [("~ей", "~я"), ("~ой", "~а"), ("~ой", "~ая")], rules {
+        "" => [2 17, 0 7, 1 3],
+        "ей" => [0 7],
+        "ой" => [2 17, 1 3],
+    } listed {}, true, None),
     // NOM_F_INAN, from NOM_F_ANIM.
     relation!(NOM_F_INAN, [NOM_F_ANIM], [], none, true, None),
-    // NOM_N_ANIM, from NOM_M_INAN.
-    relation!(NOM_N_ANIM, [NOM_M_INAN], [], none, true, None),
+    // NOM_N_ANIM, from PREP_M_ANIM.
+    relation!(NOM_N_ANIM, [PREP_M_ANIM], [("~м", "~"), ("~м", "~е")], rules {
+        "" => [1 16, 0 12],
+        "ом" => [1 16, 0 3],
+        "ём" => [0 5],
+    } listed {
+        0 => [
+            "коем", "некоем", "никоем",
+        ],
+    }, true, None),
     // NOM_N_INAN, from NOM_N_ANIM.
     relation!(NOM_N_INAN, [NOM_N_ANIM], [], none, true, None),
     // NOM_PL_ANIM, from NOM_M_INAN.
     relation!(NOM_PL_ANIM, [NOM_M_INAN], [], none, false, None),
     // NOM_PL_INAN, from NOM_PL_ANIM.
     relation!(NOM_PL_INAN, [NOM_PL_ANIM], [], none, true, None),
-    // GEN_M_ANIM, from NOM_F_ANIM.
-    relation!(GEN_M_ANIM, [NOM_F_ANIM], [], none, false, None),
+    // GEN_M_ANIM, from GEN_F_ANIM.
+    relation!(GEN_M_ANIM, [GEN_F_ANIM], [("~й", "~го")], rules {
+        "" => [0 28],
+    } listed {}, true, None),
     // GEN_M_INAN, from GEN_M_ANIM.
     relation!(GEN_M_INAN, [GEN_M_ANIM], [], none, true, None),
-    // GEN_F_ANIM, from GEN_M_ANIM.
-    relation!(GEN_F_ANIM, [GEN_M_ANIM], [("~го", "~й")], rules {
-        "" => [0 31],
-    } listed {}, false, None),
+    // GEN_F_ANIM, from NOM_M_INAN.
+    relation!(GEN_F_ANIM, [NOM_M_INAN], [], none, false, None),
     // GEN_F_INAN, from GEN_F_ANIM.
     relation!(GEN_F_INAN, [GEN_F_ANIM], [], none, true, None),
     // GEN_N_ANIM, from GEN_M_ANIM.
@@ -58,9 +60,9 @@ pub(super) static RELATIONS: [Relation<'static>; 47] = [
     relation!(GEN_PL_ANIM, [NOM_PL_ANIM], [], none, false, None),
     // GEN_PL_INAN, from GEN_PL_ANIM.
     relation!(GEN_PL_INAN, [GEN_PL_ANIM], [], none, true, None),
-    // DAT_M_ANIM, from GEN_M_ANIM.
-    relation!(DAT_M_ANIM, [GEN_M_ANIM], [("~го", "~му")], rules {
-        "" => [0 32],
+    // DAT_M_ANIM, from GEN_F_ANIM.
+    relation!(DAT_M_ANIM, [GEN_F_ANIM], [("~й", "~му")], rules {
+        "" => [0 28],
     } listed {}, true, None),
     // DAT_M_INAN, from DAT_M_ANIM.
     relation!(DAT_M_INAN, [DAT_M_ANIM], [], none, true, None),
@@ -74,7 +76,7 @@ pub(super) static RELATIONS: [Relation<'static>; 47] = [
     relation!(DAT_N_INAN, [DAT_M_ANIM], [], none, true, None),
     // DAT_PL_ANIM, from GEN_PL_ANIM.
     relation!(DAT_PL_ANIM, [GEN_PL_ANIM], [("~х", "~м")], rules {
-        "" => [0 32],
+        "" => [0 29],
     } listed {}, true, None),
     // DAT_PL_INAN, from DAT_PL_ANIM.
     relation!(DAT_PL_INAN, [DAT_PL_ANIM], [], none, true, None),
@@ -82,13 +84,11 @@ pub(super) static RELATIONS: [Relation<'static>; 47] = [
     relation!(ACC_M_ANIM, [GEN_M_ANIM], [], none, true, None),
     // ACC_M_INAN, from NOM_M_ANIM.
     relation!(ACC_M_INAN, [NOM_M_ANIM], [], none, true, None),
-    // ACC_F_ANIM, from NOM_F_ANIM.
-    relation!(ACC_F_ANIM, [NOM_F_ANIM], [("~ая", "~ую"), ("~а", "~у"), ("~я", "~ю")], rules {
-        "" => [0 18, 2 9, 1 5],
-        "а" => [1 5],
-        "я" => [0 18, 2 9],
-        "ая" => [0 18],
-        "оя" => [2 5],
+    // ACC_F_ANIM, from GEN_F_ANIM.
+    relation!(ACC_F_ANIM, [GEN_F_ANIM], [("~ей", "~ю"), ("~ой", "~у"), ("~ой", "~ую")], rules {
+        "" => [2 17, 0 7, 1 3],
+        "ей" => [0 7],
+        "ой" => [2 17, 1 3],
     } listed {}, true, None),
     // ACC_F_INAN, from ACC_F_ANIM.
     relation!(ACC_F_INAN, [ACC_F_ANIM], [], none, true, None),
@@ -114,15 +114,15 @@ pub(super) static RELATIONS: [Relation<'static>; 47] = [
     relation!(INS_N_INAN, [DAT_PL_ANIM], [], none, true, None),
     // INS_PL_ANIM, from GEN_PL_ANIM.
     relation!(INS_PL_ANIM, [GEN_PL_ANIM], [("~х", "~ми")], rules {
-        "" => [0 32],
+        "" => [0 29],
     } listed {}, true, None),
     // INS_PL_INAN, from INS_PL_ANIM.
     relation!(INS_PL_INAN, [INS_PL_ANIM], [], none, true, None),
     // PREP_M_ANIM, from GEN_F_ANIM.
     relation!(PREP_M_ANIM, [GEN_F_ANIM], [("~ей", "~ём"), ("~й", "~м")], rules {
-        "" => [1 24, 0 7],
-        "ей" => [0 7, 1 4],
-        "ой" => [1 20],
+        "" => [1 22, 0 6],
+        "ей" => [0 6, 1 3],
+        "ой" => [1 19],
     } listed {}, true, None),
     // PREP_M_INAN, from PREP_M_ANIM.
     relation!(PREP_M_INAN, [PREP_M_ANIM], [], none, true, None),

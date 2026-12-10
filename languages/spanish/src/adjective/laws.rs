@@ -16,19 +16,19 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // [e|a]+e → +: 3,052 words (abominable, abrogable, acceptable, libre), 4 forms wrong.
+        // [e|a]+e → +: 3,026 words (abominable, abrogable, acceptable, libre), 4 forms wrong.
         law0: "{x:[e|a]}+e" => "{x}+";
-        // ón+e → +one: 140 words (chingón, juguetón, cabrón, llorón), 0 forms wrong.
+        // ón+e → +one: 141 words (chingón, juguetón, cabrón, llorón), 0 forms wrong.
         law1: "ón+e" => "+one";
-        // ón+a → +ona: 137 words (chingón, juguetón, cabrón, llorón), 0 forms wrong.
+        // ón+a → +ona: 138 words (chingón, juguetón, cabrón, llorón), 0 forms wrong.
         law2: "ón+a" => "+ona";
-        // és+e → +ese: 127 words (japonés, luxemburgués, inglés, francés), 0 forms wrong.
+        // és+e → +ese: 122 words (japonés, inglés, francés, ugandés), 0 forms wrong.
         law3: "és+e" => "+ese";
-        // és+a → +esa: 125 words (japonés, luxemburgués, inglés, francés), 0 forms wrong.
+        // és+a → +esa: 120 words (japonés, inglés, francés, ugandés), 0 forms wrong.
         law4: "és+a" => "+esa";
-        // i+e → i+: 60 words (yanqui, nazi, mini, yuki), 0 forms wrong.
+        // i+e → i+: 58 words (yanqui, nazi, mini, yuki), 0 forms wrong.
         law5: "i+e" => "i+";
-        // z+e → +ce: 37 words (rapaz, fugaz, andaluz, feliz), 0 forms wrong.
+        // z+e → +ce: 38 words (rapaz, fugaz, andaluz, feliz), 0 forms wrong.
         law6: "z+e" => "+ce";
         // ín+e → +ine: 9 words (bailarín, mandarín, saltarín, afín), 0 forms wrong.
         law7: "ín+e" => "+ine";
@@ -36,12 +36,12 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law8: "án+e" => "+ane";
         // án+a → +ana: 16 words (catalán, musulmán, alemán, charlatán), 0 forms wrong.
         law9: "án+a" => "+ana";
-        // [d|h]+s → +: 13 words (acid, god, hard, mod), 0 forms wrong.
-        law10: "{x:[d|h]}+s" => "{x}+";
         // ún+e → +une: 7 words (común, pastún, euscaldún, euskaldún), 0 forms wrong.
-        law11: "ún+e" => "+une";
+        law10: "ún+e" => "+une";
         // ún+a → +una: 5 words (pastún, euscaldún, euskaldún, pashtún), 0 forms wrong.
-        law12: "ún+a" => "+una";
+        law11: "ún+a" => "+una";
+        // h+s → h+: 4 words (touch, kitsch, amish, amazigh), 0 forms wrong.
+        law12: "h+s" => "h+";
         // ng+es → ng+: 4 words (fucking, antidumping, antifracking, hmong), 0 forms wrong.
         law13: "ng+es" => "ng+";
     }

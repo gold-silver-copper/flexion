@@ -16,10 +16,10 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     agreements {
-        law0 = [("Η", "ε") => "ᾱ", ("Η", "ι") => "ᾱ", ("Η", "ο") => "η", ("Η", "υ") => "η", ("Η", "ἱ") => "ᾱ", ("Η", "ὁ") => "η", ("Η", "") => "η"];
+        law0 = [("Η", "ε") => "ᾱ", ("Η", "ι") => "ᾱ", ("Η", "ο") => "η", ("Η", "υ") => "η", ("Η", "ἱ") => "ᾱ", ("Η", "") => "η"];
     }
     rules {
-        // Η → ᾱ after ε, ι, ἱ; η after ο, υ, ὁ, none (the nearest of ε, ι, ο, υ, ἱ, ὁ before it, as written): 32 words (αὐτος, ἑος, οὐδεις, ποιος), 0 forms wrong.
-        law0[iterative]: "{x:[Η]}" => "{x|law0[t]}" / "{t:[ε|ι|ο|υ|ἱ|ὁ]?}{g:![ε|ι|ο|υ|ἱ|ὁ]*}" _ "";
+        // Η → ᾱ after ε, ι, ἱ; η after ο, υ, none (the nearest of ε, ι, ο, υ, ἱ before it, as written): 31 words (αὐτος, ἑος, οὐδεις, ποιος), 0 forms wrong.
+        law0[iterative]: "{x:[Η]}" => "{x|law0[t]}" / "{t:[ε|ι|ο|υ|ἱ]?}{g:![ε|ι|ο|υ|ἱ]*}" _ "";
     }
 };

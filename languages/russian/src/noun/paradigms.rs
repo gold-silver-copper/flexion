@@ -120,252 +120,246 @@ macro_rules! feature {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `приём`: 37,991 words.
+    /// Like `приём`: 36,151 words.
     Приём,
-    /// Like `полнота`: 12,315 words.
+    /// Like `полнота`: 11,704 words.
     Полнота,
-    /// Like `скопление`: 9,060 words.
+    /// Like `скопление`: 8,623 words.
     Скопление,
-    /// Like `склонность`: 7,550 words.
+    /// Like `склонность`: 7,157 words.
     Склонность,
-    /// Like `стрелка`: 6,670 words.
+    /// Like `стрелка`: 6,334 words.
     Стрелка,
-    /// Like `химия`: 6,593 words.
+    /// Like `химия`: 6,253 words.
     Химия,
-    /// Like `какао`: 3,428 words.
-    Какао,
-    /// Like `хлопанье`: 2,662 words.
+    /// Like `разок`: 3,220 words.
+    Разок,
+    /// Like `хлопанье`: 2,549 words.
     Хлопанье,
-    /// Like `дорожка`: 2,532 words.
+    /// Like `дорожка`: 2,422 words.
     Дорожка,
-    /// Like `сходство`: 2,324 words.
+    /// Like `сходство`: 2,214 words.
     Сходство,
-    /// Like `агнец`: 2,161 words.
+    /// Like `агнец`: 2,055 words.
     Агнец,
-    /// Like `медведь`: 1,978 words.
+    /// Like `медведь`: 1,889 words.
     Медведь,
-    /// Like `щиток`: 1,057 words.
+    /// Like `щиток`: 1,005 words.
     Щиток,
-    /// Like `товарищ`: 948 words.
+    /// Like `товарищ`: 906 words.
     Товарищ,
-    /// Like `змей`: 658 words.
+    /// Like `змей`: 640 words.
     Змей,
-    /// Like `гений`: 648 words.
+    /// Like `гений`: 610 words.
     Гений,
-    /// Like `барашек`: 600 words.
-    Барашек,
-    /// Like `шоколадница`: 530 words.
+    /// Like `шоколадница`: 499 words.
     Шоколадница,
-    /// Like `чайка`: 475 words.
-    Чайка,
-    /// Like `накладная`: 420 words.
+    /// Like `барашек`: 467 words.
+    Барашек,
+    /// Like `двойка`: 453 words.
+    Двойка,
+    /// Like `накладная`: 401 words.
     Накладная,
-    /// Like `мещанин`: 396 words.
+    /// Like `мещанин`: 380 words.
     Мещанин,
-    /// Like `ложе`: 328 words.
+    /// Like `ложе`: 316 words.
     Ложе,
-    /// Like `зелёный`: 278 words.
-    Зелёный,
-    /// Like `ключ`: 277 words.
+    /// Like `ключ`: 267 words.
     Ключ,
-    /// Like `люлька`: 260 words.
+    /// Like `зелёный`: 259 words.
+    Зелёный,
+    /// Like `люлька`: 244 words.
     Люлька,
-    /// Like `баня`: 254 words.
+    /// Like `баня`: 240 words.
     Баня,
-    /// Like `аниец`: 250 words.
+    /// Like `аниец`: 239 words.
     Аниец,
-    /// Like `червь`: 232 words.
+    /// Like `червь`: 220 words.
     Червь,
-    /// Like `русский`: 226 words.
+    /// Like `русский`: 216 words.
     Русский,
-    /// Like `домашние`: 215 words.
+    /// Like `домашние`: 209 words.
     Домашние,
-    /// Like `постав`: 210 words.
+    /// Like `постав`: 200 words.
     Постав,
-    /// Like `счёты`: 205 words.
+    /// Like `счёты`: 198 words.
     Счёты,
-    /// Like `батарея`: 195 words.
+    /// Like `батарея`: 188 words.
     Батарея,
-    /// Like `второе`: 181 words.
+    /// Like `второе`: 174 words.
     Второе,
-    /// Like `умелец`: 175 words.
-    Умелец,
-    /// Like `латы`: 151 words.
-    Латы,
-    /// Like `молочко`: 150 words.
-    Молочко,
-    /// Like `сватья`: 149 words.
-    Сватья,
-    /// Like `мостки`: 144 words.
-    Мостки,
-    /// Like `фигня`: 128 words.
-    Фигня,
-    /// Like `орлёнок`: 125 words.
-    Орлёнок,
-    /// Like `подворотня`: 120 words.
-    Подворотня,
-    /// Like `бельё`: 119 words.
-    Бельё,
-    /// Like `ясли`: 117 words.
-    Ясли,
-    /// Like `гривна`: 107 words.
-    Гривна,
-    /// Like `камень`: 107 words.
-    Камень,
-    /// Like `нападки`: 100 words.
-    Нападки,
-    /// Like `гусёк`: 89 words.
-    Гусёк,
-    /// Like `спальня`: 85 words.
-    Спальня,
-    /// Like `кормчий`: 82 words.
-    Кормчий,
-    /// Like `достопримечательность`: 81 words.
-    Достопримечательность,
-    /// Like `штрафной`: 79 words.
-    Штрафной,
-    /// Like `кулички`: 75 words.
-    Кулички,
-    /// Like `отец`: 73 words.
+    /// Like `отец`: 172 words.
     Отец,
-    /// Like `абзац`: 62 words.
-    Абзац,
-    /// Like `ядро`: 62 words.
+    /// Like `умелец`: 165 words.
+    Умелец,
+    /// Like `молочко`: 147 words.
+    Молочко,
+    /// Like `сватья`: 146 words.
+    Сватья,
+    /// Like `латы`: 145 words.
+    Латы,
+    /// Like `мостки`: 137 words.
+    Мостки,
+    /// Like `фигня`: 123 words.
+    Фигня,
+    /// Like `орлёнок`: 120 words.
+    Орлёнок,
+    /// Like `подворотня`: 114 words.
+    Подворотня,
+    /// Like `бельё`: 112 words.
+    Бельё,
+    /// Like `ясли`: 111 words.
+    Ясли,
+    /// Like `гривна`: 106 words.
+    Гривна,
+    /// Like `камень`: 104 words.
+    Камень,
+    /// Like `нападки`: 98 words.
+    Нападки,
+    /// Like `гусёк`: 83 words.
+    Гусёк,
+    /// Like `спальня`: 80 words.
+    Спальня,
+    /// Like `заведующий`: 78 words.
+    Заведующий,
+    /// Like `штрафной`: 77 words.
+    Штрафной,
+    /// Like `достопримечательность`: 75 words.
+    Достопримечательность,
+    /// Like `кулички`: 74 words.
+    Кулички,
+    /// Like `ядро`: 60 words.
     Ядро,
-    /// Like `внучонок`: 57 words.
+    /// Like `месяц`: 56 words.
+    Месяц,
+    /// Like `внучонок`: 55 words.
     Внучонок,
-    /// Like `раз`: 55 words.
+    /// Like `раз`: 52 words.
     Раз,
-    /// Like `свеча`: 53 words.
+    /// Like `свеча`: 50 words.
     Свеча,
-    /// Like `недра`: 52 words.
+    /// Like `недра`: 47 words.
     Недра,
-    /// Like `каракуля`: 45 words.
+    /// Like `каракуля`: 41 words.
     Каракуля,
-    /// Like `котище`: 40 words.
+    /// Like `котище`: 39 words.
     Котище,
-    /// Like `делёж`: 38 words.
+    /// Like `делёж`: 36 words.
     Делёж,
-    /// Like `съезжая`: 34 words.
+    /// Like `съезжая`: 33 words.
     Съезжая,
-    /// Like `дрязги`: 33 words.
-    Дрязги,
     /// Like `горючее`: 32 words.
     Горючее,
-    /// Like `кешью`: 32 words.
+    /// Like `кешью`: 31 words.
     Кешью,
-    /// Like `бой`: 31 words.
+    /// Like `дрязги`: 30 words.
+    Дрязги,
+    /// Like `бой`: 29 words.
     Бой,
-    /// Like `шов`: 30 words.
+    /// Like `шов`: 29 words.
     Шов,
-    /// Like `член`: 30 words.
-    Член,
-    /// Like `статья`: 29 words.
+    /// Like `статья`: 28 words.
     Статья,
-    /// Like `деревня`: 29 words.
-    Деревня,
-    /// Like `порубка`: 29 words.
-    Порубка,
-    /// Like `верея`: 29 words.
-    Верея,
-    /// Like `егерь`: 28 words.
+    /// Like `егерь`: 27 words.
     Егерь,
-    /// Like `помочь`: 24 words.
-    Помочь,
-    /// Like `голец`: 24 words.
-    Голец,
+    /// Like `верея`: 27 words.
+    Верея,
+    /// Like `деревня`: 26 words.
+    Деревня,
+    /// Like `член`: 25 words.
+    Член,
+    /// Like `акцентировка`: 24 words.
+    Акцентировка,
     /// Like `звезда`: 24 words.
     Звезда,
-    /// Like `божество`: 23 words.
+    /// Like `помочь`: 23 words.
+    Помочь,
+    /// Like `голец`: 23 words.
+    Голец,
+    /// Like `божество`: 22 words.
     Божество,
-    /// Like `ребро`: 23 words.
-    Ребро,
-    /// Like `котёл`: 22 words.
-    Котёл,
-    /// Like `маракуйя`: 21 words.
-    Маракуйя,
-    /// Like `деньги`: 21 words.
-    Деньги,
-    /// Like `тельце`: 21 words.
+    /// Like `костёр`: 20 words.
+    Костёр,
+    /// Like `тельце`: 20 words.
     Тельце,
-    /// Like `клин`: 20 words.
-    Клин,
-    /// Like `устье`: 19 words.
-    Устье,
+    /// Like `ребро`: 20 words.
+    Ребро,
+    /// Like `деньги`: 19 words.
+    Деньги,
     /// Like `сенцы`: 19 words.
     Сенцы,
-    /// Like `боёк`: 18 words.
-    Боёк,
-    /// Like `меринос`: 18 words.
+    /// Like `маракуйя`: 19 words.
+    Маракуйя,
+    /// Like `устье`: 18 words.
+    Устье,
+    /// Like `клин`: 18 words.
+    Клин,
+    /// Like `меринос`: 17 words.
     Меринос,
-    /// Like `детище`: 17 words.
-    Детище,
-    /// Like `анкара`: 17 words.
-    Анкара,
     /// Like `кокцинеллида`: 16 words.
     Кокцинеллида,
-    /// Like `колёсико`: 16 words.
-    Колёсико,
-    /// Like `перо`: 16 words.
-    Перо,
-    /// Like `дух`: 15 words.
-    Дух,
-    /// Like `день`: 15 words.
-    День,
-    /// Like `бойня`: 15 words.
-    Бойня,
+    /// Like `детище`: 16 words.
+    Детище,
+    /// Like `крыло`: 16 words.
+    Крыло,
     /// Like `побои`: 15 words.
     Побои,
+    /// Like `колёсико`: 15 words.
+    Колёсико,
+    /// Like `анкара`: 15 words.
+    Анкара,
+    /// Like `дух`: 14 words.
+    Дух,
+    /// Like `день`: 14 words.
+    День,
     /// Like `зло`: 14 words.
     Зло,
-    /// Like `губоцветные`: 14 words.
+    /// Like `бойня`: 14 words.
+    Бойня,
+    /// Like `ручеёк`: 14 words.
+    Ручеёк,
+    /// Like `губоцветные`: 13 words.
     Губоцветные,
-    /// Like `перешеек`: 14 words.
-    Перешеек,
-    /// Like `котёночек`: 14 words.
+    /// Like `котёночек`: 13 words.
     Котёночек,
-    /// Like `сердце`: 13 words.
-    Сердце,
-    /// Like `гнездо`: 13 words.
-    Гнездо,
     /// Like `плюхино`: 13 words.
     Плюхино,
+    /// Like `сердце`: 12 words.
+    Сердце,
     /// Like `фекалии`: 12 words.
     Фекалии,
     /// Like `кольцо`: 12 words.
     Кольцо,
     /// Like `рыльце`: 12 words.
     Рыльце,
-    /// Like `племя`: 12 words.
-    Племя,
+    /// Like `имя`: 12 words.
+    Имя,
     /// Like `усадьба`: 12 words.
     Усадьба,
+    /// Like `гнездо`: 11 words.
+    Гнездо,
     /// Like `валенок`: 11 words.
     Валенок,
     /// Like `счёт`: 11 words.
     Счёт,
     /// Like `прения`: 11 words.
     Прения,
-    /// Like `хлопья`: 10 words.
-    Хлопья,
     /// Like `кукла`: 9 words.
     Кукла,
+    /// Like `перешеек`: 9 words.
+    Перешеек,
+    /// Like `объедья`: 9 words.
+    Объедья,
     /// Like `череда`: 9 words.
     Череда,
     /// Like `горе`: 8 words.
     Горе,
-    /// Like `герц`: 8 words.
-    Герц,
-    /// Like `калашников`: 8 words.
-    Калашников,
     /// Like `плечо`: 8 words.
     Плечо,
     /// Like `мощи`: 7 words.
     Мощи,
     /// Like `лапоть`: 7 words.
     Лапоть,
-    /// Like `сиверко`: 7 words.
-    Сиверко,
     /// Like `передняя`: 7 words.
     Передняя,
     /// Like `стекло`: 7 words.
@@ -374,8 +368,8 @@ pub enum Declension {
     Заём,
     /// Like `весна`: 7 words.
     Весна,
-    /// Like `осётр`: 7 words.
-    Осётр,
+    /// Like `калашников`: 7 words.
+    Калашников,
     /// Like `дитё`: 7 words.
     Дитё,
     /// Like `любовь`: 7 words.
@@ -384,38 +378,42 @@ pub enum Declension {
     Выдача,
     /// Like `млекопитающее`: 7 words.
     Млекопитающее,
-    /// Like `татарин`: 6 words.
-    Татарин,
+    /// Like `сиверко`: 6 words.
+    Сиверко,
+    /// Like `осётр`: 6 words.
+    Осётр,
     /// Like `юноша`: 6 words.
     Юноша,
     /// Like `чечётка`: 6 words.
     Чечётка,
     /// Like `полгода`: 6 words.
     Полгода,
+    /// Like `герц`: 6 words.
+    Герц,
     /// Like `зеленя`: 6 words.
     Зеленя,
     /// Like `исайя`: 6 words.
     Исайя,
-    /// Like `семя`: 5 words.
-    Семя,
     /// Like `огонь`: 5 words.
     Огонь,
     /// Like `кухня`: 5 words.
     Кухня,
+    /// Like `боец`: 5 words.
+    Боец,
     /// Like `козлы`: 5 words.
     Козлы,
     /// Like `репей`: 5 words.
     Репей,
+    /// Like `татарин`: 5 words.
+    Татарин,
     /// Like `хозяин`: 5 words.
     Хозяин,
-    /// Like `бега`: 5 words.
-    Бега,
     /// Like `ботиночек`: 5 words.
     Ботиночек,
     /// Like `полкроны`: 5 words.
     Полкроны,
-    /// Like `тиса`: 5 words.
-    Тиса,
+    /// Like `семя`: 4 words.
+    Семя,
     /// Like `небо`: 4 words.
     Небо,
     /// Like `судно`: 4 words.
@@ -436,12 +434,16 @@ pub enum Declension {
     Ничья,
     /// Like `яйки`: 4 words.
     Яйки,
+    /// Like `торока`: 4 words.
+    Торока,
     /// Like `сынуля`: 4 words.
     Сынуля,
     /// Like `карло`: 4 words.
     Карло,
     /// Like `дитятко`: 4 words.
     Дитятко,
+    /// Like `тиса`: 4 words.
+    Тиса,
     /// Like `тамада`: 4 words.
     Тамада,
     /// Like `глаз`: 3 words.
@@ -468,8 +470,6 @@ pub enum Declension {
     Епитимья,
     /// Like `дверца`: 3 words.
     Дверца,
-    /// Like `солнышко`: 3 words.
-    Солнышко,
     /// Like `получеловек`: 3 words.
     Получеловек,
     /// Like `морячка`: 3 words.
@@ -491,7 +491,7 @@ impl Declension {
         Declension::Склонность,
         Declension::Стрелка,
         Declension::Химия,
-        Declension::Какао,
+        Declension::Разок,
         Declension::Хлопанье,
         Declension::Дорожка,
         Declension::Сходство,
@@ -501,14 +501,14 @@ impl Declension {
         Declension::Товарищ,
         Declension::Змей,
         Declension::Гений,
-        Declension::Барашек,
         Declension::Шоколадница,
-        Declension::Чайка,
+        Declension::Барашек,
+        Declension::Двойка,
         Declension::Накладная,
         Declension::Мещанин,
         Declension::Ложе,
-        Declension::Зелёный,
         Declension::Ключ,
+        Declension::Зелёный,
         Declension::Люлька,
         Declension::Баня,
         Declension::Аниец,
@@ -519,10 +519,11 @@ impl Declension {
         Declension::Счёты,
         Declension::Батарея,
         Declension::Второе,
+        Declension::Отец,
         Declension::Умелец,
-        Declension::Латы,
         Declension::Молочко,
         Declension::Сватья,
+        Declension::Латы,
         Declension::Мостки,
         Declension::Фигня,
         Declension::Орлёнок,
@@ -534,13 +535,12 @@ impl Declension {
         Declension::Нападки,
         Declension::Гусёк,
         Declension::Спальня,
-        Declension::Кормчий,
-        Declension::Достопримечательность,
+        Declension::Заведующий,
         Declension::Штрафной,
+        Declension::Достопримечательность,
         Declension::Кулички,
-        Declension::Отец,
-        Declension::Абзац,
         Declension::Ядро,
+        Declension::Месяц,
         Declension::Внучонок,
         Declension::Раз,
         Declension::Свеча,
@@ -549,90 +549,89 @@ impl Declension {
         Declension::Котище,
         Declension::Делёж,
         Declension::Съезжая,
-        Declension::Дрязги,
         Declension::Горючее,
         Declension::Кешью,
+        Declension::Дрязги,
         Declension::Бой,
         Declension::Шов,
-        Declension::Член,
         Declension::Статья,
-        Declension::Деревня,
-        Declension::Порубка,
-        Declension::Верея,
         Declension::Егерь,
+        Declension::Верея,
+        Declension::Деревня,
+        Declension::Член,
+        Declension::Акцентировка,
+        Declension::Звезда,
         Declension::Помочь,
         Declension::Голец,
-        Declension::Звезда,
         Declension::Божество,
-        Declension::Ребро,
-        Declension::Котёл,
-        Declension::Маракуйя,
-        Declension::Деньги,
+        Declension::Костёр,
         Declension::Тельце,
-        Declension::Клин,
-        Declension::Устье,
+        Declension::Ребро,
+        Declension::Деньги,
         Declension::Сенцы,
-        Declension::Боёк,
+        Declension::Маракуйя,
+        Declension::Устье,
+        Declension::Клин,
         Declension::Меринос,
-        Declension::Детище,
-        Declension::Анкара,
         Declension::Кокцинеллида,
+        Declension::Детище,
+        Declension::Крыло,
+        Declension::Побои,
         Declension::Колёсико,
-        Declension::Перо,
+        Declension::Анкара,
         Declension::Дух,
         Declension::День,
-        Declension::Бойня,
-        Declension::Побои,
         Declension::Зло,
+        Declension::Бойня,
+        Declension::Ручеёк,
         Declension::Губоцветные,
-        Declension::Перешеек,
         Declension::Котёночек,
-        Declension::Сердце,
-        Declension::Гнездо,
         Declension::Плюхино,
+        Declension::Сердце,
         Declension::Фекалии,
         Declension::Кольцо,
         Declension::Рыльце,
-        Declension::Племя,
+        Declension::Имя,
         Declension::Усадьба,
+        Declension::Гнездо,
         Declension::Валенок,
         Declension::Счёт,
         Declension::Прения,
-        Declension::Хлопья,
         Declension::Кукла,
+        Declension::Перешеек,
+        Declension::Объедья,
         Declension::Череда,
         Declension::Горе,
-        Declension::Герц,
-        Declension::Калашников,
         Declension::Плечо,
         Declension::Мощи,
         Declension::Лапоть,
-        Declension::Сиверко,
         Declension::Передняя,
         Declension::Стекло,
         Declension::Заём,
         Declension::Весна,
-        Declension::Осётр,
+        Declension::Калашников,
         Declension::Дитё,
         Declension::Любовь,
         Declension::Выдача,
         Declension::Млекопитающее,
-        Declension::Татарин,
+        Declension::Сиверко,
+        Declension::Осётр,
         Declension::Юноша,
         Declension::Чечётка,
         Declension::Полгода,
+        Declension::Герц,
         Declension::Зеленя,
         Declension::Исайя,
-        Declension::Семя,
         Declension::Огонь,
         Declension::Кухня,
+        Declension::Боец,
         Declension::Козлы,
         Declension::Репей,
+        Declension::Татарин,
         Declension::Хозяин,
-        Declension::Бега,
         Declension::Ботиночек,
         Declension::Полкроны,
-        Declension::Тиса,
+        Declension::Семя,
         Declension::Небо,
         Declension::Судно,
         Declension::Улей,
@@ -643,9 +642,11 @@ impl Declension {
         Declension::Остриё,
         Declension::Ничья,
         Declension::Яйки,
+        Declension::Торока,
         Declension::Сынуля,
         Declension::Карло,
         Declension::Дитятко,
+        Declension::Тиса,
         Declension::Тамада,
         Declension::Глаз,
         Declension::Земля,
@@ -659,7 +660,6 @@ impl Declension {
         Declension::Дрянь,
         Declension::Епитимья,
         Declension::Дверца,
-        Declension::Солнышко,
         Declension::Получеловек,
         Declension::Морячка,
         Declension::Бий,
@@ -683,34 +683,34 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
-    // Приём: 37,991 words (указ, зонт, кот, зонтик, бортник, бочаг).
-    declension!("приём", 37991, "~", [gender: Masculine];
+    // Приём: 36,151 words (указ, кот, зонтик, бортник, бочаг, бредник).
+    declension!("приём", 36151, "~", [gender: Masculine];
     stem pl: "~- like приём";
     stem gen_sg: "~- like приём";
     nom: "~", _;
     noun_second_case: derived, _;
     ),
-    // Полнота: 12,315 words (собака, буява, былица, масленица, царица, вата). Like Приём, except in 2 cells: gen pl, noun_second_case loc.
-    declension!("полнота", 12315, "~а", [gender: Feminine], like Приём;
+    // Полнота: 11,704 words (собака, былица, масленица, царица, вата, лисица). Like Приём, except in 2 cells: gen pl, noun_second_case loc.
+    declension!("полнота", 11704, "~а", [gender: Feminine], like Приём;
     stem lemma: "~- like полнота";
     stem gen_sg: "~- like полнота";
     gen_: _, "~";
     noun_second_case: _, derived;
     ),
-    // Скопление: 9,060 words (произношение, лезвие, распятие, деревенение, лесонасаждение, ведение).
-    declension!("скопление", 9060, "~е", [gender: Neuter, animacy: Inanimate];
-    stem lemma: "~е- like скопление";
+    // Скопление: 8,623 words (произношение, лезвие, распятие, деревенение, лесонасаждение, ведение).
+    declension!("скопление", 8623, "~е", [gender: Neuter, animacy: Inanimate];
     stem pl: "~- like скопление";
     stem gen_sg: "~- like скопление";
+    nom: "~е", _;
     ),
-    // Склонность: 7,550 words (знать, весь, гласность, деревянность, дверь, ртуть).
-    declension!("склонность", 7550, "~ь", [gender: Feminine, animacy: Inanimate];
+    // Склонность: 7,157 words (знать, весь, гласность, деревянность, дверь, ртуть). Like Скопление, except in 1 cell: nom sg.
+    declension!("склонность", 7157, "~ь", [gender: Feminine, animacy: Inanimate], like Скопление;
     stem pl: "~- like склонность";
     stem gen_sg: "~- like склонность";
     nom: "~ь", _;
     ),
-    // Стрелка: 6,670 words (водка, цыпка, жилка, деревянка, лесопилка, доска).
-    declension!("стрелка", 6670, "~~а", [gender: Feminine];
+    // Стрелка: 6,334 words (водка, цыпка, жилка, лесопилка, доска, сумка).
+    declension!("стрелка", 6334, "~~а", [gender: Feminine];
     stem lemma: "~~- like полнота";
     stem gen_sg: "~~- like стрелка";
     nom: _, "~~и";
@@ -719,24 +719,24 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     ins: _, "~~ами";
     prep: _, "~~ах";
     ),
-    // Химия: 6,593 words (анархия, лесохимия, библия, биология, академия, армия). Like Склонность, except in 3 cells: gen pl, ins sg, noun_second_case loc.
-    declension!("химия", 6593, "~я", [gender: Feminine, animacy: Inanimate], like Склонность;
+    // Химия: 6,253 words (анархия, библия, биология, академия, армия, авиация). Like Склонность, except in 3 cells: gen pl, ins sg, noun_second_case loc.
+    declension!("химия", 6253, "~я", [gender: Feminine, animacy: Inanimate], like Склонность;
     stem lemma: "~- like химия";
     gen_: _, "~й";
     ins: "~ей|~ею", _;
     noun_second_case: _, derived;
     ),
-    // Какао: 3,428 words (пальто, все, брачущиеся, брачующиеся, адажио, какао).
-    declension!("какао", 3428, "~";
-    stem gen_sg: "~- like какао";
+    // Разок: 3,220 words (все, брачущиеся, брачующиеся, адажио, полпути, разок).
+    declension!("разок", 3220, "~";
+    stem gen_sg: "~- like пенни";
     nom: "~", "~";
     gen_: _, "~";
     dat: _, "~";
     ins: _, "~";
     prep: _, "~";
     ),
-    // Хлопанье: 2,662 words (запястье, воскресенье, варенье, воспитанье, отчаянье, уединенье).
-    declension!("хлопанье", 2662, "~ье", [gender: Neuter, animacy: Inanimate];
+    // Хлопанье: 2,549 words (запястье, воскресенье, варенье, воспитанье, отчаянье, уединенье).
+    declension!("хлопанье", 2549, "~ье", [gender: Neuter, animacy: Inanimate];
     stem gen_sg: "~ь- like медведь";
     nom: "~ье", "~ья";
     gen_: _, "~ий";
@@ -745,63 +745,62 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     prep: _, "~ьях";
     noun_second_case: derived, _;
     ),
-    // Дорожка: 2,532 words (кошка, быличка, палочка, ручка, мошка, бабочка). Like Стрелка, except in 1 cell: gen pl.
-    declension!("дорожка", 2532, "~~а", like Стрелка;
+    // Дорожка: 2,422 words (быличка, палочка, мошка, бабочка, девушка, девочка). Like Стрелка, except in 1 cell: gen pl.
+    declension!("дорожка", 2422, "~~а", like Стрелка;
     gen_: _, "~е~";
     ),
-    // Сходство: 2,324 words (буево, бёрдо, око, лето, жало, горло). Like Ключ with `` after each pattern (`о` after ~), except in 2 cells: nom pl, gen pl.
-    declension!("сходство", 2324, "~о", [gender: Neuter, animacy: Inanimate], like Ключ with "", "о" after "~";
+    // Сходство: 2,214 words (буево, бёрдо, око, лето, жало, горло). Like Ключ with `` after each pattern (`о` after ~), except in 2 cells: nom pl, gen pl.
+    declension!("сходство", 2214, "~о", [gender: Neuter, animacy: Inanimate], like Ключ with "", "о" after "~";
     nom: _, "~а";
     gen_: _, "~";
     ),
-    // Агнец: 2,161 words (левантинец, древоточец, марганец, самозванец, разночинец, ньюйоркец). Like Стрелка, except in 2 cells: nom sg, acc sg.
-    declension!("агнец", 2161, "~е~", [gender: Masculine], like Стрелка;
+    // Агнец: 2,055 words (левантинец, древоточец, марганец, самозванец, разночинец, ньюйоркец). Like Стрелка, except in 2 cells: nom sg, acc sg.
+    declension!("агнец", 2055, "~е~", [gender: Masculine], like Стрелка;
     stem pl: "~~- like агнец";
     stem gen_sg: "~~- like агнец";
     nom: "~е~", _;
     acc: derived, _;
     ),
-    // Медведь: 1,978 words (сшиватель, апрель, июнь, июль, олень, автомобиль). Like Скопление, except in 3 cells: nom sg, acc sg, noun_second_case part.
-    declension!("медведь", 1978, "~ь", [gender: Masculine], like Скопление;
+    // Медведь: 1,889 words (сшиватель, июнь, июль, олень, автомобиль, чернобыль). Like Скопление, except in 2 cells: nom sg, noun_second_case part.
+    declension!("медведь", 1889, "~ь", [gender: Masculine], like Скопление;
     stem pl: "~- like склонность";
     stem gen_sg: "~- like медведь";
     nom: "~ь", _;
-    acc: derived, _;
     noun_second_case: derived, _;
     ),
-    // Щиток: 1,057 words (щенок, бесёнок, лесок, замок, носок, подросток). Like Агнец, except in 4 cells: nom sg, nom pl, gen pl, noun_second_case part.
-    declension!("щиток", 1057, "~о~", [gender: Masculine], like Агнец;
+    // Щиток: 1,005 words (щенок, бесёнок, лесок, замок, носок, подросток). Like Агнец, except in 4 cells: nom sg, nom pl, gen pl, noun_second_case part.
+    declension!("щиток", 1005, "~о~", [gender: Masculine], like Агнец;
     stem gen_sg: "~~- like приём";
     nom: "~о~", "~~и";
     gen_: _, "~~ов";
     noun_second_case: derived, _;
     ),
-    // Товарищ: 948 words (харч, туш, треш, раж, товарищ, дервиш). Like Приём, except in 1 cell: noun_second_case loc.
-    declension!("товарищ", 948, "~", [gender: Masculine], like Приём;
+    // Товарищ: 906 words (туш, треш, раж, товарищ, дервиш, путч). Like Приём, except in 1 cell: noun_second_case loc.
+    declension!("товарищ", 906, "~", [gender: Masculine], like Приём;
     stem pl: "~- like товарищ";
     stem gen_sg: "~- like агнец";
     noun_second_case: _, derived;
     ),
-    // Змей: 658 words (май, гей, вертухай, елей, герой, случай). Like Медведь, except in 2 cells: nom sg, gen pl.
-    declension!("змей", 658, "~й", [gender: Masculine], like Медведь;
+    // Змей: 640 words (май, гей, вертухай, елей, герой, случай). Like Медведь, except in 2 cells: nom sg, gen pl.
+    declension!("змей", 640, "~й", [gender: Masculine], like Медведь;
     nom: "~й", _;
     gen_: _, "~ев";
     ),
-    // Гений: 648 words (калий, меркурий, гений, гравий, бериллий, гелий). Like Змей.
-    declension!("гений", 648, "~й", [gender: Masculine], like Змей;
+    // Гений: 610 words (калий, меркурий, гений, гравий, литий, кремний). Like Змей.
+    declension!("гений", 610, "~й", [gender: Masculine], like Змей;
     stem gen_sg: "~- like скопление";
     ),
-    // Барашек: 600 words (горошек, излишек, камешек, гривенничек, кусочек, орешек). Like Щиток, except in 2 cells: nom sg, noun_second_case loc.
-    declension!("барашек", 600, "~е~", [gender: Masculine], like Щиток;
+    // Шоколадница: 499 words (пицца, ладоша, кожа, чаша, мульча, грыжа). Like Полнота, except in 1 cell: ins sg.
+    declension!("шоколадница", 499, "~а", like Полнота;
+    ins: "~ей|~ею", _;
+    ),
+    // Барашек: 467 words (горошек, излишек, камешек, гривенничек, кусочек, орешек). Like Щиток, except in 2 cells: nom sg, noun_second_case loc.
+    declension!("барашек", 467, "~е~", [gender: Masculine], like Щиток;
     nom: "~е~", _;
     noun_second_case: _, derived;
     ),
-    // Шоколадница: 530 words (пицца, ладоша, кожа, чаша, мульча, грыжа). Like Полнота, except in 1 cell: ins sg.
-    declension!("шоколадница", 530, "~а", like Полнота;
-    ins: "~ей|~ею", _;
-    ),
-    // Чайка: 475 words (копейка, скамейка, перестройка, ищейка, лайка, австрийка).
-    declension!("чайка", 475, "~й~а", [gender: Feminine];
+    // Двойка: 453 words (копейка, скамейка, ищейка, лайка, австрийка, лейка).
+    declension!("двойка", 453, "~й~а", [gender: Feminine];
     stem lemma: "~й~- like полнота";
     stem gen_sg: "~й~- like стрелка";
     nom: _, "~й~и";
@@ -810,25 +809,29 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     ins: _, "~й~ами";
     prep: _, "~й~ах";
     ),
-    // Накладная: 420 words (деревообделочная, детская, гостиная, ванная, кладовая, уборная).
-    declension!("накладная", 420, "~ая", [gender: Feminine];
+    // Накладная: 401 words (деревообделочная, детская, гостиная, ванная, кладовая, уборная).
+    declension!("накладная", 401, "~ая", [gender: Feminine];
     stem pl: "~ы- like накладная";
     stem gen_sg: "~о- like накладная";
     nom: "~ая", _;
     acc: "~ую", _;
     ),
-    // Мещанин: 396 words (господин, англичанин, россиянин, опочанин, гражданин, новоангличанин). Like Сходство, except in 2 cells: nom sg, nom pl.
-    declension!("мещанин", 396, "~ин", [gender: Masculine, animacy: Animate], like Сходство;
+    // Мещанин: 380 words (господин, англичанин, россиянин, гражданин, новоангличанин, крестьянин). Like Сходство, except in 2 cells: nom sg, nom pl.
+    declension!("мещанин", 380, "~ин", [gender: Masculine, animacy: Animate], like Сходство;
     stem gen_sg: "~ин- like сходство";
     nom: "~ин", "~е";
     ),
-    // Ложе: 328 words (солнце, вече, училище, кладбище, ложе, пристанище). Like Товарищ with `` after each pattern (`е` after ~), except in 2 cells: nom pl, gen pl.
-    declension!("ложе", 328, "~е", [animacy: Inanimate], like Товарищ with "", "е" after "~";
+    // Ложе: 316 words (солнце, вече, училище, кладбище, ложе, пристанище). Like Товарищ with `` after each pattern (`е` after ~), except in 2 cells: nom pl, gen pl.
+    declension!("ложе", 316, "~е", [animacy: Inanimate], like Товарищ with "", "е" after "~";
     nom: _, "~а";
     gen_: _, "~";
     ),
-    // Зелёный: 278 words (белый, чёрный, гласный, беспризорный, коридорный, левый). Like Накладная, except in 6 cells: nom sg, gen sg, dat sg, acc sg, ins sg, prep sg.
-    declension!("зелёный", 278, "~ый", [gender: Masculine], like Накладная;
+    // Ключ: 267 words (борщ, карандаш, врач, сыч, нож, меч). Like Товарищ.
+    declension!("ключ", 267, "~", [gender: Masculine], like Товарищ;
+    stem gen_sg: "~- like сходство";
+    ),
+    // Зелёный: 259 words (белый, чёрный, беспризорный, коридорный, левый, красный). Like Накладная, except in 6 cells: nom sg, gen sg, dat sg, acc sg, ins sg, prep sg.
+    declension!("зелёный", 259, "~ый", [gender: Masculine], like Накладная;
     nom: "~ый", _;
     gen_: "~ого", _;
     dat: "~ому", _;
@@ -836,12 +839,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     ins: "~ым", _;
     prep: "~ом", _;
     ),
-    // Ключ: 277 words (борщ, карандаш, врач, сыч, нож, меч). Like Товарищ.
-    declension!("ключ", 277, "~", [gender: Masculine], like Товарищ;
-    stem gen_sg: "~- like сходство";
-    ),
-    // Люлька: 260 words (пенька, пиписька, кухонька, батенька, калька, свистулька).
-    declension!("люлька", 260, "~ь~а";
+    // Люлька: 244 words (пенька, пиписька, кухонька, батенька, калька, свистулька).
+    declension!("люлька", 244, "~ь~а";
     stem lemma: "~ь~- like полнота";
     stem gen_sg: "~ь~- like стрелка";
     nom: _, "~ь~и";
@@ -850,40 +849,39 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     ins: _, "~ь~ами";
     prep: _, "~ь~ах";
     ),
-    // Баня: 254 words (братыня, неделя, буря, няня, княгиня, тётя). Like Химия, except in 1 cell: gen pl.
-    declension!("баня", 254, "~я", like Химия;
+    // Баня: 240 words (братыня, неделя, буря, няня, княгиня, тётя). Like Химия, except in 1 cell: gen pl.
+    declension!("баня", 240, "~я", like Химия;
     stem gen_sg: "~- like баня";
     gen_: _, "~ь";
     ),
-    // Аниец: 250 words (австриец, австралиец, ариец, белогвардеец, китаец, византиец). Like Чайка, except in 2 cells: nom sg, acc sg.
-    declension!("аниец", 250, "~е~", [gender: Masculine, animacy: Animate], like Чайка;
+    // Аниец: 239 words (австриец, австралиец, ариец, белогвардеец, китаец, византиец). Like Двойка, except in 2 cells: nom sg, acc sg.
+    declension!("аниец", 239, "~е~", [gender: Masculine, animacy: Animate], like Двойка;
     stem pl: "~й~- like агнец";
     stem gen_sg: "~й~- like агнец";
     nom: "~е~", _;
     acc: derived, _;
     ),
-    // Червь: 232 words (царь, рубль, кремль, дождь, январь, февраль). Like Медведь, except in 1 cell: noun_second_case part.
-    declension!("червь", 232, "~ь", [gender: Masculine], like Медведь;
-    stem gen_sg: "~- like червь";
-    noun_second_case: derived, _;
+    // Червь: 220 words (царь, рубль, кремль, дождь, январь, февраль). Like Медведь, except in 1 cell: ins sg.
+    declension!("червь", 220, "~ь", [gender: Masculine], like Медведь;
+    ins: "~ём", _;
     ),
-    // Русский: 226 words (русский, сербскохорватский, английский, норвежский, китайский, немецкий). Like Зелёный, except in 2 cells: nom sg, ins sg.
-    declension!("русский", 226, "~ий", [gender: Masculine], like Зелёный;
+    // Русский: 216 words (русский, сербскохорватский, английский, норвежский, китайский, немецкий). Like Зелёный, except in 2 cells: nom sg, ins sg.
+    declension!("русский", 216, "~ий", [gender: Masculine], like Зелёный;
     stem pl: "~и- like накладная";
     nom: "~ий", _;
     ins: "~им", _;
     ),
-    // Домашние: 215 words (немногие, сколькие, данные, чаевые, присные, месячные).
-    declension!("домашние", 215, "~е";
+    // Домашние: 209 words (немногие, сколькие, данные, чаевые, присные, месячные).
+    declension!("домашние", 209, "~е";
     stem pl: "~- like накладная";
     nom: "~е", _;
     ),
-    // Постав: 210 words (дом, лес, город, пояс, адрес, бок). Like Приём, except in 1 cell: nom pl.
-    declension!("постав", 210, "~", [gender: Masculine], like Приём;
+    // Постав: 200 words (дом, лес, город, пояс, адрес, бок). Like Приём, except in 1 cell: nom pl.
+    declension!("постав", 200, "~", [gender: Masculine], like Приём;
     nom: _, "~а";
     ),
-    // Счёты: 205 words (часы, роды, древоеды, щипцы, боеприпасы, французы). Like Приём, except in 6 cells: nom sg, gen sg, dat sg, ins sg, prep sg, noun_second_case loc.
-    declension!("счёты", 205, "~ы", [gender: Masculine], like Приём;
+    // Счёты: 198 words (часы, роды, древоеды, щипцы, боеприпасы, французы). Like Приём, except in 6 cells: nom sg, gen sg, dat sg, ins sg, prep sg, noun_second_case loc.
+    declension!("счёты", 198, "~ы", [gender: Masculine], like Приём;
     nom: "~ы", _;
     gen_: derived, _;
     dat: derived, _;
@@ -891,91 +889,94 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     prep: derived, _;
     noun_second_case: _, derived;
     ),
-    // Батарея: 195 words (статуя, стая, шея, идея, затея, фея). Like Баня, except in 1 cell: gen pl.
-    declension!("батарея", 195, "~я", [gender: Feminine], like Баня;
+    // Батарея: 188 words (статуя, стая, шея, идея, затея, фея). Like Баня, except in 1 cell: gen pl.
+    declension!("батарея", 188, "~я", [gender: Feminine], like Баня;
     gen_: _, "~й";
     ),
-    // Второе: 181 words (былое, насекомое, существительное, числительное, многое, животное). Like Зелёный.
-    declension!("второе", 181, "~ое", [gender: Neuter], like Зелёный;
-    stem lemma: "~ое- like скопление";
+    // Второе: 174 words (былое, насекомое, существительное, числительное, многое, животное). Like Зелёный.
+    declension!("второе", 174, "~ое", [gender: Neuter], like Зелёный;
+    stem lemma: "~ое- like второе";
     ),
-    // Умелец: 175 words (палец, комсомолец, земледелец, бразилец, владелец, анголец). Like Люлька, except in 2 cells: nom sg, acc sg.
-    declension!("умелец", 175, "~е~", [gender: Masculine], like Люлька;
+    // Отец: 172 words (отец, свинец, ветер, творец, дворец, узел). Like Барашек.
+    declension!("отец", 172, "~е~", [gender: Masculine], like Барашек;
+    stem pl: "~~- like приём";
+    ),
+    // Умелец: 165 words (палец, комсомолец, земледелец, бразилец, владелец, анголец). Like Люлька, except in 2 cells: nom sg, acc sg.
+    declension!("умелец", 165, "~е~", [gender: Masculine], like Люлька;
     stem pl: "~ь~- like агнец";
     stem gen_sg: "~ь~- like агнец";
     nom: "~е~", _;
     acc: derived, _;
     ),
-    // Латы: 151 words (цимбалы, каникулы, ножницы, шахматы, именины, бакенбарды). Like Счёты, except in 1 cell: gen pl.
-    declension!("латы", 151, "~ы", [gender: Feminine, animacy: Inanimate], like Счёты;
-    gen_: _, "~";
-    ),
-    // Молочко: 150 words (семечко, колено, батько, яичко, тепло, окошко). Like Барашек, except in 2 cells: nom sg, gen pl.
-    declension!("молочко", 150, "~~о", [animacy: Inanimate], like Барашек;
+    // Молочко: 147 words (семечко, колено, батько, яичко, тепло, окошко). Like Барашек, except in 2 cells: nom sg, gen pl.
+    declension!("молочко", 147, "~~о", like Барашек;
     nom: "~~о", _;
     gen_: _, "~е~";
     ),
-    // Сватья: 149 words (гостья, авиаэскадрилья, эскадрилья, келья, тортилья, колдунья). Like Хлопанье, except in 1 cell: nom pl.
-    declension!("сватья", 149, "~ья", [gender: Feminine], like Хлопанье;
+    // Сватья: 146 words (гостья, авиаэскадрилья, келья, тортилья, колдунья, тигринья). Like Хлопанье, except in 1 cell: nom pl.
+    declension!("сватья", 146, "~ья", [gender: Feminine], like Хлопанье;
     stem lemma: "~ь- like химия";
     stem gen_sg: "~ь- like баня";
     nom: _, "~ьи";
     ),
-    // Мостки: 144 words (древпластики, духи, щипчики, мозги, падонки, очки). Like Товарищ, except in 2 cells: nom sg, gen pl.
-    declension!("мостки", 144, "~и", [gender: Masculine, animacy: Inanimate], like Товарищ;
-    stem gen_sg: "~и- like какао";
+    // Латы: 145 words (цимбалы, каникулы, шахматы, именины, бакенбарды, волосы). Like Счёты, except in 1 cell: gen pl.
+    declension!("латы", 145, "~ы", [gender: Feminine, animacy: Inanimate], like Счёты;
+    gen_: _, "~";
+    ),
+    // Мостки: 137 words (древпластики, духи, щипчики, мозги, падонки, очки). Like Товарищ, except in 2 cells: nom sg, gen pl.
+    declension!("мостки", 137, "~и", [gender: Masculine, animacy: Inanimate], like Товарищ;
+    stem gen_sg: "~и- like пенни";
     nom: "~и", _;
     gen_: _, "~ов";
     ),
-    // Фигня: 128 words (ступня, стезя, простыня, тля, хуйня, броня). Like Баня.
-    declension!("фигня", 128, "~я", [gender: Feminine], like Баня;
+    // Фигня: 123 words (ступня, стезя, простыня, тля, хуйня, броня). Like Баня.
+    declension!("фигня", 123, "~я", [gender: Feminine], like Баня;
     stem pl: "~- like склонность";
     stem gen_sg: "~- like заря";
     ),
-    // Орлёнок: 125 words (телёнок, октябрёнок, поросёнок, жеребёнок, ягнёнок, козлёнок).
-    declension!("орлёнок", 125, "~ёнок", [gender: Masculine, animacy: Animate];
+    // Орлёнок: 120 words (телёнок, октябрёнок, поросёнок, жеребёнок, ягнёнок, козлёнок).
+    declension!("орлёнок", 120, "~ёнок", [gender: Masculine, animacy: Animate];
     stem pl: "~ят- like сходство";
     stem gen_sg: "~ёнк- like сходство";
     nom: "~ёнок", _;
     ),
-    // Подворотня: 120 words (вишня, песня, бушня, пригоршня, башня, пекарня). Like Дорожка, except in 3 cells: dat pl, ins pl, prep pl.
-    declension!("подворотня", 120, "~~я", [gender: Feminine, animacy: Inanimate], like Дорожка;
+    // Подворотня: 114 words (вишня, песня, бушня, башня, пекарня, таможня). Like Дорожка, except in 3 cells: dat pl, ins pl, prep pl.
+    declension!("подворотня", 114, "~~я", [gender: Feminine, animacy: Inanimate], like Дорожка;
     stem lemma: "~~- like химия";
     stem gen_sg: "~~- like баня";
     dat: _, "~~ям";
     ins: _, "~~ями";
     prep: _, "~~ях";
     ),
-    // Бельё: 119 words (копьё, питьё, ружьё, битьё, враньё, сырьё). Like Хлопанье, except in 2 cells: nom sg, noun_second_case part.
-    declension!("бельё", 119, "~ьё", [gender: Neuter, animacy: Inanimate], like Хлопанье;
+    // Бельё: 112 words (копьё, питьё, ружьё, битьё, враньё, сырьё). Like Хлопанье, except in 2 cells: nom sg, ins sg.
+    declension!("бельё", 112, "~ьё", [gender: Neuter, animacy: Inanimate], like Хлопанье;
     stem pl: "~- like жнивьё";
-    stem gen_sg: "~ь- like червь";
     nom: "~ьё", _;
-    noun_second_case: derived, _;
+    ins: "~ьём", _;
     ),
-    // Ясли: 117 words (люди, кости, черви, внутренности, вожжи, ясли). Like Медведь, except in 5 cells: nom sg, gen sg, dat sg, ins sg, prep sg.
-    declension!("ясли", 117, "~и", [animacy: Inanimate], like Медведь;
+    // Ясли: 111 words (люди, кости, черви, внутренности, вожжи, ясли). Like Медведь, except in 5 cells: nom sg, gen sg, dat sg, ins sg, prep sg.
+    declension!("ясли", 111, "~и", [animacy: Inanimate], like Медведь;
     nom: "~и", _;
     gen_: derived, _;
     dat: derived, _;
     ins: derived, _;
     prep: derived, _;
     ),
-    // Гривна: 107 words (сосна, домна, царевна, гривна, кошма, плюсна). Like Дорожка, except in 1 cell: nom pl.
-    declension!("гривна", 107, "~~а", [gender: Feminine], like Дорожка;
+    // Гривна: 106 words (овца, сосна, домна, царевна, гривна, кошма). Like Дорожка, except in 1 cell: nom pl.
+    declension!("гривна", 106, "~~а", [gender: Feminine], like Дорожка;
     stem gen_sg: "~~- like полнота";
     nom: _, "~~ы";
     ),
-    // Камень: 107 words (бредень, оборотень, камень, парень, полдень, кашель). Like Подворотня, except in 3 cells: nom sg, acc sg, noun_second_case part.
-    declension!("камень", 107, "~е~ь", [gender: Masculine], like Подворотня;
+    // Камень: 104 words (бредень, оборотень, камень, парень, полдень, кашель). Like Подворотня, except in 3 cells: nom sg, acc sg, noun_second_case part.
+    declension!("камень", 104, "~е~ь", [gender: Masculine], like Подворотня;
     stem pl: "~~- like склонность";
     stem gen_sg: "~~- like медведь";
     nom: "~е~ь", _;
     acc: derived, _;
     noun_second_case: derived, _;
     ),
-    // Нападки: 100 words (лесопосадки, плавки, сутки, сливки, колготки, поминки). Like Стрелка, except in 6 cells: nom sg, gen sg, dat sg, acc sg, ins sg, prep sg.
-    declension!("нападки", 100, "~~и", [gender: Feminine, animacy: Inanimate], like Стрелка;
+    // Нападки: 98 words (лесопосадки, плавки, сутки, сливки, колготки, поминки). Like Стрелка, except in 6 cells: nom sg, gen sg, dat sg, acc sg, ins sg, prep sg.
+    declension!("нападки", 98, "~~и", [gender: Feminine, animacy: Inanimate], like Стрелка;
     nom: "~~и", _;
     gen_: derived, _;
     dat: derived, _;
@@ -983,149 +984,136 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     ins: derived, _;
     prep: derived, _;
     ),
-    // Гусёк: 89 words (мотылёк, хорёк, кошелёк, королёк, огонёк, уголёк). Like Умелец, except in 3 cells: nom sg, nom pl, gen pl.
-    declension!("гусёк", 89, "~ё~", [gender: Masculine], like Умелец;
+    // Гусёк: 83 words (мотылёк, хорёк, кошелёк, королёк, огонёк, уголёк). Like Умелец, except in 3 cells: nom sg, nom pl, gen pl.
+    declension!("гусёк", 83, "~ё~", [gender: Masculine], like Умелец;
     stem gen_sg: "~ь~- like сходство";
     nom: "~ё~", "~ь~и";
     gen_: _, "~ь~ов";
     ),
-    // Спальня: 85 words (лесопильня, спальня, читальня, колокольня, коптильня, наковальня). Like Люлька, except in 3 cells: dat pl, ins pl, prep pl.
-    declension!("спальня", 85, "~ь~я", [gender: Feminine, animacy: Inanimate], like Люлька;
+    // Спальня: 80 words (лесопильня, спальня, читальня, колокольня, коптильня, наковальня). Like Люлька, except in 3 cells: dat pl, ins pl, prep pl.
+    declension!("спальня", 80, "~ь~я", [gender: Feminine, animacy: Inanimate], like Люлька;
     stem lemma: "~ь~- like химия";
     stem gen_sg: "~ь~- like баня";
     dat: _, "~ь~ям";
     ins: _, "~ь~ями";
     prep: _, "~ь~ях";
     ),
-    // Кормчий: 82 words (лесничий, рабочий, посторонний, нищий, военнослужащий, домашний). Like Русский.
-    declension!("кормчий", 82, "~ий", [gender: Masculine, animacy: Animate], like Русский;
-    stem gen_sg: "~- like кормчий";
+    // Заведующий: 78 words (лесничий, рабочий, посторонний, нищий, военнослужащий, домашний). Like Русский.
+    declension!("заведующий", 78, "~ий", [gender: Masculine, animacy: Animate], like Русский;
+    stem gen_sg: "~- like заведующий";
     ),
-    // Достопримечательность: 81 words (лошадь, сельдь, мышь, свекровь, достопримечательность, моль). Like Склонность, except in 2 cells: acc sg, noun_second_case loc.
-    declension!("достопримечательность", 81, "~ь", [gender: Feminine, animacy: Animate], like Склонность;
+    // Штрафной: 77 words (больной, голубой, часовой, золотой, вестовой, немой). Like Зелёный, except in 1 cell: nom sg.
+    declension!("штрафной", 77, "~ой", [gender: Masculine], like Зелёный;
+    nom: "~ой", _;
+    ),
+    // Достопримечательность: 75 words (лошадь, сельдь, мышь, свекровь, достопримечательность, моль). Like Склонность, except in 2 cells: acc sg, noun_second_case loc.
+    declension!("достопримечательность", 75, "~ь", [gender: Feminine, animacy: Animate], like Склонность;
     acc: "~ь", _;
     noun_second_case: _, derived;
     ),
-    // Штрафной: 79 words (больной, голубой, часовой, золотой, вестовой, немой). Like Зелёный, except in 1 cell: nom sg.
-    declension!("штрафной", 79, "~ой", [gender: Masculine], like Зелёный;
-    nom: "~ой", _;
-    ),
-    // Кулички: 75 words (сумерки, бачки, шашки, кусачки, детишки, корточки). Like Нападки, except in 1 cell: gen pl.
-    declension!("кулички", 75, "~~и", like Нападки;
+    // Кулички: 74 words (сумерки, бачки, шашки, кусачки, детишки, корточки). Like Нападки, except in 1 cell: gen pl.
+    declension!("кулички", 74, "~~и", like Нападки;
     gen_: _, "~е~";
     ),
-    // Отец: 73 words (отец, свинец, ветер, купец, творец, дворец). Like Барашек.
-    declension!("отец", 73, "~е~", [gender: Masculine], like Барашек;
-    stem pl: "~~- like приём";
+    // Ядро: 60 words (брашно, говно, деревцо, ядро, масло, вёдро). Like Молочко, except in 1 cell: nom pl.
+    declension!("ядро", 60, "~~о", [gender: Neuter, animacy: Inanimate], like Молочко;
+    nom: _, "~~а";
     ),
-    // Абзац: 62 words (месяц, принц, абзац, кварц, плац, полумесяц). Like Приём, except in 1 cell: ins sg.
-    declension!("абзац", 62, "~", [gender: Masculine], like Приём;
+    // Месяц: 56 words (месяц, принц, кварц, плац, полумесяц, поц). Like Приём, except in 1 cell: ins sg.
+    declension!("месяц", 56, "~", [gender: Masculine], like Приём;
     stem pl: "~- like агнец";
     ins: "~ем", _;
     ),
-    // Ядро: 62 words (брашно, говно, деревцо, ядро, масло, вёдро). Like Молочко, except in 1 cell: nom pl.
-    declension!("ядро", 62, "~~о", [gender: Neuter, animacy: Inanimate], like Молочко;
-    nom: _, "~~а";
-    ),
-    // Внучонок: 57 words (медвежонок, индюшонок, крольчонок, внучонок, волчонок, мышонок).
-    declension!("внучонок", 57, "~онок", [gender: Masculine, animacy: Animate];
+    // Внучонок: 55 words (медвежонок, индюшонок, внучонок, волчонок, мышонок, батрачонок).
+    declension!("внучонок", 55, "~онок", [gender: Masculine, animacy: Animate];
     stem pl: "~ат- like сходство";
     stem gen_sg: "~онк- like сходство";
     nom: "~онок", _;
     ),
-    // Раз: 55 words (солдат, цыган, раз, гусар, вольт, погон). Like Приём, except in 2 cells: gen pl, noun_second_case loc.
-    declension!("раз", 55, "~", [gender: Masculine], like Приём;
+    // Раз: 52 words (солдат, цыган, раз, гусар, вольт, погон). Like Приём, except in 2 cells: gen pl, noun_second_case loc.
+    declension!("раз", 52, "~", [gender: Masculine], like Приём;
     gen_: _, "~";
     noun_second_case: _, derived;
     ),
-    // Свеча: 53 words (левша, ханжа, вожжа, свеча, саранча, лапша). Like Полнота.
-    declension!("свеча", 53, "~а", like Полнота;
+    // Свеча: 50 words (левша, ханжа, вожжа, свеча, саранча, лапша). Like Полнота.
+    declension!("свеча", 50, "~а", like Полнота;
     stem pl: "~- like товарищ";
     stem gen_sg: "~- like стрелка";
     ),
-    // Недра: 52 words (ребята, врата, дрова, уста, внучата, правнучата). Like Латы, except in 1 cell: nom sg.
-    declension!("недра", 52, "~а", like Латы;
+    // Недра: 47 words (ребята, врата, дрова, уста, внучата, правнучата). Like Латы, except in 1 cell: nom sg.
+    declension!("недра", 47, "~а", like Латы;
     stem pl: "~- like сходство";
     nom: "~а", _;
     ),
-    // Каракуля: 45 words (постеля, батя, дядя, доля, ходуля, сводня). Like Баня.
-    declension!("каракуля", 45, "~я", like Баня;
+    // Каракуля: 41 words (постеля, дядя, доля, сводня, пеня, марля). Like Баня.
+    declension!("каракуля", 41, "~я", like Баня;
     stem pl: "~- like склонность";
     ),
-    // Котище: 40 words (дружище, когтище, волчище, хуище, козлище, третье). Like Товарищ with `` after each pattern (`е` after ~), except in 1 cell: gen pl.
-    declension!("котище", 40, "~е", [gender: Masculine], like Товарищ with "", "е" after "~";
+    // Котище: 39 words (дружище, когтище, волчище, хуище, козлище, третье). Like Товарищ with `` after each pattern (`е` after ~), except in 1 cell: gen pl.
+    declension!("котище", 39, "~е", [gender: Masculine], like Товарищ with "", "е" after "~";
     gen_: _, "~";
     ),
-    // Делёж: 38 words (падёж, пиздёж, чертёж, грабёж, платёж, мухлёж).
-    declension!("делёж", 38, "~ё~", [gender: Masculine, animacy: Inanimate];
+    // Делёж: 36 words (падёж, пиздёж, чертёж, грабёж, платёж, мухлёж).
+    declension!("делёж", 36, "~ё~", [gender: Masculine, animacy: Inanimate];
     stem pl: "~е~- like товарищ";
     stem gen_sg: "~е~- like сходство";
     nom: "~ё~", _;
     ),
-    // Съезжая: 34 words (прихожая, телеведущая, съезжая, купчая, рабочая, ведущая). Like Русский, except in 2 cells: nom sg, acc sg.
-    declension!("съезжая", 34, "~ая", [gender: Feminine], like Русский;
+    // Съезжая: 33 words (прихожая, телеведущая, съезжая, купчая, рабочая, ведущая). Like Русский, except in 2 cells: nom sg, acc sg.
+    declension!("съезжая", 33, "~ая", [gender: Feminine], like Русский;
     stem gen_sg: "~е- like накладная";
     nom: "~ая", _;
     acc: "~ую", _;
     ),
-    // Дрязги: 33 words (брюки, ладоши, лыжи, вериги, пики, брызги). Like Свеча, except in 3 cells: nom sg, gen pl, ins sg.
-    declension!("дрязги", 33, "~и", [animacy: Inanimate], like Свеча;
+    // Горючее: 32 words (настоящее, будущее, горючее, грядущее, прочее, болеутоляющее). Like Заведующий, except in 1 cell: nom sg.
+    declension!("горючее", 32, "~ее", [gender: Neuter, animacy: Inanimate], like Заведующий;
+    nom: "~ее", _;
+    ),
+    // Кешью: 31 words (дитя, порося, кешью, чапаев, гэта, мюсли). Like Разок, except in 2 cells: acc sg, acc pl.
+    declension!("кешью", 31, "~", like Разок;
+    acc: "~", "~";
+    ),
+    // Дрязги: 30 words (брюки, ладоши, лыжи, вериги, пики, брызги). Like Свеча, except in 3 cells: nom sg, gen pl, ins sg.
+    declension!("дрязги", 30, "~и", [animacy: Inanimate], like Свеча;
     nom: "~и", _;
     gen_: _, "~";
     ins: "~ой", _;
     ),
-    // Горючее: 32 words (настоящее, будущее, горючее, грядущее, прочее, болеутоляющее). Like Кормчий, except in 1 cell: nom sg.
-    declension!("горючее", 32, "~ее", [gender: Neuter, animacy: Inanimate], like Кормчий;
-    nom: "~ее", _;
-    ),
-    // Кешью: 32 words (дитя, порося, кешью, чапаев, гэта, мюсли). Like Какао, except in 2 cells: acc sg, acc pl.
-    declension!("кешью", 32, "~", like Какао;
-    acc: "~", "~";
-    ),
-    // Бой: 31 words (чай, хуй, бой, рой, слой, край). Like Змей, except in 2 cells: gen pl, noun_second_case loc.
-    declension!("бой", 31, "~й", [gender: Masculine], like Змей;
+    // Бой: 29 words (хуй, бой, рой, слой, край, буй). Like Змей, except in 2 cells: gen pl, noun_second_case loc.
+    declension!("бой", 29, "~й", [gender: Masculine], like Змей;
     gen_: _, "~ёв";
     noun_second_case: _, "~е";
     ),
-    // Шов: 30 words (рот, свёкор, лоб, сон, хохол, угол). Like Щиток.
-    declension!("шов", 30, "~о~", [gender: Masculine], like Щиток;
+    // Шов: 29 words (рот, свёкор, лоб, сон, хохол, угол). Like Щиток.
+    declension!("шов", 29, "~о~", [gender: Masculine], like Щиток;
     stem pl: "~~- like приём";
     ),
-    // Член: 30 words (клон, тип, член, кат, кекс, бас). Like Приём, except in 2 cells: acc sg, noun_second_case loc.
-    declension!("член", 30, "~", [gender: Masculine, animacy: Inanimate], like Приём;
+    // Статья: 28 words (семья, ладья, статья, судья, скамья, голья). Like Сватья, except in 1 cell: gen pl.
+    declension!("статья", 28, "~ья", like Сватья;
+    stem gen_sg: "~ь- like заря";
+    gen_: _, "~ей";
+    ),
+    // Егерь: 27 words (учитель, якорь, флигель, лагерь, тополь, соболь). Like Медведь, except in 1 cell: nom pl.
+    declension!("егерь", 27, "~ь", [gender: Masculine], like Медведь;
+    nom: _, "~я";
+    ),
+    // Верея: 27 words (змея, колея, чешуя, швея, струя, алия). Like Батарея.
+    declension!("верея", 27, "~я", [gender: Feminine], like Батарея;
+    stem gen_sg: "~- like заря";
+    ),
+    // Деревня: 26 words (торговля, сабля, капля, туфля, чапля, цапля). Like Подворотня, except in 1 cell: gen pl.
+    declension!("деревня", 26, "~~я", [gender: Feminine], like Подворотня;
+    gen_: _, "~е~ь";
+    ),
+    // Член: 25 words (клон, тип, член, кат, кекс, бас). Like Приём, except in 2 cells: acc sg, noun_second_case loc.
+    declension!("член", 25, "~", [gender: Masculine, animacy: Inanimate], like Приём;
     stem pl: "~- like член";
     acc: "~а|~", _;
     noun_second_case: _, derived;
     ),
-    // Статья: 29 words (семья, ладья, статья, судья, скамья, голья). Like Сватья, except in 1 cell: gen pl.
-    declension!("статья", 29, "~ья", like Сватья;
-    stem gen_sg: "~ь- like заря";
-    gen_: _, "~ей";
-    ),
-    // Деревня: 29 words (торговля, сабля, капля, туфля, чапля, цапля). Like Подворотня, except in 1 cell: gen pl.
-    declension!("деревня", 29, "~~я", [gender: Feminine], like Подворотня;
-    gen_: _, "~е~ь";
-    ),
-    // Порубка: 29 words (скоблянка, меньшевичка, связистка, отклейка, порубка, самосброска). Like Свеча, except in 1 cell: gen pl.
-    declension!("порубка", 29, "~а", [gender: Feminine], like Свеча;
+    // Акцентировка: 24 words (скоблянка, связистка, отклейка, самосброска, авторка, вшивка). Like Свеча, except in 1 cell: gen pl.
+    declension!("акцентировка", 24, "~а", [gender: Feminine], like Свеча;
     gen_: _, "~а";
-    ),
-    // Верея: 29 words (змея, колея, чешуя, швея, струя, алия). Like Батарея.
-    declension!("верея", 29, "~я", [gender: Feminine], like Батарея;
-    stem gen_sg: "~- like заря";
-    ),
-    // Егерь: 28 words (учитель, якорь, флигель, лагерь, тополь, соболь). Like Медведь, except in 1 cell: nom pl.
-    declension!("егерь", 28, "~ь", [gender: Masculine], like Медведь;
-    nom: _, "~я";
-    ),
-    // Помочь: 24 words (тушь, пустошь, роскошь, ретушь, плешь, чушь). Like Склонность.
-    declension!("помочь", 24, "~ь", [gender: Feminine, animacy: Inanimate], like Склонность;
-    stem pl: "~- like товарищ";
-    ),
-    // Голец: 24 words (лев, телец, стрелец, жилец, делец, малец). Like Умелец.
-    declension!("голец", 24, "~е~", [gender: Masculine], like Умелец;
-    stem pl: "~ь~- like приём";
-    stem gen_sg: "~ь~- like сходство";
     ),
     // Звезда: 24 words (звезда, пчела, жена, сестра, медсестра, береста).
     declension!("звезда", 24, "~е~а", [gender: Feminine];
@@ -1133,13 +1121,30 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     stem pl: "~ё~- like полнота";
     stem gen_sg: "~е~- like полнота";
     ),
-    // Божество: 23 words (существо, лицо, божество, чадо, чмо, падло). Like Глаз with `` after each pattern (`о` after ~), except in 2 cells: gen pl, acc sg.
-    declension!("божество", 23, "~о", [gender: Neuter, animacy: Animate], like Глаз with "", "о" after "~";
+    // Помочь: 23 words (тушь, пустошь, роскошь, ретушь, плешь, чушь). Like Склонность.
+    declension!("помочь", 23, "~ь", [gender: Feminine, animacy: Inanimate], like Склонность;
+    stem pl: "~- like товарищ";
+    ),
+    // Голец: 23 words (лев, телец, стрелец, жилец, делец, малец). Like Умелец.
+    declension!("голец", 23, "~е~", [gender: Masculine], like Умелец;
+    stem pl: "~ь~- like приём";
+    stem gen_sg: "~ь~- like сходство";
+    ),
+    // Божество: 22 words (существо, божество, чадо, чмо, падло, хуйло). Like Глаз with `` after each pattern (`о` after ~), except in 2 cells: gen pl, acc sg.
+    declension!("божество", 22, "~о", [gender: Neuter, animacy: Animate], like Глаз with "", "о" after "~";
     gen_: _, "~";
     acc: "~о", _;
     ),
-    // Ребро: 23 words (сребро, серебро, ведро, ребро, весло, зерно).
-    declension!("ребро", 23, "~е~~о", [gender: Neuter, animacy: Inanimate];
+    // Костёр: 20 words (пёс, козёл, орёл, овёс, осёл, костёр). Like Отец, except in 1 cell: nom sg.
+    declension!("костёр", 20, "~ё~", [gender: Masculine], like Отец;
+    nom: "~ё~", _;
+    ),
+    // Тельце: 20 words (болотце, тельце, коленце, ведёрце, весельце, дульце). Like Агнец, except in 2 cells: nom sg, nom pl.
+    declension!("тельце", 20, "~~е", [gender: Neuter, animacy: Inanimate], like Агнец;
+    nom: "~~е", "~~а";
+    ),
+    // Ребро: 20 words (сребро, ведро, ребро, весло, зерно, бедро).
+    declension!("ребро", 20, "~е~~о", [gender: Neuter, animacy: Inanimate];
     stem gen_sg: "~е~~- like сходство";
     nom: "~е~~о", "~ё~~а";
     gen_: _, "~ё~е~";
@@ -1147,125 +1152,105 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     ins: _, "~ё~~ами";
     prep: _, "~ё~~ах";
     ),
-    // Котёл: 22 words (пёс, козёл, орёл, овёс, осёл, костёр). Like Отец, except in 1 cell: nom sg.
-    declension!("котёл", 22, "~ё~", [gender: Masculine], like Отец;
-    nom: "~ё~", _;
-    ),
-    // Маракуйя: 21 words (аллилуйя, секвойя, паранойя, папайя, пирайя, майя). Like Баня, except in 1 cell: gen pl.
-    declension!("маракуйя", 21, "~я", [gender: Feminine], like Баня;
-    gen_: _, "~";
-    ),
-    // Деньги: 21 words (деньги, четвереньки, грабельки, хахоньки, ахоньки, ясельки). Like Кулички, except in 5 cells: nom sg, nom pl, dat pl, ins pl, prep pl.
-    declension!("деньги", 21, "~ь~и", [gender: Feminine, animacy: Inanimate], like Кулички;
+    // Деньги: 19 words (деньги, четвереньки, грабельки, хахоньки, ахоньки, ясельки). Like Кулички, except in 5 cells: nom sg, nom pl, dat pl, ins pl, prep pl.
+    declension!("деньги", 19, "~ь~и", [gender: Feminine, animacy: Inanimate], like Кулички;
     nom: "~ь~и", "~ь~и";
     dat: _, "~ь~ам";
     ins: _, "~ь~ами";
     prep: _, "~ь~ах";
     ),
-    // Тельце: 21 words (болотце, тельце, коленце, ведёрце, весельце, дульце). Like Агнец, except in 2 cells: nom sg, nom pl.
-    declension!("тельце", 21, "~~е", [gender: Neuter, animacy: Inanimate], like Агнец;
-    nom: "~~е", "~~а";
-    ),
-    // Клин: 20 words (брат, лист, муж, клин, стул, струп). Like Приём.
-    declension!("клин", 20, "~", [gender: Masculine], like Приём;
-    stem pl: "~ь- like клин";
-    ),
-    // Устье: 19 words (платье, устье, подмастерье, подполье, уголье, отребье). Like Змей, except in 1 cell: nom sg.
-    declension!("устье", 19, "~е", like Змей;
-    stem pl: "~- like клин";
-    nom: "~е", _;
-    ),
     // Сенцы: 19 words (японцы, плоскогубцы, плоскозубцы, шлёпанцы, сланцы, святцы). Like Счёты.
     declension!("сенцы", 19, "~ы", [gender: Masculine], like Счёты;
     stem pl: "~- like агнец";
     ),
-    // Боёк: 18 words (паёк, чаёк, ручеёк, кофеёк, боёк, буёк). Like Аниец, except in 3 cells: nom sg, nom pl, gen pl.
-    declension!("боёк", 18, "~ё~", [gender: Masculine], like Аниец;
-    stem gen_sg: "~й~- like сходство";
-    nom: "~ё~", "~й~и";
-    gen_: _, "~й~ов";
+    // Маракуйя: 19 words (аллилуйя, секвойя, паранойя, пирайя, майя, райя). Like Баня, except in 1 cell: gen pl.
+    declension!("маракуйя", 19, "~я", [gender: Feminine], like Баня;
+    gen_: _, "~";
     ),
-    // Меринос: 18 words (квакер, чернорубашечник, виолончелист, солитер, кастрат, бахмат). Like Член, except in 1 cell: acc sg.
-    declension!("меринос", 18, "~", [gender: Masculine], like Член;
+    // Устье: 18 words (платье, устье, подмастерье, подполье, уголье, отребье). Like Скопление, except in 1 cell: noun_second_case part.
+    declension!("устье", 18, "~е", like Скопление;
+    stem pl: "~- like устье";
+    stem gen_sg: "~- like медведь";
+    noun_second_case: derived, _;
+    ),
+    // Клин: 18 words (брат, лист, муж, клин, стул, струп). Like Приём.
+    declension!("клин", 18, "~", [gender: Masculine], like Приём;
+    stem pl: "~ь- like устье";
+    ),
+    // Меринос: 17 words (квакер, чернорубашечник, виолончелист, солитер, кастрат, бахмат). Like Член, except in 1 cell: acc sg.
+    declension!("меринос", 17, "~", [gender: Masculine], like Член;
     stem pl: "~- like меринос";
     acc: "~", _;
-    ),
-    // Детище: 17 words (чудовище, чудище, детище, посмешище, уёбище, страшилище). Like Товарищ with `` after each pattern (`е` after ~), except in 3 cells: nom pl, gen pl, acc sg.
-    declension!("детище", 17, "~е", [animacy: Animate], like Товарищ with "", "е" after "~";
-    nom: _, "~а";
-    gen_: _, "~";
-    acc: "~е", _;
-    ),
-    // Анкара: 17 words (ковурма, дисна, полумгла, мста, ангара, анкара). Like Полнота, except in 1 cell: gen pl.
-    declension!("анкара", 17, "~а", [gender: Feminine], like Полнота;
-    gen_: _, "~а";
     ),
     // Кокцинеллида: 16 words (ебала, венецианка, ламиина, иссида, кокцинеллида, алеохарина). Like Полнота.
     declension!("кокцинеллида", 16, "~а", [animacy: Animate], like Полнота;
     stem pl: "~- like кокцинеллида";
     ),
-    // Колёсико: 16 words (колёсико, древко, очко, брюшко, личико, пивко). Like Ключ with `` after each pattern (`о` after ~), except in 1 cell: gen pl.
-    declension!("колёсико", 16, "~о", like Ключ with "", "о" after "~";
-    gen_: _, "~ов";
+    // Детище: 16 words (чудовище, чудище, детище, уёбище, страшилище, долбоёбище). Like Товарищ with `` after each pattern (`е` after ~), except in 3 cells: nom pl, gen pl, acc sg.
+    declension!("детище", 16, "~е", [animacy: Animate], like Товарищ with "", "е" after "~";
+    nom: _, "~а";
+    gen_: _, "~";
+    acc: "~е", _;
     ),
-    // Перо: 16 words (дерево, перо, крыло, сено, авиазвено, звено). Like Клин with `` after each pattern (`о` after ~), except in 1 cell: noun_second_case loc.
-    declension!("перо", 16, "~о", [gender: Neuter, animacy: Inanimate], like Клин with "", "о" after "~";
+    // Крыло: 16 words (дерево, крыло, сено, авиазвено, звено, шило). Like Клин with `` after each pattern (`о` after ~), except in 1 cell: noun_second_case loc.
+    declension!("крыло", 16, "~о", [gender: Neuter, animacy: Inanimate], like Клин with "", "о" after "~";
     noun_second_case: _, derived;
     ),
-    // Дух: 15 words (северо-восток, юго-восток, лопух, пыжовник, гулявник, ужовник). Like Приём, except in 1 cell: nom pl.
-    declension!("дух", 15, "~", [gender: Masculine], like Приём;
+    // Побои: 15 words (обои, побои, помои, прелиминарии, покои, фотообои). Like Ясли, except in 1 cell: gen pl.
+    declension!("побои", 15, "~и", [gender: Masculine], like Ясли;
+    gen_: _, "~ев";
+    ),
+    // Колёсико: 15 words (колёсико, древко, очко, брюшко, пивко, воронко). Like Ключ with `` after each pattern (`о` after ~), except in 1 cell: gen pl.
+    declension!("колёсико", 15, "~о", like Ключ with "", "о" after "~";
+    gen_: _, "~ов";
+    ),
+    // Анкара: 15 words (ковурма, дисна, полумгла, мста, ангара, анкара). Like Полнота, except in 1 cell: gen pl.
+    declension!("анкара", 15, "~а", [gender: Feminine], like Полнота;
+    gen_: _, "~а";
+    ),
+    // Дух: 14 words (северо-восток, юго-восток, лопух, пыжовник, гулявник, ужовник). Like Приём, except in 1 cell: nom pl.
+    declension!("дух", 14, "~", [gender: Masculine], like Приём;
     nom: _, "~и";
     ),
-    // День: 15 words (день, ремень, пень, кремень, плетень, трудодень). Like Камень, except in 2 cells: ins sg, noun_second_case loc.
-    declension!("день", 15, "~е~ь", [gender: Masculine], like Камень;
+    // День: 14 words (день, ремень, пень, кремень, плетень, трудодень). Like Камень, except in 2 cells: ins sg, noun_second_case loc.
+    declension!("день", 14, "~е~ь", [gender: Masculine], like Камень;
     ins: "~~ём", _;
     noun_second_case: _, "~~ю";
     ),
-    // Бойня: 15 words (кофейня, бойня, водогрейня, воскобойня, двойня, маслобойня). Like Чайка, except in 3 cells: dat pl, ins pl, prep pl.
-    declension!("бойня", 15, "~й~я", [gender: Feminine, animacy: Inanimate], like Чайка;
+    // Зло: 14 words (окно, зло, сукно, волокно, жалко, тягло). Like Ядро, except in 1 cell: gen pl.
+    declension!("зло", 14, "~~о", [gender: Neuter, animacy: Inanimate], like Ядро;
+    gen_: _, "~о~";
+    ),
+    // Бойня: 14 words (кофейня, бойня, водогрейня, двойня, маслобойня, мясохладобойня). Like Двойка, except in 3 cells: dat pl, ins pl, prep pl.
+    declension!("бойня", 14, "~й~я", [gender: Feminine, animacy: Inanimate], like Двойка;
     stem lemma: "~й~- like химия";
     stem gen_sg: "~й~- like баня";
     dat: _, "~й~ям";
     ins: _, "~й~ями";
     prep: _, "~й~ях";
     ),
-    // Побои: 15 words (обои, побои, помои, прелиминарии, покои, фотообои). Like Ясли, except in 1 cell: gen pl.
-    declension!("побои", 15, "~и", [gender: Masculine], like Ясли;
-    gen_: _, "~ев";
+    // Ручеёк: 14 words (паёк, ручеёк, кофеёк, буёк, бортпаёк, доппаёк). Like Аниец, except in 3 cells: nom sg, nom pl, gen pl.
+    declension!("ручеёк", 14, "~ё~", [gender: Masculine], like Аниец;
+    stem gen_sg: "~й~- like сходство";
+    nom: "~ё~", "~й~и";
+    gen_: _, "~й~ов";
     ),
-    // Зло: 14 words (окно, зло, сукно, волокно, жалко, тягло). Like Ядро, except in 1 cell: gen pl.
-    declension!("зло", 14, "~~о", [gender: Neuter, animacy: Inanimate], like Ядро;
-    gen_: _, "~о~";
-    ),
-    // Губоцветные: 14 words (вересковые, водяниковые, верескоцветные, буковые, букоцветные, мальпигиевые).
-    declension!("губоцветные", 14, "~е", [gender: Feminine, animacy: Inanimate];
+    // Губоцветные: 13 words (вересковые, водяниковые, верескоцветные, буковые, букоцветные, мальпигиевые).
+    declension!("губоцветные", 13, "~е", [gender: Feminine, animacy: Inanimate];
     nom: "~е", _;
     gen_: "~х", _;
     dat: "~м", _;
     ins: "~ми", _;
     prep: "~х", _;
     ),
-    // Перешеек: 14 words (боец, перешеек, хуец, закраек, зашеек, опоек). Like Боёк, except in 1 cell: nom sg.
-    declension!("перешеек", 14, "~е~", [gender: Masculine], like Боёк;
-    nom: "~е~", _;
-    ),
-    // Котёночек: 14 words (цыплёночек, котёночек, жеребёночек, козлёночек, утёночек, ягнёночек).
-    declension!("котёночек", 14, "~ёноче~", [gender: Masculine];
+    // Котёночек: 13 words (цыплёночек, котёночек, жеребёночек, козлёночек, утёночек, ягнёночек).
+    declension!("котёночек", 13, "~ёноче~", [gender: Masculine];
     stem gen_sg: "~ёноч~- like сходство";
     nom: "~ёноче~", "~ят~и";
     gen_: _, "~ято~";
     dat: _, "~ят~ам";
     ins: _, "~ят~ами";
     prep: _, "~ят~ах";
-    ),
-    // Сердце: 13 words (сердце, деревце, полотенце, блюдце, оконце, волоконце). Like Тельце, except in 1 cell: gen pl.
-    declension!("сердце", 13, "~~е", [gender: Neuter, animacy: Inanimate], like Тельце;
-    gen_: _, "~е~";
-    ),
-    // Гнездо: 13 words (озеро, колесо, село, чело, решето, гнездо). Like Делёж, except in 1 cell: nom sg.
-    declension!("гнездо", 13, "~е~о", [gender: Neuter, animacy: Inanimate], like Делёж;
-    stem pl: "~ё~- like сходство";
-    nom: "~е~о", _;
     ),
     // Плюхино: 13 words (мотовство, плюхино, плюхново, шереметьево, карабаново, балабаново).
     declension!("плюхино", 13, "~о", [gender: Neuter, animacy: Inanimate];
@@ -1274,6 +1259,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     dat: "~у|~о", "~ам|~о";
     ins: "~ом|~о", "~ами|~о";
     prep: "~е|~о", "~ах|~о";
+    ),
+    // Сердце: 12 words (сердце, деревце, полотенце, блюдце, оконце, волоконце). Like Тельце, except in 1 cell: gen pl.
+    declension!("сердце", 12, "~~е", [gender: Neuter, animacy: Inanimate], like Тельце;
+    gen_: _, "~е~";
     ),
     // Фекалии: 12 words (химикалии, фекалии, авиалинии, гениталии, сатурналии, реалии). Like Ясли, except in 1 cell: gen pl.
     declension!("фекалии", 12, "~и", [gender: Feminine], like Ясли;
@@ -1289,8 +1278,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     stem gen_sg: "~ь~- like агнец";
     nom: "~ь~е", _;
     ),
-    // Племя: 12 words (имя, время, знамя, бремя, вымя, пламя).
-    declension!("племя", 12, "~я", [gender: Neuter, animacy: Inanimate];
+    // Имя: 12 words (имя, время, знамя, бремя, вымя, пламя).
+    declension!("имя", 12, "~я", [gender: Neuter, animacy: Inanimate];
     nom: "~я", "~ена";
     gen_: "~ени", "~ён";
     dat: "~ени", "~енам";
@@ -1301,6 +1290,11 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     declension!("усадьба", 12, "~ь~а", [gender: Feminine, animacy: Inanimate], like Люлька;
     stem gen_sg: "~ь~- like полнота";
     nom: _, "~ь~ы";
+    ),
+    // Гнездо: 11 words (озеро, колесо, село, чело, гнездо, веретено). Like Делёж, except in 1 cell: nom sg.
+    declension!("гнездо", 11, "~е~о", [gender: Neuter, animacy: Inanimate], like Делёж;
+    stem pl: "~ё~- like сходство";
+    nom: "~е~о", _;
     ),
     // Валенок: 11 words (ботинок, чулок, турок, валенок, глазок, зубок). Like Щиток, except in 2 cells: gen pl, noun_second_case loc.
     declension!("валенок", 11, "~о~", [gender: Masculine], like Щиток;
@@ -1321,13 +1315,17 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     stem pl: "~- like скопление";
     nom: "~я", _;
     ),
-    // Хлопья: 10 words (хлопья, лохмотья, объедья, брусья, коренья, стручья). Like Прения.
-    declension!("хлопья", 10, "~я", [animacy: Inanimate], like Прения;
-    stem pl: "~- like клин";
-    ),
     // Кукла: 9 words (мгла, кукла, мошна, княжна, свёкла, свекла). Like Гривна, except in 1 cell: gen pl.
     declension!("кукла", 9, "~~а", like Гривна;
     gen_: _, "~о~";
+    ),
+    // Перешеек: 9 words (перешеек, закраек, зашеек, опоек, отроек, ошеек). Like Ручеёк, except in 1 cell: nom sg.
+    declension!("перешеек", 9, "~е~", [gender: Masculine], like Ручеёк;
+    nom: "~е~", _;
+    ),
+    // Объедья: 9 words (лохмотья, объедья, брусья, коренья, стручья, надкрылья). Like Прения.
+    declension!("объедья", 9, "~я", [animacy: Inanimate], like Прения;
+    stem pl: "~- like устье";
     ),
     // Череда: 9 words (щека, середа, железа, слеза, пелена, череда). Like Звезда, except in 4 cells: nom pl, dat pl, ins pl, prep pl.
     declension!("череда", 9, "~е~а", [gender: Feminine], like Звезда;
@@ -1339,17 +1337,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     // Горе: 8 words (море, горе, поле, перекати-поле, муде, биополе). Like Егерь, except in 1 cell: nom sg.
     declension!("горе", 8, "~е", [gender: Neuter, animacy: Inanimate], like Егерь;
     nom: "~е", _;
-    ),
-    // Герц: 8 words (герц, гигагерц, килогерц, мегагерц, миллигерц, кольбац). Like Раз.
-    declension!("герц", 8, "~", [gender: Masculine, animacy: Inanimate], like Раз;
-    stem gen_sg: "~- like агнец";
-    ),
-    // Калашников: 8 words (калашников, басков, топтыгин, обещалкин, сердечкин, собакин). Like Зелёный, except in 5 cells: nom sg, nom pl, gen sg, dat sg, prep sg.
-    declension!("калашников", 8, "~", [gender: Masculine], like Зелёный;
-    nom: "~", "~ы";
-    gen_: "~а", _;
-    dat: "~у", _;
-    prep: "~е", _;
     ),
     // Плечо: 8 words (яблоко, молоко, млеко, веко, плечо, брюхо). Like Ключ with `` after each pattern (`о` after ~), except in 1 cell: gen pl.
     declension!("плечо", 8, "~о", [animacy: Inanimate], like Ключ with "", "о" after "~";
@@ -1364,10 +1351,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     declension!("лапоть", 7, "~о~ь", [gender: Masculine, animacy: Inanimate], like Камень;
     nom: "~о~ь", _;
     ),
-    // Сиверко: 7 words (ведёрко, сиверко, железко, весёлко, одеялко, морозко). Like Молочко, except in 1 cell: gen pl.
-    declension!("сиверко", 7, "~~о", like Молочко;
-    gen_: _, "~о~";
-    ),
     // Передняя: 7 words (передняя, преисподняя, ближняя, замужняя, незамужняя, несовершеннолетняя). Like Съезжая, except in 2 cells: nom sg, acc sg.
     declension!("передняя", 7, "~яя", [gender: Feminine], like Съезжая;
     nom: "~яя", _;
@@ -1377,8 +1360,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     declension!("стекло", 7, "~е~~о", [gender: Neuter, animacy: Inanimate], like Ребро;
     gen_: _, "~ё~о~";
     ),
-    // Заём: 7 words (заём, наём, поднаём, перенаём, госзаём, сберзаём). Like Боёк.
-    declension!("заём", 7, "~ё~", [gender: Masculine, animacy: Inanimate], like Боёк;
+    // Заём: 7 words (заём, наём, поднаём, перенаём, госзаём, сберзаём). Like Ручеёк.
+    declension!("заём", 7, "~ё~", [gender: Masculine, animacy: Inanimate], like Ручеёк;
     stem pl: "~й~- like приём";
     ),
     // Весна: 7 words (десна, весна, метла, ветла, гидрометла, блесна). Like Ребро, except in 1 cell: nom pl.
@@ -1387,13 +1370,16 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     stem gen_sg: "~е~~- like полнота";
     nom: _, "~ё~~ы";
     ),
-    // Осётр: 7 words (ксёндз, чёлн, осётр, черёд, перёд, клёст). Like Делёж.
-    declension!("осётр", 7, "~ё~", [gender: Masculine], like Делёж;
-    stem pl: "~е~- like приём";
+    // Калашников: 7 words (калашников, топтыгин, обещалкин, сердечкин, собакин, вертов). Like Зелёный, except in 5 cells: nom sg, nom pl, gen sg, dat sg, prep sg.
+    declension!("калашников", 7, "~", [gender: Masculine], like Зелёный;
+    nom: "~", "~ы";
+    gen_: "~а", _;
+    dat: "~у", _;
+    prep: "~е", _;
     ),
     // Дитё: 7 words (мумиё, дитё, хулиганьё, гадьё, мудачьё, татарьё). Like Червь, except in 1 cell: nom pl.
     declension!("дитё", 7, "~ё", like Червь;
-    stem lemma: "~ё- like скопление";
+    stem lemma: "~ё- like второе";
     nom: _, "~я";
     ),
     // Любовь: 7 words (церковь, рожь, вошь, ложь, любовь, нелюбовь). Like Лапоть, except in 4 cells: gen sg, dat sg, ins sg, prep sg.
@@ -1412,9 +1398,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     declension!("млекопитающее", 7, "~ее", [gender: Neuter], like Горючее;
     acc: "~ее", _;
     ),
-    // Татарин: 6 words (болгарин, татарин, хазарин, угрин, долганин, хариджанин). Like Мещанин.
-    declension!("татарин", 6, "~ин", [gender: Masculine, animacy: Animate], like Мещанин;
-    stem pl: "~- like полнота";
+    // Сиверко: 6 words (ведёрко, сиверко, железко, одеялко, морозко, болотко). Like Молочко, except in 1 cell: gen pl.
+    declension!("сиверко", 6, "~~о", like Молочко;
+    gen_: _, "~о~";
+    ),
+    // Осётр: 6 words (ксёндз, осётр, черёд, перёд, клёст, пётр). Like Делёж.
+    declension!("осётр", 6, "~ё~", [gender: Masculine], like Делёж;
+    stem pl: "~е~- like приём";
     ),
     // Юноша: 6 words (юноша, чукча, раджа, обжа, корча, магараджа). Like Свеча.
     declension!("юноша", 6, "~а", like Свеча;
@@ -1430,6 +1420,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     stem gen_sg: "~у~- like сходство";
     nom: "~~а", _;
     ),
+    // Герц: 6 words (герц, килогерц, мегагерц, миллигерц, кольбец, колбец). Like Раз.
+    declension!("герц", 6, "~", [gender: Masculine, animacy: Inanimate], like Раз;
+    stem gen_sg: "~- like агнец";
+    ),
     // Зеленя: 6 words (зеленя, ебеня, труселя, прохоря, чигиря, уборя). Like Прения, except in 1 cell: gen pl.
     declension!("зеленя", 6, "~я", [gender: Masculine, animacy: Inanimate], like Прения;
     gen_: _, "~ей";
@@ -1438,18 +1432,17 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     declension!("исайя", 6, "~я", like Батарея;
     acc: _, "~й";
     ),
-    // Семя: 5 words (темя, семя, стремя, беремя, льносемя). Like Племя, except in 1 cell: gen pl.
-    declension!("семя", 5, "~я", [gender: Neuter, animacy: Inanimate], like Племя;
-    gen_: _, "~ян";
-    ),
-    // Огонь: 5 words (огонь, угорь, ломоть, артогонь, стоп-огонь). Like Лапоть, except in 1 cell: noun_second_case part.
+    // Огонь: 5 words (огонь, угорь, ломоть, артогонь, стоп-огонь). Like Лапоть, except in 1 cell: ins sg.
     declension!("огонь", 5, "~о~ь", [gender: Masculine], like Лапоть;
-    stem gen_sg: "~~- like червь";
-    noun_second_case: derived, _;
+    ins: "~~ём", _;
     ),
     // Кухня: 5 words (кухня, куфня, кормокухня, авиакухня, автокухня). Like Подворотня, except in 1 cell: gen pl.
     declension!("кухня", 5, "~~я", [gender: Feminine, animacy: Inanimate], like Подворотня;
     gen_: _, "~о~ь";
+    ),
+    // Боец: 5 words (боец, хуец, политбоец, гаец, экс-боец). Like Перешеек.
+    declension!("боец", 5, "~е~", [gender: Masculine], like Перешеек;
+    stem pl: "~й~- like приём";
     ),
     // Козлы: 5 words (ножны, бубны, козлы, люберцы, ливны). Like Кулички, except in 2 cells: nom sg, nom pl.
     declension!("козлы", 5, "~~ы", [gender: Feminine, animacy: Inanimate], like Кулички;
@@ -1460,13 +1453,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     nom: "~ей", "~ьи";
     gen_: _, "~ьёв";
     ),
+    // Татарин: 5 words (болгарин, татарин, хазарин, угрин, долганин). Like Мещанин.
+    declension!("татарин", 5, "~ин", [gender: Masculine, animacy: Animate], like Мещанин;
+    stem pl: "~- like полнота";
+    ),
     // Хозяин: 5 words (хозяин, домохозяин, квартирохозяин, сохозяин, судохозяин). Like Мещанин.
     declension!("хозяин", 5, "~ин", [gender: Masculine, animacy: Animate], like Мещанин;
     stem pl: "~ев- like сходство";
-    ),
-    // Бега: 5 words (бега, торока, потроха, холода, севера). Like Недра, except in 1 cell: gen pl.
-    declension!("бега", 5, "~а", [gender: Masculine, animacy: Inanimate], like Недра;
-    gen_: _, "~ов";
     ),
     // Ботиночек: 5 words (ботиночек, затылочек, катерочек, валеночек, чулочек). Like Барашек, except in 1 cell: gen pl.
     declension!("ботиночек", 5, "~е~", [gender: Masculine, animacy: Inanimate], like Барашек;
@@ -1479,20 +1472,19 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     dat: "~у~е", _;
     ins: "~у~ой", _;
     ),
-    // Тиса: 5 words (линда, шила, тиса, драва, пуста). Like Недра, except in 3 cells: dat pl, ins pl, prep pl.
-    declension!("тиса", 5, "~а", [gender: Feminine], like Недра;
-    dat: _, "~а";
-    ins: _, "~а";
-    prep: _, "~а";
+    // Семя: 4 words (темя, семя, стремя, льносемя). Like Имя, except in 1 cell: gen pl.
+    declension!("семя", 4, "~я", [gender: Neuter, animacy: Inanimate], like Имя;
+    gen_: _, "~ян";
     ),
     // Небо: 4 words (чудо, небо, древо, худо). Like Сходство.
     declension!("небо", 4, "~о", [gender: Neuter, animacy: Inanimate], like Сходство;
     stem pl: "~ес- like сходство";
     ),
-    // Судно: 4 words (судно, агитсудно, авиасудно, фальшдно). Like Бега, except in 1 cell: nom sg.
-    declension!("судно", 4, "~но", [gender: Neuter, animacy: Inanimate], like Бега;
+    // Судно: 4 words (судно, агитсудно, авиасудно, фальшдно). Like Сходство, except in 2 cells: nom sg, gen pl.
+    declension!("судно", 4, "~но", [gender: Neuter, animacy: Inanimate], like Сходство;
     stem gen_sg: "~н- like сходство";
     nom: "~но", _;
+    gen_: _, "~ов";
     ),
     // Улей: 4 words (улей, жеребей, чирей, ирей). Like Репей, except in 2 cells: gen pl, noun_second_case part.
     declension!("улей", 4, "~ей", [gender: Masculine, animacy: Inanimate], like Репей;
@@ -1500,14 +1492,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     gen_: _, "~ьев";
     noun_second_case: derived, _;
     ),
-    // Учащийся: 4 words (учащийся, трудящийся, вольноопределяющийся, праздношатающийся). Like Кормчий with `~` after each pattern.
-    declension!("учащийся", 4, "~ий~", [gender: Masculine, animacy: Animate], like Кормчий with "~";
+    // Учащийся: 4 words (учащийся, трудящийся, вольноопределяющийся, праздношатающийся). Like Заведующий with `~` after each pattern.
+    declension!("учащийся", 4, "~ий~", [gender: Masculine, animacy: Animate], like Заведующий with "~";
     ),
-    // Лишай: 4 words (холуй, лишай, бугай, валуй). Like Змей, except in 2 cells: gen pl, noun_second_case part.
+    // Лишай: 4 words (холуй, лишай, бугай, валуй). Like Змей, except in 2 cells: gen pl, ins sg.
     declension!("лишай", 4, "~й", [gender: Masculine], like Змей;
-    stem gen_sg: "~- like червь";
     gen_: _, "~ёв";
-    noun_second_case: derived, _;
+    ins: "~ём", _;
     ),
     // Капли: 4 words (грабли, капли, чапли, велотуфли). Like Нападки, except in 4 cells: gen pl, dat pl, ins pl, prep pl.
     declension!("капли", 4, "~~и", [gender: Feminine, animacy: Inanimate], like Нападки;
@@ -1536,6 +1527,10 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     ins: _, "~й~ами";
     prep: _, "~й~ах";
     ),
+    // Торока: 4 words (торока, потроха, холода, севера). Like Недра, except in 1 cell: gen pl.
+    declension!("торока", 4, "~а", [gender: Masculine, animacy: Inanimate], like Недра;
+    gen_: _, "~ов";
+    ),
     // Сынуля: 4 words (сынуля, саня, меля, игруля). Like Баня.
     declension!("сынуля", 4, "~я", [gender: Masculine, animacy: Animate], like Баня;
     stem pl: "~- like сынуля";
@@ -1547,6 +1542,12 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     // Дитятко: 4 words (дитятко, старичонко, золотко, мужичонко). Like Сиверко, except in 1 cell: acc sg.
     declension!("дитятко", 4, "~~о", [animacy: Animate], like Сиверко;
     acc: "~~о", _;
+    ),
+    // Тиса: 4 words (шила, тиса, драва, пуста). Like Недра, except in 3 cells: dat pl, ins pl, prep pl.
+    declension!("тиса", 4, "~а", [gender: Feminine], like Недра;
+    dat: _, "~а";
+    ins: _, "~а";
+    prep: _, "~а";
     ),
     // Тамада: 4 words (тамада, фавела, яга, нигга). Like Полнота, except in 1 cell: acc pl.
     declension!("тамада", 4, "~а", like Полнота;
@@ -1562,7 +1563,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     ),
     // Мать: 3 words (дочь, мать, яжмать).
     declension!("мать", 3, "~ь", [gender: Feminine, animacy: Animate];
-    stem lemma: "~ь- like скопление";
+    stem lemma: "~ь- like второе";
     stem pl: "~ер- like склонность";
     gen_: "~ери", _;
     dat: "~ери", _;
@@ -1618,10 +1619,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 180] = [
     // Дверца: 3 words (дверца, шпорца, мадерца). Like Гривна, except in 1 cell: ins sg.
     declension!("дверца", 3, "~~а", [gender: Feminine, animacy: Inanimate], like Гривна;
     ins: "~~ей|~~ею", _;
-    ),
-    // Солнышко: 3 words (солнышко, нещечко, студентишко). Like Молочко, except in 1 cell: acc sg.
-    declension!("солнышко", 3, "~~о", [animacy: Animate], like Молочко;
-    acc: "~~о", _;
     ),
     // Получеловек: 3 words (получеловек, обезьяночеловек, первочеловек).
     declension!("получеловек", 3, "~че~овек", [gender: Masculine, animacy: Animate];

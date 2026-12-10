@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 60 forms.
+/// 0 stems, 58 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abaxial	1	abaxiaux	3	abaxiaux
@@ -16,14 +16,13 @@ andalou	2	andalouse
 barjo	2	barjotte
 bas	2	basse
 blanc-russien	1	blancs-russiens	2	blanche-russienne	3	blanches-russiennes
-bref	2	brève
 bénin	2	bénigne
-chou	1	choux
 coulis	2	coulisse
 demi-sec	2	demi-sèche	3	demi-sèches
 dissous	2	dissoute
 diviseur	1	diviseur
 doux	2	douce
+enchanteur	2	enchanteresse
 esquimau	2	esquimaude
 exprès	2	expresse
 fada	2	fadade
@@ -34,11 +33,9 @@ franc-comtois	1	francs-comtois	3	francs-comtoises
 gras	2	grasse
 grec	2	grecque
 grief	2	griève
-gros	2	grosse
 hébreu	1	hébreux
 ier	1	iᵉʳˢ	2	iʳᵉ	3	iʳᵉˢ
 irradiateur	2	irradiatice
-kirghiz	1	kirghiz
 las	2	lasse
 malin	2	maligne
 mantchou	1	mantchoux
@@ -50,6 +47,7 @@ ouzbek	2	ouzbèque
 parpaing	2	parpaigne
 peau-rouge	2	peau-rouge	3	peaux-rouges
 profès	2	professe
+pécheur	2	pécheresse
 sec	2	sèche
 sourd-muet	1	sourd-muets
 sécrétoire	2	sécrétrice

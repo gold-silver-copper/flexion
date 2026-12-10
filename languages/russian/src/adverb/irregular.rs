@@ -7,13 +7,11 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 23 forms.
+/// 0 stems, 20 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"близко	1	ближе
-богато	1	богаче
 высоко	1	выше
-глубоко	1	глубже
 далеко	1	дальше
 далёко	1	дальше
 долго	1	дольше
@@ -30,7 +28,6 @@ pub(super) const IRREGULAR: Irregular<'static> = Irregular {
 сладко	1	слаще
 тихо	1	тише
 тонко	1	тоньше
-узко	1	уже
 хорошо	1	лучше
 широко	1	шире
 "#,

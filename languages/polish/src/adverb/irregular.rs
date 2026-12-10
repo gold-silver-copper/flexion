@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 37 forms.
+/// 0 stems, 36 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"blisko	1	bliżej
@@ -39,7 +39,6 @@ prędko	1	prędzej
 płytko	1	płycej
 sporo	1	sporzy
 srodze	1	srożej
-szeroko	1	szerzej
 szybko	1	szybciej
 tolerancyjnie	1	bardziej
 wesoło	1	weselej

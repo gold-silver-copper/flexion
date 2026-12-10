@@ -6,25 +6,25 @@
 use flexion::Choice;
 use flexion::Compound::{self, *};
 
-/// 8 rules and 16 listed first parts.
+/// 8 rules and 15 listed first parts.
 pub(super) const COMPOUND: Choice<'static, Compound> = flexion::choice! {
     rules {
         " " => [Last 1],
-        "-" => [Last 436, Each 14],
+        "-" => [Last 410, Each 13],
         "c-" => [Each 4, Last 3],
-        "nte-" => [Last 47],
-        "i-" => [Last 43],
+        "te-" => [Last 49],
+        "i-" => [Last 39],
         "l-" => [Last 2, Each 2],
-        "o-" => [Last 126],
-        "s-" => [Last 38],
+        "o-" => [Last 123],
+        "s-" => [Last 32],
     }
     listed {
         Last => [
             "blanc-", "franc-", "tout-",
         ],
         Each => [
-            "aigre-", "blanc-", "doux-", "franc-", "grec-", "huron-", "libéral-", "marxiste-",
-            "peau-", "petit-", "social-", "sourd-", "tout-",
+            "aigre-", "blanc-", "doux-", "franc-", "grec-", "huron-", "libéral-", "peau-", "petit-",
+            "social-", "sourd-", "tout-",
         ],
     }
 };

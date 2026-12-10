@@ -16,15 +16,15 @@ use flexion::{Relation, relation};
 pub(super) static RELATIONS: [Relation<'static>; 3] = [
     // M_PL, from F_PL.
     relation!(M_PL, [F_PL], [("~e", "~"), ("~e", "~i"), ("~e", "~oi")], rules {
-        "" => [1 29, 2 3, 0 2],
+        "" => [1 26, 2 3, 0 2],
     } listed {}, true, None),
     // F_SG, from M_SG.
     relation!(F_SG, [M_SG], [("~i", "~e"), ("~n", "~na"), ("~o", "~a")], rules {
-        "" => [2 40, 0 1, 1 1],
-        "o" => [2 40],
+        "" => [2 37, 0 1, 1 1],
+        "o" => [2 37],
     } listed {}, true, None),
     // F_PL, from F_SG.
     relation!(F_PL, [F_SG], [("~a", "~e")], rules {
-        "" => [0 35],
+        "" => [0 32],
     } listed {}, true, None),
 ];

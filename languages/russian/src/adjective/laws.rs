@@ -16,9 +16,9 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // [к|х|г|ш|ж]+ы → +и: 34 words (большой, баской, морской, городской), 0 forms wrong.
+        // [к|х|г|ш|ж]+ы → +и: 33 words (большой, морской, городской, мужской), 0 forms wrong.
         law0: "{x:[к|х|г|ш|ж]}+ы" => "{x}+и";
-        // [к|г]+е → +о: 41 words (близорукий, великий, высокий, широкий), 0 forms wrong.
+        // [к|г]+е → +о: 39 words (близорукий, великий, высокий, широкий), 0 forms wrong.
         law1: "{x:[к|г]}+е" => "{x}+о";
     }
 };

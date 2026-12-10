@@ -7,14 +7,14 @@
 use super::paradigms::Declension::{self, *};
 use flexion::Choice;
 
-/// 1 rule and 6 listed words.
+/// 1 rule and 5 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
-        "" => [Molto 8] regular,
+        "" => [Molto 7] regular,
     }
     listed {
         Molto => [
-            "#adagio", "#assai", "#bene", "#lentamente", "#male", "#velocemente",
+            "#adagio", "#assai", "#lentamente", "#male", "#velocemente",
         ],
     }
 };

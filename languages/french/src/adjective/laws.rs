@@ -16,15 +16,15 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // [s|x|ch]+s → +: 451 words (gratis, japonais, bourgeois, anglais), 20 forms wrong.
+        // [s|x|ch]+s → +: 451 words (gratis, japonais, bourgeois, anglais), 18 forms wrong.
         law0: "{x:[s|x|ch]}+s" => "{x}+";
-        // [t|i|u|o]+n → +t: 11 words (sot, chou, coi, favori), 0 forms wrong.
-        law1: "{x:[t|i|u|o]}+n" => "{x}+t";
-        // et+e → et+te: 35 words (violet, net, cadet, gringalet), 0 forms wrong.
+        // [t|i|o]+n → +t: 10 words (sot, coi, favori, rigolo), 0 forms wrong.
+        law1: "{x:[t|i|o]}+n" => "{x}+t";
+        // et+e → et+te: 33 words (violet, net, cadet, sujet), 0 forms wrong.
         law2: "et+e" => "et+te";
         // c+e → +que: 7 words (public, turc, ammoniac, caduc), 0 forms wrong.
         law3: "c+e" => "+que";
-        // gu+e → gu+ë: 7 words (aigu, ambigu, contigu, subaigu), 0 forms wrong.
+        // gu+e → gu+ë: 6 words (aigu, ambigu, subaigu, exigu), 0 forms wrong.
         law4: "gu+e" => "gu+ë";
     }
 };

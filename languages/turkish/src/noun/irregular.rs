@@ -1,130 +1,90 @@
 //! What no declension gives a word, as the dictionary writes it: a line per word,
 //! sorted, the word, then each stem it lists, by its slot (see `stems.rs`):
 //! the slot's name and the stem with the ending table its slot's cells are
-//! built with, then each listed form, by its cell's number (see
+//! built with (`noun_acc_sg`, `affı- like efkâr`), then each listed form, by its cell's number (see
 //! `super::cell`), all tab-separated. They are the answer for that word.
 
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 222 forms.
+/// 60 stems, 98 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
-        r#"af	12	affım
-aksu	12	aksuyum
-ayıp	12	aybım
-badminton	2	badmintonı	10	badmintonın
-basketbolculuk	12	basketbolcuğum
-belagat	6	belagatte
-biat	6	biatte
-boomer	1	boomerlar	2	boomerı	6	boomerda	10	boomerın
-bootloader	1	bootloaderlar	2	bootloaderı	6	bootloaderda	10	bootloaderın
-bostancılık	6	bostancılıkte	12	bostancılığim	17	bostancılıkleri	18	bostancılıklerim	19	bostancılıklerin	20	bostancılıkleri	21	bostancılıklerimiz	22	bostancılıkleriniz	23	bostancılıkleri	29	bostancılıklerini	30	bostancılıklerimi	33	bostancılıklerimizi	34	bostancılıklerinizi	41	bostancılıklerine	42	bostancılıklerime	45	bostancılıklerimize	46	bostancılıklerinize	53	bostancılıklerinde	54	bostancılıklerimde	57	bostancılıklerimizde	58	bostancılıklerinizde	65	bostancılıklerinden	66	bostancılıklerimden	69	bostancılıklerimizden	70	bostancılıklerinizden	77	bostancılıklerinin	78	bostancılıklerimin	81	bostancılıklerimizin	82	bostancılıklerinizin
-bozuntu	2	bozuntuyı	10	bozuntunın	15	bozuntumız
-bronş	12	bronşım
-bufalo	2	bufaloyı	10	bufalonın	15	bufalomız
-cemaat	6	cemaatte
-cerahat	6	cerahatte
-challenge	1	challengelar	2	challengeı	6	challengeda	10	challengeın
-chat	6	chatte
-developer	1	developerlar	6	developerda	12	developerım
-deyyus	2	deyyusyı	10	deyyusnın	15	deyyusmız
-dikkat	6	dikkatte
-dikkuyruk	12	kılkuyruğum
-dişleklik	12	dişlekliğiim
-drone	1	dronelar	2	droneu	6	droneda	10	droneun
-düşmanlık	12	düşmalığım
-düşüncecilik	2	düşüceciliği	10	düşüceciliğin
-emîrlik	2	emirliği	10	emirliğin
-enjeksiyon	12	enjeksiyonım
-esneklik	12	esneğim
-fek	2	fekki	10	fekkin
-fen	2	fenni
-feragat	6	feragatte
-fikircilik	2	fikircliği	10	fikircliğin
-gigabyte	1	gigabytelar	2	gigabyteı	6	gigabyteda	10	gigabyteın
-gobit	12	gobiğim
+        r#"af	noun_acc_sg	affı- like efkâr	2	affı	4	affa
+aksu	noun_acc_sg	aksuy- like ufuk
+ayıp	noun_acc_sg	aybı- like efkâr	2	aybı	4	ayba
+badminton	2	badmintonı
+basketbolculuk	noun_acc_sg	basketbolcuğ- like ufuk
+boomer	lemma	boomer- like ağız
+bozuntu	2	bozuntuyı	15	bozuntumız
+bronş	noun_acc_sg	bronşı- like efkâr	2	bronşı
+bufalo	2	bufaloyı	15	bufalomız
+challenge	lemma	challenge- like ağız
+developer	lemma	developer- like ağız	noun_acc_sg	developerı- like efkâr
+deyyus	2	deyyusyı	15	deyyusmız
+dikkuyruk	noun_acc_sg	kılkuyruğ- like ufuk
+dişleklik	noun_acc_sg	dişlekliği- like kiriş
+drone	lemma	drone- like ağız	noun_acc_sg	drone- like ufuk
+düşmanlık	noun_acc_sg	düşmalığı- like efkâr	2	düşmalığı	4	düşmalığa
+düşüncecilik	noun_acc_sg	düşüceciliğ- like kiriş
+emîrlik	noun_acc_sg	emirliğ- like kiriş
+enjeksiyon	noun_acc_sg	enjeksiyonı- like efkâr	2	enjeksiyonı
+esneklik	noun_acc_sg	esneğ- like kiriş
+fek	noun_acc_sg	fekk- like kiriş
+fen	noun_acc_sg	fenn- like kiriş
+fikircilik	noun_acc_sg	fikircliğ- like kiriş
+gigabyte	lemma	gigabyte- like ağız
+gobit	noun_acc_sg	gobiğ- like kiriş
 göğüs	6	göğüste
-hac	12	haccım
-had	1	hadler	6	hadde	12	haddim
-hak	12	hakkım
-hakikat	6	hakikatte
-harf	6	harfte
-hat	2	hattı	10	hattın
-haz	12	hazzım
-helak	6	helakte
-hilkat	6	hilkatte
-his	6	histe	12	hissim
-hizip	12	hizbim
-hâk	6	hâkte
-idrak	6	idrakte
-ihbar	12	ıtrım
-imsak	6	imsakte
-istimlak	6	istimlakte
-iştirak	6	iştirakte
-kabahat	6	kabahatte
-kalp	1	kalpler	6	kalpte	12	kalbim
-kanaat	6	kanaatte
-kanama	1	kanamaler	2	kanamayi	6	kanamade	10	kanamanin
-karaleylek	12	karaleyliğim
-kavakçılık	12	karanfilciliğım
-kaval	12	kavalum
-kayıp	12	kaybım
-kayıt	12	kaydım
-kettle	1	kettlelar	6	kettleda	12	kettleım
-kolan	1	kolanler	2	kolanyi	6	kolande	10	kolannin	15	kolanmiz	36	kolanme
-kutup	12	kutbum
-kıraat	6	kıraatte
-lakayıtlık	2	lakaytlığı	10	lakaytlığın
-like	1	likelar	6	likeda	12	likeım
-liyakat	6	liyakatte
-lügat	6	lügatte
-medih	2	methi	10	methin
-menfaat	6	menfaatte
-mümas	2	mümassı	10	mümassın
-nasihat	6	nasihatte
-nesnellik	12	objektifliğim
-olgunluk	12	oglunluğum
-olma	12	olmayım
-plâk	12	plağım
-podcast	6	podcastte
-rabıt	2	raptı	10	raptın
-refakat	6	refakatte
-saat	6	saatte
-sadakat	6	sadakatte
-sağlamlık	12	sağlamliğım
-selika	1	selikaler	2	selikayi	6	selikade	10	selikanin	15	selikamiz	36	selikame
-semahat	6	semahatte
-serpantin	1	serpantinlar	2	serpantinyı	6	serpantinda	10	serpantinnın	15	serpantinmız	36	serpantinma	37	serpantinna	49	serpantinnda	61	serpantinndan
-seyahat	6	seyahatte
-simgecilik	2	simgeciliiği	10	simgeciliiğin
-single	1	singlelar	2	singleı	6	singleda	10	singleın
-siyonizm	1	siyonizmlar	6	siyonizmda	12	siyonizmum
-soğukkanlılık	12	soğukanlılığıım
-su	12	suyum
-suizan	2	suizannı
-sübyancılık	12	sübyancılığım
-sürat	6	süratte
-sıhhat	6	sıhhatte
-sır	12	sırrım
-tacil	1	tacillar	2	tacilu	6	tacilda	10	tacilun
-takat	6	takatte
-tebeddül	12	teceddülüm
-tıp	12	tıbbım
-uğursuzluk	2	yağmursuzluğu	10	yağmursuzluğun
-vaat	1	vaatler	2	vaadi	6	vaatte	10	vaadin
-valf	6	valfte
-vals	6	valste
-vecih	12	veçhim
-yurtlu	2	yurtluyı	10	yurtlunın	15	yurtlumız
-zam	12	zammım
-zorunluluk	12	zornunluluğum
-zül	12	züllüm
+hac	noun_acc_sg	haccı- like efkâr	2	haccı	4	hacca
+had	1	hadler	2	haddi	4	hadde	6	hadde	12	haddim
+hak	noun_acc_sg	hakkı- like efkâr	2	hakkı	4	hakka
+hat	2	hattı	4	hatta
+haz	noun_acc_sg	hazzı- like efkâr	2	hazzı	4	hazza
+his	2	hissi	4	hisse	6	histe	12	hissim
+hizip	noun_acc_sg	hizb- like kiriş
+ihbar	noun_acc_sg	ıtrı- like efkâr	2	ıtrı	4	ıtra
+kalp	1	kalpler	2	kalbi	4	kalbe	6	kalpte	12	kalbim
+kanama	1	kanamaler	2	kanamayi	4	kanamaye	6	kanamade
+karaleylek	noun_acc_sg	karaleyliğ- like kiriş
+kavakçılık	noun_acc_sg	karanfilciliğı- like efkâr	2	karanfilciliğı	4	karanfilciliğa
+kaval	noun_acc_sg	kaval- like ufuk
+kayıp	noun_acc_sg	kaybı- like efkâr	2	kaybı	4	kayba
+kayıt	noun_acc_sg	kaydı- like efkâr	2	kaydı	4	kayda
+kettle	lemma	kettle- like ağız	noun_acc_sg	kettleı- like efkâr
+kolan	1	kolanler	2	kolanyi	4	kolanye	6	kolande	15	kolanmiz
+kutup	noun_acc_sg	kutb- like ufuk
+lakayıtlık	2	lakaytlığı	4	lakaytlığa
+like	lemma	like- like ağız	noun_acc_sg	likeı- like efkâr
+medih	noun_acc_sg	meth- like kiriş
+mümas	2	mümassı	4	mümassa
+nesnellik	noun_acc_sg	objektifliğ- like kiriş
+olgunluk	noun_acc_sg	oglunluğ- like ufuk
+olma	noun_acc_sg	olmayı- like efkâr	10	olmayın
+plâk	noun_acc_sg	plağı- like efkâr	2	plağı	4	plağa
+sağlamlık	noun_acc_sg	sağlamliğı- like efkâr	2	sağlamliğı	4	sağlamliğa
+selika	1	selikaler	2	selikayi	4	selikaye	6	selikade	15	selikamiz
+serpantin	1	serpantinlar	2	serpantinyı	4	serpantinya	6	serpantinda	15	serpantinmız
+simgecilik	noun_acc_sg	simgeciliiğ- like kiriş
+single	lemma	single- like ağız
+siyonizm	lemma	siyonizm- like ağız	noun_acc_sg	siyonizm- like ufuk
+su	noun_acc_sg	suy- like ufuk
+suizan	2	suizannı	4	suizanna
+sübyancılık	noun_acc_sg	sübyancılığı- like efkâr
+sır	noun_acc_sg	sırrı- like efkâr	2	sırrı	4	sırra
+tacil	lemma	tacil- like ağız	noun_acc_sg	tacil- like ufuk
+tebeddül	2	teceddülü	4	teceddüle	12	teceddülüm
+tıp	noun_acc_sg	tıbbı- like efkâr	2	tıbbı	4	tıbba
+uğursuzluk	noun_acc_sg	yağmursuzluğ- like ufuk
+vaat	1	vaatler	2	vaadi	4	vaade	6	vaatte
+vecih	noun_acc_sg	veçh- like kiriş
+zam	noun_acc_sg	zammı- like efkâr	2	zammı	4	zamma
+zorunluluk	noun_acc_sg	zornunluluğ- like ufuk
+zül	2	züllü	12	züllüm
 zülüf	6	zülüfte
-üs	6	üste	12	üssüm
-şefkat	6	şefkatte
-şüpheci	12	şüpheciliğim
-şık	12	şıkkım
+üs	2	üssü	4	üsse	6	üste	12	üssüm
+şüpheci	noun_acc_sg	şüpheciliğ- like kiriş
+şık	noun_acc_sg	şıkkı- like efkâr	2	şıkkı	4	şıkka
 "#,
     ),
 };

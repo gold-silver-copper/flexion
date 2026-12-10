@@ -67,23 +67,23 @@ macro_rules! view {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `kevyesti`: 1,095 words.
+    /// Like `kevyesti`: 1,037 words.
     Kevyesti,
-    /// Like `karkeasti`: 509 words.
+    /// Like `karkeasti`: 468 words.
     Karkeasti,
-    /// Like `kiihkeästi`: 279 words.
-    Kiihkeästi,
-    /// Like `paksusti`: 76 words.
+    /// Like `elävästi`: 266 words.
+    Elävästi,
+    /// Like `paksusti`: 75 words.
     Paksusti,
-    /// Like `iisisti`: 56 words.
+    /// Like `iisisti`: 54 words.
     Iisisti,
-    /// Like `kovasti`: 53 words.
+    /// Like `kovasti`: 50 words.
     Kovasti,
     /// Like `suoraan`: 33 words.
     Suoraan,
-    /// Like `herkästi`: 29 words.
+    /// Like `herkästi`: 27 words.
     Herkästi,
-    /// Like `väärin`: 11 words.
+    /// Like `väärin`: 10 words.
     Väärin,
     /// Like `tiiviisti`: 6 words.
     Tiiviisti,
@@ -104,7 +104,7 @@ impl Declension {
     pub const ALL: [Declension; 15] = [
         Declension::Kevyesti,
         Declension::Karkeasti,
-        Declension::Kiihkeästi,
+        Declension::Elävästi,
         Declension::Paksusti,
         Declension::Iisisti,
         Declension::Kovasti,
@@ -135,40 +135,40 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 15] = [
-    // Kevyesti: 1,095 words (rauhallisesti, vihaisesti, kuuliaisesti, geologisesti, geopoliittisesti, verisesti).
-    declension!("kevyesti", 1095, "~est~";
+    // Kevyesti: 1,037 words (rauhallisesti, vihaisesti, kuuliaisesti, geologisesti, geopoliittisesti, verisesti).
+    declension!("kevyesti", 1037, "~est~";
     adverb: "~est~", "~emm~n", "~~mmin";
     ),
-    // Karkeasti: 509 words (seuraavasti, oikeasti, raa'asti, kodikkaasti, jatkuvasti, mielenkiinnottomasti).
-    declension!("karkeasti", 509, "~ast~";
+    // Karkeasti: 468 words (seuraavasti, raa'asti, kodikkaasti, jatkuvasti, mielenkiinnottomasti, epäluotettavasti).
+    declension!("karkeasti", 468, "~ast~";
     adverb: "~ast~", "~amm~n", "~~mmin";
     ),
-    // Kiihkeästi: 279 words (välittömästi, järkevästi, leveästi, epämiehekkäästi, ehkäisevästi, himmeästi).
-    declension!("kiihkeästi", 279, "~äst~";
+    // Elävästi: 266 words (välittömästi, järkevästi, leveästi, epämiehekkäästi, ehkäisevästi, himmeästi).
+    declension!("elävästi", 266, "~äst~";
     adverb: "~äst~", "~ämm~n", "~~mmin";
     ),
-    // Paksusti: 76 words (oudosti, huonosti, rajusti, epäreilusti, helposti, kömpelösti).
-    declension!("paksusti", 76, "~st~";
+    // Paksusti: 75 words (oudosti, huonosti, rajusti, epäreilusti, helposti, kömpelösti).
+    declension!("paksusti", 75, "~st~";
     adverb: "~st~", "~mm~n", "~~mmin";
     ),
-    // Iisisti: 56 words (epäsiististi, modernisti, iisisti, epänormaalisti, abstraktisti, banaalisti).
-    declension!("iisisti", 56, "~~st~";
+    // Iisisti: 54 words (epäsiististi, modernisti, iisisti, epänormaalisti, abstraktisti, banaalisti).
+    declension!("iisisti", 54, "~~st~";
     adverb: "~~st~", "~~mm~n", "~e~mm~n";
     ),
-    // Kovasti: 53 words (julmasti, tuhmasti, kivasti, laajasti, rumasti, hurjasti). Like Kevyesti, except in 1 cell: adverb pos.
-    declension!("kovasti", 53, "~ast~", like Kevyesti;
+    // Kovasti: 50 words (julmasti, tuhmasti, kivasti, laajasti, hurjasti, epätarkasti). Like Kevyesti, except in 1 cell: adverb pos.
+    declension!("kovasti", 50, "~ast~", like Kevyesti;
     adverb: "~ast~", _, _;
     ),
     // Suoraan: 33 words (alas, pian, ulkona, ennen, takaa, taakse).
     declension!("suoraan", 33, "~~";
     adverb: "~~", "~emm~", "~imm~";
     ),
-    // Herkästi: 29 words (kylmästi, jyrkästi, epäselvästi, tyhmästi, nöyrästi, epäkypsästi). Like Kevyesti, except in 1 cell: adverb pos.
-    declension!("herkästi", 29, "~äst~", like Kevyesti;
+    // Herkästi: 27 words (kylmästi, jyrkästi, epäselvästi, tyhmästi, nöyrästi, epäkypsästi). Like Kevyesti, except in 1 cell: adverb pos.
+    declension!("herkästi", 27, "~äst~", like Kevyesti;
     adverb: "~äst~", _, _;
     ),
-    // Väärin: 11 words (väärin, oikein, usein, ulos, aikaisin, korkealla).
-    declension!("väärin", 11, "~~~";
+    // Väärin: 10 words (väärin, usein, ulos, aikaisin, korkealla, korkealta).
+    declension!("väärin", 10, "~~~";
     adverb: "~~~", "~~mma~", "~imm~~";
     ),
     // Tiiviisti: 6 words (kauniisti, ilmatiiviisti, tiiviisti, kalliisti, alttiisti, raittiisti).

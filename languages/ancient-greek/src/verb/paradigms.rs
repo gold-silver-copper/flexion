@@ -3,8 +3,8 @@
 //! A pattern is the form with `~` where the stem goes (`~εω`, `ποιεω`: the stem and `εω`). A stem in two pieces (`~~πω`, `πεμπω`) has
 //! letters between them that other forms may drop or change.
 //! Alternatives are separated by `|`, the usual one first. A `%`
-//! is the first letter of the stem piece after it (reduplication: `%ε~ημαι`, of
-//! `ποιεω`), as the copy laws in `laws.rs` change it. A `ˇ` ends
+//! is the first letter of the stem piece after it (reduplication: `%ε~σμαι`, of
+//! `χρημᾰτῐζω`), as the copy laws in `laws.rs` change it. A `ˇ` ends
 //! the patterns of a conjugation whose stems alternate: the laws in `laws.rs`
 //! for alternating stems change them (`~ωˇ`: `σκᾰνδᾰλῐζω`).
 
@@ -195,9 +195,8 @@ macro_rules! conjugation {
      $(stem perfect_ind_act_1_sg: $s8:tt;)?
      $(stem perfect_ind_mid_1_sg: $s9:tt;)?
      $(stem perfect_ind_mid_2_sg: $s10:tt;)?
-     $(stem perfect_pass: $s11:tt;)?
-     $(stem pluperfect_act: $s12:tt;)?
-     $(stem pluperfect: $s13:tt;)?
+     $(stem pluperfect_act: $s11:tt;)?
+     $(stem pluperfect: $s12:tt;)?
      $(ind_act_1: $c0:tt, $c1:tt, $c2:tt;)?
      $(ind_act_2: $c3:tt, $c4:tt, $c5:tt;)?
      $(ind_act_3: $c6:tt, $c7:tt, $c8:tt;)?
@@ -874,7 +873,6 @@ macro_rules! conjugation {
                 $(flexion::cell!($s10),)? "\t",
                 $(flexion::cell!($s11),)? "\t",
                 $(flexion::cell!($s12),)? "\t",
-                $(flexion::cell!($s13),)? "\t",
             )),
             affix: affix!($($($affix $(, $other, $letters)?)?)?),
         }
@@ -922,178 +920,176 @@ macro_rules! affix {
 /// Every conjugation learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Conjugation {
-    /// Like `ποιεω`: 191 words.
+    /// Like `ποιεω`: 188 words.
     Ποιεω,
-    /// Like `μελλω`: 186 words.
+    /// Like `μελλω`: 187 words.
     Μελλω,
-    /// Like `βουλευω`: 136 words.
+    /// Like `βουλευω`: 128 words.
     Βουλευω,
     /// Like `ἀξῐοω`: 79 words.
     Ἀξῐοω,
-    /// Like `χρημᾰτῐζω`: 67 words.
+    /// Like `χρημᾰτῐζω`: 66 words.
     Χρημᾰτῐζω,
-    /// Like `σκοπεω`: 62 words.
+    /// Like `σκοπεω`: 60 words.
     Σκοπεω,
-    /// Like `λεγομαι`: 61 words.
+    /// Like `λεγομαι`: 59 words.
     Λεγομαι,
-    /// Like `φοιτᾰω`: 54 words.
+    /// Like `φοιτᾰω`: 53 words.
     Φοιτᾰω,
-    /// Like `δῐκᾰζω`: 42 words.
+    /// Like `δῐκᾰζω`: 44 words.
     Δῐκᾰζω,
-    /// Like `τᾰσσω`: 40 words.
+    /// Like `τᾰσσω`: 36 words.
     Τᾰσσω,
-    /// Like `ψηφῐζω`: 30 words.
+    /// Like `ψηφῐζω`: 34 words.
     Ψηφῐζω,
-    /// Like `φᾰντᾰζω`: 28 words.
-    Φᾰντᾰζω,
-    /// Like `ληγω`: 27 words.
+    /// Like `ληγω`: 25 words.
     Ληγω,
-    /// Like `στῐζω`: 25 words.
+    /// Like `στῐζω`: 24 words.
     Στῐζω,
-    /// Like `ποικιλλω`: 22 words.
+    /// Like `ποικιλλω`: 21 words.
     Ποικιλλω,
     /// Like `κᾰτηχεω`: 20 words.
     Κᾰτηχεω,
     /// Like `νῑκαω`: 20 words.
     Νῑκαω,
-    /// Like `χᾰλεπτω`: 19 words.
-    Χᾰλεπτω,
-    /// Like `ἐξηγεομαι`: 19 words.
-    Ἐξηγεομαι,
+    /// Like `πειρᾰζω`: 19 words.
+    Πειρᾰζω,
     /// Like `πεμπω`: 19 words.
     Πεμπω,
-    /// Like `πειρᾰζω`: 17 words.
-    Πειρᾰζω,
+    /// Like `ἐξηγεομαι`: 18 words.
+    Ἐξηγεομαι,
+    /// Like `πᾰρῐστημῐ`: 17 words.
+    Πᾰρῐστημῐ,
+    /// Like `χᾰλεπτω`: 16 words.
+    Χᾰλεπτω,
     /// Like `θωᾰω`: 16 words.
     Θωᾰω,
-    /// Like `μνημονευω`: 16 words.
-    Μνημονευω,
-    /// Like `πορσῡνω`: 16 words.
-    Πορσῡνω,
-    /// Like `λογῐζομαι`: 15 words.
-    Λογῐζομαι,
-    /// Like `πᾰρῐστημῐ`: 15 words.
-    Πᾰρῐστημῐ,
     /// Like `μηκᾰομαι`: 15 words.
     Μηκᾰομαι,
-    /// Like `πρεσβευω`: 15 words.
+    /// Like `πορσῡνω`: 15 words.
+    Πορσῡνω,
+    /// Like `λογῐζομαι`: 14 words.
+    Λογῐζομαι,
+    /// Like `φᾰντᾰζω`: 14 words.
+    Φᾰντᾰζω,
+    /// Like `πρεσβευω`: 14 words.
     Πρεσβευω,
-    /// Like `αἰθω`: 14 words.
+    /// Like `ρρεω`: 13 words.
+    Ρρεω,
+    /// Like `αἰθω`: 13 words.
     Αἰθω,
-    /// Like `ψῑλοω`: 13 words.
+    /// Like `σειω`: 13 words.
+    Σειω,
+    /// Like `σκᾰνδᾰλῐζω`: 12 words.
+    Σκᾰνδᾰλῐζω,
+    /// Like `ψῑλοω`: 12 words.
     Ψῑλοω,
-    /// Like `δῐοικεω`: 12 words.
-    Δῐοικεω,
     /// Like `ζωννῡμῐ`: 12 words.
     Ζωννῡμῐ,
-    /// Like `ἐπᾰϊω`: 12 words.
-    Ἐπᾰϊω,
+    /// Like `μνημονευω`: 12 words.
+    Μνημονευω,
+    /// Like `δῐωκω`: 12 words.
+    Δῐωκω,
     /// Like `βᾰδιζω`: 12 words.
     Βᾰδιζω,
-    /// Like `σκᾰνδᾰλῐζω`: 11 words.
-    Σκᾰνδᾰλῐζω,
-    /// Like `πῠρσαινω`: 11 words.
-    Πῠρσαινω,
-    /// Like `σαινω`: 11 words.
-    Σαινω,
-    /// Like `ὑπᾰγω`: 11 words.
-    Ὑπᾰγω,
+    /// Like `ἐπᾰϊω`: 11 words.
+    Ἐπᾰϊω,
     /// Like `δαμνημῐ`: 11 words.
     Δαμνημῐ,
-    /// Like `δῐωκω`: 11 words.
-    Δῐωκω,
-    /// Like `σφᾰλλω`: 11 words.
-    Σφᾰλλω,
-    /// Like `ἀλῠω`: 11 words.
-    Ἀλῠω,
+    /// Like `σημαινω`: 11 words.
+    Σημαινω,
+    /// Like `δῐοικεω`: 10 words.
+    Δῐοικεω,
     /// Like `ζευγνῡμῐ`: 10 words.
     Ζευγνῡμῐ,
-    /// Like `ὁμᾰρτεω`: 10 words.
-    Ὁμᾰρτεω,
-    /// Like `χεω`: 10 words.
-    Χεω,
+    /// Like `πῠρσαινω`: 10 words.
+    Πῠρσαινω,
+    /// Like `ὑπᾰγω`: 10 words.
+    Ὑπᾰγω,
     /// Like `ἀφῑημῐ`: 10 words.
     Ἀφῑημῐ,
-    /// Like `τειρω`: 10 words.
-    Τειρω,
     /// Like `σπευδω`: 10 words.
     Σπευδω,
-    /// Like `εὐφραινω`: 10 words.
-    Εὐφραινω,
-    /// Like `σειω`: 10 words.
-    Σειω,
-    /// Like `νεμω`: 10 words.
-    Νεμω,
     /// Like `στραγγᾰλοομαι`: 9 words.
     Στραγγᾰλοομαι,
-    /// Like `ζωγρᾰφεω`: 9 words.
-    Ζωγρᾰφεω,
-    /// Like `ἐξερχομαι`: 9 words.
-    Ἐξερχομαι,
     /// Like `χραω`: 9 words.
     Χραω,
     /// Like `δαινῡμῐ`: 9 words.
     Δαινῡμῐ,
     /// Like `σῑνομαι`: 9 words.
     Σῑνομαι,
-    /// Like `λῡω`: 9 words.
-    Λῡω,
-    /// Like `τελεω`: 9 words.
-    Τελεω,
+    /// Like `τειρω`: 9 words.
+    Τειρω,
+    /// Like `εὐφραινω`: 9 words.
+    Εὐφραινω,
     /// Like `βουλομαι`: 9 words.
     Βουλομαι,
-    /// Like `κοπῐᾰω`: 9 words.
-    Κοπῐᾰω,
+    /// Like `βδᾰλλω`: 9 words.
+    Βδᾰλλω,
     /// Like `κᾰθιδρῡω`: 8 words.
     Κᾰθιδρῡω,
+    /// Like `ὁμᾰρτεω`: 8 words.
+    Ὁμᾰρτεω,
+    /// Like `σοφῐζω`: 8 words.
+    Σοφῐζω,
     /// Like `πλᾰσσω`: 8 words.
     Πλᾰσσω,
     /// Like `μαχομαι`: 8 words.
     Μαχομαι,
     /// Like `λλῡμῐ`: 8 words.
     Λλῡμῐ,
+    /// Like `λῡω`: 8 words.
+    Λῡω,
     /// Like `εἰρω`: 8 words.
     Εἰρω,
-    /// Like `σοφῐζω`: 7 words.
-    Σοφῐζω,
-    /// Like `ἀπειπον`: 7 words.
-    Ἀπειπον,
-    /// Like `λᾰγοθηρεω`: 7 words.
-    Λᾰγοθηρεω,
+    /// Like `τελλω`: 8 words.
+    Τελλω,
+    /// Like `νεμω`: 8 words.
+    Νεμω,
     /// Like `κορινθιαζομαι`: 7 words.
     Κορινθιαζομαι,
+    /// Like `ἀλῠω`: 7 words.
+    Ἀλῠω,
     /// Like `βαινω`: 7 words.
     Βαινω,
-    /// Like `ἡκω`: 7 words.
-    Ἡκω,
-    /// Like `τελλω`: 7 words.
-    Τελλω,
+    /// Like `δᾰπτω`: 7 words.
+    Δᾰπτω,
     /// Like `φειδομαι`: 7 words.
     Φειδομαι,
-    /// Like `ποιμαινω`: 7 words.
-    Ποιμαινω,
+    /// Like `πληττω`: 7 words.
+    Πληττω,
+    /// Like `τελεω`: 6 words.
+    Τελεω,
+    /// Like `ἐξερχομαι`: 6 words.
+    Ἐξερχομαι,
+    /// Like `προειπον`: 6 words.
+    Προειπον,
+    /// Like `λοιπογρᾰφεω`: 6 words.
+    Λοιπογρᾰφεω,
     /// Like `ἐπεξειμι`: 6 words.
     Ἐπεξειμι,
     /// Like `προσκᾰλεω`: 6 words.
     Προσκᾰλεω,
     /// Like `πᾰρεχω`: 6 words.
     Πᾰρεχω,
-    /// Like `ρρῑπτω`: 6 words.
-    Ρρῑπτω,
+    /// Like `νεκραγωγεω`: 6 words.
+    Νεκραγωγεω,
+    /// Like `πειρᾰω`: 6 words.
+    Πειρᾰω,
     /// Like `ξῠλλᾰμβᾰνω`: 6 words.
     Ξῠλλᾰμβᾰνω,
     /// Like `περιειμι`: 6 words.
     Περιειμι,
     /// Like `ἀποκωλῡω`: 6 words.
     Ἀποκωλῡω,
-    /// Like `ἐνᾰττῐκῐζω`: 6 words.
-    Ἐνᾰττῐκῐζω,
+    /// Like `μετερχομαι`: 6 words.
+    Μετερχομαι,
+    /// Like `ποιμαινω`: 6 words.
+    Ποιμαινω,
     /// Like `βῐᾰζομαι`: 6 words.
     Βῐᾰζομαι,
-    /// Like `πληττω`: 6 words.
-    Πληττω,
-    /// Like `πρεπω`: 5 words.
-    Πρεπω,
+    /// Like `τρεπω`: 5 words.
+    Τρεπω,
     /// Like `μᾰρτῠρεω`: 5 words.
     Μᾰρτῠρεω,
     /// Like `ἐγγῐζω`: 5 words.
@@ -1106,10 +1102,6 @@ pub enum Conjugation {
     Θρῠπτω,
     /// Like `μετᾰλαμβᾰνω`: 5 words.
     Μετᾰλαμβᾰνω,
-    /// Like `μᾰρνᾰμαι`: 5 words.
-    Μᾰρνᾰμαι,
-    /// Like `μετερχομαι`: 5 words.
-    Μετερχομαι,
     /// Like `ἐξᾰκολουθεω`: 5 words.
     Ἐξᾰκολουθεω,
     /// Like `περαινω`: 5 words.
@@ -1122,24 +1114,20 @@ pub enum Conjugation {
     Ἐρωτᾰω,
     /// Like `κρουω`: 5 words.
     Κρουω,
-    /// Like `ἀπαιτεω`: 5 words.
-    Ἀπαιτεω,
     /// Like `κηδευω`: 5 words.
     Κηδευω,
     /// Like `θλαω`: 4 words.
     Θλαω,
     /// Like `μηκᾰομαι`: 4 words.
     Μηκᾰομαι2,
+    /// Like `ἡγεομαι`: 4 words.
+    Ἡγεομαι,
     /// Like `ἐπᾰγγελλω`: 4 words.
     Ἐπᾰγγελλω,
     /// Like `προφερω`: 4 words.
     Προφερω,
     /// Like `περῐτρεχω`: 4 words.
     Περῐτρεχω,
-    /// Like `γελᾰω`: 4 words.
-    Γελᾰω,
-    /// Like `νεκραγωγεω`: 4 words.
-    Νεκραγωγεω,
     /// Like `ἀνᾰπτω`: 4 words.
     Ἀνᾰπτω,
     /// Like `πᾰρᾰλλᾰσσω`: 4 words.
@@ -1148,12 +1136,16 @@ pub enum Conjugation {
     Πᾰροξῡνω,
     /// Like `ἐλᾰσσοω`: 4 words.
     Ἐλᾰσσοω,
-    /// Like `πᾰρᾰγῐγνομαι`: 4 words.
-    Πᾰρᾰγῐγνομαι,
+    /// Like `σταθμαω`: 4 words.
+    Σταθμαω,
+    /// Like `λᾰγοθηρεω`: 4 words.
+    Λᾰγοθηρεω,
     /// Like `κυκλοω`: 4 words.
     Κυκλοω,
     /// Like `ψᾱω`: 4 words.
     Ψᾱω,
+    /// Like `μᾰρνᾰμαι`: 4 words.
+    Μᾰρνᾰμαι,
     /// Like `ἐπαιρω`: 4 words.
     Ἐπαιρω,
     /// Like `βᾰθῠνω`: 4 words.
@@ -1162,34 +1154,30 @@ pub enum Conjugation {
     Ἐξορκῐζω,
     /// Like `ὑπᾰνᾰχωρεω`: 4 words.
     Ὑπᾰνᾰχωρεω,
+    /// Like `ἡκω`: 4 words.
+    Ἡκω,
     /// Like `στεινω`: 4 words.
     Στεινω,
-    /// Like `προβαλλω`: 4 words.
-    Προβαλλω,
-    /// Like `φῡρω`: 4 words.
-    Φῡρω,
-    /// Like `δηλεομαι`: 4 words.
-    Δηλεομαι,
     /// Like `φρᾰζω`: 3 words.
     Φρᾰζω,
     /// Like `ἐργω`: 3 words.
     Ἐργω,
     /// Like `εὐλαβεομαι`: 3 words.
     Εὐλαβεομαι,
-    /// Like `ἱζω`: 3 words.
-    Ἱζω,
     /// Like `γρᾰφω`: 3 words.
     Γρᾰφω,
-    /// Like `ἡγεομαι`: 3 words.
-    Ἡγεομαι,
+    /// Like `ἱζω`: 3 words.
+    Ἱζω,
     /// Like `πῑαινω`: 3 words.
     Πῑαινω,
     /// Like `ἀνᾰζω`: 3 words.
     Ἀνᾰζω,
-    /// Like `πλᾰναω`: 3 words.
-    Πλᾰναω,
+    /// Like `γελᾰω`: 3 words.
+    Γελᾰω,
     /// Like `ἐπῐτῐθημῐ`: 3 words.
     Ἐπῐτῐθημῐ,
+    /// Like `ἐπαινεω`: 3 words.
+    Ἐπαινεω,
     /// Like `κῠβισταω`: 3 words.
     Κῠβισταω,
     /// Like `φλῡω`: 3 words.
@@ -1200,12 +1188,12 @@ pub enum Conjugation {
     Κᾰθελκω,
     /// Like `θλῑβω`: 3 words.
     Θλῑβω,
+    /// Like `ὑστερεω`: 3 words.
+    Ὑστερεω,
     /// Like `κᾰτεχω`: 3 words.
     Κᾰτεχω,
     /// Like `σῠνιστημῐ`: 3 words.
     Σῠνιστημῐ,
-    /// Like `ἰαινω`: 3 words.
-    Ἰαινω,
     /// Like `ἀφῐστημῐ`: 3 words.
     Ἀφῐστημῐ,
     /// Like `δρᾰσσομαι`: 3 words.
@@ -1216,26 +1204,26 @@ pub enum Conjugation {
     Ἐξαιρω,
     /// Like `ἀντᾰνᾰλῡω`: 3 words.
     Ἀντᾰνᾰλῡω,
-    /// Like `ἁμᾰρτᾰνω`: 3 words.
-    Ἁμᾰρτᾰνω,
     /// Like `κολᾰπτω`: 3 words.
     Κολᾰπτω,
-    /// Like `μεθῐστημῐ`: 3 words.
-    Μεθῐστημῐ,
     /// Like `ἐφορμεω`: 3 words.
     Ἐφορμεω,
     /// Like `ἀντελπῐζω`: 3 words.
     Ἀντελπῐζω,
     /// Like `σῠναιρεω`: 3 words.
     Σῠναιρεω,
-    /// Like `σταθμαω`: 3 words.
-    Σταθμαω,
+    /// Like `φῡρω`: 3 words.
+    Φῡρω,
+    /// Like `θῡμῐαω`: 3 words.
+    Θῡμῐαω,
+    /// Like `δηλεομαι`: 3 words.
+    Δηλεομαι,
     /// Like `τρωγλοδῠτεω`: 3 words.
     Τρωγλοδῠτεω,
-    /// Like `ρρεω`: 3 words.
-    Ρρεω,
     /// Like `σσῳζω`: 3 words.
     Σσῳζω,
+    /// Like `πᾰρᾰγῐγνομαι`: 3 words.
+    Πᾰρᾰγῐγνομαι,
     /// Like `ρρηγνῡμῐ`: 3 words.
     Ρρηγνῡμῐ,
     /// Like `θρεομαι`: 3 words.
@@ -1246,12 +1234,12 @@ pub enum Conjugation {
     Σειρεω,
     /// Like `φᾰρμᾰσσω`: 2 words.
     Φᾰρμᾰσσω,
-    /// Like `πειρᾰω`: 2 words.
-    Πειρᾰω,
-    /// Like `θερᾰπευω`: 2 words.
-    Θερᾰπευω,
-    /// Like `ἐκφερω`: 2 words.
-    Ἐκφερω,
+    /// Like `ἀλῠω`: 2 words.
+    Ἀλῠω2,
+    /// Like `πλᾰναω`: 2 words.
+    Πλᾰναω,
+    /// Like `ἰαινω`: 2 words.
+    Ἰαινω,
     /// Like `ἐφᾰγον`: 2 words.
     Ἐφᾰγον,
     /// Like `εἰδον`: 2 words.
@@ -1262,12 +1250,8 @@ pub enum Conjugation {
     Ξυμπολεμεω,
     /// Like `κᾰτακειμαι`: 2 words.
     Κᾰτακειμαι,
-    /// Like `ξῠνοιδᾰ`: 2 words.
-    Ξῠνοιδᾰ,
     /// Like `συγκειμαι`: 2 words.
     Συγκειμαι,
-    /// Like `στεφανοω`: 2 words.
-    Στεφανοω,
     /// Like `συνεπομαι`: 2 words.
     Συνεπομαι,
     /// Like `λαλαγεω`: 2 words.
@@ -1282,10 +1266,6 @@ pub enum Conjugation {
     Ερεω,
     /// Like `στερεω`: 1 word.
     Στερεω,
-    /// Like `ἀθῡρω`: 1 word.
-    Ἀθῡρω,
-    /// Like `ὀμνῠω`: 1 word.
-    Ὀμνῠω,
     /// Like `αἰσθᾰνομαι`: 1 word.
     Αἰσθᾰνομαι,
     /// Like `τρυπαω`: 1 word.
@@ -1332,6 +1312,8 @@ pub enum Conjugation {
     Κᾰτᾰκλαω,
     /// Like `ἀπιστεω`: 1 word.
     Ἀπιστεω,
+    /// Like `προοιδᾰ`: 1 word.
+    Προοιδᾰ,
     /// Like `χᾰριζω`: 1 word.
     Χᾰριζω,
     /// Like `διαφορεω`: 1 word.
@@ -1452,6 +1434,8 @@ pub enum Conjugation {
     Ἀδησᾰ,
     /// Like `ἰχᾰνᾰω`: 1 word.
     Ἰχᾰνᾰω,
+    /// Like `κᾰτασκηνοω`: 1 word.
+    Κᾰτασκηνοω,
     /// Like `ᾰντᾰποκρῑνομαι`: 1 word.
     Ᾰντᾰποκρῑνομαι,
     /// Like `ὑπεκτιθεμαι`: 1 word.
@@ -1468,8 +1452,6 @@ pub enum Conjugation {
     Ᾰνθρωπεω,
     /// Like `εισκᾰτοικεω`: 1 word.
     Εισκᾰτοικεω,
-    /// Like `εκπλεω`: 1 word.
-    Εκπλεω,
     /// Like `δειδῐᾰ`: 1 word.
     Δειδῐᾰ,
     /// Like `λανθανομαι`: 1 word.
@@ -1480,7 +1462,7 @@ pub enum Conjugation {
 
 impl Conjugation {
     /// Every conjugation, in order.
-    pub const ALL: [Conjugation; 277] = [
+    pub const ALL: [Conjugation; 269] = [
         Conjugation::Ποιεω,
         Conjugation::Μελλω,
         Conjugation::Βουλευω,
@@ -1492,168 +1474,161 @@ impl Conjugation {
         Conjugation::Δῐκᾰζω,
         Conjugation::Τᾰσσω,
         Conjugation::Ψηφῐζω,
-        Conjugation::Φᾰντᾰζω,
         Conjugation::Ληγω,
         Conjugation::Στῐζω,
         Conjugation::Ποικιλλω,
         Conjugation::Κᾰτηχεω,
         Conjugation::Νῑκαω,
-        Conjugation::Χᾰλεπτω,
-        Conjugation::Ἐξηγεομαι,
-        Conjugation::Πεμπω,
         Conjugation::Πειρᾰζω,
+        Conjugation::Πεμπω,
+        Conjugation::Ἐξηγεομαι,
+        Conjugation::Πᾰρῐστημῐ,
+        Conjugation::Χᾰλεπτω,
         Conjugation::Θωᾰω,
-        Conjugation::Μνημονευω,
+        Conjugation::Μηκᾰομαι,
         Conjugation::Πορσῡνω,
         Conjugation::Λογῐζομαι,
-        Conjugation::Πᾰρῐστημῐ,
-        Conjugation::Μηκᾰομαι,
+        Conjugation::Φᾰντᾰζω,
         Conjugation::Πρεσβευω,
+        Conjugation::Ρρεω,
         Conjugation::Αἰθω,
-        Conjugation::Ψῑλοω,
-        Conjugation::Δῐοικεω,
-        Conjugation::Ζωννῡμῐ,
-        Conjugation::Ἐπᾰϊω,
-        Conjugation::Βᾰδιζω,
-        Conjugation::Σκᾰνδᾰλῐζω,
-        Conjugation::Πῠρσαινω,
-        Conjugation::Σαινω,
-        Conjugation::Ὑπᾰγω,
-        Conjugation::Δαμνημῐ,
-        Conjugation::Δῐωκω,
-        Conjugation::Σφᾰλλω,
-        Conjugation::Ἀλῠω,
-        Conjugation::Ζευγνῡμῐ,
-        Conjugation::Ὁμᾰρτεω,
-        Conjugation::Χεω,
-        Conjugation::Ἀφῑημῐ,
-        Conjugation::Τειρω,
-        Conjugation::Σπευδω,
-        Conjugation::Εὐφραινω,
         Conjugation::Σειω,
-        Conjugation::Νεμω,
+        Conjugation::Σκᾰνδᾰλῐζω,
+        Conjugation::Ψῑλοω,
+        Conjugation::Ζωννῡμῐ,
+        Conjugation::Μνημονευω,
+        Conjugation::Δῐωκω,
+        Conjugation::Βᾰδιζω,
+        Conjugation::Ἐπᾰϊω,
+        Conjugation::Δαμνημῐ,
+        Conjugation::Σημαινω,
+        Conjugation::Δῐοικεω,
+        Conjugation::Ζευγνῡμῐ,
+        Conjugation::Πῠρσαινω,
+        Conjugation::Ὑπᾰγω,
+        Conjugation::Ἀφῑημῐ,
+        Conjugation::Σπευδω,
         Conjugation::Στραγγᾰλοομαι,
-        Conjugation::Ζωγρᾰφεω,
-        Conjugation::Ἐξερχομαι,
         Conjugation::Χραω,
         Conjugation::Δαινῡμῐ,
         Conjugation::Σῑνομαι,
-        Conjugation::Λῡω,
-        Conjugation::Τελεω,
+        Conjugation::Τειρω,
+        Conjugation::Εὐφραινω,
         Conjugation::Βουλομαι,
-        Conjugation::Κοπῐᾰω,
+        Conjugation::Βδᾰλλω,
         Conjugation::Κᾰθιδρῡω,
+        Conjugation::Ὁμᾰρτεω,
+        Conjugation::Σοφῐζω,
         Conjugation::Πλᾰσσω,
         Conjugation::Μαχομαι,
         Conjugation::Λλῡμῐ,
+        Conjugation::Λῡω,
         Conjugation::Εἰρω,
-        Conjugation::Σοφῐζω,
-        Conjugation::Ἀπειπον,
-        Conjugation::Λᾰγοθηρεω,
-        Conjugation::Κορινθιαζομαι,
-        Conjugation::Βαινω,
-        Conjugation::Ἡκω,
         Conjugation::Τελλω,
+        Conjugation::Νεμω,
+        Conjugation::Κορινθιαζομαι,
+        Conjugation::Ἀλῠω,
+        Conjugation::Βαινω,
+        Conjugation::Δᾰπτω,
         Conjugation::Φειδομαι,
-        Conjugation::Ποιμαινω,
+        Conjugation::Πληττω,
+        Conjugation::Τελεω,
+        Conjugation::Ἐξερχομαι,
+        Conjugation::Προειπον,
+        Conjugation::Λοιπογρᾰφεω,
         Conjugation::Ἐπεξειμι,
         Conjugation::Προσκᾰλεω,
         Conjugation::Πᾰρεχω,
-        Conjugation::Ρρῑπτω,
+        Conjugation::Νεκραγωγεω,
+        Conjugation::Πειρᾰω,
         Conjugation::Ξῠλλᾰμβᾰνω,
         Conjugation::Περιειμι,
         Conjugation::Ἀποκωλῡω,
-        Conjugation::Ἐνᾰττῐκῐζω,
+        Conjugation::Μετερχομαι,
+        Conjugation::Ποιμαινω,
         Conjugation::Βῐᾰζομαι,
-        Conjugation::Πληττω,
-        Conjugation::Πρεπω,
+        Conjugation::Τρεπω,
         Conjugation::Μᾰρτῠρεω,
         Conjugation::Ἐγγῐζω,
         Conjugation::Ἀναιρεω,
         Conjugation::Σῠνοικῐζω,
         Conjugation::Θρῠπτω,
         Conjugation::Μετᾰλαμβᾰνω,
-        Conjugation::Μᾰρνᾰμαι,
-        Conjugation::Μετερχομαι,
         Conjugation::Ἐξᾰκολουθεω,
         Conjugation::Περαινω,
         Conjugation::Κοπτω,
         Conjugation::Λειβω,
         Conjugation::Ἐρωτᾰω,
         Conjugation::Κρουω,
-        Conjugation::Ἀπαιτεω,
         Conjugation::Κηδευω,
         Conjugation::Θλαω,
         Conjugation::Μηκᾰομαι2,
+        Conjugation::Ἡγεομαι,
         Conjugation::Ἐπᾰγγελλω,
         Conjugation::Προφερω,
         Conjugation::Περῐτρεχω,
-        Conjugation::Γελᾰω,
-        Conjugation::Νεκραγωγεω,
         Conjugation::Ἀνᾰπτω,
         Conjugation::Πᾰρᾰλλᾰσσω,
         Conjugation::Πᾰροξῡνω,
         Conjugation::Ἐλᾰσσοω,
-        Conjugation::Πᾰρᾰγῐγνομαι,
+        Conjugation::Σταθμαω,
+        Conjugation::Λᾰγοθηρεω,
         Conjugation::Κυκλοω,
         Conjugation::Ψᾱω,
+        Conjugation::Μᾰρνᾰμαι,
         Conjugation::Ἐπαιρω,
         Conjugation::Βᾰθῠνω,
         Conjugation::Ἐξορκῐζω,
         Conjugation::Ὑπᾰνᾰχωρεω,
+        Conjugation::Ἡκω,
         Conjugation::Στεινω,
-        Conjugation::Προβαλλω,
-        Conjugation::Φῡρω,
-        Conjugation::Δηλεομαι,
         Conjugation::Φρᾰζω,
         Conjugation::Ἐργω,
         Conjugation::Εὐλαβεομαι,
-        Conjugation::Ἱζω,
         Conjugation::Γρᾰφω,
-        Conjugation::Ἡγεομαι,
+        Conjugation::Ἱζω,
         Conjugation::Πῑαινω,
         Conjugation::Ἀνᾰζω,
-        Conjugation::Πλᾰναω,
+        Conjugation::Γελᾰω,
         Conjugation::Ἐπῐτῐθημῐ,
+        Conjugation::Ἐπαινεω,
         Conjugation::Κῠβισταω,
         Conjugation::Φλῡω,
         Conjugation::Ἐπευχομαι,
         Conjugation::Κᾰθελκω,
         Conjugation::Θλῑβω,
+        Conjugation::Ὑστερεω,
         Conjugation::Κᾰτεχω,
         Conjugation::Σῠνιστημῐ,
-        Conjugation::Ἰαινω,
         Conjugation::Ἀφῐστημῐ,
         Conjugation::Δρᾰσσομαι,
         Conjugation::Πᾰρᾰκᾰλεω,
         Conjugation::Ἐξαιρω,
         Conjugation::Ἀντᾰνᾰλῡω,
-        Conjugation::Ἁμᾰρτᾰνω,
         Conjugation::Κολᾰπτω,
-        Conjugation::Μεθῐστημῐ,
         Conjugation::Ἐφορμεω,
         Conjugation::Ἀντελπῐζω,
         Conjugation::Σῠναιρεω,
-        Conjugation::Σταθμαω,
+        Conjugation::Φῡρω,
+        Conjugation::Θῡμῐαω,
+        Conjugation::Δηλεομαι,
         Conjugation::Τρωγλοδῠτεω,
-        Conjugation::Ρρεω,
         Conjugation::Σσῳζω,
+        Conjugation::Πᾰρᾰγῐγνομαι,
         Conjugation::Ρρηγνῡμῐ,
         Conjugation::Θρεομαι,
         Conjugation::Κηρῡσσω,
         Conjugation::Σειρεω,
         Conjugation::Φᾰρμᾰσσω,
-        Conjugation::Πειρᾰω,
-        Conjugation::Θερᾰπευω,
-        Conjugation::Ἐκφερω,
+        Conjugation::Ἀλῠω2,
+        Conjugation::Πλᾰναω,
+        Conjugation::Ἰαινω,
         Conjugation::Ἐφᾰγον,
         Conjugation::Εἰδον,
         Conjugation::Πτᾰρνῠμαι,
         Conjugation::Ξυμπολεμεω,
         Conjugation::Κᾰτακειμαι,
-        Conjugation::Ξῠνοιδᾰ,
         Conjugation::Συγκειμαι,
-        Conjugation::Στεφανοω,
         Conjugation::Συνεπομαι,
         Conjugation::Λαλαγεω,
         Conjugation::Ξυνναυμᾰχεω,
@@ -1661,8 +1636,6 @@ impl Conjugation {
         Conjugation::Επῐλῡω,
         Conjugation::Ερεω,
         Conjugation::Στερεω,
-        Conjugation::Ἀθῡρω,
-        Conjugation::Ὀμνῠω,
         Conjugation::Αἰσθᾰνομαι,
         Conjugation::Τρυπαω,
         Conjugation::Μειδᾰω,
@@ -1686,6 +1659,7 @@ impl Conjugation {
         Conjugation::Κεκᾰδον,
         Conjugation::Κᾰτᾰκλαω,
         Conjugation::Ἀπιστεω,
+        Conjugation::Προοιδᾰ,
         Conjugation::Χᾰριζω,
         Conjugation::Διαφορεω,
         Conjugation::Τελεθω,
@@ -1746,6 +1720,7 @@ impl Conjugation {
         Conjugation::Λῐνοστᾰτεω,
         Conjugation::Ἀδησᾰ,
         Conjugation::Ἰχᾰνᾰω,
+        Conjugation::Κᾰτασκηνοω,
         Conjugation::Ᾰντᾰποκρῑνομαι,
         Conjugation::Ὑπεκτιθεμαι,
         Conjugation::Μᾰστῐγοω,
@@ -1754,7 +1729,6 @@ impl Conjugation {
         Conjugation::Εργεω,
         Conjugation::Ᾰνθρωπεω,
         Conjugation::Εισκᾰτοικεω,
-        Conjugation::Εκπλεω,
         Conjugation::Δειδῐᾰ,
         Conjugation::Λανθανομαι,
         Conjugation::Τρᾰπω,
@@ -1775,9 +1749,9 @@ impl flexion::Label for Conjugation {
     }
 }
 
-pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
-    // Ποιεω: 191 words (φοβεω, βλασφημεω, γᾰμεω, μῑσεω, διακονεω, ποιεω).
-    conjugation!("ποιεω", 191, "~εω";
+pub(super) static CONJUGATIONS: [Paradigm<'static>; 269] = [
+    // Ποιεω: 188 words (φοβεω, βλασφημεω, γᾰμεω, μῑσεω, διακονεω, ποιεω).
+    conjugation!("ποιεω", 188, "~εω";
     stem lemma: "~- like ποιεω";
     stem imperfect: "~- like ποιεω";
     stem future_ind_act_1_sg: "~ησ- like ποιεω";
@@ -1788,8 +1762,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem pass: "~ηθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~ηκ- like ποιεω";
     stem perfect_ind_mid_1_sg: "~η- like ποιεω";
-    stem perfect_ind_mid_2_sg: "~η- like ποιεω";
-    stem pluperfect_act: "~ηκειν- like ποιεω";
+    stem perfect_ind_mid_2_sg: "~ησ- like ποιεω";
+    stem pluperfect_act: "~ηκετον- like ποιεω";
     stem pluperfect: "~η- like ποιεω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
@@ -1800,12 +1774,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -1813,11 +1787,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -1826,13 +1805,14 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     future_perfect_ind_pass_1: derived, _, _;
     infinitive_perf: _, _, derived;
     ),
-    // Μελλω: 186 words (θελω, τῠγχᾰνω, δῐδᾰσκω, πῑνω, εὑρῐσκω, πληθω). Like Ποιεω, except in 51 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("μελλω", 186, "~ω", like Ποιεω;
+    // Μελλω: 187 words (θελω, τῠγχᾰνω, δῐδᾰσκω, πῑνω, εὑρῐσκω, πληθω). Like Ποιεω, except in 62 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("μελλω", 187, "~ω", like Ποιεω;
     stem lemma: "~- like ἐχω";
     stem imperfect: "~- like ἐχω";
     stem future_ind_act_1_sg: "~ησ- like ἐχω";
     stem aorist_ind_act_1_sg: "~ησ- like ἐχω";
     stem aorist_subj_act_1_sg: "~ησ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~ηκ- like ἐχω";
     stem perfect_ind_mid_1_sg: "~η- like ἐχω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
@@ -1844,12 +1824,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_3: derived, derived, derived;
     opt_act_2: _, _, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -1862,16 +1842,19 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_opt_pass_2: _, derived, derived;
     aorist_opt_pass_3: _, derived, derived;
     perfect_ind_act_3: derived, _, derived;
-    perfect_ind_pass_3: derived, _, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_3: derived, _, derived;
     perfect_subj_act_3: _, _, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_opt_act_1: derived, _, _;
-    perfect_opt_act_2: derived, _, _;
-    perfect_opt_act_3: derived, _, _;
-    future_perfect_ind_pass_1: derived, _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     ),
-    // Βουλευω: 136 words (θερᾰπευω, ψῡχω, ἀρχω, πῐστευω, τρωγω, νηστευω). Like Μελλω, except in 69 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("βουλευω", 136, "~ω", like Μελλω;
+    // Βουλευω: 128 words (θερᾰπευω, ψῡχω, ἀρχω, τρωγω, νηστευω, βρεχω). Like Μελλω, except in 81 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("βουλευω", 128, "~ω", like Μελλω;
     stem lemma: "~- like βουλευω";
     stem imperfect: "~- like βουλευω";
     stem future_ind_act_1_sg: "~σ- like ποιεω";
@@ -1881,9 +1864,9 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_subj_act_1_sg: "~σ- like ποιεω";
     stem pass: "~θ- like ἐχω";
     stem perfect_ind_act_1_sg: "~κ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~- like βουλευω";
-    stem perfect_ind_mid_2_sg: "~- like ποιεω";
-    stem pluperfect_act: "~κειν- like ποιεω";
+    stem perfect_ind_mid_1_sg: "~- like ἐχω";
+    stem perfect_ind_mid_2_sg: "~σ- like βουλευω";
+    stem pluperfect_act: "~κετον- like ποιεω";
     stem pluperfect: "~- like ποιεω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
@@ -1894,12 +1877,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -1907,11 +1890,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~μαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~μένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -1929,7 +1917,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_futp: _, _, derived;
     participle_futp: _, _, derived;
     ),
-    // Ἀξῐοω: 79 words (ὁμοιοω, μορφοω, ζηλοω, ναρκοω, κοινοω, ἀλλοιοω). Like Βουλευω, except in 50 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Ἀξῐοω: 79 words (ὁμοιοω, μορφοω, ζηλοω, ναρκοω, κοινοω, ἀλλοιοω). Like Βουλευω, except in 62 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("ἀξῐοω", 79, "~οω", like Βουλευω;
     stem lemma: "~- like γῡροω";
     stem imperfect: "~ου- like γῡροω";
@@ -1940,9 +1928,9 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_subj_act_1_sg: "~ωσ- like ποιεω";
     stem pass: "~ωθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~ωκ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~ω- like βουλευω";
-    stem perfect_ind_mid_2_sg: "~ω- like ποιεω";
-    stem pluperfect_act: "~ωκειν- like ποιεω";
+    stem perfect_ind_mid_1_sg: "~ω- like ἐχω";
+    stem perfect_ind_mid_2_sg: "~ωσ- like βουλευω";
+    stem pluperfect_act: "~ωκετον- like ποιεω";
     stem pluperfect: "~ω- like ποιεω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
@@ -1953,12 +1941,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -1966,11 +1954,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~ωμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~ωμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -1978,8 +1971,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Χρημᾰτῐζω: 67 words (κᾰθᾰρῐζω, βᾰσᾰνῐζω, κᾰπνῐζω, φενᾱκῐζω, γεμῐζω, σῐζω). Like Βουλευω, except in 40 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("χρημᾰτῐζω", 67, "~ζω", like Βουλευω;
+    // Χρημᾰτῐζω: 66 words (κᾰθᾰρῐζω, κᾰπνῐζω, φενᾱκῐζω, γεμῐζω, σῐζω, ἱζω). Like Βουλευω, except in 53 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("χρημᾰτῐζω", 66, "~ζω", like Βουλευω;
     stem lemma: "~ζ- like βουλευω";
     stem imperfect: "~ζ- like βουλευω";
     stem future_ind_act_1_sg: "~- like χρημᾰτῐζω";
@@ -1987,7 +1980,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_ind_pass_1_sg: "~σθην- like ποιεω";
     stem pass: "~σθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~κ- like ποιεω";
-    stem perfect_ind_mid_1_sg: "~σ- like χρημᾰτῐζω";
     stem pluperfect_act: "~κ- like χρημᾰτῐζω";
     stem pluperfect: "~- like χρημᾰτῐζω";
     ind_act_3: _, derived, _;
@@ -1999,37 +1991,48 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, _, "%ε~δᾰται";
-    perfect_ind_pass_1: "%ε~σμαι", _, _;
-    perfect_ind_pass_3: derived, _, _;
-    perfect_subj_mid_3: _, derived, _;
+    perfect_ind_mid_1: "%ε~σμαι", _, _;
+    perfect_ind_mid_3: "%ε~σται", _, "%ε~δᾰται";
+    perfect_ind_pass_1: _, _, "%ε~σμεθᾰ";
+    perfect_subj_mid_1: _, _, "%ε~σμένοι ὦμεν";
+    perfect_subj_mid_2: "%ε~σμένος ᾖς", "%ε~σμένω ἦτον", "%ε~σμένοι ἦτε";
+    perfect_subj_mid_3: "%ε~σμένος ᾖ", _, "%ε~σμένοι ὦσῐ|%ε~σμένοι ὦσῐν";
     perfect_subj_pass_1: "%ε~σμένος ὦ", _, _;
+    perfect_opt_mid_1: "%ε~σμένος εἴην", _, "%ε~σμένοι εἴημεν";
+    perfect_opt_mid_2: "%ε~σμένος εἴης", "%ε~σμένω εἴητον", "%ε~σμένοι εἴητε";
+    perfect_opt_mid_3: "%ε~σμένος εἴη", "%ε~σμένω εἰήτην", "%ε~σμένοι εἴησᾰν";
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
+    participle_perf: _, _, "%ε~σμενος";
     ),
-    // Σκοπεω: 62 words (ἀγᾰθοποιεω, εὐχᾰρῐστεω, ἀγνοεω, ἀντλεω, φλεω, ἠθεω). Like Ποιεω, except in 36 cells: perfect_ind_mid_3 du, perfect_ind_pass_1 sg, perfect_ind_pass_2 du, perfect_ind_pass_3 sg, perfect_ind_pass_3 du, perfect_ind_pass_3 pl, ….
-    conjugation!("σκοπεω", 62, "~εω", like Ποιεω;
+    // Σκοπεω: 60 words (ἀγᾰθοποιεω, εὐχᾰρῐστεω, ἀγνοεω, ἠθεω, ἑτεροζῠγεω, σκοπεω). Like Ποιεω, except in 50 cells: perfect_ind_mid_3 du, perfect_ind_pass_1 sg, perfect_ind_pass_2 du, perfect_ind_pass_3 sg, perfect_ind_pass_3 du, perfect_ind_pass_3 pl, ….
+    conjugation!("σκοπεω", 60, "~εω", like Ποιεω;
     stem perfect_ind_act_1_sg: "~ηκ- like σκοπεω";
     stem perfect_ind_mid_1_sg: "~η- like σκοπεω";
-    stem perfect_ind_mid_2_sg: "~η- like σκοπεω";
+    stem perfect_ind_mid_2_sg: "~ησ- like σκοπεω";
     stem pluperfect_act: "~ηκ- like σκοπεω";
     stem pluperfect: "~η- like σκοπεω";
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "ἐ~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "ἐ~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -2047,8 +2050,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_futp: _, _, derived;
     participle_futp: _, _, derived;
     ),
-    // Λεγομαι: 61 words (ἐρχομαι, γεινομαι, γῐγνομαι, δεχομαι, δερκομαι, μεμφομαι). Like Βουλευω, except in 73 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
-    conjugation!("λεγομαι", 61, "~ομαι", like Βουλευω;
+    // Λεγομαι: 59 words (ἐρχομαι, γεινομαι, γῐγνομαι, δεχομαι, δερκομαι, μᾰντευομαι). Like Βουλευω, except in 91 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    conjugation!("λεγομαι", 59, "~ομαι", like Βουλευω;
     stem future_ind_act_1_sg: "~σ- like ἑπομαι";
     stem aorist_subj_act_1_sg: "~σ- like ἑπομαι";
     ind_act_1: "~ομαι", _, derived;
@@ -2064,16 +2067,17 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_act_2: derived, derived, _;
     opt_act_3: derived, derived, derived;
     present_imperative_act_2: derived, _, derived;
-    imperfect_act_1: derived, _, derived;
-    imperfect_act_2: derived, _, derived;
+    present_imperative_act_3: _, _, derived;
+    imperfect_act_1: derived, _, _;
+    imperfect_act_2: derived, derived, derived;
     imperfect_act_3: derived, _, derived;
     future_ind_act_1: derived, _, derived;
     future_ind_act_2: derived, derived, _;
-    future_ind_act_3: _, _, derived;
+    future_ind_act_3: derived, _, derived;
     future_ind_mid_3: _, derived, _;
     future_opt_act_1: derived, _, derived;
-    future_opt_act_2: derived, derived, _;
-    future_opt_act_3: derived, derived, _;
+    future_opt_act_2: derived, derived, derived;
+    future_opt_act_3: derived, derived, derived;
     aorist_ind_act_1: derived, _, derived;
     aorist_ind_act_2: derived, derived, _;
     aorist_ind_act_3: derived, _, derived;
@@ -2084,21 +2088,26 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_opt_act_1: derived, _, derived;
     aorist_opt_act_2: derived, _, _;
     aorist_opt_act_3: derived, _, derived;
-    aorist_imperative_act_2: derived, derived, _;
+    aorist_imperative_act_2: derived, _, derived;
     aorist_imperative_act_3: _, _, derived;
     perfect_ind_act_1: derived, _, derived;
     perfect_ind_act_3: _, derived, _;
     perfect_subj_act_3: _, derived, _;
-    perfect_imperative_act_2: derived, _, _;
-    pluperfect_act_1: derived, _, _;
+    perfect_opt_act_1: derived, _, derived;
+    perfect_opt_act_2: derived, derived, derived;
+    perfect_opt_act_3: derived, derived, derived;
+    perfect_imperative_act_2: derived, derived, derived;
+    perfect_imperative_act_3: derived, derived, derived;
+    pluperfect_act_2: _, derived, _;
     infinitive_pres: derived, _, _;
     infinitive_fut: derived, _, _;
     infinitive_aor: derived, _, _;
+    infinitive_perf: derived, _, _;
     participle_pres: derived, _, _;
     participle_aor: derived, _, _;
     ),
-    // Φοιτᾰω: 54 words (ἀγᾰπᾰω, γεννᾰω, κῠβερνᾰω, σῑγᾰω, κᾰκκᾰω, μᾰδᾰω). Like Μελλω, except in 33 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("φοιτᾰω", 54, "~ᾰω", like Μελλω;
+    // Φοιτᾰω: 53 words (ἀγᾰπᾰω, γεννᾰω, κῠβερνᾰω, σῑγᾰω, κᾰκκᾰω, μᾰδᾰω). Like Μελλω, except in 31 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("φοιτᾰω", 53, "~ᾰω", like Μελλω;
     stem lemma: "~- like φοιτᾰω";
     stem imperfect: "~- like φοιτᾰω";
     stem future_ind_act_1_sg: "~ησ- like ποιεω";
@@ -2113,12 +2122,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -2126,14 +2135,15 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     ),
-    // Δῐκᾰζω: 42 words (πυρρᾰζω, βᾰπτῐζω, δᾰμαζω, γογγῠζω, ἐξῠπνῐζω, δοκιμᾰζω). Like Χρημᾰτῐζω, except in 71 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("δῐκᾰζω", 42, "~ζω", like Χρημᾰτῐζω;
+    // Δῐκᾰζω: 44 words (πυρρᾰζω, βᾰπτῐζω, δᾰμαζω, γογγῠζω, ἐξῠπνῐζω, δοκιμᾰζω). Like Χρημᾰτῐζω, except in 54 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("δῐκᾰζω", 44, "~ζω", like Χρημᾰτῐζω;
     stem lemma: "~ζ- like βᾰπτῐζω";
     stem imperfect: "~ζ- like ἐχω";
     stem future_ind_act_1_sg: "~σ- like ἐχω";
     stem aorist_ind_act_1_sg: "~σ- like ἐχω";
     stem aorist_subj_act_1_sg: "~σ- like ἐχω";
-    stem pluperfect_act: "~κειν- like ποιεω";
+    stem perfect_ind_act_1_sg: "~κ- like ἐχω";
+    stem perfect_ind_mid_2_sg: "~σ- like ποιεω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -2143,18 +2153,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
     future_ind_pass_2: derived, _, _;
-    future_opt_act_2: _, _, derived;
-    future_opt_act_3: _, _, derived;
     aorist_subj_act_3: _, derived, derived;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
@@ -2163,26 +2171,21 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_opt_pass_2: _, derived, derived;
     aorist_opt_pass_3: _, derived, derived;
     perfect_ind_act_3: derived, _, derived;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
     perfect_subj_act_3: _, _, derived;
     perfect_subj_mid_3: _, _, "%ε~σμένοι ὦσῐ";
-    perfect_opt_act_1: derived, _, _;
-    perfect_opt_act_2: derived, _, _;
-    perfect_opt_act_3: derived, _, _;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_act_1: derived, _, _;
     pluperfect_act_2: derived, _, _;
     pluperfect_act_3: derived, _, _;
-    future_perfect_ind_mid_1: "%ε~σομαι", _, _;
-    future_perfect_ind_mid_3: _, "%ε~σεσθον", _;
-    future_perfect_ind_pass_1: _, _, "%ε~σομεθᾰ";
-    future_perfect_ind_pass_2: "%ε~σῃ", "%ε~σεσθον", "%ε~σεσθε";
-    future_perfect_ind_pass_3: "%ε~σεται", "%ε~σεσθον", "%ε~σονται";
-    future_perfect_opt_pass_1: "%ε~σοιμην", _, "%ε~σοιμεθᾰ";
-    future_perfect_opt_pass_2: "%ε~σοιο", "%ε~σοισθον", "%ε~σοισθε";
-    future_perfect_opt_pass_3: "%ε~σοιτο", "%ε~σοισθην", "%ε~σοιντο";
-    infinitive_futp: _, _, "%ε~σεσθαι";
-    participle_futp: _, _, "%ε~σομενος";
+    future_perfect_ind_pass_1: derived, _, _;
+    infinitive_perf: _, _, derived;
     ),
-    // Τᾰσσω: 40 words (ἀμᾰρῠσσω, ἀϊσσω, πλησσω, τᾰσσω, μᾰσσω, φῠλᾰσσω). Like Βουλευω, except in 72 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("τᾰσσω", 40, "~σσω", like Βουλευω;
+    // Τᾰσσω: 36 words (ἀμᾰρῠσσω, ἀϊσσω, πλησσω, τᾰσσω, μᾰσσω, φῠλᾰσσω). Like Βουλευω, except in 66 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("τᾰσσω", 36, "~σσω", like Βουλευω;
     stem lemma: "~σσ- like βουλευω";
     stem imperfect: "~σσ- like ἐχω";
     stem future_ind_act_1_sg: "~ξ- like ποιεω";
@@ -2192,7 +2195,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_subj_act_1_sg: "~ξ- like ποιεω";
     stem pass: "~χθ- like ἐχω";
     stem perfect_ind_act_1_sg: "~χ- like ἐχω";
-    stem pluperfect_act: "~χειν- like ποιεω";
+    stem perfect_ind_mid_2_sg: "~- like τᾰσσω";
+    stem pluperfect_act: "~χετον- like ποιεω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -2202,23 +2206,23 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_1: _, _, "%ε~γμεθᾰ";
-    perfect_ind_mid_2: _, "%ε~χθον", _;
-    perfect_ind_mid_3: "%ε~κται", _, "%ε~γᾰται";
-    perfect_ind_pass_1: "%ε~γμαι", _, _;
-    perfect_ind_pass_2: "%ε~ξαι", _, "%ε~χθε";
+    perfect_ind_mid_1: "%ε~γμαι", _, _;
+    perfect_ind_mid_3: "%ε~κται", derived, "%ε~γᾰται";
+    perfect_ind_pass_1: _, _, "%ε~γμεθᾰ";
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
     perfect_subj_mid_1: _, _, "%ε~γμένοι ὦμεν";
     perfect_subj_mid_2: "%ε~γμένος ᾖς", "%ε~γμένω ἦτον", "%ε~γμένοι ἦτε";
     perfect_subj_mid_3: "%ε~γμένος ᾖ", _, "%ε~γμένοι ὦσῐ";
@@ -2226,51 +2230,45 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     perfect_opt_mid_1: "%ε~γμένος εἴην", _, "%ε~γμένοι εἴημεν";
     perfect_opt_mid_2: "%ε~γμένος εἴης", "%ε~γμένω εἴητον", "%ε~γμένοι εἴητε";
     perfect_opt_mid_3: "%ε~γμένος εἴη", "%ε~γμένω εἰήτην", "%ε~γμένοι εἴησᾰν";
-    perfect_imperative_mid_2: "%ε~ξο", _, "%ε~χθε";
-    perfect_imperative_mid_3: _, _, "%ε~χθων";
-    perfect_imperative_pass_2: _, _, "%ε~χθε";
-    perfect_imperative_pass_3: "%ε~χθω", "%ε~χθων", "%ε~χθων";
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
     pluperfect_mid_1: "ἐ%ε~γμην", _, _;
     pluperfect_mid_2: "ἐ%ε~ξο", "ἐ%ε~χθον", _;
     pluperfect_mid_3: "ἐ%ε~κτο", _, "ἐ%ε~γᾰτο";
     pluperfect_pass_1: _, _, "ἐ%ε~γμεθᾰ";
     pluperfect_pass_2: _, _, "ἐ%ε~χθε";
     pluperfect_pass_3: _, "ἐ%ε~χθην", _;
-    infinitive_perf: _, "%ε~χθαι", _;
+    infinitive_perf: _, _, derived;
     participle_perf: _, _, "%ε~γμενος";
     ),
-    // Ψηφῐζω: 30 words (γνωρῐζω, ψηφῐζω, ὁρῐζω, ἁγῐζω, ἁγνῐζω, σχηματῐζω). Like Χρημᾰτῐζω, except in 21 cells: perfect_ind_mid_2 du, perfect_ind_mid_3 pl, perfect_ind_pass_1 sg, perfect_ind_pass_2 sg, perfect_ind_pass_2 pl, perfect_ind_pass_3 sg, ….
-    conjugation!("ψηφῐζω", 30, "~ζω", like Χρημᾰτῐζω;
+    // Ψηφῐζω: 34 words (γνωρῐζω, ψηφῐζω, ὁρῐζω, ἀρχαϊζω, ἁγῐζω, ἁγνῐζω). Like Χρημᾰτῐζω, except in 32 cells: perfect_ind_mid_1 sg, perfect_ind_mid_3 sg, perfect_ind_mid_3 du, perfect_ind_mid_3 pl, perfect_ind_pass_1 pl, perfect_ind_pass_2 du, ….
+    conjugation!("ψηφῐζω", 34, "~ζω", like Χρημᾰτῐζω;
     stem perfect_ind_act_1_sg: "~κ- like σκοπεω";
-    stem perfect_ind_mid_1_sg: "~σ- like σκοπεω";
+    stem perfect_ind_mid_2_sg: "~σ- like σκοπεω";
     stem pluperfect_act: "~κ- like σκοπεω";
     stem pluperfect: "~- like ψηφῐζω";
-    perfect_ind_mid_2: _, "ἐ~σθον", _;
-    perfect_ind_mid_3: _, _, "ἐ~δᾰται";
-    perfect_ind_pass_1: "ἐ~σμαι", _, _;
-    perfect_ind_pass_2: "ἐ~σαι", _, "ἐ~σθε";
-    perfect_ind_pass_3: derived, _, _;
-    perfect_subj_mid_3: _, derived, _;
+    perfect_ind_mid_1: "ἐ~σμαι", _, _;
+    perfect_ind_mid_3: "ἐ~σται", derived, "ἐ~δᾰται";
+    perfect_ind_pass_1: _, _, "ἐ~σμεθᾰ";
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
+    perfect_subj_mid_1: _, _, "ἐ~σμένοι ὦμεν";
+    perfect_subj_mid_2: "ἐ~σμένος ᾖς", "ἐ~σμένω ἦτον", "ἐ~σμένοι ἦτε";
+    perfect_subj_mid_3: "ἐ~σμένος ᾖ", _, "ἐ~σμένοι ὦσῐ|ἐ~σμένοι ὦσῐν";
     perfect_subj_pass_1: "ἐ~σμένος ὦ", _, _;
-    perfect_imperative_mid_2: "ἐ~σο", _, "ἐ~σθε";
-    perfect_imperative_mid_3: _, _, "ἐ~σθων";
-    perfect_imperative_pass_2: _, _, "ἐ~σθε";
-    perfect_imperative_pass_3: "ἐ~σθω", "ἐ~σθων", "ἐ~σθων";
+    perfect_opt_mid_1: "ἐ~σμένος εἴην", _, "ἐ~σμένοι εἴημεν";
+    perfect_opt_mid_2: "ἐ~σμένος εἴης", "ἐ~σμένω εἴητον", "ἐ~σμένοι εἴητε";
+    perfect_opt_mid_3: "ἐ~σμένος εἴη", "ἐ~σμένω εἰήτην", "ἐ~σμένοι εἴησᾰν";
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
-    infinitive_perf: _, "ἐ~σθαι", _;
+    infinitive_perf: _, _, derived;
+    participle_perf: _, _, "ἐ~σμενος";
     ),
-    // Φᾰντᾰζω: 28 words (σχῐζω, ὀνομᾰζω, σχεδῐᾰζω, ἁρμοζω, κτῐζω, σπιζω). Like Ψηφῐζω, except in 4 cells: future_ind_act_3 du, future_ind_mid_3 du, future_opt_act_2 pl, future_opt_act_3 pl.
-    conjugation!("φᾰντᾰζω", 28, "~ζω", like Ψηφῐζω;
-    stem future_ind_act_1_sg: "~σ- like ποιεω";
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    future_opt_act_2: _, _, derived;
-    future_opt_act_3: _, _, derived;
-    ),
-    // Ληγω: 27 words (ἀγω, λεγω, φευγω, δῐᾰλεγω, φλεγω, ἀμελγω). Like Τᾰσσω, except in 48 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ληγω", 27, "~γω", like Τᾰσσω;
+    // Ληγω: 25 words (ἀγω, λεγω, δῐᾰλεγω, φλεγω, ἀμελγω, φωγω). Like Τᾰσσω, except in 60 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("ληγω", 25, "~γω", like Τᾰσσω;
     stem lemma: "~γ- like βᾰπτῐζω";
     stem imperfect: "~γ- like ἐχω";
     stem future_ind_act_1_sg: "~ξ- like ἐχω";
@@ -2285,12 +2283,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -2300,22 +2298,25 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     perfect_ind_act_1: derived, _, derived;
     perfect_ind_act_3: _, derived, _;
     perfect_subj_act_3: _, derived, _;
-    perfect_imperative_act_2: derived, _, _;
-    pluperfect_act_1: derived, _, _;
+    perfect_opt_act_1: derived, _, derived;
+    perfect_opt_act_2: derived, derived, derived;
+    perfect_opt_act_3: derived, derived, derived;
+    perfect_imperative_act_2: derived, derived, derived;
+    perfect_imperative_act_3: derived, derived, derived;
+    pluperfect_act_2: _, derived, _;
     pluperfect_mid_1: derived, _, _;
     pluperfect_mid_2: derived, derived, _;
     pluperfect_mid_3: derived, _, derived;
     pluperfect_pass_1: _, _, derived;
     pluperfect_pass_2: _, _, derived;
     pluperfect_pass_3: _, derived, _;
+    infinitive_perf: derived, _, _;
     ),
-    // Στῐζω: 25 words (βᾰζω, ἁρπᾰζω, ἐλελῐζω, εὐᾱζω, κρᾱζω, στῐζω). Like Ληγω, except in 40 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("στῐζω", 25, "~ζω", like Ληγω;
-    stem lemma: "~ζ- like βᾰπτῐζω";
+    // Στῐζω: 24 words (βᾰζω, ἐλελῐζω, εὐᾱζω, κρᾱζω, στῐζω, σφυζω). Like Ληγω, except in 57 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("στῐζω", 24, "~ζω", like Ληγω;
+    stem lemma: "~ζ- like ἐχω";
     stem imperfect: "~ζ- like ἐχω";
     stem perfect_ind_act_1_sg: "~χ- like στηρῐζω";
-    stem perfect_ind_mid_1_sg: "~- like στηρῐζω";
-    stem perfect_ind_mid_2_sg: "~- like στηρῐζω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -2325,96 +2326,105 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "ἐ~γμαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
+    perfect_ind_mid_1: "ἐ~γμαι", _, _;
+    perfect_ind_mid_2: _, "ἐ~χθον", _;
+    perfect_ind_mid_3: "ἐ~κται", _, "ἐ~γᾰται";
+    perfect_ind_pass_1: _, _, "ἐ~γμεθᾰ";
+    perfect_ind_pass_2: "ἐ~ξαι", _, "ἐ~χθε";
+    perfect_subj_mid_1: _, _, "ἐ~γμένοι ὦμεν";
+    perfect_subj_mid_2: "ἐ~γμένος ᾖς", "ἐ~γμένω ἦτον", "ἐ~γμένοι ἦτε";
+    perfect_subj_mid_3: "ἐ~γμένος ᾖ", _, "ἐ~γμένοι ὦσῐ";
     perfect_subj_pass_1: "ἐ~γμένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    infinitive_perf: _, _, derived;
+    perfect_opt_mid_1: "ἐ~γμένος εἴην", _, "ἐ~γμένοι εἴημεν";
+    perfect_opt_mid_2: "ἐ~γμένος εἴης", "ἐ~γμένω εἴητον", "ἐ~γμένοι εἴητε";
+    perfect_opt_mid_3: "ἐ~γμένος εἴη", "ἐ~γμένω εἰήτην", "ἐ~γμένοι εἴησᾰν";
+    perfect_imperative_mid_2: "ἐ~ξο", _, "ἐ~χθε";
+    perfect_imperative_mid_3: _, _, "ἐ~χθων";
+    perfect_imperative_pass_2: _, _, "ἐ~χθε";
+    perfect_imperative_pass_3: "ἐ~χθω", "ἐ~χθων", "ἐ~χθων";
+    infinitive_perf: _, "ἐ~χθαι", _;
+    participle_perf: _, _, "ἐ~γμενος";
     ),
-    // Ποικιλλω: 22 words (ὑω, εὑω, ἐλπω, ἐρδω, περικλειω, ἑλκῠω). Like Βουλευω, except in 60 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ποικιλλω", 22, "~ω", like Βουλευω;
-    stem lemma: "~- like ἐχω";
+    // Ποικιλλω: 21 words (ὑω, εὑω, ἐλπω, ἐρδω, περικλειω, ἑλκῠω). Like Βουλευω, except in 66 cells: imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_3 sg, imperfect_pass_3 pl, future_ind_act_3 du, ….
+    conjugation!("ποικιλλω", 21, "~ω", like Βουλευω;
     stem imperfect: "~- like ἐλπω";
     stem future_ind_act_1_sg: "~σ- like ἐχω";
     stem pass_: "~σθησ- like ἐχω";
     stem aorist_ind_act_1_sg: "~σ- like ἐλπω";
-    stem aorist_ind_pass_1_sg: "~σθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~σ- like ἐχω";
     stem pass: "~σθ- like ἐχω";
     stem perfect_ind_mid_1_sg: "~σ- like ἐλπω";
     stem perfect_ind_mid_2_sg: "~σ- like ἐλπω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~σθην", _, _;
     aorist_subj_act_3: _, derived, derived;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_act_1: derived, _, derived;
     perfect_ind_act_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~σμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_act_3: _, derived, _;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~σμένος ὦ", _, _;
-    perfect_imperative_act_2: derived, _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_act_1: derived, _, derived;
+    perfect_opt_act_2: derived, derived, derived;
+    perfect_opt_act_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_act_2: derived, derived, derived;
+    perfect_imperative_act_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: derived, _, _;
+    pluperfect_act_2: _, derived, _;
     pluperfect_mid_1: derived, _, _;
     pluperfect_mid_2: derived, derived, _;
     pluperfect_mid_3: derived, _, derived;
     pluperfect_pass_1: _, _, derived;
     pluperfect_pass_2: _, _, derived;
     pluperfect_pass_3: _, derived, _;
-    infinitive_perf: _, _, derived;
+    infinitive_perf: derived, _, derived;
     ),
-    // Κᾰτηχεω: 20 words (εὐλογεω, κᾰτηχεω, εὐδοκεω, ὀλιγαρχεω, μοναρχεω, χραισμεω). Like Σκοπεω, except in 23 cells: imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_2 du, imperfect_pass_3 sg, imperfect_pass_3 pl, ….
+    // Κᾰτηχεω: 20 words (εὐλογεω, κᾰτηχεω, εὐδοκεω, ὀλιγαρχεω, μοναρχεω, χραισμεω). Like Σκοπεω, except in 37 cells: imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_3 sg, imperfect_pass_3 pl, aorist_ind_pass_1 sg, ….
     conjugation!("κᾰτηχεω", 20, "~εω", like Σκοπεω;
     stem imperfect: "~- like εὐλογεω";
     stem aorist_ind_act_1_sg: "~ησ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~ηθην- like ἐλπω";
     stem perfect_ind_act_1_sg: "~ηκ- like εὐλογεω";
     stem perfect_ind_mid_1_sg: "~η- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~η- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ησ- like ἐλπω";
     stem pluperfect_act: "~ηκ- like εὐλογεω";
     stem pluperfect: "~η- like εὐλογεω";
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
+    aorist_ind_pass_1: "~ηθην", _, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -2422,12 +2432,13 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Νῑκαω: 20 words (νῑκαω, λικμαω, ὀργαω, κρεμαω, κομαω, εἰσοραω). Like Φοιτᾰω, except in 30 cells: future_ind_act_3 du, future_ind_mid_3 du, pluperfect_act_1 sg, pluperfect_mid_1 sg, pluperfect_mid_2 sg, pluperfect_mid_2 du, ….
+    // Νῑκαω: 20 words (νῑκαω, λικμαω, ὀργαω, κρεμαω, κομαω, νωμαω). Like Φοιτᾰω, except in 30 cells: future_ind_act_3 du, future_ind_mid_3 du, pluperfect_act_2 du, pluperfect_mid_1 sg, pluperfect_mid_2 sg, pluperfect_mid_2 du, ….
     conjugation!("νῑκαω", 20, "~αω", like Φοιτᾰω;
     stem future_ind_act_1_sg: "~ησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ησ- like ἐχω";
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
-    pluperfect_act_1: derived, _, _;
+    pluperfect_act_2: _, derived, _;
     pluperfect_mid_1: derived, _, _;
     pluperfect_mid_2: derived, derived, _;
     pluperfect_mid_3: derived, _, derived;
@@ -2445,19 +2456,29 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_futp: _, _, derived;
     participle_futp: _, _, derived;
     ),
-    // Χᾰλεπτω: 19 words (κρῠπτω, κᾰμπτω, ἁπτω, κῠπτω, θᾰπτω, ἀποκαλυπτω). Like Βουλευω, except in 58 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("χᾰλεπτω", 19, "~πτω", like Βουλευω;
-    stem lemma: "~πτ- like βᾰπτῐζω";
-    stem imperfect: "~πτ- like ἐχω";
-    stem future_ind_act_1_sg: "~ψ- like ἐχω";
-    stem pass_: "~φθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ψ- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~φθην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ψ- like ἐχω";
-    stem pass: "~φθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~φ- like ἐχω";
-    stem pluperfect_act: "~φειν- like ποιεω";
-    stem pluperfect: "~- like ἁπτω";
+    // Πειρᾰζω: 19 words (ὀνομᾰζω, πᾰρουσῐᾰζω, πλεονᾰζω, γυμνᾰζω, πειρᾰζω, ἀνᾰγκᾰζω). Like Χρημᾰτῐζω, except in 7 cells: future_ind_act_3 du, future_ind_mid_3 du, pluperfect_pass_1 sg, pluperfect_pass_2 sg, pluperfect_pass_2 du, pluperfect_pass_3 sg, ….
+    conjugation!("πειρᾰζω", 19, "~ζω", like Χρημᾰτῐζω;
+    stem future_ind_act_1_sg: "~σ- like ποιεω";
+    stem pluperfect_act: "~κ- like σκοπεω";
+    stem pluperfect: "~- like ψηφῐζω";
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    ),
+    // Πεμπω: 19 words (λᾰμπω, βλεπω, ἐρειπω, λειπω, ἑρπω, πεμπω).
+    conjugation!("πεμπω", 19, "~~πω";
+    stem lemma: "~~π- like βᾰπτῐζω";
+    stem imperfect: "~~π- like ἐχω";
+    stem future_ind_act_1_sg: "~~ψ- like ἐχω";
+    stem pass_: "~~φθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~~ψ- like ἐχω";
+    stem aorist_ind_pass_1_sg: "~~φθην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~~ψ- like ἐχω";
+    stem pass: "~~φθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~πο~φ- like πεμπω";
+    stem perfect_ind_mid_2_sg: "~~- like πεμπω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -2467,37 +2488,48 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, derived;
+    aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    future_perfect_ind_mid_1: "%ε~φομαι", _, _;
-    future_perfect_ind_mid_3: _, "%ε~φεσθον", _;
-    future_perfect_ind_pass_1: _, _, "%ε~φομεθᾰ";
-    future_perfect_ind_pass_2: "%ε~φῃ", "%ε~φεσθον", "%ε~φεσθε";
-    future_perfect_ind_pass_3: "%ε~φεται", "%ε~φεσθον", "%ε~φονται";
-    future_perfect_opt_pass_1: "%ε~φοιμην", _, "%ε~φοιμεθᾰ";
-    future_perfect_opt_pass_2: "%ε~φοιο", "%ε~φοισθον", "%ε~φοισθε";
-    future_perfect_opt_pass_3: "%ε~φοιτο", "%ε~φοισθην", "%ε~φοιντο";
-    infinitive_futp: _, _, "%ε~φεσθαι";
-    participle_futp: _, _, "%ε~φομενος";
+    perfect_ind_mid_1: "%ε~~μαι", _, _;
+    perfect_ind_mid_3: "%ε~~πται", derived, "%ε~~πᾰται";
+    perfect_ind_pass_1: _, _, "%ε~~μεθᾰ";
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
+    perfect_subj_mid_1: _, _, "%ε~~μένοι ὦμεν";
+    perfect_subj_mid_2: "%ε~~μένος ᾖς", "%ε~~μένω ἦτον", "%ε~~μένοι ἦτε";
+    perfect_subj_mid_3: "%ε~~μένος ᾖ", _, "%ε~~μένοι ὦσῐ";
+    perfect_subj_pass_1: "%ε~~μένος ὦ", _, _;
+    perfect_opt_mid_1: "%ε~~μένος εἴην", _, "%ε~~μένοι εἴημεν";
+    perfect_opt_mid_2: "%ε~~μένος εἴης", "%ε~~μένω εἴητον", "%ε~~μένοι εἴητε";
+    perfect_opt_mid_3: "%ε~~μένος εἴη", "%ε~~μένω εἰήτην", "%ε~~μένοι εἴησᾰν";
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_act_2: _, "ἐ~πο~φετον", _;
+    pluperfect_mid_1: "ἐ%ε~~μην", _, _;
+    pluperfect_mid_2: "ἐ%ε~~ψο", "ἐ%ε~~φθον", _;
+    pluperfect_mid_3: "ἐ%ε~~πτο", _, "ἐ%ε~~πᾰτο";
+    pluperfect_pass_1: _, _, "ἐ%ε~~μεθᾰ";
+    pluperfect_pass_2: _, _, "ἐ%ε~~φθε";
+    pluperfect_pass_3: _, "ἐ%ε~~φθην", _;
+    infinitive_perf: _, _, derived;
+    participle_perf: _, _, "%ε~~μενος";
     ),
-    // Ἐξηγεομαι: 19 words (ὀρχεομαι, ἀρνεομαι, ἱκνεομαι, ἐξηγεομαι, ἐπεξηγεομαι, ἀφῐκνεομαι). Like Ποιεω, except in 89 cells: ind_act_3 pl, ind_pass_2 sg, subj_act_3 pl, opt_act_1 sg, opt_act_1 pl, opt_act_2 sg, ….
-    conjugation!("ἐξηγεομαι", 19, "~εομαι", like Ποιεω;
+    // Ἐξηγεομαι: 18 words (ὀρχεομαι, ἀρνεομαι, ἱκνεομαι, ἐξηγεομαι, ἐπεξηγεομαι, ἀφῐκνεομαι). Like Ποιεω, except in 106 cells: ind_act_3 pl, ind_pass_2 sg, subj_act_3 pl, opt_act_1 sg, opt_act_1 pl, opt_act_2 sg, ….
+    conjugation!("ἐξηγεομαι", 18, "~εομαι", like Ποιεω;
     stem future_ind_act_1_sg: "~ησ- like ἑπομαι";
     stem aorist_subj_act_1_sg: "~ησ- like ἑπομαι";
-    stem perfect_ind_mid_1_sg: "~η- like βουλευω";
+    stem perfect_ind_act_1_sg: "~ηκ- like ἐχω";
+    stem perfect_ind_mid_1_sg: "~η- like ἐχω";
     ind_act_3: _, _, "~ουσῐ";
     ind_pass_2: "~ει", _, _;
     subj_act_3: _, _, "~ωσῐ";
@@ -2506,12 +2538,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_act_3: "~οιη", "~οιτην", "~οιεν";
     future_ind_act_1: derived, _, derived;
     future_ind_act_2: derived, derived, _;
-    future_ind_act_3: _, _, derived;
+    future_ind_act_3: derived, _, derived;
     future_ind_mid_3: _, derived, _;
     future_ind_pass_2: derived, _, _;
     future_opt_act_1: derived, _, derived;
-    future_opt_act_2: derived, derived, _;
-    future_opt_act_3: derived, derived, _;
+    future_opt_act_2: derived, derived, derived;
+    future_opt_act_3: derived, derived, derived;
     aorist_ind_act_1: derived, _, derived;
     aorist_ind_act_2: derived, derived, _;
     aorist_ind_act_3: derived, _, derived;
@@ -2526,16 +2558,20 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_opt_pass_1: _, _, derived;
     aorist_opt_pass_2: _, derived, derived;
     aorist_opt_pass_3: _, derived, derived;
-    aorist_imperative_act_2: derived, derived, _;
+    aorist_imperative_act_2: derived, _, derived;
     aorist_imperative_act_3: _, _, derived;
     perfect_ind_act_3: derived, _, derived;
-    perfect_ind_pass_3: derived, _, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_3: derived, _, derived;
     perfect_subj_act_3: _, _, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_opt_act_1: derived, _, _;
-    perfect_opt_act_2: derived, _, _;
-    perfect_opt_act_3: derived, _, _;
-    pluperfect_act_1: derived, _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    pluperfect_act_2: _, derived, _;
     pluperfect_mid_1: derived, _, _;
     pluperfect_mid_2: derived, derived, _;
     pluperfect_mid_3: derived, _, derived;
@@ -2556,19 +2592,100 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     participle_aor: derived, _, _;
     participle_futp: _, _, derived;
     ),
-    // Πεμπω: 19 words (λᾰμπω, βλεπω, ἐρειπω, λειπω, ἑρπω, πεμπω).
-    conjugation!("πεμπω", 19, "~~πω";
-    stem lemma: "~~π- like βᾰπτῐζω";
-    stem imperfect: "~~π- like ἐχω";
-    stem future_ind_act_1_sg: "~~ψ- like ἐχω";
-    stem pass_: "~~φθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~~ψ- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~~φθην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~~ψ- like ἐχω";
-    stem pass: "~~φθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~πο~φ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~~- like πεμπω";
-    stem perfect_ind_mid_2_sg: "~~- like πεμπω";
+    // Πᾰρῐστημῐ: 17 words (ἐξῐστημῐ, ἐπεντῐθημῐ, τῐθημῐ, πᾰρῐστημῐ, ἀνῐστημῐ, κᾰθῐστημῐ). Like Πεμπω, except in 120 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    conjugation!("πᾰρῐστημῐ", 17, "~ῐ~ημῐ", like Πεμπω;
+    stem imperfect: "~ῑ~- like ἀνῐστημῐ";
+    stem future_ind_act_1_sg: "~ᾰ~ησ- like ἐχω";
+    stem pass_: "~ᾰ~ησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ε~ησ- like ἐλπω";
+    stem aorist_subj_act_1_sg: "~ᾰ~ησ- like ἐχω";
+    stem pass: "~ᾰ~ᾰθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~ε~ᾰκ- like πεμπω";
+    stem perfect_ind_mid_1_sg: "~ε~ᾰ- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~ε~- like ἀνῐστημῐ";
+    stem pluperfect: "~ε~ᾰ- like εὐλογεω";
+    ind_act_1: "~ῐ~ημῐ", _, "~ῐ~ᾰμεν";
+    ind_act_2: "~ῐ~ης", "~ῐ~ᾰτον", _;
+    ind_act_3: "~ῐ~ησῐ|~ῐ~ησῐν", _, "~ῐ~ᾱσῐ|~ῐ~ᾱσῐν";
+    ind_mid_1: "~ῐ~ᾰμαι", _, "~ῐ~ᾰμεθᾰ";
+    ind_mid_2: "~ῐ~ᾰσαι", _, _;
+    ind_mid_3: _, "~ῐ~ᾰσθον", _;
+    ind_pass_2: _, "~ῐ~ᾰσθον", "~ῐ~ᾰσθε";
+    ind_pass_3: "~ῐ~ᾰται", "~ῐ~ᾰσθον", "~ῐ~ᾰνται";
+    subj_act_1: "~ῐ~ω", _, "~ῐ~ωμεν";
+    subj_act_2: "~ῐ~ῃς", _, _;
+    subj_act_3: "~ῐ~ῃ", "~ῐ~ητον", "~ῐ~ωσῐ|~ῐ~ωσῐν";
+    subj_mid_1: _, _, "~ῐ~ωμεθᾰ";
+    subj_mid_2: _, "~ῐ~ησθον", _;
+    subj_mid_3: "~ῐ~ηται", _, "~ῐ~ωνται";
+    subj_pass_1: "~ῐ~ωμαι", _, _;
+    subj_pass_2: _, _, "~ῐ~ησθε";
+    opt_act_1: "~ῐ~αιην", _, "~ῐ~αιμεν|~ῐ~αιημεν";
+    opt_act_2: "~ῐ~αιης", "~ῐ~αιτον|~ῐ~αιητον", "~ῐ~αιτε|~ῐ~αιητε";
+    opt_act_3: "~ῐ~αιη", "~ῐ~αιτην|~ῐ~αιητην", "~ῐ~αιεν|~ῐ~αιησᾰν";
+    opt_mid_1: "~ῐ~αιμην", _, "~ῐ~αιμεθᾰ";
+    opt_mid_2: "~ῐ~αιο", "~ῐ~αισθον", _;
+    opt_mid_3: "~ῐ~αιτο", "~ῐ~αισθην", "~ῐ~αιντο";
+    opt_pass_2: _, _, "~ῐ~αισθε";
+    present_imperative_act_2: "~ῐ~η", _, "~ῐ~ᾰτε";
+    present_imperative_act_3: _, _, "~ῐ~ᾰντων";
+    present_imperative_mid_2: "~ῐ~ᾰσο|~ῐ~ω", "~ῐ~ᾰσθον", "~ῐ~ᾰσθε";
+    present_imperative_mid_3: _, _, "~ῐ~ᾰσθων";
+    present_imperative_pass_2: _, "~ῐ~ᾰσθον", "~ῐ~ᾰσθε";
+    present_imperative_pass_3: "~ῐ~ᾰσθω", "~ῐ~ᾰσθων", "~ῐ~ᾰσθων";
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ε~ᾰθην", _, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_act_2: _, "~ε~ᾰκετον", _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    future_perfect_ind_act_1: "~ε~ηξω", _, "~ε~ηξομεν";
+    future_perfect_ind_act_2: "~ε~ηξεις", "~ε~ηξετον", "~ε~ηξετε";
+    future_perfect_ind_act_3: "~ε~ηξει", _, "~ε~ηξουσῐ";
+    future_perfect_ind_pass_1: derived, _, _;
+    future_perfect_opt_act_1: "~ε~ηξοιμῐ", _, "~ε~ηξοιμεν";
+    future_perfect_opt_act_2: "~ε~ηξοις", "~ε~ηξοιτον", "~ε~ηξοιτε";
+    future_perfect_opt_act_3: "~ε~ηξοι", "~ε~ηξοιτην", "~ε~ηξοιεν";
+    infinitive_pres: "~ῐ~ᾰναι", _, "~ῐ~ᾰσθαι";
+    infinitive_perf: _, _, derived;
+    infinitive_futp: "~ε~ηξειν", _, _;
+    participle_pres: "~ῐ~ᾱς", _, "~ῐ~ᾰμενος";
+    participle_futp: "~ε~ηξων", _, _;
+    ),
+    // Χᾰλεπτω: 16 words (κρῠπτω, κᾰμπτω, ἁπτω, κῠπτω, θᾰπτω, ἀποκαλυπτω). Like Βουλευω, except in 45 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("χᾰλεπτω", 16, "~πτω", like Βουλευω;
+    stem lemma: "~πτ- like βᾰπτῐζω";
+    stem imperfect: "~πτ- like ἐχω";
+    stem future_ind_act_1_sg: "~ψ- like ἐχω";
+    stem pass_: "~φθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ψ- like ἐχω";
+    stem aorist_ind_pass_1_sg: "~φθην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~ψ- like ἐχω";
+    stem pass: "~φθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~φ- like ἐχω";
+    stem perfect_ind_mid_2_sg: "~- like ἁπτω";
+    stem pluperfect_act: "~φετον- like ποιεω";
+    stem pluperfect: "~- like ἁπτω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -2578,49 +2695,30 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
+    aorist_subj_act_3: _, derived, derived;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~~μαι", _, _;
     perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~~μένος ὦ", _, _;
+    perfect_ind_pass_3: _, derived, _;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "ἐ~πο~φειν", _, _;
-    pluperfect_mid_1: "ἐ%ε~~μην", _, _;
-    pluperfect_mid_2: "ἐ%ε~~ψο", "ἐ%ε~~φθον", _;
-    pluperfect_mid_3: "ἐ%ε~~πτο", _, "ἐ%ε~~πᾰτο";
-    pluperfect_pass_1: _, _, "ἐ%ε~~μεθᾰ";
-    pluperfect_pass_2: _, _, "ἐ%ε~~φθε";
-    pluperfect_pass_3: _, "ἐ%ε~~φθην", _;
-    infinitive_perf: _, _, derived;
-    ),
-    // Πειρᾰζω: 17 words (πᾰρουσῐᾰζω, πλεονᾰζω, θειᾰζω, γυμνᾰζω, πειρᾰζω, πλησῐᾰζω). Like Χρημᾰτῐζω, except in 9 cells: future_ind_act_3 du, future_ind_mid_3 du, future_opt_act_2 pl, future_opt_act_3 pl, pluperfect_pass_1 sg, pluperfect_pass_2 sg, ….
-    conjugation!("πειρᾰζω", 17, "~ζω", like Χρημᾰτῐζω;
-    stem future_ind_act_1_sg: "~σ- like ποιεω";
-    stem pluperfect_act: "~κ- like σκοπεω";
-    stem pluperfect: "~- like ψηφῐζω";
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    future_opt_act_2: _, _, derived;
-    future_opt_act_3: _, _, derived;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
+    future_perfect_ind_pass_1: derived, _, _;
+    infinitive_perf: _, _, derived;
     ),
-    // Θωᾰω: 16 words (πεπτω, τᾰττω, ἀλεγω, ϝερρω, φᾱρω, θωαδδω). Like Λεγομαι, except in 97 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    // Θωᾰω: 16 words (πεπτω, τᾰττω, ἀλεγω, ϝερρω, φᾱρω, θωαδδω). Like Λεγομαι, except in 102 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
     conjugation!("θωᾰω", 16, "~ω", like Λεγομαι;
     stem imperfect: "~- like ἐχω";
     ind_act_1: "~ω", _, "~ομεν";
@@ -2636,9 +2734,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_act_2: "~οις", "~οιτον", _;
     opt_act_3: "~οι", "~οιτην", "~οιεν";
     present_imperative_act_2: "~ε", _, "~ετε";
+    present_imperative_act_3: _, _, "~οντων";
     present_imperative_mid_2: "~εο", _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_mid_1: derived, _, _;
     future_ind_mid_2: derived, derived, _;
@@ -2646,20 +2745,22 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     future_ind_pass_1: derived, _, _;
     future_ind_pass_3: _, derived, _;
     future_opt_mid_1: derived, _, derived;
+    future_opt_mid_2: derived, derived, derived;
+    future_opt_mid_3: derived, _, derived;
     aorist_ind_mid_1: derived, _, _;
     aorist_ind_mid_2: derived, derived, _;
     aorist_ind_pass_1: derived, _, _;
-    aorist_subj_mid_1: _, _, derived;
+    aorist_subj_mid_1: derived, _, _;
     aorist_subj_mid_2: derived, derived, _;
     aorist_subj_pass_3: derived, derived, _;
     aorist_opt_mid_1: derived, _, _;
     aorist_imperative_mid_2: derived, derived, _;
     aorist_imperative_mid_3: _, _, derived;
     aorist_imperative_pass_2: derived, derived, derived;
-    perfect_ind_mid_1: _, _, derived;
+    perfect_ind_mid_1: derived, _, _;
     perfect_ind_mid_2: _, derived, _;
     perfect_ind_mid_3: derived, _, derived;
-    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_1: _, _, derived;
     perfect_ind_pass_2: derived, _, derived;
     perfect_subj_mid_1: _, _, derived;
     perfect_subj_mid_2: derived, derived, derived;
@@ -2684,28 +2785,63 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     participle_aor: _, derived, _;
     participle_perf: _, _, derived;
     ),
-    // Μνημονευω: 16 words (στεφω, ἀροω, ἀρτῡω, μνημονευω, πταιω, ἀγορευω). Like Βουλευω, except in 18 cells: perfect_ind_mid_3 du, perfect_ind_pass_1 sg, perfect_ind_pass_2 du, perfect_ind_pass_3 sg, perfect_ind_pass_3 du, perfect_ind_pass_3 pl, ….
-    conjugation!("μνημονευω", 16, "~ω", like Βουλευω;
-    stem perfect_ind_act_1_sg: "~κ- like σκοπεω";
-    stem perfect_ind_mid_1_sg: "~- like σκοπεω";
-    stem perfect_ind_mid_2_sg: "~- like σκοπεω";
-    stem pluperfect: "~- like σκοπεω";
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "ἐ~μαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "ἐ~μένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "ἐ~κειν", _, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    infinitive_perf: _, _, derived;
+    // Μηκᾰομαι: 15 words (μναομαι, καυχᾰομαι, ἀραομαι, χρᾰομαι, κτᾰομαι, μᾰσαομαι). Like Ἐξηγεομαι, except in 101 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    conjugation!("μηκᾰομαι", 15, "~αομαι", like Ἐξηγεομαι;
+    stem pass_: "~ησ- like ἐχω";
+    ind_act_1: "~αομαι", _, derived;
+    ind_act_2: derived, derived, _;
+    ind_act_3: derived, _, derived;
+    ind_mid_1: "~ωμαι", _, "~ωμεθᾰ";
+    ind_mid_2: "~ᾳ", "~ᾱσθον", _;
+    ind_mid_3: _, derived, _;
+    ind_pass_2: derived, derived, "~ᾱσθε";
+    ind_pass_3: "~ᾱται", derived, "~ωνται";
+    subj_act_1: derived, _, derived;
+    subj_act_2: derived, _, _;
+    subj_act_3: derived, derived, derived;
+    subj_mid_1: "~ωμαι", _, _;
+    subj_mid_2: "~ᾳ", "~ᾱσθον", _;
+    subj_mid_3: "~ᾱται", _, _;
+    subj_pass_1: derived, _, _;
+    subj_pass_2: "~ᾳ", _, "~ᾱσθε";
+    opt_act_1: derived, _, derived;
+    opt_act_2: derived, derived, _;
+    opt_act_3: derived, derived, derived;
+    opt_mid_1: "~ῳμην", _, "~ῳμεθᾰ";
+    opt_mid_2: "~ῳο", "~ῳσθον", _;
+    opt_mid_3: "~ῳτο", "~ῳσθην", "~ῳντο";
+    opt_pass_2: _, _, "~ῳσθε";
+    present_imperative_act_2: derived, _, derived;
+    present_imperative_act_3: _, _, derived;
+    present_imperative_mid_2: "~ω", derived, "~ᾱσθε";
+    present_imperative_mid_3: _, _, "~ᾱσθων";
+    present_imperative_pass_2: _, derived, "~ᾱσθε";
+    present_imperative_pass_3: "~ᾱσθω", "~ᾱσθων", "~ᾱσθων";
+    imperfect_act_1: derived, _, _;
+    imperfect_act_2: derived, derived, derived;
+    imperfect_act_3: derived, _, derived;
+    imperfect_mid_1: "ἐ~ωμην", _, "ἐ~ωμεθᾰ";
+    imperfect_mid_2: "ἐ~ω", "ἐ~ᾱσθον", _;
+    imperfect_mid_3: "ἐ~ᾱτο", _, "ἐ~ωντο";
+    imperfect_pass_2: _, derived, "ἐ~ᾱσθε";
+    imperfect_pass_3: _, "ἐ~ᾱσθην", _;
+    aorist_ind_pass_1: derived, _, _;
+    aorist_subj_pass_3: derived, derived, _;
+    aorist_imperative_pass_2: derived, derived, derived;
+    perfect_ind_act_1: derived, _, derived;
+    perfect_ind_act_3: _, derived, _;
+    perfect_subj_act_3: _, derived, _;
+    perfect_opt_act_1: derived, _, derived;
+    perfect_opt_act_2: derived, derived, derived;
+    perfect_opt_act_3: derived, derived, derived;
+    perfect_imperative_act_2: derived, derived, derived;
+    perfect_imperative_act_3: derived, derived, derived;
+    infinitive_pres: derived, _, "~ᾱσθαι";
+    infinitive_perf: derived, _, _;
+    participle_pres: derived, _, "~ωμενος";
     ),
-    // Πορσῡνω: 16 words (πληθῡνω, ἀμῡνω, ἰθῡνω, εὐθῡνω, αἰσχῡνω, πλῡνω). Like Ληγω, except in 53 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("πορσῡνω", 16, "~ῡνω", like Ληγω;
+    // Πορσῡνω: 15 words (πληθῡνω, ἀμῡνω, ἰθῡνω, εὐθῡνω, αἰσχῡνω, πλῡνω). Like Ληγω, except in 65 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("πορσῡνω", 15, "~ῡνω", like Ληγω;
     stem lemma: "~ῡν- like βουλευω";
     stem imperfect: "~ῡν- like βουλευω";
     stem future_ind_act_1_sg: "~ῠν- like χρημᾰτῐζω";
@@ -2717,7 +2853,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem perfect_ind_act_1_sg: "~ῠγκ- like ἐχω";
     stem perfect_ind_mid_1_sg: "~ῠ- like πορσῡνω";
     stem perfect_ind_mid_2_sg: "~ῠν- like πορσῡνω";
-    stem pluperfect_act: "~ῠγκειν- like ποιεω";
+    stem pluperfect_act: "~ῠγκετον- like ποιεω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -2727,12 +2863,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -2740,11 +2876,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~ῠσμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~ῠσμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_mid_1: "ἐ%ε~ῠσμην", _, _;
@@ -2755,15 +2896,14 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: _, "ἐ%ε~ῠνθην", _;
     infinitive_perf: _, _, derived;
     ),
-    // Λογῐζομαι: 15 words (λογῐζομαι, χᾰρῐζομαι, δῐᾰγωνῐζομαι, ἁζομαι, λῐᾰζομαι, πλειστηρῐζομαι). Like Χρημᾰτῐζω, except in 53 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("λογῐζομαι", 15, "~ζομαι", like Χρημᾰτῐζω;
+    // Λογῐζομαι: 14 words (λογῐζομαι, χᾰρῐζομαι, δῐᾰγωνῐζομαι, ἁζομαι, λῐᾰζομαι, πλειστηρῐζομαι). Like Χρημᾰτῐζω, except in 46 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("λογῐζομαι", 14, "~ζομαι", like Χρημᾰτῐζω;
     stem lemma: "~ζ- like βᾰπτῐζω";
     stem imperfect: "~ζ- like ἐχω";
     stem future_ind_act_1_sg: "~- like λογῐζομαι";
     stem aorist_ind_act_1_sg: "~σ- like ἐχω";
     stem aorist_subj_act_1_sg: "~σ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~σ- like βουλευω";
-    stem pluperfect_act: "~κειν- like ποιεω";
+    stem perfect_ind_act_1_sg: "~κ- like ἐχω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -2773,18 +2913,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
     future_ind_pass_2: derived, _, _;
-    future_opt_act_2: _, _, derived;
-    future_opt_act_3: _, _, derived;
     aorist_subj_act_3: _, derived, derived;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
@@ -2793,156 +2931,87 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_opt_pass_2: _, derived, derived;
     aorist_opt_pass_3: _, derived, derived;
     perfect_ind_act_3: derived, _, derived;
-    perfect_ind_pass_3: derived, _, _;
     perfect_subj_act_3: _, _, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_opt_act_1: derived, _, _;
-    perfect_opt_act_2: derived, _, _;
-    perfect_opt_act_3: derived, _, _;
+    perfect_subj_mid_3: _, _, "%ε~σμένοι ὦσῐ";
+    pluperfect_act_1: derived, _, _;
     pluperfect_act_2: derived, _, _;
     pluperfect_act_3: derived, _, _;
     ),
-    // Πᾰρῐστημῐ: 15 words (ἐξῐστημῐ, ἐπεντῐθημῐ, τῐθημῐ, πᾰρῐστημῐ, ἀνῐστημῐ, κᾰθῐστημῐ). Like Πεμπω, except in 105 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
-    conjugation!("πᾰρῐστημῐ", 15, "~ῐ~ημῐ", like Πεμπω;
-    stem imperfect: "~ῑ~- like ἀνῐστημῐ";
-    stem future_ind_act_1_sg: "~ᾰ~ησ- like ἐχω";
-    stem pass_: "~ᾰ~ησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ε~ησ- like ἐλπω";
-    stem aorist_ind_pass_1_sg: "~ε~ᾰθην- like ἐλπω";
-    stem aorist_subj_act_1_sg: "~ᾰ~ησ- like ἐχω";
-    stem pass: "~ᾰ~ᾰθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~ε~ᾰκ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~ε~- like ἀνῐστημῐ";
-    stem perfect_ind_mid_2_sg: "~ε~ᾰ- like εὐλογεω";
-    stem pluperfect: "~ε~ᾰ- like εὐλογεω";
-    ind_act_1: "~ῐ~ημῐ", _, "~ῐ~ᾰμεν";
-    ind_act_2: "~ῐ~ης", "~ῐ~ᾰτον", _;
-    ind_act_3: "~ῐ~ησῐ|~ῐ~ησῐν", _, "~ῐ~ᾱσῐ|~ῐ~ᾱσῐν";
-    ind_mid_1: "~ῐ~ᾰμαι", _, "~ῐ~ᾰμεθᾰ";
-    ind_mid_2: "~ῐ~ᾰσαι", _, _;
-    ind_mid_3: _, "~ῐ~ᾰσθον", _;
-    ind_pass_2: _, "~ῐ~ᾰσθον", "~ῐ~ᾰσθε";
-    ind_pass_3: "~ῐ~ᾰται", "~ῐ~ᾰσθον", "~ῐ~ᾰνται";
-    subj_act_1: "~ῐ~ω", _, "~ῐ~ωμεν";
-    subj_act_2: "~ῐ~ῃς", _, _;
-    subj_act_3: "~ῐ~ῃ", "~ῐ~ητον", "~ῐ~ωσῐ|~ῐ~ωσῐν";
-    subj_mid_1: _, _, "~ῐ~ωμεθᾰ";
-    subj_mid_2: _, "~ῐ~ησθον", _;
-    subj_mid_3: "~ῐ~ηται", _, "~ῐ~ωνται";
-    subj_pass_1: "~ῐ~ωμαι", _, _;
-    subj_pass_2: _, _, "~ῐ~ησθε";
-    opt_act_1: "~ῐ~αιην", _, "~ῐ~αιμεν|~ῐ~αιημεν";
-    opt_act_2: "~ῐ~αιης", "~ῐ~αιτον|~ῐ~αιητον", "~ῐ~αιτε|~ῐ~αιητε";
-    opt_act_3: "~ῐ~αιη", "~ῐ~αιτην|~ῐ~αιητην", "~ῐ~αιεν|~ῐ~αιησᾰν";
-    opt_mid_1: "~ῐ~αιμην", _, "~ῐ~αιμεθᾰ";
-    opt_mid_2: "~ῐ~αιο", "~ῐ~αισθον", "~ῐ~αισθε";
-    opt_mid_3: "~ῐ~αιτο", "~ῐ~αισθην", "~ῐ~αιντο";
-    present_imperative_act_2: "~ῐ~η", _, "~ῐ~ᾰτε";
-    present_imperative_mid_2: "~ῐ~ᾰσο|~ῐ~ω", "~ῐ~ᾰσθον", "~ῐ~ᾰσθε";
-    present_imperative_mid_3: _, _, "~ῐ~ᾰσθων";
-    present_imperative_pass_2: _, "~ῐ~ᾰσθον", "~ῐ~ᾰσθε";
-    present_imperative_pass_3: "~ῐ~ᾰσθω", "~ῐ~ᾰσθων", "~ῐ~ᾰσθων";
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
+    // Φᾰντᾰζω: 14 words (σχεδῐᾰζω, ἁρμοζω, κτῐζω, σπιζω, φᾰντᾰζω, διστᾰζω). Like Ψηφῐζω, except in 2 cells: future_ind_act_3 du, future_ind_mid_3 du.
+    conjugation!("φᾰντᾰζω", 14, "~ζω", like Ψηφῐζω;
+    stem future_ind_act_1_sg: "~σ- like ποιεω";
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ε~ᾰμαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ε~ᾰμένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "~ε~ᾰκειν", _, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    future_perfect_ind_act_1: "~ε~ηξω", _, "~ε~ηξομεν";
-    future_perfect_ind_act_2: "~ε~ηξεις", "~ε~ηξετον", "~ε~ηξετε";
-    future_perfect_ind_act_3: "~ε~ηξει", _, "~ε~ηξουσῐ";
-    future_perfect_ind_pass_1: derived, _, _;
-    future_perfect_opt_act_1: "~ε~ηξοιμῐ", _, "~ε~ηξοιμεν";
-    future_perfect_opt_act_2: "~ε~ηξοις", "~ε~ηξοιτον", "~ε~ηξοιτε";
-    future_perfect_opt_act_3: "~ε~ηξοι", "~ε~ηξοιτην", "~ε~ηξοιεν";
-    infinitive_pres: "~ῐ~ᾰναι", _, "~ῐ~ᾰσθαι";
-    infinitive_perf: _, _, derived;
-    infinitive_futp: "~ε~ηξειν", _, _;
-    participle_pres: "~ῐ~ᾱς", _, "~ῐ~ᾰμενος";
-    participle_futp: "~ε~ηξων", _, _;
     ),
-    // Μηκᾰομαι: 15 words (μναομαι, καυχᾰομαι, ἀραομαι, χρᾰομαι, κτᾰομαι, μᾰσαομαι). Like Νῑκαω, except in 81 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
-    conjugation!("μηκᾰομαι", 15, "~αομαι", like Νῑκαω;
-    stem pass_: "~ησ- like ἐχω";
-    stem aorist_subj_act_1_sg: "~ησ- like ἑπομαι";
-    ind_act_1: "~αομαι", _, derived;
-    ind_act_2: derived, derived, _;
-    ind_act_3: derived, _, derived;
-    subj_act_1: derived, _, derived;
-    subj_act_2: derived, _, _;
-    subj_act_3: derived, derived, derived;
-    subj_mid_1: "~ωμαι", _, _;
-    subj_mid_2: "~ᾳ", _, _;
-    subj_pass_1: derived, _, _;
-    subj_pass_2: "~ᾳ", _, _;
-    opt_act_1: derived, _, derived;
-    opt_act_2: derived, derived, derived;
-    opt_act_3: derived, derived, derived;
-    present_imperative_act_2: derived, _, derived;
-    present_imperative_mid_3: "~ᾱσθω", _, _;
-    present_imperative_pass_3: derived, _, _;
-    imperfect_act_1: derived, _, derived;
-    imperfect_act_2: derived, _, derived;
-    imperfect_act_3: derived, _, derived;
-    future_ind_act_1: derived, _, derived;
-    future_ind_act_2: derived, derived, _;
-    future_ind_act_3: _, _, derived;
-    future_opt_act_1: derived, _, derived;
-    future_opt_act_2: derived, derived, _;
-    future_opt_act_3: derived, derived, _;
-    aorist_ind_act_1: derived, _, derived;
-    aorist_ind_act_2: derived, derived, _;
-    aorist_ind_act_3: derived, _, derived;
-    aorist_ind_pass_1: derived, _, _;
-    aorist_subj_act_1: derived, _, _;
-    aorist_subj_act_2: derived, derived, _;
-    aorist_subj_act_3: derived, _, derived;
-    aorist_subj_mid_3: _, derived, _;
-    aorist_subj_pass_3: derived, derived, _;
-    aorist_opt_act_1: derived, _, derived;
-    aorist_opt_act_2: derived, _, _;
-    aorist_opt_act_3: derived, _, derived;
-    aorist_imperative_act_2: derived, derived, _;
-    aorist_imperative_act_3: _, _, derived;
-    aorist_imperative_pass_2: derived, derived, derived;
-    perfect_ind_act_1: derived, _, derived;
-    perfect_ind_act_3: _, derived, _;
-    perfect_subj_act_3: _, derived, _;
-    perfect_imperative_act_2: derived, _, _;
-    infinitive_pres: derived, _, _;
-    infinitive_fut: derived, _, _;
-    infinitive_aor: derived, _, _;
-    participle_pres: derived, _, _;
-    participle_aor: derived, _, _;
-    ),
-    // Πρεσβευω: 15 words (παυω, δρᾱω, χρῑω, ξῡω, ἰαυω, κλειω). Like Βουλευω.
-    conjugation!("πρεσβευω", 15, "~ω", like Βουλευω;
+    // Πρεσβευω: 14 words (παυω, δρᾱω, ξῡω, ἰαυω, κλειω, χναυω). Like Βουλευω.
+    conjugation!("πρεσβευω", 14, "~ω", like Βουλευω;
     stem pass_: "~σθησ- like ποιεω";
     stem aorist_ind_pass_1_sg: "~σθην- like ποιεω";
     stem pass: "~σθ- like ποιεω";
     ),
-    // Αἰθω: 14 words (πειθω, αἰθω, περθω, ληθω, κλωθω, μῐνῠθω). Like Λογῐζομαι, except in 45 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("αἰθω", 14, "~θω", like Λογῐζομαι;
+    // Ρρεω: 13 words (πνεω, ῥεω, θεω, πλεω, χεω, νεω). Like Θωᾰω, except in 80 cells: ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ind_mid_2 sg, ind_mid_3 du, ….
+    conjugation!("ρρεω", 13, "~ω", like Θωᾰω;
+    stem future_ind_act_1_sg: "~υσ- like ἐχω";
+    stem aorist_ind_pass_1_sg: "~υσθην- like ποιεω";
+    stem pass: "~υσθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~υκ- like ἐχω";
+    stem perfect_ind_mid_1_sg: "~υσ- like χεω";
+    stem perfect_ind_mid_2_sg: "~υσ- like βουλευω";
+    ind_act_2: "~ις", "~ιτον", _;
+    ind_act_3: "~ι", _, "~ουσῐ";
+    ind_mid_2: "~ῃ", _, _;
+    ind_mid_3: _, "~ισθον", _;
+    ind_pass_2: _, "~ισθον", "~ισθε";
+    ind_pass_3: "~ιται", "~ισθον", _;
+    subj_act_3: _, _, "~ωσῐ";
+    subj_mid_2: derived, _, _;
+    subj_pass_2: derived, _, _;
+    present_imperative_act_2: "~ι", _, "~ιτε";
+    present_imperative_mid_2: "~ου", "~ισθον", "~ισθε";
+    present_imperative_pass_2: _, "~ισθον", "~ισθε";
+    present_imperative_pass_3: "~ισθω", "~ισθων", _;
+    imperfect_act_2: "ἐ~ις", "ἐ~ιτον", "ἐ~ιτε";
+    imperfect_act_3: "ἐ~ι", _, _;
+    imperfect_mid_3: "ἐ~ιτο", _, _;
+    imperfect_pass_2: _, "ἐ~ισθον", "ἐ~ισθε";
+    imperfect_pass_3: _, "ἐ~ισθην", _;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_ind_act_1: "ἐ~υσᾰ", _, "ἐ~υσᾰμεν";
+    aorist_ind_act_2: "ἐ~υσᾰς", "ἐ~υσᾰτον", _;
+    aorist_ind_act_3: "ἐ~υσε", _, "ἐ~υσᾰν";
+    aorist_subj_act_1: "~υσω", _, _;
+    aorist_subj_act_2: "~υσῃς", "~υσητον", _;
+    aorist_subj_act_3: "~υσῃ", _, _;
+    aorist_opt_act_1: "~υσαιμῐ", _, "~υσαιμεν";
+    aorist_opt_act_2: "~υσειᾰς", _, _;
+    aorist_opt_act_3: "~υσειε", _, "~υσειᾰν";
+    aorist_imperative_act_2: "~υσον", _, "~υσᾰτε";
+    aorist_imperative_act_3: _, _, "~υσᾰντων";
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    infinitive_pres: "~ιν", _, "~ισθαι";
+    infinitive_aor: "~υσαι", _, _;
+    infinitive_perf: _, _, derived;
+    participle_aor: "~υσᾱς", _, _;
+    ),
+    // Αἰθω: 13 words (πειθω, αἰθω, περθω, ληθω, κλωθω, κευθω). Like Πειρᾰζω, except in 68 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("αἰθω", 13, "~θω", like Πειρᾰζω;
     stem lemma: "~θ- like ἐχω";
     stem imperfect: "~θ- like ἐχω";
     stem future_ind_act_1_sg: "~σ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~σ- like ποιεω";
-    stem aorist_subj_act_1_sg: "~σ- like ποιεω";
-    stem pluperfect: "~σ- like πειθω";
+    stem pluperfect: "~σ- like σειω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -2952,430 +3021,188 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_act_1: derived, _, derived;
-    perfect_ind_act_3: _, derived, _;
-    perfect_ind_mid_3: _, _, "%ε~θᾰται";
-    perfect_subj_act_3: _, derived, _;
-    perfect_imperative_act_2: derived, _, _;
-    pluperfect_act_1: derived, _, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    ),
-    // Ψῑλοω: 13 words (ἱδροω, φᾰνεροω, στενοω, σκοτοω, πτεροω, ὑπνοω). Like Ἀξῐοω, except in 17 cells: perfect_ind_mid_3 du, perfect_ind_pass_1 sg, perfect_ind_pass_2 du, perfect_ind_pass_3 sg, perfect_ind_pass_3 du, perfect_ind_pass_3 pl, ….
-    conjugation!("ψῑλοω", 13, "~οω", like Ἀξῐοω;
-    stem pass_: "~ωθησ- like ποιεω";
-    stem perfect_ind_act_1_sg: "~ωκ- like σκοπεω";
-    stem perfect_ind_mid_1_sg: "~ω- like σκοπεω";
-    stem perfect_ind_mid_2_sg: "~ω- like σκοπεω";
-    stem pluperfect_act: "~ωκ- like σκοπεω";
-    stem pluperfect: "~ω- like σκοπεω";
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "ἐ~ωμαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "ἐ~ωμένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    infinitive_perf: _, _, derived;
-    ),
-    // Δῐοικεω: 12 words (δῐοικοδομεω, ἐνοικεω, προσοικεω, κᾰτοικοφθορεω, κατοικονομεω, κᾰτοικοδομεω). Like Πεμπω, except in 50 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("δῐοικεω", 12, "~οι~εω", like Πεμπω;
-    stem lemma: "~οι~- like ποιεω";
-    stem imperfect: "~ῳ~- like εὐλογεω";
-    stem future_ind_act_1_sg: "~οι~ησ- like ποιεω";
-    stem pass_: "~οι~ηθησ- like ποιεω";
-    stem aorist_ind_act_1_sg: "~ῳ~ησ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~ῳ~ηθην- like ἐλπω";
-    stem aorist_subj_act_1_sg: "~οι~ησ- like ποιεω";
-    stem pass: "~οι~ηθ- like ποιεω";
-    stem perfect_ind_act_1_sg: "~ῳ~ηκ- like εὐλογεω";
-    stem perfect_ind_mid_1_sg: "~ῳ~η- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~ῳ~η- like εὐλογεω";
-    stem pluperfect_act: "~ῳ~ηκ- like εὐλογεω";
-    stem pluperfect: "~ῳ~η- like εὐλογεω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ῳ~ημαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ῳ~ημένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    infinitive_perf: _, _, derived;
-    ),
-    // Ζωννῡμῐ: 12 words (ῥωννῡμῐ, ἑννῡμῐ, πετᾰννῡμῐ, σβεννῡμῐ, κερᾰννῡμῐ, ζωννῡμῐ). Like Μνημονευω, except in 48 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ζωννῡμῐ", 12, "~ννῡμῐ", like Μνημονευω;
-    stem lemma: "~νν- like σβεννῡμῐ";
-    stem imperfect: "~νν- like σβεννῡμῐ";
-    stem future_ind_act_1_sg: "~σ- like ἐχω";
-    stem pass_: "~σθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~σ- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~σθην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~σ- like ἐχω";
-    stem pass: "~σθ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~- like σβεννῡμῐ";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, derived;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_act_1: derived, _, derived;
-    perfect_ind_act_3: derived, derived, derived;
-    perfect_ind_pass_3: derived, _, _;
-    perfect_subj_act_3: _, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_opt_act_1: derived, _, _;
-    perfect_opt_act_2: derived, _, _;
-    perfect_opt_act_3: derived, _, _;
-    perfect_imperative_act_2: derived, _, _;
-    pluperfect_act_1: derived, _, _;
-    ),
-    // Ἐπᾰϊω: 12 words (ὑπᾰρχω, ὑπᾰκουω, δῐᾰνῠω, ἐξᾰρχω, ἐξᾰρτῡω, ἀπᾰρεσκω). Like Πεμπω, except in 58 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ἐπᾰϊω", 12, "~ᾰ~ω", like Πεμπω;
-    stem lemma: "~ᾰ~- like βουλευω";
-    stem imperfect: "~η~- like ἐλπω";
-    stem future_ind_act_1_sg: "~ᾰ~σ- like ἐχω";
-    stem pass_: "~ᾰ~σθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~η~σ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~η~σθην- like ἐλπω";
-    stem aorist_subj_act_1_sg: "~ᾰ~σ- like ποιεω";
-    stem pass: "~ᾰ~σθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~η~κ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~η~σ- like ἐλπω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_2: _, "~η~σθον", _;
-    perfect_ind_mid_3: _, _, "~η~τᾰται";
-    perfect_ind_pass_1: "~η~σμαι", _, _;
-    perfect_ind_pass_2: "~η~σαι", _, "~η~σθε";
-    perfect_ind_pass_3: derived, _, _;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~η~σμένος ὦ", _, _;
-    perfect_imperative_mid_2: "~η~σο", _, "~η~σθε";
-    perfect_imperative_mid_3: _, _, "~η~σθων";
-    perfect_imperative_pass_2: _, _, "~η~σθε";
-    perfect_imperative_pass_3: "~η~σθω", "~η~σθων", "~η~σθων";
-    pluperfect_act_1: "~η~κειν", _, _;
-    pluperfect_mid_1: "~η~σμην", _, _;
-    pluperfect_mid_2: "~η~σο", "~η~σθον", _;
-    pluperfect_mid_3: "~η~στο", _, "~η~τᾰτο";
-    pluperfect_pass_1: _, _, "~η~σμεθᾰ";
-    pluperfect_pass_2: _, _, "~η~σθε";
-    pluperfect_pass_3: _, "~η~σθην", _;
-    infinitive_perf: _, "~η~σθαι", _;
-    ),
-    // Βᾰδιζω: 12 words (εὐαγγελιζω, βᾰδιζω, στρᾰβιζω, συντειχιζω, καθιζω, στιγματιζω). Like Πεμπω, except in 73 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("βᾰδιζω", 12, "~~ζω", like Πεμπω;
-    stem lemma: "~~ζ- like βουλευω";
-    stem imperfect: "~~ζ- like βουλευω";
-    stem future_ind_act_1_sg: "~~- like χρημᾰτῐζω";
-    stem pass_: "~~σθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~~σ- like ποιεω";
-    stem aorist_ind_pass_1_sg: "~~σθην- like ποιεω";
-    stem pass: "~~σθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~~κ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~~σ- like βουλευω";
-    stem pluperfect_act: "~~κειν- like ποιεω";
-    stem pluperfect: "~~σ- like πειθω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_1: "~~σω", _, _;
-    aorist_subj_act_2: "~~σῃς", "~~σητον", _;
-    aorist_subj_act_3: "~~σῃ", _, "~~σωσῐ|~~σωσῐν";
-    aorist_subj_mid_1: _, _, "~~σωμεθᾰ";
-    aorist_subj_mid_2: _, "~~σησθον", _;
-    aorist_opt_act_1: "~~σαιμῐ", _, "~~σαιμεν";
-    aorist_opt_act_2: "~~σειᾰς|~~σαις", _, _;
-    aorist_opt_act_3: "~~σειε|~~σειεν|~~σαι", _, "~~σειᾰν|~~σαιεν";
-    aorist_opt_mid_1: "~~σαιμην", _, _;
-    aorist_imperative_act_2: "~~σον", "~~σᾰτον", _;
-    aorist_imperative_act_3: _, _, "~~σᾰντων";
-    aorist_imperative_mid_2: "~~σαι", "~~σᾰσθον", _;
-    aorist_imperative_mid_3: _, _, "~~σᾰσθων";
-    perfect_ind_mid_2: _, "%ε~~σθον", _;
-    perfect_ind_mid_3: _, _, "%ε~~σᾰται";
-    perfect_ind_pass_1: "%ε~~σμαι", _, _;
-    perfect_ind_pass_2: "%ε~~σαι", _, "%ε~~σθε";
-    perfect_ind_pass_3: derived, _, _;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~~σμένος ὦ", _, _;
-    perfect_imperative_mid_2: "%ε~~σο", _, "%ε~~σθε";
-    perfect_imperative_mid_3: _, _, "%ε~~σθων";
-    perfect_imperative_pass_2: _, _, "%ε~~σθε";
-    perfect_imperative_pass_3: "%ε~~σθω", "%ε~~σθων", "%ε~~σθων";
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    infinitive_aor: "~ῑσα~", _, _;
-    infinitive_perf: _, "%ε~ῑσθα~", _;
-    participle_aor: "~~σᾱς", "~~σᾰμενος", _;
-    ),
-    // Σκᾰνδᾰλῐζω: 11 words (σκᾰνδᾰλῐζω, δειγμᾰτῐζω, βλυζω, λεσβιαζω, σιφνιαζω, ἀθᾰνᾰτῐζω). Like Θερᾰπευω with `ˇ` after each pattern, except in 47 cells: future_ind_pass_1 pl, future_ind_pass_2 sg, future_ind_pass_2 du, future_ind_pass_2 pl, future_ind_pass_3 sg, future_ind_pass_3 du, ….
-    conjugation!("σκᾰνδᾰλῐζω", 11, "~ωˇ", like Θερᾰπευω with "ˇ";
-    future_ind_pass_1: _, _, derived;
-    future_ind_pass_2: derived, derived, derived;
-    future_ind_pass_3: derived, "~θησεσθονˇ", derived;
-    future_opt_pass_1: derived, _, derived;
-    future_opt_pass_2: derived, derived, derived;
-    future_opt_pass_3: derived, derived, derived;
+    future_ind_pass_2: derived, _, _;
     aorist_subj_pass_3: _, _, derived;
     aorist_opt_pass_1: _, _, derived;
     aorist_opt_pass_2: _, derived, derived;
     aorist_opt_pass_3: _, derived, derived;
-    perfect_ind_act_3: "%ε~κεˇ", _, "%ε~κᾱσῐˇ";
-    perfect_subj_act_3: _, _, "%ε~κωσῐˇ";
-    perfect_subj_mid_3: _, _, "%ε~μένοι ὦσῐˇ";
-    perfect_opt_act_1: "%ε~κοιμῐˇ", _, _;
-    perfect_opt_act_2: "%ε~κοιςˇ", _, _;
-    perfect_opt_act_3: "%ε~κοιˇ", _, _;
+    perfect_ind_act_1: derived, _, derived;
+    perfect_ind_act_3: derived, derived, derived;
+    perfect_ind_mid_3: _, _, "%ε~θᾰται";
+    perfect_subj_act_3: _, derived, derived;
+    perfect_subj_mid_3: _, _, "%ε~σμένοι ὦσῐ";
+    perfect_opt_act_1: derived, _, derived;
+    perfect_opt_act_2: derived, derived, derived;
+    perfect_opt_act_3: derived, derived, derived;
+    perfect_imperative_act_2: derived, derived, derived;
+    perfect_imperative_act_3: derived, derived, derived;
+    pluperfect_act_1: derived, _, _;
+    pluperfect_act_2: derived, derived, _;
+    pluperfect_act_3: derived, _, _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    infinitive_perf: derived, _, _;
+    ),
+    // Σειω: 13 words (ζεω, σειω, δεικνῠω, κελευω, παιω, ὀμνῠω). Like Πρεσβευω, except in 26 cells: perfect_ind_mid_1 sg, perfect_ind_mid_3 sg, perfect_ind_mid_3 pl, perfect_ind_pass_1 pl, perfect_subj_mid_1 pl, perfect_subj_mid_2 sg, ….
+    conjugation!("σειω", 13, "~ω", like Πρεσβευω;
+    stem perfect_ind_act_1_sg: "~κ- like ποιεω";
+    stem pluperfect: "~σ- like σειω";
+    perfect_ind_mid_1: "%ε~σμαι", _, _;
+    perfect_ind_mid_3: "%ε~σται", _, "%ε~σᾰται";
+    perfect_ind_pass_1: _, _, "%ε~σμεθᾰ";
+    perfect_subj_mid_1: _, _, "%ε~σμένοι ὦμεν";
+    perfect_subj_mid_2: "%ε~σμένος ᾖς", "%ε~σμένω ἦτον", "%ε~σμένοι ἦτε";
+    perfect_subj_mid_3: "%ε~σμένος ᾖ", _, "%ε~σμένοι ὦσῐ|%ε~σμένοι ὦσῐν";
+    perfect_subj_pass_1: "%ε~σμένος ὦ", _, _;
+    perfect_subj_pass_3: _, _, "%ε~σμένοι ὦσῐ";
+    perfect_opt_mid_1: "%ε~σμένος εἴην", _, "%ε~σμένοι εἴημεν";
+    perfect_opt_mid_2: "%ε~σμένος εἴης", "%ε~σμένω εἴητον", "%ε~σμένοι εἴητε";
+    perfect_opt_mid_3: "%ε~σμένος εἴη", "%ε~σμένω εἰήτην", "%ε~σμένοι εἴησᾰν";
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    participle_perf: _, _, "%ε~σμενος";
+    ),
+    // Σκᾰνδᾰλῐζω: 12 words (σκᾰνδᾰλῐζω, δειγμᾰτῐζω, βλυζω, βᾰστᾰζω, λεσβιαζω, σιφνιαζω). Like Βουλευω with `ˇ` after each pattern, except in 47 cells: perfect_ind_act_2 sg, perfect_ind_act_2 du, perfect_ind_act_2 pl, perfect_ind_act_3 sg, perfect_ind_act_3 du, perfect_ind_act_3 pl, ….
+    conjugation!("σκᾰνδᾰλῐζω", 12, "~ωˇ", like Βουλευω with "ˇ";
+    perfect_ind_act_2: "%ε~κᾰςˇ", "%ε~κᾰτονˇ", "%ε~κᾰτεˇ";
+    perfect_ind_act_3: "%ε~κεˇ", derived, "%ε~κᾱσῐˇ";
+    perfect_ind_mid_1: _, _, "%ε~μεθᾰˇ";
+    perfect_ind_mid_2: "%ε~σαιˇ", _, "%ε~σθεˇ";
+    perfect_ind_pass_1: _, _, derived;
+    perfect_ind_pass_2: derived, _, derived;
+    perfect_subj_act_1: "%ε~κωˇ", _, "%ε~κωμενˇ";
+    perfect_subj_act_2: "%ε~κῃςˇ", "%ε~κητονˇ", "%ε~κητεˇ";
+    perfect_subj_act_3: "%ε~κῃˇ", derived, "%ε~κωσῐˇ";
+    perfect_subj_mid_1: "%ε~μένος ὦˇ", _, _;
+    perfect_subj_pass_1: derived, _, _;
     perfect_imperative_act_2: derived, _, _;
+    perfect_imperative_mid_2: _, _, derived;
+    perfect_imperative_mid_3: "%ε~σθωˇ", "%ε~σθωνˇ", derived;
+    perfect_imperative_pass_2: _, _, derived;
+    perfect_imperative_pass_3: derived, derived, derived;
     pluperfect_act_1: "ἐ%ε~κεινˇ", _, "ἐ%ε~κεμενˇ";
-    pluperfect_act_2: "ἐ%ε~κειςˇ", "ἐ%ε~κετονˇ", "ἐ%ε~κετεˇ";
+    pluperfect_act_2: "ἐ%ε~κειςˇ", _, "ἐ%ε~κετεˇ";
     pluperfect_act_3: "ἐ%ε~κειˇ", "ἐ%ε~κετηνˇ", "ἐ%ε~κεσᾰνˇ";
-    pluperfect_mid_1: "ἐ%ε~μηνˇ", _, "ἐ%ε~μεθᾰˇ";
-    pluperfect_mid_2: "ἐ%ε~σοˇ", "ἐ%ε~σθονˇ", "ἐ%ε~σθεˇ";
-    pluperfect_mid_3: "ἐ%ε~τοˇ", "ἐ%ε~σθηνˇ", "ἐ%ε~ντοˇ";
-    infinitive_fut: _, _, derived;
-    participle_fut: _, _, derived;
+    pluperfect_mid_1: _, _, "ἐ%ε~μεθᾰˇ";
+    pluperfect_mid_2: _, _, "ἐ%ε~σθεˇ";
+    pluperfect_mid_3: _, "ἐ%ε~σθηνˇ", _;
+    pluperfect_pass_1: _, _, derived;
+    pluperfect_pass_2: _, _, derived;
+    pluperfect_pass_3: _, derived, _;
+    participle_perf: "%ε~κωςˇ", "%ε~μενοςˇ", derived;
     ),
-    // Πῠρσαινω: 11 words (ἐοικᾰ, κειμαι, δυναμαι, οἰδᾰ, δει, ἐτλην). Like Θωᾰω, except in 22 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("πῠρσαινω", 11, "~", like Θωᾰω;
-    stem lemma: "~- like βᾰπτῐζω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    ),
-    // Σαινω: 11 words (φαινω, ξαινω, ὑφαινω, ὁρμαινω, χᾰλεπαινω, σαινω). Like Ληγω, except in 64 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("σαινω", 11, "~αινω", like Ληγω;
-    stem lemma: "~αιν- like βᾰπτῐζω";
-    stem imperfect: "~αιν- like ἐχω";
-    stem future_ind_act_1_sg: "~ᾰν- like λογῐζομαι";
-    stem pass_: "~ᾰνθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ην- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~ᾰνθην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ην- like ἐχω";
-    stem pass: "~ᾰνθ- like ἐχω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_1: _, _, "ἐ~ασμεθᾰ";
-    perfect_ind_mid_2: _, "ἐ~ανθον", _;
-    perfect_ind_mid_3: "ἐ~ανται", _, "ἐ~ανᾰται";
-    perfect_ind_pass_1: "ἐ~ασμαι", _, _;
-    perfect_ind_pass_2: "ἐ~ανσαι", _, "ἐ~ανθε";
-    perfect_subj_mid_1: _, _, "ἐ~ασμένοι ὦμεν";
-    perfect_subj_mid_2: "ἐ~ασμένος ᾖς", "ἐ~ασμένω ἦτον", "ἐ~ασμένοι ἦτε";
-    perfect_subj_mid_3: "ἐ~ασμένος ᾖ", _, "ἐ~ασμένοι ὦσῐ";
-    perfect_subj_pass_1: "ἐ~ασμένος ὦ", _, _;
-    perfect_opt_mid_1: "ἐ~ασμένος εἴην", _, "ἐ~ασμένοι εἴημεν";
-    perfect_opt_mid_2: "ἐ~ασμένος εἴης", "ἐ~ασμένω εἴητον", "ἐ~ασμένοι εἴητε";
-    perfect_opt_mid_3: "ἐ~ασμένος εἴη", "ἐ~ασμένω εἰήτην", "ἐ~ασμένοι εἴησᾰν";
-    perfect_imperative_mid_2: "ἐ~ανσο", _, "ἐ~ανθε";
-    perfect_imperative_mid_3: _, _, "ἐ~ανθων";
-    perfect_imperative_pass_2: _, _, "ἐ~ανθε";
-    perfect_imperative_pass_3: "ἐ~ανθω", "ἐ~ανθων", "ἐ~ανθων";
-    infinitive_perf: _, "ἐ~ᾱνθαι", _;
-    participle_perf: _, _, "ἐ~ασμενος";
-    ),
-    // Ὑπᾰγω: 11 words (σῠνᾰγω, ἐξᾰγω, ὑπᾰγω, ἀνᾰγω, πᾰρᾰγω, ἐπᾰγω). Like Ληγω, except in 45 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ὑπᾰγω", 11, "~ᾰγω", like Ληγω;
-    stem lemma: "~ᾰγ- like βουλευω";
-    stem imperfect: "~ηγ- like ἐλπω";
-    stem future_ind_act_1_sg: "~ᾰξ- like ποιεω";
-    stem pass_: "~ᾰχθησ- like ποιεω";
-    stem aorist_ind_act_1_sg: "~ηγᾰγ- like ἀνᾰγω";
-    stem aorist_ind_pass_1_sg: "~ηχθην- like ἐλπω";
-    stem aorist_subj_act_1_sg: "~ᾰγᾰγ- like ἀνᾰγω";
-    stem pass: "~ᾰχθ- like ποιεω";
-    stem perfect_ind_act_1_sg: "~ηχ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~η- like ἀνᾰγω";
-    stem perfect_ind_mid_2_sg: "~η- like ἀνᾰγω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
+    // Ψῑλοω: 12 words (ἱδροω, στενοω, σκοτοω, πτεροω, ὑπνοω, ψῑλοω). Like Ἀξῐοω, except in 31 cells: perfect_ind_mid_3 du, perfect_ind_pass_1 sg, perfect_ind_pass_2 du, perfect_ind_pass_3 sg, perfect_ind_pass_3 du, perfect_ind_pass_3 pl, ….
+    conjugation!("ψῑλοω", 12, "~οω", like Ἀξῐοω;
+    stem pass_: "~ωθησ- like ποιεω";
+    stem perfect_ind_act_1_sg: "~ωκ- like σκοπεω";
+    stem perfect_ind_mid_1_sg: "~ω- like σκοπεω";
+    stem perfect_ind_mid_2_sg: "~ωσ- like σκοπεω";
+    stem pluperfect_act: "~ωκ- like σκοπεω";
+    stem pluperfect: "~ω- like σκοπεω";
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ηγμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ηγμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Δαμνημῐ: 11 words (ἱστημῐ, ἱημῐ, δαμνημῐ, πῐμπλημῐ, φημῐ, διατιθημῐ). Like Πῠρσαινω, except in 61 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
-    conjugation!("δαμνημῐ", 11, "~ημῐ", like Πῠρσαινω;
-    ind_act_1: "~ημῐ", _, "~ᾰμεν";
-    ind_act_2: "~ης", "~ᾰτον", _;
-    ind_act_3: "~ησῐ", _, "~ᾱσῐ";
-    ind_mid_1: "~ᾰμαι", _, "~ᾰμεθᾰ";
-    ind_mid_2: "~ᾰσαι", _, _;
-    ind_mid_3: _, "~ᾰσθον", _;
-    ind_pass_2: _, "~ᾰσθον", "~ᾰσθε";
-    ind_pass_3: "~ᾰται", "~ᾰσθον", "~ᾰνται";
-    subj_act_3: _, _, "~ωσῐ|~ωσῐν";
-    opt_act_1: "~αιην", _, "~αιμεν|~αιημεν";
-    opt_act_2: "~αιης", "~αιτον|~αιητον", "~αιτε|~αιητε";
-    opt_act_3: "~αιη", "~αιτην|~αιητην", "~αιεν|~αιησᾰν";
-    opt_mid_1: "~αιμην", _, "~αιμεθᾰ";
-    opt_mid_2: "~αιο", "~αισθον", "~αισθε";
-    opt_mid_3: "~αιτο", "~αισθην", "~αιντο";
-    present_imperative_act_2: "~η", _, "~ᾰτε";
-    present_imperative_mid_2: "~ᾰσο", "~ᾰσθον", "~ᾰσθε";
-    present_imperative_mid_3: _, _, "~ᾰσθων";
-    present_imperative_pass_2: _, "~ᾰσθον", "~ᾰσθε";
-    present_imperative_pass_3: "~ᾰσθω", "~ᾰσθων", "~ᾰσθων";
-    imperfect_act_1: "ἐ~ην", _, "ἐ~ᾰμεν";
-    imperfect_act_2: "ἐ~ης", _, "ἐ~ᾰτε";
-    imperfect_act_3: "ἐ~η", _, "ἐ~ᾰσᾰν";
-    imperfect_mid_1: "ἐ~ᾰμην", _, "ἐ~ᾰμεθᾰ";
-    imperfect_mid_2: "ἐ~ᾰσο", "ἐ~ᾰσθον", _;
-    imperfect_mid_3: "ἐ~ᾰτο", _, "ἐ~ᾰντο";
-    imperfect_pass_2: _, _, "ἐ~ᾰσθε";
-    imperfect_pass_3: _, "ἐ~ᾰσθην", _;
-    infinitive_pres: "~ᾰναι", _, "~ᾰσθαι";
-    participle_pres: "~ᾱς", _, "~ᾰμενος";
+    // Ζωννῡμῐ: 12 words (ῥωννῡμῐ, ἑννῡμῐ, πετᾰννῡμῐ, σβεννῡμῐ, κερᾰννῡμῐ, ζωννῡμῐ). Like Αἰθω, except in 61 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("ζωννῡμῐ", 12, "~ννῡμῐ", like Αἰθω;
+    stem lemma: "~νν- like σβεννῡμῐ";
+    stem imperfect: "~νν- like σβεννῡμῐ";
+    stem aorist_ind_act_1_sg: "~σ- like ἐχω";
+    stem aorist_subj_act_1_sg: "~σ- like ἐχω";
+    stem perfect_ind_mid_1_sg: "~- like σβεννῡμῐ";
+    stem perfect_ind_mid_2_sg: "~σ- like σκοπεω";
+    stem pluperfect: "~- like σκοπεω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    aorist_subj_act_3: _, derived, derived;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    infinitive_perf: _, _, derived;
     ),
-    // Δῐωκω: 11 words (βρῡκω, πεκω, πλεκω, τηκω, κᾰτᾰδῐωκω, δῐωκω). Like Τᾰσσω, except in 42 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("δῐωκω", 11, "~κω", like Τᾰσσω;
+    // Μνημονευω: 12 words (στεφω, ἀροω, μνημονευω, στεργω, σοφιστευω, στρᾰτευω). Like Βουλευω, except in 32 cells: perfect_ind_mid_3 du, perfect_ind_pass_1 sg, perfect_ind_pass_2 du, perfect_ind_pass_3 sg, perfect_ind_pass_3 du, perfect_ind_pass_3 pl, ….
+    conjugation!("μνημονευω", 12, "~ω", like Βουλευω;
+    stem pass_: "~θησ- like ποιεω";
+    stem pass: "~θ- like ποιεω";
+    stem perfect_ind_act_1_sg: "~κ- like σκοπεω";
+    stem perfect_ind_mid_1_sg: "~- like σκοπεω";
+    stem perfect_ind_mid_2_sg: "~σ- like σκοπεω";
+    stem pluperfect: "~- like σκοπεω";
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_act_2: _, "ἐ~κετον", _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    infinitive_perf: _, _, derived;
+    ),
+    // Δῐωκω: 12 words (βρῡκω, πεκω, πλεκω, τηκω, κᾰτᾰδῐωκω, δῐωκω). Like Τᾰσσω, except in 40 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("δῐωκω", 12, "~κω", like Τᾰσσω;
     stem lemma: "~κ- like βᾰπτῐζω";
     stem imperfect: "~κ- like ἐχω";
     stem future_ind_act_1_sg: "~ξ- like ἐχω";
@@ -3390,12 +3217,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -3408,20 +3235,19 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     perfect_ind_mid_3: _, _, "%ε~χᾰται";
     pluperfect_mid_3: _, _, "ἐ%ε~χᾰτο";
     ),
-    // Σφᾰλλω: 11 words (βᾰλλω, θᾰλλω, πᾰλλω, βδᾰλλω, σφᾰλλω, ψᾰλλω). Like Πεμπω, except in 51 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("σφᾰλλω", 11, "~ᾰ~λω", like Πεμπω;
-    stem lemma: "~ᾰ~λ- like βουλευω";
-    stem imperfect: "~ᾰ~λ- like βουλευω";
-    stem future_ind_act_1_sg: "~ᾰ~- like λογῐζομαι";
-    stem pass_: "~ᾰ~ησησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~η~- like ποιεω";
-    stem aorist_ind_pass_1_sg: "~ᾰ~ην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~η~- like ποιεω";
-    stem pass: "~ᾰ~- like σφᾰλλω";
-    stem perfect_ind_act_1_sg: "~ᾰ~κ- like στηρῐζω";
-    stem perfect_ind_mid_1_sg: "~ᾰ~- like σβεννῡμῐ";
-    stem perfect_ind_mid_2_sg: "~ᾰ~- like σφᾰλλω";
-    stem pluperfect: "~ᾰ~- like σφᾰλλω";
+    // Βᾰδιζω: 12 words (εὐαγγελιζω, βᾰδιζω, στρᾰβιζω, συντειχιζω, καθιζω, στιγματιζω). Like Πεμπω, except in 85 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("βᾰδιζω", 12, "~~ζω", like Πεμπω;
+    stem lemma: "~~ζ- like βουλευω";
+    stem imperfect: "~~ζ- like βουλευω";
+    stem future_ind_act_1_sg: "~~- like χρημᾰτῐζω";
+    stem pass_: "~~σθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~~σ- like ποιεω";
+    stem aorist_ind_pass_1_sg: "~~σθην- like ποιεω";
+    stem pass: "~~σθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~~κ- like ἐχω";
+    stem perfect_ind_mid_1_sg: "~~σ- like χεω";
+    stem pluperfect_act: "~~κετον- like ποιεω";
+    stem pluperfect: "~~σ- like σειω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -3431,12 +3257,171 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_subj_act_1: "~~σω", _, _;
+    aorist_subj_act_2: "~~σῃς", "~~σητον", _;
+    aorist_subj_act_3: "~~σῃ", _, "~~σωσῐ|~~σωσῐν";
+    aorist_subj_mid_1: "~~σωμαι", _, _;
+    aorist_subj_mid_2: _, "~~σησθον", _;
+    aorist_opt_act_1: "~~σαιμῐ", _, "~~σαιμεν";
+    aorist_opt_act_2: "~~σειᾰς|~~σαις", _, _;
+    aorist_opt_act_3: "~~σειε|~~σειεν|~~σαι", _, "~~σειᾰν|~~σαιεν";
+    aorist_opt_mid_1: "~~σαιμην", _, _;
+    aorist_imperative_act_2: "~~σον", _, "~~σᾰτε";
+    aorist_imperative_act_3: _, _, "~~σᾰντων";
+    aorist_imperative_mid_2: "~~σαι", "~~σᾰσθον", _;
+    aorist_imperative_mid_3: _, _, "~~σᾰσθων";
+    perfect_ind_mid_2: _, "%ε~~σθον", _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: "%ε~~σαι", _, "%ε~~σθε";
+    perfect_ind_pass_3: derived, _, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: "%ε~~σο", _, "%ε~~σθε";
+    perfect_imperative_mid_3: _, _, "%ε~~σθων";
+    perfect_imperative_pass_2: _, _, "%ε~~σθε";
+    perfect_imperative_pass_3: "%ε~~σθω", "%ε~~σθων", "%ε~~σθων";
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    infinitive_aor: "~ῑσα~", _, _;
+    infinitive_perf: _, "%ε~ῑσθα~", _;
+    participle_aor: "~~σᾱς", "~~σᾰμενος", _;
+    ),
+    // Ἐπᾰϊω: 11 words (ὑπᾰρχω, ὑπᾰκουω, δῐᾰνῠω, ἐξᾰρχω, ἐξᾰρτῡω, ἀπᾰρεσκω). Like Πεμπω, except in 68 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("ἐπᾰϊω", 11, "~ᾰ~ω", like Πεμπω;
+    stem lemma: "~ᾰ~- like βουλευω";
+    stem imperfect: "~η~- like ἐλπω";
+    stem future_ind_act_1_sg: "~ᾰ~σ- like ποιεω";
+    stem pass_: "~ᾰ~σθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~η~σ- like εὐλογεω";
+    stem aorist_subj_act_1_sg: "~ᾰ~σ- like ποιεω";
+    stem pass: "~ᾰ~σθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~η~κ- like πεμπω";
+    stem perfect_ind_mid_2_sg: "~η~σ- like ἐλπω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~η~σθην", _, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_ind_mid_1: "~η~σμαι", _, _;
+    perfect_ind_mid_3: "~η~σται", derived, "~η~τᾰται";
+    perfect_ind_pass_1: _, _, "~η~σμεθᾰ";
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
+    perfect_subj_mid_1: _, _, "~η~σμένοι ὦμεν";
+    perfect_subj_mid_2: "~η~σμένος ᾖς", "~η~σμένω ἦτον", "~η~σμένοι ἦτε";
+    perfect_subj_mid_3: "~η~σμένος ᾖ", _, "~η~σμένοι ὦσῐ";
+    perfect_subj_pass_1: "~η~σμένος ὦ", _, _;
+    perfect_opt_mid_1: "~η~σμένος εἴην", _, "~η~σμένοι εἴημεν";
+    perfect_opt_mid_2: "~η~σμένος εἴης", "~η~σμένω εἴητον", "~η~σμένοι εἴητε";
+    perfect_opt_mid_3: "~η~σμένος εἴη", "~η~σμένω εἰήτην", "~η~σμένοι εἴησᾰν";
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_act_2: _, "~η~κετον", _;
+    pluperfect_mid_1: "~η~σμην", _, _;
+    pluperfect_mid_2: "~η~σο", "~η~σθον", _;
+    pluperfect_mid_3: "~η~στο", _, "~η~τᾰτο";
+    pluperfect_pass_1: _, _, "~η~σμεθᾰ";
+    pluperfect_pass_2: _, _, "~η~σθε";
+    pluperfect_pass_3: _, "~η~σθην", _;
+    infinitive_perf: _, _, derived;
+    participle_perf: _, _, "~η~σμενος";
+    ),
+    // Δαμνημῐ: 11 words (ἱστημῐ, ἱημῐ, δαμνημῐ, πῐμπλημῐ, φημῐ, διατιθημῐ). Like Θωᾰω, except in 63 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    conjugation!("δαμνημῐ", 11, "~ημῐ", like Θωᾰω;
+    ind_act_1: "~ημῐ", _, "~ᾰμεν";
+    ind_act_2: "~ης", "~ᾰτον", _;
+    ind_act_3: "~ησῐ", _, "~ᾱσῐ";
+    ind_mid_1: "~ᾰμαι", _, "~ᾰμεθᾰ";
+    ind_mid_2: "~ᾰσαι", _, _;
+    ind_mid_3: _, "~ᾰσθον", _;
+    ind_pass_2: _, "~ᾰσθον", "~ᾰσθε";
+    ind_pass_3: "~ᾰται", "~ᾰσθον", "~ᾰνται";
+    subj_mid_2: derived, _, _;
+    subj_pass_2: derived, _, _;
+    opt_act_1: "~αιην", _, "~αιμεν|~αιημεν";
+    opt_act_2: "~αιης", "~αιτον|~αιητον", "~αιτε|~αιητε";
+    opt_act_3: "~αιη", "~αιτην|~αιητην", "~αιεν|~αιησᾰν";
+    opt_mid_1: "~αιμην", _, "~αιμεθᾰ";
+    opt_mid_2: "~αιο", "~αισθον", _;
+    opt_mid_3: "~αιτο", "~αισθην", "~αιντο";
+    opt_pass_2: _, _, "~αισθε";
+    present_imperative_act_2: "~η", _, "~ᾰτε";
+    present_imperative_act_3: _, _, "~ᾰντων";
+    present_imperative_mid_2: "~ᾰσο", "~ᾰσθον", "~ᾰσθε";
+    present_imperative_mid_3: _, _, "~ᾰσθων";
+    present_imperative_pass_2: _, "~ᾰσθον", "~ᾰσθε";
+    present_imperative_pass_3: "~ᾰσθω", "~ᾰσθων", "~ᾰσθων";
+    imperfect_act_1: "ἐ~ην", _, _;
+    imperfect_act_2: "ἐ~ης", "ἐ~ᾰτον", "ἐ~ᾰτε";
+    imperfect_act_3: "ἐ~η", _, "ἐ~ᾰσᾰν";
+    imperfect_mid_1: "ἐ~ᾰμην", _, "ἐ~ᾰμεθᾰ";
+    imperfect_mid_2: "ἐ~ᾰσο", _, _;
+    imperfect_mid_3: "ἐ~ᾰτο", _, "ἐ~ᾰντο";
+    imperfect_pass_2: _, "ἐ~ᾰσθον", "ἐ~ᾰσθε";
+    imperfect_pass_3: _, "ἐ~ᾰσθην", _;
+    infinitive_pres: "~ᾰναι", _, "~ᾰσθαι";
+    participle_pres: "~ᾱς", _, "~ᾰμενος";
+    ),
+    // Σημαινω: 11 words (σημαινω, φαινω, ὑφαινω, ὁρμαινω, χᾰλεπαινω, ἰαινω). Like Ληγω, except in 57 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("σημαινω", 11, "~αινω", like Ληγω;
+    stem lemma: "~αιν- like βᾰπτῐζω";
+    stem imperfect: "~αιν- like ἐχω";
+    stem future_ind_act_1_sg: "~ᾰν- like λογῐζομαι";
+    stem pass_: "~ανθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ην- like ἐχω";
+    stem aorist_ind_pass_1_sg: "~ανθην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~ην- like ἐχω";
+    stem pass: "~ανθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~αγκ- like ἐχω";
+    stem perfect_ind_mid_1_sg: "~ᾰ- like πορσῡνω";
+    stem perfect_ind_mid_2_sg: "~ᾰν- like πορσῡνω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -3444,178 +3429,184 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "ἐ~ᾰ~μαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "ἐ~ᾰ~μένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "ἐ~ᾰ~κειν", _, _;
+    infinitive_perf: _, _, derived;
+    ),
+    // Δῐοικεω: 10 words (ἐνοικεω, κᾰτοικοφθορεω, κατοικονομεω, κᾰτοικοδομεω, σῠνοικεω, πᾰροικεω). Like Πεμπω, except in 63 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("δῐοικεω", 10, "~οι~εω", like Πεμπω;
+    stem lemma: "~οι~- like ποιεω";
+    stem imperfect: "~ῳ~- like εὐλογεω";
+    stem future_ind_act_1_sg: "~οι~ησ- like ποιεω";
+    stem pass_: "~οι~ηθησ- like ποιεω";
+    stem aorist_ind_act_1_sg: "~ῳ~ησ- like εὐλογεω";
+    stem aorist_subj_act_1_sg: "~οι~ησ- like ποιεω";
+    stem pass: "~οι~ηθ- like ποιεω";
+    stem perfect_ind_act_1_sg: "~ῳ~ηκ- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~ῳ~η- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ῳ~ησ- like ἐλπω";
+    stem pluperfect_act: "~ῳ~ηκ- like εὐλογεω";
+    stem pluperfect: "~ῳ~η- like εὐλογεω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ῳ~ηθην", _, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Ἀλῠω: 11 words (φῠω, δεικνῠω, ἐνδῠω, κῠω, κωλῠω, ὀμνῠω). Like Ληγω, except in 82 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
-    conjugation!("ἀλῠω", 11, "~ῠω", like Ληγω;
-    stem imperfect: "~ῠ- like ἐχω";
-    stem future_ind_act_1_sg: "~ῡσ- like ἐχω";
-    stem pass_: "~ῡθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ῡσ- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~ῡθην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ῡσ- like φῠω";
-    stem pass: "~ῡθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~ῡκ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~ῡ- like βουλευω";
-    stem perfect_ind_mid_2_sg: "~ῡ- like ποιεω";
-    ind_act_1: "~ῠω", _, "~ῠομεν";
-    ind_act_2: "~ῠεις", "~ῠετον", _;
-    ind_act_3: "~ῠει", _, "~ῠουσῐ|~ῠουσῐν";
-    ind_mid_1: "~ῠομαι", _, "~ῠομεθᾰ";
-    ind_mid_2: "~ῠῃ|~ῠει", _, _;
-    ind_mid_3: _, "~ῠεσθον", _;
-    ind_pass_2: _, "~ῠεσθον", "~ῠεσθε";
-    ind_pass_3: "~ῠεται", "~ῠεσθον", "~ῠονται";
-    subj_act_1: "~ῠω", _, "~ῠωμεν";
-    subj_act_2: "~ῠῃς", _, _;
-    subj_act_3: "~ῠῃ", "~ῠητον", "~ῠωσῐ|~ῠωσῐν";
-    subj_mid_1: "~ῠωμαι", _, "~ῠωμεθᾰ";
-    subj_mid_2: _, "~ῠησθον", _;
-    subj_mid_3: "~ῠηται", _, "~ῠωνται";
-    subj_pass_1: derived, _, _;
-    subj_pass_2: _, _, "~ῠησθε";
-    opt_act_1: "~ῠοιμῐ", _, "~ῠοιμεν";
-    opt_act_2: "~ῠοις", "~ῠοιτον", _;
-    opt_act_3: "~ῠοι", "~ῠοιτην", "~ῠοιεν";
-    opt_mid_1: "~ῠοιμην", _, "~ῠοιμεθᾰ";
-    opt_mid_2: "~ῠοιο", "~ῠοισθον", "~ῠοισθε";
-    opt_mid_3: "~ῠοιτο", "~ῠοισθην", "~ῠοιντο";
-    present_imperative_act_2: "~ῠε", _, "~ῠετε";
-    present_imperative_mid_2: "~ῠου", "~ῠεσθον", "~ῠεσθε";
-    present_imperative_mid_3: "~ῠεσθω", _, "~ῠεσθων";
-    present_imperative_pass_2: _, "~ῠεσθον", "~ῠεσθε";
-    present_imperative_pass_3: derived, "~ῠεσθων", "~ῠεσθων";
+    // Ζευγνῡμῐ: 10 words (πηγνῡμῐ, μῑγνῡμῐ, ζευγνῡμῐ, ἀνοιγνῡμῐ, οἰγνῡμῐ, ὀμοργνῡμῐ). Like Τᾰσσω, except in 41 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("ζευγνῡμῐ", 10, "~γνῡμῐ", like Τᾰσσω;
+    stem lemma: "~γν- like σβεννῡμῐ";
+    stem imperfect: "~γν- like σβεννῡμῐ";
+    stem future_ind_act_1_sg: "~ξ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ξ- like ἐχω";
+    stem aorist_subj_act_1_sg: "~ξ- like ἐχω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_subj_act_3: _, derived, derived;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    pluperfect_act_2: _, derived, _;
+    pluperfect_mid_1: derived, _, _;
+    pluperfect_mid_2: derived, derived, _;
+    pluperfect_mid_3: derived, _, derived;
+    pluperfect_pass_1: _, _, derived;
+    pluperfect_pass_2: _, _, derived;
+    pluperfect_pass_3: _, derived, _;
+    ),
+    // Πῠρσαινω: 10 words (ἐοικᾰ, κειμαι, δυναμαι, οἰδᾰ, δει, ἐτλην). Like Θωᾰω, except in 21 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("πῠρσαινω", 10, "~", like Θωᾰω;
+    stem lemma: "~- like βᾰπτῐζω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    ),
+    // Ὑπᾰγω: 10 words (ἐξᾰγω, ὑπᾰγω, ἀνᾰγω, προᾰγω, πᾰρᾰγω, ἐπᾰγω). Like Ληγω, except in 58 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("ὑπᾰγω", 10, "~ᾰγω", like Ληγω;
+    stem lemma: "~ᾰγ- like βουλευω";
+    stem imperfect: "~ηγ- like ἐλπω";
+    stem future_ind_act_1_sg: "~ᾰξ- like ποιεω";
+    stem pass_: "~ᾰχθησ- like ποιεω";
+    stem aorist_ind_act_1_sg: "~ηγᾰγ- like ἀνᾰγω";
+    stem aorist_subj_act_1_sg: "~ᾰγᾰγ- like ἀνᾰγω";
+    stem pass: "~ᾰχθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~ηχ- like πεμπω";
+    stem perfect_ind_mid_1_sg: "~η- like ἀνᾰγω";
+    stem perfect_ind_mid_2_sg: "~η- like ἀνᾰγω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ηχθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~ῡμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~ῡμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    infinitive_pres: "~ῠειν", _, "~ῠεσθαι";
     infinitive_perf: _, _, derived;
-    participle_pres: "~ῠων", _, "~ῠομενος";
     ),
-    // Ζευγνῡμῐ: 10 words (πηγνῡμῐ, μῑγνῡμῐ, ζευγνῡμῐ, ἀνοιγνῡμῐ, οἰγνῡμῐ, ὀμοργνῡμῐ). Like Ληγω, except in 28 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ζευγνῡμῐ", 10, "~γνῡμῐ", like Ληγω;
-    stem lemma: "~γν- like σβεννῡμῐ";
-    stem imperfect: "~γν- like σβεννῡμῐ";
-    stem perfect_ind_act_1_sg: "~χ- like ἐχω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    ),
-    // Ὁμᾰρτεω: 10 words (πωλεω, αἱρεω, ἀγραυλεω, αἰνεω, βῑνεω, ὑμνεω). Like Μελλω, except in 28 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ὁμᾰρτεω", 10, "~εω", like Μελλω;
-    stem lemma: "~ε- like βᾰπτῐζω";
-    stem imperfect: "~ε- like ἐχω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    ),
-    // Χεω: 10 words (πνεω, θεω, πλεω, χεω, νεω, ἀγρεω). Like Πῠρσαινω, except in 59 cells: ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_mid_3 du, ind_pass_2 du, ind_pass_2 pl, ….
-    conjugation!("χεω", 10, "~ω", like Πῠρσαινω;
-    stem future_ind_act_1_sg: "~υσ- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~υσθην- like ποιεω";
-    stem pass: "~υσθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~υκ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~υσ- like βουλευω";
-    stem perfect_ind_mid_2_sg: "~υσ- like χεω";
-    ind_act_2: "~ις", "~ιτον", _;
-    ind_act_3: "~ι", _, _;
-    ind_mid_3: _, "~ισθον", _;
-    ind_pass_2: _, "~ισθον", "~ισθε";
-    ind_pass_3: "~ιται", "~ισθον", _;
-    present_imperative_act_2: "~ι", _, "~ιτε";
-    present_imperative_mid_2: _, "~ισθον", "~ισθε";
-    present_imperative_pass_2: _, "~ισθον", "~ισθε";
-    present_imperative_pass_3: "~ισθω", "~ισθων", _;
-    imperfect_act_2: "ἐ~ις", _, "ἐ~ιτε";
-    imperfect_act_3: "ἐ~ι", _, _;
-    imperfect_mid_2: _, "ἐ~ισθον", _;
-    imperfect_mid_3: "ἐ~ιτο", _, _;
-    imperfect_pass_2: _, _, "ἐ~ισθε";
-    imperfect_pass_3: _, "ἐ~ισθην", _;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_ind_act_1: "ἐ~υσᾰ", _, "ἐ~υσᾰμεν";
-    aorist_ind_act_2: "ἐ~υσᾰς", "ἐ~υσᾰτον", _;
-    aorist_ind_act_3: "ἐ~υσε", _, "ἐ~υσᾰν";
-    aorist_subj_act_1: "~υσω", _, _;
-    aorist_subj_act_2: "~υσῃς", "~υσητον", _;
-    aorist_subj_act_3: "~υσῃ", _, _;
-    aorist_opt_act_1: "~υσαιμῐ", _, "~υσαιμεν";
-    aorist_opt_act_2: "~υσειᾰς", _, _;
-    aorist_opt_act_3: "~υσειε", _, "~υσειᾰν";
-    aorist_imperative_act_2: "~υσον", "~υσᾰτον", _;
-    aorist_imperative_act_3: _, _, "~υσᾰντων";
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~υσμαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~υσμένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    infinitive_pres: "~ιν", _, "~ισθαι";
-    infinitive_aor: "~υσαι", _, _;
-    infinitive_perf: _, _, derived;
-    participle_aor: "~υσᾱς", _, _;
-    ),
-    // Ἀφῑημῐ: 10 words (ἀφῑημῐ, σῠνῑημῐ, ἐπᾰνῐημῐ, προϊημῐ, ἀνιημῐ, ξῠνῑημῐ). Like Νῑκαω, except in 108 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    // Ἀφῑημῐ: 10 words (ἀφῑημῐ, σῠνῑημῐ, ἐπᾰνῐημῐ, προϊημῐ, ἀνιημῐ, ξῠνῑημῐ). Like Νῑκαω, except in 123 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
     conjugation!("ἀφῑημῐ", 10, "~ῑημῐ", like Νῑκαω;
     stem imperfect: "~ῑ- like ἀφῑημῐ";
     stem future_ind_act_1_sg: "~ησ- like ποιεω";
     stem aorist_ind_act_1_sg: "~ηκ- like εὐλογεω";
     stem perfect_ind_act_1_sg: "~εικ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~ει- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~ει- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~ει- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~εισ- like ἐλπω";
     ind_act_1: "~ῑημῐ", _, "~ῑεμεν";
     ind_act_2: "~ῑης", "~ῑετον", _;
     ind_act_3: "~ῑησῐ|~ῑησῐν", _, "~ῑᾱσι|~ῑᾱσιν";
@@ -3638,13 +3629,15 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_mid_1: "~ῑειμην", _, "~ῑειμεθᾰ|~ῑοιμεθᾰ";
     opt_mid_2: "~ῑειο", "~ῑεισθον|~ῑοισθον", "~ῑεισθε|~ῑοισθε";
     opt_mid_3: "~ῑειτο|~ῑοιτο", "~ῑεισθην|~ῑοισθην", "~ῑειντο|~ῑοιντο";
+    opt_pass_2: _, _, derived;
     present_imperative_act_2: "~ῑει", _, "~ῑετε";
+    present_imperative_act_3: _, _, "~ῑεντων";
     present_imperative_mid_2: "~ῑεσο|~ῑου", "~ῑεσθον", "~ῑεσθε";
     present_imperative_mid_3: _, _, "~ῑεσθων";
     present_imperative_pass_2: _, "~ῑεσθον", "~ῑεσθε";
     present_imperative_pass_3: "~ῑεσθω", "~ῑεσθων", "~ῑεσθων";
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -3654,24 +3647,29 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_act_1: "~ω", _, _;
     aorist_subj_act_2: "~ῃς", "~ητον", _;
     aorist_subj_act_3: "~ῃ", _, derived;
-    aorist_subj_mid_1: _, _, "~ωμεθᾰ";
+    aorist_subj_mid_1: "~ωμαι", _, _;
     aorist_subj_mid_2: _, "~ησθον", _;
     aorist_subj_pass_3: derived, derived, _;
     aorist_opt_act_1: "~ειην", _, "~ειμεν";
     aorist_opt_act_2: "~ειης", _, _;
     aorist_opt_act_3: "~ειη", _, "~ειεν";
     aorist_opt_mid_1: "~ειμην", _, _;
-    aorist_imperative_act_2: "~ες", "~ετον", _;
+    aorist_imperative_act_2: "~ες", _, "~ετε";
     aorist_imperative_act_3: _, _, "~εντων";
     aorist_imperative_mid_2: "~ου", "~εσθον", _;
     aorist_imperative_mid_3: _, _, "~εσθων";
     aorist_imperative_pass_2: derived, derived, derived;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ειμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ειμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_pres: "~ῑεναι", _, "~ῑεσθαι";
@@ -3680,41 +3678,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     participle_pres: "~ῑεις", _, "~ῑεμενος";
     participle_aor: "~εις", "~εμενος", _;
     ),
-    // Τειρω: 10 words (κειρω, πειρω, ἐγειρω, κτεινω, σπειρω, φθειρω). Like Σφᾰλλω, except in 33 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("τειρω", 10, "~ει~ω", like Σφᾰλλω;
-    stem lemma: "~ει~- like βουλευω";
-    stem imperfect: "~ει~- like βουλευω";
-    stem future_ind_act_1_sg: "~ε~- like λογῐζομαι";
-    stem pass_: "~ᾰ~ησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ει~- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ει~- like ποιεω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    ),
-    // Σπευδω: 10 words (ᾀδω, ἀειδω, μεδω, δῐδω, σπευδω, ψευδω). Like Ζωννῡμῐ, except in 38 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Σπευδω: 10 words (ᾀδω, ἀειδω, μεδω, δῐδω, σπευδω, ψευδω). Like Ζωννῡμῐ, except in 51 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("σπευδω", 10, "~δω", like Ζωννῡμῐ;
     stem lemma: "~δ- like βᾰπτῐζω";
     stem imperfect: "~δ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~σ- like σβεννῡμῐ";
     stem pluperfect: "~- like ψηφῐζω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
@@ -3725,301 +3692,94 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
-    perfect_ind_mid_3: _, _, "ἐ~δᾰται";
-    perfect_ind_pass_1: "ἐ~σμαι", _, _;
-    perfect_ind_pass_3: derived, _, _;
-    perfect_subj_mid_3: _, derived, _;
+    perfect_ind_mid_1: "ἐ~σμαι", _, _;
+    perfect_ind_mid_3: "ἐ~σται", _, "ἐ~δᾰται";
+    perfect_ind_pass_1: _, _, "ἐ~σμεθᾰ";
+    perfect_subj_mid_1: _, _, "ἐ~σμένοι ὦμεν";
+    perfect_subj_mid_2: "ἐ~σμένος ᾖς", "ἐ~σμένω ἦτον", "ἐ~σμένοι ἦτε";
+    perfect_subj_mid_3: "ἐ~σμένος ᾖ", _, "ἐ~σμένοι ὦσῐ";
     perfect_subj_pass_1: "ἐ~σμένος ὦ", _, _;
+    perfect_opt_mid_1: "ἐ~σμένος εἴην", _, "ἐ~σμένοι εἴημεν";
+    perfect_opt_mid_2: "ἐ~σμένος εἴης", "ἐ~σμένω εἴητον", "ἐ~σμένοι εἴητε";
+    perfect_opt_mid_3: "ἐ~σμένος εἴη", "ἐ~σμένω εἰήτην", "ἐ~σμένοι εἴησᾰν";
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
+    participle_perf: _, _, "ἐ~σμενος";
     ),
-    // Εὐφραινω: 10 words (σημαινω, ῥαινω, μιαινω, βλεμεαινω, κερδαινω, μελαινω). Like Σαινω, except in 39 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("εὐφραινω", 10, "~αινω", like Σαινω;
-    stem lemma: "~αιν- like βουλευω";
-    stem future_ind_act_1_sg: "~αν- like λογῐζομαι";
-    stem pass_: "~ανθησ- like ποιεω";
-    stem aorist_ind_act_1_sg: "~ᾱν- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~ανθην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ᾱν- like ἐχω";
-    stem pass: "~ανθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~ᾰγκ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~ᾰ- like πορσῡνω";
-    stem perfect_ind_mid_2_sg: "~ᾰν- like πορσῡνω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~ᾰσμαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~ᾰσμένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    infinitive_perf: _, _, derived;
-    ),
-    // Σειω: 10 words (ζεω, σειω, κελευω, παιω, ἀνῠω, πολεμησειω). Like Πρεσβευω, except in 18 cells: perfect_ind_mid_3 du, perfect_ind_pass_1 sg, perfect_ind_pass_2 du, perfect_ind_pass_3 sg, perfect_ind_pass_3 du, perfect_ind_pass_3 pl, ….
-    conjugation!("σειω", 10, "~ω", like Πρεσβευω;
-    stem perfect_ind_act_1_sg: "~κ- like ποιεω";
-    stem perfect_ind_mid_1_sg: "~σ- like χρημᾰτῐζω";
-    stem perfect_ind_mid_2_sg: "~σ- like χεω";
-    stem pluperfect: "~σ- like πειθω";
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~σμαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~σμένος ὦ", _, _;
-    perfect_subj_pass_3: _, _, "%ε~σμένοι ὦσῐ";
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    infinitive_perf: _, _, derived;
-    ),
-    // Νεμω: 10 words (μενω, ἐδω, χῠνω, νεμω, δερω, δεμω). Like Βᾰδιζω, except in 58 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("νεμω", 10, "~~ω", like Βᾰδιζω;
-    stem lemma: "~~- like ἐχω";
-    stem imperfect: "~~- like βουλευω";
-    stem future_ind_act_1_sg: "~~- like λογῐζομαι";
-    stem aorist_ind_act_1_sg: "~ι~- like ποιεω";
-    stem aorist_ind_pass_1_sg: "~~ηθην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ι~- like ποιεω";
-    stem pass: "~~ηθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~~ηκ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~~η- like βουλευω";
-    stem perfect_ind_mid_2_sg: "~~η- like ποιεω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    future_ind_pass_1: derived, _, _;
-    future_ind_pass_3: _, derived, _;
-    future_opt_act_2: _, _, derived;
-    future_opt_act_3: _, _, derived;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~~ημαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~~ημένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: derived, _, _;
-    pluperfect_mid_1: derived, _, _;
-    pluperfect_mid_2: derived, derived, _;
-    pluperfect_mid_3: derived, _, derived;
-    pluperfect_pass_1: _, _, derived;
-    pluperfect_pass_2: _, _, derived;
-    pluperfect_pass_3: _, derived, _;
-    infinitive_perf: _, _, derived;
-    ),
-    // Στραγγᾰλοομαι: 9 words (στραγγᾰλοομαι, χειροομαι, ἀπῐχθῠοομαι, κᾰτοικειοομαι, ἐνᾰντῐοομαι, δεξῐοομαι). Like Ἀξῐοω, except in 83 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
-    conjugation!("στραγγᾰλοομαι", 9, "~οομαι", like Ἀξῐοω;
+    // Στραγγᾰλοομαι: 9 words (στραγγᾰλοομαι, χειροομαι, ἀπῐχθῠοομαι, κᾰτοικειοομαι, ἐνᾰντῐοομαι, δεξῐοομαι). Like Λεγομαι, except in 69 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_mid_3 du, ….
+    conjugation!("στραγγᾰλοομαι", 9, "~οομαι", like Λεγομαι;
     stem future_ind_act_1_sg: "~ωσ- like ἑπομαι";
+    stem pass_: "~ωθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ωσ- like ἑπομαι";
+    stem aorist_ind_pass_1_sg: "~ωθην- like ποιεω";
     stem aorist_subj_act_1_sg: "~ωσ- like ἑπομαι";
-    ind_act_1: "~οομαι", _, derived;
-    ind_act_2: derived, derived, _;
-    ind_act_3: derived, _, derived;
-    subj_act_1: derived, _, derived;
-    subj_act_2: derived, _, _;
-    subj_act_3: derived, derived, derived;
+    stem pass: "~ωθ- like ἐχω";
+    stem perfect_ind_mid_1_sg: "~ω- like ἐχω";
+    stem perfect_ind_mid_2_sg: "~ωσ- like βουλευω";
+    stem pluperfect: "~ω- like ποιεω";
+    ind_act_1: "~οομαι", _, _;
+    ind_mid_1: "~ουμαι", _, "~ουμεθᾰ";
+    ind_mid_2: "~οι", "~ουσθον", _;
+    ind_mid_3: _, derived, _;
+    ind_pass_2: _, derived, "~ουσθε";
+    ind_pass_3: "~ουται", derived, "~ουνται";
     subj_mid_1: "~ωμαι", _, _;
-    subj_mid_2: "~οι", _, _;
+    subj_mid_2: "~οι", "~ωσθον", _;
+    subj_mid_3: "~ωται", _, _;
     subj_pass_1: derived, _, _;
-    subj_pass_2: "~οι", _, _;
-    opt_act_1: derived, _, derived;
-    opt_act_2: derived, derived, derived;
-    opt_act_3: derived, derived, derived;
-    present_imperative_act_2: derived, _, derived;
-    present_imperative_mid_3: "~ουσθω", _, _;
-    present_imperative_pass_3: derived, _, _;
-    imperfect_act_1: derived, _, derived;
-    imperfect_act_2: derived, _, derived;
-    imperfect_act_3: derived, _, derived;
-    future_ind_act_1: derived, _, derived;
-    future_ind_act_2: derived, derived, _;
-    future_ind_act_3: _, _, derived;
+    subj_pass_2: "~οι", _, "~ωσθε";
+    present_imperative_mid_2: _, derived, "~ουσθε";
+    present_imperative_mid_3: _, _, "~ουσθων";
+    present_imperative_pass_2: _, derived, "~ουσθε";
+    present_imperative_pass_3: "~ουσθω", "~ουσθων", "~ουσθων";
+    imperfect_mid_1: "ἐ~ουμην", _, "ἐ~ουμεθᾰ";
+    imperfect_mid_2: _, "ἐ~ουσθον", _;
+    imperfect_mid_3: "ἐ~ουτο", _, "ἐ~ουντο";
+    imperfect_pass_2: _, derived, "ἐ~ουσθε";
+    imperfect_pass_3: _, "ἐ~ουσθην", _;
     future_ind_mid_3: _, derived, _;
-    future_opt_act_1: derived, _, derived;
-    future_opt_act_2: derived, derived, _;
-    future_opt_act_3: derived, derived, _;
-    aorist_ind_act_1: derived, _, derived;
-    aorist_ind_act_2: derived, derived, _;
-    aorist_ind_act_3: derived, _, derived;
-    aorist_subj_act_1: derived, _, _;
-    aorist_subj_act_2: derived, derived, _;
-    aorist_subj_act_3: derived, _, derived;
-    aorist_subj_mid_3: _, derived, _;
-    aorist_subj_pass_3: _, _, derived;
-    aorist_opt_act_1: derived, _, derived;
-    aorist_opt_act_2: derived, _, _;
-    aorist_opt_act_3: derived, _, derived;
-    aorist_opt_pass_1: _, _, derived;
-    aorist_opt_pass_2: _, derived, derived;
-    aorist_opt_pass_3: _, derived, derived;
-    aorist_imperative_act_2: derived, derived, _;
-    aorist_imperative_act_3: _, _, derived;
-    perfect_ind_act_1: derived, _, derived;
-    perfect_ind_act_3: _, derived, _;
-    perfect_subj_act_3: _, derived, _;
-    perfect_imperative_act_2: derived, _, _;
-    pluperfect_act_1: derived, _, _;
-    infinitive_pres: derived, _, _;
-    infinitive_fut: derived, _, _;
-    infinitive_aor: derived, _, _;
-    participle_pres: derived, _, _;
-    participle_aor: derived, _, _;
-    ),
-    // Ζωγρᾰφεω: 9 words (κᾰταφρονεω, κᾰταργεω, κᾰτηγορεω, λοιπογρᾰφεω, τερᾰτολογεω, τερᾰτουργεω). Like Πεμπω, except in 50 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ζωγρᾰφεω", 9, "~ᾰ~εω", like Πεμπω;
-    stem lemma: "~α~- like ποιεω";
-    stem imperfect: "~α~- like ποιεω";
-    stem future_ind_act_1_sg: "~α~ησ- like ποιεω";
-    stem pass_: "~α~ηθησ- like ποιεω";
-    stem aorist_ind_act_1_sg: "~α~ησ- like ποιεω";
-    stem aorist_ind_pass_1_sg: "~α~ηθην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~α~ησ- like ποιεω";
-    stem pass: "~α~ηθ- like ποιεω";
-    stem perfect_ind_act_1_sg: "~α~ηκ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~α~η- like βουλευω";
-    stem perfect_ind_mid_2_sg: "~α~η- like ποιεω";
-    stem pluperfect_act: "~α~ηκειν- like ποιεω";
-    stem pluperfect: "~α~η- like ποιεω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~α~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~α~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
+    infinitive_pres: _, _, "~ουσθαι";
     infinitive_perf: _, _, derived;
-    ),
-    // Ἐξερχομαι: 9 words (ἐξερχομαι, εἰσερχομαι, ἀπερχομαι, προσερχομαι, δῐερχομαι, πᾰρερχομαι). Like Θωᾰω, except in 67 cells: ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ind_mid_3 du, ….
-    conjugation!("ἐξερχομαι", 9, "~ερχομαι", like Θωᾰω;
-    stem lemma: "~ερχ- like εἰσερχομαι";
-    stem imperfect: "~ηρχ- like εἰσερχομαι";
-    stem future_ind_act_1_sg: "~ελευσ- like εἰσερχομαι";
-    stem aorist_ind_act_1_sg: "~ηλθ- like εἰσερχομαι";
-    stem aorist_subj_act_1_sg: "~ελθ- like εἰσερχομαι";
-    ind_act_1: _, _, derived;
-    ind_act_2: derived, derived, _;
-    ind_act_3: derived, _, derived;
-    ind_mid_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, derived, _;
-    ind_pass_3: _, derived, _;
-    subj_act_1: derived, _, derived;
-    subj_act_2: derived, _, _;
-    subj_act_3: derived, derived, derived;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: derived, _, derived;
-    subj_pass_2: _, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_act_1: derived, _, derived;
-    opt_act_2: derived, derived, _;
-    opt_act_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: derived, _, derived;
-    present_imperative_mid_2: _, derived, _;
-    present_imperative_pass_2: derived, derived, _;
-    present_imperative_pass_3: derived, _, _;
-    imperfect_act_1: derived, _, derived;
-    imperfect_act_2: derived, _, derived;
-    imperfect_act_3: derived, _, derived;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    perfect_ind_act_1: "~εληλῠθᾰ", _, "~εληλυμεν";
-    perfect_ind_act_3: _, "~εληλῠθᾰτον", _;
-    perfect_subj_act_3: _, "~εληλῠθητον", _;
-    perfect_imperative_act_2: "~εληλῠθε", _, _;
-    pluperfect_act_1: "~εληλῠθειν", _, _;
-    infinitive_pres: derived, _, _;
-    participle_pres: derived, _, _;
+    participle_pres: _, _, "~ουμενος";
     ),
     // Χραω: 9 words (γλᾰγᾰω, χραω, σκῐαω, τρῠγᾰω, ἀπαγχοναω, πασχητῐαω). Like Νῑκαω, except in 5 cells: pluperfect_pass_1 sg, pluperfect_pass_2 sg, pluperfect_pass_2 du, pluperfect_pass_3 sg, pluperfect_pass_3 pl.
     conjugation!("χραω", 9, "~αω", like Νῑκαω;
     stem pass_: "~ησθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ησ- like ποιεω";
     stem aorist_ind_pass_1_sg: "~ησθην- like ποιεω";
     stem pass: "~ησθ- like ἐχω";
-    stem pluperfect_act: "~ηκειν- like ποιεω";
+    stem pluperfect_act: "~ηκετον- like ποιεω";
     stem pluperfect: "~η- like ποιεω";
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
     ),
-    // Δαινῡμῐ: 9 words (δεικνῡμῐ, ὀρνῡμῐ, ὀμνῡμῐ, δαινῡμῐ, στορνῡμῐ, ἐπορνῡμῐ). Like Ζωννῡμῐ, except in 75 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Δαινῡμῐ: 9 words (δεικνῡμῐ, ὀρνῡμῐ, ὀμνῡμῐ, δαινῡμῐ, στορνῡμῐ, ἐπορνῡμῐ). Like Ζωννῡμῐ, except in 73 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("δαινῡμῐ", 9, "~νῡμῐ", like Ζωννῡμῐ;
     stem lemma: "~ν- like σβεννῡμῐ";
     stem imperfect: "~ν- like σβεννῡμῐ";
@@ -4032,22 +3792,22 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_pass_1: derived, _, _;
     future_ind_pass_3: _, derived, _;
     aorist_ind_pass_1: derived, _, _;
     aorist_subj_pass_3: derived, derived, _;
     aorist_imperative_pass_2: derived, derived, derived;
-    perfect_ind_mid_1: _, _, derived;
+    perfect_ind_mid_1: derived, _, _;
     perfect_ind_mid_2: _, derived, _;
     perfect_ind_mid_3: derived, _, derived;
-    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_1: _, _, derived;
     perfect_ind_pass_2: derived, _, derived;
     perfect_subj_mid_1: _, _, derived;
     perfect_subj_mid_2: derived, derived, derived;
@@ -4069,17 +3829,20 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_perf: _, derived, _;
     participle_perf: _, _, derived;
     ),
-    // Σῑνομαι: 9 words (ἑζομαι, ἐρομαι, ἁλῐσκομαι, ἁλλομαι, κᾰθεζομαι, σῑνομαι). Like Πῠρσαινω, except in 52 cells: ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ind_pass_1 sg, ….
+    // Σῑνομαι: 9 words (ἑζομαι, ἐρομαι, ἁλῐσκομαι, ἁλλομαι, κᾰθεζομαι, σῑνομαι). Like Πῠρσαινω, except in 62 cells: ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ind_mid_3 du, ….
     conjugation!("σῑνομαι", 9, "~ομαι", like Πῠρσαινω;
     stem lemma: "~- like σῑνομαι";
+    stem imperfect: "~- like σῑνομαι";
     stem future_ind_act_1_sg: "~ησ- like ἑπομαι";
     stem aorist_ind_act_1_sg: "~- like ἐχω";
     stem aorist_subj_act_1_sg: "~- like ἐχω";
     ind_act_1: _, _, derived;
     ind_act_2: derived, derived, _;
     ind_act_3: derived, _, derived;
+    ind_mid_3: _, derived, _;
     ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
+    ind_pass_2: derived, derived, _;
+    ind_pass_3: _, derived, _;
     subj_act_1: derived, _, derived;
     subj_act_2: derived, _, _;
     subj_act_3: derived, derived, derived;
@@ -4091,14 +3854,18 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_act_2: derived, derived, _;
     opt_act_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: derived, _, derived;
-    present_imperative_pass_2: derived, _, _;
-    present_imperative_pass_3: derived, _, _;
-    imperfect_act_1: derived, _, derived;
-    imperfect_act_2: derived, _, derived;
+    present_imperative_act_3: _, _, derived;
+    present_imperative_mid_2: _, derived, _;
+    present_imperative_pass_2: derived, derived, _;
+    imperfect_act_1: derived, _, _;
+    imperfect_act_2: derived, derived, derived;
     imperfect_act_3: derived, _, derived;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_3: derived, _, derived;
     future_ind_mid_3: _, derived, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
@@ -4106,87 +3873,70 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_pres: derived, _, _;
     participle_pres: derived, _, _;
     ),
-    // Λῡω: 9 words (λῡω, δῡω, βλῡω, καμμῡω, καταμῡω, κᾰσσῡω). Like Ἀλῠω, except in 86 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_1 sg, subj_mid_2 sg, ….
-    conjugation!("λῡω", 9, "~ῡω", like Ἀλῠω;
-    stem lemma: "~ῡ- like βουλευω";
-    stem imperfect: "~ῡ- like βουλευω";
-    stem future_ind_act_1_sg: "~ῡσ- like ποιεω";
-    stem pass_: "~ῠθησ- like ποιεω";
-    stem aorist_ind_act_1_sg: "~ῡσ- like ποιεω";
-    stem aorist_ind_pass_1_sg: "~ῠθην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ῡσ- like ποιεω";
-    stem pass: "~ῠθ- like ποιεω";
-    stem perfect_ind_act_1_sg: "~ῠκ- like ποιεω";
-    stem perfect_ind_mid_2_sg: "~ῠ- like ποιεω";
-    stem pluperfect_act: "~ῠκειν- like ποιεω";
-    stem pluperfect: "~ῠ- like ποιεω";
+    // Τειρω: 9 words (κειρω, πειρω, ἐγειρω, κτεινω, σπειρω, φθειρω). Like Πεμπω, except in 68 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("τειρω", 9, "~ει~ω", like Πεμπω;
+    stem lemma: "~ει~- like βουλευω";
+    stem imperfect: "~ει~- like βουλευω";
+    stem future_ind_act_1_sg: "~ε~- like λογῐζομαι";
+    stem pass_: "~ᾰ~ησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ει~- like ποιεω";
+    stem aorist_ind_pass_1_sg: "~ᾰ~ην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~ει~- like ποιεω";
+    stem pass: "~ᾰ~- like ἐγειρω";
+    stem perfect_ind_act_1_sg: "~ᾰ~κ- like στηρῐζω";
+    stem pluperfect: "~ᾰ~- like ἐγειρω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
-    subj_mid_1: derived, _, _;
     subj_mid_2: derived, _, _;
     subj_mid_3: _, derived, _;
     subj_pass_1: _, _, derived;
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
-    present_imperative_mid_3: derived, _, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_1: _, _, "%ε~ῠμεθᾰ";
-    perfect_ind_mid_3: "%ε~ῠται", derived, _;
-    perfect_ind_pass_1: "%ε~ῠμαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: _, derived, derived;
-    perfect_subj_mid_1: _, _, "%ε~ῠμένοι ὦμεν";
-    perfect_subj_mid_2: "%ε~ῠμένος ᾖς", "%ε~ῠμένω ἦτον", "%ε~ῠμένοι ἦτε";
-    perfect_subj_mid_3: "%ε~ῠμένος ᾖ", _, "%ε~ῠμένοι ὦσῐ|%ε~ῠμένοι ὦσῐν";
-    perfect_subj_pass_1: "%ε~ῠμένος ὦ", _, _;
-    perfect_opt_mid_1: "%ε~ῠμένος εἴην", _, "%ε~ῠμένοι εἴημεν";
-    perfect_opt_mid_2: "%ε~ῠμένος εἴης", "%ε~ῠμένω εἴητον", "%ε~ῠμένοι εἴητε";
-    perfect_opt_mid_3: "%ε~ῠμένος εἴη", "%ε~ῠμένω εἰήτην", "%ε~ῠμένοι εἴησᾰν";
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
+    perfect_ind_mid_1: "ἐ~ᾰ~μαι", _, _;
+    perfect_ind_mid_2: _, "ἐ~ᾰ~θον", _;
+    perfect_ind_mid_3: "ἐ~ᾰ~ται", _, "ἐ~ᾰ~ᾰται";
+    perfect_ind_pass_1: _, _, "ἐ~ᾰ~μεθᾰ";
+    perfect_ind_pass_2: "ἐ~ᾰ~σαι", _, "ἐ~ᾰ~θε";
+    perfect_subj_mid_1: _, _, "ἐ~ᾰ~μένοι ὦμεν";
+    perfect_subj_mid_2: "ἐ~ᾰ~μένος ᾖς", "ἐ~ᾰ~μένω ἦτον", "ἐ~ᾰ~μένοι ἦτε";
+    perfect_subj_mid_3: "ἐ~ᾰ~μένος ᾖ", _, "ἐ~ᾰ~μένοι ὦσῐ";
+    perfect_subj_pass_1: "ἐ~ᾰ~μένος ὦ", _, _;
+    perfect_opt_mid_1: "ἐ~ᾰ~μένος εἴην", _, "ἐ~ᾰ~μένοι εἴημεν";
+    perfect_opt_mid_2: "ἐ~ᾰ~μένος εἴης", "ἐ~ᾰ~μένω εἴητον", "ἐ~ᾰ~μένοι εἴητε";
+    perfect_opt_mid_3: "ἐ~ᾰ~μένος εἴη", "ἐ~ᾰ~μένω εἰήτην", "ἐ~ᾰ~μένοι εἴησᾰν";
+    perfect_imperative_mid_2: "ἐ~ᾰ~σο", _, "ἐ~ᾰ~θε";
+    perfect_imperative_mid_3: _, _, "ἐ~ᾰ~θων";
+    perfect_imperative_pass_2: _, _, "ἐ~ᾰ~θε";
+    perfect_imperative_pass_3: "ἐ~ᾰ~θω", "ἐ~ᾰ~θων", "ἐ~ᾰ~θων";
+    pluperfect_act_2: _, "ἐ~ᾰ~κετον", _;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
-    future_perfect_ind_mid_1: "%ε~ῡσομαι", _, _;
-    future_perfect_ind_mid_3: _, "%ε~ῡσεσθον", _;
-    future_perfect_ind_pass_1: _, _, "%ε~ῡσομεθᾰ";
-    future_perfect_ind_pass_2: "%ε~ῡσῃ", "%ε~ῡσεσθον", "%ε~ῡσεσθε";
-    future_perfect_ind_pass_3: "%ε~ῡσεται", "%ε~ῡσεσθον", "%ε~ῡσονται";
-    future_perfect_opt_pass_1: "%ε~ῡσοιμην", _, "%ε~ῡσοιμεθᾰ";
-    future_perfect_opt_pass_2: "%ε~ῡσοιο", "%ε~ῡσοισθον", "%ε~ῡσοισθε";
-    future_perfect_opt_pass_3: "%ε~ῡσοιτο", "%ε~ῡσοισθην", "%ε~ῡσοιντο";
-    infinitive_perf: _, _, derived;
-    infinitive_futp: _, _, "%ε~ῡσεσθαι";
-    participle_perf: _, _, "%ε~ῠμενος";
-    participle_futp: _, _, "%ε~ῡσομενος";
+    infinitive_perf: _, "ἐ~ᾰ~θαι", _;
+    participle_perf: _, _, "ἐ~ᾰ~μενος";
     ),
-    // Τελεω: 9 words (ἐμεω, ἀρκεω, τελεω, καταπαιδεραστεω, βδεω, ἀμνηστεω). Like Ἐξηγεομαι, except in 44 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("τελεω", 9, "~εω", like Ἐξηγεομαι;
-    stem lemma: "~- like τελεω";
-    stem future_ind_act_1_sg: "~- like λογῐζομαι";
-    stem pass_: "~εσθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~εσ- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~εσθην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~εσ- like ἐχω";
-    stem pass: "~εσθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~εκ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~εσ- like βουλευω";
-    stem perfect_ind_mid_2_sg: "~εσ- like χεω";
-    stem pluperfect_act: "~εκειν- like ποιεω";
-    stem pluperfect: "~εσ- like πειθω";
+    // Εὐφραινω: 9 words (ῥαινω, μιαινω, βλεμεαινω, κερδαινω, μελαινω, εὐφραινω). Like Σημαινω, except in 26 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("εὐφραινω", 9, "~αινω", like Σημαινω;
+    stem lemma: "~αιν- like βουλευω";
+    stem future_ind_act_1_sg: "~αν- like λογῐζομαι";
+    stem pass_: "~ανθησ- like ποιεω";
+    stem aorist_ind_act_1_sg: "~ᾱν- like ἐχω";
+    stem aorist_subj_act_1_sg: "~ᾱν- like ἐχω";
+    stem perfect_ind_act_1_sg: "~ᾰγκ- like ἐχω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -4196,7 +3946,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
@@ -4205,36 +3955,26 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~εσμαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~εσμένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    infinitive_perf: _, _, derived;
     ),
-    // Βουλομαι: 9 words (πετομαι, βουλομαι, οἰομαι, οἰχομαι, κελομαι, ἀχθομαι). Like Μηκᾰομαι, except in 39 cells: ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_3 du, subj_pass_1 sg, subj_pass_1 pl, ….
+    // Βουλομαι: 9 words (πετομαι, βουλομαι, οἰομαι, οἰχομαι, κελομαι, ἀχθομαι). Like Μηκᾰομαι, except in 42 cells: ind_mid_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, ind_pass_2 du, ind_pass_3 du, ….
     conjugation!("βουλομαι", 9, "~ομαι", like Μηκᾰομαι;
     stem lemma: "~- like οἰομαι";
-    stem imperfect: "~- like ἑπομαι";
+    stem imperfect: "~- like σῑνομαι";
     stem aorist_ind_pass_1_sg: "~ηθην- like ποιεω";
     stem pass: "~ηθ- like ἐχω";
+    ind_mid_3: _, derived, _;
     ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
+    ind_pass_2: derived, derived, _;
+    ind_pass_3: _, derived, _;
     subj_mid_3: _, derived, _;
     subj_pass_1: derived, _, derived;
     subj_pass_2: _, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
-    present_imperative_pass_2: derived, _, _;
-    present_imperative_pass_3: derived, _, _;
+    present_imperative_mid_2: _, derived, _;
+    present_imperative_pass_2: derived, derived, _;
     imperfect_pass_1: derived, _, derived;
     imperfect_pass_2: derived, derived, _;
     imperfect_pass_3: derived, _, derived;
@@ -4242,48 +3982,22 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     future_ind_pass_3: _, derived, _;
     aorist_ind_mid_1: derived, _, _;
     aorist_ind_mid_2: derived, derived, _;
-    aorist_subj_mid_1: _, _, derived;
+    aorist_subj_mid_1: derived, _, _;
     aorist_subj_mid_2: derived, derived, _;
     aorist_opt_mid_1: derived, _, _;
     aorist_imperative_mid_2: derived, derived, _;
     aorist_imperative_mid_3: _, _, derived;
     participle_aor: _, derived, _;
     ),
-    // Κοπῐᾰω: 9 words (ἐαω, κοπῐᾰω, θηραω, ἀπερᾱω, ἐξερᾱω, θῡμῐαω). Like Νῑκαω, except in 17 cells: future_ind_act_3 du, future_ind_mid_3 du, aorist_subj_act_3 du, aorist_subj_mid_2 sg, aorist_subj_mid_3 du, perfect_ind_mid_3 du, ….
-    conjugation!("κοπῐᾰω", 9, "~αω", like Νῑκαω;
-    stem future_ind_act_1_sg: "~ᾱσ- like ἐαω";
-    stem pass_: "~ᾱθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ᾱσ- like ποιεω";
-    stem aorist_ind_pass_1_sg: "~ᾱθην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ᾱσ- like ποιεω";
-    stem pass: "~ᾱθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~ᾱκ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~ᾰ- like βουλευω";
-    stem perfect_ind_mid_2_sg: "~ᾰ- like ποιεω";
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~ᾰμαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~ᾰμένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    infinitive_perf: _, _, derived;
-    ),
-    // Κᾰθιδρῡω: 8 words (ἰᾱτρευω, ἰσχῡω, ἑλκω, κᾰθιδρῡω, εἰκω, ἐρῡκω). Like Ποικιλλω, except in 47 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("κᾰθιδρῡω", 8, "~ω", like Ποικιλλω;
-    stem lemma: "~- like βουλευω";
-    stem future_ind_act_1_sg: "~σ- like ποιεω";
-    stem aorist_ind_act_1_sg: "~σ- like εὐλογεω";
-    stem aorist_subj_act_1_sg: "~σ- like ποιεω";
-    stem perfect_ind_act_1_sg: "~κ- like εὐλογεω";
-    stem perfect_ind_mid_1_sg: "~- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~- like εὐλογεω";
+    // Βδᾰλλω: 9 words (θᾰλλω, πᾰλλω, βδᾰλλω, ψᾰλλω, ἰᾰλλω, δαιδᾰλλω). Like Πεμπω, except in 118 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("βδᾰλλω", 9, "~ᾰ~λω", like Πεμπω;
+    stem lemma: "~ᾰ~λ- like βουλευω";
+    stem imperfect: "~ᾰ~λ- like βουλευω";
+    stem aorist_ind_act_1_sg: "~η~- like ἐχω";
+    stem aorist_ind_pass_1_sg: "~α~ην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~η~- like ποιεω";
+    stem pass: "~α~- like ἐγειρω";
+    stem perfect_ind_mid_1_sg: "~επα~- like θᾰλλω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -4293,10 +4007,71 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_act_1: derived, _, derived;
+    future_ind_act_2: derived, derived, _;
+    future_ind_act_3: derived, _, derived;
+    future_ind_mid_1: derived, _, _;
+    future_ind_mid_2: derived, derived, _;
+    future_ind_mid_3: derived, _, _;
+    future_ind_pass_1: derived, _, _;
+    future_ind_pass_3: _, derived, _;
+    future_opt_act_1: derived, _, derived;
+    future_opt_act_2: derived, derived, derived;
+    future_opt_act_3: derived, derived, derived;
+    future_opt_mid_1: derived, _, derived;
+    future_opt_mid_2: derived, derived, derived;
+    future_opt_mid_3: derived, _, derived;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_ind_act_1: derived, _, derived;
+    perfect_ind_act_3: _, derived, _;
+    perfect_ind_mid_1: derived, _, _;
+    perfect_ind_mid_2: _, derived, _;
+    perfect_ind_mid_3: derived, _, derived;
+    perfect_ind_pass_2: "~επα~σαι", "~επα~θον", "~επα~θε";
+    perfect_ind_pass_3: _, "~επα~θον", _;
+    perfect_subj_act_3: _, derived, _;
+    perfect_subj_mid_1: _, _, derived;
+    perfect_subj_mid_2: derived, derived, derived;
+    perfect_subj_mid_3: derived, _, derived;
+    perfect_opt_act_1: derived, _, derived;
+    perfect_opt_act_2: derived, derived, derived;
+    perfect_opt_act_3: derived, derived, derived;
+    perfect_opt_mid_1: derived, _, derived;
+    perfect_opt_mid_2: derived, derived, derived;
+    perfect_opt_mid_3: derived, derived, derived;
+    perfect_imperative_act_2: derived, derived, derived;
+    perfect_imperative_act_3: derived, derived, derived;
+    perfect_imperative_mid_2: derived, _, derived;
+    perfect_imperative_mid_3: _, _, derived;
+    perfect_imperative_pass_2: "~επα~σο", "~επα~θον", "~επα~θε";
+    perfect_imperative_pass_3: "~επα~θω", "~επα~θων", "~επα~θων";
+    pluperfect_act_2: _, derived, _;
+    pluperfect_mid_1: derived, _, _;
+    pluperfect_mid_2: derived, derived, _;
+    pluperfect_mid_3: derived, _, derived;
+    pluperfect_pass_1: _, _, derived;
+    pluperfect_pass_2: _, _, derived;
+    pluperfect_pass_3: _, derived, _;
+    infinitive_fut: derived, _, _;
+    infinitive_perf: derived, derived, _;
+    participle_perf: _, _, derived;
+    ),
+    // Κᾰθιδρῡω: 8 words (ἰᾱτρευω, ἱληκω, ἰσχῡω, κᾰθιδρῡω, εἰκω, ἐρῡκω). Like Ποικιλλω, except in 32 cells: future_ind_act_3 du, future_ind_mid_3 du, future_ind_pass_1 sg, future_ind_pass_3 du, aorist_ind_pass_1 sg, aorist_subj_act_3 du, ….
+    conjugation!("κᾰθιδρῡω", 8, "~ω", like Ποικιλλω;
+    stem future_ind_act_1_sg: "~σ- like ποιεω";
+    stem aorist_ind_act_1_sg: "~σ- like εὐλογεω";
+    stem aorist_subj_act_1_sg: "~σ- like ποιεω";
+    stem perfect_ind_act_1_sg: "~κ- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~- like εὐλογεω";
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
     future_ind_pass_1: derived, _, _;
@@ -4307,25 +4082,20 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_3: _, derived, _;
     aorist_subj_pass_3: derived, derived, _;
     aorist_imperative_pass_2: derived, derived, derived;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~μαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_3: derived, _, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~μένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    infinitive_perf: _, _, derived;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     ),
-    // Πλᾰσσω: 8 words (πλᾰσσω, πᾰσσω, βρᾰσσω, ἱμᾰσσω, ἐρεσσω, βλῐσσω). Like Λεγομαι, except in 65 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("πλᾰσσω", 8, "~σω", like Λεγομαι;
-    stem lemma: "~σ- like βουλευω";
-    stem imperfect: "~σ- like ἐχω";
-    stem future_ind_act_1_sg: "~- like ἐχω";
-    stem aorist_ind_act_1_sg: "~- like ἐχω";
-    stem aorist_subj_act_1_sg: "~- like ποιεω";
-    stem perfect_ind_mid_2_sg: "~- like χεω";
-    stem pluperfect: "~- like πειθω";
+    // Ὁμᾰρτεω: 8 words (πωλεω, αἱρεω, ἀγραυλεω, αἰνεω, βῑνεω, ὁμᾰρτεω). Like Μελλω, except in 26 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("ὁμᾰρτεω", 8, "~εω", like Μελλω;
+    stem lemma: "~ε- like βᾰπτῐζω";
+    stem imperfect: "~ε- like ἐχω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -4335,12 +4105,47 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    ),
+    // Σοφῐζω: 8 words (σοφῐζω, σῳζω, ἀγορᾰζω, κεᾰζω, στρουθῐζω, τῠκῐζω). Like Χρημᾰτῐζω, except in 6 cells: perfect_ind_mid_3 pl, pluperfect_pass_1 sg, pluperfect_pass_2 sg, pluperfect_pass_2 du, pluperfect_pass_3 sg, pluperfect_pass_3 pl.
+    conjugation!("σοφῐζω", 8, "~ζω", like Χρημᾰτῐζω;
+    stem pluperfect: "~σ- like σειω";
+    perfect_ind_mid_3: _, _, "%ε~σᾰται";
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    ),
+    // Πλᾰσσω: 8 words (πλᾰσσω, πᾰσσω, βρᾰσσω, ἱμᾰσσω, ἐρεσσω, βλῐσσω). Like Λεγομαι, except in 63 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("πλᾰσσω", 8, "~σω", like Λεγομαι;
+    stem lemma: "~σ- like βουλευω";
+    stem imperfect: "~σ- like ἐχω";
+    stem future_ind_act_1_sg: "~- like ἐχω";
+    stem aorist_ind_act_1_sg: "~- like ἐχω";
+    stem aorist_subj_act_1_sg: "~- like ποιεω";
+    stem perfect_ind_mid_1_sg: "~- like χεω";
+    stem perfect_ind_mid_2_sg: "~- like ποιεω";
+    stem pluperfect: "~- like σειω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -4348,37 +4153,39 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: _, derived, derived;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
-    future_perfect_ind_mid_1: "%ε~ομαι", _, _;
-    future_perfect_ind_mid_3: _, "%ε~εσθον", _;
-    future_perfect_ind_pass_1: _, _, "%ε~ομεθᾰ";
-    future_perfect_ind_pass_2: "%ε~ῃ", "%ε~εσθον", "%ε~εσθε";
-    future_perfect_ind_pass_3: "%ε~εται", "%ε~εσθον", "%ε~ονται";
-    future_perfect_opt_pass_1: "%ε~οιμην", _, "%ε~οιμεθᾰ";
-    future_perfect_opt_pass_2: "%ε~οιο", "%ε~οισθον", "%ε~οισθε";
-    future_perfect_opt_pass_3: "%ε~οιτο", "%ε~οισθην", "%ε~οιντο";
+    future_perfect_ind_pass_1: derived, _, _;
     infinitive_perf: _, _, derived;
-    infinitive_futp: _, _, "%ε~εσθαι";
-    participle_futp: _, _, "%ε~ομενος";
     ),
-    // Μαχομαι: 8 words (μαχομαι, πῠνθανομαι, σῠνεργαζομαι, κᾰτεργαζομαι, ἀπεχθανομαι, ἐξεργαζομαι). Like Ἐπᾰϊω, except in 111 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    // Μαχομαι: 8 words (μαχομαι, πῠνθανομαι, σῠνεργαζομαι, κᾰτεργαζομαι, ἀπεχθανομαι, ἐξεργαζομαι). Like Ἐπᾰϊω, except in 147 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
     conjugation!("μαχομαι", 8, "~α~ομαι", like Ἐπᾰϊω;
-    stem imperfect: "~ᾰ~- like ἑπομαι";
+    stem imperfect: "~ᾰ~- like σῑνομαι";
     stem future_ind_act_1_sg: "~ᾰ~εσ- like ἑπομαι";
     stem aorist_ind_act_1_sg: "~ᾰ~εσ- like ἑπομαι";
     stem aorist_subj_act_1_sg: "~ᾰ~εσ- like ἑπομαι";
-    stem perfect_ind_mid_1_sg: "~εμᾰ~η- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~εμᾰ~η- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~εμᾰ~η- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~εμᾰ~ησ- like ἐλπω";
     ind_act_1: "~α~ομαι", _, derived;
     ind_act_2: derived, derived, _;
     ind_act_3: derived, _, derived;
-    ind_pass_2: "~ᾰ~ῃ", _, _;
+    ind_mid_2: _, "~ᾰ~εσθον", _;
+    ind_mid_3: _, derived, _;
+    ind_pass_2: "~ᾰ~ῃ", derived, _;
+    ind_pass_3: _, derived, _;
     subj_act_1: derived, _, derived;
     subj_act_2: derived, _, _;
     subj_act_3: derived, derived, derived;
@@ -4390,23 +4197,24 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_act_2: derived, derived, _;
     opt_act_3: derived, derived, derived;
     present_imperative_act_2: derived, _, derived;
-    present_imperative_mid_3: "~ᾰ~εσθω", _, _;
-    present_imperative_pass_3: derived, _, _;
-    imperfect_act_1: derived, _, derived;
-    imperfect_act_2: derived, _, derived;
+    present_imperative_act_3: _, _, derived;
+    present_imperative_mid_2: _, derived, _;
+    present_imperative_pass_2: _, derived, _;
+    imperfect_act_1: derived, _, _;
+    imperfect_act_2: derived, derived, derived;
     imperfect_act_3: derived, _, derived;
     imperfect_pass_1: derived, _, derived;
     imperfect_pass_2: derived, derived, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_1: derived, _, derived;
     future_ind_act_2: derived, derived, _;
-    future_ind_act_3: _, _, derived;
+    future_ind_act_3: derived, _, derived;
     future_ind_mid_3: _, derived, _;
     future_ind_pass_1: derived, _, _;
     future_ind_pass_3: _, derived, _;
     future_opt_act_1: derived, _, derived;
-    future_opt_act_2: derived, derived, _;
-    future_opt_act_3: derived, derived, _;
+    future_opt_act_2: derived, derived, derived;
+    future_opt_act_3: derived, derived, derived;
     aorist_ind_act_1: derived, _, derived;
     aorist_ind_act_2: derived, derived, _;
     aorist_ind_act_3: derived, _, derived;
@@ -4419,22 +4227,31 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_opt_act_1: derived, _, derived;
     aorist_opt_act_2: derived, _, _;
     aorist_opt_act_3: derived, _, derived;
-    aorist_imperative_act_2: derived, derived, _;
+    aorist_imperative_act_2: derived, _, derived;
     aorist_imperative_act_3: _, _, derived;
     aorist_imperative_pass_2: derived, derived, derived;
     perfect_ind_act_1: derived, _, derived;
     perfect_ind_act_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~εμᾰ~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_act_3: _, derived, _;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~εμᾰ~ημένος ὦ", _, _;
-    perfect_imperative_act_2: derived, _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_act_1: derived, _, derived;
+    perfect_opt_act_2: derived, derived, derived;
+    perfect_opt_act_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_act_2: derived, derived, derived;
+    perfect_imperative_act_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: derived, _, _;
+    pluperfect_act_2: _, derived, _;
     pluperfect_mid_1: derived, _, _;
     pluperfect_mid_2: derived, derived, _;
     pluperfect_mid_3: derived, _, derived;
@@ -4444,11 +4261,11 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_pres: derived, _, _;
     infinitive_fut: derived, _, _;
     infinitive_aor: derived, _, _;
-    infinitive_perf: _, _, derived;
+    infinitive_perf: derived, _, derived;
     participle_pres: derived, _, _;
     participle_aor: derived, _, _;
     ),
-    // Λλῡμῐ: 8 words (εἰμῐ, δῐδωμῐ, ἀντᾰποδῐδωμῐ, πᾰρᾰδιδωμῐ, ἠμῐ, ὀλλῡμῐ). Like Πῠρσαινω, except in 71 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    // Λλῡμῐ: 8 words (εἰμῐ, δῐδωμῐ, ἀντᾰποδῐδωμῐ, πᾰρᾰδιδωμῐ, ἠμῐ, ὀλλῡμῐ). Like Πῠρσαινω, except in 72 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
     conjugation!("λλῡμῐ", 8, "~μῐ", like Πῠρσαινω;
     ind_act_1: "~μῐ", _, derived;
     ind_act_2: derived, derived, _;
@@ -4470,30 +4287,98 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_act_2: derived, derived, _;
     opt_act_3: derived, derived, derived;
     opt_mid_1: derived, _, derived;
-    opt_mid_2: derived, derived, derived;
+    opt_mid_2: derived, derived, _;
     opt_mid_3: derived, derived, derived;
+    opt_pass_2: _, _, derived;
     present_imperative_act_2: derived, _, derived;
+    present_imperative_act_3: _, _, derived;
     present_imperative_mid_2: derived, derived, derived;
     present_imperative_mid_3: _, _, derived;
     present_imperative_pass_2: _, derived, derived;
     present_imperative_pass_3: derived, derived, derived;
-    imperfect_act_1: "~ν", _, derived;
-    imperfect_act_2: derived, _, derived;
+    imperfect_act_1: "~ν", _, _;
+    imperfect_act_2: derived, derived, derived;
     imperfect_act_3: "~", _, derived;
     imperfect_mid_1: derived, _, derived;
-    imperfect_mid_2: derived, derived, _;
+    imperfect_mid_2: derived, _, _;
     imperfect_mid_3: derived, _, derived;
-    imperfect_pass_2: _, _, derived;
+    imperfect_pass_2: _, derived, derived;
     imperfect_pass_3: _, derived, _;
     infinitive_pres: derived, _, derived;
     participle_pres: derived, _, derived;
     ),
-    // Εἰρω: 8 words (εἰρω, ἐκχεω, ἀειρω, κλῠω, δῐᾰχεω, σευω). Like Κᾰθιδρῡω, except in 75 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Λῡω: 8 words (λῡω, δῡω, βλῡω, καμμῡω, καταμῡω, κᾰσσῡω). Like Μελλω, except in 85 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("λῡω", 8, "~ῡω", like Μελλω;
+    stem lemma: "~ῡ- like βουλευω";
+    stem imperfect: "~ῡ- like βουλευω";
+    stem future_ind_act_1_sg: "~ῡσ- like ποιεω";
+    stem pass_: "~ῠθησ- like ποιεω";
+    stem aorist_ind_act_1_sg: "~ῡσ- like ποιεω";
+    stem aorist_ind_pass_1_sg: "~ῠθην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~ῡσ- like ποιεω";
+    stem pass: "~ῠθ- like ποιεω";
+    stem perfect_ind_act_1_sg: "~ῠκ- like ποιεω";
+    stem perfect_ind_mid_1_sg: "~ῠ- like ποιεω";
+    stem pluperfect_act: "~ῠκετον- like ποιεω";
+    stem pluperfect: "~ῠ- like ποιεω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_ind_mid_2: _, "%ε~ῠσθον", _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: "%ε~ῠσαι", _, "%ε~ῠσθε";
+    perfect_ind_pass_3: derived, _, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: "%ε~ῠσο", _, "%ε~ῠσθε";
+    perfect_imperative_mid_3: _, _, "%ε~ῠσθων";
+    perfect_imperative_pass_2: _, _, "%ε~ῠσθε";
+    perfect_imperative_pass_3: "%ε~ῠσθω", "%ε~ῠσθων", "%ε~ῠσθων";
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    future_perfect_ind_mid_1: "%ε~ῡσομαι", _, _;
+    future_perfect_ind_mid_3: _, "%ε~ῡσεσθον", _;
+    future_perfect_ind_pass_1: _, _, "%ε~ῡσομεθᾰ";
+    future_perfect_ind_pass_2: "%ε~ῡσῃ", "%ε~ῡσεσθον", "%ε~ῡσεσθε";
+    future_perfect_ind_pass_3: "%ε~ῡσεται", "%ε~ῡσεσθον", "%ε~ῡσονται";
+    future_perfect_opt_pass_1: "%ε~ῡσοιμην", _, "%ε~ῡσοιμεθᾰ";
+    future_perfect_opt_pass_2: "%ε~ῡσοιο", "%ε~ῡσοισθον", "%ε~ῡσοισθε";
+    future_perfect_opt_pass_3: "%ε~ῡσοιτο", "%ε~ῡσοισθην", "%ε~ῡσοιντο";
+    infinitive_perf: _, "%ε~ῠσθαι", _;
+    infinitive_futp: _, _, "%ε~ῡσεσθαι";
+    participle_futp: _, _, "%ε~ῡσομενος";
+    ),
+    // Εἰρω: 8 words (εἰρω, ἐκχεω, ἀειρω, κλῠω, δῐᾰχεω, σευω). Like Κᾰθιδρῡω, except in 94 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("εἰρω", 8, "~ω", like Κᾰθιδρῡω;
     stem lemma: "~- like βᾰπτῐζω";
     stem imperfect: "~- like ἀειρω";
     stem aorist_ind_act_1_sg: "~- like ἐλπω";
     stem aorist_subj_act_1_sg: "~- like ἐχω";
+    stem perfect_ind_act_1_sg: "~κ- like πεμπω";
     stem perfect_ind_mid_1_sg: "~- like ἐλπω";
     stem perfect_ind_mid_2_sg: "~- like ἀειρω";
     ind_act_3: _, derived, _;
@@ -4505,38 +4390,44 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_1: derived, _, derived;
     future_ind_act_2: derived, derived, _;
-    future_ind_act_3: _, _, derived;
+    future_ind_act_3: derived, _, derived;
     future_ind_mid_1: derived, _, _;
     future_ind_mid_2: derived, derived, _;
     future_ind_mid_3: derived, _, _;
     future_opt_act_1: derived, _, derived;
-    future_opt_act_2: derived, derived, _;
-    future_opt_act_3: derived, derived, _;
+    future_opt_act_2: derived, derived, derived;
+    future_opt_act_3: derived, derived, derived;
     future_opt_mid_1: derived, _, derived;
+    future_opt_mid_2: derived, derived, derived;
+    future_opt_mid_3: derived, _, derived;
     aorist_subj_act_3: _, derived, derived;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_act_3: derived, _, derived;
     perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_act_3: _, _, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_opt_act_1: derived, _, _;
-    perfect_opt_act_2: derived, _, _;
-    perfect_opt_act_3: derived, _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "~κειν", _, _;
+    pluperfect_act_2: _, "~κετον", _;
     pluperfect_mid_1: "~μην", _, _;
     pluperfect_mid_2: "~σο", "~θον", _;
     pluperfect_mid_3: "~το", _, "~ᾰτο";
@@ -4546,57 +4437,17 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_fut: derived, _, _;
     infinitive_perf: _, _, derived;
     ),
-    // Σοφῐζω: 7 words (σοφῐζω, σῳζω, κεᾰζω, στρουθῐζω, τῠκῐζω, μερῐζω). Like Χρημᾰτῐζω, except in 13 cells: perfect_ind_mid_3 du, perfect_ind_pass_2 du, perfect_ind_pass_3 du, perfect_ind_pass_3 pl, perfect_imperative_mid_2 du, perfect_imperative_pass_2 sg, ….
-    conjugation!("σοφῐζω", 7, "~ζω", like Χρημᾰτῐζω;
-    stem perfect_ind_mid_2_sg: "~σ- like χεω";
-    stem pluperfect: "~σ- like πειθω";
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: _, derived, derived;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    infinitive_perf: _, _, derived;
-    ),
-    // Ἀπειπον: 7 words (προσειπον, ἐξειπον, προειπον, ἀπειπον, ὑπειπον, ἐπειπον). Like Λλῡμῐ, except in 21 cells: ind_act_1 sg, ind_act_3 sg, imperfect_act_1 sg, imperfect_act_3 sg, future_ind_act_3 du, future_ind_mid_3 du, ….
-    conjugation!("ἀπειπον", 7, "~ειπον", like Λλῡμῐ;
-    stem future_ind_act_1_sg: "~ερ- like λογῐζομαι";
-    stem pass_: "~ορρηθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ειπ- like ἀνᾰγω";
-    stem aorist_ind_pass_1_sg: "~ερρηθην- like ἐλπω";
-    stem aorist_subj_act_1_sg: "~ειπ- like ἀπειπον";
-    stem pass: "~ορρηθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~ειρηκ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~ειρη- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~ειρη- like εὐλογεω";
-    ind_act_1: "~ειπον", _, _;
-    ind_act_3: derived, _, _;
-    imperfect_act_1: derived, _, _;
-    imperfect_act_3: derived, _, _;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ειρημαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ειρημένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    infinitive_perf: _, _, derived;
-    ),
-    // Λᾰγοθηρεω: 7 words (κρατεω, παιδεραστεω, φωνομᾰχεω, τερᾰτοτοκεω, λᾰγοθηρεω, λᾰβρηγορεω). Like Ζωγρᾰφεω, except in 27 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("λᾰγοθηρεω", 7, "~ᾰ~εω", like Ζωγρᾰφεω;
-    stem lemma: "~ᾰ~- like ποιεω";
-    stem future_ind_act_1_sg: "~ᾰ~ησ- like ποιεω";
-    stem pass_: "~ᾰ~ηθησ- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ᾰ~ησ- like ποιεω";
-    stem pass: "~ᾰ~ηθ- like ποιεω";
+    // Τελλω: 8 words (βᾰλλω, στελλω, ἀγγελλω, προβαλλω, ἀτασθαλλω, τῐλλω). Like Βᾰδιζω, except in 74 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("τελλω", 8, "~~λω", like Βᾰδιζω;
+    stem lemma: "~~λ- like βᾰπτῐζω";
+    stem imperfect: "~~λ- like ἐχω";
+    stem future_ind_act_1_sg: "~~- like λογῐζομαι";
+    stem pass_: "~~θησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ι~- like ἐχω";
+    stem aorist_subj_act_1_sg: "~ι~- like ἐχω";
+    stem perfect_ind_act_1_sg: "~τα~κ- like πεμπω";
+    stem perfect_ind_mid_1_sg: "~τα~- like ἐλπω";
+    stem pluperfect: "~τα~- like ἐγειρω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -4606,35 +4457,115 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: derived, _, _;
+    aorist_subj_act_3: _, derived, derived;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    aorist_subj_pass_3: derived, derived, _;
+    aorist_imperative_pass_2: derived, derived, derived;
+    perfect_ind_mid_2: _, "~τα~θον", _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: "~τα~σαι", _, "~τα~θε";
+    perfect_ind_pass_3: derived, _, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: "~τα~σο", _, "~τα~θε";
+    perfect_imperative_mid_3: _, _, "~τα~θων";
+    perfect_imperative_pass_2: _, _, "~τα~θε";
+    perfect_imperative_pass_3: "~τα~θω", "~τα~θων", "~τα~θων";
+    pluperfect_act_2: _, "ἐ~τα~κετον", _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    infinitive_perf: _, "~τᾱ~θαι", _;
+    ),
+    // Νεμω: 8 words (μενω, ἐδω, νεμω, δερω, δεμω, ξῠμμενω). Like Τελλω, except in 66 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("νεμω", 8, "~~ω", like Τελλω;
+    stem lemma: "~~- like ἐχω";
+    stem imperfect: "~~- like βουλευω";
+    stem aorist_ind_act_1_sg: "~ι~- like ποιεω";
+    stem aorist_ind_pass_1_sg: "~~ηθην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~ι~- like ποιεω";
+    stem pass: "~~ηθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~~ηκ- like ἐχω";
+    stem perfect_ind_mid_1_sg: "~~η- like ἐχω";
+    stem perfect_ind_mid_2_sg: "~~ησ- like βουλευω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_pass_1: derived, _, _;
+    future_ind_pass_3: _, derived, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_act_2: _, derived, _;
+    pluperfect_mid_1: derived, _, _;
+    pluperfect_mid_2: derived, derived, _;
+    pluperfect_mid_3: derived, _, derived;
+    pluperfect_pass_1: _, _, derived;
+    pluperfect_pass_2: _, _, derived;
+    pluperfect_pass_3: _, derived, _;
+    infinitive_perf: _, _, derived;
     ),
-    // Κορινθιαζομαι: 7 words (ἀγωνιζομαι, κορινθιαζομαι, ἐπισκεπτομαι, ἀντᾰγωνιζομαι, ὑποκοριζομαι, νισσομαι). Like Μαχομαι, except in 94 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 sg, ….
+    // Κορινθιαζομαι: 7 words (ἀγωνιζομαι, κορινθιαζομαι, ἐπισκεπτομαι, ἀντᾰγωνιζομαι, ὑποκοριζομαι, νισσομαι). Like Μαχομαι, except in 95 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 sg, ….
     conjugation!("κορινθιαζομαι", 7, "~ι~ομαι", like Μαχομαι;
     ind_act_1: "~ι~ομαι", _, _;
     ind_mid_1: "~ῐ~ομαι", _, "~ῐ~ομεθᾰ";
-    ind_mid_2: "~ῐ~ῃ", _, _;
-    ind_mid_3: _, "~ῐ~εσθον", _;
-    ind_pass_2: derived, "~ῐ~εσθον", "~ῐ~εσθε";
-    ind_pass_3: "~ῐ~εται", "~ῐ~εσθον", "~ῐ~ονται";
+    ind_mid_2: "~ῐ~ῃ", "~ῐ~εσθον", _;
+    ind_pass_2: derived, _, "~ῐ~εσθε";
+    ind_pass_3: "~ῐ~εται", _, "~ῐ~ονται";
     subj_mid_1: "~ῐ~ωμαι", _, "~ῐ~ωμεθᾰ";
     subj_mid_2: "~ῐ~ῃ", "~ῐ~ησθον", _;
     subj_mid_3: "~ῐ~ηται", _, "~ῐ~ωνται";
     subj_pass_2: "~ῐ~ῃ", _, "~ῐ~ησθε";
     opt_mid_1: "~ῐ~οιμην", _, "~ῐ~οιμεθᾰ";
-    opt_mid_2: "~ῐ~οιο", "~ῐ~οισθον", "~ῐ~οισθε";
+    opt_mid_2: "~ῐ~οιο", "~ῐ~οισθον", _;
     opt_mid_3: "~ῐ~οιτο", "~ῐ~οισθην", "~ῐ~οιντο";
-    present_imperative_mid_2: "~ῐ~ου", "~ῐ~εσθον", "~ῐ~εσθε";
-    present_imperative_mid_3: "~ῐ~εσθω", _, "~ῐ~εσθων";
-    present_imperative_pass_2: _, "~ῐ~εσθον", "~ῐ~εσθε";
-    present_imperative_pass_3: _, "~ῐ~εσθων", "~ῐ~εσθων";
+    opt_pass_2: _, _, "~ῐ~οισθε";
+    present_imperative_mid_2: "~ῐ~ου", _, "~ῐ~εσθε";
+    present_imperative_mid_3: _, _, "~ῐ~εσθων";
+    present_imperative_pass_2: _, _, "~ῐ~εσθε";
+    present_imperative_pass_3: "~ῐ~εσθω", "~ῐ~εσθων", "~ῐ~εσθων";
     imperfect_mid_1: derived, _, derived;
     imperfect_mid_2: derived, derived, _;
     imperfect_mid_3: derived, _, derived;
@@ -4644,17 +4575,19 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     future_ind_mid_2: derived, derived, _;
     future_ind_mid_3: derived, _, _;
     future_opt_mid_1: derived, _, derived;
+    future_opt_mid_2: derived, derived, derived;
+    future_opt_mid_3: derived, _, derived;
     aorist_ind_mid_1: derived, _, _;
     aorist_ind_mid_2: derived, derived, _;
-    aorist_subj_mid_1: _, _, derived;
+    aorist_subj_mid_1: derived, _, _;
     aorist_subj_mid_2: derived, derived, _;
     aorist_opt_mid_1: derived, _, _;
     aorist_imperative_mid_2: derived, derived, _;
     aorist_imperative_mid_3: _, _, derived;
-    perfect_ind_mid_1: _, _, derived;
+    perfect_ind_mid_1: derived, _, _;
     perfect_ind_mid_2: _, derived, _;
     perfect_ind_mid_3: derived, _, derived;
-    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_1: _, _, derived;
     perfect_ind_pass_2: derived, _, derived;
     perfect_subj_mid_1: _, _, derived;
     perfect_subj_mid_2: derived, derived, derived;
@@ -4673,15 +4606,96 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     participle_aor: _, derived, _;
     participle_perf: _, _, derived;
     ),
-    // Βαινω: 7 words (βαινω, κᾰτᾰβαινω, βᾰμβαινω, ἐπεκβαινω, εἰσᾰνᾰβαινω, ἐπαλθαινω). Like Σαινω, except in 43 cells: future_ind_act_3 du, future_ind_mid_3 du, future_ind_pass_1 sg, future_ind_pass_3 du, aorist_subj_act_1 sg, aorist_subj_act_2 sg, ….
-    conjugation!("βαινω", 7, "~αινω", like Σαινω;
+    // Ἀλῠω: 7 words (φῠω, ἐνδῠω, κῠω, κωλῠω, κᾰτᾰδυω, ἀλῠω). Like Λῡω, except in 126 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    conjugation!("ἀλῠω", 7, "~ῠω", like Λῡω;
+    stem imperfect: "~ῠ- like βουλευω";
+    stem pass_: "~ῡθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ῡσ- like ἐχω";
+    stem aorist_ind_pass_1_sg: "~ῡθην- like ποιεω";
+    stem pass: "~ῡθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~ῡκ- like ποιεω";
+    stem perfect_ind_mid_1_sg: "~ῡ- like ἐχω";
+    stem perfect_ind_mid_2_sg: "~ῡσ- like βουλευω";
+    ind_act_1: "~ῠω", _, "~ῠομεν";
+    ind_act_2: "~ῠεις", "~ῠετον", _;
+    ind_act_3: "~ῠει", _, "~ῠουσῐ|~ῠουσῐν";
+    ind_mid_1: "~ῠομαι", _, "~ῠομεθᾰ";
+    ind_mid_2: "~ῠῃ|~ῠει", "~ῠεσθον", _;
+    ind_mid_3: _, derived, _;
+    ind_pass_2: _, derived, "~ῠεσθε";
+    ind_pass_3: "~ῠεται", derived, "~ῠονται";
+    subj_act_1: "~ῠω", _, "~ῠωμεν";
+    subj_act_2: "~ῠῃς", _, _;
+    subj_act_3: "~ῠῃ", "~ῠητον", "~ῠωσῐ|~ῠωσῐν";
+    subj_mid_1: "~ῠωμαι", _, "~ῠωμεθᾰ";
+    subj_mid_2: _, "~ῠησθον", _;
+    subj_mid_3: "~ῠηται", _, "~ῠωνται";
+    subj_pass_1: derived, _, _;
+    subj_pass_2: _, _, "~ῠησθε";
+    opt_act_1: "~ῠοιμῐ", _, "~ῠοιμεν";
+    opt_act_2: "~ῠοις", "~ῠοιτον", _;
+    opt_act_3: "~ῠοι", "~ῠοιτην", "~ῠοιεν";
+    opt_mid_1: "~ῠοιμην", _, "~ῠοιμεθᾰ";
+    opt_mid_2: "~ῠοιο", "~ῠοισθον", _;
+    opt_mid_3: "~ῠοιτο", "~ῠοισθην", "~ῠοιντο";
+    opt_pass_2: _, _, "~ῠοισθε";
+    present_imperative_act_2: "~ῠε", _, "~ῠετε";
+    present_imperative_act_3: _, _, "~ῠοντων";
+    present_imperative_mid_2: "~ῠου", derived, "~ῠεσθε";
+    present_imperative_mid_3: _, _, "~ῠεσθων";
+    present_imperative_pass_2: _, derived, "~ῠεσθε";
+    present_imperative_pass_3: "~ῠεσθω", "~ῠεσθων", "~ῠεσθων";
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_pass_2: derived, _, _;
+    aorist_subj_pass_3: _, _, derived;
+    aorist_opt_pass_1: _, _, derived;
+    aorist_opt_pass_2: _, derived, derived;
+    aorist_opt_pass_3: _, derived, derived;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_act_2: _, derived, _;
+    pluperfect_mid_1: derived, _, _;
+    pluperfect_mid_2: derived, derived, _;
+    pluperfect_mid_3: derived, _, derived;
+    pluperfect_pass_1: _, _, derived;
+    pluperfect_pass_2: _, _, derived;
+    pluperfect_pass_3: _, derived, _;
+    future_perfect_ind_mid_1: derived, _, _;
+    future_perfect_ind_mid_3: _, derived, _;
+    future_perfect_ind_pass_1: _, _, derived;
+    future_perfect_ind_pass_2: derived, derived, derived;
+    future_perfect_ind_pass_3: derived, derived, derived;
+    future_perfect_opt_pass_1: derived, _, derived;
+    future_perfect_opt_pass_2: derived, derived, derived;
+    future_perfect_opt_pass_3: derived, derived, derived;
+    infinitive_pres: "~ῠειν", _, "~ῠεσθαι";
+    infinitive_perf: _, _, derived;
+    infinitive_futp: _, _, derived;
+    participle_pres: "~ῠων", _, "~ῠομενος";
+    participle_futp: _, _, derived;
+    ),
+    // Βαινω: 7 words (βαινω, κᾰτᾰβαινω, βᾰμβαινω, ἐπεκβαινω, εἰσᾰνᾰβαινω, ἐπαλθαινω). Like Σημαινω, except in 57 cells: future_ind_act_3 du, future_ind_mid_3 du, future_ind_pass_1 sg, future_ind_pass_3 du, aorist_subj_act_1 sg, aorist_subj_act_2 sg, ….
+    conjugation!("βαινω", 7, "~αινω", like Σημαινω;
     stem future_ind_act_1_sg: "~ησ- like ἐχω";
     stem aorist_ind_act_1_sg: "~η- like βαινω";
     stem aorist_ind_pass_1_sg: "~ᾰθην- like ποιεω";
     stem pass: "~ᾰθ- like ἐχω";
     stem perfect_ind_act_1_sg: "~εβηκ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~εβᾰ- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~εβᾰ- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~εβᾰ- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~εβᾰσ- like ἐλπω";
     stem pluperfect: "~εβᾰ- like σκοπεω";
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -4690,39 +4704,45 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_act_1: "~ω", _, _;
     aorist_subj_act_2: "~ῃς", "~ητον", _;
     aorist_subj_act_3: "~ῃ", _, _;
-    aorist_subj_mid_1: _, _, "~ησωμεθᾰ";
+    aorist_subj_mid_1: "~ησωμαι", _, _;
     aorist_subj_mid_2: "~ησῃ", "~ησησθον", _;
     aorist_opt_act_1: "~αιην", _, "~αιμεν";
     aorist_opt_act_2: "~αιης", _, _;
     aorist_opt_act_3: "~αιη", _, "~αιεν";
     aorist_opt_mid_1: "~ησαιμην", _, _;
-    aorist_imperative_act_2: "~ηθῐ", "~ητον", _;
+    aorist_imperative_act_2: "~ηθῐ", _, "~ητε";
     aorist_imperative_act_3: _, _, "~ᾰντων";
     aorist_imperative_mid_2: "~ησαι", "~ησᾰσθον", _;
     aorist_imperative_mid_3: _, _, "~ησᾰσθων";
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~εβᾰμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~εβᾰμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "ἐ~εβηκειν", _, _;
+    pluperfect_act_2: _, "ἐ~εβηκετον", _;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     participle_aor: "~ᾱς", "~ησᾰμενος", _;
     ),
-    // Ἡκω: 7 words (ἱληκω, ἡκω, πᾰρηκω, προσηκω, τεθνηκω, κᾰθηκω). Like Δῐωκω, except in 75 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ἡκω", 7, "~κω", like Δῐωκω;
-    stem lemma: "~κ- like βουλευω";
-    stem imperfect: "~κ- like ἐλπω";
-    stem future_ind_act_1_sg: "~ξ- like ποιεω";
-    stem aorist_ind_act_1_sg: "~ξ- like εὐλογεω";
-    stem aorist_subj_act_1_sg: "~ξ- like ποιεω";
-    stem perfect_ind_act_1_sg: "~κ- like πεμπω";
+    // Δᾰπτω: 7 words (σκηπτω, ῥᾰπτω, ῥῑπτω, δᾰπτω, σκᾰπτω, ρρῑπτω). Like Χᾰλεπτω, except in 81 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("δᾰπτω", 7, "~πτω", like Χᾰλεπτω;
+    stem lemma: "~πτ- like βουλευω";
+    stem future_ind_act_1_sg: "~ψ- like ποιεω";
+    stem pass_: "~φησ- like ἐχω";
+    stem aorist_ind_pass_1_sg: "~φην- like ποιεω";
+    stem pass: "~φ- like ἐγειρω";
+    stem perfect_ind_act_1_sg: "~φ- like σκοπεω";
+    stem perfect_ind_mid_2_sg: "~- like σκηπτω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -4732,120 +4752,74 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
+    imperfect_act_3: "ἐ~πτε|ἐ~πτεν", _, _;
+    imperfect_mid_2: _, "ἐ~πτεσθον", _;
+    imperfect_pass_2: _, derived, _;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
-    future_ind_pass_1: derived, _, _;
-    future_ind_pass_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_1: _, _, derived;
-    perfect_ind_mid_2: _, derived, _;
-    perfect_ind_mid_3: derived, _, derived;
-    perfect_ind_pass_1: derived, _, _;
-    perfect_ind_pass_2: derived, _, derived;
-    perfect_subj_mid_1: _, _, derived;
-    perfect_subj_mid_2: derived, derived, derived;
-    perfect_subj_mid_3: derived, _, derived;
-    perfect_subj_pass_1: derived, _, _;
-    perfect_opt_mid_1: derived, _, derived;
-    perfect_opt_mid_2: derived, derived, derived;
-    perfect_opt_mid_3: derived, derived, derived;
-    perfect_imperative_mid_2: derived, _, derived;
-    perfect_imperative_mid_3: _, _, derived;
-    perfect_imperative_pass_2: _, _, derived;
-    perfect_imperative_pass_3: derived, derived, derived;
-    pluperfect_act_1: "~κειν", _, _;
-    pluperfect_mid_1: derived, _, _;
-    pluperfect_mid_2: derived, derived, _;
-    pluperfect_mid_3: derived, _, derived;
-    pluperfect_pass_1: _, _, derived;
-    pluperfect_pass_2: _, _, derived;
-    pluperfect_pass_3: _, derived, _;
-    infinitive_perf: _, derived, _;
-    participle_perf: _, _, derived;
+    perfect_ind_mid_1: "ἐ~μμαι", _, _;
+    perfect_ind_mid_3: "ἐ~πται", derived, "ἐ~φᾰται";
+    perfect_ind_pass_1: _, _, "ἐ~μμεθᾰ";
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
+    perfect_subj_mid_1: _, _, "ἐ~μμένοι ὦμεν";
+    perfect_subj_mid_2: "ἐ~μμένος ᾖς", "ἐ~μμένω ἦτον", "ἐ~μμένοι ἦτε";
+    perfect_subj_mid_3: "ἐ~μμένος ᾖ", _, "ἐ~μμένοι ὦσῐ|ἐ~μμένοι ὦσῐν";
+    perfect_subj_pass_1: "ἐ~μμένος ὦ", _, _;
+    perfect_opt_mid_1: "ἐ~μμένος εἴην", _, "ἐ~μμένοι εἴημεν";
+    perfect_opt_mid_2: "ἐ~μμένος εἴης", "ἐ~μμένω εἴητον", "ἐ~μμένοι εἴητε";
+    perfect_opt_mid_3: "ἐ~μμένος εἴη", "ἐ~μμένω εἰήτην", "ἐ~μμένοι εἴησᾰν";
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_act_2: _, "ἐ~φετον", _;
+    pluperfect_mid_1: "ἐ~μμην", _, _;
+    pluperfect_mid_2: "ἐ~ψο", "ἐ~φθον", _;
+    pluperfect_mid_3: "ἐ~πτο", _, "ἐ~φᾰτο";
+    pluperfect_pass_1: _, _, "ἐ~μμεθᾰ";
+    pluperfect_pass_2: _, _, "ἐ~φθε";
+    pluperfect_pass_3: _, "ἐ~φθην", _;
+    future_perfect_ind_mid_1: derived, _, _;
+    future_perfect_ind_mid_3: _, derived, _;
+    future_perfect_ind_pass_1: _, _, derived;
+    future_perfect_ind_pass_2: derived, derived, derived;
+    future_perfect_ind_pass_3: derived, derived, derived;
+    future_perfect_opt_pass_1: derived, _, derived;
+    future_perfect_opt_pass_2: derived, derived, derived;
+    future_perfect_opt_pass_3: derived, derived, derived;
+    infinitive_perf: _, _, derived;
+    infinitive_futp: _, _, derived;
+    participle_perf: _, _, "ἐ~μμενος";
+    participle_futp: _, _, derived;
     ),
-    // Τελλω: 7 words (στελλω, ἀγγελλω, ὀφελλω, τῐλλω, δενδῐλλω, τελλω). Like Νεμω, except in 60 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("τελλω", 7, "~~λω", like Νεμω;
-    stem lemma: "~~λ- like βᾰπτῐζω";
-    stem imperfect: "~~λ- like ἐχω";
-    stem pass_: "~~θησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ι~- like ἐχω";
-    stem aorist_subj_act_1_sg: "~ι~- like ἐχω";
-    stem perfect_ind_act_1_sg: "~τα~κ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~τα~- like ἐλπω";
-    stem pluperfect: "~τα~- like σφᾰλλω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    aorist_ind_pass_1: derived, _, _;
-    aorist_subj_act_3: _, derived, derived;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    aorist_subj_pass_3: derived, derived, _;
-    aorist_imperative_pass_2: derived, derived, derived;
-    perfect_ind_mid_2: _, "~τα~θον", _;
-    perfect_ind_mid_3: _, _, "~τα~ᾰται";
-    perfect_ind_pass_1: "~τα~μαι", _, _;
-    perfect_ind_pass_2: "~τα~σαι", _, "~τα~θε";
-    perfect_ind_pass_3: derived, _, _;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~τα~μένος ὦ", _, _;
-    perfect_imperative_mid_2: "~τα~σο", _, "~τα~θε";
-    perfect_imperative_mid_3: _, _, "~τα~θων";
-    perfect_imperative_pass_2: _, _, "~τα~θε";
-    perfect_imperative_pass_3: "~τα~θω", "~τα~θων", "~τα~θων";
-    pluperfect_act_1: "ἐ~τα~κειν", _, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    infinitive_perf: _, "~τᾱ~θαι", _;
-    ),
-    // Φειδομαι: 7 words (εἰδομαι, ἐλδομαι, μελδομαι, ἡδομαι, μηδομαι, λῐνδομαι). Like Λλῡμῐ, except in 70 cells: ind_act_1 sg, ind_act_3 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ….
+    // Φειδομαι: 7 words (εἰδομαι, ἐλδομαι, μελδομαι, ἡδομαι, μηδομαι, λῐνδομαι). Like Λλῡμῐ, except in 66 cells: ind_act_1 sg, ind_act_3 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ….
     conjugation!("φειδομαι", 7, "~δομαι", like Λλῡμῐ;
-    stem imperfect: "~δ- like εἰσερχομαι";
-    stem future_ind_act_1_sg: "~σ- like εἰσερχομαι";
+    stem imperfect: "~δ- like φειδομαι";
+    stem future_ind_act_1_sg: "~σ- like φειδομαι";
     stem pass_: "~σθησ- like ἐχω";
     stem aorist_ind_act_1_sg: "~σ- like ἑπομαι";
     stem aorist_subj_act_1_sg: "~σ- like ἑπομαι";
     ind_act_1: "~δομαι", _, _;
     ind_act_3: derived, _, _;
     ind_mid_1: "~δομαι", _, "~δομεθᾰ";
-    ind_mid_2: "~δῃ|~δει", _, _;
-    ind_mid_3: _, "~δεσθον", _;
-    ind_pass_2: "~δῃ", "~δεσθον", "~δεσθε";
-    ind_pass_3: "~δεται", "~δεσθον", "~δονται";
+    ind_mid_2: "~δῃ|~δει", "~δεσθον", _;
+    ind_pass_2: "~δῃ", _, "~δεσθε";
+    ind_pass_3: "~δεται", _, "~δονται";
     subj_mid_1: "~δωμαι", _, "~δωμεθᾰ";
     subj_mid_2: "~δῃ", "~δησθον", _;
     subj_mid_3: "~δηται", _, "~δωνται";
     subj_pass_2: "~δῃ", _, "~δησθε";
     opt_mid_1: "~δοιμην", _, "~δοιμεθᾰ";
-    opt_mid_2: "~δοιο", "~δοισθον", "~δοισθε";
+    opt_mid_2: "~δοιο", "~δοισθον", _;
     opt_mid_3: "~δοιτο", "~δοισθην", "~δοιντο";
-    present_imperative_mid_2: "~δου", "~δεσθον", "~δεσθε";
-    present_imperative_mid_3: "~δεσθω", _, "~δεσθων";
-    present_imperative_pass_2: _, "~δεσθον", "~δεσθε";
-    present_imperative_pass_3: _, "~δεσθων", "~δεσθων";
+    opt_pass_2: _, _, "~δοισθε";
+    present_imperative_mid_2: "~δου", _, "~δεσθε";
+    present_imperative_mid_3: _, _, "~δεσθων";
+    present_imperative_pass_2: _, _, "~δεσθε";
+    present_imperative_pass_3: "~δεσθω", "~δεσθων", "~δεσθων";
     imperfect_act_1: derived, _, _;
     imperfect_act_3: derived, _, _;
     imperfect_pass_1: derived, _, derived;
@@ -4853,7 +4827,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     imperfect_pass_3: derived, _, derived;
     future_ind_mid_3: _, derived, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_1: _, _, "%ε~σμεθᾰ";
+    perfect_ind_mid_1: "%ε~σμαι", _, _;
     perfect_ind_mid_2: _, "%ε~σθον", _;
     perfect_ind_mid_3: "%ε~σται", _, "%ε~δᾰται";
     perfect_subj_mid_1: _, _, "%ε~σμένοι ὦμεν";
@@ -4867,15 +4841,17 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_pres: _, _, "~δεσθαι";
     participle_pres: _, _, "~δομενος";
     ),
-    // Ποιμαινω: 7 words (ἐπῐφαινω, ποιμαινω, σκῠδμαινω, χλῑαινω, λῑμαινω, ἀλινω). Like Βᾰδιζω, except in 84 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ποιμαινω", 7, "~~ινω", like Βᾰδιζω;
-    stem lemma: "~~ιν- like βᾰπτῐζω";
-    stem imperfect: "~~ιν- like ποιμαινω";
-    stem future_ind_act_1_sg: "~~ν- like λογῐζομαι";
-    stem aorist_ind_act_1_sg: "~~ν- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~~νθην- like ποιεω";
-    stem pass: "~~νθ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~~- like πορσῡνω";
+    // Πληττω: 7 words (φῠλᾰττω, κηρῡττω, πληττω, σᾰττω, ἀλλᾰττω, ὀρῠττω). Like Ληγω, except in 32 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("πληττω", 7, "~ττω", like Ληγω;
+    stem lemma: "~ττ- like βουλευω";
+    stem imperfect: "~ττ- like βουλευω";
+    stem future_ind_act_1_sg: "~ξ- like ποιεω";
+    stem pass_: "~γησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ξ- like ποιεω";
+    stem aorist_ind_pass_1_sg: "~γην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~ξ- like ποιεω";
+    stem pass: "~γ- like ἐγειρω";
+    stem perfect_ind_act_1_sg: "~γ- like ἐχω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -4885,55 +4861,170 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
-    future_ind_pass_1: derived, _, _;
-    future_ind_pass_3: _, derived, _;
-    future_opt_act_2: _, _, derived;
-    future_opt_act_3: _, _, derived;
-    aorist_subj_act_1: "~~νω", _, _;
-    aorist_subj_act_2: "~~νῃς", "~~νητον", _;
-    aorist_subj_act_3: "~~νῃ", _, derived;
-    aorist_subj_mid_1: _, _, "~~νωμεθᾰ";
-    aorist_subj_mid_2: _, "~~νησθον", _;
-    aorist_opt_act_1: "~~ναιμῐ", _, "~~ναιμεν";
-    aorist_opt_act_2: "~~νειᾰς", _, _;
-    aorist_opt_act_3: "~~νειε", _, "~~νειᾰν";
-    aorist_opt_mid_1: "~~ναιμην", _, _;
-    aorist_imperative_act_2: "~~νον", "~~νᾰτον", _;
-    aorist_imperative_act_3: _, _, "~~νᾰντων";
-    aorist_imperative_mid_2: "~~ναι", "~~νᾰσθον", _;
-    aorist_imperative_mid_3: _, _, "~~νᾰσθων";
-    perfect_ind_act_1: derived, _, derived;
-    perfect_ind_act_3: _, derived, _;
-    perfect_ind_mid_2: _, "%ε~~νθον", _;
-    perfect_ind_mid_3: _, _, "%ε~~νᾰται";
-    perfect_ind_pass_2: "%ε~~νσαι", _, "%ε~~νθε";
-    perfect_ind_pass_3: derived, _, _;
-    perfect_subj_act_3: _, derived, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_subj_mid_3: _, _, "%ε~γμένοι ὦσῐ|%ε~γμένοι ὦσῐν";
+    ),
+    // Τελεω: 6 words (ἐμεω, ἀρκεω, τελεω, βδεω, νεικεω, δῐᾰρκεω). Like Ἐξηγεομαι, except in 57 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("τελεω", 6, "~εω", like Ἐξηγεομαι;
+    stem lemma: "~- like ἐπῐκᾰλεω";
+    stem future_ind_act_1_sg: "~- like λογῐζομαι";
+    stem pass_: "~εσθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~εσ- like ἐχω";
+    stem aorist_ind_pass_1_sg: "~εσθην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~εσ- like ἐχω";
+    stem pass: "~εσθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~εκ- like ἐχω";
+    stem perfect_ind_mid_1_sg: "~εσ- like χεω";
+    stem perfect_ind_mid_2_sg: "~εσ- like βουλευω";
+    stem pluperfect_act: "~εκετον- like ποιεω";
+    stem pluperfect: "~εσ- like σειω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_imperative_act_2: derived, _, _;
-    perfect_imperative_mid_2: "%ε~~νσο", _, "%ε~~νθε";
-    perfect_imperative_mid_3: _, _, "%ε~~νθων";
-    perfect_imperative_pass_2: _, _, "%ε~~νθε";
-    perfect_imperative_pass_3: "%ε~~νθω", "%ε~~νθων", "%ε~~νθων";
-    pluperfect_act_1: derived, _, _;
-    pluperfect_mid_1: derived, _, _;
-    pluperfect_mid_2: derived, derived, _;
-    pluperfect_mid_3: derived, _, derived;
-    pluperfect_pass_1: _, _, derived;
-    pluperfect_pass_2: _, _, derived;
-    pluperfect_pass_3: _, derived, _;
-    infinitive_aor: "~ᾱν~ι", _, _;
-    infinitive_perf: _, "%ε~ᾱνθ~ι", _;
-    participle_aor: "~~νᾱς", "~~νᾰμενος", _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    infinitive_perf: _, _, derived;
+    ),
+    // Ἐξερχομαι: 6 words (ἐξερχομαι, εἰσερχομαι, ἀπερχομαι, προσερχομαι, κᾰτερχομαι, ἀνερχομαι). Like Λλῡμῐ, except in 35 cells: ind_act_3 sg, ind_mid_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, ind_pass_2 du, ….
+    conjugation!("ἐξερχομαι", 6, "~ερχομαι", like Λλῡμῐ;
+    stem lemma: "~ερχ- like σῑνομαι";
+    stem imperfect: "~ηρχ- like φειδομαι";
+    stem future_ind_act_1_sg: "~ελευσ- like φειδομαι";
+    stem aorist_ind_act_1_sg: "~ηλθ- like μετερχομαι";
+    stem aorist_subj_act_1_sg: "~ελθ- like μετερχομαι";
+    stem perfect_ind_act_1_sg: "~εληλ- like εἰσερχομαι";
+    ind_act_3: derived, _, _;
+    ind_mid_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, derived, _;
+    ind_pass_3: _, derived, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: derived, _, derived;
+    subj_pass_2: _, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_mid_2: _, derived, _;
+    present_imperative_pass_2: derived, derived, _;
+    imperfect_act_1: derived, _, _;
+    imperfect_act_3: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_mid_3: _, derived, _;
+    aorist_subj_act_3: _, derived, _;
+    pluperfect_act_2: _, "~εληλῠθετον", _;
+    ),
+    // Προειπον: 6 words (προσειπον, ἐξειπον, προειπον, ὑπειπον, ἐπειπον, πᾰρειπον). Like Λλῡμῐ, except in 9 cells: ind_act_1 sg, ind_act_3 sg, imperfect_act_1 sg, imperfect_act_3 sg, future_ind_act_3 du, future_ind_mid_3 du, ….
+    conjugation!("προειπον", 6, "~ιπον", like Λλῡμῐ;
+    stem future_ind_act_1_sg: "~ρ- like λογῐζομαι";
+    stem aorist_ind_act_1_sg: "~ιπ- like ἀνᾰγω";
+    stem aorist_subj_act_1_sg: "~ιπ- like ἐπῐλᾰμβᾰνω";
+    stem perfect_ind_act_1_sg: "~ιρηκ- like πεμπω";
+    ind_act_1: "~ιπον", _, _;
+    ind_act_3: derived, _, _;
+    imperfect_act_1: derived, _, _;
+    imperfect_act_3: derived, _, _;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    ),
+    // Λοιπογρᾰφεω: 6 words (κᾰταφρονεω, κᾰταργεω, λοιπογρᾰφεω, τερᾰτουργεω, δογμᾰτοποιεω, πᾰθεω). Like Πεμπω, except in 62 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("λοιπογρᾰφεω", 6, "~ᾰ~εω", like Πεμπω;
+    stem lemma: "~α~- like ποιεω";
+    stem imperfect: "~α~- like ποιεω";
+    stem future_ind_act_1_sg: "~α~ησ- like ἐχω";
+    stem pass_: "~α~ηθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~α~ησ- like ἐχω";
+    stem aorist_ind_pass_1_sg: "~α~ηθην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~α~ησ- like ἐχω";
+    stem pass: "~α~ηθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~α~ηκ- like ἐχω";
+    stem perfect_ind_mid_1_sg: "~α~η- like ἐχω";
+    stem perfect_ind_mid_2_sg: "~α~ησ- like βουλευω";
+    stem pluperfect_act: "~α~ηκετον- like ποιεω";
+    stem pluperfect: "~α~η- like ποιεω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    infinitive_perf: _, _, derived;
     ),
     // Ἐπεξειμι: 6 words (ἐξειμι, ἀπειμι, κᾰτειμῐ, προσειμι, προειμι, ἐπεξειμι). Like Λλῡμῐ, except in 31 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
     conjugation!("ἐπεξειμι", 6, "~ειμι", like Λλῡμῐ;
@@ -4956,17 +5047,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     ),
     // Προσκᾰλεω: 6 words (ἐπῐκᾰλεω, προσκᾰλεω, σῠγκᾰλεω, προκᾰλεω, ἐγκᾰλεω, ἐκκᾰλεω).
     conjugation!("προσκᾰλεω", 6, "~~ᾰ~εω";
-    stem lemma: "~~ᾰ~- like τελεω";
+    stem lemma: "~~ᾰ~- like ἐπῐκᾰλεω";
     stem imperfect: "~ε~ᾰ~- like εὐλογεω";
     stem future_ind_act_1_sg: "~~ᾰ~εσ- like ἐχω";
     stem pass_: "~~~ηθησ- like ἐχω";
     stem aorist_ind_act_1_sg: "~ε~ᾰ~εσ- like ἐλπω";
-    stem aorist_ind_pass_1_sg: "~ε~~ηθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~~ᾰ~εσ- like ἐχω";
     stem pass: "~~~ηθ- like ἐχω";
     stem perfect_ind_act_1_sg: "~~εκ~ηκ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~~εκ~η- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~~εκ~η- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~~εκ~η- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~~εκ~ησ- like ἐλπω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -4976,29 +5066,35 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ε~~ηθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~~εκ~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~~εκ~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_perf: _, _, derived;
     ),
-    // Πᾰρεχω: 6 words (ἐπεχω, προσεχω, πᾰρεχω, ἀπεχω, περιεχω, ἀνεχω). Like Πῠρσαινω, except in 45 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Πᾰρεχω: 6 words (ἐπεχω, προσεχω, πᾰρεχω, ἀπεχω, περιεχω, ἀνεχω). Like Πῠρσαινω, except in 57 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("πᾰρεχω", 6, "~εχω", like Πῠρσαινω;
     stem lemma: "~εχ- like βᾰπτῐζω";
     stem imperfect: "~ειχ- like ἀειρω";
@@ -5006,8 +5102,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_ind_act_1_sg: "~εσχ- like ἀνᾰγω";
     stem aorist_subj_act_1_sg: "~ᾰσχ- like πᾰρεχω";
     stem perfect_ind_act_1_sg: "~εσχηκ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~εσχη- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~εσχη- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~εσχη- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~εσχησ- like ἐλπω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -5017,12 +5113,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -5030,83 +5126,127 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~εσχημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~εσχημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_perf: _, _, derived;
     ),
-    // Ρρῑπτω: 6 words (σκηπτω, ῥᾰπτω, ῥῑπτω, σκᾰπτω, ρρῑπτω, ρρᾰπτω). Like Χᾰλεπτω, except in 67 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ρρῑπτω", 6, "~πτω", like Χᾰλεπτω;
-    stem lemma: "~πτ- like βουλευω";
-    stem imperfect: "~πτ- like βουλευω";
-    stem future_ind_act_1_sg: "~ψ- like ποιεω";
-    stem pass_: "~φησ- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~φην- like ποιεω";
-    stem pass: "~φ- like σφᾰλλω";
-    stem perfect_ind_act_1_sg: "~φ- like σκοπεω";
-    stem perfect_ind_mid_1_sg: "~- like σκηπτω";
-    stem perfect_ind_mid_2_sg: "~- like σκηπτω";
-    stem pluperfect: "~- like σκηπτω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
+    // Νεκραγωγεω: 6 words (κρατεω, κατοικεω, νεκραγωγεω, παιδεραστεω, πᾰνηγῠρῐαρχεω, ἐξασθενεω). Like Ἐπᾰϊω, except in 76 cells: ind_act_1 pl, ind_act_2 du, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ….
+    conjugation!("νεκραγωγεω", 6, "~α~εω", like Ἐπᾰϊω;
+    stem imperfect: "~ᾰ~- like εὐλογεω";
+    stem future_ind_act_1_sg: "~ᾰ~ησ- like ἐχω";
+    stem pass_: "~ᾰ~ηθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ᾰ~ησ- like ἐλπω";
+    stem aorist_subj_act_1_sg: "~ᾰ~ησ- like ἐχω";
+    stem pass: "~ᾰ~ηθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~ᾰ~ηκ- like πεμπω";
+    stem perfect_ind_mid_1_sg: "~ᾰ~η- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~ᾰ~ησ- like ἐλπω";
+    stem pluperfect: "~ᾰ~η- like εὐλογεω";
+    ind_act_1: _, _, "~ᾰ~ουμεν";
+    ind_act_2: _, "~ᾰ~ειτον", _;
+    ind_mid_1: "~ᾰ~ουμαι", _, "~ᾰ~ουμεθᾰ";
+    ind_mid_2: "~ᾰ~ει", _, _;
+    ind_mid_3: _, "~ᾰ~εισθον", _;
+    ind_pass_2: _, "~ᾰ~εισθον", "~ᾰ~εισθε";
+    ind_pass_3: "~ᾰ~ειται", "~ᾰ~εισθον", "~ᾰ~ουνται";
+    opt_act_1: "~ᾰ~οιην|~ᾰ~οιμῐ", _, "~ᾰ~οιμεν|~ᾰ~οιημεν";
+    opt_act_2: "~ᾰ~οιης|~ᾰ~οις", "~ᾰ~οιτον|~ᾰ~οιητον", "~ᾰ~οιτε|~ᾰ~οιητε";
+    opt_act_3: "~ᾰ~οιη|~ᾰ~οι", "~ᾰ~οιτην|~ᾰ~οιητην", "~ᾰ~οιεν|~ᾰ~οιησᾰν";
+    present_imperative_act_2: "~ᾰ~ει", _, "~ᾰ~ειτε";
+    present_imperative_act_3: _, _, "~ᾰ~ουντων";
+    present_imperative_mid_2: _, "~ᾰ~εισθον", "~ᾰ~εισθε";
+    present_imperative_mid_3: _, _, "~ᾰ~εισθων";
+    present_imperative_pass_2: _, "~ᾰ~εισθον", "~ᾰ~εισθε";
+    present_imperative_pass_3: "~ᾰ~εισθω", "~ᾰ~εισθων", "~ᾰ~εισθων";
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ᾰ~ηθην", _, _;
+    aorist_subj_act_3: _, derived, derived;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "ἐ~μμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "ἐ~μμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "ἐ~φειν", _, _;
+    pluperfect_act_2: _, "~ᾰ~ηκετον", _;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
-    future_perfect_ind_mid_1: derived, _, _;
-    future_perfect_ind_mid_3: _, derived, _;
-    future_perfect_ind_pass_1: _, _, derived;
-    future_perfect_ind_pass_2: derived, derived, derived;
-    future_perfect_ind_pass_3: derived, derived, derived;
-    future_perfect_opt_pass_1: derived, _, derived;
-    future_perfect_opt_pass_2: derived, derived, derived;
-    future_perfect_opt_pass_3: derived, derived, derived;
+    infinitive_pres: _, _, "~ᾰ~εισθαι";
     infinitive_perf: _, _, derived;
-    infinitive_futp: _, _, derived;
-    participle_futp: _, _, derived;
+    participle_pres: _, _, "~ᾰ~ουμενος";
     ),
-    // Ξῠλλᾰμβᾰνω: 6 words (ἐπῐλᾰμβᾰνω, προλᾰμβᾰνω, ὑπολᾰμβᾰνω, ἀπολᾰμβᾰνω, ξῠλλᾰμβᾰνω, προσλαμβᾰνω). Like Κορινθιαζομαι, except in 46 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_1 sg, subj_mid_2 sg, ….
+    // Πειρᾰω: 6 words (κοπῐᾰω, ἀᾰω, πειρᾰω, ἐξερᾱω, μειδῐᾰω, ἑστῐᾰω). Like Νῑκαω, except in 38 cells: future_ind_act_3 du, future_ind_mid_3 du, future_ind_pass_1 sg, future_ind_pass_3 du, aorist_subj_act_3 du, aorist_subj_mid_2 sg, ….
+    conjugation!("πειρᾰω", 6, "~ᾰω", like Νῑκαω;
+    stem future_ind_act_1_sg: "~ᾱσ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ᾱσ- like ποιεω";
+    stem aorist_ind_pass_1_sg: "~ᾱθην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~ᾱσ- like ποιεω";
+    stem pass: "~ᾱθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~ᾱκ- like ἐχω";
+    stem perfect_ind_mid_1_sg: "~ᾱ- like ἐχω";
+    stem perfect_ind_mid_2_sg: "~ᾱσ- like βουλευω";
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    future_ind_pass_1: derived, _, _;
+    future_ind_pass_3: _, derived, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_mid_1: "ἐ%ε~ᾱμην", _, _;
+    pluperfect_mid_2: "ἐ%ε~ᾱσο", "ἐ%ε~ᾱσθον", _;
+    pluperfect_mid_3: "ἐ%ε~ᾱτο", _, "ἐ%ε~ᾱντο";
+    infinitive_perf: _, _, derived;
+    ),
+    // Ξῠλλᾰμβᾰνω: 6 words (ἐπῐλᾰμβᾰνω, προλᾰμβᾰνω, ὑπολᾰμβᾰνω, ἀπολᾰμβᾰνω, ξῠλλᾰμβᾰνω, προσλαμβᾰνω). Like Κορινθιαζομαι, except in 59 cells: ind_act_3 du, ind_mid_2 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_1 sg, ….
     conjugation!("ξῠλλᾰμβᾰνω", 6, "~~λᾰμβᾰνω", like Κορινθιαζομαι;
     stem lemma: "~~λᾰμβᾰν- like βᾰπτῐζω";
     stem imperfect: "~νε~ᾰμβᾰν- like ἀειρω";
     stem future_ind_act_1_sg: "~~ληψ- like ἑπομαι";
     stem pass_: "~~ληφθησ- like ἐχω";
     stem aorist_ind_act_1_sg: "~νε~ᾰβ- like ἀνᾰγω";
-    stem aorist_ind_pass_1_sg: "~νε~ηφθην- like ἐλπω";
-    stem aorist_subj_act_1_sg: "~~λᾰβ- like ἀπειπον";
+    stem aorist_subj_act_1_sg: "~~λᾰβ- like ἐπῐλᾰμβᾰνω";
     stem pass: "~~ληφθ- like ἐχω";
     stem perfect_ind_act_1_sg: "~νει~ηφ- like πεμπω";
     stem perfect_ind_mid_1_sg: "~νει~η- like ἐπῐλᾰμβᾰνω";
     stem perfect_ind_mid_2_sg: "~νει~η- like ἐπῐλᾰμβᾰνω";
     ind_act_3: _, derived, _;
+    ind_mid_2: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
     subj_mid_1: derived, _, _;
@@ -5116,29 +5256,34 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
-    present_imperative_mid_3: derived, _, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~νε~ηφθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~νει~ημμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~νει~ημμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_perf: _, _, derived;
     ),
-    // Περιειμι: 6 words (πᾰρειμι, ἐπειμι, μετειμι, περιειμι, ἐνειμι, σῠνειμῐ). Like Ἐπεξειμι, except in 35 cells: ind_act_1 pl, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, subj_act_1 sg, subj_act_1 pl, ….
+    // Περιειμι: 6 words (πᾰρειμι, ἐπειμι, μετειμι, περιειμι, ἐνειμι, σῠνειμῐ). Like Ἐπεξειμι, except in 40 cells: ind_act_1 pl, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, subj_act_1 sg, subj_act_1 pl, ….
     conjugation!("περιειμι", 6, "~ειμι", like Ἐπεξειμι;
     ind_act_1: _, _, "~εσμεν";
     ind_act_2: _, "~εστον", _;
@@ -5158,22 +5303,23 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     future_ind_mid_2: "~εσῃ", "~εσεσθον", _;
     future_ind_mid_3: "~εσται", _, _;
     future_opt_mid_1: "~εσοιμην", _, "~εσοιμεθᾰ";
+    future_opt_mid_2: "~εσοιο", "~εσοισθον", "~εσοισθε";
+    future_opt_mid_3: "~εσοιτο", _, "~εσοιντο";
     infinitive_pres: "~ειναι", _, _;
     participle_pres: "~ων", _, _;
     ),
-    // Ἀποκωλῡω: 6 words (ἀπολεγω, ἀποδῠω, ἐπαπολῡω, ἀποκωλῡω, ὑποφερω, ἀποθραυω). Like Ποιμαινω, except in 45 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ἀποκωλῡω", 6, "~ο~ω", like Ποιμαινω;
+    // Ἀποκωλῡω: 6 words (ἀπολεγω, ἀποδῠω, ἐπαπολῡω, ἀποκωλῡω, ὑποφερω, ἀποθραυω). Like Ξῠλλᾰμβᾰνω, except in 58 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("ἀποκωλῡω", 6, "~ο~ω", like Ξῠλλᾰμβᾰνω;
     stem lemma: "~ο~- like βᾰπτῐζω";
     stem imperfect: "~ε~- like ἀειρω";
     stem future_ind_act_1_sg: "~ο~σ- like ἐχω";
     stem pass_: "~ο~θησ- like ἐχω";
     stem aorist_ind_act_1_sg: "~ε~σ- like ἐλπω";
-    stem aorist_ind_pass_1_sg: "~ε~θην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~ο~σ- like ἐχω";
     stem pass: "~ο~θ- like ἐχω";
     stem perfect_ind_act_1_sg: "~ο%ε~κ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~ο%ε~- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~ο%ε~- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~ο%ε~- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~ο%ε~σ- like ἐλπω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -5183,142 +5329,141 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ε~θην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ο%ε~μαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ο%ε~μένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_perf: _, _, derived;
     ),
-    // Ἐνᾰττῐκῐζω: 6 words (ἐξᾰφᾰνῐζω, σῠνᾰρπᾰζω, δῐᾰρπᾰζω, ὑπερᾰττῐκῐζω, ἐνᾰττῐκῐζω, ἐξᾰττῐκῐζω). Like Ἐπᾰϊω, except in 45 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ἐνᾰττῐκῐζω", 6, "~ᾰ~ζω", like Ἐπᾰϊω;
-    stem lemma: "~ᾰ~ζ- like βουλευω";
-    stem imperfect: "~η~ζ- like ἐλπω";
-    stem future_ind_act_1_sg: "~ᾰ~- like λογῐζομαι";
-    stem pass_: "~ᾰ~σθησ- like ποιεω";
-    stem pass: "~ᾰ~σθ- like ποιεω";
-    stem perfect_ind_act_1_sg: "~η~κ- like εὐλογεω";
-    stem perfect_ind_mid_1_sg: "~η~σ- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~η~- like σῠνᾰρπᾰζω";
-    stem pluperfect: "~η~- like σῠνᾰρπᾰζω";
+    // Μετερχομαι: 6 words (προερχομαι, σῠνερχομαι, πᾰρερχομαι, ἐπερχομαι, μετερχομαι, ξῠνερχομαι). Like Ἐξερχομαι, except in 1 cell: pluperfect_act_2 du.
+    conjugation!("μετερχομαι", 6, "~ερχομαι", like Ἐξερχομαι;
+    stem perfect_ind_act_1_sg: "~εληλῠθ- like εὐλογεω";
+    pluperfect_act_2: _, derived, _;
+    ),
+    // Ποιμαινω: 6 words (ἐπῐφαινω, ποιμαινω, χλῑαινω, λῑμαινω, ἀλινω, ξηραινω). Like Κορινθιαζομαι, except in 81 cells: ind_act_3 du, ind_mid_2 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_1 sg, ….
+    conjugation!("ποιμαινω", 6, "~~ινω", like Κορινθιαζομαι;
+    stem lemma: "~~ιν- like βᾰπτῐζω";
+    stem imperfect: "~~ιν- like ποιμαινω";
+    stem future_ind_act_1_sg: "~~ν- like λογῐζομαι";
+    stem aorist_ind_act_1_sg: "~~ν- like ἐχω";
+    stem aorist_ind_pass_1_sg: "~~νθην- like ποιεω";
+    stem pass: "~~νθ- like ἐχω";
+    stem perfect_ind_mid_1_sg: "~~- like πορσῡνω";
     ind_act_3: _, derived, _;
+    ind_mid_2: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
+    subj_mid_1: derived, _, _;
     subj_mid_2: derived, _, _;
     subj_mid_3: _, derived, _;
     subj_pass_1: _, _, derived;
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
+    aorist_subj_act_1: "~~νω", _, _;
+    aorist_subj_act_2: "~~νῃς", "~~νητον", _;
+    aorist_subj_act_3: "~~νῃ", _, _;
+    aorist_subj_mid_1: "~~νωμαι", _, _;
+    aorist_subj_mid_2: _, "~~νησθον", _;
+    aorist_opt_act_1: "~~ναιμῐ", _, "~~ναιμεν";
+    aorist_opt_act_2: "~~νειᾰς", _, _;
+    aorist_opt_act_3: "~~νειε", _, "~~νειᾰν";
+    aorist_opt_mid_1: "~~ναιμην", _, _;
+    aorist_imperative_act_2: "~~νον", _, "~~νᾰτε";
+    aorist_imperative_act_3: _, _, "~~νᾰντων";
+    aorist_imperative_mid_2: "~~ναι", "~~νᾰσθον", _;
+    aorist_imperative_mid_3: _, _, "~~νᾰσθων";
+    perfect_ind_mid_2: _, "%ε~~νθον", _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: "%ε~~νσαι", _, "%ε~~νθε";
+    perfect_ind_pass_3: derived, _, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    infinitive_perf: _, _, derived;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: "%ε~~νσο", _, "%ε~~νθε";
+    perfect_imperative_mid_3: _, _, "%ε~~νθων";
+    perfect_imperative_pass_2: _, _, "%ε~~νθε";
+    perfect_imperative_pass_3: "%ε~~νθω", "%ε~~νθων", "%ε~~νθων";
+    infinitive_aor: "~ᾱν~ι", _, _;
+    infinitive_perf: _, "%ε~ᾱνθ~ι", _;
+    participle_aor: "~~νᾱς", "~~νᾰμενος", _;
     ),
-    // Βῐᾰζομαι: 6 words (στοχᾰζομαι, ἐργᾰζομαι, λᾰζομαι, ἀσπᾰζομαι, βῐᾰζομαι, ἰχθῠᾰζομαι). Like Φειδομαι, except in 43 cells: ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_3 du, subj_pass_1 sg, subj_pass_1 pl, ….
+    // Βῐᾰζομαι: 6 words (στοχᾰζομαι, ἐργᾰζομαι, λᾰζομαι, ἀσπᾰζομαι, βῐᾰζομαι, ἰχθῠᾰζομαι). Like Φειδομαι, except in 45 cells: ind_mid_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, ind_pass_2 du, ind_pass_3 du, ….
     conjugation!("βῐᾰζομαι", 6, "~ζομαι", like Φειδομαι;
     stem lemma: "~ζ- like οἰομαι";
-    stem imperfect: "~ζ- like ἑπομαι";
+    stem imperfect: "~ζ- like σῑνομαι";
     stem future_ind_act_1_sg: "~σ- like ἑπομαι";
     stem aorist_ind_pass_1_sg: "~σθην- like ποιεω";
     stem pass: "~σθ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~σ- like βουλευω";
+    stem perfect_ind_mid_2_sg: "~σ- like βουλευω";
     stem pluperfect: "~- like χρημᾰτῐζω";
+    ind_mid_3: _, derived, _;
     ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
+    ind_pass_2: derived, derived, _;
+    ind_pass_3: _, derived, _;
     subj_mid_3: _, derived, _;
     subj_pass_1: derived, _, derived;
     subj_pass_2: _, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
-    present_imperative_pass_2: derived, _, _;
-    present_imperative_pass_3: derived, _, _;
+    present_imperative_mid_2: _, derived, _;
+    present_imperative_pass_2: derived, derived, _;
     imperfect_pass_1: derived, _, derived;
     imperfect_pass_2: derived, derived, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~σμαι", _, _;
-    perfect_ind_pass_2: "%ε~σαι", _, "%ε~σθε";
-    perfect_ind_pass_3: derived, _, _;
-    perfect_subj_mid_3: _, derived, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: _, _, "%ε~σμεθᾰ";
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
     perfect_subj_pass_1: "%ε~σμένος ὦ", _, _;
-    perfect_imperative_pass_2: _, _, "%ε~σθε";
-    perfect_imperative_pass_3: "%ε~σθω", "%ε~σθων", "%ε~σθων";
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
-    infinitive_perf: _, "%ε~σθαι", _;
+    infinitive_perf: _, _, derived;
+    participle_perf: _, _, "%ε~σμενος";
     ),
-    // Πληττω: 6 words (φῠλᾰττω, κηρῡττω, πληττω, σᾰττω, ἀλλᾰττω, ριττω). Like Ληγω, except in 35 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("πληττω", 6, "~ττω", like Ληγω;
-    stem lemma: "~ττ- like βουλευω";
-    stem imperfect: "~ττ- like βουλευω";
-    stem future_ind_act_1_sg: "~ξ- like ποιεω";
-    stem pass_: "~γησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ξ- like ποιεω";
-    stem aorist_ind_pass_1_sg: "~γην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ξ- like ποιεω";
-    stem pass: "~γ- like σφᾰλλω";
-    stem perfect_ind_act_1_sg: "~γ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~- like σᾰττω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_pass_3: derived, _, _;
-    perfect_subj_mid_3: _, derived, _;
-    ),
-    // Πρεπω: 5 words (τρεπω, πρεπω, πᾰρεκτρεπω, σκεπω, ρρεπω). Like Ληγω, except in 54 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("πρεπω", 5, "~επω", like Ληγω;
+    // Τρεπω: 5 words (τρεπω, πᾰρεκτρεπω, σκεπω, ρρεπω, πρεπω). Like Ληγω, except in 66 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("τρεπω", 5, "~επω", like Ληγω;
     stem lemma: "~επ- like βᾰπτῐζω";
     stem imperfect: "~επ- like ἐχω";
     stem future_ind_act_1_sg: "~εψ- like ἐχω";
@@ -5328,9 +5473,9 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_subj_act_1_sg: "~εψ- like ἐχω";
     stem pass: "~εφθ- like ἐχω";
     stem perfect_ind_act_1_sg: "~οφ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~α- like πρεπω";
-    stem pluperfect_act: "~οφειν- like ποιεω";
-    stem pluperfect: "~α- like πρεπω";
+    stem perfect_ind_mid_1_sg: "~α- like τρεπω";
+    stem pluperfect_act: "~οφετον- like ποιεω";
+    stem pluperfect: "~α- like τρεπω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -5340,12 +5485,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -5353,12 +5498,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_2: _, "%ε~αφθον", _;
-    perfect_ind_mid_3: _, _, "%ε~αφᾰται";
-    perfect_ind_pass_1: "%ε~αμμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: "%ε~αψαι", _, "%ε~αφθε";
-    perfect_ind_pass_3: derived, _, _;
+    perfect_ind_pass_3: derived, _, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~αμμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: "%ε~αψο", _, "%ε~αφθε";
     perfect_imperative_mid_3: _, _, "%ε~αφθων";
     perfect_imperative_pass_2: _, _, "%ε~αφθε";
@@ -5368,10 +5517,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, "%ε~ᾱφθαι", _;
     ),
-    // Μᾰρτῠρεω: 5 words (μᾰρτῠρεω, λοιδορεω, μᾰραυγεω, δονεω, κερτομεω). Like Ποιεω, except in 19 cells: future_perfect_ind_mid_1 sg, future_perfect_ind_mid_3 du, future_perfect_ind_pass_1 pl, future_perfect_ind_pass_2 sg, future_perfect_ind_pass_2 du, future_perfect_ind_pass_2 pl, ….
+    // Μᾰρτῠρεω: 5 words (μᾰρτῠρεω, λοιδορεω, μᾰραυγεω, δονεω, κερτομεω). Like Ποιεω, except in 20 cells: aorist_ind_pass_1 sg, future_perfect_ind_mid_1 sg, future_perfect_ind_mid_3 du, future_perfect_ind_pass_1 pl, future_perfect_ind_pass_2 sg, future_perfect_ind_pass_2 du, ….
     conjugation!("μᾰρτῠρεω", 5, "~εω", like Ποιεω;
-    stem aorist_ind_pass_1_sg: "~ηθην- like ἐλπω";
     stem pass: "~ηθ- like ἐλπῐζω";
+    aorist_ind_pass_1: "~ηθην", _, _;
     future_perfect_ind_mid_1: derived, _, _;
     future_perfect_ind_mid_3: _, derived, _;
     future_perfect_ind_pass_1: _, _, derived;
@@ -5383,17 +5532,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_futp: _, _, derived;
     participle_futp: _, _, derived;
     ),
-    // Ἐγγῐζω: 5 words (ἐγγῐζω, ἐλπῐζω, ἐρεθῐζω, ἐνᾰρῐζω, ἐρῐζω). Like Βουλευω, except in 95 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    // Ἐγγῐζω: 5 words (ἐγγῐζω, ἐλπῐζω, ἐρεθῐζω, ἐνᾰρῐζω, ἐρῐζω). Like Βουλευω, except in 108 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
     conjugation!("ἐγγῐζω", 5, "ἐ~ζω", like Βουλευω;
     stem imperfect: "~ζ- like ἐλπῐζω";
     stem future_ind_act_1_sg: "~- like ἐλπῐζω";
     stem pass_: "~σθησ- like ἐλπῐζω";
     stem aorist_ind_act_1_sg: "~σ- like ἐλπῐζω";
-    stem aorist_ind_pass_1_sg: "~σθην- like ἐρωτᾰω";
     stem aorist_subj_act_1_sg: "~σ- like ἐλπῐζω";
     stem pass: "~σθ- like ἐλπῐζω";
     stem perfect_ind_act_1_sg: "~κ- like ἐλπῐζω";
-    stem perfect_ind_mid_1_sg: "~σ- like ἐλπῐζω";
+    stem perfect_ind_mid_2_sg: "~σ- like ἐρωτᾰω";
     ind_act_1: "ἐ~ζω", _, "ἐ~ζομεν";
     ind_act_2: "ἐ~ζεις", "ἐ~ζετον", _;
     ind_act_3: "ἐ~ζει", _, "ἐ~ζουσῐ|ἐ~ζουσῐν";
@@ -5414,34 +5562,40 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_act_2: "ἐ~ζοις", "ἐ~ζοιτον", _;
     opt_act_3: "ἐ~ζοι", "ἐ~ζοιτην", "ἐ~ζοιεν";
     opt_mid_1: "ἐ~ζοιμην", _, "ἐ~ζοιμεθᾰ";
-    opt_mid_2: "ἐ~ζοιο", "ἐ~ζοισθον", "ἐ~ζοισθε";
+    opt_mid_2: "ἐ~ζοιο", "ἐ~ζοισθον", _;
     opt_mid_3: "ἐ~ζοιτο", "ἐ~ζοισθην", "ἐ~ζοιντο";
+    opt_pass_2: _, _, "ἐ~ζοισθε";
     present_imperative_act_2: "ἐ~ζε", _, "ἐ~ζετε";
+    present_imperative_act_3: _, _, "ἐ~ζοντων";
     present_imperative_mid_2: "ἐ~ζου", "ἐ~ζεσθον", "ἐ~ζεσθε";
     present_imperative_mid_3: _, _, "ἐ~ζεσθων";
     present_imperative_pass_2: _, "ἐ~ζεσθον", "ἐ~ζεσθε";
     present_imperative_pass_3: "ἐ~ζεσθω", "ἐ~ζεσθων", "ἐ~ζεσθων";
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "ἠ~σθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_2: _, "ἠ~σθον", _;
-    perfect_ind_mid_3: _, _, "ἠ~δᾰται";
-    perfect_ind_pass_1: "ἠ~σμαι", _, _;
-    perfect_ind_pass_2: "ἠ~σαι", _, "ἠ~σθε";
-    perfect_ind_pass_3: derived, _, _;
-    perfect_subj_mid_3: _, derived, _;
+    perfect_ind_mid_1: "ἠ~σμαι", _, _;
+    perfect_ind_mid_3: "ἠ~σται", derived, "ἠ~δᾰται";
+    perfect_ind_pass_1: _, _, "ἠ~σμεθᾰ";
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
+    perfect_subj_mid_1: _, _, "ἠ~σμένοι ὦμεν";
+    perfect_subj_mid_2: "ἠ~σμένος ᾖς", "ἠ~σμένω ἦτον", "ἠ~σμένοι ἦτε";
+    perfect_subj_mid_3: "ἠ~σμένος ᾖ", _, "ἠ~σμένοι ὦσῐ|ἠ~σμένοι ὦσῐν";
     perfect_subj_pass_1: "ἠ~σμένος ὦ", _, _;
-    perfect_imperative_mid_2: "ἠ~σο", _, "ἠ~σθε";
-    perfect_imperative_mid_3: _, _, "ἠ~σθων";
-    perfect_imperative_pass_2: _, _, "ἠ~σθε";
-    perfect_imperative_pass_3: "ἠ~σθω", "ἠ~σθων", "ἠ~σθων";
+    perfect_opt_mid_1: "ἠ~σμένος εἴην", _, "ἠ~σμένοι εἴημεν";
+    perfect_opt_mid_2: "ἠ~σμένος εἴης", "ἠ~σμένω εἴητον", "ἠ~σμένοι εἴητε";
+    perfect_opt_mid_3: "ἠ~σμένος εἴη", "ἠ~σμένω εἰήτην", "ἠ~σμένοι εἴησᾰν";
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
     pluperfect_act_1: "ἠ~κειν|ἠ~κη", _, _;
-    pluperfect_act_2: "ἠ~κεις|ἠ~κης", _, _;
+    pluperfect_act_2: "ἠ~κεις|ἠ~κης", "ἠ~κετον", _;
     pluperfect_act_3: "ἠ~κει|ἠ~κειν", _, _;
     pluperfect_mid_1: "ἠ~σμην", _, _;
     pluperfect_mid_2: "ἠ~σο", "ἠ~σθον", _;
@@ -5450,21 +5604,21 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_2: _, _, "ἠ~σθε";
     pluperfect_pass_3: _, "ἠ~σθην", _;
     infinitive_pres: "ἐ~ζειν", _, "ἐ~ζεσθαι";
-    infinitive_perf: _, "ἠ~σθαι", _;
+    infinitive_perf: _, _, derived;
     participle_pres: "ἐ~ζων", _, "ἐ~ζομενος";
+    participle_perf: _, _, "ἠ~σμενος";
     ),
-    // Ἀναιρεω: 5 words (ἀναιρεω, ἀφαιρεω, ἐξαιρεω, δῐαιρεω, ὑφαιρεω). Like Ληγω, except in 73 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Ἀναιρεω: 5 words (ἀναιρεω, ἀφαιρεω, ἐξαιρεω, δῐαιρεω, ὑφαιρεω). Like Ληγω, except in 86 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("ἀναιρεω", 5, "~αιρεω", like Ληγω;
     stem lemma: "~αιρ- like ποιεω";
     stem imperfect: "~ῃρ- like εὐλογεω";
     stem future_ind_act_1_sg: "~αιρησ- like ποιεω";
     stem pass_: "~αιρεθησ- like ποιεω";
     stem aorist_ind_act_1_sg: "~- like ἀναιρεω";
-    stem aorist_ind_pass_1_sg: "~ῃρεθην- like ἐλπω";
     stem pass: "~αιρεθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~ῃρηκ- like εὐλογεω";
     stem perfect_ind_mid_1_sg: "~ῃρη- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~ῃρη- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ῃρησ- like ἐλπω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -5474,19 +5628,20 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ῃρεθην", _, _;
     aorist_subj_act_1: "~ελω|~αιρησω", _, "~ελωμεν|~αιρησωμεν";
     aorist_subj_act_2: "~ελῃς|~αιρησῃς", "~ελητον|~αιρησητον", "~ελητε|~αιρησητε";
     aorist_subj_act_3: "~ελῃ|~αιρησῃ", _, "~ελωσῐ|~ελωσῐν|~αιρησωσῐ|~αιρησωσῐν";
-    aorist_subj_mid_1: _, _, "~ελωμεθᾰ";
+    aorist_subj_mid_1: "~ελωμαι", _, _;
     aorist_subj_mid_2: "~ελῃ", "~ελησθον", _;
     aorist_opt_act_1: "~ελοιμῐ|~αιρησαιμῐ", _, "~ελοιμεν|~αιρησαιμεν";
     aorist_opt_act_2: "~ελοις|~αιρησειᾰς|~αιρησαις", "~ελοιτον|~αιρησαιτον", "~ελοιτε|~αιρησαιτε";
@@ -5497,32 +5652,36 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_imperative_mid_2: "~ελου", "~ελεσθον", _;
     aorist_imperative_mid_3: _, _, "~ελεσθων";
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ῃρημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ῃρημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_aor: "~ελειν|~αιρησαι", _, _;
     infinitive_perf: _, _, derived;
     participle_aor: "~ελων|~αιρησᾱς", "~ελομενος", _;
     ),
-    // Σῠνοικῐζω: 5 words (ἀνοικῐζω, κᾰτοικῐζω, σῠνοικῐζω, ξῠνοικῐζω, ἀποικῐζω). Like Πεμπω, except in 50 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Σῠνοικῐζω: 5 words (ἀνοικῐζω, κᾰτοικῐζω, σῠνοικῐζω, ξῠνοικῐζω, ἀποικῐζω). Like Πεμπω, except in 63 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("σῠνοικῐζω", 5, "~οι~ζω", like Πεμπω;
     stem lemma: "~οι~ζ- like βουλευω";
     stem imperfect: "~ῳ~ζ- like ἐλπω";
     stem future_ind_act_1_sg: "~οι~- like χρημᾰτῐζω";
     stem pass_: "~οι~σθησ- like ποιεω";
     stem aorist_ind_act_1_sg: "~ῳ~σ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~ῳ~σθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~οι~σ- like ποιεω";
     stem pass: "~οι~σθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~ῳ~κ- like εὐλογεω";
-    stem perfect_ind_mid_1_sg: "~ῳ~σ- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~ῳ~- like σῠνᾰρπᾰζω";
+    stem perfect_ind_mid_1_sg: "~ῳ~- like σῠνοικῐζω";
+    stem perfect_ind_mid_2_sg: "~ῳ~σ- like ἐλπω";
     stem pluperfect_act: "~ῳ~κ- like εὐλογεω";
-    stem pluperfect: "~ῳ~- like σῠνᾰρπᾰζω";
+    stem pluperfect: "~ῳ~- like σῠνοικῐζω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -5532,24 +5691,30 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ῳ~σθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ῳ~σμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ῳ~σμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -5557,38 +5722,40 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Θρῠπτω: 5 words (βᾰπτω, θρῠπτω, γνᾰμπτω, μᾰρπτω, δρῠπτω). Like Ρρῑπτω, except in 45 cells: aorist_subj_act_3 du, aorist_subj_mid_2 sg, aorist_subj_mid_3 du, perfect_ind_act_3 sg, perfect_ind_act_3 pl, perfect_ind_mid_1 pl, ….
-    conjugation!("θρῠπτω", 5, "~πτω", like Ρρῑπτω;
+    // Θρῠπτω: 5 words (βᾰπτω, θρῠπτω, γνᾰμπτω, μᾰρπτω, δρῠπτω). Like Δᾰπτω, except in 48 cells: imperfect_mid_2 du, imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_3 sg, imperfect_pass_3 pl, ….
+    conjugation!("θρῠπτω", 5, "~πτω", like Δᾰπτω;
+    stem imperfect: "~πτ- like βουλευω";
     stem pass_: "~φησ- like ποιεω";
     stem aorist_ind_act_1_sg: "~ψ- like ποιεω";
     stem aorist_ind_pass_1_sg: "~φθην- like ποιεω";
     stem aorist_subj_act_1_sg: "~ψ- like ποιεω";
     stem pass: "~φθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~πτ- like ἐχω";
-    stem perfect_ind_mid_2_sg: "~- like θρῠπτω";
+    stem perfect_ind_mid_2_sg: "~- like πεμπω";
+    imperfect_mid_2: _, derived, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_act_3: derived, _, derived;
-    perfect_ind_mid_1: _, _, "%ε~μμεθᾰ";
-    perfect_ind_mid_3: "%ε~πται", derived, _;
-    perfect_ind_pass_1: "%ε~μμαι", _, _;
+    perfect_ind_mid_1: "%ε~μμαι", _, _;
+    perfect_ind_mid_3: "%ε~πται", derived, "%ε~φᾰται";
+    perfect_ind_pass_1: _, _, "%ε~μμεθᾰ";
     perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: _, derived, derived;
+    perfect_ind_pass_3: _, derived, _;
     perfect_subj_act_3: _, _, derived;
     perfect_subj_mid_1: _, _, "%ε~μμένοι ὦμεν";
     perfect_subj_mid_2: "%ε~μμένος ᾖς", "%ε~μμένω ἦτον", "%ε~μμένοι ἦτε";
     perfect_subj_mid_3: "%ε~μμένος ᾖ", _, "%ε~μμένοι ὦσῐ|%ε~μμένοι ὦσῐν";
     perfect_subj_pass_1: "%ε~μμένος ὦ", _, _;
-    perfect_opt_act_1: derived, _, _;
-    perfect_opt_act_2: derived, _, _;
-    perfect_opt_act_3: derived, _, _;
     perfect_opt_mid_1: "%ε~μμένος εἴην", _, "%ε~μμένοι εἴημεν";
     perfect_opt_mid_2: "%ε~μμένος εἴης", "%ε~μμένω εἴητον", "%ε~μμένοι εἴητε";
     perfect_opt_mid_3: "%ε~μμένος εἴη", "%ε~μμένω εἰήτην", "%ε~μμένοι εἴησᾰν";
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: derived, _, _;
+    pluperfect_act_2: _, derived, _;
     pluperfect_mid_1: derived, _, _;
     pluperfect_mid_2: derived, derived, _;
     pluperfect_mid_3: derived, _, derived;
@@ -5598,21 +5765,19 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_perf: _, _, derived;
     participle_perf: _, _, "%ε~μμενος";
     ),
-    // Μετᾰλαμβᾰνω: 5 words (κᾰτᾰλᾰμβᾰνω, ἀνᾰλᾰμβᾰνω, προκᾰτᾰλᾰμβᾰνω, μετᾰλαμβᾰνω, ἐπᾰνᾰλᾰμβᾰνω). Like Πῠρσαινω, except in 49 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Μετᾰλαμβᾰνω: 5 words (κᾰτᾰλᾰμβᾰνω, ἀνᾰλᾰμβᾰνω, προκᾰτᾰλᾰμβᾰνω, μετᾰλαμβᾰνω, ἐπᾰνᾰλᾰμβᾰνω). Like Πῠρσαινω, except in 65 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("μετᾰλαμβᾰνω", 5, "~ᾰλᾰμβᾰνω", like Πῠρσαινω;
     stem lemma: "~ᾰλᾰμβᾰν- like βουλευω";
     stem imperfect: "~ελᾰμβᾰν- like ἐλπω";
-    stem future_ind_act_1_sg: "~ᾰληψ- like εἰσερχομαι";
+    stem future_ind_act_1_sg: "~ᾰληψ- like φειδομαι";
     stem pass_: "~ᾰληφθησ- like ποιεω";
     stem aorist_ind_act_1_sg: "~ελᾰβ- like ἀνᾰλᾰμβᾰνω";
-    stem aorist_ind_pass_1_sg: "~εληφθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~ᾰλᾰβ- like ἀνᾰγω";
     stem pass: "~ᾰληφθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~ειληφ- like πεμπω";
     stem perfect_ind_mid_1_sg: "~ειλη- like ἐπῐλᾰμβᾰνω";
     stem perfect_ind_mid_2_sg: "~ειλη- like ἐπῐλᾰμβᾰνω";
     stem pluperfect_act: "~ειληφ- like εὐλογεω";
-    stem pluperfect: "~ειλη- like ἀνᾰλᾰμβᾰνω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -5622,88 +5787,86 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~εληφθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ειλημμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ειλημμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
+    pluperfect_mid_1: "~ειλημμην", _, _;
+    pluperfect_mid_2: "~ειληψο", "~ειληφθον", _;
+    pluperfect_mid_3: "~ειληπτο", _, "~ειληφᾰτο";
+    pluperfect_pass_1: _, _, "~ειλημμεθᾰ";
+    pluperfect_pass_2: _, _, "~ειληφθε";
+    pluperfect_pass_3: _, "~ειληφθην", _;
     infinitive_perf: _, _, derived;
     ),
-    // Μᾰρνᾰμαι: 5 words (ἐρᾰμαι, μᾰρνᾰμαι, ἀγᾰμαι, κιδνᾰμαι, λῐνᾰμαι). Like Δαμνημῐ, except in 36 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
-    conjugation!("μᾰρνᾰμαι", 5, "~ᾰμαι", like Δαμνημῐ;
-    ind_act_1: "~ᾰμαι", _, derived;
-    ind_act_2: derived, derived, _;
-    ind_act_3: derived, _, derived;
-    subj_act_1: derived, _, derived;
-    subj_act_2: derived, _, _;
-    subj_act_3: derived, derived, derived;
-    subj_mid_1: "~ωμαι", _, _;
-    subj_mid_2: "~ῃ", _, _;
-    subj_pass_1: derived, _, _;
-    subj_pass_2: "~ῃ", _, _;
-    opt_act_1: derived, _, derived;
-    opt_act_2: derived, derived, derived;
-    opt_act_3: derived, derived, derived;
-    present_imperative_act_2: derived, _, derived;
-    present_imperative_mid_3: "~ᾰσθω", _, _;
-    present_imperative_pass_3: derived, _, _;
-    imperfect_act_1: derived, _, derived;
-    imperfect_act_2: derived, _, derived;
-    imperfect_act_3: derived, _, derived;
-    infinitive_pres: derived, _, _;
-    participle_pres: derived, _, _;
-    ),
-    // Μετερχομαι: 5 words (προερχομαι, σῠνερχομαι, ἐπεξερχομαι, μετερχομαι, ξῠνερχομαι). Like Ἐξερχομαι, except in 14 cells: ind_mid_2 du, ind_mid_3 du, ind_pass_2 pl, ind_pass_3 sg, ind_pass_3 pl, subj_pass_2 sg, ….
-    conjugation!("μετερχομαι", 5, "~ερχομαι", like Ἐξερχομαι;
-    stem perfect_ind_act_1_sg: "~εληλῠθ- like εὐλογεω";
-    ind_mid_2: _, derived, _;
-    ind_mid_3: _, "~ερχεσθον", _;
-    ind_pass_2: _, _, derived;
-    ind_pass_3: derived, _, derived;
-    subj_pass_2: derived, _, derived;
-    present_imperative_mid_2: _, "~ερχεσθον", _;
-    present_imperative_pass_2: _, _, derived;
-    present_imperative_pass_3: _, derived, derived;
-    pluperfect_act_1: "~εληλυθειν", _, _;
-    infinitive_pres: _, _, derived;
-    participle_pres: _, _, derived;
-    ),
-    // Ἐξᾰκολουθεω: 5 words (πᾰρᾰμελεω, σῠνᾰδῐκεω, ξῠνᾰδῐκεω, ἀπᾰσχολεω, ἐξᾰκολουθεω). Like Λᾰγοθηρεω, except in 23 cells: imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_2 du, imperfect_pass_3 sg, imperfect_pass_3 pl, ….
-    conjugation!("ἐξᾰκολουθεω", 5, "~ᾰ~εω", like Λᾰγοθηρεω;
+    // Ἐξᾰκολουθεω: 5 words (πᾰρᾰμελεω, σῠνᾰδῐκεω, ξῠνᾰδῐκεω, ἀπᾰσχολεω, ἐξᾰκολουθεω). Like Νεκραγωγεω, except in 63 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("ἐξᾰκολουθεω", 5, "~ᾰ~εω", like Νεκραγωγεω;
+    stem lemma: "~ᾰ~- like ποιεω";
     stem imperfect: "~η~- like εὐλογεω";
+    stem future_ind_act_1_sg: "~ᾰ~ησ- like ποιεω";
+    stem pass_: "~ᾰ~ηθησ- like ποιεω";
     stem aorist_ind_act_1_sg: "~η~ησ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~η~ηθην- like ἐλπω";
+    stem aorist_subj_act_1_sg: "~ᾰ~ησ- like ποιεω";
+    stem pass: "~ᾰ~ηθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~η~ηκ- like εὐλογεω";
     stem perfect_ind_mid_1_sg: "~η~η- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~η~η- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~η~ησ- like ἐλπω";
     stem pluperfect_act: "~η~ηκ- like εὐλογεω";
     stem pluperfect: "~η~η- like εὐλογεω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~η~ηθην", _, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~η~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~η~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -5711,7 +5874,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Περαινω: 5 words (κραινω, ὑγῐαινω, ὑδραινω, περαινω, τετραινω). Like Εὐφραινω, except in 17 cells: imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_2 du, imperfect_pass_3 sg, imperfect_pass_3 pl, ….
+    // Περαινω: 5 words (κραινω, καινω, ὑγῐαινω, ὑδραινω, περαινω). Like Εὐφραινω, except in 30 cells: imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_3 sg, imperfect_pass_3 pl, future_ind_act_3 du, ….
     conjugation!("περαινω", 5, "~αινω", like Εὐφραινω;
     stem imperfect: "~αιν- like βουλευω";
     stem future_ind_act_1_sg: "~ᾰν- like χρημᾰτῐζω";
@@ -5721,7 +5884,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_subj_act_1_sg: "~ᾱν- like ποιεω";
     stem pass: "~ᾰνθ- like ἐχω";
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -5732,26 +5895,26 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     perfect_ind_act_1: derived, _, derived;
     perfect_ind_act_3: _, derived, _;
     perfect_subj_act_3: _, derived, _;
-    perfect_imperative_act_2: derived, _, _;
+    perfect_opt_act_1: derived, _, derived;
+    perfect_opt_act_2: derived, derived, derived;
+    perfect_opt_act_3: derived, derived, derived;
+    perfect_imperative_act_2: derived, derived, derived;
+    perfect_imperative_act_3: derived, derived, derived;
+    infinitive_perf: derived, _, _;
     ),
-    // Κοπτω: 5 words (κοπτω, τῠπτω, βλᾰπτω, σκωπτω, δρωπτω). Like Θρῠπτω, except in 42 cells: future_ind_pass_2 sg, aorist_subj_pass_3 pl, aorist_opt_pass_1 pl, aorist_opt_pass_2 du, aorist_opt_pass_2 pl, aorist_opt_pass_3 du, ….
+    // Κοπτω: 5 words (κοπτω, τῠπτω, βλᾰπτω, σκωπτω, δρωπτω). Like Θρῠπτω, except in 35 cells: future_ind_pass_2 sg, aorist_subj_pass_3 pl, aorist_opt_pass_1 pl, aorist_opt_pass_2 du, aorist_opt_pass_2 pl, aorist_opt_pass_3 du, ….
     conjugation!("κοπτω", 5, "~πτω", like Θρῠπτω;
     stem pass_: "~πησ- like ἐχω";
     stem aorist_ind_pass_1_sg: "~πην- like ποιεω";
-    stem pass: "~π- like σφᾰλλω";
+    stem pass: "~π- like ἐγειρω";
     stem perfect_ind_act_1_sg: "~φ- like ποιεω";
-    stem perfect_ind_mid_2_sg: "~- like πεμπω";
     stem pluperfect_act: "~φ- like χρημᾰτῐζω";
     future_ind_pass_2: derived, _, _;
     aorist_subj_pass_3: _, _, derived;
     aorist_opt_pass_1: _, _, derived;
     aorist_opt_pass_2: _, derived, derived;
     aorist_opt_pass_3: _, derived, derived;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: _, derived, derived;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
+    perfect_ind_mid_3: _, _, "%ε~πᾰται";
     pluperfect_mid_1: "ἐ%ε~μμην", _, _;
     pluperfect_mid_2: "ἐ%ε~ψο", "ἐ%ε~φθον", _;
     pluperfect_mid_3: "ἐ%ε~πτο", _, "ἐ%ε~πᾰτο";
@@ -5766,11 +5929,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     future_perfect_opt_pass_1: "%ε~ψοιμην", _, "%ε~ψοιμεθᾰ";
     future_perfect_opt_pass_2: "%ε~ψοιο", "%ε~ψοισθον", "%ε~ψοισθε";
     future_perfect_opt_pass_3: "%ε~ψοιτο", "%ε~ψοισθην", "%ε~ψοιντο";
-    infinitive_perf: _, _, derived;
     infinitive_futp: _, _, "%ε~ψεσθαι";
     participle_futp: _, _, "%ε~ψομενος";
     ),
-    // Λειβω: 5 words (στειβω, λειβω, ἀμειβω, σεβω, στιλβω). Like Πῠρσαινω, except in 31 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Λειβω: 5 words (στειβω, λειβω, ἀμειβω, σεβω, στιλβω). Like Πῠρσαινω, except in 29 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("λειβω", 5, "~βω", like Πῠρσαινω;
     stem lemma: "~β- like βᾰπτῐζω";
     stem imperfect: "~β- like ἐχω";
@@ -5785,26 +5947,26 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     ),
-    // Ἐρωτᾰω: 5 words (ἐρωτᾰω, ἐπερωτᾰω, ἐρᾰω, ἐρευνᾰω, ἐμπολᾰω). Like Ληγω, except in 112 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    // Ἐρωτᾰω: 5 words (ἐρωτᾰω, ἐπερωτᾰω, ἐρᾰω, ἐρευνᾰω, ἐμπολᾰω). Like Ληγω, except in 113 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
     conjugation!("ἐρωτᾰω", 5, "ἐ~ᾰω", like Ληγω;
     stem future_ind_act_1_sg: "~ησ- like ἐρωτᾰω";
     stem aorist_ind_act_1_sg: "~ησ- like ἐρωτᾰω";
-    stem aorist_ind_pass_1_sg: "~ηθην- like ἐρωτᾰω";
     stem aorist_subj_act_1_sg: "~ησ- like ἐρωτᾰω";
     stem pass: "~ηθ- like ἐρωτᾰω";
     stem perfect_ind_act_1_sg: "~ηκ- like ἐρωτᾰω";
-    stem perfect_ind_mid_2_sg: "~η- like ἐρωτᾰω";
+    stem perfect_ind_mid_1_sg: "~η- like ἐρωτᾰω";
+    stem perfect_ind_mid_2_sg: "~ησ- like ἐρωτᾰω";
     stem pluperfect: "~η- like ἐρωτᾰω";
     ind_act_1: "ἐ~ω", _, "ἐ~ωμεν";
     ind_act_2: "ἐ~ᾳς", "ἐ~ᾱτον", _;
@@ -5826,62 +5988,70 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_act_2: "ἐ~ῳης|ἐ~ῳς", "ἐ~ῳτον|ἐ~ῳητον", "ἐ~ῳτε|ἐ~ῳητε";
     opt_act_3: "ἐ~ῳη|ἐ~ῳ", "ἐ~ῳτην|ἐ~ῳητην", "ἐ~ῳεν|ἐ~ῳησᾰν";
     opt_mid_1: "ἐ~ῳμην", _, "ἐ~ῳμεθᾰ";
-    opt_mid_2: "ἐ~ῳο", "ἐ~ῳσθον", "ἐ~ῳσθε";
+    opt_mid_2: "ἐ~ῳο", "ἐ~ῳσθον", _;
     opt_mid_3: "ἐ~ῳτο", "ἐ~ῳσθην", "ἐ~ῳντο";
+    opt_pass_2: _, _, "ἐ~ῳσθε";
     present_imperative_act_2: "ἐ~ᾱ", _, "ἐ~ᾱτε";
+    present_imperative_act_3: _, _, "ἐ~ωντων";
     present_imperative_mid_2: "ἐ~ω", "ἐ~ᾱσθον", "ἐ~ᾱσθε";
     present_imperative_mid_3: _, _, "ἐ~ᾱσθων";
     present_imperative_pass_2: _, "ἐ~ᾱσθον", "ἐ~ᾱσθε";
     present_imperative_pass_3: "ἐ~ᾱσθω", "ἐ~ᾱσθων", "ἐ~ᾱσθων";
-    imperfect_act_1: "ἠ~ων", _, "ἠ~ωμεν";
-    imperfect_act_2: "ἠ~ᾱς", _, "ἠ~ᾱτε";
+    imperfect_act_1: "ἠ~ων", _, _;
+    imperfect_act_2: "ἠ~ᾱς", "ἠ~ᾱτον", "ἠ~ᾱτε";
     imperfect_act_3: "ἠ~ᾱ", _, "ἠ~ων";
     imperfect_mid_1: "ἠ~ωμην", _, "ἠ~ωμεθᾰ";
-    imperfect_mid_2: "ἠ~ω", "ἠ~ᾱσθον", _;
+    imperfect_mid_2: "ἠ~ω", _, _;
     imperfect_mid_3: "ἠ~ᾱτο", _, "ἠ~ωντο";
-    imperfect_pass_2: _, _, "ἠ~ᾱσθε";
+    imperfect_pass_2: _, "ἠ~ᾱσθον", "ἠ~ᾱσθε";
     imperfect_pass_3: _, "ἠ~ᾱσθην", _;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
     future_ind_pass_1: "ἐ~ηθησομαι", _, _;
     future_ind_pass_3: _, "ἐ~ηθησεσθον", _;
+    aorist_ind_pass_1: "ἠ~ηθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_1: _, _, "ἠ~ημεθᾰ";
-    perfect_ind_mid_3: "ἠ~ηται", derived, _;
-    perfect_ind_pass_1: "ἠ~ημαι", _, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: _, derived, derived;
-    perfect_subj_mid_1: _, _, "ἠ~ημένοι ὦμεν";
-    perfect_subj_mid_2: "ἠ~ημένος ᾖς", "ἠ~ημένω ἦτον", "ἠ~ημένοι ἦτε";
-    perfect_subj_mid_3: "ἠ~ημένος ᾖ", _, "ἠ~ημένοι ὦσῐ";
-    perfect_subj_pass_1: "ἠ~ημένος ὦ", _, _;
-    perfect_opt_mid_1: "ἠ~ημένος εἴην", _, "ἠ~ημένοι εἴημεν";
-    perfect_opt_mid_2: "ἠ~ημένος εἴης", "ἠ~ημένω εἴητον", "ἠ~ημένοι εἴητε";
-    perfect_opt_mid_3: "ἠ~ημένος εἴη", "ἠ~ημένω εἰήτην", "ἠ~ημένοι εἴησᾰν";
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "ἠ~ηκειν", _, _;
+    pluperfect_act_2: _, "ἠ~ηκετον", _;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
     infinitive_pres: "ἐ~ᾱν", _, "ἐ~ᾱσθαι";
     infinitive_perf: _, _, derived;
     participle_pres: "ἐ~ων", _, "ἐ~ωμενος";
-    participle_perf: _, _, "ἠ~ημενος";
     ),
-    // Κρουω: 5 words (ἀκουω, κρουω, ὀρουω, κονῑω, ρουω). Like Πρεσβευω, except in 18 cells: future_ind_pass_2 sg, aorist_subj_pass_3 pl, aorist_opt_pass_1 pl, aorist_opt_pass_2 du, aorist_opt_pass_2 pl, aorist_opt_pass_3 du, ….
+    // Κρουω: 5 words (ἀκουω, κρουω, ὀρουω, κονῑω, ρουω). Like Πρεσβευω, except in 35 cells: future_ind_pass_2 sg, aorist_subj_pass_3 pl, aorist_opt_pass_1 pl, aorist_opt_pass_2 du, aorist_opt_pass_2 pl, aorist_opt_pass_3 du, ….
     conjugation!("κρουω", 5, "~ω", like Πρεσβευω;
-    stem perfect_ind_mid_1_sg: "~- like χρημᾰτῐζω";
+    stem perfect_ind_mid_1_sg: "~- like ποιεω";
     future_ind_pass_2: derived, _, _;
     aorist_subj_pass_3: _, _, derived;
     aorist_opt_pass_1: _, _, derived;
     aorist_opt_pass_2: _, derived, derived;
     aorist_opt_pass_3: _, derived, derived;
-    perfect_ind_pass_3: derived, _, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_3: derived, _, derived;
     perfect_subj_mid_3: _, derived, _;
-    pluperfect_act_1: "%ε~κειν", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    pluperfect_act_2: _, "%ε~κετον", _;
     pluperfect_mid_1: "%ε~σμην", _, _;
     pluperfect_mid_2: "%ε~σο", "%ε~σθον", _;
     pluperfect_mid_3: "%ε~στο", _, "%ε~σᾰτο";
@@ -5889,56 +6059,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_2: _, _, "%ε~σθε";
     pluperfect_pass_3: _, "%ε~σθην", _;
     ),
-    // Ἀπαιτεω: 5 words (ἐπαινεω, ἀπαιτεω, ἐξαιτεω, ἐπαιτεω, πᾰραινεω). Like Πεμπω, except in 51 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ἀπαιτεω", 5, "~αι~εω", like Πεμπω;
-    stem lemma: "~αι~- like ποιεω";
-    stem imperfect: "~ῃ~- like εὐλογεω";
-    stem future_ind_act_1_sg: "~αι~ησ- like ἀπαιτεω";
-    stem pass_: "~αι~ηθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ῃ~ησ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~ῃ~ηθην- like ἐλπω";
-    stem aorist_subj_act_1_sg: "~αι~ησ- like ποιεω";
-    stem pass: "~αι~ηθ- like ποιεω";
-    stem perfect_ind_act_1_sg: "~ῃ~ηκ- like εὐλογεω";
-    stem perfect_ind_mid_1_sg: "~ῃ~η- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~ῃ~η- like εὐλογεω";
-    stem pluperfect: "~ῃ~η- like εὐλογεω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ῃ~ημαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ῃ~ημένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "~ῃ~ηκειν", _, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    infinitive_perf: _, _, derived;
-    ),
-    // Κηδευω: 5 words (ἀμορβευω, σκῡλευω, κῠβευω, κηδευω, τυμβευω). Like Κᾰθιδρῡω, except in 12 cells: imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_2 du, imperfect_pass_3 sg, imperfect_pass_3 pl, ….
+    // Κηδευω: 5 words (ἀμορβευω, σκῡλευω, κῠβευω, κηδευω, τυμβευω). Like Κᾰθιδρῡω, except in 11 cells: imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_3 sg, imperfect_pass_3 pl, pluperfect_act_2 du, ….
     conjugation!("κηδευω", 5, "~ω", like Κᾰθιδρῡω;
     stem imperfect: "~- like βουλευω";
     stem pass_: "~θησ- like ποιεω";
@@ -5947,46 +6068,50 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem pass: "~θ- like ποιεω";
     stem pluperfect: "~- like σκοπεω";
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
-    pluperfect_act_1: "ἐ~κειν", _, _;
+    pluperfect_act_2: _, "ἐ~κετον", _;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
     ),
-    // Θλαω: 4 words (ἀγαλλιαω, θλαω, ἐλᾰω, νεᾰω). Like Κοπῐᾰω, except in 42 cells: future_ind_act_3 du, future_ind_mid_3 du, aorist_subj_act_1 sg, aorist_subj_act_2 sg, aorist_subj_act_2 du, aorist_subj_act_3 sg, ….
-    conjugation!("θλαω", 4, "~αω", like Κοπῐᾰω;
+    // Θλαω: 4 words (ἀγαλλιαω, θλαω, ἐλᾰω, νεᾰω). Like Πειρᾰω, except in 55 cells: future_ind_act_3 du, future_ind_mid_3 du, aorist_subj_act_1 sg, aorist_subj_act_2 sg, aorist_subj_act_2 du, aorist_subj_act_3 sg, ….
+    conjugation!("θλαω", 4, "~αω", like Πειρᾰω;
     stem future_ind_act_1_sg: "~ασ- like ἐχω";
     stem pass_: "~ασθησ- like ἐχω";
     stem aorist_ind_act_1_sg: "~ασ- like ἐχω";
     stem aorist_ind_pass_1_sg: "~ασθην- like ποιεω";
     stem pass: "~ασθ- like ἐχω";
     stem perfect_ind_act_1_sg: "~ακ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~α- like βουλευω";
-    stem pluperfect_act: "~ακειν- like ποιεω";
+    stem perfect_ind_mid_1_sg: "~α- like ἐχω";
+    stem pluperfect_act: "~ακετον- like ποιεω";
     stem pluperfect: "~α- like ποιεω";
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
     aorist_subj_act_1: "~ασω", _, _;
     aorist_subj_act_2: "~ασῃς", "~ασητον", _;
     aorist_subj_act_3: "~ασῃ", _, derived;
-    aorist_subj_mid_1: _, _, "~ασωμεθᾰ";
+    aorist_subj_mid_1: "~ασωμαι", _, _;
     aorist_subj_mid_2: _, "~ασησθον", _;
     aorist_opt_act_1: "~ασαιμῐ", _, "~ασαιμεν";
     aorist_opt_act_2: "~ασειᾰς", _, _;
     aorist_opt_act_3: "~ασειε", _, "~ασειᾰν";
     aorist_opt_mid_1: "~ασαιμην", _, _;
-    aorist_imperative_act_2: _, "~ασᾰτον", _;
+    aorist_imperative_act_2: _, _, "~ασᾰτε";
     aorist_imperative_act_3: _, _, "~ασᾰντων";
     aorist_imperative_mid_2: _, "~ασᾰσθον", _;
     aorist_imperative_mid_3: _, _, "~ασᾰσθων";
     perfect_ind_mid_2: _, "%ε~ασθον", _;
-    perfect_ind_mid_3: _, _, "%ε~ανται";
-    perfect_ind_pass_1: "%ε~αμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: "%ε~ασαι", _, "%ε~ασθε";
-    perfect_ind_pass_3: derived, _, _;
+    perfect_ind_pass_3: derived, _, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~αμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: "%ε~ασο", _, "%ε~ασθε";
     perfect_imperative_mid_3: _, _, "%ε~ασθων";
     perfect_imperative_pass_2: _, _, "%ε~ασθε";
@@ -5994,19 +6119,17 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
-    infinitive_perf: _, "%ε~ᾱσθαι", _;
     participle_aor: "~ασᾱς", "~ασᾰμενος", _;
     ),
-    // Μηκᾰομαι2: 4 words (ἰᾰομαι, θεᾰομαι, ἀκροᾰομαι, αἰτῐᾰομαι). Like Μηκᾰομαι, except in 23 cells: ind_act_1 sg, imperfect_mid_1 sg, imperfect_mid_1 pl, imperfect_mid_2 sg, imperfect_mid_2 du, imperfect_mid_3 sg, ….
+    // Μηκᾰομαι2: 4 words (ἰᾰομαι, θεᾰομαι, ἀκροᾰομαι, αἰτῐᾰομαι). Like Μηκᾰομαι, except in 38 cells: ind_act_1 sg, imperfect_mid_1 sg, imperfect_mid_1 pl, imperfect_mid_2 sg, imperfect_mid_2 du, imperfect_mid_3 sg, ….
     conjugation!("μηκᾰομαι", 4, "~ᾰομαι", like Μηκᾰομαι;
     stem future_ind_act_1_sg: "~ᾱσ- like ἑπομαι";
     stem pass_: "~ᾱθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ᾱσ- like μηκᾰομαι";
-    stem aorist_ind_pass_1_sg: "~ᾱθην- like ἐλπω";
+    stem aorist_ind_act_1_sg: "~ᾱσ- like ἡγεομαι";
     stem aorist_subj_act_1_sg: "~ᾱσ- like ἑπομαι";
     stem pass: "~ᾱθ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~ᾱ- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~ᾱ- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~ᾱ- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~ᾱσ- like ἐλπω";
     ind_act_1: "~ᾰομαι", _, _;
     imperfect_mid_1: "~ωμην", _, "~ωμεθᾰ";
     imperfect_mid_2: "~ω", "~ᾱσθον", _;
@@ -6014,29 +6137,73 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     imperfect_pass_2: _, _, "~ᾱσθε";
     imperfect_pass_3: _, "~ᾱσθην", _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ᾱθην", _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ᾱμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ᾱμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_perf: _, _, derived;
     ),
-    // Ἐπᾰγγελλω: 4 words (πᾰρᾰγγελλω, ἀπᾰγγελλω, ἐπᾰγγελλω, ἀνᾰγγελλω). Like Προσκᾰλεω, except in 45 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Ἡγεομαι: 4 words (ἡγεομαι, νεομαι, εὐνομεομαι, ὑφηγεομαι). Like Βουλομαι, except in 50 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
+    conjugation!("ἡγεομαι", 4, "~εομαι", like Βουλομαι;
+    stem imperfect: "~- like ἡγεομαι";
+    stem pass_: "~ηθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ησ- like ἡγεομαι";
+    stem aorist_subj_act_1_sg: "~ησ- like ἑπομαι";
+    stem perfect_ind_mid_1_sg: "~η- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~ησ- like ἐλπω";
+    ind_act_1: "~εομαι", _, _;
+    ind_mid_1: "~ουμαι", _, "~ουμεθᾰ";
+    ind_mid_2: "~ει", "~εισθον", _;
+    ind_pass_2: _, _, "~εισθε";
+    ind_pass_3: "~ειται", _, "~ουνται";
+    present_imperative_mid_2: _, _, "~εισθε";
+    present_imperative_mid_3: _, _, "~εισθων";
+    present_imperative_pass_2: _, _, "~εισθε";
+    present_imperative_pass_3: "~εισθω", "~εισθων", "~εισθων";
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_3: derived, _, derived;
+    aorist_ind_pass_1: "~ηθην", _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    infinitive_pres: _, _, "~εισθαι";
+    infinitive_perf: _, _, derived;
+    participle_pres: _, _, "~ουμενος";
+    ),
+    // Ἐπᾰγγελλω: 4 words (πᾰρᾰγγελλω, ἀπᾰγγελλω, ἐπᾰγγελλω, ἀνᾰγγελλω). Like Προσκᾰλεω, except in 58 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("ἐπᾰγγελλω", 4, "~ᾰ~~λω", like Προσκᾰλεω;
     stem lemma: "~ᾰ~~λ- like βουλευω";
     stem imperfect: "~η~~λ- like ἐλπω";
     stem future_ind_act_1_sg: "~ᾰ~~- like χρημᾰτῐζω";
     stem pass_: "~ᾰ~~θησ- like ποιεω";
     stem aorist_ind_act_1_sg: "~η~ι~- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~η~~θην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~ᾰ~ι~- like ποιεω";
     stem pass: "~ᾰ~~θ- like ποιεω";
     stem perfect_ind_act_1_sg: "~η~~κ- like εὐλογεω";
-    stem perfect_ind_mid_1_sg: "~η~~- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~η~~- like ἐπᾰγγελλω";
     stem perfect_ind_mid_2_sg: "~η~~- like ἀειρω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
@@ -6047,36 +6214,41 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~η~~θην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~η~~μαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~η~~μένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_perf: _, _, derived;
     ),
-    // Προφερω: 4 words (προφερω, προσφερω, περῐφερω, ὑπερφερω). Like Πῠρσαινω, except in 33 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Προφερω: 4 words (προφερω, προσφερω, περῐφερω, ὑπερφερω). Like Πῠρσαινω, except in 32 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("προφερω", 4, "~φερω", like Πῠρσαινω;
     stem lemma: "~φερ- like βουλευω";
     stem imperfect: "~εφερ- like ἐλπω";
     stem future_ind_act_1_sg: "~οισ- like ποιεω";
     stem pass_: "~οισθησ- like ἐχω";
     stem aorist_ind_act_1_sg: "~ηνεγκ- like ἐλπω";
-    stem aorist_ind_pass_1_sg: "~ηνεχθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~ενεγκ- like ἐχω";
     stem pass: "~ενεχθ- like ἐχω";
     stem perfect_ind_act_1_sg: "~ενηνεχ- like πεμπω";
@@ -6089,134 +6261,63 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ηνεχθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     ),
-    // Περῐτρεχω: 4 words (περῐτρεχω, κᾰτᾰτρεχω, ἐπιτρεχω, ἀνατρεχω). Like Κορινθιαζομαι, except in 44 cells: ind_act_3 du, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, subj_act_3 du, ….
+    // Περῐτρεχω: 4 words (περῐτρεχω, κᾰτᾰτρεχω, ἐπιτρεχω, ἀνατρεχω). Like Κορινθιαζομαι, except in 35 cells: ind_act_3 du, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, subj_act_3 du, ….
     conjugation!("περῐτρεχω", 4, "~τ~εχω", like Κορινθιαζομαι;
     stem lemma: "~τ~εχ- like ἐπιτρεχω";
     stem imperfect: "~ετ~εχ- like ἐλπω";
+    stem future_ind_act_1_sg: "~δ~ᾰμ- like ἐπιτρεχω";
     stem aorist_ind_act_1_sg: "~εθ~εξ- like ἐλπω";
     stem aorist_subj_act_1_sg: "~θ~εξ- like ἐχω";
     stem perfect_ind_act_1_sg: "~δεδ~ᾰμηκ- like πεμπω";
     ind_act_3: _, derived, _;
     ind_mid_1: derived, _, derived;
-    ind_mid_2: derived, _, _;
-    ind_mid_3: _, derived, _;
+    ind_mid_2: derived, derived, _;
     subj_act_3: _, derived, _;
     subj_mid_1: derived, _, derived;
     subj_mid_2: derived, derived, _;
     subj_mid_3: derived, _, derived;
     subj_pass_2: derived, _, _;
     opt_mid_1: derived, _, derived;
-    opt_mid_2: derived, derived, derived;
+    opt_mid_2: derived, derived, _;
     opt_mid_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
-    present_imperative_mid_2: derived, derived, derived;
-    present_imperative_mid_3: derived, _, derived;
+    present_imperative_mid_2: derived, _, derived;
+    present_imperative_mid_3: _, _, derived;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
-    future_ind_mid_1: "~δ~ᾰμουμαι", _, _;
-    future_ind_mid_2: "~δ~ᾰμει", "~δ~ᾰμεισθον", _;
-    future_ind_mid_3: "~δ~ᾰμειται", _, _;
-    future_opt_mid_1: "~δ~ᾰμοιμην", _, "~δ~ᾰμοιμεθᾰ";
+    future_ind_mid_3: _, derived, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     infinitive_pres: _, _, derived;
     participle_pres: _, _, derived;
     ),
-    // Γελᾰω: 4 words (σπᾰω, κλᾰω, γελᾰω, ἀντῐᾰω). Like Κοπῐᾰω, except in 22 cells: future_ind_act_3 du, future_ind_mid_3 du, aorist_subj_act_3 du, aorist_subj_mid_2 sg, aorist_subj_mid_3 du, perfect_ind_act_1 sg, ….
-    conjugation!("γελᾰω", 4, "~ᾰω", like Κοπῐᾰω;
-    stem future_ind_act_1_sg: "~ᾰσ- like ποιεω";
-    stem pass_: "~ᾰσθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ᾰσ- like ποιεω";
-    stem aorist_ind_pass_1_sg: "~ᾰσθην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ᾰσ- like ποιεω";
-    stem pass: "~ᾰσθ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~ᾰσ- like βουλευω";
-    stem perfect_ind_mid_2_sg: "~ᾰσ- like χεω";
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_act_1: derived, _, derived;
-    perfect_ind_act_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~ᾰσμαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_act_3: _, derived, _;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~ᾰσμένος ὦ", _, _;
-    perfect_imperative_act_2: derived, _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    infinitive_perf: _, _, derived;
-    ),
-    // Νεκραγωγεω: 4 words (κατοικεω, νεκραγωγεω, πᾰνηγῠρῐαρχεω, ἐξασθενεω). Like Λᾰγοθηρεω, except in 38 cells: ind_mid_2 sg, imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_2 du, imperfect_pass_3 sg, ….
-    conjugation!("νεκραγωγεω", 4, "~α~εω", like Λᾰγοθηρεω;
-    stem imperfect: "~ᾰ~- like εὐλογεω";
-    stem future_ind_act_1_sg: "~ᾰ~ησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ᾰ~ησ- like ἐλπω";
-    stem aorist_ind_pass_1_sg: "~ᾰ~ηθην- like ἐλπω";
-    stem aorist_subj_act_1_sg: "~ᾰ~ησ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~ᾰ~ηκ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~ᾰ~η- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~ᾰ~η- like εὐλογεω";
-    stem pluperfect: "~ᾰ~η- like εὐλογεω";
-    ind_mid_2: "~ᾰ~ει", _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    future_ind_pass_2: derived, _, _;
-    aorist_subj_act_3: _, derived, derived;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    aorist_subj_pass_3: _, _, derived;
-    aorist_opt_pass_1: _, _, derived;
-    aorist_opt_pass_2: _, derived, derived;
-    aorist_opt_pass_3: _, derived, derived;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ᾰ~ημαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ᾰ~ημένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "~ᾰ~ηκειν", _, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    infinitive_perf: _, _, derived;
-    ),
-    // Ἀνᾰπτω: 4 words (ἀνᾰπτω, ἐξᾰπτω, καθᾰπτω, ἐπῐσῠνᾰπτω). Like Ληγω, except in 65 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Ἀνᾰπτω: 4 words (ἀνᾰπτω, ἐξᾰπτω, καθᾰπτω, ἐπῐσῠνᾰπτω). Like Ληγω, except in 66 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("ἀνᾰπτω", 4, "~ᾰπτω", like Ληγω;
     stem lemma: "~ᾰπτ- like βουλευω";
     stem imperfect: "~ηπτ- like ἐλπω";
     stem future_ind_act_1_sg: "~ᾰψ- like ποιεω";
     stem pass_: "~ᾰφθησ- like ἐχω";
     stem aorist_ind_act_1_sg: "~ηψ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~ηφθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~ᾰψ- like ποιεω";
     stem pass: "~ᾰφθ- like ποιεω";
-    stem perfect_ind_mid_2_sg: "~η- like ἀνᾰπτω";
-    stem pluperfect: "~η- like ἀνᾰπτω";
+    stem perfect_ind_mid_1_sg: "~η- like ἀνᾰπτω";
+    stem perfect_ind_mid_2_sg: "~η- like ἐπῐλᾰμβᾰνω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -6226,40 +6327,42 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ηφθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_1: _, _, "~ημμεθᾰ";
-    perfect_ind_mid_3: "~ηπται", derived, _;
-    perfect_ind_pass_1: "~ημμαι", _, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: _, derived, derived;
-    perfect_subj_mid_1: _, _, "~ημμένοι ὦμεν";
-    perfect_subj_mid_2: "~ημμένος ᾖς", "~ημμένω ἦτον", "~ημμένοι ἦτε";
-    perfect_subj_mid_3: "~ημμένος ᾖ", _, "~ημμένοι ὦσῐ|~ημμένοι ὦσῐν";
-    perfect_subj_pass_1: "~ημμένος ὦ", _, _;
-    perfect_opt_mid_1: "~ημμένος εἴην", _, "~ημμένοι εἴημεν";
-    perfect_opt_mid_2: "~ημμένος εἴης", "~ημμένω εἴητον", "~ημμένοι εἴητε";
-    perfect_opt_mid_3: "~ημμένος εἴη", "~ημμένω εἰήτην", "~ημμένοι εἴησᾰν";
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
+    pluperfect_mid_1: "~ημμην", _, _;
+    pluperfect_mid_2: "~ηψο", "~ηφθον", _;
+    pluperfect_mid_3: "~ηπτο", _, "~ηπᾰτο";
+    pluperfect_pass_1: _, _, "~ημμεθᾰ";
+    pluperfect_pass_2: _, _, "~ηφθε";
+    pluperfect_pass_3: _, "~ηφθην", _;
     infinitive_perf: _, _, derived;
-    participle_perf: _, _, "~ημμενος";
     ),
-    // Πᾰρᾰλλᾰσσω: 4 words (ἀπᾰλλᾰσσω, ὑπᾰλλᾰσσω, ἀντᾰλλᾰσσω, πᾰρᾰλλᾰσσω). Like Ποιμαινω, except in 48 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("πᾰρᾰλλᾰσσω", 4, "~ᾰ~σσω", like Ποιμαινω;
+    // Πᾰρᾰλλᾰσσω: 4 words (ἀπᾰλλᾰσσω, ὑπᾰλλᾰσσω, ἀντᾰλλᾰσσω, πᾰρᾰλλᾰσσω). Like Ξῠλλᾰμβᾰνω, except in 61 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("πᾰρᾰλλᾰσσω", 4, "~ᾰ~σσω", like Ξῠλλᾰμβᾰνω;
     stem lemma: "~ᾰ~σσ- like βουλευω";
     stem imperfect: "~η~σσ- like ἐλπω";
     stem future_ind_act_1_sg: "~ᾰ~ξ- like ποιεω";
@@ -6269,8 +6372,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_subj_act_1_sg: "~ᾰ~ξ- like ἐχω";
     stem pass: "~ᾰ~- like πᾰρᾰλλᾰσσω";
     stem perfect_ind_act_1_sg: "~η~χ- like εὐλογεω";
-    stem perfect_ind_mid_1_sg: "~η~- like πᾰρᾰλλᾰσσω";
-    stem perfect_ind_mid_2_sg: "~η~- like πᾰρᾰλλᾰσσω";
+    stem perfect_ind_mid_2_sg: "~η~- like ἀνᾰγω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -6280,12 +6382,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -6294,29 +6396,34 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_3: _, derived, _;
     aorist_subj_pass_3: _, derived, _;
     aorist_imperative_pass_2: _, derived, derived;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~η~γμαι", _, _;
+    perfect_ind_mid_1: "~η~γμαι", _, _;
+    perfect_ind_mid_3: "~η~κται", derived, "~η~χᾰται";
+    perfect_ind_pass_1: _, _, "~η~γμεθᾰ";
     perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
+    perfect_subj_mid_1: _, _, "~η~γμένοι ὦμεν";
+    perfect_subj_mid_2: "~η~γμένος ᾖς", "~η~γμένω ἦτον", "~η~γμένοι ἦτε";
+    perfect_subj_mid_3: "~η~γμένος ᾖ", _, "~η~γμένοι ὦσῐ|~η~γμένοι ὦσῐν";
     perfect_subj_pass_1: "~η~γμένος ὦ", _, _;
+    perfect_opt_mid_1: "~η~γμένος εἴην", _, "~η~γμένοι εἴημεν";
+    perfect_opt_mid_2: "~η~γμένος εἴης", "~η~γμένω εἴητον", "~η~γμένοι εἴητε";
+    perfect_opt_mid_3: "~η~γμένος εἴη", "~η~γμένω εἰήτην", "~η~γμένοι εἴησᾰν";
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_perf: _, _, derived;
+    participle_perf: _, _, "~η~γμενος";
     ),
-    // Πᾰροξῡνω: 4 words (πᾰροτρῡνω, ἐποτρῡνω, πᾰροξῡνω, ἐξοτρῡνω). Like Ποιμαινω, except in 45 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("πᾰροξῡνω", 4, "~ο~ῡνω", like Ποιμαινω;
+    // Πᾰροξῡνω: 4 words (πᾰροτρῡνω, ἐποτρῡνω, πᾰροξῡνω, ἐξοτρῡνω). Like Ξῠλλᾰμβᾰνω, except in 59 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("πᾰροξῡνω", 4, "~ο~ῡνω", like Ξῠλλᾰμβᾰνω;
     stem lemma: "~ο~ῡν- like βᾰπτῐζω";
     stem imperfect: "~ω~ῡν- like ἀειρω";
     stem future_ind_act_1_sg: "~ο~ῠν- like λογῐζομαι";
     stem pass_: "~ο~ῠνθησ- like ἐχω";
     stem aorist_ind_act_1_sg: "~ω~ῡν- like ἐλπω";
-    stem aorist_ind_pass_1_sg: "~ω~ῠνθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~ο~ῡν- like ἐχω";
     stem pass: "~ο~ῠνθ- like ἐχω";
     stem perfect_ind_act_1_sg: "~ω~ῠγκ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~ω~ῠ- like ἐπῐλᾰμβᾰνω";
-    stem perfect_ind_mid_2_sg: "~ω~ῠ- like ἀνᾰπτω";
+    stem perfect_ind_mid_2_sg: "~ω~ῠ- like ἐπῐλᾰμβᾰνω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -6326,39 +6433,46 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ω~ῠνθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ω~ῠμμαι", _, _;
+    perfect_ind_mid_1: "~ω~ῠμμαι", _, _;
+    perfect_ind_mid_3: "~ω~ῠπται", derived, "~ω~ῠπᾰται";
+    perfect_ind_pass_1: _, _, "~ω~ῠμμεθᾰ";
     perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
+    perfect_subj_mid_1: _, _, "~ω~ῠμμένοι ὦμεν";
+    perfect_subj_mid_2: "~ω~ῠμμένος ᾖς", "~ω~ῠμμένω ἦτον", "~ω~ῠμμένοι ἦτε";
+    perfect_subj_mid_3: "~ω~ῠμμένος ᾖ", _, "~ω~ῠμμένοι ὦσῐ";
     perfect_subj_pass_1: "~ω~ῠμμένος ὦ", _, _;
+    perfect_opt_mid_1: "~ω~ῠμμένος εἴην", _, "~ω~ῠμμένοι εἴημεν";
+    perfect_opt_mid_2: "~ω~ῠμμένος εἴης", "~ω~ῠμμένω εἴητον", "~ω~ῠμμένοι εἴητε";
+    perfect_opt_mid_3: "~ω~ῠμμένος εἴη", "~ω~ῠμμένω εἰήτην", "~ω~ῠμμένοι εἴησᾰν";
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_perf: _, _, derived;
+    participle_perf: _, _, "~ω~ῠμμενος";
     ),
-    // Ἐλᾰσσοω: 4 words (ἐρημοω, ἐλᾰσσοω, ἐλευθεροω, ἐπουλοω). Like Ἐρωτᾰω, except in 87 cells: ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ind_mid_1 sg, ….
+    // Ἐλᾰσσοω: 4 words (ἐρημοω, ἐλᾰσσοω, ἐλευθεροω, ἐπουλοω). Like Ἐρωτᾰω, except in 95 cells: ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ind_mid_1 sg, ….
     conjugation!("ἐλᾰσσοω", 4, "ἐ~οω", like Ἐρωτᾰω;
+    stem imperfect: "~ου- like ἐλᾰσσοω";
     stem future_ind_act_1_sg: "~ωσ- like ἐλᾰσσοω";
     stem pass_: "~ωθησ- like ἐλπῐζω";
     stem aorist_ind_act_1_sg: "~ωσ- like ἐλπῐζω";
-    stem aorist_ind_pass_1_sg: "~ωθην- like ἐρωτᾰω";
     stem aorist_subj_act_1_sg: "~ωσ- like ἐλπῐζω";
     stem pass: "~ωθ- like ἐλπῐζω";
     stem perfect_ind_act_1_sg: "~ωκ- like ἐρωτᾰω";
-    stem perfect_ind_mid_1_sg: "~ω- like ἐλπῐζω";
-    stem perfect_ind_mid_2_sg: "~ω- like ἐρωτᾰω";
+    stem perfect_ind_mid_2_sg: "~ωσ- like ἐρωτᾰω";
     stem pluperfect: "~ω- like ἐρωτᾰω";
     ind_act_1: _, _, "ἐ~ουμεν";
     ind_act_2: "ἐ~οις", "ἐ~ουτον", _;
@@ -6377,134 +6491,57 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_act_2: "ἐ~οιης|ἐ~οις", "ἐ~οιτον|ἐ~οιητον", "ἐ~οιτε|ἐ~οιητε";
     opt_act_3: "ἐ~οιη|ἐ~οι", "ἐ~οιτην|ἐ~οιητην", "ἐ~οιεν|ἐ~οιησᾰν";
     opt_mid_1: "ἐ~οιμην", _, "ἐ~οιμεθᾰ";
-    opt_mid_2: "ἐ~οιο", "ἐ~οισθον", "ἐ~οισθε";
+    opt_mid_2: "ἐ~οιο", "ἐ~οισθον", _;
     opt_mid_3: "ἐ~οιτο", "ἐ~οισθην", "ἐ~οιντο";
+    opt_pass_2: _, _, "ἐ~οισθε";
     present_imperative_act_2: "ἐ~ου", _, "ἐ~ουτε";
+    present_imperative_act_3: _, _, "ἐ~ουντων";
     present_imperative_mid_2: "ἐ~ου", "ἐ~ουσθον", "ἐ~ουσθε";
     present_imperative_mid_3: _, _, "ἐ~ουσθων";
     present_imperative_pass_2: _, "ἐ~ουσθον", "ἐ~ουσθε";
     present_imperative_pass_3: "ἐ~ουσθω", "ἐ~ουσθων", "ἐ~ουσθων";
-    imperfect_act_1: "ἠ~ουν", _, "ἠ~ουμεν";
-    imperfect_act_2: "ἠ~ους", _, "ἠ~ουτε";
-    imperfect_act_3: "ἠ~ου", _, "ἠ~ουν";
-    imperfect_mid_1: "ἠ~ουμην", _, "ἠ~ουμεθᾰ";
-    imperfect_mid_2: "ἠ~ου", "ἠ~ουσθον", _;
-    imperfect_mid_3: "ἠ~ουτο", _, "ἠ~ουντο";
-    imperfect_pass_2: _, _, "ἠ~ουσθε";
-    imperfect_pass_3: _, "ἠ~ουσθην", _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "ἠ~ωθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "ἠ~ωμαι", _, _;
+    perfect_ind_mid_1: "ἠ~ωμαι", _, _;
+    perfect_ind_mid_3: "ἠ~ωται", derived, "ἠ~ωνται";
+    perfect_ind_pass_1: _, _, "ἠ~ωμεθᾰ";
     perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
+    perfect_subj_mid_1: _, _, "ἠ~ωμένοι ὦμεν";
+    perfect_subj_mid_2: "ἠ~ωμένος ᾖς", "ἠ~ωμένω ἦτον", "ἠ~ωμένοι ἦτε";
+    perfect_subj_mid_3: "ἠ~ωμένος ᾖ", _, "ἠ~ωμένοι ὦσῐ|ἠ~ωμένοι ὦσῐν";
     perfect_subj_pass_1: "ἠ~ωμένος ὦ", _, _;
+    perfect_opt_mid_1: "ἠ~ωμένος εἴην", _, "ἠ~ωμένοι εἴημεν";
+    perfect_opt_mid_2: "ἠ~ωμένος εἴης", "ἠ~ωμένω εἴητον", "ἠ~ωμένοι εἴητε";
+    perfect_opt_mid_3: "ἠ~ωμένος εἴη", "ἠ~ωμένω εἰήτην", "ἠ~ωμένοι εἴησᾰν";
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "ἠ~ωκειν", _, _;
+    pluperfect_act_2: _, "ἠ~ωκετον", _;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
     infinitive_pres: "ἐ~ουν", _, "ἐ~ουσθαι";
     infinitive_perf: _, _, derived;
     participle_pres: _, _, "ἐ~ουμενος";
+    participle_perf: _, _, "ἠ~ωμενος";
     ),
-    // Πᾰρᾰγῐγνομαι: 4 words (ὑπογῐγνομαι, πᾰρᾰγῐγνομαι, περῐγῐγνομαι, ῠγγῐγνομαι). Like Προσκᾰλεω, except in 106 cells: ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ind_pass_1 sg, ….
-    conjugation!("πᾰρᾰγῐγνομαι", 4, "~~γῐγ~ομαι", like Προσκᾰλεω;
-    stem lemma: "~~γῐγ~- like οἰομαι";
-    stem imperfect: "~νε%ῐ~~- like εἰσερχομαι";
-    stem future_ind_act_1_sg: "~~γε~ησ- like ἑπομαι";
-    stem pass_: "~~γε~ηθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~νε~ε~- like ὑπογῐγνομαι";
-    stem aorist_ind_pass_1_sg: "~νε~ε~ηθην- like ἐλπω";
-    stem aorist_subj_act_1_sg: "~~γε~- like ὑπογῐγνομαι";
-    stem pass: "~~γε~ηθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~~γεγο~- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~~γεγε~η- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~~γεγε~η- like εὐλογεω";
-    stem pluperfect: "~νε~εγε~η- like εὐλογεω";
-    ind_act_1: _, _, derived;
-    ind_act_2: derived, derived, _;
-    ind_act_3: derived, _, derived;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_act_1: derived, _, derived;
-    subj_act_2: derived, _, _;
-    subj_act_3: derived, derived, derived;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: derived, _, derived;
-    subj_pass_2: _, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_act_1: derived, _, derived;
-    opt_act_2: derived, derived, _;
-    opt_act_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: derived, _, derived;
-    present_imperative_pass_2: derived, _, _;
-    present_imperative_pass_3: derived, _, _;
-    imperfect_act_1: derived, _, derived;
-    imperfect_act_2: derived, _, derived;
-    imperfect_act_3: derived, _, derived;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_1: derived, _, derived;
-    future_ind_act_2: derived, derived, _;
-    future_ind_act_3: _, _, derived;
-    future_ind_mid_3: _, derived, _;
-    future_opt_act_1: derived, _, derived;
-    future_opt_act_2: derived, derived, _;
-    future_opt_act_3: derived, derived, _;
-    aorist_ind_act_1: derived, _, derived;
-    aorist_ind_act_2: derived, derived, _;
-    aorist_ind_act_3: derived, _, derived;
-    aorist_subj_act_1: derived, _, _;
-    aorist_subj_act_2: derived, derived, _;
-    aorist_subj_act_3: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    aorist_opt_act_1: derived, _, derived;
-    aorist_opt_act_2: derived, _, _;
-    aorist_opt_act_3: derived, _, derived;
-    aorist_imperative_act_2: derived, derived, _;
-    aorist_imperative_act_3: _, _, derived;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~~γεγε~ημαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~~γεγε~ημένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "~νε~εγο~ειν", _, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    infinitive_pres: derived, _, _;
-    infinitive_fut: derived, _, _;
-    infinitive_aor: derived, _, _;
-    infinitive_perf: _, _, derived;
-    participle_pres: derived, _, _;
-    participle_aor: derived, _, _;
-    ),
-    // Κυκλοω: 4 words (κυκλοω, γυμνοω, ἀπολυτροω, ἐκλυτροω). Like Ποιμαινω, except in 45 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("κυκλοω", 4, "~υ~οω", like Ποιμαινω;
-    stem lemma: "~ῠ~- like γῡροω";
-    stem imperfect: "~ῠ~ου- like γῡροω";
-    stem future_ind_act_1_sg: "~ῠ~ωσ- like ἐχω";
-    stem pass_: "~ῠ~ωθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ῠ~ωσ- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~ῠ~ωθην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ῠ~ωσ- like ἐχω";
-    stem pass: "~ῠ~ηθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~εκῠ~ωκ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~εκῠ~ω- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~εκῠ~ω- like εὐλογεω";
+    // Σταθμαω: 4 words (χαλαω, καθοραω, προᾰπανταω, σταθμαω). Like Νεκραγωγεω, except in 70 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("σταθμαω", 4, "~α~αω", like Νεκραγωγεω;
+    stem lemma: "~ᾰ~- like φοιτᾰω";
+    stem pass_: "~ᾰ~ησθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ᾰ~ησ- like ἐχω";
+    stem aorist_ind_pass_1_sg: "~ᾰ~ησθην- like ποιεω";
+    stem pass: "~ᾰ~ησθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~ᾰ~ηκ- like στηρῐζω";
+    stem perfect_ind_mid_1_sg: "~ᾰ~η- like σβεννῡμῐ";
+    stem perfect_ind_mid_2_sg: "~ᾰ~ησ- like σκοπεω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -6514,12 +6551,99 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_act_1: derived, _, _;
+    imperfect_act_2: derived, derived, derived;
+    imperfect_act_3: derived, _, derived;
+    imperfect_mid_1: derived, _, derived;
+    imperfect_mid_2: derived, _, _;
+    imperfect_mid_3: derived, _, derived;
+    imperfect_pass_2: _, derived, derived;
+    imperfect_pass_3: _, derived, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_act_2: _, derived, _;
+    pluperfect_mid_1: derived, _, _;
+    pluperfect_mid_2: derived, derived, _;
+    pluperfect_mid_3: derived, _, derived;
+    pluperfect_pass_1: _, _, derived;
+    pluperfect_pass_2: _, _, derived;
+    pluperfect_pass_3: _, derived, _;
+    infinitive_perf: _, _, derived;
+    ),
+    // Λᾰγοθηρεω: 4 words (φωνομᾰχεω, λᾰγοθηρεω, λᾰβρηγορεω, λᾰρκοφορεω). Like Ἐξᾰκολουθεω, except in 36 cells: imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_3 sg, imperfect_pass_3 pl, perfect_ind_mid_3 du, ….
+    conjugation!("λᾰγοθηρεω", 4, "~ᾰ~εω", like Ἐξᾰκολουθεω;
+    stem imperfect: "~α~- like ποιεω";
+    stem aorist_ind_act_1_sg: "~α~ησ- like ποιεω";
+    stem aorist_ind_pass_1_sg: "~α~ηθην- like ποιεω";
+    stem perfect_ind_act_1_sg: "~ελα~ηκ- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~ελα~η- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ελα~ησ- like ἐλπω";
+    stem pluperfect_act: "~ελα~ηκ- like σκοπεω";
+    stem pluperfect: "~ελα~η- like σκοπεω";
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    infinitive_perf: _, _, derived;
+    ),
+    // Κυκλοω: 4 words (κυκλοω, γυμνοω, ἀπολυτροω, ἐκλυτροω). Like Ξῠλλᾰμβᾰνω, except in 57 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("κυκλοω", 4, "~υ~οω", like Ξῠλλᾰμβᾰνω;
+    stem lemma: "~ῠ~- like γῡροω";
+    stem imperfect: "~ῠ~ου- like γῡροω";
+    stem future_ind_act_1_sg: "~ῠ~ωσ- like ἐχω";
+    stem pass_: "~ῠ~ωθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ῠ~ωσ- like ἐχω";
+    stem aorist_ind_pass_1_sg: "~ῠ~ωθην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~ῠ~ωσ- like ἐχω";
+    stem pass: "~ῠ~ηθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~εκῠ~ωκ- like πεμπω";
+    stem perfect_ind_mid_1_sg: "~εκῠ~ω- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~εκῠ~ωσ- like ἐλπω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -6527,20 +6651,26 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~εκῠ~ωμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~εκῠ~ωμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_perf: _, _, derived;
     ),
-    // Ψᾱω: 4 words (δῐψᾱω, νᾱω, ψᾱω, σμᾰω). Like Νῑκαω, except in 53 cells: ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
+    // Ψᾱω: 4 words (δῐψᾱω, νᾱω, ψᾱω, σμᾰω). Like Νῑκαω, except in 82 cells: ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
     conjugation!("ψᾱω", 4, "~ᾱω", like Νῑκαω;
-    stem future_ind_act_1_sg: "~ησ- like ἀπαιτεω";
+    stem future_ind_act_1_sg: "~ησ- like ἐπᾰνᾰχωρεω";
+    stem aorist_ind_act_1_sg: "~ησ- like ποιεω";
     stem perfect_ind_mid_1_sg: "~η- like σβεννῡμῐ";
-    stem perfect_ind_mid_2_sg: "~η- like σκοπεω";
+    stem perfect_ind_mid_2_sg: "~ησ- like σκοπεω";
     ind_act_2: "~ῃς", "~ητον", _;
     ind_act_3: "~ῃ", _, _;
     ind_mid_2: "~ῃ", _, _;
@@ -6557,41 +6687,79 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     present_imperative_mid_3: _, _, "~ησθων";
     present_imperative_pass_2: _, "~ησθον", "~ησθε";
     present_imperative_pass_3: "~ησθω", "~ησθων", "~ησθων";
-    imperfect_act_2: "ἐ~ης", _, "ἐ~ητε";
+    imperfect_act_2: "ἐ~ης", "ἐ~ητον", "ἐ~ητε";
     imperfect_act_3: "ἐ~η", _, _;
-    imperfect_mid_2: _, "ἐ~ησθον", _;
     imperfect_mid_3: "ἐ~ητο", _, _;
-    imperfect_pass_2: _, _, "ἐ~ησθε";
+    imperfect_pass_2: _, "ἐ~ησθον", "ἐ~ησθε";
     imperfect_pass_3: _, "ἐ~ησθην", _;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
     perfect_ind_act_1: derived, _, derived;
     perfect_ind_act_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "ἐ~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_act_3: _, derived, _;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "ἐ~ημένος ὦ", _, _;
-    perfect_imperative_act_2: derived, _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_act_1: derived, _, derived;
+    perfect_opt_act_2: derived, derived, derived;
+    perfect_opt_act_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_act_2: derived, derived, derived;
+    perfect_imperative_act_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_pres: "~ην", _, "~ησθαι";
-    infinitive_perf: _, _, derived;
+    infinitive_perf: derived, _, derived;
     ),
-    // Ἐπαιρω: 4 words (κᾰθαιρω, ἐπαιρω, δῐαιρω, ῥῠπαινω). Like Ἀπαιτεω, except in 55 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ἐπαιρω", 4, "~αι~ω", like Ἀπαιτεω;
+    // Μᾰρνᾰμαι: 4 words (ἐρᾰμαι, μᾰρνᾰμαι, ἀγᾰμαι, κιδνᾰμαι). Like Δαμνημῐ, except in 43 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    conjugation!("μᾰρνᾰμαι", 4, "~ᾰμαι", like Δαμνημῐ;
+    ind_act_1: "~ᾰμαι", _, derived;
+    ind_act_2: derived, derived, _;
+    ind_act_3: derived, _, derived;
+    ind_mid_2: _, "~ᾰσθον", _;
+    ind_mid_3: _, derived, _;
+    ind_pass_2: _, derived, _;
+    ind_pass_3: _, derived, _;
+    subj_act_1: derived, _, derived;
+    subj_act_2: derived, _, _;
+    subj_act_3: derived, derived, derived;
+    subj_mid_1: "~ωμαι", _, _;
+    subj_mid_2: "~ῃ", _, _;
+    subj_pass_1: derived, _, _;
+    subj_pass_2: "~ῃ", _, _;
+    opt_act_1: derived, _, derived;
+    opt_act_2: derived, derived, derived;
+    opt_act_3: derived, derived, derived;
+    present_imperative_act_2: derived, _, derived;
+    present_imperative_act_3: _, _, derived;
+    present_imperative_mid_2: _, derived, _;
+    present_imperative_pass_2: _, derived, _;
+    imperfect_act_1: derived, _, _;
+    imperfect_act_2: derived, derived, derived;
+    imperfect_act_3: derived, _, derived;
+    imperfect_mid_2: _, "ἐ~ᾰσθον", _;
+    imperfect_pass_2: _, derived, _;
+    infinitive_pres: derived, _, _;
+    participle_pres: derived, _, _;
+    ),
+    // Ἐπαιρω: 4 words (κᾰθαιρω, ἐπαιρω, δῐαιρω, ῥῠπαινω). Like Ἐπᾰϊω, except in 67 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("ἐπαιρω", 4, "~αι~ω", like Ἐπᾰϊω;
     stem lemma: "~αι~- like βουλευω";
     stem imperfect: "~ῃ~- like ἐλπω";
     stem future_ind_act_1_sg: "~ᾰ~- like χρημᾰτῐζω";
     stem pass_: "~ᾰ~θησ- like ποιεω";
     stem aorist_ind_act_1_sg: "~η~- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~η~θην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~ᾰ~- like ποιεω";
     stem pass: "~ᾰ~θ- like ποιεω";
     stem perfect_ind_act_1_sg: "~η~κ- like εὐλογεω";
-    stem perfect_ind_mid_1_sg: "~η~- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~η~- like ἐπᾰγγελλω";
     stem perfect_ind_mid_2_sg: "~η~- like ἀειρω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
@@ -6601,29 +6769,34 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_1: _, _, derived;
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
-    opt_act_2: _, _, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~η~θην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~η~μαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~η~μένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: derived, _, _;
+    pluperfect_act_2: _, derived, _;
     pluperfect_mid_1: derived, _, _;
     pluperfect_mid_2: derived, derived, _;
     pluperfect_mid_3: derived, _, derived;
@@ -6632,7 +6805,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: _, derived, _;
     infinitive_perf: _, _, derived;
     ),
-    // Βᾰθῠνω: 4 words (βᾰρῠνω, βᾰθῠνω, πλᾰτῠνω, βρᾰδῠνω). Like Ποιμαινω, except in 45 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Βᾰθῠνω: 4 words (βᾰρῠνω, βᾰθῠνω, πλᾰτῠνω, βρᾰδῠνω). Like Ποιμαινω, except in 57 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("βᾰθῠνω", 4, "~ᾰ~ῠνω", like Ποιμαινω;
     stem lemma: "~ᾰ~ῠν- like βᾰπτῐζω";
     stem imperfect: "~ᾰ~ῠν- like ἐχω";
@@ -6653,12 +6826,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -6666,30 +6839,34 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~εβᾰ~ῡσμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~εβᾰ~ῡσμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_perf: _, _, derived;
     ),
-    // Ἐξορκῐζω: 4 words (ἀφορῐζω, προορῐζω, ἐξορκῐζω, ἑορτᾰζω). Like Ἀποκωλῡω, except in 50 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Ἐξορκῐζω: 4 words (ἀφορῐζω, προορῐζω, ἐξορκῐζω, ἑορτᾰζω). Like Ἀποκωλῡω, except in 63 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("ἐξορκῐζω", 4, "~ο~ζω", like Ἀποκωλῡω;
     stem lemma: "~ο~ζ- like βουλευω";
     stem imperfect: "~ω~ζ- like ἐλπω";
     stem future_ind_act_1_sg: "~ο~- like χρημᾰτῐζω";
     stem pass_: "~ο~σθησ- like ποιεω";
     stem aorist_ind_act_1_sg: "~ω~σ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~ω~σθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~ο~σ- like ποιεω";
     stem pass: "~ο~σθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~ω~κ- like εὐλογεω";
-    stem perfect_ind_mid_1_sg: "~ω~σ- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~ω~- like σῠνᾰρπᾰζω";
+    stem perfect_ind_mid_1_sg: "~ω~- like σῠνοικῐζω";
+    stem perfect_ind_mid_2_sg: "~ω~σ- like ἐλπω";
     stem pluperfect_act: "~ω~κ- like εὐλογεω";
-    stem pluperfect: "~ω~- like σῠνᾰρπᾰζω";
+    stem pluperfect: "~ω~- like σῠνοικῐζω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -6699,24 +6876,30 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ω~σθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ω~σμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ω~σμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -6724,33 +6907,38 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Ὑπᾰνᾰχωρεω: 4 words (ὑπᾰνᾰχωρεω, δῐασκοπεω, ἐπᾰνᾰχωρεω, κᾰτᾰπονεω). Like Νεκραγωγεω, except in 32 cells: imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_2 du, imperfect_pass_3 sg, imperfect_pass_3 pl, ….
+    // Ὑπᾰνᾰχωρεω: 4 words (ὑπᾰνᾰχωρεω, δῐασκοπεω, ἐπᾰνᾰχωρεω, κᾰτᾰπονεω). Like Νεκραγωγεω, except in 46 cells: imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_3 sg, imperfect_pass_3 pl, future_ind_act_3 du, ….
     conjugation!("ὑπᾰνᾰχωρεω", 4, "~ᾰ~εω", like Νεκραγωγεω;
     stem imperfect: "~ε~- like εὐλογεω";
-    stem future_ind_act_1_sg: "~ᾰ~ησ- like ἀπαιτεω";
+    stem future_ind_act_1_sg: "~ᾰ~ησ- like ἐπᾰνᾰχωρεω";
     stem aorist_ind_act_1_sg: "~ε~ησ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~ε~ηθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~ᾰ~ησ- like ποιεω";
     stem perfect_ind_act_1_sg: "~ᾰ%ε~ηκ- like εὐλογεω";
-    stem perfect_ind_mid_1_sg: "~ᾰ%ε~η- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~ᾰ%ε~η- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~ᾰ%ε~η- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~ᾰ%ε~ησ- like ἐλπω";
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ε~ηθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ᾰ%ε~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ᾰ%ε~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: derived, _, _;
+    pluperfect_act_2: _, derived, _;
     pluperfect_mid_1: derived, _, _;
     pluperfect_mid_2: derived, derived, _;
     pluperfect_mid_3: derived, _, derived;
@@ -6759,7 +6947,61 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: _, derived, _;
     infinitive_perf: _, _, derived;
     ),
-    // Στεινω: 4 words (ἐκτεινω, τεινω, θεινω, στεινω). Like Βαινω, except in 51 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Ἡκω: 4 words (ἡκω, προσηκω, τεθνηκω, ἀνηκω). Like Δῐωκω, except in 71 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("ἡκω", 4, "~κω", like Δῐωκω;
+    stem lemma: "~κ- like βουλευω";
+    stem imperfect: "~κ- like ἐλπω";
+    stem future_ind_act_1_sg: "~ξ- like ποιεω";
+    stem aorist_ind_act_1_sg: "~ξ- like εὐλογεω";
+    stem perfect_ind_act_1_sg: "~κ- like πεμπω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    future_ind_pass_1: derived, _, _;
+    future_ind_pass_3: _, derived, _;
+    aorist_subj_act_3: _, _, "~ξωσῐ|~ξωσῐν";
+    perfect_ind_mid_1: derived, _, _;
+    perfect_ind_mid_2: _, derived, _;
+    perfect_ind_mid_3: derived, _, derived;
+    perfect_ind_pass_1: _, _, derived;
+    perfect_ind_pass_2: derived, _, derived;
+    perfect_subj_mid_1: _, _, derived;
+    perfect_subj_mid_2: derived, derived, derived;
+    perfect_subj_mid_3: derived, _, derived;
+    perfect_subj_pass_1: derived, _, _;
+    perfect_opt_mid_1: derived, _, derived;
+    perfect_opt_mid_2: derived, derived, derived;
+    perfect_opt_mid_3: derived, derived, derived;
+    perfect_imperative_mid_2: derived, _, derived;
+    perfect_imperative_mid_3: _, _, derived;
+    perfect_imperative_pass_2: _, _, derived;
+    perfect_imperative_pass_3: derived, derived, derived;
+    pluperfect_act_2: _, "~κετον", _;
+    pluperfect_mid_1: derived, _, _;
+    pluperfect_mid_2: derived, derived, _;
+    pluperfect_mid_3: derived, _, derived;
+    pluperfect_pass_1: _, _, derived;
+    pluperfect_pass_2: _, _, derived;
+    pluperfect_pass_3: _, derived, _;
+    infinitive_perf: _, derived, _;
+    participle_perf: _, _, derived;
+    ),
+    // Στεινω: 4 words (ἐκτεινω, τεινω, θεινω, στεινω). Like Βαινω, except in 63 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("στεινω", 4, "~εινω", like Βαινω;
     stem lemma: "~ειν- like βᾰπτῐζω";
     stem imperfect: "~ειν- like ἐχω";
@@ -6768,8 +7010,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_ind_act_1_sg: "~ειν- like ἐχω";
     stem aorist_subj_act_1_sg: "~ειν- like ἐχω";
     stem perfect_ind_act_1_sg: "~ετᾰκ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~ετᾰ- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~ετᾰ- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~ετᾰ- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~ετᾰσ- like ἐλπω";
     stem pluperfect: "~ετᾰ- like εὐλογεω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
@@ -6780,12 +7022,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -6793,144 +7035,23 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ετᾰμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ετᾰμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "~ετᾰκειν", _, _;
+    pluperfect_act_2: _, "~ετᾰκετον", _;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
-    ),
-    // Προβαλλω: 4 words (προβαλλω, διαβαλλω, ἀτασθαλλω, ἐμβαλλω). Like Προσκᾰλεω, except in 53 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("προβαλλω", 4, "~~α~λω", like Προσκᾰλεω;
-    stem lemma: "~~α~λ- like βᾰπτῐζω";
-    stem imperfect: "~ε~α~λ- like ἀειρω";
-    stem future_ind_act_1_sg: "~~α~- like λογῐζομαι";
-    stem aorist_ind_act_1_sg: "~ε~α~- like ἀνᾰγω";
-    stem aorist_subj_act_1_sg: "~~α~- like ἀπειπον";
-    stem perfect_ind_act_1_sg: "~~εβ~ηκ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~~εβ~η- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~~εβ~η- like εὐλογεω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    future_ind_pass_1: derived, _, _;
-    future_ind_pass_3: _, derived, _;
-    aorist_ind_pass_1: derived, _, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    aorist_subj_pass_3: derived, derived, _;
-    aorist_imperative_pass_2: derived, derived, derived;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~~εβ~ημαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~~εβ~ημένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    infinitive_perf: _, _, derived;
-    ),
-    // Φῡρω: 4 words (σῡρω, τῡφω, φῡρω, ἀθῡρω). Like Ποιμαινω, except in 45 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("φῡρω", 4, "~ῡ~ω", like Ποιμαινω;
-    stem lemma: "~ῡ~- like βουλευω";
-    stem imperfect: "~ῡ~- like βουλευω";
-    stem future_ind_act_1_sg: "~ῠ~σ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ῠ~σ- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~ῠ~θην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ῠ~σ- like ἐχω";
-    stem pass: "~ῠ~θ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~ῠ~- like βουλευω";
-    stem perfect_ind_mid_2_sg: "~ῠ~- like πορσῡνω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~ῠ~μαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~ῠ~μένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    infinitive_perf: _, _, derived;
-    ),
-    // Δηλεομαι: 4 words (δηλεομαι, μῑμεομαι, δῐηγεομαι, ὑφηγεομαι). Like Ἐξηγεομαι, except in 49 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
-    conjugation!("δηλεομαι", 4, "~εομαι", like Ἐξηγεομαι;
-    stem future_ind_act_1_sg: "~ησ- like εἰσερχομαι";
-    stem perfect_ind_mid_1_sg: "~η- like χρημᾰτῐζω";
-    stem pluperfect: "~η- like ποιεω";
-    ind_act_1: "~εομαι", _, derived;
-    ind_act_2: derived, derived, _;
-    ind_act_3: derived, _, derived;
-    subj_act_1: derived, _, derived;
-    subj_act_2: derived, _, _;
-    subj_act_3: derived, derived, derived;
-    subj_mid_1: "~ωμαι", _, _;
-    subj_mid_2: "~ῃ", _, _;
-    subj_pass_1: derived, _, _;
-    subj_pass_2: "~ῃ", _, _;
-    opt_act_1: derived, _, derived;
-    opt_act_2: derived, derived, _;
-    opt_act_3: derived, derived, derived;
-    present_imperative_act_2: derived, _, derived;
-    present_imperative_mid_3: "~εισθω", _, _;
-    present_imperative_pass_3: derived, _, _;
-    imperfect_act_1: derived, _, derived;
-    imperfect_act_2: derived, _, derived;
-    imperfect_act_3: derived, _, derived;
-    future_ind_mid_3: _, derived, _;
-    perfect_ind_act_1: derived, _, derived;
-    perfect_ind_act_3: _, derived, _;
-    perfect_ind_pass_3: derived, _, _;
-    perfect_subj_act_3: _, derived, _;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_3: _, _, "%ε~ημένοι ὦσῐ";
-    perfect_imperative_act_2: derived, _, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    infinitive_pres: derived, _, _;
-    participle_pres: derived, _, _;
     ),
     // Φρᾰζω: 3 words (φρᾰζω, θαυμᾰζω, χειμᾰζω). Like Πειρᾰζω, except in 5 cells: pluperfect_pass_1 sg, pluperfect_pass_2 sg, pluperfect_pass_2 du, pluperfect_pass_3 sg, pluperfect_pass_3 pl.
     conjugation!("φρᾰζω", 3, "~ζω", like Πειρᾰζω;
@@ -6940,15 +7061,14 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
     ),
-    // Ἐργω: 3 words (ἐργω, εἰργω, κᾰτειργω). Like Ληγω, except in 47 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Ἐργω: 3 words (ἐργω, εἰργω, κᾰτειργω). Like Ληγω, except in 60 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("ἐργω", 3, "~γω", like Ληγω;
     stem lemma: "~γ- like βουλευω";
     stem imperfect: "~γ- like ἀειρω";
     stem future_ind_act_1_sg: "~ξ- like ποιεω";
     stem aorist_ind_act_1_sg: "~ξ- like ἐλπω";
-    stem aorist_ind_pass_1_sg: "~χθην- like ἐλπω";
-    stem perfect_ind_mid_1_sg: "~- like ἀνᾰγω";
-    stem perfect_ind_mid_2_sg: "~- like πᾰρᾰλλᾰσσω";
+    stem perfect_ind_mid_1_sg: "~- like ἐπευχομαι";
+    stem perfect_ind_mid_2_sg: "~- like ἀνᾰγω";
     stem pluperfect: "~- like ἐπευχομαι";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
@@ -6959,21 +7079,27 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~χθην", _, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~γμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~γμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -6981,30 +7107,107 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Εὐλαβεομαι: 3 words (πλουτοκρᾰτεομαι, δημοκρᾰτεομαι, εὐλαβεομαι). Like Λᾰγοθηρεω, except in 8 cells: imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_2 du, imperfect_pass_3 sg, imperfect_pass_3 pl, ….
-    conjugation!("εὐλαβεομαι", 3, "~ᾰ~εομαι", like Λᾰγοθηρεω;
+    // Εὐλαβεομαι: 3 words (πλουτοκρᾰτεομαι, δημοκρᾰτεομαι, εὐλαβεομαι). Like Ἐξᾰκολουθεω, except in 36 cells: imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_3 sg, imperfect_pass_3 pl, perfect_ind_mid_3 du, ….
+    conjugation!("εὐλαβεομαι", 3, "~ᾰ~εομαι", like Ἐξᾰκολουθεω;
     stem imperfect: "~ᾰ~- like ποιεω";
     stem aorist_ind_act_1_sg: "~ᾰ~ησ- like ἐχω";
     stem aorist_ind_pass_1_sg: "~ᾰ~ηθην- like ποιεω";
     stem perfect_ind_act_1_sg: "~ᾰ~ηκ- like ποιεω";
-    stem perfect_ind_mid_1_sg: "~α~η- like χρημᾰτῐζω";
+    stem perfect_ind_mid_1_sg: "~α~η- like ποιεω";
+    stem perfect_ind_mid_2_sg: "~α~ησ- like βουλευω";
     stem pluperfect_act: "~ᾰ~ηκ- like χρημᾰτῐζω";
+    stem pluperfect: "~α~η- like ποιεω";
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
-    perfect_ind_pass_3: derived, _, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    infinitive_perf: _, _, derived;
     ),
-    // Ἱζω: 3 words (ἑλληνῐζω, ἀφῠπνῐζω, ῥωμᾱϊζω). Like Λογῐζομαι, except in 52 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Γρᾰφω: 3 words (γρᾰφω, ἐρεφω, γλῠφω). Like Κοπτω, except in 81 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("γρᾰφω", 3, "~φω", like Κοπτω;
+    stem lemma: "~φ- like ἐχω";
+    stem imperfect: "~φ- like ἐχω";
+    stem future_ind_act_1_sg: "~ψ- like ἐπᾰνᾰχωρεω";
+    stem pass_: "~φησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ψ- like ἐχω";
+    stem aorist_ind_pass_1_sg: "~φην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~ψ- like ἐχω";
+    stem pass: "~φ- like ἐγειρω";
+    stem perfect_ind_act_1_sg: "~φ- like ἐχω";
+    stem perfect_ind_mid_1_sg: "~- like τρεπω";
+    stem pluperfect: "~- like τρεπω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_subj_act_3: _, derived, derived;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_ind_act_3: derived, _, derived;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_3: derived, _, derived;
+    perfect_subj_act_3: _, _, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    pluperfect_act_1: derived, _, _;
+    pluperfect_act_2: derived, _, _;
+    pluperfect_act_3: derived, _, _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    future_perfect_ind_mid_1: derived, _, _;
+    future_perfect_ind_mid_3: _, derived, _;
+    future_perfect_ind_pass_1: _, _, derived;
+    future_perfect_ind_pass_2: derived, derived, derived;
+    future_perfect_ind_pass_3: derived, derived, derived;
+    future_perfect_opt_pass_1: derived, _, derived;
+    future_perfect_opt_pass_2: derived, derived, derived;
+    future_perfect_opt_pass_3: derived, derived, derived;
+    infinitive_futp: _, _, derived;
+    participle_futp: _, _, derived;
+    ),
+    // Ἱζω: 3 words (ἑλληνῐζω, ἀφῠπνῐζω, ῥωμᾱϊζω). Like Λογῐζομαι, except in 66 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("ἱζω", 3, "~ζω", like Λογῐζομαι;
     stem lemma: "~ζ- like βουλευω";
     stem imperfect: "~ζ- like ἐλπω";
     stem aorist_ind_act_1_sg: "~σ- like ἐλπω";
-    stem aorist_ind_pass_1_sg: "~σθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~σ- like ποιεω";
     stem perfect_ind_act_1_sg: "~κ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~σ- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~- like σῠνᾰρπᾰζω";
+    stem perfect_ind_mid_2_sg: "~σ- like ἐλπω";
     stem pluperfect_act: "~κε- like ἱζω";
     stem pluperfect: "~- like ἱζω";
     ind_act_3: _, derived, _;
@@ -7016,107 +7219,39 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
+    aorist_ind_pass_1: "~σθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~σμαι", _, _;
+    perfect_ind_mid_1: "~σμαι", _, _;
+    perfect_ind_mid_3: "~σται", derived, "~δᾰται";
+    perfect_ind_pass_1: _, _, "~σμεθᾰ";
     perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
+    perfect_subj_mid_1: _, _, "~σμένοι ὦμεν";
+    perfect_subj_mid_2: "~σμένος ᾖς", "~σμένω ἦτον", "~σμένοι ἦτε";
+    perfect_subj_mid_3: "~σμένος ᾖ", _, "~σμένοι ὦσῐ|~σμένοι ὦσῐν";
     perfect_subj_pass_1: "~σμένος ὦ", _, _;
     perfect_subj_pass_3: _, _, "~σμένοι ὦσῐ";
+    perfect_opt_mid_1: "~σμένος εἴην", _, "~σμένοι εἴημεν";
+    perfect_opt_mid_2: "~σμένος εἴης", "~σμένω εἴητον", "~σμένοι εἴητε";
+    perfect_opt_mid_3: "~σμένος εἴη", "~σμένω εἰήτην", "~σμένοι εἴησᾰν";
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, derived;
     pluperfect_pass_2: derived, derived, derived;
     pluperfect_pass_3: derived, derived, derived;
     infinitive_perf: _, _, derived;
+    participle_perf: _, _, "~σμενος";
     ),
-    // Γρᾰφω: 3 words (γρᾰφω, ἐρεφω, γλῠφω). Like Θρῠπτω, except in 48 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("γρᾰφω", 3, "~φω", like Θρῠπτω;
-    stem lemma: "~φ- like ἐχω";
-    stem imperfect: "~φ- like ἐχω";
-    stem future_ind_act_1_sg: "~ψ- like ἀπαιτεω";
-    stem aorist_ind_act_1_sg: "~ψ- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~φην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ψ- like ἐχω";
-    stem pass: "~φ- like σφᾰλλω";
-    stem perfect_ind_act_1_sg: "~φ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~- like πρεπω";
-    stem pluperfect_act: "~φειν- like ποιεω";
-    stem pluperfect: "~- like πρεπω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    future_ind_pass_2: derived, _, _;
-    aorist_subj_act_3: _, derived, derived;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    aorist_subj_pass_3: _, _, derived;
-    aorist_opt_pass_1: _, _, derived;
-    aorist_opt_pass_2: _, derived, derived;
-    aorist_opt_pass_3: _, derived, derived;
-    perfect_ind_pass_3: derived, _, _;
-    perfect_subj_mid_3: _, derived, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    ),
-    // Ἡγεομαι: 3 words (ἡγεομαι, νεομαι, εὐνομεομαι). Like Δηλεομαι, except in 30 cells: ind_mid_2 sg, ind_pass_2 sg, imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_2 du, ….
-    conjugation!("ἡγεομαι", 3, "~εομαι", like Δηλεομαι;
-    stem imperfect: "~- like ἡγεομαι";
-    stem future_ind_act_1_sg: "~ησ- like ἑπομαι";
-    stem aorist_ind_act_1_sg: "~ησ- like μηκᾰομαι";
-    stem aorist_ind_pass_1_sg: "~ηθην- like ἐλπω";
-    stem perfect_ind_mid_1_sg: "~η- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~η- like εὐλογεω";
-    ind_mid_2: "~ει", _, _;
-    ind_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ημαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ημένος ὦ", _, _;
-    perfect_subj_pass_3: _, _, derived;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_mid_1: derived, _, _;
-    pluperfect_mid_2: derived, derived, _;
-    pluperfect_mid_3: derived, _, derived;
-    pluperfect_pass_1: _, _, derived;
-    pluperfect_pass_2: _, _, derived;
-    pluperfect_pass_3: _, derived, _;
-    infinitive_perf: _, _, derived;
-    ),
-    // Πῑαινω: 3 words (μᾰραινω, πημαινω, πῑαινω). Like Περαινω, except in 38 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Πῑαινω: 3 words (μᾰραινω, πημαινω, πῑαινω). Like Περαινω, except in 34 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("πῑαινω", 3, "~αινω", like Περαινω;
     stem lemma: "~αιν- like βᾰπτῐζω";
     stem imperfect: "~αιν- like ποιμαινω";
@@ -7132,19 +7267,17 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
     future_ind_pass_1: derived, _, _;
     future_ind_pass_3: _, derived, _;
-    future_opt_act_2: _, _, derived;
-    future_opt_act_3: _, _, derived;
     aorist_subj_act_3: _, derived, derived;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
@@ -7174,70 +7307,46 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_3: _, derived, _;
     infinitive_pres: "~ην", _, _;
     ),
-    // Πλᾰναω: 3 words (δαμναω, πλᾰναω, γαναω). Like Πῠρσαινω, except in 85 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
-    conjugation!("πλᾰναω", 3, "~ναω", like Πῠρσαινω;
-    stem imperfect: "~ν- like φοιτᾰω";
-    stem future_ind_act_1_sg: "~γησ- like ἑπομαι";
-    stem aorist_ind_act_1_sg: "~νησ- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~νηθην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~νησ- like ἐχω";
-    stem pass: "~νηθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~νηκ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~νη- like ἐχω";
-    stem perfect_ind_mid_2_sg: "~νη- like ποιεω";
-    stem pluperfect_act: "~νηκειν- like ποιεω";
-    stem pluperfect: "~νη- like ποιεω";
-    ind_act_1: "~νω", _, "~νωμεν";
-    ind_act_2: "~νᾳς", "~νᾱτον", _;
-    ind_act_3: "~νᾳ", _, "~νωσῐ";
-    ind_mid_1: "~νωμαι", _, "~νωμεθᾰ";
-    ind_mid_2: "~νᾳ", _, _;
-    ind_mid_3: _, "~νᾱσθον", _;
-    ind_pass_2: _, "~νᾱσθον", "~νᾱσθε";
-    ind_pass_3: "~νᾱται", "~νᾱσθον", "~νωνται";
-    subj_act_1: "~νω", _, "~νωμεν";
-    subj_act_2: "~νᾳς", _, _;
-    subj_act_3: "~νᾳ", "~νᾱτον", "~νωσῐ";
-    subj_mid_1: _, _, "~νωμεθᾰ";
-    subj_mid_2: _, "~νᾱσθον", _;
-    subj_mid_3: "~νᾱται", _, "~νωνται";
-    subj_pass_1: "~νωμαι", _, _;
-    subj_pass_2: _, _, "~νᾱσθε";
-    opt_act_1: "~νῳην", _, "~νῳμεν";
-    opt_act_2: "~νῳης", "~νῳτον", _;
-    opt_act_3: "~νῳη", "~νῳτην", "~νῳεν";
-    opt_mid_1: "~νῳμην", _, "~νῳμεθᾰ";
-    opt_mid_2: "~νῳο", "~νῳσθον", "~νῳσθε";
-    opt_mid_3: "~νῳτο", "~νῳσθην", "~νῳντο";
-    present_imperative_act_2: "~νᾱ", _, "~νᾱτε";
-    present_imperative_mid_2: "~νω", "~νᾱσθον", "~νᾱσθε";
-    present_imperative_mid_3: _, _, "~νᾱσθων";
-    present_imperative_pass_2: _, "~νᾱσθον", "~νᾱσθε";
-    present_imperative_pass_3: "~νᾱσθω", "~νᾱσθων", "~νᾱσθων";
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
+    // Γελᾰω: 3 words (σπᾰω, κλᾰω, γελᾰω). Like Νῑκαω, except in 51 cells: future_ind_act_3 du, future_ind_mid_3 du, aorist_subj_act_3 du, aorist_subj_mid_2 sg, aorist_subj_mid_3 du, perfect_ind_act_1 sg, ….
+    conjugation!("γελᾰω", 3, "~ᾰω", like Νῑκαω;
+    stem future_ind_act_1_sg: "~ᾰσ- like ποιεω";
+    stem pass_: "~ᾰσθησ- like ποιεω";
+    stem aorist_ind_act_1_sg: "~ᾰσ- like ποιεω";
+    stem aorist_ind_pass_1_sg: "~ᾰσθην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~ᾰσ- like ποιεω";
+    stem pass: "~ᾰσθ- like ποιεω";
+    stem perfect_ind_mid_2_sg: "~ᾰσ- like βουλευω";
+    future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~νημαι", _, _;
+    perfect_ind_act_1: derived, _, derived;
+    perfect_ind_act_3: _, derived, _;
+    perfect_ind_mid_1: "%ε~ᾰσμαι", _, _;
+    perfect_ind_mid_3: "%ε~ᾰσται", derived, "%ε~ᾰσᾰται";
+    perfect_ind_pass_1: _, _, "%ε~ᾰσμεθᾰ";
     perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~νημένος ὦ", _, _;
+    perfect_ind_pass_3: _, derived, _;
+    perfect_subj_act_3: _, derived, _;
+    perfect_subj_mid_1: _, _, "%ε~ᾰσμένοι ὦμεν";
+    perfect_subj_mid_2: "%ε~ᾰσμένος ᾖς", "%ε~ᾰσμένω ἦτον", "%ε~ᾰσμένοι ἦτε";
+    perfect_subj_mid_3: "%ε~ᾰσμένος ᾖ", _, "%ε~ᾰσμένοι ὦσῐ|%ε~ᾰσμένοι ὦσῐν";
+    perfect_subj_pass_1: "%ε~ᾰσμένος ὦ", _, _;
+    perfect_opt_act_1: derived, _, derived;
+    perfect_opt_act_2: derived, derived, derived;
+    perfect_opt_act_3: derived, derived, derived;
+    perfect_opt_mid_1: "%ε~ᾰσμένος εἴην", _, "%ε~ᾰσμένοι εἴημεν";
+    perfect_opt_mid_2: "%ε~ᾰσμένος εἴης", "%ε~ᾰσμένω εἴητον", "%ε~ᾰσμένοι εἴητε";
+    perfect_opt_mid_3: "%ε~ᾰσμένος εἴη", "%ε~ᾰσμένω εἰήτην", "%ε~ᾰσμένοι εἴησᾰν";
+    perfect_imperative_act_2: derived, derived, derived;
+    perfect_imperative_act_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    future_perfect_ind_pass_1: derived, _, _;
-    infinitive_pres: "~νᾱν", _, "~νᾱσθαι";
-    infinitive_perf: _, _, derived;
-    participle_pres: "~νων", _, "~νωμενος";
+    infinitive_perf: derived, _, derived;
+    participle_perf: _, _, "%ε~ᾰσμενος";
     ),
-    // Ἐπῐτῐθημῐ: 3 words (ἐπῐτῐθημῐ, συνεπῐτῐθημῐ, ξυνεπῐτῐθημῐ). Like Κορινθιαζομαι, except in 48 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_1 sg, subj_mid_2 sg, ….
+    // Ἐπῐτῐθημῐ: 3 words (ἐπῐτῐθημῐ, συνεπῐτῐθημῐ, ξυνεπῐτῐθημῐ). Like Κορινθιαζομαι, except in 61 cells: ind_act_3 du, ind_mid_2 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_1 sg, ….
     conjugation!("ἐπῐτῐθημῐ", 3, "~ῐτῐ~ημῐ", like Κορινθιαζομαι;
     stem lemma: "~ῐ%ῐ~- like ἐπῐτῐθημῐ";
     stem imperfect: "~ε%ῐ~- like ἀφῑημῐ";
@@ -7247,8 +7356,9 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_subj_act_1_sg: "~ῐ~- like ἐπῐτῐθημῐ";
     stem perfect_ind_act_1_sg: "~ῐ%ε~εικ- like εὐλογεω";
     stem perfect_ind_mid_1_sg: "~ῐ%ε~ει- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~ῐ%ε~ει- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ῐ%ε~εισ- like ἐλπω";
     ind_act_3: _, derived, _;
+    ind_mid_2: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
     subj_mid_1: derived, _, _;
@@ -7261,10 +7371,9 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_pass_2: derived, derived, derived;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
-    present_imperative_mid_3: derived, _, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -7273,16 +7382,76 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_3: _, derived, _;
     aorist_imperative_mid_3: _, _, derived;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ῐ%ε~ειμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ῐ%ε~ειμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_perf: _, _, derived;
     ),
-    // Κῠβισταω: 3 words (μεριμναω, κῠβισταω, λιστραω). Like Κορινθιαζομαι, except in 47 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_1 sg, subj_mid_2 sg, ….
+    // Ἐπαινεω: 3 words (ἐπαινεω, καταπαιδεραστεω, πᾰραινεω). Like Λοιπογρᾰφεω, except in 65 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("ἐπαινεω", 3, "~α~εω", like Λοιπογρᾰφεω;
+    stem lemma: "~α~- like ἐπῐκᾰλεω";
+    stem imperfect: "~ε~- like εὐλογεω";
+    stem future_ind_act_1_sg: "~α~εσ- like ἐχω";
+    stem pass_: "~α~εθησησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ε~εσ- like ἐλπω";
+    stem aorist_subj_act_1_sg: "~α~εσ- like ἐχω";
+    stem pass: "~α~εθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~α%ε~ηκ- like πεμπω";
+    stem perfect_ind_mid_1_sg: "~α%ε~η- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~α%ε~ησ- like ἐλπω";
+    stem pluperfect: "~ε%ε~η- like εὐλογεω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_act_2: _, _, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ε~εθην", _, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_act_2: _, "~ε%ε~ηκετον", _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    infinitive_perf: _, _, derived;
+    ),
+    // Κῠβισταω: 3 words (μεριμναω, κῠβισταω, λιστραω). Like Κορινθιαζομαι, except in 59 cells: ind_act_3 du, ind_mid_2 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_1 sg, ….
     conjugation!("κῠβισταω", 3, "~ι~αω", like Κορινθιαζομαι;
     stem lemma: "~ῐ~- like φοιτᾰω";
     stem imperfect: "~ῐ~- like φοιτᾰω";
@@ -7290,9 +7459,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_ind_act_1_sg: "~ῐ~ησ- like ἐχω";
     stem aorist_subj_act_1_sg: "~ῐ~ησ- like ἐχω";
     stem perfect_ind_act_1_sg: "~ῐ~ηκ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~ῐ~η- like βουλευω";
-    stem perfect_ind_mid_2_sg: "~ῐ~η- like ποιεω";
+    stem perfect_ind_mid_1_sg: "~ῐ~η- like ἐχω";
+    stem perfect_ind_mid_2_sg: "~ῐ~ησ- like βουλευω";
     ind_act_3: _, derived, _;
+    ind_mid_2: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
     subj_mid_1: derived, _, _;
@@ -7302,13 +7472,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
-    present_imperative_mid_3: derived, _, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -7316,23 +7485,28 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~ῐ~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~ῐ~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_perf: _, _, derived;
     ),
-    // Φλῡω: 3 words (πτῡω, μῡω, φλῡω). Like Λῡω, except in 37 cells: future_ind_act_3 du, future_ind_mid_3 du, future_ind_pass_2 sg, aorist_subj_act_3 du, aorist_subj_mid_2 sg, aorist_subj_mid_3 du, ….
+    // Φλῡω: 3 words (πτῡω, μῡω, φλῡω). Like Λῡω, except in 48 cells: future_ind_act_3 du, future_ind_mid_3 du, future_ind_pass_2 sg, aorist_subj_act_3 du, aorist_subj_mid_2 sg, aorist_subj_mid_3 du, ….
     conjugation!("φλῡω", 3, "~ῡω", like Λῡω;
     stem future_ind_act_1_sg: "~ῠσ- like ποιεω";
     stem aorist_ind_act_1_sg: "~ῠσ- like ποιεω";
     stem aorist_subj_act_1_sg: "~ῠσ- like ποιεω";
     stem perfect_ind_act_1_sg: "~εμῡκ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~εμῡ- like φλῡω";
-    stem perfect_ind_mid_2_sg: "~εμῡ- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~εμῡ- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~εμῡσ- like ὑστερεω";
     stem pluperfect: "~εμῠ- like σκοπεω";
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -7346,56 +7520,65 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_opt_pass_3: _, derived, derived;
     perfect_ind_act_3: derived, _, derived;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~εμῡμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_act_3: _, _, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~εμῡμένος ὦ", _, _;
-    perfect_opt_act_1: derived, _, _;
-    perfect_opt_act_2: derived, _, _;
-    perfect_opt_act_3: derived, _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "ἐ~εμῠκειν", _, _;
+    pluperfect_act_2: _, "ἐ~εμῠκετον", _;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
     future_perfect_ind_pass_1: derived, _, _;
     infinitive_perf: _, _, derived;
     ),
-    // Ἐπευχομαι: 3 words (προσευχομαι, ἀπευχομαι, ἐπευχομαι). Like Κορινθιαζομαι, except in 45 cells: ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_3 du, subj_pass_1 sg, subj_pass_1 pl, ….
+    // Ἐπευχομαι: 3 words (προσευχομαι, ἀπευχομαι, ἐπευχομαι). Like Κορινθιαζομαι, except in 62 cells: ind_mid_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, ind_pass_2 du, ind_pass_3 du, ….
     conjugation!("ἐπευχομαι", 3, "~ε~χομαι", like Κορινθιαζομαι;
     stem lemma: "~ε~χ- like σῑνομαι";
-    stem imperfect: "~η~χ- like εἰσερχομαι";
-    stem future_ind_act_1_sg: "~ε~ξ- like εἰσερχομαι";
-    stem aorist_ind_act_1_sg: "~η~ξ- like μηκᾰομαι";
+    stem imperfect: "~η~χ- like φειδομαι";
+    stem future_ind_act_1_sg: "~ε~ξ- like φειδομαι";
+    stem aorist_ind_act_1_sg: "~η~ξ- like ἡγεομαι";
     stem aorist_subj_act_1_sg: "~ε~ξ- like ἑπομαι";
-    stem perfect_ind_mid_1_sg: "~η~- like ἀνᾰγω";
-    stem perfect_ind_mid_2_sg: "~η~- like πᾰρᾰλλᾰσσω";
+    stem perfect_ind_mid_1_sg: "~η~- like ἐπευχομαι";
+    stem perfect_ind_mid_2_sg: "~η~- like ἀνᾰγω";
     stem pluperfect: "~η~- like ἐπευχομαι";
+    ind_mid_3: _, derived, _;
     ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
+    ind_pass_2: derived, derived, _;
+    ind_pass_3: _, derived, _;
     subj_mid_3: _, derived, _;
     subj_pass_1: derived, _, derived;
     subj_pass_2: _, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
-    present_imperative_pass_2: derived, _, _;
-    present_imperative_pass_3: derived, _, _;
+    present_imperative_mid_2: _, derived, _;
+    present_imperative_pass_2: derived, derived, _;
     imperfect_pass_1: derived, _, derived;
     imperfect_pass_2: derived, derived, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_mid_3: _, derived, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~η~γμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~η~γμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -7403,19 +7586,18 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Κᾰθελκω: 3 words (ἀφελκω, κᾰθελκω, ἐφελκω). Like Νεμω, except in 45 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Κᾰθελκω: 3 words (ἀφελκω, κᾰθελκω, ἐφελκω). Like Νεμω, except in 58 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("κᾰθελκω", 3, "~~κω", like Νεμω;
     stem lemma: "~~κ- like βουλευω";
     stem imperfect: "~ι~κ- like ἐλπω";
-    stem future_ind_act_1_sg: "~~ξ- like ἀπαιτεω";
+    stem future_ind_act_1_sg: "~~ξ- like ἐπᾰνᾰχωρεω";
     stem pass_: "~~κυσθησ- like ἐχω";
     stem aorist_ind_act_1_sg: "~ι~κυσ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~ι~κυσθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~~κ- like ἐφελκω";
     stem pass: "~ι~κυσθ- like ἐχω";
     stem perfect_ind_act_1_sg: "~ι~κῠκ- like εὐλογεω";
-    stem perfect_ind_mid_1_sg: "~ι~κῠ- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~ι~κῠ- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~ι~κῠ- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~ι~κῠσ- like ἐλπω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -7425,29 +7607,35 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ι~κυσθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ι~κῠμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ι~κῠμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_perf: _, _, derived;
     ),
-    // Θλῑβω: 3 words (τρῑβω, θλῑβω, φλῑβω). Like Βουλευω, except in 69 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Θλῑβω: 3 words (τρῑβω, θλῑβω, φλῑβω). Like Βουλευω, except in 81 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("θλῑβω", 3, "~ῑβω", like Βουλευω;
     stem lemma: "~ῑβ- like βουλευω";
     stem imperfect: "~ῑβ- like βουλευω";
@@ -7457,10 +7645,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_ind_pass_1_sg: "~ιφθην- like ποιεω";
     stem pass: "~ιφθ- like ἐχω";
     stem perfect_ind_act_1_sg: "~ῐφ- like ποιεω";
-    stem perfect_ind_mid_1_sg: "~ῑ- like πρεπω";
-    stem perfect_ind_mid_2_sg: "~ῑ- like θρῠπτω";
+    stem perfect_ind_mid_1_sg: "~ῑ- like τρεπω";
+    stem perfect_ind_mid_2_sg: "~ῑ- like πεμπω";
     stem pluperfect_act: "~ῐφ- like χρημᾰτῐζω";
-    stem pluperfect: "~ῐ- like πρεπω";
+    stem pluperfect: "~ῐ- like τρεπω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -7470,34 +7658,39 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
     aorist_subj_act_1: "~ιψω", _, _;
     aorist_subj_act_2: "~ιψῃς", "~ιψητον", _;
     aorist_subj_act_3: "~ιψῃ", _, "~ιψωσῐ|~ιψωσῐν";
-    aorist_subj_mid_1: _, _, "~ιψωμεθᾰ";
+    aorist_subj_mid_1: "~ιψωμαι", _, _;
     aorist_subj_mid_2: _, "~ιψησθον", _;
     aorist_opt_act_1: "~ιψαιμῐ", _, "~ιψαιμεν";
     aorist_opt_act_2: "~ιψειᾰς|~ιψαις", _, _;
     aorist_opt_act_3: "~ιψειε|~ιψειεν|~ιψαι", _, "~ιψειᾰν|~ιψαιεν";
     aorist_opt_mid_1: "~ιψαιμην", _, _;
-    aorist_imperative_act_2: "~ῑψον", "~ιψᾰτον", _;
+    aorist_imperative_act_2: "~ῑψον", _, "~ιψᾰτε";
     aorist_imperative_act_3: _, _, "~ιψᾰντων";
     aorist_imperative_mid_2: "~ῑψαι", "~ιψᾰσθον", _;
     aorist_imperative_mid_3: _, _, "~ιψᾰσθων";
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~ῑμμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~ῑμμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -7507,16 +7700,66 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_perf: _, _, derived;
     participle_aor: "~ιψᾱς", "~ιψᾰμενος", _;
     ),
-    // Κᾰτεχω: 3 words (μετεχω, κᾰτεχω, ἀντεχω). Like Πῠρσαινω, except in 45 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Ὑστερεω: 3 words (ὑμνεω, ὑστερεω, ὁμᾰδεω). Like Κᾰτηχεω, except in 102 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_2 pl, ind_act_3 sg, ….
+    conjugation!("ὑστερεω", 3, "~εω", like Κᾰτηχεω;
+    stem perfect_ind_mid_2_sg: "~ησ- like ὑστερεω";
+    ind_act_1: "~εω|~ω", _, "~εομεν|~ουμεν";
+    ind_act_2: "~εεις|~εις", "~εετον|~ειτον", "~εετε|~ειτε";
+    ind_act_3: "~εει|~ει", _, "~εουσῐ|~εουσῐν|~ουσῐ|~ουσῐν";
+    ind_mid_1: "~εομαι|~ουμαι", _, "~εομεθᾰ|~ουμεθᾰ";
+    ind_mid_2: "~εῃ|~εει|~ει|~ῃ", "~εεσθον|~εισθον", "~εεσθε|~εισθε";
+    ind_mid_3: "~εεται|~ειται", derived, "~εονται|~ουνται";
+    ind_pass_2: _, derived, derived;
+    ind_pass_3: derived, derived, derived;
+    subj_act_1: "~εω|~ω", _, "~εωμεν|~ωμεν";
+    subj_act_2: "~εῃς|~ῃς", "~εητον|~ητον", "~εητε|~ητε";
+    subj_act_3: "~εῃ|~ῃ", derived, "~εωσῐ|~εωσῐν|~ωσῐ|~ωσῐν";
+    subj_mid_1: "~εωμαι|~ωμαι", _, "~εωμεθᾰ|~ωμεθᾰ";
+    subj_mid_2: _, "~εησθον|~ησθον", "~εησθε|~ησθε";
+    subj_mid_3: "~εηται|~ηται", _, "~εωνται|~ωνται";
+    subj_pass_1: derived, _, _;
+    subj_pass_2: _, _, derived;
+    opt_act_1: "~εοιμῐ|~οιην|~οιμῐ", _, "~εοιμεν|~οιμεν|~οιημεν";
+    opt_act_2: "~εοις|~οιης|~οις", "~εοιτον|~οιτον|~οιητον", "~εοιτε|~οιτε|~οιητε";
+    opt_act_3: "~εοι|~οιη|~οι", "~εοιτην|~οιτην|~οιητην", "~εοιεν|~οιεν|~οιησᾰν";
+    opt_mid_1: "~εοιμην|~οιμην", _, "~εοιμεθᾰ|~οιμεθᾰ";
+    opt_mid_2: "~εοιο|~οιο", "~εοισθον|~οισθον", "~εοισθε|~οισθε";
+    opt_mid_3: "~εοιτο|~οιτο", "~εοισθην|~οισθην", "~εοιντο|~οιντο";
+    opt_pass_2: _, _, derived;
+    present_imperative_act_2: "~εε|~ει", _, derived;
+    present_imperative_act_3: "~εετω|~ειτω", "~εετων|~ειτων", "~εοντων|~ουντων";
+    present_imperative_mid_2: "~εου|~ου", derived, derived;
+    present_imperative_mid_3: "~εεσθω|~εισθω", "~εεσθων|~εισθων", derived;
+    present_imperative_pass_2: _, derived, derived;
+    present_imperative_pass_3: derived, derived, derived;
+    imperfect_act_1: "~εον|~ουν", _, "~εομεν|~ουμεν";
+    imperfect_act_2: "~εες|~εις", "~εετον|~ειτον", "~εετε|~ειτε";
+    imperfect_act_3: "~εε|~εεν|~ει", "~εετην|~ειτην", "~εον|~ουν";
+    imperfect_mid_1: "~εομην|~ουμην", _, "~εομεθᾰ|~ουμεθᾰ";
+    imperfect_mid_2: "~εου|~ου", "~εεσθον|~εισθον", "~εεσθε|~εισθε";
+    imperfect_mid_3: "~εετο|~ειτο", "~εεσθην|~εισθην", "~εοντο|~ουντο";
+    imperfect_pass_2: _, derived, derived;
+    imperfect_pass_3: _, derived, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    future_perfect_ind_pass_1: derived, _, _;
+    infinitive_pres: "~εειν|~ειν", "~εεσθαι|~εισθαι", derived;
+    infinitive_perf: _, _, derived;
+    participle_pres: "~εων|~ων", "~εομενος|~ουμενος", derived;
+    ),
+    // Κᾰτεχω: 3 words (μετεχω, κᾰτεχω, ἀντεχω). Like Πῠρσαινω, except in 57 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("κᾰτεχω", 3, "~τεχω", like Πῠρσαινω;
     stem lemma: "~τεχ- like βουλευω";
     stem imperfect: "~τειχ- like ἐλπω";
     stem future_ind_act_1_sg: "~θεξ- like ποιεω";
     stem aorist_ind_act_1_sg: "~τεσχ- like ἀνᾰλᾰμβᾰνω";
-    stem aorist_subj_act_1_sg: "~τᾰσχ- like ἀπειπον";
+    stem aorist_subj_act_1_sg: "~τᾰσχ- like ἐπῐλᾰμβᾰνω";
     stem perfect_ind_act_1_sg: "~τεσχηκ- like εὐλογεω";
     stem perfect_ind_mid_1_sg: "~τεσχη- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~τεσχη- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~τεσχησ- like ἐλπω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -7526,12 +7769,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -7539,27 +7782,32 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~τεσχημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~τεσχημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_perf: _, _, derived;
     ),
-    // Σῠνιστημῐ: 3 words (σῠνιστημῐ, ξῠνιστημῐ, ὀνινημῐ). Like Κορινθιαζομαι, except in 35 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_1 sg, subj_mid_2 sg, ….
+    // Σῠνιστημῐ: 3 words (σῠνιστημῐ, ξῠνιστημῐ, ὀνινημῐ). Like Κορινθιαζομαι, except in 34 cells: ind_act_3 du, ind_mid_2 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_1 sg, ….
     conjugation!("σῠνιστημῐ", 3, "~νι~ημῐ", like Κορινθιαζομαι;
     stem lemma: "~νι~- like σῠνιστημῐ";
     stem imperfect: "~νῑ~- like ἀνῐστημῐ";
     stem future_ind_act_1_sg: "~~ησ- like ποιεω";
     stem aorist_ind_act_1_sg: "~νε~- like σῠνιστημῐ";
-    stem aorist_ind_pass_1_sg: "~νε~ᾰθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~~- like σῠνιστημῐ";
-    stem pass: "~~ᾰθ- like σφᾰλλω";
+    stem pass: "~~ᾰθ- like ἐγειρω";
     stem perfect_ind_act_1_sg: "~νε~ηκ- like πεμπω";
     stem pluperfect_act: "~νει~ηκ- like εὐλογεω";
     ind_act_3: _, derived, _;
+    ind_mid_2: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
     subj_mid_1: derived, _, _;
@@ -7569,62 +7817,31 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
-    present_imperative_mid_3: derived, _, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~νε~ᾰθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     ),
-    // Ἰαινω: 3 words (ἰαινω, σαιρω, ἐναιρω). Like Κορινθιαζομαι, except in 33 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_1 sg, subj_mid_2 sg, ….
-    conjugation!("ἰαινω", 3, "~αι~ω", like Κορινθιαζομαι;
-    stem lemma: "~αι~- like βουλευω";
-    stem imperfect: "~αι~- like ἀειρω";
-    stem aorist_ind_act_1_sg: "~η~- like ἐλπω";
-    stem aorist_ind_pass_1_sg: "~α~θην- like ἐλπω";
-    stem aorist_subj_act_1_sg: "~η~- like ποιεω";
-    stem pass: "~α~θ- like ἐχω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_1: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_mid_3: derived, _, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    ),
-    // Ἀφῐστημῐ: 3 words (ἐφῐστημῐ, ἀφῐστημῐ, ὑφῐστημῐ). Like Νεμω, except in 102 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
-    conjugation!("ἀφῐστημῐ", 3, "~φῐ~ημῐ", like Νεμω;
+    // Ἀφῐστημῐ: 3 words (ἐφῐστημῐ, ἀφῐστημῐ, ὑφῐστημῐ).
+    conjugation!("ἀφῐστημῐ", 3, "~φῐ~ημῐ";
     stem imperfect: "~φῑ~- like ἀνῐστημῐ";
     stem future_ind_act_1_sg: "~πο~ησ- like ποιεω";
     stem pass_: "~πο~ησ- like ἐχω";
     stem aorist_ind_act_1_sg: "~πε~- like ἐφῐστημῐ";
-    stem aorist_ind_pass_1_sg: "~πε~ᾰθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~πο~- like ἐφῐστημῐ";
     stem pass: "~πο~ᾰθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~φε~- like ἐφῐστημῐ";
-    stem perfect_ind_mid_1_sg: "~φε~- like ἐφῐστημῐ";
-    stem perfect_ind_mid_2_sg: "~φε~ᾰ- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~φε~ᾰ- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~φε~- like ἐφῐστημῐ";
     ind_act_1: "~φῐ~ημῐ", _, "~φῐ~ᾰμεν";
     ind_act_2: "~φῐ~ης", "~φῐ~ᾰτον", _;
     ind_act_3: "~φῐ~ησῐ|~φῐ~ησῐν", _, "~φῐ~ᾱσῐ|~φῐ~ᾱσῐν";
@@ -7645,31 +7862,39 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_act_2: "~φῐ~αιης", "~φῐ~αιτον|~φῐ~αιητον", "~φῐ~αιτε|~φῐ~αιητε";
     opt_act_3: "~φῐ~αιη", "~φῐ~αιτην|~φῐ~αιητην", "~φῐ~αιεν|~φῐ~αιησᾰν";
     opt_mid_1: "~φῐ~αιμην", _, "~φῐ~αιμεθᾰ";
-    opt_mid_2: "~φῐ~αιο", "~φῐ~αισθον", "~φῐ~αισθε";
+    opt_mid_2: "~φῐ~αιο", "~φῐ~αισθον", _;
     opt_mid_3: "~φῐ~αιτο", "~φῐ~αισθην", "~φῐ~αιντο";
+    opt_pass_2: _, _, "~φῐ~αισθε";
     present_imperative_act_2: "~φῐ~η", _, "~φῐ~ᾰτε";
+    present_imperative_act_3: _, _, "~φῐ~ᾰντων";
     present_imperative_mid_2: "~φῐ~ᾰσο|~φῐ~ω", "~φῐ~ᾰσθον", "~φῐ~ᾰσθε";
     present_imperative_mid_3: _, _, "~φῐ~ᾰσθων";
     present_imperative_pass_2: _, "~φῐ~ᾰσθον", "~φῐ~ᾰσθε";
     present_imperative_pass_3: "~φῐ~ᾰσθω", "~φῐ~ᾰσθων", "~φῐ~ᾰσθων";
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~πε~ᾰθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     aorist_imperative_mid_3: _, _, derived;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~φε~ᾰμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~φε~ᾰμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "~φε~ηκειν", _, _;
+    pluperfect_act_2: _, "~φε~ηκετον", _;
     future_perfect_ind_act_1: "~φε~ηξω", _, "~φε~ηξομεν";
     future_perfect_ind_act_2: "~φε~ηξεις", "~φε~ηξετον", "~φε~ηξετε";
     future_perfect_ind_act_3: "~φε~ηξει", _, "~φε~ηξουσῐ|~φε~ηξουσῐν";
@@ -7684,25 +7909,24 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     participle_pres: "~φῐ~ᾱς", _, "~φῐ~ᾰμενος";
     participle_futp: "~φε~ηξων", _, _;
     ),
-    // Δρᾰσσομαι: 3 words (πλῐσσομαι, δρᾰσσομαι, μῠσσομαι). Like Λλῡμῐ, except in 51 cells: ind_act_1 sg, ind_act_3 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ….
+    // Δρᾰσσομαι: 3 words (πλῐσσομαι, δρᾰσσομαι, μῠσσομαι). Like Λλῡμῐ, except in 59 cells: ind_act_1 sg, ind_act_3 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ….
     conjugation!("δρᾰσσομαι", 3, "~σσομαι", like Λλῡμῐ;
-    stem future_ind_act_1_sg: "~ξ- like εἰσερχομαι";
+    stem future_ind_act_1_sg: "~ξ- like φειδομαι";
     stem aorist_ind_act_1_sg: "~ξ- like ἑπομαι";
     stem aorist_subj_act_1_sg: "~ξ- like ἑπομαι";
-    stem perfect_ind_mid_1_sg: "~- like σᾰττω";
+    stem perfect_ind_mid_2_sg: "~- like τᾰσσω";
     ind_act_1: "~σσομαι", _, _;
     ind_act_3: derived, _, _;
     ind_mid_1: "~σσομαι", _, "~σσομεθᾰ";
-    ind_mid_2: "~σσῃ|~σσει", _, _;
-    ind_mid_3: _, "~σσεσθον", _;
+    ind_mid_2: "~σσῃ|~σσει", "~σσεσθον", _;
     subj_mid_1: "~σσωμαι", _, "~σσωμεθᾰ";
     subj_mid_2: "~σσῃ", "~σσησθον", _;
     subj_mid_3: "~σσηται", _, "~σσωνται";
     opt_mid_1: "~σσοιμην", _, "~σσοιμεθᾰ";
-    opt_mid_2: "~σσοιο", "~σσοισθον", "~σσοισθε";
+    opt_mid_2: "~σσοιο", "~σσοισθον", _;
     opt_mid_3: "~σσοιτο", "~σσοισθην", "~σσοιντο";
-    present_imperative_mid_2: "~σσου", "~σσεσθον", "~σσεσθε";
-    present_imperative_mid_3: "~σσεσθω", _, "~σσεσθων";
+    present_imperative_mid_2: "~σσου", _, "~σσεσθε";
+    present_imperative_mid_3: _, _, "~σσεσθων";
     imperfect_act_1: derived, _, _;
     imperfect_act_3: derived, _, _;
     imperfect_mid_1: "ἐ~σσομην", _, "ἐ~σσομεθᾰ";
@@ -7710,32 +7934,35 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     imperfect_mid_3: "ἐ~σσετο", _, "ἐ~σσοντο";
     future_ind_mid_3: _, derived, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_2: _, "%ε~χθον", _;
-    perfect_ind_mid_3: _, _, "%ε~χᾰται";
-    perfect_ind_pass_1: "%ε~γμαι", _, _;
-    perfect_ind_pass_2: "%ε~ξαι", _, "%ε~χθε";
-    perfect_ind_pass_3: derived, _, _;
-    perfect_subj_mid_3: _, derived, _;
+    perfect_ind_mid_1: "%ε~γμαι", _, _;
+    perfect_ind_mid_3: "%ε~κται", derived, "%ε~χᾰται";
+    perfect_ind_pass_1: _, _, "%ε~γμεθᾰ";
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
+    perfect_subj_mid_1: _, _, "%ε~γμένοι ὦμεν";
+    perfect_subj_mid_2: "%ε~γμένος ᾖς", "%ε~γμένω ἦτον", "%ε~γμένοι ἦτε";
+    perfect_subj_mid_3: "%ε~γμένος ᾖ", _, "%ε~γμένοι ὦσῐ|%ε~γμένοι ὦσῐν";
     perfect_subj_pass_1: "%ε~γμένος ὦ", _, _;
-    perfect_imperative_mid_2: "%ε~ξο", _, "%ε~χθε";
-    perfect_imperative_mid_3: _, _, "%ε~χθων";
-    perfect_imperative_pass_2: _, _, "%ε~χθε";
-    perfect_imperative_pass_3: "%ε~χθω", "%ε~χθων", "%ε~χθων";
-    infinitive_perf: _, "%ε~χθαι", _;
+    perfect_opt_mid_1: "%ε~γμένος εἴην", _, "%ε~γμένοι εἴημεν";
+    perfect_opt_mid_2: "%ε~γμένος εἴης", "%ε~γμένω εἴητον", "%ε~γμένοι εἴητε";
+    perfect_opt_mid_3: "%ε~γμένος εἴη", "%ε~γμένω εἰήτην", "%ε~γμένοι εἴησᾰν";
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    infinitive_perf: _, _, derived;
+    participle_perf: _, _, "%ε~γμενος";
     ),
-    // Πᾰρᾰκᾰλεω: 3 words (πᾰρᾰκᾰλεω, ἀνᾰκᾰλεω, κᾰτᾰκᾰλεω). Like Πεμπω, except in 50 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Πᾰρᾰκᾰλεω: 3 words (πᾰρᾰκᾰλεω, ἀνᾰκᾰλεω, κᾰτᾰκᾰλεω). Like Πεμπω, except in 63 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("πᾰρᾰκᾰλεω", 3, "~ᾰκᾰ~εω", like Πεμπω;
     stem lemma: "~ᾰκᾰ~- like ποιεω";
     stem imperfect: "~εκᾰ~- like εὐλογεω";
     stem future_ind_act_1_sg: "~ᾰκᾰ~- like χρημᾰτῐζω";
     stem pass_: "~ᾰκεκ~ησ- like ἐχω";
     stem aorist_ind_act_1_sg: "~εκᾰ~εσ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~εκ~ηθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~ᾰκᾰ~εσ- like ποιεω";
     stem pass: "~ᾰκ~ηθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~ᾰκεκ~ηκ- like εὐλογεω";
     stem perfect_ind_mid_1_sg: "~ᾰκεκ~η- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~ᾰκεκ~η- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ᾰκεκ~ησ- like ἐλπω";
     stem pluperfect_act: "~εκεκ~ηκ- like εὐλογεω";
     stem pluperfect: "~εκεκ~η- like εὐλογεω";
     ind_act_3: _, derived, _;
@@ -7747,24 +7974,30 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~εκ~ηθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ᾰκεκ~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ᾰκεκ~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -7772,37 +8005,36 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Ἐξαιρω: 3 words (κᾰταιρω, ἀνταιρω, ἐξαιρω). Like Ἐπαιρω, except in 22 cells: aorist_subj_act_1 sg, aorist_subj_act_2 sg, aorist_subj_act_2 du, aorist_subj_act_3 sg, aorist_subj_act_3 pl, aorist_subj_mid_1 pl, ….
+    // Ἐξαιρω: 3 words (κᾰταιρω, ἀνταιρω, ἐξαιρω). Like Ἐπαιρω, except in 22 cells: aorist_subj_act_1 sg, aorist_subj_act_2 sg, aorist_subj_act_2 du, aorist_subj_act_3 sg, aorist_subj_act_3 pl, aorist_subj_mid_1 sg, ….
     conjugation!("ἐξαιρω", 3, "~αι~ω", like Ἐπαιρω;
     aorist_subj_act_1: "~α~ω", _, _;
     aorist_subj_act_2: "~α~ῃς", "~α~ητον", _;
     aorist_subj_act_3: "~α~ῃ", _, "~α~ωσῐ|~α~ωσῐν";
-    aorist_subj_mid_1: _, _, "~α~ωμεθᾰ";
+    aorist_subj_mid_1: "~α~ωμαι", _, _;
     aorist_subj_mid_2: _, "~α~ησθον", _;
     aorist_opt_act_1: "~α~αιμῐ", _, "~α~αιμεν";
     aorist_opt_act_2: "~α~ειᾰς|~α~αις", _, _;
     aorist_opt_act_3: "~α~ειε|~α~ειεν|~α~αι", _, "~α~ειᾰν|~α~αιεν";
     aorist_opt_mid_1: "~α~αιμην", _, _;
-    aorist_imperative_act_2: "~α~ον", "~α~ᾰτον", _;
+    aorist_imperative_act_2: "~α~ον", _, "~α~ᾰτε";
     aorist_imperative_act_3: _, _, "~α~ᾰντων";
     aorist_imperative_mid_2: "~α~αι", "~α~ᾰσθον", _;
     aorist_imperative_mid_3: _, _, "~α~ᾰσθων";
     infinitive_aor: "~ᾱ~αι", _, _;
     participle_aor: "~α~ᾱς", "~α~ᾰμενος", _;
     ),
-    // Ἀντᾰνᾰλῡω: 3 words (ἀντᾰνᾰλῡω, δῐᾰλῡω, κᾰτᾰλῡω). Like Πεμπω, except in 52 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Ἀντᾰνᾰλῡω: 3 words (ἀντᾰνᾰλῡω, δῐᾰλῡω, κᾰτᾰλῡω). Like Πεμπω, except in 65 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("ἀντᾰνᾰλῡω", 3, "~ᾰ~ῡω", like Πεμπω;
     stem lemma: "~ᾰ~ῡ- like βουλευω";
     stem imperfect: "~ε~ῡ- like ἐλπω";
     stem future_ind_act_1_sg: "~ᾰ~ῡσ- like ποιεω";
     stem pass_: "~ᾰ~ῠθησ- like ποιεω";
     stem aorist_ind_act_1_sg: "~ε~ῡσ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~ε~ῠθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~ᾰ~ῡσ- like ποιεω";
     stem pass: "~ᾰ~ῠθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~ᾰ~ελῠκ- like εὐλογεω";
-    stem perfect_ind_mid_1_sg: "~ᾰ~ελ- like ἀντᾰνᾰλῡω";
-    stem perfect_ind_mid_2_sg: "~ᾰ~ελῠ- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~ᾰ~ελῠ- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ᾰ~ελ- like ἀντᾰνᾰλῡω";
     stem pluperfect_act: "~ε~ελῠκ- like εὐλογεω";
     stem pluperfect: "~ε~ελῠ- like εὐλογεω";
     ind_act_3: _, derived, _;
@@ -7814,24 +8046,30 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ε~ῠθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ᾰ~ελῠμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ᾰ~ελῠμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -7841,98 +8079,32 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     future_perfect_ind_pass_2: derived, _, _;
     infinitive_perf: _, _, derived;
     ),
-    // Ἁμᾰρτᾰνω: 3 words (ἁμᾰρτᾰνω, ἀφᾰμᾰρτᾰνω, ἀνᾰβλᾰστᾰνω). Like Ἰαινω, except in 32 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ἁμᾰρτᾰνω", 3, "~ᾰ~ᾰνω", like Ἰαινω;
-    stem lemma: "~ᾰ~ᾰν- like ἐχω";
-    stem imperfect: "~η~ᾰν- like ἀειρω";
-    stem future_ind_act_1_sg: "~ᾰ~ησ- like ἀπαιτεω";
-    stem pass_: "~ᾰ~ηθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~η~- like ἀνᾰγω";
-    stem aorist_ind_pass_1_sg: "~η~ηθην- like ἐλπω";
-    stem aorist_subj_act_1_sg: "~ᾰ~- like ἁμᾰρτᾰνω";
-    stem pass: "~ᾰ~ηθ- like ἐχω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_3: _, derived, _;
-    ),
-    // Κολᾰπτω: 3 words (κλεπτω, κᾰλῠπτω, κολᾰπτω). Like Θρῠπτω, except in 13 cells: perfect_ind_act_1 sg, perfect_ind_act_1 pl, perfect_ind_act_3 du, perfect_ind_mid_3 du, perfect_ind_pass_2 du, perfect_ind_pass_3 du, ….
+    // Κολᾰπτω: 3 words (κλεπτω, κᾰλῠπτω, κολᾰπτω). Like Θρῠπτω, except in 20 cells: perfect_ind_act_1 sg, perfect_ind_act_1 pl, perfect_ind_act_3 du, perfect_ind_mid_3 pl, perfect_subj_act_3 du, perfect_opt_act_1 sg, ….
     conjugation!("κολᾰπτω", 3, "~πτω", like Θρῠπτω;
     stem pass_: "~φθησ- like ποιεω";
-    stem perfect_ind_mid_2_sg: "~- like πεμπω";
     perfect_ind_act_1: derived, _, derived;
     perfect_ind_act_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: _, derived, derived;
+    perfect_ind_mid_3: _, _, "%ε~πᾰται";
     perfect_subj_act_3: _, derived, _;
-    perfect_imperative_act_2: derived, _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    infinitive_perf: _, _, derived;
+    perfect_opt_act_1: derived, _, derived;
+    perfect_opt_act_2: derived, derived, derived;
+    perfect_opt_act_3: derived, derived, derived;
+    perfect_imperative_act_2: derived, derived, derived;
+    perfect_imperative_act_3: derived, derived, derived;
+    infinitive_perf: derived, _, _;
     ),
-    // Μεθῐστημῐ: 3 words (ἐγκᾰθῐστημῐ, μεθῐστημῐ, ἀντῐκᾰθῐστημῐ). Like Ἰαινω, except in 34 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("μεθῐστημῐ", 3, "~θῐ~ημῐ", like Ἰαινω;
-    stem lemma: "~θῐ~- like σῠνιστημῐ";
-    stem imperfect: "~θῑ~- like ἀνῐστημῐ";
-    stem future_ind_act_1_sg: "~τᾰ~ησ- like ποιεω";
-    stem pass_: "~τᾰ~ησ- like ποιεω";
-    stem aorist_ind_act_1_sg: "~τε~- like ἐφῐστημῐ";
-    stem aorist_ind_pass_1_sg: "~τε~ᾰθην- like ἐλπω";
-    stem aorist_subj_act_1_sg: "~τᾰ~ησ- like ἐχω";
-    stem pass: "~τᾰ~ᾰθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~θε~ηκ- like εὐλογεω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, derived;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    ),
-    // Ἐφορμεω: 3 words (ἐφορμεω, ἐνοχλεω, ἐξομολογεω). Like Ἀποκωλῡω, except in 50 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Ἐφορμεω: 3 words (ἐφορμεω, ἐνοχλεω, ἐξομολογεω). Like Ἀποκωλῡω, except in 63 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("ἐφορμεω", 3, "~ο~εω", like Ἀποκωλῡω;
     stem lemma: "~ο~- like ποιεω";
     stem imperfect: "~ω~- like εὐλογεω";
     stem future_ind_act_1_sg: "~ο~ησ- like ποιεω";
     stem pass_: "~ο~ηθησ- like ποιεω";
     stem aorist_ind_act_1_sg: "~ω~ησ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~ω~ηθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~ο~ησ- like ποιεω";
     stem pass: "~ο~ηθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~ω~ηκ- like εὐλογεω";
     stem perfect_ind_mid_1_sg: "~ω~η- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~ω~η- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ω~ησ- like ἐλπω";
     stem pluperfect_act: "~ω~ηκ- like εὐλογεω";
     stem pluperfect: "~ω~η- like εὐλογεω";
     ind_act_3: _, derived, _;
@@ -7944,24 +8116,30 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ω~ηθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ω~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ω~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -7969,14 +8147,18 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Ἀντελπῐζω: 3 words (προετοιμᾰζω, ἐξετᾰζω, ἀντελπῐζω). Like Ἐνᾰττῐκῐζω, except in 27 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ἀντελπῐζω", 3, "~ε~ζω", like Ἐνᾰττῐκῐζω;
+    // Ἀντελπῐζω: 3 words (προετοιμᾰζω, ἐξετᾰζω, ἀντελπῐζω). Like Ἐπᾰϊω, except in 55 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("ἀντελπῐζω", 3, "~ε~ζω", like Ἐπᾰϊω;
     stem lemma: "~ε~ζ- like βουλευω";
+    stem imperfect: "~η~ζ- like ἐλπω";
     stem future_ind_act_1_sg: "~ε~- like λογῐζομαι";
     stem pass_: "~ε~σθησ- like ποιεω";
     stem aorist_subj_act_1_sg: "~ε~σ- like ποιεω";
     stem pass: "~ε~σθ- like ποιεω";
+    stem perfect_ind_act_1_sg: "~η~κ- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~η~- like σῠνοικῐζω";
     stem pluperfect_act: "~η~κ- like εὐλογεω";
+    stem pluperfect: "~η~- like σῠνοικῐζω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -7986,15 +8168,30 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_3: derived, _, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
     ),
     // Σῠναιρεω: 3 words (κᾰθαιρεω, σῠναιρεω, ξῠναιρεω). Like Ἀναιρεω, except in 30 cells: future_ind_act_3 du, future_ind_mid_3 du, future_ind_pass_1 sg, future_ind_pass_2 sg, future_ind_pass_3 du, aorist_ind_act_2 pl, ….
     conjugation!("σῠναιρεω", 3, "~αιρεω", like Ἀναιρεω;
@@ -8020,20 +8217,21 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_opt_pass_1: _, _, derived;
     aorist_opt_pass_2: _, derived, derived;
     aorist_opt_pass_3: _, derived, derived;
-    aorist_imperative_act_2: _, _, derived;
+    aorist_imperative_act_2: _, derived, _;
     aorist_imperative_act_3: derived, derived, _;
     aorist_imperative_pass_2: derived, derived, derived;
     ),
-    // Σταθμαω: 3 words (χαλαω, καθοραω, σταθμαω). Like Νεκραγωγεω, except in 57 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("σταθμαω", 3, "~α~αω", like Νεκραγωγεω;
-    stem lemma: "~ᾰ~- like φοιτᾰω";
-    stem pass_: "~ᾰ~ησθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ᾰ~ησ- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~ᾰ~ησθην- like ποιεω";
-    stem pass: "~ᾰ~ησθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~ᾰ~ηκ- like στηρῐζω";
-    stem perfect_ind_mid_1_sg: "~ᾰ~η- like σβεννῡμῐ";
-    stem perfect_ind_mid_2_sg: "~ᾰ~η- like σκοπεω";
+    // Φῡρω: 3 words (σῡρω, τῡφω, φῡρω). Like Ποιμαινω, except in 57 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("φῡρω", 3, "~ῡ~ω", like Ποιμαινω;
+    stem lemma: "~ῡ~- like βουλευω";
+    stem imperfect: "~ῡ~- like βουλευω";
+    stem future_ind_act_1_sg: "~ῠ~σ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ῠ~σ- like ἐχω";
+    stem aorist_ind_pass_1_sg: "~ῠ~θην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~ῠ~σ- like ἐχω";
+    stem pass: "~ῠ~θ- like ἐχω";
+    stem perfect_ind_mid_1_sg: "~ῠ~- like χεω";
+    stem perfect_ind_mid_2_sg: "~ῠ~- like πορσῡνω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -8043,38 +8241,99 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
-    imperfect_act_1: derived, _, derived;
-    imperfect_act_2: derived, _, derived;
-    imperfect_act_3: derived, _, derived;
-    imperfect_mid_1: derived, _, derived;
-    imperfect_mid_2: derived, derived, _;
-    imperfect_mid_3: derived, _, derived;
-    imperfect_pass_2: _, _, derived;
-    imperfect_pass_3: _, derived, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "ἐ~ᾰ~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "ἐ~ᾰ~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: derived, _, _;
+    infinitive_perf: _, _, derived;
+    ),
+    // Θῡμῐαω: 3 words (ἐαω, θῡμῐαω, φωραω). Like Πειρᾰω, except in 51 cells: future_ind_act_1 sg, future_ind_act_1 pl, future_ind_act_2 sg, future_ind_act_2 du, future_ind_act_3 sg, future_ind_act_3 pl, ….
+    conjugation!("θῡμῐαω", 3, "~αω", like Πειρᾰω;
+    stem future_ind_act_1_sg: "~ᾱσ- like φειδομαι";
+    stem pass_: "~ᾱθησ- like ἐχω";
+    future_ind_act_1: derived, _, derived;
+    future_ind_act_2: derived, derived, _;
+    future_ind_act_3: derived, _, derived;
+    future_ind_mid_3: _, derived, _;
+    future_opt_act_1: derived, _, derived;
+    future_opt_act_2: derived, derived, derived;
+    future_opt_act_3: derived, derived, derived;
+    perfect_ind_act_1: derived, _, derived;
+    perfect_ind_act_3: _, derived, _;
+    perfect_ind_pass_1: _, _, derived;
+    perfect_ind_pass_2: derived, _, derived;
+    perfect_subj_act_3: _, derived, _;
+    perfect_subj_mid_3: _, _, "%ε~ᾱμένοι ὦσῐ|%ε~ᾱμένοι ὦσῐν";
+    perfect_subj_pass_1: derived, _, _;
+    perfect_opt_act_1: derived, _, derived;
+    perfect_opt_act_2: derived, derived, derived;
+    perfect_opt_act_3: derived, derived, derived;
+    perfect_imperative_act_2: derived, derived, derived;
+    perfect_imperative_act_3: derived, derived, derived;
+    perfect_imperative_pass_2: _, _, derived;
+    perfect_imperative_pass_3: derived, derived, derived;
     pluperfect_mid_1: derived, _, _;
     pluperfect_mid_2: derived, derived, _;
     pluperfect_mid_3: derived, _, derived;
-    pluperfect_pass_1: _, _, derived;
-    pluperfect_pass_2: _, _, derived;
-    pluperfect_pass_3: _, derived, _;
-    infinitive_perf: _, _, derived;
+    infinitive_fut: derived, _, _;
+    infinitive_perf: derived, derived, _;
+    participle_perf: _, _, derived;
     ),
-    // Τρωγλοδῠτεω: 3 words (σῠνδεω, σῠμμᾰχεω, τρωγλοδῠτεω). Like Πεμπω, except in 50 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Δηλεομαι: 3 words (δηλεομαι, μῑμεομαι, δῐηγεομαι). Like Βουλομαι, except in 33 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 sg, ….
+    conjugation!("δηλεομαι", 3, "~εομαι", like Βουλομαι;
+    stem future_ind_act_1_sg: "~ησ- like φειδομαι";
+    stem pass_: "~ηθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ησ- like ἑπομαι";
+    stem aorist_subj_act_1_sg: "~ησ- like ἑπομαι";
+    stem pluperfect: "~η- like ποιεω";
+    ind_act_1: "~εομαι", _, _;
+    ind_mid_1: "~ουμαι", _, "~ουμεθᾰ";
+    ind_mid_2: "~ει|~ῃ", "~εισθον", _;
+    ind_pass_2: "~ει", _, "~εισθε";
+    ind_pass_3: "~ειται", _, "~ουνται";
+    present_imperative_mid_2: _, _, "~εισθε";
+    present_imperative_mid_3: _, _, "~εισθων";
+    present_imperative_pass_2: _, _, "~εισθε";
+    present_imperative_pass_3: "~εισθω", "~εισθων", "~εισθων";
+    imperfect_mid_1: "ἐ~ουμην", _, "ἐ~ουμεθᾰ";
+    imperfect_mid_2: _, "ἐ~εισθον", _;
+    imperfect_mid_3: "ἐ~ειτο", _, "ἐ~ουντο";
+    imperfect_pass_2: _, _, "ἐ~εισθε";
+    imperfect_pass_3: _, "ἐ~εισθην", _;
+    future_ind_mid_3: _, derived, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_subj_mid_3: _, _, "%ε~ημένοι ὦσῐ|%ε~ημένοι ὦσῐν";
+    perfect_subj_pass_3: _, _, "%ε~ημένοι ὦσῐ";
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    infinitive_pres: _, _, "~εισθαι";
+    participle_pres: _, _, "~ουμενος";
+    ),
+    // Τρωγλοδῠτεω: 3 words (σῠνδεω, σῠμμᾰχεω, τρωγλοδῠτεω). Like Πεμπω, except in 62 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("τρωγλοδῠτεω", 3, "~ῠ~εω", like Πεμπω;
-    stem lemma: "~υ~- like τελεω";
+    stem lemma: "~υ~- like ἐπῐκᾰλεω";
     stem imperfect: "~υ~- like ποιεω";
     stem future_ind_act_1_sg: "~υ~ησ- like ἐχω";
     stem pass_: "~υ~ηθησ- like ἐχω";
@@ -8083,9 +8342,9 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_subj_act_1_sg: "~υ~ησ- like ἐχω";
     stem pass: "~υ~ηθ- like ἐχω";
     stem perfect_ind_act_1_sg: "~υ~ηκ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~υ~η- like βουλευω";
-    stem perfect_ind_mid_2_sg: "~υ~η- like ποιεω";
-    stem pluperfect_act: "~υ~ηκειν- like ποιεω";
+    stem perfect_ind_mid_1_sg: "~υ~η- like ἐχω";
+    stem perfect_ind_mid_2_sg: "~υ~ησ- like βουλευω";
+    stem pluperfect_act: "~υ~ηκετον- like ποιεω";
     stem pluperfect: "~υ~η- like ποιεω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
@@ -8096,12 +8355,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -8109,11 +8368,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~υ~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~υ~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -8121,60 +8385,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Ρρεω: 3 words (ῥεω, ἐκρεω, ρρεω). Like Ὁμᾰρτεω, except in 67 cells: ind_mid_2 sg, imperfect_pass_2 pl, imperfect_pass_3 du, future_ind_act_3 du, future_ind_mid_3 du, aorist_subj_act_3 du, ….
-    conjugation!("ρρεω", 3, "~εω", like Ὁμᾰρτεω;
-    stem future_ind_act_1_sg: "~ευσ- like ἐχω";
-    stem pass_: "~ῠησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ευσ- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~ῠην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ευσ- like ἐχω";
-    stem pass: "~ῠ- like σφᾰλλω";
-    stem perfect_ind_act_1_sg: "~υηκ- like στηρῐζω";
-    ind_mid_2: "~εει", _, _;
-    imperfect_pass_2: _, _, derived;
-    imperfect_pass_3: _, derived, _;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_1: _, _, derived;
-    perfect_ind_mid_2: _, derived, _;
-    perfect_ind_mid_3: derived, _, derived;
-    perfect_ind_pass_1: derived, _, _;
-    perfect_ind_pass_2: derived, _, derived;
-    perfect_subj_mid_1: _, _, derived;
-    perfect_subj_mid_2: derived, derived, derived;
-    perfect_subj_mid_3: derived, _, derived;
-    perfect_subj_pass_1: derived, _, _;
-    perfect_opt_mid_1: derived, _, derived;
-    perfect_opt_mid_2: derived, derived, derived;
-    perfect_opt_mid_3: derived, derived, derived;
-    perfect_imperative_mid_2: derived, _, derived;
-    perfect_imperative_mid_3: _, _, derived;
-    perfect_imperative_pass_2: _, _, derived;
-    perfect_imperative_pass_3: derived, derived, derived;
-    pluperfect_act_1: derived, _, _;
-    pluperfect_mid_1: derived, _, _;
-    pluperfect_mid_2: derived, derived, _;
-    pluperfect_mid_3: derived, _, derived;
-    pluperfect_pass_1: _, _, derived;
-    pluperfect_pass_2: _, _, derived;
-    pluperfect_pass_3: _, derived, _;
-    future_perfect_ind_mid_1: derived, _, _;
-    future_perfect_ind_mid_3: _, derived, _;
-    future_perfect_ind_pass_1: _, _, derived;
-    future_perfect_ind_pass_2: derived, derived, derived;
-    future_perfect_ind_pass_3: derived, derived, derived;
-    future_perfect_opt_pass_1: derived, _, derived;
-    future_perfect_opt_pass_2: derived, derived, derived;
-    future_perfect_opt_pass_3: derived, derived, derived;
-    infinitive_perf: _, derived, _;
-    infinitive_futp: _, _, derived;
-    participle_perf: _, _, derived;
-    participle_futp: _, _, derived;
-    ),
-    // Σσῳζω: 3 words (ξῠσσῳζω, δῐᾰσῳζω, σσῳζω). Like Ληγω, except in 45 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Σσῳζω: 3 words (ξῠσσῳζω, δῐᾰσῳζω, σσῳζω). Like Ληγω, except in 57 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("σσῳζω", 3, "~σῳζω", like Ληγω;
     stem lemma: "~σῳζ- like βᾰπτῐζω";
     stem imperfect: "~ῳζ- like ἐχω";
@@ -8196,12 +8407,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -8209,24 +8420,116 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~σεσωσμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~σεσωσμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_perf: _, _, derived;
     ),
-    // Ρρηγνῡμῐ: 3 words (ῥηγνῡμῐ, ξῠρρηγνῡμῐ, ρρηγνῡμῐ). Like Πῠρσαινω, except in 51 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ρρηγνῡμῐ", 3, "~ηγνῡμῐ", like Πῠρσαινω;
+    // Πᾰρᾰγῐγνομαι: 3 words (ὑπογῐγνομαι, πᾰρᾰγῐγνομαι, ῠγγῐγνομαι). Like Προσκᾰλεω, except in 128 cells: ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ind_mid_3 du, ….
+    conjugation!("πᾰρᾰγῐγνομαι", 3, "~~γῐγ~ομαι", like Προσκᾰλεω;
+    stem lemma: "~~γῐγ~- like οἰομαι";
+    stem imperfect: "~νε%ῐ~~- like φειδομαι";
+    stem future_ind_act_1_sg: "~~γε~ησ- like ἑπομαι";
+    stem pass_: "~~γε~ηθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~νε~ε~- like ὑπογῐγνομαι";
+    stem aorist_subj_act_1_sg: "~~γε~- like ὑπογῐγνομαι";
+    stem pass: "~~γε~ηθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~~γεγο~- like πεμπω";
+    stem perfect_ind_mid_1_sg: "~~γεγε~η- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~~γεγε~ησ- like ἐλπω";
+    stem pluperfect: "~νε~εγε~η- like εὐλογεω";
+    ind_act_1: _, _, derived;
+    ind_act_2: derived, derived, _;
+    ind_act_3: derived, _, derived;
+    ind_mid_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, derived, _;
+    ind_pass_3: _, derived, _;
+    subj_act_1: derived, _, derived;
+    subj_act_2: derived, _, _;
+    subj_act_3: derived, derived, derived;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: derived, _, derived;
+    subj_pass_2: _, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_act_1: derived, _, derived;
+    opt_act_2: derived, derived, _;
+    opt_act_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: derived, _, derived;
+    present_imperative_act_3: _, _, derived;
+    present_imperative_mid_2: _, derived, _;
+    present_imperative_pass_2: derived, derived, _;
+    imperfect_act_1: derived, _, _;
+    imperfect_act_2: derived, derived, derived;
+    imperfect_act_3: derived, _, derived;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_act_1: derived, _, derived;
+    future_ind_act_2: derived, derived, _;
+    future_ind_act_3: derived, _, derived;
+    future_ind_mid_3: _, derived, _;
+    future_opt_act_1: derived, _, derived;
+    future_opt_act_2: derived, derived, derived;
+    future_opt_act_3: derived, derived, derived;
+    aorist_ind_act_1: derived, _, derived;
+    aorist_ind_act_2: derived, derived, _;
+    aorist_ind_act_3: derived, _, derived;
+    aorist_ind_pass_1: "~νε~ε~ηθην", _, _;
+    aorist_subj_act_1: derived, _, _;
+    aorist_subj_act_2: derived, derived, _;
+    aorist_subj_act_3: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    aorist_opt_act_1: derived, _, derived;
+    aorist_opt_act_2: derived, _, _;
+    aorist_opt_act_3: derived, _, derived;
+    aorist_imperative_act_2: derived, _, derived;
+    aorist_imperative_act_3: _, _, derived;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_act_2: _, "~νε~εγο~ετον", _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    infinitive_pres: derived, _, _;
+    infinitive_fut: derived, _, _;
+    infinitive_aor: derived, _, _;
+    infinitive_perf: _, _, derived;
+    participle_pres: derived, _, _;
+    participle_aor: derived, _, _;
+    ),
+    // Ρρηγνῡμῐ: 3 words (ῥηγνῡμῐ, ξῠρρηγνῡμῐ, ρρηγνῡμῐ). Like Ρρεω, except in 63 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("ρρηγνῡμῐ", 3, "~ηγνῡμῐ", like Ρρεω;
     stem lemma: "~ηγν- like σβεννῡμῐ";
     stem imperfect: "~ηγν- like σβεννῡμῐ";
     stem future_ind_act_1_sg: "~ηξ- like ἐχω";
     stem aorist_ind_act_1_sg: "~ηξ- like ἐχω";
     stem aorist_ind_pass_1_sg: "~ᾰγην- like ποιεω";
     stem aorist_subj_act_1_sg: "~ηξ- like ἐχω";
-    stem pass: "~ᾰγ- like σφᾰλλω";
+    stem pass: "~ᾰγ- like ἐγειρω";
     stem perfect_ind_act_1_sg: "~ωγ- like στηρῐζω";
     stem perfect_ind_mid_1_sg: "~ηρρη- like ἀνᾰγω";
     stem perfect_ind_mid_2_sg: "~ηρρη- like ἀνᾰγω";
@@ -8240,12 +8543,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -8253,72 +8556,89 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ηρρηγμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ηρρηγμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "ἐ~ωγειν", _, _;
+    pluperfect_act_2: _, "ἐ~ωγετον", _;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Θρεομαι: 3 words (ὠνεομαι, θρεομαι, λογεομαι). Like Δηλεομαι, except in 32 cells: ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_3 du, subj_pass_1 sg, subj_pass_1 pl, ….
+    // Θρεομαι: 3 words (ὠνεομαι, θρεομαι, λογεομαι). Like Δηλεομαι, except in 58 cells: ind_mid_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, ind_pass_2 du, ind_pass_3 du, ….
     conjugation!("θρεομαι", 3, "~εομαι", like Δηλεομαι;
     stem lemma: "~ε- like οἰομαι";
-    stem imperfect: "~ε- like ἑπομαι";
+    stem imperfect: "~ε- like σῑνομαι";
     stem future_ind_act_1_sg: "~ησ- like ἑπομαι";
     stem aorist_subj_act_1_sg: "~ησ- like ὠνεομαι";
     stem pass: "~ηθ- like ἐρωτᾰω";
     stem perfect_ind_mid_1_sg: "~η- like ἐχω";
+    stem perfect_ind_mid_2_sg: "~ησ- like ποιεω";
+    ind_mid_3: _, derived, _;
     ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
+    ind_pass_2: derived, derived, _;
+    ind_pass_3: _, derived, _;
     subj_mid_3: _, derived, _;
     subj_pass_1: derived, _, derived;
     subj_pass_2: _, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
-    present_imperative_pass_2: derived, _, _;
-    present_imperative_pass_3: derived, _, _;
+    present_imperative_mid_2: _, derived, _;
+    present_imperative_pass_2: derived, derived, _;
     imperfect_pass_1: derived, _, derived;
     imperfect_pass_2: derived, derived, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_mid_3: _, derived, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_pass_3: derived, _, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_3: _, _, derived;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
     future_perfect_ind_pass_1: derived, _, _;
+    infinitive_perf: _, _, derived;
     ),
-    // Κηρῡσσω: 3 words (πῠρεσσω, κηρῡσσω, ἀλλᾰσσω). Like Τᾰσσω, except in 10 cells: imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_2 du, imperfect_pass_3 sg, imperfect_pass_3 pl, ….
+    // Κηρῡσσω: 3 words (πῠρεσσω, κηρῡσσω, ἀλλᾰσσω). Like Τᾰσσω, except in 8 cells: imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_3 sg, imperfect_pass_3 pl, perfect_ind_mid_3 pl, ….
     conjugation!("κηρῡσσω", 3, "~σσω", like Τᾰσσω;
     stem imperfect: "~σσ- like βουλευω";
     stem perfect_ind_act_1_sg: "~χ- like ποιεω";
-    stem perfect_ind_mid_1_sg: "~- like σᾰττω";
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     perfect_ind_mid_3: _, _, "%ε~χᾰται";
-    perfect_ind_pass_3: derived, _, _;
-    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_mid_3: _, _, "%ε~γμένοι ὦσῐ|%ε~γμένοι ὦσῐν";
     pluperfect_mid_3: _, _, "ἐ%ε~χᾰτο";
     ),
-    // Σειρεω: 3 words (ἀρῐθμεω, σειρεω, ἐπῐχειρεω). Like Ὑπᾰνᾰχωρεω, except in 53 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Σειρεω: 3 words (ἀρῐθμεω, σειρεω, ἐπῐχειρεω). Like Ὑπᾰνᾰχωρεω, except in 63 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("σειρεω", 3, "~ῐ~εω", like Ὑπᾰνᾰχωρεω;
-    stem lemma: "~ι~- like τελεω";
+    stem lemma: "~ι~- like ἐπῐκᾰλεω";
     stem future_ind_act_1_sg: "~ι~ησ- like ἐχω";
     stem pass_: "~ι~ηθησ- like ἐχω";
     stem aorist_ind_act_1_sg: "~ε~ησ- like ἐλπω";
     stem aorist_subj_act_1_sg: "~ι~ησ- like ἐχω";
     stem pass: "~ι~ηθ- like ἐχω";
     stem perfect_ind_act_1_sg: "~ε~ηκ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~ε~η- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~ε~η- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~ε~η- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~ε~ησ- like ἐλπω";
     stem pluperfect: "~ε~η- like εὐλογεω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
@@ -8330,7 +8650,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_3: derived, derived, derived;
     opt_act_2: _, _, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
@@ -8341,29 +8661,31 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_act_3: derived, _, derived;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ε~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_act_3: _, _, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ε~ημένος ὦ", _, _;
-    perfect_opt_act_1: derived, _, _;
-    perfect_opt_act_2: derived, _, _;
-    perfect_opt_act_3: derived, _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "~ε~ηκειν", _, _;
+    pluperfect_act_2: _, "~ε~ηκετον", _;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Φᾰρμᾰσσω: 2 words (τᾰρᾰσσω, θωρησσω). Like Τᾰσσω, except in 49 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Φᾰρμᾰσσω: 2 words (τᾰρᾰσσω, θωρησσω). Like Τᾰσσω, except in 48 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("φᾰρμᾰσσω", 2, "~σσω", like Τᾰσσω;
     stem lemma: "~σσ- like βᾰπτῐζω";
     stem future_ind_act_1_sg: "~ξ- like ἐχω";
     stem aorist_ind_act_1_sg: "~ξ- like φᾰρμᾰσσω";
-    stem aorist_subj_act_1_sg: "~ξ- like ἀπειπον";
+    stem aorist_subj_act_1_sg: "~ξ- like φᾰρμᾰσσω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -8373,7 +8695,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
@@ -8395,628 +8717,13 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_futp: _, _, "%ε~ξεσθαι";
     participle_futp: _, _, "%ε~ξομενος";
     ),
-    // Πειρᾰω: 2 words (ἀᾰω, πειρᾰω). Like Κοπῐᾰω, except in 21 cells: future_ind_act_3 du, future_ind_mid_3 du, future_ind_pass_1 sg, future_ind_pass_3 du, perfect_ind_mid_3 du, perfect_ind_pass_1 sg, ….
-    conjugation!("πειρᾰω", 2, "~ᾰω", like Κοπῐᾰω;
-    stem future_ind_act_1_sg: "~ᾱσ- like ἐχω";
-    stem perfect_ind_mid_1_sg: "~ᾱ- like βουλευω";
-    stem perfect_ind_mid_2_sg: "~ᾱ- like ποιεω";
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    future_ind_pass_1: derived, _, _;
-    future_ind_pass_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~ᾱμαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~ᾱμένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_mid_1: "ἐ%ε~ᾱμην", _, _;
-    pluperfect_mid_2: "ἐ%ε~ᾱσο", "ἐ%ε~ᾱσθον", _;
-    pluperfect_mid_3: "ἐ%ε~ᾱτο", _, "ἐ%ε~ᾱντο";
-    infinitive_perf: _, _, derived;
-    ),
-    // Θερᾰπευω: 2 words (ἱκετευω, οἰκετευω). Like Βουλευω, except in 31 cells: future_ind_pass_3 du, perfect_ind_act_3 du, perfect_ind_mid_1 sg, perfect_ind_mid_2 sg, perfect_ind_mid_2 pl, perfect_ind_pass_1 sg, ….
-    conjugation!("θερᾰπευω", 2, "~ω", like Βουλευω;
-    stem pass_: "~θησ- like θερᾰπευω";
-    stem pass: "~θ- like ποιεω";
-    stem perfect_ind_act_1_sg: "~κ- like θερᾰπευω";
-    future_ind_pass_3: _, derived, _;
-    perfect_ind_act_3: _, derived, _;
-    perfect_ind_mid_1: "%ε~μαι", _, _;
-    perfect_ind_mid_2: "%ε~σαι", _, "%ε~σθε";
-    perfect_ind_pass_1: derived, _, _;
-    perfect_ind_pass_2: derived, _, derived;
-    perfect_subj_act_3: _, derived, _;
-    perfect_subj_mid_1: "%ε~μένος ὦ", _, _;
-    perfect_subj_mid_3: _, _, "%ε~μένοι ὦσῐ|%ε~μένοι ὦσῐν";
-    perfect_subj_pass_1: derived, _, _;
-    perfect_imperative_mid_2: _, _, derived;
-    perfect_imperative_mid_3: "%ε~σθω", "%ε~σθων", derived;
-    perfect_imperative_pass_2: _, _, derived;
-    perfect_imperative_pass_3: derived, derived, derived;
-    pluperfect_act_1: derived, _, _;
-    pluperfect_mid_1: derived, _, _;
-    pluperfect_mid_2: derived, derived, _;
-    pluperfect_mid_3: derived, _, derived;
-    pluperfect_pass_1: _, _, derived;
-    pluperfect_pass_2: _, _, derived;
-    pluperfect_pass_3: _, derived, _;
-    participle_perf: _, "%ε~μενος", derived;
-    ),
-    // Ἐκφερω: 2 words (ἐκφερω, ὑπεκφευγω). Like Κορινθιαζομαι, except in 30 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_1 sg, subj_mid_2 sg, ….
-    conjugation!("ἐκφερω", 2, "~κ~ω", like Κορινθιαζομαι;
-    stem lemma: "~κ~- like βᾰπτῐζω";
-    stem imperfect: "~ξε~- like ἀειρω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_1: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_mid_3: derived, _, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    ),
-    // Ἐφᾰγον: 2 words (ἐφᾰγον, ἐπορον). Like Λλῡμῐ, except in 18 cells: ind_act_1 sg, ind_act_3 sg, imperfect_act_1 sg, imperfect_act_3 sg, aorist_subj_act_1 sg, aorist_subj_act_2 sg, ….
-    conjugation!("ἐφᾰγον", 2, "ἐ~ον", like Λλῡμῐ;
-    stem aorist_ind_act_1_sg: "~- like ἐπορον";
-    ind_act_1: "ἐ~ον", _, _;
-    ind_act_3: derived, _, _;
-    imperfect_act_1: derived, _, _;
-    imperfect_act_3: derived, _, _;
-    aorist_subj_act_1: "~ω", _, _;
-    aorist_subj_act_2: "~ῃς", "~ητον", _;
-    aorist_subj_act_3: "~ῃ", _, _;
-    aorist_opt_act_1: "~οιμῐ", _, "~οιμεν";
-    aorist_opt_act_2: "~οις", _, _;
-    aorist_opt_act_3: "~οι", _, "~οιεν";
-    aorist_imperative_act_2: "~ε", "~ετον", _;
-    aorist_imperative_act_3: _, _, "~οντων";
-    infinitive_aor: "~ειν", _, _;
-    participle_aor: "~ων", _, _;
-    ),
-    // Εἰδον: 2 words (εἰπον, εἰδον). Like Ἐφᾰγον, except in 6 cells: ind_act_1 sg, future_ind_act_3 du, future_ind_mid_3 du, aorist_subj_act_3 du, aorist_subj_mid_2 sg, aorist_subj_mid_3 du.
-    conjugation!("εἰδον", 2, "ε~ον", like Ἐφᾰγον;
-    stem future_ind_act_1_sg: "~ησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~- like εἰδον";
-    stem aorist_subj_act_1_sg: "~- like ἀπειπον";
-    ind_act_1: "ε~ον", _, _;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    ),
-    // Πτᾰρνῠμαι: 2 words (πτᾰρνῠμαι, καινῠμαι). Like Ἐφᾰγον, except in 37 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
-    conjugation!("πτᾰρνῠμαι", 2, "~νῠμαι", like Ἐφᾰγον;
-    ind_act_1: "~νῠμαι", _, _;
-    ind_mid_1: "~νῠμαι", _, "~νῠμεθᾰ";
-    ind_mid_2: "~νῠσαι", _, _;
-    ind_mid_3: _, "~νῠσθον", _;
-    ind_pass_2: _, "~νῠσθον", "~νῠσθε";
-    ind_pass_3: "~νῠται", "~νῠσθον", "~νῠνται";
-    subj_mid_1: "~νῠωμαι", _, "~νῠωμεθᾰ";
-    subj_mid_2: "~νῠῃ", "~νῠησθον", _;
-    subj_mid_3: "~νῠηται", _, "~νῠωνται";
-    subj_pass_2: "~νῠῃ", _, "~νῠησθε";
-    opt_mid_1: "~νῠοιμην", _, "~νῠοιμεθᾰ";
-    opt_mid_2: "~νῠοιο", "~νῠοισθον", "~νῠοισθε";
-    opt_mid_3: "~νῠοιτο", "~νῠοισθην", "~νῠοιντο";
-    present_imperative_mid_2: "~νῠσο", "~νῠσθον", "~νῠσθε";
-    present_imperative_mid_3: "~νῠσθω", _, "~νῠσθων";
-    present_imperative_pass_2: _, "~νῠσθον", "~νῠσθε";
-    present_imperative_pass_3: _, "~νῠσθων", "~νῠσθων";
-    infinitive_pres: _, _, "~νῠσθαι";
-    participle_pres: _, _, "~νῠμενος";
-    ),
-    // Ξυμπολεμεω: 2 words (συμπολεμεω, ξυμπολεμεω). Like Σταθμαω, except in 54 cells: ind_act_3 du, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
-    conjugation!("ξυμπολεμεω", 2, "~υμ~εω", like Σταθμαω;
-    stem lemma: "~ῠμ~- like ξυνναυμᾰχεω";
-    stem imperfect: "~ῠνε~- like ξυνναυμᾰχεω";
-    stem future_ind_act_1_sg: "~ῠμ~ησ- like ποιεω";
-    stem pass_: "~ῠμ~ηθησ- like ποιεω";
-    stem aorist_ind_act_1_sg: "~ῠνε~ησ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~ῠνε~ηθην- like ἐλπω";
-    stem aorist_subj_act_1_sg: "~ῠμ~ησ- like ποιεω";
-    stem pass: "~ῠμ~ηθ- like ποιεω";
-    stem perfect_ind_act_1_sg: "~ῠμ%ε~ηκ- like εὐλογεω";
-    stem perfect_ind_mid_1_sg: "~ῠμ%ε~η- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~ῠμ%ε~η- like εὐλογεω";
-    ind_act_3: _, derived, _;
-    ind_mid_1: derived, _, derived;
-    ind_mid_2: derived, _, _;
-    ind_mid_3: _, derived, _;
-    ind_pass_2: _, derived, derived;
-    ind_pass_3: derived, derived, derived;
-    subj_act_3: _, derived, _;
-    subj_mid_1: _, _, derived;
-    subj_mid_2: _, derived, _;
-    subj_mid_3: derived, _, derived;
-    subj_pass_1: derived, _, _;
-    subj_pass_2: _, _, derived;
-    opt_mid_1: derived, _, derived;
-    opt_mid_2: derived, derived, derived;
-    opt_mid_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_mid_2: derived, derived, derived;
-    present_imperative_mid_3: _, _, derived;
-    present_imperative_pass_2: _, derived, derived;
-    present_imperative_pass_3: derived, derived, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ῠμ%ε~ημαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ῠμ%ε~ημένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    infinitive_pres: _, _, derived;
-    infinitive_perf: _, _, derived;
-    participle_pres: _, _, derived;
-    ),
-    // Κᾰτακειμαι: 2 words (κᾰτακειμαι, δῐακειμαι). Like Κορινθιαζομαι, except in 38 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
-    conjugation!("κᾰτακειμαι", 2, "~α~ειμαι", like Κορινθιαζομαι;
-    stem imperfect: "~ε~ει- like δῐακειμαι";
-    stem future_ind_act_1_sg: "~ᾰ~εισ- like ἑπομαι";
-    ind_act_1: "~α~ειμαι", _, _;
-    ind_mid_1: "~ᾰ~ειμαι", _, "~ᾰ~ειμεθα";
-    ind_mid_2: "~ᾰ~εισαι", _, _;
-    ind_mid_3: _, "~ᾰ~εισθον", _;
-    ind_pass_2: _, derived, derived;
-    ind_pass_3: derived, derived, derived;
-    subj_mid_1: "~ᾰ~ωμαι", _, "~ᾰ~ωμεθᾰ";
-    subj_mid_2: "~ᾰ~εῃ", "~ᾰ~εησθον", _;
-    subj_mid_3: "~ᾰ~εηται", _, "~ᾰ~εωνται";
-    subj_pass_2: derived, _, derived;
-    opt_mid_1: "~ᾰ~οιμην", _, "~ᾰ~οιμεθᾰ";
-    opt_mid_2: "~ᾰ~οιο", "~ᾰ~οισθον", "~ᾰ~οισθε";
-    opt_mid_3: "~ᾰ~οιτο", "~ᾰ~οισθην", "~ᾰ~οιντο";
-    present_imperative_mid_2: "~ᾰ~εισο", "~ᾰ~εισθον", "~ᾰ~εισθον";
-    present_imperative_mid_3: "~ᾰ~εισθω", _, "~ᾰ~εισθων";
-    present_imperative_pass_2: _, derived, derived;
-    present_imperative_pass_3: _, derived, derived;
-    future_ind_mid_3: _, derived, _;
-    infinitive_pres: _, _, derived;
-    participle_pres: _, _, derived;
-    ),
-    // Ξῠνοιδᾰ: 2 words (ξῠνοιδᾰ, προοιδᾰ). Like Τεθνηκοι with `δᾰ` after each pattern, except in 48 cells: ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, subj_act_1 sg, ….
-    conjugation!("ξῠνοιδᾰ", 2, "~οιδᾰ", like Τεθνηκοι with "δᾰ";
-    ind_act_1: _, _, "~ϊσμεν";
-    ind_act_2: "~οισθᾰ|~οιδᾰς", "~ϊστον", _;
-    ind_act_3: "~οιδε", _, "~ϊσᾱσῐ";
-    subj_act_1: "~ειδω", _, "~ειδωμεν";
-    subj_act_2: "~ειδῃς", "~ειδητον", _;
-    subj_act_3: "~ειδῃ", _, "~ειδωσῐ|~ειδωσῐν";
-    opt_act_1: "~ειδειην", _, "~ειδειμεν|~ειδειημεν";
-    opt_act_2: "~ειδειης", "~ειδειτον", "~ειδειτε|~ειδειητε";
-    opt_act_3: "~ειδειη", "~ειδειτην", "~ειδειεν|~ειδειησᾰν";
-    present_imperative_act_2: "~ϊσθῐ", _, "~ϊστε";
-    present_imperative_act_3: _, _, "~ϊστων";
-    imperfect_act_1: "~ῃδη|~ῃδειν", _, "~ῃσμεν|~ῃδεμεν|~ῃδειμεν";
-    imperfect_act_2: "~ῃδησθᾰ|~ῃδεις", "~ῃστον", "~ῃστε|~ῃδειτε|~ῃδετε";
-    imperfect_act_3: "~ῃδει|~ῃδειν", _, "~ῃσᾰν|~ῃδεσᾰν";
-    future_ind_mid_1: "~εισομαι", _, _;
-    future_ind_mid_2: "~εισῃ|~εισει", "~εισεσθον", _;
-    future_ind_mid_3: "~εισεται", _, _;
-    future_opt_mid_1: "~εισοιμην", _, "~εισοιμεθᾰ";
-    perfect_ind_act_1: derived, _, derived;
-    perfect_ind_act_3: derived, derived, derived;
-    perfect_subj_act_3: _, derived, derived;
-    perfect_opt_act_1: derived, _, _;
-    perfect_opt_act_2: derived, _, _;
-    perfect_opt_act_3: derived, _, _;
-    perfect_imperative_act_2: derived, _, _;
-    infinitive_pres: "~ειδεναι", _, _;
-    participle_pres: "~ειδως", _, _;
-    ),
-    // Συγκειμαι: 2 words (συγκειμαι, ξυγκειμαι). Like Κᾰτακειμαι, except in 26 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_mid_3 pl, ….
-    conjugation!("συγκειμαι", 2, "~γ~ειμαι", like Κᾰτακειμαι;
-    stem imperfect: "~νε~ε- like συγκειμαι";
-    stem future_ind_act_1_sg: "~γ~εισ- like εἰσερχομαι";
-    ind_act_1: "~γ~ειμαι", _, _;
-    ind_mid_1: "~γ~ειμαι", _, "~γ~ειμεθα";
-    ind_mid_2: "~γ~εισαι", _, _;
-    ind_mid_3: _, "~γ~εισθον", "~γ~εινται|~γ~εᾰται|~γ~εονται|~γ~ειᾰται";
-    subj_mid_1: "~γ~ωμαι", _, "~γ~ωμεθᾰ";
-    subj_mid_2: "~γ~εῃ", "~γ~εησθον", _;
-    subj_mid_3: "~γ~εηται|~γ~ειται", _, "~γ~εωνται|~γ~ειωνται";
-    opt_mid_1: "~γ~οιμην", _, "~γ~οιμεθᾰ";
-    opt_mid_2: "~γ~οιο", "~γ~οισθον", "~γ~οισθε";
-    opt_mid_3: "~γ~οιτο", "~γ~οισθην", "~γ~οιντο";
-    present_imperative_mid_2: "~γ~εισο", "~γ~εισθον", "~γ~εισθον";
-    present_imperative_mid_3: "~γ~εισθω", _, "~γ~εισθων";
-    future_ind_mid_3: _, derived, _;
-    ),
-    // Στεφανοω: 2 words (στεφανοω, κᾰτασκηνοω). Like Νεκραγωγεω, except in 51 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("στεφανοω", 2, "~α~οω", like Νεκραγωγεω;
-    stem lemma: "~ᾰ~- like γῡροω";
-    stem imperfect: "~ᾰ~ου- like γῡροω";
-    stem future_ind_act_1_sg: "~ᾰ~ωσ- like ἀπαιτεω";
-    stem pass_: "~ᾰ~ωθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ᾰ~ωσ- like ἐχω";
-    stem aorist_ind_pass_1_sg: "~ᾰ~ωθην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ᾰ~ωσ- like ποιεω";
-    stem pass: "~ᾰ~ωθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~ᾰ~ωκ- like στηρῐζω";
-    stem perfect_ind_mid_1_sg: "~ᾰ~ω- like σβεννῡμῐ";
-    stem perfect_ind_mid_2_sg: "~ᾰ~ω- like σκοπεω";
-    stem pluperfect: "~ᾰ~ω- like σκοπεω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "ἐ~ᾰ~ωμαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "ἐ~ᾰ~ωμένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "ἐ~ᾰ~ωκειν", _, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    infinitive_perf: _, _, derived;
-    ),
-    // Συνεπομαι: 2 words (συνεπομαι, ξυνεπομαι). Like Μᾰρνᾰμαι, except in 45 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
-    conjugation!("συνεπομαι", 2, "~υνεπομαι", like Μᾰρνᾰμαι;
-    stem imperfect: "~ῠνειπ- like εἰσερχομαι";
-    stem future_ind_act_1_sg: "~ῠνεψ- like εἰσερχομαι";
-    stem aorist_ind_act_1_sg: "~ῠνεσπ- like ὑπογῐγνομαι";
-    stem aorist_subj_act_1_sg: "~ῠσπ- like ὑπογῐγνομαι";
-    ind_act_1: "~υνεπομαι", _, _;
-    ind_mid_1: "~ῠνεπομαι", _, "~ῠνεπομεθᾰ";
-    ind_mid_2: "~ῠνεπῃ|~ῠνεπει", _, _;
-    ind_mid_3: _, "~ῠνεπεσθον", _;
-    ind_pass_2: _, "~ῠνεπεσθον", "~ῠνεπεσθε";
-    ind_pass_3: "~ῠνεπεται", "~ῠνεπεσθον", "~ῠνεπονται";
-    subj_mid_1: "~ῠνεπωμαι", _, "~ῠνεπωμεθᾰ";
-    subj_mid_2: "~ῠνεπῃ", "~ῠνεπησθον", _;
-    subj_mid_3: "~ῠνεπηται", _, "~ῠνεπωνται";
-    subj_pass_2: "~ῠνεπῃ", _, "~ῠνεπησθε";
-    opt_mid_1: "~ῠνεποιμην", _, "~ῠνεποιμεθᾰ";
-    opt_mid_2: "~ῠνεποιο", "~ῠνεποισθον", "~ῠνεποισθε";
-    opt_mid_3: "~ῠνεποιτο", "~ῠνεποισθην", "~ῠνεποιντο";
-    present_imperative_mid_2: "~ῠνεπου", "~ῠνεπεσθον", "~ῠνεπεσθε";
-    present_imperative_mid_3: "~ῠνεπεσθω", _, "~ῠνεπεσθων";
-    present_imperative_pass_2: _, "~ῠνεπεσθον", "~ῠνεπεσθε";
-    present_imperative_pass_3: _, "~ῠνεπεσθων", "~ῠνεπεσθων";
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_mid_3: _, derived, _;
-    infinitive_pres: _, _, "~ῠνεπεσθαι";
-    participle_pres: _, _, "~ῠνεπομενος";
-    ),
-    // Λαλαγεω: 2 words (καναχεω, λαλαγεω). Like Προσκᾰλεω, except in 69 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("λαλαγεω", 2, "~α~α~εω", like Προσκᾰλεω;
-    stem lemma: "~ᾰ~ᾰ~- like ποιεω";
-    stem imperfect: "~ᾰ~ᾰ~- like ποιεω";
-    stem future_ind_act_1_sg: "~ᾰ~ᾰ~ησ- like ποιεω";
-    stem pass_: "~ᾰ~ᾰ~ηθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ᾰ~ᾰ~ησ- like ποιεω";
-    stem aorist_ind_pass_1_sg: "~ᾰ~ᾰ~ηθην- like ποιεω";
-    stem aorist_subj_act_1_sg: "~ᾰ~ᾰ~ηθ- like ἐχω";
-    stem pass: "~ᾰ~ᾰ~ηθ- like ποιεω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_act_1: derived, _, derived;
-    perfect_ind_act_3: _, derived, _;
-    perfect_ind_mid_1: _, _, derived;
-    perfect_ind_mid_2: _, derived, _;
-    perfect_ind_mid_3: derived, _, derived;
-    perfect_ind_pass_1: derived, _, _;
-    perfect_ind_pass_2: derived, _, derived;
-    perfect_subj_act_3: _, derived, _;
-    perfect_subj_mid_1: _, _, derived;
-    perfect_subj_mid_2: derived, derived, derived;
-    perfect_subj_mid_3: derived, _, derived;
-    perfect_subj_pass_1: derived, _, _;
-    perfect_opt_mid_1: derived, _, derived;
-    perfect_opt_mid_2: derived, derived, derived;
-    perfect_opt_mid_3: derived, derived, derived;
-    perfect_imperative_act_2: derived, _, _;
-    perfect_imperative_mid_2: derived, _, derived;
-    perfect_imperative_mid_3: _, _, derived;
-    perfect_imperative_pass_2: _, _, derived;
-    perfect_imperative_pass_3: derived, derived, derived;
-    infinitive_perf: _, derived, _;
-    participle_perf: _, _, derived;
-    ),
-    // Ξυνναυμᾰχεω: 2 words (συνναυμᾰχεω, ξυνναυμᾰχεω). Like Λαλαγεω, except in 77 cells: ind_act_3 du, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
-    conjugation!("ξυνναυμᾰχεω", 2, "~υ~~εω", like Λαλαγεω;
-    stem lemma: "~ῠ~~- like ξυνναυμᾰχεω";
-    stem imperfect: "~ῠ~ε~- like ξυνναυμᾰχεω";
-    stem future_ind_act_1_sg: "~ῠ~~ησ- like ξυνναυμᾰχεω";
-    stem aorist_ind_act_1_sg: "~ῠ~ε~ησ- like ξυνναυμᾰχεω";
-    stem aorist_subj_act_1_sg: "~ῠ~~ησ- like ξυνναυμᾰχεω";
-    ind_act_3: _, derived, _;
-    ind_mid_1: derived, _, derived;
-    ind_mid_2: derived, _, _;
-    ind_mid_3: _, derived, _;
-    ind_pass_2: _, derived, derived;
-    ind_pass_3: derived, derived, derived;
-    subj_act_3: _, derived, _;
-    subj_mid_1: _, _, derived;
-    subj_mid_2: _, derived, _;
-    subj_mid_3: derived, _, derived;
-    subj_pass_1: derived, _, _;
-    subj_pass_2: _, _, derived;
-    opt_mid_1: derived, _, derived;
-    opt_mid_2: derived, derived, derived;
-    opt_mid_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_mid_2: derived, derived, derived;
-    present_imperative_mid_3: _, _, derived;
-    present_imperative_pass_2: _, derived, derived;
-    present_imperative_pass_3: derived, derived, derived;
-    imperfect_mid_1: derived, _, derived;
-    imperfect_mid_2: derived, derived, _;
-    imperfect_mid_3: derived, _, derived;
-    imperfect_pass_2: _, _, derived;
-    imperfect_pass_3: _, derived, _;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_1: derived, _, _;
-    future_ind_mid_2: derived, derived, _;
-    future_ind_mid_3: derived, _, _;
-    future_ind_pass_1: derived, _, _;
-    future_ind_pass_3: _, derived, _;
-    future_opt_mid_1: derived, _, derived;
-    aorist_ind_mid_1: derived, _, _;
-    aorist_ind_mid_2: derived, derived, _;
-    aorist_ind_pass_1: derived, _, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_1: _, _, derived;
-    aorist_subj_mid_2: _, derived, _;
-    aorist_subj_pass_3: derived, derived, derived;
-    aorist_opt_mid_1: derived, _, _;
-    aorist_opt_pass_1: _, _, derived;
-    aorist_opt_pass_2: _, derived, derived;
-    aorist_opt_pass_3: _, derived, derived;
-    aorist_imperative_mid_2: derived, derived, _;
-    aorist_imperative_mid_3: _, _, derived;
-    aorist_imperative_pass_2: derived, derived, derived;
-    infinitive_pres: _, _, derived;
-    participle_pres: _, _, derived;
-    participle_aor: _, derived, _;
-    ),
-    // Μετᾰκᾰλεω: 2 words (μηχᾰνορρᾰφεω, μετᾰκᾰλεω). Like Προσκᾰλεω, except in 51 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("μετᾰκᾰλεω", 2, "~ᾰ~ᾰ~εω", like Προσκᾰλεω;
-    stem lemma: "~α~α~- like ποιεω";
-    stem imperfect: "~ε~α~- like εὐλογεω";
-    stem future_ind_act_1_sg: "~α~α~εσ- like ἐχω";
-    stem pass_: "~α~α~εθησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ε~α~εσ- like ἐλπω";
-    stem aorist_ind_pass_1_sg: "~ε~α~εθην- like ἐλπω";
-    stem aorist_subj_act_1_sg: "~α~α~εσ- like ἐχω";
-    stem pass: "~α~α~εθ- like ἐχω";
-    stem perfect_ind_act_1_sg: "~α~εκα~εκ- like πεμπω";
-    stem perfect_ind_mid_1_sg: "~α~εκα~ε- like ἐλπω";
-    stem perfect_ind_mid_2_sg: "~α~εκα~ε- like εὐλογεω";
-    stem pluperfect: "~ε~εκα~ε- like εὐλογεω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~α~εκα~εμαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~α~εκα~εμένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "~ε~εκα~εκειν", _, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    infinitive_perf: _, _, derived;
-    ),
-    // Επῐλῡω: 2 words (επῐβουλευω, επῐλῡω). Like Πεμπω, except in 99 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
-    conjugation!("επῐλῡω", 2, "ε~ῐ~ω", like Πεμπω;
-    stem imperfect: "~ε~- like επῐλῡω";
-    stem future_ind_act_1_sg: "~ῐ~σ- like ερεω";
-    stem aorist_ind_act_1_sg: "~ε~σ- like επῐλῡω";
-    stem aorist_subj_act_1_sg: "~ῐ~σ- like επῐλῡω";
-    stem perfect_ind_mid_1_sg: "~ῐ%ε~- like επῐλῡω";
-    stem perfect_ind_mid_2_sg: "~ῐ%ε~- like επῐλῡω";
-    stem pluperfect: "~ε%ε~- like επῐλῡω";
-    ind_act_1: "ἑ~ῐ~ω", _, "ἑ~ῐ~ομεν";
-    ind_act_2: "ἑ~ῐ~εις", "ἑ~ῐ~ετον", _;
-    ind_act_3: "ἑ~ῐ~ει", _, "ἑ~ῐ~ουσῐ";
-    ind_mid_1: "ἑ~ῐ~ομαι", _, "ἑ~ῐ~ομεθᾰ";
-    ind_mid_2: "ἑ~ῐ~ῃ", _, _;
-    ind_mid_3: _, "ἑ~ῐ~εσθον", _;
-    ind_pass_2: _, "ἑ~ῐ~εσθον", "ἑ~ῐ~εσθε";
-    ind_pass_3: "ἑ~ῐ~εται", "ἑ~ῐ~εσθον", "ἑ~ῐ~ονται";
-    subj_act_1: "ἑ~ῐ~ω", _, "ἑ~ῐ~ωμεν";
-    subj_act_2: "ἑ~ῐ~ῃς", _, _;
-    subj_act_3: "ἑ~ῐ~ῃ", "ἑ~ῐ~ητον", "ἑ~ῐ~ωσῐ";
-    subj_mid_1: _, _, "ἑ~ῐ~ωμεθᾰ";
-    subj_mid_2: _, "ἑ~ῐ~ησθον", _;
-    subj_mid_3: "ἑ~ῐ~ηται", _, "ἑ~ῐ~ωνται";
-    subj_pass_1: "ἑ~ῐ~ωμαι", _, _;
-    subj_pass_2: _, _, "ἑ~ῐ~ησθε";
-    opt_act_1: "ἑ~ῐ~οιμῐ", _, "ἑ~ῐ~οιμεν";
-    opt_act_2: "ἑ~ῐ~οις", "ἑ~ῐ~οιτον", _;
-    opt_act_3: "ἑ~ῐ~οι", "ἑ~ῐ~οιτην", "ἑ~ῐ~οιεν";
-    opt_mid_1: "ἑ~ῐ~οιμην", _, "ἑ~ῐ~οιμεθᾰ";
-    opt_mid_2: "ἑ~ῐ~οιο", "ἑ~ῐ~οισθον", "ἑ~ῐ~οισθε";
-    opt_mid_3: "ἑ~ῐ~οιτο", "ἑ~ῐ~οισθην", "ἑ~ῐ~οιντο";
-    present_imperative_act_2: "ἑ~ῐ~ε", _, "ἑ~ῐ~ετε";
-    present_imperative_mid_2: "ἑ~ῐ~ου", "ἑ~ῐ~εσθον", "ἑ~ῐ~εσθε";
-    present_imperative_mid_3: _, _, "ἑ~ῐ~εσθων";
-    present_imperative_pass_2: _, "ἑ~ῐ~εσθον", "ἑ~ῐ~εσθε";
-    present_imperative_pass_3: "ἑ~ῐ~εσθω", "ἑ~ῐ~εσθων", "ἑ~ῐ~εσθων";
-    imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
-    imperfect_pass_3: derived, _, derived;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    future_ind_pass_1: "ἑ~ῐ~θησομαι", _, _;
-    future_ind_pass_3: _, "ἑ~ῐ~θησεσθον", _;
-    aorist_ind_pass_1: "ἑ~ε~θην", _, _;
-    aorist_subj_act_3: _, derived, _;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    aorist_subj_pass_3: "ἑ~ῐ~θῃ", "ἑ~ῐ~θητον", _;
-    aorist_imperative_pass_2: "ἑ~ῐ~θητῐ", "ἑ~ῐ~θητον", "ἑ~ῐ~θητε";
-    perfect_ind_act_1: "ἑ~ῐ%ε~κᾰ", _, "ἑ~ῐ%ε~κᾰμεν";
-    perfect_ind_act_3: _, "ἑ~ῐ%ε~κᾰτον", _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "ἑ~ῐ%ε~μαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_act_3: _, "ἑ~ῐ%ε~κητον", _;
-    perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "ἑ~ῐ%ε~μένος ὦ", _, _;
-    perfect_imperative_act_2: "ἑ~ῐ%ε~κε", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "ἑ~ε%ε~κειν", _, _;
-    pluperfect_pass_1: derived, _, _;
-    pluperfect_pass_2: derived, derived, _;
-    pluperfect_pass_3: derived, _, derived;
-    infinitive_pres: "ἑ~ῐ~ειν", _, "ἑ~ῐ~εσθαι";
-    infinitive_perf: _, _, derived;
-    participle_pres: "ἑ~ῐ~ων", _, "ἑ~ῐ~ομενος";
-    ),
-    // Ερεω: 2 words (ερεω, ετεω). Like Λλῡμῐ, except in 26 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ερεω", 2, "ε~εω", like Λλῡμῐ;
-    stem lemma: "~- like ερεω";
-    stem future_ind_act_1_sg: "~ησ- like ερεω";
-    ind_act_3: _, derived, _;
-    ind_pass_1: derived, _, derived;
-    ind_pass_2: derived, _, _;
-    subj_mid_2: derived, _, _;
-    subj_mid_3: _, derived, _;
-    subj_pass_1: _, _, derived;
-    subj_pass_2: derived, derived, _;
-    subj_pass_3: derived, derived, derived;
-    opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
-    opt_pass_3: derived, derived, derived;
-    present_imperative_act_2: _, derived, _;
-    present_imperative_pass_2: derived, _, _;
-    imperfect_act_1: derived, _, _;
-    imperfect_act_3: derived, _, _;
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    ),
-    // Στερεω: 1 word (στερεω). Like Σκοπεω, except in 42 cells: future_ind_act_3 du, future_ind_mid_3 du, future_ind_pass_2 sg, aorist_subj_act_3 du, aorist_subj_act_3 pl, aorist_subj_mid_2 sg, ….
-    conjugation!("στερεω", 1, "~εω", like Σκοπεω;
-    stem future_ind_act_1_sg: "~- like λογῐζομαι";
-    stem pass_: "~ησ- like ἐχω";
-    stem aorist_ind_act_1_sg: "~ησ- like ἐχω";
-    stem aorist_subj_act_1_sg: "~ησ- like ἐχω";
-    future_ind_act_3: _, derived, _;
-    future_ind_mid_3: _, derived, _;
-    future_ind_pass_2: derived, _, _;
-    aorist_subj_act_3: _, derived, derived;
-    aorist_subj_mid_2: derived, _, _;
-    aorist_subj_mid_3: _, derived, _;
-    aorist_subj_pass_3: _, _, derived;
-    aorist_opt_pass_1: _, _, derived;
-    aorist_opt_pass_2: _, derived, derived;
-    aorist_opt_pass_3: _, derived, derived;
-    perfect_ind_act_3: derived, _, derived;
-    perfect_subj_act_3: _, _, derived;
-    perfect_subj_mid_3: _, _, "ἐ~ημένοι ὦσῐ";
-    perfect_opt_act_1: derived, _, _;
-    perfect_opt_act_2: derived, _, _;
-    perfect_opt_act_3: derived, _, _;
-    pluperfect_act_1: "ἐ~ηκειν", _, _;
-    pluperfect_act_2: derived, _, _;
-    pluperfect_act_3: derived, _, _;
-    future_perfect_ind_mid_1: "ἐ~ησομαι", _, _;
-    future_perfect_ind_mid_3: _, "ἐ~ησεσθον", _;
-    future_perfect_ind_pass_1: _, _, "ἐ~ησομεθᾰ";
-    future_perfect_ind_pass_2: "ἐ~ησῃ", "ἐ~ησεσθον", "ἐ~ησεσθε";
-    future_perfect_ind_pass_3: "ἐ~ησεται", "ἐ~ησεσθον", "ἐ~ησονται";
-    future_perfect_opt_pass_1: "ἐ~ησοιμην", _, "ἐ~ησοιμεθᾰ";
-    future_perfect_opt_pass_2: "ἐ~ησοιο", "ἐ~ησοισθον", "ἐ~ησοισθε";
-    future_perfect_opt_pass_3: "ἐ~ησοιτο", "ἐ~ησοισθην", "ἐ~ησοιντο";
-    infinitive_futp: _, _, "ἐ~ησεσθαι";
-    participle_futp: _, _, "ἐ~ησομενος";
-    ),
-    // Ἀθῡρω: 1 word (ἀγρευω). Like Ἐγγῐζω, except in 163 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
-    conjugation!("ἀθῡρω", 1, "ἀ~ω", like Ἐγγῐζω;
+    // Ἀλῠω2: 2 words (ἀγρευω, ᾰρπᾰζω). Like Ἐγγῐζω, except in 151 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    conjugation!("ἀλῠω", 2, "ἀ~ω", like Ἐγγῐζω;
     stem imperfect: "~- like ἐλπῐζω";
-    stem future_ind_act_1_sg: "~σ- like ἀθῡρω";
+    stem future_ind_act_1_sg: "~σ- like ἀλῠω";
     stem aorist_ind_act_1_sg: "~σ- like ἐρωτᾰω";
-    stem aorist_ind_pass_1_sg: "~θην- like ἐρωτᾰω";
-    stem perfect_ind_mid_2_sg: "~- like ἐρωτᾰω";
+    stem perfect_ind_act_1_sg: "~κ- like ἐρωτᾰω";
+    stem perfect_ind_mid_1_sg: "~- like ἐρωτᾰω";
     stem pluperfect: "~- like ἐρωτᾰω";
     ind_act_1: "ἀ~ω", _, "ἀ~ομεν";
     ind_act_2: "ἀ~εις", "ἀ~ετον", _;
@@ -9038,27 +8745,28 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_act_2: "ἀ~οις", "ἀ~οιτον", _;
     opt_act_3: "ἀ~οι", "ἀ~οιτην", "ἀ~οιεν";
     opt_mid_1: "ἀ~οιμην", _, "ἀ~οιμεθᾰ";
-    opt_mid_2: "ἀ~οιο", "ἀ~οισθον", "ἀ~οισθε";
+    opt_mid_2: "ἀ~οιο", "ἀ~οισθον", _;
     opt_mid_3: "ἀ~οιτο", "ἀ~οισθην", "ἀ~οιντο";
+    opt_pass_2: _, _, "ἀ~οισθε";
     present_imperative_act_2: "ἀ~ε", _, "ἀ~ετε";
+    present_imperative_act_3: _, _, "ἀ~οντων";
     present_imperative_mid_2: "ἀ~ου", "ἀ~εσθον", "ἀ~εσθε";
     present_imperative_mid_3: _, _, "ἀ~εσθων";
     present_imperative_pass_2: _, "ἀ~εσθον", "ἀ~εσθε";
     present_imperative_pass_3: "ἀ~εσθω", "ἀ~εσθων", "ἀ~εσθων";
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
     future_ind_pass_1: "ἀ~θησομαι", _, _;
     future_ind_pass_2: derived, _, _;
     future_ind_pass_3: _, "ἀ~θησεσθον", _;
-    future_opt_act_2: _, _, derived;
-    future_opt_act_3: _, _, derived;
+    aorist_ind_pass_1: "ἠ~θην", _, _;
     aorist_subj_act_1: "ἀ~σω", _, _;
     aorist_subj_act_2: "ἀ~σῃς", "ἀ~σητον", _;
     aorist_subj_act_3: "ἀ~σῃ", _, derived;
-    aorist_subj_mid_1: _, _, "ἀ~σωμεθᾰ";
+    aorist_subj_mid_1: "ἀ~σωμαι", _, _;
     aorist_subj_mid_2: _, "ἀ~σησθον", _;
     aorist_subj_pass_3: "ἀ~θῃ", "ἀ~θητον", derived;
     aorist_opt_act_1: "ἀ~σαιμῐ", _, "ἀ~σαιμεν";
@@ -9068,31 +8776,23 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_opt_pass_1: _, _, derived;
     aorist_opt_pass_2: _, derived, derived;
     aorist_opt_pass_3: _, derived, derived;
-    aorist_imperative_act_2: "ἀ~σον", "ἀ~σᾰτον", _;
+    aorist_imperative_act_2: "ἀ~σον", _, "ἀ~σᾰτε";
     aorist_imperative_act_3: _, _, "ἀ~σᾰντων";
     aorist_imperative_mid_2: "ἀ~σαι", "ἀ~σᾰσθον", _;
     aorist_imperative_mid_3: _, _, "ἀ~σᾰσθων";
     aorist_imperative_pass_2: "ἀ~θητῐ", "ἀ~θητον", "ἀ~θητε";
     perfect_ind_act_3: derived, _, derived;
-    perfect_ind_mid_1: _, _, "ἠ~μεθᾰ";
-    perfect_ind_mid_3: "ἠ~ται", derived, _;
-    perfect_ind_pass_1: "ἠ~μαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: _, derived, derived;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_3: derived, _, derived;
     perfect_subj_act_3: _, _, derived;
-    perfect_subj_mid_1: _, _, "ἠ~μένοι ὦμεν";
-    perfect_subj_mid_2: "ἠ~μένος ᾖς", "ἠ~μένω ἦτον", "ἠ~μένοι ἦτε";
-    perfect_subj_mid_3: "ἠ~μένος ᾖ", _, "ἠ~μένοι ὦσῐ";
-    perfect_subj_pass_1: "ἠ~μένος ὦ", _, _;
-    perfect_opt_act_1: derived, _, _;
-    perfect_opt_act_2: derived, _, _;
-    perfect_opt_act_3: derived, _, _;
-    perfect_opt_mid_1: "ἠ~μένος εἴην", _, "ἠ~μένοι εἴημεν";
-    perfect_opt_mid_2: "ἠ~μένος εἴης", "ἠ~μένω εἴητον", "ἠ~μένοι εἴητε";
-    perfect_opt_mid_3: "ἠ~μένος εἴη", "ἠ~μένω εἰήτην", "ἠ~μένοι εἴησᾰν";
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
-    pluperfect_act_1: "ἠ~κειν", _, _;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    pluperfect_act_1: derived, _, _;
     pluperfect_act_2: derived, _, _;
     pluperfect_act_3: derived, _, _;
     pluperfect_pass_1: derived, _, _;
@@ -9108,85 +8808,625 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     future_perfect_opt_pass_3: "ἠ~σοιτο", "ἠ~σοισθην", "ἠ~σοιντο";
     infinitive_pres: "ἀ~ειν", _, "ἀ~εσθαι";
     infinitive_aor: "ἀ~σαι", _, _;
-    infinitive_perf: _, _, derived;
     infinitive_futp: _, _, "ἠ~σεσθαι";
     participle_pres: "ἀ~ων", _, "ἀ~ομενος";
     participle_aor: "ἀ~σᾱς", "ἀ~σᾰμενος", _;
-    participle_perf: _, _, "ἠ~μενος";
     participle_futp: _, _, "ἠ~σομενος";
     ),
-    // Ὀμνῠω: 1 word (ὀρῠττω). Like Πῠρσαινω, except in 71 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
-    conjugation!("ὀμνῠω", 1, "ὀ~ω", like Πῠρσαινω;
-    ind_act_1: "ὀ~ω", _, "ὀ~ομεν";
-    ind_act_2: "ὀ~εις", "ὀ~ετον", _;
-    ind_act_3: "ὀ~ει", _, "ὀ~ουσῐ|ὀ~ουσῐν";
-    ind_mid_1: "ὀ~ομαι", _, "ὀ~ομεθᾰ";
-    ind_mid_2: "ὀ~ῃ|ὀ~ει", _, _;
-    ind_mid_3: _, "ὀ~εσθον", _;
-    ind_pass_2: _, "ὀ~εσθον", "ὀ~εσθε";
-    ind_pass_3: "ὀ~εται", "ὀ~εσθον", "ὀ~ονται";
-    subj_act_1: "ὀ~ω", _, "ὀ~ωμεν";
-    subj_act_2: "ὀ~ῃς", _, _;
-    subj_act_3: "ὀ~ῃ", "ὀ~ητον", "ὀ~ωσῐ|ὀ~ωσῐν";
-    subj_mid_1: _, _, "ὀ~ωμεθᾰ";
-    subj_mid_2: _, "ὀ~ησθον", _;
-    subj_mid_3: "ὀ~ηται", _, "ὀ~ωνται";
-    subj_pass_1: "ὀ~ωμαι", _, _;
-    subj_pass_2: _, _, "ὀ~ησθε";
-    opt_act_1: "ὀ~οιμῐ", _, "ὀ~οιμεν";
-    opt_act_2: "ὀ~οις", "ὀ~οιτον", _;
-    opt_act_3: "ὀ~οι", "ὀ~οιτην", "ὀ~οιεν";
-    opt_mid_1: "ὀ~οιμην", _, "ὀ~οιμεθᾰ";
-    opt_mid_2: "ὀ~οιο", "ὀ~οισθον", "ὀ~οισθε";
-    opt_mid_3: "ὀ~οιτο", "ὀ~οισθην", "ὀ~οιντο";
-    present_imperative_act_2: "ὀ~ε", _, "ὀ~ετε";
-    present_imperative_mid_2: "ὀ~ου", "ὀ~εσθον", "ὀ~εσθε";
-    present_imperative_mid_3: _, _, "ὀ~εσθων";
-    present_imperative_pass_2: _, "ὀ~εσθον", "ὀ~εσθε";
-    present_imperative_pass_3: "ὀ~εσθω", "ὀ~εσθων", "ὀ~εσθων";
-    imperfect_act_1: "ὠ~ον", _, "ὠ~ομεν";
-    imperfect_act_2: "ὠ~ες", _, "ὠ~ετε";
-    imperfect_act_3: "ὠ~ε|ὠ~εν", _, "ὠ~ον";
-    imperfect_mid_1: "ὠ~ομην", _, "ὠ~ομεθᾰ";
-    imperfect_mid_2: "ὠ~ου", "ὠ~εσθον", _;
-    imperfect_mid_3: "ὠ~ετο", _, "ὠ~οντο";
-    imperfect_pass_2: _, _, "ὠ~εσθε";
-    imperfect_pass_3: _, "ὠ~εσθην", _;
-    infinitive_pres: "ὀ~ειν", _, "ὀ~εσθαι";
-    participle_pres: "ὀ~ων", _, "ὀ~ομενος";
+    // Πλᾰναω: 2 words (δαμναω, πλᾰναω). Like Πῠρσαινω, except in 99 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    conjugation!("πλᾰναω", 2, "~ναω", like Πῠρσαινω;
+    stem imperfect: "~ν- like φοιτᾰω";
+    stem future_ind_act_1_sg: "~γησ- like ἑπομαι";
+    stem aorist_ind_act_1_sg: "~νησ- like ἐχω";
+    stem aorist_ind_pass_1_sg: "~νηθην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~νησ- like ἐχω";
+    stem pass: "~νηθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~νηκ- like ἐχω";
+    stem perfect_ind_mid_1_sg: "~νη- like ἐχω";
+    stem perfect_ind_mid_2_sg: "~νησ- like ποιεω";
+    stem pluperfect_act: "~νηκετον- like ποιεω";
+    stem pluperfect: "~νη- like ποιεω";
+    ind_act_1: "~νω", _, "~νωμεν";
+    ind_act_2: "~νᾳς", "~νᾱτον", _;
+    ind_act_3: "~νᾳ", _, "~νωσῐ";
+    ind_mid_1: "~νωμαι", _, "~νωμεθᾰ";
+    ind_mid_2: "~νᾳ", _, _;
+    ind_mid_3: _, "~νᾱσθον", _;
+    ind_pass_2: _, "~νᾱσθον", "~νᾱσθε";
+    ind_pass_3: "~νᾱται", "~νᾱσθον", "~νωνται";
+    subj_act_1: "~νω", _, "~νωμεν";
+    subj_act_2: "~νᾳς", _, _;
+    subj_act_3: "~νᾳ", "~νᾱτον", "~νωσῐ";
+    subj_mid_1: _, _, "~νωμεθᾰ";
+    subj_mid_2: _, "~νᾱσθον", _;
+    subj_mid_3: "~νᾱται", _, "~νωνται";
+    subj_pass_1: "~νωμαι", _, _;
+    subj_pass_2: _, _, "~νᾱσθε";
+    opt_act_1: "~νῳην", _, "~νῳμεν";
+    opt_act_2: "~νῳης", "~νῳτον", _;
+    opt_act_3: "~νῳη", "~νῳτην", "~νῳεν";
+    opt_mid_1: "~νῳμην", _, "~νῳμεθᾰ";
+    opt_mid_2: "~νῳο", "~νῳσθον", _;
+    opt_mid_3: "~νῳτο", "~νῳσθην", "~νῳντο";
+    opt_pass_2: _, _, "~νῳσθε";
+    present_imperative_act_2: "~νᾱ", _, "~νᾱτε";
+    present_imperative_act_3: _, _, "~νωντων";
+    present_imperative_mid_2: "~νω", "~νᾱσθον", "~νᾱσθε";
+    present_imperative_mid_3: _, _, "~νᾱσθων";
+    present_imperative_pass_2: _, "~νᾱσθον", "~νᾱσθε";
+    present_imperative_pass_3: "~νᾱσθω", "~νᾱσθων", "~νᾱσθων";
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_mid_3: _, derived, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    future_perfect_ind_pass_1: derived, _, _;
+    infinitive_pres: "~νᾱν", _, "~νᾱσθαι";
+    infinitive_perf: _, _, derived;
+    participle_pres: "~νων", _, "~νωμενος";
     ),
-    // Αἰσθᾰνομαι: 1 word (αἰσθᾰνομαι). Like Βουλομαι, except in 138 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
+    // Ἰαινω: 2 words (σαιρω, ἐναιρω). Like Κορινθιαζομαι, except in 37 cells: ind_act_3 du, ind_mid_2 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_1 sg, ….
+    conjugation!("ἰαινω", 2, "~αι~ω", like Κορινθιαζομαι;
+    stem lemma: "~αι~- like βουλευω";
+    stem imperfect: "~αι~- like ἰαινω";
+    stem aorist_ind_act_1_sg: "~η~- like ἐλπω";
+    stem aorist_ind_pass_1_sg: "~α~θη- like ἰαινω";
+    stem aorist_subj_act_1_sg: "~η~- like ποιεω";
+    stem pass: "~α~θ- like ἰαινω";
+    ind_act_3: _, derived, _;
+    ind_mid_2: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_1: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, derived, derived;
+    imperfect_pass_3: derived, derived, derived;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    aorist_subj_pass_3: _, derived, _;
+    aorist_imperative_pass_2: _, derived, derived;
+    ),
+    // Ἐφᾰγον: 2 words (ἐφᾰγον, ἐπορον). Like Λλῡμῐ, except in 18 cells: ind_act_1 sg, ind_act_3 sg, imperfect_act_1 sg, imperfect_act_3 sg, aorist_subj_act_1 sg, aorist_subj_act_2 sg, ….
+    conjugation!("ἐφᾰγον", 2, "ἐ~ον", like Λλῡμῐ;
+    stem aorist_ind_act_1_sg: "~- like ἐπορον";
+    ind_act_1: "ἐ~ον", _, _;
+    ind_act_3: derived, _, _;
+    imperfect_act_1: derived, _, _;
+    imperfect_act_3: derived, _, _;
+    aorist_subj_act_1: "~ω", _, _;
+    aorist_subj_act_2: "~ῃς", "~ητον", _;
+    aorist_subj_act_3: "~ῃ", _, _;
+    aorist_opt_act_1: "~οιμῐ", _, "~οιμεν";
+    aorist_opt_act_2: "~οις", _, _;
+    aorist_opt_act_3: "~οι", _, "~οιεν";
+    aorist_imperative_act_2: "~ε", _, "~ετε";
+    aorist_imperative_act_3: _, _, "~οντων";
+    infinitive_aor: "~ειν", _, _;
+    participle_aor: "~ων", _, _;
+    ),
+    // Εἰδον: 2 words (εἰπον, εἰδον). Like Ἐφᾰγον, except in 15 cells: ind_act_1 sg, future_ind_act_3 du, future_ind_mid_3 du, aorist_ind_act_1 sg, aorist_ind_act_1 pl, aorist_ind_act_2 sg, ….
+    conjugation!("εἰδον", 2, "ε~ον", like Ἐφᾰγον;
+    stem future_ind_act_1_sg: "~ησ- like ἐχω";
+    stem aorist_subj_act_1_sg: "~- like ἐπῐλᾰμβᾰνω";
+    ind_act_1: "ε~ον", _, _;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_ind_act_1: "ε~ον", _, "ε~ομεν";
+    aorist_ind_act_2: "ε~ες", "ε~ετον", _;
+    aorist_ind_act_3: "ε~ε", _, "ε~ον";
+    aorist_ind_mid_1: "ε~ομην", _, _;
+    aorist_ind_mid_2: "ε~ου", "ε~εσθον", _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    ),
+    // Πτᾰρνῠμαι: 2 words (πτᾰρνῠμαι, καινῠμαι). Like Ἐφᾰγον, except in 33 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
+    conjugation!("πτᾰρνῠμαι", 2, "~νῠμαι", like Ἐφᾰγον;
+    ind_act_1: "~νῠμαι", _, _;
+    ind_mid_1: "~νῠμαι", _, "~νῠμεθᾰ";
+    ind_mid_2: "~νῠσαι", "~νῠσθον", _;
+    ind_pass_2: _, _, "~νῠσθε";
+    ind_pass_3: "~νῠται", _, "~νῠνται";
+    subj_mid_1: "~νῠωμαι", _, "~νῠωμεθᾰ";
+    subj_mid_2: "~νῠῃ", "~νῠησθον", _;
+    subj_mid_3: "~νῠηται", _, "~νῠωνται";
+    subj_pass_2: "~νῠῃ", _, "~νῠησθε";
+    opt_mid_1: "~νῠοιμην", _, "~νῠοιμεθᾰ";
+    opt_mid_2: "~νῠοιο", "~νῠοισθον", _;
+    opt_mid_3: "~νῠοιτο", "~νῠοισθην", "~νῠοιντο";
+    opt_pass_2: _, _, "~νῠοισθε";
+    present_imperative_mid_2: "~νῠσο", _, "~νῠσθε";
+    present_imperative_mid_3: _, _, "~νῠσθων";
+    present_imperative_pass_2: _, _, "~νῠσθε";
+    present_imperative_pass_3: "~νῠσθω", "~νῠσθων", "~νῠσθων";
+    infinitive_pres: _, _, "~νῠσθαι";
+    participle_pres: _, _, "~νῠμενος";
+    ),
+    // Ξυμπολεμεω: 2 words (συμπολεμεω, ξυμπολεμεω). Like Κορινθιαζομαι, except in 67 cells: ind_act_3 du, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
+    conjugation!("ξυμπολεμεω", 2, "~υμ~εω", like Κορινθιαζομαι;
+    stem lemma: "~ῠμ~- like ξυνναυμᾰχεω";
+    stem imperfect: "~ῠνε~- like ξυνναυμᾰχεω";
+    stem future_ind_act_1_sg: "~ῠμ~ησ- like ποιεω";
+    stem pass_: "~ῠμ~ηθησ- like ποιεω";
+    stem aorist_ind_act_1_sg: "~ῠνε~ησ- like εὐλογεω";
+    stem aorist_subj_act_1_sg: "~ῠμ~ησ- like ποιεω";
+    stem pass: "~ῠμ~ηθ- like ποιεω";
+    stem perfect_ind_act_1_sg: "~ῠμ%ε~ηκ- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~ῠμ%ε~η- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ῠμ%ε~ησ- like ἐλπω";
+    ind_act_3: _, derived, _;
+    ind_mid_1: derived, _, derived;
+    ind_mid_2: derived, derived, _;
+    ind_pass_2: _, _, derived;
+    ind_pass_3: derived, _, derived;
+    subj_act_3: _, derived, _;
+    subj_mid_1: derived, _, derived;
+    subj_mid_2: derived, derived, _;
+    subj_mid_3: derived, _, derived;
+    subj_pass_2: derived, _, derived;
+    opt_mid_1: derived, _, derived;
+    opt_mid_2: derived, derived, _;
+    opt_mid_3: derived, derived, derived;
+    opt_pass_2: _, _, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_mid_2: derived, _, derived;
+    present_imperative_mid_3: _, _, derived;
+    present_imperative_pass_2: _, _, derived;
+    present_imperative_pass_3: derived, derived, derived;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ῠνε~ηθην", _, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    infinitive_pres: _, _, derived;
+    infinitive_perf: _, _, derived;
+    participle_pres: _, _, derived;
+    ),
+    // Κᾰτακειμαι: 2 words (κᾰτακειμαι, δῐακειμαι). Like Κορινθιαζομαι, except in 34 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
+    conjugation!("κᾰτακειμαι", 2, "~α~ειμαι", like Κορινθιαζομαι;
+    stem imperfect: "~ε~ει- like δῐακειμαι";
+    stem future_ind_act_1_sg: "~ᾰ~εισ- like ἑπομαι";
+    ind_act_1: "~α~ειμαι", _, _;
+    ind_mid_1: "~ᾰ~ειμαι", _, "~ᾰ~ειμεθα";
+    ind_mid_2: "~ᾰ~εισαι", "~ᾰ~εισθον", _;
+    ind_pass_2: _, _, derived;
+    ind_pass_3: derived, _, derived;
+    subj_mid_1: "~ᾰ~ωμαι", _, "~ᾰ~ωμεθᾰ";
+    subj_mid_2: "~ᾰ~εῃ", "~ᾰ~εησθον", _;
+    subj_mid_3: "~ᾰ~εηται", _, "~ᾰ~εωνται";
+    subj_pass_2: derived, _, derived;
+    opt_mid_1: "~ᾰ~οιμην", _, "~ᾰ~οιμεθᾰ";
+    opt_mid_2: "~ᾰ~οιο", "~ᾰ~οισθον", _;
+    opt_mid_3: "~ᾰ~οιτο", "~ᾰ~οισθην", "~ᾰ~οιντο";
+    opt_pass_2: _, _, derived;
+    present_imperative_mid_2: "~ᾰ~εισο", _, "~ᾰ~εισθον";
+    present_imperative_mid_3: _, _, "~ᾰ~εισθων";
+    present_imperative_pass_2: _, _, derived;
+    present_imperative_pass_3: derived, derived, derived;
+    future_ind_mid_3: _, derived, _;
+    infinitive_pres: _, _, derived;
+    participle_pres: _, _, derived;
+    ),
+    // Συγκειμαι: 2 words (συγκειμαι, ξυγκειμαι). Like Κᾰτακειμαι, except in 23 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_mid_3 pl, ….
+    conjugation!("συγκειμαι", 2, "~γ~ειμαι", like Κᾰτακειμαι;
+    stem imperfect: "~νε~ε- like συγκειμαι";
+    stem future_ind_act_1_sg: "~γ~εισ- like φειδομαι";
+    ind_act_1: "~γ~ειμαι", _, _;
+    ind_mid_1: "~γ~ειμαι", _, "~γ~ειμεθα";
+    ind_mid_2: "~γ~εισαι", "~γ~εισθον", _;
+    ind_mid_3: _, _, "~γ~εινται|~γ~εᾰται|~γ~εονται|~γ~ειᾰται";
+    subj_mid_1: "~γ~ωμαι", _, "~γ~ωμεθᾰ";
+    subj_mid_2: "~γ~εῃ", "~γ~εησθον", _;
+    subj_mid_3: "~γ~εηται|~γ~ειται", _, "~γ~εωνται|~γ~ειωνται";
+    opt_mid_1: "~γ~οιμην", _, "~γ~οιμεθᾰ";
+    opt_mid_2: "~γ~οιο", "~γ~οισθον", _;
+    opt_mid_3: "~γ~οιτο", "~γ~οισθην", "~γ~οιντο";
+    present_imperative_mid_2: "~γ~εισο", _, "~γ~εισθον";
+    present_imperative_mid_3: _, _, "~γ~εισθων";
+    future_ind_mid_3: _, derived, _;
+    ),
+    // Συνεπομαι: 2 words (συνεπομαι, ξυνεπομαι). Like Μᾰρνᾰμαι, except in 41 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
+    conjugation!("συνεπομαι", 2, "~υνεπομαι", like Μᾰρνᾰμαι;
+    stem imperfect: "~ῠνειπ- like φειδομαι";
+    stem future_ind_act_1_sg: "~ῠνεψ- like φειδομαι";
+    stem aorist_ind_act_1_sg: "~ῠνεσπ- like ὑπογῐγνομαι";
+    stem aorist_subj_act_1_sg: "~ῠσπ- like ὑπογῐγνομαι";
+    ind_act_1: "~υνεπομαι", _, _;
+    ind_mid_1: "~ῠνεπομαι", _, "~ῠνεπομεθᾰ";
+    ind_mid_2: "~ῠνεπῃ|~ῠνεπει", "~ῠνεπεσθον", _;
+    ind_pass_2: _, _, "~ῠνεπεσθε";
+    ind_pass_3: "~ῠνεπεται", _, "~ῠνεπονται";
+    subj_mid_1: "~ῠνεπωμαι", _, "~ῠνεπωμεθᾰ";
+    subj_mid_2: "~ῠνεπῃ", "~ῠνεπησθον", _;
+    subj_mid_3: "~ῠνεπηται", _, "~ῠνεπωνται";
+    subj_pass_2: "~ῠνεπῃ", _, "~ῠνεπησθε";
+    opt_mid_1: "~ῠνεποιμην", _, "~ῠνεποιμεθᾰ";
+    opt_mid_2: "~ῠνεποιο", "~ῠνεποισθον", _;
+    opt_mid_3: "~ῠνεποιτο", "~ῠνεποισθην", "~ῠνεποιντο";
+    opt_pass_2: _, _, "~ῠνεποισθε";
+    present_imperative_mid_2: "~ῠνεπου", _, "~ῠνεπεσθε";
+    present_imperative_mid_3: _, _, "~ῠνεπεσθων";
+    present_imperative_pass_2: _, _, "~ῠνεπεσθε";
+    present_imperative_pass_3: "~ῠνεπεσθω", "~ῠνεπεσθων", "~ῠνεπεσθων";
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_mid_3: _, derived, _;
+    aorist_subj_mid_3: _, derived, _;
+    infinitive_pres: _, _, "~ῠνεπεσθαι";
+    participle_pres: _, _, "~ῠνεπομενος";
+    ),
+    // Λαλαγεω: 2 words (καναχεω, λαλαγεω). Like Προσκᾰλεω, except in 81 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("λαλαγεω", 2, "~α~α~εω", like Προσκᾰλεω;
+    stem lemma: "~ᾰ~ᾰ~- like ποιεω";
+    stem imperfect: "~ᾰ~ᾰ~- like ποιεω";
+    stem future_ind_act_1_sg: "~ᾰ~ᾰ~ησ- like ποιεω";
+    stem pass_: "~ᾰ~ᾰ~ηθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ᾰ~ᾰ~ησ- like ποιεω";
+    stem aorist_ind_pass_1_sg: "~ᾰ~ᾰ~ηθην- like ποιεω";
+    stem aorist_subj_act_1_sg: "~ᾰ~ᾰ~ηθ- like ἐχω";
+    stem pass: "~ᾰ~ᾰ~ηθ- like ποιεω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_ind_act_1: derived, _, derived;
+    perfect_ind_act_3: _, derived, _;
+    perfect_ind_mid_1: derived, _, _;
+    perfect_ind_mid_2: _, derived, _;
+    perfect_ind_mid_3: derived, _, derived;
+    perfect_ind_pass_1: _, _, derived;
+    perfect_ind_pass_2: derived, _, derived;
+    perfect_subj_act_3: _, derived, _;
+    perfect_subj_mid_1: _, _, derived;
+    perfect_subj_mid_2: derived, derived, derived;
+    perfect_subj_mid_3: derived, _, derived;
+    perfect_subj_pass_1: derived, _, _;
+    perfect_opt_act_1: derived, _, derived;
+    perfect_opt_act_2: derived, derived, derived;
+    perfect_opt_act_3: derived, derived, derived;
+    perfect_opt_mid_1: derived, _, derived;
+    perfect_opt_mid_2: derived, derived, derived;
+    perfect_opt_mid_3: derived, derived, derived;
+    perfect_imperative_act_2: derived, derived, derived;
+    perfect_imperative_act_3: derived, derived, derived;
+    perfect_imperative_mid_2: derived, _, derived;
+    perfect_imperative_mid_3: _, _, derived;
+    perfect_imperative_pass_2: _, _, derived;
+    perfect_imperative_pass_3: derived, derived, derived;
+    infinitive_perf: derived, derived, _;
+    participle_perf: _, _, derived;
+    ),
+    // Ξυνναυμᾰχεω: 2 words (συνναυμᾰχεω, ξυνναυμᾰχεω). Like Λαλαγεω, except in 82 cells: ind_act_3 du, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
+    conjugation!("ξυνναυμᾰχεω", 2, "~υ~~εω", like Λαλαγεω;
+    stem lemma: "~ῠ~~- like ξυνναυμᾰχεω";
+    stem imperfect: "~ῠ~ε~- like ξυνναυμᾰχεω";
+    stem future_ind_act_1_sg: "~ῠ~~ησ- like ξυνναυμᾰχεω";
+    stem aorist_ind_act_1_sg: "~ῠ~ε~ησ- like ξυνναυμᾰχεω";
+    stem aorist_subj_act_1_sg: "~ῠ~~ησ- like ξυνναυμᾰχεω";
+    ind_act_3: _, derived, _;
+    ind_mid_1: derived, _, derived;
+    ind_mid_2: derived, _, _;
+    ind_mid_3: _, derived, _;
+    ind_pass_2: _, derived, derived;
+    ind_pass_3: derived, derived, derived;
+    subj_act_3: _, derived, _;
+    subj_mid_1: _, _, derived;
+    subj_mid_2: _, derived, _;
+    subj_mid_3: derived, _, derived;
+    subj_pass_1: derived, _, _;
+    subj_pass_2: _, _, derived;
+    opt_mid_1: derived, _, derived;
+    opt_mid_2: derived, derived, _;
+    opt_mid_3: derived, derived, derived;
+    opt_pass_2: _, _, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_mid_2: derived, derived, derived;
+    present_imperative_mid_3: _, _, derived;
+    present_imperative_pass_2: _, derived, derived;
+    present_imperative_pass_3: derived, derived, derived;
+    imperfect_mid_1: derived, _, derived;
+    imperfect_mid_2: derived, _, _;
+    imperfect_mid_3: derived, _, derived;
+    imperfect_pass_2: _, derived, derived;
+    imperfect_pass_3: _, derived, _;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_1: derived, _, _;
+    future_ind_mid_2: derived, derived, _;
+    future_ind_mid_3: derived, _, _;
+    future_ind_pass_1: derived, _, _;
+    future_ind_pass_3: _, derived, _;
+    future_opt_mid_1: derived, _, derived;
+    future_opt_mid_2: derived, derived, derived;
+    future_opt_mid_3: derived, _, derived;
+    aorist_ind_mid_1: derived, _, _;
+    aorist_ind_mid_2: derived, derived, _;
+    aorist_ind_pass_1: derived, _, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_1: derived, _, _;
+    aorist_subj_mid_2: _, derived, _;
+    aorist_subj_pass_3: derived, derived, derived;
+    aorist_opt_mid_1: derived, _, _;
+    aorist_opt_pass_1: _, _, derived;
+    aorist_opt_pass_2: _, derived, derived;
+    aorist_opt_pass_3: _, derived, derived;
+    aorist_imperative_mid_2: derived, derived, _;
+    aorist_imperative_mid_3: _, _, derived;
+    aorist_imperative_pass_2: derived, derived, derived;
+    infinitive_pres: _, _, derived;
+    participle_pres: _, _, derived;
+    participle_aor: _, derived, _;
+    ),
+    // Μετᾰκᾰλεω: 2 words (μηχᾰνορρᾰφεω, μετᾰκᾰλεω). Like Προσκᾰλεω, except in 64 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("μετᾰκᾰλεω", 2, "~ᾰ~ᾰ~εω", like Προσκᾰλεω;
+    stem lemma: "~α~α~- like ποιεω";
+    stem imperfect: "~ε~α~- like εὐλογεω";
+    stem future_ind_act_1_sg: "~α~α~εσ- like ἐχω";
+    stem pass_: "~α~α~εθησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ε~α~εσ- like ἐλπω";
+    stem aorist_subj_act_1_sg: "~α~α~εσ- like ἐχω";
+    stem pass: "~α~α~εθ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~α~εκα~εκ- like πεμπω";
+    stem perfect_ind_mid_1_sg: "~α~εκα~ε- like ἀνῐστημῐ";
+    stem perfect_ind_mid_2_sg: "~α~εκα~εσ- like ἐλπω";
+    stem pluperfect: "~ε~εκα~ε- like εὐλογεω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_pass_1: derived, _, derived;
+    imperfect_pass_2: derived, _, _;
+    imperfect_pass_3: derived, _, derived;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ε~α~εθην", _, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: derived, derived, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_act_2: _, "~ε~εκα~εκετον", _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    infinitive_perf: _, _, derived;
+    ),
+    // Επῐλῡω: 2 words (επῐβουλευω, επῐλῡω). Like Πεμπω, except in 81 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("επῐλῡω", 2, "ε~ῐ~ω", like Πεμπω;
+    stem lemma: "~ῐ~- like επῐλῡω";
+    stem future_ind_act_1_sg: "~ῐ~σ- like ερεω";
+    stem aorist_ind_act_1_sg: "~ε~σ- like επῐλῡω";
+    stem aorist_subj_act_1_sg: "~ῐ~σ- like επῐλῡω";
+    stem perfect_ind_act_1_sg: "~ῐ%ε~κ- like επῐλῡω";
+    stem perfect_ind_mid_2_sg: "~ῐ%ε~σ- like επῐλῡω";
+    stem pluperfect: "~ε%ε~- like επῐλῡω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_act_1: "ἑ~ε~ον", _, _;
+    imperfect_act_2: "ἑ~ε~ες", "ἑ~ε~ετον", "ἑ~ε~ετε";
+    imperfect_act_3: "ἑ~ε~ε", _, "ἑ~ε~ον";
+    imperfect_mid_1: "ἑ~ε~ομην", _, "ἑ~ε~ομεθᾰ";
+    imperfect_mid_2: "ἑ~ε~ου", _, _;
+    imperfect_mid_3: "ἑ~ε~ετο", _, "ἑ~ε~οντο";
+    imperfect_pass_2: _, "ἑ~ε~εσθον", "ἑ~ε~εσθε";
+    imperfect_pass_3: _, "ἑ~ε~εσθην", _;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    future_ind_pass_1: "ἑ~ῐ~θησομαι", _, _;
+    future_ind_pass_3: _, "ἑ~ῐ~θησεσθον", _;
+    aorist_ind_pass_1: "ἑ~ε~θην", _, _;
+    aorist_subj_act_3: _, derived, _;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    aorist_subj_pass_3: "ἑ~ῐ~θῃ", "ἑ~ῐ~θητον", _;
+    aorist_imperative_pass_2: "ἑ~ῐ~θητῐ", "ἑ~ῐ~θητον", "ἑ~ῐ~θητε";
+    perfect_ind_mid_1: "ἑ~ῐ%ε~μαι", _, _;
+    perfect_ind_mid_3: "ἑ~ῐ%ε~ται", derived, "ἑ~ῐ%ε~νται";
+    perfect_ind_pass_1: _, _, "ἑ~ῐ%ε~μεθᾰ";
+    perfect_ind_pass_2: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
+    perfect_subj_mid_1: _, _, "ἑ~ῐ%ε~μένοι ὦμεν";
+    perfect_subj_mid_2: "ἑ~ῐ%ε~μένος ᾖς", "ἑ~ῐ%ε~μένω ἦτον", "ἑ~ῐ%ε~μένοι ἦτε";
+    perfect_subj_mid_3: "ἑ~ῐ%ε~μένος ᾖ", _, "ἑ~ῐ%ε~μένοι ὦσῐ";
+    perfect_subj_pass_1: "ἑ~ῐ%ε~μένος ὦ", _, _;
+    perfect_opt_mid_1: "ἑ~ῐ%ε~μένος εἴην", _, "ἑ~ῐ%ε~μένοι εἴημεν";
+    perfect_opt_mid_2: "ἑ~ῐ%ε~μένος εἴης", "ἑ~ῐ%ε~μένω εἴητον", "ἑ~ῐ%ε~μένοι εἴητε";
+    perfect_opt_mid_3: "ἑ~ῐ%ε~μένος εἴη", "ἑ~ῐ%ε~μένω εἰήτην", "ἑ~ῐ%ε~μένοι εἴησᾰν";
+    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_pass_2: derived, derived, _;
+    pluperfect_act_2: _, "ἑ~ε%ε~κετον", _;
+    pluperfect_pass_1: derived, _, _;
+    pluperfect_pass_2: derived, derived, _;
+    pluperfect_pass_3: derived, _, derived;
+    infinitive_perf: _, _, derived;
+    participle_perf: _, _, "ἑ~ῐ%ε~μενος";
+    ),
+    // Ερεω: 2 words (ερεω, ετεω). Like Λλῡμῐ, except in 25 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("ερεω", 2, "ε~εω", like Λλῡμῐ;
+    stem lemma: "~- like ερεω";
+    stem future_ind_act_1_sg: "~ησ- like ερεω";
+    ind_act_3: _, derived, _;
+    ind_pass_1: derived, _, derived;
+    ind_pass_2: derived, _, _;
+    subj_mid_2: derived, _, _;
+    subj_mid_3: _, derived, _;
+    subj_pass_1: _, _, derived;
+    subj_pass_2: derived, derived, _;
+    subj_pass_3: derived, derived, derived;
+    opt_pass_1: derived, _, derived;
+    opt_pass_2: derived, derived, _;
+    opt_pass_3: derived, derived, derived;
+    present_imperative_act_2: _, derived, _;
+    present_imperative_pass_2: derived, _, _;
+    imperfect_act_1: derived, _, _;
+    imperfect_act_3: derived, _, _;
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    ),
+    // Στερεω: 1 word (στερεω). Like Σκοπεω, except in 57 cells: future_ind_act_3 du, future_ind_mid_3 du, future_ind_pass_2 sg, aorist_subj_act_3 du, aorist_subj_act_3 pl, aorist_subj_mid_2 sg, ….
+    conjugation!("στερεω", 1, "~εω", like Σκοπεω;
+    stem future_ind_act_1_sg: "~- like λογῐζομαι";
+    stem pass_: "~ησ- like ἐχω";
+    stem aorist_ind_act_1_sg: "~ησ- like ἐχω";
+    stem aorist_subj_act_1_sg: "~ησ- like ἐχω";
+    stem perfect_ind_act_1_sg: "~ηκ- like στηρῐζω";
+    stem perfect_ind_mid_1_sg: "~η- like σβεννῡμῐ";
+    future_ind_act_3: _, derived, _;
+    future_ind_mid_3: _, derived, _;
+    future_ind_pass_2: derived, _, _;
+    aorist_subj_act_3: _, derived, derived;
+    aorist_subj_mid_2: derived, _, _;
+    aorist_subj_mid_3: _, derived, _;
+    aorist_subj_pass_3: _, _, derived;
+    aorist_opt_pass_1: _, _, derived;
+    aorist_opt_pass_2: _, derived, derived;
+    aorist_opt_pass_3: _, derived, derived;
+    perfect_ind_act_3: derived, _, derived;
+    perfect_ind_pass_1: derived, _, _;
+    perfect_ind_pass_3: derived, _, derived;
+    perfect_subj_act_3: _, _, derived;
+    perfect_subj_mid_3: _, derived, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
+    pluperfect_act_1: derived, _, _;
+    pluperfect_act_2: derived, _, _;
+    pluperfect_act_3: derived, _, _;
+    future_perfect_ind_mid_1: "ἐ~ησομαι", _, _;
+    future_perfect_ind_mid_3: _, "ἐ~ησεσθον", _;
+    future_perfect_ind_pass_1: _, _, "ἐ~ησομεθᾰ";
+    future_perfect_ind_pass_2: "ἐ~ησῃ", "ἐ~ησεσθον", "ἐ~ησεσθε";
+    future_perfect_ind_pass_3: "ἐ~ησεται", "ἐ~ησεσθον", "ἐ~ησονται";
+    future_perfect_opt_pass_1: "ἐ~ησοιμην", _, "ἐ~ησοιμεθᾰ";
+    future_perfect_opt_pass_2: "ἐ~ησοιο", "ἐ~ησοισθον", "ἐ~ησοισθε";
+    future_perfect_opt_pass_3: "ἐ~ησοιτο", "ἐ~ησοισθην", "ἐ~ησοιντο";
+    infinitive_futp: _, _, "ἐ~ησεσθαι";
+    participle_futp: _, _, "ἐ~ησομενος";
+    ),
+    // Αἰσθᾰνομαι: 1 word (αἰσθᾰνομαι). Like Βουλομαι, except in 129 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
     conjugation!("αἰσθᾰνομαι", 1, "αἰ~ᾰνομαι", like Βουλομαι;
+    stem future_ind_act_1_sg: "~ησ- like αἰσθᾰνομαι";
     stem pass: "~ηθ- like αἰσθᾰνομαι";
     ind_act_1: "αἰ~ᾰνομαι", _, _;
     ind_mid_1: "αἰ~ανομαι", _, "αἰ~ανομεθᾰ";
-    ind_mid_2: "αἰ~ανῃ|αἰ~ανει", _, _;
-    ind_mid_3: _, "αἰ~ανεσθον", _;
-    ind_pass_2: _, "αἰ~ανεσθον", "αἰ~ανεσθε";
-    ind_pass_3: "αἰ~ανεται", "αἰ~ανεσθον", "αἰ~ανονται";
+    ind_mid_2: "αἰ~ανῃ|αἰ~ανει", "αἰ~ανεσθον", _;
+    ind_pass_2: _, _, "αἰ~ανεσθε";
+    ind_pass_3: "αἰ~ανεται", _, "αἰ~ανονται";
     subj_mid_1: "αἰ~ανωμαι", _, "αἰ~ανωμεθᾰ";
     subj_mid_2: "αἰ~ανῃ", "αἰ~ανησθον", _;
     subj_mid_3: "αἰ~ανηται", _, "αἰ~ανωνται";
     subj_pass_2: "αἰ~ανῃ", _, "αἰ~ανησθε";
     opt_mid_1: "αἰ~ανοιμην", _, "αἰ~ανοιμεθᾰ";
-    opt_mid_2: "αἰ~ανοιο", "αἰ~ανοισθον", "αἰ~ανοισθε";
+    opt_mid_2: "αἰ~ανοιο", "αἰ~ανοισθον", _;
     opt_mid_3: "αἰ~ανοιτο", "αἰ~ανοισθην", "αἰ~ανοιντο";
-    present_imperative_mid_2: "αἰ~ανου", "αἰ~ανεσθον", "αἰ~ανεσθε";
-    present_imperative_mid_3: "αἰ~ανεσθω", _, "αἰ~ανεσθων";
-    present_imperative_pass_2: _, "αἰ~ανεσθον", "αἰ~ανεσθε";
-    present_imperative_pass_3: _, "αἰ~ανεσθων", "αἰ~ανεσθων";
+    opt_pass_2: _, _, "αἰ~ανοισθε";
+    present_imperative_mid_2: "αἰ~ανου", _, "αἰ~ανεσθε";
+    present_imperative_mid_3: _, _, "αἰ~ανεσθων";
+    present_imperative_pass_2: _, _, "αἰ~ανεσθε";
+    present_imperative_pass_3: "αἰ~ανεσθω", "αἰ~ανεσθων", "αἰ~ανεσθων";
     imperfect_mid_1: "ᾐ~ανομην", _, "ᾐ~ανομεθᾰ";
     imperfect_mid_2: "ᾐ~ανου", "ᾐ~ανεσθον", _;
     imperfect_mid_3: "ᾐ~ανετο", _, "ᾐ~ανοντο";
     imperfect_pass_2: _, _, "ᾐ~ανεσθε";
     imperfect_pass_3: _, "ᾐ~ανεσθην", _;
-    future_ind_mid_1: "αἰ~ησομαι", _, _;
-    future_ind_mid_2: "αἰ~ησῃ|αἰ~ησει", "αἰ~ησεσθον", _;
-    future_ind_mid_3: "αἰ~ησεται", _, _;
+    future_ind_mid_3: _, derived, _;
     future_ind_pass_1: "αἰ~ηθησομαι|αἰ~ανθησομαι", _, "αἰ~ηθησομεθᾰ|αἰ~ανθησομεθᾰ";
     future_ind_pass_2: "αἰ~ηθησῃ|αἰ~ηθησει|αἰ~ανθησῃ|αἰ~ανθησει", "αἰ~ηθησεσθον|αἰ~ανθησεσθον", "αἰ~ηθησεσθε|αἰ~ανθησεσθε";
     future_ind_pass_3: "αἰ~ηθησεται|αἰ~ανθησεται", _, "αἰ~ηθησονται|αἰ~ανθησονται";
-    future_opt_mid_1: "αἰ~ησοιμην", _, "αἰ~ησοιμεθᾰ";
     future_opt_pass_1: "αἰ~ηθησοιμην|αἰ~ανθησοιμην", _, "αἰ~ηθησοιμεθᾰ|αἰ~ανθησοιμεθᾰ";
     future_opt_pass_2: "αἰ~ηθησοιο|αἰ~ανθησοιο", "αἰ~ηθησοισθον|αἰ~ανθησοισθον", "αἰ~ηθησοισθε|αἰ~ανθησοισθε";
     future_opt_pass_3: "αἰ~ηθησοιτο|αἰ~ανθησοιτο", "αἰ~ηθησοισθην|αἰ~ανθησοισθην", "αἰ~ηθησοιντο|αἰ~ανθησοιντο";
@@ -9202,10 +9442,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_opt_mid_3: "αἰ~οιτο|αἰ~ησαιτο", "αἰ~οισθην|αἰ~ησαισθην", "αἰ~οιντο|αἰ~ησαιντο";
     aorist_imperative_mid_2: "αἰ~ου|αἰ~ησαι", "αἰ~εσθον|αἰ~ησᾰσθον", "αἰ~εσθε|αἰ~ησᾰσθε";
     aorist_imperative_mid_3: "αἰ~εσθω|αἰ~ησᾰσθω", "αἰ~εσθων|αἰ~ησᾰσθων", _;
-    perfect_ind_mid_1: _, _, "ᾐ~ημεθᾰ";
+    perfect_ind_mid_1: "ᾐ~ημαι", _, _;
     perfect_ind_mid_2: _, "ᾐ~ησθον", _;
     perfect_ind_mid_3: "ᾐ~ηται", _, "ᾐ~ηνται";
-    perfect_ind_pass_1: "ᾐ~ημαι", _, _;
+    perfect_ind_pass_1: _, _, "ᾐ~ημεθᾰ";
     perfect_ind_pass_2: "ᾐ~ησαι", _, "ᾐ~ησθε";
     perfect_subj_mid_1: _, _, "ᾐ~ημένοι ὦμεν";
     perfect_subj_mid_2: "ᾐ~ημένος ᾖς", "ᾐ~ημένω ἦτον", "ᾐ~ημένοι ἦτε";
@@ -9233,42 +9473,49 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     participle_aor: _, "αἰ~ομενος|αἰ~ησᾰμενος", _;
     participle_perf: _, _, "ᾐ~ημενος";
     ),
-    // Τρυπαω: 1 word (τρυπαω). Like Ἐκφερω, except in 48 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("τρυπαω", 1, "~υ~αω", like Ἐκφερω;
+    // Τρυπαω: 1 word (τρυπαω). Like Κορινθιαζομαι, except in 62 cells: ind_act_3 du, ind_mid_2 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_1 sg, ….
+    conjugation!("τρυπαω", 1, "~υ~αω", like Κορινθιαζομαι;
     stem lemma: "~ῡ~- like φοιτᾰω";
     stem imperfect: "~ῡ~- like φοιτᾰω";
     stem aorist_ind_act_1_sg: "~ῡ~ησ- like ποιεω";
     stem aorist_subj_act_1_sg: "~ῡ~ησ- like ποιεω";
     stem perfect_ind_act_1_sg: "~ῡ~ηκ- like ποιεω";
-    stem perfect_ind_mid_1_sg: "~ῡ~η- like χρημᾰτῐζω";
-    stem perfect_ind_mid_2_sg: "~ῡ~η- like ποιεω";
+    stem perfect_ind_mid_1_sg: "~ῡ~η- like ποιεω";
+    stem perfect_ind_mid_2_sg: "~ῡ~ησ- like βουλευω";
     stem pluperfect_act: "~ῡ~ηκ- like χρημᾰτῐζω";
     stem pluperfect: "~ῡ~η- like ποιεω";
     ind_act_3: _, derived, _;
+    ind_mid_2: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
+    subj_mid_1: derived, _, _;
     subj_mid_2: derived, _, _;
     subj_mid_3: _, derived, _;
     subj_pass_1: _, _, derived;
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~ῡ~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~ῡ~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -9287,46 +9534,51 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     present_imperative_act_2: _, derived, _;
     aorist_subj_act_3: _, derived, _;
     ),
-    // Ἀνᾰχρονῐζομαι: 1 word (ἀνᾰχρονῐζομαι). Like Κορινθιαζομαι, except in 62 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
+    // Ἀνᾰχρονῐζομαι: 1 word (ἀνᾰχρονῐζομαι). Like Κορινθιαζομαι, except in 73 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
     conjugation!("ἀνᾰχρονῐζομαι", 1, "~ᾰ~ζομαι", like Κορινθιαζομαι;
-    stem imperfect: "~ε~ζ- like εἰσερχομαι";
+    stem imperfect: "~ε~ζ- like φειδομαι";
     stem future_ind_act_1_sg: "~α~- like ἀνᾰχρονῐζομαι";
     stem pass_: "~α~σθησ- like ποιεω";
-    stem aorist_ind_act_1_sg: "~ε~σ- like μηκᾰομαι";
-    stem aorist_ind_pass_1_sg: "~ε~σθην- like ἐλπω";
+    stem aorist_ind_act_1_sg: "~ε~σ- like ἡγεομαι";
     stem aorist_subj_act_1_sg: "~α~σ- like ἑπομαι";
     stem pass: "~α~σθ- like ποιεω";
-    stem perfect_ind_mid_1_sg: "~α%ε~σ- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~α%ε~- like σῠνᾰρπᾰζω";
-    stem pluperfect: "~ε%ε~- like σῠνᾰρπᾰζω";
+    stem perfect_ind_mid_1_sg: "~α%ε~- like σῠνοικῐζω";
+    stem perfect_ind_mid_2_sg: "~α%ε~σ- like ἐλπω";
+    stem pluperfect: "~ε%ε~- like σῠνοικῐζω";
     ind_act_1: "~ᾰ~ζομαι", _, _;
     ind_mid_1: "~α~ζομαι", _, "~α~ζομεθᾰ";
-    ind_mid_2: "~α~ζῃ|~α~ζει", _, _;
-    ind_mid_3: _, "~α~ζεσθον", _;
-    ind_pass_2: _, "~α~ζεσθον", "~α~ζεσθε";
-    ind_pass_3: "~α~ζεται", "~α~ζεσθον", "~α~ζονται";
+    ind_mid_2: "~α~ζῃ|~α~ζει", "~α~ζεσθον", _;
+    ind_pass_2: _, _, "~α~ζεσθε";
+    ind_pass_3: "~α~ζεται", _, "~α~ζονται";
     subj_mid_1: "~α~ζωμαι", _, "~α~ζωμεθᾰ";
     subj_mid_2: "~α~ζῃ", "~α~ζησθον", _;
     subj_mid_3: "~α~ζηται", _, "~α~ζωνται";
     subj_pass_2: "~α~ζῃ", _, "~α~ζησθε";
     opt_mid_1: "~α~ζοιμην", _, "~α~ζοιμεθᾰ";
-    opt_mid_2: "~α~ζοιο", "~α~ζοισθον", "~α~ζοισθε";
+    opt_mid_2: "~α~ζοιο", "~α~ζοισθον", _;
     opt_mid_3: "~α~ζοιτο", "~α~ζοισθην", "~α~ζοιντο";
-    present_imperative_mid_2: "~α~ζου", "~α~ζεσθον", "~α~ζεσθε";
-    present_imperative_mid_3: "~α~ζεσθω", _, "~α~ζεσθων";
-    present_imperative_pass_2: _, "~α~ζεσθον", "~α~ζεσθε";
-    present_imperative_pass_3: _, "~α~ζεσθων", "~α~ζεσθων";
+    opt_pass_2: _, _, "~α~ζοισθε";
+    present_imperative_mid_2: "~α~ζου", _, "~α~ζεσθε";
+    present_imperative_mid_3: _, _, "~α~ζεσθων";
+    present_imperative_pass_2: _, _, "~α~ζεσθε";
+    present_imperative_pass_3: "~α~ζεσθω", "~α~ζεσθων", "~α~ζεσθων";
     imperfect_pass_1: derived, _, derived;
     imperfect_pass_2: derived, derived, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ε~σθην", _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~α%ε~σμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~α%ε~σμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -9336,58 +9588,58 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_perf: _, _, derived;
     participle_pres: _, _, "~α~ζομενος";
     ),
-    // Σῠμμᾰχομαι: 1 word (σῠμμᾰχομαι). Like Κορινθιαζομαι, except in 39 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
+    // Σῠμμᾰχομαι: 1 word (σῠμμᾰχομαι). Like Κορινθιαζομαι, except in 35 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
     conjugation!("σῠμμᾰχομαι", 1, "~ῠμ~ομαι", like Κορινθιαζομαι;
     stem future_ind_act_1_sg: "~υμ~- like ἀνᾰχρονῐζομαι";
-    stem aorist_ind_act_1_sg: "~υνε~εσ- like μηκᾰομαι";
+    stem aorist_ind_act_1_sg: "~υνε~εσ- like ἡγεομαι";
     stem aorist_subj_act_1_sg: "~υμ~εσ- like ἑπομαι";
     ind_act_1: "~ῠμ~ομαι", _, _;
     ind_mid_1: "~υμ~ομαι", _, "~υμ~ομεθᾰ";
-    ind_mid_2: "~υμ~ῃ|~υμ~ει", _, _;
-    ind_mid_3: _, "~υμ~εσθον", _;
-    ind_pass_2: _, "~υμ~εσθον", "~υμ~εσθε";
-    ind_pass_3: "~υμ~εται", "~υμ~εσθον", "~υμ~ονται";
+    ind_mid_2: "~υμ~ῃ|~υμ~ει", "~υμ~εσθον", _;
+    ind_pass_2: _, _, "~υμ~εσθε";
+    ind_pass_3: "~υμ~εται", _, "~υμ~ονται";
     subj_mid_1: "~υμ~ωμαι", _, "~υμ~ωμεθᾰ";
     subj_mid_2: "~υμ~ῃ", "~υμ~ησθον", _;
     subj_mid_3: "~υμ~ηται", _, "~υμ~ωνται";
     subj_pass_2: "~υμ~ῃ", _, "~υμ~ησθε";
     opt_mid_1: "~υμ~οιμην", _, "~υμ~οιμεθᾰ";
-    opt_mid_2: "~υμ~οιο", "~υμ~οισθον", "~υμ~οισθε";
+    opt_mid_2: "~υμ~οιο", "~υμ~οισθον", _;
     opt_mid_3: "~υμ~οιτο", "~υμ~οισθην", "~υμ~οιντο";
-    present_imperative_mid_2: "~υμ~ου", "~υμ~εσθον", "~υμ~εσθε";
-    present_imperative_mid_3: "~υμ~εσθω", _, "~υμ~εσθων";
-    present_imperative_pass_2: _, "~υμ~εσθον", "~υμ~εσθε";
-    present_imperative_pass_3: _, "~υμ~εσθων", "~υμ~εσθων";
+    opt_pass_2: _, _, "~υμ~οισθε";
+    present_imperative_mid_2: "~υμ~ου", _, "~υμ~εσθε";
+    present_imperative_mid_3: _, _, "~υμ~εσθων";
+    present_imperative_pass_2: _, _, "~υμ~εσθε";
+    present_imperative_pass_3: "~υμ~εσθω", "~υμ~εσθων", "~υμ~εσθων";
     future_ind_mid_3: _, derived, _;
     aorist_subj_mid_3: _, derived, _;
     infinitive_pres: _, _, "~υμ~εσθαι";
     participle_pres: _, _, "~υμ~ομενος";
     ),
-    // Κᾰθημαι: 1 word (κᾰθημαι). Like Κᾰτακειμαι, except in 44 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, subj_mid_1 sg, ….
-    conjugation!("κᾰθημαι", 1, "~ᾰ~μαι", like Κᾰτακειμαι;
+    // Κᾰθημαι: 1 word (κᾰθημαι). Like Κορινθιαζομαι, except in 41 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
+    conjugation!("κᾰθημαι", 1, "~ᾰ~μαι", like Κορινθιαζομαι;
     stem pluperfect: "~α~- like κᾰθημαι";
     ind_act_1: "~ᾰ~μαι", _, _;
     ind_mid_1: derived, _, derived;
-    ind_mid_2: derived, _, _;
-    ind_mid_3: _, derived, _;
+    ind_mid_2: derived, derived, _;
+    ind_pass_2: _, _, derived;
+    ind_pass_3: derived, _, derived;
     subj_mid_1: derived, _, derived;
     subj_mid_2: derived, derived, _;
     subj_mid_3: derived, _, derived;
+    subj_pass_2: derived, _, derived;
     opt_mid_1: derived, _, derived;
-    opt_mid_2: derived, derived, derived;
+    opt_mid_2: derived, derived, _;
     opt_mid_3: derived, derived, derived;
-    present_imperative_mid_2: derived, derived, derived;
-    present_imperative_mid_3: derived, _, derived;
-    imperfect_mid_1: derived, _, derived;
-    imperfect_mid_2: derived, derived, _;
-    imperfect_mid_3: derived, _, derived;
-    future_ind_mid_1: derived, _, _;
-    future_ind_mid_2: derived, derived, _;
-    future_ind_mid_3: derived, _, _;
-    future_opt_mid_1: derived, _, derived;
+    opt_pass_2: _, _, derived;
+    present_imperative_mid_2: derived, _, derived;
+    present_imperative_mid_3: _, _, derived;
+    present_imperative_pass_2: _, _, derived;
+    present_imperative_pass_3: derived, derived, derived;
     pluperfect_pass_1: derived, _, derived;
     pluperfect_pass_2: derived, derived, derived;
     pluperfect_pass_3: derived, derived, derived;
+    infinitive_pres: _, _, derived;
+    participle_pres: _, _, derived;
     ),
     // Χρη: 1 word (χρη). Like Λλῡμῐ, except in 13 cells: ind_act_1 sg, ind_act_3 sg, subj_act_3 sg, opt_act_3 sg, present_imperative_act_3 sg, imperfect_act_1 sg, ….
     conjugation!("χρη", 1, "~η", like Λλῡμῐ;
@@ -9417,7 +9669,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_opt_act_1: "ἐ~οιμῐ", _, "ἐ~οιμεν";
     aorist_opt_act_2: "ἐ~οις", _, _;
     aorist_opt_act_3: "ἐ~οι", _, "ἐ~οιεν";
-    aorist_imperative_act_2: "ἐ~ε", "ἐ~ετον", _;
+    aorist_imperative_act_2: "ἐ~ε", _, "ἐ~ετε";
     aorist_imperative_act_3: _, _, "ἐ~οντων";
     infinitive_aor: "ἐ~ειν", _, _;
     participle_aor: "ἐ~ων", _, _;
@@ -9437,26 +9689,30 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_opt_act_1: derived, _, derived;
     aorist_opt_act_2: derived, _, _;
     aorist_opt_act_3: derived, _, derived;
-    aorist_imperative_act_2: derived, derived, _;
+    aorist_imperative_act_2: derived, _, derived;
     aorist_imperative_act_3: _, _, derived;
     infinitive_aor: derived, _, _;
     participle_aor: derived, _, _;
     ),
-    // Ἐπεφνον: 1 word (ἐπεφνον). Like Ἐφᾰγον, except in 18 cells: ind_act_1 sg, aorist_subj_act_3 du, perfect_ind_mid_2 du, perfect_ind_mid_3 pl, perfect_ind_pass_1 sg, perfect_ind_pass_2 sg, ….
+    // Ἐπεφνον: 1 word (ἐπεφνον). Like Ἐφᾰγον, except in 32 cells: ind_act_1 sg, aorist_subj_act_3 du, perfect_ind_mid_2 du, perfect_ind_pass_1 sg, perfect_ind_pass_2 sg, perfect_ind_pass_2 pl, ….
     conjugation!("ἐπεφνον", 1, "ἐ~νον", like Ἐφᾰγον;
     stem pass_: "~ησ- like ποιεω";
     stem aorist_ind_act_1_sg: "~ν- like ἐπεφνον";
-    stem aorist_subj_act_1_sg: "~ν- like εἰσερχομαι";
+    stem aorist_subj_act_1_sg: "~ν- like μετερχομαι";
     stem perfect_ind_mid_1_sg: "~α- like εὐλογεω";
     ind_act_1: "ἐ~νον", _, _;
     aorist_subj_act_3: _, derived, _;
     perfect_ind_mid_2: _, "~ασθον", _;
-    perfect_ind_mid_3: _, _, "~ανται";
-    perfect_ind_pass_1: "~αμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: "~ασαι", _, "~ασθε";
-    perfect_ind_pass_3: derived, _, _;
+    perfect_ind_pass_3: derived, _, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~αμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: "~ασο", _, "~ασθε";
     perfect_imperative_mid_3: _, _, "~ασθων";
     perfect_imperative_pass_2: _, _, "~ασθε";
@@ -9465,8 +9721,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     ),
     // Μετεκῑᾰθον: 1 word (μετεκῑᾰθον). Like Κᾰθημαι, except in 10 cells: ind_act_1 sg, aorist_subj_act_3 du, pluperfect_mid_1 sg, pluperfect_mid_1 pl, pluperfect_mid_2 sg, pluperfect_mid_2 du, ….
     conjugation!("μετεκῑᾰθον", 1, "~ε~ον", like Κᾰθημαι;
-    stem aorist_ind_act_1_sg: "~ε~- like εἰσερχομαι";
-    stem aorist_subj_act_1_sg: "~α~- like εἰσερχομαι";
+    stem aorist_ind_act_1_sg: "~ε~- like μετερχομαι";
+    stem aorist_subj_act_1_sg: "~α~- like μετερχομαι";
     ind_act_1: "~ε~ον", _, _;
     aorist_subj_act_3: _, derived, _;
     pluperfect_mid_1: derived, _, derived;
@@ -9493,31 +9749,28 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
     ),
-    // Ἐπῐστᾰμαι: 1 word (ἐπῐστᾰμαι). Like Κᾰτακειμαι, except in 36 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, subj_mid_1 sg, ….
+    // Ἐπῐστᾰμαι: 1 word (ἐπῐστᾰμαι). Like Κᾰτακειμαι, except in 29 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, subj_mid_1 sg, ….
     conjugation!("ἐπῐστᾰμαι", 1, "ἐ~ῐ~ᾰμαι", like Κᾰτακειμαι;
-    stem aorist_ind_pass_1_sg: "~ι~ηθην- like ἐρωτᾰω";
+    stem future_ind_act_1_sg: "~ι~ησ- like ἐπῐστᾰμαι";
     stem pass: "~ι~ηθ- like ἐλπῐζω";
     ind_act_1: "ἐ~ῐ~ᾰμαι", _, _;
     ind_mid_1: "ἐ~ι~ᾰμαι", _, "ἐ~ι~ᾰμεθᾰ";
-    ind_mid_2: "ἐ~ι~ᾰσαι|ἐ~ι~ᾳ|ἐ~ι~ῃ", _, _;
-    ind_mid_3: _, "ἐ~ι~ᾰσθον", _;
+    ind_mid_2: "ἐ~ι~ᾰσαι|ἐ~ι~ᾳ|ἐ~ι~ῃ", "ἐ~ι~ᾰσθον", _;
     subj_mid_1: "ἐ~ι~ωμαι|ἐ~ι~ωμαι", _, "ἐ~ι~ωμεθᾰ";
     subj_mid_2: "ἐ~ι~ῃ", "ἐ~ι~ησθον", _;
     subj_mid_3: "ἐ~ι~ηται", _, "ἐ~ι~ωνται";
     opt_mid_1: "ἐ~ι~αιμην", _, "ἐ~ι~αιμεθᾰ";
-    opt_mid_2: "ἐ~ι~αιο", "ἐ~ι~αισθον", "ἐ~ι~αισθε";
+    opt_mid_2: "ἐ~ι~αιο", "ἐ~ι~αισθον", _;
     opt_mid_3: "ἐ~ι~αιτο", "ἐ~ι~αισθην", "ἐ~ι~αιντο";
-    present_imperative_mid_2: "ἐ~ι~ᾰσο|ἐ~ι~ω", "ἐ~ι~ᾰσθον", "ἐ~ι~ᾰσθε";
-    present_imperative_mid_3: "ἐ~ι~ᾰσθω", _, "ἐ~ι~ᾰσθων";
+    present_imperative_mid_2: "ἐ~ι~ᾰσο|ἐ~ι~ω", _, "ἐ~ι~ᾰσθε";
+    present_imperative_mid_3: _, _, "ἐ~ι~ᾰσθων";
     imperfect_mid_1: "ἠ~ι~ᾰμην", _, "ἠ~ι~ᾰμεθᾰ";
     imperfect_mid_2: "ἠ~ῐ~ω|ἠ~ῐ~ᾰσο", "ἠ~ι~ᾰσθον", _;
     imperfect_mid_3: "ἠ~ι~ᾰτο", _, "ἠ~ι~ᾰντο";
-    future_ind_mid_1: "ἐ~ι~ησομαι", _, _;
-    future_ind_mid_2: "ἐ~ι~ησῃ|ἐ~ι~ησει", "ἐ~ι~ησεσθον", _;
-    future_ind_mid_3: "ἐ~ι~ησεται", _, _;
-    future_opt_mid_1: "ἐ~ι~ησοιμην", _, "ἐ~ι~ησοιμεθᾰ";
+    future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "ἠ~ι~ηθην", _, _;
     ),
-    // Ἀπαυραω: 1 word (ἀπαυραω). Like Μετεκῑᾰθον, except in 12 cells: ind_act_1 sg, imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_2 du, imperfect_pass_3 sg, ….
+    // Ἀπαυραω: 1 word (ἀπαυραω). Like Μετεκῑᾰθον, except in 11 cells: ind_act_1 sg, imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_3 sg, imperfect_pass_3 pl, ….
     conjugation!("ἀπαυραω", 1, "~α~αω", like Μετεκῑᾰθον;
     stem imperfect: "~η~- like ἀπαυραω";
     stem future_ind_act_1_sg: "~ο~ησ- like ποιεω";
@@ -9525,7 +9778,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_subj_act_1_sg: "~ο~- like ποιεω";
     ind_act_1: "~α~αω", _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -9533,58 +9786,55 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     ),
-    // Προκειμαι: 1 word (προκειμαι). Like Κᾰτακειμαι, except in 38 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, subj_mid_1 sg, ….
-    conjugation!("προκειμαι", 1, "~~ειμαι", like Κᾰτακειμαι;
+    // Προκειμαι: 1 word (προκειμαι). Like Κᾰθημαι, except in 37 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, subj_mid_1 sg, ….
+    conjugation!("προκειμαι", 1, "~~ειμαι", like Κᾰθημαι;
     ind_act_1: "~~ειμαι", _, _;
     ind_mid_1: "~~ειμαι", _, "~~ειμεθα";
-    ind_mid_2: "~~εισαι", _, _;
-    ind_mid_3: _, "~~εισθον", _;
+    ind_mid_2: "~~εισαι", "~~εισθον", _;
     subj_mid_1: "~~ωμαι", _, "~~ωμεθᾰ";
     subj_mid_2: "~~εῃ", "~~εησθον", _;
     subj_mid_3: "~~εηται", _, "~~εωνται|~~ειωνται";
     opt_mid_1: "~~οιμην", _, "~~οιμεθᾰ";
-    opt_mid_2: "~~οιο", "~~οισθον", "~~οισθε";
+    opt_mid_2: "~~οιο", "~~οισθον", _;
     opt_mid_3: "~~οιτο", "~~οισθην", "~~οιντο";
-    present_imperative_mid_2: "~~εισο", "~~εισθον", "~~εισθον";
-    present_imperative_mid_3: "~~εισθω", _, "~~εισθων";
+    present_imperative_mid_2: "~~εισο", _, "~~εισθον";
+    present_imperative_mid_3: _, _, "~~εισθων";
     imperfect_mid_1: "~ε~ειμην|~υ~ειμην", _, "~ε~ειμεθα|~υ~ειμεθα";
     imperfect_mid_2: "~ε~εισο|~υ~εισο", "~ε~εισθον|~υ~εισθον", "~ε~εισθε|~υ~εισθε";
     imperfect_mid_3: "~ε~ειτο|~υ~ειτο", "~ε~εισθην|~υ~εισθην", "~ε~εατο|~υ~εατο";
-    future_ind_mid_1: derived, _, _;
-    future_ind_mid_2: derived, derived, _;
-    future_ind_mid_3: derived, _, _;
-    future_opt_mid_1: derived, _, derived;
+    pluperfect_mid_1: derived, _, derived;
+    pluperfect_mid_2: derived, derived, derived;
+    pluperfect_mid_3: derived, derived, derived;
     ),
-    // Ἐπῐπειθομαι: 1 word (ἐπῐπειθομαι). Like Κᾰτακειμαι, except in 31 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, subj_mid_1 sg, ….
+    // Ἐπῐπειθομαι: 1 word (ἐπῐπειθομαι). Like Κᾰτακειμαι, except in 28 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, subj_mid_1 sg, ….
     conjugation!("ἐπῐπειθομαι", 1, "~ῐ~θομαι", like Κᾰτακειμαι;
-    stem future_ind_act_1_sg: "~ι~σ- like εἰσερχομαι";
+    stem future_ind_act_1_sg: "~ι~σ- like φειδομαι";
     ind_act_1: "~ῐ~θομαι", _, _;
     ind_mid_1: "~ι~θομαι", _, "~ι~θομεθᾰ";
-    ind_mid_2: "~ι~θῃ|~ι~θει", _, _;
-    ind_mid_3: _, "~ι~θεσθον", _;
+    ind_mid_2: "~ι~θῃ|~ι~θει", "~ι~θεσθον", _;
     subj_mid_1: "~ι~θωμαι", _, "~ι~θωμεθᾰ";
     subj_mid_2: "~ι~θῃ", "~ι~θησθον", _;
     subj_mid_3: "~ι~θηται", _, "~ι~θωνται";
     opt_mid_1: "~ι~θοιμην", _, "~ι~θοιμεθᾰ";
-    opt_mid_2: "~ι~θοιο", "~ι~θοισθον", "~ι~θοισθε";
+    opt_mid_2: "~ι~θοιο", "~ι~θοισθον", _;
     opt_mid_3: "~ι~θοιτο", "~ι~θοισθην", "~ι~θοιντο";
-    present_imperative_mid_2: "~ι~θου", "~ι~θεσθον", "~ι~θεσθε";
-    present_imperative_mid_3: "~ι~θεσθω", _, "~ι~θεσθων";
+    present_imperative_mid_2: "~ι~θου", _, "~ι~θεσθε";
+    present_imperative_mid_3: _, _, "~ι~θεσθων";
     imperfect_mid_1: "~ε~θομην", _, "~ε~θομεθᾰ";
     imperfect_mid_2: "~ε~θου", "~ε~θεσθον", _;
     imperfect_mid_3: "~ε~θετο", _, "~ε~θοντο";
     future_ind_mid_3: _, derived, _;
     ),
-    // Ἐπισευω: 1 word (ἐπισευω). Like Κᾰθημαι, except in 36 cells: ind_act_1 sg, perfect_ind_mid_1 pl, perfect_ind_mid_3 sg, perfect_ind_mid_3 du, perfect_ind_pass_1 sg, perfect_ind_pass_2 du, ….
+    // Ἐπισευω: 1 word (ἐπισευω). Like Κᾰθημαι, except in 36 cells: ind_act_1 sg, perfect_ind_mid_1 sg, perfect_ind_mid_3 sg, perfect_ind_mid_3 du, perfect_ind_mid_3 pl, perfect_ind_pass_1 pl, ….
     conjugation!("ἐπισευω", 1, "~ι~ευω", like Κᾰθημαι;
-    stem perfect_ind_mid_2_sg: "~ι~ῠ- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ι~ῠσ- like ἐλπω";
     stem pluperfect: "~ε~ῠ- like εὐλογεω";
     ind_act_1: "~ι~ευω", _, _;
-    perfect_ind_mid_1: _, _, "~ι~ῠμεθᾰ";
-    perfect_ind_mid_3: "~ι~ῠται", derived, _;
-    perfect_ind_pass_1: "~ι~ῠμαι", _, _;
+    perfect_ind_mid_1: "~ι~ῠμαι", _, _;
+    perfect_ind_mid_3: "~ι~ῠται", derived, "~ι~ῠνται";
+    perfect_ind_pass_1: _, _, "~ι~ῠμεθᾰ";
     perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: _, derived, derived;
+    perfect_ind_pass_3: _, derived, _;
     perfect_subj_mid_1: "~ι~ύμενος ὦ", _, "~ι~ύμενοι ὦμεν";
     perfect_subj_mid_2: "~ι~ύμενος ᾖς", "~ι~ύμενω ἦτον", "~ι~ύμενοι ἦτε";
     perfect_subj_mid_3: "~ι~ύμενος ᾖ", _, "~ι~ύμενοι ὦσῐ|~ι~ύμενοι ὦσῐν";
@@ -9602,8 +9852,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_perf: _, _, derived;
     participle_perf: _, "~ι~υμενος", _;
     ),
-    // Δειμᾰτοω: 1 word (δειμᾰτοω). Like Ζωγρᾰφεω, except in 50 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("δειμᾰτοω", 1, "~ᾰ~οω", like Ζωγρᾰφεω;
+    // Δειμᾰτοω: 1 word (δειμᾰτοω). Like Λοιπογρᾰφεω, except in 62 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("δειμᾰτοω", 1, "~ᾰ~οω", like Λοιπογρᾰφεω;
     stem lemma: "~α~- like γῡροω";
     stem imperfect: "~α~ου- like γῡροω";
     stem future_ind_act_1_sg: "~α~ωσ- like ποιεω";
@@ -9613,8 +9863,8 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_subj_act_1_sg: "~α~ωσ- like ποιεω";
     stem pass: "~α~ωθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~α~ωκ- like ποιεω";
-    stem perfect_ind_mid_1_sg: "~α~ω- like χρημᾰτῐζω";
-    stem perfect_ind_mid_2_sg: "~α~ω- like ποιεω";
+    stem perfect_ind_mid_1_sg: "~α~ω- like ποιεω";
+    stem perfect_ind_mid_2_sg: "~α~ωσ- like βουλευω";
     stem pluperfect_act: "~α~ωκ- like χρημᾰτῐζω";
     stem pluperfect: "~α~ω- like ποιεω";
     ind_act_3: _, derived, _;
@@ -9626,12 +9876,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -9639,11 +9889,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "%ε~α~ωμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "%ε~α~ωμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -9651,43 +9906,50 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Κορυσσω: 1 word (κορυσσω). Like Ἐφᾰγον, except in 11 cells: ind_act_1 sg, imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_2 du, imperfect_pass_3 sg, ….
+    // Κορυσσω: 1 word (κορυσσω). Like Ἐφᾰγον, except in 39 cells: ind_act_1 sg, imperfect_pass_1 sg, imperfect_pass_1 pl, imperfect_pass_2 sg, imperfect_pass_3 sg, imperfect_pass_3 pl, ….
     conjugation!("κορυσσω", 1, "~υσσω", like Ἐφᾰγον;
     stem imperfect: "~ῠσσ- like ἐλπω";
     stem aorist_ind_act_1_sg: "~ῠσσ- like ποιεω";
     stem aorist_subj_act_1_sg: "~ῠσσ- like ποιεω";
-    stem perfect_ind_mid_2_sg: "~ῠ- like κορυσσω";
-    stem perfect_pass: "~υθμ- like ποιεω";
     ind_act_1: "~υσσω", _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_pass_3: "%ε~ῠσται", _, _;
+    perfect_ind_pass_1: "%ε~υθμαι", _, "%ε~υθμεθᾰ";
+    perfect_ind_pass_2: "%ε~ῠσαι", "%ε~ῠσθον", "%ε~ῠσθε";
+    perfect_ind_pass_3: "%ε~ῠσται", "%ε~ῠσθον", "%ε~ῠθᾰται";
+    perfect_subj_pass_1: "%ε~υθμένος ὦ", _, "%ε~υθμένοι ὦμεν";
+    perfect_subj_pass_2: "%ε~υθμένος ᾖς", "%ε~υθμένω ἦτον", "%ε~υθμένοι ἦτε";
+    perfect_subj_pass_3: "%ε~υθμένος ᾖ", "%ε~υθμένω ἦτον", "%ε~υθμένοι ὦσῐ|%ε~υθμένοι ὦσῐν";
+    perfect_opt_pass_1: "%ε~υθμένος εἴην", _, "%ε~υθμένοι εἴημεν";
+    perfect_opt_pass_2: "%ε~υθμένος εἴης", "%ε~υθμένω εἴητον", "%ε~υθμένοι εἴητε";
+    perfect_opt_pass_3: "%ε~υθμένος εἴη", "%ε~υθμένω εἰήτην", "%ε~υθμένοι εἴησᾰν";
+    perfect_imperative_pass_2: "%ε~ῠσο", "%ε~ῠσθον", "%ε~ῠσθε";
+    perfect_imperative_pass_3: "%ε~ῠσθω", "%ε~ῠσθων", "%ε~ῠσθων";
     ),
-    // Κεκᾰδον: 1 word (κεκᾰδον). Like Μετεκῑᾰθον, except in 9 cells: ind_act_1 sg, future_ind_act_1 sg, future_ind_act_1 pl, future_ind_act_2 sg, future_ind_act_2 du, future_ind_act_3 pl, ….
+    // Κεκᾰδον: 1 word (κεκᾰδον). Like Μετεκῑᾰθον, except in 10 cells: ind_act_1 sg, future_ind_act_1 sg, future_ind_act_1 pl, future_ind_act_2 sg, future_ind_act_2 du, future_ind_act_3 sg, ….
     conjugation!("κεκᾰδον", 1, "~ᾰ~ον", like Μετεκῑᾰθον;
     stem aorist_ind_act_1_sg: "~ᾰ~- like ἀνᾰλᾰμβᾰνω";
     stem aorist_subj_act_1_sg: "~ᾰ~- like ἀνᾰγω";
     ind_act_1: "~ᾰ~ον", _, _;
     future_ind_act_1: "~α~ησω", _, "~α~ησομεν";
     future_ind_act_2: "~α~ησεις", "~α~ησετον", _;
-    future_ind_act_3: _, _, "~α~ησουσῐ|~α~ησουσῐν";
+    future_ind_act_3: "~α~ησει", _, "~α~ησουσῐ|~α~ησουσῐν";
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     ),
-    // Κᾰτᾰκλαω: 1 word (κᾰτᾰκλαω). Like Ξυνναυμᾰχεω, except in 58 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_act_2 du, subj_mid_2 sg, ….
+    // Κᾰτᾰκλαω: 1 word (κᾰτᾰκλαω). Like Ξυνναυμᾰχεω, except in 73 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_act_2 du, subj_mid_2 sg, ….
     conjugation!("κᾰτᾰκλαω", 1, "~ᾰ~ᾰ~αω", like Ξυνναυμᾰχεω;
     stem lemma: "~ᾰ~α~- like φοιτᾰω";
     stem imperfect: "~α~ε~- like ἀπαυραω";
     stem aorist_ind_act_1_sg: "~ᾰ~ε~ᾰσ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~α~ε~ασθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~ᾰ~α~ᾰσ- like ποιεω";
     stem pass: "~ᾰ~α~ασθ- like ποιεω";
-    stem perfect_ind_mid_1_sg: "~ᾰ~ᾰ%ε~ᾰσ- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~ᾰ~ᾰ%ε~ᾰσ- like ἐπᾰγγελλω";
     stem perfect_ind_mid_2_sg: "~ᾰ~ᾰ%ε~ᾰσ- like ἐλπω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
@@ -9699,37 +9961,42 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
-    present_imperative_act_3: _, _, derived;
     present_imperative_pass_2: derived, _, _;
-    imperfect_act_2: _, derived, _;
+    imperfect_act_1: _, _, derived;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_1: derived, _, derived;
     future_ind_act_2: derived, derived, _;
-    future_ind_act_3: _, _, derived;
+    future_ind_act_3: derived, _, derived;
     future_opt_act_1: derived, _, derived;
-    future_opt_act_2: derived, derived, _;
-    future_opt_act_3: derived, derived, _;
+    future_opt_act_2: derived, derived, derived;
+    future_opt_act_3: derived, derived, derived;
+    aorist_ind_pass_1: "~α~ε~ασθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ᾰ~ᾰ%ε~ᾰσμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ᾰ~ᾰ%ε~ᾰσμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_fut: derived, _, _;
     infinitive_perf: _, _, derived;
     ),
-    // Ἀπιστεω: 1 word (ἀπιστεω). Like Ἐκφερω, except in 33 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
-    conjugation!("ἀπιστεω", 1, "ἀ~ι~εω", like Ἐκφερω;
+    // Ἀπιστεω: 1 word (ἀπιστεω). Like Μετεκῑᾰθον, except in 31 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    conjugation!("ἀπιστεω", 1, "ἀ~ι~εω", like Μετεκῑᾰθον;
     stem lemma: "~ῐ~- like ᾰνθρωπεω";
     stem imperfect: "~ῐ~- like ᾰνθρωπεω";
     stem future_ind_act_1_sg: "~ῐ~ησ- like ᾰνθρωπεω";
@@ -9745,18 +10012,52 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
+    ),
+    // Προοιδᾰ: 1 word (προοιδᾰ). Like Τεθνηκοι with `δᾰ` after each pattern, except in 65 cells: ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_2 pl, ind_act_3 sg, ind_act_3 pl, ….
+    conjugation!("προοιδᾰ", 1, "~οιδᾰ", like Τεθνηκοι with "δᾰ";
+    ind_act_1: _, _, "~ϊσμεν|~οιδᾰμεν";
+    ind_act_2: "~οισθᾰ|~οιδᾰς", "~ϊστον", "~ϊστε|~οιδᾰτε";
+    ind_act_3: "~οιδε", _, "~ϊσᾱσῐ|~ϊσᾱσῐν";
+    subj_act_1: "~ειδω", _, "~ειδωμεν";
+    subj_act_2: "~ειδῃς", "~ειδητον", _;
+    subj_act_3: "~ειδῃ", _, "~ειδωσῐ|~ειδωσῐν";
+    opt_act_1: "~ειδειην", _, "~ειδειμεν|~ειδειημεν";
+    opt_act_2: "~ειδειης", "~ειδειτον", "~ειδειτε|~ειδειητε";
+    opt_act_3: "~ειδειη", "~ειδειτην", "~ειδειεν|~ειδειησᾰν";
+    present_imperative_act_2: "~ϊσθῐ", _, "~ϊστε";
+    present_imperative_act_3: _, _, "~ϊστων";
+    imperfect_act_1: "~ῃδη|~ῃδειν", _, "~ῃσμεν|~ῃδεμεν|~ῃδειμεν";
+    imperfect_act_2: "~ῃδησθᾰ|~ῃδεις", "~ῃστον", "~ῃστε|~ῃδειτε|~ῃδετε";
+    imperfect_act_3: "~ῃδει|~ῃδειν", _, "~ῃσᾰν|~ῃδεσᾰν";
+    future_ind_mid_1: "~εισομαι", _, _;
+    future_ind_mid_2: "~εισῃ|~εισει", "~εισεσθον", _;
+    future_ind_mid_3: "~εισεται", _, _;
+    future_opt_mid_1: "~εισοιμην", _, "~εισοιμεθᾰ";
+    future_opt_mid_2: "~εισοιο", "~εισοισθον", "~εισοισθε";
+    future_opt_mid_3: "~εισοιτο", _, "~εισοιντο";
+    perfect_ind_act_1: derived, _, derived;
+    perfect_ind_act_3: derived, derived, derived;
+    perfect_subj_act_3: _, derived, derived;
+    perfect_opt_act_1: derived, _, derived;
+    perfect_opt_act_2: derived, derived, derived;
+    perfect_opt_act_3: derived, derived, derived;
+    perfect_imperative_act_2: derived, derived, derived;
+    perfect_imperative_act_3: derived, derived, derived;
+    infinitive_pres: "~ειδεναι", _, _;
+    infinitive_perf: derived, _, _;
+    participle_pres: "~ειδως", _, _;
     ),
     // Χᾰριζω: 1 word (χᾰριζω). Like Ἐφᾰγον, except in 3 cells: ind_act_1 sg, future_ind_act_3 du, aorist_subj_act_3 du.
     conjugation!("χᾰριζω", 1, "~ιζω", like Ἐφᾰγον;
@@ -9767,19 +10068,18 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     future_ind_act_3: _, derived, _;
     aorist_subj_act_3: _, derived, _;
     ),
-    // Διαφορεω: 1 word (διαφορεω). Like Πεμπω, except in 50 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Διαφορεω: 1 word (διαφορεω). Like Πεμπω, except in 63 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("διαφορεω", 1, "~ια~εω", like Πεμπω;
     stem lemma: "~ῐᾰ~- like ποιεω";
     stem imperfect: "~ῐε~- like εὐλογεω";
     stem future_ind_act_1_sg: "~ῐᾰ~ησ- like ποιεω";
     stem pass_: "~ῐᾰ~ηθησ- like ποιεω";
     stem aorist_ind_act_1_sg: "~ῐε~ησ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~ῐε~ηθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~ῐᾰ~ησ- like ποιεω";
     stem pass: "~ῐᾰ~ηθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~ῐᾰ%ε~ηκ- like εὐλογεω";
     stem perfect_ind_mid_1_sg: "~ῐᾰ%ε~η- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~ῐᾰ%ε~η- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ῐᾰ%ε~ησ- like ἐλπω";
     stem pluperfect_act: "~ῐε%ε~ηκ- like εὐλογεω";
     stem pluperfect: "~ῐε%ε~η- like εὐλογεω";
     ind_act_3: _, derived, _;
@@ -9791,24 +10091,30 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ῐε~ηθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ῐᾰ%ε~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ῐᾰ%ε~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -9825,38 +10131,38 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     imperfect_act_1: derived, _, _;
     imperfect_act_3: derived, _, _;
     ),
-    // Δῐᾰσευομαι: 1 word (δῐᾰσευομαι). Like Κορινθιαζομαι, except in 46 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
+    // Δῐᾰσευομαι: 1 word (δῐᾰσευομαι). Like Κορινθιαζομαι, except in 44 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
     conjugation!("δῐᾰσευομαι", 1, "~ᾰσ~υομαι", like Κορινθιαζομαι;
-    stem imperfect: "~~σευ- like εἰσερχομαι";
+    stem imperfect: "~~σευ- like φειδομαι";
     stem perfect_ind_mid_1_sg: "~~σσῠ- like δῐᾰσευομαι";
-    stem perfect_ind_mid_2_sg: "~~σσῠ- like δῐᾰσευομαι";
     ind_act_1: "~ᾰσ~υομαι", _, _;
     ind_mid_1: "~ασ~υομαι", _, "~ασ~υομεθᾰ";
-    ind_mid_2: "~ασ~υῃ|~ασ~υει", _, _;
-    ind_mid_3: _, "~ασ~υεσθον", _;
-    ind_pass_2: _, "~ασ~υεσθον", "~ασ~υεσθε";
-    ind_pass_3: "~ασ~υεται", "~ασ~υεσθον", "~ασ~υονται";
+    ind_mid_2: "~ασ~υῃ|~ασ~υει", "~ασ~υεσθον", _;
+    ind_pass_2: _, _, "~ασ~υεσθε";
+    ind_pass_3: "~ασ~υεται", _, "~ασ~υονται";
     subj_mid_1: "~ασ~υωμαι", _, "~ασ~υωμεθᾰ";
     subj_mid_2: "~ασ~υῃ", "~ασ~υησθον", _;
     subj_mid_3: "~ασ~υηται", _, "~ασ~υωνται";
     subj_pass_2: "~ασ~υῃ", _, "~ασ~υησθε";
     opt_mid_1: "~ασ~υοιμην", _, "~ασ~υοιμεθᾰ";
-    opt_mid_2: "~ασ~υοιο", "~ασ~υοισθον", "~ασ~υοισθε";
+    opt_mid_2: "~ασ~υοιο", "~ασ~υοισθον", _;
     opt_mid_3: "~ασ~υοιτο", "~ασ~υοισθην", "~ασ~υοιντο";
-    present_imperative_mid_2: "~ασ~υου", "~ασ~υεσθον", "~ασ~υεσθε";
-    present_imperative_mid_3: "~ασ~υεσθω", _, "~ασ~υεσθων";
-    present_imperative_pass_2: _, "~ασ~υεσθον", "~ασ~υεσθε";
-    present_imperative_pass_3: _, "~ασ~υεσθων", "~ασ~υεσθων";
+    opt_pass_2: _, _, "~ασ~υοισθε";
+    present_imperative_mid_2: "~ασ~υου", _, "~ασ~υεσθε";
+    present_imperative_mid_3: _, _, "~ασ~υεσθων";
+    present_imperative_pass_2: _, _, "~ασ~υεσθε";
+    present_imperative_pass_3: "~ασ~υεσθω", "~ασ~υεσθων", "~ασ~υεσθων";
     imperfect_pass_1: derived, _, derived;
     imperfect_pass_2: derived, derived, _;
     imperfect_pass_3: derived, _, derived;
-    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_mid_2: _, "~~σσῠσθον", _;
     perfect_subj_mid_3: _, derived, _;
-    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_mid_2: "~~σσῠσο", _, "~~σσῠσθε";
+    perfect_imperative_mid_3: _, _, "~~σσῠσθων";
     infinitive_pres: _, _, "~ασ~υεσθαι";
     participle_pres: _, _, "~ασ~υομενος";
     ),
-    // Φθιω: 1 word (φθιω). Like Πῠρσαινω, except in 106 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Φθιω: 1 word (φθιω). Like Πῠρσαινω, except in 104 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("φθιω", 1, "~ιω", like Πῠρσαινω;
     stem lemma: "~ῐν- like βουλευω";
     stem imperfect: "~ῐν- like βουλευω";
@@ -9873,12 +10179,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_1: "~ῑσω|~εισω|~ῐνησω", _, "~ῑσομεν|~εισομεν|~ῐνησομεν";
     future_ind_act_2: "~ῑσεις|~εισεις|~ῐνησεις", "~ῑσετον|~εισετον|~ῐνησετον", "~ῑσετε|~εισετε|~ῐνησετε";
@@ -9913,25 +10219,25 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     participle_fut: "~ῑσων|~εισων|~ῐνησων", "~ῑσομενος|~εισομενος|~ῐνησομενος", _;
     participle_aor: "~ῑσᾱς|~εισᾱς|~ῐνησᾱς", "~ῑσᾰμενος|~εισᾰμενος|~ῐνησᾰμενος", _;
     ),
-    // Οικειοομαι: 1 word (οικειοομαι). Like Μᾰρνᾰμαι, except in 45 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
+    // Οικειοομαι: 1 word (οικειοομαι). Like Μᾰρνᾰμαι, except in 41 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
     conjugation!("οικειοομαι", 1, "οι~οομαι", like Μᾰρνᾰμαι;
     ind_act_1: "οι~οομαι", _, _;
     ind_mid_1: "οἰ~ουμαι", _, "οἰ~ουμεθᾰ";
-    ind_mid_2: "οἰ~οι", _, _;
-    ind_mid_3: _, "οἰ~ουσθον", _;
-    ind_pass_2: _, "οἰ~ουσθον", "οἰ~ουσθε";
-    ind_pass_3: "οἰ~ουται", "οἰ~ουσθον", "οἰ~ουνται";
+    ind_mid_2: "οἰ~οι", "οἰ~ουσθον", _;
+    ind_pass_2: _, _, "οἰ~ουσθε";
+    ind_pass_3: "οἰ~ουται", _, "οἰ~ουνται";
     subj_mid_1: "οἰ~ωμαι", _, "οἰ~ωμεθᾰ";
     subj_mid_2: "οἰ~οι", "οἰ~ωσθον", _;
     subj_mid_3: "οἰ~ωται", _, "οἰ~ωνται";
     subj_pass_2: "οἰ~οι", _, "οἰ~ωσθε";
     opt_mid_1: "οἰ~οιμην", _, "οἰ~οιμεθᾰ";
-    opt_mid_2: "οἰ~οιο", "οἰ~οισθον", "οἰ~οισθε";
+    opt_mid_2: "οἰ~οιο", "οἰ~οισθον", _;
     opt_mid_3: "οἰ~οιτο", "οἰ~οισθην", "οἰ~οιντο";
-    present_imperative_mid_2: "οἰ~ου", "οἰ~ουσθον", "οἰ~ουσθε";
-    present_imperative_mid_3: "οἰ~ουσθω", _, "οἰ~ουσθων";
-    present_imperative_pass_2: _, "οἰ~ουσθον", "οἰ~ουσθε";
-    present_imperative_pass_3: _, "οἰ~ουσθων", "οἰ~ουσθων";
+    opt_pass_2: _, _, "οἰ~οισθε";
+    present_imperative_mid_2: "οἰ~ου", _, "οἰ~ουσθε";
+    present_imperative_mid_3: _, _, "οἰ~ουσθων";
+    present_imperative_pass_2: _, _, "οἰ~ουσθε";
+    present_imperative_pass_3: "οἰ~ουσθω", "οἰ~ουσθων", "οἰ~ουσθων";
     imperfect_mid_1: "ᾠ~ουμην", _, "ᾠ~ουμεθᾰ";
     imperfect_mid_2: "ᾠ~ου", "ᾠ~ουσθον", _;
     imperfect_mid_3: "ᾠ~ουτο", _, "ᾠ~ουντο";
@@ -9940,7 +10246,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_pres: _, _, "οἰ~ουσθαι";
     participle_pres: _, _, "οἰ~ουμενος";
     ),
-    // Συγκᾰκουργεω: 1 word (συγκᾰκουργεω). Like Ξυμπολεμεω, except in 53 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_act_2 du, subj_mid_2 sg, ….
+    // Συγκᾰκουργεω: 1 word (συγκᾰκουργεω). Like Ξυμπολεμεω, except in 64 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_act_2 du, subj_mid_2 sg, ….
     conjugation!("συγκᾰκουργεω", 1, "~υγ~εω", like Ξυμπολεμεω;
     stem lemma: "~ῠγ~- like ποιεω";
     stem imperfect: "~ῠνε~- like εὐλογεω";
@@ -9950,7 +10256,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem pass: "~ῠγ~ηθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~ῠγ%ε~ηκ- like εὐλογεω";
     stem perfect_ind_mid_1_sg: "~ῠγ%ε~η- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~ῠγ%ε~η- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ῠγ%ε~ησ- like ἐλπω";
     stem pluperfect_act: "~ῠγ%ε~ηκ- like σκοπεω";
     stem pluperfect: "~ῠγ%ε~η- like σκοπεω";
     ind_act_3: _, derived, _;
@@ -9963,14 +10269,13 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
-    present_imperative_act_3: _, _, derived;
     present_imperative_pass_2: derived, _, _;
-    imperfect_act_2: _, derived, _;
+    imperfect_act_1: _, _, derived;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -9978,11 +10283,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ῠγ%ε~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ῠγ%ε~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -9990,7 +10300,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Ἀποστατεω: 1 word (ἀποστατεω). Like Ξυνναυμᾰχεω, except in 36 cells: ind_act_3 du, subj_act_3 du, present_imperative_act_2 du, future_ind_act_1 sg, future_ind_act_1 pl, future_ind_act_2 sg, ….
+    // Ἀποστατεω: 1 word (ἀποστατεω). Like Ξυνναυμᾰχεω, except in 39 cells: ind_act_3 du, subj_act_3 du, present_imperative_act_2 du, future_ind_act_1 sg, future_ind_act_1 pl, future_ind_act_2 sg, ….
     conjugation!("ἀποστατεω", 1, "ἀ~ο~α~εω", like Ξυνναυμᾰχεω;
     stem lemma: "~ο~ᾰ~- like ἀποστατεω";
     stem imperfect: "~ε~ᾰ~- like ἀποστατεω";
@@ -9999,10 +10309,10 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     present_imperative_act_2: _, derived, _;
     future_ind_act_1: derived, _, derived;
     future_ind_act_2: derived, derived, _;
-    future_ind_act_3: _, _, derived;
+    future_ind_act_3: derived, _, derived;
     future_opt_act_1: derived, _, derived;
-    future_opt_act_2: derived, derived, _;
-    future_opt_act_3: derived, derived, _;
+    future_opt_act_2: derived, derived, derived;
+    future_opt_act_3: derived, derived, derived;
     aorist_ind_act_1: derived, _, derived;
     aorist_ind_act_2: derived, derived, _;
     aorist_ind_act_3: derived, _, derived;
@@ -10012,24 +10322,29 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_opt_act_1: derived, _, derived;
     aorist_opt_act_2: derived, _, _;
     aorist_opt_act_3: derived, _, derived;
-    aorist_imperative_act_2: derived, derived, _;
+    aorist_imperative_act_2: derived, _, derived;
     aorist_imperative_act_3: _, _, derived;
     infinitive_fut: derived, _, _;
     infinitive_aor: derived, _, _;
     participle_aor: derived, _, _;
     ),
-    // Γεγονοι: 1 word (γεγονοι). Like Κᾰθημαι, except in 21 cells: ind_act_1 sg, perfect_ind_mid_3 du, perfect_ind_pass_1 sg, perfect_ind_pass_2 du, perfect_ind_pass_3 sg, perfect_ind_pass_3 du, ….
+    // Γεγονοι: 1 word (γεγονοι). Like Κᾰθημαι, except in 35 cells: ind_act_1 sg, perfect_ind_mid_3 du, perfect_ind_pass_1 sg, perfect_ind_pass_2 du, perfect_ind_pass_3 sg, perfect_ind_pass_3 du, ….
     conjugation!("γεγονοι", 1, "~ο~οι", like Κᾰθημαι;
     stem perfect_ind_act_1_sg: "~ο~- like εὐλογεω";
     stem perfect_ind_mid_1_sg: "~ε~η- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~ε~η- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ε~ησ- like ἐλπω";
     ind_act_1: "~ο~οι", _, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ε~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ε~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_mid_1: derived, _, derived;
@@ -10049,21 +10364,26 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     conjugation!("γεγενησθω", 1, "~ε~ησθω", like Γεγονοι;
     ind_act_1: "~ε~ησθω", _, _;
     ),
-    // Γεγενησο: 1 word (γεγενησο). Like Λλῡμῐ, except in 16 cells: ind_act_1 sg, ind_act_3 sg, imperfect_act_1 sg, imperfect_act_3 sg, perfect_ind_mid_3 du, perfect_ind_pass_1 sg, ….
+    // Γεγενησο: 1 word (γεγενησο). Like Λλῡμῐ, except in 30 cells: ind_act_1 sg, ind_act_3 sg, imperfect_act_1 sg, imperfect_act_3 sg, perfect_ind_mid_3 du, perfect_ind_pass_1 sg, ….
     conjugation!("γεγενησο", 1, "~ενησο", like Λλῡμῐ;
     stem perfect_ind_act_1_sg: "~ον- like εὐλογεω";
     stem perfect_ind_mid_1_sg: "~ενη- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~ενη- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ενησ- like ἐλπω";
     ind_act_1: "~ενησο", _, _;
     ind_act_3: derived, _, _;
     imperfect_act_1: derived, _, _;
     imperfect_act_3: derived, _, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ενημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ενημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_perf: _, _, derived;
@@ -10072,8 +10392,9 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     conjugation!("γεγενησθον", 1, "~ε~ησθον", like Γεγονοι;
     ind_act_1: "~ε~ησθον", _, _;
     ),
-    // Γεγενησθων: 1 word (γεγενησθων). Like Γεγενησθω with `` after each pattern (`ν` after ω), except in 1 cell: perfect_imperative_pass_3 sg.
+    // Γεγενησθων: 1 word (γεγενησθων). Like Γεγενησθω with `` after each pattern (`ν` after ω), except in 2 cells: perfect_imperative_act_3 sg, perfect_imperative_pass_3 sg.
     conjugation!("γεγενησθων", 1, "~ε~ησθων", like Γεγενησθω with "", "ν" after "ω";
+    perfect_imperative_act_3: "~ο~ετω", _, _;
     perfect_imperative_pass_3: "~ε~ησθω", _, _;
     ),
     // Γεγενηνται: 1 word (γεγενηνται). Like Γεγονοι, except in 1 cell: ind_act_1 sg.
@@ -10104,25 +10425,30 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     conjugation!("τεθνηκοι", 1, "~οι", like Τεθνηκας;
     ind_act_1: "~οι", _, _;
     ),
-    // Τεθνηκοιη: 1 word (τεθνηκοιη). Like Τεθνηκοι with `` after each pattern (`η` after ι), except in 1 cell: perfect_opt_act_3 sg.
+    // Τεθνηκοιη: 1 word (τεθνηκοιη). Like Τεθνηκοι with `` after each pattern (`η` after ι), except in 2 cells: perfect_opt_act_3 sg, infinitive_perf act.
     conjugation!("τεθνηκοιη", 1, "~οιη", like Τεθνηκοι with "", "η" after "ι";
     perfect_opt_act_3: "~οι|~οιη", _, _;
+    infinitive_perf: "~εναι", _, _;
     ),
-    // Τεθνηκοιμι: 1 word (τεθνηκοιμι). Like Τεθνηκοι with `` after each pattern (`μι` after ι), except in 1 cell: perfect_opt_act_3 sg.
+    // Τεθνηκοιμι: 1 word (τεθνηκοιμι). Like Τεθνηκοι with `` after each pattern (`μι` after ι), except in 2 cells: perfect_opt_act_3 sg, infinitive_perf act.
     conjugation!("τεθνηκοιμι", 1, "~οιμι", like Τεθνηκοι with "", "μι" after "ι";
     perfect_opt_act_3: "~οι|~οιη", _, _;
+    infinitive_perf: "~εναι", _, _;
     ),
-    // Τεθνηκοιην: 1 word (τεθνηκοιην). Like Τεθνηκοι with `` after each pattern (`ην` after ι), except in 1 cell: perfect_opt_act_3 sg.
+    // Τεθνηκοιην: 1 word (τεθνηκοιην). Like Τεθνηκοι with `` after each pattern (`ην` after ι), except in 2 cells: perfect_opt_act_3 sg, infinitive_perf act.
     conjugation!("τεθνηκοιην", 1, "~οιην", like Τεθνηκοι with "", "ην" after "ι";
     perfect_opt_act_3: "~οι|~οιη", _, _;
+    infinitive_perf: "~εναι", _, _;
     ),
-    // Τεθνηκοις: 1 word (τεθνηκοις). Like Τεθνηκοι with `` after each pattern (`ς` after ι), except in 1 cell: perfect_opt_act_3 sg.
+    // Τεθνηκοις: 1 word (τεθνηκοις). Like Τεθνηκοι with `` after each pattern (`ς` after ι), except in 2 cells: perfect_opt_act_3 sg, infinitive_perf act.
     conjugation!("τεθνηκοις", 1, "~οις", like Τεθνηκοι with "", "ς" after "ι";
     perfect_opt_act_3: "~οι|~οιη", _, _;
+    infinitive_perf: "~εναι", _, _;
     ),
-    // Τεθνηκοιης: 1 word (τεθνηκοιης). Like Τεθνηκοι with `` after each pattern (`ης` after ι), except in 1 cell: perfect_opt_act_3 sg.
+    // Τεθνηκοιης: 1 word (τεθνηκοιης). Like Τεθνηκοι with `` after each pattern (`ης` after ι), except in 2 cells: perfect_opt_act_3 sg, infinitive_perf act.
     conjugation!("τεθνηκοιης", 1, "~οιης", like Τεθνηκοι with "", "ης" after "ι";
     perfect_opt_act_3: "~οι|~οιη", _, _;
+    infinitive_perf: "~εναι", _, _;
     ),
     // Τεθνηκῃς: 1 word (τεθνηκῃς). Like Τεθνηκῃ with `` after each pattern (`ς` after ῃ).
     conjugation!("τεθνηκῃς", 1, "~ῃς", like Τεθνηκῃ with "", "ς" after "ῃ";
@@ -10135,7 +10461,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     conjugation!("τεθνηκαμεν", 1, "~αμεν", like Τεθνηκας;
     ind_act_1: "~αμεν", _, _;
     ),
-    // Τεθνηκωμεν: 1 word (τεθνηκωμεν). Like Θωᾰω with `μεν` after each pattern, except in 83 cells: ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ind_mid_1 sg, ….
+    // Τεθνηκωμεν: 1 word (τεθνηκωμεν). Like Θωᾰω with `μεν` after each pattern, except in 95 cells: ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ind_mid_1 sg, ….
     conjugation!("τεθνηκωμεν", 1, "~ωμεν", like Θωᾰω with "μεν";
     ind_act_1: _, _, derived;
     ind_act_2: derived, derived, _;
@@ -10157,40 +10483,45 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_act_2: derived, derived, _;
     opt_act_3: derived, derived, derived;
     opt_mid_1: derived, _, derived;
-    opt_mid_2: derived, derived, derived;
+    opt_mid_2: derived, derived, _;
     opt_mid_3: derived, derived, derived;
+    opt_pass_2: _, _, derived;
     present_imperative_act_2: derived, _, derived;
+    present_imperative_act_3: _, _, derived;
     present_imperative_mid_2: derived, derived, derived;
     present_imperative_mid_3: _, _, derived;
     present_imperative_pass_2: _, derived, derived;
     present_imperative_pass_3: derived, derived, derived;
-    imperfect_act_1: derived, _, derived;
-    imperfect_act_2: derived, _, derived;
+    imperfect_act_1: derived, _, _;
+    imperfect_act_2: derived, derived, derived;
     imperfect_act_3: derived, _, derived;
     imperfect_mid_1: derived, _, derived;
-    imperfect_mid_2: derived, derived, _;
+    imperfect_mid_2: derived, _, _;
     imperfect_mid_3: derived, _, derived;
-    imperfect_pass_2: _, _, derived;
+    imperfect_pass_2: _, derived, derived;
     imperfect_pass_3: _, derived, _;
     perfect_ind_act_1: "~ᾰ", _, "~ᾰμεν";
     perfect_ind_act_3: "~ε|~εν", "~ᾰτον", "~ᾱσῐ|~ᾱσῐν";
     perfect_subj_act_3: _, "~ητον", "~ωσῐ|~ωσῐν";
-    perfect_opt_act_1: "~οιμῐ|~οιην", _, _;
-    perfect_opt_act_2: "~οις|~οιης", _, _;
-    perfect_opt_act_3: "~οι|~οιη", _, _;
-    perfect_imperative_act_2: "~ε", _, _;
+    perfect_opt_act_1: "~οιμῐ|~οιην", _, "~οιμεν";
+    perfect_opt_act_2: "~οις|~οιης", "~οιτον", "~οιτε";
+    perfect_opt_act_3: "~οι|~οιη", "~οιτην", "~οιεν";
+    perfect_imperative_act_2: "~ε", "~ετον", "~ετε";
+    perfect_imperative_act_3: "~ετω", "~ετων", "~οντων";
     infinitive_pres: derived, _, derived;
+    infinitive_perf: "~εναι", _, _;
     participle_pres: derived, _, derived;
     ),
-    // Τεθνηκοιμεν: 1 word (τεθνηκοιμεν). Like Τεθνηκοι with `` after each pattern (`μεν` after ι), except in 1 cell: perfect_opt_act_3 sg.
+    // Τεθνηκοιμεν: 1 word (τεθνηκοιμεν). Like Τεθνηκοι with `` after each pattern (`μεν` after ι), except in 2 cells: perfect_opt_act_3 sg, infinitive_perf act.
     conjugation!("τεθνηκοιμεν", 1, "~οιμεν", like Τεθνηκοι with "", "μεν" after "ι";
     perfect_opt_act_3: "~οι|~οιη", _, _;
+    infinitive_perf: "~εναι", _, _;
     ),
     // Τεθνηκατε: 1 word (τεθνηκατε). Like Τεθνηκας, except in 1 cell: ind_act_1 sg.
     conjugation!("τεθνηκατε", 1, "~ατε", like Τεθνηκας;
     ind_act_1: "~ατε", _, _;
     ),
-    // Τεθνηκητε: 1 word (τεθνηκητε). Like Χρη with `τε` after each pattern, except in 21 cells: ind_act_3 sg, subj_act_3 sg, opt_act_3 sg, present_imperative_act_3 sg, future_ind_act_3 sg, future_ind_mid_3 sg, ….
+    // Τεθνηκητε: 1 word (τεθνηκητε). Like Χρη with `τε` after each pattern, except in 32 cells: ind_act_3 sg, subj_act_3 sg, opt_act_3 sg, present_imperative_act_3 sg, future_ind_act_3 sg, future_ind_mid_3 sg, ….
     conjugation!("τεθνηκητε", 1, "~ητε", like Χρη with "τε";
     ind_act_3: derived, _, _;
     subj_act_3: derived, _, _;
@@ -10203,16 +10534,19 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     perfect_ind_act_1: "~ᾰ", _, "~ᾰμεν";
     perfect_ind_act_3: "~ε|~εν", "~ᾰτον", "~ᾱσῐ|~ᾱσῐν";
     perfect_subj_act_3: _, "~ητον", "~ωσῐ|~ωσῐν";
-    perfect_opt_act_1: "~οιμῐ|~οιην", _, _;
-    perfect_opt_act_2: "~οις|~οιης", _, _;
-    perfect_opt_act_3: "~οι|~οιη", _, _;
-    perfect_imperative_act_2: "~ε", _, _;
+    perfect_opt_act_1: "~οιμῐ|~οιην", _, "~οιμεν";
+    perfect_opt_act_2: "~οις|~οιης", "~οιτον", "~οιτε";
+    perfect_opt_act_3: "~οι|~οιη", "~οιτην", "~οιεν";
+    perfect_imperative_act_2: "~ε", "~ετον", "~ετε";
+    perfect_imperative_act_3: "~ετω", "~ετων", "~οντων";
     infinitive_pres: derived, _, _;
     infinitive_fut: derived, _, _;
+    infinitive_perf: "~εναι", _, _;
     ),
-    // Τεθνηκοιτε: 1 word (τεθνηκοιτε). Like Τεθνηκοι with `` after each pattern (`τε` after ι), except in 1 cell: perfect_opt_act_3 sg.
+    // Τεθνηκοιτε: 1 word (τεθνηκοιτε). Like Τεθνηκοι with `` after each pattern (`τε` after ι), except in 2 cells: perfect_opt_act_3 sg, infinitive_perf act.
     conjugation!("τεθνηκοιτε", 1, "~οιτε", like Τεθνηκοι with "", "τε" after "ι";
     perfect_opt_act_3: "~οι|~οιη", _, _;
+    infinitive_perf: "~εναι", _, _;
     ),
     // Τεθνηκετε: 1 word (τεθνηκετε). Like Τεθνηκας, except in 1 cell: ind_act_1 sg.
     conjugation!("τεθνηκετε", 1, "~ετε", like Τεθνηκας;
@@ -10222,11 +10556,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     conjugation!("τεθνηκασι", 1, "~ασι", like Τεθνηκας;
     ind_act_1: "~ασι", _, _;
     ),
-    // Τεθνηκασιν: 1 word (τεθνηκασιν). Like Τεθνηκασι with `` after each pattern (`ν` after ι), except in 1 cell: perfect_opt_act_3 sg.
+    // Τεθνηκασιν: 1 word (τεθνηκασιν). Like Τεθνηκασι with `` after each pattern (`ν` after ι), except in 2 cells: perfect_opt_act_3 sg, infinitive_perf act.
     conjugation!("τεθνηκασιν", 1, "~ασιν", like Τεθνηκασι with "", "ν" after "ι";
     perfect_opt_act_3: "~οι|~οιη", _, _;
+    infinitive_perf: "~εναι", _, _;
     ),
-    // Τεθνηκωσι: 1 word (τεθνηκωσι). Like Θωᾰω with `σι` after each pattern, except in 83 cells: ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ind_mid_1 sg, ….
+    // Τεθνηκωσι: 1 word (τεθνηκωσι). Like Θωᾰω with `σι` after each pattern, except in 95 cells: ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ind_mid_1 sg, ….
     conjugation!("τεθνηκωσι", 1, "~ωσι", like Θωᾰω with "σι";
     ind_act_1: _, _, derived;
     ind_act_2: derived, derived, _;
@@ -10248,32 +10583,36 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_act_2: derived, derived, _;
     opt_act_3: derived, derived, derived;
     opt_mid_1: derived, _, derived;
-    opt_mid_2: derived, derived, derived;
+    opt_mid_2: derived, derived, _;
     opt_mid_3: derived, derived, derived;
+    opt_pass_2: _, _, derived;
     present_imperative_act_2: derived, _, derived;
+    present_imperative_act_3: _, _, derived;
     present_imperative_mid_2: derived, derived, derived;
     present_imperative_mid_3: _, _, derived;
     present_imperative_pass_2: _, derived, derived;
     present_imperative_pass_3: derived, derived, derived;
-    imperfect_act_1: derived, _, derived;
-    imperfect_act_2: derived, _, derived;
+    imperfect_act_1: derived, _, _;
+    imperfect_act_2: derived, derived, derived;
     imperfect_act_3: derived, _, derived;
     imperfect_mid_1: derived, _, derived;
-    imperfect_mid_2: derived, derived, _;
+    imperfect_mid_2: derived, _, _;
     imperfect_mid_3: derived, _, derived;
-    imperfect_pass_2: _, _, derived;
+    imperfect_pass_2: _, derived, derived;
     imperfect_pass_3: _, derived, _;
     perfect_ind_act_1: "~ᾰ", _, "~ᾰμεν";
     perfect_ind_act_3: "~ε|~εν", "~ᾰτον", "~ᾱσῐ|~ᾱσῐν";
     perfect_subj_act_3: _, "~ητον", "~ωσῐ|~ωσῐν";
-    perfect_opt_act_1: "~οιμῐ|~οιην", _, _;
-    perfect_opt_act_2: "~οις|~οιης", _, _;
-    perfect_opt_act_3: "~οι|~οιη", _, _;
-    perfect_imperative_act_2: "~ε", _, _;
+    perfect_opt_act_1: "~οιμῐ|~οιην", _, "~οιμεν";
+    perfect_opt_act_2: "~οις|~οιης", "~οιτον", "~οιτε";
+    perfect_opt_act_3: "~οι|~οιη", "~οιτην", "~οιεν";
+    perfect_imperative_act_2: "~ε", "~ετον", "~ετε";
+    perfect_imperative_act_3: "~ετω", "~ετων", "~οντων";
     infinitive_pres: derived, _, derived;
+    infinitive_perf: "~εναι", _, _;
     participle_pres: derived, _, derived;
     ),
-    // Τεθνηκωσιν: 1 word (τεθνηκωσιν). Like Θωᾰω with `σιν` after each pattern, except in 83 cells: ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ind_mid_1 sg, ….
+    // Τεθνηκωσιν: 1 word (τεθνηκωσιν). Like Θωᾰω with `σιν` after each pattern, except in 95 cells: ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ind_mid_1 sg, ….
     conjugation!("τεθνηκωσιν", 1, "~ωσιν", like Θωᾰω with "σιν";
     ind_act_1: _, _, derived;
     ind_act_2: derived, derived, _;
@@ -10295,34 +10634,39 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_act_2: derived, derived, _;
     opt_act_3: derived, derived, derived;
     opt_mid_1: derived, _, derived;
-    opt_mid_2: derived, derived, derived;
+    opt_mid_2: derived, derived, _;
     opt_mid_3: derived, derived, derived;
+    opt_pass_2: _, _, derived;
     present_imperative_act_2: derived, _, derived;
+    present_imperative_act_3: _, _, derived;
     present_imperative_mid_2: derived, derived, derived;
     present_imperative_mid_3: _, _, derived;
     present_imperative_pass_2: _, derived, derived;
     present_imperative_pass_3: derived, derived, derived;
-    imperfect_act_1: derived, _, derived;
-    imperfect_act_2: derived, _, derived;
+    imperfect_act_1: derived, _, _;
+    imperfect_act_2: derived, derived, derived;
     imperfect_act_3: derived, _, derived;
     imperfect_mid_1: derived, _, derived;
-    imperfect_mid_2: derived, derived, _;
+    imperfect_mid_2: derived, _, _;
     imperfect_mid_3: derived, _, derived;
-    imperfect_pass_2: _, _, derived;
+    imperfect_pass_2: _, derived, derived;
     imperfect_pass_3: _, derived, _;
     perfect_ind_act_1: "~ᾰ", _, "~ᾰμεν";
     perfect_ind_act_3: "~ε|~εν", "~ᾰτον", "~ᾱσῐ|~ᾱσῐν";
     perfect_subj_act_3: _, "~ητον", "~ωσῐ|~ωσῐν";
-    perfect_opt_act_1: "~οιμῐ|~οιην", _, _;
-    perfect_opt_act_2: "~οις|~οιης", _, _;
-    perfect_opt_act_3: "~οι|~οιη", _, _;
-    perfect_imperative_act_2: "~ε", _, _;
+    perfect_opt_act_1: "~οιμῐ|~οιην", _, "~οιμεν";
+    perfect_opt_act_2: "~οις|~οιης", "~οιτον", "~οιτε";
+    perfect_opt_act_3: "~οι|~οιη", "~οιτην", "~οιεν";
+    perfect_imperative_act_2: "~ε", "~ετον", "~ετε";
+    perfect_imperative_act_3: "~ετω", "~ετων", "~οντων";
     infinitive_pres: derived, _, derived;
+    infinitive_perf: "~εναι", _, _;
     participle_pres: derived, _, derived;
     ),
-    // Τεθνηκοιεν: 1 word (τεθνηκοιεν). Like Τεθνηκοι with `` after each pattern (`εν` after ι), except in 1 cell: perfect_opt_act_3 sg.
+    // Τεθνηκοιεν: 1 word (τεθνηκοιεν). Like Τεθνηκοι with `` after each pattern (`εν` after ι), except in 2 cells: perfect_opt_act_3 sg, infinitive_perf act.
     conjugation!("τεθνηκοιεν", 1, "~οιεν", like Τεθνηκοι with "", "εν" after "ι";
     perfect_opt_act_3: "~οι|~οιη", _, _;
+    infinitive_perf: "~εναι", _, _;
     ),
     // Τεθνηκοντων: 1 word (τεθνηκοντων). Like Τεθνηκας, except in 1 cell: ind_act_1 sg.
     conjugation!("τεθνηκοντων", 1, "~οντων", like Τεθνηκας;
@@ -10332,7 +10676,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     conjugation!("τεθνηκατον", 1, "~ατον", like Τεθνηκας;
     ind_act_1: "~ατον", _, _;
     ),
-    // Τεθνηκητον: 1 word (τεθνηκητον). Like Χρη with `τον` after each pattern, except in 21 cells: ind_act_3 sg, subj_act_3 sg, opt_act_3 sg, present_imperative_act_3 sg, future_ind_act_3 sg, future_ind_mid_3 sg, ….
+    // Τεθνηκητον: 1 word (τεθνηκητον). Like Χρη with `τον` after each pattern, except in 32 cells: ind_act_3 sg, subj_act_3 sg, opt_act_3 sg, present_imperative_act_3 sg, future_ind_act_3 sg, future_ind_mid_3 sg, ….
     conjugation!("τεθνηκητον", 1, "~ητον", like Χρη with "τον";
     ind_act_3: derived, _, _;
     subj_act_3: derived, _, _;
@@ -10345,68 +10689,78 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     perfect_ind_act_1: "~ᾰ", _, "~ᾰμεν";
     perfect_ind_act_3: "~ε|~εν", "~ᾰτον", "~ᾱσῐ|~ᾱσῐν";
     perfect_subj_act_3: _, "~ητον", "~ωσῐ|~ωσῐν";
-    perfect_opt_act_1: "~οιμῐ|~οιην", _, _;
-    perfect_opt_act_2: "~οις|~οιης", _, _;
-    perfect_opt_act_3: "~οι|~οιη", _, _;
-    perfect_imperative_act_2: "~ε", _, _;
+    perfect_opt_act_1: "~οιμῐ|~οιην", _, "~οιμεν";
+    perfect_opt_act_2: "~οις|~οιης", "~οιτον", "~οιτε";
+    perfect_opt_act_3: "~οι|~οιη", "~οιτην", "~οιεν";
+    perfect_imperative_act_2: "~ε", "~ετον", "~ετε";
+    perfect_imperative_act_3: "~ετω", "~ετων", "~οντων";
     infinitive_pres: derived, _, _;
     infinitive_fut: derived, _, _;
+    infinitive_perf: "~εναι", _, _;
     ),
-    // Τεθνηκοιτον: 1 word (τεθνηκοιτον). Like Τεθνηκοι with `` after each pattern (`τον` after ι), except in 1 cell: perfect_opt_act_3 sg.
+    // Τεθνηκοιτον: 1 word (τεθνηκοιτον). Like Τεθνηκοι with `` after each pattern (`τον` after ι), except in 2 cells: perfect_opt_act_3 sg, infinitive_perf act.
     conjugation!("τεθνηκοιτον", 1, "~οιτον", like Τεθνηκοι with "", "τον" after "ι";
     perfect_opt_act_3: "~οι|~οιη", _, _;
+    infinitive_perf: "~εναι", _, _;
     ),
-    // Τεθνηκοιτην: 1 word (τεθνηκοιτην). Like Τεθνηκοι with `` after each pattern (`την` after ι), except in 1 cell: perfect_opt_act_3 sg.
+    // Τεθνηκοιτην: 1 word (τεθνηκοιτην). Like Τεθνηκοι with `` after each pattern (`την` after ι), except in 2 cells: perfect_opt_act_3 sg, infinitive_perf act.
     conjugation!("τεθνηκοιτην", 1, "~οιτην", like Τεθνηκοι with "", "την" after "ι";
     perfect_opt_act_3: "~οι|~οιη", _, _;
+    infinitive_perf: "~εναι", _, _;
     ),
     // Τεθνηκετον: 1 word (τεθνηκετον). Like Τεθνηκας, except in 1 cell: ind_act_1 sg.
     conjugation!("τεθνηκετον", 1, "~ετον", like Τεθνηκας;
     ind_act_1: "~ετον", _, _;
     ),
-    // Τεθνηκετων: 1 word (τεθνηκετων). Like Τεθνηκετω with `` after each pattern (`ν` after ω).
+    // Τεθνηκετων: 1 word (τεθνηκετων). Like Τεθνηκετω with `` after each pattern (`ν` after ω), except in 1 cell: perfect_imperative_act_3 sg.
     conjugation!("τεθνηκετων", 1, "~ετων", like Τεθνηκετω with "", "ν" after "ω";
+    perfect_imperative_act_3: "~ετω", _, _;
     ),
     // Ἀντιπαρατασσομαι: 1 word (ἀντιπαρατασσομαι).
     conjugation!("ἀντιπαρατασσομαι", 1, "~ι~α~α~ασσομαι";
-    stem imperfect: "~ῐ~ᾰ~ε~ᾰσσ- like εἰσερχομαι";
-    stem future_ind_act_1_sg: "~ῐ~ᾰ~ᾰ~ᾰξ- like εἰσερχομαι";
+    stem imperfect: "~ῐ~ᾰ~ε~ᾰσσ- like φειδομαι";
+    stem future_ind_act_1_sg: "~ῐ~ᾰ~ᾰ~ᾰξ- like φειδομαι";
     stem pass_: "~ῐ~ᾰ~ᾰ~ᾰχθησ- like ποιεω";
-    stem aorist_ind_act_1_sg: "~ῐ~ᾰ~ε~ᾰξ- like μηκᾰομαι";
-    stem aorist_ind_pass_1_sg: "~ῐ~ᾰ~ε~ᾰχθην- like ἐλπω";
+    stem aorist_ind_act_1_sg: "~ῐ~ᾰ~ε~ᾰξ- like ἡγεομαι";
     stem aorist_subj_act_1_sg: "~ῐ~ᾰ~ᾰ~ᾰξ- like ἑπομαι";
     stem pass: "~ῐ~ᾰ~ᾰ~ᾰχθ- like ποιεω";
-    stem perfect_ind_mid_1_sg: "~ῐ~ᾰ~ᾰ~ετᾰ- like πᾰρᾰλλᾰσσω";
     stem perfect_ind_mid_2_sg: "~ῐ~ᾰ~ᾰ~ετᾰ- like ἀνᾰγω";
     stem pluperfect: "~ῐ~ᾰ~ε~ετᾰ- like ῥηγνῡμῐ";
     ind_act_1: "~ι~α~α~ασσομαι", _, _;
     ind_mid_1: "~ῐ~ᾰ~ᾰ~ᾰσσομαι", _, "~ῐ~ᾰ~ᾰ~ᾰσσομεθᾰ";
-    ind_mid_2: "~ῐ~ᾰ~ᾰ~ᾰσσῃ|~ῐ~ᾰ~ᾰ~ᾰσσει", _, _;
-    ind_mid_3: _, "~ῐ~ᾰ~ᾰ~ᾰσσεσθον", _;
-    ind_pass_2: _, "~ῐ~ᾰ~ᾰ~ᾰσσεσθον", "~ῐ~ᾰ~ᾰ~ᾰσσεσθε";
-    ind_pass_3: "~ῐ~ᾰ~ᾰ~ᾰσσεται", "~ῐ~ᾰ~ᾰ~ᾰσσεσθον", "~ῐ~ᾰ~ᾰ~ᾰσσονται";
+    ind_mid_2: "~ῐ~ᾰ~ᾰ~ᾰσσῃ|~ῐ~ᾰ~ᾰ~ᾰσσει", "~ῐ~ᾰ~ᾰ~ᾰσσεσθον", _;
+    ind_pass_2: _, _, "~ῐ~ᾰ~ᾰ~ᾰσσεσθε";
+    ind_pass_3: "~ῐ~ᾰ~ᾰ~ᾰσσεται", _, "~ῐ~ᾰ~ᾰ~ᾰσσονται";
     subj_mid_1: "~ῐ~ᾰ~ᾰ~ᾰσσωμαι", _, "~ῐ~ᾰ~ᾰ~ᾰσσωμεθᾰ";
     subj_mid_2: "~ῐ~ᾰ~ᾰ~ᾰσσῃ", "~ῐ~ᾰ~ᾰ~ᾰσσησθον", _;
     subj_mid_3: "~ῐ~ᾰ~ᾰ~ᾰσσηται", _, "~ῐ~ᾰ~ᾰ~ᾰσσωνται";
     subj_pass_2: "~ῐ~ᾰ~ᾰ~ᾰσσῃ", _, "~ῐ~ᾰ~ᾰ~ᾰσσησθε";
     opt_mid_1: "~ῐ~ᾰ~ᾰ~ᾰσσοιμην", _, "~ῐ~ᾰ~ᾰ~ᾰσσοιμεθᾰ";
-    opt_mid_2: "~ῐ~ᾰ~ᾰ~ᾰσσοιο", "~ῐ~ᾰ~ᾰ~ᾰσσοισθον", "~ῐ~ᾰ~ᾰ~ᾰσσοισθε";
+    opt_mid_2: "~ῐ~ᾰ~ᾰ~ᾰσσοιο", "~ῐ~ᾰ~ᾰ~ᾰσσοισθον", _;
     opt_mid_3: "~ῐ~ᾰ~ᾰ~ᾰσσοιτο", "~ῐ~ᾰ~ᾰ~ᾰσσοισθην", "~ῐ~ᾰ~ᾰ~ᾰσσοιντο";
-    present_imperative_mid_2: "~ῐ~ᾰ~ᾰ~ᾰσσου", "~ῐ~ᾰ~ᾰ~ᾰσσεσθον", "~ῐ~ᾰ~ᾰ~ᾰσσεσθε";
-    present_imperative_mid_3: "~ῐ~ᾰ~ᾰ~ᾰσσεσθω", _, "~ῐ~ᾰ~ᾰ~ᾰσσεσθων";
-    present_imperative_pass_2: _, "~ῐ~ᾰ~ᾰ~ᾰσσεσθον", "~ῐ~ᾰ~ᾰ~ᾰσσεσθε";
-    present_imperative_pass_3: _, "~ῐ~ᾰ~ᾰ~ᾰσσεσθων", "~ῐ~ᾰ~ᾰ~ᾰσσεσθων";
+    opt_pass_2: _, _, "~ῐ~ᾰ~ᾰ~ᾰσσοισθε";
+    present_imperative_mid_2: "~ῐ~ᾰ~ᾰ~ᾰσσου", _, "~ῐ~ᾰ~ᾰ~ᾰσσεσθε";
+    present_imperative_mid_3: _, _, "~ῐ~ᾰ~ᾰ~ᾰσσεσθων";
+    present_imperative_pass_2: _, _, "~ῐ~ᾰ~ᾰ~ᾰσσεσθε";
+    present_imperative_pass_3: "~ῐ~ᾰ~ᾰ~ᾰσσεσθω", "~ῐ~ᾰ~ᾰ~ᾰσσεσθων", "~ῐ~ᾰ~ᾰ~ᾰσσεσθων";
     imperfect_pass_1: derived, _, derived;
     imperfect_pass_2: derived, derived, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ῐ~ᾰ~ε~ᾰχθην", _, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ῐ~ᾰ~ᾰ~ετᾰγμαι", _, _;
+    perfect_ind_mid_1: "~ῐ~ᾰ~ᾰ~ετᾰγμαι", _, _;
+    perfect_ind_mid_3: "~ῐ~ᾰ~ᾰ~ετᾰκται", derived, "~ῐ~ᾰ~ᾰ~ετᾰγᾰται";
+    perfect_ind_pass_1: _, _, "~ῐ~ᾰ~ᾰ~ετᾰγμεθᾰ";
     perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
+    perfect_subj_mid_1: _, _, "~ῐ~ᾰ~ᾰ~ετᾰγμένοι ὦμεν";
+    perfect_subj_mid_2: "~ῐ~ᾰ~ᾰ~ετᾰγμένος ᾖς", "~ῐ~ᾰ~ᾰ~ετᾰγμένω ἦτον", "~ῐ~ᾰ~ᾰ~ετᾰγμένοι ἦτε";
+    perfect_subj_mid_3: "~ῐ~ᾰ~ᾰ~ετᾰγμένος ᾖ", _, "~ῐ~ᾰ~ᾰ~ετᾰγμένοι ὦσῐ|~ῐ~ᾰ~ᾰ~ετᾰγμένοι ὦσῐν";
     perfect_subj_pass_1: "~ῐ~ᾰ~ᾰ~ετᾰγμένος ὦ", _, _;
+    perfect_opt_mid_1: "~ῐ~ᾰ~ᾰ~ετᾰγμένος εἴην", _, "~ῐ~ᾰ~ᾰ~ετᾰγμένοι εἴημεν";
+    perfect_opt_mid_2: "~ῐ~ᾰ~ᾰ~ετᾰγμένος εἴης", "~ῐ~ᾰ~ᾰ~ετᾰγμένω εἴητον", "~ῐ~ᾰ~ᾰ~ετᾰγμένοι εἴητε";
+    perfect_opt_mid_3: "~ῐ~ᾰ~ᾰ~ετᾰγμένος εἴη", "~ῐ~ᾰ~ᾰ~ετᾰγμένω εἰήτην", "~ῐ~ᾰ~ᾰ~ετᾰγμένοι εἴησᾰν";
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -10415,28 +10769,29 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_pres: _, _, "~ῐ~ᾰ~ᾰ~ᾰσσεσθαι";
     infinitive_perf: _, _, derived;
     participle_pres: _, _, "~ῐ~ᾰ~ᾰ~ᾰσσομενος";
+    participle_perf: _, _, "~ῐ~ᾰ~ᾰ~ετᾰγμενος";
     ),
-    // Ἐπᾰνερχομαι: 1 word (ἐπᾰνερχομαι). Like Κορινθιαζομαι, except in 38 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
+    // Ἐπᾰνερχομαι: 1 word (ἐπᾰνερχομαι). Like Κορινθιαζομαι, except in 34 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
     conjugation!("ἐπᾰνερχομαι", 1, "~ᾰ~ρχομαι", like Κορινθιαζομαι;
-    stem aorist_ind_act_1_sg: "~α~λθ- like εἰσερχομαι";
-    stem aorist_subj_act_1_sg: "~α~λθ- like εἰσερχομαι";
+    stem aorist_ind_act_1_sg: "~α~λθ- like μετερχομαι";
+    stem aorist_subj_act_1_sg: "~α~λθ- like μετερχομαι";
     ind_act_1: "~ᾰ~ρχομαι", _, _;
     ind_mid_1: "~α~ρχομαι", _, "~α~ρχομεθᾰ";
-    ind_mid_2: "~α~ρχῃ|~α~ρχει", _, _;
-    ind_mid_3: _, "~α~ρχεσθον", _;
-    ind_pass_2: _, "~α~ρχεσθον", "~α~ρχεσθε";
-    ind_pass_3: "~α~ρχεται", "~α~ρχεσθον", "~α~ρχονται";
+    ind_mid_2: "~α~ρχῃ|~α~ρχει", "~α~ρχεσθον", _;
+    ind_pass_2: _, _, "~α~ρχεσθε";
+    ind_pass_3: "~α~ρχεται", _, "~α~ρχονται";
     subj_mid_1: "~α~ρχωμαι", _, "~α~ρχωμεθᾰ";
     subj_mid_2: "~α~ρχῃ", "~α~ρχησθον", _;
     subj_mid_3: "~α~ρχηται", _, "~α~ρχωνται";
     subj_pass_2: "~α~ρχῃ", _, "~α~ρχησθε";
     opt_mid_1: "~α~ρχοιμην", _, "~α~ρχοιμεθᾰ";
-    opt_mid_2: "~α~ρχοιο", "~α~ρχοισθον", "~α~ρχοισθε";
+    opt_mid_2: "~α~ρχοιο", "~α~ρχοισθον", _;
     opt_mid_3: "~α~ρχοιτο", "~α~ρχοισθην", "~α~ρχοιντο";
-    present_imperative_mid_2: "~α~ρχου", "~α~ρχεσθον", "~α~ρχεσθε";
-    present_imperative_mid_3: "~α~ρχεσθω", _, "~α~ρχεσθων";
-    present_imperative_pass_2: _, "~α~ρχεσθον", "~α~ρχεσθε";
-    present_imperative_pass_3: _, "~α~ρχεσθων", "~α~ρχεσθων";
+    opt_pass_2: _, _, "~α~ρχοισθε";
+    present_imperative_mid_2: "~α~ρχου", _, "~α~ρχεσθε";
+    present_imperative_mid_3: _, _, "~α~ρχεσθων";
+    present_imperative_pass_2: _, _, "~α~ρχεσθε";
+    present_imperative_pass_3: "~α~ρχεσθω", "~α~ρχεσθων", "~α~ρχεσθων";
     aorist_subj_act_3: _, derived, _;
     infinitive_pres: _, _, "~α~ρχεσθαι";
     participle_pres: _, _, "~α~ρχομενος";
@@ -10457,11 +10812,11 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     // Δῐκειν: 1 word (δῐκειν). Like Ἐφᾰγον, except in 2 cells: ind_act_1 sg, aorist_subj_act_3 du.
     conjugation!("δῐκειν", 1, "~ειν", like Ἐφᾰγον;
     stem aorist_ind_act_1_sg: "~- like ἐπεφνον";
-    stem aorist_subj_act_1_sg: "~- like εἰσερχομαι";
+    stem aorist_subj_act_1_sg: "~- like μετερχομαι";
     ind_act_1: "~ειν", _, _;
     aorist_subj_act_3: _, derived, _;
     ),
-    // Ὑπονοεω: 1 word (ὑπονοεω). Like Πεμπω, except in 62 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Ὑπονοεω: 1 word (ὑπονοεω). Like Πεμπω, except in 80 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("ὑπονοεω", 1, "ὑ~ο~εω", like Πεμπω;
     stem lemma: "~ο~- like ὑπονοεω";
     stem future_ind_act_1_sg: "~ο~ησ- like ὑπονοεω";
@@ -10469,8 +10824,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_subj_act_1_sg: "~ο~ησ- like ὑπονοεω";
     stem pass: "~ο~ηθ- like ὑπονοεω";
     stem perfect_ind_act_1_sg: "~ο%ε~ηκ- like ὑπονοεω";
-    stem perfect_ind_mid_1_sg: "~ο%ε~η- like ὑπονοεω";
-    stem perfect_ind_mid_2_sg: "~ο%ε~η- like ὑπονοεω";
     stem pluperfect_act: "~ε%ε~ηκ- like ὑπονοεω";
     stem pluperfect: "~ε%ε~η- like ὑπονοεω";
     ind_act_3: _, derived, _;
@@ -10482,17 +10835,17 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
-    imperfect_act_1: "ῠ~ε~ουν", _, "ῠ~ε~ουμεν";
-    imperfect_act_2: "ῠ~ε~εις", _, "ῠ~ε~ειτε";
+    imperfect_act_1: "ῠ~ε~ουν", _, _;
+    imperfect_act_2: "ῠ~ε~εις", "ῠ~ε~ειτον", "ῠ~ε~ειτε";
     imperfect_act_3: "ῠ~ε~ει", _, "ῠ~ε~ουν";
     imperfect_mid_1: "ῠ~ε~ουμην", _, "ῠ~ε~ουμεθᾰ";
-    imperfect_mid_2: "ῠ~ε~ου", "ῠ~ε~εισθον", _;
+    imperfect_mid_2: "ῠ~ε~ου", _, _;
     imperfect_mid_3: "ῠ~ε~ειτο", _, "ῠ~ε~ουντο";
-    imperfect_pass_2: _, _, "ῠ~ε~εισθε";
+    imperfect_pass_2: _, "ῠ~ε~εισθον", "ῠ~ε~εισθε";
     imperfect_pass_3: _, "ῠ~ε~εισθην", _;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -10503,66 +10856,74 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "ῠ~ο%ε~ημαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
+    perfect_ind_mid_1: "ῠ~ο%ε~ημαι", _, _;
+    perfect_ind_mid_2: _, "ῠ~ο%ε~ησθον", _;
+    perfect_ind_mid_3: "ῠ~ο%ε~ηται", _, "ῠ~ο%ε~ηνται";
+    perfect_ind_pass_1: _, _, "ῠ~ο%ε~ημεθᾰ";
+    perfect_ind_pass_2: "ῠ~ο%ε~ησαι", _, "ῠ~ο%ε~ησθε";
+    perfect_subj_mid_1: _, _, "ῠ~ο%ε~ημένοι ὦμεν";
+    perfect_subj_mid_2: "ῠ~ο%ε~ημένος ᾖς", "ῠ~ο%ε~ημένω ἦτον", "ῠ~ο%ε~ημένοι ἦτε";
+    perfect_subj_mid_3: "ῠ~ο%ε~ημένος ᾖ", _, "ῠ~ο%ε~ημένοι ὦσῐ|ῠ~ο%ε~ημένοι ὦσῐν";
     perfect_subj_pass_1: "ῠ~ο%ε~ημένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
+    perfect_opt_mid_1: "ῠ~ο%ε~ημένος εἴην", _, "ῠ~ο%ε~ημένοι εἴημεν";
+    perfect_opt_mid_2: "ῠ~ο%ε~ημένος εἴης", "ῠ~ο%ε~ημένω εἴητον", "ῠ~ο%ε~ημένοι εἴητε";
+    perfect_opt_mid_3: "ῠ~ο%ε~ημένος εἴη", "ῠ~ο%ε~ημένω εἰήτην", "ῠ~ο%ε~ημένοι εἴησᾰν";
+    perfect_imperative_mid_2: "ῠ~ο%ε~ησο", _, "ῠ~ο%ε~ησθε";
+    perfect_imperative_mid_3: _, _, "ῠ~ο%ε~ησθων";
+    perfect_imperative_pass_2: _, _, "ῠ~ο%ε~ησθε";
+    perfect_imperative_pass_3: "ῠ~ο%ε~ησθω", "ῠ~ο%ε~ησθων", "ῠ~ο%ε~ησθων";
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
-    infinitive_perf: _, _, derived;
+    infinitive_perf: _, "ῠ~ο%ε~ησθαι", _;
+    participle_perf: _, _, "ῠ~ο%ε~ημενος";
     ),
-    // Διπλᾰσῐοομαι: 1 word (διπλᾰσῐοομαι). Like Κορινθιαζομαι, except in 25 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
+    // Διπλᾰσῐοομαι: 1 word (διπλᾰσῐοομαι). Like Κορινθιαζομαι, except in 21 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
     conjugation!("διπλᾰσῐοομαι", 1, "~ι~οομαι", like Κορινθιαζομαι;
     ind_act_1: "~ι~οομαι", _, _;
     ind_mid_1: "~ῐ~ουμαι", _, "~ῐ~ουμεθᾰ";
-    ind_mid_2: "~ῐ~οι", _, _;
-    ind_mid_3: _, "~ῐ~ουσθον", _;
-    ind_pass_2: _, "~ῐ~ουσθον", "~ῐ~ουσθε";
-    ind_pass_3: "~ῐ~ουται", "~ῐ~ουσθον", "~ῐ~ουνται";
+    ind_mid_2: "~ῐ~οι", "~ῐ~ουσθον", _;
+    ind_pass_2: _, _, "~ῐ~ουσθε";
+    ind_pass_3: "~ῐ~ουται", _, "~ῐ~ουνται";
     subj_mid_2: "~ῐ~οι", "~ῐ~ωσθον", _;
     subj_mid_3: "~ῐ~ωται", _, _;
     subj_pass_2: "~ῐ~οι", _, "~ῐ~ωσθε";
-    present_imperative_mid_2: _, "~ῐ~ουσθον", "~ῐ~ουσθε";
-    present_imperative_mid_3: "~ῐ~ουσθω", _, "~ῐ~ουσθων";
-    present_imperative_pass_2: _, "~ῐ~ουσθον", "~ῐ~ουσθε";
-    present_imperative_pass_3: _, "~ῐ~ουσθων", "~ῐ~ουσθων";
+    present_imperative_mid_2: _, _, "~ῐ~ουσθε";
+    present_imperative_mid_3: _, _, "~ῐ~ουσθων";
+    present_imperative_pass_2: _, _, "~ῐ~ουσθε";
+    present_imperative_pass_3: "~ῐ~ουσθω", "~ῐ~ουσθων", "~ῐ~ουσθων";
     infinitive_pres: _, _, "~ῐ~ουσθαι";
     participle_pres: _, _, "~ῐ~ουμενος";
     ),
-    // Ἐξικνεομαι: 1 word (ἐξικνεομαι). Like Μᾰρνᾰμαι, except in 66 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
+    // Ἐξικνεομαι: 1 word (ἐξικνεομαι). Like Μᾰρνᾰμαι, except in 62 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
     conjugation!("ἐξικνεομαι", 1, "~ικνεομαι", like Μᾰρνᾰμαι;
     stem imperfect: "~ῑκν- like ἡγεομαι";
-    stem future_ind_act_1_sg: "~ῐξ- like εἰσερχομαι";
+    stem future_ind_act_1_sg: "~ῐξ- like φειδομαι";
     stem aorist_ind_act_1_sg: "~ῑκ- like ὑπογῐγνομαι";
     stem aorist_subj_act_1_sg: "~ῐκ- like ὑπογῐγνομαι";
     ind_act_1: "~ικνεομαι", _, _;
     ind_mid_1: "~ῐκνουμαι", _, "~ῐκνουμεθᾰ";
-    ind_mid_2: "~ῐκνει|~ῐκνῃ", _, _;
-    ind_mid_3: _, "~ῐκνεισθον", _;
-    ind_pass_2: _, "~ῐκνεισθον", "~ῐκνεισθε";
-    ind_pass_3: "~ῐκνειται", "~ῐκνεισθον", "~ῐκνουνται";
+    ind_mid_2: "~ῐκνει|~ῐκνῃ", "~ῐκνεισθον", _;
+    ind_pass_2: _, _, "~ῐκνεισθε";
+    ind_pass_3: "~ῐκνειται", _, "~ῐκνουνται";
     subj_mid_1: "~ῐκνωμαι", _, "~ῐκνωμεθᾰ";
     subj_mid_2: "~ῐκνῃ", "~ῐκνησθον", _;
     subj_mid_3: "~ῐκνηται", _, "~ῐκνωνται";
     subj_pass_2: "~ῐκνῃ", _, "~ῐκνησθε";
     opt_mid_1: "~ῐκνοιμην", _, "~ῐκνοιμεθᾰ";
-    opt_mid_2: "~ῐκνοιο", "~ῐκνοισθον", "~ῐκνοισθε";
+    opt_mid_2: "~ῐκνοιο", "~ῐκνοισθον", _;
     opt_mid_3: "~ῐκνοιτο", "~ῐκνοισθην", "~ῐκνοιντο";
-    present_imperative_mid_2: "~ῐκνου", "~ῐκνεισθον", "~ῐκνεισθε";
-    present_imperative_mid_3: "~ῐκνεισθω", _, "~ῐκνεισθων";
-    present_imperative_pass_2: _, "~ῐκνεισθον", "~ῐκνεισθε";
-    present_imperative_pass_3: _, "~ῐκνεισθων", "~ῐκνεισθων";
+    opt_pass_2: _, _, "~ῐκνοισθε";
+    present_imperative_mid_2: "~ῐκνου", _, "~ῐκνεισθε";
+    present_imperative_mid_3: _, _, "~ῐκνεισθων";
+    present_imperative_pass_2: _, _, "~ῐκνεισθε";
+    present_imperative_pass_3: "~ῐκνεισθω", "~ῐκνεισθων", "~ῐκνεισθων";
     imperfect_pass_1: derived, _, derived;
     imperfect_pass_2: derived, derived, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_mid_3: _, derived, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_1: _, _, "~ῑγμεθᾰ";
+    perfect_ind_mid_1: "~ῑγμαι", _, _;
     perfect_ind_mid_2: _, "~ῑχθον", _;
     perfect_ind_mid_3: "~ῑκται", _, "~ῑγᾰται";
     perfect_subj_mid_1: _, _, "~ῑγμένοι ὦμεν";
@@ -10576,19 +10937,18 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_pres: _, _, "~ῐκνεισθαι";
     participle_pres: _, _, "~ῐκνουμενος";
     ),
-    // Καταπετροω: 1 word (καταπετροω). Like Λαλαγεω, except in 50 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Καταπετροω: 1 word (καταπετροω). Like Λαλαγεω, except in 63 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("καταπετροω", 1, "~α~α~οω", like Λαλαγεω;
     stem lemma: "~ᾰ~ᾰ~- like γῡροω";
     stem imperfect: "~ᾰ~ε~ου- like καταπετροω";
     stem future_ind_act_1_sg: "~ᾰ~ᾰ~ωσ- like ποιεω";
     stem pass_: "~ᾰ~ᾰ~ωθησ- like ποιεω";
     stem aorist_ind_act_1_sg: "~ᾰ~ε~ωσ- like εὐλογεω";
-    stem aorist_ind_pass_1_sg: "~ᾰ~ε~ωθην- like ἐλπω";
     stem aorist_subj_act_1_sg: "~ᾰ~ᾰ~ωσ- like ποιεω";
     stem pass: "~ᾰ~ᾰ~ωθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~ᾰ~ε~ωκ- like εὐλογεω";
     stem perfect_ind_mid_1_sg: "~ᾰ~ε~ω- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~ᾰ~ε~ω- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ᾰ~ε~ωσ- like ἐλπω";
     stem pluperfect_act: "~ᾰ~ε~ωκ- like εὐλογεω";
     stem pluperfect: "~ᾰ~ε~ω- like εὐλογεω";
     ind_act_3: _, derived, _;
@@ -10600,24 +10960,30 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ᾰ~ε~ωθην", _, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ᾰ~ε~ωμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ᾰ~ε~ωμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -10625,14 +10991,14 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
     ),
-    // Λαλαχευομαι: 1 word (λαλαχευομαι). Like Ἀποστατεω, except in 63 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    // Λαλαχευομαι: 1 word (λαλαχευομαι). Like Ἀποστατεω, except in 62 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
     conjugation!("λαλαχευομαι", 1, "~α~α~ομαι", like Ἀποστατεω;
     stem imperfect: "~ᾰ~ᾰ~- like λαλαχευομαι";
     stem pass_: "~ᾰ~ᾰ~θησ- like ποιεω";
     stem aorist_ind_pass_1_sg: "~ᾰ~ᾰ~θην- like ποιεω";
     stem pass: "~ᾰ~ᾰ~θ- like ποιεω";
-    stem perfect_ind_mid_2_sg: "~ε~ᾰλᾰ~- like λαλαχευομαι";
-    stem perfect_pass: "~ε~ᾰλᾰ~μ- like εὐλογεω";
+    stem perfect_ind_mid_1_sg: "~ε~ᾰλᾰ~- like λαλαχευομαι";
+    stem perfect_ind_mid_2_sg: "~ε~ᾰλᾰ~σ- like λαλαχευομαι";
     stem pluperfect: "~ε~ᾰλᾰ~- like λαλαχευομαι";
     ind_act_1: "~α~α~ομαι", _, derived;
     ind_act_2: derived, derived, _;
@@ -10659,14 +11025,14 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     imperfect_act_1: derived, _, derived;
     imperfect_act_2: derived, derived, derived;
     imperfect_act_3: derived, _, derived;
-    perfect_ind_pass_3: "~ε~ᾰλᾰ~ται", _, _;
     infinitive_pres: derived, _, _;
     participle_pres: derived, _, _;
     ),
-    // Μικρογρᾰφεω: 1 word (μικρογρᾰφεω). Like Διπλᾰσῐοομαι, except in 24 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_1 sg, subj_mid_2 sg, ….
+    // Μικρογρᾰφεω: 1 word (μικρογρᾰφεω). Like Διπλᾰσῐοομαι, except in 23 cells: ind_act_3 du, ind_mid_2 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_1 sg, ….
     conjugation!("μικρογρᾰφεω", 1, "~ι~εω", like Διπλᾰσῐοομαι;
     stem lemma: "~ῐ~- like ποιεω";
     ind_act_3: _, derived, _;
+    ind_mid_2: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
     subj_mid_1: derived, _, _;
@@ -10676,13 +11042,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
-    present_imperative_mid_3: derived, _, _;
     present_imperative_pass_2: derived, _, _;
     ),
-    // Λῐνοστᾰτεω: 1 word (λῐνοστᾰτεω). Like Προσκᾰλεω, except in 50 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Λῐνοστᾰτεω: 1 word (λῐνοστᾰτεω). Like Προσκᾰλεω, except in 62 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("λῐνοστᾰτεω", 1, "~ῐ~ᾰ~εω", like Προσκᾰλεω;
     stem lemma: "~ι~α~- like ποιεω";
     stem imperfect: "~ι~α~- like ποιεω";
@@ -10694,7 +11059,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem pass: "~ι~α~ηθ- like ποιεω";
     stem perfect_ind_act_1_sg: "~ελι~α~ηκ- like εὐλογεω";
     stem perfect_ind_mid_1_sg: "~ελι~α~η- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~ελι~α~η- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ελι~α~ησ- like ἐλπω";
     stem pluperfect_act: "~ελι~α~ηκ- like σκοπεω";
     stem pluperfect: "~ελι~α~η- like σκοπεω";
     ind_act_3: _, derived, _;
@@ -10706,12 +11071,12 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -10719,11 +11084,16 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ελι~α~ημαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ελι~α~ημένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
@@ -10739,7 +11109,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     ind_act_1: "~σᾰ", _, _;
     aorist_subj_act_3: _, derived, _;
     ),
-    // Ἰχᾰνᾰω: 1 word (ἰχᾰνᾰω). Like Μικρογρᾰφεω, except in 22 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Ἰχᾰνᾰω: 1 word (ἰχᾰνᾰω). Like Μικρογρᾰφεω, except in 21 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("ἰχᾰνᾰω", 1, "~ᾰ~ᾰω", like Μικρογρᾰφεω;
     stem lemma: "~α~- like φοιτᾰω";
     ind_act_3: _, derived, _;
@@ -10751,79 +11121,105 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     ),
-    // Ᾰντᾰποκρῑνομαι: 1 word (ᾰντᾰποκρῑνομαι). Like Κορινθιαζομαι, except in 75 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
+    // Κᾰτασκηνοω: 1 word (κᾰτασκηνοω). Like Μετεκῑᾰθον, except in 27 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    conjugation!("κᾰτασκηνοω", 1, "~α~οω", like Μετεκῑᾰθον;
+    stem imperfect: "~ε~ου- like κᾰτασκηνοω";
+    stem future_ind_act_1_sg: "~ᾰ~ωσ- like ξυνναυμᾰχεω";
+    stem aorist_ind_act_1_sg: "~ε~ωσ- like ξυνναυμᾰχεω";
+    stem aorist_subj_act_1_sg: "~ᾰ~ωσ- like ξυνναυμᾰχεω";
+    stem perfect_ind_act_1_sg: "~ε~ωκ- like εὐλογεω";
+    ind_act_1: "~ᾰ~ω", _, "~ᾰ~ουμεν";
+    ind_act_2: "~ᾰ~οις", "~ᾰ~ουτον", _;
+    ind_act_3: "~ᾰ~οι", _, "~ᾰ~ουσῐ|~ᾰ~ουσῐν";
+    subj_act_1: "~ᾰ~ω", _, "~ᾰ~ωμεν";
+    subj_act_2: "~ᾰ~οις", "~ᾰ~ωτον", _;
+    subj_act_3: "~ᾰ~οι", _, "~ᾰ~ωσῐ|~ᾰ~ωσῐν";
+    opt_act_1: "~ᾰ~οιην|~ᾰ~οιμῐ", _, "~ᾰ~οιμεν|~ᾰ~οιημεν";
+    opt_act_2: "~ᾰ~οιης|~ᾰ~οις", "~ᾰ~οιτον|~ᾰ~οιητον", "~ᾰ~οιτε|~ᾰ~οιητε";
+    opt_act_3: "~ᾰ~οιη|~ᾰ~οι", "~ᾰ~οιτην|~ᾰ~οιητην", "~ᾰ~οιεν|~ᾰ~οιησᾰν";
+    present_imperative_act_2: "~ᾰ~ου", _, "~ᾰ~ουτε";
+    present_imperative_act_3: _, _, "~ᾰ~ουντων";
+    future_ind_act_3: _, derived, _;
+    aorist_subj_act_3: _, derived, _;
+    infinitive_pres: "~ᾰ~ουν", _, _;
+    participle_pres: "~ᾰ~ων", _, _;
+    ),
+    // Ᾰντᾰποκρῑνομαι: 1 word (ᾰντᾰποκρῑνομαι). Like Κορινθιαζομαι, except in 85 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
     conjugation!("ᾰντᾰποκρῑνομαι", 1, "ᾰ~ο~ῑνομαι", like Κορινθιαζομαι;
+    stem future_ind_act_1_sg: "~ο~ῐν- like ᾰντᾰποκρῑνομαι";
     stem pass_: "~ο~ῐθησ- like ᾰντᾰποκρῑνομαι";
     stem pass: "~ο~ῐθ- like ᾰντᾰποκρῑνομαι";
-    stem perfect_ind_mid_1_sg: "~ο%ε~ῐ- like ᾰντᾰποκρῑνομαι";
-    stem perfect_ind_mid_2_sg: "~ο%ε~ῐ- like ᾰντᾰποκρῑνομαι";
     ind_act_1: "ᾰ~ο~ῑνομαι", _, _;
     ind_mid_1: "ἀ~ο~ῑνομαι", _, "ἀ~ο~ῑνομεθᾰ";
-    ind_mid_2: "ἀ~ο~ῑνῃ|ἀ~ο~ῑνει", _, _;
-    ind_mid_3: _, "ἀ~ο~ῑνεσθον", _;
-    ind_pass_2: _, "ἀ~ο~ῑνεσθον", "ἀ~ο~ῑνεσθε";
-    ind_pass_3: "ἀ~ο~ῑνεται", "ἀ~ο~ῑνεσθον", "ἀ~ο~ῑνονται";
+    ind_mid_2: "ἀ~ο~ῑνῃ|ἀ~ο~ῑνει", "ἀ~ο~ῑνεσθον", _;
+    ind_pass_2: _, _, "ἀ~ο~ῑνεσθε";
+    ind_pass_3: "ἀ~ο~ῑνεται", _, "ἀ~ο~ῑνονται";
     subj_mid_1: "ἀ~ο~ῑνωμαι", _, "ἀ~ο~ῑνωμεθᾰ";
     subj_mid_2: "ἀ~ο~ῑνῃ", "ἀ~ο~ῑνησθον", _;
     subj_mid_3: "ἀ~ο~ῑνηται", _, "ἀ~ο~ῑνωνται";
     subj_pass_2: "ἀ~ο~ῑνῃ", _, "ἀ~ο~ῑνησθε";
     opt_mid_1: "ἀ~ο~ῑνοιμην", _, "ἀ~ο~ῑνοιμεθᾰ";
-    opt_mid_2: "ἀ~ο~ῑνοιο", "ἀ~ο~ῑνοισθον", "ἀ~ο~ῑνοισθε";
+    opt_mid_2: "ἀ~ο~ῑνοιο", "ἀ~ο~ῑνοισθον", _;
     opt_mid_3: "ἀ~ο~ῑνοιτο", "ἀ~ο~ῑνοισθην", "ἀ~ο~ῑνοιντο";
-    present_imperative_mid_2: "ἀ~ο~ῑνου", "ἀ~ο~ῑνεσθον", "ἀ~ο~ῑνεσθε";
-    present_imperative_mid_3: "ἀ~ο~ῑνεσθω", _, "ἀ~ο~ῑνεσθων";
-    present_imperative_pass_2: _, "ἀ~ο~ῑνεσθον", "ἀ~ο~ῑνεσθε";
-    present_imperative_pass_3: _, "ἀ~ο~ῑνεσθων", "ἀ~ο~ῑνεσθων";
+    opt_pass_2: _, _, "ἀ~ο~ῑνοισθε";
+    present_imperative_mid_2: "ἀ~ο~ῑνου", _, "ἀ~ο~ῑνεσθε";
+    present_imperative_mid_3: _, _, "ἀ~ο~ῑνεσθων";
+    present_imperative_pass_2: _, _, "ἀ~ο~ῑνεσθε";
+    present_imperative_pass_3: "ἀ~ο~ῑνεσθω", "ἀ~ο~ῑνεσθων", "ἀ~ο~ῑνεσθων";
     imperfect_mid_1: "ἀ~ε~ῑνομην", _, "ἀ~ε~ῑνομεθᾰ";
     imperfect_mid_2: "ἀ~ε~ῑνου", "ἀ~ε~ῑνεσθον", _;
     imperfect_mid_3: "ἀ~ε~ῑνετο", _, "ἀ~ε~ῑνοντο";
     imperfect_pass_2: _, _, "ἀ~ε~ῑνεσθε";
     imperfect_pass_3: _, "ἀ~ε~ῑνεσθην", _;
-    future_ind_mid_1: "ἀ~ο~ῐνουμαι", _, _;
-    future_ind_mid_2: "ἀ~ο~ῐνει|ἀ~ο~ῐνῃ", "ἀ~ο~ῐνεισθον", _;
-    future_ind_mid_3: "ἀ~ο~ῐνειται", _, _;
-    future_opt_mid_1: "ἀ~ο~ῐνοιμην", _, "ἀ~ο~ῐνοιμεθᾰ";
+    future_ind_mid_3: _, derived, _;
     aorist_ind_mid_1: "ἀ~ε~ῑνᾰμην", _, _;
     aorist_ind_mid_2: "ἀ~ε~ῑνω", "ἀ~ε~ῑνᾰσθον", _;
     aorist_ind_pass_1: "ἀ~ε~ῐθην", _, _;
-    aorist_subj_mid_1: _, _, "ἀ~ο~ῑνωμεθᾰ";
+    aorist_subj_mid_1: "ἀ~ο~ῑνωμαι", _, _;
     aorist_subj_mid_2: "ἀ~ο~ῑνῃ", "ἀ~ο~ῑνησθον", _;
     aorist_opt_mid_1: "ἀ~ο~ῑναιμην", _, _;
     aorist_imperative_mid_2: "ἀ~ο~ῑναι", "ἀ~ο~ῑνᾰσθον", _;
     aorist_imperative_mid_3: _, _, "ἀ~ο~ῑνᾰσθων";
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "ἀ~ο%ε~ῐμαι", _, _;
-    perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
+    perfect_ind_mid_1: "ἀ~ο%ε~ῐμαι", _, _;
+    perfect_ind_mid_2: _, "ἀ~ο%ε~ῐσθον", _;
+    perfect_ind_mid_3: "ἀ~ο%ε~ῐται", _, "ἀ~ο%ε~ῐνται";
+    perfect_ind_pass_1: _, _, "ἀ~ο%ε~ῐμεθᾰ";
+    perfect_ind_pass_2: "ἀ~ο%ε~ῐσαι", _, "ἀ~ο%ε~ῐσθε";
+    perfect_subj_mid_1: _, _, "ἀ~ο%ε~ῐμένοι ὦμεν";
+    perfect_subj_mid_2: "ἀ~ο%ε~ῐμένος ᾖς", "ἀ~ο%ε~ῐμένω ἦτον", "ἀ~ο%ε~ῐμένοι ἦτε";
+    perfect_subj_mid_3: "ἀ~ο%ε~ῐμένος ᾖ", _, "ἀ~ο%ε~ῐμένοι ὦσῐ|ἀ~ο%ε~ῐμένοι ὦσῐν";
     perfect_subj_pass_1: "ἀ~ο%ε~ῐμένος ὦ", _, _;
-    perfect_imperative_mid_2: _, derived, _;
-    perfect_imperative_pass_2: derived, derived, _;
+    perfect_opt_mid_1: "ἀ~ο%ε~ῐμένος εἴην", _, "ἀ~ο%ε~ῐμένοι εἴημεν";
+    perfect_opt_mid_2: "ἀ~ο%ε~ῐμένος εἴης", "ἀ~ο%ε~ῐμένω εἴητον", "ἀ~ο%ε~ῐμένοι εἴητε";
+    perfect_opt_mid_3: "ἀ~ο%ε~ῐμένος εἴη", "ἀ~ο%ε~ῐμένω εἰήτην", "ἀ~ο%ε~ῐμένοι εἴησᾰν";
+    perfect_imperative_mid_2: "ἀ~ο%ε~ῐσο", _, "ἀ~ο%ε~ῐσθε";
+    perfect_imperative_mid_3: _, _, "ἀ~ο%ε~ῐσθων";
+    perfect_imperative_pass_2: _, _, "ἀ~ο%ε~ῐσθε";
+    perfect_imperative_pass_3: "ἀ~ο%ε~ῐσθω", "ἀ~ο%ε~ῐσθων", "ἀ~ο%ε~ῐσθων";
     infinitive_pres: _, _, "ἀ~ο~ῑνεσθαι";
-    infinitive_perf: _, _, derived;
+    infinitive_perf: _, "ἀ~ο%ε~ῐσθαι", _;
     participle_pres: _, _, "ἀ~ο~ῑνομενος";
     participle_aor: _, "ἀ~ο~ῑνᾰμενος", _;
+    participle_perf: _, _, "ἀ~ο%ε~ῐμενος";
     ),
-    // Ὑπεκτιθεμαι: 1 word (ὑπεκτιθεμαι). Like Κορινθιαζομαι, except in 68 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
-    conjugation!("ὑπεκτιθεμαι", 1, "~κτι~εμαι", like Κορινθιαζομαι;
+    // Ὑπεκτιθεμαι: 1 word (ὑπεκτιθεμαι). Like Κᾰτακειμαι, except in 79 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
+    conjugation!("ὑπεκτιθεμαι", 1, "~κτι~εμαι", like Κᾰτακειμαι;
     stem imperfect: "~ξε%ῐ~ε- like ὑπεκτιθεμαι";
-    stem future_ind_act_1_sg: "~κ~ησ- like εἰσερχομαι";
+    stem future_ind_act_1_sg: "~κ~ησ- like φειδομαι";
     stem pass_: "~κ%ε~ησ- like ποιεω";
-    stem aorist_ind_pass_1_sg: "~ξετε~ην- like ἐλπω";
     stem pass: "~κτε~- like ὑπεκτιθεμαι";
     stem perfect_ind_mid_1_sg: "~κ%ε~ει- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~κ%ε~ει- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~κ%ε~εισ- like ἐλπω";
     ind_act_1: "~κτι~εμαι", _, _;
     ind_mid_1: "~κ%ῐ~εμαι", _, "~κ%ῐ~εμεθᾰ";
-    ind_mid_2: "~κ%ῐ~εσαι", _, _;
-    ind_mid_3: _, "~κ%ῐ~εσθον", _;
-    ind_pass_2: _, "~κ%ῐ~εσθον", "~κ%ῐ~εσθε";
-    ind_pass_3: "~κ%ῐ~εται", "~κ%ῐ~εσθον", "~κ%ῐ~ενται";
+    ind_mid_2: "~κ%ῐ~εσαι", "~κ%ῐ~εσθον", _;
+    ind_pass_2: _, _, "~κ%ῐ~εσθε";
+    ind_pass_3: "~κ%ῐ~εται", _, "~κ%ῐ~ενται";
     subj_mid_1: "~κ%ῐ~ωμαι", _, "~κ%ῐ~ωμεθᾰ";
     subj_mid_2: "~κ%ῐ~ῃ", "~κ%ῐ~ησθον", _;
     subj_mid_3: "~κ%ῐ~ηται", _, "~κ%ῐ~ωνται";
@@ -10831,28 +11227,34 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_mid_1: "~κ%ῐ~ειμην", _, "~κ%ῐ~ειμεθᾰ|~κ%ῐ~οιμεθᾰ";
     opt_mid_2: "~κ%ῐ~ειο", "~κ%ῐ~εισθον|~κ%ῐ~οισθον", "~κ%ῐ~εισθε|~κ%ῐ~οισθε";
     opt_mid_3: "~κ%ῐ~ειτο|~κ%ῐ~οιτο", "~κ%ῐ~εισθην|~κ%ῐ~οισθην", "~κ%ῐ~ειντο|~κ%ῐ~οιντο";
-    present_imperative_mid_2: "~κ%ῐ~εσο|~κ%ῐ~ου", "~κ%ῐ~εσθον", "~κ%ῐ~εσθε";
-    present_imperative_mid_3: "~κ%ῐ~εσθω", _, "~κ%ῐ~εσθων";
-    present_imperative_pass_2: _, "~κ%ῐ~εσθον", "~κ%ῐ~εσθε";
-    present_imperative_pass_3: _, "~κ%ῐ~εσθων", "~κ%ῐ~εσθων";
+    present_imperative_mid_2: "~κ%ῐ~εσο|~κ%ῐ~ου", _, "~κ%ῐ~εσθε";
+    present_imperative_mid_3: _, _, "~κ%ῐ~εσθων";
+    present_imperative_pass_2: _, _, "~κ%ῐ~εσθε";
+    present_imperative_pass_3: "~κ%ῐ~εσθω", "~κ%ῐ~εσθων", "~κ%ῐ~εσθων";
     imperfect_pass_1: derived, _, derived;
     imperfect_pass_2: derived, derived, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_mid_3: _, derived, _;
     aorist_ind_mid_1: "~ξε~εμην", _, _;
     aorist_ind_mid_2: "~ξε~ου", "~ξε~εσθον", _;
-    aorist_subj_mid_1: _, _, "~κ~ωμεθᾰ";
+    aorist_ind_pass_1: "~ξετε~ην", _, _;
+    aorist_subj_mid_1: "~κ~ωμαι", _, _;
     aorist_subj_mid_2: "~κ~ῃ", "~κ~ησθον", _;
     aorist_opt_mid_1: "~κ~ειμην", _, _;
     aorist_opt_mid_3: "~κ~ειτο|~κ~οιτο", _, _;
     aorist_imperative_mid_2: "~κ~ου", "~κ~εσθον", _;
     aorist_imperative_mid_3: _, _, "~κ~εσθων";
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~κ%ε~ειμαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~κ%ε~ειμένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_pres: _, _, "~κ%ῐ~εσθαι";
@@ -10860,7 +11262,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     participle_pres: _, _, "~κ%ῐ~εμενος";
     participle_aor: _, "~κ~εμενος", _;
     ),
-    // Μᾰστῐγοω: 1 word (μᾰστῐγοω). Like Ἀποστατεω, except in 32 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_act_2 du, subj_mid_2 sg, ….
+    // Μᾰστῐγοω: 1 word (μᾰστῐγοω). Like Ἀποστατεω, except in 30 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_act_2 du, subj_mid_2 sg, ….
     conjugation!("μᾰστῐγοω", 1, "~ᾰ~ῐ~οω", like Ἀποστατεω;
     stem lemma: "~α~ι~- like βουλευω";
     ind_act_3: _, derived, _;
@@ -10874,21 +11276,19 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_3: derived, derived, derived;
     opt_act_2: _, _, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
-    present_imperative_act_3: _, _, derived;
     present_imperative_pass_2: derived, _, _;
     imperfect_act_1: derived, _, derived;
     imperfect_act_2: derived, derived, derived;
     imperfect_act_3: derived, _, derived;
     ),
-    // Βᾰρβᾰροομαι: 1 word (βᾰρβᾰροομαι). Like Ἀποστατεω, except in 35 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    // Βᾰρβᾰροομαι: 1 word (βᾰρβᾰροομαι). Like Ἀποστατεω, except in 37 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
     conjugation!("βᾰρβᾰροομαι", 1, "~ᾰ~ᾰροομ~ι", like Ἀποστατεω;
     stem aorist_ind_pass_1_sg: "~α~~ρωθην- like ποιεω";
     stem pass: "~α~~ρωθ- like ποιεω";
     stem perfect_ind_mid_1_sg: "~εβα~~ρω- like δῐᾰσευομαι";
-    stem perfect_ind_mid_2_sg: "~εβα~~ρω- like δῐᾰσευομαι";
     ind_act_1: "~ᾰ~ᾰροομ~ι", _, derived;
     ind_act_2: derived, derived, _;
     ind_act_3: derived, _, derived;
@@ -10903,58 +11303,64 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     imperfect_act_1: derived, _, derived;
     imperfect_act_2: derived, derived, derived;
     imperfect_act_3: derived, _, derived;
-    perfect_ind_mid_3: _, derived, _;
+    perfect_ind_mid_2: _, "~εβα~~ρωσθον", _;
     perfect_subj_mid_3: _, derived, _;
-    perfect_imperative_mid_2: _, derived, _;
+    perfect_imperative_mid_2: "~εβα~~ρωσο", _, "~εβα~~ρωσθε";
+    perfect_imperative_mid_3: _, _, "~εβα~~ρωσθων";
     infinitive_pres: derived, _, _;
     participle_pres: derived, _, _;
     ),
-    // Ἐπιμιμνησκομαι: 1 word (ἐπιμιμνησκομαι). Like Κορινθιαζομαι, except in 57 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_3 du, ind_pass_2 du, ….
+    // Ἐπιμιμνησκομαι: 1 word (ἐπιμιμνησκομαι). Like Κορινθιαζομαι, except in 68 cells: ind_act_1 sg, ind_mid_1 sg, ind_mid_1 pl, ind_mid_2 sg, ind_mid_2 du, ind_pass_2 pl, ….
     conjugation!("ἐπιμιμνησκομαι", 1, "~ιμι~σκομαι", like Κορινθιαζομαι;
-    stem imperfect: "~ε%ῐ~σκ- like εἰσερχομαι";
-    stem future_ind_act_1_sg: "~ῐ~σ- like εἰσερχομαι";
+    stem imperfect: "~ε%ῐ~σκ- like φειδομαι";
+    stem future_ind_act_1_sg: "~ῐ~σ- like φειδομαι";
     stem pass_: "~ῐ~σθησ- like ποιεω";
-    stem aorist_ind_act_1_sg: "~ε~σ- like μηκᾰομαι";
-    stem aorist_ind_pass_1_sg: "~ε~σθην- like ἐλπω";
+    stem aorist_ind_act_1_sg: "~ε~σ- like ἡγεομαι";
     stem aorist_subj_act_1_sg: "~ῐ~σ- like ἑπομαι";
     stem pass: "~ῐ~σθ- like ποιεω";
     stem perfect_ind_mid_1_sg: "~ῐ%ε~- like εὐλογεω";
-    stem perfect_ind_mid_2_sg: "~ῐ%ε~- like εὐλογεω";
+    stem perfect_ind_mid_2_sg: "~ῐ%ε~σ- like ἐλπω";
     ind_act_1: "~ιμι~σκομαι", _, _;
     ind_mid_1: "~ῐ%ῐ~σκομαι", _, "~ῐ%ῐ~σκομεθᾰ";
-    ind_mid_2: "~ῐ%ῐ~σκῃ|~ῐ%ῐ~σκει", _, _;
-    ind_mid_3: _, "~ῐ%ῐ~σκεσθον", _;
-    ind_pass_2: _, "~ῐ%ῐ~σκεσθον", "~ῐ%ῐ~σκεσθε";
-    ind_pass_3: "~ῐ%ῐ~σκεται", "~ῐ%ῐ~σκεσθον", "~ῐ%ῐ~σκονται";
+    ind_mid_2: "~ῐ%ῐ~σκῃ|~ῐ%ῐ~σκει", "~ῐ%ῐ~σκεσθον", _;
+    ind_pass_2: _, _, "~ῐ%ῐ~σκεσθε";
+    ind_pass_3: "~ῐ%ῐ~σκεται", _, "~ῐ%ῐ~σκονται";
     subj_mid_1: "~ῐ%ῐ~σκωμαι", _, "~ῐ%ῐ~σκωμεθᾰ";
     subj_mid_2: "~ῐ%ῐ~σκῃ", "~ῐ%ῐ~σκησθον", _;
     subj_mid_3: "~ῐ%ῐ~σκηται", _, "~ῐ%ῐ~σκωνται";
     subj_pass_2: "~ῐ%ῐ~σκῃ", _, "~ῐ%ῐ~σκησθε";
     opt_mid_1: "~ῐ%ῐ~σκοιμην", _, "~ῐ%ῐ~σκοιμεθᾰ";
-    opt_mid_2: "~ῐ%ῐ~σκοιο", "~ῐ%ῐ~σκοισθον", "~ῐ%ῐ~σκοισθε";
+    opt_mid_2: "~ῐ%ῐ~σκοιο", "~ῐ%ῐ~σκοισθον", _;
     opt_mid_3: "~ῐ%ῐ~σκοιτο", "~ῐ%ῐ~σκοισθην", "~ῐ%ῐ~σκοιντο";
-    present_imperative_mid_2: "~ῐ%ῐ~σκου", "~ῐ%ῐ~σκεσθον", "~ῐ%ῐ~σκεσθε";
-    present_imperative_mid_3: "~ῐ%ῐ~σκεσθω", _, "~ῐ%ῐ~σκεσθων";
-    present_imperative_pass_2: _, "~ῐ%ῐ~σκεσθον", "~ῐ%ῐ~σκεσθε";
-    present_imperative_pass_3: _, "~ῐ%ῐ~σκεσθων", "~ῐ%ῐ~σκεσθων";
+    opt_pass_2: _, _, "~ῐ%ῐ~σκοισθε";
+    present_imperative_mid_2: "~ῐ%ῐ~σκου", _, "~ῐ%ῐ~σκεσθε";
+    present_imperative_mid_3: _, _, "~ῐ%ῐ~σκεσθων";
+    present_imperative_pass_2: _, _, "~ῐ%ῐ~σκεσθε";
+    present_imperative_pass_3: "~ῐ%ῐ~σκεσθω", "~ῐ%ῐ~σκεσθων", "~ῐ%ῐ~σκεσθων";
     imperfect_pass_1: derived, _, derived;
     imperfect_pass_2: derived, derived, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_mid_3: _, derived, _;
+    aorist_ind_pass_1: "~ε~σθην", _, _;
     aorist_subj_mid_3: _, derived, _;
     perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "~ῐ%ε~μαι", _, _;
+    perfect_ind_pass_1: derived, _, _;
     perfect_ind_pass_2: _, derived, _;
     perfect_ind_pass_3: derived, derived, derived;
     perfect_subj_mid_3: _, derived, _;
-    perfect_subj_pass_1: "~ῐ%ε~μένος ὦ", _, _;
+    perfect_subj_pass_1: _, _, derived;
+    perfect_subj_pass_2: derived, derived, derived;
+    perfect_subj_pass_3: derived, derived, derived;
+    perfect_opt_pass_1: derived, _, derived;
+    perfect_opt_pass_2: derived, derived, derived;
+    perfect_opt_pass_3: derived, derived, derived;
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     infinitive_pres: _, _, "~ῐ%ῐ~σκεσθαι";
     infinitive_perf: _, _, derived;
     participle_pres: _, _, "~ῐ%ῐ~σκομενος";
     ),
-    // Εργεω: 1 word (εργεω). Like Τελεθω, except in 59 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
+    // Εργεω: 1 word (εργεω). Like Τελεθω, except in 60 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
     conjugation!("εργεω", 1, "ε~εω", like Τελεθω;
     ind_act_1: "ἐ~ω", _, "ἐ~ουμεν";
     ind_act_2: "ἐ~εις", "ἐ~ειτον", _;
@@ -10976,9 +11382,11 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     opt_act_2: "ἐ~οιης|ἐ~οις", "ἐ~οιτον|ἐ~οιητον", "ἐ~οιτε|ἐ~οιητε";
     opt_act_3: "ἐ~οιη|ἐ~οι", "ἐ~οιτην|ἐ~οιητην", "ἐ~οιεν|ἐ~οιησᾰν";
     opt_mid_1: "ἐ~οιμην", _, "ἐ~οιμεθᾰ";
-    opt_mid_2: "ἐ~οιο", "ἐ~οισθον", "ἐ~οισθε";
+    opt_mid_2: "ἐ~οιο", "ἐ~οισθον", _;
     opt_mid_3: "ἐ~οιτο", "ἐ~οισθην", "ἐ~οιντο";
+    opt_pass_2: _, _, "ἐ~οισθε";
     present_imperative_act_2: "ἐ~ει", _, "ἐ~ειτε";
+    present_imperative_act_3: _, _, "ἐ~ουντων";
     present_imperative_mid_2: "ἐ~ου", "ἐ~εισθον", "ἐ~εισθε";
     present_imperative_mid_3: _, _, "ἐ~εισθων";
     present_imperative_pass_2: _, "ἐ~εισθον", "ἐ~εισθε";
@@ -10986,7 +11394,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     infinitive_pres: "ἐ~ειν", _, "ἐ~εισθαι";
     participle_pres: "ἐ~ων", _, "ἐ~ουμενος";
     ),
-    // Ᾰνθρωπεω: 1 word (ᾰνθρωπεω). Like Ἐρωτᾰω, except in 44 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Ᾰνθρωπεω: 1 word (ᾰνθρωπεω). Like Ἐρωτᾰω, except in 41 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("ᾰνθρωπεω", 1, "ᾰ~εω", like Ἐρωτᾰω;
     stem lemma: "~- like ᾰνθρωπεω";
     stem imperfect: "~- like ᾰνθρωπεω";
@@ -10996,7 +11404,6 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_subj_act_1_sg: "~ησ- like ᾰνθρωπεω";
     stem pass: "~ηθ- like ᾰντᾰποκρῑνομαι";
     stem perfect_ind_act_1_sg: "~ηκ- like ἐλπῐζω";
-    stem perfect_ind_mid_1_sg: "~η- like ἐλπῐζω";
     ind_act_3: _, derived, _;
     ind_pass_1: derived, _, derived;
     ind_pass_2: derived, _, _;
@@ -11006,21 +11413,20 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
     imperfect_pass_1: derived, _, derived;
-    imperfect_pass_2: derived, derived, _;
+    imperfect_pass_2: derived, _, _;
     imperfect_pass_3: derived, _, derived;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_pass_3: derived, _, _;
-    perfect_subj_mid_3: _, derived, _;
-    pluperfect_act_1: derived, _, _;
+    perfect_subj_mid_3: _, _, "ἠ~ημένοι ὦσῐ|ἠ~ημένοι ὦσῐν";
+    pluperfect_act_2: _, derived, _;
     pluperfect_mid_1: derived, _, _;
     pluperfect_mid_2: derived, derived, _;
     pluperfect_mid_3: derived, _, derived;
@@ -11028,7 +11434,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     pluperfect_pass_2: _, _, derived;
     pluperfect_pass_3: _, derived, _;
     ),
-    // Εισκᾰτοικεω: 1 word (εισκᾰτοικεω). Like Πεμπω, except in 59 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Εισκᾰτοικεω: 1 word (εισκᾰτοικεω). Like Πεμπω, except in 73 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("εισκᾰτοικεω", 1, "ε~οι~εω", like Πεμπω;
     stem lemma: "~οι~- like ερεω";
     stem future_ind_act_1_sg: "~οι~ησ- like εισκᾰτοικεω";
@@ -11037,8 +11443,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     stem aorist_subj_act_1_sg: "~οι~ησ- like εισκᾰτοικεω";
     stem pass: "~οι~ηθ- like εισκᾰτοικεω";
     stem perfect_ind_act_1_sg: "~ῳ~ηκ- like εισκᾰτοικεω";
-    stem perfect_ind_mid_1_sg: "~ῳ~η- like εισκᾰτοικεω";
-    stem perfect_ind_mid_2_sg: "~ῳ~η- like επῐλῡω";
+    stem perfect_ind_mid_2_sg: "~ῳ~ησ- like επῐλῡω";
     stem pluperfect_act: "~ῳ~ηκ- like εισκᾰτοικεω";
     stem pluperfect: "~ῳ~η- like επῐλῡω";
     ind_act_3: _, derived, _;
@@ -11050,17 +11455,17 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;
-    imperfect_act_1: "ἑ~ῳ~ουν", _, "ἑ~ῳ~ουμεν";
-    imperfect_act_2: "ἑ~ῳ~εις", _, "ἑ~ῳ~ειτε";
+    imperfect_act_1: "ἑ~ῳ~ουν", _, _;
+    imperfect_act_2: "ἑ~ῳ~εις", "ἑ~ῳ~ειτον", "ἑ~ῳ~ειτε";
     imperfect_act_3: "ἑ~ῳ~ει", _, "ἑ~ῳ~ουν";
     imperfect_mid_1: "ἑ~ῳ~ουμην", _, "ἑ~ῳ~ουμεθᾰ";
-    imperfect_mid_2: "ἑ~ῳ~ου", "ἑ~ῳ~εισθον", _;
+    imperfect_mid_2: "ἑ~ῳ~ου", _, _;
     imperfect_mid_3: "ἑ~ῳ~ειτο", _, "ἑ~ῳ~ουντο";
-    imperfect_pass_2: _, _, "ἑ~ῳ~εισθε";
+    imperfect_pass_2: _, "ἑ~ῳ~εισθον", "ἑ~ῳ~εισθε";
     imperfect_pass_3: _, "ἑ~ῳ~εισθην", _;
     future_ind_act_3: _, derived, _;
     future_ind_mid_3: _, derived, _;
@@ -11068,85 +11473,25 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_act_3: _, derived, _;
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
-    perfect_ind_mid_3: _, derived, _;
-    perfect_ind_pass_1: "ἑ~ῳ~ημαι", _, _;
+    perfect_ind_mid_1: "ἑ~ῳ~ημαι", _, _;
+    perfect_ind_mid_3: "ἑ~ῳ~ηται", derived, "ἑ~ῳ~ηνται";
+    perfect_ind_pass_1: _, _, "ἑ~ῳ~ημεθᾰ";
     perfect_ind_pass_2: _, derived, _;
-    perfect_ind_pass_3: derived, derived, derived;
-    perfect_subj_mid_3: _, derived, _;
+    perfect_ind_pass_3: _, derived, _;
+    perfect_subj_mid_1: _, _, "ἑ~ῳ~ημένοι ὦμεν";
+    perfect_subj_mid_2: "ἑ~ῳ~ημένος ᾖς", "ἑ~ῳ~ημένω ἦτον", "ἑ~ῳ~ημένοι ἦτε";
+    perfect_subj_mid_3: "ἑ~ῳ~ημένος ᾖ", _, "ἑ~ῳ~ημένοι ὦσῐ|ἑ~ῳ~ημένοι ὦσῐν";
     perfect_subj_pass_1: "ἑ~ῳ~ημένος ὦ", _, _;
+    perfect_opt_mid_1: "ἑ~ῳ~ημένος εἴην", _, "ἑ~ῳ~ημένοι εἴημεν";
+    perfect_opt_mid_2: "ἑ~ῳ~ημένος εἴης", "ἑ~ῳ~ημένω εἴητον", "ἑ~ῳ~ημένοι εἴητε";
+    perfect_opt_mid_3: "ἑ~ῳ~ημένος εἴη", "ἑ~ῳ~ημένω εἰήτην", "ἑ~ῳ~ημένοι εἴησᾰν";
     perfect_imperative_mid_2: _, derived, _;
     perfect_imperative_pass_2: derived, derived, _;
     pluperfect_pass_1: derived, _, _;
     pluperfect_pass_2: derived, derived, _;
     pluperfect_pass_3: derived, _, derived;
     infinitive_perf: _, _, derived;
-    ),
-    // Εκπλεω: 1 word (εκπλεω). Like Λλῡμῐ, except in 108 cells: ind_act_1 sg, ind_act_1 pl, ind_act_2 sg, ind_act_2 du, ind_act_3 sg, ind_act_3 pl, ….
-    conjugation!("εκπλεω", 1, "εκ~ω", like Λλῡμῐ;
-    stem aorist_ind_act_1_sg: "~υσ- like εκπλεω";
-    stem aorist_ind_pass_1_sg: "~υσθην- like εκπλεω";
-    stem aorist_subj_act_1_sg: "~υσ- like εκπλεω";
-    stem pass: "~υσθ- like εκπλεω";
-    stem perfect_ind_act_1_sg: "~υκ- like εκπλεω";
-    ind_act_1: "ἐκ~ω", _, "ἐκ~ομεν";
-    ind_act_2: "ἐκ~ις", "ἐκ~ιτον", _;
-    ind_act_3: "ἐκ~ι", _, "ἐκ~ουσῐ|ἐκ~ουσῐν";
-    ind_mid_1: "ἐκ~ομαι", _, "ἐκ~ομεθᾰ";
-    ind_mid_3: _, "ἐκ~ισθον", _;
-    ind_pass_2: _, "ἐκ~ισθον", "ἐκ~ισθε";
-    ind_pass_3: "ἐκ~ιται", "ἐκ~ισθον", "ἐκ~ονται";
-    subj_act_1: "ἐκ~ω", _, "ἐκ~ωμεν";
-    subj_act_2: "ἐκ~ῃς", _, _;
-    subj_act_3: "ἐκ~ῃ", "ἐκ~ητον", "ἐκ~ωσῐ|ἐκ~ωσῐν";
-    subj_mid_1: _, _, "ἐκ~ωμεθᾰ";
-    subj_mid_2: _, "ἐκ~ησθον", _;
-    subj_mid_3: "ἐκ~ηται", _, "ἐκ~ωνται";
-    subj_pass_1: "ἐκ~ωμαι", _, _;
-    subj_pass_2: _, _, "ἐκ~ησθε";
-    opt_act_1: "ἐκ~οιμῐ", _, "ἐκ~οιμεν";
-    opt_act_2: "ἐκ~οις", "ἐκ~οιτον", _;
-    opt_act_3: "ἐκ~οι", "ἐκ~οιτην", "ἐκ~οιεν";
-    opt_mid_1: "ἐκ~οιμην", _, "ἐκ~οιμεθᾰ";
-    opt_mid_2: "ἐκ~οιο", "ἐκ~οισθον", "ἐκ~οισθε";
-    opt_mid_3: "ἐκ~οιτο", "ἐκ~οισθην", "ἐκ~οιντο";
-    present_imperative_act_2: "ἐκ~ι", _, "ἐκ~ιτε";
-    present_imperative_mid_2: "ἐκ~ου", "ἐκ~ισθον", "ἐκ~ισθε";
-    present_imperative_mid_3: _, _, "ἐκ~εσθων";
-    present_imperative_pass_2: _, "ἐκ~ισθον", "ἐκ~ισθε";
-    present_imperative_pass_3: "ἐκ~ισθω", "ἐκ~ισθων", "ἐκ~εσθων";
-    imperfect_act_1: "ἐξε~ον", _, "ἐξε~ομεν";
-    imperfect_act_2: "ἐξε~ις", _, "ἐξε~ιτε";
-    imperfect_act_3: "ἐξε~ι|ἐξε~ιν", _, "ἐξε~ον";
-    imperfect_mid_1: "ἐξε~ομην", _, "ἐξε~ομεθᾰ";
-    imperfect_mid_2: "ἐξε~ου", "ἐξε~ισθον", _;
-    imperfect_mid_3: "ἐξε~ιτο", _, "ἐξε~οντο";
-    imperfect_pass_2: _, _, "ἐξε~ισθε";
-    imperfect_pass_3: _, "ἐξε~ισθην", _;
-    future_ind_mid_1: "ἐκ~υσομαι", _, _;
-    future_ind_mid_2: "ἐκ~υσῃ|ἐκ~υσει", "ἐκ~υσεσθον", _;
-    future_ind_mid_3: "ἐκ~υσεται", _, _;
-    future_opt_mid_1: "ἐκ~υσοιμην", _, "ἐκ~υσοιμεθᾰ";
-    aorist_subj_act_3: _, derived, _;
-    perfect_ind_mid_1: _, _, "ἐκ%ε~υσμεθᾰ";
-    perfect_ind_mid_2: _, "ἐκ%ε~υσθον", _;
-    perfect_ind_mid_3: "ἐκ%ε~υσται", _, "ἐκ%ε~υσᾰται";
-    perfect_ind_pass_1: "ἐκ%ε~υσμαι", _, _;
-    perfect_ind_pass_2: "ἐκ%ε~υσαι", _, "ἐκ%ε~υσθε";
-    perfect_subj_mid_1: _, _, "ἐκ%ε~υσμένοι ὦμεν";
-    perfect_subj_mid_2: "ἐκ%ε~υσμένος ᾖς", "ἐκ%ε~υσμένω ἦτον", "ἐκ%ε~υσμένοι ἦτε";
-    perfect_subj_mid_3: "ἐκ%ε~υσμένος ᾖ", _, "ἐκ%ε~υσμένοι ὦσῐ|ἐκ%ε~υσμένοι ὦσῐν";
-    perfect_subj_pass_1: "ἐκ%ε~υσμένος ὦ", _, _;
-    perfect_opt_mid_1: "ἐκ%ε~υσμένος εἴην", _, "ἐκ%ε~υσμένοι εἴημεν";
-    perfect_opt_mid_2: "ἐκ%ε~υσμένος εἴης", "ἐκ%ε~υσμένω εἴητον", "ἐκ%ε~υσμένοι εἴητε";
-    perfect_opt_mid_3: "ἐκ%ε~υσμένος εἴη", "ἐκ%ε~υσμένω εἰήτην", "ἐκ%ε~υσμένοι εἴησᾰν";
-    perfect_imperative_mid_2: "ἐκ%ε~υσο", _, "ἐκ%ε~υσθε";
-    perfect_imperative_mid_3: _, _, "ἐκ%ε~υσθων";
-    perfect_imperative_pass_2: _, _, "ἐκ%ε~υσθε";
-    perfect_imperative_pass_3: "ἐκ%ε~υσθω", "ἐκ%ε~υσθων", "ἐκ%ε~υσθων";
-    infinitive_pres: "ἐκ~ιν", _, "ἐκ~ισθαι";
-    infinitive_perf: _, "ἐκ%ε~υσθαι", _;
-    participle_pres: "ἐκ~ων", _, "ἐκ~ομενος";
-    participle_perf: _, _, "ἐκ%ε~υσμενος";
+    participle_perf: _, _, "ἑ~ῳ~ημενος";
     ),
     // Δειδῐᾰ: 1 word (δειδῐᾰ). Like Μετεκῑᾰθον, except in 4 cells: ind_act_1 sg, aorist_subj_act_3 du, aorist_subj_mid_2 sg, aorist_subj_mid_3 du.
     conjugation!("δειδῐᾰ", 1, "~~δῐᾰ", like Μετεκῑᾰθον;
@@ -11158,7 +11503,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     aorist_subj_mid_2: derived, _, _;
     aorist_subj_mid_3: _, derived, _;
     ),
-    // Λανθανομαι: 1 word (λανθανομαι). Like Μᾰστῐγοω, except in 22 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
+    // Λανθανομαι: 1 word (λανθανομαι). Like Μᾰστῐγοω, except in 21 cells: ind_act_3 du, ind_pass_1 sg, ind_pass_1 pl, ind_pass_2 sg, subj_mid_2 sg, subj_mid_3 du, ….
     conjugation!("λανθανομαι", 1, "~α~α~ομαι", like Μᾰστῐγοω;
     stem lemma: "~ᾰ~ᾰ~- like βουλευω";
     ind_act_3: _, derived, _;
@@ -11170,7 +11515,7 @@ pub(super) static CONJUGATIONS: [Paradigm<'static>; 277] = [
     subj_pass_2: derived, derived, _;
     subj_pass_3: derived, derived, derived;
     opt_pass_1: derived, _, derived;
-    opt_pass_2: derived, derived, derived;
+    opt_pass_2: derived, derived, _;
     opt_pass_3: derived, derived, derived;
     present_imperative_act_2: _, derived, _;
     present_imperative_pass_2: derived, _, _;

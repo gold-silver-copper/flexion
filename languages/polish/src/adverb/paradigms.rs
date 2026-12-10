@@ -83,17 +83,17 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `pewnie`: 600 words.
+    /// Like `pewnie`: 571 words.
     Pewnie,
-    /// Like `rano`: 69 words.
+    /// Like `rano`: 66 words.
     Rano,
-    /// Like `mdło`: 16 words.
+    /// Like `mdło`: 15 words.
     Mdło,
     /// Like `mglisto`: 9 words.
     Mglisto,
     /// Like `grubo`: 4 words.
     Grubo,
-    /// Like `gładko`: 4 words.
+    /// Like `gładko`: 3 words.
     Gładko,
     /// Like `suto`: 3 words.
     Suto,
@@ -130,15 +130,15 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 8] = [
-    // Pewnie: 600 words (mile, dobro, lekce, sporo, dobrze, wygodnie).
-    declension!("pewnie", 600, "~";
+    // Pewnie: 571 words (mile, dobro, lekce, sporo, dobrze, wygodnie).
+    declension!("pewnie", 571, "~";
     adverb: "~", "~j", _;
     ),
-    // Rano: 69 words (rano, bardzo, parno, zimno, skoro, późno). Like Pewnie with `ˇ` after each pattern.
-    declension!("rano", 69, "~ˇ", like Pewnie with "ˇ";
+    // Rano: 66 words (rano, bardzo, parno, zimno, skoro, późno). Like Pewnie with `ˇ` after each pattern.
+    declension!("rano", 66, "~ˇ", like Pewnie with "ˇ";
     ),
-    // Mdło: 16 words (sucho, drogo, ciepło, długo, cicho, rychło).
-    declension!("mdło", 16, "~oˇ";
+    // Mdło: 15 words (sucho, ciepło, długo, cicho, rychło, ubogo).
+    declension!("mdło", 15, "~oˇ";
     adverb: "~oˇ", "~ejˇ", _;
     ),
     // Mglisto: 9 words (często, prosto, czysto, gęsto, tłusto, złocisto).
@@ -149,8 +149,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 8] = [
     declension!("grubo", 4, "~o";
     adverb: "~o", "~iej", _;
     ),
-    // Gładko: 4 words (rzadko, gładko, brzydko, słodko).
-    declension!("gładko", 4, "~ko";
+    // Gładko: 3 words (rzadko, gładko, brzydko).
+    declension!("gładko", 3, "~ko";
     adverb: "~ko", "~ziej", _;
     ),
     // Suto: 3 words (suto, syto, żółto).

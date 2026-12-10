@@ -10,7 +10,7 @@ use flexion::Compound::{self, *};
 pub(super) const COMPOUND: Choice<'static, Compound> = flexion::choice! {
     rules {
         " " => [Last 1],
-        "-" => [Last 78, Each 1],
+        "-" => [Last 75, Each 1],
     }
     listed {
         Each => [

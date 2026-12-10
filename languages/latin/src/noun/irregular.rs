@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 72 stems, 228 forms.
+/// 76 stems, 223 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abaddir	gen_sg	abaddīr- like ratiō
@@ -19,7 +19,7 @@ ador	1	adōra	6	ador
 aetas	7	aetātīs
 aevom	gen_sg	aev- like iugum	6	aevom
 aivom	gen_sg	aiv- like iugum	6	aivom
-alcohol	1	alcohōla	6	alcohol
+alcohol	gen_sg	alcohōl- like vās	6	alcohol
 amazon	1	amāzones
 anagignoscomena	3	anagignōscomenōn
 anas	gen_sg	anit- like ratiō
@@ -30,7 +30,7 @@ arabs	11	arabes
 arbos	gen_sg	arbor- like ratiō
 architecton	6	architectona	7	architectonās
 arixus	10	arixe
-atriplex	1	ātriplica	6	ātriplex
+atriplex	gen_sg	ātriplic- like vās	6	ātriplex
 auceps	gen_sg	aucup- like ratiō
 axis	4	axī
 basileus	10	basileu
@@ -51,7 +51,7 @@ colyx	gen_sg	colyc- like aegis
 comprecatio	gen_sg	comprecatiōn- like ratiō
 coniunx	gen_sg	coniug- like ratiō
 coniux	lemma	coniŭx- like lingua
-cor	1	corda	3	cordium	4	cordī	5	cordibus	6	cor
+cor	gen_sg	cord- like vās	3	cordium	6	cor
 corybas	10	corybā
 cyphi	gen_sg	cȳph- like commūne	6	cȳphi
 daphnon	2	daphnōnis
@@ -67,10 +67,12 @@ elixir	3	elixirium
 enomotarcha	3	enōmotarchūm
 ens	gen_sg	ent- like commūne	6	ēns
 epar	1	ēpata	3	ēpatum	4	ēpatī	5	ēpatibus
+erysipelas	2	erysipelatos
 ethos	1	ēthea	2	ētheos	5	ēthesi	6	ēthos
 extispex	gen_sg	extispic- like fīnis
 fames	8	famē
-femur	1	femina	3	feminum	4	feminī	5	feminibus	6	femur
+fel	gen_sg	fell- like vās	3	fellium	6	fel
+femur	gen_sg	femin- like vās	6	femur
 fruns	gen_sg	frund- like fīnis
 gausape	1	gausapa	3	gausapōrum	5	gausapīs
 gigas	1	gigantes	6	giganta
@@ -85,7 +87,6 @@ hiemps	gen_sg	hiem- like ratiō
 hippagogi	7	hippagōgūs
 hippomanes	gen_sg	hippoman- like ratiō
 hydrodendrum	0	hydrodendron	6	hydrodendron	10	hydrodendron
-hydromel	3	hydromellum
 hymen	lemma	hymēn- like lingua
 hæmachates	1	hæmachātæ	4	hæmachātæ	6	hæmachātēn	7	hæmachātās	8	hæmachātē
 idus	3	īduum	5	īdibus
@@ -98,17 +99,15 @@ iusiurandum	1	iūraiūranda	2	iūrisiūrandī	3	iūrumiūrandōrum	4	iūrīiūra
 lacte	gen_sg	lact- like hospitālia
 laestrygon	1	laestrȳgones	6	laestrȳgona	10	laestrȳgon
 lendis	gen_sg	lendin- like ratiō
-lentigo	gen_sg	lentigin- like ratiō
 lepus	gen_sg	lepor- like ratiō
 lexis	1	lexēs
 libanochrus	0	libanochrūs
 litotes	gen_sg	lītotēt- like aegis
 lucuns	gen_sg	lucunt- like ratiō
 mas	gen_sg	mar- like fīnis
+mel	gen_sg	mell- like vās	3	mellium	6	mel
 microgaster	lemma	mīcrogastēr- like lingua
-mille	gen_sg	mīli- like hospitālia
 moly	2	mōlyos
-mormyr	gen_sg	mormȳr- like ratiō
 morpheus	2	morpheos	6	morphea	8	morpheō	10	morpheu
 mugil	gen_sg	mūgil- like fīnis
 narthex	gen_sg	narthēc- like aegis
@@ -141,7 +140,7 @@ praeceps	gen_sg	praecipit- like commūne	6	praeceps
 praeses	gen_sg	praesid- like ratiō
 problema	3	problēmatōrum	5	problēmatīs
 python	2	pȳthōnos
-quadruplex	1	quadruplica	6	quadruplex
+quadruplex	gen_sg	quadruplic- like vās	6	quadruplex
 quantulumcumque	1	quantulacumque	3	quantulōrumcumque	4	quantulōcumque	5	quantulīscumque	6	quantulumcumque
 refluxus	10	reflūxe
 remex	gen_sg	rēmig- like ratiō
@@ -167,6 +166,7 @@ siser	6	siser
 spadix	6	spādīca	7	spādīcas
 species	3	fōrmārum	5	fōrmīs
 spes	4	speī
+sphalma	2	sphalmatos
 stadii	3	stadium
 supellex	gen_sg	supellēctil- like ratiō
 sus	gen_sg	su- like ratiō
