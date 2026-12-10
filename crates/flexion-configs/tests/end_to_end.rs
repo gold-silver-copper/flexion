@@ -376,6 +376,7 @@ fn print_and_compare(lang: Language) {
         "use flexion::Known;\n\ntype Answer = (&'static str, usize, &'static [(u8, u8)], &'static [(usize, &'static str)], &'static [&'static str], &'static [f32]);\n\n",
     );
     let mut checks = String::new();
+    let mut features = std::collections::BTreeSet::new();
     for (part, (d, learned)) in lang.parts.iter().zip(data.iter().zip(&learned)) {
         let g = &learned.grammar;
         let table = part.name.to_uppercase();
@@ -448,6 +449,15 @@ fn print_and_compare(lang: Language) {
              assert_eq!(c.iter().map(|c| c.probability).collect::<Vec<f32>>(), *probabilities, \"{{word}} {{cell}}\");\n    }}",
             part.name
         );
+        // The grammar a caller can read: its cells and paradigms, as learned.
+        let _ = writeln!(
+            checks,
+            "    assert_eq!({crate_name}::{p}::GRAMMAR.cells, {});\n    \
+             assert_eq!({crate_name}::{p}::GRAMMAR.paradigms.len(), {});",
+            g.cells,
+            g.paradigms.len(),
+            p = part.name
+        );
         // Each typed cell's place, as the grammar numbers its cells: every
         // group's values in order, the last fastest.
         let cells = flexion_train::cells::Cells::new(&lang, part).expect("cells");
@@ -457,6 +467,7 @@ fn print_and_compare(lang: Language) {
                 part.name,
                 flexion_train::print::cell_variant(part.name, g.name)
             );
+            features.extend(g.features.iter().map(|f| f.name));
             let vars: Vec<String> = (0..g.features.len()).map(|i| format!("v{i}")).collect();
             if vars.is_empty() {
                 let _ = writeln!(checks, "    assert_eq!({cell}.index(), {});", g.offset);
@@ -474,6 +485,18 @@ fn print_and_compare(lang: Language) {
             );
             let _ = writeln!(checks, "    assert_eq!(place, {});", g.offset + g.len());
         }
+    }
+    // Each feature's values read back from their names and short names;
+    // another name is an error naming the feature.
+    for name in features {
+        let ty = format!("{crate_name}::{name}");
+        let _ = writeln!(
+            checks,
+            "    for v in {ty}::ALL {{\n        \
+             assert_eq!(v.to_string().parse::<{ty}>(), Ok(v));\n        \
+             assert_eq!(v.short().parse::<{ty}>(), Ok(v));\n    }}\n    \
+             assert!(matches!(\"no such value\".parse::<{ty}>(), Err(e) if e.feature == {name:?}));"
+        );
     }
     let _ = write!(test, "#[test]\nfn answers() {{\n{checks}}}\n");
     std::fs::create_dir_all(dir.join("tests")).expect("tests dir");
