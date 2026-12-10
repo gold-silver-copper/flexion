@@ -3,88 +3,21 @@
 //! learned from every word (the README's report of all that is
 //! [`crate::report`]).
 
+use crate::bundle::{Line, PartFacts, Scope, Writer};
 use crate::choose::Settings;
 use crate::corpus::{Corpus, Fit};
 use crate::eval::{self, Input, Score};
-use crate::extract::{Lexeme, Of, PosData};
+use crate::extract::{Lexeme, PosData};
 use crate::learn::{self, Learned};
 use crate::script::Script;
 use crate::spec::Language;
 
-/// What was measured about one part of speech.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct Measured {
-    pub name: String,
-    pub sharpness: f32,
-    pub test_words: usize,
-    pub full: Score,
-    pub headword: Score,
-    /// The 95% interval of the headword's top-1, resampling words.
-    pub interval: (f64, f64),
-    /// Given the dictionary's principal parts, where the part of speech has
-    /// them.
-    pub citation: Option<Score>,
-    /// From the headword with the word's inherent features (its gender)
-    /// given, where the part of speech has them.
-    pub features: Option<Score>,
-    /// With 1, 2 and 3 of the word's forms given, chosen at random (see
-    /// [`eval::Input::Given`]).
-    pub given: Vec<Score>,
-    /// The longest-suffix rule's share right (see [`eval::floor`]).
-    pub floor: f64,
-    /// Its share right on the unseen cells (see [`eval::Score::unseen`]).
-    pub floor_unseen: f64,
-    /// The grammar (letters, from the headword) against the floor, word by
-    /// word on the same forms.
-    pub against_floor: crate::measure::Comparison,
-    /// The share of the headword's forms any grammar could get right
-    /// (see [`eval::ceiling`]).
-    pub ceiling: f64,
-    /// From the headword: the words built on a training word (see
-    /// [`crate::measure::prefixed`]), and the rest.
-    pub on_training: Score,
-    pub new_root: Score,
-    /// The shipped grammar on the dictionary's own words, typed in full.
-    /// From the headword, by what the held-out entry is: a word of its own,
-    /// another word's form, another word's spelling (see
-    /// [`crate::extract::Of`]).
-    pub by_entry: [Score; 3],
-    /// From the headword, the forms the dictionary writes as phrases (the
-    /// Latin perfect passive, `amātus sum`).
-    pub phrases: Score,
-    /// The share of the dictionary's words the shipped grammar lists a form
-    /// or a stem of (an irregular line).
-    pub irregular_share: f64,
-    /// From the headword, the mean of each block's top-1 (see
-    /// [`eval::by_block`]): none where no block has enough forms.
-    pub by_block: Option<f64>,
-    /// Each block of cells by name, from the headword.
-    pub blocks: Vec<(String, Score)>,
-    /// Where the spelling marks vowel length both ways, the scores
-    /// compatible with the length the dictionary states (see
-    /// [`eval::TableLength`]).
-    pub compatible: Option<Compatible>,
-    /// A closed class, or a part of speech with fewer than [`SMALL`]
-    /// held-out words: how a new word does, each left out in turn.
-    pub small: Option<Small>,
-    /// The scored grammar's (learned on eight tenths) sound
-    /// laws, as stated, and irregular forms: beside the shipped grammar's.
-    pub scored_laws: Vec<String>,
-    pub scored_irregular: usize,
-    /// The shipped grammar on a sample of its own words, from the headword:
-    /// how well it reproduces the dictionary's tables.
-    pub reproduced: Score,
-    /// On the same words, every cell: `(cells, with a form)` (see
-    /// [`eval::completion`]).
-    pub complete: (usize, usize),
-}
-
 /// The most of a part's own words its shipped grammar is asked for again
-/// (see [`Measured::reproduced`]).
+/// (see [`reproduced_words`]).
 const REPRODUCED: usize = 3000;
 
-/// The words a part's shipped grammar is asked for again (see
-/// [`Measured::reproduced`]): the first [`REPRODUCED`] of the dictionary's
+/// The words a part's shipped grammar is asked for again, to see how well
+/// it reproduces the dictionary's tables: the first [`REPRODUCED`] of the dictionary's
 /// own, every entry, a homograph's each: words typed alike get one answer.
 fn reproduced_words(lexemes: &[Lexeme]) -> Vec<&Lexeme> {
     lexemes
@@ -92,26 +25,6 @@ fn reproduced_words(lexemes: &[Lexeme]) -> Vec<&Lexeme> {
         .filter(|l| l.source == 0)
         .take(REPRODUCED)
         .collect()
-}
-
-/// Compatible with stated length (see [`eval::TableLength`]): the floor's
-/// share, and the grammar against it, both so scored. The grammar's own is
-/// [`Score::compatible`].
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct Compatible {
-    pub floor: f64,
-    pub against_floor: crate::measure::Comparison,
-}
-
-/// A small part of speech (see [`small`]): how a word it hasn't seen does.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct Small {
-    pub closed: bool,
-    /// Each of its words left out in turn, from the headword (see
-    /// [`left_out`]).
-    pub left_out: Score,
-    /// Left out a tenth at a time, when more than ten words are asked.
-    pub by_tenth: bool,
 }
 
 /// Fewer held-out words than this make a part of speech small.
@@ -225,25 +138,34 @@ pub fn scored<'s>(
     Ok((learned, at.elapsed().as_secs_f64()))
 }
 
-/// Learn every part of speech of `lang` (the shipped grammars) and measure
-/// each on its held-out tenth.
+/// Learn every part of speech of `lang` (the shipped grammars) and score
+/// each on its held-out tenth: the grammars, and the run's bundle, gzipped
+/// (see [`crate::bundle`]).
 pub fn build<'s>(
     lang: &Language,
     script: &'s Script,
     data: &[PosData],
     settings: Settings,
-) -> Result<(Vec<Learned<'s>>, Vec<Measured>), String> {
+) -> Result<(Vec<Learned<'s>>, Vec<u8>), String> {
     check(lang, data)?;
     let corpus = Corpus::new(lang, data)?;
     let orthography = script.orthography();
     let mut grammars = Vec::new();
-    let mut measured = Vec::new();
+    let mut bundle = Writer::new(Vec::new());
+    bundle.line(&Line::Run {
+        language: lang.name.to_string(),
+        settings: format!("{settings:?}"),
+    })?;
     let views = corpus.split(eval::TEST)?;
     let fit = views.fit(lang, orthography, settings)?;
     let all = views.all();
     let all_marks = crate::marks(lang, &orthography, all, settings)?;
     for (i, (part, d)) in lang.parts.iter().zip(data).enumerate() {
         let shape = crate::shape(lang, part)?;
+        bundle.line(&Line::Part {
+            name: part.name.to_string(),
+            cells: shape.names.clone(),
+        })?;
         let train = views.train().part(lang, part);
         let (evaluation, sharpening) = scored(part, &fit)?;
         let (sharpness, trust) = (evaluation.grammar.sharpness, evaluation.grammar.trust);
@@ -257,71 +179,69 @@ pub fn build<'s>(
         let test_entries: Vec<crate::Entry> = test.iter().map(|l| l.to_entry()).collect();
         let test_refs: Vec<&crate::Entry> = test_entries.iter().collect();
         let stated = script.stated_length.as_str();
-        let score =
-            |input| eval::score(g, &orthography, stated, &test_refs, input, &evaluation.seen);
-        let full = score(Input::Full);
-        let outcomes = eval::outcomes(
-            g,
-            &orthography,
-            stated,
-            &test_refs,
-            Input::Headword,
-            &evaluation.seen,
-            |_| true,
-        );
-        let headword = Score::of(&outcomes);
-        let interval = crate::measure::interval(&eval::by_word(&outcomes));
-        let citation = (!shape.parts.is_empty()).then(|| score(Input::Citation(&shape.parts)));
-        let features = (!part.inherent.is_empty()).then(|| score(Input::Features));
-        let given = (1..=3).map(|k| score(Input::Given(k))).collect();
-        // The floor learns from the same words as the grammar, every edition's.
-        let floored = {
-            let train_entries = crate::extract::to_entries(train.iter().copied());
-            let main: Vec<&crate::Entry> = train_entries.iter().collect();
-            eval::floor(&orthography, stated, &main, &test_refs, g.lemma_cell)
-        };
-        let (floor, floor_unseen) = eval::floor_shares(&outcomes, &floored);
-        let against = |compatible| {
-            crate::measure::compare(&eval::against_floor(
-                &outcomes,
-                &floored,
+        let on = on_training(&train, g, &test);
+        bundle.line(&Line::Entries {
+            own: false,
+            entries: crate::bundle::roster(&test, &test_entries, &on),
+        })?;
+        let outcomes = |input| {
+            eval::outcomes(
+                g,
+                &orthography,
+                stated,
+                &test_refs,
+                input,
+                &evaluation.seen,
                 |_| true,
-                compatible,
-            ))
+            )
         };
-        let against_floor = against(false);
-        let compatible = (!stated.is_empty()).then(|| Compatible {
-            floor: eval::floor_compatible(&floored),
-            against_floor: against(true),
-        });
-        let ceiling = eval::ceiling(&orthography, &test_refs, &outcomes);
-        let (on_training, new_root) = strata(&train, g, &test, &outcomes);
+        let full = outcomes(Input::Full);
+        bundle.forms(Scope::Full, &full)?;
+        let headword = outcomes(Input::Headword);
+        let citation = (!shape.parts.is_empty()).then_some(Input::Citation(&shape.parts));
+        let features = (!part.inherent.is_empty()).then_some(Input::Features);
+        for input in citation
+            .into_iter()
+            .chain(features)
+            .chain((1..=3).map(Input::Given))
+        {
+            bundle.forms(Scope::of(input), &outcomes(input))?;
+        }
+        bundle.headword(&orthography, &test_refs, &headword)?;
+        // The floor learns from the same words as the grammar, every edition's.
+        let train_entries = crate::extract::to_entries(train.iter().copied());
+        let main: Vec<&crate::Entry> = train_entries.iter().collect();
+        for f in eval::floor(&orthography, stated, &main, &test_refs, g.lemma_cell) {
+            bundle.line(&Line::Floor(f))?;
+        }
         let scoring = at.elapsed().as_secs_f64();
         let eval_took = took(&evaluation);
         let scored_laws: Vec<String> = evaluation.laws.iter().map(ToString::to_string).collect();
-        let scored_irregular = evaluation.stats.irregular_forms;
+        let scored_stats = evaluation.stats.clone();
         drop(evaluation);
         let mut shipped =
             crate::learn_part(lang, part, all, orthography, all_marks.as_ref(), settings)?;
         shipped.grammar.sharpness = sharpness;
         shipped.grammar.trust = trust;
-        let by_entry = [Of::Own, Of::Form, Of::Spelling].map(|of| {
-            Score::of_filtered(&outcomes, |o| test.get(o.word).is_some_and(|l| l.of == of))
-        });
-        let phrases = Score::of(&eval::phrases(&outcomes, &test_refs));
-        let (by_block, blocks) = crate::cells::Cells::new(lang, part)?.by_block(&outcomes);
         let own = reproduced_words(&d.lexemes);
         let own_entries: Vec<crate::Entry> = own.iter().map(|l| l.to_entry()).collect();
         let own_refs: Vec<&crate::Entry> = own_entries.iter().collect();
-        let reproduced = eval::score(
+        bundle.line(&Line::Entries {
+            own: true,
+            entries: crate::bundle::roster(&own, &own_entries, &[]),
+        })?;
+        let reproduced = eval::outcomes(
             &shipped.grammar,
             &orthography,
             stated,
             &own_refs,
             Input::Headword,
             &shipped.seen,
+            |_| true,
         );
-        let small = if small(part, test.len()) {
+        bundle.forms(Scope::Reproduced, &reproduced)?;
+        let mut by_tenth = false;
+        if small(part, test.len()) {
             // Like the grammar, the marks model must not have seen a word it
             // is asked: none of their families teaches it.
             let asked: crate::HashSet<&str> = own.iter().map(|l| corpus.family(l)).collect();
@@ -331,27 +251,18 @@ pub fn build<'s>(
                 marks: unasked.as_ref().map(|m| m.of(part.name)),
                 ..shape.clone()
             };
-            let (folds, by_tenth) = corpus.folds(all, &own);
+            let (folds, tenths) = corpus.folds(all, &own);
             let outcomes = left_out(orthography, stated, &shape, (lang, part), &folds, settings);
-            Some(Small {
-                closed: part.closed(),
-                left_out: Score::of(&outcomes),
-                by_tenth,
-            })
-        } else {
-            None
-        };
+            bundle.forms(Scope::LeftOut, &outcomes)?;
+            by_tenth = tenths;
+        }
         let (all, filled, _) = eval::completion(&shipped.grammar, &own_refs);
-        let complete = (all, filled);
-        #[allow(clippy::cast_precision_loss)]
-        let irregular_share =
-            shipped.stats.irregular_words as f64 / shipped.stats.words.max(1) as f64;
         eprintln!(
             "{} {}: held-out top-1 {:.2}% from the headword ({:.2}% in full)",
             lang.name,
             part.name,
-            100.0 * headword.accuracy(),
-            100.0 * full.accuracy()
+            100.0 * Score::of(&headword).accuracy(),
+            100.0 * Score::of(&full).accuracy()
         );
         eprintln!(
             "  time: learned on eight tenths {eval_took}, sharpness {sharpening:.0}s, scored (with the floor) {:.0}s, on every word {}",
@@ -364,43 +275,33 @@ pub fn build<'s>(
             shipped.laws.len(),
             scored_laws.len(),
             shipped.stats.irregular_forms,
-            scored_irregular
+            scored_stats.irregular_forms
         );
         let shipped_laws: Vec<String> = shipped.laws.iter().map(ToString::to_string).collect();
         for (mark, law) in law_sides(&shipped_laws, &scored_laws) {
             eprintln!("    {mark} {law}");
         }
-        measured.push(Measured {
-            name: part.name.to_string(),
+        let cells = crate::cells::Cells::new(lang, part)?;
+        bundle.line(&Line::Facts(PartFacts {
             sharpness,
-            test_words: test.len(),
-            full,
-            headword,
-            interval,
-            citation,
-            features,
-            given,
-            floor,
-            floor_unseen,
-            against_floor,
-            ceiling,
-            on_training,
-            new_root,
-            by_entry,
-            phrases,
-            irregular_share,
-            by_block,
-            blocks,
-            compatible,
-            small,
+            trust,
+            stats: shipped.stats.clone(),
+            laws: shipped_laws,
+            rules: shipped.grammar.paradigm.rules.len(),
+            exceptions: shipped.grammar.paradigm.exceptions.len(),
+            scored_stats,
             scored_laws,
-            scored_irregular,
-            reproduced,
-            complete,
-        });
+            complete: (all, filled),
+            closed: part.closed(),
+            citation: !shape.parts.is_empty(),
+            features: !part.inherent.is_empty(),
+            stated: !stated.is_empty(),
+            by_tenth,
+            blocks: crate::bundle::blocks(&cells),
+        }))?;
         grammars.push(shipped);
     }
-    Ok((grammars, measured))
+    Ok((grammars, bundle.finish()?))
 }
 
 /// The shipped grammar's sound laws beside the scored one's, each as
@@ -415,22 +316,6 @@ pub fn law_sides<'a>(shipped: &'a [String], scored: &'a [String]) -> Vec<(char, 
         .filter(|l| !shipped.contains(l))
         .map(|l| ('−', l.as_str()));
     mine.chain(theirs).collect()
-}
-
-/// `outcomes` of the held-out `test` words split into those built on a
-/// training word (see [`crate::measure::prefixed`]) and the rest.
-pub fn strata<P: flexion::Label, A: flexion::Label, F: flexion::Label>(
-    train: &[&Lexeme],
-    grammar: &flexion::Grammar<'_, P, A, F>,
-    test: &[&Lexeme],
-    outcomes: &[eval::Outcome],
-) -> (Score, Score) {
-    let on = on_training(train, grammar, test);
-    let built = |o: &eval::Outcome| on.get(o.word).copied().unwrap_or(false);
-    (
-        Score::of_filtered(outcomes, built),
-        Score::of_filtered(outcomes, |o| !built(o)),
-    )
 }
 
 /// Per held-out word, whether it is a training word's root (behind a
@@ -454,6 +339,7 @@ pub fn on_training<P: flexion::Label, A: flexion::Label, F: flexion::Label>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::extract::Of;
 
     /// Eleven nouns, `baa` to `bak`, numbered in order.
     fn eleven() -> Vec<Lexeme> {

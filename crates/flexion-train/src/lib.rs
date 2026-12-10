@@ -46,6 +46,7 @@ impl std::io::Write for Hashing {
     }
 }
 
+pub mod bundle;
 pub mod cells;
 pub mod corpus;
 pub mod extract;

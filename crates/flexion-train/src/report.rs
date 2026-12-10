@@ -3,30 +3,65 @@
 //! the key a saved build is kept under (see [`crate::saved`]): a change here
 //! reprints from the saved build.
 
+use crate::bundle::Facts;
 use crate::eval::{self, Score};
-use crate::learn::Learned;
-use crate::pipeline::{Compatible, Measured, law_sides};
-use crate::spec::Language;
+use crate::pipeline::law_sides;
 use std::fmt::Write as _;
 
-/// The README's report: the grammar's size and how well it does.
-pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -> String {
-    let mut s = String::from("## The grammar\n\n");
-    s.push_str("| | words | paradigms | sound laws | rules | listed words | irregular forms | listed by relations |\n|---|---:|---:|---:|---:|---:|---:|---:|\n");
-    for (part, g) in lang.parts.iter().zip(learned) {
-        let _ = writeln!(
+/// A table of the report: the section it is in, its header, its rows (a
+/// part of speech's each).
+pub struct Table {
+    pub heading: &'static str,
+    pub header: &'static str,
+    pub rows: Vec<String>,
+}
+
+impl Table {
+    /// Its columns, the part of speech's aside.
+    pub fn columns(&self) -> usize {
+        self.header.matches('|').count().saturating_sub(2)
+    }
+
+    /// Put it, as Markdown, at the end of `s`, and with `tables`.
+    fn put(self, s: &mut String, tables: &mut Vec<Table>) {
+        let rows: String = self.rows.iter().map(|r| format!("{r}\n")).collect();
+        let _ = write!(
             s,
+            "{}\n|---{}|\n{rows}",
+            self.header,
+            "|---:".repeat(self.columns())
+        );
+        tables.push(self);
+    }
+}
+
+/// The README's report, from a build's facts (see [`crate::bundle::Facts`]):
+/// the grammar's size and how well it does; and its tables.
+pub fn report(measured: &[Facts]) -> (String, Vec<Table>) {
+    let mut s = String::from("## The grammar\n\n");
+    let mut tables = Vec::new();
+    let mut heading = "The grammar";
+    let rows = measured.iter().map(|m| {
+        let g = &m.grammar;
+        format!(
             "| {} | {} | {} | {} | {} | {} | {} | {} |",
-            part.name,
+            m.name,
             g.stats.words,
             g.stats.paradigms,
             g.laws.len(),
-            g.grammar.paradigm.rules.len(),
-            g.grammar.paradigm.exceptions.len(),
+            g.rules,
+            g.exceptions,
             g.stats.irregular_forms,
             g.stats.relation_listed,
-        );
+        )
+    });
+    Table {
+        heading,
+        header: "| | words | paradigms | sound laws | rules | listed words | irregular forms | listed by relations |",
+        rows: rows.collect(),
     }
+    .put(&mut s, &mut tables);
+    heading = "How well it does";
     s.push_str(
         "\n*Words*: the dictionary's words the grammar is learned from. *Sound laws*: changes\n\
          where a stem meets its ending (or farther, along a tier). *Rules*: the endings that\n\
@@ -75,9 +110,7 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
          training in turn (a tenth at a time when more than ten words are asked). A part\n\
          with no held-out words has no other score (–).\n\n",
     );
-    s.push_str(
-        "| | held-out words | forms | top-1 | top-3 | among the candidates | every cell right | calibration error | coding cost (bits per form, at most the form's listing) | lemma in full | principal parts given | 1 / 2 / 3 forms given (words) | features given | seen cells | unseen cells | floor (unseen) | against the floor | any listed form | ceiling among held-out words | on a training word / new root | lemma spelling | own / form-of / alt-of | phrases | irregular lines |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n",
-    );
+    let mut rows = Vec::new();
     // `right` of `forms`, as a percentage with the count of forms.
     let share = |(forms, right): (usize, usize)| {
         if forms == 0 {
@@ -95,22 +128,25 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
             .filter(|s| s.forms > 0)
             .map_or(String::new(), |s| format!("{:.2}%", 100.0 * s.accuracy()))
     };
-    for m in measured.iter() {
+    for m in measured {
+        #[allow(clippy::cast_precision_loss)]
+        let irregular_share =
+            m.grammar.stats.irregular_words as f64 / m.grammar.stats.words.max(1) as f64;
         let p = m.headword.accuracy();
-        let headline = match &m.small {
+        let headline = match &m.left_out {
             Some(_) if m.reproduced.forms == 0 => "–".to_string(),
-            Some(small) => format!(
+            Some((left_out, by_tenth)) => format!(
                 "**reproduced {} of {}**; a new word {}",
                 m.reproduced.right,
                 m.reproduced.forms,
-                match small.left_out.forms {
+                match left_out.forms {
                     0 => "–".to_string(),
                     _ => format!(
                         "{:.2}% ({} word{}{})",
-                        100.0 * small.left_out.accuracy(),
-                        small.left_out.words,
-                        if small.left_out.words == 1 { "" } else { "s" },
-                        if small.by_tenth { ", by tenth" } else { "" }
+                        100.0 * left_out.accuracy(),
+                        left_out.words,
+                        if left_out.words == 1 { "" } else { "s" },
+                        if *by_tenth { ", by tenth" } else { "" }
                     ),
                 }
             ),
@@ -123,13 +159,12 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
         };
         if m.headword.forms == 0 {
             let none = vec!["–"; 19].join(" | ");
-            let _ = writeln!(
-                s,
+            rows.push(format!(
                 "| {} | {} | 0 | {headline} | {none} | {:.2}% |",
                 m.name,
-                m.test_words,
-                100.0 * m.irregular_share
-            );
+                m.held_out,
+                100.0 * irregular_share
+            ));
             continue;
         }
         // Each k on its own: one with nothing scored is no accuracy.
@@ -141,11 +176,10 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
             .collect::<Vec<_>>()
             .join(" / ");
         let f = &m.against_floor;
-        let _ = writeln!(
-            s,
+        rows.push(format!(
             "| {} | {} | {} | {headline} | {:.2}% | {:.2}% | {:.2}% | {:.3} | {:.3} | {:.2}% | {} | {} | {} | {} | {} | {:.2}% ({:.2}%) | {:+.2} ({:+.2}…{:+.2}) | {:.2}% | {:.2}% | {:.2}% / {:.2}% | {} | {} | {} | {:.2}% |",
             m.name,
-            m.test_words,
+            m.held_out,
             m.headword.forms,
             100.0 * m.headword.top3_accuracy(),
             100.0 * m.headword.among_accuracy(),
@@ -158,8 +192,8 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
             accuracy(&m.features),
             share(m.headword.seen),
             share(m.headword.unseen),
-            100.0 * m.floor,
-            100.0 * m.floor_unseen,
+            100.0 * m.floor.0,
+            100.0 * m.floor.1,
             100.0 * (f.b - f.a),
             100.0 * f.low,
             100.0 * f.high,
@@ -178,10 +212,16 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
                 .collect::<Vec<_>>()
                 .join(" / "),
             share((m.phrases.forms, m.phrases.right)),
-            100.0 * m.irregular_share,
-        );
+            100.0 * irregular_share,
+        ));
     }
-    let compatible: Vec<(&Measured, &Compatible)> = measured
+    Table {
+        heading,
+        header: "| | held-out words | forms | top-1 | top-3 | among the candidates | every cell right | calibration error | coding cost (bits per form, at most the form's listing) | lemma in full | principal parts given | 1 / 2 / 3 forms given (words) | features given | seen cells | unseen cells | floor (unseen) | against the floor | any listed form | ceiling among held-out words | on a training word / new root | lemma spelling | own / form-of / alt-of | phrases | irregular lines |",
+        rows,
+    }
+    .put(&mut s, &mut tables);
+    let compatible: Vec<(&Facts, &(f64, crate::measure::Comparison))> = measured
         .iter()
         .filter(|m| m.headword.forms > 0)
         .filter_map(|m| Some((m, m.compatible.as_ref()?)))
@@ -194,26 +234,29 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
              elsewhere (a circumflex marks it long). An answer that is the dictionary's form but for a\n\
              length mark on a vowel the form leaves bare is compatible with it where the table never\n\
              states that vowel's length otherwise. A second score, for the grammar and the floor alike,\n\
-             beside top-1, which stays the score: the forms it adds are not more forms right.\n\n\
-             | | top-1 | compatible with stated length | floor | floor, compatible | against the floor, compatible |\n\
-             |---|---:|---:|---:|---:|---:|\n",
+             beside top-1, which stays the score: the forms it adds are not more forms right.\n\n",
         );
-        for (m, c) in compatible {
-            let f = &c.against_floor;
-            let _ = writeln!(
-                s,
+        let rows = compatible.iter().map(|(m, (floor, f))| {
+            format!(
                 "| {} | {:.2}% | {:.2}% | {:.2}% | {:.2}% | {:+.2} ({:+.2}…{:+.2}) |",
                 m.name,
                 100.0 * m.headword.accuracy(),
                 100.0 * m.headword.compatible_accuracy(),
-                100.0 * m.floor,
-                100.0 * c.floor,
+                100.0 * m.floor.0,
+                100.0 * floor,
                 100.0 * (f.b - f.a),
                 100.0 * f.low,
                 100.0 * f.high,
-            );
+            )
+        });
+        Table {
+            heading,
+            header: "| | top-1 | compatible with stated length | floor | floor, compatible | against the floor, compatible |",
+            rows: rows.collect(),
         }
+        .put(&mut s, &mut tables);
     }
+    heading = "Where the errors are";
     s.push_str(
         "\n## Where the errors are\n\n\
          The held-out forms the grammar gets wrong from the headword, by what went wrong, as a share\n\
@@ -227,10 +270,9 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
          doesn't outweigh the rest; a group with fewer than 30 held-out forms is left out of it and\n\
          named below. *Reproduced*: the shipped grammar on the dictionary's own words (at most\n\
          3,000), from the headword; *complete*: of those words' cells, the dictionary's or not, the\n\
-         share with a form.\n\n\
-         | | wrong forms | class | marks | accent | stem | ending | variant | homograph | gap | by block | reproduced | complete |\n\
-         |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n",
+         share with a form.\n\n",
     );
+    let mut rows = Vec::new();
     for m in measured {
         let errors = &m.headword.errors;
         let wrong: usize = errors.iter().sum();
@@ -264,8 +306,7 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
         } else {
             wrong.to_string()
         };
-        let _ = writeln!(
-            s,
+        rows.push(format!(
             "| {} | {wrong} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
             m.name,
             of(K::Paradigm),
@@ -279,9 +320,15 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
             m.by_block
                 .map_or("–".to_string(), |b| format!("{:.2}%", 100.0 * b)),
             percent(m.reproduced.right, m.reproduced.forms),
-            percent(m.complete.1, m.complete.0),
-        );
+            percent(m.grammar.complete.1, m.grammar.complete.0),
+        ));
     }
+    Table {
+        heading,
+        header: "| | wrong forms | class | marks | accent | stem | ending | variant | homograph | gap | by block | reproduced | complete |",
+        rows,
+    }
+    .put(&mut s, &mut tables);
     let blocks: Vec<String> = measured
         .iter()
         .filter(|m| m.blocks.iter().filter(|(_, b)| b.forms > 0).count() > 1)
@@ -296,24 +343,22 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
         "\n## The shipped grammar and the scored one\n\n\
          The grammar shipped is learned from every word; the one scored above from all but the\n\
          test and calibration tenths. Their sound laws (each with its tier) and irregular forms,\n\
-         side by side; a law one has and the other doesn't is listed below the table.\n\n\
-         | | sound laws, shipped / scored | the same laws | irregular forms, shipped / scored |\n\
-         |---|---:|---:|---:|\n",
+         side by side; a law one has and the other doesn't is listed below the table.\n\n",
     );
-    let mut differ = Vec::new();
-    for (m, g) in measured.iter().zip(learned) {
-        let shipped: Vec<String> = g.laws.iter().map(ToString::to_string).collect();
-        let sides = law_sides(&shipped, &m.scored_laws);
+    heading = "The shipped grammar and the scored one";
+    let (mut differ, mut rows) = (Vec::new(), Vec::new());
+    for m in measured {
+        let g = &m.grammar;
+        let sides = law_sides(&g.laws, &g.scored_laws);
         let same = sides.iter().filter(|(mark, _)| *mark == '=').count();
-        let _ = writeln!(
-            s,
+        rows.push(format!(
             "| {} | {} / {} | {same} | {} / {} |",
             m.name,
-            shipped.len(),
-            m.scored_laws.len(),
+            g.laws.len(),
+            g.scored_laws.len(),
             g.stats.irregular_forms,
-            m.scored_irregular,
-        );
+            g.scored_stats.irregular_forms,
+        ));
         let only = |side: char| -> Vec<String> {
             sides
                 .iter()
@@ -341,13 +386,28 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
             differ.push(line);
         }
     }
+    Table {
+        heading,
+        header: "| | sound laws, shipped / scored | the same laws | irregular forms, shipped / scored |",
+        rows,
+    }
+    .put(&mut s, &mut tables);
     if !differ.is_empty() {
         s.push('\n');
         s.push_str(&differ.join("\n"));
         s.push('\n');
     }
     s.push('\n');
-    s
+    let rows = measured
+        .iter()
+        .map(|m| format!("| {} | {} | {} |", m.name, m.sizes.0, m.sizes.1));
+    Table {
+        heading,
+        header: "| | lines of grammar | bytes |",
+        rows: rows.collect(),
+    }
+    .put(&mut s, &mut tables);
+    (s, tables)
 }
 
 /// Each block of cells' top-1 and forms, those with fewer than
@@ -400,10 +460,26 @@ mod tests {
             worse: 0,
             p: 1.0,
         };
-        let measured = Measured {
-            name: "noun".into(),
+        let grammar = crate::bundle::PartFacts {
             sharpness: 1.0,
-            test_words: 40,
+            trust: flexion::Trust::FULL,
+            stats: Default::default(),
+            laws: Vec::new(),
+            rules: 0,
+            exceptions: 0,
+            scored_stats: Default::default(),
+            scored_laws: Vec::new(),
+            complete: (0, 0),
+            closed: false,
+            citation: false,
+            features: false,
+            stated: false,
+            by_tenth: false,
+            blocks: Vec::new(),
+        };
+        let measured = Facts {
+            name: "noun".into(),
+            held_out: 40,
             full: score(100, 50, 40),
             headword: score(100, 50, 40),
             interval: (0.4, 0.6),
@@ -411,55 +487,36 @@ mod tests {
             features: None,
             // Fewer words with each form more given: a word needs one left.
             given: vec![score(90, 45, 40), score(60, 30, 30), score(20, 10, 10)],
-            floor: 0.5,
-            floor_unseen: 0.5,
+            floor: (0.5, 0.5),
             against_floor: comparison,
+            compatible: None,
             ceiling: 1.0,
             on_training: score(0, 0, 0),
             new_root: score(0, 0, 0),
             by_entry: [score(0, 0, 0), score(0, 0, 0), score(0, 0, 0)],
             phrases: score(0, 0, 0),
-            irregular_share: 0.0,
             by_block: None,
             blocks: Vec::new(),
-            compatible: None,
-            small: None,
-            scored_laws: Vec::new(),
-            scored_irregular: 0,
             reproduced: score(0, 0, 0),
-            complete: (0, 0),
-        };
-        struct Plain;
-        impl crate::spec::Hooks for Plain {}
-        let lang = Language {
-            name: "plain",
-            display: "Plain",
-            wiktionary: "plain",
-            version: "0.0.0",
-            description: "",
-            features: vec![],
-            parts: vec![],
-            spelling: crate::spec::Spelling::default(),
-            tags: crate::spec::TagPolicy::default(),
-            hooks: Box::new(Plain),
-            extra: None,
-            readme_intro: "",
-            nonce: vec![],
-            editions: vec![],
+            left_out: None,
+            grammar,
+            sizes: (0, 0),
         };
         // A k with no form scored is no accuracy, beside one with some or
         // in a row of none.
-        let some = Measured {
+        let some = Facts {
             name: "verb".into(),
             given: vec![score(2, 1, 1), score(0, 0, 0), score(0, 0, 0)],
             ..measured.clone()
         };
-        let none = Measured {
+        let none = Facts {
             name: "adjective".into(),
             given: vec![score(0, 0, 0); 3],
             ..measured.clone()
         };
-        let text = report(&lang, &[], &[measured, some, none]);
+        let (text, tables) = report(&[measured, some, none]);
+        // Each table has a row per part of speech.
+        assert!(tables.iter().all(|t| t.rows.len() == 3));
         let header = text.lines().find(|l| l.contains("| held-out words |"));
         let header = header.unwrap_or_default();
         for column in [
@@ -471,7 +528,15 @@ mod tests {
         }
         assert!(!text.contains("log loss") && !text.contains("homograph ceiling"));
         assert!(text.contains("| 50.00 (40) / 50.00 (30) / 50.00 (10) |"));
-        let row = |part: &str| text.lines().find(|l| l.starts_with(part)).unwrap_or("");
+        let scores = tables
+            .iter()
+            .find(|t| t.header.contains("| held-out words |"));
+        let rows = scores.map_or(&[][..], |t| &t.rows);
+        let row = |part: &str| {
+            rows.iter()
+                .find(|l| l.starts_with(part))
+                .map_or("", |r| r.as_str())
+        };
         assert!(row("| verb |").contains("| 50.00 (1) / – (0) / – (0) |"));
         assert!(row("| adjective |").contains("| – (0) / – (0) / – (0) |"));
         assert!(text.contains("*Ceiling among held-out words*"));

@@ -442,7 +442,9 @@ pub fn agreement<A: Ord + Clone, B: Ord + Clone>(pairs: &[(A, B)]) -> Agreement 
 }
 
 /// What kind of error a wrong answer is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
 pub enum Kind {
     /// No answer at all: no way of building the cell gave a form.
     Gap,

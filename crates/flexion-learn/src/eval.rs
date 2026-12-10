@@ -91,7 +91,7 @@ pub struct Score {
 }
 
 /// What became of one scored form.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Outcome {
     /// The word: its place among the lexemes scored.
     pub word: usize,
@@ -739,7 +739,7 @@ pub fn completion<P: Label, A: Label, F: Label>(
 /// those scored), the cell, whether the floor wrote its letters, and
 /// whether they are compatible with the length the dictionary states (see
 /// [`TableLength`]).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct FloorOutcome {
     pub word: usize,
     pub cell: usize,
@@ -872,37 +872,37 @@ pub fn floor_compatible(floor: &[FloorOutcome]) -> f64 {
     ratio(floor.iter().filter(|f| f.compatible).count(), floor.len())
 }
 
-/// The share of `outcomes`' forms any grammar could get right: words typed
-/// alike (homographs: the same headword, its accents too, which the grammar
-/// can read, of a compound's first part as well) get one answer per cell, so
-/// of each typed word's forms in a cell, only the commonest can be. Lemmas
-/// are compared as written: the trainer reads them composed (NFC).
-pub fn ceiling(
-    orthography: &flexion::Orthography<'_>,
-    lexemes: &[&Entry],
-    outcomes: &[Outcome],
+/// A right answer as [`ceiling_of`] tells answers apart: its letters and
+/// stress as `orthography` reads them.
+pub fn as_read(orthography: &flexion::Orthography<'_>, want: &str) -> String {
+    let read = orthography.read(want);
+    format!("{}\u{1f}{:?}", read.letters, read.stress)
+}
+
+/// The share of `forms` forms any grammar could get right, from their right
+/// answers, each as `(typed word, cell, answer as read)`: words typed alike
+/// (homographs: the same headword, its accents too, which the grammar can
+/// read, of a compound's first part as well) get one answer per cell, so of
+/// each typed word's forms in a cell, only the commonest can be. Lemmas are
+/// compared as written: the trainer reads them composed (NFC).
+pub fn ceiling_of<'a>(
+    answers: impl Iterator<Item = (&'a str, usize, String)>,
+    forms: usize,
 ) -> f64 {
     let mut counts: crate::HashMap<(&str, usize), crate::HashMap<String, usize>> =
         crate::HashMap::default();
-    for o in outcomes {
-        let Some(l) = lexemes.get(o.word) else {
-            continue;
-        };
-        let Some(want) = l.cells.get(o.cell).and_then(|f| f.first()) else {
-            continue;
-        };
-        let read = orthography.read(want);
+    for (typed, cell, answer) in answers {
         *counts
-            .entry((l.lemma.as_str(), o.cell))
+            .entry((typed, cell))
             .or_default()
-            .entry(format!("{}\u{1f}{:?}", read.letters, read.stress))
+            .entry(answer)
             .or_default() += 1;
     }
     let best: usize = counts
         .values()
         .map(|forms| forms.values().copied().max().unwrap_or(0))
         .sum();
-    ratio(best, outcomes.len())
+    ratio(best, forms)
 }
 
 /// Consecutive runs of outcomes belonging to the same word.
@@ -1147,21 +1147,6 @@ pub fn ties<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
     (tied.iter().filter(|&&t| t).count(), listed.len())
 }
 
-/// The outcomes whose right answer the dictionary writes as a phrase (with
-/// a space: the Latin perfect passive, `amātus sum`).
-pub fn phrases(outcomes: &[Outcome], lexemes: &[&Entry]) -> Vec<Outcome> {
-    outcomes
-        .iter()
-        .filter(|o| {
-            lexemes
-                .get(o.word)
-                .and_then(|l| l.cells.get(o.cell)?.first())
-                .is_some_and(|f| f.contains(' '))
-        })
-        .cloned()
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1241,7 +1226,14 @@ mod tests {
         ];
         let alike = [entry("βρότος", "βρότου"), entry("βρότος", "βροτού")];
         let outcomes = [outcome(0), outcome(1)];
-        let of = |words: &[Entry]| ceiling(&greek, &words.iter().collect::<Vec<_>>(), &outcomes);
+        let of = |words: &[Entry]| {
+            let answers = outcomes.iter().filter_map(|o| {
+                let l = words.get(o.word)?;
+                let want = l.cells.get(o.cell)?.first()?;
+                Some((l.lemma.as_str(), o.cell, as_read(&greek, want)))
+            });
+            ceiling_of(answers, outcomes.len())
+        };
         assert!((of(&apart) - 1.0).abs() < 1e-9 && (of(&alike) - 0.5).abs() < 1e-9);
     }
 
