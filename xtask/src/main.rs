@@ -2073,6 +2073,15 @@ fn cell_names(
     Ok(names)
 }
 
+/// The entries of `d` spelled `key` that `inspect` shows and takes the
+/// principal parts from: none a `--holdout` split may not see, so that a
+/// word of it is predicted from the text typed alone.
+fn dictionary<'d>(d: &'d PosData, key: &str, holdout: Option<Split>) -> Vec<&'d Lexeme> {
+    (d.lexemes.iter())
+        .filter(|l| l.key == key && holdout.is_none_or(|s| s.visible(l)))
+        .collect()
+}
+
 /// Show what was learned for one part of speech: the commonest paradigms and
 /// stress patterns, and a sample of the irregular forms.
 fn inspect(
@@ -2113,16 +2122,12 @@ fn inspect(
             let key = script
                 .orthography()
                 .key(&script.orthography().read(word).letters);
-            let listed: Vec<String> = d
-                .lexemes
-                .iter()
-                .filter(|l| l.key == key)
-                .map(|l| format!("{:?}", l.cells))
-                .collect();
+            let entries = dictionary(d, &key, holdout);
+            let listed: Vec<String> = entries.iter().map(|l| format!("{:?}", l.cells)).collect();
             println!("dictionary: {listed:?}");
             // The first entry spelled so is the one scored; with `--parts`,
             // its principal parts are given too.
-            let entry = d.lexemes.iter().find(|l| l.key == key);
+            let entry = entries.first().copied();
             let parts = if given {
                 flexion_train::parts(lang, part)?
             } else {
@@ -2917,6 +2922,34 @@ mod tests {
         let unchanged = run(None);
         assert_eq!(run(Some(super::eval::TEST)), unchanged);
         assert_ne!(run(Some(5)), unchanged);
+    }
+
+    #[test]
+    fn inspect_finds_no_word_its_holdout_may_not_see() {
+        let word = |key: &str| -> super::Lexeme {
+            serde_json::from_value(serde_json::json!({
+                "lemma": key, "full": key, "key": key, "cells": [[key]],
+                "inherent": [], "order": 0,
+            }))
+            .unwrap()
+        };
+        let tenth = |t: u64| {
+            let key = (0..)
+                .map(|i| format!("w{i}"))
+                .find(|k| super::eval::bucket(k) == t);
+            key.unwrap()
+        };
+        let (zero, five) = (tenth(super::eval::TEST), tenth(5));
+        let d = super::PosData {
+            lexemes: vec![word(&zero), word(&five)],
+            audit: Default::default(),
+        };
+        let found = |key: &str, holdout| super::dictionary(&d, key, holdout).len();
+        let develop = Some(super::Split::new(super::eval::DEVELOP));
+        assert_eq!(found(&zero, develop), 0);
+        assert_eq!(found(&five, develop), 1);
+        assert_eq!(found(&zero, Some(super::Split::FINAL)), 1);
+        assert_eq!(found(&zero, None), 1);
     }
 
     #[test]
