@@ -21,7 +21,11 @@
 //!
 //! Aligning is quadratic, so a pair whose alignment matrix would pass
 //! [`CELLS`] cells teaches nothing, and a lemma past it (aligned with itself)
-//! is given back unchanged.
+//! is given back unchanged. So is the text of a pair's suffix rules (one per
+//! ending), so a pair of more than [`LETTERS`] letters teaches nothing either.
+//! Words holding the original's own markers (`_`, `<`, `>`) aren't answered
+//! as it answers them: no dictionary headword has one, and the floor's
+//! agreement with it was measured without them.
 
 use crate::HashMap;
 
@@ -32,6 +36,11 @@ const START: char = '<';
 /// The most cells (lemma letters + 1 times form letters + 1) a pair is
 /// aligned in: about 16 MB of memo, far past any word.
 pub const CELLS: usize = 1 << 20;
+
+/// The most letters (lemma and form together) a pair teaches from: the
+/// text of its suffix rules, about their square, at most some 4 MB; far
+/// past any word.
+pub const LETTERS: usize = 1 << 10;
 
 /// Whether aligning `a` with `b` takes no more than `budget` cells.
 fn within(a: &str, b: &str, budget: usize) -> bool {
@@ -68,18 +77,20 @@ pub struct Baseline {
 
 impl Baseline {
     /// Learn from `(lemma, form)` pairs. A pair whose alignment would pass
-    /// [`CELLS`] cells teaches nothing.
+    /// [`CELLS`] cells, or of more than [`LETTERS`] letters, teaches nothing.
     pub fn learn<'a>(pairs: impl IntoIterator<Item = (&'a str, &'a str)>) -> Baseline {
-        Baseline::learn_within(pairs, CELLS)
+        Baseline::learn_within(pairs, CELLS, LETTERS)
     }
 
     fn learn_within<'a>(
         pairs: impl IntoIterator<Item = (&'a str, &'a str)>,
         budget: usize,
+        letters: usize,
     ) -> Baseline {
         let mut rules = Baseline::default();
         for (pair, (lemma, form)) in pairs.into_iter().enumerate() {
-            if !within(lemma, form, budget) {
+            let long = lemma.chars().count().saturating_add(form.chars().count()) > letters;
+            if long || !within(lemma, form, budget) {
                 continue;
             }
             let (a, f) = align(lemma, form);
@@ -349,19 +360,31 @@ mod tests {
         // 3 × 4 cells fit in 100; 11 × 12 don't.
         const BUDGET: usize = 100;
         let long = ("abcdefghij", "abcdefghijs");
-        let b = Baseline::learn_within([("ab", "abs"), long], BUDGET);
-        let short = Baseline::learn_within([("ab", "abs")], BUDGET);
+        let b = Baseline::learn_within([("ab", "abs"), long], BUDGET, LETTERS);
+        let short = Baseline::learn_within([("ab", "abs")], BUDGET, LETTERS);
         assert_eq!((b.suffixes, b.prefixes), (short.suffixes, short.prefixes));
-        let b = Baseline::learn_within([long], BUDGET);
+        let b = Baseline::learn_within([long], BUDGET, LETTERS);
         assert!(b.suffixes.is_empty() && b.prefixes.is_empty());
         // The form counts as the lemma does: 2 × 51 cells don't fit either.
         let form = "a".repeat(50);
-        let b = Baseline::learn_within([("a", form.as_str())], BUDGET);
+        let b = Baseline::learn_within([("a", form.as_str())], BUDGET, LETTERS);
         assert!(b.suffixes.is_empty() && b.prefixes.is_empty());
         // A lemma past it is given back as it is.
         let b = Baseline::learn([("ab", "abs")]);
         assert_eq!(b.inflect_within("cd", BUDGET), "cds");
         assert_eq!(b.inflect_within("abcdefghij", BUDGET), "abcdefghij");
         assert_eq!(b.inflect("abcdefghij"), "abcdefghijs");
+    }
+
+    #[test]
+    fn a_pair_past_the_letter_limit_teaches_nothing() {
+        // An empty lemma and a long form fit in few cells, but would teach
+        // one suffix rule per letter, their text the square of them.
+        let form = "b".repeat(11);
+        let b = Baseline::learn_within([("", form.as_str())], CELLS, 10);
+        assert!(b.suffixes.is_empty() && b.prefixes.is_empty());
+        // Up to the limit, it teaches.
+        let b = Baseline::learn_within([("", &form[1..])], CELLS, 10);
+        assert_eq!(b.inflect("q"), format!("q{}", &form[1..]));
     }
 }
