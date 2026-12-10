@@ -528,13 +528,18 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>) -> Result<(), String> {
     let mut data = extract::extract(lang, &orthography, &main)?;
     let mut dumps = vec![main];
     for (i, e) in lang.editions.iter().enumerate() {
+        // An edition left out is another dictionary: fewer words, other numbers.
         let path = edition_dump(e.code, e.dump);
-        if path.exists() {
-            extract::add_edition(lang, &orthography, &mut data, i, &path)?;
-            dumps.push(path);
-        } else {
-            eprintln!("{}: no {} dump, skipped", path.display(), e.code);
+        if !path.exists() {
+            return Err(format!(
+                "{}: no {} edition dump, which {} also learns from",
+                path.display(),
+                e.code,
+                lang.name
+            ));
         }
+        extract::add_edition(lang, &orthography, &mut data, i, &path)?;
+        dumps.push(path);
     }
     let dumps: Vec<&std::path::Path> = dumps.iter().map(PathBuf::as_path).collect();
     let header = extract::header(lang, &config_source(), &dumps)?;
