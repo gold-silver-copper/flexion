@@ -81,8 +81,8 @@ impl<'d> Joined<'d> {
 /// [`Lexeme::links`]), and a page with every entry whose table lists the
 /// page's key in a cell other than its lemma's (keyed as extraction keys a
 /// headword, see [`extract::key`]). A page is a form-of or alt-of entry, any
-/// entry with links, a link-only page, or a key a link names that has no
-/// entry or page of its own.
+/// entry with links, a link-only page (with links or none), or a key a link
+/// names that has no entry or page of its own.
 pub fn families<'d>(
     lang: &Language,
     orthography: &Orthography<'_>,
@@ -109,13 +109,9 @@ pub fn families<'d>(
     }
     let own: HashSet<&str> = linked.iter().map(|&(key, _)| key).collect();
     let pages: HashSet<&str> = (lexemes.iter())
-        .filter(|(_, l)| l.of != Of::Own)
+        .filter(|(_, l)| l.of != Of::Own || !l.links.is_empty())
         .map(|&(_, l)| l.key.as_str())
-        .chain(
-            (linked.iter())
-                .filter(|(_, links)| !links.is_empty())
-                .map(|&(key, _)| key),
-        )
+        .chain((data.iter().flat_map(|d| &d.pages)).map(|p| p.key.as_str()))
         .chain(
             (linked.iter())
                 .flat_map(|(_, links)| links.iter().map(String::as_str))

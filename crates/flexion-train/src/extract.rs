@@ -155,10 +155,11 @@ impl Editors {
     }
 }
 
-/// A page of the part's that extraction read no entry from (no table, or
-/// its parent's, or another word's) but whose links it follows: its key and
-/// those of the words it names (see [`links`]). What joins word families
-/// (see [`crate::families`]), never an entry.
+/// A page of the language's that extraction read no entry from (of no
+/// configured part of speech, with no table, or its parent's, or another
+/// word's) but whose links it follows, or that is another word's form or
+/// spelling: its key and those of the words it names (see [`links`]). What
+/// joins word families (see [`crate::families`]), never an entry.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Page {
     pub key: String,
@@ -166,18 +167,20 @@ pub struct Page {
 }
 
 impl Page {
-    /// The page of `entry`, if it has links: keyed as its headword.
+    /// The page of `entry`, if it has links or is another word's form or
+    /// spelling: keyed as its headword.
     fn of(spelling: &Orthography<'_>, entry: &Entry) -> Option<Page> {
         let key = key(spelling, &entry.word);
         let links = links(spelling, entry, &key);
-        (!links.is_empty()).then_some(Page { key, links })
+        (!links.is_empty() || Of::of_entry(entry) != Of::Own).then_some(Page { key, links })
     }
 
-    /// The page of a lexeme extraction drops, if it has links.
-    fn dropped(l: Lexeme) -> Option<Page> {
-        (!l.links.is_empty()).then_some(Page {
-            key: l.key,
-            links: l.links,
+    /// The page of a lexeme extraction drops, if it has links or is another
+    /// word's form or spelling.
+    fn dropped(l: &Lexeme) -> Option<Page> {
+        (!l.links.is_empty() || l.of != Of::Own).then(|| Page {
+            key: l.key.clone(),
+            links: l.links.clone(),
         })
     }
 }
@@ -515,7 +518,7 @@ fn foreign(
                 .into_iter()
                 .partition(|l| foreign(l));
             d.lexemes = kept;
-            d.pages.extend(gone.into_iter().filter_map(Page::dropped));
+            d.pages.extend(gone.iter().filter_map(Page::dropped));
         }
     }
     Ok(())
@@ -590,7 +593,7 @@ pub fn add_edition(
             if edition.merge == crate::spec::Merge::All {
                 kept.push(l.clone());
             } else {
-                pages.extend(Page::dropped(l.clone()));
+                pages.extend(Page::dropped(l));
             }
         }
         let share = |n: usize| 100.0 * n as f64 / compared.max(1) as f64;
@@ -650,7 +653,9 @@ fn summary(lang: &Language, data: &[PosData]) -> String {
         .join(", ")
 }
 
-/// Read one entry into every part of speech it belongs to.
+/// Read one entry into every part of speech it belongs to; one of the
+/// language's that a part it belongs to reads no entry from, or that no
+/// part reads, is a page (see [`Page`]).
 fn read_entry(
     lang: &Language,
     spelling: &Orthography<'_>,
@@ -663,10 +668,12 @@ fn read_entry(
     if entry.lang_code != lang.wiktionary {
         return;
     }
-    for ((part, c), sink) in lang.parts.iter().zip(cells).zip(out) {
+    let (mut parts, mut read_into) = (0, 0);
+    for ((part, c), sink) in lang.parts.iter().zip(cells).zip(out.iter_mut()) {
         if !part.wiktionary.contains(&entry.pos.as_str()) {
             continue;
         }
+        parts += 1;
         let mut repaired = entry.clone();
         let read = match edition {
             Some((_, code)) => lang.hooks.adapt(code, part.name, &mut repaired),
@@ -721,14 +728,18 @@ fn read_entry(
         let read = read
             .then(|| lexeme(lang, spelling, part, c, &repaired, order, &mut sink.audit))
             .flatten();
-        match read {
-            Some(mut lex) => {
-                lex.source = edition.map_or(0, |(s, _)| s);
-                sink.lexemes.push(lex);
-            }
-            // A page read for no entry still says whose word it is.
-            None => sink.pages.extend(Page::of(spelling, entry)),
+        if let Some(mut lex) = read {
+            lex.source = edition.map_or(0, |(s, _)| s);
+            sink.lexemes.push(lex);
+            read_into += 1;
         }
+    }
+    // A page a part of speech read no entry from, or of a part none reads,
+    // still says whose word it is.
+    if read_into < parts.max(1)
+        && let Some(first) = out.first_mut()
+    {
+        first.pages.extend(Page::of(spelling, entry));
     }
 }
 

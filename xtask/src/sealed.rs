@@ -328,6 +328,16 @@ mod tests {
     /// Each key's family among `lines`, the entries of a dump of the
     /// language `name`'s, as `extract` reads them.
     fn families_of(name: &str, tag: &str, lines: &[serde_json::Value]) -> BTreeMap<String, String> {
+        extracted(name, tag, lines).1
+    }
+
+    /// The keys of the entries `extract` reads from `lines` (see
+    /// [`families_of`]), and each key's family.
+    fn extracted(
+        name: &str,
+        tag: &str,
+        lines: &[serde_json::Value],
+    ) -> (BTreeSet<String>, BTreeMap<String, String>) {
         let lang = flexion_configs::by_name(name).unwrap();
         let script = script::Script::new(&lang.spelling);
         let o = script.orthography();
@@ -338,9 +348,13 @@ mod tests {
         let data = extract::extract(&lang, &o, &dump, false).unwrap();
         let _ = std::fs::remove_dir_all(&dir);
         let found = families::families(&lang, &o, &data).unwrap();
-        (found.family.iter())
+        let entries = (data.iter().flat_map(|d| &d.lexemes))
+            .map(|l| l.key.clone())
+            .collect();
+        let family = (found.family.iter())
             .map(|(k, v)| (k.to_string(), v.to_string()))
-            .collect()
+            .collect();
+        (entries, family)
     }
 
     #[test]
@@ -395,6 +409,48 @@ mod tests {
         assert_ne!(family("bbc"), family("broadcaster"));
         assert_ne!(family("rose"), family("rosa"));
         assert!(family("rosa").is_some());
+    }
+
+    #[test]
+    fn pages_no_part_reads_and_forms_naming_no_word_join_families() {
+        use serde_json::json;
+        let noun = |w: &str, plural: &str| {
+            json!({"word": w, "pos": "noun", "lang_code": "en",
+                "forms": [{"form": plural, "tags": ["plural"]}], "senses": [{"tags": []}]})
+        };
+        for pos in ["name", "phrase"] {
+            // A page of a part of speech no part of English's reads, or
+            // one that reads no entry from it, linking two nouns joins them.
+            let (entries, of) = extracted(
+                "english",
+                pos,
+                &[
+                    noun("colour", "colours"),
+                    noun("color", "colors"),
+                    json!({"word": "culler", "pos": pos, "lang_code": "en",
+                        "senses": [{"tags": ["alt-of"],
+                                    "alt_of": [{"word": "colour"}, {"word": "color"}]}]}),
+                ],
+            );
+            assert!(entries.contains("colour") && entries.contains("color"), "{pos}");
+            assert!(of.get("colour").is_some(), "{pos}");
+            assert_eq!(of.get("colour"), of.get("color"), "{pos}");
+        }
+        // Two nouns sharing a plural whose page, without a table, is a form
+        // of a word it does not name: joined through it.
+        let (entries, of) = extracted(
+            "english",
+            "formless",
+            &[
+                noun("brother", "brethren"),
+                noun("brethre", "brethren"),
+                json!({"word": "brethren", "pos": "noun", "lang_code": "en",
+                    "senses": [{"tags": ["form-of", "plural"]}]}),
+            ],
+        );
+        assert!(!entries.contains("brethren"), "a page, not an entry");
+        assert!(of.get("brother").is_some());
+        assert_eq!(of.get("brother"), of.get("brethre"));
     }
 
     #[test]
