@@ -678,15 +678,14 @@ fn the_perfect_passive_is_the_participle_and_sum() {
     }
 }
 
-/// The crate's files printed from `learned` and `measured`, with their
-/// report.
+/// The crate's files printed from `learned`, with the report of `facts`.
 fn printed(
     lang: &Language,
     script: &Script,
     learned: &[Learned<'_>],
-    measured: &[flexion_train::pipeline::Measured],
+    facts: &[flexion_train::bundle::Facts],
 ) -> Vec<(String, String)> {
-    let report = flexion_train::report::report(lang, learned, measured);
+    let (report, _) = flexion_train::report::report(facts);
     let parts: Vec<flexion_train::print::Part<'_, '_>> = lang
         .parts
         .iter()
@@ -718,35 +717,37 @@ fn a_saved_build_prints_the_crate_its_learning_printed_and_rewrites_nothing() {
         let data = data(&lang, &script);
         // Turkish, whose harmony laws no other fixture has, learns slowly:
         // its shipped grammars alone.
-        let (learned, measured) = if lang.name == "turkish" {
-            (grammars(&lang, &script, &data), Vec::new())
+        let (learned, bundle) = if lang.name == "turkish" {
+            let empty = flexion_train::bundle::Writer::new(Vec::new()).finish();
+            (grammars(&lang, &script, &data), empty.expect("bundle"))
         } else {
             flexion_train::pipeline::build(&lang, &script, &data, Settings::default())
                 .expect("built")
         };
-        saved_and_printed(&lang, &script, &learned, &measured, &dir);
+        saved_and_printed(&lang, &script, &learned, &bundle, &dir);
     }
 }
 
-/// Save `learned` and `measured`, load them, and check that they print the
+/// Save `learned` and its `bundle`, load them, and check that they print the
 /// same crate; that writing it again over the first touches no file; and
 /// that a file it no longer has goes.
 fn saved_and_printed(
     lang: &Language,
     script: &Script,
     learned: &[Learned<'_>],
-    measured: &[flexion_train::pipeline::Measured],
+    bundle: &[u8],
     dir: &Path,
 ) {
     use flexion_train::saved;
     let extract = extract_file(lang, script, dir);
     let key = saved::key(lang, CONFIG, Settings::default(), &extract, None).expect("key");
-    saved::save(dir, lang.name, key, script, learned, measured).expect("saved");
-    let (kept, kept_measured) = saved::load(dir, lang.name, key, script)
+    saved::save(dir, lang.name, key, script, learned, bundle).expect("saved");
+    let (kept, kept_bundle) = saved::load(dir, lang.name, key, script)
         .expect("readable")
         .expect("kept");
-    let fresh = printed(lang, script, learned, measured);
-    let again = printed(lang, script, &kept, &kept_measured);
+    let facts = |b: &[u8]| flexion_train::bundle::facts(b).expect("queried");
+    let fresh = printed(lang, script, learned, &facts(bundle));
+    let again = printed(lang, script, &kept, &facts(&kept_bundle));
     assert_eq!(fresh.len(), again.len(), "{}: the files", lang.name);
     for ((path, a), (_, b)) in fresh.iter().zip(&again) {
         assert!(

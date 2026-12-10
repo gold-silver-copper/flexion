@@ -1,7 +1,7 @@
-//! A build's learning kept on disk: per part of speech, the shipped grammar
-//! ([`Learned`], all of it but its timings) and what was measured of it
-//! ([`Measured`]), everything the printer and the report read. Kept under a
-//! key that hashes:
+//! A build's learning kept on disk, in one file: per part of speech, the
+//! shipped grammar ([`Learned`], all of it but its timings), and the run's
+//! bundle (see [`crate::bundle`]), everything the printer and the report read. Kept
+//! under a key that hashes:
 //!
 //! - the data the build learns from, the extract (see
 //!   [`crate::extract::load`]), which must be fresh: made by this code from
@@ -30,12 +30,11 @@
 use crate::Hashing;
 use crate::choose::Settings;
 use crate::learn::Learned;
-use crate::pipeline::Measured;
 use crate::script::Script;
 use crate::spec::Language;
 use flate2::{Compression, read::GzDecoder, write::GzEncoder};
 use std::fmt::Write as _;
-use std::io::{BufReader, BufWriter, Read as _};
+use std::io::BufReader;
 use std::path::{Path, PathBuf};
 
 /// Each file's path from here, with its text.
@@ -49,6 +48,7 @@ macro_rules! sources {
 /// any of it is a new key. Every source file of the trainer, `flexion-learn`,
 /// the runtime and `sound-law` is here but the printer's (see the test below).
 const SOURCE: &[(&str, &str)] = sources![
+    "bundle.rs",
     "cells.rs",
     "corpus.rs",
     "extract.rs",
@@ -94,9 +94,9 @@ const SOURCE: &[(&str, &str)] = sources![
     "../../../Cargo.lock",
 ];
 
-/// What a build keeps: per part of speech, its shipped grammar and what was
-/// measured of it.
-pub type Kept<'s> = (Vec<Learned<'s>>, Vec<Measured>);
+/// What a build keeps: per part of speech, its shipped grammar; and its
+/// bundle, gzipped.
+pub type Kept<'s> = (Vec<Learned<'s>>, Vec<u8>);
 
 /// The key of `lang`'s build with `settings`, from the `extract` it learns
 /// from, which `config` (the configs' source) must have made: a missing,
@@ -149,9 +149,10 @@ pub fn key(
     Ok(hash.finish())
 }
 
-/// Where `lang`'s build is kept under `key` in `dir`.
+/// Where `lang`'s build is kept under `key` in `dir`: the grammars' gzipped
+/// length (8 bytes, little-endian), the grammars, the bundle.
 fn path(dir: &Path, lang: &str, key: u64) -> PathBuf {
-    dir.join(format!("{lang}-{key:016x}.json.gz"))
+    dir.join(format!("{lang}-{key:016x}.gz"))
 }
 
 /// `lang`'s build kept in `dir` under `key`, its grammars written in
@@ -163,19 +164,21 @@ pub fn load<'s>(
     script: &'s Script,
 ) -> Result<Option<Kept<'s>>, String> {
     let path = path(dir, lang, key);
-    let Ok(file) = std::fs::File::open(&path) else {
+    let Ok(file) = std::fs::read(&path) else {
         return Ok(None);
     };
-    let mut bytes = Vec::new();
-    GzDecoder::new(BufReader::new(file))
-        .read_to_end(&mut bytes)
-        .map_err(|e| format!("{}: {e}", path.display()))?;
-    let (mut learned, measured): Kept<'s> =
-        serde_json::from_slice(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+    let broken = |e: String| format!("{}: {e}", path.display());
+    let (len, rest) = (file.split_first_chunk::<8>()).ok_or_else(|| broken("cut short".into()))?;
+    let at = usize::try_from(u64::from_le_bytes(*len)).map_err(|e| broken(e.to_string()))?;
+    let (grammars, bundle) = rest
+        .split_at_checked(at)
+        .ok_or_else(|| broken("cut short".into()))?;
+    let mut learned: Vec<Learned<'s>> =
+        serde_json::from_reader(GzDecoder::new(grammars)).map_err(|e| broken(e.to_string()))?;
     for l in &mut learned {
         l.grammar.orthography = script.orthography();
     }
-    Ok(Some((learned, measured)))
+    Ok(Some((learned, bundle.to_vec())))
 }
 
 /// Keep `lang`'s build in `dir` under `key`, and drop the language's builds
@@ -186,7 +189,7 @@ pub fn save(
     key: u64,
     script: &Script,
     learned: &[Learned<'_>],
-    measured: &[Measured],
+    bundle: &[u8],
 ) -> Result<(), String> {
     // Loading sets the grammars' orthography from the script: only what
     // that gives back is kept.
@@ -198,24 +201,23 @@ pub fn save(
     }
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let path = path(dir, lang, key);
+    let mut gz = GzEncoder::new(vec![0; 8], Compression::fast());
+    serde_json::to_writer(&mut gz, learned).map_err(|e| e.to_string())?;
+    let mut kept = gz.finish().map_err(|e| e.to_string())?;
+    let len = (kept.len() as u64 - 8).to_le_bytes();
+    kept.splice(..8, len);
+    kept.extend_from_slice(bundle);
     // Written beside it and renamed, so that a build reads all of it or none.
     let partial = path.with_extension("partial");
-    let file =
-        std::fs::File::create(&partial).map_err(|e| format!("{}: {e}", partial.display()))?;
-    let mut gz = GzEncoder::new(BufWriter::new(file), Compression::fast());
-    serde_json::to_writer(&mut gz, &(learned, measured)).map_err(|e| e.to_string())?;
-    gz.finish()
-        .and_then(|mut w| std::io::Write::flush(&mut w))
-        .map_err(|e| format!("{}: {e}", partial.display()))?;
+    std::fs::write(&partial, kept).map_err(|e| format!("{}: {e}", partial.display()))?;
     std::fs::rename(&partial, &path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let kept = path.file_name();
     for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let name = entry.file_name();
         let other = name.to_str().and_then(|n| {
             let hex = n.strip_prefix(lang)?.strip_prefix('-')?;
-            hex.strip_suffix(".json.gz")
+            hex.strip_suffix(".gz")
         });
-        if other.is_some_and(|h| h.len() == 16) && Some(name.as_os_str()) != kept {
+        if other.is_some_and(|h| h.len() == 16) && Some(name.as_os_str()) != path.file_name() {
             let _ = std::fs::remove_file(entry.path());
         }
     }
