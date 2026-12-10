@@ -80,8 +80,7 @@ pub struct Seal<'a> {
 
 /// `cargo xtask seal <language>`: `lang`'s word families over its whole
 /// extract (`header`, `data`), a share of them sealed with the salt, every
-/// member's key written to `<to>/<language>.txt` whole (beside it, then
-/// renamed). Prints counts and the list's pin line, never a word or the salt.
+/// member's key written to `<to>/<language>.txt` whole (see [`publish`]). Prints counts and the list's pin line, never a word or the salt.
 pub fn seal(
     lang: &Language,
     header: &Header,
@@ -94,7 +93,10 @@ pub fn seal(
     let file = format!("{}.txt", lang.name);
     std::fs::create_dir_all(ask.to).map_err(|e| format!("{}: {e}", ask.to.display()))?;
     let to = std::fs::canonicalize(ask.to).map_err(|e| format!("{}: {e}", ask.to.display()))?;
-    let (path, fresh) = (to.join(&file), to.join(format!(".{file}.new")));
+    let (path, fresh) = (
+        to.join(&file),
+        to.join(format!(".{file}.{}.new", std::process::id())),
+    );
     let salt_at = std::fs::canonicalize(ask.salt_file)
         .map_err(|e| format!("{}: {e}", ask.salt_file.display()))?;
     if salt_at == path || salt_at == fresh {
@@ -119,8 +121,7 @@ pub fn seal(
     let entries = (data.iter().flat_map(|d| &d.lexemes))
         .filter(|l| sealed.contains(l.key.as_str()))
         .count();
-    std::fs::write(&fresh, &list).map_err(|e| format!("{}: {e}", fresh.display()))?;
-    std::fs::rename(&fresh, &path).map_err(|e| format!("{}: {e}", path.display()))?;
+    publish(&fresh, &path, &list)?;
     let c = found.counts;
     let mut out = std::io::stdout().lock();
     writeln!(
@@ -140,6 +141,24 @@ pub fn seal(
         families::pin_line(lang.name, &list, header)
     )
     .map_err(|e| format!("stdout: {e}"))
+}
+
+/// Write `bytes` to `path` whole: to `fresh`, a file this run makes new
+/// (never one already there, nor through a link), then renamed over it;
+/// `fresh` is removed when that fails.
+fn publish(fresh: &Path, path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let mut file = (std::fs::OpenOptions::new().write(true).create_new(true))
+        .open(fresh)
+        .map_err(|e| format!("{}: {e}", fresh.display()))?;
+    let written = (file.write_all(bytes).and_then(|()| file.sync_all()))
+        .map_err(|e| format!("{}: {e}", fresh.display()))
+        .and_then(|()| {
+            std::fs::rename(fresh, path).map_err(|e| format!("{}: {e}", path.display()))
+        });
+    if written.is_err() {
+        let _ = std::fs::remove_file(fresh);
+    }
+    written
 }
 
 /// One part of speech's totals on its sealed entries.
@@ -455,7 +474,14 @@ mod tests {
     }
 
     #[test]
-    fn the_salt_file_is_never_the_list() {
+    fn a_list_is_written_whole_never_through_the_salt() {
+        fn ask<'a>(salt_file: &'a Path, share: f64, to: &'a Path) -> Seal<'a> {
+            Seal {
+                salt_file,
+                share,
+                to,
+            }
+        }
         let dir = scratch("salt");
         let lang = flexion_configs::by_name("latin").unwrap();
         let data = vec![PosData::default(); lang.parts.len()];
@@ -463,16 +489,34 @@ mod tests {
             made_by: 1,
             dumps: vec![("Latin.jsonl".to_string(), 3, "0123456789abcdef".to_string())],
         };
-        let salt = dir.join("latin.txt");
+        // The salt file named as the list: refused, the salt as it was.
+        let alias = dir.join("latin.txt");
+        std::fs::write(&alias, "pepper\n").unwrap();
+        assert!(seal(&lang, &header, &data, &ask(&alias, 0.05, &dir)).is_err());
+        assert_eq!(std::fs::read(&alias).unwrap(), b"pepper\n");
+        let (salt, to) = (dir.join("salt"), dir.join("lists"));
         std::fs::write(&salt, "pepper\n").unwrap();
-        let ask = |share| Seal {
-            salt_file: &salt,
-            share,
-            to: &dir,
-        };
-        assert!(seal(&lang, &header, &data, &ask(0.05)).is_err());
+        seal(&lang, &header, &data, &ask(&salt, 0.05, &to)).unwrap();
+        assert!(to.join("latin.txt").is_file());
+        // A file at the run's own temporary name, even a link to the salt:
+        // never written through.
+        let fresh = to.join(format!(".latin.txt.{}.new", std::process::id()));
+        std::os::unix::fs::symlink(&salt, &fresh).unwrap();
+        assert!(seal(&lang, &header, &data, &ask(&salt, 0.05, &to)).is_err());
         assert_eq!(std::fs::read(&salt).unwrap(), b"pepper\n");
-        assert!(seal(&lang, &header, &data, &ask(f64::NAN)).is_err());
+        std::fs::remove_file(&fresh).unwrap();
+        // A list that can't be renamed into place: its temporary file goes.
+        std::fs::remove_file(to.join("latin.txt")).unwrap();
+        std::fs::create_dir_all(to.join("latin.txt").join("in")).unwrap();
+        assert!(seal(&lang, &header, &data, &ask(&salt, 0.05, &to)).is_err());
+        let left: Vec<_> = (std::fs::read_dir(&to).unwrap().flatten())
+            .map(|e| e.file_name())
+            .filter(|n| n != "latin.txt")
+            .collect();
+        assert!(left.is_empty(), "{left:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
         let _ = std::fs::remove_dir_all(&dir);
     }
 
