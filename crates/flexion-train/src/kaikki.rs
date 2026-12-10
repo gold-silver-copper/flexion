@@ -123,3 +123,14 @@ pub struct Stats {
     pub lines: usize,
     pub failures: usize,
 }
+
+/// A file's size in bytes and hash (the crate's `Hashing`, in
+/// hex), as an extract records the dumps it read (see
+/// [`crate::extract::Header`]).
+pub fn digest(path: &Path) -> Result<(u64, String), String> {
+    let file = File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut hash = crate::Hashing::new();
+    let bytes = std::io::copy(&mut BufReader::with_capacity(1 << 20, file), &mut hash)
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok((bytes, format!("{:016x}", hash.finish())))
+}

@@ -9,8 +9,9 @@ pub use flexion_learn::{
     length, marks, measure, par, relations, script, skeleton, stems, trace, with_seed,
 };
 
-/// The hash a cache is kept under, written to as text or bytes: [`Fnv`] from
-/// FNV's own offset basis, whatever a test seeded.
+/// The hash a build is kept under and an extract's header is made of,
+/// written to as text or bytes: [`Fnv`] from FNV's own offset basis,
+/// whatever a test seeded.
 pub(crate) struct Hashing(Fnv);
 
 impl Hashing {
