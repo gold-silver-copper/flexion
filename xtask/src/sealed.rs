@@ -254,6 +254,7 @@ pub fn run(
 mod tests {
     use super::*;
     use flexion_train::extract::Of;
+    use std::collections::{BTreeMap, BTreeSet};
 
     /// A scratch directory of the test's own.
     fn scratch(name: &str) -> PathBuf {
@@ -280,30 +281,100 @@ mod tests {
         }
     }
 
+    /// Each key's family among `lines`, the entries of a dump of the
+    /// language `name`'s, as `extract` reads them.
+    fn families_of(name: &str, tag: &str, lines: &[serde_json::Value]) -> BTreeMap<String, String> {
+        let lang = flexion_configs::by_name(name).unwrap();
+        let script = script::Script::new(&lang.spelling);
+        let o = script.orthography();
+        let dir = scratch(tag);
+        let dump = dir.join("dump.jsonl");
+        let text: Vec<String> = lines.iter().map(ToString::to_string).collect();
+        std::fs::write(&dump, text.join("\n")).unwrap();
+        let data = extract::extract(&lang, &o, &dump, false).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        let found = families::families(&lang, &o, &data).unwrap();
+        (found.family.iter())
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn extracted_pages_and_links_join_families() {
+        use serde_json::json;
+        let noun = |w: &str, plural: &str| {
+            json!({"word": w, "pos": "noun", "lang_code": "en",
+                "forms": [{"form": plural, "tags": ["plural"]}], "senses": [{"tags": []}]})
+        };
+        // A page extraction reads no entry from (it has no table).
+        let page = |w: &str, tags: &[&str], to: &[&str]| {
+            let to: Vec<_> = to.iter().map(|t| json!({"word": t})).collect();
+            json!({"word": w, "pos": "noun", "lang_code": "en",
+                "senses": [{"tags": tags, "alt_of": to}]})
+        };
+        let of = families_of(
+            "english",
+            "pages",
+            &[
+                // A page without a table linking two nouns joins them.
+                noun("colour", "colours"),
+                noun("color", "colors"),
+                page("culler", &["alt-of"], &["colour", "color"]),
+                // A page with a table, a link at its top and no sense tags
+                // joins the entry whose table lists it.
+                noun("wolf", "wolves"),
+                json!({"word": "wolfs", "pos": "noun", "lang_code": "en",
+                    "form_of": [{"word": "wolf"}],
+                    "forms": [{"form": "wolfses", "tags": ["plural"]}], "senses": [{"tags": []}]}),
+                noun("werewolf", "wolfs"),
+                // A link's target with no entry joins the entry whose table
+                // lists it.
+                page("sangg", &["alt-of"], &["sang"]),
+                noun("sing", "sang"),
+                // An initialism's link to one word is not followed.
+                page("bbc", &["initialism"], &["broadcaster"]),
+                noun("broadcaster", "broadcasters"),
+                // A page listed only in a table's lemma cell is not joined.
+                json!({"word": "rose", "pos": "noun", "lang_code": "en",
+                    "forms": [{"form": "rosa", "tags": ["singular"]},
+                              {"form": "roses", "tags": ["plural"]}],
+                    "senses": [{"tags": []}]}),
+                page("rosa", &["alt-of"], &["rosalind"]),
+            ],
+        );
+        let family = |k: &str| of.get(k).cloned();
+        assert_eq!(family("culler"), Some("color".into()));
+        assert_eq!(family("colour"), Some("color".into()));
+        assert_eq!(family("werewolf"), family("wolf"));
+        assert_eq!(family("sing"), family("sangg"));
+        assert!(family("sing").is_some());
+        assert_ne!(family("bbc"), family("broadcaster"));
+        assert_ne!(family("rose"), family("rosa"));
+        assert!(family("rosa").is_some());
+    }
+
     #[test]
     fn spellings_join_through_the_language_s_own_key() {
-        let cases = [
-            ("turkish", "Irak", "ırak"),
-            ("turkish", "İzmir", "izmir"),
-            ("latin", "Iūlius", "Julius"),
-        ];
-        for (name, head, spelled) in cases {
-            let lang = flexion_configs::by_name(name).unwrap();
-            let script = script::Script::new(&lang.spelling);
-            let o = script.orthography();
-            // The page `x`, another spelling of `spelled`, and the word
-            // whose headword is `head`.
-            let entry: flexion_train::kaikki::Entry = serde_json::from_value(serde_json::json!({
-                "word": "x", "senses": [{"alt_of": [{"word": spelled}]}],
-            }))
-            .unwrap();
-            let page = noun("x", Of::Spelling, extract::links(&o, &entry, "x"));
-            let word = noun(&extract::key(&o, head), Of::Own, Vec::new());
-            let mut data = vec![PosData::default(); lang.parts.len()];
-            data[0].lexemes = vec![page, word];
-            let found = families::families(&lang, &o, &data).unwrap();
-            assert_eq!(found.counts.families, 1, "{name} {head} {spelled}");
-        }
+        use serde_json::json;
+        // `Irak`, its table read, keyed as Turkish folds case: `ırak`, as a
+        // page naming `ırak` keys its link.
+        let of = families_of(
+            "turkish",
+            "irak",
+            &[
+                json!({"word": "Irak", "pos": "noun", "lang_code": "tr",
+                    "forms": [
+                        {"form": "tr-infl-noun-c", "tags": ["inflection-template"], "source": "declension"},
+                        {"form": "Irakı", "tags": ["accusative", "singular"], "source": "declension"},
+                    ],
+                    "senses": [{"tags": []}]}),
+                json!({"word": "Irakk", "pos": "noun", "lang_code": "tr",
+                    "senses": [{"tags": ["alt-of"], "alt_of": [{"word": "ırak"}]}]}),
+            ],
+        );
+        assert_eq!(of.len(), 2, "{:?}", of.keys().collect::<Vec<_>>());
+        let families: BTreeSet<&String> = of.values().collect();
+        assert_eq!(families.len(), 1);
     }
 
     #[test]

@@ -110,6 +110,7 @@ impl Split {
                     .filter(|l| self.visible(l))
                     .cloned()
                     .collect(),
+                pages: Vec::new(),
                 audit: d.audit.clone(),
             })
             .collect()

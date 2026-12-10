@@ -3007,7 +3007,7 @@ mod tests {
                         "adjective" => (0..60).map(|i| word("adjective", i, changed)).collect(),
                         _ => Vec::new(),
                     },
-                    audit: Default::default(),
+                    ..Default::default()
                 })
                 .collect()
         };
@@ -3046,7 +3046,7 @@ mod tests {
                 .take(super::POOLED - 1)
                 .map(|k| word(&k))
                 .collect(),
-            audit: Default::default(),
+            ..Default::default()
         };
         let split = super::Split::new(2);
         assert!(super::pools(split, &d));
@@ -3074,7 +3074,7 @@ mod tests {
         let (zero, five) = (tenth(super::eval::TEST), tenth(5));
         let d = super::PosData {
             lexemes: vec![word(&zero), word(&five)],
-            audit: Default::default(),
+            ..Default::default()
         };
         let found = |key: &str, holdout| super::dictionary(&d, key, holdout).len();
         let develop = Some(super::Split::new(super::eval::DEVELOP));
@@ -3168,7 +3168,7 @@ mod tests {
                     } else {
                         Vec::new()
                     },
-                    audit: Default::default(),
+                    ..Default::default()
                 })
                 .collect()
         };
@@ -3217,7 +3217,7 @@ mod tests {
                 } else {
                     Vec::new()
                 },
-                audit: Default::default(),
+                ..Default::default()
             })
             .collect();
         let adjective = lang.parts.iter().find(|p| p.name == "adjective").unwrap();

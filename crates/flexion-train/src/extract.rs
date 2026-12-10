@@ -155,10 +155,40 @@ impl Editors {
     }
 }
 
+/// A page of the part's that extraction read no entry from (no table, or
+/// its parent's, or another word's) but whose links it follows: its key and
+/// those of the words it names (see [`links`]). What joins word families
+/// (see [`crate::families`]), never an entry.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Page {
+    pub key: String,
+    pub links: Vec<String>,
+}
+
+impl Page {
+    /// The page of `entry`, if it has links: keyed as its headword.
+    fn of(spelling: &Orthography<'_>, entry: &Entry) -> Option<Page> {
+        let key = key(spelling, &entry.word);
+        let links = links(spelling, entry, &key);
+        (!links.is_empty()).then_some(Page { key, links })
+    }
+
+    /// The page of a lexeme extraction drops, if it has links.
+    fn dropped(l: Lexeme) -> Option<Page> {
+        (!l.links.is_empty()).then_some(Page {
+            key: l.key,
+            links: l.links,
+        })
+    }
+}
+
 /// Every lexeme of one part of speech.
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct PosData {
     pub lexemes: Vec<Lexeme>,
+    /// The pages read for their links only (see [`Page`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pages: Vec<Page>,
     /// What reading the tables left out (see [`Audit`]).
     #[serde(skip)]
     pub audit: Audit,
@@ -480,7 +510,11 @@ fn foreign(
             }
         );
         if dropped {
-            d.lexemes.retain(|l| !foreign(l));
+            let (gone, kept): (Vec<Lexeme>, Vec<Lexeme>) = std::mem::take(&mut d.lexemes)
+                .into_iter()
+                .partition(|l| foreign(l));
+            d.lexemes = kept;
+            d.pages.extend(gone.into_iter().filter_map(Page::dropped));
         }
     }
     Ok(())
@@ -527,6 +561,7 @@ pub fn add_edition(
         let (mut new_words, mut shared) = (BTreeSet::new(), BTreeSet::new());
         let (mut compared, mut same, mut same_letters) = (0, 0, 0);
         let mut kept = Vec::new();
+        let mut pages = r.pages;
         for l in &r.lexemes {
             let Some(m) = main.get(l.key.as_str()) else {
                 new_words.insert(&l.key);
@@ -553,6 +588,8 @@ pub fn add_edition(
             }
             if edition.merge == crate::spec::Merge::All {
                 kept.push(l.clone());
+            } else {
+                pages.extend(Page::dropped(l.clone()));
             }
         }
         let share = |n: usize| 100.0 * n as f64 / compared.max(1) as f64;
@@ -567,6 +604,7 @@ pub fn add_edition(
             kept.len()
         ));
         d.lexemes.extend(kept);
+        d.pages.extend(pages);
     }
     eprintln!(
         "{}: read {} lines ({} unparsable); lexemes now: {}\n{}",
@@ -679,12 +717,16 @@ fn read_entry(
                 read
             }
         };
-        if !read {
-            continue;
-        }
-        if let Some(mut lex) = lexeme(lang, spelling, part, c, &repaired, order, &mut sink.audit) {
-            lex.source = edition.map_or(0, |(s, _)| s);
-            sink.lexemes.push(lex);
+        let read = read
+            .then(|| lexeme(lang, spelling, part, c, &repaired, order, &mut sink.audit))
+            .flatten();
+        match read {
+            Some(mut lex) => {
+                lex.source = edition.map_or(0, |(s, _)| s);
+                sink.lexemes.push(lex);
+            }
+            // A page read for no entry still says whose word it is.
+            None => sink.pages.extend(Page::of(spelling, entry)),
         }
     }
 }
@@ -759,7 +801,7 @@ fn lexeme(
     // The citation form: the lemma as the dictionary writes it in full (with
     // stress, macrons, ё): the table's lemma cell, else the canonical
     // headword form, else the headword.
-    let key_of = |f: &str| spelling.key(&spelling.read(f).letters);
+    let key_of = |f: &str| key(spelling, f);
     let lemma_key = key_of(&lemma);
     let same_word = |f: &String| key_of(f) == lemma_key;
     // An inflected form with an entry of its own (`γέγονε`, the perfect's
@@ -798,7 +840,7 @@ fn lexeme(
         .filter(same_word)
         .or(canonical)
         .unwrap_or_else(|| lemma.clone());
-    let key = key_of(&written);
+    let key = key(spelling, &written);
     let links = links(spelling, entry, &key);
     // Without a table, the lemma cell is the headword itself (English nouns
     // list only their plural).

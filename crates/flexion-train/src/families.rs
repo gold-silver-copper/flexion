@@ -5,7 +5,7 @@
 //! [`crate::extract::key`]). A sealed family is held out whole: no command
 //! learns from, scores on or shows an entry with one of its keys.
 
-use crate::extract::{Header, Lexeme, Of, PosData};
+use crate::extract::{self, Header, Lexeme, Of, PosData};
 use crate::spec::Language;
 use crate::{HashMap, HashSet, Hashing};
 use flexion::Orthography;
@@ -16,7 +16,8 @@ use std::fmt::Write as _;
 pub struct Counts {
     /// Entries, of every part of speech.
     pub entries: usize,
-    /// Keys: the entries' and those their links name.
+    /// Keys: the entries', the link-only pages' (see
+    /// [`extract::Page`]) and those their links name.
     pub keys: usize,
     pub families: usize,
     /// Families of more than one key.
@@ -74,11 +75,14 @@ impl<'d> Joined<'d> {
     }
 }
 
-/// `lang`'s word families over `data` (all its parts of speech): a union-find
-/// on keys joining entries with the same key, an entry with each key its
-/// links name (see [`Lexeme::links`]), and a form-of or alt-of page with
-/// every entry whose table lists the page's key in a cell other than its
-/// lemma's (keyed by `orthography`, as extraction keys a headword).
+/// `lang`'s word families over `data` (all its parts of speech, its entries
+/// and its link-only pages): a union-find on keys joining entries with the
+/// same key, an entry or page with each key its links name (see
+/// [`Lexeme::links`]), and a page with every entry whose table lists the
+/// page's key in a cell other than its lemma's (keyed as extraction keys a
+/// headword, see [`extract::key`]). A page is a form-of or alt-of entry, any
+/// entry with links, a link-only page, or a key a link names that has no
+/// entry or page of its own.
 pub fn families<'d>(
     lang: &Language,
     orthography: &Orthography<'_>,
@@ -90,23 +94,39 @@ pub fn families<'d>(
     let lexemes: Vec<(Option<usize>, &Lexeme)> = (lemmas.iter().zip(data))
         .flat_map(|(&cell, d)| d.lexemes.iter().map(move |l| (cell, l)))
         .collect();
+    // Every key with its links: the entries', then the link-only pages'.
+    let linked: Vec<(&'d str, &'d [String])> = (lexemes.iter())
+        .map(|&(_, l)| (l.key.as_str(), l.links.as_slice()))
+        .chain((data.iter().flat_map(|d| &d.pages)).map(|p| (p.key.as_str(), p.links.as_slice())))
+        .collect();
     let mut joined = Joined::default();
-    for (_, l) in &lexemes {
-        let own = joined.id(&l.key);
-        for target in &l.links {
+    for &(key, links) in &linked {
+        let own = joined.id(key);
+        for target in links {
             let t = joined.id(target);
             joined.join(own, t);
         }
     }
+    let own: HashSet<&str> = linked.iter().map(|&(key, _)| key).collect();
     let pages: HashSet<&str> = (lexemes.iter())
         .filter(|(_, l)| l.of != Of::Own)
-        .map(|(_, l)| l.key.as_str())
+        .map(|&(_, l)| l.key.as_str())
+        .chain(
+            (linked.iter())
+                .filter(|(_, links)| !links.is_empty())
+                .map(|&(key, _)| key),
+        )
+        .chain(
+            (linked.iter())
+                .flat_map(|(_, links)| links.iter().map(String::as_str))
+                .filter(|t| !own.contains(t)),
+        )
         .collect();
     if !pages.is_empty() {
         for (cell, l) in &lexemes {
             let forms = (l.cells.iter().enumerate()).filter(|&(c, _)| Some(c) != *cell);
             for f in forms.flat_map(|(_, fs)| fs) {
-                let key = orthography.key(&orthography.read(f).letters);
+                let key = extract::key(orthography, f);
                 if let Some(&page) = pages.get(key.as_str()) {
                     let (own, page) = (joined.id(&l.key), joined.id(page));
                     joined.join(own, page);
@@ -285,6 +305,7 @@ impl Sealed {
                     .into_iter()
                     .partition(|l| self.keys.contains(&l.key));
                 d.lexemes = kept;
+                d.pages = Vec::new();
                 let sealed = PosData {
                     lexemes: sealed,
                     ..PosData::default()
@@ -405,7 +426,7 @@ mod tests {
         let bbc = entry(serde_json::json!({
             "word": "bbc",
             "senses": [
-                {"tags": ["initialism"], "form_of": [{"word": "british broadcasting"}]},
+                {"tags": ["initialism"], "form_of": [{"word": "broadcaster"}]},
                 {"tags": ["abbreviation"], "alt_of": [{"word": "beeb"}]},
                 {"alt_of": ["bbcs"]},
             ],
