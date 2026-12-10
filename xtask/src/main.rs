@@ -481,15 +481,20 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>, editors: bool) -> Result<
     let t = Instant::now();
     let script = script::Script::new(&lang.spelling);
     let orthography = script.orthography();
-    let mut data = extract::extract(lang, &orthography, &dump(lang))?;
+    let main = dump(lang);
+    let mut data = extract::extract(lang, &orthography, &main)?;
+    let mut dumps = vec![main];
     for (i, e) in lang.editions.iter().enumerate() {
         let path = edition_dump(e.code, e.dump);
         if path.exists() {
             extract::add_edition(lang, &orthography, &mut data, i, &path)?;
+            dumps.push(path);
         } else {
             eprintln!("{}: no {} dump, skipped", path.display(), e.code);
         }
     }
+    let dumps: Vec<&std::path::Path> = dumps.iter().map(PathBuf::as_path).collect();
+    let header = extract::header(lang, &config_source(lang)?, &dumps)?;
     let path = to.unwrap_or_else(|| {
         if editors {
             editors_file(lang)
@@ -513,7 +518,10 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>, editors: bool) -> Result<
             .collect();
         serde_json::to_vec(&sidecar)
     } else {
-        serde_json::to_vec(&data)
+        serde_json::to_vec(&extract::File {
+            header,
+            parts: &data,
+        })
     }
     .map_err(|e| e.to_string())?;
     // Written beside it and renamed, so a run reading the cache meanwhile
@@ -532,14 +540,7 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>, editors: bool) -> Result<
 fn load(lang: &Language) -> Result<Vec<PosData>, String> {
     lang.validate()?;
     let path = cache(lang);
-    if !path.exists() {
-        return Err(format!(
-            "{}: no extracted data (run `cargo xtask extract {}` first)",
-            path.display(),
-            lang.name
-        ));
-    }
-    let data = extract::load(&path, &editors_file(lang))?;
+    let data = extract::load(lang, &config_source(lang)?, &path, &editors_file(lang))?;
     if data.len() != lang.parts.len() {
         return Err(format!(
             "{}: cache has {} parts, expected {}",
@@ -558,6 +559,54 @@ fn load(lang: &Language) -> Result<Vec<PosData>, String> {
 /// to a cache without rewriting it.
 fn editors_file(lang: &Language) -> PathBuf {
     cache(lang).with_extension("editors.json")
+}
+
+/// Each file's name, with its text, from the configs' source.
+macro_rules! configs {
+    ($($file:literal),* $(,)?) => {
+        &[$(($file, include_str!(concat!("../../crates/flexion-configs/src/", $file)))),*]
+    };
+}
+
+/// Every language config's source, by file name.
+const CONFIGS: &[(&str, &str)] = configs![
+    "lib.rs",
+    "ancient_greek.rs",
+    "bulgarian.rs",
+    "czech.rs",
+    "english.rs",
+    "finnish.rs",
+    "french.rs",
+    "german.rs",
+    "italian.rs",
+    "latin.rs",
+    "old_church_slavonic.rs",
+    "polish.rs",
+    "romance.rs",
+    "russian.rs",
+    "sanskrit.rs",
+    "spanish.rs",
+    "turkish.rs",
+    "ukrainian.rs",
+];
+
+/// The source of `lang`'s config, which an extract's header hashes (see
+/// `extract::made_by`): its own file, then the shared `lib.rs` and each
+/// module its file names (`crate::romance`), whose code its hooks may call.
+fn config_source(lang: &Language) -> Result<String, String> {
+    let own = format!("{}.rs", lang.name.replace('-', "_"));
+    let (_, text) = CONFIGS
+        .iter()
+        .find(|(file, _)| *file == own)
+        .ok_or(format!("{}: no config source {own}", lang.name))?;
+    let mut source = format!("{own}\u{1f}{text}");
+    for (file, shared) in CONFIGS {
+        let module = file.trim_end_matches(".rs");
+        if *file == "lib.rs" || (*file != own && text.contains(&format!("crate::{module}"))) {
+            source.push_str(&format!("\u{1f}{file}\u{1f}{shared}"));
+        }
+    }
+    Ok(source)
 }
 
 /// What `try` does besides learning on nine tenths and scoring the tenth.
@@ -2370,6 +2419,9 @@ fn measured_build<'s>(
 ) -> Result<(Vec<learn::Learned<'s>>, String), String> {
     lang.validate()?;
     let saved = build_cache()?;
+    // The key hashes the extract, not the code and config that made it: a
+    // stale one is refused here, kept build or not.
+    extract::check(lang, &config_source(lang)?, &cache(lang))?;
     let key = flexion_train::saved::key(lang, settings, &[&cache(lang), &editors_file(lang)])?;
     let kept = if relearn {
         None
@@ -2825,6 +2877,36 @@ mod tests {
         assert!(found(std::path::Path::new("/")).is_err());
         assert!(super::is_workspace(&second) && !super::is_workspace(&second.join("xtask")));
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn every_config_has_its_source_in_the_extract_header() {
+        let dir =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/flexion-configs/src");
+        let mut files: Vec<String> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|f| f.ends_with(".rs"))
+            .collect();
+        files.sort();
+        let mut listed: Vec<String> = super::CONFIGS.iter().map(|(f, _)| f.to_string()).collect();
+        listed.sort();
+        assert_eq!(files, listed, "a config file the header does not hash");
+        let text = |file: &str| super::CONFIGS.iter().find(|(f, _)| *f == file).unwrap().1;
+        let mut langs = flexion_configs::all();
+        langs.extend(
+            ["old_church_slavonic", "ukrainian", "czech", "bulgarian"]
+                .map(|n| flexion_configs::by_name(n).unwrap()),
+        );
+        for lang in &langs {
+            let source = super::config_source(lang).unwrap();
+            assert!(source.contains(text("lib.rs")), "{}", lang.name);
+        }
+        let source = |lang| super::config_source(&lang).unwrap();
+        let french = source(flexion_configs::french::language());
+        assert!(french.contains(text("french.rs")) && french.contains(text("romance.rs")));
+        let english = source(flexion_configs::english::language());
+        assert!(english.contains(text("english.rs")) && !english.contains(text("romance.rs")));
     }
 
     #[test]

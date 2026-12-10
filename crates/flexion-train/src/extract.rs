@@ -159,14 +159,155 @@ pub struct PosData {
     pub audit: Audit,
 }
 
-/// The lexemes an extraction wrote to `cache`, with the editors' analyses,
-/// where the cache lacks them, from its `sidecar` if there is one: per part
-/// of speech, `(source, order, editors)` of each lexeme, matched to the
-/// cache's by source and order. What a build learns from (see
-/// [`crate::saved::key`], which hashes the two files).
-pub fn load(cache: &Path, sidecar: &Path) -> Result<Vec<PosData>, String> {
-    let bytes = std::fs::read(cache).map_err(|e| format!("{}: {e}", cache.display()))?;
-    let mut data: Vec<PosData> = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+/// An extract as written: what made it, then per part of speech its lexemes
+/// (`Vec<PosData>`).
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct File<T> {
+    pub header: Header,
+    pub parts: T,
+}
+
+/// What an extract was made from. Loading checks what it can recompute
+/// without the dumps (which the machines that build may not have): what
+/// [`made_by`] hashes. The dumps are recorded, not checked.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Header {
+    /// [`made_by`] of the extraction.
+    pub made_by: u64,
+    /// Each dump read, in order: its file name, size and SHA-256 (in hex).
+    pub dumps: Vec<(String, u64, String)>,
+}
+
+/// The source of what reads a dump into lexemes: a change to any of it
+/// makes an extract stale.
+const SOURCE: &[(&str, &str)] = &[
+    ("cells.rs", include_str!("cells.rs")),
+    ("extract.rs", include_str!("extract.rs")),
+    ("kaikki.rs", include_str!("kaikki.rs")),
+    ("spec.rs", include_str!("spec.rs")),
+    (
+        "../../flexion-learn/src/script.rs",
+        include_str!("../../flexion-learn/src/script.rs"),
+    ),
+    (
+        "../../flexion/src/orthography.rs",
+        include_str!("../../flexion/src/orthography.rs"),
+    ),
+    (
+        "../../flexion/src/stress.rs",
+        include_str!("../../flexion/src/stress.rs"),
+    ),
+];
+
+/// The hash of the extraction's [`SOURCE`], of what it reads of `lang`'s
+/// config (its cells, features, spelling, tag policies, editions), and of
+/// `config`, the source of the config itself: its hooks are code, and only
+/// their text says they changed.
+pub fn made_by(lang: &Language, config: &str) -> Result<u64, String> {
+    use std::fmt::Write as _;
+    let mut hash = crate::Hashing::new();
+    for (path, text) in SOURCE {
+        write!(hash, "{path}\u{1f}{text}\u{1f}").map_err(|e| e.to_string())?;
+    }
+    // Named one by one, so that a new field is placed in the hash or out of it.
+    let Language {
+        name,
+        display: _,
+        wiktionary,
+        version: _,
+        description: _,
+        features,
+        parts,
+        spelling,
+        tags,
+        hooks: _,
+        extra: _,
+        readme_intro: _,
+        nonce: _,
+        editions,
+    } = lang;
+    write!(
+        hash,
+        "{name:?}{wiktionary:?}{features:?}{parts:?}{spelling:?}{tags:?}{editions:?}\u{1f}{config}"
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(hash.finish())
+}
+
+/// The header of an extraction of `lang` (whose config's source is
+/// `config`) from `dumps`.
+pub fn header(lang: &Language, config: &str, dumps: &[&Path]) -> Result<Header, String> {
+    let dumps = dumps
+        .iter()
+        .map(|path| {
+            let (bytes, sha256) = kaikki::digest(path)?;
+            let name = path.file_name().map_or_else(
+                || path.display().to_string(),
+                |n| n.to_string_lossy().into_owned(),
+            );
+            Ok((name, bytes, sha256))
+        })
+        .collect::<Result<_, String>>()?;
+    Ok(Header {
+        made_by: made_by(lang, config)?,
+        dumps,
+    })
+}
+
+/// Read `path` as an extract file of `lang`'s, refusing a missing one, one
+/// without a header or one made by other code or config.
+fn read_file<T: serde::de::DeserializeOwned>(
+    lang: &Language,
+    config: &str,
+    path: &Path,
+) -> Result<File<T>, String> {
+    let again = format!("run `cargo xtask extract {}`", lang.name);
+    let bytes = std::fs::read(path).map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => {
+            format!("{}: no extracted data: {again} first", path.display())
+        }
+        _ => format!("{}: {e}", path.display()),
+    })?;
+    let file: File<T> = serde_json::from_slice(&bytes).map_err(|e| {
+        if bytes.trim_ascii_start().starts_with(b"[") {
+            format!(
+                "{}: has no header, so what made it is unknown: {again}",
+                path.display()
+            )
+        } else {
+            format!("{}: {e}", path.display())
+        }
+    })?;
+    if file.header.made_by != made_by(lang, config)? {
+        return Err(format!(
+            "{}: made by other extraction code or another config of {}'s: {again}",
+            path.display(),
+            lang.name
+        ));
+    }
+    Ok(file)
+}
+
+/// Check `lang`'s extract at `cache` as [`load`] does, without keeping its
+/// lexemes.
+pub fn check(lang: &Language, config: &str, cache: &Path) -> Result<(), String> {
+    read_file::<serde::de::IgnoredAny>(lang, config, cache).map(|_| ())
+}
+
+/// The lexemes an extraction of `lang` (whose config's source is `config`)
+/// wrote to `cache`, with the editors' analyses, where the cache lacks them,
+/// from its `sidecar` if there is one: per part of speech, `(source, order,
+/// editors)` of each lexeme, matched to the cache's by source and order.
+/// An extract without a header or made by other code or config is refused.
+/// What a build learns from (see [`crate::saved::key`], which hashes the two
+/// files).
+pub fn load(
+    lang: &Language,
+    config: &str,
+    cache: &Path,
+    sidecar: &Path,
+) -> Result<Vec<PosData>, String> {
+    let mut data = read_file::<Vec<PosData>>(lang, config, cache)?.parts;
     if let Ok(bytes) = std::fs::read(sidecar) {
         let sidecar: Vec<Vec<(u8, usize, Editors)>> =
             serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
@@ -730,4 +871,84 @@ fn form_of_cells(entry: &Entry, cells: &Cells) -> Vec<usize> {
         .iter()
         .flat_map(|s| cells.match_tags(&s.tags, &|_| true))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Plain;
+    impl crate::spec::Hooks for Plain {}
+
+    fn plain() -> Language {
+        Language {
+            name: "plain",
+            display: "Plain",
+            wiktionary: "plain",
+            version: "0.0.0",
+            description: "",
+            features: vec![],
+            parts: vec![PartOfSpeech::default()],
+            spelling: crate::spec::Spelling::default(),
+            tags: crate::spec::TagPolicy::default(),
+            hooks: Box::new(Plain),
+            extra: None,
+            readme_intro: "",
+            nonce: vec![],
+            editions: vec![],
+        }
+    }
+
+    /// A scratch directory of the test's own.
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("extract-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    const LEXEME: &str =
+        r#"{"lemma":"a","full":"a","key":"a","cells":[["a"]],"inherent":[],"order":7}"#;
+
+    fn write(path: &Path, header: &Header, parts: &str) {
+        let header = serde_json::to_string(header).unwrap();
+        std::fs::write(path, format!(r#"{{"header":{header},"parts":{parts}}}"#)).unwrap();
+    }
+
+    #[test]
+    fn an_extract_made_by_other_code_or_config_is_refused() {
+        let dir = scratch("header");
+        let mut lang = plain();
+        let dump = dir.join("Plain.jsonl");
+        std::fs::write(&dump, "abc").unwrap();
+        let header = header(&lang, "hooks", &[&dump]).unwrap();
+        let sha = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert_eq!(header.dumps, vec![("Plain.jsonl".into(), 3, sha.into())]);
+        let (cache, sidecar) = (dir.join("plain.json"), dir.join("plain.editors.json"));
+        write(&cache, &header, &format!("[{{\"lexemes\":[{LEXEME}]}}]"));
+        // Loading needs no dump.
+        std::fs::remove_file(&dump).unwrap();
+        let data = load(&lang, "hooks", &cache, &sidecar).unwrap();
+        assert_eq!(data.first().map(|d| d.lexemes.len()), Some(1));
+        assert!(check(&lang, "hooks", &cache).is_ok());
+        // Another hook's source, or another tag policy: refused, by both.
+        let refused = |lang: &Language, config: &str| {
+            for e in [
+                load(lang, config, &cache, &sidecar).unwrap_err(),
+                check(lang, config, &cache).unwrap_err(),
+            ] {
+                assert!(e.contains("run `cargo xtask extract plain`"), "{e}");
+            }
+        };
+        refused(&lang, "other hooks");
+        lang.tags.exclude.push("obsolete");
+        refused(&lang, "hooks");
+        // An extract from before headers: refused too.
+        let lang = plain();
+        std::fs::write(&cache, format!("[{{\"lexemes\":[{LEXEME}]}}]")).unwrap();
+        refused(&lang, "hooks");
+        std::fs::remove_file(&cache).unwrap();
+        refused(&lang, "hooks");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
