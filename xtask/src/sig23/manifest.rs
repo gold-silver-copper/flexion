@@ -138,6 +138,15 @@ fn render(sha: &str, changed: bool, lines: &[Line]) -> String {
     out
 }
 
+/// The arguments of the child that scores `code` into `tsv`, without its
+/// configuration when `generic`.
+fn child_args(code: &str, generic: bool, tsv: &Path) -> Vec<std::ffi::OsString> {
+    let mut args: Vec<std::ffi::OsString> =
+        vec!["sig23".into(), code.into(), "--out".into(), tsv.into()];
+    args.extend(generic.then(|| "--generic".into()));
+    args
+}
+
 /// Score one language in a process of its own, its output in
 /// `<out>/<code>.log` and its answers in `<out>/<code>.tsv` (with `generic`,
 /// `<code>.generic.*`); its rows and the right answers of our suffix rules
@@ -162,9 +171,7 @@ fn score(
         .try_clone()
         .map_err(|e| format!("{}: {e}", log.display()))?;
     let status = Command::new(exe)
-        .args(["sig23", code, "--out"])
-        .arg(&tsv)
-        .args(generic.then_some("--generic"))
+        .args(child_args(code, generic, &tsv))
         .stdin(Stdio::null())
         .stdout(file)
         .stderr(err)
@@ -280,6 +287,28 @@ mod tests {
         }
         assert_eq!(total[0][0], "total");
         assert!(text.starts_with("commit\tabc\ndirty\tyes\n"));
+    }
+
+    #[test]
+    fn only_the_generic_child_is_told_generic() {
+        let flags = |generic| {
+            let args = child_args("deu", generic, Path::new("d/deu.tsv"));
+            let args: Vec<String> = args.iter().map(|a| a.to_string_lossy().into()).collect();
+            assert_eq!(
+                args.get(..2),
+                Some(&["sig23".to_string(), "deu".into()][..])
+            );
+            let flags = crate::Flags::parse(args.get(2..).unwrap_or_default()).unwrap();
+            assert!(flags.validate_for("sig23").is_ok());
+            assert!(crate::sig23_flags("deu", &flags).is_ok());
+            flags
+        };
+        assert!(flags(true).switches.contains("--generic"));
+        assert!(!flags(false).switches.contains("--generic"));
+        assert_eq!(
+            flags(false).values.get("--out").map(String::as_str),
+            Some("d/deu.tsv")
+        );
     }
 
     #[test]

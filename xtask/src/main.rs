@@ -183,28 +183,10 @@ fn run() -> Result<(), String> {
     }
     if command == "sig23" {
         let path = |f: &str| flag(f).map(PathBuf::from);
-        let given = |fs: &[&'static str]| {
-            (fs.iter().copied()).find(|f| switch(f) || parsed.values.contains_key(*f))
-        };
-        let one = [
-            "--train",
-            "--dev",
-            "--out",
-            "--wiktionary",
-            "--combine",
-            "--diagnose",
-            "--generic",
-        ];
-        let every = ["--out-dir", "--dirty", "--lanes"];
+        sig23_flags(name, &parsed)?;
         if name == "all" {
-            if let Some(f) = given(&one) {
-                return Err(format!("{f} is for one language, not `sig23 all`"));
-            }
             let lanes = flag("--lanes").map_or(8, |_| lanes);
             return sig23::all(path("--out-dir"), switch("--dirty"), lanes);
-        }
-        if let Some(f) = given(&every) {
-            return Err(format!("{f} is for `sig23 all`"));
         }
         let (w, c, d) = (
             switch("--wiktionary"),
@@ -317,6 +299,30 @@ fn run() -> Result<(), String> {
 /// its workers.
 fn writes_root_readme(flags: &Flags) -> bool {
     !flags.switches.contains("--worker")
+}
+
+/// `sig23 all` takes none of one language's flags, and one language none of
+/// `all`'s.
+fn sig23_flags(name: &str, parsed: &Flags) -> Result<(), String> {
+    let given = |fs: &[&'static str]| {
+        (fs.iter().copied())
+            .find(|f| parsed.switches.contains(*f) || parsed.values.contains_key(*f))
+    };
+    let one = [
+        "--train",
+        "--dev",
+        "--out",
+        "--wiktionary",
+        "--combine",
+        "--diagnose",
+        "--generic",
+    ];
+    let every = ["--out-dir", "--dirty", "--lanes"];
+    match (name == "all", given(&one), given(&every)) {
+        (true, Some(f), _) => Err(format!("{f} is for one language, not `sig23 all`")),
+        (false, _, Some(f)) => Err(format!("{f} is for `sig23 all`")),
+        _ => Ok(()),
+    }
 }
 
 /// The flags after a command and its first argument: those taking a value
@@ -2602,7 +2608,7 @@ fn place_letter(p: flexion::Place) -> char {
 
 #[cfg(test)]
 mod tests {
-    use super::{Flags, sweep_languages};
+    use super::{Flags, sig23_flags, sweep_languages};
 
     #[test]
     fn sweep_languages_validates_against_shipped_set() {
@@ -2617,6 +2623,15 @@ mod tests {
         for bad in ["ukrainian", "german,ukrainian", "bogus", ""] {
             assert!(sweep_languages(Some(bad)).is_err(), "{bad:?}");
         }
+    }
+
+    #[test]
+    fn sig23_generic_is_for_one_language_only() {
+        let generic = Flags::parse(&["--generic".to_string()]).unwrap();
+        assert!(generic.validate_for("sig23").is_ok());
+        assert!(sig23_flags("deu", &generic).is_ok());
+        let err = sig23_flags("all", &generic).unwrap_err();
+        assert!(err.contains("--generic is for one language"), "{err}");
     }
 
     #[test]
