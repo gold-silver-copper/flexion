@@ -337,6 +337,10 @@ mod tests {
         // `a__ch_įʼ`, not `a__chį_ʼ`, which would teach `ʼ>` → `ąʼ>`.
         let b = Baseline::learn([("achįʼ", "azhchąąʼ")]);
         assert_eq!(b.inflect("xʼ"), "xʼ");
+        // An empty lemma: its gaps both begin and end the pair, which is
+        // all suffix (`>` → `ab>`).
+        let b = Baseline::learn([("", "ab")]);
+        assert_eq!(b.inflect("q"), "qab");
     }
 
     #[test]
@@ -374,6 +378,9 @@ mod tests {
         assert_eq!(b.inflect_within("cd", BUDGET), "cds");
         assert_eq!(b.inflect_within("abcdefghij", BUDGET), "abcdefghij");
         assert_eq!(b.inflect("abcdefghij"), "abcdefghijs");
+        // Exactly on the limits: 2 × 3 cells learned in 6, 2 × 2 asked in 4.
+        let b = Baseline::learn_within([("a", "ab")], 6, LETTERS);
+        assert_eq!(b.inflect_within("a", 4), "ab");
     }
 
     #[test]
