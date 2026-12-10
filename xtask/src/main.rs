@@ -835,6 +835,11 @@ fn scope<'c>(corpus: &Corpus<'c>, o: &TryOptions) -> Result<Views<'c>, String> {
     Ok(corpus.split(o.test)?.narrow(kept))
 }
 
+/// Whether `try --pool` scores the `i`th part on more tenths (see [`POOLED`]).
+fn pools(views: &Views<'_>, i: usize) -> bool {
+    views.all().own(i).len() < POOLED
+}
+
 /// The cells `spec` names: `auto` (every other cell of the default probe's
 /// stem group) or `auto-all` (all of it but one witness; see
 /// [`measure::default_probe`]), or cells by number (`12`, `12-20`) or name
@@ -932,13 +937,13 @@ fn try_language(lang: &Language, only: Option<&str>, o: &TryOptions) -> Result<(
     let corpus = Corpus::new(lang, &data)?;
     let mut saved = outcomes::Saved::default();
     let mut marks = Marks::new();
-    try_tenth(lang, &corpus, only, o, true, &mut saved, &mut marks)?;
+    let run = scope(&corpus, o)?;
+    try_tenth(lang, (&corpus, &run), only, o, true, &mut saved, &mut marks)?;
     // A small part of speech, on more tenths: their outcomes saved together
     // (compare pools them).
     if o.pool {
         for (i, part) in lang.parts.iter().enumerate() {
-            let pools = corpus.shown(i, &corpus.split(o.test)?).count() < POOLED;
-            if only.is_some_and(|o| o != part.name) || !pools {
+            if only.is_some_and(|o| o != part.name) || !pools(&run, i) {
                 continue;
             }
             for fold in POOL.into_iter().filter(|&f| f != o.test) {
@@ -950,7 +955,7 @@ fn try_language(lang: &Language, only: Option<&str>, o: &TryOptions) -> Result<(
                 };
                 try_tenth(
                     lang,
-                    &corpus,
+                    (&corpus, &scope(&corpus, &tenth)?),
                     Some(part.name),
                     &tenth,
                     false,
@@ -974,14 +979,13 @@ type Marks = std::collections::BTreeMap<u64, Option<flexion_train::marks::Langua
 /// `try` on one tenth (`o.test`), its outcomes added to `saved`.
 fn try_tenth(
     lang: &Language,
-    corpus: &Corpus,
+    (corpus, views): (&Corpus, &Views<'_>),
     only: Option<&str>,
     o: &TryOptions,
     first_pass: bool,
     saved: &mut outcomes::Saved,
     models: &mut Marks,
 ) -> Result<(), String> {
-    let views = scope(corpus, o)?;
     let (teach, seen) = (views.train(), views.all());
     let settings = o.settings;
     let script = script::Script::new(&lang.spelling);
@@ -3038,8 +3042,17 @@ mod tests {
             for part in ["noun", "adjective"] {
                 let data = data(changed);
                 let corpus = super::Corpus::new(&lang, &data).unwrap();
-                super::try_tenth(&lang, &corpus, Some(part), &o, true, &mut saved, &mut marks)
-                    .unwrap();
+                let views = super::scope(&corpus, &o).unwrap();
+                super::try_tenth(
+                    &lang,
+                    (&corpus, &views),
+                    Some(part),
+                    &o,
+                    true,
+                    &mut saved,
+                    &mut marks,
+                )
+                .unwrap();
             }
             saved
         };
@@ -3095,6 +3108,50 @@ mod tests {
         let keys =
             |ls: Vec<&super::Lexeme>| ls.into_iter().map(|l| l.key.clone()).collect::<Vec<_>>();
         assert_eq!(keys(half), keys(expected));
+    }
+
+    #[test]
+    fn try_pools_a_part_by_what_its_own_scope_sees() {
+        // 49,999 nouns a non-final run sees, and one of the READMEs' tenth
+        // it doesn't: the part pools on tenth 2, not on the final run.
+        let lang = flexion_configs::turkish::language();
+        let mut keys = (0..).map(|i| format!("ev{i}"));
+        let mut nouns: Vec<String> = (keys.by_ref())
+            .filter(|k| super::eval::bucket(k) != super::eval::TEST)
+            .take(super::POOLED - 1)
+            .collect();
+        nouns.extend(keys.find(|k| super::eval::bucket(k) == super::eval::TEST));
+        let i = lang.parts.iter().position(|p| p.name == "noun").unwrap();
+        let data: Vec<_> = (0..lang.parts.len())
+            .map(|p| super::PosData {
+                lexemes: (nouns.iter().filter(|_| p == i))
+                    .map(|k| super::Lexeme {
+                        cells: vec![vec![k.clone()]],
+                        lemma: k.clone(),
+                        full: k.clone(),
+                        key: k.clone(),
+                        inherent: Vec::new(),
+                        order: 0,
+                        senses: 1,
+                        source: 0,
+                        vulgar: false,
+                        of: super::extract::Of::Own,
+                        editors: Default::default(),
+                        links: Vec::new(),
+                    })
+                    .collect(),
+                ..Default::default()
+            })
+            .collect();
+        let corpus = super::Corpus::new(&lang, &data).unwrap();
+        let pools = |test| {
+            let o = super::TryOptions {
+                test,
+                ..super::TryOptions::default()
+            };
+            super::pools(&super::scope(&corpus, &o).unwrap(), i)
+        };
+        assert!(pools(2) && !pools(super::eval::TEST));
     }
 
     #[test]
