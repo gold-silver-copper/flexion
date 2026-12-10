@@ -495,6 +495,7 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>, editors: bool) -> Result<
     }
     let dumps: Vec<&std::path::Path> = dumps.iter().map(PathBuf::as_path).collect();
     let header = extract::header(lang, &config_source(lang)?, &dumps)?;
+    let fresh_cache = !editors && to.is_none();
     let path = to.unwrap_or_else(|| {
         if editors {
             editors_file(lang)
@@ -516,7 +517,10 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>, editors: bool) -> Result<
                     .collect()
             })
             .collect();
-        serde_json::to_vec(&sidecar)
+        serde_json::to_vec(&extract::File {
+            header,
+            parts: sidecar,
+        })
     } else {
         serde_json::to_vec(&extract::File {
             header,
@@ -534,6 +538,16 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>, editors: bool) -> Result<
         path.display(),
         t.elapsed().as_secs_f64()
     );
+    // A fresh cache carries the editors' analyses itself: a sidecar from
+    // before would belong to another extract.
+    if fresh_cache {
+        let sidecar = editors_file(lang);
+        match std::fs::remove_file(&sidecar) {
+            Ok(()) => eprintln!("removed {}", sidecar.display()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(format!("{}: {e}", sidecar.display())),
+        }
+    }
     Ok(())
 }
 
@@ -2421,7 +2435,12 @@ fn measured_build<'s>(
     let saved = build_cache()?;
     // The key hashes the extract, not the code and config that made it: a
     // stale one is refused here, kept build or not.
-    extract::check(lang, &config_source(lang)?, &cache(lang))?;
+    extract::check(
+        lang,
+        &config_source(lang)?,
+        &cache(lang),
+        &editors_file(lang),
+    )?;
     let key = flexion_train::saved::key(lang, settings, &[&cache(lang), &editors_file(lang)])?;
     let kept = if relearn {
         None
