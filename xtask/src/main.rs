@@ -55,9 +55,14 @@
 //! And `cargo xtask sig23 <code>` (`deu`, `eng`, `fin`, `fra`, `grc`, `ita`,
 //! `rus`, `san`, `spa`, `tur`): SIGMORPHON 2023 Part 1, learned from the
 //! task's training file alone and scored as the official metric does, beside
-//! the 2017 affix baseline (`--train <file>`, `--dev <file>`: default
+//! our own suffix rules per cell, which are weaker than the task's baseline
+//! (`--train <file>`, `--dev <file>`: default
 //! `~/.cache/flexion/sigmorphon2023/<code>.trn`, `.dev`; `--out <file.tsv>`:
-//! each row's answers; see `sig23`).
+//! each row's answers; `--generic`: without the language's configuration;
+//! see `sig23`); `sig23 all`: every task language, each in a process of its
+//! own (`--lanes N`, default 8), and a manifest of the commit, the files and
+//! the scores, in `--out-dir` (default `target/sig23`), refusing a checkout
+//! with changes unless `--dirty`.
 //!
 //! And `cargo xtask gate`, with no language: format, clippy and the tests,
 //! as CI runs them (`-p <pkg>`: that package's clippy and tests); `--cost
@@ -85,7 +90,8 @@ const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|bench|in
 cargo xtask nonce <language> <file>; \
 cargo xtask sweep <dir> [--only a,b | --one <lang>] [--lanes N] [--wrap <cmd>] [--final] [--diagnose] [--pool]; \
 cargo xtask compare <a> <b> [--apart <text>]; \
-cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] [--diagnose]; \
+cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] [--diagnose] [--generic]; \
+cargo xtask sig23 all [--out-dir <dir>] [--lanes N] [--dirty]; \
 cargo xtask gate [-p <pkg> | --cost <all|a,b>] [--max-rss-mb N]";
 
 fn main() {
@@ -177,12 +183,45 @@ fn run() -> Result<(), String> {
     }
     if command == "sig23" {
         let path = |f: &str| flag(f).map(PathBuf::from);
+        let given = |fs: &[&'static str]| {
+            (fs.iter().copied()).find(|f| switch(f) || parsed.values.contains_key(*f))
+        };
+        let one = [
+            "--train",
+            "--dev",
+            "--out",
+            "--wiktionary",
+            "--combine",
+            "--diagnose",
+            "--generic",
+        ];
+        let every = ["--out-dir", "--dirty", "--lanes"];
+        if name == "all" {
+            if let Some(f) = given(&one) {
+                return Err(format!("{f} is for one language, not `sig23 all`"));
+            }
+            let lanes = flag("--lanes").map_or(8, |_| lanes);
+            return sig23::all(path("--out-dir"), switch("--dirty"), lanes);
+        }
+        if let Some(f) = given(&every) {
+            return Err(format!("{f} is for `sig23 all`"));
+        }
         let (w, c, d) = (
             switch("--wiktionary"),
             switch("--combine"),
             switch("--diagnose"),
         );
-        return sig23::run(name, path("--train"), path("--dev"), path("--out"), w, c, d);
+        let g = switch("--generic");
+        return sig23::run(
+            name,
+            path("--train"),
+            path("--dev"),
+            path("--out"),
+            w,
+            c,
+            d,
+            g,
+        );
     }
     let lang = flexion_configs::by_name(name).ok_or(format!("no language {name}"))?;
     let percent = |f: &str, default: u8| {
@@ -303,13 +342,14 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         "--errors"      => (true,  &["try"]),
         "--fold"        => (true,  &["try", "audit", "inspect"]),
         "--hold-cells"  => (true,  &["try"]),
-        "--lanes"       => (true,  &["build", "sweep"]),
+        "--lanes"       => (true,  &["build", "sweep", "sig23"]),
         "--letter-bits" => (true,  &["try"]),
         "--min-gain"    => (true,  &["try"]),
         "--n"           => (true,  &["audit"]),
         "--one"         => (true,  &["sweep"]),
         "--only"        => (true,  &["sweep"]),
         "--out"         => (true,  &["sig23"]),
+        "--out-dir"     => (true,  &["sig23"]),
         "--pos"         => (true,  &["try", "audit", "bench", "inspect"]),
         "--rule-bits"   => (true,  &["try"]),
         "--save"        => (true,  &["try"]),
@@ -323,6 +363,8 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         // Switches.
         "--combine"          => (false, &["sig23"]),
         "--diagnose"         => (false, &["sweep", "sig23", "try"]),
+        "--dirty"            => (false, &["sig23"]),
+        "--generic"          => (false, &["sig23"]),
         "--final"            => (false, &["sweep", "try", "audit", "inspect"]),
         "--given"            => (false, &["try"]),
         "--holdout"          => (false, &["inspect"]),

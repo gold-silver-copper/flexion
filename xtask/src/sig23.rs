@@ -4,8 +4,11 @@
 //!
 //! The predictors read only `(lemma, bundle)` of each scored row; the gold
 //! forms are kept apart and joined by row once every answer is made. Two
-//! systems on the same data: A, the 2017 affix baseline per cell; B, the
-//! flexion learner on the training rows grouped into partial tables, plus an
+//! systems on the same data: suffix rules (ours), the 2017 affix rules per
+//! cell learned on the strings as written (never reversed, as the task's own
+//! baseline does for prefixing languages) and silent on an unseen bundle, so
+//! weaker than that baseline and not to be quoted as it; B, the flexion
+//! learner on the training rows grouped into partial tables, plus an
 //! optional holdout-gated compositional realizer (`flexion_learn::factor`)
 //! that can also answer unseen combinations of seen feature values. With
 //! `--wiktionary`, a third: W, the language's Wiktionary grammar (see
@@ -18,6 +21,7 @@ mod combine;
 mod densify;
 mod edges;
 mod heads;
+mod manifest;
 mod transducer;
 mod wiktionary;
 
@@ -27,6 +31,8 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 use unicode_normalization::UnicodeNormalization;
+
+pub(crate) use manifest::all;
 
 /// The configured language whose spelling a task code's is.
 fn config(code: &str) -> Option<&'static str> {
@@ -722,7 +728,8 @@ fn bundle_atoms(bundle: &Bundle) -> Vec<String> {
 /// `<code>.dev` there), the rows' answers written to `out` if given. With
 /// `wiktionary`, also score system W from the Wiktionary cache, and with
 /// `combine` system C. With `diagnose`, print grammar anatomy and a class vs
-/// build error census for System B.
+/// build error census for System B. With `generic`, the language's spelling
+/// configuration is not read, as for a code that has none.
 #[allow(clippy::too_many_arguments)]
 pub fn run(
     code: &str,
@@ -732,12 +739,18 @@ pub fn run(
     wiktionary: bool,
     combine: bool,
     diagnose: bool,
+    generic: bool,
 ) -> Result<(), String> {
     if combine && !wiktionary {
         return Err("--combine needs --wiktionary".into());
     }
+    if generic && wiktionary {
+        return Err(
+            "--wiktionary reads the language's configuration, which --generic leaves out".into(),
+        );
+    }
     let started = Instant::now();
-    let (name, lang) = match config(code) {
+    let (name, lang) = match config(code).filter(|_| !generic) {
         Some(name) => (
             name,
             Some(flexion_configs::by_name(name).ok_or(format!("no language {name}"))?),
@@ -802,7 +815,7 @@ pub fn run(
         .unzip();
     let train_refs: Vec<&Row> = train.iter().collect();
 
-    let baselines = edges::CellRules::learn(edges::Edge::Suffix, &train_refs);
+    let suffix_rules = edges::CellRules::learn(edges::Edge::Suffix, &train_refs);
     println!("== {code} ({name}): {} training rows", train.len());
 
     // Optional lossless script-evidence codec for System B (and B' inside C).
@@ -839,7 +852,7 @@ pub fn run(
 
     // The answers, from (lemma, bundle) alone.
     let a: Vec<_> = (inputs.iter())
-        .map(|(lemma, bundle, _)| baselines.predict(bundle, lemma))
+        .map(|(lemma, bundle, _)| suffix_rules.predict(bundle, lemma))
         .collect();
     let queries: Vec<Query> = (inputs.iter()).map(|(l, b, r)| (&**l, b, &**r)).collect();
     let b = encode_and_answer_b(codec, &learned, &queries);
@@ -849,7 +862,7 @@ pub fn run(
     let seen = a.iter().filter(|a| a.is_some()).count();
     let silent = b.iter().filter(|b| b.is_none()).count();
     println!(
-        "  rows {} | A {} ({:.1}%) | B {} ({:.1}%) | seen {seen} unseen {} | B no answer {silent}",
+        "  rows {} | suffix rules (ours) {} ({:.1}%) | B {} ({:.1}%) | seen {seen} unseen {} | B no answer {silent}",
         tb.rows,
         ta.right,
         ta.percent(),
@@ -930,7 +943,7 @@ pub fn run(
         let extra: String = (named.iter().filter(|(_, x)| x.is_some()))
             .map(|(n, _)| format!("\t{n}"))
             .collect();
-        let mut tsv = format!("row\tbundle\tgold\tA\tB{extra}\n");
+        let mut tsv = format!("row\tbundle\tgold\tsuffix rules (ours)\tB{extra}\n");
         let rows = inputs.iter().zip(&golds).zip(&a).zip(&b);
         for (i, ((((_, _, raw), gold), a), b)) in rows.enumerate() {
             let (a, b) = (column(a), column(b));
@@ -2443,6 +2456,7 @@ mod tests {
             false,
             false,
             false,
+            false,
         );
         assert_eq!(ran, Err("scored lemma run is a training lemma".into()));
         // As the learner reads lemmas: Russian drops the stress mark.
@@ -2452,18 +2466,32 @@ mod tests {
         let ran = run(
             "rus",
             Some(train.clone()),
-            Some(dev),
+            Some(dev.clone()),
             None,
+            false,
             false,
             false,
             false,
         );
         assert_eq!(ran, Err("scored lemma река is a training lemma".into()));
+        // Without the configuration, the stress mark is a letter of its own.
+        let generic = run(
+            "rus",
+            Some(train.clone()),
+            Some(dev.clone()),
+            None,
+            false,
+            false,
+            false,
+            true,
+        );
+        assert_eq!(generic, Ok(()));
         let same = run(
             "rus",
             Some(train.clone()),
             Some(train),
             None,
+            false,
             false,
             false,
             false,
