@@ -1,3 +1,15 @@
 # The sealed lists' pins (see sealed-families.md), one line per language:
 # the list's hash, the hash of the dumps its families were made from, the list's file name,
 # as `cargo xtask seal <language>` prints them.
+4b6b368d4203f9db 1d68b205ab8ea243 english.txt
+30d87815c25a2e8d 221dee70c8088d81 russian.txt
+25105d7b28e30433 1613381e38934286 latin.txt
+115de152ce776672 ca4d2252ef0199c6 ancient-greek.txt
+5faf192300167860 c2a2d0884ec1fef9 sanskrit.txt
+d0dddf75eafb4ea1 31f7e6be3e1062a4 polish.txt
+c599c15f792f5609 4ac65ff1bfb993a7 german.txt
+590a3d69f42ea547 1a330a35e55f2f47 spanish.txt
+1a971c2ad1102a41 cd3c462202a04f87 french.txt
+898bc3e7d6303f4c 71a9967e5e05fec3 italian.txt
+75a511ed38cf86d8 434a469737cf4d5f finnish.txt
+2bf4b0e039a4b33c 3b10f807eb70b2a8 turkish.txt
