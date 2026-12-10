@@ -1,7 +1,7 @@
 //! `cargo xtask <command> <language>`:
 //!
 //! - `extract`: read the language's Kaikki dumps into a lexeme cache
-//!   (`--to <file>`: elsewhere);
+//!   (`--to <file>`: elsewhere), printing counts (`--examples`: and words);
 //! - `build`: learn the language's grammar, measure it, and write its crate,
 //!   only the files whose bytes changed, then the root README's tables from
 //!   the crate READMEs (see `summary`). What it learned and measured is
@@ -226,7 +226,7 @@ fn run() -> Result<(), String> {
         return Err("tenth 0 is the READMEs' test tenth: score it with --final".into());
     }
     match command.as_str() {
-        "extract" => extract_dumps(&lang, flag("--to").map(PathBuf::from)),
+        "extract" => extract_dumps(&lang, flag("--to").map(PathBuf::from), switch("--examples")),
         "readme" => readme(&lang).and_then(|()| summary::write(&workspace()?)),
         "try" => {
             let mut settings = choose::Settings::default();
@@ -371,6 +371,7 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         "--combine"          => (false, &["sig23"]),
         "--diagnose"         => (false, &["sweep", "sig23", "try"]),
         "--dirty"            => (false, &["sig23"]),
+        "--examples"         => (false, &["extract"]),
         "--generic"          => (false, &["sig23"]),
         "--final"            => (false, &["sweep", "try", "audit", "inspect"]),
         "--given"            => (false, &["try"]),
@@ -520,13 +521,14 @@ fn cache(lang: &Language) -> PathBuf {
     home().join(".cache/flexion/grammar/v2").join(file)
 }
 
-/// Extract the language's dumps into its cache (or `to`).
-fn extract_dumps(lang: &Language, to: Option<PathBuf>) -> Result<(), String> {
+/// Extract the language's dumps into its cache (or `to`), printing counts,
+/// and words with `examples`.
+fn extract_dumps(lang: &Language, to: Option<PathBuf>, examples: bool) -> Result<(), String> {
     let t = Instant::now();
     let script = script::Script::new(&lang.spelling);
     let orthography = script.orthography();
     let main = dump(lang);
-    let mut data = extract::extract(lang, &orthography, &main)?;
+    let mut data = extract::extract(lang, &orthography, &main, examples)?;
     let mut dumps = vec![main];
     for (i, e) in lang.editions.iter().enumerate() {
         // An edition left out is another dictionary: fewer words, other numbers.
@@ -539,7 +541,7 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>) -> Result<(), String> {
                 lang.name
             ));
         }
-        extract::add_edition(lang, &orthography, &mut data, i, &path)?;
+        extract::add_edition(lang, &orthography, &mut data, i, &path, examples)?;
         dumps.push(path);
     }
     let dumps: Vec<&std::path::Path> = dumps.iter().map(PathBuf::as_path).collect();
@@ -560,7 +562,7 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>) -> Result<(), String> {
 fn load(lang: &Language) -> Result<Vec<PosData>, String> {
     lang.validate()?;
     let path = cache(lang);
-    let data = extract::load(lang, &config_source(), &path)?;
+    let (_, data) = extract::load(lang, &config_source(), &path)?;
     if data.len() != lang.parts.len() {
         return Err(format!(
             "{}: cache has {} parts, expected {}",
@@ -2897,6 +2899,7 @@ mod tests {
                 vulgar: false,
                 of: super::extract::Of::Own,
                 editors: Default::default(),
+                links: Vec::new(),
             }
         };
         let data = |changed: Option<u64>| -> Vec<super::PosData> {
@@ -3016,6 +3019,7 @@ mod tests {
                 vulgar: false,
                 of,
                 editors: Default::default(),
+                links: Vec::new(),
             }
         };
         // The first of `names` in tenth 0, or in one trained on.
@@ -3105,6 +3109,7 @@ mod tests {
             vulgar: false,
             of: super::extract::Of::Own,
             editors: Default::default(),
+            links: Vec::new(),
         };
         let data: Vec<super::PosData> = lang
             .parts

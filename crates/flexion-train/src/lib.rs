@@ -437,6 +437,7 @@ mod tests {
             vulgar: false,
             of,
             editors: extract::Editors::default(),
+            links: Vec::new(),
         }
     }
 

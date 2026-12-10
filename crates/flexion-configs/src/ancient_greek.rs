@@ -421,6 +421,8 @@ mod tests {
             tags: vec![],
             categories: vec![],
             hyphenations: vec![],
+            form_of: vec![],
+            alt_of: vec![],
         };
         GreekHooks.repair(pos, &mut entry);
         entry.forms.into_iter().map(|f| f.form).collect()

@@ -26,7 +26,7 @@ fn fixture(name: &str) -> PathBuf {
 
 /// The fixture's lexemes, per part of speech (the Russian edition's too).
 fn data(lang: &Language, script: &Script) -> Vec<PosData> {
-    let mut data = extract::extract(lang, &script.orthography(), &fixture(lang.name))
+    let mut data = extract::extract(lang, &script.orthography(), &fixture(lang.name), false)
         .expect("fixture extracts");
     if lang.name == "russian" {
         extract::add_edition(
@@ -35,6 +35,7 @@ fn data(lang: &Language, script: &Script) -> Vec<PosData> {
             &mut data,
             0,
             &fixture("russian-ru"),
+            false,
         )
         .expect("edition fixture extracts");
     }

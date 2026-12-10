@@ -510,6 +510,7 @@ mod tests {
                     vulgar: false,
                     of: Of::Own,
                     editors: Default::default(),
+                    links: Vec::new(),
                 }
             })
             .collect()
