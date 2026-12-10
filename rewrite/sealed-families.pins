@@ -1,15 +1,15 @@
 # The sealed lists' pins (see sealed-families.md), one line per language:
 # the list's hash, the hash of what made the extract its families were made from (the extraction
-# code and config, its `made_by`, and the dumps), the list's file name, as `cargo xtask seal <language>` prints them.
-a855775bfb68b3fc 2c9e344593c368be english.txt
-495613d540cb7a21 7509dc760f0bf0fb russian.txt
-ba9d238e04342cd5 56d92b59ef91f38f latin.txt
-a22777c7ab4e046b 75d69634e7b6254e ancient-greek.txt
-3b52ec7a171b77dc f1b7e1a1723d864f sanskrit.txt
-7a03c9ea322e2605 63ffe08079550d31 polish.txt
-2326380f689e435f 8d4a682cf3619452 german.txt
-e0072716813475eb 01f181a38fcbb04f spanish.txt
-e43bde014d15eb95 f20072e1b3aef8ef french.txt
-a4bb37ba5aab6c44 bc9fe751d2470e97 italian.txt
-e2679695c111043e 7d8fdb97f1220d7c finnish.txt
-632ff1fe29178001 19e9a8647b0dd58f turkish.txt
+# code and family rules and config, its `made_by`, and the dumps), the list's file name, as `cargo xtask seal <language>` prints them.
+15451cc7daa36572 7b5e666b91c7767e english.txt
+b9bedd6c9b114168 82e35e120043cae8 russian.txt
+92851e11f682122f 3b772ecb92e84313 latin.txt
+d743183abbb96f53 f7feb7cba01ff37f ancient-greek.txt
+31ae7aeab8f3f9e2 944b2ac20f7a5373 sanskrit.txt
+02934d71daf6bf6f 1c1a6879577ba47d polish.txt
+4620bfcf87923ea8 c145a4cdc24933e3 german.txt
+4795d5bb854e9f15 ccc59a7782314b70 spanish.txt
+8a643b71ad873e6c 7ae2e6a7b070998e french.txt
+9440511869985870 957bedb2abc48eca italian.txt
+a16428d6d8325744 18da902c6d5e4fcc finnish.txt
+ec15880093985738 18622ef13291bda6 turkish.txt
