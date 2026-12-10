@@ -2281,7 +2281,7 @@ fn given_workspace(dir: &str) -> Result<PathBuf, String> {
     let real = std::path::Path::new(dir)
         .canonicalize()
         .map_err(|e| format!("--workspace {dir}: {e}"))?;
-    if !is_workspace(&real) {
+    if !is_workspace(&real)? {
         return Err(format!("--workspace {dir}: no cargo workspace there"));
     }
     Ok(real)
@@ -2304,7 +2304,13 @@ fn found_workspace(
     start: &std::path::Path,
     built_from: &std::path::Path,
 ) -> Result<PathBuf, String> {
-    let found = start.ancestors().find(|d| is_workspace(d));
+    let mut found = None;
+    for dir in start.ancestors() {
+        if is_workspace(dir)? {
+            found = Some(dir);
+            break;
+        }
+    }
     let real = |dir: &std::path::Path| dir.canonicalize().ok();
     let same = |dir: &std::path::Path| real(dir).is_some() && real(dir) == real(built_from);
     match found {
@@ -2324,10 +2330,22 @@ fn found_workspace(
     }
 }
 
-/// Whether `dir`'s `Cargo.toml` makes it a workspace.
-fn is_workspace(dir: &std::path::Path) -> bool {
-    std::fs::read_to_string(dir.join("Cargo.toml"))
-        .is_ok_and(|toml| toml.lines().any(|l| l.trim() == "[workspace]"))
+/// Whether `dir`'s `Cargo.toml` makes it a workspace: a `[workspace]`
+/// header line (spaces and a comment allowed). No `Cargo.toml` is no
+/// workspace; one that cannot be read is an error naming it.
+fn is_workspace(dir: &std::path::Path) -> Result<bool, String> {
+    let path = dir.join("Cargo.toml");
+    let toml = match std::fs::read_to_string(&path) {
+        Ok(toml) => toml,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    Ok(toml.lines().any(|l| {
+        let line = l.split('#').next().unwrap_or("").trim();
+        line.strip_prefix('[')
+            .and_then(|l| l.strip_suffix(']'))
+            .is_some_and(|name| name.trim() == "workspace")
+    }))
 }
 
 /// Rewrite a built crate's README with the current intro and text, keeping
@@ -2832,7 +2850,22 @@ mod tests {
         let elsewhere = found(&second.join("xtask/src")).unwrap_err();
         assert!(elsewhere.contains("--workspace"), "{elsewhere}");
         assert!(found(std::path::Path::new("/")).is_err());
-        assert!(super::is_workspace(&second) && !super::is_workspace(&second.join("xtask")));
+        assert_eq!(super::is_workspace(&second), Ok(true));
+        assert_eq!(super::is_workspace(&second.join("xtask")), Ok(false));
+        assert_eq!(super::is_workspace(&root), Ok(false));
+        // A header with spaces or a comment after it is one too.
+        std::fs::write(
+            second.join("Cargo.toml"),
+            "[workspace]  # all\nmembers = []\n",
+        )
+        .unwrap();
+        assert_eq!(super::is_workspace(&second), Ok(true));
+        // A manifest that cannot be read is an error naming it, not "none".
+        let unreadable = root.join("unreadable");
+        std::fs::create_dir_all(unreadable.join("Cargo.toml")).unwrap();
+        let error = super::is_workspace(&unreadable).unwrap_err();
+        assert!(error.contains("unreadable/Cargo.toml"), "{error}");
+        assert!(found(&unreadable.join("Cargo.toml")).is_err_and(|e| e == error));
         // `--workspace` given relative or roundabout: one absolute path.
         let given = super::given_workspace(&first.join("xtask/..").to_string_lossy());
         assert_eq!(given, Ok(first.canonicalize().unwrap()));
