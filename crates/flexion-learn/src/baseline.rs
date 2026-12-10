@@ -12,12 +12,26 @@
 //! (cells share nothing, so each is learned and scored alone); one no training
 //! word has gives the lemma unchanged. Prefixing languages (the original's
 //! reversed mode) aren't among ours.
+//!
+//! Aligning is quadratic, so a pair whose alignment matrix would pass
+//! [`CELLS`] cells teaches nothing, and a lemma past it (aligned with itself)
+//! is given back unchanged.
 
 use crate::HashMap;
 
 /// Where a lemma ends and begins, in the rules.
 const END: char = '>';
 const START: char = '<';
+
+/// The most cells (lemma letters + 1 times form letters + 1) a pair is
+/// aligned in: about 4 MB, far past any word.
+pub const CELLS: usize = 1 << 20;
+
+/// Whether aligning `a` with `b` takes no more than `budget` cells.
+fn within(a: &str, b: &str, budget: usize) -> bool {
+    let size = |w: &str| w.chars().count().saturating_add(1);
+    size(a).checked_mul(size(b)).is_some_and(|c| c <= budget)
+}
 
 /// The baseline of one cell, learned from training pairs.
 #[derive(Debug, Default)]
@@ -29,10 +43,21 @@ pub struct Baseline {
 }
 
 impl Baseline {
-    /// Learn from `(lemma, form)` pairs.
+    /// Learn from `(lemma, form)` pairs. A pair whose alignment would pass
+    /// [`CELLS`] cells teaches nothing.
     pub fn learn<'a>(pairs: impl IntoIterator<Item = (&'a str, &'a str)>) -> Baseline {
+        Baseline::learn_within(pairs, CELLS)
+    }
+
+    fn learn_within<'a>(
+        pairs: impl IntoIterator<Item = (&'a str, &'a str)>,
+        budget: usize,
+    ) -> Baseline {
         let mut rules = Baseline::default();
         for (lemma, form) in pairs {
+            if !within(lemma, form, budget) {
+                continue;
+            }
             let (a, f) = align(lemma, form);
             let matched = |i: &usize| {
                 a.get(*i)
@@ -71,9 +96,14 @@ impl Baseline {
         rules
     }
 
-    /// The cell's form for `lemma`.
+    /// The cell's form for `lemma`: the lemma itself if aligning it with
+    /// itself would pass [`CELLS`] cells.
     pub fn inflect(&self, lemma: &str) -> String {
-        if self.suffixes.is_empty() {
+        self.inflect_within(lemma, CELLS)
+    }
+
+    fn inflect_within(&self, lemma: &str, budget: usize) -> String {
+        if self.suffixes.is_empty() || !within(lemma, lemma, budget) {
             return lemma.to_string();
         }
         let word = format!("{lemma}{END}");
@@ -186,5 +216,22 @@ mod tests {
         assert_eq!(b.inflect("lachen"), "gelacht");
         // A cell nothing was learned for gives the lemma.
         assert_eq!(Baseline::learn([]).inflect("lachen"), "lachen");
+    }
+
+    #[test]
+    fn words_past_the_cell_budget_are_not_aligned() {
+        // 3 × 4 cells fit in 100; 11 × 12 don't.
+        const BUDGET: usize = 100;
+        let long = ("abcdefghij", "abcdefghijs");
+        let b = Baseline::learn_within([("ab", "abs"), long], BUDGET);
+        let short = Baseline::learn_within([("ab", "abs")], BUDGET);
+        assert_eq!((b.suffixes, b.prefixes), (short.suffixes, short.prefixes));
+        let b = Baseline::learn_within([long], BUDGET);
+        assert!(b.suffixes.is_empty() && b.prefixes.is_empty());
+        // A lemma past it is given back as it is.
+        let b = Baseline::learn([("ab", "abs")]);
+        assert_eq!(b.inflect_within("cd", BUDGET), "cds");
+        assert_eq!(b.inflect_within("abcdefghij", BUDGET), "abcdefghij");
+        assert_eq!(b.inflect("abcdefghij"), "abcdefghijs");
     }
 }
