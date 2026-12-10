@@ -248,8 +248,8 @@ pub fn build<'s>(
     let orthography = script.orthography();
     let mut grammars = Vec::new();
     let mut measured = Vec::new();
-    let bucket = |l: &Lexeme| eval::bucket(&l.key);
-    let training = |l: &Lexeme| !matches!(bucket(l), eval::TEST | eval::DEV);
+    let split = crate::Split::FINAL;
+    let training = |l: &Lexeme| split.trains(l);
     let all_marks = crate::marks(lang, &orthography, data, |_| true, settings)?;
     let eval_marks = crate::marks(lang, &orthography, data, training, settings)?;
     for (part, d) in lang.parts.iter().zip(data) {
@@ -257,10 +257,7 @@ pub fn build<'s>(
         let taught = crate::teachers(lang, part, data, |_| true);
         let every: Vec<Lexeme> = d.lexemes.iter().chain(taught).cloned().collect();
         let train: Vec<Lexeme> = every.iter().filter(|l| training(l)).cloned().collect();
-        let dev: Vec<&Lexeme> = every
-            .iter()
-            .filter(|l| bucket(l) == eval::DEV && l.source == 0)
-            .collect();
+        let dev: Vec<&Lexeme> = every.iter().filter(|l| split.dev(l)).collect();
         let learned = |marks: &Option<crate::marks::LanguageMarks>,
                        keep: &dyn Fn(&Lexeme) -> bool| {
             crate::learn_part(
@@ -289,11 +286,7 @@ pub fn build<'s>(
         evaluation.grammar.sharpness = sharpness;
         evaluation.grammar.trust = trust;
         let g = &evaluation.grammar;
-        let test: Vec<&Lexeme> = d
-            .lexemes
-            .iter()
-            .filter(|l| eval::bucket(&l.key) == eval::TEST && l.source == 0)
-            .collect();
+        let test: Vec<&Lexeme> = d.lexemes.iter().filter(|l| split.test(l)).collect();
         let test_entries: Vec<crate::Entry> = test.iter().map(|l| l.to_entry()).collect();
         let test_refs: Vec<&crate::Entry> = test_entries.iter().collect();
         let stated = script.stated_length.as_str();

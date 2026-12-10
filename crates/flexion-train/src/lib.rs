@@ -54,6 +54,52 @@ pub mod spec;
 use spec::{Language, PartOfSpeech};
 use std::collections::BTreeSet;
 
+/// How a measurement divides the words, by their tenth (see
+/// [`eval::bucket`]): the grammar scored learns from the training words
+/// (its own, those it learns from, the marks model), its sharpness is
+/// fitted on the dev words with that same grammar, and it is scored on the
+/// test words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Split {
+    pub test: u64,
+    pub dev: u64,
+}
+
+impl Split {
+    /// The READMEs' split, `build`'s and `try --final`'s: eight tenths
+    /// learned from.
+    pub const FINAL: Split = Split {
+        test: eval::TEST,
+        dev: eval::DEV,
+    };
+
+    /// Scoring tenth `test`, the sharpness fitted on the next tenth.
+    pub fn new(test: u64) -> Split {
+        Split {
+            test,
+            dev: eval::dev_of(test),
+        }
+    }
+
+    /// Whether the scored grammar learns from `l` (the grammar the sharpness
+    /// is fitted with too).
+    pub fn trains(&self, l: &extract::Lexeme) -> bool {
+        let b = eval::bucket(&l.key);
+        b != self.test && b != self.dev
+    }
+
+    /// Whether the sharpness is fitted on `l`: the dictionary's own entries
+    /// of the dev tenth.
+    pub fn dev(&self, l: &extract::Lexeme) -> bool {
+        eval::bucket(&l.key) == self.dev && l.source == 0
+    }
+
+    /// Whether `l` is scored: the dictionary's own entries of the test tenth.
+    pub fn test(&self, l: &extract::Lexeme) -> bool {
+        eval::bucket(&l.key) == self.test && l.source == 0
+    }
+}
+
 /// The language's marks model (see [`mod@marks`]), from the words of every
 /// part of speech `keep` keeps (those trained on): the rules from their
 /// lemmas, the roots from every form of theirs. A form-of page (Latin
@@ -245,6 +291,36 @@ pub fn shape(lang: &Language, part: &PartOfSpeech) -> Result<learn::Shape, Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A word of the main dump (`source` 0) or another edition's, in tenth
+    /// `tenth`.
+    fn in_tenth(tenth: u64, source: u8) -> extract::Lexeme {
+        let key = (0..)
+            .map(|i| format!("w{i}"))
+            .find(|k| eval::bucket(k) == tenth)
+            .unwrap();
+        serde_json::from_value(serde_json::json!({
+            "lemma": key, "full": key, "key": key, "cells": [[key]],
+            "inherent": [], "order": 0, "source": source,
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn a_split_learns_from_neither_its_test_nor_its_dev_tenth() {
+        assert_eq!(Split::new(eval::TEST), Split::FINAL);
+        let split = Split::new(eval::DEVELOP);
+        for tenth in 0..10 {
+            let (main, other) = (in_tenth(tenth, 0), in_tenth(tenth, 1));
+            let trains = tenth != split.test && tenth != split.dev;
+            assert_eq!(split.trains(&main), trains, "tenth {tenth}");
+            assert_eq!(split.trains(&other), trains, "tenth {tenth}");
+            assert_eq!(split.test(&main), tenth == split.test);
+            assert_eq!(split.dev(&main), tenth == split.dev);
+            // Another edition's entry trains but is never scored.
+            assert!(!split.test(&other) && !split.dev(&other));
+        }
+    }
 
     #[test]
     fn marks_validates_shape_but_skips_voters_when_nothing_folds() {
