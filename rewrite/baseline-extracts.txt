@@ -1,0 +1,12 @@
+ancient-greek.json "header":{"made_by":1431310379999981725,"dumps":[["AncientGreek.jsonl",394853614,"d5e72dd07af8c034"]]}
+english.json "header":{"made_by":2821668333725281509,"dumps":[["English.jsonl",2735131742,"4284bd8fe2bc11ed"]]}
+finnish.json "header":{"made_by":16593683764502307879,"dumps":[["Finnish.jsonl",4612248291,"61ce1299faeb7282"]]}
+french.json "header":{"made_by":8408637245846235390,"dumps":[["French.jsonl",519421032,"f1e25166f85913a4"]]}
+german.json "header":{"made_by":17130455258533331537,"dumps":[["German.jsonl",976802821,"f25687a454f883fc"],["Deutsch.jsonl",3397133772,"b07244d69cc2f479"]]}
+italian.json "header":{"made_by":3996353025344821012,"dumps":[["Italian.jsonl",665207473,"bfdcd2332e285389"]]}
+latin.json "header":{"made_by":10755578461124758451,"dumps":[["Latin.jsonl",1065397938,"2ca25e3a2af570d9"]]}
+polish.json "header":{"made_by":8882804582826668971,"dumps":[["Polish.jsonl",823540907,"abd8c082a721155c"]]}
+russian.json "header":{"made_by":5974731865050897799,"dumps":[["Russian.jsonl",884326177,"7127d71686f3d91b"],["Русский.jsonl",1663190209,"0e09787eebae4517"]]}
+sanskrit.json "header":{"made_by":5775467648037796220,"dumps":[["Sanskrit.jsonl",142050682,"e5edc51a0cd29d1b"]]}
+spanish.json "header":{"made_by":3535279665872028493,"dumps":[["Spanish.jsonl",993270729,"64132bfc74da5bec"],["Español.jsonl",1504331228,"1fe6a9f37195ba68"]]}
+turkish-130_69-49_131.json "header":{"made_by":4069008329650332007,"dumps":[["Turkish.jsonl",447188086,"437dbfc8b83e1585"]]}
