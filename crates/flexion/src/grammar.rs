@@ -4258,4 +4258,275 @@ mod tests {
             Some("προσπαιδεύομαι")
         );
     }
+
+    /// A paradigm `name` of `words` words: its lemma's pattern, its table,
+    /// the inherent feature values its words have.
+    fn plain(
+        name: &'static str,
+        words: u32,
+        lemma: &'static str,
+        table: &'static str,
+        inherent: &'static [(u8, u8)],
+    ) -> Paradigm<'static> {
+        Paradigm {
+            name: Cow::Borrowed(name),
+            words,
+            stems: Cow::Borrowed(""),
+            lemma: Cow::Borrowed(lemma),
+            parent: None,
+            reads: None,
+            affix: None,
+            table: Cow::Borrowed(table),
+            inherent: Cow::Borrowed(inherent),
+        }
+    }
+
+    /// The forms `g` gives `word` in `cell`, likeliest first.
+    fn forms_of(
+        g: &Grammar<'_, u8, u8, u8>,
+        word: &str,
+        cell: usize,
+        known: &Known<'_>,
+    ) -> Vec<String> {
+        let candidates = g.candidates(word, cell, known);
+        candidates.into_iter().map(|c| c.form).collect()
+    }
+
+    #[test]
+    fn what_the_caller_knows_weighs_readings_and_picks_a_derived_cell_s_source() {
+        // Nine in ten words like `cat` take `~a` and are of gender 0, the rest
+        // `~b` and of gender 1. Told gender 1, the `~a` reading keeps a
+        // twentieth of its weight: second, not gone.
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            paradigms: Cow::Owned(vec![
+                plain("cat", 90, "~", "~\t~a\t", &[(0, 0)]),
+                plain("bat", 10, "~", "~\t~b\t", &[(0, 1)]),
+            ]),
+            paradigm: crate::choice! { rules { "" => [0 90, 1 10] regular, } listed {} },
+            ..Grammar::bare(2)
+        };
+        assert_eq!(forms_of(&g, "cat", 1, &Known::default()), ["cata", "catb"]);
+        let gender = [(0, 1)];
+        let told = Known {
+            inherent: &gender,
+            ..Known::default()
+        };
+        let got = g.candidates("cat", 1, &told);
+        let forms: Vec<&str> = got.iter().map(|c| c.form.as_str()).collect();
+        assert_eq!(forms, ["catb", "cata"]);
+        let ratio = got[1].probability / got[0].probability;
+        assert!((ratio - 0.9 / 20.0 / 0.1).abs() < 1e-4, "{got:?}");
+        assert_eq!(g.readings("cat", &told)[0].value, 1);
+
+        // A cell the paradigm derives from the first cell or the third, by
+        // the word's feature 0: the one the caller names, else both, as the
+        // feature's rules weigh them.
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            paradigms: Cow::Owned(vec![plain("cat", 10, "~", "~\t=\t~a\t", &[])]),
+            paradigm: crate::choice! { rules { "" => [0 10] regular, } listed {} },
+            relations: Cow::Owned(vec![Relation {
+                cell: 1,
+                from: Cow::Borrowed(&[0, 2]),
+                changes: Cow::Borrowed(&[]),
+                change: None,
+                listed: false,
+                analogy: None,
+            }]),
+            feature: Some((
+                0,
+                crate::choice! { rules { "" => [0 7, 1 3] regular, } listed {} },
+            )),
+            ..Grammar::bare(3)
+        };
+        let unknown = g.candidates("cat", 1, &Known::default());
+        let weighed: Vec<(&str, f32)> = unknown
+            .iter()
+            .map(|c| (c.form.as_str(), c.probability))
+            .collect();
+        assert!(
+            matches!(weighed[..], [("cat", a), ("cata", b)] if (a - 0.7).abs() < 1e-5 && (b - 0.3).abs() < 1e-5),
+            "{weighed:?}"
+        );
+        for (value, form) in [(0, "cat"), (1, "cata")] {
+            let feature = [(0, value)];
+            let known = Known {
+                inherent: &feature,
+                ..Known::default()
+            };
+            assert_eq!(forms_of(&g, "cat", 1, &known), [form]);
+        }
+    }
+
+    #[test]
+    fn a_candidate_says_how_likely_it_is_and_why() {
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            paradigms: Cow::Owned(vec![
+                plain("cat", 90, "~", "~\t~a\t=\t", &[]),
+                plain("bat", 10, "~", "~\t~b\t=\t", &[]),
+            ]),
+            paradigm: crate::choice! { rules { "" => [0 90, 1 10] regular, } listed {} },
+            // The third cell, which few words have, told from the second by
+            // analogy.
+            relations: Cow::Owned(vec![Relation {
+                cell: 2,
+                from: Cow::Borrowed(&[1]),
+                changes: Cow::Borrowed(&[]),
+                change: None,
+                listed: false,
+                analogy: Some((1, 1)),
+            }]),
+            slots: Cow::Owned(vec![Slot {
+                name: "pl".into(),
+                cells: Cow::Borrowed(&[1, 2]),
+            }]),
+            tables: Cow::Owned(vec![EndingTable {
+                name: "oxen".into(),
+                words: 1,
+                slot: 0,
+                table: "~en\t~ens\t".into(),
+            }]),
+            irregular: Irregular::new(
+                &[("dog".into(), 1, "dogz|dogs".into())],
+                &[("ox".into(), "pl".into(), "ox".into(), "oxen".into())],
+            ),
+            ..Grammar::bare(3)
+        };
+        let first = |word: &str, cell| {
+            let mut got = g.candidates(word, cell, &Known::default()).into_iter();
+            got.next().expect("a form")
+        };
+        // Chosen by a rule: its paradigm, and how many of the words the rule
+        // read follow it.
+        let cat = first("cat", 1);
+        assert_eq!(
+            (cat.form.as_str(), cat.status, cat.paradigm, cat.stem),
+            ("cata", Status::Regular, "cat", None)
+        );
+        let evidence = crate::Evidence {
+            ending: "",
+            count: 90,
+            total: 100,
+        };
+        assert_eq!(cat.evidence, Some(evidence));
+        assert!((cat.probability - 0.9).abs() < 1e-6, "{cat}");
+        assert_eq!(
+            cat.to_string(),
+            "cata (90%, regular): like cat; 90 of 100 words"
+        );
+        // Listed: the dictionary's spellings, the usual first, and no rule.
+        let dog = first("dog", 1);
+        assert_eq!(
+            (dog.form.as_str(), &dog.also[..], dog.status, dog.paradigm),
+            ("dogz", &["dogs".to_string()][..], Status::Listed, "")
+        );
+        assert_eq!((dog.evidence, dog.probability), (None, 1.0));
+        assert_eq!(dog.to_string(), "dogz (100%, listed)");
+        // Built on a stem the word lists: the ending table's name, the stem.
+        let ox = first("ox", 1);
+        assert_eq!(
+            (ox.form.as_str(), ox.status, ox.paradigm, ox.stem),
+            ("oxen", Status::Listed, "oxen", Some("ox"))
+        );
+        assert!(ox.to_string().ends_with("; stem ox-"), "{ox}");
+        // Told by analogy: unattested.
+        assert_eq!(first("cat", 2).status, Status::Unattested);
+        // A grammar with no reading of the word: no candidate, and the lemma
+        // as its likeliest form.
+        let empty: Grammar<'_, u8, u8, u8> = Grammar::bare(2);
+        assert!(empty.candidates("cat", 1, &Known::default()).is_empty());
+        assert_eq!(empty.best("cat", 1, &Known::default()), "cat");
+        let evidence = crate::Evidence {
+            ending: "га",
+            count: 1203,
+            total: 1210,
+        };
+        assert_eq!(evidence.to_string(), "1203 of 1210 words in -га");
+    }
+
+    #[test]
+    fn a_word_typed_without_its_marks_takes_its_listed_spelling_or_its_root_s() {
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            orthography: Orthography {
+                case: Some(&[]),
+                vowels: "aeiouāō",
+                folded: &[('ā', 'a'), ('ō', 'o')],
+                ..Orthography::default()
+            },
+            paradigms: Cow::Owned(vec![plain("rēx", 10, "~", "~\t~is\t", &[])]),
+            paradigm: crate::choice! { rules { "" => [0 10] regular, } listed {} },
+            spellings: Cow::Borrowed(&[(Cow::Borrowed("fox"), Cow::Borrowed("fōx"))]),
+            // The rules write `a` short; the root `cana` long.
+            marks: Some(Marks {
+                rules: crate::choice! { starts { "" => ['a' 10] regular, } listed {} },
+                roots: Cow::Borrowed(&[(Cow::Borrowed("cana"), 'ā')]),
+                part: Cow::Borrowed(""),
+            }),
+            ..Grammar::bare(2)
+        };
+        let best = |g: &Grammar<'_, u8, u8, u8>, word: &str, full: bool| {
+            let known = Known {
+                full,
+                ..Known::default()
+            };
+            g.best(word, 1, &known)
+        };
+        // A listed spelling, typed bare, in full or with its mark.
+        assert_eq!(best(&g, "fox", false), "fōxis");
+        assert_eq!(best(&g, "fox", true), "fōxis");
+        assert_eq!(best(&g, "fōx", false), "fōxis");
+        // A listed root's letter first, the rules' spelling after it; typed
+        // in full, as typed.
+        assert_eq!(
+            forms_of(&g, "canat", 1, &Known::default()),
+            ["cānatis", "canatis"]
+        );
+        assert_eq!(best(&g, "canat", true), "canatis");
+        let rootless = Grammar {
+            marks: g.marks.clone().map(|m| Marks {
+                roots: Cow::Borrowed(&[]),
+                ..m
+            }),
+            ..g.clone()
+        };
+        assert_eq!(best(&rootless, "canat", false), "canatis");
+    }
+
+    #[test]
+    fn a_kept_rest_goes_where_the_cell_puts_it_and_an_excluded_head_is_none() {
+        use crate::Compound::First;
+        // Finnish `ottaa kiinni`: the first part inflects, the rest after it,
+        // or before it where the cell says (`kiinni ottava`).
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            paradigms: Cow::Owned(vec![plain("ottaa", 10, "~a", "~a\t~va\t", &[])]),
+            paradigm: crate::choice! { rules { "" => [0 10] regular, } listed {} },
+            compound: Some(crate::choice! { rules { " " => [First 1], } listed {} }),
+            kept: Cow::Borrowed(&[Placement::After, Placement::Before]),
+            ..Grammar::bare(2)
+        };
+        let known = Known::default();
+        assert_eq!(forms_of(&g, "ottaa kiinni", 0, &known), ["ottaa kiinni"]);
+        assert_eq!(forms_of(&g, "ottaa kiinni", 1, &known), ["kiinni ottava"]);
+        // A word ending in a listed word inflects as it, behind its front;
+        // not where the heads exclude that word (Latin `capitālis` isn't
+        // inflected as `Ītalis`).
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
+            paradigms: Cow::Owned(vec![
+                plain("cat", 10, "~", "~\t~s\t", &[]),
+                plain("ox", 2, "~", "~\t~en\t", &[]),
+            ]),
+            paradigm: crate::choice! {
+                rules { "" => [0 10] regular, }
+                listed { 1 => ["#dog", "#fox"] }
+            },
+            heads: Heads {
+                least: Some(3),
+                not: Cow::Borrowed(&[Cow::Borrowed("fox")]),
+                words: Cow::Borrowed(&[]),
+            },
+            ..Grammar::bare(2)
+        };
+        assert_eq!(g.best("fox", 1, &known), "foxen");
+        assert_eq!(g.best("reddog", 1, &known), "reddogen");
+        assert_eq!(g.best("redfox", 1, &known), "redfoxs");
+    }
 }
