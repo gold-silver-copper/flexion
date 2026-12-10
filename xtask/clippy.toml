@@ -1,0 +1,10 @@
+# The workspace's clippy.toml, and: a Wiktionary path learns through
+# `flexion_train::learn_part` (a `corpus::Teach`); the two places in `try`
+# that learn from a thinned or folded copy of one say so.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-panic-in-tests = true
+disallowed-methods = [
+    { path = "flexion_learn::learn::learn", reason = "learn from a `corpus::Teach` (`flexion_train::learn_part`)" },
+]
