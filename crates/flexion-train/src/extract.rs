@@ -1121,26 +1121,20 @@ mod tests {
         let cache = dir.join("plain.json");
         let dumps = vec![("Plain.jsonl".into(), 3, "0123456789abcdef".into())];
         let made_by = made_by(&lang, "hooks").unwrap();
-        let canary =
-            r#"{"lemma":"a","full":"a","key":"a","cells":[],"inherent":[],"order":"canary"}"#;
-        write(
-            &cache,
-            &Header { made_by, dumps },
-            &format!("[{{\"lexemes\":[{canary}]}}]"),
-        );
+        // The string `canary` where a number goes: its closing quote is on
+        // line 5, column 19.
+        let canary = "\n[{\"lexemes\": [\n  {\"lemma\":\"a\",\"full\":\"a\",\"key\":\"a\",\"cells\":[],\n   \"inherent\":[],\n   \"order\":\"canary\"}]}]";
+        write(&cache, &Header { made_by, dumps }, canary);
         let e = load(&lang, "hooks", &cache).unwrap_err();
-        assert!(
-            e.contains("(line 1, column ") && !e.contains("canary"),
-            "{e}"
-        );
-        // Without a header too.
-        std::fs::write(&cache, r#"["canary"]"#).unwrap();
+        assert!(e.contains("not a readable extract"), "{e}");
+        assert!(e.contains("(line 5, column 19)"), "{e}");
+        assert!(!e.contains("canary"), "{e}");
+        // Without a header too: line 3, column 10.
+        std::fs::write(&cache, "[\n\n  \"canary\"\n]").unwrap();
         let e = load(&lang, "hooks", &cache).unwrap_err();
         assert!(e.contains("no header"), "{e}");
-        assert!(
-            e.contains("(line 1, column ") && !e.contains("canary"),
-            "{e}"
-        );
+        assert!(e.contains("(line 3, column 10)"), "{e}");
+        assert!(!e.contains("canary"), "{e}");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

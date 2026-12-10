@@ -245,13 +245,7 @@ fn run() -> Result<(), String> {
         return Err("tenth 0 is the READMEs' test tenth: score it with --final".into());
     }
     match command.as_str() {
-        "extract" => {
-            let examples = switch("--examples");
-            if examples {
-                sealed::examples(lang.name, sealed::PINS, switch("--custodian"))?;
-            }
-            extract_dumps(&lang, flag("--to").map(PathBuf::from), examples)
-        }
+        "extract" => extract_command(&lang, &parsed, sealed::PINS),
         "readme" => readme(&lang).and_then(|()| summary::write(&workspace()?)),
         "try" => {
             let mut settings = choose::Settings::default();
@@ -619,20 +613,34 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>, examples: bool) -> Result
     Ok(())
 }
 
-/// The language's extract without its sealed entries (see
-/// [`load_with`]): what every command learns from, scores on and shows.
-fn load(lang: &Language) -> Result<Vec<PosData>, String> {
-    kept_at(lang, &cache(lang), sealed_list(lang)?.as_ref())
+/// `cargo xtask extract <language>` with its flags: `--examples` on a
+/// language with a sealed list (by `pins`) needs `--custodian` too, refused
+/// before a dump is read.
+fn extract_command(lang: &Language, parsed: &Flags, pins: &str) -> Result<(), String> {
+    let examples = parsed.switches.contains("--examples");
+    if examples {
+        sealed::examples(lang.name, pins, parsed.switches.contains("--custodian"))?;
+    }
+    extract_dumps(lang, parsed.values.get("--to").map(PathBuf::from), examples)
 }
 
-/// The extract at `path` without the entries `sealed` seals (see
-/// [`split_at`]).
-fn kept_at(
+/// The language's extract without its sealed entries (see
+/// [`load_at`]): what every command learns from, scores on and shows.
+fn load(lang: &Language) -> Result<Vec<PosData>, String> {
+    load_at(lang, &cache(lang), sealed::PINS, &sealed_dir())
+}
+
+/// The extract at `path` without the entries its sealed list seals: the
+/// list in `dir` its pin in `pins` names, read once and checked (see
+/// [`sealed::of`] and [`split_at`]).
+fn load_at(
     lang: &Language,
     path: &std::path::Path,
-    sealed: Option<&flexion_train::families::Sealed>,
+    pins: &str,
+    dir: &std::path::Path,
 ) -> Result<Vec<PosData>, String> {
-    Ok(split_at(lang, path, sealed)?.0)
+    let sealed = sealed::of(lang.name, pins, dir)?;
+    Ok(split_at(lang, path, sealed.as_ref())?.0)
 }
 
 /// The language's whole extract, with its header: only `seal` is given it
@@ -690,8 +698,12 @@ static SEALED: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 /// The language's sealed list, read once and checked against its pin; none
 /// where it has no pin (a language not shipped).
 fn sealed_list(lang: &Language) -> Result<Option<flexion_train::families::Sealed>, String> {
-    let dir = sealed::dir(SEALED.get().map(String::as_str));
-    sealed::of(lang.name, sealed::PINS, &dir)
+    sealed::of(lang.name, sealed::PINS, &sealed_dir())
+}
+
+/// The sealed lists' directory (see [`sealed::dir`]).
+fn sealed_dir() -> PathBuf {
+    sealed::dir(SEALED.get().map(String::as_str))
 }
 
 /// `--sealed=<dir>` again, for a worker, where it was given (`dir`): one
@@ -3399,6 +3411,18 @@ mod tests {
             assert!(super::sealed::examples(lang.name, super::sealed::PINS, true).is_ok());
         }
         assert!(super::sealed::examples("czech", super::sealed::PINS, false).is_ok());
+        // The command itself refuses, before it reads a dump, for a
+        // language not shipped that has a pin too.
+        let dir = scratch("custodian");
+        let to = dir.join("out.json").display().to_string();
+        let args = ["--examples", "--to", to.as_str()].map(String::from);
+        let flags = super::Flags::parse(&args).unwrap();
+        let czech = flexion_configs::by_name("czech").unwrap();
+        let pins = "0123456789abcdef 0123456789abcdef czech.txt";
+        let e = super::extract_command(&czech, &flags, pins).unwrap_err();
+        assert!(e.contains("--custodian"), "{e}");
+        assert!(!dir.join("out.json").exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -3415,16 +3439,15 @@ mod tests {
         let list = families::list(&["ev".to_string(), "kedi".to_string()]);
         std::fs::write(dir.join("turkish.txt"), &list).unwrap();
         let pins = families::pin_line("turkish", &list, &header);
-        let sealed = super::sealed::of("turkish", &pins, &dir).unwrap();
-        let kept = super::kept_at(&turkish, &path, sealed.as_ref()).unwrap();
+        // Through what every command loads with: its pin found, its list
+        // read and checked, the extract split.
+        let kept = super::load_at(&turkish, &path, &pins, &dir).unwrap();
         assert_eq!(keys(&kept), ["göz", "el"]);
         assert!(kept.iter().all(|d| d.pages.is_empty()));
         // A language not shipped, without a pin: loaded whole.
         let czech = flexion_configs::by_name("czech").unwrap();
         let (_, path) = extract_of(&czech, &["kedi", "ev", "göz"], &dir);
-        let none = super::sealed::of("czech", &pins, &dir).unwrap();
-        assert!(none.is_none());
-        let whole = super::kept_at(&czech, &path, none.as_ref()).unwrap();
+        let whole = super::load_at(&czech, &path, &pins, &dir).unwrap();
         assert_eq!(keys(&whole), ["kedi", "ev", "göz"]);
         let _ = std::fs::remove_dir_all(&dir);
     }

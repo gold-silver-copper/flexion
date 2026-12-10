@@ -13,8 +13,9 @@ use flexion_train::{Entry, HashSet, Split, choose, script};
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
-/// Each language's pin: its list's hash, the hash of the dumps it was made
-/// from, the list's file name (see [`families::pin_line`]).
+/// Each language's pin: its list's hash, the hash of what made the extract
+/// it was made from (the extraction's code and config, and the dumps), the
+/// list's file name (see [`families::pin_line`]).
 pub const PINS: &str = include_str!("../../rewrite/sealed-families.pins");
 
 /// How to make a list, for an error that lacks one.
@@ -441,7 +442,10 @@ mod tests {
                                     "alt_of": [{"word": "colour"}, {"word": "color"}]}]}),
                 ],
             );
-            assert!(entries.contains("colour") && entries.contains("color"), "{pos}");
+            assert!(
+                entries.contains("colour") && entries.contains("color"),
+                "{pos}"
+            );
             assert!(of.get("colour").is_some(), "{pos}");
             assert_eq!(of.get("colour"), of.get("color"), "{pos}");
         }
@@ -467,7 +471,7 @@ mod tests {
         use serde_json::json;
         // `Irak`, its table read, keyed as Turkish folds case: `ırak`, as a
         // page naming `ırak` keys its link.
-        let of = families_of(
+        let (entries, of) = extracted(
             "turkish",
             "irak",
             &[
@@ -481,6 +485,31 @@ mod tests {
                     "senses": [{"tags": ["alt-of"], "alt_of": [{"word": "ırak"}]}]}),
             ],
         );
+        assert_eq!(entries, BTreeSet::from(["ırak".to_string()]));
+        assert_eq!(of.len(), 2, "{:?}", of.keys().collect::<Vec<_>>());
+        let families: BTreeSet<&String> = of.values().collect();
+        assert_eq!(families.len(), 1);
+        // `Iūlius`, its table read, keyed as Latin folds `ū` and `j`: one
+        // key with `Julius`, which a page names.
+        let (entries, of) = extracted(
+            "latin",
+            "iulius",
+            &[
+                json!({"word": "Iūlius", "pos": "noun", "lang_code": "la",
+                    "forms": [
+                        {"form": "la-ndecl", "tags": ["inflection-template"], "source": "declension"},
+                        {"form": "Iūlius", "tags": ["nominative", "singular"], "source": "declension"},
+                        {"form": "Iūliī", "tags": ["genitive", "singular"], "source": "declension"},
+                    ],
+                    "senses": [{"tags": []}]}),
+                json!({"word": "Iulus", "pos": "noun", "lang_code": "la",
+                    "senses": [{"tags": ["alt-of"], "alt_of": [{"word": "Julius"}]}]}),
+            ],
+        );
+        let latin = flexion_configs::by_name("latin").unwrap();
+        let script = script::Script::new(&latin.spelling);
+        let julius = extract::key(&script.orthography(), "Julius");
+        assert_eq!(entries, BTreeSet::from([julius]));
         assert_eq!(of.len(), 2, "{:?}", of.keys().collect::<Vec<_>>());
         let families: BTreeSet<&String> = of.values().collect();
         assert_eq!(families.len(), 1);
@@ -581,9 +610,8 @@ mod tests {
         assert!(left.is_empty(), "{left:?}");
         // And one whose temporary file can't be removed either: both
         // failures named, and where the file was left.
-        let denied = |_: &Path| -> std::io::Result<()> {
-            Err(std::io::ErrorKind::PermissionDenied.into())
-        };
+        let denied =
+            |_: &Path| -> std::io::Result<()> { Err(std::io::ErrorKind::PermissionDenied.into()) };
         let e = publish(&fresh, &to.join("latin.txt"), b"x\n", denied).unwrap_err();
         let rename = to.join("latin.txt").display().to_string();
         assert!(e.starts_with(&rename), "{e}");
@@ -607,17 +635,21 @@ mod tests {
         // A salt of its own, apart from the list.
         let (salt, to) = (dir.join("salt"), dir.join("lists"));
         std::fs::write(&salt, "pepper\n").unwrap();
-        for share in [f64::NAN, 0.0, 1.0, 0.05] {
+        let sealing = |share: f64| {
             let ask = Seal {
                 salt_file: &salt,
                 share,
                 to: &to,
             };
-            match seal(&lang, &header, &data, &ask) {
-                Ok(()) => assert_eq!(share, 0.05),
-                Err(e) => assert!(e.contains("--share"), "{share}: {e}"),
-            }
+            seal(&lang, &header, &data, &ask)
+        };
+        for share in [f64::NAN, 0.0, 1.0] {
+            let e = sealing(share).unwrap_err();
+            assert_eq!(e, "--share must be between 0 and 1", "{share}");
+            assert!(!to.join("latin.txt").exists(), "{share}");
         }
+        assert_eq!(sealing(0.05), Ok(()));
+        assert!(to.join("latin.txt").is_file());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
