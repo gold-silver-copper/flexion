@@ -3,7 +3,8 @@
 //! - `extract`: read the language's Kaikki dumps into a lexeme cache
 //!   (`--to <file>`: elsewhere);
 //! - `build`: learn the language's grammar, measure it, and write its crate,
-//!   only the files whose bytes changed. What it learned and measured is
+//!   only the files whose bytes changed, then the root README's tables from
+//!   the crate READMEs (see `summary`). What it learned and measured is
 //!   saved in `target/build-cache/`, under a key of everything it was
 //!   computed from but the printer (see `flexion_train::saved`): a build
 //!   whose key is saved only reprints (`--relearn`: learn afresh all the
@@ -15,7 +16,10 @@
 //!   memory, Finnish and Turkish; `--wrap "<command>"`: each run behind
 //!   that command, split at spaces, as `systemd-run --user --scope -q -p
 //!   MemoryMax=16G -p MemorySwapMax=0`);
-//! - `readme`: rewrite a built crate's README, keeping its report;
+//! - `readme`: rewrite a built crate's README, keeping its report (both it
+//!   and `build` write into the workspace the current directory is in, and
+//!   refuse to run where that is not the checkout this binary was built
+//!   from: `--workspace <dir>` names the one to write into);
 //! - `try`: learn on nine tenths of the words and score the held-out tenth,
 //!   the development tenth (`--final`: the tenth the READMEs report; it
 //!   isn't what changes are judged on) (`--quick`: without fitting the
@@ -118,6 +122,9 @@ fn run() -> Result<(), String> {
         (name, Flags::parse(args.get(2..).unwrap_or_default())?)
     };
     parsed.validate_for(command)?;
+    if let Some(dir) = parsed.values.get("--workspace") {
+        let _ = WORKSPACE.set(given_workspace(dir)?);
+    }
     let flag = |f: &str| parsed.values.get(f).cloned();
     let switch = |f: &str| parsed.switches.contains(f);
     if command == "compare" {
@@ -145,6 +152,8 @@ fn run() -> Result<(), String> {
         return sweep(&run, &langs, lanes, wrap.as_deref());
     }
     if command == "build" {
+        // Refused before anything is learned, where it would write elsewhere.
+        workspace()?;
         let relearn = switch("--relearn");
         let ship_only = switch("--ship-only");
         let langs: Vec<Language> = if name == "all" {
@@ -154,13 +163,16 @@ fn run() -> Result<(), String> {
                 .map(|n| flexion_configs::by_name(n).ok_or(format!("no language {n}")))
                 .collect::<Result<_, _>>()?
         };
-        return match langs.as_slice() {
+        match langs.as_slice() {
             [lang] if flag("--lanes").is_none() && wrap.is_none() => {
-                build(lang, relearn, ship_only)
+                build(lang, relearn, ship_only)?;
             }
-            // The root README's tables, once every worker has written its crate's.
-            _ => build_all(&langs, relearn, ship_only, lanes, wrap.as_deref())
-                .and_then(|()| summary::write(&workspace())),
+            _ => build_all(&langs, relearn, ship_only, lanes, wrap.as_deref())?,
+        }
+        return if writes_root_readme(&parsed) {
+            summary::write(&workspace()?)
+        } else {
+            Ok(())
         };
     }
     if command == "sig23" {
@@ -193,7 +205,7 @@ fn run() -> Result<(), String> {
     }
     match command.as_str() {
         "extract" => extract_dumps(&lang, flag("--to").map(PathBuf::from), switch("--editors")),
-        "readme" => readme(&lang).and_then(|()| summary::write(&workspace())),
+        "readme" => readme(&lang).and_then(|()| summary::write(&workspace()?)),
         "try" => {
             let mut settings = choose::Settings::default();
             if let Some(g) = flag("--min-gain") {
@@ -261,6 +273,13 @@ fn run() -> Result<(), String> {
     }
 }
 
+/// Whether a `build` with these flags writes the root README's tables, once
+/// every crate is written: the build that was asked for does, never one of
+/// its workers.
+fn writes_root_readme(flags: &Flags) -> bool {
+    !flags.switches.contains("--worker")
+}
+
 /// The flags after a command and its first argument: those taking a value
 /// (each once), the switches, and the rest (further arguments). A flag no
 /// command knows, or one missing its value, is an error.
@@ -299,6 +318,7 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         "--train"       => (true,  &["sig23"]),
         "--train-share" => (true,  &["try"]),
         "--word"        => (true,  &["inspect"]),
+        "--workspace"   => (true,  &["build", "readme"]),
         "--wrap"        => (true,  &["build", "sweep"]),
         // Switches.
         "--combine"          => (false, &["sig23"]),
@@ -313,6 +333,8 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         "--relearn"          => (false, &["build"]),
         "--ship-only"        => (false, &["build"]),
         "--wiktionary"       => (false, &["sig23"]),
+        // Hidden: a `build` started by another for one language (see `build_jobs`).
+        "--worker"           => (false, &["build"]),
         "--without-editions" => (false, &["try"]),
         _ => return None,
     })
@@ -388,6 +410,16 @@ impl Flags {
             && (self.values.contains_key("--fold") || self.switches.contains("--final"))
         {
             return Err("inspect: --fold and --final require --holdout".into());
+        }
+        if self.switches.contains("--final")
+            && self
+                .values
+                .get("--fold")
+                .is_some_and(|f| f.parse::<u64>() != Ok(0))
+        {
+            return Err(format!(
+                "{command}: --final scores tenth 0, not another --fold"
+            ));
         }
         if command == "inspect"
             && self.switches.contains("--parts")
@@ -586,8 +618,7 @@ const POOL: [u64; 4] = [2, 4, 6, 8];
 fn training(d: &PosData, o: &TryOptions, lemma_cell: Option<usize>) -> Vec<Lexeme> {
     d.lexemes
         .iter()
-        .filter(|l| eval::bucket(&l.key) != o.fold && measure::kept(&l.key, o.share))
-        .filter(|l| !o.main_only || l.source == 0)
+        .filter(|l| trains(o, l))
         .cloned()
         .map(|mut l| {
             if o.thin > 0 {
@@ -598,6 +629,25 @@ fn training(d: &PosData, o: &TryOptions, lemma_cell: Option<usize>) -> Vec<Lexem
             l
         })
         .collect()
+}
+
+/// Whether a `try` learns from `l` (its own words, the words it learns
+/// from, the marks model): outside tenth `fold`, in the `share` kept, of
+/// the main dump where `main_only`.
+fn trains(o: &TryOptions, l: &Lexeme) -> bool {
+    eval::bucket(&l.key) != o.fold
+        && measure::kept(&l.key, o.share)
+        && (!o.main_only || l.source == 0)
+}
+
+/// The words of the part `part` learns from that a `try` learns from too.
+fn taught<'d>(
+    lang: &Language,
+    part: &flexion_train::spec::PartOfSpeech,
+    data: &'d [PosData],
+    o: &TryOptions,
+) -> Vec<&'d Lexeme> {
+    flexion_train::teachers(lang, part, data, |l| trains(o, l))
 }
 
 /// The cells `spec` names: `auto` (every other cell of the default probe's
@@ -758,11 +808,7 @@ fn try_tenth(
     let stated = script.stated_length.as_str();
     // The language's marks model, from every part of speech's training
     // words (and those less the dev tenth, for the sharpness).
-    let trained = |l: &Lexeme| {
-        eval::bucket(&l.key) != fold
-            && measure::kept(&l.key, o.share)
-            && (!o.main_only || l.source == 0)
-    };
+    let trained = |l: &Lexeme| trains(o, l);
     let marks = |keep: &dyn Fn(&Lexeme) -> bool| {
         flexion_train::marks(lang, &script.orthography(), data, keep, settings)
     };
@@ -815,11 +861,7 @@ fn try_tenth(
         let mut shape = flexion_train::shape(lang, part)?;
         let names = cell_names(lang, part)?;
         let mut train = training(d, o, shape.lemma_cell);
-        let taught = flexion_train::teachers(lang, part, data, |l| {
-            eval::bucket(&l.key) != o.fold
-                && measure::kept(&l.key, o.share)
-                && (!o.main_only || l.source == 0)
-        });
+        let taught = taught(lang, part, data, o);
         if !taught.is_empty() {
             println!(
                 "  learning from {} words of {} too",
@@ -2233,14 +2275,88 @@ fn inspect(
     Ok(())
 }
 
-fn workspace() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
+/// The workspace `--workspace` names, for a run that writes into another
+/// checkout than the one it was built from.
+static WORKSPACE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// `--workspace`'s directory as an absolute, canonical path, resolved once
+/// before any worker is scheduled (a worker started in another directory
+/// then writes where its parent does).
+fn given_workspace(dir: &str) -> Result<PathBuf, String> {
+    let real = std::path::Path::new(dir)
+        .canonicalize()
+        .map_err(|e| format!("--workspace {dir}: {e}"))?;
+    if !is_workspace(&real)? {
+        return Err(format!("--workspace {dir}: no cargo workspace there"));
+    }
+    Ok(real)
+}
+
+/// The workspace this run writes into (crates, READMEs, the build cache):
+/// `--workspace`'s, or else the one the current directory is in, which must
+/// be the one this binary was built from.
+fn workspace() -> Result<PathBuf, String> {
+    if let Some(given) = WORKSPACE.get() {
+        return Ok(given.clone());
+    }
+    let here = std::env::current_dir().map_err(|e| format!("the current directory: {e}"))?;
+    found_workspace(&here, &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."))
+}
+
+/// The workspace `start` is in (the nearest directory up from it whose
+/// `Cargo.toml` has a `[workspace]`), if it is `built_from`.
+fn found_workspace(
+    start: &std::path::Path,
+    built_from: &std::path::Path,
+) -> Result<PathBuf, String> {
+    let mut found = None;
+    for dir in start.ancestors() {
+        if is_workspace(dir)? {
+            found = Some(dir);
+            break;
+        }
+    }
+    let real = |dir: &std::path::Path| dir.canonicalize().ok();
+    let same = |dir: &std::path::Path| real(dir).is_some() && real(dir) == real(built_from);
+    match found {
+        Some(dir) if same(dir) => Ok(dir.to_path_buf()),
+        Some(dir) => Err(format!(
+            "this xtask was built from {}, not {}: run it there, or pass --workspace {}",
+            (built_from.canonicalize())
+                .unwrap_or_else(|_| built_from.to_path_buf())
+                .display(),
+            dir.display(),
+            dir.display()
+        )),
+        None => Err(format!(
+            "{} is in no cargo workspace: run it in one, or pass --workspace <dir>",
+            start.display()
+        )),
+    }
+}
+
+/// Whether `dir`'s `Cargo.toml` makes it a workspace: a `[workspace]`
+/// header line (spaces and a comment allowed). No `Cargo.toml` is no
+/// workspace; one that cannot be read is an error naming it.
+fn is_workspace(dir: &std::path::Path) -> Result<bool, String> {
+    let path = dir.join("Cargo.toml");
+    let toml = match std::fs::read_to_string(&path) {
+        Ok(toml) => toml,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    Ok(toml.lines().any(|l| {
+        let line = l.split('#').next().unwrap_or("").trim();
+        line.strip_prefix('[')
+            .and_then(|l| l.strip_suffix(']'))
+            .is_some_and(|name| name.trim() == "workspace")
+    }))
 }
 
 /// Rewrite a built crate's README with the current intro and text, keeping
 /// its report.
 fn readme(lang: &Language) -> Result<(), String> {
-    let path = workspace()
+    let path = workspace()?
         .join("languages")
         .join(lang.name)
         .join("README.md");
@@ -2270,8 +2386,8 @@ fn readme(lang: &Language) -> Result<(), String> {
 
 /// Where builds keep what they learned (see `flexion_train::saved`), and
 /// their logs and formatting.
-fn build_cache() -> PathBuf {
-    workspace().join("target").join("build-cache")
+fn build_cache() -> Result<PathBuf, String> {
+    Ok(workspace()?.join("target").join("build-cache"))
 }
 
 /// Load or compute a full, calibrated build. Unmeasured grammars never use this cache.
@@ -2282,7 +2398,7 @@ fn measured_build<'s>(
     relearn: bool,
 ) -> Result<(Vec<learn::Learned<'s>>, String), String> {
     lang.validate()?;
-    let saved = build_cache();
+    let saved = build_cache()?;
     let key = flexion_train::saved::key(lang, settings, &[&cache(lang), &editors_file(lang)])?;
     let kept = if relearn {
         None
@@ -2359,7 +2475,7 @@ fn build(lang: &Language, relearn: bool, ship_only: bool) -> Result<(), String> 
         }
     }
     // Formatted apart, then written into the crate where its bytes differ.
-    let stage = build_cache().join("stage").join(lang.name);
+    let stage = build_cache()?.join("stage").join(lang.name);
     flexion_train::print::write(&stage, &files)?;
     let status = std::process::Command::new("rustfmt")
         .args(["--edition", "2024"])
@@ -2378,7 +2494,7 @@ fn build(lang: &Language, relearn: bool, ship_only: bool) -> Result<(), String> 
             Ok((path.clone(), text))
         })
         .collect::<Result<Vec<_>, String>>()?;
-    let dir = workspace().join("languages").join(lang.name);
+    let dir = workspace()?.join("languages").join(lang.name);
     let written = flexion_train::print::write(&dir, &formatted)?;
     eprintln!(
         "wrote {} ({written} of {} files changed) in {:.0}s",
@@ -2399,21 +2515,37 @@ fn build_all(
     lanes: usize,
     wrap: Option<&str>,
 ) -> Result<(), String> {
-    let logs = build_cache().join("logs");
-    let jobs = langs
+    let jobs = build_jobs(langs, relearn, ship_only, &workspace()?)?;
+    lanes::run(jobs, lanes::Kind::Build, lanes, wrap, |_, _| {})
+}
+
+/// A `build` of each language as a worker (`--worker`: it leaves the root
+/// README to the build that started it) writing into `workspace`, its
+/// output in the workspace's `target/build-cache/logs/`.
+fn build_jobs(
+    langs: &[Language],
+    relearn: bool,
+    ship_only: bool,
+    workspace: &std::path::Path,
+) -> Result<Vec<lanes::Job>, String> {
+    let logs = workspace.join("target").join("build-cache").join("logs");
+    let at = workspace
+        .to_str()
+        .ok_or_else(|| format!("{}: not UTF-8", workspace.display()))?;
+    Ok(langs
         .iter()
         .map(|l| lanes::Job {
             lang: l.name,
-            args: ["build", l.name]
+            args: ["build", l.name, "--worker", "--workspace"]
                 .into_iter()
-                .chain(relearn.then_some("--relearn"))
-                .chain(ship_only.then_some("--ship-only"))
                 .map(str::to_string)
+                .chain([at.to_string()])
+                .chain(relearn.then(|| "--relearn".to_string()))
+                .chain(ship_only.then(|| "--ship-only".to_string()))
                 .collect(),
             log: logs.join(format!("{}.log", l.name)),
         })
-        .collect();
-    lanes::run(jobs, lanes::Kind::Build, lanes, wrap, |_, _| {})
+        .collect())
 }
 
 /// One letter per accent place, for patterns printed in a row.
@@ -2550,6 +2682,21 @@ mod tests {
             ),
             ("--parts", "inspect", "inspect: --parts requires --word"),
             (
+                "--final --fold 2",
+                "try",
+                "try: --final scores tenth 0, not another --fold",
+            ),
+            (
+                "--fold 2 --final",
+                "audit",
+                "audit: --final scores tenth 0, not another --fold",
+            ),
+            (
+                "--holdout --final --fold 2",
+                "inspect",
+                "inspect: --final scores tenth 0, not another --fold",
+            ),
+            (
                 "--one italian --only turkish",
                 "sweep",
                 "sweep: --only cannot be combined with --one",
@@ -2619,13 +2766,13 @@ mod tests {
             ),
             (
                 "try",
-                "--pos noun --errors 5 --quick --fold 3 --final --given --save a --hold-cells auto --train-share 50 --drop-cells 10 --pool --diagnose --without-editions --min-gain 2 --rule-bits 3 --letter-bits 4 --smoothing 0.5",
+                "--pos noun --errors 5 --quick --fold 0 --final --given --save a --hold-cells auto --train-share 50 --drop-cells 10 --pool --diagnose --without-editions --min-gain 2 --rule-bits 3 --letter-bits 4 --smoothing 0.5",
             ),
-            ("audit", "--pos noun --cells 0 --n 10 --fold 2 --final"),
+            ("audit", "--pos noun --cells 0 --n 10 --fold 0 --final"),
             ("bench", "--pos noun --dump a.jsonl"),
             (
                 "inspect",
-                "--pos noun --word cat --parts --holdout --fold 2 --final",
+                "--pos noun --word cat --parts --holdout --fold 0 --final",
             ),
         ] {
             let parsed = parse(sample).unwrap_or_else(|e| panic!("{cmd}: {e}"));
@@ -2633,6 +2780,123 @@ mod tests {
         }
         let defaults = super::TryOptions::default();
         assert_eq!((defaults.share, defaults.fold), (100, super::eval::DEVELOP));
+    }
+
+    #[test]
+    fn a_train_share_samples_the_words_learned_from_too() {
+        // Turkish adjectives learn from nouns: `--train-share 50` keeps half
+        // of those as of the adjectives, by the same hash.
+        let lang = flexion_configs::turkish::language();
+        let noun = |key: String| super::Lexeme {
+            cells: vec![vec![key.clone()]],
+            lemma: key.clone(),
+            full: key.clone(),
+            key,
+            inherent: Vec::new(),
+            order: 0,
+            senses: 1,
+            source: 0,
+            vulgar: false,
+            of: super::extract::Of::Own,
+            editors: Default::default(),
+        };
+        let data: Vec<super::PosData> = lang
+            .parts
+            .iter()
+            .map(|p| super::PosData {
+                lexemes: if p.name == "noun" {
+                    (0..200).map(|i| noun(format!("ev{i}"))).collect()
+                } else {
+                    Vec::new()
+                },
+                audit: Default::default(),
+            })
+            .collect();
+        let adjective = lang.parts.iter().find(|p| p.name == "adjective").unwrap();
+        let o = super::TryOptions {
+            share: 50,
+            ..super::TryOptions::default()
+        };
+        let all = super::taught(&lang, adjective, &data, &super::TryOptions::default());
+        let half = super::taught(&lang, adjective, &data, &o);
+        let keys = |ls: Vec<&super::Lexeme>| {
+            let mut keys: Vec<String> = ls.into_iter().map(|l| l.key.clone()).collect();
+            keys.sort();
+            keys
+        };
+        let total = all.len();
+        let expected: Vec<_> = (all.into_iter())
+            .filter(|l| super::measure::kept(&l.key, 50))
+            .collect();
+        assert!(!expected.is_empty() && expected.len() < total);
+        assert_eq!(keys(half), keys(expected));
+    }
+
+    #[test]
+    fn build_workers_leave_the_root_readme_to_their_parent() {
+        let langs = [flexion_configs::french::language()];
+        let jobs = super::build_jobs(&langs, true, false, std::path::Path::new("/w")).unwrap();
+        let args = jobs.first().map(|j| j.args.clone()).unwrap_or_default();
+        assert_eq!(args.get(..2), Some(&["build".into(), "french".into()][..]));
+        let flags = Flags::parse(args.get(2..).unwrap_or_default()).unwrap();
+        assert!(flags.validate_for("build").is_ok());
+        assert!(flags.switches.contains("--worker") && flags.switches.contains("--relearn"));
+        assert!(!super::writes_root_readme(&flags));
+        // Any build not started as a worker writes it.
+        for asked in [
+            &[][..],
+            &["--relearn".to_string(), "--lanes".into(), "2".into()],
+        ] {
+            assert!(super::writes_root_readme(&Flags::parse(asked).unwrap()));
+        }
+        // And write where their parent does.
+        let at = flags.values.get("--workspace").map(String::as_str);
+        assert_eq!(at, Some("/w"));
+    }
+
+    #[test]
+    fn xtask_writes_only_into_the_checkout_it_was_built_from() {
+        let root = std::env::temp_dir().join(format!("xtask-workspace-{}", std::process::id()));
+        let (first, second) = (root.join("first"), root.join("second"));
+        for dir in [&first, &second] {
+            std::fs::create_dir_all(dir.join("xtask/src")).unwrap();
+            std::fs::write(dir.join("Cargo.toml"), "[workspace]\nmembers = []\n").unwrap();
+            std::fs::write(dir.join("xtask/Cargo.toml"), "[package]\n").unwrap();
+        }
+        let found =
+            |start: &std::path::Path| super::found_workspace(start, &first.join("xtask/.."));
+        // From the checkout it was built from, or a directory in it: there.
+        let there = found(&first.join("xtask/src")).map(|w| w.canonicalize().ok());
+        assert_eq!(there, Ok(first.canonicalize().ok()));
+        // From another checkout, or from none: refused, never the first.
+        let elsewhere = found(&second.join("xtask/src")).unwrap_err();
+        assert!(elsewhere.contains("--workspace"), "{elsewhere}");
+        assert!(found(std::path::Path::new("/")).is_err());
+        assert_eq!(super::is_workspace(&second), Ok(true));
+        assert_eq!(super::is_workspace(&second.join("xtask")), Ok(false));
+        assert_eq!(super::is_workspace(&root), Ok(false));
+        // A header with spaces or a comment after it is one too.
+        std::fs::write(
+            second.join("Cargo.toml"),
+            "[workspace]  # all\nmembers = []\n",
+        )
+        .unwrap();
+        assert_eq!(super::is_workspace(&second), Ok(true));
+        // A manifest that cannot be read is an error naming it, not "none".
+        let unreadable = root.join("unreadable");
+        std::fs::create_dir_all(unreadable.join("Cargo.toml")).unwrap();
+        let error = super::is_workspace(&unreadable).unwrap_err();
+        let manifest = unreadable.join("Cargo.toml").display().to_string();
+        assert!(error.contains(&manifest), "{error}");
+        assert!(found(&unreadable.join("Cargo.toml")).is_err_and(|e| e == error));
+        // `--workspace` given relative or roundabout: one absolute path.
+        let given = super::given_workspace(&first.join("xtask/..").to_string_lossy());
+        assert_eq!(given, Ok(first.canonicalize().unwrap()));
+        let here = std::env::current_dir().unwrap();
+        let up = super::given_workspace("..").unwrap();
+        assert!(up.is_absolute() && up == here.join("..").canonicalize().unwrap());
+        assert!(super::given_workspace(&second.join("xtask").to_string_lossy()).is_err());
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

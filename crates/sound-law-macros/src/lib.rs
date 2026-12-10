@@ -5,13 +5,29 @@
 //! `Program` constant expression (see `Program::from_rules`). A law that
 //! doesn't compile is a compile error, naming it.
 //!
-//! ```ignore
+//! ```
 //! const LAWS: sound_law::Program<'static> = sound_law_macros::compiled! {
 //!     sound_law;
 //!     classes {}
 //!     rules {
 //!         law0: "к+ы" => "к+и";
 //!     }
+//! };
+//! ```
+//!
+//! A string is a plain string literal with only the escapes the printer
+//! writes (`\\`, `\"`, `\n`, `\t`, `\r`, `\u{…}`); anything else is a
+//! compile error naming it:
+//!
+//! ```compile_fail
+//! const RAW: sound_law::Program<'static> = sound_law_macros::compiled! {
+//!     sound_law; classes {} rules { law0: r"a" => "b"; }
+//! };
+//! ```
+//!
+//! ```compile_fail
+//! const HEX: sound_law::Program<'static> = sound_law_macros::compiled! {
+//!     sound_law; classes {} rules { law0: "\x61" => "b"; }
 //! };
 //! ```
 
@@ -185,57 +201,54 @@ fn text(t: Option<&TokenTree>) -> Result<String, String> {
     let Some(TokenTree::Literal(l)) = t else {
         return Err(format!("expected a string, found {t:?}"));
     };
-    unescape(&l.to_string())
+    unquote(&l.to_string())
 }
 
-/// A Rust string literal's text: `"…"` with its escapes, or `r#"…"#`.
-fn unescape(literal: &str) -> Result<String, String> {
-    if let Some(raw) = literal.strip_prefix('r') {
-        let hashes = raw.chars().take_while(|&c| c == '#').count();
-        let fence = "#".repeat(hashes);
-        return raw
-            .strip_prefix(&format!("{fence}\""))
-            .and_then(|r| r.strip_suffix(&format!("\"{fence}")))
-            .map(str::to_string)
-            .ok_or(format!("not a string: {literal}"));
-    }
+/// The text of a string literal as the printer writes it (`"a\u{301}"`):
+/// plain quotes, and only the escapes `\\`, `\"`, `\n`, `\t`, `\r` and
+/// `\u{…}`, with no line break or tab written out (the printer escapes
+/// them). Anything else (a raw string, `\x41`, a line continued by `\`)
+/// is an error naming the literal, as `flexion-macros` reads its words.
+fn unquote(literal: &str) -> Result<String, String> {
     let inner = literal
         .strip_prefix('"')
-        .and_then(|l| l.strip_suffix('"'))
-        .ok_or(format!("not a string: {literal}"))?;
+        .and_then(|s| s.strip_suffix('"'))
+        .ok_or(format!("a plain string, not {literal}"))?;
+    let bad = || format!("an escape the printer doesn't write in {literal}");
     let mut out = String::with_capacity(inner.len());
     let mut chars = inner.chars();
     while let Some(c) = chars.next() {
+        if matches!(c, '\n' | '\r' | '\t') {
+            return Err(format!(
+                "a line break or tab written out in {literal}: write it as an escape"
+            ));
+        }
         if c != '\\' {
             out.push(c);
             continue;
         }
-        match chars.next() {
-            Some('n') => out.push('\n'),
-            Some('t') => out.push('\t'),
-            Some('r') => out.push('\r'),
-            Some('0') => out.push('\0'),
-            Some('u') => {
-                let hex: String = chars
-                    .by_ref()
-                    .skip_while(|&c| c == '{')
-                    .take_while(|&c| c != '}')
-                    .collect();
-                let c = u32::from_str_radix(&hex, 16)
+        out.push(match chars.next() {
+            Some('\\') => '\\',
+            Some('"') => '"',
+            Some('n') => '\n',
+            Some('t') => '\t',
+            Some('r') => '\r',
+            Some('u') if chars.next() == Some('{') => {
+                let mut hex = String::new();
+                loop {
+                    match chars.next() {
+                        Some('}') => break,
+                        Some(h) if h.is_ascii_hexdigit() && hex.len() < 6 => hex.push(h),
+                        _ => return Err(bad()),
+                    }
+                }
+                u32::from_str_radix(&hex, 16)
                     .ok()
                     .and_then(char::from_u32)
-                    .ok_or(format!("bad escape in {literal}"))?;
-                out.push(c);
+                    .ok_or_else(bad)?
             }
-            Some('x') => {
-                let hex: String = chars.by_ref().take(2).collect();
-                let c =
-                    u8::from_str_radix(&hex, 16).map_err(|_| format!("bad escape in {literal}"))?;
-                out.push(char::from(c));
-            }
-            Some(c) => out.push(c),
-            None => return Err(format!("bad escape in {literal}")),
-        }
+            _ => return Err(bad()),
+        });
     }
     Ok(out)
 }
@@ -372,4 +385,40 @@ fn rules(body: &[TokenTree]) -> Result<Vec<Law>, String> {
         out.push(law);
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::unquote;
+
+    #[test]
+    fn reads_what_the_printer_writes_and_nothing_else() {
+        let printed = r#""a\\b\"c\nd\te\rf\u{301}\u{1F600}""#;
+        assert_eq!(
+            unquote(printed).as_deref(),
+            Ok("a\\b\"c\nd\te\rf\u{301}\u{1F600}")
+        );
+        for bad in [
+            r##"r"a""##,
+            r###"r#"a"#"###,
+            r#""\x41""#,
+            "\"a\\\n b\"",
+            r#""\0""#,
+            r#""\'""#,
+            r#""\u{}""#,
+            r#""\u{41""#,
+            r#""\u{1234567}""#,
+            r#""\u{D800}""#,
+            r#"b"a""#,
+            "\"a\nb\"",
+            "\"a\r\nb\"",
+            "\"a\tb\"",
+        ] {
+            let err = unquote(bad).err();
+            assert!(
+                err.as_deref().is_some_and(|e| e.contains(bad)),
+                "{bad}: {err:?}"
+            );
+        }
+    }
 }

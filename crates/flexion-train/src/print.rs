@@ -1827,6 +1827,41 @@ pub fn cell_variant(part: &str, group: &str) -> String {
 
 /// A part of speech's typed API: its `Cell` (a typed combination of
 /// feature values, one variant per group), and the word type that inflects.
+/// The doc of a word's setter for an inherent feature (`label`, `gender`):
+/// what telling it does to the readings of its paradigms (`one`, `many`:
+/// `declension`, `declensions`). Where relations depend on the feature
+/// (`derives`), it says which cell some derived forms come from; else a
+/// paradigm whose words have another value keeps a twentieth of its weight
+/// (`OTHER_VALUES` in `flexion`'s grammar).
+fn setter_doc(label: &str, one: &str, many: &str, derives: bool) -> String {
+    if derives {
+        format!(
+            "Its {label}, which says which cell some `derived` forms (see its\n    /// {many}) come from. Calling this again replaces the previous value."
+        )
+    } else {
+        format!(
+            "Its {label}: a {one} of words of another {label} keeps a twentieth of its\n    /// weight. Calling this again replaces the previous value."
+        )
+    }
+}
+
+/// A word's setter for each inherent feature, with its doc (see
+/// [`setter_doc`]); `feature` is the one relations depend on, if any.
+fn setters(inherent: &[&Feature], one: &str, many: &str, feature: Option<&str>) -> String {
+    let mut s = String::new();
+    for f in inherent {
+        let field = snake(f.name);
+        let label = words(f.name);
+        let doc = setter_doc(&label, one, many, feature == Some(f.name));
+        let _ = writeln!(
+            s,
+            "    /// {doc}\n    #[must_use]\n    pub fn {field}(mut self, {field}: crate::{}) -> Self {{\n        self.{field} = Some({field});\n        self\n    }}\n",
+            f.name
+        );
+    }
+    s
+}
+
 fn api_code(
     spec: &PartOfSpeech,
     learned: &Learned<'_>,
@@ -1929,24 +1964,7 @@ fn api_code(
         s,
         "/// A {name} to inflect: its lemma, and what you know of it. The more you\n/// tell, the surer its forms.\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct {word}<'w> {{\n    lemma: &'w str,\n    given: Vec<(usize, &'w str)>,\n{inherent_fields}{full_field}}}\n\nimpl<'w> {word}<'w> {{\n    /// The {name} `lemma`, as the dictionary writes it.\n    #[must_use]\n    pub fn new(lemma: &'w str) -> Self {{\n        {word} {{\n            lemma,\n            given: Vec::new(),\n{inherent_new}{full_new}        }}\n    }}\n\n    /// One of its forms you know (a principal part): readings that disagree\n    /// with it are dropped.\n    #[must_use]\n    pub fn given(mut self, cell: impl Into<Cell>, form: &'w str) -> Self {{\n        self.given.push((cell.into().index(), form));\n        self\n    }}\n"
     );
-    for f in inherent {
-        let field = snake(f.name);
-        let label = words(f.name);
-        let doc = if feature == Some(f.name) {
-            format!(
-                "Its {label}, which says which cell some `derived` forms (see its\n    /// {many}) come from. Calling this again replaces the previous value."
-            )
-        } else {
-            format!(
-                "Its {label}: only {many} of words of that {label} are read. Calling this again replaces the previous value."
-            )
-        };
-        let _ = writeln!(
-            s,
-            "    /// {doc}\n    #[must_use]\n    pub fn {field}(mut self, {field}: crate::{}) -> Self {{\n        self.{field} = Some({field});\n        self\n    }}\n",
-            f.name
-        );
-    }
+    s.push_str(&setters(inherent, one, many, feature));
     let known_helper = match inherent {
         [] => format!(
             "    fn known(&self) -> Known<'_> {{\n        Known {{ forms: &self.given, inherent: &[], full: {full} }}\n    }}"
@@ -2228,6 +2246,35 @@ fn printer_helpers_preserve_names_labels_and_invariants() {
     assert_eq!(words("PresentClass"), "present class");
     assert_eq!(snake_raw("Gen"), "gen");
     assert_eq!(snake("Gen"), "gen_");
+
+    // A setter for a feature tells how much a paradigm of another value is
+    // read: a twentieth of its weight, not none.
+    let doc = setter_doc("gender", "declension", "declensions", false);
+    assert!(doc.contains("a declension of words of another gender keeps a twentieth"));
+    assert!(!doc.contains("only"));
+    // As generated above `pub fn gender`: that wording where relations
+    // don't depend on the gender, the relations' where they do.
+    let gender = Feature {
+        name: "Gender",
+        doc: "Grammatical gender.",
+        values: vec![],
+        unspecified_means_all: false,
+    };
+    let doc_of_gender = |feature| {
+        let code = setters(&[&gender], "declension", "declensions", feature);
+        let at = code.find("pub fn gender(").unwrap_or(0);
+        let doc: Vec<&str> = code[..at]
+            .lines()
+            .filter_map(|l| l.trim().strip_prefix("///"))
+            .collect();
+        doc.join(" ")
+    };
+    let plain = doc_of_gender(None);
+    assert!(plain.contains("a declension of words of another gender keeps a twentieth"));
+    assert!(!plain.contains("derived"));
+    let derives = doc_of_gender(Some("Gender"));
+    assert!(derives.contains("which says which cell some `derived` forms"));
+    assert!(!derives.contains("twentieth"));
 
     // Feature enum: single `labels()` table, snake_case Display, zero-alloc FromStr,
     // and doc comments derived from the enum's own first variant (never hardcoded `genitive`).

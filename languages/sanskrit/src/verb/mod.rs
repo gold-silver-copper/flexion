@@ -334,7 +334,8 @@ impl<'w> Verb<'w> {
         self
     }
 
-    /// Its present class: only conjugations of words of that present class are read. Calling this again replaces the previous value.
+    /// Its present class: a conjugation of words of another present class keeps a twentieth of its
+    /// weight. Calling this again replaces the previous value.
     #[must_use]
     pub fn present_class(mut self, present_class: crate::PresentClass) -> Self {
         self.present_class = Some(present_class);

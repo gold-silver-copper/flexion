@@ -135,6 +135,29 @@ impl Orthography<'_> {
         }
     }
 
+    /// `form` with the capitals of the word as `typed` copied over it, letter
+    /// by letter, as long as the two agree but for case (`iPhone`,
+    /// `iphones`: `iPhones`; `McDonald`, `Mcdonalds`: `McDonalds`). It only
+    /// adds capitals.
+    pub(crate) fn capitals_of(&self, typed: &str, form: &str) -> String {
+        let typed = nfc(typed);
+        let mut typed = typed.chars();
+        let mut out = String::with_capacity(form.len());
+        let mut chars = form.chars();
+        for c in chars.by_ref() {
+            match typed.next() {
+                Some(t) if self.lower_char(t) == c => out.push(t),
+                Some(t) if self.lower_char(t) == self.lower_char(c) => out.push(c),
+                _ => {
+                    out.push(c);
+                    break;
+                }
+            }
+        }
+        out.push_str(chars.as_str());
+        out
+    }
+
     /// Whether `c` carries a syllable.
     pub fn is_vowel(&self, c: char) -> bool {
         self.vowels.contains(c)

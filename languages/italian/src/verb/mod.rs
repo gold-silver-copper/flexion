@@ -190,7 +190,8 @@ impl<'w> Verb<'w> {
         self
     }
 
-    /// Its auxiliary: only conjugations of words of that auxiliary are read. Calling this again replaces the previous value.
+    /// Its auxiliary: a conjugation of words of another auxiliary keeps a twentieth of its
+    /// weight. Calling this again replaces the previous value.
     #[must_use]
     pub fn auxiliary(mut self, auxiliary: crate::Auxiliary) -> Self {
         self.auxiliary = Some(auxiliary);

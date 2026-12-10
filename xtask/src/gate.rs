@@ -96,7 +96,7 @@ fn cargo(args: &[&str]) -> Result<(), String> {
     eprintln!("gate: cargo {}", args.join(" "));
     let status = Command::new("cargo")
         .args(args)
-        .current_dir(crate::workspace())
+        .current_dir(crate::workspace()?)
         .status()
         .map_err(|e| format!("cargo {}: {e}", args.join(" ")))?;
     if status.success() {
@@ -172,7 +172,7 @@ fn rlib_from_cargo_json(stdout: &str, crate_name: &str) -> Result<PathBuf, Strin
 /// Build each crate of `crates` (`all`: every language's) clean, one at a
 /// time, and print a table of what each cost.
 fn cost(crates: &str, max_rss_mb: u64) -> Result<(), String> {
-    let root = crate::workspace();
+    let root = crate::workspace()?;
     let names: Vec<String> = if crates == "all" {
         let dir = root.join("languages");
         let mut names = std::fs::read_dir(&dir)

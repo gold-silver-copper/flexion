@@ -82,6 +82,17 @@ pub struct Measured {
 /// (see [`Measured::reproduced`]).
 const REPRODUCED: usize = 3000;
 
+/// The words a part's shipped grammar is asked for again (see
+/// [`Measured::reproduced`]): the first [`REPRODUCED`] of the dictionary's
+/// own, every entry, a homograph's each: words typed alike get one answer.
+fn reproduced_words(lexemes: &[Lexeme]) -> Vec<&Lexeme> {
+    lexemes
+        .iter()
+        .filter(|l| l.source == 0)
+        .take(REPRODUCED)
+        .collect()
+}
+
 /// Compatible with stated length (see [`eval::TableLength`]): the floor's
 /// share, and the grammar against it, both so scored. The grammar's own is
 /// [`Score::compatible`].
@@ -114,7 +125,7 @@ pub fn small(part: &crate::spec::PartOfSpeech, held_out: usize) -> bool {
 
 /// How a new word of a small part of speech does: each of its own words
 /// (`own`) left out of `every` in turn (each tenth, where `own` has more
-/// than ten words), the grammar learned on the rest and asked for
+/// than ten words, homographs counted once), the grammar learned on the rest and asked for
 /// the word's forms from the headword. Its outcomes, by place in `own`, and
 /// whether a tenth was left out at a time. No sharpness is fitted: it
 /// doesn't move top-1.
@@ -138,7 +149,8 @@ pub fn left_out(
             Fold::Word(key)
         }
     }
-    let by_tenth = own.len() > 10;
+    let words: crate::HashSet<&str> = own.iter().map(|l| l.key.as_str()).collect();
+    let by_tenth = words.len() > 10;
     let mut folds: std::collections::BTreeMap<_, Vec<usize>> = Default::default();
     for (i, l) in own.iter().enumerate() {
         folds.entry(fold(&l.key, by_tenth)).or_default().push(i);
@@ -337,13 +349,7 @@ pub fn build<'s>(
         });
         let phrases = Score::of(&eval::phrases(&outcomes, &test_refs));
         let (by_block, blocks) = crate::cells::Cells::new(lang, part)?.by_block(&outcomes);
-        // Every entry, a homograph's each: words typed alike get one answer.
-        let own: Vec<&Lexeme> = d
-            .lexemes
-            .iter()
-            .filter(|l| l.source == 0)
-            .take(REPRODUCED)
-            .collect();
+        let own = reproduced_words(&d.lexemes);
         let own_entries: Vec<crate::Entry> = own.iter().map(|l| l.to_entry()).collect();
         let own_refs: Vec<&crate::Entry> = own_entries.iter().collect();
         let reproduced = eval::score(
@@ -493,23 +499,9 @@ pub fn on_training<P: flexion::Label, A: flexion::Label, F: flexion::Label>(
 mod tests {
     use super::*;
 
-    #[test]
-    fn left_out_switches_by_asked_words_and_keeps_their_order() {
-        let shape = learn::Shape {
-            cells: 2,
-            lemma_cell: Some(0),
-            capitalized: false,
-            inherent: Vec::new(),
-            coordinates: vec![Vec::new(); 2],
-            max_words: None,
-            names: vec![String::new(); 2],
-            marks: None,
-            part: "noun".into(),
-            parts: Vec::new(),
-            closed: false,
-            stated_length: "",
-        };
-        let every: Vec<_> = ('a'..='k')
+    /// Eleven nouns, `baa` to `bak`, numbered in order.
+    fn eleven() -> Vec<Lexeme> {
+        ('a'..='k')
             .enumerate()
             .map(|(order, ch)| {
                 let key = format!("ba{ch}");
@@ -527,7 +519,43 @@ mod tests {
                     editors: Default::default(),
                 }
             })
-            .collect();
+            .collect()
+    }
+
+    #[test]
+    fn reproduced_asks_every_entry_of_the_dictionary_s_own() {
+        // A homograph's each; another edition's none.
+        let mut entries = eleven();
+        entries.truncate(2);
+        entries.push(Lexeme {
+            order: 99,
+            ..entries[0].clone()
+        });
+        entries.push(Lexeme {
+            source: 1,
+            ..entries[1].clone()
+        });
+        let orders: Vec<usize> = reproduced_words(&entries).iter().map(|l| l.order).collect();
+        assert_eq!(orders, vec![0, 1, 99]);
+    }
+
+    #[test]
+    fn left_out_switches_by_asked_words_and_keeps_their_order() {
+        let shape = learn::Shape {
+            cells: 2,
+            lemma_cell: Some(0),
+            capitalized: false,
+            inherent: Vec::new(),
+            coordinates: vec![Vec::new(); 2],
+            max_words: None,
+            names: vec![String::new(); 2],
+            marks: None,
+            part: "noun".into(),
+            parts: Vec::new(),
+            closed: false,
+            stated_length: "",
+        };
+        let every = eleven();
         let own: Vec<_> = every.iter().rev().collect();
         let run = |n| {
             left_out(
@@ -540,6 +568,18 @@ mod tests {
             )
         };
         assert!(!run(10).1);
+        // Eleven entries, ten words: a homograph is one word left out.
+        let mut homographs = own[..10].to_vec();
+        homographs.push(own[0]);
+        let asked = left_out(
+            Default::default(),
+            "",
+            &shape,
+            &every,
+            &homographs,
+            Settings::default(),
+        );
+        assert!(!asked.1);
         let (out, by_tenth) = run(11);
         assert!(by_tenth);
         assert_eq!(

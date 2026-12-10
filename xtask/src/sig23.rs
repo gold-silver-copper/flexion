@@ -238,6 +238,14 @@ struct Row {
     unencodable: bool,
 }
 
+/// The longest lemma or form a task file may have, in characters: the
+/// task's training and development files have none over 50, and the
+/// alignment of a row grows with the square of its length.
+const LONGEST: usize = 256;
+
+/// The rows of a task file: three columns, a lemma and a form neither empty
+/// nor over [`LONGEST`] characters; anything else is an error naming its
+/// line.
 fn read_rows(path: &Path) -> Result<Vec<Row>, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let at = |i: usize| format!("{}:{}", path.display(), i + 1);
@@ -251,6 +259,12 @@ fn read_rows(path: &Path) -> Result<Vec<Row>, String> {
                 .map_err(|_| format!("{}: not three columns", at(i)))?;
             if lemma.is_empty() || form.is_empty() {
                 return Err(format!("{}: empty lemma or form", at(i)));
+            }
+            if [lemma, form].iter().any(|w| w.chars().count() > LONGEST) {
+                return Err(format!(
+                    "{}: a lemma or form over {LONGEST} characters",
+                    at(i)
+                ));
             }
             let raw = nfc(raw);
             Ok(Row {
@@ -2400,12 +2414,16 @@ mod tests {
             rows.map(|rows| rows.len())
         };
         assert_eq!(read("go\tV;PST\twent\n"), Ok(1));
+        let longest = "ä".repeat(LONGEST);
+        assert_eq!(read(&format!("{longest}\tN;SG\t{longest}\n")), Ok(1));
         let at = format!("{}:2", path.display());
         for text in [
             "a\tN;SG\ta\n\nb\tN;SG\tb\n",
             "a\tN;SG\ta\nb\tN;ACC()\tb\n",
             "a\tN;SG\ta\nb\tN;SG\t\n",
             "a\tN;SG\ta\n\tN;SG\tb\n",
+            format!("a\tN;SG\ta\nb\tN;SG\t{}\n", "b".repeat(LONGEST + 1)).as_str(),
+            format!("a\tN;SG\ta\n{}\tN;SG\tb\n", "ä".repeat(LONGEST + 1)).as_str(),
         ] {
             assert!(read(text).is_err_and(|e| e.starts_with(&at)), "{text:?}");
         }

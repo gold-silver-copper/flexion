@@ -169,7 +169,8 @@ impl<'w> Verb<'w> {
         self
     }
 
-    /// Its aspect: only conjugations of words of that aspect are read. Calling this again replaces the previous value.
+    /// Its aspect: a conjugation of words of another aspect keeps a twentieth of its
+    /// weight. Calling this again replaces the previous value.
     #[must_use]
     pub fn aspect(mut self, aspect: crate::Aspect) -> Self {
         self.aspect = Some(aspect);
