@@ -269,8 +269,10 @@ mod tests {
         // too. `kor`'s and `zor`'s form `kor` and `wor`'s write the root
         // `stala`, the page `nos`'s form `nos` and `vor`'s `glapo`: two
         // words writing it long list it. The page `pas`, a form of `mor`,
-        // lists `kos` too, and with `yor` the root `drami`.
-        let data = |kor: &str, nos: &str, pas: &str| {
+        // lists `kos` too, and with `yor` the root `drami`. Where `nor` writes
+        // `glapo` short, it and its page write it both ways and don't vote:
+        // `vor` and `hor` decide it (with `tor`, the last lister, `nor` would).
+        let data = |kor: &str, nos: &str, pas: &str, nor: &str| {
             let mut lexemes: Vec<extract::Lexeme> =
                 ["bara", "dama", "gana", "stara", "stana", "stapa", "māre"]
                     .map(|w| word(w, Own, &[w]))
@@ -280,7 +282,7 @@ mod tests {
                 word("zor", Own, &["zor", "kos", kor]),
                 word("kos", Form, &["kos"]),
                 word("wor", Own, &["wor", "stālam"]),
-                word("nor", Own, &["nor", "nos"]),
+                word("nor", Own, &["nor", "nos", nor]),
                 word("tor", Own, &["tor", "nos"]),
                 word("nos", Form, &["nos", nos]),
                 word("vor", Own, &["vor", "glāpon"]),
@@ -288,13 +290,16 @@ mod tests {
                 word("pas", Form, &["pas", "kos", pas]),
                 word("yor", Own, &["yor", "drāmin"]),
             ]);
+            if nor != "nor" {
+                lexemes.push(word("hor", Own, &["hor", "glāpos"]));
+            }
             [extract::PosData {
                 lexemes,
                 ..extract::PosData::default()
             }]
         };
-        let model = |kor: &str, nos: &str, pas: &str| {
-            let data = data(kor, nos, pas);
+        let model = |kor: &str, nos: &str, pas: &str, nor: &str| {
+            let data = data(kor, nos, pas, nor);
             let corpus = corpus::Corpus::new(&lang, &data).unwrap();
             let m = marks(
                 &lang,
@@ -306,10 +311,14 @@ mod tests {
         };
         // `kor`'s forms and the page `nos`'s teach the roots, and `pas`'s
         // with its word `mor`.
-        let base = model("stālas", "glāpos", "drāmis");
-        assert_ne!(base, model("stalas", "glāpos", "drāmis"));
-        assert_ne!(base, model("stālas", "glapos", "drāmis"));
-        assert_ne!(base, model("stālas", "glāpos", "dramis"));
+        let base = model("stālas", "glāpos", "drāmis", "nor");
+        assert_ne!(base, model("stalas", "glāpos", "drāmis", "nor"));
+        assert_ne!(base, model("stālas", "glapos", "drāmis", "nor"));
+        assert_ne!(base, model("stālas", "glāpos", "dramis", "nor"));
+        let root = "(\"glapo\", 'ā')";
+        assert!(base.contains(root), "{base}");
+        let conflicting = model("stālas", "glāpos", "drāmis", "glapos");
+        assert!(conflicting.contains(root), "{conflicting}");
     }
 
     #[test]

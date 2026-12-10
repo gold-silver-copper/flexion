@@ -419,14 +419,19 @@ pub(crate) mod tests {
             ..crate::spec::Spelling::default()
         };
         let letters: Vec<char> = "bcdfghklmnprst".chars().collect();
-        let word = |i: usize, long: bool| {
-            let n = letters.len();
-            let stem = format!("{}{}", letters[i / n % n], letters[i % n]);
-            let key = format!("{stem}ar");
-            let form = format!("{stem}{}ras", if long { "ā" } else { "a" });
+        // Two words a stem (`bbor`, `bbur`); every third stem's forms write
+        // it long (`bbāras`), as the rules do; the roots write the others'
+        // short (`bcara`). One lemma writes a mark (`māre`).
+        let word = |i: usize| {
+            let (n, s) = (letters.len(), i / 2);
+            let stem = format!("{}{}", letters[s / n % n], letters[s % n]);
+            let long = if s.is_multiple_of(3) { "ā" } else { "a" };
+            let vowel = if i.is_multiple_of(2) { "o" } else { "u" };
+            let key = format!("{stem}{vowel}r");
+            let form = format!("{stem}{long}ras");
             Lexeme {
                 lemma: key.clone(),
-                full: format!("{stem}{}r", if long { "ā" } else { "a" }),
+                full: key.clone(),
                 cells: vec![vec![key.clone(), form]],
                 key,
                 inherent: vec![],
@@ -440,7 +445,12 @@ pub(crate) mod tests {
             }
         };
         let data = [PosData {
-            lexemes: (0..150).map(|i| word(i, i % 3 == 0)).collect(),
+            lexemes: ((0..150).map(word))
+                .chain([Lexeme {
+                    full: "māre".into(),
+                    ..word(150)
+                }])
+                .collect(),
             ..PosData::default()
         }];
         let corpus = Corpus::new(&lang, &data).unwrap();
@@ -463,6 +473,8 @@ pub(crate) mod tests {
             let m = crate::marks(&lang, &script.orthography(), t, Default::default());
             format!("{:?}", m.unwrap().unwrap())
         };
-        assert_eq!(marks(&all), marks(&every));
+        let shipped = marks(&all);
+        assert!(shipped.contains("(\"bcara\", 'a')"), "{shipped}");
+        assert_eq!(shipped, marks(&every));
     }
 }
