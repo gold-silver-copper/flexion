@@ -228,6 +228,10 @@ mod tests {
         assert_eq!((b.suffixes, b.prefixes), (short.suffixes, short.prefixes));
         let b = Baseline::learn_within([long], BUDGET);
         assert!(b.suffixes.is_empty() && b.prefixes.is_empty());
+        // The form counts as the lemma does: 2 × 51 cells don't fit either.
+        let form = "a".repeat(50);
+        let b = Baseline::learn_within([("a", form.as_str())], BUDGET);
+        assert!(b.suffixes.is_empty() && b.prefixes.is_empty());
         // A lemma past it is given back as it is.
         let b = Baseline::learn([("ab", "abs")]);
         assert_eq!(b.inflect_within("cd", BUDGET), "cds");

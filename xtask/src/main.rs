@@ -2886,7 +2886,8 @@ mod tests {
         let unreadable = root.join("unreadable");
         std::fs::create_dir_all(unreadable.join("Cargo.toml")).unwrap();
         let error = super::is_workspace(&unreadable).unwrap_err();
-        assert!(error.contains("unreadable/Cargo.toml"), "{error}");
+        let manifest = unreadable.join("Cargo.toml").display().to_string();
+        assert!(error.contains(&manifest), "{error}");
         assert!(found(&unreadable.join("Cargo.toml")).is_err_and(|e| e == error));
         // `--workspace` given relative or roundabout: one absolute path.
         let given = super::given_workspace(&first.join("xtask/..").to_string_lossy());
