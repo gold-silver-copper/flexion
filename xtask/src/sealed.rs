@@ -57,6 +57,19 @@ pub fn of(name: &str, pins: &str, dir: &Path) -> Result<Option<Sealed>, String> 
     Ok(Some(sealed))
 }
 
+/// `extract --examples` prints words, sealed ones too: for a language with a
+/// sealed list (every shipped one), only its custodian asks for them, saying
+/// so with `--custodian`.
+pub fn examples(name: &str, pins: &str, custodian: bool) -> Result<(), String> {
+    if !custodian && (shipped(name) || families::pin(pins, name)?.is_some()) {
+        return Err(format!(
+            "extract --examples prints words, sealed ones too, and {name} has a sealed list: \
+             only its custodian asks for them, with --custodian as well"
+        ));
+    }
+    Ok(())
+}
+
 /// What `seal` is asked: the salt's file, the share of families sealed, and
 /// the directory the list goes in.
 pub struct Seal<'a> {

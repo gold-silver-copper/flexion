@@ -1,7 +1,8 @@
 //! `cargo xtask <command> <language>`:
 //!
 //! - `extract`: read the language's Kaikki dumps into a lexeme cache
-//!   (`--to <file>`: elsewhere), printing counts (`--examples`: and words);
+//!   (`--to <file>`: elsewhere), printing counts (`--examples`: and words,
+//!   for a language with a sealed list only with `--custodian`);
 //! - `build`: learn the language's grammar, measure it, and write its crate,
 //!   only the files whose bytes changed, then the root README's tables from
 //!   the crate READMEs (see `summary`). What it learned and measured is
@@ -244,7 +245,13 @@ fn run() -> Result<(), String> {
         return Err("tenth 0 is the READMEs' test tenth: score it with --final".into());
     }
     match command.as_str() {
-        "extract" => extract_dumps(&lang, flag("--to").map(PathBuf::from), switch("--examples")),
+        "extract" => {
+            let examples = switch("--examples");
+            if examples {
+                sealed::examples(lang.name, sealed::PINS, switch("--custodian"))?;
+            }
+            extract_dumps(&lang, flag("--to").map(PathBuf::from), examples)
+        }
         "readme" => readme(&lang).and_then(|()| summary::write(&workspace()?)),
         "try" => {
             let mut settings = choose::Settings::default();
@@ -421,6 +428,7 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         "--wrap"        => (true,  &["build", "sweep"]),
         // Switches.
         "--combine"          => (false, &["sig23"]),
+        "--custodian"        => (false, &["extract"]),
         "--diagnose"         => (false, &["sweep", "sig23", "try"]),
         "--dirty"            => (false, &["sig23"]),
         "--examples"         => (false, &["extract"]),
@@ -2918,7 +2926,7 @@ mod tests {
         assert!(repeated.switches.contains("--quick"));
         // Every known flag accepts its documented commands (catches typos in `flag_spec`).
         for (cmd, sample) in [
-            ("extract", "--to out.json"),
+            ("extract", "--to out.json --examples --custodian"),
             ("build", "--relearn --ship-only --lanes 2 --wrap echo"),
             ("readme", ""),
             ("nonce", "file.tsv"),
@@ -3336,6 +3344,15 @@ mod tests {
             let pin = flexion_train::families::pin(super::sealed::PINS, lang.name);
             assert!(matches!(pin, Ok(Some(_))), "{}", lang.name);
         }
+    }
+
+    #[test]
+    fn a_shipped_language_s_examples_need_its_custodian() {
+        for lang in flexion_configs::all() {
+            assert!(super::sealed::examples(lang.name, super::sealed::PINS, false).is_err());
+            assert!(super::sealed::examples(lang.name, super::sealed::PINS, true).is_ok());
+        }
+        assert!(super::sealed::examples("czech", super::sealed::PINS, false).is_ok());
     }
 
     #[test]
