@@ -1113,9 +1113,9 @@ fn try_tenth(
         println!(
             "  sharpness fitted on the dev tenth: {}; trust: regular {}, unsettled {}, unattested {}",
             sharpness.get(),
-            trust.regular(),
-            trust.unsettled(),
-            trust.unattested()
+            trust.of(flexion::Status::Regular),
+            trust.of(flexion::Status::Unsettled),
+            trust.of(flexion::Status::Unattested)
         );
         let g = &learned.grammar;
         let st = &learned.stats;

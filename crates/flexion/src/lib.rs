@@ -51,12 +51,8 @@ macro_rules! laws {
 
 /// The value a checked constructor ([`Trust::new`], [`Sharpness::new`],
 /// [`PrefixCounts::new`]) gives, worked out when the crate is built: a value it
-/// refuses is a compile error, never a panic at run time.
-///
-/// ```
-/// const SHARP: flexion::Sharpness = flexion::valid!(flexion::Sharpness::new(1.5));
-/// assert_eq!(SHARP.get(), 1.5);
-/// ```
+/// refuses is a compile error, never a panic at run time (the constructors
+/// show it in use):
 ///
 /// ```compile_fail
 /// // 9 + 9 of 10 words.

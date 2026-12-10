@@ -995,6 +995,7 @@ pub fn fit_sharpness<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
     // Each status's trust: where its first answers are right less often
     // than they say, as often as they are (at least 0.3); never more.
     let mut trust = [1.0f32; 3];
+    #[allow(clippy::cast_possible_truncation)] // a share; f32 is plenty
     for (share, status) in trust.iter_mut().zip([
         flexion::Status::Regular,
         flexion::Status::Unsettled,
@@ -1013,10 +1014,7 @@ pub fn fit_sharpness<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
         if n < TRUSTED || said <= 0.0 {
             continue;
         }
-        // A share; f32 is plenty.
-        #[allow(clippy::cast_possible_truncation)]
-        let kept = (right / said).clamp(0.3, 1.0) as f32;
-        *share = kept;
+        *share = (right / said).clamp(0.3, 1.0) as f32;
     }
     let [regular, unsettled, unattested] = trust;
     let trust = flexion::Trust::new(regular, unsettled, unattested)?;

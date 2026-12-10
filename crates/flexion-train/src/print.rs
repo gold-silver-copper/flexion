@@ -1109,9 +1109,9 @@ fn grammar_files(
         one.to_uppercase(),
         g.smoothing,
         g.sharpness.get(),
-        g.trust.regular(),
-        g.trust.unsettled(),
-        g.trust.unattested(),
+        g.trust.of(flexion::Status::Regular),
+        g.trust.of(flexion::Status::Unsettled),
+        g.trust.of(flexion::Status::Unattested),
         slots = cow_slice(g.slots.is_empty(), "&stems::SLOTS"),
         tables = cow_slice(g.slots.is_empty(), "&stems::TABLES"),
         generics = match (g.accent.is_some(), feature_name) {

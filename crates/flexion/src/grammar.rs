@@ -122,12 +122,6 @@ impl PrefixCounts {
     /// assert_eq!(AUS.words(), 10);
     /// assert!(flexion::PrefixCounts::new(9, 9, 10).is_err());
     /// ```
-    ///
-    /// A constant that isn't one doesn't compile:
-    ///
-    /// ```compile_fail
-    /// const AUS: flexion::PrefixCounts = flexion::valid!(flexion::PrefixCounts::new(9, 9, 10));
-    /// ```
     pub const fn new(separable: u32, inseparable: u32, words: u32) -> Result<Self, Invalid> {
         if separable as u64 + inseparable as u64 <= words as u64 {
             Ok(PrefixCounts {
@@ -2639,14 +2633,8 @@ impl Trust {
     ///
     /// ```
     /// const TRUST: flexion::Trust = flexion::valid!(flexion::Trust::new(0.9, 0.5, 1.0));
-    /// assert_eq!(TRUST.regular(), 0.9);
+    /// assert_eq!(TRUST.of(flexion::Status::Regular), 0.9);
     /// assert!(flexion::Trust::new(1.5, 1.0, 1.0).is_err());
-    /// ```
-    ///
-    /// A constant that isn't one doesn't compile:
-    ///
-    /// ```compile_fail
-    /// const TRUST: flexion::Trust = flexion::valid!(flexion::Trust::new(1.5, 1.0, 1.0));
     /// ```
     pub const fn new(regular: f32, unsettled: f32, unattested: f32) -> Result<Self, Invalid> {
         const fn share(x: f32) -> bool {
@@ -2661,21 +2649,6 @@ impl Trust {
         } else {
             Err(Invalid::Trust)
         }
-    }
-
-    /// What a regular answer keeps.
-    pub const fn regular(&self) -> f32 {
-        self.regular
-    }
-
-    /// What an unsettled answer keeps.
-    pub const fn unsettled(&self) -> f32 {
-        self.unsettled
-    }
-
-    /// What an unattested answer keeps.
-    pub const fn unattested(&self) -> f32 {
-        self.unattested
     }
 
     /// What an answer of `status` keeps.
@@ -2720,12 +2693,6 @@ impl Sharpness {
     /// const SHARP: flexion::Sharpness = flexion::valid!(flexion::Sharpness::new(0.75));
     /// assert_eq!(SHARP.get(), 0.75);
     /// assert!(flexion::Sharpness::new(f32::NAN).is_err());
-    /// ```
-    ///
-    /// A constant that isn't one doesn't compile:
-    ///
-    /// ```compile_fail
-    /// const SHARP: flexion::Sharpness = flexion::valid!(flexion::Sharpness::new(0.0));
     /// ```
     pub const fn new(power: f32) -> Result<Self, Invalid> {
         if power.is_finite() && power > 0.0 {
@@ -4783,7 +4750,7 @@ mod tests {
         for (r, u, a) in [(1.5, 1.0, 1.0), (1.0, -0.5, 1.0), (1.0, 1.0, f32::NAN)] {
             assert_eq!(Trust::new(r, u, a), Err(Invalid::Trust));
         }
-        assert_eq!(Trust::new(0.0, 0.3, 1.0).map(|t| t.unsettled()), Ok(0.3));
+        assert_eq!(Trust::new(0.0, 0.3, 1.0).map(|t| t.of(Status::Unsettled)), Ok(0.3));
         for power in [f32::NAN, f32::INFINITY, 0.0, -1.0] {
             assert_eq!(Sharpness::new(power), Err(Invalid::Sharpness));
         }
