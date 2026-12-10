@@ -214,11 +214,14 @@ pub struct Header {
     pub dumps: Vec<(String, u64, String)>,
 }
 
-/// The source of what reads a dump into lexemes: a change to any of it
-/// makes an extract stale.
+/// The source of what reads a dump into lexemes, and of the family rules
+/// that read them for a sealed list (whose pin binds [`made_by`], see
+/// [`crate::families::made_from`]): a change to any of it makes an extract
+/// stale, and its list with it.
 const SOURCE: &[(&str, &str)] = &[
     ("cells.rs", include_str!("cells.rs")),
     ("extract.rs", include_str!("extract.rs")),
+    ("families.rs", include_str!("families.rs")),
     ("kaikki.rs", include_str!("kaikki.rs")),
     ("spec.rs", include_str!("spec.rs")),
     (
@@ -1065,6 +1068,13 @@ mod tests {
         let (_, data) = load(&lang, "hooks", &cache).unwrap();
         assert_eq!(data.first().map(|d| d.lexemes.len()), Some(1));
         assert!(check(&lang, "hooks", &cache).is_ok());
+        // The family rules are part of what made it: a list sealed by
+        // other rules is refused with its extract.
+        assert!(
+            SOURCE
+                .iter()
+                .any(|&(p, t)| p == "families.rs" && t == include_str!("families.rs"))
+        );
         // Another hook's source, or another tag policy: refused, by both.
         let refused = |lang: &Language, config: &str| {
             for e in [
