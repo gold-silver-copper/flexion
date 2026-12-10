@@ -80,7 +80,9 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
 /// included; a tree with changes is refused unless `dirty` allows it.
 fn commit(dir: &Path, dirty: bool) -> Result<(String, bool), String> {
     let sha = git(dir, &["rev-parse", "HEAD"])?.trim().to_string();
-    let changed = !git(dir, &["status", "--porcelain"])?.trim().is_empty();
+    let changed = !git(dir, &["status", "--porcelain", "--untracked-files=all"])?
+        .trim()
+        .is_empty();
     if changed && !dirty {
         return Err(format!(
             "{} has uncommitted changes: commit them, or pass --dirty (the manifest says so)",
@@ -336,10 +338,13 @@ mod tests {
             "-m",
             "t",
         ]);
+        // A configuration hiding untracked files hides none from the check.
+        run(&["config", "status.showUntrackedFiles", "no"]);
         let (sha, changed) = commit(&dir, false).unwrap();
         assert_eq!(sha.len(), 40);
         assert!(!changed);
-        std::fs::write(dir.join("new"), "x").unwrap();
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        std::fs::write(dir.join("src/new.rs"), "x").unwrap();
         assert!(commit(&dir, false).unwrap_err().contains("--dirty"));
         assert_eq!(commit(&dir, true), Ok((sha, true)));
         std::fs::remove_dir_all(&dir).unwrap();
