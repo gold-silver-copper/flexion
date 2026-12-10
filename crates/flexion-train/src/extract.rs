@@ -1059,7 +1059,7 @@ mod tests {
         let lang = plain();
         let cache = dir.join("plain.json");
         let settings = crate::choose::Settings::default();
-        let key = |config: &str| crate::saved::key(&lang, config, settings, &cache);
+        let key = |config: &str| crate::saved::key(&lang, config, settings, &cache, None);
         let dumps = vec![("Plain.jsonl".into(), 3, "0123456789abcdef".into())];
         let made_by = made_by(&lang, "hooks").unwrap();
         write(&cache, &Header { made_by, dumps }, "[]");

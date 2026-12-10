@@ -708,7 +708,7 @@ fn a_saved_build_prints_the_crate_its_learning_printed_and_rewrites_nothing() {
     // Other data, a letter apart, is another key.
     let english = flexion_configs::english::language();
     let key = |path: &Path| {
-        flexion_train::saved::key(&english, CONFIG, Settings::default(), path).expect("key")
+        flexion_train::saved::key(&english, CONFIG, Settings::default(), path, None).expect("key")
     };
     let extract = extract_file(&english, &Script::new(&english.spelling), &dir);
     let text = std::fs::read_to_string(&extract).expect("extract");
@@ -744,7 +744,7 @@ fn saved_and_printed(
 ) {
     use flexion_train::saved;
     let extract = extract_file(lang, script, dir);
-    let key = saved::key(lang, CONFIG, Settings::default(), &extract).expect("key");
+    let key = saved::key(lang, CONFIG, Settings::default(), &extract, None).expect("key");
     saved::save(dir, lang.name, key, script, learned, measured).expect("saved");
     let (kept, kept_measured) = saved::load(dir, lang.name, key, script)
         .expect("readable")

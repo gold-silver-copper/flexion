@@ -1,0 +1,3 @@
+# The sealed lists' pins (see sealed-families.md), one line per language:
+# the list's hash, the hash of the dumps its families were made from, the list's file name,
+# as `cargo xtask seal <language>` prints them.

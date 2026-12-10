@@ -44,6 +44,7 @@ impl std::io::Write for Hashing {
 
 pub mod cells;
 pub mod extract;
+pub mod families;
 pub mod kaikki;
 pub mod pipeline;
 pub mod print;

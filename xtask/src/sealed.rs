@@ -1,0 +1,431 @@
+//! The sealed family-disjoint accuracy set (see `rewrite/sealed-families.md`
+//! and `flexion_train::families`). [`seal`] is the custodian's `cargo xtask
+//! seal <language>`, which writes a language's list; [`of`] reads it, checked
+//! against its pin in `rewrite/sealed-families.pins`, for every command that
+//! loads an extract; [`run`] is `cargo xtask sealed <language>`: the scored
+//! grammar asked for the sealed entries, totals only.
+
+use flexion_train::eval::{self, Input};
+use flexion_train::extract::{self, Header, Lexeme, PosData};
+use flexion_train::families::{self, Sealed};
+use flexion_train::spec::Language;
+use flexion_train::{Entry, HashSet, Split, choose, script};
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
+
+/// Each language's pin: its list's hash, the hash of the dumps it was made
+/// from, the list's file name (see [`families::pin_line`]).
+pub const PINS: &str = include_str!("../../rewrite/sealed-families.pins");
+
+/// How to make a list, for an error that lacks one.
+pub const HOW: &str = "a sealed list is made by `cargo xtask seal <language> --salt-file <file> \
+--to <dir>` from the dumps its pin in rewrite/sealed-families.pins names (see \
+rewrite/sealed-families.md); name the lists' directory with --sealed <dir> or FLEXION_SEALED \
+(default ~/.cache/flexion/sealed/families)";
+
+/// Where the lists are: `given` (`--sealed`), else `$FLEXION_SEALED`, else
+/// `~/.cache/flexion/sealed/families`.
+pub fn dir(given: Option<&str>) -> PathBuf {
+    given
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("FLEXION_SEALED").map(PathBuf::from))
+        .unwrap_or_else(|| super::home().join(".cache/flexion/sealed/families"))
+}
+
+/// The language `name`'s sealed list in `dir`, read once and checked against
+/// its pin in `pins`; none where it has no pin.
+pub fn of(name: &str, pins: &str, dir: &Path) -> Result<Option<Sealed>, String> {
+    let Some(pin) = families::pin(pins, name)? else {
+        return Ok(None);
+    };
+    let path = dir.join(format!("{name}.txt"));
+    let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}; {HOW}", path.display()))?;
+    let sealed =
+        Sealed::read(&bytes, &pin).map_err(|e| format!("{}: {e}; {HOW}", path.display()))?;
+    Ok(Some(sealed))
+}
+
+/// What `seal` is asked: the salt's file, the share of families sealed, and
+/// the directory the list goes in.
+pub struct Seal<'a> {
+    pub salt_file: &'a Path,
+    pub share: f64,
+    pub to: &'a Path,
+}
+
+/// `cargo xtask seal <language>`: `lang`'s word families over its whole
+/// extract (`header`, `data`), a share of them sealed with the salt, every
+/// member's key written to `<to>/<language>.txt` whole (beside it, then
+/// renamed). Prints counts and the list's pin line, never a word or the salt.
+pub fn seal(
+    lang: &Language,
+    header: &Header,
+    data: &[PosData],
+    ask: &Seal<'_>,
+) -> Result<(), String> {
+    if !(ask.share > 0.0 && ask.share < 1.0) {
+        return Err("--share must be between 0 and 1".into());
+    }
+    let file = format!("{}.txt", lang.name);
+    std::fs::create_dir_all(ask.to).map_err(|e| format!("{}: {e}", ask.to.display()))?;
+    let to = std::fs::canonicalize(ask.to).map_err(|e| format!("{}: {e}", ask.to.display()))?;
+    let (path, fresh) = (to.join(&file), to.join(format!(".{file}.new")));
+    let salt_at = std::fs::canonicalize(ask.salt_file)
+        .map_err(|e| format!("{}: {e}", ask.salt_file.display()))?;
+    if salt_at == path || salt_at == fresh {
+        return Err(format!(
+            "{}: the salt file would be the list",
+            salt_at.display()
+        ));
+    }
+    let salt = std::fs::read(&salt_at).map_err(|e| format!("{}: {e}", salt_at.display()))?;
+    let salt = salt.trim_ascii();
+    if salt.is_empty() {
+        return Err(format!("{}: an empty salt", salt_at.display()));
+    }
+    let script = script::Script::new(&lang.spelling);
+    let found = families::families(lang, &script.orthography(), data)?;
+    let keys = families::sealed_keys(&found, salt, lang.name, ask.share);
+    let list = families::list(&keys);
+    let sealed: HashSet<&str> = keys.iter().map(String::as_str).collect();
+    let sealed_families: HashSet<&str> = (keys.iter())
+        .filter_map(|k| found.family.get(k.as_str()).copied())
+        .collect();
+    let entries = (data.iter().flat_map(|d| &d.lexemes))
+        .filter(|l| sealed.contains(l.key.as_str()))
+        .count();
+    std::fs::write(&fresh, &list).map_err(|e| format!("{}: {e}", fresh.display()))?;
+    std::fs::rename(&fresh, &path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let c = found.counts;
+    let mut out = std::io::stdout().lock();
+    writeln!(
+        out,
+        "{}: {} entries, {} keys, {} families ({} of more than one key, the largest of {} keys); \
+         sealed: {} families, {} keys, {} entries ({:.2}% of the entries)\n{}",
+        lang.name,
+        c.entries,
+        c.keys,
+        c.families,
+        c.joined,
+        c.largest,
+        sealed_families.len(),
+        keys.len(),
+        entries,
+        percent(entries, c.entries),
+        families::pin_line(lang.name, &list, header)
+    )
+    .map_err(|e| format!("stdout: {e}"))
+}
+
+/// One part of speech's totals on its sealed entries.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Totals {
+    /// Sealed entries asked.
+    pub words: usize,
+    /// Forms scored, from the headword.
+    pub forms: usize,
+    /// Of them, the grammar's first candidate right.
+    pub right: usize,
+    /// Of the same forms, the floor's letters right.
+    pub floor: usize,
+}
+
+impl std::ops::Add for Totals {
+    type Output = Totals;
+    fn add(self, o: Totals) -> Totals {
+        Totals {
+            words: self.words + o.words,
+            forms: self.forms + o.forms,
+            right: self.right + o.right,
+            floor: self.floor + o.floor,
+        }
+    }
+}
+
+/// The totals of `words` entries scored: their `outcomes`, and the floor's
+/// on the same forms (a form the grammar wasn't scored on doesn't count).
+pub fn totals(words: usize, outcomes: &[eval::Outcome], floor: &[eval::FloorOutcome]) -> Totals {
+    let scored: HashSet<(usize, usize)> = outcomes.iter().map(|o| (o.word, o.cell)).collect();
+    Totals {
+        words,
+        forms: outcomes.len(),
+        right: outcomes.iter().filter(|o| o.right()).count(),
+        floor: floor
+            .iter()
+            .filter(|f| f.right && scored.contains(&(f.word, f.cell)))
+            .count(),
+    }
+}
+
+fn percent(n: usize, of: usize) -> f64 {
+    #[allow(clippy::cast_precision_loss)]
+    let share = n as f64 / of.max(1) as f64;
+    100.0 * share
+}
+
+/// `cargo xtask sealed <language>`: each part's grammar learned as `build`
+/// learns the one it scores (see `flexion_train::pipeline::scored`), from
+/// `kept`, asked for every form of the part's `sealed` entries from the
+/// headword, beside the floor learned from the same words. Prints totals per
+/// part of speech, never a word, and writes them to
+/// `<out_dir>/<language>.tsv`.
+pub fn run(
+    lang: &Language,
+    kept: &[PosData],
+    sealed: &[PosData],
+    out_dir: &Path,
+) -> Result<(), String> {
+    let script = script::Script::new(&lang.spelling);
+    let orthography = script.orthography();
+    let stated = script.stated_length.as_str();
+    let settings = choose::Settings::default();
+    let split = Split::FINAL;
+    let training = |l: &Lexeme| split.trains(l);
+    let marks = flexion_train::marks(lang, &orthography, kept, training, settings)?;
+    let mut rows = Vec::new();
+    for ((part, d), s) in lang.parts.iter().zip(kept).zip(sealed) {
+        if s.lexemes.is_empty() {
+            rows.push((part.name, Totals::default()));
+            continue;
+        }
+        let taught = flexion_train::teachers(lang, part, kept, |_| true);
+        let every: Vec<&Lexeme> = d.lexemes.iter().chain(taught).collect();
+        let dev: Vec<&Lexeme> = every.iter().copied().filter(|l| split.dev(l)).collect();
+        let (learned, _) = flexion_train::pipeline::scored(
+            lang,
+            part,
+            kept,
+            orthography,
+            marks.as_ref(),
+            &dev,
+            settings,
+        )?;
+        let asked = extract::to_entries(&s.lexemes);
+        let asked_refs: Vec<&Entry> = asked.iter().collect();
+        let outcomes = eval::outcomes(
+            &learned.grammar,
+            &orthography,
+            stated,
+            &asked_refs,
+            Input::Headword,
+            &learned.seen,
+            |_| true,
+        );
+        // The floor learns from the same words as the grammar.
+        let train = extract::to_entries(every.iter().copied().filter(|l| training(l)));
+        let train_refs: Vec<&Entry> = train.iter().collect();
+        let floored = eval::floor(
+            &orthography,
+            stated,
+            &train_refs,
+            &asked_refs,
+            learned.grammar.lemma_cell,
+        );
+        rows.push((part.name, totals(asked.len(), &outcomes, &floored)));
+    }
+    let all = rows.iter().fold(Totals::default(), |a, (_, t)| a + *t);
+    let mut tsv = String::from("part\tsealed_words\tforms\ttop1_right\tfloor_letters_right\n");
+    let mut out = std::io::stdout().lock();
+    for (name, t) in rows.iter().chain([&("all", all)]) {
+        writeln!(
+            out,
+            "{}: {name}: {} sealed words, {} forms, top-1 {} right ({:.2}%), the floor's letters {} right ({:.2}%)",
+            lang.name,
+            t.words,
+            t.forms,
+            t.right,
+            percent(t.right, t.forms),
+            t.floor,
+            percent(t.floor, t.forms)
+        )
+        .map_err(|e| format!("stdout: {e}"))?;
+        tsv.push_str(&format!(
+            "{name}\t{}\t{}\t{}\t{}\n",
+            t.words, t.forms, t.right, t.floor
+        ));
+    }
+    std::fs::create_dir_all(out_dir).map_err(|e| format!("{}: {e}", out_dir.display()))?;
+    let path = out_dir.join(format!("{}.tsv", lang.name));
+    std::fs::write(&path, tsv).map_err(|e| format!("{}: {e}", path.display()))?;
+    writeln!(std::io::stderr(), "wrote {}", path.display()).map_err(|e| format!("stderr: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use flexion_train::extract::Of;
+
+    /// A scratch directory of the test's own.
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("xtask-sealed-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn noun(key: &str, of: Of, links: Vec<String>) -> Lexeme {
+        Lexeme {
+            cells: vec![vec![key.to_string()], vec![format!("{key}s")]],
+            lemma: key.to_string(),
+            full: key.to_string(),
+            key: key.to_string(),
+            inherent: Vec::new(),
+            order: 0,
+            senses: 1,
+            source: 0,
+            vulgar: false,
+            of,
+            editors: Default::default(),
+            links,
+        }
+    }
+
+    #[test]
+    fn spellings_join_through_the_language_s_own_key() {
+        let cases = [
+            ("turkish", "Irak", "ırak"),
+            ("turkish", "İzmir", "izmir"),
+            ("latin", "Iūlius", "Julius"),
+        ];
+        for (name, head, spelled) in cases {
+            let lang = flexion_configs::by_name(name).unwrap();
+            let script = script::Script::new(&lang.spelling);
+            let o = script.orthography();
+            // The page `x`, another spelling of `spelled`, and the word
+            // whose headword is `head`.
+            let entry: flexion_train::kaikki::Entry = serde_json::from_value(serde_json::json!({
+                "word": "x", "senses": [{"alt_of": [{"word": spelled}]}],
+            }))
+            .unwrap();
+            let page = noun("x", Of::Spelling, extract::links(&o, &entry, "x"));
+            let word = noun(&extract::key(&o, head), Of::Own, Vec::new());
+            let mut data = vec![PosData::default(); lang.parts.len()];
+            data[0].lexemes = vec![page, word];
+            let found = families::families(&lang, &o, &data).unwrap();
+            assert_eq!(found.counts.families, 1, "{name} {head} {spelled}");
+        }
+    }
+
+    #[test]
+    fn sealed_entries_never_reach_the_loaded_data() {
+        // Turkish adjectives learn from its nouns too (see `teachers`).
+        let lang = flexion_configs::by_name("turkish").unwrap();
+        let host = lang.parts.iter().position(|p| p.name == "noun").unwrap();
+        let header = |dump: &str| Header {
+            made_by: 1,
+            dumps: vec![(dump.to_string(), 3, "0123456789abcdef".to_string())],
+        };
+        let dir = scratch("load");
+        let list = families::list(&["ev".to_string(), "kedi".to_string()]);
+        std::fs::write(dir.join("turkish.txt"), &list).unwrap();
+        let pins = families::pin_line("turkish", &list, &header("Turkish.jsonl"));
+        let sealed = of("turkish", &pins, &dir).unwrap().unwrap();
+        let words = ["kedi", "ev", "göz", "el", "kedi"];
+        let data: Vec<PosData> = (lang.parts.iter().enumerate())
+            .map(|(i, _)| PosData {
+                lexemes: (words.iter())
+                    .map(|w| format!("{w}{}", if i == host { "" } else { "x" }))
+                    .chain((i != host).then(|| "ev".to_string()))
+                    .map(|w| noun(&w, Of::Own, Vec::new()))
+                    .collect(),
+                ..PosData::default()
+            })
+            .collect();
+        // Made from other dumps: refused.
+        assert!(sealed.split(&header("Other.jsonl"), data.clone()).is_err());
+        let (kept, out) = sealed.split(&header("Turkish.jsonl"), data).unwrap();
+        let is_sealed = |l: &Lexeme| sealed.keys.contains(&l.key);
+        for (part, (k, s)) in lang.parts.iter().zip(kept.iter().zip(&out)) {
+            assert!(!k.lexemes.iter().any(is_sealed), "{}", part.name);
+            assert!(s.lexemes.iter().all(is_sealed), "{}", part.name);
+            let taught = flexion_train::teachers(&lang, part, &kept, |_| true);
+            assert!(!taught.into_iter().any(is_sealed), "{}", part.name);
+        }
+        assert_eq!(out[host].lexemes.len(), 3, "both kedi entries and ev");
+        assert_eq!(kept[host].lexemes.len(), 2);
+        // Another list under the pin, or none: refused, saying how to make one.
+        std::fs::write(dir.join("turkish.txt"), "ev\n").unwrap();
+        let refused = of("turkish", &pins, &dir).unwrap_err();
+        assert!(refused.contains("xtask seal"), "{refused}");
+        std::fs::remove_file(dir.join("turkish.txt")).unwrap();
+        let refused = of("turkish", &pins, &dir).unwrap_err();
+        assert!(refused.contains("xtask seal"), "{refused}");
+        // A language with no pin: no list, the extract loaded whole.
+        assert!(of("czech", &pins, &dir).unwrap().is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_salt_file_is_never_the_list() {
+        let dir = scratch("salt");
+        let lang = flexion_configs::by_name("latin").unwrap();
+        let data = vec![PosData::default(); lang.parts.len()];
+        let header = Header {
+            made_by: 1,
+            dumps: vec![("Latin.jsonl".to_string(), 3, "0123456789abcdef".to_string())],
+        };
+        let salt = dir.join("latin.txt");
+        std::fs::write(&salt, "pepper\n").unwrap();
+        let ask = |share| Seal {
+            salt_file: &salt,
+            share,
+            to: &dir,
+        };
+        assert!(seal(&lang, &header, &data, &ask(0.05)).is_err());
+        assert_eq!(std::fs::read(&salt).unwrap(), b"pepper\n");
+        assert!(seal(&lang, &header, &data, &ask(f64::NAN)).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn outcome(word: usize, cell: usize, right: bool) -> eval::Outcome {
+        eval::Outcome {
+            word,
+            cell,
+            rank: right.then_some(0).or(Some(1)),
+            top: 0.5,
+            probability: 0.5,
+            letters: right,
+            seen: true,
+            lemma: false,
+            any: right,
+            bits: 1.0,
+            error: None,
+            accentless: false,
+            compatible: right,
+            compatible_letters: right,
+        }
+    }
+
+    #[test]
+    fn totals_count_the_floor_on_the_grammar_s_forms_only() {
+        let outcomes = [
+            outcome(0, 1, true),
+            outcome(0, 2, false),
+            outcome(1, 1, true),
+        ];
+        let floor = |word, cell, right| eval::FloorOutcome {
+            word,
+            cell,
+            right,
+            compatible: right,
+        };
+        let floored = [
+            floor(0, 1, false),
+            floor(0, 2, true),
+            floor(1, 1, true),
+            // A form the grammar wasn't scored on.
+            floor(1, 3, true),
+        ];
+        let t = totals(2, &outcomes, &floored);
+        assert_eq!(
+            t,
+            Totals {
+                words: 2,
+                forms: 3,
+                right: 2,
+                floor: 2
+            }
+        );
+        assert_eq!((t + t).forms, 6);
+    }
+}
