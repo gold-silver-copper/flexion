@@ -1340,15 +1340,18 @@ fn try_tenth(
         }
         if first_pass && flexion_train::pipeline::small(part, test.len()) {
             // A small part of speech is judged on its own words, learned from
-            // every word, with a new word's score beside: each left out in turn.
-            let kept = |l: &Lexeme| !o.main_only || l.source == 0;
+            // every word (the split may look at), with a new word's score
+            // beside: each left out in turn.
+            let kept = |l: &Lexeme| split.visible(l) && (!o.main_only || l.source == 0);
             let mut every: Vec<Lexeme> = d.lexemes.iter().filter(|l| kept(l)).cloned().collect();
             every.extend(
                 flexion_train::teachers(lang, part, data, kept)
                     .into_iter()
                     .cloned(),
             );
-            let own: Vec<&Lexeme> = d.lexemes.iter().filter(|l| l.source == 0).collect();
+            let own: Vec<&Lexeme> = (d.lexemes.iter())
+                .filter(|l| l.source == 0 && split.visible(l))
+                .collect();
             let every_entries = extract::to_entries(&every);
             let own_entries: Vec<flexion_learn::Entry> = own.iter().map(|l| l.to_entry()).collect();
             let own_refs: Vec<&flexion_learn::Entry> = own_entries.iter().collect();
@@ -2844,6 +2847,73 @@ mod tests {
             tenths.push(tenth);
         }
         assert!(tenths.contains(&super::eval::DEV));
+    }
+
+    #[test]
+    fn a_non_final_try_never_looks_at_the_test_tenth() {
+        // Turkish adjectives learn from nouns and are few (each tenth of
+        // them left out in turn): changing only tenth-0 forms changes no
+        // outcome, changing a training tenth's does.
+        let lang = flexion_configs::turkish::language();
+        let letters: Vec<char> = "abcdefghijklmnoprstuvyz".chars().collect();
+        let word = |part: &str, i: usize, changed: Option<u64>| {
+            let p = lang.parts.iter().find(|p| p.name == part).unwrap();
+            let shape = flexion_train::shape(&lang, p).unwrap();
+            let n = letters.len();
+            let key = format!("{part}{}{}", letters[i / n % n], letters[i % n]);
+            let suffix = if Some(super::eval::bucket(&key)) == changed {
+                "lar"
+            } else {
+                "ler"
+            };
+            let lemma = shape.lemma_cell.unwrap_or(0);
+            let other = (0..shape.cells).find(|&c| c != lemma).unwrap();
+            let mut cells = vec![Vec::new(); shape.cells];
+            cells[lemma] = vec![key.clone()];
+            cells[other] = vec![format!("{key}{suffix}")];
+            super::Lexeme {
+                cells,
+                lemma: key.clone(),
+                full: key.clone(),
+                key,
+                inherent: vec![0; shape.inherent.len()],
+                order: i,
+                senses: 1,
+                source: 0,
+                vulgar: false,
+                of: super::extract::Of::Own,
+                editors: Default::default(),
+            }
+        };
+        let data = |changed: Option<u64>| -> Vec<super::PosData> {
+            (lang.parts.iter())
+                .map(|p| super::PosData {
+                    lexemes: match p.name {
+                        "noun" => (0..300).map(|i| word("noun", i, changed)).collect(),
+                        "adjective" => (0..60).map(|i| word("adjective", i, changed)).collect(),
+                        _ => Vec::new(),
+                    },
+                    audit: Default::default(),
+                })
+                .collect()
+        };
+        let run = |changed: Option<u64>| {
+            let o = super::TryOptions {
+                quick: true,
+                ..super::TryOptions::default()
+            };
+            let mut saved = super::outcomes::Saved::default();
+            let mut marks = super::Marks::new();
+            for part in ["noun", "adjective"] {
+                let data = data(changed);
+                super::try_tenth(&lang, &data, Some(part), &o, true, &mut saved, &mut marks)
+                    .unwrap();
+            }
+            saved
+        };
+        let unchanged = run(None);
+        assert_eq!(run(Some(super::eval::TEST)), unchanged);
+        assert_ne!(run(Some(5)), unchanged);
     }
 
     #[test]

@@ -68,7 +68,7 @@ pub struct Words<'a> {
 /// answer is compatible with the length the dictionary states (1/0; see
 /// [`flexion_train::eval::TableLength`]), and whether its letters are right,
 /// its stress aside (1/0)`, tab-separated.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq)]
 pub struct Saved {
     text: String,
     /// Per part of speech and generated file, its bytes (see

@@ -58,7 +58,9 @@ use std::collections::BTreeSet;
 /// [`eval::bucket`]): the grammar scored learns from the training words
 /// (its own, those it learns from, the marks model), its sharpness is
 /// fitted on the dev words with that same grammar, and it is scored on the
-/// test words.
+/// test words. A split scoring another tenth than the READMEs'
+/// ([`eval::TEST`]) never looks at that tenth: its words are in none of
+/// them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Split {
     pub test: u64,
@@ -73,19 +75,29 @@ impl Split {
         dev: eval::DEV,
     };
 
-    /// Scoring tenth `test`, the sharpness fitted on the next tenth.
+    /// Scoring tenth `test`, the sharpness fitted on the next tenth (the one
+    /// after, where that is [`eval::TEST`] and `test` isn't).
     pub fn new(test: u64) -> Split {
-        Split {
-            test,
-            dev: eval::dev_of(test),
-        }
+        let dev = eval::dev_of(test);
+        let dev = if dev == eval::TEST && test != eval::TEST {
+            eval::dev_of(dev)
+        } else {
+            dev
+        };
+        Split { test, dev }
+    }
+
+    /// Whether the split may look at `l` at all: not where another tenth
+    /// than the READMEs' is scored and `l` is in theirs.
+    pub fn visible(&self, l: &extract::Lexeme) -> bool {
+        self.test == eval::TEST || eval::bucket(&l.key) != eval::TEST
     }
 
     /// Whether the scored grammar learns from `l` (the grammar the sharpness
     /// is fitted with too).
     pub fn trains(&self, l: &extract::Lexeme) -> bool {
         let b = eval::bucket(&l.key);
-        b != self.test && b != self.dev
+        b != self.test && b != self.dev && self.visible(l)
     }
 
     /// Whether the sharpness is fitted on `l`: the dictionary's own entries
@@ -312,13 +324,24 @@ mod tests {
         let split = Split::new(eval::DEVELOP);
         for tenth in 0..10 {
             let (main, other) = (in_tenth(tenth, 0), in_tenth(tenth, 1));
-            let trains = tenth != split.test && tenth != split.dev;
+            let trains = tenth != split.test && tenth != split.dev && tenth != eval::TEST;
             assert_eq!(split.trains(&main), trains, "tenth {tenth}");
             assert_eq!(split.trains(&other), trains, "tenth {tenth}");
             assert_eq!(split.test(&main), tenth == split.test);
             assert_eq!(split.dev(&main), tenth == split.dev);
             // Another edition's entry trains but is never scored.
             assert!(!split.test(&other) && !split.dev(&other));
+        }
+    }
+
+    #[test]
+    fn only_the_final_split_looks_at_the_test_tenth() {
+        let zero = in_tenth(eval::TEST, 0);
+        assert!(Split::FINAL.visible(&zero) && Split::FINAL.test(&zero));
+        for test in 1..10 {
+            let split = Split::new(test);
+            assert!(!split.visible(&zero) && !split.trains(&zero), "{test}");
+            assert!(split.dev != eval::TEST && split.dev != test, "{test}");
         }
     }
 
