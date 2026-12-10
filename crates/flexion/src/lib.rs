@@ -190,7 +190,8 @@ pub struct Candidate<'g> {
     /// Other forms the same reading allows in the cell (`ня́нею` beside
     /// `ня́ней`).
     pub also: Vec<String>,
-    /// How likely this form is, from 0 to 1.
+    /// How likely this form is, from 0 to 1. An `f32`: by rounding, a list's
+    /// may sum to more than one, at most 4 ulps, and so may one of them.
     pub probability: f32,
     /// Whether the dictionary lists the word, a productive rule gives it, or
     /// the words like it disagree.

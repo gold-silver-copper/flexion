@@ -227,7 +227,9 @@ fn every_word_has_every_form_with_a_probability_and_a_reason() {
                         );
                     }
                     for c in &candidates {
-                        assert!(c.probability > 0.0 && c.probability <= 1.001, "{what}: {c}");
+                        // 4 `f32` ulps above one, by rounding, at most.
+                        let most = 1.0 + 4.0 * f32::EPSILON;
+                        assert!(c.probability > 0.0 && c.probability <= most, "{what}: {c}");
                         // A reason: the word is listed, or a paradigm (and,
                         // when a rule chose it, the rule's evidence).
                         assert!(

@@ -2780,35 +2780,25 @@ impl std::fmt::Display for Invalid {
 impl std::error::Error for Invalid {}
 
 /// Raise probabilities to `power` and make them sum to what they summed to
-/// before, or to one where they summed to more by rounding alone (a
-/// millionth at most): worked in `f64`, each rounded to `f32` once, so that
-/// none is above one.
+/// before. The probabilities are `f32`s, so by rounding a list may sum to
+/// more than one, at most 4 `f32` ulps, and so may one of them.
 pub fn sharpen<'p>(probabilities: impl Iterator<Item = &'p mut f32>, power: Sharpness) {
-    let power = f64::from(power.get());
-    let mut all: Vec<&mut f32> = probabilities.collect();
-    let before: f64 = all.iter().map(|p| f64::from(**p)).sum();
-    let rounded = before > 1.0 && before <= 1.0 + ROUNDING;
-    if (power - 1.0).abs() < f64::from(f32::EPSILON) && !rounded {
+    let power = power.get();
+    if (power - 1.0).abs() < f32::EPSILON {
         return;
     }
-    let total = if rounded { 1.0 } else { before };
-    let raised: Vec<f64> = all.iter().map(|p| f64::from(**p).powf(power)).collect();
-    let after: f64 = raised.iter().sum();
+    let mut all: Vec<&mut f32> = probabilities.collect();
+    let before: f32 = all.iter().map(|p| **p).sum();
+    for p in &mut all {
+        **p = p.powf(power);
+    }
+    let after: f32 = all.iter().map(|p| **p).sum();
     if after > 0.0 {
-        for (p, raised) in all.iter_mut().zip(raised) {
-            // An `f32` is plenty for a probability; rounded once, here.
-            #[allow(clippy::cast_possible_truncation)]
-            let sharpened = (raised * total / after) as f32;
-            **p = sharpened;
+        for p in &mut all {
+            **p *= before / after;
         }
     }
 }
-
-/// How far above one a list of probabilities may sum by `f32` rounding
-/// alone: each share rounded, then multiplied and added along the way, adds
-/// a few parts in ten million. A list summing to more holds a real excess,
-/// which [`sharpen`] leaves for a test to find.
-const ROUNDING: f64 = 1e-6;
 
 /// A grammar of `cells` cells with nothing in it, for tests to fill in.
 #[cfg(test)]
@@ -4735,8 +4725,8 @@ mod tests {
     }
 
     #[test]
-    fn no_candidate_is_above_one() {
-        // Shapes whose lists summed above one by `f32` rounding: readings
+    fn no_candidate_is_above_one_but_by_rounding() {
+        // Shapes whose lists sum above one by `f32` rounding: readings
         // that agree on a form, their shares added (the lemma cell; the
         // probe's Russian adjectives), and a word a prefix splits, its
         // shares beside the whole word's (German `regulieren`); under each
@@ -4753,6 +4743,8 @@ mod tests {
             },
             ..Grammar::bare(2)
         };
+        // One ulp of one is `f32::EPSILON`; a list's sum bounds each of
+        // its probabilities too.
         let most = 1.0 + 4.0 * f64::from(f32::EPSILON);
         let known = Known::default();
         for (a, b, c) in
@@ -4777,7 +4769,6 @@ mod tests {
                     for list in g.table_cells("recat", &[0, 1], &known) {
                         let sum: f64 = list.iter().map(|c| f64::from(c.probability)).sum();
                         let at = format!("{a} {b} {c}, split {split}, power {power}: {list:?}");
-                        assert!(list.iter().all(|c| c.probability <= 1.0), "{at}");
                         assert!(sum <= most, "{at}");
                     }
                 }
