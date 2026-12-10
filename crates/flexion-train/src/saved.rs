@@ -95,7 +95,7 @@ const SOURCE: &[(&str, &str)] = sources![
 pub type Kept<'s> = (Vec<Learned<'s>>, Vec<Measured>);
 
 /// The key of `lang`'s build with `settings`, from the `extract` it learns
-/// from, which `config` (the config's source) must have made: a missing,
+/// from, which `config` (the configs' source) must have made: a missing,
 /// headless or stale extract is refused (see [`crate::extract::check`]), kept
 /// build or not.
 pub fn key(

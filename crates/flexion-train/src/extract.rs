@@ -202,8 +202,10 @@ const SOURCE: &[(&str, &str)] = &[
 
 /// The hash of the extraction's [`SOURCE`], of what it reads of `lang`'s
 /// config (its cells, features, spelling, tag policies, editions), and of
-/// `config`, the source of the config itself: its hooks are code, and only
-/// their text says they changed.
+/// `config`, the source of the configs: their hooks are code, and only their
+/// text says they changed. What chooses the dumps to read (`xtask`'s) is not
+/// hashed: the list of dumps read is recorded in the header instead (see
+/// [`Header::dumps`]).
 pub fn made_by(lang: &Language, config: &str) -> Result<u64, String> {
     use std::fmt::Write as _;
     let mut hash = crate::Hashing::new();
@@ -235,7 +237,7 @@ pub fn made_by(lang: &Language, config: &str) -> Result<u64, String> {
     Ok(hash.finish())
 }
 
-/// The header of an extraction of `lang` (whose config's source is
+/// The header of an extraction of `lang` (the configs' source being
 /// `config`) from `dumps`.
 pub fn header(lang: &Language, config: &str, dumps: &[&Path]) -> Result<Header, String> {
     let dumps = dumps
@@ -315,7 +317,7 @@ pub fn check(lang: &Language, config: &str, cache: &Path) -> Result<(), String> 
     read_file::<serde::de::IgnoredAny>(lang, config, cache).map(|_| ())
 }
 
-/// The lexemes an extraction of `lang` (whose config's source is `config`)
+/// The lexemes an extraction of `lang` (the configs' source being `config`)
 /// wrote to `cache`, per part of speech. An extract without a header or made
 /// by other code or config is refused. What a build learns from (see
 /// [`crate::saved::key`], which hashes the file).

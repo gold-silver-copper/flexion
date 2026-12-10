@@ -491,7 +491,7 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>) -> Result<(), String> {
         }
     }
     let dumps: Vec<&std::path::Path> = dumps.iter().map(PathBuf::as_path).collect();
-    let header = extract::header(lang, &config_source(lang)?, &dumps)?;
+    let header = extract::header(lang, &config_source(), &dumps)?;
     let path = to.unwrap_or_else(|| cache(lang));
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -508,7 +508,7 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>) -> Result<(), String> {
 fn load(lang: &Language) -> Result<Vec<PosData>, String> {
     lang.validate()?;
     let path = cache(lang);
-    let data = extract::load(lang, &config_source(lang)?, &path)?;
+    let data = extract::load(lang, &config_source(), &path)?;
     if data.len() != lang.parts.len() {
         return Err(format!(
             "{}: cache has {} parts, expected {}",
@@ -527,7 +527,7 @@ macro_rules! configs {
     };
 }
 
-/// Every language config's source, by file name.
+/// The configs' source, by file name.
 const CONFIGS: &[(&str, &str)] = configs![
     "lib.rs",
     "ancient_greek.rs",
@@ -549,23 +549,14 @@ const CONFIGS: &[(&str, &str)] = configs![
     "ukrainian.rs",
 ];
 
-/// The source of `lang`'s config, which an extract's header hashes (see
-/// `extract::made_by`): its own file, then the shared `lib.rs` and each
-/// module its file names (`crate::romance`), whose code its hooks may call.
-fn config_source(lang: &Language) -> Result<String, String> {
-    let own = format!("{}.rs", lang.name.replace('-', "_"));
-    let (_, text) = CONFIGS
+/// The configs' source, every file of it, which an extract's header hashes
+/// (see `extract::made_by`): a hook may call any of it, so a change to any
+/// config makes every language's extract stale.
+fn config_source() -> String {
+    CONFIGS
         .iter()
-        .find(|(file, _)| *file == own)
-        .ok_or(format!("{}: no config source {own}", lang.name))?;
-    let mut source = format!("{own}\u{1f}{text}");
-    for (file, shared) in CONFIGS {
-        let module = file.trim_end_matches(".rs");
-        if *file == "lib.rs" || (*file != own && text.contains(&format!("crate::{module}"))) {
-            source.push_str(&format!("\u{1f}{file}\u{1f}{shared}"));
-        }
-    }
-    Ok(source)
+        .map(|(file, text)| format!("{file}\u{1f}{text}\u{1f}"))
+        .collect()
 }
 
 /// What `try` does besides learning on nine tenths and scoring the tenth.
@@ -2378,7 +2369,7 @@ fn measured_build<'s>(
 ) -> Result<(Vec<learn::Learned<'s>>, String), String> {
     lang.validate()?;
     let saved = build_cache()?;
-    let key = flexion_train::saved::key(lang, &config_source(lang)?, settings, &cache(lang))?;
+    let key = flexion_train::saved::key(lang, &config_source(), settings, &cache(lang))?;
     let kept = if relearn {
         None
     } else {
@@ -2842,7 +2833,7 @@ mod tests {
     }
 
     #[test]
-    fn every_config_has_its_source_in_the_extract_header() {
+    fn every_config_file_is_in_the_extract_header() {
         let dir =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/flexion-configs/src");
         let mut files: Vec<String> = std::fs::read_dir(dir)
@@ -2854,21 +2845,11 @@ mod tests {
         let mut listed: Vec<String> = super::CONFIGS.iter().map(|(f, _)| f.to_string()).collect();
         listed.sort();
         assert_eq!(files, listed, "a config file the header does not hash");
-        let text = |file: &str| super::CONFIGS.iter().find(|(f, _)| *f == file).unwrap().1;
-        let mut langs = flexion_configs::all();
-        langs.extend(
-            ["old_church_slavonic", "ukrainian", "czech", "bulgarian"]
-                .map(|n| flexion_configs::by_name(n).unwrap()),
-        );
-        for lang in &langs {
-            let source = super::config_source(lang).unwrap();
-            assert!(source.contains(text("lib.rs")), "{}", lang.name);
+        // Every file, for every language: a hook may call any of it.
+        let source = super::config_source();
+        for (file, text) in super::CONFIGS {
+            assert!(source.contains(text), "{file}");
         }
-        let source = |lang| super::config_source(&lang).unwrap();
-        let french = source(flexion_configs::french::language());
-        assert!(french.contains(text("french.rs")) && french.contains(text("romance.rs")));
-        let english = source(flexion_configs::english::language());
-        assert!(english.contains(text("english.rs")) && !english.contains(text("romance.rs")));
     }
 
     #[test]
