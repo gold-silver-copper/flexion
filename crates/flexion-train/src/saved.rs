@@ -11,7 +11,8 @@
 //!   intro), the nonce words and the hooks (they run when the dumps are
 //!   extracted, so what they do is in the data);
 //! - the settings;
-//! - the hash of the sealed list it learns without, if any;
+//! - the pin of the sealed list it learns without, if any: the list's hash
+//!   and what made the extract it was made from;
 //! - the source of everything that computes what is kept: the trainer,
 //!   `flexion-learn`, the runtime, `sound-law` and the lock file, but not the
 //!   printer ([`crate::print`]) or the report ([`crate::report`]), which only
@@ -99,8 +100,9 @@ pub type Kept<'s> = (Vec<Learned<'s>>, Vec<Measured>);
 /// The key of `lang`'s build with `settings`, from the `extract` it learns
 /// from, which `config` (the configs' source) must have made: a missing,
 /// headless or stale extract is refused (see [`crate::extract::check`]), kept
-/// build or not. `sealed` is the hash of the sealed list the build learns
-/// without, where the language has one (see [`crate::families::Sealed`]).
+/// build or not. `sealed` is the pin's line of the sealed list the build
+/// learns without, where the language has one (see
+/// [`crate::families::Sealed::pin`]).
 pub fn key(
     lang: &Language,
     config: &str,

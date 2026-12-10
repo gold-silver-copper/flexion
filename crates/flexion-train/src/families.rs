@@ -203,27 +203,33 @@ pub fn digest(bytes: &[u8]) -> String {
     format!("{:016x}", hash.finish())
 }
 
-/// A hash of the dumps an extract was made from (see [`Header::dumps`]), in
-/// hex.
-pub fn dumps_digest(header: &Header) -> String {
+/// A hash of what made an extract (see [`Header`]): the extraction's code
+/// and config ([`Header::made_by`]) and the dumps it read, in hex. Families
+/// are made from both: either changed, the keys may be others.
+pub fn made_from(header: &Header) -> String {
     let mut hash = Hashing::new();
+    let _ = write!(hash, "{}\u{1e}", header.made_by);
     for (name, bytes, digest) in &header.dumps {
         let _ = write!(hash, "{name}\u{1f}{bytes}\u{1f}{digest}\u{1e}");
     }
     format!("{:016x}", hash.finish())
 }
 
-/// A language's line of the pins: its list's hash, the hash of the dumps its
-/// families were made from, and the list's file name.
+/// A language's line of the pins: its list's hash, the hash of what made
+/// the extract its families were made from (see [`made_from`]), and the
+/// list's file name.
 pub fn pin_line(language: &str, list: &[u8], header: &Header) -> String {
-    format!("{} {} {language}.txt", digest(list), dumps_digest(header))
+    format!("{} {} {language}.txt", digest(list), made_from(header))
 }
 
 /// What a language's sealed list must be (see [`pin_line`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pin {
     pub list: String,
-    pub dumps: String,
+    /// See [`made_from`].
+    pub made_from: String,
+    /// The whole line.
+    pub line: String,
 }
 
 /// The pin `pins` has for `language`, if any. Blank lines and lines from `#`
@@ -237,12 +243,13 @@ pub fn pin(pins: &str, language: &str) -> Result<Option<Pin>, String> {
         return Ok(None);
     };
     match line.split_whitespace().collect::<Vec<_>>().as_slice() {
-        [list, dumps, _] => Ok(Some(Pin {
+        [list, made_from, _] => Ok(Some(Pin {
             list: (*list).to_string(),
-            dumps: (*dumps).to_string(),
+            made_from: (*made_from).to_string(),
+            line: format!("{list} {made_from} {file}"),
         })),
         _ => Err(format!(
-            "the pin of {file} is not `<list hash> <dumps hash> {file}`"
+            "the pin of {file} is not `<list hash> <extract hash> {file}`"
         )),
     }
 }
@@ -251,10 +258,11 @@ pub fn pin(pins: &str, language: &str) -> Result<Option<Pin>, String> {
 #[derive(Debug, Clone)]
 pub struct Sealed {
     pub keys: HashSet<String>,
-    /// The list's hash (see [`digest`]).
-    pub digest: String,
-    /// The hash of the dumps it was made from (see [`dumps_digest`]).
-    dumps: String,
+    /// Its pin's line: what a build learned without it is kept under (see
+    /// [`crate::saved::key`]).
+    pub pin: String,
+    /// What made the extract it was made from (see [`made_from`]).
+    made_from: String,
 }
 
 impl Sealed {
@@ -278,24 +286,26 @@ impl Sealed {
                 .filter(|k| !k.is_empty())
                 .map(str::to_string)
                 .collect(),
-            digest,
-            dumps: pin.dumps.clone(),
+            pin: pin.line.clone(),
+            made_from: pin.made_from.clone(),
         })
     }
 
     /// `data`, an extract headed `header`, split into the entries no sealed
-    /// key is the key of and those it is, part by part. An extract of other
-    /// dumps than the list's is refused.
+    /// key is the key of and those it is, part by part; its link-only pages
+    /// go. An extract made by other extraction code, config or dumps than
+    /// the list's is refused.
     pub fn split(
         &self,
         header: &Header,
         data: Vec<PosData>,
     ) -> Result<(Vec<PosData>, Vec<PosData>), String> {
-        let dumps = dumps_digest(header);
-        if dumps != self.dumps {
+        let made_from = made_from(header);
+        if made_from != self.made_from {
             return Err(format!(
-                "the extract was made from other dumps ({dumps}) than the sealed list ({})",
-                self.dumps
+                "the extract was made by other extraction code, config or dumps ({made_from}) \
+                 than the sealed list's ({}): run `cargo xtask seal` again",
+                self.made_from
             ));
         }
         Ok(data
@@ -495,8 +505,16 @@ mod tests {
             word("göz", Of::Own, &["gözler"], &[]),
             word("kedi", Of::Form, &["kediye"], &[]),
         ]);
-        // An extract of other dumps: refused.
-        assert!(sealed.split(&header("Other.jsonl"), d.clone()).is_err());
+        // An extract of other dumps, or of the same by other extraction
+        // code or config: refused, saying how to make a list again.
+        let other_code = Header {
+            made_by: 2,
+            ..header("Turkish.jsonl")
+        };
+        for other in [header("Other.jsonl"), other_code] {
+            let refused = sealed.split(&other, d.clone()).unwrap_err();
+            assert!(refused.contains("xtask seal"), "{refused}");
+        }
         let (kept, out) = sealed.split(&header("Turkish.jsonl"), d).unwrap();
         let keys = |d: &[PosData]| -> Vec<String> {
             (d.iter().flat_map(|d| &d.lexemes))

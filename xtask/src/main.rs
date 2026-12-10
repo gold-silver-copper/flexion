@@ -2536,10 +2536,9 @@ fn measured_build<'s>(
     lang.validate()?;
     let saved = build_cache()?;
     // The sealed list is part of what a build learns from (without it): it
-    // must be there for a kept build too, and its hash is in the key.
+    // must be there for a kept build too, and its pin is in the key.
     let sealed = sealed_list(lang)?;
-    let digest = sealed.as_ref().map(|s| s.digest.as_str());
-    let key = flexion_train::saved::key(lang, &config_source(), settings, &cache(lang), digest)?;
+    let key = build_key(lang, settings, &cache(lang), sealed.as_ref())?;
     let kept = if relearn {
         None
     } else {
@@ -2569,6 +2568,19 @@ fn measured_build<'s>(
     };
     let report = flexion_train::report::report(lang, &grammars, &measured);
     Ok((grammars, report))
+}
+
+/// The key a build of `lang` from the extract at `extract`, without what
+/// `sealed` seals, is kept under: its pin's whole line in it (see
+/// [`flexion_train::saved::key`]).
+fn build_key(
+    lang: &Language,
+    settings: choose::Settings,
+    extract: &std::path::Path,
+    sealed: Option<&flexion_train::families::Sealed>,
+) -> Result<u64, String> {
+    let pin = sealed.map(|s| s.pin.as_str());
+    flexion_train::saved::key(lang, &config_source(), settings, extract, pin)
 }
 
 /// `cargo xtask build <language>`: learn the language's grammar and measure
@@ -3260,6 +3272,62 @@ mod tests {
         // And write where their parent does.
         let at = flags.values.get("--workspace").map(String::as_str);
         assert_eq!(at, Some("/w"));
+    }
+
+    /// A scratch directory of the test's own.
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("xtask-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// An extract of `lang`'s of the nouns `words` and a link-only page,
+    /// written in `dir` as `extract` writes one.
+    fn extract_of(
+        lang: &super::Language,
+        words: &[&str],
+        dir: &std::path::Path,
+    ) -> (super::extract::Header, std::path::PathBuf) {
+        let header = super::extract::Header {
+            made_by: super::extract::made_by(lang, &super::config_source()).unwrap(),
+            dumps: vec![("Dump.jsonl".into(), 3, "0123456789abcdef".into())],
+        };
+        let noun = |k: &&str| -> super::Lexeme {
+            serde_json::from_value(serde_json::json!({
+                "lemma": k, "full": k, "key": k, "cells": [[k]], "inherent": [], "order": 0,
+            }))
+            .unwrap()
+        };
+        let mut data = vec![super::PosData::default(); lang.parts.len()];
+        data[0].lexemes = words.iter().map(noun).collect();
+        data[0].pages = vec![super::extract::Page {
+            key: "evv".into(),
+            links: vec!["ev".into()],
+        }];
+        let path = dir.join(format!("{}.json", lang.name));
+        super::extract::write(&path, header.clone(), &data).unwrap();
+        (header, path)
+    }
+
+    #[test]
+    fn a_build_is_kept_under_its_list_s_whole_pin() {
+        use flexion_train::families;
+        let dir = scratch("key");
+        let turkish = flexion_configs::by_name("turkish").unwrap();
+        let (header, path) = extract_of(&turkish, &["kedi", "ev"], &dir);
+        let list = families::list(&["ev".to_string()]);
+        std::fs::write(dir.join("turkish.txt"), &list).unwrap();
+        let pins = families::pin_line("turkish", &list, &header);
+        let sealed = super::sealed::of("turkish", &pins, &dir).unwrap();
+        // The same list pinned to another extract: kept under another key.
+        let other = format!("{} 0123456789abcdef turkish.txt", families::digest(&list));
+        let repinned = super::sealed::of("turkish", &other, &dir).unwrap();
+        let settings = super::choose::Settings::default();
+        let key =
+            |s: Option<&families::Sealed>| super::build_key(&turkish, settings, &path, s).unwrap();
+        assert_ne!(key(sealed.as_ref()), key(repinned.as_ref()));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
