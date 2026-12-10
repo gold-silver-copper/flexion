@@ -2,13 +2,19 @@
 //! `baseline.py`), the floor a learned grammar is measured against.
 //!
 //! Each training pair of lemma and form is aligned by edit distance
-//! (substitution 1.1, insertion and deletion 1). What precedes the first
-//! matched letter is a prefix change, what follows the last a suffix change.
-//! Every ending of the aligned pair from the stem on gives a suffix rule
-//! (`en>` → `t>`), and the prefix change with 0 or more stem letters a prefix
-//! rule (`<` → `<ge`); rules are counted. A lemma takes the longest
-//! suffix rule its end matches (the commonest output, then the longest), and
-//! then the commonest prefix rule its start matches. A baseline is one cell's
+//! (substitution 1.1, insertion and deletion 1; equal costs settled as the
+//! original's arithmetic settles them, see `align`). The gaps that begin
+//! either side are the prefix change, the gaps that end either side the
+//! suffix change, and what lies between the stem. Every ending of the aligned
+//! pair from the stem on gives a suffix rule (`en>` → `t>`), and the prefix
+//! change a prefix rule (`<` → `<ge`) if the stem isn't empty. (The original
+//! also teaches the change followed by each proper beginning of the form's
+//! stem; only pairs that teach the bare change teach such a rule, and it gives
+//! the same answer, so it never decides one.) A lemma takes the longest
+//! suffix rule its end matches (the commonest output, then the longest in
+//! letters), and then the commonest prefix rule its start matches; a tie left
+//! goes to the rule the earliest training pair taught, as the original's
+//! dictionaries order them under Python 3. A baseline is one cell's
 //! (cells share nothing, so each is learned and scored alone); one no training
 //! word has gives the lemma unchanged. Prefixing languages (the original's
 //! reversed mode) aren't among ours.
@@ -24,7 +30,7 @@ const END: char = '>';
 const START: char = '<';
 
 /// The most cells (lemma letters + 1 times form letters + 1) a pair is
-/// aligned in: about 4 MB, far past any word.
+/// aligned in: about 16 MB of memo, far past any word.
 pub const CELLS: usize = 1 << 20;
 
 /// Whether aligning `a` with `b` takes no more than `budget` cells.
@@ -33,13 +39,31 @@ fn within(a: &str, b: &str, budget: usize) -> bool {
     size(a).checked_mul(size(b)).is_some_and(|c| c <= budget)
 }
 
+/// How often a rule was taught, and the first pair that taught it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Seen {
+    count: u32,
+    first: usize,
+}
+
+/// Lemma side → (form side → seen).
+type Rules = HashMap<String, HashMap<String, Seen>>;
+
+fn teach(rules: &mut Rules, lhs: String, rhs: String, pair: usize) {
+    let seen = rules.entry(lhs).or_default().entry(rhs).or_insert(Seen {
+        count: 0,
+        first: pair,
+    });
+    seen.count = seen.count.saturating_add(1);
+}
+
 /// The baseline of one cell, learned from training pairs.
 #[derive(Debug, Default)]
 pub struct Baseline {
-    /// Lemma end → (form end → count).
-    suffixes: HashMap<String, HashMap<String, u32>>,
-    /// Lemma start → (form start → count).
-    prefixes: HashMap<String, HashMap<String, u32>>,
+    /// Lemma end → (form end → seen).
+    suffixes: Rules,
+    /// Lemma start → (form start → seen).
+    prefixes: Rules,
 }
 
 impl Baseline {
@@ -54,17 +78,23 @@ impl Baseline {
         budget: usize,
     ) -> Baseline {
         let mut rules = Baseline::default();
-        for (lemma, form) in pairs {
+        for (pair, (lemma, form)) in pairs.into_iter().enumerate() {
             if !within(lemma, form, budget) {
                 continue;
             }
             let (a, f) = align(lemma, form);
-            let matched = |i: &usize| {
-                a.get(*i)
-                    .is_some_and(|x| x.is_some() && a.get(*i) == f.get(*i))
+            let n = a.len();
+            let gaps = |side: &[Option<char>], rev: bool| {
+                let run = |c: &&Option<char>| c.is_none();
+                if rev {
+                    side.iter().rev().take_while(run).count()
+                } else {
+                    side.iter().take_while(run).count()
+                }
             };
-            let first = (0..a.len()).find(matched).unwrap_or(a.len());
-            let last = (0..a.len()).rev().find(matched).map_or(first, |i| i + 1);
+            // The stem: from past the leading gaps to before the trailing ones.
+            let begin = gaps(&a, false).max(gaps(&f, false));
+            let end = n.saturating_sub(gaps(&a, true).max(gaps(&f, true)));
             let text = |side: &[Option<char>], from: usize, to: usize| -> String {
                 side.get(from..to)
                     .unwrap_or_default()
@@ -72,25 +102,19 @@ impl Baseline {
                     .flatten()
                     .collect()
             };
-            for i in first..=a.len() {
-                let lhs = format!("{}{END}", text(&a, i, a.len()));
-                let rhs = format!("{}{END}", text(&f, i, f.len()));
-                *rules
-                    .suffixes
-                    .entry(lhs)
-                    .or_default()
-                    .entry(rhs)
-                    .or_default() += 1;
+            for i in begin.min(end)..=n {
+                let lhs = format!("{}{END}", text(&a, i, n));
+                let rhs = format!("{}{END}", text(&f, i, n));
+                teach(&mut rules.suffixes, lhs, rhs, pair);
             }
-            let (pa, pf) = (text(&a, 0, first), text(&f, 0, first));
-            for k in first..=last {
-                let stem = text(&a, first, k);
-                *rules
-                    .prefixes
-                    .entry(format!("{START}{pa}{stem}"))
-                    .or_default()
-                    .entry(format!("{START}{pf}{stem}"))
-                    .or_default() += 1;
+            if begin < end {
+                let (pa, pf) = (text(&a, 0, begin), text(&f, 0, begin));
+                teach(
+                    &mut rules.prefixes,
+                    format!("{START}{pa}"),
+                    format!("{START}{pf}"),
+                    pair,
+                );
             }
         }
         rules
@@ -114,8 +138,10 @@ impl Baseline {
             .next()
             .and_then(|(i, outputs)| {
                 let (rhs, _) = outputs.iter().max_by(|a, b| {
-                    a.1.cmp(b.1)
-                        .then(a.0.len().cmp(&b.0.len()))
+                    a.1.count
+                        .cmp(&b.1.count)
+                        .then(a.0.chars().count().cmp(&b.0.chars().count()))
+                        .then(b.1.first.cmp(&a.1.first))
                         .then(b.0.cmp(a.0))
                 })?;
                 Some(format!("{}{rhs}", word.get(..i)?))
@@ -136,7 +162,12 @@ impl Baseline {
                 )
             })
             .flatten()
-            .max_by(|a, b| a.1.cmp(b.1).then(b.0.cmp(&a.0)))
+            .max_by(|a, b| {
+                a.1.count
+                    .cmp(&b.1.count)
+                    .then(b.1.first.cmp(&a.1.first))
+                    .then(b.0.cmp(&a.0))
+            })
             .and_then(|((lhs, rhs), _)| Some(format!("{rhs}{}", word.get(lhs.len()..)?)))
             .unwrap_or_else(|| word.clone());
         prefixed
@@ -146,59 +177,123 @@ impl Baseline {
     }
 }
 
+/// One column of an alignment: a letter of each word, of the form's only, or
+/// of the lemma's only.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Step {
+    Both,
+    Inserted,
+    Deleted,
+}
+
 /// `a` and `b` aligned by edit distance (substitution 1.1, insertion and
 /// deletion 1): the two sides, a gap as `None`.
+///
+/// Of equal-cost alignments this picks the original's, which its arithmetic
+/// decides: a memoised recursion from the start that adds the costs as
+/// floating-point numbers, remembers for each pair of remainders what it cost
+/// past the cost it was first reached at, and takes the first of substitution,
+/// insertion and deletion whose total is least. Exact costs align many pairs
+/// otherwise (rounding makes some equal totals unequal) and change a few
+/// answers. The recursion runs on a stack of its own, as one long word would
+/// nest it a million deep.
 fn align(a: &str, b: &str) -> (Vec<Option<char>>, Vec<Option<char>>) {
+    struct Frame {
+        i: usize,
+        j: usize,
+        cost: f64,
+        next: usize,
+        best: Option<(f64, Step)>,
+    }
+    const STEPS: [Step; 3] = [Step::Both, Step::Inserted, Step::Deleted];
     let (x, y): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
     let (n, m) = (x.len(), y.len());
-    let at = |cost: &Vec<Vec<u32>>, i: usize, j: usize| {
-        cost.get(i)
-            .and_then(|r| r.get(j))
-            .copied()
-            .unwrap_or(u32::MAX)
-    };
-    // Costs in tenths.
-    let mut cost = vec![vec![0u32; m + 1]; n + 1];
-    for i in 0..=n {
-        for j in 0..=m {
-            let best = if i == 0 || j == 0 {
-                // All insertions, or all deletions.
-                u32::try_from(10 * (i + j)).unwrap_or(u32::MAX)
-            } else {
-                let same = x.get(i - 1) == y.get(j - 1);
-                (at(&cost, i - 1, j - 1).saturating_add(if same { 0 } else { 11 }))
-                    .min(at(&cost, i - 1, j).saturating_add(10))
-                    .min(at(&cost, i, j - 1).saturating_add(10))
+    let width = m + 1;
+    // Per remainder: its cost past the cost first met at, and its first step.
+    let mut memo: Vec<Option<(f64, Step)>> = vec![None; (n + 1) * width];
+    let mut stack = vec![Frame {
+        i: 0,
+        j: 0,
+        cost: 0.0,
+        next: 0,
+        best: None,
+    }];
+    // The total the last finished frame returned.
+    let mut back = 0.0;
+    while let Some(mut f) = stack.pop() {
+        let at = f.i * width + f.j;
+        if f.next == 0 {
+            if let Some(&Some((rest, _))) = memo.get(at) {
+                back = f.cost + rest;
+                continue;
+            }
+            if f.i == n || f.j == m {
+                // The rest all insertions, or all deletions.
+                let left = u32::try_from(n - f.i + m - f.j).map_or(f64::MAX, f64::from);
+                let rest = (f.cost + left) - f.cost;
+                let step = if f.i == n {
+                    Step::Inserted
+                } else {
+                    Step::Deleted
+                };
+                if let Some(slot) = memo.get_mut(at) {
+                    *slot = Some((rest, step));
+                }
+                back = f.cost + rest;
+                continue;
+            }
+        } else if let Some(&step) = STEPS.get(f.next - 1)
+            && f.best.is_none_or(|(best, _)| back < best)
+        {
+            f.best = Some((back, step));
+        }
+        if let Some(&step) = STEPS.get(f.next) {
+            let (i, j, cost) = match step {
+                Step::Both if x.get(f.i) == y.get(f.j) => (f.i + 1, f.j + 1, f.cost),
+                Step::Both => (f.i + 1, f.j + 1, f.cost + 1.1),
+                Step::Inserted => (f.i, f.j + 1, f.cost + 1.0),
+                Step::Deleted => (f.i + 1, f.j, f.cost + 1.0),
             };
-            if let Some(c) = cost.get_mut(i).and_then(|r| r.get_mut(j)) {
-                *c = best;
+            f.next += 1;
+            stack.push(f);
+            stack.push(Frame {
+                i,
+                j,
+                cost,
+                next: 0,
+                best: None,
+            });
+        } else {
+            let (total, step) = f.best.unwrap_or((f.cost, Step::Both));
+            let rest = total - f.cost;
+            if let Some(slot) = memo.get_mut(at) {
+                *slot = Some((rest, step));
+            }
+            back = f.cost + rest;
+        }
+    }
+    let (mut i, mut j) = (0, 0);
+    let (mut l, mut r) = (Vec::new(), Vec::new());
+    while i < n || j < m {
+        let step = memo.get(i * width + j).copied().flatten().map(|(_, s)| s);
+        match step {
+            Some(Step::Both) if i < n && j < m => {
+                l.push(x.get(i).copied());
+                r.push(y.get(j).copied());
+                (i, j) = (i + 1, j + 1);
+            }
+            _ if j < m && (i == n || step == Some(Step::Inserted)) => {
+                l.push(None);
+                r.push(y.get(j).copied());
+                j += 1;
+            }
+            _ => {
+                l.push(x.get(i).copied());
+                r.push(None);
+                i += 1;
             }
         }
     }
-    let (mut i, mut j) = (n, m);
-    let (mut l, mut r) = (Vec::new(), Vec::new());
-    while i > 0 || j > 0 {
-        let here = at(&cost, i, j);
-        let same = i > 0 && j > 0 && x.get(i - 1) == y.get(j - 1);
-        if i > 0
-            && j > 0
-            && here == at(&cost, i - 1, j - 1).saturating_add(if same { 0 } else { 11 })
-        {
-            l.push(x.get(i - 1).copied());
-            r.push(y.get(j - 1).copied());
-            (i, j) = (i - 1, j - 1);
-        } else if i > 0 && here == at(&cost, i - 1, j).saturating_add(10) {
-            l.push(x.get(i - 1).copied());
-            r.push(None);
-            i -= 1;
-        } else {
-            l.push(None);
-            r.push(y.get(j.saturating_sub(1)).copied());
-            j = j.saturating_sub(1);
-        }
-    }
-    l.reverse();
-    r.reverse();
     (l, r)
 }
 
@@ -216,6 +311,37 @@ mod tests {
         assert_eq!(b.inflect("lachen"), "gelacht");
         // A cell nothing was learned for gives the lemma.
         assert_eq!(Baseline::learn([]).inflect("lachen"), "lachen");
+    }
+
+    // The answers below are the reference baseline.py's on the same pairs.
+    #[test]
+    fn edges_are_cut_at_gaps_as_the_original_aligns() {
+        // `p` against `b` is a substitution, not a gap: stem, not prefix.
+        let b = Baseline::learn([("pa", "ba")]);
+        assert_eq!(
+            (b.inflect("pi"), b.inflect("pa")),
+            ("pi".into(), "ba".into())
+        );
+        // Of equal-cost alignments the original's float sums pick
+        // `a__ch_įʼ`, not `a__chį_ʼ`, which would teach `ʼ>` → `ąʼ>`.
+        let b = Baseline::learn([("achįʼ", "azhchąąʼ")]);
+        assert_eq!(b.inflect("xʼ"), "xʼ");
+    }
+
+    #[test]
+    fn ties_go_to_more_letters_then_the_earlier_pair() {
+        // `bcde>` has more letters than `ééé>`, though fewer bytes.
+        let b = Baseline::learn([("ta", "tééé"), ("ma", "mbcde")]);
+        assert_eq!(b.inflect("pa"), "pbcde");
+        let b = Baseline::learn([("ta", "tbc"), ("ma", "mde")]);
+        assert_eq!(b.inflect("pa"), "pbc");
+        let b = Baseline::learn([("ma", "mde"), ("ta", "tbc")]);
+        assert_eq!(b.inflect("pa"), "pde");
+        // Prefix rules too: `<` → `<x`, `<y` and `<` once each.
+        let b = Baseline::learn([("a", "xa"), ("b", "yb"), ("kat", "katzzz")]);
+        assert_eq!(b.inflect("c"), "xc");
+        let b = Baseline::learn([("b", "yb"), ("a", "xa"), ("kat", "katzzz")]);
+        assert_eq!(b.inflect("c"), "yc");
     }
 
     #[test]
