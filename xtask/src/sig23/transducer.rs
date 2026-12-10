@@ -9,8 +9,8 @@
 //! incumbent (`Plain`, `Heads`, `Densified`, `Aligned`, `Analogy`, or `Factored`).
 
 use super::{
-    Bundle, CvEvidence, FactoredOrigin, FlatOrigin, Mode, PartModel, Row, answer_iter,
-    bundle_atoms, codec::Codec, infer_script, learn_pre_transducer, nfc, partition_fold, script,
+    Bundle, CvEvidence, FactoredOrigin, FlatOrigin, FoldFits, FoldFlatCache, Mode, PartModel, Row,
+    answer_iter, bundle_atoms, codec::Codec, learn_pre_transducer, nfc, partition_fold, script,
 };
 use flexion_learn::eval::hash;
 use std::collections::{BTreeMap, BTreeSet};
@@ -1011,11 +1011,12 @@ fn is_eligible(model: &PartModel<'_>) -> bool {
     }
 }
 
-/// Train the exact pre-transducer deployment pipeline on outer-fold `fit` rows
-/// across the whole corpus (with fold-local inferred orthography and inner
-/// holdout divisor `div * 5`) and return each requested part's incumbent
-/// predictions on its outer-fold `held` rows, gated by fold-local
-/// [`is_eligible`].
+/// Train the exact pre-transducer deployment pipeline on an outer fold's fit
+/// rows across the whole corpus (`cache`: with fold-local inferred orthography
+/// and inner holdout divisor `div * 5`) and return each requested part's
+/// incumbent predictions on its outer-fold `held` rows, gated by fold-local
+/// [`is_eligible`]. The analogy gate runs for the requested parts only: no
+/// other part's model is read.
 ///
 /// Because this runs [`learn_pre_transducer`] directly on outer-fold training
 /// data without consulting any full-data [`PartModel`] or held-out row, both
@@ -1024,19 +1025,20 @@ fn is_eligible(model: &PartModel<'_>) -> bool {
 /// CV, compound heads + `beats_head`, aligned edges, densification, and
 /// residual analogy).
 fn fold_incumbent_answers<'r>(
-    fold_orth: flexion::Orthography<'_>,
     infer: Option<&script::Spelling>,
     codec: Codec,
-    corpus_fit: &[&'r Row],
-    div: u64,
+    cache: &mut FoldFlatCache<'_, '_, 'r>,
     held_by_part: &[(&'r str, &[&'r Row])],
 ) -> Result<BTreeMap<&'r str, Vec<Option<String>>>, String> {
+    let fits = FoldFits::of(cache, infer);
+    let wanted: Vec<&str> = held_by_part.iter().map(|&(part, _)| part).collect();
     let fold_models = learn_pre_transducer(
-        fold_orth,
+        cache.orths.base,
         infer,
         codec,
-        corpus_fit,
-        div.saturating_mul(5),
+        cache,
+        &mut fits.caches(),
+        Some(&wanted),
         &mut Vec::new(),
     )?;
     Ok(held_by_part
@@ -1052,20 +1054,20 @@ fn fold_incumbent_answers<'r>(
         .collect())
 }
 
+/// Gate each part's transducer on `flat_cache`'s folds; `inner` holds the
+/// caches inside them ([`super::FoldFits`]), shared with the analogy gate's
+/// fold incumbents.
 pub(super) fn select<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer: Option<&script::Spelling>,
     codec: Codec,
-    rows: &[&'r Row],
-    div: u64,
+    flat_cache: &FoldFlatCache<'_, '_, 'r>,
+    inner: &mut [FoldFlatCache<'_, '_, 'r>],
     learned: &mut BTreeMap<&'r str, PartModel<'s>>,
     log: &mut Vec<String>,
 ) -> Result<(), String> {
-    let div = div.max(1);
-    let mut parts: BTreeMap<&'r str, Vec<&'r Row>> = BTreeMap::new();
-    for &r in rows {
-        parts.entry(&r.bundle.part).or_default().push(r);
-    }
+    let div = flat_cache.div();
+    let parts = flat_cache.parts;
     // Admit parts to outer CV strictly from unlabeled row count (`>= 200`) so
     // full-data gold labels never influence CV admission; fold-local
     // `is_eligible` gates each fold (dropping `fit80` / stem-promoted /
@@ -1106,17 +1108,15 @@ pub(super) fn select<'r, 's>(
         if round_parts.is_empty() {
             break;
         }
-        let (_, corpus_fit) = partition_fold(orthography, rows, fold, div);
-        let fold_script = infer.map(|s| infer_script(s, &corpus_fit));
-        let fold_orth = fold_script
-            .as_ref()
-            .map_or(orthography, script::Script::orthography);
+        let Some(cache) = usize::try_from(fold).ok().and_then(|i| inner.get_mut(i)) else {
+            break;
+        };
+        let fold_orth = cache.orths.base;
         let held_refs: Vec<(&'r str, &[&'r Row])> = round_parts
             .iter()
             .map(|(part, held, _)| (*part, held.as_slice()))
             .collect();
-        let fold_base_ans =
-            fold_incumbent_answers(fold_orth, infer, codec, &corpus_fit, div, &held_refs)?;
+        let fold_base_ans = fold_incumbent_answers(infer, codec, cache, &held_refs)?;
         for (part, held, fit) in round_parts {
             let Some(base_ans) = fold_base_ans.get(part) else {
                 if let Some(act) = active.get_mut(part) {
@@ -1206,7 +1206,7 @@ pub(super) fn select<'r, 's>(
 
 #[cfg(test)]
 mod tests {
-    use super::super::bundle;
+    use super::super::{bundle, learn_pre_transducer_on, with_caches};
     use super::*;
 
     fn mk_row(lemma: &str, cell: &str, form: &str) -> Row {
@@ -1543,7 +1543,7 @@ mod tests {
         // `aligned: Some(Prefix)` on the sparse fixture (`gakhalami` via
         // `aligned`, `khalisynti` via `primary`, `bhareta` via `flat`).
         let deployed_models =
-            learn_pre_transducer(orth, None, Codec::Identity, &fit_refs, 5, &mut Vec::new())?;
+            learn_pre_transducer_on(orth, None, Codec::Identity, &fit_refs, 5, &mut Vec::new())?;
         let deployed_v = deployed_models.get("V").expect("deployed V model");
         assert!(
             matches!(
@@ -1573,21 +1573,21 @@ mod tests {
         let (outer_held, outer_fit) = partition_fold(orth, &fit_refs, 0, 1);
         assert!(!outer_held.is_empty());
         let direct_fold0 =
-            learn_pre_transducer(orth, None, Codec::Identity, &outer_fit, 5, &mut Vec::new())?;
+            learn_pre_transducer_on(orth, None, Codec::Identity, &outer_fit, 5, &mut Vec::new())?;
         let direct_ans = answer_iter(
             held_refs
                 .iter()
                 .map(|r| ("V", direct_fold0.get("V"), r.lemma.as_str(), &r.bundle)),
         );
-        let fold_clean = fold_incumbent_answers(
-            orth,
-            None,
-            Codec::Identity,
-            &outer_fit,
-            1,
-            &[("V", held_refs.as_slice())],
-        )?;
-        assert_eq!(fold_clean.get("V"), Some(&direct_ans));
+        let fold0_answers = |rows: &[&Row]| -> Result<Option<Vec<Option<String>>>, String> {
+            with_caches(orth, None, rows, 1, |_, inner| {
+                let cache = inner.first_mut().ok_or("no fold 0")?;
+                let held = [("V", held_refs.as_slice())];
+                Ok(fold_incumbent_answers(None, Codec::Identity, cache, &held)?.remove("V"))
+            })
+        };
+        let fold_clean = fold0_answers(&fit_refs)?;
+        assert_eq!(fold_clean.as_ref(), Some(&direct_ans));
         // Mutating every held-out fold-0 gold form (plus adding a fold-0
         // sibling `N` row) leaves outer-fold-0 `corpus_fit`, fold-local
         // admission, and incumbent answers bit-for-bit identical.
@@ -1605,16 +1605,8 @@ mod tests {
         let fold0_lemma = outer_held[0].lemma.clone();
         mutated_owned.push(mk_row(&fold0_lemma, "N;NOM(SG)", "xxxxx"));
         let mutated_refs: Vec<&Row> = mutated_owned.iter().collect();
-        let (_, mutated_fit) = partition_fold(orth, &mutated_refs, 0, 1);
-        let fold_mut = fold_incumbent_answers(
-            orth,
-            None,
-            Codec::Identity,
-            &mutated_fit,
-            1,
-            &[("V", held_refs.as_slice())],
-        )?;
-        assert_eq!(fold_mut.get("V"), Some(&direct_ans));
+        let fold_mut = fold0_answers(&mutated_refs)?;
+        assert_eq!(fold_mut.as_ref(), Some(&direct_ans));
 
         // 3. Uniform sparse grid (no `ga-` exception): a 3-class suffix grid
         // where `learn_pre_transducer` strictly selects
@@ -1663,7 +1655,7 @@ mod tests {
         }
         uniform_owned.push(mk_row("bhar", "V;COND;NOM(1;SG)", "bhareta"));
         let uniform_fit: Vec<&Row> = uniform_owned.iter().collect();
-        let uniform_models = learn_pre_transducer(
+        let uniform_models = learn_pre_transducer_on(
             orth,
             None,
             Codec::Identity,
@@ -1769,7 +1761,7 @@ mod tests {
         assert_eq!(check_trials.winner(), None);
         assert!(!check_trials.applies(edges::Edge::Prefix, "V"));
         let zero_models =
-            learn_pre_transducer(orth, None, Codec::Identity, &zero_fit, 5, &mut Vec::new())?;
+            learn_pre_transducer_on(orth, None, Codec::Identity, &zero_fit, 5, &mut Vec::new())?;
         let zero_v = zero_models.get("V").expect("zero-fold V model");
         assert!(
             !matches!(
