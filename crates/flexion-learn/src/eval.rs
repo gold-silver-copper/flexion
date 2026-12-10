@@ -943,7 +943,7 @@ pub fn fit_sharpness<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
     grammar: &flexion::Grammar<'_, P, A, F>,
     orthography: &flexion::Orthography<'_>,
     words: &[&Entry],
-) -> (f32, flexion::Trust) {
+) -> Result<(flexion::Sharpness, flexion::Trust), flexion::Invalid> {
     // Every scored form's answers: (probability, right, status) each.
     // From the headword, excluding typed-back lemma cells as held-out scoring does.
     let each = crate::par::map(words, |l| {
@@ -973,7 +973,7 @@ pub fn fit_sharpness<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
     });
     let forms: Vec<Vec<(f32, bool, flexion::Status)>> = each.into_iter().flatten().collect();
     if forms.iter().all(Vec::is_empty) {
-        return (1.0, flexion::Trust::FULL);
+        return Ok((flexion::Sharpness::ONE, flexion::Trust::FULL));
     }
     // The power: of a grid, the one whose answers' stated probabilities are
     // nearest how often they are right (calibration error).
@@ -994,12 +994,12 @@ pub fn fit_sharpness<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
         .unwrap_or(1.0);
     // Each status's trust: where its first answers are right less often
     // than they say, as often as they are (at least 0.3); never more.
-    let mut trust = flexion::Trust::FULL;
-    for status in [
+    let mut trust = [1.0f32; 3];
+    for (share, status) in trust.iter_mut().zip([
         flexion::Status::Regular,
         flexion::Status::Unsettled,
         flexion::Status::Unattested,
-    ] {
+    ]) {
         let (mut n, mut said, mut right) = (0usize, 0.0f64, 0.0f64);
         for (p, ok, _) in forms
             .iter()
@@ -1015,15 +1015,12 @@ pub fn fit_sharpness<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
         }
         // A share; f32 is plenty.
         #[allow(clippy::cast_possible_truncation)]
-        let w = (right / said).clamp(0.3, 1.0) as f32;
-        match status {
-            flexion::Status::Regular => trust.regular = w,
-            flexion::Status::Unsettled => trust.unsettled = w,
-            flexion::Status::Unattested => trust.unattested = w,
-            flexion::Status::Listed => {}
-        }
+        let kept = (right / said).clamp(0.3, 1.0) as f32;
+        *share = kept;
     }
-    (power, trust)
+    let [regular, unsettled, unattested] = trust;
+    let trust = flexion::Trust::new(regular, unsettled, unattested)?;
+    Ok((flexion::Sharpness::new(power)?, trust))
 }
 
 /// The fewest held-out forms whose first answer has a status for that

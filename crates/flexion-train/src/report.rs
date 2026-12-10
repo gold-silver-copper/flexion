@@ -461,7 +461,7 @@ mod tests {
             p: 1.0,
         };
         let grammar = crate::bundle::PartFacts {
-            sharpness: 1.0,
+            sharpness: flexion::Sharpness::ONE,
             trust: flexion::Trust::FULL,
             stats: Default::default(),
             laws: Vec::new(),

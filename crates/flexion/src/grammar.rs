@@ -98,9 +98,76 @@ type Junction<'a> = (Cow<'a, str>, Cow<'a, str>, Cow<'a, str>);
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Prefix<'a> {
     pub letters: Cow<'a, str>,
-    pub separable: u32,
-    pub inseparable: u32,
-    pub words: u32,
+    pub counts: PrefixCounts,
+}
+
+/// Of the dictionary's words that begin with a prefix, how many separate
+/// it, how many keep it in front, of how many: the two together never more
+/// than the words (see [`PrefixCounts::new`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct PrefixCounts {
+    separable: u32,
+    inseparable: u32,
+    words: u32,
+}
+
+impl PrefixCounts {
+    /// `separable` of `words` words separating the prefix and `inseparable`
+    /// keeping it in front; [`Invalid::Prefix`] where the two add up to more
+    /// than `words`.
+    ///
+    /// ```
+    /// const AUS: flexion::PrefixCounts = flexion::valid!(flexion::PrefixCounts::new(5, 5, 10));
+    /// assert_eq!(AUS.words(), 10);
+    /// assert!(flexion::PrefixCounts::new(9, 9, 10).is_err());
+    /// ```
+    ///
+    /// A constant that isn't one doesn't compile:
+    ///
+    /// ```compile_fail
+    /// const AUS: flexion::PrefixCounts = flexion::valid!(flexion::PrefixCounts::new(9, 9, 10));
+    /// ```
+    pub const fn new(separable: u32, inseparable: u32, words: u32) -> Result<Self, Invalid> {
+        if separable as u64 + inseparable as u64 <= words as u64 {
+            Ok(PrefixCounts {
+                separable,
+                inseparable,
+                words,
+            })
+        } else {
+            Err(Invalid::Prefix)
+        }
+    }
+
+    /// How many of its words separate it.
+    pub const fn separable(self) -> u32 {
+        self.separable
+    }
+
+    /// How many of its words keep it in front.
+    pub const fn inseparable(self) -> u32 {
+        self.inseparable
+    }
+
+    /// How many of the dictionary's words begin with it.
+    pub const fn words(self) -> u32 {
+        self.words
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for PrefixCounts {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        #[derive(serde::Deserialize)]
+        struct Fields {
+            separable: u32,
+            inseparable: u32,
+            words: u32,
+        }
+        let f = Fields::deserialize(d)?;
+        PrefixCounts::new(f.separable, f.inseparable, f.words).map_err(serde::de::Error::custom)
+    }
 }
 
 /// What a word does with the prefix it begins with.
@@ -179,10 +246,11 @@ impl Prefixes<'_> {
             Some(Separation::Inseparable) => (0.0, 1.0),
             Some(Separation::Neither) => (0.0, 0.0),
             None => {
-                let words = prefix.words as f32 + 3.0;
+                let counts = prefix.counts;
+                let words = counts.words as f32 + 3.0;
                 (
-                    (prefix.separable as f32 + 1.0) / words,
-                    (prefix.inseparable as f32 + 1.0) / words,
+                    (counts.separable as f32 + 1.0) / words,
+                    (counts.inseparable as f32 + 1.0) / words,
                 )
             }
         };
@@ -492,7 +560,7 @@ pub struct Grammar<'a, P: Label, A: Label = u8, F: Label = u8> {
     /// The power candidates' probabilities are raised to (then made to sum
     /// to one again), fitted on held-out words so that what is said to be
     /// 80% likely is right about 80% of the time.
-    pub sharpness: f32,
+    pub sharpness: Sharpness,
     /// How much of its probability an answer keeps, by its status (see
     /// [`Trust`]).
     pub trust: Trust,
@@ -1201,7 +1269,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             && otherwise.is_empty()
             && spelled == 1.0
             && exact_fit
-            && (self.sharpness - 1.0).abs() < f32::EPSILON
+            && self.sharpness == Sharpness::ONE
             && self.trust == Trust::FULL;
         // What every reading but the first could add to a form at most: a
         // build's forms are at most as likely as it, an accent class's
@@ -2549,13 +2617,13 @@ fn top(mut lists: Vec<Vec<Candidate<'_>>>) -> Vec<Vec<Candidate<'_>>> {
 /// How much of its probability an answer of each status keeps, fitted on
 /// held-out words: the rest is "none of these" (a cell's answers may sum to
 /// less than one, where answers of that kind are often wrong). A listed form
-/// keeps all of it.
+/// keeps all of it. Each share is from 0 to 1 (see [`Trust::new`]).
 #[derive(Debug, Clone, Copy, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct Trust {
-    pub regular: f32,
-    pub unsettled: f32,
-    pub unattested: f32,
+    regular: f32,
+    unsettled: f32,
+    unattested: f32,
 }
 
 impl Trust {
@@ -2565,6 +2633,50 @@ impl Trust {
         unsettled: 1.0,
         unattested: 1.0,
     };
+
+    /// The shares answers of each status keep; [`Invalid::Trust`] where one
+    /// isn't from 0 to 1.
+    ///
+    /// ```
+    /// const TRUST: flexion::Trust = flexion::valid!(flexion::Trust::new(0.9, 0.5, 1.0));
+    /// assert_eq!(TRUST.regular(), 0.9);
+    /// assert!(flexion::Trust::new(1.5, 1.0, 1.0).is_err());
+    /// ```
+    ///
+    /// A constant that isn't one doesn't compile:
+    ///
+    /// ```compile_fail
+    /// const TRUST: flexion::Trust = flexion::valid!(flexion::Trust::new(1.5, 1.0, 1.0));
+    /// ```
+    pub const fn new(regular: f32, unsettled: f32, unattested: f32) -> Result<Self, Invalid> {
+        const fn share(x: f32) -> bool {
+            x >= 0.0 && x <= 1.0
+        }
+        if share(regular) && share(unsettled) && share(unattested) {
+            Ok(Trust {
+                regular,
+                unsettled,
+                unattested,
+            })
+        } else {
+            Err(Invalid::Trust)
+        }
+    }
+
+    /// What a regular answer keeps.
+    pub const fn regular(&self) -> f32 {
+        self.regular
+    }
+
+    /// What an unsettled answer keeps.
+    pub const fn unsettled(&self) -> f32 {
+        self.unsettled
+    }
+
+    /// What an unattested answer keeps.
+    pub const fn unattested(&self) -> f32 {
+        self.unattested
+    }
 
     /// What an answer of `status` keeps.
     pub fn of(&self, status: Status) -> f32 {
@@ -2577,9 +2689,100 @@ impl Trust {
     }
 }
 
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for Trust {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        #[derive(serde::Deserialize)]
+        struct Fields {
+            regular: f32,
+            unsettled: f32,
+            unattested: f32,
+        }
+        let f = Fields::deserialize(d)?;
+        Trust::new(f.regular, f.unsettled, f.unattested).map_err(serde::de::Error::custom)
+    }
+}
+
+/// The power candidates' probabilities are raised to (see
+/// [`Grammar::sharpness`]): finite and above zero (see [`Sharpness::new`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize), serde(transparent))]
+pub struct Sharpness(f32);
+
+impl Sharpness {
+    /// Probabilities kept as they are.
+    pub const ONE: Sharpness = Sharpness(1.0);
+
+    /// The power `power`; [`Invalid::Sharpness`] where it isn't finite and
+    /// above zero.
+    ///
+    /// ```
+    /// const SHARP: flexion::Sharpness = flexion::valid!(flexion::Sharpness::new(0.75));
+    /// assert_eq!(SHARP.get(), 0.75);
+    /// assert!(flexion::Sharpness::new(f32::NAN).is_err());
+    /// ```
+    ///
+    /// A constant that isn't one doesn't compile:
+    ///
+    /// ```compile_fail
+    /// const SHARP: flexion::Sharpness = flexion::valid!(flexion::Sharpness::new(0.0));
+    /// ```
+    pub const fn new(power: f32) -> Result<Self, Invalid> {
+        if power.is_finite() && power > 0.0 {
+            Ok(Sharpness(power))
+        } else {
+            Err(Invalid::Sharpness)
+        }
+    }
+
+    /// The power.
+    pub const fn get(self) -> f32 {
+        self.0
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for Sharpness {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Sharpness::new(f32::deserialize(d)?).map_err(serde::de::Error::custom)
+    }
+}
+
+/// A value a grammar can't hold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Invalid {
+    /// A [`Trust`] share outside 0 to 1.
+    Trust,
+    /// A [`Sharpness`] that isn't finite and above zero.
+    Sharpness,
+    /// [`PrefixCounts`] more of whose words separate the prefix or keep it
+    /// in front than there are.
+    Prefix,
+}
+
+impl Invalid {
+    /// What is wrong, in words.
+    pub const fn message(self) -> &'static str {
+        match self {
+            Invalid::Trust => "a trust share outside 0 to 1",
+            Invalid::Sharpness => "a sharpness that isn't finite and above zero",
+            Invalid::Prefix => "a prefix's separable and inseparable words outnumber its words",
+        }
+    }
+}
+
+impl std::fmt::Display for Invalid {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.message())
+    }
+}
+
+impl std::error::Error for Invalid {}
+
 /// Raise probabilities to `power` and make them sum to what they summed to
 /// before.
-pub fn sharpen<'p>(probabilities: impl Iterator<Item = &'p mut f32>, power: f32) {
+pub fn sharpen<'p>(probabilities: impl Iterator<Item = &'p mut f32>, power: Sharpness) {
+    let power = power.get();
     if (power - 1.0).abs() < f32::EPSILON {
         return;
     }
@@ -2626,7 +2829,7 @@ impl<P: Label, A: Label, F: Label> Grammar<'_, P, A, F> {
             tables: Cow::Borrowed(&[]),
             irregular: Irregular::default(),
             smoothing: 1.0,
-            sharpness: 1.0,
+            sharpness: Sharpness::ONE,
             trust: Trust::FULL,
         }
     }
@@ -2736,11 +2939,9 @@ mod tests {
         g.heads.least = Some(4);
         g.irregular = Irregular::new(&[("αβαβω".into(), 5, "αβαβο|αβαβω".into())], &[]);
         g.prefixes = Some(Prefixes {
-            prefixes: Cow::Borrowed(&[Prefix {
+            prefixes: Cow::Owned(vec![Prefix {
                 letters: Cow::Borrowed("προ"),
-                separable: 1,
-                inseparable: 1,
-                words: 3,
+                counts: PrefixCounts::new(1, 1, 3).unwrap(),
             }]),
             listed: Cow::Borrowed(&[]),
             placement: Cow::Borrowed(&[Placement::Before, Placement::After]),
@@ -2864,10 +3065,8 @@ mod tests {
         g.heads.least = Some(3);
         g.prefixes = Some(Prefixes {
             prefixes: Cow::Owned(vec![Prefix {
-                letters: "pro".into(),
-                separable: 1,
-                inseparable: 1,
-                words: 3,
+                letters: Cow::Borrowed("pro"),
+                counts: PrefixCounts::new(1, 1, 3).unwrap(),
             }]),
             listed: Cow::Borrowed(&[]),
             placement: Cow::Borrowed(&[Placement::Before, Placement::After]),
@@ -2918,7 +3117,7 @@ mod tests {
         let known = Known::default();
         assert_eq!(g.table_cells("cat", &[2], &known)[0].len(), 2);
         assert_eq!(g.projected("cat", &[2], &known, true)[0].len(), 1);
-        g.trust.regular = 0.5;
+        g.trust = Trust::new(0.5, 1.0, 1.0).unwrap();
         assert_eq!(g.projected("cat", &[2], &known, true)[0].len(), 2);
         // Nor where the word is spelled one way weighed below one.
         g.trust = Trust::FULL;
@@ -3676,11 +3875,9 @@ mod tests {
                 ..Heads::default()
             },
             prefixes: Some(Prefixes {
-                prefixes: Cow::Borrowed(&[Prefix {
+                prefixes: Cow::Owned(vec![Prefix {
                     letters: Cow::Borrowed("re"),
-                    separable: 0,
-                    inseparable: 10,
-                    words: 10,
+                    counts: PrefixCounts::new(0, 10, 10).unwrap(),
                 }]),
                 listed: Cow::Borrowed(&[]),
                 placement: Cow::Borrowed(&[Placement::Before, Placement::Before]),
@@ -3726,11 +3923,9 @@ mod tests {
                 listed {}
             }),
             prefixes: Some(Prefixes {
-                prefixes: Cow::Borrowed(&[Prefix {
+                prefixes: Cow::Owned(vec![Prefix {
                     letters: Cow::Borrowed("re"),
-                    separable: 5,
-                    inseparable: 5,
-                    words: 10,
+                    counts: PrefixCounts::new(5, 5, 10).unwrap(),
                 }]),
                 listed: Cow::Borrowed(&[]),
                 placement: Cow::Borrowed(&[Placement::Before, Placement::Before]),
@@ -3806,11 +4001,9 @@ mod tests {
                 listed {}
             }),
             prefixes: Some(Prefixes {
-                prefixes: Cow::Borrowed(&[Prefix {
+                prefixes: Cow::Owned(vec![Prefix {
                     letters: Cow::Borrowed("ab"),
-                    separable: 10,
-                    inseparable: 0,
-                    words: 10,
+                    counts: PrefixCounts::new(10, 0, 10).unwrap(),
                 }]),
                 listed: Cow::Borrowed(&[]),
                 placement: Cow::Borrowed(&[Placement::Before, Placement::After]),
@@ -4528,5 +4721,26 @@ mod tests {
         assert_eq!(g.best("fox", 1, &known), "foxen");
         assert_eq!(g.best("reddog", 1, &known), "reddogen");
         assert_eq!(g.best("redfox", 1, &known), "redfoxs");
+    }
+
+    #[test]
+    fn checked_constructors_refuse_what_a_grammar_cannot_hold() {
+        // The probe's fixtures: a trust of 1.5, a NaN sharpness, 9 + 9 of
+        // 10 prefix words; and the other ways out of range.
+        for (r, u, a) in [(1.5, 1.0, 1.0), (1.0, -0.5, 1.0), (1.0, 1.0, f32::NAN)] {
+            assert_eq!(Trust::new(r, u, a), Err(Invalid::Trust));
+        }
+        assert_eq!(Trust::new(0.0, 0.3, 1.0).map(|t| t.unsettled()), Ok(0.3));
+        for power in [f32::NAN, f32::INFINITY, 0.0, -1.0] {
+            assert_eq!(Sharpness::new(power), Err(Invalid::Sharpness));
+        }
+        assert_eq!(Sharpness::new(0.75).map(Sharpness::get), Ok(0.75));
+        assert_eq!(PrefixCounts::new(9, 9, 10), Err(Invalid::Prefix));
+        assert_eq!(
+            PrefixCounts::new(u32::MAX, u32::MAX, u32::MAX),
+            Err(Invalid::Prefix)
+        );
+        let p = PrefixCounts::new(5, 5, 10).unwrap();
+        assert_eq!((p.separable(), p.inseparable(), p.words()), (5, 5, 10));
     }
 }

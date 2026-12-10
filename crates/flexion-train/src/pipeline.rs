@@ -48,13 +48,14 @@ pub fn left_out(
     (lang, part): (&Language, &crate::spec::PartOfSpeech),
     folds: &[crate::corpus::Fold<'_>],
     settings: Settings,
-) -> Vec<eval::Outcome> {
+) -> Result<Vec<eval::Outcome>, String> {
     let folds: Vec<_> = (folds.iter())
         .map(|f| (f.teach.part(lang, part), &f.asked))
         .collect();
-    let run = |(rest, words): &(Vec<&Lexeme>, &Vec<(usize, &Lexeme)>)| {
+    let run = |(rest, words): &(Vec<&Lexeme>, &Vec<(usize, &Lexeme)>)| -> Result<_, String> {
         let rest = crate::extract::to_entries(rest.iter().copied());
-        let learned = learn::learn(orthography, shape, &rest, settings);
+        let learned =
+            learn::learn(orthography, shape, &rest, settings).map_err(|e| e.to_string())?;
         let left: Vec<crate::Entry> = words.iter().map(|(_, l)| l.to_entry()).collect();
         let left_refs: Vec<&crate::Entry> = left.iter().collect();
         let outcomes = eval::outcomes(
@@ -66,13 +67,13 @@ pub fn left_out(
             &learned.seen,
             |_| true,
         );
-        outcomes
+        Ok(outcomes
             .into_iter()
             .filter_map(|mut o| {
                 o.word = words.get(o.word)?.0;
                 Some(o)
             })
-            .collect::<Vec<_>>()
+            .collect::<Vec<_>>())
     };
     // Count teacher words too: each concurrent fold needs its own training set and grammar.
     let batches = if folds.iter().all(|f| f.0.len() <= 2_000) {
@@ -80,9 +81,12 @@ pub fn left_out(
     } else {
         folds.iter().map(run).collect()
     };
-    let mut out: Vec<_> = batches.into_iter().flatten().collect();
+    let mut out = Vec::new();
+    for batch in batches {
+        out.extend(batch?);
+    }
     out.sort_by_key(|o| o.word);
-    out
+    Ok(out)
 }
 
 /// `lang` valid, with one part of data for each of its parts of speech.
@@ -132,7 +136,8 @@ pub fn scored<'s>(
     let at = std::time::Instant::now();
     let dev_entries: Vec<crate::Entry> = dev.iter().map(|l| l.to_entry()).collect();
     let dev_refs: Vec<&crate::Entry> = dev_entries.iter().collect();
-    let (sharpness, trust) = eval::fit_sharpness(&learned.grammar, &orthography, &dev_refs);
+    let (sharpness, trust) = eval::fit_sharpness(&learned.grammar, &orthography, &dev_refs)
+        .map_err(|e| format!("{} {}: {e}", fit.lang.name, part.name))?;
     learned.grammar.sharpness = sharpness;
     learned.grammar.trust = trust;
     Ok((learned, at.elapsed().as_secs_f64()))
@@ -252,7 +257,7 @@ pub fn build<'s>(
                 ..shape.clone()
             };
             let (folds, tenths) = corpus.folds(all, &own);
-            let outcomes = left_out(orthography, stated, &shape, (lang, part), &folds, settings);
+            let outcomes = left_out(orthography, stated, &shape, (lang, part), &folds, settings)?;
             bundle.forms(Scope::LeftOut, &outcomes)?;
             by_tenth = tenths;
         }
@@ -416,7 +421,8 @@ mod tests {
                 (&lang, part),
                 &folds,
                 Settings::default(),
-            );
+            )
+            .unwrap();
             (out, by_tenth)
         };
         assert!(!run(&own[..10]).1);

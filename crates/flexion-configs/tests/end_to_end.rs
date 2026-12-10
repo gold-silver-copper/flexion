@@ -73,6 +73,7 @@ fn grammars<'s>(lang: &Language, script: &'s Script, data: &[PosData]) -> Vec<Le
                 &extract::to_entries(&d.lexemes),
                 Settings::default(),
             )
+            .expect("valid counts")
         })
         .collect()
 }
@@ -183,7 +184,8 @@ fn a_word_beyond_the_words_learned_from_still_gives_its_dictionary_forms() {
         &shape,
         &extract::to_entries(&d.lexemes),
         Settings::default(),
-    );
+    )
+    .expect("valid counts");
     let g = &learned.grammar;
     for l in firsts(&script, &d.lexemes) {
         for (cell, forms) in l.cells.iter().enumerate() {

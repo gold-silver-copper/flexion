@@ -157,7 +157,8 @@ pub fn learn_part<'s>(
         marks: marks.map(|m| m.of(part.name)),
         ..shape(lang, part)?
     };
-    Ok(learn::learn(orthography, &shape, &words, settings))
+    learn::learn(orthography, &shape, &words, settings)
+        .map_err(|e| format!("{} {}: {e}", lang.name, part.name))
 }
 
 /// The cells of a part of speech's principal parts after its lemma.

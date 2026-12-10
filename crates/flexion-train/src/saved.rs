@@ -276,4 +276,25 @@ mod tests {
             "in no key and not the printer's: {missing:?}"
         );
     }
+
+    #[test]
+    fn a_kept_grammar_cannot_hold_what_the_runtime_refuses() {
+        // The values `load` reads through the same derives: the probe's
+        // fixtures are refused, and what is kept reads back as it was.
+        let trust = |json: &str| serde_json::from_str::<flexion::Trust>(json);
+        assert!(trust(r#"{"regular":1.5,"unsettled":1.0,"unattested":1.0}"#).is_err());
+        assert!(trust(r#"{"regular":1.0,"unsettled":-0.5,"unattested":1.0}"#).is_err());
+        let kept = flexion::Trust::new(0.9, 0.5, 1.0).unwrap();
+        assert_eq!(trust(&serde_json::to_string(&kept).unwrap()).unwrap(), kept);
+        let sharpness = |json: &str| serde_json::from_str::<flexion::Sharpness>(json);
+        for bad in ["0.0", "-1.0", "null"] {
+            assert!(sharpness(bad).is_err(), "{bad}");
+        }
+        assert_eq!(sharpness("0.75").unwrap().get(), 0.75);
+        let prefix = |json: &str| serde_json::from_str::<flexion::Prefix<'_>>(json);
+        let bad = r#"{"letters":"aus","counts":{"separable":9,"inseparable":9,"words":10}}"#;
+        assert!(prefix(bad).is_err());
+        let good = r#"{"letters":"aus","counts":{"separable":5,"inseparable":5,"words":10}}"#;
+        assert_eq!(prefix(good).unwrap().counts.words(), 10);
+    }
 }
