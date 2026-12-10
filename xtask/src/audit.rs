@@ -48,12 +48,12 @@ pub fn run(lang: &Language, corpus: &Corpus, o: &Options<'_>) -> Result<(), Stri
     let names = crate::cell_names(lang, part)?;
     let script = script::Script::new(&lang.spelling);
     let settings = choose::Settings::default();
-    let marks = flexion_train::marks(lang, &script.orthography(), &views.train, settings)?;
-    let test: Vec<&Lexeme> = views.test.own(i).to_vec();
+    let marks = flexion_train::marks(lang, &script.orthography(), views.train(), settings)?;
+    let test: Vec<&Lexeme> = views.test().own(i).to_vec();
     let learned = flexion_train::learn_part(
         lang,
         part,
-        &views.train,
+        views.train(),
         script.orthography(),
         marks.as_ref(),
         settings,
@@ -139,7 +139,7 @@ pub fn run(lang: &Language, corpus: &Corpus, o: &Options<'_>) -> Result<(), Stri
         }
         Some(spec) => {
             let train: Vec<flexion_learn::Entry> =
-                views.train.own(i).iter().map(|l| l.to_entry()).collect();
+                views.train().own(i).iter().map(|l| l.to_entry()).collect();
             crate::held_cells(spec, &names, &train, g.lemma_cell)?
         }
     };

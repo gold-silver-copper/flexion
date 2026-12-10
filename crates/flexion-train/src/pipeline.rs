@@ -4,7 +4,7 @@
 //! [`crate::report`]).
 
 use crate::choose::Settings;
-use crate::corpus::{Corpus, Views};
+use crate::corpus::{Corpus, Fit};
 use crate::eval::{self, Input, Score};
 use crate::extract::{Lexeme, Of, PosData};
 use crate::learn::{self, Learned};
@@ -203,18 +203,16 @@ pub fn ship<'s>(
         .collect()
 }
 
-/// `part`'s scored grammar (see [`build`]): learned from `views`' training
-/// words with their marks model, its sharpness and trust fitted on its
-/// [`Views::calibration`]; with the seconds the fit took.
+/// `part`'s scored grammar (see [`build`]): learned from the fit's training
+/// words with its marks model, its sharpness and trust fitted on its
+/// [`crate::corpus::Views::calibration`]; with the seconds the fit took.
 pub fn scored<'s>(
-    lang: &Language,
     part: &crate::spec::PartOfSpeech,
-    views: &Views<'_>,
-    orthography: flexion::Orthography<'s>,
-    settings: Settings,
+    fit: &Fit<'_, '_, 's>,
 ) -> Result<(Learned<'s>, f64), String> {
-    let marks = views.marks(lang, &orthography, settings)?;
-    let mut learned = crate::learn_part(lang, part, &views.train, orthography, marks, settings)?;
+    let (lang, views, orthography) = (fit.lang, fit.views, fit.orthography);
+    let (teach, marks) = (views.train(), fit.marks.as_ref());
+    let mut learned = crate::learn_part(lang, part, teach, orthography, marks, fit.settings)?;
     let dev = views.calibration(lang, part);
     // The sharpness, fitted on the dev tenth with a grammar that hasn't
     // seen it.
@@ -241,12 +239,13 @@ pub fn build<'s>(
     let mut grammars = Vec::new();
     let mut measured = Vec::new();
     let views = corpus.split(eval::TEST)?;
-    let all = corpus.all(eval::TEST);
-    let all_marks = crate::marks(lang, &orthography, &all, settings)?;
+    let fit = views.fit(lang, orthography, settings)?;
+    let all = views.all();
+    let all_marks = crate::marks(lang, &orthography, all, settings)?;
     for (i, (part, d)) in lang.parts.iter().zip(data).enumerate() {
         let shape = crate::shape(lang, part)?;
-        let train = views.train.part(lang, part);
-        let (evaluation, sharpening) = scored(lang, part, &views, orthography, settings)?;
+        let train = views.train().part(lang, part);
+        let (evaluation, sharpening) = scored(part, &fit)?;
         let (sharpness, trust) = (evaluation.grammar.sharpness, evaluation.grammar.trust);
         let took = |l: &Learned<'_>| {
             let (secs, peak) = l.trace.total();
@@ -254,7 +253,7 @@ pub fn build<'s>(
         };
         let at = std::time::Instant::now();
         let g = &evaluation.grammar;
-        let test: Vec<&Lexeme> = views.test.own(i).to_vec();
+        let test: Vec<&Lexeme> = views.test().own(i).to_vec();
         let test_entries: Vec<crate::Entry> = test.iter().map(|l| l.to_entry()).collect();
         let test_refs: Vec<&crate::Entry> = test_entries.iter().collect();
         let stated = script.stated_length.as_str();
@@ -303,7 +302,7 @@ pub fn build<'s>(
         let scored_irregular = evaluation.stats.irregular_forms;
         drop(evaluation);
         let mut shipped =
-            crate::learn_part(lang, part, &all, orthography, all_marks.as_ref(), settings)?;
+            crate::learn_part(lang, part, all, orthography, all_marks.as_ref(), settings)?;
         shipped.grammar.sharpness = sharpness;
         shipped.grammar.trust = trust;
         let by_entry = [Of::Own, Of::Form, Of::Spelling].map(|of| {
@@ -332,7 +331,7 @@ pub fn build<'s>(
                 marks: unasked.as_ref().map(|m| m.of(part.name)),
                 ..shape.clone()
             };
-            let (folds, by_tenth) = corpus.folds(&all, &own);
+            let (folds, by_tenth) = corpus.folds(all, &own);
             let outcomes = left_out(orthography, stated, &shape, (lang, part), &folds, settings);
             Some(Small {
                 closed: part.closed(),

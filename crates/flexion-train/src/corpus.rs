@@ -49,15 +49,22 @@ pub struct Fold<'c> {
     pub(crate) asked: Vec<(usize, &'c Lexeme)>,
 }
 
-/// What a run scoring one tenth sees: everything it may (`all`), what it
+/// What a run scoring a tenth sees (made by [`Corpus::split`] only): every word it may, what it
 /// learns from, its dev tenth's words (every edition's), and its own.
 pub struct Views<'c> {
-    pub all: Teach<'c>,
-    pub train: Teach<'c>,
+    all: Teach<'c>,
+    train: Teach<'c>,
     dev: Held<'c>,
-    pub test: Held<'c>,
-    tenth: u64,
-    marks: std::sync::OnceLock<Option<crate::marks::LanguageMarks>>,
+    test: Held<'c>,
+}
+
+/// A scored fit's fixed inputs and the marks model they make (see [`Views::fit`]).
+pub struct Fit<'v, 'c, 's> {
+    pub(crate) views: &'v Views<'c>,
+    pub(crate) lang: &'v Language,
+    pub(crate) orthography: flexion::Orthography<'s>,
+    pub(crate) settings: crate::choose::Settings,
+    pub(crate) marks: Option<crate::marks::LanguageMarks>,
 }
 
 /// The tenth a run scoring `test` fits its sharpness on: the next (the one
@@ -79,20 +86,16 @@ impl<'d> Corpus<'d> {
         Ok(Corpus { data, family })
     }
 
-    /// The `i`th part's own words a run scoring `test` may see, for showing
-    /// and counting (`inspect`, `bench`): no learner takes a [`Shown`].
-    pub fn shown(&self, i: usize, views: &Views<'_>) -> impl Iterator<Item = Shown<'d>> {
-        let test = views.tenth;
-        (self.data.get(i).into_iter().flat_map(|d| &d.lexemes))
-            .filter(move |l| self.visible(test, l))
-            .map(|l| Shown {
-                key: &l.key,
-                lemma: &l.lemma,
-                full: &l.full,
-                cells: &l.cells,
-                main: l.source == 0,
-                tenth: self.tenth(l),
-            })
+    /// The `i`th part's words `views` may see, for showing and counting: no learner takes one.
+    pub fn shown(&self, i: usize, views: &Views<'d>) -> impl Iterator<Item = Shown<'d>> {
+        views.all.own(i).iter().map(|l| Shown {
+            key: &l.key,
+            lemma: &l.lemma,
+            full: &l.full,
+            cells: &l.cells,
+            main: l.source == 0,
+            tenth: self.tenth(l),
+        })
     }
 
     /// A small part's folds: each family of `own` (each family tenth, where
@@ -143,8 +146,7 @@ impl<'d> Corpus<'d> {
         }
     }
 
-    /// Every word a run scoring `test` may see: what the shipped grammar
-    /// (`test` [`eval::TEST`]) and a small part's folds learn from.
+    /// Every word a run scoring `test` may see (the shipped grammar's: [`eval::TEST`]).
     pub fn all(&self, test: u64) -> Teach<'d> {
         self.pick(|l| self.visible(test, l))
     }
@@ -161,8 +163,6 @@ impl<'d> Corpus<'d> {
             train: self.pick(|l| ![test, dev].contains(&self.tenth(l)) && self.visible(test, l)),
             dev: self.pick(|l| seen(l, dev)),
             test: self.pick(|l| seen(l, test) && l.source == 0),
-            tenth: test,
-            marks: std::sync::OnceLock::new(),
         })
     }
 }
@@ -176,18 +176,34 @@ impl<'c> Views<'c> {
             .collect()
     }
 
-    /// The marks model of the training words (learned once).
-    pub fn marks(
-        &self,
-        lang: &Language,
-        orthography: &flexion::Orthography<'_>,
+    pub fn all(&self) -> &Teach<'c> {
+        &self.all
+    }
+    pub fn train(&self) -> &Teach<'c> {
+        &self.train
+    }
+    pub fn test(&self) -> &Held<'c> {
+        &self.test
+    }
+    /// The same views, learning from the training words `keep` keeps only.
+    pub fn narrow(self, keep: impl Fn(&'c Lexeme) -> bool) -> Views<'c> {
+        let train = self.train.only(keep);
+        Views { train, ..self }
+    }
+    /// A scored fit: its marks model learned from the training words.
+    pub fn fit<'v, 's>(
+        &'v self,
+        lang: &'v Language,
+        orthography: flexion::Orthography<'s>,
         settings: crate::choose::Settings,
-    ) -> Result<Option<&crate::marks::LanguageMarks>, String> {
-        if self.marks.get().is_none() {
-            let marks = crate::marks(lang, orthography, &self.train, settings)?;
-            let _ = self.marks.set(marks);
-        }
-        Ok(self.marks.get().and_then(Option::as_ref))
+    ) -> Result<Fit<'v, 'c, 's>, String> {
+        Ok(Fit {
+            views: self,
+            lang,
+            orthography,
+            settings,
+            marks: crate::marks(lang, &orthography, &self.train, settings)?,
+        })
     }
 }
 
@@ -225,8 +241,7 @@ impl<'c, S> Words<'c, S> {
 }
 
 impl<'c> Teach<'c> {
-    /// The words `keep` keeps (`try --train-share`, `--without-editions`,
-    /// a small part's asked families left out).
+    /// The words `keep` keeps (see [`Views::narrow`] and [`Corpus::folds`]).
     pub fn only(&self, keep: impl Fn(&'c Lexeme) -> bool) -> Teach<'c> {
         Words {
             parts: (self.parts.iter())
@@ -476,5 +491,30 @@ pub(crate) mod tests {
         let shipped = marks(&all);
         assert!(shipped.contains("(\"bcara\", 'a')"), "{shipped}");
         assert_eq!(shipped, marks(&every));
+        // A fit's marks are its own inputs': a fit with no fold table first
+        // leaves the next one's fresh, and so does narrowing.
+        let views = corpus.split(eval::TEST).unwrap();
+        let bare = crate::script::Script::new(&crate::spec::Spelling::default());
+        let fit = |v: &Views<'_>, s: &crate::script::Script| {
+            format!(
+                "{:?}",
+                v.fit(&lang, s.orthography(), Default::default())
+                    .unwrap()
+                    .marks
+            )
+        };
+        assert_eq!(fit(&views, &bare), "None");
+        assert_eq!(
+            fit(&views, &script),
+            format!("Some({})", marks(views.train()))
+        );
+        let none = views.narrow(|_| false);
+        let fresh = crate::marks(
+            &lang,
+            &script.orthography(),
+            none.train(),
+            Default::default(),
+        );
+        assert_eq!(fit(&none, &script), format!("{:?}", fresh.unwrap()));
     }
 }

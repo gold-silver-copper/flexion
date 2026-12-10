@@ -24,7 +24,7 @@ pub fn run(
     let script = script::Script::new(&lang.spelling);
     let settings = choose::Settings::default();
     let views = corpus.split(eval::TEST)?;
-    let trained = views.all.only(|l| corpus.tenth(l) != eval::TEST);
+    let trained = views.all().only(|l| corpus.tenth(l) != eval::TEST);
     let marks = flexion_train::marks(lang, &script.orthography(), &trained, settings)?;
     let mut out = String::new();
     for (i, part) in lang.parts.iter().enumerate() {
