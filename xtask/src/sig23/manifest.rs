@@ -5,6 +5,15 @@
 //! system (suffix rules, ours, and B) got right, with their total. B is scored twice where the language
 //! has a spelling configuration: with it, and without (`--generic`, as every
 //! other language is).
+//!
+//! Left out on purpose:
+//! - The commit is the checkout's, not one bound into the build: `cargo xtask`
+//!   rebuilds from the checkout, and running a binary kept across a checkout
+//!   switch is not a supported way to run it.
+//! - Inputs replaced while a run is in flight are not guarded against: the
+//!   data files are not changed under a run.
+//! - The configuration fingerprint covers only `.rs` files under
+//!   `flexion-configs/src`: there are no other files there.
 
 use super::{ANSWER_COLUMNS, right};
 use std::path::{Path, PathBuf};
