@@ -186,6 +186,12 @@ fn score(
     tally(&text).map_err(|e| format!("{}: {e}", tsv.display()))
 }
 
+/// How many workers `lanes` asks for: at least one, and at most one per
+/// language.
+fn workers(lanes: usize) -> usize {
+    lanes.clamp(1, CODES.len())
+}
+
 /// `cargo xtask sig23 all`: score every language, `lanes` at once, into
 /// `out_dir` (default `target/sig23` of the checkout this binary was built
 /// from) and write `manifest.tsv` there. Refuses a checkout with changes
@@ -232,7 +238,12 @@ pub(crate) fn all(out_dir: Option<PathBuf>, dirty: bool, lanes: usize) -> Result
         done
     };
     let mut lines = std::thread::scope(|s| {
-        let handles: Vec<_> = (0..lanes.max(1)).map(|_| s.spawn(lane)).collect();
+        let handles = (0..workers(lanes))
+            .map(|_| {
+                (std::thread::Builder::new().spawn_scoped(s, lane))
+                    .map_err(|e| format!("starting a lane: {e}"))
+            })
+            .collect::<Result<Vec<_>, String>>()?;
         handles
             .into_iter()
             .map(|h| h.join().map_err(|_| "a lane panicked".to_string()))
@@ -311,6 +322,13 @@ mod tests {
             flags(false).values.get("--out").map(String::as_str),
             Some("d/deu.tsv")
         );
+    }
+
+    #[test]
+    fn there_is_a_worker_and_at_most_one_per_language() {
+        assert_eq!(workers(0), 1);
+        assert_eq!(workers(8), 8);
+        assert_eq!(workers(usize::MAX), CODES.len());
     }
 
     #[test]
