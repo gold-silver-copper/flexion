@@ -10,18 +10,18 @@ use flexion::Choice;
 /// 9 rules and 7 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
-        "" => [Uhalla 31, Lävitse 9, Perään 3, Mukaan 3, Vuoksi 3, Kaikkineen 1],
-        "a" => [Uhalla 20] regular,
+        "" => [Kanssa 30, Lävitse 9, Perään 3, Mukaan 3, Vuoksi 3, Kaikkineen 1],
+        "a" => [Kanssa 19] regular,
         "e" => [Lävitse 9] regular,
         "se" => [Lävitse 6] regular,
         "i" => [Vuoksi 3] regular,
         "si" => [Vuoksi 3] regular,
-        "n" => [Perään 3, Mukaan 3, Uhalla 2, Kaikkineen 1],
+        "n" => [Perään 3, Mukaan 3, Kanssa 2, Kaikkineen 1],
         "an" => [Mukaan 2] regular,
-        "ä" => [Uhalla 9] regular,
+        "ä" => [Kanssa 9] regular,
     }
     listed {
-        Uhalla => [
+        Kanssa => [
             "#nähden", "#tähden",
         ],
         Perään => [

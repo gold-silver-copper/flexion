@@ -130,16 +130,14 @@ macro_rules! view {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `singulus`: 62 words.
+    /// Like `singulus`: 57 words.
     Singulus,
-    /// Like `bīnus`: 34 words.
+    /// Like `bīnus`: 32 words.
     Bīnus,
     /// Like `sescentī`: 9 words.
     Sescentī,
     /// Like `nōnusdecimus`: 7 words.
     Nōnusdecimus,
-    /// Like `mīlle`: 2 words.
-    Mīlle,
     /// Like `trēs`: 1 word.
     Trēs,
     /// Like `duo`: 1 word.
@@ -148,6 +146,8 @@ pub enum Declension {
     Nūlla,
     /// Like `milliō`: 1 word.
     Milliō,
+    /// Like `sēsquimīlle`: 1 word.
+    Sēsquimīlle,
 }
 
 impl Declension {
@@ -157,11 +157,11 @@ impl Declension {
         Declension::Bīnus,
         Declension::Sescentī,
         Declension::Nōnusdecimus,
-        Declension::Mīlle,
         Declension::Trēs,
         Declension::Duo,
         Declension::Nūlla,
         Declension::Milliō,
+        Declension::Sēsquimīlle,
     ];
 
     /// Its table.
@@ -180,8 +180,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
-    // Singulus: 62 words (ūnus, vīcēsimus, decimus, secundus, sextus, tertius).
-    declension!("singulus", 62, "~us";
+    // Singulus: 57 words (ūnus, vīcēsimus, secundus, sextus, tertius, quārtus).
+    declension!("singulus", 57, "~us";
     nom_m: "~us", "~ī";
     nom_f: "~a", "~ae";
     nom_n: "~um", _;
@@ -193,8 +193,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
     abl_f: "~ā", _;
     voc_m: "~e", _;
     ),
-    // Bīnus: 34 words (novēnus, sēnus, trīnus, bīnus, ternus, centēnus). Like Singulus, except in 2 cells: gen_m pl, gen_f pl.
-    declension!("bīnus", 34, "~us", like Singulus;
+    // Bīnus: 32 words (novēnus, sēnus, trīnus, bīnus, ternus, centēnus). Like Singulus, except in 2 cells: gen_m pl, gen_f pl.
+    declension!("bīnus", 32, "~us", like Singulus;
     gen_m: _, "~um|~ōrum";
     gen_f: _, "~um|~ārum";
     ),
@@ -222,21 +222,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
     acc_f: "~am~am", "~ās~ās";
     abl_f: "~ā~ā", _;
     voc_m: "~e~e", _;
-    ),
-    // Mīlle: 2 words (mīlle, sēsquimīlle). Like Singulus, except in 18 cells: nom_m sg, nom_m pl, nom_f sg, nom_f pl, nom_n sg, gen_m sg, ….
-    declension!("mīlle", 2, "~", like Singulus;
-    nom_m: "~", derived;
-    nom_f: "~", derived;
-    nom_n: "~", _;
-    gen_m: "~", derived;
-    gen_f: "~", derived;
-    gen_n: "~", _;
-    dat_m: "~", derived;
-    dat_f: "~", _;
-    acc_m: _, derived;
-    acc_f: "~", derived;
-    abl_f: "~", _;
-    voc_m: "~", _;
     ),
     // Trēs: 1 word (trēs). Like Sescentī, except in 11 cells: nom_m sg, nom_m pl, nom_f pl, nom_n pl, gen_m pl, gen_f pl, ….
     declension!("trēs", 1, "~ēs", like Sescentī;
@@ -295,5 +280,20 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
     abl_n: "~nī|~ne", _;
     voc_m: "~", _;
     voc_n: _, "~nia";
+    ),
+    // Sēsquimīlle: 1 word (sēsquimīlle). Like Singulus, except in 18 cells: nom_m sg, nom_m pl, nom_f sg, nom_f pl, nom_n sg, gen_m sg, ….
+    declension!("sēsquimīlle", 1, "~", like Singulus;
+    nom_m: "~", derived;
+    nom_f: "~", derived;
+    nom_n: "~", _;
+    gen_m: "~", derived;
+    gen_f: "~", derived;
+    gen_n: "~", _;
+    dat_m: "~", derived;
+    dat_f: "~", _;
+    acc_m: _, derived;
+    acc_f: "~", derived;
+    abl_f: "~", _;
+    voc_m: "~", _;
     ),
 ];

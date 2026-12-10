@@ -203,31 +203,31 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `dalga`: 3,967 words.
+    /// Like `dalga`: 3,789 words.
     Dalga,
-    /// Like `sav`: 2,931 words.
+    /// Like `sav`: 2,769 words.
     Sav,
-    /// Like `ant`: 1,733 words.
+    /// Like `ant`: 1,647 words.
     Ant,
-    /// Like `makas`: 761 words.
+    /// Like `makas`: 726 words.
     Makas,
-    /// Like `kiriş`: 682 words.
+    /// Like `kiriş`: 685 words.
     Kiriş,
-    /// Like `yer`: 104 words.
+    /// Like `yer`: 68 words.
     Yer,
-    /// Like `devir`: 47 words.
+    /// Like `devir`: 45 words.
     Devir,
-    /// Like `göz`: 28 words.
+    /// Like `göz`: 26 words.
     Göz,
-    /// Like `akıl`: 25 words.
-    Akıl,
+    /// Like `ağız`: 24 words.
+    Ağız,
     /// Like `ekolog`: 17 words.
     Ekolog,
-    /// Like `gönül`: 17 words.
+    /// Like `gönül`: 15 words.
     Gönül,
-    /// Like `mazak`: 14 words.
-    Mazak,
-    /// Like `kıskaç`: 13 words.
+    /// Like `palak`: 13 words.
+    Palak,
+    /// Like `kıskaç`: 12 words.
     Kıskaç,
     /// Like `hesap`: 12 words.
     Hesap,
@@ -262,10 +262,10 @@ impl Declension {
         Declension::Yer,
         Declension::Devir,
         Declension::Göz,
-        Declension::Akıl,
+        Declension::Ağız,
         Declension::Ekolog,
         Declension::Gönül,
-        Declension::Mazak,
+        Declension::Palak,
         Declension::Kıskaç,
         Declension::Hesap,
         Declension::Keyif,
@@ -295,8 +295,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 23] = [
-    // Dalga: 3,967 words (abide, bone, nine, sela, banko, yeti).
-    declension!("dalga", 3967, "~";
+    // Dalga: 3,789 words (abide, bone, nine, sela, banko, yeti).
+    declension!("dalga", 3789, "~";
     stem noun_acc_sg: "~- like dalga";
     nom: "~", "~lAr";
     loc: "~dA", _;
@@ -308,20 +308,21 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 23] = [
     possessive_abl_many: _, "~lArIndAn", "~lArIndAn", _, _, "~lArIndAn";
     possessive_gen_many: _, "~lArInIn", "~lArInIn", _, _, "~lArInIn";
     ),
-    // Sav: 2,931 words (pound, ab, abdal, en, in, seven). Like Dalga.
-    declension!("sav", 2931, "~", like Dalga;
+    // Sav: 2,769 words (pound, ab, abdal, en, in, seven). Like Dalga.
+    declension!("sav", 2769, "~", like Dalga;
     stem noun_acc_sg: "~- like sav";
     ),
-    // Ant: 1,733 words (ant, art, bap, şibidak, müzik, kayak). Like Makas with `ˇ` after each pattern.
-    declension!("ant", 1733, "~ˇ", like Makas with "ˇ";
+    // Ant: 1,647 words (ant, art, bap, şibidak, müzik, kayak). Like Makas with `ˇ` after each pattern.
+    declension!("ant", 1647, "~ˇ", like Makas with "ˇ";
     ),
-    // Makas: 761 words (robot, port, bot, bank, but, mars). Like Sav.
-    declension!("makas", 761, "~", like Sav;
+    // Makas: 726 words (robot, port, bot, bank, but, mars). Like Sav.
+    declension!("makas", 726, "~", like Sav;
     stem lemma: "~- like makas";
     ),
-    // Kiriş: 682 words (abdest, lens, planet, bit, is, market). Like Dalga, except in 20 cells: loc sg, possessive_nom_one 3pl, possessive_nom_many 2sg, possessive_nom_many 3sg, possessive_nom_many 3pl, possessive_acc_many 2sg, ….
-    declension!("kiriş", 682, "~", like Dalga;
+    // Kiriş: 685 words (abdest, lens, planet, bit, is, market).
+    declension!("kiriş", 685, "~";
     stem noun_acc_sg: "~- like kiriş";
+    nom: "~", "~ler";
     loc: "~te", _;
     possessive_nom_one: _, _, _, _, _, "~lerI";
     possessive_nom_many: _, "~lerIn", "~lerI", _, _, "~lerI";
@@ -331,40 +332,39 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 23] = [
     possessive_abl_many: _, "~lerIndAn", "~lerIndAn", _, _, "~lerIndAn";
     possessive_gen_many: _, "~lerInIn", "~lerInIn", _, _, "~lerInIn";
     ),
-    // Yer: 104 words (general, montreal, chat, ideal, metal, terminal). Like Kiriş, except in 2 cells: nom pl, loc sg.
-    declension!("yer", 104, "~", like Kiriş;
-    nom: _, "~ler";
+    // Yer: 68 words (general, montreal, ideal, metal, terminal, meal). Like Kiriş, except in 1 cell: loc sg.
+    declension!("yer", 68, "~", like Kiriş;
     loc: "~de", _;
     ),
-    // Devir: 47 words (zehir, emir, isim, dahil, devir, aciz).
-    declension!("devir", 47, "~i~";
+    // Devir: 45 words (zehir, emir, isim, dahil, devir, aciz).
+    declension!("devir", 45, "~i~";
     stem lemma: "~i~- like devir";
     stem noun_acc_sg: "~~- like kiriş";
     ),
-    // Göz: 28 words (petrol, spoiler, gol, kabul, ampul, ful). Like Yer.
-    declension!("göz", 28, "~", like Yer;
+    // Göz: 26 words (petrol, spoiler, gol, kabul, ampul, ful). Like Yer.
+    declension!("göz", 26, "~", like Yer;
     stem noun_acc_sg: "~- like göz";
     ),
-    // Akıl: 25 words (hayır, ağız, akıl, asır, bağır, kayın).
-    declension!("akıl", 25, "~ı~";
-    stem lemma: "~ı~- like akıl";
+    // Ağız: 24 words (hayır, ağız, asır, bağır, kayın, karın).
+    declension!("ağız", 24, "~ı~";
+    stem lemma: "~ı~- like ağız";
     stem noun_acc_sg: "~~- like sav";
     ),
     // Ekolog: 17 words (monolog, antropolog, ekolog, klimatolog, arkeolog, katalog). Like Sav with `ˇ` after each pattern.
     declension!("ekolog", 17, "~ˇ", like Sav with "ˇ";
     ),
-    // Gönül: 17 words (göğüs, ömür, şükür, zulüm, gönül, özür).
-    declension!("gönül", 17, "~ü~";
+    // Gönül: 15 words (göğüs, ömür, zulüm, gönül, özür, hüzün).
+    declension!("gönül", 15, "~ü~";
     stem lemma: "~ü~- like devir";
     stem noun_acc_sg: "~~- like göz";
     ),
-    // Mazak: 14 words (gök, olgunluk, lakayıtlık, yorgunluk, basketbolculuk, soğukkanlılık).
-    declension!("mazak", 14, "~k";
+    // Palak: 13 words (gök, olgunluk, lakayıtlık, yorgunluk, basketbolculuk, plâk).
+    declension!("palak", 13, "~k";
     stem lemma: "~k- like makas";
     stem noun_acc_sg: "~ğ- like sav";
     ),
-    // Kıskaç: 13 words (öç, güç, felç, zangoç, ilâç, harç).
-    declension!("kıskaç", 13, "~ç";
+    // Kıskaç: 12 words (öç, güç, felç, zangoç, harç, borç).
+    declension!("kıskaç", 12, "~ç";
     stem lemma: "~ç- like makas";
     stem noun_acc_sg: "~c- like sav";
     ),
@@ -382,8 +382,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 23] = [
     stem lemma: "~t- like makas";
     stem noun_acc_sg: "~d- like sav";
     ),
-    // Nakış: 9 words (vakıf, şahıs, satıh, kasıt, vasıf, nakış). Like Akıl, except in 1 cell: loc sg.
-    declension!("nakış", 9, "~ı~", like Akıl;
+    // Nakış: 9 words (vakıf, şahıs, satıh, kasıt, vasıf, nakış). Like Ağız, except in 1 cell: loc sg.
+    declension!("nakış", 9, "~ı~", like Ağız;
     loc: "~ı~ta", _;
     ),
     // Efkâr: 7 words (abanozgiller, efkâr, evsaf, sübyancılık, ağyar, fokgiller). Like Sav, except in 24 cells: nom pl, acc sg, dat sg, loc sg, gen sg, possessive_nom_one 3pl, ….
@@ -401,9 +401,9 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 23] = [
     possessive_abl_many: _, "~ındAn", "~ındAn", _, _, "~ındAn";
     possessive_gen_many: _, "~ının", "~ının", _, _, "~ının";
     ),
-    // Burun: 5 words (burun, oğul, uğur, boyun, omuz). Like Akıl.
-    declension!("burun", 5, "~u~", like Akıl;
-    stem lemma: "~u~- like akıl";
+    // Burun: 5 words (burun, oğul, uğur, boyun, omuz). Like Ağız.
+    declension!("burun", 5, "~u~", like Ağız;
+    stem lemma: "~u~- like ağız";
     ),
     // Set: 4 words (met, set, ret, cet). Like Kâğıt.
     declension!("set", 4, "~t", like Kâğıt;

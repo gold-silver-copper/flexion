@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 5 stems, 70 forms.
+/// 6 stems, 65 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"biały	60	bielszy
@@ -32,21 +32,21 @@ mały	60	mniejszy
 merkantylny	60	bardziej
 namaszczony	60	bardziej
 niebłahy	adjective_nom_vir_anim	niebłas- like słaby
-nieswój	2	nieswoja	8	nieswoje	9	nieswoje	16	nieswoich	38	nieswoje	39	nieswoje
+nieprzyjazny	60	nieprzyjaźniejszy
+nieswój	2	nieswoja	8	nieswoje	9	nieswoje	38	nieswoje	39	nieswoje
 nietolerancyjny	60	bardziej
-nędzny	6	nędźni
-pewien	2	pewna	8	pewne	9	pewne	16	pewnych	38	pewne	39	pewne
+niewesoły	adjective_nom_vir_anim	niewesel- like słaby
+pewien	2	pewna	8	pewne	9	pewne	38	pewne	39	pewne
 pożądany	60	bardziej
 rad	6	radzi
-rumiany	60	rumieńszy
 szeroki	60	szerszy
 tani	adjective_nom_vir_anim	tan- like słaby
 tolerancyjny	60	bardziej
 tuzinkowy	60	bardziej
 wesoły	adjective_nom_vir_anim	wesel- like słaby
 wielki	60	większy
-winien	2	winna	8	winne	9	winne	16	winnych	38	winne	39	winne
-wszystek	2	wszystka	4	wszystko	6	wszyscy	8	wszystkie	9	wszystkie	16	wszystkich	38	wszystkie	39	wszystkie
+winien	2	winna	8	winne	9	winne	38	winne	39	winne
+wszystek	2	wszystka	4	wszystko	6	wszyscy	8	wszystkie	9	wszystkie	38	wszystkie	39	wszystkie
 wysoki	60	wyższy
 wąski	60	węższy
 zaangażowany	60	bardziej

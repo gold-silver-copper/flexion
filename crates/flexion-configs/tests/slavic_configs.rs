@@ -116,7 +116,7 @@ fn the_six_dump_repairs_put_each_form_in_its_own_cell_only() -> R<()> {
     let lang = ocs::language();
     let script = Script::new(&lang.spelling);
     let data = with_file("ocs.jsonl", OCS_DUMP, |p| {
-        extract::extract(&lang, &script.orthography(), p)
+        extract::extract(&lang, &script.orthography(), p, false)
     })?;
     let lexemes = || data.iter().flat_map(|d| &d.lexemes);
     assert!(lexemes().all(|l| l.lemma != "ⰳⱃⰰⰴⱏ"));
@@ -281,7 +281,7 @@ fn ukrainian_czech_and_bulgarian_tables_fill_their_own_cells_only() -> R<()> {
         let lang = flexion_configs::by_name(name).ok_or(name)?;
         let script = Script::new(&lang.spelling);
         let data = with_file(name, &(lines.join("\n") + "\n"), |p| {
-            extract::extract(&lang, &script.orthography(), p)
+            extract::extract(&lang, &script.orthography(), p, false)
         })?;
         let part = |p: &str| {
             lang.parts

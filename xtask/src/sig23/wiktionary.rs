@@ -242,6 +242,7 @@ pub(super) mod tests {
             vulgar: false,
             of,
             editors: Editors::default(),
+            links: Vec::new(),
         }
     }
 

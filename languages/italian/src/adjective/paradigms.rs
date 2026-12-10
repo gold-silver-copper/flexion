@@ -81,30 +81,30 @@ const PL_AS_SG: [u16; 5] = [0, 0, 2, 2, 4];
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `gagliardo`: 11,194 words.
+    /// Like `gagliardo`: 10,645 words.
     Gagliardo,
-    /// Like `maggiore`: 7,519 words.
+    /// Like `maggiore`: 7,148 words.
     Maggiore,
-    /// Like `lubrico`: 5,295 words.
-    Lubrico,
-    /// Like `rossoblu`: 696 words.
+    /// Like `venefico`: 5,044 words.
+    Venefico,
+    /// Like `rossoblu`: 659 words.
     Rossoblu,
-    /// Like `centrista`: 504 words.
+    /// Like `centrista`: 485 words.
     Centrista,
-    /// Like `carico`: 441 words.
+    /// Like `carico`: 420 words.
     Carico,
-    /// Like `riparatore`: 392 words.
+    /// Like `riparatore`: 371 words.
     Riparatore,
-    /// Like `acconcio`: 134 words.
+    /// Like `acconcio`: 125 words.
     Acconcio,
-    /// Like `versipelle`: 87 words.
+    /// Like `versipelle`: 81 words.
     Versipelle,
-    /// Like `birbone`: 28 words.
+    /// Like `birbone`: 24 words.
     Birbone,
-    /// Like `acre`: 13 words.
-    Acre,
     /// Like `ampio`: 13 words.
     Ampio,
+    /// Like `acre`: 12 words.
+    Acre,
 }
 
 impl Declension {
@@ -112,7 +112,7 @@ impl Declension {
     pub const ALL: [Declension; 12] = [
         Declension::Gagliardo,
         Declension::Maggiore,
-        Declension::Lubrico,
+        Declension::Venefico,
         Declension::Rossoblu,
         Declension::Centrista,
         Declension::Carico,
@@ -120,8 +120,8 @@ impl Declension {
         Declension::Acconcio,
         Declension::Versipelle,
         Declension::Birbone,
-        Declension::Acre,
         Declension::Ampio,
+        Declension::Acre,
     ];
 
     /// Its table.
@@ -140,64 +140,64 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 12] = [
-    // Gagliardo: 11,194 words (peso, libero, monetario, fero, bancario, secondo).
-    declension!("gagliardo", 11194, "~o";
+    // Gagliardo: 10,645 words (peso, libero, monetario, fero, bancario, secondo).
+    declension!("gagliardo", 10645, "~o";
     m: "~o", "~i";
     f: "~a", "~e";
     superlative: "~issimo";
     ),
-    // Maggiore: 7,519 words (acclive, andante, mobile, dilettante, finale, simile). Like Gagliardo, except in 1 cell: m sg.
-    declension!("maggiore", 7519, "~e", like Gagliardo as SG_AS_PL;
+    // Maggiore: 7,148 words (acclive, andante, dilettante, finale, simile, volatile). Like Gagliardo, except in 1 cell: m sg.
+    declension!("maggiore", 7148, "~e", like Gagliardo as SG_AS_PL;
     stem adjective_f: "~- like maggiore";
     m: "~e", _;
     ),
-    // Lubrico: 5,295 words (eccentrico, sacrifico, magnifico, lesbico, acetico, porco). Like Gagliardo.
-    declension!("lubrico", 5295, "~o", like Gagliardo;
-    stem adjective_f: "~- like lubrico";
+    // Venefico: 5,044 words (eccentrico, sacrifico, magnifico, lesbico, acetico, porco). Like Gagliardo.
+    declension!("venefico", 5044, "~o", like Gagliardo;
+    stem adjective_f: "~- like venefico";
     ),
-    // Rossoblu: 696 words (gratis, wireless, standard, bio, baby, banana).
-    declension!("rossoblu", 696, "~";
+    // Rossoblu: 659 words (gratis, wireless, standard, bio, baby, banana).
+    declension!("rossoblu", 659, "~";
     m: "~", "~";
     f: "~", "~";
     ),
-    // Centrista: 504 words (idiota, antisemita, vietnamita, zarista, yemenita, socialista). Like Gagliardo, except in 2 cells: m sg, f sg.
-    declension!("centrista", 504, "~a", like Gagliardo;
+    // Centrista: 485 words (idiota, antisemita, vietnamita, zarista, yemenita, socialista). Like Gagliardo, except in 2 cells: m sg, f sg.
+    declension!("centrista", 485, "~a", like Gagliardo;
     m: "~a", _;
     f: derived, _;
     ),
-    // Carico: 441 words (largo, rauco, ubriaco, bianco, fresco, sago). Like Lubrico, except in 2 cells: m pl, superlative.
-    declension!("carico", 441, "~o", like Lubrico;
+    // Carico: 420 words (largo, rauco, ubriaco, bianco, fresco, sago). Like Venefico, except in 2 cells: m pl, superlative.
+    declension!("carico", 420, "~o", like Venefico;
     m: _, "~hi";
     superlative: "~hissimo";
     ),
-    // Riparatore: 392 words (allenatore, conduttore, calcolatore, pescatore, lavoratore, motore).
-    declension!("riparatore", 392, "~o~e";
+    // Riparatore: 371 words (allenatore, conduttore, calcolatore, pescatore, lavoratore, motore).
+    declension!("riparatore", 371, "~o~e";
     stem adjective_f: "~~ic- like maggiore";
     m: "~o~e", "~o~i";
     ),
-    // Acconcio: 134 words (ghiaccio, sudicio, bigio, accio, riccio, liscio).
-    declension!("acconcio", 134, "~io";
+    // Acconcio: 125 words (ghiaccio, sudicio, accio, riccio, liscio, inconscio).
+    declension!("acconcio", 125, "~io";
     m: "~io", "~i";
     f: "~ia", "~e";
     ),
-    // Versipelle: 87 words (single, yankee, ponte, satellite, cringe, esentasse). Like Maggiore.
-    declension!("versipelle", 87, "~e", like Maggiore as PL_AS_SG;
+    // Versipelle: 81 words (single, yankee, ponte, satellite, cringe, esentasse). Like Maggiore.
+    declension!("versipelle", 81, "~e", like Maggiore as PL_AS_SG;
     ),
-    // Birbone: 28 words (leggere, signore, poltrone, zuccone, chiacchierone, credulone). Like Gagliardo, except in 2 cells: m sg, superlative.
-    declension!("birbone", 28, "~e", like Gagliardo;
+    // Birbone: 24 words (leggere, signore, poltrone, zuccone, chiacchierone, credulone). Like Gagliardo, except in 2 cells: m sg, superlative.
+    declension!("birbone", 24, "~e", like Gagliardo;
     m: "~e", _;
     superlative: derived;
-    ),
-    // Acre: 13 words (acre, alacre, mediocre, celebre, insalubre, funebre).
-    declension!("acre", 13, "~~e";
-    stem adjective_f: "~~- like maggiore";
-    m: "~~e", "~~i";
-    superlative: "~e~rimo";
     ),
     // Ampio: 13 words (empio, doppio, propio, ampio, storpio, olimpio).
     declension!("ampio", 13, "~~o";
     m: "~~o", "~~";
     f: "~~a", "~~e";
     superlative: "~l~ssimo";
+    ),
+    // Acre: 12 words (acre, alacre, mediocre, celebre, funebre, lugubre).
+    declension!("acre", 12, "~~e";
+    stem adjective_f: "~~- like maggiore";
+    m: "~~e", "~~i";
+    superlative: "~e~rimo";
     ),
 ];

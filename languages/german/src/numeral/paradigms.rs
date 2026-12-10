@@ -80,7 +80,7 @@ macro_rules! feature {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `trillion`: 18 words.
+    /// Like `trillion`: 17 words.
     Trillion,
 }
 
@@ -104,8 +104,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 1] = [
-    // Trillion: 18 words (nonillion, quadrillion, quintillion, septillion, sextillion, trillion).
-    declension!("trillion", 18, "~", [gender: Feminine];
+    // Trillion: 17 words (nonillion, quadrillion, quintillion, septillion, sextillion, trillion).
+    declension!("trillion", 17, "~", [gender: Feminine];
     nom: "~", "~en";
     ),
 ];

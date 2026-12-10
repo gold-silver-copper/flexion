@@ -50,6 +50,11 @@ pub struct Lexeme {
     /// stems and features itself); `xtask` compares what was learned with it.
     #[serde(default, skip_serializing_if = "Editors::is_empty")]
     pub editors: Editors,
+    /// The keys of the words the entry's `form_of` and `alt_of` links name
+    /// (see [`links`]), sorted, its own aside: what joins it into a word
+    /// family (see [`crate::families`]). The learner never reads them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<String>,
 }
 
 impl Lexeme {
@@ -150,10 +155,43 @@ impl Editors {
     }
 }
 
+/// A page of the language's that extraction read no entry from (of no
+/// configured part of speech, with no table, or its parent's, or another
+/// word's) but whose links it follows, or that is another word's form or
+/// spelling: its key and those of the words it names (see [`links`]). What
+/// joins word families (see [`crate::families`]), never an entry.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Page {
+    pub key: String,
+    pub links: Vec<String>,
+}
+
+impl Page {
+    /// The page of `entry`, if it has links or is another word's form or
+    /// spelling: keyed as its headword.
+    fn of(spelling: &Orthography<'_>, entry: &Entry) -> Option<Page> {
+        let key = key(spelling, &entry.word);
+        let links = links(spelling, entry, &key);
+        (!links.is_empty() || Of::of_entry(entry) != Of::Own).then_some(Page { key, links })
+    }
+
+    /// The page of a lexeme extraction drops, if it has links or is another
+    /// word's form or spelling.
+    fn dropped(l: &Lexeme) -> Option<Page> {
+        (!l.links.is_empty() || l.of != Of::Own).then(|| Page {
+            key: l.key.clone(),
+            links: l.links.clone(),
+        })
+    }
+}
+
 /// Every lexeme of one part of speech.
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct PosData {
     pub lexemes: Vec<Lexeme>,
+    /// The pages read for their links only (see [`Page`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pages: Vec<Page>,
     /// What reading the tables left out (see [`Audit`]).
     #[serde(skip)]
     pub audit: Audit,
@@ -179,11 +217,14 @@ pub struct Header {
     pub dumps: Vec<(String, u64, String)>,
 }
 
-/// The source of what reads a dump into lexemes: a change to any of it
-/// makes an extract stale.
+/// The source of what reads a dump into lexemes, and of the family rules
+/// that read them for a sealed list (whose pin binds [`made_by`], see
+/// [`crate::families::made_from`]): a change to any of it makes an extract
+/// stale, and its list with it.
 const SOURCE: &[(&str, &str)] = &[
     ("cells.rs", include_str!("cells.rs")),
     ("extract.rs", include_str!("extract.rs")),
+    ("families.rs", include_str!("families.rs")),
     ("kaikki.rs", include_str!("kaikki.rs")),
     ("spec.rs", include_str!("spec.rs")),
     (
@@ -285,15 +326,19 @@ fn read_file<T: serde::de::DeserializeOwned>(
         }
         _ => format!("{}: {e}", path.display()),
     })?;
+    // Where it failed, never what it read: an extract holds sealed words.
     let file: File<T> = serde_json::from_slice(&bytes).map_err(|e| {
-        if bytes.trim_ascii_start().starts_with(b"[") {
-            format!(
-                "{}: has no header, so what made it is unknown: {again}",
-                path.display()
-            )
+        let what = if bytes.trim_ascii_start().starts_with(b"[") {
+            "has no header, so what made it is unknown"
         } else {
-            format!("{}: {e}", path.display())
-        }
+            "not a readable extract"
+        };
+        format!(
+            "{}: {what} (line {}, column {}): {again}",
+            path.display(),
+            e.line(),
+            e.column()
+        )
     })?;
     if file.header.dumps.is_empty() {
         return Err(format!(
@@ -318,16 +363,18 @@ pub fn check(lang: &Language, config: &str, cache: &Path) -> Result<(), String> 
 }
 
 /// The lexemes an extraction of `lang` (the configs' source being `config`)
-/// wrote to `cache`, per part of speech. An extract without a header or made
-/// by other code or config is refused. What a build learns from (see
-/// [`crate::saved::key`], which hashes the file).
-pub fn load(lang: &Language, config: &str, cache: &Path) -> Result<Vec<PosData>, String> {
-    Ok(read_file::<Vec<PosData>>(lang, config, cache)?.parts)
+/// wrote to `cache`, per part of speech, with its header. An extract without
+/// a header or made by other code or config is refused. What a build learns
+/// from (see [`crate::saved::key`], which hashes the file).
+pub fn load(lang: &Language, config: &str, cache: &Path) -> Result<(Header, Vec<PosData>), String> {
+    let file = read_file::<Vec<PosData>>(lang, config, cache)?;
+    Ok((file.header, file.parts))
 }
 
 /// The data gate on a part's repaired tables: forms that map to no cell
 /// (their tags, how often, a word), and cells one table gives two forms
-/// (how many, a few `word cell: a, b`). Printed after every extraction.
+/// (how many, a few `word cell: a, b`). Printed after every extraction, its
+/// words only when asked for examples.
 #[derive(Debug, Clone, Default)]
 pub struct Audit {
     pub unmapped: BTreeMap<String, (usize, String)>,
@@ -335,31 +382,44 @@ pub struct Audit {
 }
 
 impl Audit {
-    fn report(&self, part: &str) -> String {
+    fn report(&self, part: &str, examples: bool) -> String {
         let total: usize = self.unmapped.values().map(|(n, _)| n).sum();
         let mut tags: Vec<_> = self.unmapped.iter().collect();
         tags.sort_by_key(|(_, (n, _))| std::cmp::Reverse(*n));
         let tags: Vec<String> = tags
             .iter()
             .take(8)
-            .map(|(t, (n, w))| format!("{n} [{t}] ({w})"))
+            .map(|(t, (n, w))| {
+                if examples {
+                    format!("{n} [{t}] ({w})")
+                } else {
+                    format!("{n} [{t}]")
+                }
+            })
             .collect();
+        let doubled = if examples {
+            self.doubled.1.as_slice()
+        } else {
+            &[]
+        };
         format!(
             "  {part}: {total} table forms in no cell{}{}; {} cells with two forms from one table{}{}",
             if tags.is_empty() { "" } else { ": " },
             tags.join(", "),
             self.doubled.0,
-            if self.doubled.1.is_empty() { "" } else { ": " },
-            self.doubled.1.join("; ")
+            if doubled.is_empty() { "" } else { ": " },
+            doubled.join("; ")
         )
     }
 }
 
-/// Read every configured part of speech from a dump in one pass.
+/// Read every configured part of speech from a dump in one pass. What it
+/// prints are counts, and words only with `examples`.
 pub fn extract(
     lang: &Language,
     spelling: &Orthography<'_>,
     dump: &Path,
+    examples: bool,
 ) -> Result<Vec<PosData>, String> {
     let (mut out, stats) = read_dump(lang, spelling, dump, 0, None)?;
     eprintln!(
@@ -369,9 +429,9 @@ pub fn extract(
         summary(lang, &out)
     );
     for (part, d) in lang.parts.iter().zip(&out) {
-        eprintln!("{}", d.audit.report(part.name));
+        eprintln!("{}", d.audit.report(part.name, examples));
     }
-    foreign(lang, spelling, &mut out, &[])?;
+    foreign(lang, spelling, &mut out, &[], examples)?;
     Ok(out)
 }
 
@@ -395,13 +455,14 @@ const FOREIGN: f64 = 0.02;
 /// (Polish `zaklepywać` with `zaklepywywać`'s table; not Latin `homo` with
 /// `homō̆`, its length unsure). Where they are fewer than [`FOREIGN`] of a part
 /// of speech's entries (`data`'s and those `alongside` it together) they are
-/// noise and `data`'s go; else a convention, and they stay. Each of `data`'s
-/// is printed either way.
+/// noise and `data`'s go; else a convention, and they stay. How many is
+/// printed either way, and each of `data`'s with `examples`.
 fn foreign(
     lang: &Language,
     spelling: &Orthography<'_>,
     data: &mut [PosData],
     alongside: &[PosData],
+    examples: bool,
 ) -> Result<(), String> {
     let key = |s: &str| letters_of(spelling, s);
     for (i, (part, d)) in lang.parts.iter().zip(data.iter_mut()).enumerate() {
@@ -436,7 +497,7 @@ fn foreign(
         let share = all as f64 / entries.max(1) as f64;
         let dropped = share < FOREIGN;
         eprintln!(
-            "  {}: {} of {} entries have another word's table ({:.2}%): {}; {}",
+            "  {}: {} of {} entries have another word's table ({:.2}%): {}{}",
             part.name,
             all,
             entries,
@@ -446,10 +507,18 @@ fn foreign(
             } else {
                 "kept, a convention"
             },
-            flagged.join(", ")
+            if examples {
+                format!("; {}", flagged.join(", "))
+            } else {
+                String::new()
+            }
         );
         if dropped {
-            d.lexemes.retain(|l| !foreign(l));
+            let (gone, kept): (Vec<Lexeme>, Vec<Lexeme>) = std::mem::take(&mut d.lexemes)
+                .into_iter()
+                .partition(|l| foreign(l));
+            d.lexemes = kept;
+            d.pages.extend(gone.iter().filter_map(Page::dropped));
         }
     }
     Ok(())
@@ -457,13 +526,15 @@ fn foreign(
 
 /// Read edition `index` of the language (see [`Language::editions`]) from its
 /// dump into `data`, which holds the main dump's lexemes, merging as the
-/// edition says. No lexeme already in `data` is dropped.
+/// edition says. No lexeme already in `data` is dropped. What it prints are
+/// counts, and words only with `examples`.
 pub fn add_edition(
     lang: &Language,
     spelling: &Orthography<'_>,
     data: &mut [PosData],
     index: usize,
     dump: &Path,
+    examples: bool,
 ) -> Result<(), String> {
     let edition = lang
         .editions
@@ -481,7 +552,7 @@ pub fn add_edition(
     // Another word's tables are judged among the main dump's entries and the
     // edition's together, and only the edition's go: what the main dump kept
     // stays.
-    foreign(lang, spelling, &mut read, data)?;
+    foreign(lang, spelling, &mut read, data, examples)?;
     // How the edition agrees with the main dump on the words both have:
     // of the cells both fill, how many have its first form among the main
     // dump's, exactly and in letters (stress and length marks aside).
@@ -494,6 +565,7 @@ pub fn add_edition(
         let (mut new_words, mut shared) = (BTreeSet::new(), BTreeSet::new());
         let (mut compared, mut same, mut same_letters) = (0, 0, 0);
         let mut kept = Vec::new();
+        let mut pages = r.pages;
         for l in &r.lexemes {
             let Some(m) = main.get(l.key.as_str()) else {
                 new_words.insert(&l.key);
@@ -520,6 +592,8 @@ pub fn add_edition(
             }
             if edition.merge == crate::spec::Merge::All {
                 kept.push(l.clone());
+            } else {
+                pages.extend(Page::dropped(l));
             }
         }
         let share = |n: usize| 100.0 * n as f64 / compared.max(1) as f64;
@@ -534,6 +608,7 @@ pub fn add_edition(
             kept.len()
         ));
         d.lexemes.extend(kept);
+        d.pages.extend(pages);
     }
     eprintln!(
         "{}: read {} lines ({} unparsable); lexemes now: {}\n{}",
@@ -578,7 +653,9 @@ fn summary(lang: &Language, data: &[PosData]) -> String {
         .join(", ")
 }
 
-/// Read one entry into every part of speech it belongs to.
+/// Read one entry into every part of speech it belongs to; one of the
+/// language's that a part it belongs to reads no entry from, or that no
+/// part reads, is a page (see [`Page`]).
 fn read_entry(
     lang: &Language,
     spelling: &Orthography<'_>,
@@ -591,10 +668,12 @@ fn read_entry(
     if entry.lang_code != lang.wiktionary {
         return;
     }
-    for ((part, c), sink) in lang.parts.iter().zip(cells).zip(out) {
+    let (mut parts, mut read_into) = (0, 0);
+    for ((part, c), sink) in lang.parts.iter().zip(cells).zip(out.iter_mut()) {
         if !part.wiktionary.contains(&entry.pos.as_str()) {
             continue;
         }
+        parts += 1;
         let mut repaired = entry.clone();
         let read = match edition {
             Some((_, code)) => lang.hooks.adapt(code, part.name, &mut repaired),
@@ -646,13 +725,21 @@ fn read_entry(
                 read
             }
         };
-        if !read {
-            continue;
-        }
-        if let Some(mut lex) = lexeme(lang, spelling, part, c, &repaired, order, &mut sink.audit) {
+        let read = read
+            .then(|| lexeme(lang, spelling, part, c, &repaired, order, &mut sink.audit))
+            .flatten();
+        if let Some(mut lex) = read {
             lex.source = edition.map_or(0, |(s, _)| s);
             sink.lexemes.push(lex);
+            read_into += 1;
         }
+    }
+    // A page a part of speech read no entry from, or of a part none reads,
+    // still says whose word it is.
+    if read_into < parts.max(1)
+        && let Some(first) = out.first_mut()
+    {
+        first.pages.extend(Page::of(spelling, entry));
     }
 }
 
@@ -726,7 +813,7 @@ fn lexeme(
     // The citation form: the lemma as the dictionary writes it in full (with
     // stress, macrons, ё): the table's lemma cell, else the canonical
     // headword form, else the headword.
-    let key_of = |f: &str| spelling.key(&spelling.read(f).letters);
+    let key_of = |f: &str| key(spelling, f);
     let lemma_key = key_of(&lemma);
     let same_word = |f: &String| key_of(f) == lemma_key;
     // An inflected form with an entry of its own (`γέγονε`, the perfect's
@@ -765,7 +852,8 @@ fn lexeme(
         .filter(same_word)
         .or(canonical)
         .unwrap_or_else(|| lemma.clone());
-    let key = key_of(&written);
+    let key = key(spelling, &written);
+    let links = links(spelling, entry, &key);
     // Without a table, the lemma cell is the headword itself (English nouns
     // list only their plural).
     if !tables
@@ -827,7 +915,59 @@ fn lexeme(
         }),
         editors: Editors::of(entry),
         of: Of::of_entry(entry),
+        links,
     })
+}
+
+/// A word's key as extraction keys a headword: case folded as the language
+/// folds it, read, its letters keyed (see [`Orthography::key`]).
+pub fn key(spelling: &Orthography<'_>, word: &str) -> String {
+    let folded = spelling.initial_only(&spelling.lowercase_str(word.trim()));
+    spelling.key(&spelling.read(&folded).letters)
+}
+
+/// Senses with these tags name another word (`BBC`, an initialism of a
+/// phrase) or a nonstandard spelling, not a form of the word: their links
+/// aren't followed. Followed, they chained 32,724 English words into one
+/// family (816 without them).
+const OTHER_WORD: &[&str] = &[
+    "abbreviation",
+    "acronym",
+    "initialism",
+    "clipping",
+    "contraction",
+    "ellipsis",
+    "short-form",
+    "misspelling",
+    "pronunciation-spelling",
+    "eye-dialect",
+    "nonstandard",
+];
+
+/// The keys (see [`key`]) of the words `entry`'s `form_of` and `alt_of`
+/// links name, at the top level and in its senses, sorted, once each, but
+/// `own` (the entry's key). Not followed: links in a sense tagged one of
+/// [`OTHER_WORD`], and a single word's link to a phrase (one phrase named by
+/// thousands of Finnish possessive forms joined 14,591 words into one
+/// family); a phrase's to a phrase (`gave up`, `give up`) is.
+pub fn links(spelling: &Orthography<'_>, entry: &Entry, own: &str) -> Vec<String> {
+    let phrase = |w: &str| w.trim().contains(' ');
+    let word = !phrase(&entry.word);
+    let top = (&entry.tags, &entry.form_of, &entry.alt_of);
+    let senses = entry
+        .senses
+        .iter()
+        .map(|s| (&s.tags, &s.form_of, &s.alt_of));
+    let keys: BTreeSet<String> = std::iter::once(top)
+        .chain(senses)
+        .filter(|(tags, _, _)| !tags.iter().any(|t| OTHER_WORD.contains(&t.as_str())))
+        .flat_map(|(_, form_of, alt_of)| form_of.iter().chain(alt_of))
+        .filter_map(kaikki::Link::word)
+        .filter(|w| !(word && phrase(w)))
+        .map(|w| key(spelling, w))
+        .filter(|k| !k.is_empty() && k != own)
+        .collect();
+    keys.into_iter().collect()
 }
 
 /// The cells in which, by its senses, an entry is a form of another word:
@@ -936,9 +1076,16 @@ mod tests {
         write(&cache, &header, &format!("[{{\"lexemes\":[{LEXEME}]}}]"));
         // Loading needs no dump.
         std::fs::remove_file(&dump).unwrap();
-        let data = load(&lang, "hooks", &cache).unwrap();
+        let (_, data) = load(&lang, "hooks", &cache).unwrap();
         assert_eq!(data.first().map(|d| d.lexemes.len()), Some(1));
         assert!(check(&lang, "hooks", &cache).is_ok());
+        // The family rules are part of what made it: a list sealed by
+        // other rules is refused with its extract.
+        assert!(
+            SOURCE
+                .iter()
+                .any(|&(p, t)| p == "families.rs" && t == include_str!("families.rs"))
+        );
         // Another hook's source, or another tag policy: refused, by both.
         let refused = |lang: &Language, config: &str| {
             for e in [
@@ -968,12 +1115,36 @@ mod tests {
     }
 
     #[test]
+    fn a_parse_error_says_where_never_what() {
+        let dir = scratch("parse");
+        let lang = plain();
+        let cache = dir.join("plain.json");
+        let dumps = vec![("Plain.jsonl".into(), 3, "0123456789abcdef".into())];
+        let made_by = made_by(&lang, "hooks").unwrap();
+        // The string `canary` where a number goes: its closing quote is on
+        // line 5, column 19.
+        let canary = "\n[{\"lexemes\": [\n  {\"lemma\":\"a\",\"full\":\"a\",\"key\":\"a\",\"cells\":[],\n   \"inherent\":[],\n   \"order\":\"canary\"}]}]";
+        write(&cache, &Header { made_by, dumps }, canary);
+        let e = load(&lang, "hooks", &cache).unwrap_err();
+        assert!(e.contains("not a readable extract"), "{e}");
+        assert!(e.contains("(line 5, column 19)"), "{e}");
+        assert!(!e.contains("canary"), "{e}");
+        // Without a header too: line 3, column 10.
+        std::fs::write(&cache, "[\n\n  \"canary\"\n]").unwrap();
+        let e = load(&lang, "hooks", &cache).unwrap_err();
+        assert!(e.contains("no header"), "{e}");
+        assert!(e.contains("(line 3, column 10)"), "{e}");
+        assert!(!e.contains("canary"), "{e}");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
     fn a_build_key_refuses_a_stale_extract() {
         let dir = scratch("key");
         let lang = plain();
         let cache = dir.join("plain.json");
         let settings = crate::choose::Settings::default();
-        let key = |config: &str| crate::saved::key(&lang, config, settings, &cache);
+        let key = |config: &str| crate::saved::key(&lang, config, settings, &cache, None);
         let dumps = vec![("Plain.jsonl".into(), 3, "0123456789abcdef".into())];
         let made_by = made_by(&lang, "hooks").unwrap();
         write(&cache, &Header { made_by, dumps }, "[]");

@@ -10,12 +10,12 @@ use flexion::Choice;
 /// 8 rules and 6 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
-        "" => [नवति 26, तरिंशत 18, नवदश 17, नियुत 4],
-        "त" => [नियुत 3, नवदश 1] regular,
-        "श" => [नवदश 10] regular,
-        "दश" => [नवदश 9] regular,
-        "ि" => [नवति 26, नवदश 1] regular,
-        "ति" => [नवति 22] regular,
+        "" => [नवति 25, तरिंशत 18, नवदश 15, नियुत 3],
+        "त" => [नियुत 2, नवदश 1] regular,
+        "श" => [नवदश 9] regular,
+        "दश" => [नवदश 8] regular,
+        "ि" => [नवति 25, नवदश 1] regular,
+        "ति" => [नवति 21] regular,
         "्" => [तरिंशत 18, नवदश 2] regular,
         "त्" => [तरिंशत 18] regular,
     }

@@ -11,81 +11,49 @@ use flexion::{EndingTable, Slot};
 use std::borrow::Cow;
 
 /// The slots, in the order of their first cells.
-pub(super) static SLOTS: [Slot<'static>; 3] = [
+pub(super) static SLOTS: [Slot<'static>; 4] = [
     Slot {
-        name: Cow::Borrowed("lemma"),
-        cells: Cow::Borrowed(&[NOM_SG, PAR_SG]),
+        name: Cow::Borrowed("nom_sg"),
+        cells: Cow::Borrowed(&[NOM_SG]),
     },
     Slot {
         name: Cow::Borrowed("nom_pl"),
         cells: Cow::Borrowed(&[
-            NOM_PL, GEN_SG, INE_SG, ELA_SG, ADE_SG, ABL_SG, ALL_SG, ALL_PL, TRA_SG, TRA_PL, ABE_SG,
-            COM_PL,
+            NOM_PL, GEN_SG, PAR_SG, INE_SG, ELA_SG, ADE_SG, ABL_SG, ABE_SG,
         ]),
     },
     Slot {
         name: Cow::Borrowed("gen_pl"),
         cells: Cow::Borrowed(&[
-            GEN_PL, PAR_PL, INE_PL, ELA_PL, ILL_SG, ILL_PL, ADE_PL, ABL_PL, ESS_SG, ESS_PL, ABE_PL,
-            INS_PL,
+            GEN_PL, ILL_PL, ALL_SG, ALL_PL, TRA_SG, TRA_PL, INS_PL, COM_PL,
+        ]),
+    },
+    Slot {
+        name: Cow::Borrowed("par_pl"),
+        cells: Cow::Borrowed(&[
+            PAR_PL, INE_PL, ELA_PL, ILL_SG, ADE_PL, ABL_PL, ESS_SG, ESS_PL, ABE_PL,
         ]),
     },
 ];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 6] = [
+pub(super) static TABLES: [EndingTable<'static>; 4] = [
     // nom_pl like toinen: 7 words.
     EndingTable {
         name: Cow::Borrowed("toinen"),
         words: 7,
         slot: 1,
         table: Cow::Borrowed(concat!(
-            "~et\t",
-            "~en\t",
-            "~essA\t",
-            "~estA\t",
-            "~ellA\t",
-            "~eltA\t",
-            "~ellV\t~ille\t",
-            "~eksi\t~iksi\t",
-            "~ettA\t",
-            "~ine\t",
+            "~et\t", "~en\t", "~tA\t", "~essA\t", "~estA\t", "~ellA\t", "~eltA\t", "~ettA\t",
         )),
     },
-    // nom_pl like sama: 5 words.
+    // nom_pl like sama: 6 words.
     EndingTable {
         name: Cow::Borrowed("sama"),
-        words: 5,
+        words: 6,
         slot: 1,
         table: Cow::Borrowed(concat!(
-            "~at\t",
-            "~an\t",
-            "~assV\t",
-            "~astV\t",
-            "~allV\t",
-            "~altV\t",
-            "~alle\t~oille\t",
-            "~aksi\t~oiksi\t",
-            "~attV\t",
-            "~oine\t",
-        )),
-    },
-    // nom_pl like jompi: 3 words.
-    EndingTable {
-        name: Cow::Borrowed("jompi"),
-        words: 3,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~mAt\t",
-            "~mAn\t",
-            "~massa\t",
-            "~masta\t",
-            "~malla\t",
-            "~malta\t",
-            "~malle\t~mille\t",
-            "~maksi\t~miksi\t",
-            "~matta\t",
-            "~pine\t",
+            "~t\t", "~n\t", "~V\t", "~ssV\t", "~stV\t", "~llV\t", "~ltV\t", "~ttV\t",
         )),
     },
     // gen_pl like toinen: 7 words.
@@ -95,51 +63,27 @@ pub(super) static TABLES: [EndingTable<'static>; 6] = [
         slot: 2,
         table: Cow::Borrowed(concat!(
             "~ten|~ien\t",
+            "~iin\t",
+            "~ellV\t~ille\t",
+            "~eksi\t~iksi\t",
+            "~in\t",
+            "~ine\t",
+        )),
+    },
+    // par_pl like toinen: 7 words.
+    EndingTable {
+        name: Cow::Borrowed("toinen"),
+        words: 7,
+        slot: 3,
+        table: Cow::Borrowed(concat!(
             "~ia\t",
             "~issa\t",
             "~ista\t",
-            "~eVn\t~iin\t",
+            "~eVn\t",
             "~illa\t",
             "~ilta\t",
             "~enA\t~ina\t",
             "~itta\t",
-            "~in\t",
-        )),
-    },
-    // gen_pl like sama: 5 words.
-    EndingTable {
-        name: Cow::Borrowed("sama"),
-        words: 5,
-        slot: 2,
-        table: Cow::Borrowed(concat!(
-            "~ojen\t",
-            "~ojA\t",
-            "~oissA\t",
-            "~oistA\t",
-            "~aVn\t~oihin\t",
-            "~oillA\t",
-            "~oiltA\t",
-            "~anV\t~oinA\t",
-            "~oittA\t",
-            "~oin\t",
-        )),
-    },
-    // gen_pl like jompi: 3 words.
-    EndingTable {
-        name: Cow::Borrowed("jompi"),
-        words: 3,
-        slot: 2,
-        table: Cow::Borrowed(concat!(
-            "~pien\t",
-            "~piA\t",
-            "~missA\t",
-            "~mistA\t",
-            "~pAVn\t~piin\t",
-            "~millA\t",
-            "~miltA\t",
-            "~pAnV\t~pinA\t",
-            "~mittA\t",
-            "~min\t",
         )),
     },
 ];

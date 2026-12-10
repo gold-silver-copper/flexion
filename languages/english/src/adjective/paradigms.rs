@@ -84,31 +84,29 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `open`: 58,891 words.
+    /// Like `open`: 55,877 words.
     Open,
-    /// Like `craggy`: 1,077 words.
+    /// Like `craggy`: 1,040 words.
     Craggy,
-    /// Like `heavy`: 826 words.
+    /// Like `heavy`: 765 words.
     Heavy,
-    /// Like `soft`: 696 words.
+    /// Like `soft`: 664 words.
     Soft,
-    /// Like `tonguey`: 86 words.
+    /// Like `tonguey`: 80 words.
     Tonguey,
-    /// Like `slim`: 53 words.
+    /// Like `slim`: 49 words.
     Slim,
     /// Like `right`: 30 words.
     Right,
-    /// Like `awful`: 17 words.
+    /// Like `awful`: 16 words.
     Awful,
-    /// Like `first`: 7 words.
-    First,
-    /// Like `inner`: 6 words.
+    /// Like `inner`: 11 words.
     Inner,
 }
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 10] = [
+    pub const ALL: [Declension; 9] = [
         Declension::Open,
         Declension::Craggy,
         Declension::Heavy,
@@ -117,7 +115,6 @@ impl Declension {
         Declension::Slim,
         Declension::Right,
         Declension::Awful,
-        Declension::First,
         Declension::Inner,
     ];
 
@@ -136,44 +133,40 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 10] = [
-    // Open: 58,891 words (nonsense, raven, polysemic, adjectival, substantive, fabaceous).
-    declension!("open", 58891, "~";
+pub(super) static DECLENSIONS: [Paradigm<'static>; 9] = [
+    // Open: 55,877 words (nonsense, raven, polysemic, adjectival, substantive, fabaceous).
+    declension!("open", 55877, "~";
     adjective: "~", "more ~", "most ~";
     ),
-    // Craggy: 1,077 words (craggy, country, early, smiley, baby, cherry). Like Soft with `ˇ` after each pattern.
-    declension!("craggy", 1077, "~ˇ", like Soft with "ˇ";
+    // Craggy: 1,040 words (craggy, country, early, smiley, baby, cherry). Like Soft with `ˇ` after each pattern.
+    declension!("craggy", 1040, "~ˇ", like Soft with "ˇ";
     ),
-    // Heavy: 826 words (mumbly, dribbly, painty, skunky, beaky, gainly).
-    declension!("heavy", 826, "~y";
+    // Heavy: 765 words (droughty, laggy, faddy, crashy, boppy, childly).
+    declension!("heavy", 765, "~y";
     adjective: "~y", "~ier", "~iest";
     ),
-    // Soft: 696 words (free, brown, august, minute, abject, able).
-    declension!("soft", 696, "~";
+    // Soft: 664 words (free, august, minute, abject, able, odd).
+    declension!("soft", 664, "~";
     adjective: "~", "~er", "~est";
     ),
-    // Tonguey: 86 words (skyey, posey, grapey, stripey, cabbagey, bitey).
-    declension!("tonguey", 86, "~~y";
+    // Tonguey: 80 words (posey, grapey, stripey, bitey, tomatoey, shitey).
+    declension!("tonguey", 80, "~~y";
     adjective: "~~y", "~i~r", "~i~st";
     ),
-    // Slim: 53 words (crap, big, thin, red, shit, hot).
-    declension!("slim", 53, "~";
+    // Slim: 49 words (crap, big, thin, red, hot, tan).
+    declension!("slim", 49, "~";
     adjective: "~", "~Mer", "~Mest";
     ),
     // Right: 30 words (left, right, gone, inset, downstairs, upstairs).
     declension!("right", 30, "~";
     adjective: "~", "further ~|farther ~", "furthest ~|farthest ~";
     ),
-    // Awful: 17 words (evil, painful, awful, grateful, wonderful, plentiful).
-    declension!("awful", 17, "~";
+    // Awful: 16 words (painful, awful, grateful, wonderful, plentiful, joyful).
+    declension!("awful", 16, "~";
     adjective: "~", "~Mer|more ~", "~Mest|most ~";
     ),
-    // First: 7 words (first, ben, middle, fore, mid, rightern). Like Slim, except in 1 cell: adjective sup.
-    declension!("first", 7, "~", like Slim;
-    adjective: _, _, "~most";
-    ),
-    // Inner: 6 words (thither, upper, outer, inner, nether, nither).
-    declension!("inner", 6, "~";
-    adjective: "~", "~more", "~Most";
+    // Inner: 11 words (ben, thither, middle, fore, upper, outer).
+    declension!("inner", 11, "~";
+    adjective: "~", "~more", "~most";
     ),
 ];

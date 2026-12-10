@@ -10,9 +10,9 @@ use flexion::Choice;
 /// 4 rules and 2 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
-        "" => [Χῑλῐοι 11, Τεσσᾰρες 3, Δῠο 1, Τρεις 1, Δεκᾰτεσσᾰρες 1, Εἱς 1, Δευτερος 1],
-        "ι" => [Χῑλῐοι 11] regular,
-        "οι" => [Χῑλῐοι 11] regular,
+        "" => [Χῑλῐοι 10, Τεσσᾰρες 3, Δῠο 1, Τρεις 1, Δεκᾰτεσσᾰρες 1, Εἱς 1, Δευτερος 1],
+        "ι" => [Χῑλῐοι 10] regular,
+        "οι" => [Χῑλῐοι 10] regular,
         "εσ" => [Τεσσᾰρες 3, Δεκᾰτεσσᾰρες 1] regular,
     }
     listed {

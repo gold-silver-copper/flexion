@@ -83,7 +83,7 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `nullo`: 37 words.
+    /// Like `nullo`: 34 words.
     Nullo,
     /// Like `suo`: 3 words.
     Suo,
@@ -118,8 +118,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 4] = [
-    // Nullo: 37 words (tanto, uno, nessuno, molto, tutto, questo).
-    declension!("nullo", 37, "~o";
+    // Nullo: 34 words (tanto, uno, nessuno, molto, questo, altro).
+    declension!("nullo", 34, "~o";
     m: "~o", "~i";
     f: "~a", _;
     ),

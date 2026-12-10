@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 282 forms.
+/// 0 stems, 271 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abri-sous-roche	1	abris-sous-roche
@@ -23,10 +23,7 @@ appui-tête	1	appuis-tête
 arc-boutant	1	arcs-boutants
 arc-doubleau	1	arcs-doubleaux
 arc-en-ciel	1	arcs-en-ciel
-arrière-arrière-petite-fille	1	arrière-arrière-petites-filles
-arrière-grand-mère	1	arrière-grands-mères
 arrière-grand-oncle	1	arrière-grands-oncles
-arrière-grand-parent	1	arrière-grands-parents
 arrière-grand-tante	1	arrière-grandes-tantes
 arrière-petit-enfant	1	arrière-petits-enfants
 arrière-petit-fils	1	arrière-petits-fils
@@ -38,7 +35,6 @@ assurance-crédit	1	assurances-crédit
 assurance-vie	1	assurances-vie
 bagad	1	bagadoù
 bain-marie	1	bains-marie
-ballon-panier	1	ballons-panier
 bande-vidéo	1	bandes-vidéo
 basse-cour	1	basses-cours
 basse-fosse	1	basses-fosses
@@ -46,7 +42,6 @@ basse-taille	1	basses-tailles
 bateau-feu	1	bateaux-feu
 bateau-lavoir	1	bateaux-lavoir
 bateau-phare	1	bateaux-phare
-bd	1	bᵈˢ
 beau-dabe	1	beaux-dabes
 beau-fils	1	beaux-fils
 beau-frère	1	beaux-frères
@@ -63,6 +58,7 @@ belle-de-jour	1	belles-de-jour
 belle-de-nuit	1	belles-de-nuit
 belle-doche	1	belles-doches
 belle-famille	1	belles-familles
+belle-fille	1	belles-filles
 belle-maman	1	belles-mamans
 belle-mère	1	belles-mères
 belle-nièce	1	belles-nièces
@@ -100,7 +96,10 @@ chauve-souris	1	chauves-souris
 cheval-diable	1	chevaux-diable
 cheval-jupon	1	chevaux-jupon
 cheval-vapeur	1	chevaux-vapeur
+chou-fleur	1	choux-fleurs
+chou-rave	1	choux-raves
 cie	1	cⁱᵉˢ
+colonel-major	1	colonels-majors
 compte-rendu	1	comptes-rendus
 cou-de-pied	1	cous-de-pied
 couche-culotte	1	couches-culottes
@@ -116,13 +115,11 @@ cul-de-jatte	1	culs-de-jatte
 cul-de-poule	1	culs-de-poule
 cul-de-sac	1	culs-de-sac
 cul-rond	1	culs-ronds
-cul-terreux	1	culs-terreux
 curieux	1	curieuse
 dent-de-lion	1	dents-de-lion
 djoundi	1	djounoud
 dlle	1	dˡˡᵉˢ
 double-bécassine	1	doubles-bécassines
-double-clic	1	doubles-clics
 double-cloche	1	doubles-cloches
 double-fond	1	doubles-fonds
 double-mètre	1	doubles-mètres
@@ -137,7 +134,6 @@ franc-maçon	1	francs-maçons
 franc-tireur	1	francs-tireurs
 fusil-mitrailleur	1	fusils-mitrailleurs
 gadjo	1	gadjé
-garde-chasse	1	gardes-chasse
 garde-française	1	gardes-françaises
 garde-frontière	1	gardes-frontières
 garde-magasin	1	gardes-magasins
@@ -175,15 +171,14 @@ jour-lumière	1	jours-lumière
 katsina	1	katsinam
 laurier-sauce	1	lauriers-sauce
 leitmotiv	1	leitmotive
-leu	1	lei
 libre-arbitre	1	libres-arbitres
 libre-échange	1	libres-échanges
+libéral-démocrate	1	libéraux-démocrates
 lied	1	lieder
 lieutenant-colonel	1	lieutenants-colonels
 long-métrage	1	longs-métrages
 loup-cervier	1	loups-cerviers
 loup-garou	1	loups-garous
-madame	1	mesdames
 mademoiselle	1	mesdemoiselles
 magistère	1	magistêres
 maitre-chanteur	1	maitres-chanteurs
@@ -195,7 +190,6 @@ matildas	1	p
 maître-autel	1	maîtres-autels
 maître-chanteur	1	maîtres-chanteurs
 maître-chanteuse	1	maîtres-chanteuses
-maître-chien	1	maîtres-chiens
 maître-cylindre	1	maîtres-cylindres
 maître-mot	1	maîtres-mots
 maître-nageur	1	maîtres-nageurs
@@ -212,7 +206,6 @@ monnaie-papier	1	monnaies-papier
 monseigneur	1	messeigneurs
 monsieur	1	messieurs
 mont-de-piété	1	monts-de-piété
-morte-saison	1	mortes-saisons
 mot-dièse	1	mots-dièse
 moudjahid	1	moudjahidin
 mère-grand	1	mères-grand
@@ -242,7 +235,6 @@ poisson-lait	1	poissons-lait
 poisson-lion	1	poissons-lions
 poisson-lune	1	poissons-lunes
 poisson-pilote	1	poissons-pilotes
-poisson-scie	1	poissons-scies
 poisson-tigre	1	poissons-tigre
 poisson-vipère	1	poissons-vipères
 poisson-épée	1	poissons-épées
@@ -251,7 +243,6 @@ pot-de-vin	1	pots-de-vin
 pot-pourri	1	pots-pourris
 prêt-à-porter	1	prêts-à-porter
 père-la-pudeur	1	pères-la-pudeur
-queue-de-cheval	1	queues-de-cheval
 queue-de-pie	1	queues-de-pie
 rond-de-cuir	1	ronds-de-cuir
 santal	1	sandals
@@ -260,7 +251,6 @@ seconde-lumière	1	secondes-lumière
 seta	1	setæ
 sirvente	1	sirventès
 siècle-lumière	1	siècles-lumière
-socceroos	1	p
 social-démocrate	1	sociaux-démocrates
 souflaki	1	souflakia
 soutien-gorge	1	soutiens-gorge
@@ -290,7 +280,6 @@ zébré-de-vert	1	zébrés-de-vert
 œil	1	yeux
 œil-de-bœuf	1	œils-de-bœuf
 œil-de-chat	1	œils-de-chat
-œil-de-perdrix	1	œils-de-perdrix
 œil-de-tigre	1	œils-de-tigre
 "#,
     ),

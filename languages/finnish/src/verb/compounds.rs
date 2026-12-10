@@ -9,9 +9,9 @@ use flexion::Compound::{self, *};
 /// 3 rules and 2 listed first parts.
 pub(super) const COMPOUND: Choice<'static, Compound> = flexion::choice! {
     rules {
-        " " => [First 173, Last 1, Each 1],
-        "a " => [First 94],
-        "-" => [Last 9],
+        " " => [First 163, Last 1, Each 1],
+        "a " => [First 86],
+        "-" => [Last 8],
     }
     listed {
         Last => [

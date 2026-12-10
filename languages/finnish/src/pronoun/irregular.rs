@@ -7,41 +7,41 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 372 forms.
+/// 0 stems, 362 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"eräs	2	erään	3	eräiden|eräitten	7	eräissä
 hän	2	hänen	7	heissä
 ite	2	ittensä	16	itelleen	18	ittenään	20	itekseen|iteks
-itsekukin	3	itsekuidenkin|itsekuittenkin	4	itsekutakin	6	itsekussakin	7	itsekuissakin	10	itsekuhunkin
 itsemme	4	itseämme	6	itsessämme	8	itsestämme	10	itseemme	12	itsellämme	14	itseltämme	16	itsellemme	18	itsenämme	20	itseksemme	22	itsettämme
 itsenne	4	itseänne	6	itsessänne	8	itsestänne	10	itseenne	12	itsellänne	14	itseltänne	16	itsellenne	18	itsenänne	20	itseksenne	22	itsettänne
 itsensä	4	itseään|itseänsä	6	itsessään|itsessänsä	8	itsestään|itsestänsä	10	itseensä	12	itsellään|itsellänsä	14	itseltään|itseltänsä	16	itselleen|itsellensä	18	itsenään|itsenänsä	20	itsekseen|itseksensä	22	itsettään|itsettänsä
-itsesi	18	itsenäsi
+itsesi	4	itseäsi	18	itsenäsi
 itte	2	ittensä	20	ittekseen|itteks
 joka	3	joiden|joitten	7	joissa	10	johon	16	jolle
 jokin	3	joidenkin|joittenkin	4	jotakin|jotain	5	joitakin|joitain	6	jossakin|jossain	7	joissakin|joissain	8	jostakin|jostain	9	joistakin|joistain	10	johonkin	12	jollakin|jollain	13	joillakin|joillain	14	joltakin|joltain	15	joiltakin|joiltain	18	jonakin|jonain	19	joinakin|joinain
 joku	1	jotkut	2	jonkun	3	joidenkuiden|joittenkuitten	4	jotakuta	5	joitakuita	6	jossakussa	7	joissakuissa	8	jostakusta	9	joistakuista	10	johonkuhun	11	joihinkuihin	12	jollakulla	13	joillakuilla	14	joltakulta	15	joiltakuilta	16	jollekulle	17	joillekuille	18	jonakuna	19	joinakuina	20	joksikuksi	21	joiksikuiksi	22	jottakutta	23	joittakuitta	25	joinkuin
 jompikumpi	1	jommatkummat	2	jommankumman	3	jompienkumpien	4	jompaakumpaa	5	jompiakumpia	6	jommassakummassa	7	jommissakummissa	8	jommastakummasta	9	jommistakummista	10	jompaankumpaan	11	jompiinkumpiin	12	jommallakummalla	13	jommillakummilla	14	jommaltakummalta	15	jommiltakummilta	16	jommallekummalle	17	jommillekummille	18	jompanakumpana	19	jompinakumpina	20	jommaksikummaksi	21	jommiksikummiksi	22	jommattakummatta	23	jommittakummitta	25	jomminkummin
-kaikki	2	kaiken	4	kaikkea	7	kaikissa	10	kaikkeen	18	kaikkena	19	kaikkina
+kaikki	2	kaiken	7	kaikissa	10	kaikkeen	18	kaikkena	19	kaikkina
 kenkin	2	kenenkin	3	keidenkin|keittenkin	7	keissäkin	10	keneenkin|kehenkin	12	kenelläkin|kelläkin	14	keneltäkin|keltäkin	16	kenellekin|kellekin	18	kenenäkin|kenäkin
 kuka	1	ketkä	2	kenen	3	keiden|keitten	4	ketä	7	keissä	10	keneen|kehen	12	kenellä|kellä	14	keneltä|keltä	16	kenelle|kelle	18	kenenä|kenä
 kukaan	0	kukaan|kenkään	1	ketkään	2	kenenkään	3	keidenkään|keittenkään	4	ketään	5	keitään|keitäkään	7	keissäkään	25	kuinkaan
 kukakin	2	kenenkin	3	keidenkin|keittenkin	7	keissäkin	10	keneenkin|kehenkin	12	kenelläkin|kelläkin	14	keneltäkin|keltäkin	16	kenellekin|kellekin	18	kenenäkin|kenäkin
 kukin	3	kuidenkin|kuittenkin	4	kutakin	6	kussakin	7	kuissakin	10	kuhunkin
 kumpainenkaan	2	kumpaisenkaan	3	kumpaistenkaan|kumpaisienkaan	4	kumpaistakaan	7	kumpaisissakaan
-kumpikaan	2	kummankaan	3	kumpienkaan	4	kumpaakaan	7	kummissakaan	10	kumpaankaan	18	kumpanakaan	19	kumpinakaan	20	kummaksikaan	22	kummattakaan
+kumpikaan	2	kummankaan	3	kumpienkaan	4	kumpaakaan	6	kummassakaan	7	kummissakaan	10	kumpaankaan	18	kumpanakaan	19	kumpinakaan	20	kummaksikaan
 kumpikin	2	kummankin	3	kumpienkin	4	kumpaakin	5	kumpiakin	7	kummissakin	10	kumpaankin	11	kumpiinkin	18	kumpanakin	19	kumpinakin
 me	0	minä
+meikä	4	meikää	10	meikään
 meikäpoika	2	meikäpojan	4	meikäpoikaa	10	meikäpoikaan	18	meikäpoikana
-meikäreikä	2	meikäreiän	4	meikäreikää	10	meikäreikään	18	meikäreikänä
+meikäreikä	2	meikäreiän	4	meikäreikää	10	meikäreikään	18	meikäreikänä	19	meikäreikinä
 meikätyttö	2	meikätytön	4	meikätyttöä	10	meikätyttöön	18	meikätyttönä
-meikäukko	2	meikäukon	3	meikäukkojen	4	meikäukkoa	5	meikäukkoja	7	meikäukoissa	10	meikäukkoon	11	meikäukkoihin	18	meikäukkona	19	meikäukkoina
+meikäukko	2	meikäukon	7	meikäukoissa	10	meikäukkoon	18	meikäukkona	19	meikäukkoina
 mie	2	miun	4	minuu|miuta|minnuu	10	miuun|miuhun|minnuun	20	miuks
-mikin	4	mitäkin	6	missäkin
+mikin	6	missäkin
 mikä	1	mitkä	10	mihin	11	mihin	16	mille	17	mille
-mikäkin	1	mitkäkin	2	minkäkin	3	minkäkin	4	mitäkin	7	missäkin	10	mihinkin	16	millekin
-mikälie	1	mitkälie	6	missälie	8	mistälie	10	mihinlie	11	mihinlie	12	millälie	14	miltälie	16	millelie	17	millelie	18	minälie	20	miksilie	21	miksilie
+mikäkin	1	mitkäkin	2	minkäkin	3	minkäkin	7	missäkin	10	mihinkin	16	millekin
+mikälie	1	mitkälie	4	mitälie	6	missälie	8	mistälie	10	mihinlie	11	mihinlie	12	millälie	14	miltälie	16	millelie	17	millelie	18	minälie	20	miksilie	21	miksilie
 minä	10	minuun
 mones	2	monennen	4	monetta	7	monensissa	10	monenteen	18	monentena
 monesko	1	monennetko	2	monennenko	4	monettako	5	monensiako	6	monennessako	7	monensissako	8	monennestako	9	monensistako	10	monenteenko	12	monennellako	13	monensillako	14	monenneltako	15	monensiltako	17	monensilleko	18	monentenako	19	monensinako	20	monenneksiko	21	monensiksiko	22	monennettako	23	monensittako	25	monensinko
@@ -49,22 +49,22 @@ moni	2	monen	4	monta|montaa	18	monena|monna	19	monina
 moniahta	2	moniahdan	7	moniahdoissa
 monias	1	moniaat|monikaat	2	moniaan|monikaan	3	moniaiden|moniaitten|monikaiden|monikaitten	5	moniaita|monikaita	6	moniaassa|monikaassa	7	moniaissa|monikaissa	8	moniaasta|monikaasta	9	moniaista|monikaista	10	moniaaseen|monikaaseen	11	moniaisiin|monikaisiin	12	moniaalla|monikaalla	13	moniailla|monikailla	14	moniaalta|monikaalta	15	moniailta|monikailta	16	moniaalle|monikaalle	17	moniaille|monikaille	18	moniaana|monikaana	19	moniaina|monikaina	20	moniaaksi|monikaaksi	21	moniaiksi|monikaiksi	22	moniaatta|monikaatta	23	moniaitta|monikaitta	25	moniain|monikain	27	moniaine|monikaine
 monikahta	2	monikahdan	7	monikahdoissa
-muu	3	muiden|muitten	7	muissa	10	muuhun
+muu	3	muiden|muitten	7	muissa	10	muuhun	18	muuna
 muuan	2	muutaman	4	muuatta	7	muutamissa
 muudan	2	muutaman	4	muudatta	7	muutamissa
 muutama	7	muutamissa
 mää	2	mun
-se	1	ne	3	niiden|niitten	4	sitä	6	siinä	7	niissä	10	siihen	16	sille
+se	1	ne	3	niiden|niitten	6	siinä	7	niissä	10	siihen	16	sille
 sinä	1	te	7	teissä	10	sinuun
 sää	2	sun
 te	0	sinä	1	te
 toisemme	3	toistemme|toisiemme	5	toisiamme	7	toisissamme	9	toisistamme	11	toisiimme	13	toisillamme	15	toisiltamme	17	toisillemme	19	toisinamme	21	toisiksemme	23	toisittamme	27	toisinemme
 toisenne	3	toistenne|toisienne	5	toisianne	7	toisissanne	9	toisistanne	11	toisiinne	13	toisillanne	15	toisiltanne	17	toisillenne	19	toisinanne	21	toisiksenne	23	toisittanne	27	toisinenne
-tuo	1	nuo	3	noiden|noitten	4	tuota	7	noissa	10	tuohon
-tämä	1	nämä	3	näiden|näitten	4	tätä	7	näissä	10	tähän	16	tälle
+tuo	1	nuo	3	noiden|noitten	7	noissa	10	tuohon	18	tuona
+tämä	1	nämä	3	näiden|näitten	7	näissä	10	tähän	16	tälle
 tää	2	tän
-yks	2	yhen|yhe	4	yhtä|yht	5	yksiä	6	yhessä|yhes	7	yksissä|yksis	8	yhestä|yhest	9	yksistä|yksist	10	yhteen|yhtee	11	yksiin|yksii	12	yhellä|yhel	13	yksillä|yksil	14	yheltä|yhelt	15	yksiltä|yksilt	18	yhtenä	20	yheksi|yheks	21	yksiksi|yksiks
-yksi	2	yhden	4	yhtä	5	yksiä	10	yhteen	18	yhtenä
+yks	2	yhen|yhe	4	yhtä|yht	6	yhessä|yhes	7	yksissä|yksis	8	yhestä|yhest	9	yksistä|yksist	10	yhteen|yhtee	11	yksiin|yksii	12	yhellä|yhel	13	yksillä|yksil	14	yheltä|yhelt	15	yksiltä|yksilt	18	yhtenä	20	yheksi|yheks	21	yksiksi|yksiks
+yksi	2	yhden	5	yksiä	10	yhteen	18	yhtenä
 "#,
     ),
 };

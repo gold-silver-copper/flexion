@@ -1,6 +1,6 @@
 //! The declensions, commonest first, each named after a word that follows it.
 //!
-//! A pattern is the form with `~` where the stem goes (`~y`, `kelly`: the stem and `y`).
+//! A pattern is the form with `~` where the stem goes (`~y`, `hardy`: the stem and `y`).
 //! Alternatives are separated by `|`, the usual one first.
 
 use flexion::Paradigm;
@@ -83,15 +83,15 @@ const PL_AS_SG: [u16; 2] = [0, 0];
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `hopewell`: 39,669 words.
+    /// Like `hopewell`: 37,739 words.
     Hopewell,
-    /// Like `douglas`: 3,053 words.
+    /// Like `douglas`: 2,881 words.
     Douglas,
-    /// Like `miles`: 39 words.
+    /// Like `miles`: 37 words.
     Miles,
-    /// Like `kelly`: 31 words.
-    Kelly,
-    /// Like `garda`: 4 words.
+    /// Like `hardy`: 28 words.
+    Hardy,
+    /// Like `garda`: 3 words.
     Garda,
 }
 
@@ -101,7 +101,7 @@ impl Declension {
         Declension::Hopewell,
         Declension::Douglas,
         Declension::Miles,
-        Declension::Kelly,
+        Declension::Hardy,
         Declension::Garda,
     ];
 
@@ -121,22 +121,22 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 5] = [
-    // Hopewell: 39,669 words (december, april, june, september, october, november).
-    declension!("hopewell", 39669, "~";
+    // Hopewell: 37,739 words (april, june, september, october, november, fanny).
+    declension!("hopewell", 37739, "~";
     proper_noun: "~", "~s";
     ),
-    // Douglas: 3,053 words (english, haus, french, spanish, wales, welsh). Like Hopewell, except in 1 cell: proper_noun pl.
-    declension!("douglas", 3053, "~", like Hopewell;
+    // Douglas: 2,881 words (english, haus, french, spanish, wales, welsh). Like Hopewell, except in 1 cell: proper_noun pl.
+    declension!("douglas", 2881, "~", like Hopewell;
     proper_noun: _, "~es";
     ),
-    // Miles: 39 words (mercedes, miles, krebs, johns, rus, guinness). Like Hopewell.
-    declension!("miles", 39, "~", like Hopewell as PL_AS_SG;
+    // Miles: 37 words (mercedes, miles, krebs, johns, rus, guinness). Like Hopewell.
+    declension!("miles", 37, "~", like Hopewell as PL_AS_SG;
     ),
-    // Kelly: 31 words (january, february, july, christianity, sicily, danny). Like Garda with `es` after each pattern (`y` after ~).
-    declension!("kelly", 31, "~y", like Garda with "es", "y" after "~";
+    // Hardy: 28 words (january, february, july, christianity, sicily, danny). Like Garda with `es` after each pattern (`y` after ~).
+    declension!("hardy", 28, "~y", like Garda with "es", "y" after "~";
     ),
-    // Garda: 4 words (garda, moira, penchev, vladimirovich). Like Hopewell, except in 1 cell: proper_noun pl.
-    declension!("garda", 4, "~", like Hopewell;
+    // Garda: 3 words (garda, moira, penchev). Like Hopewell, except in 1 cell: proper_noun pl.
+    declension!("garda", 3, "~", like Hopewell;
     proper_noun: _, "~i";
     ),
 ];

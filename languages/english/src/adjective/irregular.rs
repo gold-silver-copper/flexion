@@ -7,43 +7,43 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 40 forms.
+/// 0 stems, 39 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"bad	1	worse	2	worst
-bay	1	bayer
+bay	2	bayest
+ben	1	benner
 bene	1	benar	2	benat
-common	1	commoner	2	most common
-coy	1	coyer
-def	1	deffer
-far	1	farther
-fey	1	feyer
-gas	1	gasser
-gay	1	gayer
-gey	1	geyer
-ghey	1	gheyer
-good	1	better
-gooey	1	gooeyer
-gray	1	grayer
-grey	1	greyer
-hind	2	hindmost
-honey	1	honeyer
-key	1	keyer
+common	1	commoner
+coy	2	coyest
+def	2	deffest
+far	2	farthest
+fey	2	feyest
+gas	2	gassest
+gay	2	gayest
+gey	2	geyest
+ghey	2	gheyest
+good	2	best
+gray	2	grayest
+grey	2	greyest
+hind	1	hinder	2	hindmost
+honey	2	honeyest
+key	2	keyest
 known	1	better known	2	best known
-kway	1	kwayer
-longlived	1	longerlived
-luxe	1	luxier	2	luxest
-many	1	more
+kway	2	kwayest
+longlived	2	longestlived
+luxe	1	luxier
+many	2	most
 matching	1	better matching	2	best matching
-quay	1	quayer
-qway	1	qwayer
-stay	1	stayer
-thic	1	thiccer
-toey	1	toeier
-treey	1	treeier
+quay	2	quayest
+qway	2	qwayest
+stay	2	stayest
+thic	2	thiccest
+toey	2	toeiest
+treey	2	treeiest
 utter	2	utmost
-verye	1	verier
-well	1	better
+verye	2	veriest
+well	2	best
 "#,
     ),
 };

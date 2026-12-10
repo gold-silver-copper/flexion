@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 66 forms.
+/// 0 stems, 62 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"acromion	1	acrómiones
@@ -22,7 +22,6 @@ brajá	1	brajot
 caban	1	cábanes
 cambray	1	cambrais
 cemen	1	cémenes
-chaulafan	1	chauláfanes
 colon	1	cólones
 corion	1	córiones
 dauntaun	1	dáuntauns
@@ -46,10 +45,8 @@ hijodalgo	1	hijosdalgo
 impechmen	1	impéchmenes
 jersey	1	jerséis
 locus	1	loci
-lord	1	lores
 mambí	1	mambises
 milord	1	milores
-mitin	1	mítines
 mitzvá	1	mitzvot
 mu	1	múes
 ndebele	1	ndeble
@@ -70,7 +67,6 @@ sunorma	1	sunormales
 sunormá	1	sunormales
 talit	1	talitot
 tontopollas	1	tontospollas
-val	1	valles
 vaporetto	1	vaporetti
 vodník	1	vodníci
 wachiman	1	wachímans

@@ -92,11 +92,11 @@ pub(super) static SLOTS: [Slot<'static>; 9] = [
 ];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 26] = [
-    // sg like machen: 3,357 words.
+pub(super) static TABLES: [EndingTable<'static>; 28] = [
+    // sg like machen: 3,249 words.
     EndingTable {
         name: Cow::Borrowed("machen"),
-        words: 3357,
+        words: 3249,
         slot: 0,
         table: Cow::Borrowed(concat!("~e\t", "~e\t", "~|~e\t",)),
     },
@@ -121,17 +121,17 @@ pub(super) static TABLES: [EndingTable<'static>; 26] = [
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~\t", "\t",)),
     },
-    // verb_pres_1_pl like machen: 3,429 words.
+    // verb_pres_1_pl like machen: 3,324 words.
     EndingTable {
         name: Cow::Borrowed("machen"),
-        words: 3429,
+        words: 3324,
         slot: 1,
         table: Cow::Borrowed(concat!("~\t", "~\t", "~\t", "~\t", "zu~\t",)),
     },
-    // verb_pres_1_pl like kübeln: 361 words.
+    // verb_pres_1_pl like wuzeln: 349 words.
     EndingTable {
-        name: Cow::Borrowed("kübeln"),
-        words: 361,
+        name: Cow::Borrowed("wuzeln"),
+        words: 349,
         slot: 1,
         table: Cow::Borrowed(concat!("~\t", "~\t", "~\t", "~\t", "\t",)),
     },
@@ -142,12 +142,19 @@ pub(super) static TABLES: [EndingTable<'static>; 26] = [
         slot: 1,
         table: Cow::Borrowed(concat!("~n\t", "~n\t", "~en\t", "~en\t", "\t",)),
     },
-    // verb_pres_3_sg like machen: 3,429 words.
+    // verb_pres_3_sg like machen: 3,308 words.
     EndingTable {
         name: Cow::Borrowed("machen"),
-        words: 3429,
+        words: 3308,
         slot: 2,
         table: Cow::Borrowed(concat!("~st\t", "~t\t", "~st\t", "~t\t",)),
+    },
+    // verb_pres_3_sg like sehen: 36 words.
+    EndingTable {
+        name: Cow::Borrowed("sehen"),
+        words: 36,
+        slot: 2,
+        table: Cow::Borrowed(concat!("~\t", "~\t", "~\t", "~\t",)),
     },
     // verb_pres_3_sg like halten: 15 words.
     EndingTable {
@@ -156,10 +163,10 @@ pub(super) static TABLES: [EndingTable<'static>; 26] = [
         slot: 2,
         table: Cow::Borrowed(concat!("~st\t", "~\t", "~st\t", "~\t",)),
     },
-    // pl like machen: 3,468 words.
+    // pl like machen: 3,359 words.
     EndingTable {
         name: Cow::Borrowed("machen"),
-        words: 3468,
+        words: 3359,
         slot: 3,
         table: Cow::Borrowed(concat!("~t\t", "~et\t", "~t\t",)),
     },
@@ -177,17 +184,17 @@ pub(super) static TABLES: [EndingTable<'static>; 26] = [
         slot: 3,
         table: Cow::Borrowed(concat!("macht ~\t", "machet ~\t", "macht ~\t",)),
     },
-    // pl like wiederherstellen: 3 words.
+    // pl like wiederherstellen: 4 words.
     EndingTable {
         name: Cow::Borrowed("wiederherstellen"),
-        words: 3,
+        words: 4,
         slot: 3,
         table: Cow::Borrowed(concat!("stellt ~\t", "stellet ~\t", "stellt ~\t",)),
     },
-    // verb_pret_3_sg like machen: 3,287 words.
+    // verb_pret_3_sg like machen: 3,184 words.
     EndingTable {
         name: Cow::Borrowed("machen"),
-        words: 3287,
+        words: 3184,
         slot: 4,
         table: Cow::Borrowed(concat!(
             "~\t",
@@ -198,10 +205,10 @@ pub(super) static TABLES: [EndingTable<'static>; 26] = [
             "~\t~n\t",
         )),
     },
-    // verb_pret_3_sg like steigen: 145 words.
+    // verb_pret_3_sg like schmelzen: 105 words.
     EndingTable {
-        name: Cow::Borrowed("steigen"),
-        words: 145,
+        name: Cow::Borrowed("schmelzen"),
+        words: 105,
         slot: 4,
         table: Cow::Borrowed(concat!(
             "~\t",
@@ -212,10 +219,10 @@ pub(super) static TABLES: [EndingTable<'static>; 26] = [
             "~\t~en\t",
         )),
     },
-    // verb_pret_3_sg like schmeißen: 31 words.
+    // verb_pret_3_sg like schmeißen: 34 words.
     EndingTable {
         name: Cow::Borrowed("schmeißen"),
-        words: 31,
+        words: 34,
         slot: 4,
         table: Cow::Borrowed(concat!(
             "~\t",
@@ -226,17 +233,17 @@ pub(super) static TABLES: [EndingTable<'static>; 26] = [
             "~\t~en\t",
         )),
     },
-    // verb like machen: 4,143 words.
+    // verb like machen: 4,005 words.
     EndingTable {
         name: Cow::Borrowed("machen"),
-        words: 4143,
+        words: 4005,
         slot: 5,
         table: Cow::Borrowed(concat!("~n\t", "~t\t", "~n\t", "~n\t", "~st\t~t\t", "~n\t",)),
     },
-    // verb like steigen: 42 words.
+    // verb like greifen: 36 words.
     EndingTable {
-        name: Cow::Borrowed("steigen"),
-        words: 42,
+        name: Cow::Borrowed("greifen"),
+        words: 36,
         slot: 5,
         table: Cow::Borrowed(concat!(
             "~en\t",
@@ -261,10 +268,10 @@ pub(super) static TABLES: [EndingTable<'static>; 26] = [
             "machten ~\t",
         )),
     },
-    // verb like schmeißen: 16 words.
+    // verb like schmeißen: 19 words.
     EndingTable {
         name: Cow::Borrowed("schmeißen"),
-        words: 16,
+        words: 19,
         slot: 5,
         table: Cow::Borrowed(concat!(
             "~en\t",
@@ -289,10 +296,10 @@ pub(super) static TABLES: [EndingTable<'static>; 26] = [
             "~ögen\t",
         )),
     },
-    // verb like wiederherstellen: 3 words.
+    // verb like wiederherstellen: 4 words.
     EndingTable {
         name: Cow::Borrowed("wiederherstellen"),
-        words: 3,
+        words: 4,
         slot: 5,
         table: Cow::Borrowed(concat!(
             "stellten ~\t",
@@ -301,6 +308,20 @@ pub(super) static TABLES: [EndingTable<'static>; 26] = [
             "stellten ~\t",
             "stelltest ~\tstelltet ~\t",
             "stellten ~\t",
+        )),
+    },
+    // verb like kiesen: 2 words.
+    EndingTable {
+        name: Cow::Borrowed("kiesen"),
+        words: 2,
+        slot: 5,
+        table: Cow::Borrowed(concat!(
+            "~oren\t",
+            "~ort\t",
+            "~oren\t",
+            "~ören\t",
+            "~örest|~örst\t~öret|~ört\t",
+            "~ören\t",
         )),
     },
     // lemma like gaberln: 10 words.
@@ -322,24 +343,24 @@ pub(super) static TABLES: [EndingTable<'static>; 26] = [
             "~nd\t",
         )),
     },
-    // subj2 like machen: 2,286 words.
+    // subj2 like machen: 3,206 words.
     EndingTable {
         name: Cow::Borrowed("machen"),
-        words: 2286,
+        words: 3206,
         slot: 7,
         table: Cow::Borrowed(concat!("~\t", "~\t", "~\t~n\t", "~st\t~t\t", "~\t~n\t",)),
     },
-    // participle_past like machen: 3,338 words.
+    // participle_past like machen: 3,218 words.
     EndingTable {
         name: Cow::Borrowed("machen"),
-        words: 3338,
+        words: 3218,
         slot: 8,
         table: Cow::Borrowed("ge~\t"),
     },
-    // participle_past like kassieren: 1,097 words.
+    // participle_past like kassieren: 1,073 words.
     EndingTable {
         name: Cow::Borrowed("kassieren"),
-        words: 1097,
+        words: 1073,
         slot: 8,
         table: Cow::Borrowed("~\t"),
     },

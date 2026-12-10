@@ -16,7 +16,7 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // de+e → de+: 5 words (quadrilliarde, vigintilliarde, trilliarde, quintilliarde), 0 forms wrong.
+        // de+e → de+: 4 words (quadrilliarde, vigintilliarde, trilliarde, quintilliarde), 0 forms wrong.
         law0: "de+e" => "de+";
     }
 };

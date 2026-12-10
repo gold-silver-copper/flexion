@@ -4,6 +4,6 @@
 
 use std::borrow::Cow;
 
-/// 5 words.
+/// 6 words.
 pub(super) static HEADS: &[Cow<'static, str>] =
-    flexion::words!["disco", "taedet", "tollo", "tono", "ungo",];
+    flexion::words!["disco", "niteo", "taedet", "tollo", "tono", "ungo",];

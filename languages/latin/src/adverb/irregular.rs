@@ -1,20 +1,19 @@
 //! What no declension gives a word, as the dictionary writes it: a line per word,
 //! sorted, the word, then each stem it lists, by its slot (see `stems.rs`):
 //! the slot's name and the stem with the ending table its slot's cells are
-//! built with (`comp`, `audāci- like rēctē`), then each listed form, by its cell's number (see
+//! built with (`comp`, `meli- like rēctē`), then each listed form, by its cell's number (see
 //! `super::cell`), all tab-separated. They are the answer for that word.
 
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 18 stems, 23 forms.
+/// 17 stems, 23 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"acriter	2	ācerrimē
 alacriter	2	alacerrimē
 ante	1	anterius
 aspere	2	asperrimē
-audacter	comp	audāci- like rēctē
 bene	comp	meli- like rēctē	2	optimē
 celeriter	2	celerrimē
 derecto	comp	derecti- like rēctē

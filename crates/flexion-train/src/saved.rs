@@ -11,6 +11,8 @@
 //!   intro), the nonce words and the hooks (they run when the dumps are
 //!   extracted, so what they do is in the data);
 //! - the settings;
+//! - the pin of the sealed list it learns without, if any: the list's hash
+//!   and what made the extract it was made from;
 //! - the source of everything that computes what is kept: the trainer,
 //!   `flexion-learn`, the runtime, `sound-law` and the lock file, but not the
 //!   printer ([`crate::print`]) or the report ([`crate::report`]), which only
@@ -49,6 +51,7 @@ macro_rules! sources {
 const SOURCE: &[(&str, &str)] = sources![
     "cells.rs",
     "extract.rs",
+    "families.rs",
     "kaikki.rs",
     "lib.rs",
     "pipeline.rs",
@@ -97,12 +100,15 @@ pub type Kept<'s> = (Vec<Learned<'s>>, Vec<Measured>);
 /// The key of `lang`'s build with `settings`, from the `extract` it learns
 /// from, which `config` (the configs' source) must have made: a missing,
 /// headless or stale extract is refused (see [`crate::extract::check`]), kept
-/// build or not.
+/// build or not. `sealed` is the pin's line of the sealed list the build
+/// learns without, where the language has one (see
+/// [`crate::families::Sealed::pin`]).
 pub fn key(
     lang: &Language,
     config: &str,
     settings: Settings,
     extract: &Path,
+    sealed: Option<&str>,
 ) -> Result<u64, String> {
     crate::extract::check(lang, config, extract)?;
     let mut hash = Hashing::new();
@@ -112,7 +118,7 @@ pub fn key(
     let file = std::fs::File::open(extract).map_err(|e| format!("{}: {e}", extract.display()))?;
     let bytes = std::io::copy(&mut BufReader::new(file), &mut hash)
         .map_err(|e| format!("{}: {e}", extract.display()))?;
-    write!(hash, "\u{1f}{bytes}\u{1f}").map_err(|e| e.to_string())?;
+    write!(hash, "\u{1f}{bytes}\u{1f}{sealed:?}\u{1f}").map_err(|e| e.to_string())?;
     // Named one by one, so that a new field is placed in the key or out of it.
     let Language {
         name,

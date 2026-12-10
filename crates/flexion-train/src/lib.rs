@@ -4,6 +4,10 @@
 //! The dataset-neutral learner and evaluator live in [`flexion_learn`] and are
 //! re-exported here for callers working with Wiktionary pipelines.
 
+// A doc comment in a file the extract's identity hashes (see `extract::made_by`) may name a private
+// item: rewording it would make every extract and sealed list stale.
+#![allow(rustdoc::private_intra_doc_links)]
+
 pub use flexion_learn::{
     Entry, Fixed, Fnv, HashMap, HashSet, baseline, bits, ceiling, choose, eval, laws, learn,
     length, marks, measure, par, relations, script, skeleton, stems, trace, with_seed,
@@ -44,6 +48,7 @@ impl std::io::Write for Hashing {
 
 pub mod cells;
 pub mod extract;
+pub mod families;
 pub mod kaikki;
 pub mod pipeline;
 pub mod print;
@@ -109,6 +114,7 @@ impl Split {
                     .filter(|l| self.visible(l))
                     .cloned()
                     .collect(),
+                pages: Vec::new(),
                 audit: d.audit.clone(),
             })
             .collect()
@@ -437,6 +443,7 @@ mod tests {
             vulgar: false,
             of,
             editors: extract::Editors::default(),
+            links: Vec::new(),
         }
     }
 

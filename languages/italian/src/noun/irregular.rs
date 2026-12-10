@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 31 stems, 90 forms.
+/// 31 stems, 83 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abéto	pl	abet- like programma
@@ -32,11 +32,8 @@ capasanta	1	capesante
 capobastone	1	capibastone
 capocomitiva	1	capicomitiva
 capocommessa	1	capicommessa
-capoconvoglio	1	capiconvoglio
-capocorda	1	capicorda
 capocordata	1	capicordata
 capocorrente	1	capicorrente
-capocorso	1	capicorso
 capocronaca	1	capicronaca
 capocronista	pl	capicronist- like programma
 capodelegazione	1	capidelegazione
@@ -59,7 +56,6 @@ caposezione	1	capisezione
 capostazione	1	capistazione
 capotavola	1	capitavola
 capotimoniere	pl	capitimonier- like programma
-capovoga	1	capivoga
 cappasanta	1	cappesante
 carnesecca	1	carnisecche
 carroponte	1	carriponte
@@ -80,7 +76,6 @@ falsotaglio	pl	falsitagl- like programma
 fatamorgana	1	fatemorgane
 ficodindia	1	fichidindia
 ficosecco	pl	fichisecch- like programma
-freno-motore	1	freni-motore
 gattomammone	pl	gattimammon- like programma
 grammo-atomo	1	grammi-atomo
 imperatore-dio	1	imperatori-dio
@@ -95,12 +90,10 @@ megaloeritema	1	megaloeritemie
 mezzacartuccia	1	mezzecartucce
 mezzalana	1	mezzelane
 mezzanave	pl	mezzenav- like programma
-mezzatacca	1	mezzetacche
 mostramercato	1	mostremercato
 mìsta	pl	mist- like programma
 nave-faro	1	navi-faro
 nocepesca	1	nocipesche
-nuro	1	nure
 occhiogrosso	pl	occhigross- like programma
 orecchio	1	orecchie
 ossobuco	pl	ossibuch- like programma

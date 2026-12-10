@@ -7,24 +7,26 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 204 stems, 219 forms.
+/// 204 stems, 220 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"altına sıçmak	converb_neg_abil_doubled	altına sıçamaya sıçamaya- like almak	converb_neg_plain_doubled	altına sıçmaya sıçmaya- like almak	899	altına sıça sıça	908	altına sıçabile sıçabile
 altını çizmek	converb_neg_abil_doubled	altını çizemeye çizemeye- like almak	converb_neg_plain_doubled	altını çizmeye çizmeye- like almak	899	altını çize çize	908	altını çizebile çizebile
 amuda kalkmak	converb_neg_abil_doubled	amuda kalkamaya kalkamaya- like almak	converb_neg_plain_doubled	amuda kalkmaya kalkmaya- like almak	899	amuda kalka kalka	908	amuda kalkabile kalkabile
 aşık attırmak	converb_neg_abil_doubled	aşık attıramaya attıramaya- like almak	converb_neg_plain_doubled	aşık attırmaya attırmaya- like almak	899	aşık attıra attıra	908	aşık attırabile attırabile
+bahis oynamak	converb_neg_abil_doubled	bahis oynayamaya oynayamaya- like almak	converb_neg_plain_doubled	bahis oynamaya oynamaya- like almak	899	bahis oynaya oynaya	908	bahis oynayabile oynayabile
 bağdaş kurmak	converb_neg_abil_doubled	bağdaş kuramaya kuramaya- like almak	converb_neg_plain_doubled	bağdaş kurmaya kurmaya- like almak	899	bağdaş kura kura	908	bağdaş kurabile kurabile
 başından savmak	converb_neg_abil_doubled	başından savamaya savamaya- like almak	converb_neg_plain_doubled	başından savmaya savmaya- like almak	899	başından sava sava	908	başından savabile savabile
+bokunda boncuk bulmak	converb_neg_abil_doubled	bokunda boncuk bulamaya bulamaya- like almak	converb_neg_plain_doubled	bokunda boncuk bulmaya bulmaya- like almak	899	bokunda boncuk bula bula	908	bokunda boncuk bulabile bulabile
 boy ölçüşmek	converb_neg_abil_doubled	boy ölçüşemeye ölçüşemeye- like almak	converb_neg_plain_doubled	boy ölçüşmeye ölçüşmeye- like almak	899	boy ölçüşe ölçüşe	908	boy ölçüşebile ölçüşebile
 boyun eğmek	converb_neg_abil_doubled	boyun eğemeye eğemeye- like almak	converb_neg_plain_doubled	boyun eğmeye eğmeye- like almak	899	boyun eğe eğe	908	boyun eğebile eğebile
 burmak	0	burırım
 burnunu sokmak	converb_neg_abil_doubled	burnunu sokamaya sokamaya- like almak	converb_neg_plain_doubled	burnunu sokmaya sokmaya- like almak	899	burnunu soka soka	908	burnunu sokabile sokabile
 burun bükmek	converb_neg_abil_doubled	burun bükemeye bükemeye- like almak	converb_neg_plain_doubled	burun bükmeye bükmeye- like almak	899	burun büke büke	908	burun bükebile bükebile
 burun kıvırmak	converb_neg_abil_doubled	burun kıvıramaya kıvıramaya- like almak	converb_neg_plain_doubled	burun kıvırmaya kıvırmaya- like almak	899	burun kıvıra kıvıra	908	burun kıvırabile kıvırabile
+bükmek	0	bükirim
 büyük söz söylemek	converb_neg_abil_doubled	büyük söz söyleyemeye söyleyemeye- like almak	converb_neg_plain_doubled	büyük söz söylemeye söylemeye- like almak	899	büyük söz söyleye söyleye	908	büyük söz söyleyebile söyleyebile
 dallandırıp budaklandırmak	converb_neg_abil_doubled	dallandırıp budaklandıramaya budaklandıramaya- like almak	converb_neg_plain_doubled	dallandırıp budaklandırmaya budaklandırmaya- like almak	899	dallandırıp budaklandıra budaklandıra	908	dallandırıp budaklandırabile budaklandırabile
-demek	converb_neg_abil_doubled	diyemeye diyemeye- like almak	converb_neg_plain_doubled	demeye demeye- like almak	899	diye diye	908	diyebile diyebile
 diz çökmek	converb_neg_abil_doubled	diz çökemeye çökemeye- like almak	converb_neg_plain_doubled	diz çökmeye çökmeye- like almak	899	diz çöke çöke	908	diz çökebile çökebile
 dize gelinmek	converb_neg_abil_doubled	dize gelinemeye gelinemeye- like almak	converb_neg_plain_doubled	dize gelinmeye gelinmeye- like almak	899	dize geline geline	908	dize gelinebile gelinebile
 dolap çevirmek	converb_neg_abil_doubled	dolap çeviremeye çeviremeye- like almak	converb_neg_plain_doubled	dolap çevirmeye çevirmeye- like almak	899	dolap çevire çevire	908	dolap çevirebile çevirebile
@@ -37,7 +39,7 @@ farkına varmak	converb_neg_abil_doubled	farkına varamaya varamaya- like almak	
 fullemek	24	fullüyorum
 googlelamak	24	googleliyorum
 gurur duymak	converb_neg_abil_doubled	gurur duyamaya duyamaya- like almak	converb_neg_plain_doubled	gurur duymaya duymaya- like almak	899	gurur duya duya	908	gurur duyabile duyabile
-gömmek	576	gömdüm
+gömmek	0	gömirim
 görüm görmek	converb_neg_abil_doubled	görüm göremeye göremeye- like almak	converb_neg_plain_doubled	görüm görmeye görmeye- like almak	899	görüm göre göre	908	görüm görebile görebile
 götünü yırtmak	converb_neg_abil_doubled	götünü yırtamaya yırtamaya- like almak	converb_neg_plain_doubled	götünü yırtmaya yırtmaya- like almak	899	götünü yırta yırta	908	götünü yırtabile yırtabile
 göz boyamak	converb_neg_abil_doubled	göz boyayamaya boyayamaya- like almak	converb_neg_plain_doubled	göz boyamaya boyamaya- like almak	899	göz boyaya boyaya	908	göz boyayabile boyayabile
@@ -45,7 +47,6 @@ göz devirmek	converb_neg_abil_doubled	göz deviremeye deviremeye- like almak	co
 göz değmek	converb_neg_abil_doubled	göz değemeye değemeye- like almak	converb_neg_plain_doubled	göz değmeye değmeye- like almak	899	göz değe değe	908	göz değebile değebile
 göz dikmek	converb_neg_abil_doubled	göz dikemeye dikemeye- like almak	converb_neg_plain_doubled	göz dikmeye dikmeye- like almak	899	göz dike dike	908	göz dikebile dikebile
 göz gezdirmek	converb_neg_abil_doubled	göz gezdiremeye gezdiremeye- like almak	converb_neg_plain_doubled	göz gezdirmeye gezdirmeye- like almak	899	göz gezdire gezdire	908	göz gezdirebile gezdirebile
-göz kırpmak	converb_neg_abil_doubled	göz kırpamaya kırpamaya- like almak	converb_neg_plain_doubled	göz kırpmaya kırpmaya- like almak	899	göz kırpa kırpa	908	göz kırpabile kırpabile
 göz önünde bulundurmak	converb_neg_abil_doubled	göz önünde bulunduramaya bulunduramaya- like almak	converb_neg_plain_doubled	göz önünde bulundurmaya bulundurmaya- like almak	899	göz önünde bulundura bulundura	908	göz önünde bulundurabile bulundurabile
 gözden düşmek	converb_neg_abil_doubled	gözden düşemeye düşemeye- like almak	converb_neg_plain_doubled	gözden düşmeye düşmeye- like almak	899	gözden düşe düşe	908	gözden düşebile düşebile
 gözden geçirmek	converb_neg_abil_doubled	gözden geçiremeye geçiremeye- like almak	converb_neg_plain_doubled	gözden geçirmeye geçirmeye- like almak	899	gözden geçire geçire	908	gözden geçirebile geçirebile
@@ -68,7 +69,6 @@ hüküm giymek	converb_neg_abil_doubled	hüküm giyemeye giyemeye- like almak	co
 içi açılmak	converb_neg_abil_doubled	içi açılamaya açılamaya- like almak	converb_neg_plain_doubled	içi açılmaya açılmaya- like almak	899	içi açıla açıla	908	içi açılabile açılabile
 içine doğmak	converb_neg_abil_doubled	içine doğamaya doğamaya- like almak	converb_neg_plain_doubled	içine doğmaya doğmaya- like almak	899	içine doğa doğa	908	içine doğabile doğabile
 içine sıçmak	converb_neg_abil_doubled	içine sıçamaya sıçamaya- like almak	converb_neg_plain_doubled	içine sıçmaya sıçmaya- like almak	899	içine sıça sıça	908	içine sıçabile sıçabile
-kalıbı değiştirmek	converb_neg_abil_doubled	kalıbı değiştiremeye değiştiremeye- like almak	converb_neg_plain_doubled	kalıbı değiştirmeye değiştirmeye- like almak	899	kalıbı değiştire değiştire	908	kalıbı değiştirebile değiştirebile
 kalıbı dinlendirmek	converb_neg_abil_doubled	kalıbı dinlendiremeye dinlendiremeye- like almak	converb_neg_plain_doubled	kalıbı dinlendirmeye dinlendirmeye- like almak	899	kalıbı dinlendire dinlendire	908	kalıbı dinlendirebile dinlendirebile
 kan ağlamak	converb_neg_abil_doubled	kan ağlayamaya ağlayamaya- like almak	converb_neg_plain_doubled	kan ağlamaya ağlamaya- like almak	899	kan ağlaya ağlaya	908	kan ağlayabile ağlayabile
 kanat germek	converb_neg_abil_doubled	kanat geremeye geremeye- like almak	converb_neg_plain_doubled	kanat germeye germeye- like almak	899	kanat gere gere	908	kanat gerebile gerebile
@@ -81,6 +81,7 @@ kolları sıvamak	converb_neg_abil_doubled	kolları sıvayamaya sıvayamaya- lik
 kulak asmak	converb_neg_abil_doubled	kulak asamaya asamaya- like almak	converb_neg_plain_doubled	kulak asmaya asmaya- like almak	899	kulak asa asa	908	kulak asabile asabile
 kulak kesilmek	converb_neg_abil_doubled	kulak kesilemeye kesilemeye- like almak	converb_neg_plain_doubled	kulak kesilmeye kesilmeye- like almak	899	kulak kesile kesile	908	kulak kesilebile kesilebile
 kulağını bükmek	converb_neg_abil_doubled	kulağını bükemeye bükemeye- like almak	converb_neg_plain_doubled	kulağını bükmeye bükmeye- like almak	899	kulağını büke büke	908	kulağını bükebile bükebile
+kumar oynamak	converb_neg_abil_doubled	kumar oynayamaya oynayamaya- like almak	converb_neg_plain_doubled	kumar oynamaya oynamaya- like almak	899	kumar oynaya oynaya	908	kumar oynayabile oynayabile
 kuyruğu titretmek	converb_neg_abil_doubled	kuyruğu titretemeye titretemeye- like almak	converb_neg_plain_doubled	kuyruğu titretmeye titretmeye- like almak	899	kuyruğu titrete titrete	908	kuyruğu titretebile titretebile
 kuyruğunu kısmak	converb_neg_abil_doubled	kuyruğunu kısamaya kısamaya- like almak	converb_neg_plain_doubled	kuyruğunu kısmaya kısmaya- like almak	899	kuyruğunu kısa kısa	908	kuyruğunu kısabile kısabile
 kök salmak	converb_neg_abil_doubled	kök salamaya salamaya- like almak	converb_neg_plain_doubled	kök salmaya salmaya- like almak	899	kök sala sala	908	kök salabile salabile
@@ -91,11 +92,11 @@ kış uykusuna yatmak	converb_neg_abil_doubled	kış uykusuna yatamaya yatamaya-
 laf işitmek	converb_neg_abil_doubled	laf işitemeye işitemeye- like almak	converb_neg_plain_doubled	laf işitmeye işitmeye- like almak	899	laf işite işite	908	laf işitebile işitebile
 lafı götünden anlamak	converb_neg_abil_doubled	lafı götünden anlayamaya anlayamaya- like almak	converb_neg_plain_doubled	lafı götünden anlamaya anlamaya- like almak	899	lafı götünden anlaya anlaya	908	lafı götünden anlayabile anlayabile
 lafı kıçından anlamak	converb_neg_abil_doubled	lafı kıçından anlayamaya anlayamaya- like almak	converb_neg_plain_doubled	lafı kıçından anlamaya anlamaya- like almak	899	lafı kıçından anlaya anlaya	908	lafı kıçından anlayabile anlayabile
+layığını bulmak	converb_neg_abil_doubled	layığını bulamaya bulamaya- like almak	converb_neg_plain_doubled	layığını bulmaya bulmaya- like almak	899	layığını bula bula	908	layığını bulabile bulabile
 maaş bağlamak	converb_neg_abil_doubled	maaş bağlayamaya bağlayamaya- like almak	converb_neg_plain_doubled	maaş bağlamaya bağlamaya- like almak	899	maaş bağlaya bağlaya	908	maaş bağlayabile bağlayabile
 mazur görmek	converb_neg_abil_doubled	mazur göremeye göremeye- like almak	converb_neg_plain_doubled	mazur görmeye görmeye- like almak	899	mazur göre göre	908	mazur görebile görebile
 meydan okumak	converb_neg_abil_doubled	meydan okuyamaya okuyamaya- like almak	converb_neg_plain_doubled	meydan okumaya okumaya- like almak	899	meydan okuya okuya	908	meydan okuyabile okuyabile
 mürekkep yalamak	converb_neg_abil_doubled	mürekkep yalayamaya yalayamaya- like almak	converb_neg_plain_doubled	mürekkep yalamaya yalamaya- like almak	899	mürekkep yalaya yalaya	908	mürekkep yalayabile yalayabile
-nalları dikmek	converb_neg_abil_doubled	nalları dikemeye dikemeye- like almak	converb_neg_plain_doubled	nalları dikmeye dikmeye- like almak	899	nalları dike dike	908	nalları dikebile dikebile
 namaz kılmak	converb_neg_abil_doubled	namaz kılamaya kılamaya- like almak	converb_neg_plain_doubled	namaz kılmaya kılmaya- like almak	899	namaz kıla kıla	908	namaz kılabile kılabile
 nefes aldırmak	converb_neg_abil_doubled	nefes aldıramaya aldıramaya- like almak	converb_neg_plain_doubled	nefes aldırmaya aldırmaya- like almak	899	nefes aldıra aldıra	908	nefes aldırabile aldırabile
 nefes aldırtmak	converb_neg_abil_doubled	nefes aldırtamaya aldırtamaya- like almak	converb_neg_plain_doubled	nefes aldırtmaya aldırtmaya- like almak	899	nefes aldırta aldırta	908	nefes aldırtabile aldırtabile

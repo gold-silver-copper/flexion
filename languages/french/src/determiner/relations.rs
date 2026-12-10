@@ -16,8 +16,8 @@ use flexion::{Relation, relation};
 pub(super) static RELATIONS: [Relation<'static>; 3] = [
     // M_PL, from F_PL.
     relation!(M_PL, [F_PL], [("~les", "~s"), ("~es", "~s"), ("~", "~")], rules {
-        "" => [1 17, 2 7, 0 2],
-        "ites" => [1 13],
+        "" => [1 16, 2 7, 0 2],
+        "ites" => [1 12],
     } listed {
         2 => [
             "ces", "des", "les", "tes",
@@ -25,19 +25,19 @@ pub(super) static RELATIONS: [Relation<'static>; 3] = [
     }, true, None),
     // F_SG, from M_SG.
     relation!(F_SG, [M_SG], [("~on", "~a"), ("~", "~e"), ("~", "~le")], rules {
-        "" => [1 17, 0 4, 2 3],
+        "" => [1 16, 0 4, 2 3],
         "l" => [2 3],
         "on" => [0 4],
         "un" => [1 11],
     } listed {}, true, None),
     // F_PL, from M_SG.
     relation!(F_PL, [M_SG], [("~tredit", "~sdites"), ("mon~", "mes~es"), ("son~", "ses~es"), ("ton~", "tes~es"), ("~dit", "~sdites"), ("~on", "~es"), ("~s", "~es"), ("~", "~es"), ("~", "~les"), ("~", "~s")], rules {
-        "" => [6 6, 7 5, 0 4, 5 3, 1 2, 2 2, 3 2, 4 2, 8 2, 9 2],
+        "" => [6 5, 7 5, 0 3, 5 3, 1 2, 2 2, 3 2, 4 2, 8 2, 9 2],
         "e" => [9 2],
         "l" => [8 2],
         "n" => [5 3, 7 3],
-        "s" => [6 6],
-        "edit" => [0 4],
+        "s" => [6 5],
+        "edit" => [0 3],
     } listed {
         5 => [
             "ton",

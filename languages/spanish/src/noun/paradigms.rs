@@ -92,32 +92,32 @@ const PL_AS_SG: [u16; 2] = [0, 0];
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `medio`: 46,494 words.
-    Medio,
-    /// Like `flor`: 6,075 words.
+    /// Like `lata`: 44,122 words.
+    Lata,
+    /// Like `flor`: 5,741 words.
     Flor,
-    /// Like `lastón`: 4,746 words.
+    /// Like `lastón`: 4,508 words.
     Lastón,
-    /// Like `análisis`: 1,706 words.
+    /// Like `análisis`: 1,608 words.
     Análisis,
-    /// Like `almacén`: 339 words.
-    Almacén,
-    /// Like `comodín`: 337 words.
+    /// Like `comodín`: 321 words.
     Comodín,
-    /// Like `matriz`: 290 words.
+    /// Like `almacén`: 314 words.
+    Almacén,
+    /// Like `matriz`: 272 words.
     Matriz,
-    /// Like `bacán`: 274 words.
+    /// Like `bacán`: 258 words.
     Bacán,
-    /// Like `canon`: 46 words.
+    /// Like `canon`: 42 words.
     Canon,
     /// Like `betún`: 39 words.
     Betún,
     /// Like `desorden`: 27 words.
     Desorden,
-    /// Like `crimen`: 18 words.
-    Crimen,
-    /// Like `volumen`: 17 words.
+    /// Like `volumen`: 16 words.
     Volumen,
+    /// Like `crimen`: 15 words.
+    Crimen,
     /// Like `beicon`: 8 words.
     Beicon,
     /// Like `psi`: 7 words.
@@ -139,19 +139,19 @@ pub enum Declension {
 impl Declension {
     /// Every declension, in order.
     pub const ALL: [Declension; 21] = [
-        Declension::Medio,
+        Declension::Lata,
         Declension::Flor,
         Declension::Lastón,
         Declension::Análisis,
-        Declension::Almacén,
         Declension::Comodín,
+        Declension::Almacén,
         Declension::Matriz,
         Declension::Bacán,
         Declension::Canon,
         Declension::Betún,
         Declension::Desorden,
-        Declension::Crimen,
         Declension::Volumen,
+        Declension::Crimen,
         Declension::Beicon,
         Declension::Psi,
         Declension::Lobby,
@@ -178,39 +178,39 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 21] = [
-    // Medio: 46,494 words (pie, swap, deal, abada, abate, quiz).
-    declension!("medio", 46494, "~";
+    // Lata: 44,122 words (pie, swap, deal, abada, abate, quiz).
+    declension!("lata", 44122, "~";
     noun: "~", "~s";
     ),
-    // Flor: 6,075 words (abdominal, abductor, aboriginal, raptor, accidental, plural). Like Medio, except in 1 cell: noun pl.
-    declension!("flor", 6075, "~", like Medio;
+    // Flor: 5,741 words (abdominal, abductor, aboriginal, raptor, accidental, plural). Like Lata, except in 1 cell: noun pl.
+    declension!("flor", 5741, "~", like Lata;
     noun: _, "~es";
     ),
-    // Lastón: 4,746 words (barón, varón, chingón, corazón, millón, pronunciación).
-    declension!("lastón", 4746, "~ó~";
+    // Lastón: 4,508 words (barón, varón, chingón, corazón, millón, pronunciación).
+    declension!("lastón", 4508, "~ó~";
     noun: "~ó~", "~o~es";
     ),
-    // Análisis: 1,706 words (fa, gnosis, ime, menos, sms, paraguas). Like Medio.
-    declension!("análisis", 1706, "~", like Medio as PL_AS_SG;
+    // Análisis: 1,608 words (fa, gnosis, ime, menos, sms, dna). Like Lata.
+    declension!("análisis", 1608, "~", like Lata as PL_AS_SG;
     ),
-    // Almacén: 339 words (japonés, luxemburgués, inglés, francés, ugandés, javanés).
-    declension!("almacén", 339, "~é~", [noun_gender: Masculine];
-    noun: "~é~", "~e~es";
-    ),
-    // Comodín: 337 words (zepelín, jardín, jazmín, querubín, pudín, delfín).
-    declension!("comodín", 337, "~í~", [noun_gender: Masculine];
+    // Comodín: 321 words (zepelín, jardín, jazmín, querubín, pudín, delfín).
+    declension!("comodín", 321, "~í~", [noun_gender: Masculine];
     noun: "~í~", "~i~es";
     ),
-    // Matriz: 290 words (pez, voz, juez, luz, diez, vez).
-    declension!("matriz", 290, "~z";
+    // Almacén: 314 words (japonés, inglés, francés, ugandés, jején, finlandés).
+    declension!("almacén", 314, "~é~", [noun_gender: Masculine];
+    noun: "~é~", "~e~es";
+    ),
+    // Matriz: 272 words (pez, voz, juez, luz, diez, vez).
+    declension!("matriz", 272, "~z";
     noun: "~z", "~ces";
     ),
-    // Bacán: 274 words (tulipán, catalán, zaguán, restorán, carácter, guardián).
-    declension!("bacán", 274, "~á~", [noun_gender: Masculine];
+    // Bacán: 258 words (tulipán, catalán, zaguán, restorán, carácter, guardián).
+    declension!("bacán", 258, "~á~", [noun_gender: Masculine];
     noun: "~á~", "~a~es";
     ),
-    // Canon: 46 words (baden, canon, taxon, gravamen, brahman, nasion).
-    declension!("canon", 46, "~a~";
+    // Canon: 42 words (baden, canon, taxon, gravamen, brahman, nasion).
+    declension!("canon", 42, "~a~";
     noun: "~a~", "~á~es";
     ),
     // Betún: 39 words (autobús, microbús, común, atún, runrún, betún).
@@ -221,13 +221,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 21] = [
     declension!("desorden", 27, "~o~";
     noun: "~o~", "~ó~es";
     ),
-    // Crimen: 18 words (hooligan, crimen, origen, shamisen, mitin, limen).
-    declension!("crimen", 18, "~i~";
-    noun: "~i~", "~í~es";
-    ),
-    // Volumen: 17 words (lumen, acumen, rumen, numen, gluten, albumen).
-    declension!("volumen", 17, "~u~", [noun_gender: Masculine];
+    // Volumen: 16 words (lumen, acumen, rumen, numen, gluten, albumen).
+    declension!("volumen", 16, "~u~", [noun_gender: Masculine];
     noun: "~u~", "~ú~es";
+    ),
+    // Crimen: 15 words (crimen, origen, shamisen, limen, aborigen, virgen).
+    declension!("crimen", 15, "~i~";
+    noun: "~i~", "~í~es";
     ),
     // Beicon: 8 words (gentleman, semen, theremin, germen, penetron, beicon).
     declension!("beicon", 8, "~e~", [noun_gender: Masculine];
@@ -249,8 +249,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 21] = [
     declension!("campin", 3, "~a~", like Canon;
     noun: _, "~á~s|~á~es";
     ),
-    // Fijodalgo: 3 words (hijodalgo, hijadalgo, fijodalgo). Like Medio with `~` after each pattern.
-    declension!("fijodalgo", 3, "~~", like Medio with "~";
+    // Fijodalgo: 3 words (hijodalgo, hijadalgo, fijodalgo). Like Lata with `~` after each pattern.
+    declension!("fijodalgo", 3, "~~", like Lata with "~";
     ),
     // Régimen: 3 words (espécimen, régimen, narcorrégimen).
     declension!("régimen", 3, "~é~i~", [noun_gender: Masculine];

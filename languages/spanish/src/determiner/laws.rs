@@ -15,11 +15,8 @@ use flexion::sound_law::Program;
 /// The laws, in order.
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
-    agreements {
-        law0 = [("A", "a") => "a", ("A", "e") => "e", ("A", "i") => "e", ("A", "o") => "a", ("A", "ö") => "e", ("A", "ı") => "a", ("A", "") => "a"];
-    }
     rules {
-        // A → a after a, o, ı, none; e after e, i, ö (the nearest of a, e, i, o, ö, ı before it, as written): 7 words (on, bin, dört, beş), 0 forms wrong.
-        law0[iterative]: "{x:[A]}" => "{x|law0[t]}" / "{t:[a|e|i|o|ö|ı]?}{g:![a|e|i|o|ö|ı]*}" _ "";
+        // o+l → +: 36 words (tanto, uno, todo, mucho), 0 forms wrong.
+        law0: "o+l" => "+";
     }
 };

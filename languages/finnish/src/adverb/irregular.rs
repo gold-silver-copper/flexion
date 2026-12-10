@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 66 forms.
+/// 0 stems, 65 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"aikaisin	1	aikaisemmin
@@ -40,7 +40,6 @@ mieluusti	2	mieluiten
 myöhään	1	myöhemmin
 nopee	1	nopeemmin
 nytten	1	nyttemmin
-oikein	1	oikeammin
 paljon	1	enemmän
 pian	1	pikemmin
 pitkään	1	pidempään

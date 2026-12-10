@@ -35,6 +35,7 @@ macro_rules! declension {
      $(stem lemma: $s0:tt;)?
      $(stem nom_m_du: $s1:tt;)?
      $(stem nom_m_pl: $s2:tt;)?
+     $(stem dat_m_sg: $s3:tt;)?
      $(nom_m: $c0:tt, $c1:tt, $c2:tt;)?
      $(nom_f: $c3:tt, $c4:tt, $c5:tt;)?
      $(nom_n: $c6:tt, $c7:tt, $c8:tt;)?
@@ -109,6 +110,7 @@ macro_rules! declension {
                 $(flexion::cell!($s0),)? "\t",
                 $(flexion::cell!($s1),)? "\t",
                 $(flexion::cell!($s2),)? "\t",
+                $(flexion::cell!($s3),)? "\t",
             )),
             affix: affix!($($($affix $(, $other, $letters)?)?)?),
         }
@@ -158,8 +160,8 @@ macro_rules! affix {
 pub enum Declension {
     /// Like `οἱος`: 13 words.
     Οἱος,
-    /// Like `ὁσος`: 8 words.
-    Ὁσος,
+    /// Like `τοσος`: 7 words.
+    Τοσος,
     /// Like `ἐμαυτου`: 6 words.
     Ἐμαυτου,
     /// Like `αὐτος`: 5 words.
@@ -188,8 +190,6 @@ pub enum Declension {
     Οὑ,
     /// Like `ἑαυτου`: 1 word.
     Ἑαυτου,
-    /// Like `ἀλληλων`: 1 word.
-    Ἀλληλων,
     /// Like `ἐνῐοι`: 1 word.
     Ἐνῐοι,
     /// Like `ὁσᾰπλᾰσῐων`: 1 word.
@@ -198,9 +198,9 @@ pub enum Declension {
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 19] = [
+    pub const ALL: [Declension; 18] = [
         Declension::Οἱος,
-        Declension::Ὁσος,
+        Declension::Τοσος,
         Declension::Ἐμαυτου,
         Declension::Αὐτος,
         Declension::Σφεις,
@@ -215,7 +215,6 @@ impl Declension {
         Declension::Ἱ,
         Declension::Οὑ,
         Declension::Ἑαυτου,
-        Declension::Ἀλληλων,
         Declension::Ἐνῐοι,
         Declension::Ὁσᾰπλᾰσῐων,
     ];
@@ -235,7 +234,7 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 19] = [
+pub(super) static DECLENSIONS: [Paradigm<'static>; 18] = [
     // Οἱος: 13 words (οὑτος, ποιος, ἀμφοτερος, οἱος, τοιος, ἑκᾰτερος).
     declension!("οἱος", 13, "~ος";
     nom_m: "~ος", "~ω", "~οι";
@@ -251,12 +250,12 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 19] = [
     voc_m: "~ε", _, _;
     voc_n: "~ον", _, _;
     ),
-    // Ὁσος: 8 words (ἑος, ἑκᾰστος, ὁσος, τοσος, ὁποστος, ὁποσος). Like Οἱος, except in 1 cell: dat_f sg.
-    declension!("ὁσος", 8, "~ος", like Οἱος;
+    // Τοσος: 7 words (ἑος, ἑκᾰστος, τοσος, ὁποστος, ὁποσος, ὁπηλῐκος). Like Οἱος, except in 1 cell: dat_f sg.
+    declension!("τοσος", 7, "~ος", like Οἱος;
     dat_f: "~ῃ", _, _;
     ),
-    // Ἐμαυτου: 6 words (σεαυτου, σεωυτου, σαυτου, ἐμαυτου, ἐμεωυτου, ἐμωυτου). Like Ὁσος, except in 18 cells: nom_m sg, nom_m du, nom_m pl, nom_f sg, nom_f du, nom_f pl, ….
-    declension!("ἐμαυτου", 6, "~ου", like Ὁσος;
+    // Ἐμαυτου: 6 words (σεαυτου, σεωυτου, σαυτου, ἐμαυτου, ἐμεωυτου, ἐμωυτου). Like Τοσος, except in 18 cells: nom_m sg, nom_m du, nom_m pl, nom_f sg, nom_f du, nom_f pl, ….
+    declension!("ἐμαυτου", 6, "~ου", like Τοσος;
     nom_m: "~ου", derived, derived;
     nom_f: derived, derived, derived;
     nom_n: _, _, derived;
@@ -270,8 +269,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 19] = [
     voc_m: derived, _, _;
     voc_n: derived, _, _;
     ),
-    // Αὐτος: 5 words (αὐτος, ἐκεινος, ταυτος, τοιουτος, τοσουτος). Like Ὁσος, except in 6 cells: nom_f sg, nom_n sg, gen_f sg, acc_f sg, acc_n sg, voc_n sg.
-    declension!("αὐτος", 5, "~ος", like Ὁσος;
+    // Αὐτος: 5 words (αὐτος, ἐκεινος, ταυτος, τοιουτος, τοσουτος). Like Τοσος, except in 6 cells: nom_f sg, nom_n sg, gen_f sg, acc_f sg, acc_n sg, voc_n sg.
+    declension!("αὐτος", 5, "~ος", like Τοσος;
     nom_f: "~η", _, _;
     nom_n: "~ο|~ον", _, _;
     gen_f: "~ης", _, _;
@@ -431,17 +430,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 19] = [
     acc_m: "~ᾱ~ον", "~ᾱ~ω", "~ᾱ~ους";
     acc_f: "~ᾱ~ην", "~ᾱ~ᾱ", "~ᾱ~ᾱς";
     acc_n: "~ᾱ~ο|~ᾱ~ον", "~ᾱ~ω", "~ᾱ~ᾰ";
-    ),
-    // Ἀλληλων: 1 word (ἀλληλων). Like Αὑτου, except in 10 cells: nom_m sg, gen_m sg, gen_f sg, gen_f pl, dat_m sg, dat_f sg, ….
-    declension!("ἀλληλων", 1, "~ων", like Αὑτου;
-    nom_m: "~ων", _, _;
-    gen_m: derived, _, _;
-    gen_f: derived, _, "~ων";
-    dat_m: derived, _, _;
-    dat_f: derived, _, "~αις";
-    acc_m: derived, _, _;
-    acc_f: derived, _, _;
-    acc_n: derived, _, _;
     ),
     // Ἐνῐοι: 1 word (ἐνῐοι). Like Σφεις, except in 8 cells: nom_m sg, nom_m pl, nom_f pl, nom_n pl, dat_m pl, dat_f pl, ….
     declension!("ἐνῐοι", 1, "~οι", like Σφεις;

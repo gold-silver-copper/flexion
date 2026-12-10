@@ -198,11 +198,11 @@ pub(super) static SLOTS: [Slot<'static>; 4] = [
 ];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 70] = [
-    // indicative_pres_aff_1sg like voida: 1,500 words.
+pub(super) static TABLES: [EndingTable<'static>; 76] = [
+    // indicative_pres_aff_1sg like voida: 1,431 words.
     EndingTable {
         name: Cow::Borrowed("voida"),
-        words: 1500,
+        words: 1431,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~n\t\t~mme\t\t",
@@ -212,10 +212,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "\t",
         )),
     },
-    // indicative_pres_aff_1sg like olla: 1,484 words.
+    // indicative_pres_aff_1sg like olla: 1,409 words.
     EndingTable {
         name: Cow::Borrowed("olla"),
-        words: 1484,
+        words: 1409,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~en\t\t~emme\t\t",
@@ -225,10 +225,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "\t",
         )),
     },
-    // indicative_pres_aff_1sg like vastata: 1,265 words.
+    // indicative_pres_aff_1sg like vastata: 1,192 words.
     EndingTable {
         name: Cow::Borrowed("vastata"),
-        words: 1265,
+        words: 1192,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~An\t\t~Amme\t\t",
@@ -238,10 +238,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "\t",
         )),
     },
-    // indicative_pres_aff_1sg like nostaa: 1,033 words.
+    // indicative_pres_aff_1sg like nostaa: 987 words.
     EndingTable {
         name: Cow::Borrowed("nostaa"),
-        words: 1033,
+        words: 987,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~An\t\t~Amme\t\t",
@@ -251,10 +251,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "\t",
         )),
     },
-    // indicative_pres_aff_1sg like sammua: 888 words.
+    // indicative_pres_aff_1sg like sammua: 843 words.
     EndingTable {
         name: Cow::Borrowed("sammua"),
-        words: 888,
+        words: 843,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~n\t\t~mme\t\t",
@@ -264,10 +264,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "\t",
         )),
     },
-    // indicative_pres_aff_1sg like ajatella: 769 words.
+    // indicative_pres_aff_1sg like ajatella: 725 words.
     EndingTable {
         name: Cow::Borrowed("ajatella"),
-        words: 769,
+        words: 725,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~enˇ\t\t~emmeˇ\t\t",
@@ -277,10 +277,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "\t",
         )),
     },
-    // indicative_pres_aff_1sg like murtaa: 92 words.
+    // indicative_pres_aff_1sg like murtaa: 86 words.
     EndingTable {
         name: Cow::Borrowed("murtaa"),
-        words: 92,
+        words: 86,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~rAn\t\t~rAmme\t\t",
@@ -290,10 +290,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "\t",
         )),
     },
-    // indicative_pres_aff_1sg like puhaltaa: 64 words.
+    // indicative_pres_aff_1sg like puhaltaa: 61 words.
     EndingTable {
         name: Cow::Borrowed("puhaltaa"),
-        words: 64,
+        words: 61,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~lAn\t\t~lAmme\t\t",
@@ -303,10 +303,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "\t",
         )),
     },
-    // indicative_pres_aff_1sg like asioida: 63 words.
+    // indicative_pres_aff_1sg like asioida: 58 words.
     EndingTable {
         name: Cow::Borrowed("asioida"),
-        words: 63,
+        words: 58,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~n|~tsen\t~t|~tset\t~mme|~tsemme\t~tte|~tsette\t",
@@ -329,10 +329,23 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "\t",
         )),
     },
-    // indicative_past_aff_3sg like polttaa: 1,753 words.
+    // indicative_pres_aff_1sg like dubata: 7 words.
+    EndingTable {
+        name: Cow::Borrowed("dubata"),
+        words: 7,
+        slot: 0,
+        table: Cow::Borrowed(concat!(
+            "~an\t\t~amme\t\t",
+            "\t\t\temme ~a\t\teivät ~a\t",
+            "~sin\t\t~simme\t\t",
+            "\t",
+            "\t",
+        )),
+    },
+    // indicative_past_aff_3sg like polttaa: 1,660 words.
     EndingTable {
         name: Cow::Borrowed("polttaa"),
-        words: 1753,
+        words: 1660,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~aaˇ\t~AvAtˇ\t",
@@ -345,10 +358,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~AvAˇ\t~AmAˇ\t~AmAtOnˇ\t",
         )),
     },
-    // indicative_past_aff_3sg like purkautua: 1,717 words.
+    // indicative_past_aff_3sg like purkautua: 1,638 words.
     EndingTable {
         name: Cow::Borrowed("purkautua"),
-        words: 1717,
+        words: 1638,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~Uˇ\t~vAtˇ\t",
@@ -361,10 +374,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~vAˇ\t~mAˇ\t~mAtOnˇ\t",
         )),
     },
-    // indicative_past_aff_3sg like olla: 1,298 words.
+    // indicative_past_aff_3sg like olla: 1,233 words.
     EndingTable {
         name: Cow::Borrowed("olla"),
-        words: 1298,
+        words: 1233,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~eV\t~evAt\t",
@@ -377,10 +390,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~evA\t~emA\t~emAtOn\t",
         )),
     },
-    // indicative_past_aff_3sg like vastata: 1,065 words.
+    // indicative_past_aff_3sg like vastata: 1,009 words.
     EndingTable {
         name: Cow::Borrowed("vastata"),
-        words: 1065,
+        words: 1009,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~A\t~AvAt\t",
@@ -393,10 +406,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~AvA\t~AmA\t~AmAtOn\t",
         )),
     },
-    // indicative_past_aff_3sg like voida: 1,017 words.
+    // indicative_past_aff_3sg like voida: 971 words.
     EndingTable {
         name: Cow::Borrowed("voida"),
-        words: 1017,
+        words: 971,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~\t~vAt\t",
@@ -409,10 +422,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~vA\t~mA\t~mAtOn\t",
         )),
     },
-    // indicative_past_aff_3sg like sammua: 737 words.
+    // indicative_past_aff_3sg like sammua: 696 words.
     EndingTable {
         name: Cow::Borrowed("sammua"),
-        words: 737,
+        words: 696,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~U\t~vAt\t",
@@ -425,10 +438,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~vA\t~mA\t~mAtOn\t",
         )),
     },
-    // indicative_past_aff_3sg like ajatella: 724 words.
+    // indicative_past_aff_3sg like ajatella: 682 words.
     EndingTable {
         name: Cow::Borrowed("ajatella"),
-        words: 724,
+        words: 682,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~eVˇ\t~evAtˇ\t",
@@ -441,10 +454,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~evAˇ\t~emAˇ\t~emAtOnˇ\t",
         )),
     },
-    // indicative_past_aff_3sg like nostaa: 713 words.
+    // indicative_past_aff_3sg like nostaa: 678 words.
     EndingTable {
         name: Cow::Borrowed("nostaa"),
-        words: 713,
+        words: 678,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~aa\t~AvAt\t",
@@ -457,10 +470,26 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~AvA\t~AmA\t~AmAtOn\t",
         )),
     },
-    // indicative_past_aff_3sg like kipata: 271 words.
+    // indicative_past_aff_3sg like kuoria: 282 words.
+    EndingTable {
+        name: Cow::Borrowed("kuoria"),
+        words: 282,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~Ä\t~vAt\t",
+            "~\t~vAt\t",
+            "~sin\t\t~sÄ\t~sÄmme\t\t~sivAt\t",
+            "en ~sÄ\tet ~sÄ\tei ~sÄ\temme ~si\t\teivät ~si\t",
+            "~mAssA\t~mAstA\t~mAAn\t~mAllA\t~mAttA\t~mAn\t",
+            "~minen\t",
+            "~mAisillAni\t~mAisillAsi\t~mAisillAmme\t~mAisillAnne\t~mAisillAAn|~mAisillAnsA\t",
+            "~vA\t~mA\t~mAtOn\t",
+        )),
+    },
+    // indicative_past_aff_3sg like kipata: 260 words.
     EndingTable {
         name: Cow::Borrowed("kipata"),
-        words: 271,
+        words: 260,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~Aˇ\t~AvAtˇ\t",
@@ -473,10 +502,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~AvAˇ\t~AmAˇ\t~AmAtOnˇ\t",
         )),
     },
-    // indicative_past_aff_3sg like parata: 167 words.
+    // indicative_past_aff_3sg like parata: 160 words.
     EndingTable {
         name: Cow::Borrowed("parata"),
-        words: 167,
+        words: 160,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ee\t~evAt\t",
@@ -489,10 +518,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~evA\t~emA\t~emAtOn\t",
         )),
     },
-    // indicative_past_aff_3sg like katsoa: 151 words.
+    // indicative_past_aff_3sg like katsoa: 147 words.
     EndingTable {
         name: Cow::Borrowed("katsoa"),
-        words: 151,
+        words: 147,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~O\t~vAt\t",
@@ -505,10 +534,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~vA\t~mA\t~mAtOn\t",
         )),
     },
-    // indicative_past_aff_3sg like hajota: 143 words.
+    // indicative_past_aff_3sg like hajota: 133 words.
     EndingTable {
         name: Cow::Borrowed("hajota"),
-        words: 143,
+        words: 133,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~AA\t~AvAt\t",
@@ -521,10 +550,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~AvA\t~AmA\t~AmAtOn\t",
         )),
     },
-    // indicative_past_aff_3sg like sotia: 87 words.
+    // indicative_past_aff_3sg like sotia: 81 words.
     EndingTable {
         name: Cow::Borrowed("sotia"),
-        words: 87,
+        words: 81,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~Ä\t~vAt\t",
@@ -537,10 +566,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~vA\t~mA\t~mAtOn\t",
         )),
     },
-    // indicative_past_aff_3sg like värähdellä: 74 words.
+    // indicative_past_aff_3sg like värähdellä: 68 words.
     EndingTable {
         name: Cow::Borrowed("värähdellä"),
-        words: 74,
+        words: 68,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ee\t~VvAt\t",
@@ -553,10 +582,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~VvA\t~VmA\t~VmAtOn\t",
         )),
     },
-    // indicative_past_aff_3sg like asioida: 63 words.
+    // indicative_past_aff_3sg like asioida: 58 words.
     EndingTable {
         name: Cow::Borrowed("asioida"),
-        words: 63,
+        words: 58,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~|~tsee\t~vAt|~tsevAt\t",
@@ -569,10 +598,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~vA\t~tAessA\t~dessAAn\t",
         )),
     },
-    // indicative_past_aff_3sg like paeta: 45 words.
+    // indicative_past_aff_3sg like paeta: 43 words.
     EndingTable {
         name: Cow::Borrowed("paeta"),
-        words: 45,
+        words: 43,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~eeˇ\t~evAtˇ\t",
@@ -585,10 +614,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~evAˇ\t~emAˇ\t~emAtOnˇ\t",
         )),
     },
-    // indicative_past_aff_3sg like rundaa: 18 words.
+    // indicative_past_aff_3sg like rundaa: 17 words.
     EndingTable {
         name: Cow::Borrowed("rundaa"),
-        words: 18,
+        words: 17,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~a\t~a\t",
@@ -601,10 +630,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~tA\t\t~amAst\t",
         )),
     },
-    // indicative_past_aff_3sg like merkitä: 18 words.
+    // indicative_past_aff_3sg like merkitä: 15 words.
     EndingTable {
         name: Cow::Borrowed("merkitä"),
-        words: 18,
+        words: 15,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ee\t~evät\t",
@@ -617,10 +646,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~evä\t~emä\t~emätOn\t",
         )),
     },
-    // indicative_past_aff_3sg like ruveta: 7 words.
+    // indicative_past_aff_3sg like ruveta: 6 words.
     EndingTable {
         name: Cow::Borrowed("ruveta"),
-        words: 7,
+        words: 6,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~AA\t~AvAt\t",
@@ -631,38 +660,6 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~Aminen\t",
             "~AmAisillAni\t~AmAisillAsi\t~AmAisillAmme\t~AmAisillAnne\t~AmAisillAAn|~AmAisillAnsA\t",
             "~AvA\t~AmA\t~AmAtOn\t",
-        )),
-    },
-    // indicative_past_aff_3sg like upota: 5 words.
-    EndingTable {
-        name: Cow::Borrowed("upota"),
-        words: 5,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~aa\t~AvAt\t",
-            "~si\t~sivAt\t",
-            "~Aisin|~isin\t~Aisit|~isit\t~Aisi|~isi\t~Aisimme|~isimme\t~Aisitte|~isitte\t~Aisivat|~isivat\t",
-            "en ~Aisi|en ~isi\tet ~Aisi|et ~isi\tei ~Aisi|ei ~isi\temme ~Aisi|emme ~isi\tette ~Aisi|ette ~isi\teivät ~Aisi|eivät ~isi\t",
-            "~AmAssA\t~AmAstA\t~AmAAn\t~AmAllA\t~AmAttA\t~AmAn\t",
-            "~Aminen\t",
-            "~AmAisillAni\t~AmAisillAsi\t~AmAisillAmme\t~AmAisillAnne\t~AmAisillAAn|~AmAisillAnsA\t",
-            "~AvA\t~AmA\t~AmAtOn\t",
-        )),
-    },
-    // indicative_past_aff_3sg like käydä: 5 words.
-    EndingTable {
-        name: Cow::Borrowed("käydä"),
-        words: 5,
-        slot: 1,
-        table: Cow::Borrowed(concat!(
-            "~U\t~UvAt\t",
-            "~vi\t~vivAt\t",
-            "~visin\t\t~visi\t~visimme\t\t~visivAt\t",
-            "en ~visi\tet ~visi\tei ~visi\temme ~visi\t\teivät ~visi\t",
-            "~UmAssA\t~UmAstA\t~UmAAn\t~UmAllA\t~UmAttA\t~UmAn\t",
-            "~Uminen\t",
-            "~UmAisillAni\t~UmAisillAsi\t~UmAisillAmme\t~UmAisillAnne\t~UmAisillAAn|~UmAisillAnsA\t",
-            "~UvA\t~UmA\t~UmAtOn\t",
         )),
     },
     // indicative_past_aff_3sg like purkaa: 4 words.
@@ -697,6 +694,54 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~ava\t~ama\t~amaton\t",
         )),
     },
+    // indicative_past_aff_3sg like edeskäydä: 4 words.
+    EndingTable {
+        name: Cow::Borrowed("edeskäydä"),
+        words: 4,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~U\t~UvAt\t",
+            "~vi\t~vivAt\t",
+            "~visin\t\t~visi\t~visimme\t\t~visivAt\t",
+            "en ~visi\tet ~visi\tei ~visi\temme ~visi\t\teivät ~visi\t",
+            "~UmAssA\t~UmAstA\t~UmAAn\t~UmAllA\t~UmAttA\t~UmAn\t",
+            "~Uminen\t",
+            "~UmAisillAni\t~UmAisillAsi\t~UmAisillAmme\t~UmAisillAnne\t~UmAisillAAn|~UmAisillAnsA\t",
+            "~UvA\t~UmA\t~UmAtOn\t",
+        )),
+    },
+    // indicative_past_aff_3sg like lotota: 3 words.
+    EndingTable {
+        name: Cow::Borrowed("lotota"),
+        words: 3,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~aa\t~avAt\t",
+            "~si\t~sivAt\t",
+            "~Aisin|~isin\t~Aisit|~isit\t~Aisi|~isi\t~Aisimme|~isimme\t~Aisitte|~isitte\t~aisivAt|~isivat\t",
+            "en ~Aisi|en ~isi\tet ~Aisi|et ~isi\tei ~Aisi|ei ~isi\temme ~Aisi|emme ~isi\tette ~Aisi|ette ~isi\teivät ~Aisi|eivät ~isi\t",
+            "~amassA\t~amastA\t~amaan\t~amallA\t~amattA\t~amAn\t",
+            "~aminen\t",
+            "~amaisillAni\t~amaisillAsi\t~amaisillAmme\t~amaisillAnne\t~amaisillaan|~amaisillansa\t",
+            "~avA\t~amA\t~amaton\t",
+        )),
+    },
+    // indicative_past_aff_3sg like pulputa: 3 words.
+    EndingTable {
+        name: Cow::Borrowed("pulputa"),
+        words: 3,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "~aa\t~AvAt\t",
+            "~si\t~sivAt\t",
+            "~Aisin|~isin\t~Aisit|~isit\t~Aisi|~isi\t~Aisimme|~isimme\t~Aisitte|~isitte\t~Aisivat|~isivat\t",
+            "en ~Aisi|en ~isi\tet ~Aisi|et ~isi\tei ~Aisi|ei ~isi\temme ~Aisi|emme ~isi\tette ~Aisi|ette ~isi\teivät ~Aisi|eivät ~isi\t",
+            "~AmAssA\t~AmAstA\t~AmAAn\t~AmAllA\t~AmAttA\t~AmAn\t",
+            "~Aminen\t",
+            "~AmAisillAni\t~AmAisillAsi\t~AmAisillAmme\t~AmAisillAnne\t~AmAisillAAn|~AmAisillAnsA\t",
+            "~AvA\t~AmA\t~AmAtOn\t",
+        )),
+    },
     // indicative_past_aff_3sg like tarvii: 1 word.
     EndingTable {
         name: Cow::Borrowed("tarvii"),
@@ -713,10 +758,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "\t\t\t",
         )),
     },
-    // participle_past_pass like polttaa: 4,380 words.
+    // participle_past_pass like polttaa: 4,166 words.
     EndingTable {
         name: Cow::Borrowed("polttaa"),
-        words: 4380,
+        words: 4166,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "\t",
@@ -744,10 +789,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~tAvAˇ\t~tUˇ\t",
         )),
     },
-    // participle_past_pass like nostaa: 2,681 words.
+    // participle_past_pass like nostaa: 2,557 words.
     EndingTable {
         name: Cow::Borrowed("nostaa"),
-        words: 2681,
+        words: 2557,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "\t",
@@ -775,10 +820,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~tAvA\t~tU\t",
         )),
     },
-    // participle_past_pass like vastata: 1,179 words.
+    // participle_past_pass like vastata: 1,113 words.
     EndingTable {
         name: Cow::Borrowed("vastata"),
-        words: 1179,
+        words: 1113,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "\t",
@@ -806,10 +851,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~tAvA\t~tU\t",
         )),
     },
-    // participle_past_pass like voida: 937 words.
+    // participle_past_pass like voida: 894 words.
     EndingTable {
         name: Cow::Borrowed("voida"),
-        words: 937,
+        words: 894,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "\t",
@@ -837,10 +882,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~tAvA\t~tU\t",
         )),
     },
-    // participle_past_pass like olla: 670 words.
+    // participle_past_pass like olla: 632 words.
     EndingTable {
         name: Cow::Borrowed("olla"),
-        words: 670,
+        words: 632,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "\t",
@@ -868,10 +913,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~tAvA\t~tU\t",
         )),
     },
-    // participle_past_pass like ajatella: 513 words.
+    // participle_past_pass like ajatella: 482 words.
     EndingTable {
         name: Cow::Borrowed("ajatella"),
-        words: 513,
+        words: 482,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "\t",
@@ -899,10 +944,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~tAvAˇ\t~tUˇ\t",
         )),
     },
-    // participle_past_pass like epäillä: 352 words.
+    // participle_past_pass like epäillä: 336 words.
     EndingTable {
         name: Cow::Borrowed("epäillä"),
-        words: 352,
+        words: 336,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "\t",
@@ -930,10 +975,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~tAvA\t~tU\t",
         )),
     },
-    // participle_past_pass like kipata: 266 words.
+    // participle_past_pass like kipata: 257 words.
     EndingTable {
         name: Cow::Borrowed("kipata"),
-        words: 266,
+        words: 257,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "\t",
@@ -961,10 +1006,41 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~tAvAˇ\t~tUˇ\t",
         )),
     },
-    // participle_past_pass like rundaa: 18 words.
+    // participle_past_pass like jyrätä: 220 words.
+    EndingTable {
+        name: Cow::Borrowed("jyrätä"),
+        words: 220,
+        slot: 2,
+        table: Cow::Borrowed(concat!(
+            "\t",
+            "ei ~ä\t",
+            "~tiin\t",
+            "ei ~tU\t",
+            "\t",
+            "ei ole ~tU\t",
+            "\t",
+            "ei ollut ~tU\t",
+            "~tAisiin\t",
+            "ei ~tAisi\t",
+            "olisi ~tU\t",
+            "\t",
+            "~tAkOOn\t",
+            "älköön ~tAkO\t",
+            "olkoon ~tU\t",
+            "älköön olko ~tU\t",
+            "~tAneen\t",
+            "ei ~tAne\t",
+            "lienee ~tU\t",
+            "ei liene ~tU\t",
+            "~tAessA\t",
+            "~tAmAn\t",
+            "~tAvA\t~tU\t",
+        )),
+    },
+    // participle_past_pass like rundaa: 17 words.
     EndingTable {
         name: Cow::Borrowed("rundaa"),
-        words: 18,
+        words: 17,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "\t",
@@ -992,10 +1068,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~avA\t~ttaessa\t",
         )),
     },
-    // participle_past_pass like merkitä: 15 words.
+    // participle_past_pass like merkitä: 12 words.
     EndingTable {
         name: Cow::Borrowed("merkitä"),
-        words: 15,
+        words: 12,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "\t",
@@ -1054,10 +1130,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~tava\t~tu\t",
         )),
     },
-    // participle_past_pass like lyödä: 8 words.
+    // participle_past_pass like syödä: 7 words.
     EndingTable {
-        name: Cow::Borrowed("lyödä"),
-        words: 8,
+        name: Cow::Borrowed("syödä"),
+        words: 7,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "\t",
@@ -1085,10 +1161,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~tävä\t~ty\t",
         )),
     },
-    // participle_past_pass like käydä: 5 words.
+    // participle_past_pass like edeskäydä: 4 words.
     EndingTable {
-        name: Cow::Borrowed("käydä"),
-        words: 5,
+        name: Cow::Borrowed("edeskäydä"),
+        words: 4,
         slot: 2,
         table: Cow::Borrowed(concat!(
             "\t",
@@ -1147,10 +1223,41 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~tävA\t~ty\t",
         )),
     },
-    // lemma like polttaa: 1,769 words.
+    // participle_past_pass like lotota: 3 words.
+    EndingTable {
+        name: Cow::Borrowed("lotota"),
+        words: 3,
+        slot: 2,
+        table: Cow::Borrowed(concat!(
+            "\t",
+            "ei ~ota\t",
+            "~ottiin\t",
+            "ei ~ottU\t",
+            "\t",
+            "ei ole ~OttU\t",
+            "\t",
+            "ei ollut ~OttU\t",
+            "~ottAisiin\t",
+            "ei ~ottAisi\t",
+            "olisi ~OttU\t",
+            "\t",
+            "~ottAkOOn\t",
+            "älköön ~ottAkO\t",
+            "olkoon ~OttU\t",
+            "älköön olko ~OttU\t",
+            "~ottAneen\t",
+            "ei ~ottAne\t",
+            "lienee ~ottU\t",
+            "ei liene ~ottU\t",
+            "~ottAessA\t",
+            "~ottAmAn\t",
+            "~ottAvA\t~ottU\t",
+        )),
+    },
+    // lemma like polttaa: 1,675 words.
     EndingTable {
         name: Cow::Borrowed("polttaa"),
-        words: 1769,
+        words: 1675,
         slot: 3,
         table: Cow::Borrowed(concat!(
             "en ~AnUtˇ\t\t\temme ~Aneetˇ\t\teivät ~Aneetˇ\t",
@@ -1164,8 +1271,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~AkOˇ\tälkäämme ~AkOˇ\tälkää ~AkOˇ\tälkööt ~AkOˇ\t",
             "olkoon ~AnUtˇ\tolkoot ~Aneetˇ\t",
             "älköön olko ~AnUtˇ\tälkööt olko ~Aneetˇ\t",
-            "~Anenˇ\t\t\t\t\t~AnevAtˇ\t",
-            "\t\t\t\t\t\t",
+            "~Anenˇ\t~Anetˇ\t~Aneeˇ\t~Anemmeˇ\t~Anetteˇ\t~AnevAtˇ\t",
+            "en ~Aneˇ\tet ~Aneˇ\tei ~Aneˇ\t\t\t\t",
             "lienen ~AnUtˇ\tlienet ~AnUtˇ\tlienee ~AnUtˇ\tlienemme ~Aneetˇ\tlienette ~Aneetˇ\tlienevät ~Aneetˇ\t",
             "en liene ~AnUtˇ\t\t\temme liene ~Aneetˇ\t\teivät liene ~Aneetˇ\t",
             "~aaˇ\t",
@@ -1176,10 +1283,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~AnUtˇ\t",
         )),
     },
-    // lemma like purkautua: 1,265 words.
+    // lemma like purkautua: 1,215 words.
     EndingTable {
         name: Cow::Borrowed("purkautua"),
-        words: 1265,
+        words: 1215,
         slot: 3,
         table: Cow::Borrowed(concat!(
             "en ~nUtˇ\t\t\temme ~neetˇ\t\teivät ~neetˇ\t",
@@ -1193,8 +1300,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~kOˇ\tälkäämme ~kOˇ\tälkää ~kOˇ\tälkööt ~kOˇ\t",
             "olkoon ~nUtˇ\tolkoot ~neetˇ\t",
             "älköön olko ~nUtˇ\tälkööt olko ~neetˇ\t",
-            "~nenˇ\t\t\t\t\t~nevAtˇ\t",
-            "\t\t\t\t\t\t",
+            "~nenˇ\t~netˇ\t~neeˇ\t~nemmeˇ\t~netteˇ\t~nevAtˇ\t",
+            "en ~neˇ\tet ~neˇ\tei ~neˇ\t\t\t\t",
             "lienen ~nUtˇ\tlienet ~nUtˇ\tlienee ~nUtˇ\tlienemme ~neetˇ\tlienette ~neetˇ\tlienevät ~neetˇ\t",
             "en liene ~nUtˇ\t\t\temme liene ~neetˇ\t\teivät liene ~neetˇ\t",
             "~aˇ\t",
@@ -1205,10 +1312,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~nUtˇ\t",
         )),
     },
-    // lemma like vastata: 1,179 words.
+    // lemma like vastata: 1,113 words.
     EndingTable {
         name: Cow::Borrowed("vastata"),
-        words: 1179,
+        words: 1113,
         slot: 3,
         table: Cow::Borrowed(concat!(
             "en ~nnUt\t\t\temme ~nneet\t\teivät ~nneet\t",
@@ -1222,8 +1329,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~tkO\tälkäämme ~tkO\tälkää ~tkO\tälkööt ~tkO\t",
             "olkoon ~nnUt\tolkoot ~nneet\t",
             "älköön olko ~nnUt\tälkööt olko ~nneet\t",
-            "~nnen\t\t\t\t\t~nnevAt\t",
-            "\t\t\t\t\t\t",
+            "~nnen\t~nnet\t~nnee\t~nnemme\t~nnette\t~nnevAt\t",
+            "en ~nne\tet ~nne\tei ~nne\t\t\t\t",
             "lienen ~nnUt\tlienet ~nnUt\tlienee ~nnUt\tlienemme ~nneet\tlienette ~nneet\tlienevät ~nneet\t",
             "en liene ~nnUt\t\t\temme liene ~nneet\t\teivät liene ~nneet\t",
             "~ta\t",
@@ -1234,10 +1341,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~nnUt\t",
         )),
     },
-    // lemma like voida: 937 words.
+    // lemma like voida: 894 words.
     EndingTable {
         name: Cow::Borrowed("voida"),
-        words: 937,
+        words: 894,
         slot: 3,
         table: Cow::Borrowed(concat!(
             "en ~nUt\t\t\temme ~neet\t\teivät ~neet\t",
@@ -1251,8 +1358,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~kO\tälkäämme ~kO\tälkää ~kO\tälkööt ~kO\t",
             "olkoon ~nUt\tolkoot ~neet\t",
             "älköön olko ~nUt\tälkööt olko ~neet\t",
-            "~nen\t\t\t\t\t~nevAt\t",
-            "\t\t\t\t\t\t",
+            "~nen\t~net\t~nee\t~nemme\t~nette\t~nevAt\t",
+            "en ~ne\tet ~ne\tei ~ne\t\t\t\t",
             "lienen ~nUt\tlienet ~nUt\tlienee ~nUt\tlienemme ~neet\tlienette ~neet\tlienevät ~neet\t",
             "en liene ~nUt\t\t\temme liene ~neet\t\teivät liene ~neet\t",
             "~da\t",
@@ -1263,10 +1370,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~nUt\t",
         )),
     },
-    // lemma like sammua: 919 words.
+    // lemma like sammua: 871 words.
     EndingTable {
         name: Cow::Borrowed("sammua"),
-        words: 919,
+        words: 871,
         slot: 3,
         table: Cow::Borrowed(concat!(
             "en ~nUt\t\t\temme ~neet\t\teivät ~neet\t",
@@ -1280,8 +1387,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~kO\tälkäämme ~kO\tälkää ~kO\tälkööt ~kO\t",
             "olkoon ~nUt\tolkoot ~neet\t",
             "älköön olko ~nUt\tälkööt olko ~neet\t",
-            "~nen\t\t\t\t\t~nevAt\t",
-            "\t\t\t\t\t\t",
+            "~nen\t~net\t~nee\t~nemme\t~nette\t~nevAt\t",
+            "en ~ne\tet ~ne\tei ~ne\t\t\t\t",
             "lienen ~nUt\tlienet ~nUt\tlienee ~nUt\tlienemme ~neet\tlienette ~neet\tlienevät ~neet\t",
             "en liene ~nUt\t\t\temme liene ~neet\t\teivät liene ~neet\t",
             "~a\t",
@@ -1292,10 +1399,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~nUt\t",
         )),
     },
-    // lemma like nostaa: 862 words.
+    // lemma like nostaa: 822 words.
     EndingTable {
         name: Cow::Borrowed("nostaa"),
-        words: 862,
+        words: 822,
         slot: 3,
         table: Cow::Borrowed(concat!(
             "en ~AnUt\t\t\temme ~Aneet\t\teivät ~Aneet\t",
@@ -1309,8 +1416,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~AkO\tälkäämme ~AkO\tälkää ~AkO\tälkööt ~AkO\t",
             "olkoon ~AnUt\tolkoot ~Aneet\t",
             "älköön olko ~AnUt\tälkööt olko ~Aneet\t",
-            "~Anen\t\t\t\t\t~AnevAt\t",
-            "\t\t\t\t\t\t",
+            "~Anen\t~Anet\t~Anee\t~Anemme\t~Anette\t~AnevAt\t",
+            "en ~Ane\tet ~Ane\tei ~Ane\t\t\t\t",
             "lienen ~AnUt\tlienet ~AnUt\tlienee ~AnUt\tlienemme ~Aneet\tlienette ~Aneet\tlienevät ~Aneet\t",
             "en liene ~AnUt\t\t\temme liene ~Aneet\t\teivät liene ~Aneet\t",
             "~aa\t",
@@ -1321,10 +1428,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~AnUt\t",
         )),
     },
-    // lemma like olla: 670 words.
+    // lemma like olla: 632 words.
     EndingTable {
         name: Cow::Borrowed("olla"),
-        words: 670,
+        words: 632,
         slot: 3,
         table: Cow::Borrowed(concat!(
             "en ~lUt\t\t\temme ~leet\t\teivät ~leet\t",
@@ -1338,8 +1445,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~kO\tälkäämme ~kO\tälkää ~kO\tälkööt ~kO\t",
             "olkoon ~lUt\tolkoot ~leet\t",
             "älköön olko ~lUt\tälkööt olko ~leet\t",
-            "~len\t\t\t\t\t~levAt\t",
-            "\t\t\t\t\t\t",
+            "~len\t~let\t~lee\t~lemme\t~lette\t~levAt\t",
+            "en ~le\tet ~le\tei ~le\t\t\t\t",
             "lienen ~lUt\tlienet ~lUt\tlienee ~lUt\tlienemme ~leet\tlienette ~leet\tlienevät ~leet\t",
             "en liene ~lUt\t\t\temme liene ~leet\t\teivät liene ~leet\t",
             "~la\t",
@@ -1350,10 +1457,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~lUt\t",
         )),
     },
-    // lemma like ajatella: 513 words.
+    // lemma like ajatella: 482 words.
     EndingTable {
         name: Cow::Borrowed("ajatella"),
-        words: 513,
+        words: 482,
         slot: 3,
         table: Cow::Borrowed(concat!(
             "en ~lUtˇ\t\t\temme ~leetˇ\t\teivät ~leetˇ\t",
@@ -1367,8 +1474,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~kOˇ\tälkäämme ~kOˇ\tälkää ~kOˇ\tälkööt ~kOˇ\t",
             "olkoon ~lUtˇ\tolkoot ~leetˇ\t",
             "älköön olko ~lUtˇ\tälkööt olko ~leetˇ\t",
-            "~lenˇ\t\t\t\t\t~levAtˇ\t",
-            "\t\t\t\t\t\t",
+            "~lenˇ\t~letˇ\t~leeˇ\t~lemmeˇ\t~letteˇ\t~levAtˇ\t",
+            "en ~leˇ\tet ~leˇ\tei ~leˇ\t\t\t\t",
             "lienen ~lUtˇ\tlienet ~lUtˇ\tlienee ~lUtˇ\tlienemme ~leetˇ\tlienette ~leetˇ\tlienevät ~leetˇ\t",
             "en liene ~lUtˇ\t\t\temme liene ~leetˇ\t\teivät liene ~leetˇ\t",
             "~laˇ\t",
@@ -1379,10 +1486,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~lUtˇ\t",
         )),
     },
-    // lemma like kypsyä: 452 words.
+    // lemma like kypsyä: 432 words.
     EndingTable {
         name: Cow::Borrowed("kypsyä"),
-        words: 452,
+        words: 432,
         slot: 3,
         table: Cow::Borrowed(concat!(
             "en ~nUt\t\t\temme ~neet\t\teivät ~neet\t",
@@ -1396,8 +1503,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~kO\tälkäämme ~kO\tälkää ~kO\tälkööt ~kO\t",
             "olkoon ~nUt\tolkoot ~neet\t",
             "älköön olko ~nUt\tälkööt olko ~neet\t",
-            "~nen\t\t\t\t\t~nevAt\t",
-            "\t\t\t\t\t\t",
+            "~nen\t~net\t~nee\t~nemme\t~nette\t~nevAt\t",
+            "en ~ne\tet ~ne\tei ~ne\t\t\t\t",
             "lienen ~nUt\tlienet ~nUt\tlienee ~nUt\tlienemme ~neet\tlienette ~neet\tlienevät ~neet\t",
             "en liene ~nUt\t\t\temme liene ~neet\t\teivät liene ~neet\t",
             "~ä\t",
@@ -1408,10 +1515,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~nUt\t",
         )),
     },
-    // lemma like tiivistää: 407 words.
+    // lemma like tiivistää: 391 words.
     EndingTable {
         name: Cow::Borrowed("tiivistää"),
-        words: 407,
+        words: 391,
         slot: 3,
         table: Cow::Borrowed(concat!(
             "en ~AnUt\t\t\temme ~Aneet\t\teivät ~Aneet\t",
@@ -1425,8 +1532,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~AkO\tälkäämme ~AkO\tälkää ~AkO\tälkööt ~AkO\t",
             "olkoon ~änUt\tolkoot ~äneet\t",
             "älköön olko ~änUt\tälkööt olko ~äneet\t",
-            "~Anen\t\t\t\t\t~AnevAt\t",
-            "\t\t\t\t\t\t",
+            "~Anen\t~Anet\t~Anee\t~Anemme\t~Anette\t~AnevAt\t",
+            "en ~Ane\tet ~Ane\tei ~Ane\t\t\t\t",
             "lienen ~AnUt\tlienet ~AnUt\tlienee ~AnUt\tlienemme ~Aneet\tlienette ~Aneet\tlienevät ~Aneet\t",
             "en liene ~AnUt\t\t\temme liene ~Aneet\t\teivät liene ~Aneet\t",
             "~ää\t",
@@ -1437,10 +1544,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~AnUt\t",
         )),
     },
-    // lemma like epäillä: 352 words.
+    // lemma like epäillä: 336 words.
     EndingTable {
         name: Cow::Borrowed("epäillä"),
-        words: 352,
+        words: 336,
         slot: 3,
         table: Cow::Borrowed(concat!(
             "en ~lUt\t\t\temme ~leet\t\teivät ~leet\t",
@@ -1454,8 +1561,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~kO\tälkäämme ~kO\tälkää ~kO\tälkööt ~kO\t",
             "olkoon ~lUt\tolkoot ~leet\t",
             "älköön olko ~lUt\tälkööt olko ~leet\t",
-            "~len\t\t\t\t\t~levAt\t",
-            "\t\t\t\t\t\t",
+            "~len\t~let\t~lee\t~lemme\t~lette\t~levAt\t",
+            "en ~le\tet ~le\tei ~le\t\t\t\t",
             "lienen ~lUt\tlienet ~lUt\tlienee ~lUt\tlienemme ~leet\tlienette ~leet\tlienevät ~leet\t",
             "en liene ~lUt\t\t\temme liene ~leet\t\teivät liene ~leet\t",
             "~lä\t",
@@ -1466,10 +1573,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~lUt\t",
         )),
     },
-    // lemma like kipata: 266 words.
+    // lemma like kipata: 257 words.
     EndingTable {
         name: Cow::Borrowed("kipata"),
-        words: 266,
+        words: 257,
         slot: 3,
         table: Cow::Borrowed(concat!(
             "en ~nnUtˇ\t\t\temme ~nneetˇ\t\teivät ~nneetˇ\t",
@@ -1483,8 +1590,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~tkOˇ\tälkäämme ~tkOˇ\tälkää ~tkOˇ\tälkööt ~tkOˇ\t",
             "olkoon ~nnUtˇ\tolkoot ~nneetˇ\t",
             "älköön olko ~nnUtˇ\tälkööt olko ~nneetˇ\t",
-            "~nnenˇ\t\t\t\t\t~nnevAtˇ\t",
-            "\t\t\t\t\t\t",
+            "~nnenˇ\t~nnetˇ\t~nneeˇ\t~nnemmeˇ\t~nnetteˇ\t~nnevAtˇ\t",
+            "en ~nneˇ\tet ~nneˇ\tei ~nneˇ\t\t\t\t",
             "lienen ~nnUtˇ\tlienet ~nnUtˇ\tlienee ~nnUtˇ\tlienemme ~nneetˇ\tlienette ~nneetˇ\tlienevät ~nneetˇ\t",
             "en liene ~nnUtˇ\t\t\temme liene ~nneetˇ\t\teivät liene ~nneetˇ\t",
             "~taˇ\t",
@@ -1495,10 +1602,39 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~nnUtˇ\t",
         )),
     },
-    // lemma like viedä: 80 words.
+    // lemma like jyrätä: 220 words.
+    EndingTable {
+        name: Cow::Borrowed("jyrätä"),
+        words: 220,
+        slot: 3,
+        table: Cow::Borrowed(concat!(
+            "en ~nnUt\t\t\temme ~nneet\t\teivät ~nneet\t",
+            "olen ~nnUt\tolet ~nnUt\t\t\tolette ~nneet\tovat ~nneet\t",
+            "en ole ~nnUt\t\t\temme ole ~nneet\t\teivät ole ~nneet\t",
+            "\t\t\tolimme ~nneet\t\tolivat ~nneet\t",
+            "en ollut ~nnUt\t\t\temme olleet ~nneet\t\teivät olleet ~nneet\t",
+            "olisin ~nnUt\tolisit ~nnUt\tolisi ~nnUt\tolisimme ~nneet\tolisitte ~nneet\tolisivat ~nneet\t",
+            "\t\t\temme olisi ~nneet\t\teivät olisi ~nneet\t",
+            "~tkOOn\t~tkAAmme\t~tkAA\t\t",
+            "älköön ~tkO\tälkäämme ~tkO\tälkää ~tkO\tälkööt ~tkO\t",
+            "olkoon ~nnUt\tolkoot ~nneet\t",
+            "älköön olko ~nnUt\tälkööt olko ~nneet\t",
+            "~nnen\t~nnet\t~nnee\t~nnemme\t~nnette\t~nnevAt\t",
+            "en ~nne\tet ~nne\tei ~nne\t\t\t\t",
+            "lienen ~nnUt\tlienet ~nnUt\tlienee ~nnUt\tlienemme ~nneet\tlienette ~nneet\tlienevät ~nneet\t",
+            "en liene ~nnUt\t\t\temme liene ~nneet\t\teivät liene ~nneet\t",
+            "~tä\t",
+            "~täkseni\t~täksesi\t~täksemme\t~täksenne\t~täkseen|~täksensA\t",
+            "~tessA\t",
+            "~tessAni\t~tessAsi\t~tessAmme\t~tessAnne\t~tessAAn|~tessAnsA\t",
+            "~ten\t",
+            "~nnUt\t",
+        )),
+    },
+    // lemma like viedä: 77 words.
     EndingTable {
         name: Cow::Borrowed("viedä"),
-        words: 80,
+        words: 77,
         slot: 3,
         table: Cow::Borrowed(concat!(
             "en ~nUt\t\t\temme ~neet\t\teivät ~neet\t",
@@ -1512,8 +1648,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~kO\tälkäämme ~kO\tälkää ~kO\tälkööt ~kO\t",
             "olkoon ~nUt\tolkoot ~neet\t",
             "älköön olko ~nUt\tälkööt olko ~neet\t",
-            "~nen\t\t\t\t\t~nevAt\t",
-            "\t\t\t\t\t\t",
+            "~nen\t~net\t~nee\t~nemme\t~nette\t~nevAt\t",
+            "en ~ne\tet ~ne\tei ~ne\t\t\t\t",
             "lienen ~nUt\tlienet ~nUt\tlienee ~nUt\tlienemme ~neet\tlienette ~neet\tlienevät ~neet\t",
             "en liene ~nUt\t\t\temme liene ~neet\t\teivät liene ~neet\t",
             "~dä\t",
@@ -1541,8 +1677,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~ekO\tälkäämme ~ekO\tälkää ~ekO\tälkööt ~ekO\t",
             "olkoon ~enUt\tolkoot ~eneet\t",
             "älköön olko ~enUt\tälkööt olko ~eneet\t",
-            "~enen\t\t\t\t\t~enevAt\t",
-            "\t\t\t\t\t\t",
+            "~enen\t~enet\t~enee\t~enemme\t~enette\t~enevAt\t",
+            "en ~ene\tet ~ene\tei ~ene\t\t\t\t",
             "lienen ~enUt\tlienet ~enUt\tlienee ~enUt\tlienemme ~eneet\tlienette ~eneet\tlienevät ~eneet\t",
             "en liene ~enUt\t\t\temme liene ~eneet\t\teivät liene ~eneet\t",
             "~ea\t",
@@ -1553,10 +1689,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~enUt\t",
         )),
     },
-    // lemma like rundaa: 18 words.
+    // lemma like rundaa: 17 words.
     EndingTable {
         name: Cow::Borrowed("rundaa"),
-        words: 18,
+        words: 17,
         slot: 3,
         table: Cow::Borrowed(concat!(
             "en ~nnU\t\t\tei ~ttu|emme ~nnu\tette ~nnu\tei ~nnu\t",
@@ -1599,8 +1735,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~ekO\tälkäämme ~ekO\tälkää ~ekO\tälkööt ~ekO\t",
             "olkoon ~enUt\tolkoot ~eneet\t",
             "älköön olko ~enUt\tälkööt olko ~eneet\t",
-            "~enen\t\t\t\t\t~enevAt\t",
-            "\t\t\t\t\t\t",
+            "~enen\t~enet\t~enee\t~enemme\t~enette\t~enevAt\t",
+            "en ~ene\tet ~ene\tei ~ene\t\t\t\t",
             "lienen ~enUt\tlienet ~enUt\tlienee ~enUt\tlienemme ~eneet\tlienette ~eneet\tlienevät ~eneet\t",
             "en liene ~enUt\t\t\temme liene ~eneet\t\teivät liene ~eneet\t",
             "~eä\t",
@@ -1628,8 +1764,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~ko\tälkäämme ~ko\tälkää ~ko\tälkööt ~ko\t",
             "olkoon ~nut\tolkoot ~neet\t",
             "älköön olko ~nut\tälkööt olko ~neet\t",
-            "~nen\t\t\t\t\t~nevat\t",
-            "\t\t\t\t\t\t",
+            "~nen\t~net\t~nee\t~nemme\t~nette\t~nevat\t",
+            "en ~ne\tet ~ne\tei ~ne\t\t\t\t",
             "lienen ~nut\tlienet ~nut\tlienee ~nut\tlienemme ~neet\tlienette ~neet\tlienevät ~neet\t",
             "en liene ~nut\t\t\temme liene ~neet\t\teivät liene ~neet\t",
             "~da\t",
@@ -1640,10 +1776,10 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~nut\t",
         )),
     },
-    // lemma like lyödä: 8 words.
+    // lemma like syödä: 7 words.
     EndingTable {
-        name: Cow::Borrowed("lyödä"),
-        words: 8,
+        name: Cow::Borrowed("syödä"),
+        words: 7,
         slot: 3,
         table: Cow::Borrowed(concat!(
             "en ~nyt\t\t\temme ~neet\t\teivät ~neet\t",
@@ -1657,8 +1793,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~kö\tälkäämme ~kö\tälkää ~kö\tälkööt ~kö\t",
             "olkoon ~nyt\tolkoot ~neet\t",
             "älköön olko ~nyt\tälkööt olko ~neet\t",
-            "~nen\t\t\t\t\t~nevät\t",
-            "\t\t\t\t\t\t",
+            "~nen\t~net\t~nee\t~nemme\t~nette\t~nevät\t",
+            "en ~ne\tet ~ne\tei ~ne\t\t\t\t",
             "lienen ~nyt\tlienet ~nyt\tlienee ~nyt\tlienemme ~neet\tlienette ~neet\tlienevät ~neet\t",
             "en liene ~nyt\t\t\temme liene ~neet\t\teivät liene ~neet\t",
             "~dä\t",
@@ -1667,35 +1803,6 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~dessäni\t~dessäsi\t~dessämme\t~dessänne\t~dessään|~dessänsä\t",
             "~den\t",
             "~nyt\t",
-        )),
-    },
-    // lemma like käydä: 5 words.
-    EndingTable {
-        name: Cow::Borrowed("käydä"),
-        words: 5,
-        slot: 3,
-        table: Cow::Borrowed(concat!(
-            "en ~UnUt\t\t\temme ~Uneet\t\teivät ~Uneet\t",
-            "olen ~UnUt\tolet ~UnUt\t\t\tolette ~Uneet\tovat ~Uneet\t",
-            "en ole ~UnUt\t\t\temme ole ~Uneet\t\teivät ole ~Uneet\t",
-            "\t\t\tolimme ~Uneet\t\tolivat ~Uneet\t",
-            "en ollut ~UnUt\t\t\temme olleet ~Uneet\t\teivät olleet ~Uneet\t",
-            "olisin ~UnUt\tolisit ~UnUt\tolisi ~UnUt\tolisimme ~Uneet\tolisitte ~Uneet\tolisivat ~Uneet\t",
-            "\t\t\temme olisi ~Uneet\t\teivät olisi ~Uneet\t",
-            "~UkOOn\t~UkAAmme\t~UkAA\t\t",
-            "älköön ~UkO\tälkäämme ~UkO\tälkää ~UkO\tälkööt ~UkO\t",
-            "olkoon ~UnUt\tolkoot ~Uneet\t",
-            "älköön olko ~UnUt\tälkööt olko ~Uneet\t",
-            "~Unen\t\t\t\t\t~UnevAt\t",
-            "\t\t\t\t\t\t",
-            "lienen ~UnUt\tlienet ~UnUt\tlienee ~UnUt\tlienemme ~Uneet\tlienette ~Uneet\tlienevät ~Uneet\t",
-            "en liene ~UnUt\t\t\temme liene ~Uneet\t\teivät liene ~Uneet\t",
-            "~ydä\t",
-            "~ydäkseni\t~ydäksesi\t~ydäksemme\t~ydäksenne\t~ydäkseen|~ydäksensA\t",
-            "~UdessA\t",
-            "~UdessAni\t~UdessAsi\t~UdessAmme\t~UdessAnne\t~UdessAAn|~UdessAnsA\t",
-            "~Uden\t",
-            "~UnUt\t",
         )),
     },
     // lemma like purkaa: 4 words.
@@ -1715,8 +1822,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~akO\tälkäämme ~akO\tälkää ~akO\tälkööt ~akO\t",
             "olkoon ~AnUt\tolkoot ~Aneet\t",
             "älköön olko ~AnUt\tälkööt olko ~Aneet\t",
-            "~anen\t\t\t\t\t~anevAt\t",
-            "\t\t\t\t\t\t",
+            "~anen\t~anet\t~anee\t~anemme\t~anette\t~anevAt\t",
+            "en ~ane\tet ~ane\tei ~ane\t\t\t\t",
             "lienen ~anUt\tlienet ~anUt\tlienee ~anUt\tlienemme ~aneet\tlienette ~aneet\tlienevät ~aneet\t",
             "en liene ~anUt\t\t\temme liene ~aneet\t\teivät liene ~aneet\t",
             "~aa\t",
@@ -1727,33 +1834,33 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~anUt\t",
         )),
     },
-    // lemma like heläjää: 4 words.
+    // lemma like edeskäydä: 4 words.
     EndingTable {
-        name: Cow::Borrowed("heläjää"),
+        name: Cow::Borrowed("edeskäydä"),
         words: 4,
         slot: 3,
         table: Cow::Borrowed(concat!(
-            "\t\t\t\t\t\t",
-            "\t\t\t\t\t\t",
-            "\t\t\t\t\t\t",
-            "\t\t\t\t\t\t",
-            "\t\t\t\t\t\t",
-            "olisin ~nnUt\tolisit ~nnUt\tolisi ~nnUt\tolisimme ~nneet\tolisitte ~nneet\tolisivat ~nneet\t",
-            "\t\t\temme olisi ~nneet\t\teivät olisi ~nneet\t",
-            "~tkOOn\t~tkAAmme\t~tkAA\t\t",
-            "älköön ~tkO\tälkäämme ~tkO\tälkää ~tkO\tälkööt ~tkO\t",
-            "olkoon ~nnUt\tolkoot ~nneet\t",
-            "älköön olko ~nnUt\tälkööt olko ~nneet\t",
-            "~nnen\t\t\t\t\t~nnevAt\t",
-            "\t\t\temme ~nne\t\teivät ~nne\t",
-            "lienen ~nnUt\tlienet ~nnUt\tlienee ~nnUt\tlienemme ~nneet\tlienette ~nneet\tlienevät ~nneet\t",
-            "en liene ~nnUt\t\t\temme liene ~nneet\t\teivät liene ~nneet\t",
-            "~jää\t",
-            "~ttAvA\t~nnUt\t~tAkseen\t~ttU\t~tessA|~ttAessA\t",
-            "\t",
-            "\t\t~jAmAstA\t~jAmAAn\t~jAmAllA\t",
-            "~jAmAttA\t",
-            "~jAmA\t",
+            "en ~UnUt\t\t\temme ~Uneet\t\teivät ~Uneet\t",
+            "olen ~UnUt\tolet ~UnUt\t\t\tolette ~Uneet\tovat ~Uneet\t",
+            "en ole ~UnUt\t\t\temme ole ~Uneet\t\teivät ole ~Uneet\t",
+            "\t\t\tolimme ~Uneet\t\tolivat ~Uneet\t",
+            "en ollut ~UnUt\t\t\temme olleet ~Uneet\t\teivät olleet ~Uneet\t",
+            "olisin ~UnUt\tolisit ~UnUt\tolisi ~UnUt\tolisimme ~Uneet\tolisitte ~Uneet\tolisivat ~Uneet\t",
+            "\t\t\temme olisi ~Uneet\t\teivät olisi ~Uneet\t",
+            "~UkOOn\t~UkAAmme\t~UkAA\t\t",
+            "älköön ~UkO\tälkäämme ~UkO\tälkää ~UkO\tälkööt ~UkO\t",
+            "olkoon ~UnUt\tolkoot ~Uneet\t",
+            "älköön olko ~UnUt\tälkööt olko ~Uneet\t",
+            "~Unen\t~Unet\t~Unee\t~Unemme\t~Unette\t~UnevAt\t",
+            "en ~Une\tet ~Une\tei ~Une\t\t\t\t",
+            "lienen ~UnUt\tlienet ~UnUt\tlienee ~UnUt\tlienemme ~Uneet\tlienette ~Uneet\tlienevät ~Uneet\t",
+            "en liene ~UnUt\t\t\temme liene ~Uneet\t\teivät liene ~Uneet\t",
+            "~ydä\t",
+            "~ydäkseni\t~ydäksesi\t~ydäksemme\t~ydäksenne\t~ydäkseen|~ydäksensA\t",
+            "~UdessA\t",
+            "~UdessAni\t~UdessAsi\t~UdessAmme\t~UdessAnne\t~UdessAAn|~UdessAnsA\t",
+            "~Uden\t",
+            "~UnUt\t",
         )),
     },
     // lemma like tehdä: 3 words.
@@ -1773,8 +1880,8 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "älköön ~kö\tälkäämme ~kö\tälkää ~kö\tälkööt ~kö\t",
             "olkoon ~nyt\tolkoot ~neet\t",
             "älköön olko ~nyt\tälkööt olko ~neet\t",
-            "~nen\t\t\t\t\t~nevät\t",
-            "\t\t\t\t\t\t",
+            "~nen\t~net\t~nee\t~nemme\t~nette\t~nevät\t",
+            "en ~ne\tet ~ne\tei ~ne\t\t\t\t",
             "lienen ~nyt\tlienet ~nyt\tlienee ~nyt\tlienemme ~neet\tlienette ~neet\tlienevät ~neet\t",
             "en liene ~nyt\t\t\temme liene ~neet\t\teivät liene ~neet\t",
             "~dä\t",
@@ -1783,6 +1890,35 @@ pub(super) static TABLES: [EndingTable<'static>; 70] = [
             "~dessäni\t~dessäsi\t~dessämme\t~dessänne\t~dessäAn|~dessänsA\t",
             "~den\t",
             "~nyt\t",
+        )),
+    },
+    // lemma like lotota: 3 words.
+    EndingTable {
+        name: Cow::Borrowed("lotota"),
+        words: 3,
+        slot: 3,
+        table: Cow::Borrowed(concat!(
+            "en ~onnUt\t\t\temme ~onneet\t\teivät ~onneet\t",
+            "olen ~OnnUt\tolet ~OnnUt\t\t\tolette ~Onneet\tovat ~Onneet\t",
+            "en ole ~OnnUt\t\t\temme ole ~Onneet\t\teivät ole ~Onneet\t",
+            "\t\t\tolimme ~Onneet\t\tolivat ~Onneet\t",
+            "en ollut ~OnnUt\t\t\temme olleet ~Onneet\t\teivät olleet ~Onneet\t",
+            "olisin ~OnnUt\tolisit ~OnnUt\tolisi ~OnnUt\tolisimme ~Onneet\tolisitte ~Onneet\tolisivat ~Onneet\t",
+            "\t\t\temme olisi ~Onneet\t\teivät olisi ~Onneet\t",
+            "~otkOOn\t~otkAAmme\t~otkAA\t\t",
+            "älköön ~otkO\tälkäämme ~otkO\tälkää ~otkO\tälkööt ~otkO\t",
+            "olkoon ~OnnUt\tolkoot ~Onneet\t",
+            "älköön olko ~OnnUt\tälkööt olko ~Onneet\t",
+            "~onnen\t~onnet\t~onnee\t~onnemme\t~onnette\t~onnevAt\t",
+            "en ~onne\tet ~onne\tei ~onne\t\t\t\t",
+            "lienen ~onnUt\tlienet ~onnUt\tlienee ~onnUt\tlienemme ~onneet\tlienette ~onneet\tlienevät ~onneet\t",
+            "en liene ~onnUt\t\t\temme liene ~onneet\t\teivät liene ~onneet\t",
+            "~ota\t",
+            "~otakseni\t~otaksesi\t~otaksemme\t~otaksenne\t~otakseen|~otaksensA\t",
+            "~otessA\t",
+            "~otessAni\t~otessAsi\t~otessAmme\t~otessAnne\t~otessAAn|~otessAnsA\t",
+            "~oten\t",
+            "~onnUt\t",
         )),
     },
 ];

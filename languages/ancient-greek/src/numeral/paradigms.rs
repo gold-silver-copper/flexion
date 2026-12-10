@@ -132,7 +132,7 @@ macro_rules! view {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `χῑλῐοι`: 11 words.
+    /// Like `χῑλῐοι`: 10 words.
     Χῑλῐοι,
     /// Like `τεσσᾰρες`: 3 words.
     Τεσσᾰρες,
@@ -176,13 +176,12 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 7] = [
-    // Χῑλῐοι: 11 words (δῐσχῑλῐοι, χῑλῐοι, τρῐσχῑλῐοι, τρῐᾱκοσῐοι, τετρᾰκοσῐοι, δῐᾱκοσῐοι).
-    declension!("χῑλῐοι", 11, "~οι";
+    // Χῑλῐοι: 10 words (δῐσχῑλῐοι, χῑλῐοι, τρῐσχῑλῐοι, τρῐᾱκοσῐοι, τετρᾰκοσῐοι, ὀκτᾰκοσῐοι).
+    declension!("χῑλῐοι", 10, "~οι";
     nom_m: "~οι", _, "~οι";
     nom_f: _, _, "~αι";
     nom_n: _, _, "~ᾰ";
-    gen_f: _, _, "~ων";
-    gen_n: _, _, "~ων";
+    gen_m: _, _, "~ων";
     dat_f: _, _, "~αις";
     dat_n: _, _, "~οις";
     acc_m: _, _, "~ους";
@@ -198,27 +197,26 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 7] = [
     acc_m: _, _, "~ᾰς";
     acc_f: _, _, "~ᾰς";
     ),
-    // Δῠο: 1 word (δῠο). Like Χῑλῐοι, except in 18 cells: nom_m sg, nom_m du, nom_m pl, nom_f du, nom_f pl, nom_n pl, ….
+    // Δῠο: 1 word (δῠο). Like Χῑλῐοι, except in 17 cells: nom_m sg, nom_m du, nom_m pl, nom_f du, nom_f pl, nom_n pl, ….
     declension!("δῠο", 1, "~ο", like Χῑλῐοι;
     nom_m: "~ο", "~ο", derived;
     nom_f: _, "~ο", derived;
     nom_n: _, _, derived;
-    gen_m: _, "~οιν|~ειν", _;
-    gen_f: _, "~οιν|~ειν", derived;
-    gen_n: _, "~οιν|~ειν", derived;
+    gen_m: _, "~οιν|~ειν", derived;
+    gen_f: _, "~οιν|~ειν", _;
+    gen_n: _, "~οιν|~ειν", _;
     dat_m: _, "~οιν|~ειν|~σῐ|~σῐν", _;
     dat_f: _, "~οιν|~ειν|~σῐ|~σῐν", derived;
     dat_n: _, "~οιν|~ειν|~σῐ|~σῐν", derived;
     acc_m: _, _, derived;
     acc_f: _, _, derived;
     ),
-    // Τρεις: 1 word (τρεις). Like Χῑλῐοι, except in 11 cells: nom_m sg, nom_m pl, nom_f pl, nom_n pl, gen_f pl, gen_n pl, ….
+    // Τρεις: 1 word (τρεις). Like Χῑλῐοι, except in 10 cells: nom_m sg, nom_m pl, nom_f pl, nom_n pl, gen_m pl, dat_m pl, ….
     declension!("τρεις", 1, "~εις", like Χῑλῐοι;
     nom_m: "~εις", _, "~εις";
     nom_f: _, _, "~εις";
     nom_n: _, _, "~ῐᾰ";
-    gen_f: _, _, "~ῐων";
-    gen_n: _, _, "~ῐων";
+    gen_m: _, _, "~ῐων";
     dat_m: _, _, "~ῐσῐ|~ῐσῐν";
     dat_f: _, _, "~ῐσῐ|~ῐσῐν";
     dat_n: _, _, "~ῐσῐ|~ῐσῐν";
@@ -230,8 +228,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 7] = [
     nom_m: "~ᾰ~ᾰ~ες", _, "~α~α~ες";
     nom_f: _, _, "~α~α~ες";
     nom_n: _, _, "~α~α~ᾰ";
-    gen_f: _, _, "~α~α~ων";
-    gen_n: _, _, "~α~α~ων";
+    gen_m: _, _, "~α~α~ων";
     dat_m: _, _, "~α~α~σι|~α~α~σιν";
     dat_f: _, _, "~α~α~σι|~α~α~σιν";
     dat_n: _, _, "~α~α~σῐ|~α~α~σῐν";

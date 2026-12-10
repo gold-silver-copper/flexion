@@ -33,6 +33,31 @@ pub struct Entry {
     /// write with stress.
     #[serde(default)]
     pub hyphenations: Vec<Hyphenation>,
+    /// The words the entry is a form of (rare here: usually in a sense).
+    #[serde(default)]
+    pub form_of: Vec<Link>,
+    /// The words the entry is another spelling of.
+    #[serde(default)]
+    pub alt_of: Vec<Link>,
+}
+
+/// A word a `form_of` or `alt_of` list names: an object with its `word`, or
+/// the word alone; anything else is read and ignored.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+pub enum Link {
+    Named { word: String },
+    Word(String),
+    Other(serde::de::IgnoredAny),
+}
+
+impl Link {
+    pub fn word(&self) -> Option<&str> {
+        match self {
+            Link::Named { word } | Link::Word(word) => Some(word),
+            Link::Other(_) => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -65,6 +90,10 @@ pub struct Form {
 pub struct Sense {
     #[serde(default)]
     pub tags: Vec<String>,
+    #[serde(default)]
+    pub form_of: Vec<Link>,
+    #[serde(default)]
+    pub alt_of: Vec<Link>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

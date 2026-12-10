@@ -10,14 +10,14 @@ use flexion::Compound::{self, *};
 pub(super) const COMPOUND: Choice<'static, Compound> = flexion::choice! {
     rules {
         " " => [Last 1],
-        "-" => [Last 77, Each 20],
+        "-" => [Last 76, Each 20],
         "рра-" => [Each 2],
         "в-" => [Each 2],
         "ород-" => [Each 2],
         "й-" => [Each 2],
         "к-" => [Each 6],
         "н-" => [Last 8],
-        "о-" => [Last 7],
+        "о-" => [Last 6],
         "р-" => [Last 11],
         "я-" => [Each 2],
     }

@@ -81,7 +81,7 @@ macro_rules! view {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `keiner`: 15 words.
+    /// Like `keiner`: 14 words.
     Keiner,
     /// Like `sein`: 13 words.
     Sein,
@@ -109,8 +109,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 3] = [
-    // Keiner: 15 words (der, jener, einer, welcher, meiner, seiner).
-    declension!("keiner", 15, "~er";
+    // Keiner: 14 words (der, jener, einer, welcher, meiner, seiner).
+    declension!("keiner", 14, "~er";
     nom: "~er", "~e", "~es", "~e";
     gen_: "~es", "~er", _, _;
     dat: "~em", _, _, "~en";

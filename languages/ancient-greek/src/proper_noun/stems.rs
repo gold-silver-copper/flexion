@@ -27,24 +27,24 @@ pub(super) static SLOTS: [Slot<'static>; 2] = [
 
 /// The ending tables, by slot, most words first.
 pub(super) static TABLES: [EndingTable<'static>; 8] = [
-    // lemma like μεθωνη: 1,401 words.
+    // lemma like μεθωνη: 1,347 words.
     EndingTable {
         name: Cow::Borrowed("μεθωνη"),
-        words: 1401,
+        words: 1347,
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~\t",)),
     },
-    // lemma like ἀρβακης: 583 words.
+    // lemma like ἀρβακης: 602 words.
     EndingTable {
         name: Cow::Borrowed("ἀρβακης"),
-        words: 583,
+        words: 602,
         slot: 0,
         table: Cow::Borrowed(concat!("~ς\t", "~\t",)),
     },
-    // gen_sg like λᾰδων: 206 words.
+    // gen_sg like λᾰδων: 197 words.
     EndingTable {
         name: Cow::Borrowed("λᾰδων"),
-        words: 206,
+        words: 197,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~νε\t~νες\t",
@@ -54,10 +54,10 @@ pub(super) static TABLES: [EndingTable<'static>; 8] = [
             "~νε\t~νες\t",
         )),
     },
-    // gen_sg like σῑναι: 105 words.
+    // gen_sg like σῑναι: 102 words.
     EndingTable {
         name: Cow::Borrowed("σῑναι"),
-        words: 105,
+        words: 102,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "\t~αι\t",
@@ -67,17 +67,17 @@ pub(super) static TABLES: [EndingTable<'static>; 8] = [
             "\t~αι\t",
         )),
     },
-    // gen_sg like ἀνθεμους: 86 words.
+    // gen_sg like ἀνθεμους: 78 words.
     EndingTable {
         name: Cow::Borrowed("ἀνθεμους"),
-        words: 86,
+        words: 78,
         slot: 1,
         table: Cow::Borrowed(concat!("\t\t", "~ος\t\t\t", "~ῐ\t\t\t", "~ᾰ\t\t\t", "\t\t",)),
     },
-    // gen_sg like μεντωρ: 33 words.
+    // gen_sg like μεντωρ: 34 words.
     EndingTable {
         name: Cow::Borrowed("μεντωρ"),
-        words: 33,
+        words: 34,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ε\t~ες\t",
@@ -87,10 +87,10 @@ pub(super) static TABLES: [EndingTable<'static>; 8] = [
             "~ε\t~ες\t",
         )),
     },
-    // gen_sg like οὐρᾰνιωνες: 13 words.
+    // gen_sg like οὐρᾰνιωνες: 11 words.
     EndingTable {
         name: Cow::Borrowed("οὐρᾰνιωνες"),
-        words: 13,
+        words: 11,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "\t~νες\t",
@@ -100,10 +100,10 @@ pub(super) static TABLES: [EndingTable<'static>; 8] = [
             "\t~νες\t",
         )),
     },
-    // gen_sg like ἀβιλα: 12 words.
+    // gen_sg like ζοαρᾰ: 11 words.
     EndingTable {
-        name: Cow::Borrowed("ἀβιλα"),
-        words: 12,
+        name: Cow::Borrowed("ζοαρᾰ"),
+        words: 11,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "\t~ᾰ\t",

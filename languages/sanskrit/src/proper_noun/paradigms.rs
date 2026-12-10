@@ -10,7 +10,7 @@ use flexion::Paradigm;
 /// the lemma's pattern, its words' inherent features (if they share them),
 /// the declension it is like (if any), the stem slots it states with a stem and an
 /// ending table
-/// (`stem nom_sg: \"~- like वामन\"`: the slot's cells are `वामन`'s table's patterns
+/// (`stem nom_du: \"~- like वामन\"`: the slot's cells are `वामन`'s table's patterns
 /// with `~` for their `~`) (see `stems.rs`), then a row of patterns per line
 /// (`derived`: the form comes from another cell's, see `relations.rs`; `_`,
 /// or a row left out: the form is its stem slot's, or the declension's it is
@@ -109,42 +109,40 @@ macro_rules! feature {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `वामन`: 255 words.
+    /// Like `वामन`: 244 words.
     वामन,
-    /// Like `तारक`: 103 words.
+    /// Like `तारक`: 101 words.
     तारक,
     /// Like `लोला`: 50 words.
     लोला,
-    /// Like `काली`: 45 words.
-    काली,
-    /// Like `विधि`: 36 words.
+    /// Like `रोहिणी`: 41 words.
+    रोहिणी,
+    /// Like `विधि`: 34 words.
     विधि,
-    /// Like `वीरा`: 21 words.
-    वीरा,
-    /// Like `वायु`: 20 words.
-    वायु,
     /// Like `पुराण`: 20 words.
     पुराण,
-    /// Like `रुधिर`: 11 words.
+    /// Like `पूषा`: 19 words.
+    पूषा,
+    /// Like `वायु`: 16 words.
+    वायु,
+    /// Like `रुधिर`: 10 words.
     रुधिर,
-    /// Like `दिति`: 9 words.
-    दिति,
     /// Like `भैरवी`: 9 words.
     भैरवी,
     /// Like `वर्चस्`: 9 words.
     वरचस,
-    /// Like `रघु`: 8 words.
-    रघु,
+    /// Like `दिति`: 8 words.
+    दिति,
+    /// Like `भगवत्`: 8 words.
+    भगवत,
     /// Like `अश्विन्`: 7 words.
     अशविन,
+    /// Like `रघु`: 7 words.
+    रघु,
     /// Like `अथर्वन्`: 7 words.
     अथरवन,
-    /// Like `भगवत्`: 6 words.
-    भगवत,
     /// Like `सवितृ`: 3 words.
     सवितृ,
-    /// Like `सर्वजित्`: 3 words.
-    सरवजित,
     /// Like `असृज्`: 2 words.
     असृज,
     /// Like `वाच्`: 1 word.
@@ -157,38 +155,34 @@ pub enum Declension {
     कुरुष,
     /// Like `निर्ऋति`: 1 word.
     निरऋति,
-    /// Like `नैर्ऋत`: 1 word.
-    नैरऋत,
 }
 
 impl Declension {
     /// Every declension, in order.
-    pub const ALL: [Declension; 25] = [
+    pub const ALL: [Declension; 23] = [
         Declension::वामन,
         Declension::तारक,
         Declension::लोला,
-        Declension::काली,
+        Declension::रोहिणी,
         Declension::विधि,
-        Declension::वीरा,
-        Declension::वायु,
         Declension::पुराण,
+        Declension::पूषा,
+        Declension::वायु,
         Declension::रुधिर,
-        Declension::दिति,
         Declension::भैरवी,
         Declension::वरचस,
-        Declension::रघु,
-        Declension::अशविन,
-        Declension::अथरवन,
+        Declension::दिति,
         Declension::भगवत,
+        Declension::अशविन,
+        Declension::रघु,
+        Declension::अथरवन,
         Declension::सवितृ,
-        Declension::सरवजित,
         Declension::असृज,
         Declension::वाच,
         Declension::उपनिषद,
         Declension::विपाश,
         Declension::कुरुष,
         Declension::निरऋति,
-        Declension::नैरऋत,
     ];
 
     /// Its table.
@@ -206,19 +200,21 @@ impl flexion::Label for Declension {
     }
 }
 
-pub(super) static DECLENSIONS: [Paradigm<'static>; 25] = [
-    // वामन: 255 words (बुद्ध, सह, स्वस्तिक, कृष्ण, गणेश, मत्स्य).
-    declension!("वामन", 255, "~", [gender: Masculine];
-    stem nom_sg: "~- like वामन";
+pub(super) static DECLENSIONS: [Paradigm<'static>; 23] = [
+    // वामन: 244 words (बुद्ध, सह, स्वस्तिक, कृष्ण, गणेश, मत्स्य).
+    declension!("वामन", 244, "~", [gender: Masculine];
     stem nom_du: "~- like वामन";
-    acc: _, derived, _;
-    dat: _, derived, _;
-    abl: _, derived, derived;
-    loc: _, derived, _;
-    voc: _, derived, derived;
+    nom: "~ः", _, "~ाः";
+    acc: _, derived, "~ान्";
+    ins: "~ेन", "~ाभ्याम्", "~ैः";
+    dat: "~ाय", _, "~ेभ्यः";
+    abl: "~ात्", _, _;
+    gen_: "~स्य", "~योः", "~ानाम्";
+    loc: "~े", _, "~ेषु";
+    voc: "~", derived, _;
     ),
-    // तारक: 103 words (मित्र, धृतराष्ट्र, इन्द्र, कालचक्र, भर्ग, वृत्र). Like वामन, except in 2 cells: ins sg, gen pl.
-    declension!("तारक", 103, "~", [gender: Masculine], like वामन;
+    // तारक: 101 words (मित्र, धृतराष्ट्र, इन्द्र, कालचक्र, भर्ग, वृत्र). Like वामन, except in 2 cells: ins sg, gen pl.
+    declension!("तारक", 101, "~", [gender: Masculine], like वामन;
     ins: "~ेण", _, _;
     gen_: _, _, "~ाणाम्";
     ),
@@ -233,8 +229,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 25] = [
     loc: "~ायाम्", _, "~ासु";
     voc: "~े", _, _;
     ),
-    // काली: 45 words (हिन्दी, जाह्नवी, अष्टाध्यायी, सरस्वती, काली, यमी).
-    declension!("काली", 45, "~ी", [gender: Feminine];
+    // रोहिणी: 41 words (हिन्दी, जाह्नवी, अष्टाध्यायी, सरस्वती, यमी, अमरावती).
+    declension!("रोहिणी", 41, "~ी", [gender: Feminine];
     nom: "~ी", "~्यौ", "~्यः";
     acc: "~ीम्", _, "~ीः";
     ins: "~्या", "~ीभ्याम्", "~ीभिः";
@@ -244,8 +240,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 25] = [
     loc: "~्याम्", _, "~ीषु";
     voc: "~ि", _, _;
     ),
-    // विधि: 36 words (अग्नि, संस्कृति, गणपति, पाणिनि, शनि, राजि).
-    declension!("विधि", 36, "~ि", [gender: Masculine];
+    // विधि: 34 words (अग्नि, संस्कृति, गणपति, पाणिनि, शनि, राजि).
+    declension!("विधि", 34, "~ि", [gender: Masculine];
     stem nom_sg: "~- like विधि";
     nom: _, "~ी", _;
     acc: "~िम्", _, _;
@@ -254,12 +250,17 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 25] = [
     loc: _, derived, _;
     voc: _, _, derived;
     ),
-    // वीरा: 21 words (हीरा, वीरा, देवभाषा, उषा, इन्दिरा, सुभद्रा). Like लोला, except in 1 cell: gen pl.
-    declension!("वीरा", 21, "~ा", [gender: Feminine], like लोला;
+    // पुराण: 20 words (पुराण, क्रोश, गवामयन, कर्मकाण्ड, मधुकाण्ड, रामायण). Like वामन, except in 4 cells: nom sg, nom du, nom pl, acc pl.
+    declension!("पुराण", 20, "~", [gender: Neuter], like वामन;
+    nom: "~म्", "~े", "~ानि";
+    acc: _, _, "~ानि";
+    ),
+    // पूषा: 19 words (हीरा, देवभाषा, उषा, इन्दिरा, सुभद्रा, दुर्गा). Like लोला, except in 1 cell: gen pl.
+    declension!("पूषा", 19, "~ा", [gender: Feminine], like लोला;
     gen_: _, _, "~ाणाम्";
     ),
-    // वायु: 20 words (मधु, वायु, वास्तु, विष्णु, अभिमन्यु, पाण्डु).
-    declension!("वायु", 20, "~ु", [gender: Masculine];
+    // वायु: 16 words (वायु, विष्णु, अभिमन्यु, पाण्डु, शम्भु, कपिलवस्तु).
+    declension!("वायु", 16, "~ु", [gender: Masculine];
     nom: "~ुः", "~ू", "~वः";
     acc: "~ुम्", _, "~ून्";
     ins: "~ुना", "~ुभ्याम्", "~ुभिः";
@@ -269,27 +270,13 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 25] = [
     loc: "~ौ", _, "~ुषु";
     voc: "~ो", _, _;
     ),
-    // पुराण: 20 words (पुराण, क्रोश, गवामयन, कर्मकाण्ड, मधुकाण्ड, रामायण). Like वामन, except in 4 cells: nom sg, nom du, nom pl, acc pl.
-    declension!("पुराण", 20, "~", [gender: Neuter], like वामन;
-    nom: "~म्", "~े", "~ानि";
-    acc: _, _, "~ानि";
-    ),
-    // रुधिर: 11 words (दीर्घ, कामसूत्र, रुधिर, ब्रह्म, सिंहपुर, अर्थशास्त्र). Like तारक, except in 4 cells: nom sg, nom du, nom pl, acc pl.
-    declension!("रुधिर", 11, "~", [gender: Neuter], like तारक;
+    // रुधिर: 10 words (दीर्घ, रुधिर, ब्रह्म, सिंहपुर, अर्थशास्त्र, अर्थशास्त्रक). Like तारक, except in 4 cells: nom sg, nom du, nom pl, acc pl.
+    declension!("रुधिर", 10, "~", [gender: Neuter], like तारक;
     nom: "~म्", "~े", "~ाणि";
     acc: _, _, "~ाणि";
     ),
-    // दिति: 9 words (संधि, असि, ऋद्धि, अदिति, दिति, प्राप्ति). Like विधि, except in 6 cells: acc pl, ins sg, dat sg, abl sg, gen sg, loc sg.
-    declension!("दिति", 9, "~ि", [gender: Feminine], like विधि;
-    acc: _, _, "~ीः";
-    ins: "~्या", _, _;
-    dat: "~ये|~्यै", _, _;
-    abl: "~ेः|~्याः", _, _;
-    gen_: "~ेः|~्याः", _, _;
-    loc: "~ौ|~्याम्", _, _;
-    ),
-    // भैरवी: 9 words (देवनागरी, भैरवी, गोदावरी, हरी, गान्धारी, शुतुद्री). Like काली, except in 1 cell: gen pl.
-    declension!("भैरवी", 9, "~ी", [gender: Feminine], like काली;
+    // भैरवी: 9 words (देवनागरी, भैरवी, गोदावरी, हरी, गान्धारी, शुतुद्री). Like रोहिणी, except in 1 cell: gen pl.
+    declension!("भैरवी", 9, "~ी", [gender: Feminine], like रोहिणी;
     gen_: _, _, "~ीणाम्";
     ),
     // वरचस: 9 words (उषस्, अङ्गिरस्, आयुस्, रंहस्, वसुश्रवस्, उच्चैःश्रवस्).
@@ -304,10 +291,26 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 25] = [
     loc: "~सि", _, "~ःसु|~स्सु";
     voc: "~ः", derived, _;
     ),
-    // रघु: 8 words (रघु, कश्यपमेरु, मेरु, इक्ष्वाकु, भृगु, क्रुमु). Like वायु, except in 2 cells: ins sg, gen pl.
-    declension!("रघु", 8, "~ु", like वायु;
-    ins: "~ुणा", _, _;
-    gen_: _, _, "~ूणाम्";
+    // दिति: 8 words (संधि, असि, ऋद्धि, दिति, प्राप्ति, अरमति). Like विधि, except in 6 cells: acc pl, ins sg, dat sg, abl sg, gen sg, loc sg.
+    declension!("दिति", 8, "~ि", [gender: Feminine], like विधि;
+    acc: _, _, "~ीः";
+    ins: "~्या", _, _;
+    dat: "~ये|~्यै", _, _;
+    abl: "~ेः|~्याः", _, _;
+    gen_: "~ेः|~्याः", _, _;
+    loc: "~ौ|~्याम्", _, _;
+    ),
+    // भगवत: 8 words (हिमवत्, सर्वजित्, भगवत्, अनन्तवत्, हनुमत्, विवस्वत्).
+    declension!("भगवत्", 8, "~त्", [gender: Masculine];
+    stem nom_du: "~न्त- like वामन";
+    nom: "~ान्", _, "~न्तः";
+    acc: _, derived, "~तः";
+    ins: "~ता", "~द्भ्याम्", "~द्भिः";
+    dat: "~ते", _, "~द्भ्यः";
+    abl: "~तः", _, _;
+    gen_: "~तः", "~तोः", "~ताम्";
+    loc: "~ति", _, "~त्सु";
+    voc: "~न्", derived, _;
     ),
     // अशविन: 7 words (हस्तिन्, प्रियदर्शिन्, अश्विन्, वज्राङ्गबलिन्, श्मशानवासिन्, मनस्विन्). Like विधि, except in 12 cells: nom sg, nom pl, acc du, acc pl, dat sg, abl sg, ….
     declension!("अश्विन्", 7, "~िन्", [gender: Masculine], like विधि;
@@ -319,6 +322,11 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 25] = [
     gen_: "~िनः", "~िनोः", "~िनाम्";
     loc: "~िनि", _, _;
     voc: "~िन्", derived, _;
+    ),
+    // रघु: 7 words (रघु, कश्यपमेरु, मेरु, भृगु, क्रुमु, द्रुह्यु). Like वायु, except in 2 cells: ins sg, gen pl.
+    declension!("रघु", 7, "~ु", like वायु;
+    ins: "~ुणा", _, _;
+    gen_: _, _, "~ूणाम्";
     ),
     // अथरवन: 7 words (अथर्वन्, ब्रह्मन्, अर्यमन्, अश्वत्थामन्, विश्वकर्मन्, पूषन्).
     declension!("अथर्वन्", 7, "~न्";
@@ -332,18 +340,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 25] = [
     loc: "~णि", _, "~सु";
     voc: "~न्", derived, _;
     ),
-    // भगवत: 6 words (हिमवत्, भगवत्, अनन्तवत्, हनुमत्, विवस्वत्, बलवत्).
-    declension!("भगवत्", 6, "~त्", [gender: Masculine];
-    stem nom_du: "~न्त- like वामन";
-    nom: "~ान्", _, "~न्तः";
-    acc: _, derived, "~तः";
-    ins: "~ता", "~द्भ्याम्", "~द्भिः";
-    dat: "~ते", _, "~द्भ्यः";
-    abl: "~तः", _, _;
-    gen_: "~तः", "~तोः", "~ताम्";
-    loc: "~ति", _, "~त्सु";
-    voc: "~न्", derived, _;
-    ),
     // सवितृ: 3 words (सवितृ, त्वष्टृ, विधातृ).
     declension!("सवितृ", 3, "~ृ", [gender: Masculine];
     stem nom_du: "~ार- like वामन";
@@ -355,13 +351,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 25] = [
     gen_: "~ुः", "~्रोः", "~ॄणाम्";
     loc: "~रि", _, "~ृषु";
     voc: "~ः", derived, _;
-    ),
-    // सरवजित: 3 words (सर्वजित्, परीक्षित्, आस्फुजित्). Like भगवत, except in 5 cells: nom sg, nom pl, acc du, voc sg, voc du.
-    declension!("सर्वजित्", 3, "~त्", [gender: Masculine], like भगवत;
-    stem nom_du: "~त- like वामन";
-    nom: "~त्", _, "~तः";
-    acc: _, derived, _;
-    voc: "~त्", derived, _;
     ),
     // असृज: 2 words (असृज्, शतभिषज्).
     declension!("असृज्", 2, "~ज्";
@@ -387,17 +376,17 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 25] = [
     loc: "~चि", _, _;
     voc: _, derived, _;
     ),
-    // उपनिषद: 1 word (उपनिषद्). Like सरवजित, except in 11 cells: nom pl, acc du, acc pl, ins sg, dat sg, abl sg, ….
-    declension!("उपनिषद्", 1, "~द्", like सरवजित;
+    // उपनिषद: 1 word (उपनिषद्).
+    declension!("उपनिषद्", 1, "~द्";
     stem nom_du: "~द- like वामन";
-    nom: _, _, "~दः";
+    nom: "~त्", _, "~दः";
     acc: _, derived, "~दः";
-    ins: "~दा", _, _;
-    dat: "~दे", _, _;
+    ins: "~दा", "~द्भ्याम्", "~द्भिः";
+    dat: "~दे", _, "~द्भ्यः";
     abl: "~दः", _, _;
     gen_: "~दः", "~दोः", "~दाम्";
-    loc: "~दि", _, _;
-    voc: _, derived, _;
+    loc: "~दि", _, "~त्सु";
+    voc: "~त्", derived, _;
     ),
     // विपाश: 1 word (विपाश्).
     declension!("विपाश्", 1, "~श्";
@@ -432,15 +421,5 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 25] = [
     abl: _, derived, derived;
     loc: _, derived, _;
     voc: _, _, derived;
-    ),
-    // नैरऋत: 1 word (नैर्ऋत).
-    declension!("नैर्ऋत", 1, "~्ऋ~";
-    stem nom_sg: "~ृ~- like वामन";
-    stem nom_du: "~ृ~- like वामन";
-    acc: _, derived, _;
-    dat: _, derived, _;
-    abl: _, derived, derived;
-    loc: _, derived, _;
-    voc: _, derived, derived;
     ),
 ];

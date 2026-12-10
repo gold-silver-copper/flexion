@@ -7,18 +7,14 @@
 use super::paradigms::Declension::{self, *};
 use flexion::Choice;
 
-/// 2 rules and 4 listed words.
+/// 1 rule and 3 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
-        "" => [Milyon 4, Beş 3] regular,
-        "on" => [Milyon 3] regular,
+        "" => [Milyon 6] regular,
     }
     listed {
         Milyon => [
-            "#altmış",
-        ],
-        Beş => [
-            "#beş", "#bin", "#dört",
+            "#altmış", "#beş", "#bin",
         ],
     }
 };

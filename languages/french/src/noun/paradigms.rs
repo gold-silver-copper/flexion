@@ -93,28 +93,28 @@ const PL_AS_SG: [u16; 2] = [0, 0];
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `trait`: 40,656 words.
+    /// Like `trait`: 38,618 words.
     Trait,
-    /// Like `bois`: 1,575 words.
+    /// Like `bois`: 1,496 words.
     Bois,
-    /// Like `marteau`: 324 words.
+    /// Like `marteau`: 308 words.
     Marteau,
-    /// Like `journal`: 152 words.
+    /// Like `journal`: 147 words.
     Journal,
     /// Like `caddy`: 15 words.
     Caddy,
     /// Like `superwoman`: 12 words.
     Superwoman,
-    /// Like `bonhomme`: 11 words.
-    Bonhomme,
     /// Like `émail`: 9 words.
     Émail,
     /// Like `impedimentum`: 8 words.
     Impedimentum,
-    /// Like `match`: 5 words.
-    Match,
+    /// Like `bonhomme`: 8 words.
+    Bonhomme,
     /// Like `nævus`: 5 words.
     Nævus,
+    /// Like `match`: 4 words.
+    Match,
     /// Like `de`: 3 words.
     De,
     /// Like `dipinto`: 3 words.
@@ -134,11 +134,11 @@ impl Declension {
         Declension::Journal,
         Declension::Caddy,
         Declension::Superwoman,
-        Declension::Bonhomme,
         Declension::Émail,
         Declension::Impedimentum,
-        Declension::Match,
+        Declension::Bonhomme,
         Declension::Nævus,
+        Declension::Match,
         Declension::De,
         Declension::Dipinto,
         Declension::Dr,
@@ -161,19 +161,19 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 15] = [
-    // Trait: 40,656 words (livre, book, chien, pie, connotation, minute).
-    declension!("trait", 40656, "~";
+    // Trait: 38,618 words (livre, book, chien, pie, connotation, minute).
+    declension!("trait", 38618, "~";
     noun: "~", "~s";
     ),
-    // Bois: 1,575 words (fa, abraxas, faq, ce, os, bm). Like Trait.
-    declension!("bois", 1575, "~", like Trait as PL_AS_SG;
+    // Bois: 1,496 words (fa, abraxas, faq, ce, os, bm). Like Trait.
+    declension!("bois", 1496, "~", like Trait as PL_AS_SG;
     ),
-    // Marteau: 324 words (ypréau, taureau, gâteau, jeu, dieu, bureau). Like Trait, except in 1 cell: noun pl.
-    declension!("marteau", 324, "~", [noun_gender: Masculine], like Trait;
+    // Marteau: 308 words (ypréau, taureau, gâteau, jeu, dieu, bureau). Like Trait, except in 1 cell: noun pl.
+    declension!("marteau", 308, "~", [noun_gender: Masculine], like Trait;
     noun: _, "~x";
     ),
-    // Journal: 152 words (abbatial, dual, rational, animal, oral, capital).
-    declension!("journal", 152, "~l", [noun_gender: Masculine];
+    // Journal: 147 words (abbatial, dual, rational, animal, oral, capital).
+    declension!("journal", 147, "~l", [noun_gender: Masculine];
     noun: "~l", "~ux";
     ),
     // Caddy: 15 words (hobby, party, lavatory, buggy, lady, whisky).
@@ -184,9 +184,6 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 15] = [
     declension!("superwoman", 12, "~a~";
     noun: "~a~", "~e~|~a~s";
     ),
-    // Bonhomme: 11 words (bonhomme, arrière-grand-mère, gentilhomme, arrière-petit-enfant, arrière-grand-parent, arrière-petite-fille). Like Trait with `~` after each pattern (`~s` after s).
-    declension!("bonhomme", 11, "~~", like Trait with "~", "~s" after "s";
-    ),
     // Émail: 9 words (bail, émail, travail, ventail, corail, vitrail). Like Journal, except in 1 cell: noun sg.
     declension!("émail", 9, "~il", [noun_gender: Masculine], like Journal;
     noun: "~il", _;
@@ -195,13 +192,16 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 15] = [
     declension!("impedimentum", 8, "~um", [noun_gender: Masculine];
     noun: "~um", "~a";
     ),
-    // Match: 5 words (match, brunch, boombox, venator, bérabich). Like Trait, except in 1 cell: noun pl.
-    declension!("match", 5, "~", [noun_gender: Masculine], like Trait;
-    noun: _, "~es";
+    // Bonhomme: 8 words (bonhomme, gentilhomme, arrière-petit-enfant, arrière-petite-fille, arrière-grand-oncle, arrière-petite-nièce). Like Trait with `~` after each pattern (`~s` after s).
+    declension!("bonhomme", 8, "~~", like Trait with "~", "~s" after "s";
     ),
     // Nævus: 5 words (naevus, uræus, balanus, nævus, nucléus).
     declension!("nævus", 5, "~us", [noun_gender: Masculine];
     noun: "~us", "~i";
+    ),
+    // Match: 4 words (match, brunch, boombox, bérabich). Like Trait, except in 1 cell: noun pl.
+    declension!("match", 4, "~", [noun_gender: Masculine], like Trait;
+    noun: _, "~es";
     ),
     // De: 3 words (de, me, ve).
     declension!("de", 3, "~e";

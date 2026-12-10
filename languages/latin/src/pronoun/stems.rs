@@ -11,7 +11,7 @@ use flexion::{EndingTable, Slot};
 use std::borrow::Cow;
 
 /// The slots, in the order of their first cells.
-pub(super) static SLOTS: [Slot<'static>; 9] = [
+pub(super) static SLOTS: [Slot<'static>; 8] = [
     Slot {
         name: Cow::Borrowed("lemma"),
         cells: Cow::Borrowed(&[NOM_M_SG, VOC_M_SG]),
@@ -21,18 +21,15 @@ pub(super) static SLOTS: [Slot<'static>; 9] = [
         cells: Cow::Borrowed(&[NOM_M_PL, DAT_M_SG, DAT_F_SG, DAT_N_SG, VOC_M_PL]),
     },
     Slot {
-        name: Cow::Borrowed("f_sg"),
-        cells: Cow::Borrowed(&[NOM_F_SG, ACC_F_SG, VOC_F_SG]),
-    },
-    Slot {
-        name: Cow::Borrowed("pl"),
+        name: Cow::Borrowed("nom_f_sg"),
         cells: Cow::Borrowed(&[
-            NOM_F_PL, NOM_N_PL, ACC_M_PL, ACC_F_PL, ACC_N_PL, VOC_F_PL, VOC_N_PL,
+            NOM_F_SG, NOM_F_PL, NOM_N_PL, ACC_M_PL, ACC_F_PL, ACC_N_PL, VOC_F_SG, VOC_F_PL,
+            VOC_N_PL,
         ]),
     },
     Slot {
-        name: Cow::Borrowed("sg"),
-        cells: Cow::Borrowed(&[NOM_N_SG, ACC_M_SG, ACC_N_SG, VOC_N_SG]),
+        name: Cow::Borrowed("n_sg"),
+        cells: Cow::Borrowed(&[NOM_N_SG, ACC_N_SG, VOC_N_SG]),
     },
     Slot {
         name: Cow::Borrowed("gen_sg"),
@@ -43,131 +40,65 @@ pub(super) static SLOTS: [Slot<'static>; 9] = [
         cells: Cow::Borrowed(&[GEN_M_PL, GEN_F_PL, GEN_N_PL]),
     },
     Slot {
-        name: Cow::Borrowed("pl_"),
+        name: Cow::Borrowed("pl"),
         cells: Cow::Borrowed(&[DAT_M_PL, DAT_F_PL, DAT_N_PL, ABL_M_PL, ABL_F_PL, ABL_N_PL]),
     },
     Slot {
-        name: Cow::Borrowed("abl_sg"),
-        cells: Cow::Borrowed(&[ABL_M_SG, ABL_F_SG, ABL_N_SG]),
+        name: Cow::Borrowed("sg"),
+        cells: Cow::Borrowed(&[ACC_M_SG, ACC_F_SG, ABL_M_SG, ABL_F_SG, ABL_N_SG]),
     },
 ];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 16] = [
-    // lemma like uter: 15 words.
+pub(super) static TABLES: [EndingTable<'static>; 6] = [
+    // lemma like uter: 13 words.
     EndingTable {
         name: Cow::Borrowed("uter"),
-        words: 15,
+        words: 13,
         slot: 0,
         table: Cow::Borrowed(concat!("~\t", "~\t",)),
     },
-    // nom_m_pl like utervīs: 7 words.
+    // nom_m_pl like utercumque: 6 words.
     EndingTable {
-        name: Cow::Borrowed("utervīs"),
-        words: 7,
+        name: Cow::Borrowed("utercumque"),
+        words: 6,
         slot: 1,
         table: Cow::Borrowed(concat!("~\t", "~\t", "~\t", "~\t", "~\t",)),
     },
-    // nom_m_pl like quis: 3 words.
-    EndingTable {
-        name: Cow::Borrowed("quis"),
-        words: 3,
-        slot: 1,
-        table: Cow::Borrowed(concat!("~ēs\t", "~ī\t", "~ī\t", "~ī\t", "~ēs\t",)),
-    },
-    // f_sg like uter: 16 words.
+    // nom_f_sg like uter: 15 words.
     EndingTable {
         name: Cow::Borrowed("uter"),
-        words: 16,
+        words: 15,
         slot: 2,
-        table: Cow::Borrowed(concat!("~\t", "~m\t", "~\t",)),
+        table: Cow::Borrowed(concat!(
+            "~a\t~ae\t",
+            "~a\t",
+            "~ōs\t",
+            "~ās\t",
+            "~a\t",
+            "~a\t~ae\t",
+            "~a\t",
+        )),
     },
-    // pl like uter: 16 words.
+    // n_sg like uter: 21 words.
     EndingTable {
         name: Cow::Borrowed("uter"),
-        words: 16,
+        words: 21,
         slot: 3,
-        table: Cow::Borrowed(concat!(
-            "~ae\t", "~a\t", "~ōs\t", "~ās\t", "~a\t", "~ae\t", "~a\t",
-        )),
+        table: Cow::Borrowed(concat!("\t", "~\t", "~\t",)),
     },
-    // pl like quicquidlibet: 1 word.
+    // gen_sg like quidquid: 22 words.
     EndingTable {
-        name: Cow::Borrowed("quicquidlibet"),
-        words: 1,
-        slot: 3,
-        table: Cow::Borrowed(concat!(
-            "q~\t", "q~\t", "q~\t", "q~\t", "q~\t", "q~\t", "q~\t",
-        )),
+        name: Cow::Borrowed("quidquid"),
+        words: 22,
+        slot: 4,
+        table: Cow::Borrowed(concat!("~\t", "~\t", "~\t",)),
     },
     // sg like uter: 20 words.
     EndingTable {
         name: Cow::Borrowed("uter"),
         words: 20,
-        slot: 4,
-        table: Cow::Borrowed(concat!("\t", "~\t", "~\t", "~\t",)),
-    },
-    // sg like ecquis: 6 words.
-    EndingTable {
-        name: Cow::Borrowed("ecquis"),
-        words: 6,
-        slot: 4,
-        table: Cow::Borrowed(concat!("~id\t", "~em\t", "~od\t", "\t",)),
-    },
-    // sg like iste: 5 words.
-    EndingTable {
-        name: Cow::Borrowed("iste"),
-        words: 5,
-        slot: 4,
-        table: Cow::Borrowed(concat!("\t", "~m\t", "~d\t", "\t",)),
-    },
-    // gen_sg like quidquid: 24 words.
-    EndingTable {
-        name: Cow::Borrowed("quidquid"),
-        words: 24,
-        slot: 5,
-        table: Cow::Borrowed(concat!("~\t", "~\t", "~\t",)),
-    },
-    // gen_sg like quīvīs: 9 words.
-    EndingTable {
-        name: Cow::Borrowed("quīvīs"),
-        words: 9,
-        slot: 5,
-        table: Cow::Borrowed(concat!("c~\t", "c~\t", "c~\t",)),
-    },
-    // gen_sg like alius: 3 words.
-    EndingTable {
-        name: Cow::Borrowed("alius"),
-        words: 3,
-        slot: 5,
-        table: Cow::Borrowed(concat!("~us|~\t", "~us\t", "~us|~\t",)),
-    },
-    // gen_pl like uter: 21 words.
-    EndingTable {
-        name: Cow::Borrowed("uter"),
-        words: 21,
-        slot: 6,
-        table: Cow::Borrowed(concat!("~ōrum\t", "~ārum\t", "~ōrum\t",)),
-    },
-    // pl_ like ecquīnam: 65 words.
-    EndingTable {
-        name: Cow::Borrowed("ecquīnam"),
-        words: 65,
         slot: 7,
-        table: Cow::Borrowed(concat!("~\t", "~\t", "~\t", "~\t", "~\t", "~\t",)),
-    },
-    // abl_sg like uter: 27 words.
-    EndingTable {
-        name: Cow::Borrowed("uter"),
-        words: 27,
-        slot: 8,
-        table: Cow::Borrowed(concat!("~ō\t", "~ā\t", "~ō\t",)),
-    },
-    // abl_sg like quis: 3 words.
-    EndingTable {
-        name: Cow::Borrowed("quis"),
-        words: 3,
-        slot: 8,
-        table: Cow::Borrowed(concat!("~\t", "~\t", "~\t",)),
+        table: Cow::Borrowed(concat!("~um\t", "~am\t", "~ō\t", "~ā\t", "~ō\t",)),
     },
 ];

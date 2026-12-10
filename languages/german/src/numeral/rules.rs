@@ -10,7 +10,7 @@ use flexion::Choice;
 /// 1 rule and 0 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
-        "" => [Trillion 18] regular,
+        "" => [Trillion 17] regular,
     }
     listed {
     }

@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 11 forms.
+/// 0 stems, 13 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"achenpaß	2	achenpasses
@@ -17,7 +17,9 @@ christus	2	christi
 gesell	2	gesellen	4	gesellen	6	gesellen
 jesus	2	jesu
 judith	2	judiths
-trumpf	5	trümpfen
+reichstagscollegium	1	reichstagscollegien
+reichstagskollegium	1	reichstagskollegien
+trumpf	1	trümpfe
 "#,
     ),
 };

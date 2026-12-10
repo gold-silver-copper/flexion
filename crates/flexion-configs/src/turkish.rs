@@ -606,6 +606,8 @@ mod tests {
             tags: Vec::new(),
             categories: Vec::new(),
             hyphenations: Vec::new(),
+            form_of: Vec::new(),
+            alt_of: Vec::new(),
         };
         let mk_table = |fill: &str, inf: &str| {
             let (stem, back) = inf

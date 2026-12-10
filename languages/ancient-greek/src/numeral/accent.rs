@@ -99,8 +99,8 @@ macro_rules! like {
 
 /// The accent patterns, commonest first.
 pub static PATTERNS: [AccentPattern<'static>; 1] = [
-    // 0, `δευτερος`: 19 words.
-    pattern!("δευτερος", 19;
+    // 0, `δευτερος`: 18 words.
+    pattern!("δευτερος", 18;
     nom_m: Stem, Stem, Recessive;
     nom_f: Stem, Stem, Recessive;
     nom_n: Stem, Stem, Recessive;
@@ -122,7 +122,7 @@ pub static PATTERNS: [AccentPattern<'static>; 1] = [
 /// Every accent class: a pattern and the stem's accented syllable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AccentClass {
-    /// Pattern `δευτερος`, the stem accented on its next-to-last: 13 words.
+    /// Pattern `δευτερος`, the stem accented on its next-to-last: 12 words.
     Δῠο,
     /// Pattern `δευτερος`, the stem accented on its syllable 3 from the end: 4 words.
     Δευτερος,
@@ -157,7 +157,7 @@ pub static CLASSES: [StressClass<'static>; 4] = [
         name: Cow::Borrowed("δῠο"),
         pattern: 0, // δευτερος
         vowel: Some(1),
-        words: 13,
+        words: 12,
     },
     StressClass {
         name: Cow::Borrowed("δευτερος"),
@@ -184,8 +184,8 @@ use AccentClass::*;
 /// Which class a word is of: 2 rules and 8 listed words.
 pub const CLASS: Choice<'static, AccentClass> = flexion::choice! {
     rules {
-        "" => [Δῠο 13, Δευτερος 4, Τρεις 1, Εἱς 1],
-        "ι" => [Δῠο 11],
+        "" => [Δῠο 12, Δευτερος 4, Τρεις 1, Εἱς 1],
+        "ι" => [Δῠο 10],
     }
     listed {
         Δῠο => [

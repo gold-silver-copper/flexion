@@ -4,7 +4,7 @@
 
 use std::borrow::Cow;
 
-/// 53 words.
+/// 51 words.
 pub(super) static SPELLINGS: &[(Cow<'static, str>, Cow<'static, str>)] = flexion::spellings! {
     "abhorride" => "abhorridē",
     "adfectiose" => "adfectiosē",
@@ -15,7 +15,6 @@ pub(super) static SPELLINGS: &[(Cow<'static, str>, Cow<'static, str>)] = flexion
     "avare" => "avārē",
     "bene" => "bene",
     "care" => "cārē",
-    "comiter" => "cōmiter",
     "decore" => "decōrē",
     "definite" => "dēfīnītē",
     "difficile" => "difficile",
@@ -30,7 +29,6 @@ pub(super) static SPELLINGS: &[(Cow<'static, str>, Cow<'static, str>)] = flexion
     "fide" => "fīdē",
     "foeliciter" => "foēlīciter",
     "grande" => "grande",
-    "hibernice" => "hibernicē",
     "idonee" => "idōneē",
     "imperite" => "imperītē",
     "inenarrabiliter" => "inēnarrābiliter",

@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 10 stems, 48 forms.
+/// 10 stems, 50 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"adonio	1	adonii
@@ -17,27 +17,27 @@ aratorio	1	aratorii
 arbëresh	1	arbëreshë	2	arbëreshe	3	arbëreshe
 aristofanio	1	aristofanii
 attorio	1	attorii
-aurica	adjective_f	auric- like lubrico
+aurica	adjective_f	auric- like venefico
 avocatorio	1	avocatorii
 bacio	1	bacii
-belga	adjective_f	belg- like lubrico
+belga	adjective_f	belg- like venefico
 caduco	1	caduchi
 capinero	adjective_f	capiner- like maggiore	2	capinero
-compressore	adjective_f	comprimitric- like maggiore	1	compressori
+compressore	adjective_f	comprimitric- like maggiore
 difensore	adjective_f	difenditric- like maggiore
 dio	1	dii
-femmina	1	femmina	3	femmine
+femmina	3	femmine
 focaia	1	focaii
 giudio	1	giudii
-indio	3	indios
+indio	1	indios	3	indios
 integro	4	integerrimo
 invasore	adjective_f	invaditric- like maggiore
-iofa	3	iofe
+iofa	1	iofe	3	iofe
 legittimatorio	1	legittimatorii
 locatorio	1	locatorii
 luccichio	1	luccichii
 luciferiano	adjective_f	luciferian- like maggiore	2	luciferiano
-megalogràfico	adjective_f	megalografic- like lubrico
+megalogràfico	adjective_f	megalografic- like venefico	1	megalografici
 meonio	1	meonii
 minchionatorio	1	minchionatorii
 misero	4	miserrimo
@@ -47,9 +47,8 @@ parrasio	1	parrasii
 pedidio	1	pedidii
 piccolo	4	minimo
 pio	1	pii
-pratio	1	pratii
-qualsia	3	qualsiano
-qualsisia	3	qualsisiano
+qualsia	1	qualsiano	3	qualsiano
+qualsisia	1	qualsisiano	3	qualsisiano
 raccomandatorio	1	raccomandatorii
 restio	1	restii
 rio	1	rii

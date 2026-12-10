@@ -1,6 +1,6 @@
 //! The declensions, commonest first, each named after a word that follows it.
 //!
-//! A pattern is the form with `~` where the stem goes (`~ß`, `naß`: the stem and `ß`). A stem in two pieces (`~e~`, `edel`) has
+//! A pattern is the form with `~` where the stem goes (`~ß`, `naß`: the stem and `ß`). A stem in two pieces (`~a~`, `scharf`) has
 //! letters between them that other forms may drop or change.
 //! Alternatives are separated by `|`, the usual one first.
 
@@ -303,39 +303,39 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `veraltet`: 13,188 words.
+    /// Like `veraltet`: 12,519 words.
     Veraltet,
-    /// Like `glatt`: 1,321 words.
+    /// Like `glatt`: 1,256 words.
     Glatt,
-    /// Like `edel`: 101 words.
-    Edel,
-    /// Like `scharf`: 100 words.
+    /// Like `scharf`: 98 words.
     Scharf,
-    /// Like `träge`: 24 words.
+    /// Like `edel`: 94 words.
+    Edel,
+    /// Like `träge`: 23 words.
     Träge,
-    /// Like `mittel`: 24 words.
+    /// Like `mittel`: 23 words.
     Mittel,
-    /// Like `kurz`: 18 words.
-    Kurz,
     /// Like `schwarz`: 15 words.
     Schwarz,
-    /// Like `groß`: 11 words.
+    /// Like `kurz`: 12 words.
+    Kurz,
+    /// Like `dumm`: 11 words.
+    Dumm,
+    /// Like `groß`: 10 words.
     Groß,
     /// Like `oberer`: 8 words.
     Oberer,
-    /// Like `roth`: 7 words.
-    Roth,
     /// Like `grob`: 7 words.
     Grob,
-    /// Like `dumm`: 7 words.
-    Dumm,
     /// Like `lila`: 6 words.
     Lila,
     /// Like `hoch`: 6 words.
     Hoch,
     /// Like `naß`: 6 words.
     Naß,
-    /// Like `zeitnah`: 5 words.
+    /// Like `roth`: 5 words.
+    Roth,
+    /// Like `zeitnah`: 3 words.
     Zeitnah,
     /// Like `arg`: 3 words.
     Arg,
@@ -354,20 +354,20 @@ impl Declension {
     pub const ALL: [Declension; 22] = [
         Declension::Veraltet,
         Declension::Glatt,
-        Declension::Edel,
         Declension::Scharf,
+        Declension::Edel,
         Declension::Träge,
         Declension::Mittel,
-        Declension::Kurz,
         Declension::Schwarz,
+        Declension::Kurz,
+        Declension::Dumm,
         Declension::Groß,
         Declension::Oberer,
-        Declension::Roth,
         Declension::Grob,
-        Declension::Dumm,
         Declension::Lila,
         Declension::Hoch,
         Declension::Naß,
+        Declension::Roth,
         Declension::Zeitnah,
         Declension::Arg,
         Declension::Gutbesucht,
@@ -392,8 +392,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 22] = [
-    // Veraltet: 13,188 words (frei, synonym, abaxial, abdominal, aberrant, abnormal).
-    declension!("veraltet", 13188, "~";
+    // Veraltet: 12,519 words (frei, synonym, abdominal, aberrant, abnormal, aboral).
+    declension!("veraltet", 12519, "~";
     stem lemma: "~- like veraltet";
     stem predicative_comp: "~er- like veraltet";
     stem superlative: "~ste- like veraltet";
@@ -410,15 +410,33 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 22] = [
     superlative_strong_dat: _, derived, _, _;
     superlative_mixed_nom: derived, _, _, _;
     ),
-    // Glatt: 1,321 words (absurd, blond, fluid, alert, link, kaputt). Like Veraltet, except in 4 cells: superlative_strong_gen f, superlative_strong_gen pl, superlative_strong_dat f, superlative_mixed_nom m.
-    declension!("glatt", 1321, "~", like Veraltet;
+    // Glatt: 1,256 words (absurd, blond, hold, fluid, alert, link). Like Veraltet, except in 4 cells: superlative_strong_gen f, superlative_strong_gen pl, superlative_strong_dat f, superlative_mixed_nom m.
+    declension!("glatt", 1256, "~", like Veraltet;
     stem superlative: "~este- like veraltet";
     superlative_strong_gen: _, derived, _, derived;
     superlative_strong_dat: _, derived, _, _;
     superlative_mixed_nom: derived, _, _, _;
     ),
-    // Edel: 101 words (übel, nobel, dunkel, simpel, sauer, teuer).
-    declension!("edel", 101, "~e~";
+    // Scharf: 98 words (warm, kalt, frank, schwarz, stark, lang).
+    declension!("scharf", 98, "~a~";
+    stem lemma: "~a~- like veraltet";
+    stem predicative_comp: "~ä~er- like veraltet";
+    stem superlative: "~ä~ste- like veraltet";
+    strong_nom: _, _, _, derived;
+    strong_acc: _, derived, _, derived;
+    weak_nom: derived, derived, derived, _;
+    weak_acc: _, derived, derived, _;
+    mixed_nom: _, derived, _, _;
+    mixed_acc: _, derived, _, _;
+    comparative_strong_gen: _, derived, _, derived;
+    comparative_strong_dat: _, derived, _, _;
+    comparative_mixed_nom: derived, _, _, _;
+    superlative_strong_gen: _, derived, _, derived;
+    superlative_strong_dat: _, derived, _, _;
+    superlative_mixed_nom: derived, _, _, _;
+    ),
+    // Edel: 94 words (übel, nobel, dunkel, simpel, sauer, edel).
+    declension!("edel", 94, "~e~";
     stem predicative_comp: "~~er- like veraltet";
     stem superlative: "~e~ste- like veraltet";
     strong_nom: _, "~~e", _, _;
@@ -441,26 +459,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 22] = [
     superlative_mixed_nom: derived, _, _, _;
     predicative: "~e~", _, _;
     ),
-    // Scharf: 100 words (warm, kalt, frank, schwarz, stark, lang).
-    declension!("scharf", 100, "~a~";
-    stem lemma: "~a~- like veraltet";
-    stem predicative_comp: "~ä~er- like veraltet";
-    stem superlative: "~ä~ste- like veraltet";
-    strong_nom: _, _, _, derived;
-    strong_acc: _, derived, _, derived;
-    weak_nom: derived, derived, derived, _;
-    weak_acc: _, derived, derived, _;
-    mixed_nom: _, derived, _, _;
-    mixed_acc: _, derived, _, _;
-    comparative_strong_gen: _, derived, _, derived;
-    comparative_strong_dat: _, derived, _, _;
-    comparative_mixed_nom: derived, _, _, _;
-    superlative_strong_gen: _, derived, _, derived;
-    superlative_strong_dat: _, derived, _, _;
-    superlative_mixed_nom: derived, _, _, _;
-    ),
-    // Träge: 24 words (beige, broke, malle, fake, knorke, äußere).
-    declension!("träge", 24, "~~";
+    // Träge: 23 words (beige, malle, fake, knorke, äußere, zähe).
+    declension!("träge", 23, "~~";
     stem lemma: "~~- like träge";
     stem predicative_comp: "~~r- like veraltet";
     stem superlative: "~st~- like veraltet";
@@ -477,8 +477,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 22] = [
     superlative_strong_dat: _, derived, _, _;
     superlative_mixed_nom: derived, _, _, _;
     ),
-    // Mittel: 24 words (parallel, integer, schofel, antiparallel, illuster, makaber). Like Edel, except in 10 cells: strong_nom pl, strong_acc f, strong_acc pl, weak_nom m, weak_nom f, weak_nom n, ….
-    declension!("mittel", 24, "~e~", like Edel;
+    // Mittel: 23 words (parallel, integer, schofel, antiparallel, illuster, speiübel). Like Edel, except in 10 cells: strong_nom pl, strong_acc f, strong_acc pl, weak_nom m, weak_nom f, weak_nom n, ….
+    declension!("mittel", 23, "~e~", like Edel;
     stem lemma: "~e~- like veraltet";
     strong_nom: _, _, _, derived;
     strong_acc: _, derived, _, derived;
@@ -487,8 +487,15 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 22] = [
     mixed_nom: _, derived, _, _;
     mixed_acc: _, derived, _, _;
     ),
-    // Kurz: 18 words (kurz, gesund, klug, genug, unklug, schnurz).
-    declension!("kurz", 18, "~u~";
+    // Schwarz: 15 words (hart, schweinekalt, ultrahart, blauschwarz, diamanthart, dunkelschwarz). Like Scharf, except in 4 cells: superlative_strong_gen f, superlative_strong_gen pl, superlative_strong_dat f, superlative_mixed_nom m.
+    declension!("schwarz", 15, "~a~", like Scharf;
+    stem superlative: "~ä~este- like veraltet";
+    superlative_strong_gen: _, derived, _, derived;
+    superlative_strong_dat: _, derived, _, _;
+    superlative_mixed_nom: derived, _, _, _;
+    ),
+    // Kurz: 12 words (kurz, gesund, schnurz, ungesund, superkurz, ultrakurz).
+    declension!("kurz", 12, "~u~";
     stem lemma: "~u~- like veraltet";
     stem predicative_comp: "~ü~er- like veraltet";
     stem superlative: "~ü~este- like veraltet";
@@ -505,15 +512,15 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 22] = [
     superlative_strong_dat: _, derived, _, _;
     superlative_mixed_nom: derived, _, _, _;
     ),
-    // Schwarz: 15 words (hart, schweinekalt, ultrahart, blauschwarz, diamanthart, dunkelschwarz). Like Scharf, except in 4 cells: superlative_strong_gen f, superlative_strong_gen pl, superlative_strong_dat f, superlative_mixed_nom m.
-    declension!("schwarz", 15, "~a~", like Scharf;
-    stem superlative: "~ä~este- like veraltet";
+    // Dumm: 11 words (dumm, jung, klug, genug, altklug, blutjung). Like Kurz, except in 4 cells: superlative_strong_gen f, superlative_strong_gen pl, superlative_strong_dat f, superlative_mixed_nom m.
+    declension!("dumm", 11, "~u~", like Kurz;
+    stem superlative: "~ü~ste- like veraltet";
     superlative_strong_gen: _, derived, _, derived;
     superlative_strong_dat: _, derived, _, _;
     superlative_mixed_nom: derived, _, _, _;
     ),
-    // Groß: 11 words (groß, gross, riesengroß, mittelgroß, flächengroß, übergroß).
-    declension!("groß", 11, "~o~";
+    // Groß: 10 words (groß, gross, riesengroß, mittelgroß, flächengroß, übergroß).
+    declension!("groß", 10, "~o~";
     stem lemma: "~o~- like veraltet";
     stem predicative_comp: "~ö~er- like veraltet";
     stem superlative: "~ö~te- like veraltet";
@@ -541,23 +548,9 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 22] = [
     superlative_mixed_acc: _, "~st~", _, _;
     predicative: _, derived, _;
     ),
-    // Roth: 7 words (rot, roth, orthognath, prognath, dunckelroth, dunkelroth). Like Groß, except in 4 cells: superlative_strong_gen f, superlative_strong_gen pl, superlative_strong_dat f, superlative_mixed_nom m.
-    declension!("roth", 7, "~o~", like Groß;
-    stem superlative: "~ö~este- like veraltet";
-    superlative_strong_gen: _, derived, _, derived;
-    superlative_strong_dat: _, derived, _, _;
-    superlative_mixed_nom: derived, _, _, _;
-    ),
     // Grob: 7 words (grob, fromm, aerob, anaerob, lammfromm, storr). Like Groß, except in 4 cells: superlative_strong_gen f, superlative_strong_gen pl, superlative_strong_dat f, superlative_mixed_nom m.
     declension!("grob", 7, "~o~", like Groß;
     stem superlative: "~ö~ste- like veraltet";
-    superlative_strong_gen: _, derived, _, derived;
-    superlative_strong_dat: _, derived, _, _;
-    superlative_mixed_nom: derived, _, _, _;
-    ),
-    // Dumm: 7 words (dumm, jung, blutjung, strohdumm, saudumm, stockdumm). Like Kurz, except in 4 cells: superlative_strong_gen f, superlative_strong_gen pl, superlative_strong_dat f, superlative_mixed_nom m.
-    declension!("dumm", 7, "~u~", like Kurz;
-    stem superlative: "~ü~ste- like veraltet";
     superlative_strong_gen: _, derived, _, derived;
     superlative_strong_dat: _, derived, _, _;
     superlative_mixed_nom: derived, _, _, _;
@@ -618,8 +611,15 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 22] = [
     superlative_mixed_nom: derived, _, _, _;
     predicative: "~ß", _, _;
     ),
-    // Zeitnah: 5 words (nah, bodennah, oberflächennah, berlinnah, küstennah). Like Scharf, except in 4 cells: superlative_strong_gen f, superlative_strong_gen pl, superlative_strong_dat f, superlative_mixed_nom m.
-    declension!("zeitnah", 5, "~a~", like Scharf;
+    // Roth: 5 words (rot, roth, prognath, dunckelroth, dunkelroth). Like Groß, except in 4 cells: superlative_strong_gen f, superlative_strong_gen pl, superlative_strong_dat f, superlative_mixed_nom m.
+    declension!("roth", 5, "~o~", like Groß;
+    stem superlative: "~ö~este- like veraltet";
+    superlative_strong_gen: _, derived, _, derived;
+    superlative_strong_dat: _, derived, _, _;
+    superlative_mixed_nom: derived, _, _, _;
+    ),
+    // Zeitnah: 3 words (nah, berlinnah, küstennah). Like Scharf, except in 4 cells: superlative_strong_gen f, superlative_strong_gen pl, superlative_strong_dat f, superlative_mixed_nom m.
+    declension!("zeitnah", 3, "~a~", like Scharf;
     stem superlative: "~äc~ste- like veraltet";
     superlative_strong_gen: _, derived, _, derived;
     superlative_strong_dat: _, derived, _, _;

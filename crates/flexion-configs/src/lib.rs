@@ -826,9 +826,10 @@ mod tests {
         let script = flexion_train::script::Script::new(&bad_extract.spelling);
         let fixture =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/english.jsonl");
-        let err = flexion_train::extract::extract(&bad_extract, &script.orthography(), &fixture)
-            .err()
-            .unwrap_or_default();
+        let err =
+            flexion_train::extract::extract(&bad_extract, &script.orthography(), &fixture, false)
+                .err()
+                .unwrap_or_default();
         assert!(err.contains("@typo"), "unexpected error: {err}");
     }
 }

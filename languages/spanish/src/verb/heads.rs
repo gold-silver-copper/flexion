@@ -6,8 +6,8 @@
 
 use std::borrow::Cow;
 
-/// 3 words.
-pub(super) static NOT: &[Cow<'static, str>] = flexion::words!["pensarse", "sentarse", "tentarse",];
+/// 2 words.
+pub(super) static NOT: &[Cow<'static, str>] = flexion::words!["pensarse", "tentarse",];
 
 /// 7 words.
 pub(super) static HEADS: &[Cow<'static, str>] = flexion::words![

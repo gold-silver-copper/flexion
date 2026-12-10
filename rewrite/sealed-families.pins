@@ -1,0 +1,15 @@
+# The sealed lists' pins (see sealed-families.md), one line per language:
+# the list's hash, the hash of what made the extract its families were made from (the extraction
+# code and family rules and config, its `made_by`, and the dumps), the list's file name, as `cargo xtask seal <language>` prints them.
+15451cc7daa36572 7b5e666b91c7767e english.txt
+b9bedd6c9b114168 82e35e120043cae8 russian.txt
+92851e11f682122f 3b772ecb92e84313 latin.txt
+d743183abbb96f53 f7feb7cba01ff37f ancient-greek.txt
+31ae7aeab8f3f9e2 944b2ac20f7a5373 sanskrit.txt
+02934d71daf6bf6f 1c1a6879577ba47d polish.txt
+4620bfcf87923ea8 c145a4cdc24933e3 german.txt
+4795d5bb854e9f15 ccc59a7782314b70 spanish.txt
+8a643b71ad873e6c 7ae2e6a7b070998e french.txt
+9440511869985870 957bedb2abc48eca italian.txt
+a16428d6d8325744 18da902c6d5e4fcc finnish.txt
+ec15880093985738 18622ef13291bda6 turkish.txt

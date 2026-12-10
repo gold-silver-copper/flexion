@@ -14,24 +14,24 @@ use flexion::{Relation, relation};
 // words they get wrong (`none`: the form itself), whether it tells listed
 // words' forms, and the pair of cells it is by analogy with.
 pub(super) static RELATIONS: [Relation<'static>; 7] = [
-    // NOM_PL, from DAT_PL.
-    relation!(NOM_PL, [DAT_PL], [("~n", "~"), ("~", "~")], rules {
-        "" => [1 600, 0 81],
-        "n" => [0 81, 1 59],
-        "gen" => [0 12, 1 1],
-        "pen" => [1 8],
-        "rn" => [0 16],
-        "s" => [1 507],
-        "z" => [1 20],
-    } listed {}, true, None),
+    // NOM_PL, from GEN_SG.
+    relation!(NOM_PL, [GEN_SG], [], none, false, None),
     // GEN_SG, from NOM_SG.
     relation!(GEN_SG, [NOM_SG], [], none, true, None),
     // GEN_PL, from NOM_PL.
     relation!(GEN_PL, [NOM_PL], [], none, true, None),
     // DAT_SG, from NOM_SG.
     relation!(DAT_SG, [NOM_SG], [], none, false, None),
-    // DAT_PL, from GEN_SG.
-    relation!(DAT_PL, [GEN_SG], [], none, false, None),
+    // DAT_PL, from NOM_PL.
+    relation!(DAT_PL, [NOM_PL], [("~", "~"), ("~", "~n")], rules {
+        "" => [0 564, 1 75],
+        "e" => [1 58, 0 1],
+        "l" => [1 2],
+        "n" => [0 58],
+        "r" => [1 15],
+        "s" => [0 474],
+        "z" => [0 20],
+    } listed {}, true, None),
     // ACC_SG, from NOM_SG.
     relation!(ACC_SG, [NOM_SG], [], none, false, None),
     // ACC_PL, from NOM_PL.

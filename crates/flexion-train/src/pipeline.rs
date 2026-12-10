@@ -236,6 +236,33 @@ pub fn ship<'s>(
         .collect()
 }
 
+/// `part`'s scored grammar (see [`build`]): learned from the training words
+/// of the READMEs' split with `marks`, the marks model learned from the same
+/// words, its sharpness and trust fitted on `dev` (the dev tenth's entries
+/// of the part and of those it learns from); with the seconds the fit took.
+pub fn scored<'s>(
+    lang: &Language,
+    part: &crate::spec::PartOfSpeech,
+    data: &[PosData],
+    orthography: flexion::Orthography<'s>,
+    marks: Option<&crate::marks::LanguageMarks>,
+    dev: &[&Lexeme],
+    settings: Settings,
+) -> Result<(Learned<'s>, f64), String> {
+    let split = crate::Split::FINAL;
+    let training = |l: &Lexeme| split.trains(l);
+    let mut learned = crate::learn_part(lang, part, data, orthography, marks, training, settings)?;
+    // The sharpness, fitted on the dev tenth with a grammar that hasn't
+    // seen it.
+    let at = std::time::Instant::now();
+    let dev_entries: Vec<crate::Entry> = dev.iter().map(|l| l.to_entry()).collect();
+    let dev_refs: Vec<&crate::Entry> = dev_entries.iter().collect();
+    let (sharpness, trust) = eval::fit_sharpness(&learned.grammar, &orthography, &dev_refs);
+    learned.grammar.sharpness = sharpness;
+    learned.grammar.trust = trust;
+    Ok((learned, at.elapsed().as_secs_f64()))
+}
+
 /// Learn every part of speech of `lang` (the shipped grammars) and measure
 /// each on its held-out tenth.
 pub fn build<'s>(
@@ -270,21 +297,21 @@ pub fn build<'s>(
                 settings,
             )
         };
-        // The sharpness, fitted on the dev tenth with a grammar that hasn't
-        // seen it.
-        let mut evaluation = learned(&eval_marks, &training)?;
-        let at = std::time::Instant::now();
-        let dev_entries: Vec<crate::Entry> = dev.iter().map(|l| l.to_entry()).collect();
-        let dev_refs: Vec<&crate::Entry> = dev_entries.iter().collect();
-        let (sharpness, trust) = eval::fit_sharpness(&evaluation.grammar, &orthography, &dev_refs);
-        let sharpening = at.elapsed().as_secs_f64();
+        let (evaluation, sharpening) = scored(
+            lang,
+            part,
+            data,
+            orthography,
+            eval_marks.as_ref(),
+            &dev,
+            settings,
+        )?;
+        let (sharpness, trust) = (evaluation.grammar.sharpness, evaluation.grammar.trust);
         let took = |l: &Learned<'_>| {
             let (secs, peak) = l.trace.total();
             format!("{secs:.0}s, peak {} MB", peak.unwrap_or(0))
         };
         let at = std::time::Instant::now();
-        evaluation.grammar.sharpness = sharpness;
-        evaluation.grammar.trust = trust;
         let g = &evaluation.grammar;
         let test: Vec<&Lexeme> = d.lexemes.iter().filter(|l| split.test(l)).collect();
         let test_entries: Vec<crate::Entry> = test.iter().map(|l| l.to_entry()).collect();
@@ -510,6 +537,7 @@ mod tests {
                     vulgar: false,
                     of: Of::Own,
                     editors: Default::default(),
+                    links: Vec::new(),
                 }
             })
             .collect()

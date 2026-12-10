@@ -73,9 +73,9 @@ const SG_AS_PL: [u16; 4] = [1, 1, 3, 3];
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `aveindzu`: 6,445 words.
+    /// Like `aveindzu`: 6,119 words.
     Aveindzu,
-    /// Like `mis`: 44 words.
+    /// Like `mis`: 42 words.
     Mis,
     /// Like `été`: 22 words.
     Été,
@@ -111,13 +111,13 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 5] = [
-    // Aveindzu: 6,445 words (point, animé, massé, mu, eu, lu).
-    declension!("aveindzu", 6445, "~";
+    // Aveindzu: 6,119 words (point, animé, massé, mu, eu, lu).
+    declension!("aveindzu", 6119, "~";
     m: "~", "~s";
     f: "~e", "~es";
     ),
-    // Mis: 44 words (remis, quis, mis, pris, commis, assis). Like Aveindzu, except in 1 cell: m pl.
-    declension!("mis", 44, "~", like Aveindzu;
+    // Mis: 42 words (remis, quis, mis, pris, commis, assis). Like Aveindzu, except in 1 cell: m pl.
+    declension!("mis", 42, "~", like Aveindzu;
     m: _, "~";
     ),
     // Été: 22 words (été, lui, pu, agi, bondi, nui). Like Mis.

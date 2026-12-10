@@ -10,8 +10,8 @@ use flexion::Compound::{self, *};
 pub(super) const COMPOUND: Choice<'static, Compound> = flexion::choice! {
     rules {
         " " => [Last 1],
-        "-" => [Last 228, Each 4],
-        "a-" => [Last 54],
+        "-" => [Last 219, Each 4],
+        "a-" => [Last 52],
         "si-" => [Last 21, Each 3],
         "nsi-" => [Last 16],
         "usi-" => [Each 3, Last 2],

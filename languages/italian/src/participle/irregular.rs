@@ -10,8 +10,8 @@ use std::borrow::Cow;
 /// 0 stems, 3 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
-        r#"affidatole	1	affadatile	3	affidatele
-vendico	1	vendichi
+        r#"affidatole	1	affadatile
+vendico	1	vendichi	3	vendiche
 "#,
     ),
 };

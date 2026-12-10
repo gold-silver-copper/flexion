@@ -1,6 +1,6 @@
 //! The declensions, commonest first, each named after a word that follows it.
 //!
-//! A pattern is the form with `~` where the stem goes (`~y`, `wolny`: the stem and `y`). A stem in two pieces (`~~ki`, `niski`) has
+//! A pattern is the form with `~` where the stem goes (`~y`, `pełny`: the stem and `y`). A stem in two pieces (`~~ki`, `niski`) has
 //! letters between them that other forms may drop or change.
 //! Alternatives are separated by `|`, the usual one first. A `ˇ` ends
 //! the patterns of a declension whose stems alternate: the laws in `laws.rs`
@@ -12,7 +12,7 @@ use flexion::Paradigm;
 /// the lemma's pattern, its words' inherent features (if they share them),
 /// the declension it is like (if any), the stem slots it states with a stem and an
 /// ending table
-/// (`stem lemma: \"~- like wolny\"`: the slot's cells are `wolny`'s table's patterns
+/// (`stem lemma: \"~- like pełny\"`: the slot's cells are `pełny`'s table's patterns
 /// with `~` for their `~`) (see `stems.rs`), then a row of patterns per line
 /// (`derived`: the form comes from another cell's, see `relations.rs`; `_`,
 /// or a row left out: the form is its stem slot's, or the declension's it is
@@ -208,36 +208,36 @@ macro_rules! affix {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `wolny`: 8,038 words.
-    Wolny,
-    /// Like `słaby`: 1,655 words.
+    /// Like `pełny`: 7,604 words.
+    Pełny,
+    /// Like `słaby`: 1,579 words.
     Słaby,
-    /// Like `niski`: 1,338 words.
+    /// Like `niski`: 1,266 words.
     Niski,
-    /// Like `party`: 1,075 words.
+    /// Like `party`: 1,022 words.
     Party,
-    /// Like `ciężki`: 601 words.
+    /// Like `ciężki`: 573 words.
     Ciężki,
-    /// Like `odpowiedni`: 238 words.
+    /// Like `odpowiedni`: 229 words.
     Odpowiedni,
-    /// Like `prosty`: 52 words.
+    /// Like `prosty`: 47 words.
     Prosty,
-    /// Like `drugi`: 49 words.
-    Drugi,
-    /// Like `stały`: 48 words.
+    /// Like `długi`: 46 words.
+    Długi,
+    /// Like `stały`: 44 words.
     Stały,
-    /// Like `mały`: 31 words.
+    /// Like `mały`: 30 words.
     Mały,
-    /// Like `soboli`: 25 words.
+    /// Like `soboli`: 23 words.
     Soboli,
-    /// Like `otwarty`: 22 words.
+    /// Like `otwarty`: 20 words.
     Otwarty,
-    /// Like `uczulony`: 19 words.
+    /// Like `uczulony`: 20 words.
     Uczulony,
-    /// Like `herbaciany`: 14 words.
-    Herbaciany,
     /// Like `ostry`: 14 words.
     Ostry,
+    /// Like `herbaciany`: 13 words.
+    Herbaciany,
     /// Like `zajęczy`: 12 words.
     Zajęczy,
     /// Like `wart`: 8 words.
@@ -246,33 +246,33 @@ pub enum Declension {
     Zwięzły,
     /// Like `wązki`: 4 words.
     Wązki,
-    /// Like `żyzny`: 3 words.
-    Żyzny,
+    /// Like `nędzny`: 4 words.
+    Nędzny,
 }
 
 impl Declension {
     /// Every declension, in order.
     pub const ALL: [Declension; 20] = [
-        Declension::Wolny,
+        Declension::Pełny,
         Declension::Słaby,
         Declension::Niski,
         Declension::Party,
         Declension::Ciężki,
         Declension::Odpowiedni,
         Declension::Prosty,
-        Declension::Drugi,
+        Declension::Długi,
         Declension::Stały,
         Declension::Mały,
         Declension::Soboli,
         Declension::Otwarty,
         Declension::Uczulony,
-        Declension::Herbaciany,
         Declension::Ostry,
+        Declension::Herbaciany,
         Declension::Zajęczy,
         Declension::Wart,
         Declension::Zwięzły,
         Declension::Wązki,
-        Declension::Żyzny,
+        Declension::Nędzny,
     ];
 
     /// Its table.
@@ -291,13 +291,12 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 20] = [
-    // Wolny: 8,038 words (wolny, jenny, bury, bezwstydny, homoseksualny, uszny).
-    declension!("wolny", 8038, "~y";
-    stem lemma: "~- like wolny";
-    stem adjective_nom_vir_anim: "~i- like wolny";
+    // Pełny: 7,604 words (jenny, bury, bezwstydny, homoseksualny, uszny, dobry).
+    declension!("pełny", 7604, "~y";
+    stem lemma: "~- like pełny";
     nom_f: _, derived;
     nom_n: _, derived;
-    nom_vir: _, derived;
+    nom_vir: "~i", _;
     nom_nvir: derived, derived;
     gen_m: _, derived;
     gen_f: _, derived;
@@ -307,229 +306,175 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 20] = [
     dat_m: _, derived;
     dat_f: derived, derived;
     dat_n: derived, derived;
+    dat_vir: _, derived;
+    dat_nvir: derived, derived;
     acc_m: derived, _;
     acc_n: derived, derived;
     acc_vir: derived, derived;
     acc_nvir: derived, derived;
+    ins_m: derived, derived;
+    ins_n: derived, derived;
+    ins_vir: _, derived;
+    ins_nvir: derived, derived;
+    loc_m: derived, derived;
     loc_f: derived, derived;
+    loc_n: derived, derived;
     loc_vir: derived, derived;
     loc_nvir: derived, derived;
+    comparative: "~iejszy";
     ),
-    // Słaby: 1,655 words (mulczujący, różowy, żółty, chory, stary, ciepły). Like Wart with `` after each pattern (`y` after ~), except in 1 cell: comparative.
-    declension!("słaby", 1655, "~y", like Wart with "", "y" after "~";
+    // Słaby: 1,579 words (mulczujący, różowy, żółty, chory, stary, ciepły). Like Wart with `` after each pattern (`y` after ~), except in 1 cell: comparative.
+    declension!("słaby", 1579, "~y", like Wart with "", "y" after "~";
     comparative: "~szy";
     ),
-    // Niski: 1,338 words (polski, rosyjski, norweski, ruski, łaciński, morski).
-    declension!("niski", 1338, "~~ki";
-    stem lemma: "~~k- like lekki";
-    nom_f: _, derived;
-    nom_n: _, derived;
+    // Niski: 1,266 words (polski, rosyjski, norweski, ruski, łaciński, morski). Like Wart with `~ki` after each pattern, except in 13 cells: nom_f anim, nom_n anim, nom_vir anim, gen_m anim, gen_f anim, gen_vir anim, ….
+    declension!("niski", 1266, "~~ki", like Wart with "~ki";
+    nom_f: "~~ka", _;
+    nom_n: "~~kie", _;
     nom_vir: "~~cy", _;
-    nom_nvir: derived, derived;
-    gen_m: _, derived;
-    gen_f: _, derived;
-    gen_n: derived, derived;
-    gen_vir: _, derived;
-    gen_nvir: derived, derived;
-    dat_m: _, derived;
-    dat_f: derived, derived;
-    dat_n: derived, derived;
-    acc_m: derived, _;
-    acc_n: derived, derived;
-    acc_vir: derived, derived;
-    acc_nvir: derived, derived;
-    loc_f: derived, derived;
-    loc_vir: derived, derived;
-    loc_nvir: derived, derived;
+    gen_m: "~~kiego", _;
+    gen_f: "~~kiej", _;
+    gen_vir: "~~kich", _;
+    dat_m: "~~kiemu", _;
+    dat_vir: "~~kim", _;
+    acc_f: _, "~~ką";
+    ins_f: "~~ką", "~~ką";
+    ins_vir: "~~kimi", _;
     comparative: "~ż~zy";
     ),
-    // Party: 1,075 words (party, złoty, pity, ciasny, czwarty, piąty). Like Wolny with `ˇ` after each pattern.
-    declension!("party", 1075, "~yˇ", like Wolny with "ˇ";
+    // Party: 1,022 words (party, złoty, pity, ciasny, czwarty, piąty). Like Pełny with `ˇ` after each pattern.
+    declension!("party", 1022, "~yˇ", like Pełny with "ˇ";
     ),
-    // Ciężki: 601 words (słodki, jaki, malutki, niderlandzki, niemiecki, ciężki). Like Słaby, except in 30 cells: nom_f inan, nom_n inan, nom_vir anim, nom_nvir anim, nom_nvir inan, gen_m inan, ….
-    declension!("ciężki", 601, "~ki", like Słaby;
-    stem lemma: "~k- like lekki";
-    nom_f: _, derived;
-    nom_n: _, derived;
+    // Ciężki: 573 words (słodki, jaki, malutki, niemiecki, ciężki, grecki). Like Wart with `ki` after each pattern, except in 13 cells: nom_f anim, nom_n anim, nom_vir anim, gen_m anim, gen_f anim, gen_vir anim, ….
+    declension!("ciężki", 573, "~ki", like Wart with "ki";
+    nom_f: "~ka", _;
+    nom_n: "~kie", _;
     nom_vir: "~cy", _;
-    nom_nvir: derived, derived;
-    gen_m: _, derived;
-    gen_f: _, derived;
-    gen_n: derived, derived;
-    gen_vir: _, derived;
-    gen_nvir: derived, derived;
-    dat_m: _, derived;
-    dat_f: derived, derived;
-    dat_n: derived, derived;
-    acc_m: derived, _;
-    acc_n: derived, derived;
-    acc_vir: derived, derived;
-    acc_nvir: derived, derived;
-    loc_f: derived, derived;
-    loc_vir: derived, derived;
-    loc_nvir: derived, derived;
+    gen_m: "~kiego", _;
+    gen_f: "~kiej", _;
+    gen_vir: "~kich", _;
+    dat_m: "~kiemu", _;
+    dat_vir: "~kim", _;
+    acc_f: _, "~ką";
+    ins_f: "~ką", "~ką";
+    ins_vir: "~kimi", _;
+    comparative: "~szy";
     ),
-    // Odpowiedni: 238 words (psi, kani, babi, kuni, tani, dropi). Like Wolny, except in 18 cells: nom_m inan, nom_vir inan, gen_vir anim, dat_vir inan, dat_nvir anim, dat_nvir inan, ….
-    declension!("odpowiedni", 238, "~", like Wolny;
-    stem adjective_nom_vir_anim: "~- like wolny";
+    // Odpowiedni: 229 words (psi, kani, babi, kuni, tani, dropi). Like Pełny, except in 7 cells: nom_m inan, nom_vir anim, gen_vir anim, dat_vir anim, acc_m inan, ins_vir anim, ….
+    declension!("odpowiedni", 229, "~", like Pełny;
     nom_m: _, "~";
-    nom_vir: _, derived;
+    nom_vir: "~", _;
     gen_vir: "~ch", _;
-    dat_vir: _, "~m";
-    dat_nvir: "~m", "~m";
+    dat_vir: "~m", _;
     acc_m: _, "~";
-    ins_m: "~m", "~m";
-    ins_n: "~m", "~m";
-    ins_vir: _, "~mi";
-    ins_nvir: "~mi", "~mi";
-    loc_m: "~m", "~m";
-    loc_n: "~m", "~m";
+    ins_vir: "~mi", _;
+    comparative: "~ejszy";
     ),
-    // Prosty: 52 words (hardy, prosty, pusty, młody, szósty, twardy). Like Wolny with `ˇ` after each pattern, except in 1 cell: comparative.
-    declension!("prosty", 52, "~yˇ", like Wolny with "ˇ";
+    // Prosty: 47 words (hardy, prosty, pusty, szósty, twardy, chudy). Like Pełny with `ˇ` after each pattern, except in 1 cell: comparative.
+    declension!("prosty", 47, "~yˇ", like Pełny with "ˇ";
     comparative: "~szyˇ";
     ),
-    // Drugi: 49 words (drogi, nagi, drugi, długi, mnogi, wrogi). Like Wolny, except in 31 cells: nom_f inan, nom_n inan, nom_vir anim, nom_nvir anim, nom_nvir inan, gen_m inan, ….
-    declension!("drugi", 49, "~gi", like Wolny;
-    stem lemma: "~g- like lekki";
-    nom_f: _, derived;
-    nom_n: _, derived;
+    // Długi: 46 words (nagi, długi, mnogi, wrogi, ubogi, błogi). Like Wart with `gi` after each pattern, except in 13 cells: nom_f anim, nom_n anim, nom_vir anim, gen_m anim, gen_f anim, gen_vir anim, ….
+    declension!("długi", 46, "~gi", like Wart with "gi";
+    nom_f: "~ga", _;
+    nom_n: "~gie", _;
     nom_vir: "~dzy", _;
-    nom_nvir: derived, derived;
-    gen_m: _, derived;
-    gen_f: _, derived;
-    gen_n: derived, derived;
-    gen_vir: _, derived;
-    gen_nvir: derived, derived;
-    dat_m: _, derived;
-    dat_f: derived, derived;
-    dat_n: derived, derived;
-    acc_m: derived, _;
-    acc_n: derived, derived;
-    acc_vir: derived, derived;
-    acc_nvir: derived, derived;
-    loc_f: derived, derived;
-    loc_vir: derived, derived;
-    loc_nvir: derived, derived;
+    gen_m: "~giego", _;
+    gen_f: "~giej", _;
+    gen_vir: "~gich", _;
+    dat_m: "~giemu", _;
+    dat_vir: "~gim", _;
+    acc_f: _, "~gą";
+    ins_f: "~gą", "~gą";
+    ins_vir: "~gimi", _;
     comparative: "~ższy";
     ),
-    // Stały: 48 words (miły, spleśniały, były, dojrzały, stały, doskonały). Like Wolny, except in 30 cells: nom_f inan, nom_n inan, nom_vir inan, nom_nvir anim, nom_nvir inan, gen_m inan, ….
-    declension!("stały", 48, "~ły", like Wolny;
-    stem lemma: "~ł- like wolny";
-    stem adjective_nom_vir_anim: "~l- like słaby";
-    nom_f: _, derived;
-    nom_n: _, derived;
-    nom_vir: _, derived;
-    nom_nvir: derived, derived;
-    gen_m: _, derived;
-    gen_f: _, derived;
-    gen_n: derived, derived;
-    gen_vir: _, derived;
-    gen_nvir: derived, derived;
-    dat_m: _, derived;
-    dat_f: derived, derived;
-    dat_n: derived, derived;
-    acc_m: derived, _;
-    acc_n: derived, derived;
-    acc_vir: derived, derived;
-    acc_nvir: derived, derived;
-    loc_f: derived, derived;
-    loc_vir: derived, derived;
-    loc_nvir: derived, derived;
+    // Stały: 44 words (miły, spleśniały, były, dojrzały, stały, doskonały). Like Wart with `ły` after each pattern, except in 13 cells: nom_f anim, nom_n anim, nom_vir anim, gen_m anim, gen_f anim, gen_vir anim, ….
+    declension!("stały", 44, "~ły", like Wart with "ły";
+    nom_f: "~ła", _;
+    nom_n: "~łe", _;
+    nom_vir: "~li", _;
+    gen_m: "~łego", _;
+    gen_f: "~łej", _;
+    gen_vir: "~łych", _;
+    dat_m: "~łemu", _;
+    dat_vir: "~łym", _;
+    acc_f: _, "~łą";
+    ins_f: "~łą", "~łą";
+    ins_vir: "~łymi", _;
+    comparative: "~lszy";
     ),
-    // Mały: 31 words (zwykły, ciekły, niezwykły, ścisły, nikły, smukły). Like Stały, except in 1 cell: comparative.
-    declension!("mały", 31, "~ły", like Stały;
+    // Mały: 30 words (zwykły, ciekły, niezwykły, ścisły, nikły, smukły). Like Wart with `ły` after each pattern, except in 13 cells: nom_f anim, nom_n anim, nom_vir anim, gen_m anim, gen_f anim, gen_vir anim, ….
+    declension!("mały", 30, "~ły", like Wart with "ły";
+    nom_f: "~ła", _;
+    nom_n: "~łe", _;
+    nom_vir: "~li", _;
+    gen_m: "~łego", _;
+    gen_f: "~łej", _;
+    gen_vir: "~łych", _;
+    dat_m: "~łemu", _;
+    dat_vir: "~łym", _;
+    acc_f: _, "~łą";
+    ins_f: "~łą", "~łą";
+    ins_vir: "~łymi", _;
     comparative: "~lejszy";
     ),
-    // Soboli: 25 words (orli, muli, karli, ośli, krokodyli, pszczeli). Like Wart with `` after each pattern (`i` after ~), except in 15 cells: gen_vir anim, dat_vir inan, dat_nvir anim, dat_nvir inan, ins_m anim, ins_m inan, ….
-    declension!("soboli", 25, "~i", like Wart with "", "i" after "~";
+    // Soboli: 23 words (orli, muli, karli, ośli, krokodyli, pszczeli). Like Wart with `` after each pattern (`i` after ~), except in 3 cells: gen_vir anim, dat_vir anim, ins_vir anim.
+    declension!("soboli", 23, "~i", like Wart with "", "i" after "~";
     gen_vir: "~ich", _;
-    dat_vir: _, "~im";
-    dat_nvir: "~im", "~im";
-    ins_m: "~im", "~im";
-    ins_n: "~im", "~im";
-    ins_vir: _, "~imi";
-    ins_nvir: "~imi", "~imi";
-    loc_m: "~im", "~im";
-    loc_n: "~im", "~im";
+    dat_vir: "~im", _;
+    ins_vir: "~imi", _;
     ),
-    // Otwarty: 22 words (szyty, uszyty, umyty, myty, zmyty, wymyty). Like Wolny, except in 32 cells: nom_f inan, nom_n inan, nom_vir anim, nom_nvir anim, nom_nvir inan, gen_m inan, ….
-    declension!("otwarty", 22, "~ty", like Wolny;
-    stem lemma: "~t- like wolny";
-    nom_f: _, derived;
-    nom_n: _, derived;
+    // Otwarty: 20 words (szyty, uszyty, umyty, myty, zmyty, wymyty). Like Wart with `ty` after each pattern, except in 14 cells: nom_f anim, nom_n anim, nom_vir anim, gen_m anim, gen_f anim, gen_vir anim, ….
+    declension!("otwarty", 20, "~ty", like Wart with "ty";
+    nom_f: "~ta", _;
+    nom_n: "~te", _;
     nom_vir: "~ci", _;
-    nom_nvir: derived, derived;
-    gen_m: _, derived;
-    gen_f: _, derived;
-    gen_n: derived, derived;
-    gen_vir: _, derived;
-    gen_nvir: derived, derived;
-    dat_m: _, derived;
-    dat_f: derived, derived;
-    dat_n: derived, derived;
-    acc_m: derived, _;
-    acc_n: derived, derived;
-    acc_vir: derived, derived;
-    acc_nvir: derived, derived;
-    loc_f: derived, derived;
-    loc_vir: derived, derived;
-    loc_nvir: derived, derived;
+    gen_m: "~tego", _;
+    gen_f: "~tej", _;
+    gen_vir: "~tych", _;
+    dat_m: "~temu", _;
+    dat_vir: "~tym", _;
+    acc_f: _, "~tą";
+    ins_f: "~tą", "~tą";
+    ins_vir: "~tymi", _;
     comparative: "~tszy";
     superlative: "naj~tszy";
     ),
-    // Uczulony: 19 words (ulubiony, szalony, uczony, wyszczerbiony, wrony, lubiony). Like Wolny, except in 31 cells: nom_f inan, nom_n inan, nom_vir anim, nom_nvir anim, nom_nvir inan, gen_m inan, ….
-    declension!("uczulony", 19, "~ony", like Wolny;
-    stem lemma: "~on- like wolny";
-    nom_f: _, derived;
-    nom_n: _, derived;
+    // Uczulony: 20 words (ulubiony, szalony, uczony, wyszczerbiony, wrony, lubiony). Like Wart with `ony` after each pattern, except in 13 cells: nom_f anim, nom_n anim, nom_vir anim, gen_m anim, gen_f anim, gen_vir anim, ….
+    declension!("uczulony", 20, "~ony", like Wart with "ony";
+    nom_f: "~ona", _;
+    nom_n: "~one", _;
     nom_vir: "~eni", _;
-    nom_nvir: derived, derived;
-    gen_m: _, derived;
-    gen_f: _, derived;
-    gen_n: derived, derived;
-    gen_vir: _, derived;
-    gen_nvir: derived, derived;
-    dat_m: _, derived;
-    dat_f: derived, derived;
-    dat_n: derived, derived;
-    acc_m: derived, _;
-    acc_n: derived, derived;
-    acc_vir: derived, derived;
-    acc_nvir: derived, derived;
-    loc_f: derived, derived;
-    loc_vir: derived, derived;
-    loc_nvir: derived, derived;
+    gen_m: "~onego", _;
+    gen_f: "~onej", _;
+    gen_vir: "~onych", _;
+    dat_m: "~onemu", _;
+    dat_vir: "~onym", _;
+    acc_f: _, "~oną";
+    ins_f: "~oną", "~oną";
+    ins_vir: "~onymi", _;
     comparative: "~eńszy";
-    ),
-    // Herbaciany: 14 words (słony, jasnozielony, ciemnoczerwony, biało-czerwony, podczerwony, infraczerwony). Like Wolny, except in 31 cells: nom_f inan, nom_n inan, nom_vir anim, nom_nvir anim, nom_nvir inan, gen_m inan, ….
-    declension!("herbaciany", 14, "~ny", like Wolny;
-    stem lemma: "~n- like wolny";
-    nom_f: _, derived;
-    nom_n: _, derived;
-    nom_vir: "~ni", _;
-    nom_nvir: derived, derived;
-    gen_m: _, derived;
-    gen_f: _, derived;
-    gen_n: derived, derived;
-    gen_vir: _, derived;
-    gen_nvir: derived, derived;
-    dat_m: _, derived;
-    dat_f: derived, derived;
-    dat_n: derived, derived;
-    acc_m: derived, _;
-    acc_n: derived, derived;
-    acc_vir: derived, derived;
-    acc_nvir: derived, derived;
-    loc_f: derived, derived;
-    loc_vir: derived, derived;
-    loc_nvir: derived, derived;
-    comparative: "~ńszy";
     ),
     // Ostry: 14 words (mokry, ostry, mądry, bystry, pstry, modry). Like Wart with `` after each pattern (`y` after ~), except in 2 cells: nom_vir anim, comparative.
     declension!("ostry", 14, "~y", like Wart with "", "y" after "~";
     nom_vir: "~zy", _;
     comparative: "~zejszy";
+    ),
+    // Herbaciany: 13 words (słony, jasnozielony, ciemnoczerwony, biało-czerwony, infraczerwony, zimozielony). Like Wart with `ny` after each pattern, except in 13 cells: nom_f anim, nom_n anim, nom_vir anim, gen_m anim, gen_f anim, gen_vir anim, ….
+    declension!("herbaciany", 13, "~ny", like Wart with "ny";
+    nom_f: "~na", _;
+    nom_n: "~ne", _;
+    nom_vir: "~ni", _;
+    gen_m: "~nego", _;
+    gen_f: "~nej", _;
+    gen_vir: "~nych", _;
+    dat_m: "~nemu", _;
+    dat_vir: "~nym", _;
+    acc_f: _, "~ną";
+    ins_f: "~ną", "~ną";
+    ins_vir: "~nymi", _;
+    comparative: "~ńszy";
     ),
     // Zajęczy: 12 words (bosy, łasy, rusy, krasy, kusy, kosy). Like Wart with `` after each pattern (`y` after ~), except in 3 cells: nom_vir anim, comparative, superlative.
     declension!("zajęczy", 12, "~y", like Wart with "", "y" after "~";
@@ -537,82 +482,53 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 20] = [
     comparative: "~szy";
     superlative: "naj~szy";
     ),
-    // Wart: 8 words (wart, rad, syt, łaskaw, miłościw, kontent). Like Wolny, except in 3 cells: nom_m inan, acc_m inan, comparative.
-    declension!("wart", 8, "~", like Wolny;
+    // Wart: 8 words (wart, rad, syt, łaskaw, miłościw, kontent). Like Pełny, except in 3 cells: nom_m inan, acc_m inan, comparative.
+    declension!("wart", 8, "~", like Pełny;
     nom_m: _, "~";
     acc_m: _, "~";
     comparative: derived;
     ),
-    // Zwięzły: 7 words (zwięzły, rozwiązły, niezły, rozlazły, spełzły, wypełzły). Like Wolny, except in 31 cells: nom_f inan, nom_n inan, nom_vir anim, nom_nvir anim, nom_nvir inan, gen_m inan, ….
-    declension!("zwięzły", 7, "~zły", like Wolny;
-    stem lemma: "~zł- like wolny";
-    nom_f: _, derived;
-    nom_n: _, derived;
+    // Zwięzły: 7 words (zwięzły, rozwiązły, niezły, rozlazły, spełzły, wypełzły). Like Wart with `zły` after each pattern, except in 13 cells: nom_f anim, nom_n anim, nom_vir anim, gen_m anim, gen_f anim, gen_vir anim, ….
+    declension!("zwięzły", 7, "~zły", like Wart with "zły";
+    nom_f: "~zła", _;
+    nom_n: "~złe", _;
     nom_vir: "~źli", _;
-    nom_nvir: derived, derived;
-    gen_m: _, derived;
-    gen_f: _, derived;
-    gen_n: derived, derived;
-    gen_vir: _, derived;
-    gen_nvir: derived, derived;
-    dat_m: _, derived;
-    dat_f: derived, derived;
-    dat_n: derived, derived;
-    acc_m: derived, _;
-    acc_n: derived, derived;
-    acc_vir: derived, derived;
-    acc_nvir: derived, derived;
-    loc_f: derived, derived;
-    loc_vir: derived, derived;
-    loc_nvir: derived, derived;
+    gen_m: "~złego", _;
+    gen_f: "~złej", _;
+    gen_vir: "~złych", _;
+    dat_m: "~złemu", _;
+    dat_vir: "~złym", _;
+    acc_f: _, "~złą";
+    ins_f: "~złą", "~złą";
+    ins_vir: "~złymi", _;
     comparative: "~źlejszy";
     ),
-    // Wązki: 4 words (sąsiedzki, wązki, dobrosąsiedzki, grudziądzki). Like Niski, except in 31 cells: nom_f inan, nom_n inan, nom_vir anim, nom_nvir anim, nom_nvir inan, gen_m inan, ….
-    declension!("wązki", 4, "~ą~ki", like Niski;
-    stem lemma: "~ą~k- like lekki";
-    nom_f: _, derived;
-    nom_n: _, derived;
+    // Wązki: 4 words (sąsiedzki, wązki, dobrosąsiedzki, grudziądzki). Like Odpowiedni with `~ką` after each pattern (`ą~ki` after ~), except in 10 cells: nom_f anim, nom_n anim, nom_vir anim, gen_m anim, gen_f anim, gen_vir anim, ….
+    declension!("wązki", 4, "~ą~ki", like Odpowiedni with "~ką", "ą~ki" after "~";
+    nom_f: "~ą~ka", _;
+    nom_n: "~ą~kie", _;
     nom_vir: "~ą~cy", _;
-    nom_nvir: derived, derived;
-    gen_m: _, derived;
-    gen_f: _, derived;
-    gen_n: derived, derived;
-    gen_vir: _, derived;
-    gen_nvir: derived, derived;
-    dat_m: _, derived;
-    dat_f: derived, derived;
-    dat_n: derived, derived;
-    acc_m: derived, _;
-    acc_n: derived, derived;
-    acc_vir: derived, derived;
-    acc_nvir: derived, derived;
-    loc_f: derived, derived;
-    loc_vir: derived, derived;
-    loc_nvir: derived, derived;
+    gen_m: "~ą~kiego", _;
+    gen_f: "~ą~kiej", _;
+    gen_vir: "~ą~kich", _;
+    dat_m: "~ą~kiemu", _;
+    dat_vir: "~ą~kim", _;
+    ins_vir: "~ą~kimi", _;
     comparative: "~ężs~y";
     ),
-    // Żyzny: 3 words (przyjazny, żyzny, nieprzyjazny). Like Niski, except in 30 cells: nom_f inan, nom_n inan, nom_vir inan, nom_nvir anim, nom_nvir inan, gen_m inan, ….
-    declension!("żyzny", 3, "~z~y", like Niski;
-    stem lemma: "~z~- like wolny";
-    stem adjective_nom_vir_anim: "~ź~i- like wolny";
-    nom_f: _, derived;
-    nom_n: _, derived;
-    nom_vir: _, derived;
-    nom_nvir: derived, derived;
-    gen_m: _, derived;
-    gen_f: _, derived;
-    gen_n: derived, derived;
-    gen_vir: _, derived;
-    gen_nvir: derived, derived;
-    dat_m: _, derived;
-    dat_f: derived, derived;
-    dat_n: derived, derived;
-    acc_m: derived, _;
-    acc_n: derived, derived;
-    acc_vir: derived, derived;
-    acc_nvir: derived, derived;
-    loc_f: derived, derived;
-    loc_vir: derived, derived;
-    loc_nvir: derived, derived;
+    // Nędzny: 4 words (żelazny, nędzny, nieprzyjazny, nieżelazny). Like Wart with `z~y` after each pattern, except in 13 cells: nom_f anim, nom_n anim, nom_vir anim, gen_m anim, gen_f anim, gen_vir anim, ….
+    declension!("nędzny", 4, "~z~y", like Wart with "z~y";
+    nom_f: "~z~a", _;
+    nom_n: "~z~e", _;
+    nom_vir: "~ź~i", _;
+    gen_m: "~z~ego", _;
+    gen_f: "~z~ej", _;
+    gen_vir: "~z~ych", _;
+    dat_m: "~z~emu", _;
+    dat_vir: "~z~ym", _;
+    acc_f: _, "~z~ą";
+    ins_f: "~z~ą", "~z~ą";
+    ins_vir: "~z~ymi", _;
+    comparative: "~z~iejszy";
     ),
 ];

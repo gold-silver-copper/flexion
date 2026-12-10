@@ -177,13 +177,13 @@ macro_rules! view {
 /// Every declension learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Declension {
-    /// Like `नवति`: 26 words.
+    /// Like `नवति`: 25 words.
     नवति,
     /// Like `त्रिंशत्`: 18 words.
     तरिंशत,
-    /// Like `नवदश`: 17 words.
+    /// Like `नवदश`: 15 words.
     नवदश,
-    /// Like `नियुत`: 4 words.
+    /// Like `नियुत`: 3 words.
     नियुत,
 }
 
@@ -212,8 +212,8 @@ impl flexion::Label for Declension {
 }
 
 pub(super) static DECLENSIONS: [Paradigm<'static>; 4] = [
-    // नवति: 26 words (विंशति, षष्टि, ऊनविंशति, एकविंशति, द्वाविंशति, त्रयोविंशति).
-    declension!("नवति", 26, "~ि";
+    // नवति: 25 words (विंशति, षष्टि, ऊनविंशति, एकविंशति, द्वाविंशति, त्रयोविंशति).
+    declension!("नवति", 25, "~ि";
     nom_m: "~िः", _, _;
     nom_f: "~िः", "~ी", "~यः";
     acc_f: "~िम्", _, "~ीः";
@@ -235,8 +235,8 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 4] = [
     loc_f: "~ति", _, "~त्सु";
     voc_f: "~त्", _, _;
     ),
-    // नवदश: 17 words (दश, चतुर्, सप्त, नव, त्रि, अष्ट). Like तरिंशत, except in 23 cells: nom_m pl, nom_f sg, nom_f du, nom_f pl, nom_n pl, acc_m pl, ….
-    declension!("नवदश", 17, "~", like तरिंशत;
+    // नवदश: 15 words (दश, चतुर्, सप्त, नव, त्रि, अष्ट). Like तरिंशत, except in 23 cells: nom_m pl, nom_f sg, nom_f du, nom_f pl, nom_n pl, acc_m pl, ….
+    declension!("नवदश", 15, "~", like तरिंशत;
     nom_m: _, _, "~";
     nom_f: derived, derived, derived;
     nom_n: _, _, "~";
@@ -246,14 +246,14 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 4] = [
     ins_f: derived, derived, "~भिः";
     dat_m: _, _, "~भ्यः";
     abl_f: derived, _, "~भ्यः";
+    gen_m: _, _, "~ानाम्";
     gen_f: _, derived, "~ानाम्";
-    gen_n: _, _, "~ानाम्";
     loc_m: _, _, "~सु";
     loc_f: derived, _, "~सु";
     voc_f: derived, _, "~";
     ),
-    // नियुत: 4 words (शत, सहस्र, प्रयुत, नियुत). Like नवदश, except in 16 cells: nom_m sg, nom_m pl, nom_n pl, acc_m pl, acc_f pl, ins_m pl, ….
-    declension!("नियुत", 4, "~", like नवदश;
+    // नियुत: 3 words (सहस्र, प्रयुत, नियुत). Like नवदश, except in 14 cells: nom_m sg, nom_m pl, nom_n pl, acc_m pl, acc_f pl, ins_m pl, ….
+    declension!("नियुत", 3, "~", like नवदश;
     nom_m: "~ः", _, derived;
     nom_n: _, _, "~ानि";
     acc_m: _, _, "~ान्";
@@ -262,9 +262,7 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 4] = [
     ins_f: _, _, derived;
     dat_m: _, _, "~ेभ्यः";
     abl_f: _, _, derived;
-    gen_m: _, _, "~ानाम्";
     gen_f: _, _, derived;
-    gen_n: _, _, derived;
     loc_m: _, _, "~ेषु";
     loc_f: _, _, derived;
     voc_m: _, _, "~ाः";

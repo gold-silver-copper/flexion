@@ -179,7 +179,7 @@ macro_rules! view {
 pub enum Declension {
     /// Like `कतम`: 9 words.
     कतम,
-    /// Like `कतर`: 4 words.
+    /// Like `कतर`: 3 words.
     कतर,
     /// Like `यद्`: 2 words.
     यद,
@@ -221,24 +221,39 @@ pub(super) static DECLENSIONS: [Paradigm<'static>; 3] = [
     abl_m: "~स्मात्", "~ाभ्याम्", "~ेभ्यः";
     abl_f: "~स्याः", "~ाभ्याम्", "~ाभ्यः";
     abl_n: _, "~ाभ्याम्", "~ेभ्यः";
-    gen_m: "~स्य", "~योः", "~ेषाम्";
-    gen_f: _, _, "~ासाम्";
-    loc_m: "~स्मिन्", _, _;
-    loc_f: "~स्याम्", _, _;
-    loc_n: _, _, "~ेषु";
+    gen_m: "~स्य", _, "~ेषाम्";
+    gen_f: _, "~योः", "~ासाम्";
+    gen_n: _, "~योः", _;
+    loc_m: "~स्मिन्", "~योः", _;
+    loc_f: "~स्याम्", "~योः", _;
+    loc_n: _, "~योः", "~ेषु";
     voc_m: _, "~ौ", _;
     voc_f: "~े", "~े", "~ाः";
     voc_n: "~", "~े", _;
     ),
-    // कतर: 4 words (सर्व, कतर, अन्यतर, यतर). Like कतम, except in 2 cells: nom_n pl, ins_m sg.
-    declension!("कतर", 4, "~", like कतम;
+    // कतर: 3 words (सर्व, कतर, यतर). Like कतम, except in 2 cells: nom_n pl, ins_m sg.
+    declension!("कतर", 3, "~", like कतम;
     nom_n: _, _, "~ाणि";
     ins_m: "~ेण", _, _;
     ),
-    // यद: 2 words (तद्, यद्). Like कतम, except in 8 cells: nom_m du, acc_m du, voc_m du, voc_f sg, voc_f du, voc_f pl, ….
+    // यद: 2 words (तद्, यद्). Like कतम, except in 34 cells: nom_m du, nom_f pl, acc_m sg, acc_m du, acc_m pl, acc_f sg, ….
     declension!("यद्", 2, "~द्", like कतम;
     nom_m: _, "~ौ", _;
-    acc_m: _, derived, _;
+    nom_f: _, _, "~ाः";
+    acc_m: "~म्", derived, "~ान्";
+    acc_f: "~ाम्", _, derived;
+    ins_m: _, "~ाभ्याम्", "~ैः";
+    ins_f: _, derived, "~ाभिः";
+    ins_n: _, derived, derived;
+    dat_m: _, derived, "~ेभ्यः";
+    dat_f: _, derived, "~ाभ्यः";
+    dat_n: _, derived, derived;
+    abl_m: _, derived, derived;
+    abl_f: _, derived, derived;
+    abl_n: _, derived, derived;
+    loc_m: _, _, "~ेषु";
+    loc_f: _, _, "~ासु";
+    loc_n: _, _, derived;
     voc_m: _, derived, _;
     voc_f: derived, derived, derived;
     voc_n: derived, derived, _;

@@ -109,11 +109,11 @@ pub(super) static SLOTS: [Slot<'static>; 2] = [
 ];
 
 /// The ending tables, by slot, most words first.
-pub(super) static TABLES: [EndingTable<'static>; 10] = [
-    // lemma like makas: 818 words.
+pub(super) static TABLES: [EndingTable<'static>; 11] = [
+    // lemma like makas: 781 words.
     EndingTable {
         name: Cow::Borrowed("makas"),
-        words: 818,
+        words: 781,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~\t~lAr\t",
@@ -136,10 +136,10 @@ pub(super) static TABLES: [EndingTable<'static>; 10] = [
             "\t~lArInIn\t~lArInIn\t\t\t~lArInIn\t",
         )),
     },
-    // lemma like devir: 64 words.
+    // lemma like devir: 60 words.
     EndingTable {
         name: Cow::Borrowed("devir"),
-        words: 64,
+        words: 60,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~\t~ler\t",
@@ -162,10 +162,10 @@ pub(super) static TABLES: [EndingTable<'static>; 10] = [
             "\t~lerinin\t~lerinin\t\t\t~lerinin\t",
         )),
     },
-    // lemma like akıl: 30 words.
+    // lemma like ağız: 29 words.
     EndingTable {
-        name: Cow::Borrowed("akıl"),
-        words: 30,
+        name: Cow::Borrowed("ağız"),
+        words: 29,
         slot: 0,
         table: Cow::Borrowed(concat!(
             "~\t~lar\t",
@@ -188,10 +188,10 @@ pub(super) static TABLES: [EndingTable<'static>; 10] = [
             "\t~larının\t~larının\t\t\t~larının\t",
         )),
     },
-    // noun_acc_sg like dalga: 3,967 words.
+    // noun_acc_sg like dalga: 3,789 words.
     EndingTable {
         name: Cow::Borrowed("dalga"),
-        words: 3967,
+        words: 3789,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~yI\t",
@@ -199,16 +199,16 @@ pub(super) static TABLES: [EndingTable<'static>; 10] = [
             "~nIn\t",
             "~m\t\t~sI\t~mIz\t~nIz\t",
             "\t~nI\t\t\t~nIzI\t",
-            "~mA\t~nA\t\t\t~nIzA\t",
+            "~mA\t~nA\t~sInA\t\t~nIzA\t",
             "~mdA\t~ndA\t~sIndA\t\t~nIzdA\t",
             "~mdAn\t~ndAn\t~sIndAn\t\t~nIzdAn\t",
             "\t~nIn\t\t\t~nIzIn\t",
         )),
     },
-    // noun_acc_sg like sav: 3,781 words.
+    // noun_acc_sg like sav: 3,581 words.
     EndingTable {
         name: Cow::Borrowed("sav"),
-        words: 3781,
+        words: 3581,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~I\t",
@@ -216,16 +216,16 @@ pub(super) static TABLES: [EndingTable<'static>; 10] = [
             "~In\t",
             "~Im\t\t~I\t~ImIz\t~InIz\t",
             "\t~InI\t\t\t~InIzI\t",
-            "~ImA\t~InA\t\t\t~InIzA\t",
+            "~ImA\t~InA\t~InA\t\t~InIzA\t",
             "~ImdA\t~IndA\t~IndA\t\t~InIzdA\t",
             "~ImdAn\t~IndAn\t~IndAn\t\t~InIzdAn\t",
             "\t~InIn\t\t\t~InIzIn\t",
         )),
     },
-    // noun_acc_sg like ant: 1,750 words.
+    // noun_acc_sg like ant: 1,664 words.
     EndingTable {
         name: Cow::Borrowed("ant"),
-        words: 1750,
+        words: 1664,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~Iˇ\t",
@@ -233,16 +233,16 @@ pub(super) static TABLES: [EndingTable<'static>; 10] = [
             "~Inˇ\t",
             "~Imˇ\t\t~Iˇ\t~ImIzˇ\t~InIzˇ\t",
             "\t~InIˇ\t\t\t~InIzIˇ\t",
-            "~ImAˇ\t~InAˇ\t\t\t~InIzAˇ\t",
+            "~ImAˇ\t~InAˇ\t~InAˇ\t\t~InIzAˇ\t",
             "~ImdAˇ\t~IndAˇ\t~IndAˇ\t\t~InIzdAˇ\t",
             "~ImdAnˇ\t~IndAnˇ\t~IndAnˇ\t\t~InIzdAnˇ\t",
             "\t~InInˇ\t\t\t~InIzInˇ\t",
         )),
     },
-    // noun_acc_sg like kiriş: 851 words.
+    // noun_acc_sg like kiriş: 816 words.
     EndingTable {
         name: Cow::Borrowed("kiriş"),
-        words: 851,
+        words: 816,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~i\t",
@@ -250,16 +250,16 @@ pub(super) static TABLES: [EndingTable<'static>; 10] = [
             "~in\t",
             "~im\t\t~i\t~imIz\t~inIz\t",
             "\t~inI\t\t\t~inIzI\t",
-            "~imA\t~inA\t\t\t~inIzA\t",
+            "~imA\t~inA\t~inA\t\t~inIzA\t",
             "~imdA\t~indA\t~indA\t\t~inIzdA\t",
             "~imdAn\t~indAn\t~indAn\t\t~inIzdAn\t",
             "\t~inIn\t\t\t~inIzIn\t",
         )),
     },
-    // noun_acc_sg like göz: 45 words.
+    // noun_acc_sg like göz: 41 words.
     EndingTable {
         name: Cow::Borrowed("göz"),
-        words: 45,
+        words: 41,
         slot: 1,
         table: Cow::Borrowed(concat!(
             "~ü\t",
@@ -267,10 +267,27 @@ pub(super) static TABLES: [EndingTable<'static>; 10] = [
             "~ün\t",
             "~üm\t\t~ü\t~ümIz\t~ünIz\t",
             "\t~ünI\t\t\t~ünIzI\t",
-            "~ümA\t~ünA\t\t\t~ünIzA\t",
+            "~ümA\t~ünA\t~ünA\t\t~ünIzA\t",
             "~ümdA\t~ündA\t~ündA\t\t~ünIzdA\t",
             "~ümdAn\t~ündAn\t~ündAn\t\t~ünIzdAn\t",
             "\t~ünIn\t\t\t~ünIzIn\t",
+        )),
+    },
+    // noun_acc_sg like efkâr: 7 words.
+    EndingTable {
+        name: Cow::Borrowed("efkâr"),
+        words: 7,
+        slot: 1,
+        table: Cow::Borrowed(concat!(
+            "\t",
+            "\t",
+            "\t",
+            "~m\t\t~\t~mIz\t~nIz\t",
+            "\t~nI\t\t\t~nIzI\t",
+            "~mA\t~nA\t~nA\t\t~nIzA\t",
+            "~mdA\t~ndA\t~ndA\t\t~nIzdA\t",
+            "~mdAn\t~ndAn\t~ndAn\t\t~nIzdAn\t",
+            "\t~nIn\t\t\t~nIzIn\t",
         )),
     },
     // noun_acc_sg like set: 4 words.
@@ -284,7 +301,7 @@ pub(super) static TABLES: [EndingTable<'static>; 10] = [
             "~in\t",
             "~im\t\t~i\t~imIz\t~inIz\t",
             "\t~inI\t\t\t~inizi\t",
-            "~imA\t~inA\t\t\t~inize\t",
+            "~imA\t~inA\t~inA\t\t~inize\t",
             "~imdA\t~indA\t~indA\t\t~inizdA\t",
             "~imdAn\t~indAn\t~indAn\t\t~inizdAn\t",
             "\t~inIn\t\t\t~inizin\t",
@@ -301,7 +318,7 @@ pub(super) static TABLES: [EndingTable<'static>; 10] = [
             "~un\t",
             "~um\t\t~u\t~umIz\t~unIz\t",
             "\t~unI\t\t\t~unIzI\t",
-            "~umA\t~unA\t\t\t~unIzA\t",
+            "~umA\t~unA\t~unA\t\t~unIzA\t",
             "~umdA\t~undA\t~undA\t\t~unIzdA\t",
             "~umdAn\t~undAn\t~undAn\t\t~unIzdAn\t",
             "\t~unIn\t\t\t~unIzIn\t",

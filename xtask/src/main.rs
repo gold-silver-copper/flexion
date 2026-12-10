@@ -1,7 +1,8 @@
 //! `cargo xtask <command> <language>`:
 //!
 //! - `extract`: read the language's Kaikki dumps into a lexeme cache
-//!   (`--to <file>`: elsewhere);
+//!   (`--to <file>`: elsewhere), printing counts (`--examples`: and words,
+//!   for a language with a sealed list only with `--custodian`);
 //! - `build`: learn the language's grammar, measure it, and write its crate,
 //!   only the files whose bytes changed, then the root README's tables from
 //!   the crate READMEs (see `summary`). What it learned and measured is
@@ -51,7 +52,20 @@
 //! - `inspect`: a word's readings and its table as `try` scores it, each cell
 //!   marked right or wrong (`--word a,b`; `--parts`: also typed in full with the
 //!   dictionary's principal parts given; `--holdout`: learned on the words
-//!   `try` learns from), and a sample of irregular forms.
+//!   `try` learns from), and a sample of irregular forms;
+//! - `seal`: the custodian's command: the language's word families over its
+//!   whole extract, a share of them sealed (`--salt-file <file>`, `--share`
+//!   0.05), their keys written to `<dir>/<language>.txt` (`--to <dir>`,
+//!   default the sealed lists' directory), printing counts and the line that
+//!   pins the list in `rewrite/sealed-families.pins` (see `sealed`);
+//! - `sealed`: the sealed set's totals per part of speech, from the grammar
+//!   `build` scores, never a word (`--out-dir <dir>`: where the totals'
+//!   `<language>.tsv` goes, default `target/sealed`).
+//!
+//! Every command that loads an extract of a language with a pin loads it
+//! without the sealed entries: its list, in `--sealed <dir>` or
+//! `$FLEXION_SEALED` (default `~/.cache/flexion/sealed/families`), must have
+//! the pinned hash and be made from the extract's dumps.
 //!
 //! And `cargo xtask sig23 <code>` (`deu`, `eng`, `fin`, `fra`, `grc`, `ita`,
 //! `rus`, `san`, `spa`, `tur`): SIGMORPHON 2023 Part 1, learned from the
@@ -76,6 +90,7 @@ mod editors;
 mod gate;
 mod lanes;
 mod outcomes;
+mod sealed;
 mod sig23;
 mod summary;
 mod yardsticks;
@@ -87,7 +102,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::Instant;
 
-const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|bench|inspect> <language> [flags]; \
+const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|bench|inspect|sealed> <language> [flags]; \
+cargo xtask seal <language> --salt-file <file> [--share 0.05] [--to <dir>]; \
 cargo xtask nonce <language> <file>; \
 cargo xtask sweep <dir> [--only a,b | --one <lang>] [--lanes N] [--wrap <cmd>] [--final] [--diagnose] [--pool]; \
 cargo xtask compare <a> <b> [--apart <text>]; \
@@ -131,6 +147,9 @@ fn run() -> Result<(), String> {
     parsed.validate_for(command)?;
     if let Some(dir) = parsed.values.get("--workspace") {
         let _ = WORKSPACE.set(given_workspace(dir)?);
+    }
+    if let Some(dir) = parsed.values.get("--sealed") {
+        let _ = SEALED.set(dir.clone());
     }
     let flag = |f: &str| parsed.values.get(f).cloned();
     let switch = |f: &str| parsed.switches.contains(f);
@@ -226,7 +245,7 @@ fn run() -> Result<(), String> {
         return Err("tenth 0 is the READMEs' test tenth: score it with --final".into());
     }
     match command.as_str() {
-        "extract" => extract_dumps(&lang, flag("--to").map(PathBuf::from)),
+        "extract" => extract_command(&lang, &parsed, sealed::PINS),
         "readme" => readme(&lang).and_then(|()| summary::write(&workspace()?)),
         "try" => {
             let mut settings = choose::Settings::default();
@@ -276,6 +295,33 @@ fn run() -> Result<(), String> {
             let data = load(&lang)?;
             yardsticks::nonce(&lang, &data, file.as_ref())
         }
+        "seal" => {
+            let salt = flag("--salt-file").ok_or("seal needs --salt-file <file>")?;
+            let share =
+                flag("--share").map_or(Ok(0.05), |s| s.parse().map_err(|_| "bad --share"))?;
+            let to = flag("--to").map_or_else(|| sealed::dir(None), PathBuf::from);
+            let (header, data) = load_extract(&lang)?;
+            let ask = sealed::Seal {
+                salt_file: salt.as_ref(),
+                share,
+                to: &to,
+            };
+            sealed::seal(&lang, &header, &data, &ask)
+        }
+        "sealed" => {
+            let list = sealed_list(&lang)?.ok_or_else(|| {
+                format!(
+                    "{} has no sealed list: no pin in rewrite/sealed-families.pins",
+                    lang.name
+                )
+            })?;
+            let (kept, held) = load_with(&lang, Some(&list))?;
+            let out = flag("--out-dir").map_or_else(
+                || workspace().map(|w| w.join("target").join("sealed")),
+                |d| Ok(PathBuf::from(d)),
+            )?;
+            sealed::run(&lang, &kept, &held, &out)
+        }
         "bench" => {
             let data = load(&lang)?;
             bench::run(
@@ -317,8 +363,12 @@ fn sig23_flags(name: &str, parsed: &Flags) -> Result<(), String> {
         "--combine",
         "--diagnose",
         "--generic",
+        "--sealed",
     ];
     let every = ["--out-dir", "--dirty", "--lanes"];
+    if parsed.values.contains_key("--sealed") && !parsed.switches.contains("--wiktionary") {
+        return Err("sig23: --sealed is for --wiktionary, which loads an extract".into());
+    }
     match (name == "all", given(&one), given(&every)) {
         (true, Some(f), _) => Err(format!("{f} is for one language, not `sig23 all`")),
         (false, _, Some(f)) => Err(format!("{f} is for `sig23 all`")),
@@ -356,12 +406,15 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         "--one"         => (true,  &["sweep"]),
         "--only"        => (true,  &["sweep"]),
         "--out"         => (true,  &["sig23"]),
-        "--out-dir"     => (true,  &["sig23"]),
+        "--out-dir"     => (true,  &["sig23", "sealed"]),
         "--pos"         => (true,  &["try", "audit", "bench", "inspect"]),
         "--rule-bits"   => (true,  &["try"]),
+        "--salt-file"   => (true,  &["seal"]),
         "--save"        => (true,  &["try"]),
+        "--sealed"      => (true,  &["build", "try", "sweep", "audit", "nonce", "bench", "inspect", "sig23", "sealed"]),
+        "--share"       => (true,  &["seal"]),
         "--smoothing"   => (true,  &["try"]),
-        "--to"          => (true,  &["extract"]),
+        "--to"          => (true,  &["extract", "seal"]),
         "--train"       => (true,  &["sig23"]),
         "--train-share" => (true,  &["try"]),
         "--word"        => (true,  &["inspect"]),
@@ -369,8 +422,10 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         "--wrap"        => (true,  &["build", "sweep"]),
         // Switches.
         "--combine"          => (false, &["sig23"]),
+        "--custodian"        => (false, &["extract"]),
         "--diagnose"         => (false, &["sweep", "sig23", "try"]),
         "--dirty"            => (false, &["sig23"]),
+        "--examples"         => (false, &["extract"]),
         "--generic"          => (false, &["sig23"]),
         "--final"            => (false, &["sweep", "try", "audit", "inspect"]),
         "--given"            => (false, &["try"]),
@@ -439,7 +494,7 @@ impl Flags {
         let extra_args = match command {
             "compare" | "nonce" => 1,
             "extract" | "build" | "readme" | "sweep" | "sig23" | "try" | "audit" | "bench"
-            | "inspect" => 0,
+            | "inspect" | "seal" | "sealed" => 0,
             _ => return Err(USAGE.into()),
         };
         for f in self.values.keys().chain(&self.switches) {
@@ -520,13 +575,14 @@ fn cache(lang: &Language) -> PathBuf {
     home().join(".cache/flexion/grammar/v2").join(file)
 }
 
-/// Extract the language's dumps into its cache (or `to`).
-fn extract_dumps(lang: &Language, to: Option<PathBuf>) -> Result<(), String> {
+/// Extract the language's dumps into its cache (or `to`), printing counts,
+/// and words with `examples`.
+fn extract_dumps(lang: &Language, to: Option<PathBuf>, examples: bool) -> Result<(), String> {
     let t = Instant::now();
     let script = script::Script::new(&lang.spelling);
     let orthography = script.orthography();
     let main = dump(lang);
-    let mut data = extract::extract(lang, &orthography, &main)?;
+    let mut data = extract::extract(lang, &orthography, &main, examples)?;
     let mut dumps = vec![main];
     for (i, e) in lang.editions.iter().enumerate() {
         // An edition left out is another dictionary: fewer words, other numbers.
@@ -539,7 +595,7 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>) -> Result<(), String> {
                 lang.name
             ));
         }
-        extract::add_edition(lang, &orthography, &mut data, i, &path)?;
+        extract::add_edition(lang, &orthography, &mut data, i, &path, examples)?;
         dumps.push(path);
     }
     let dumps: Vec<&std::path::Path> = dumps.iter().map(PathBuf::as_path).collect();
@@ -557,10 +613,49 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>) -> Result<(), String> {
     Ok(())
 }
 
+/// `cargo xtask extract <language>` with its flags: `--examples` on a
+/// language with a sealed list (by `pins`) needs `--custodian` too, refused
+/// before a dump is read.
+fn extract_command(lang: &Language, parsed: &Flags, pins: &str) -> Result<(), String> {
+    let examples = parsed.switches.contains("--examples");
+    if examples {
+        sealed::examples(lang.name, pins, parsed.switches.contains("--custodian"))?;
+    }
+    extract_dumps(lang, parsed.values.get("--to").map(PathBuf::from), examples)
+}
+
+/// The language's extract without its sealed entries (see
+/// [`load_at`]): what every command learns from, scores on and shows.
 fn load(lang: &Language) -> Result<Vec<PosData>, String> {
+    load_at(lang, &cache(lang), sealed::PINS, &sealed_dir())
+}
+
+/// The extract at `path` without the entries its sealed list seals: the
+/// list in `dir` its pin in `pins` names, read once and checked (see
+/// [`sealed::of`] and [`split_at`]).
+fn load_at(
+    lang: &Language,
+    path: &std::path::Path,
+    pins: &str,
+    dir: &std::path::Path,
+) -> Result<Vec<PosData>, String> {
+    let sealed = sealed::of(lang.name, pins, dir)?;
+    Ok(split_at(lang, path, sealed.as_ref())?.0)
+}
+
+/// The language's whole extract, with its header: only `seal` is given it
+/// so.
+fn load_extract(lang: &Language) -> Result<(extract::Header, Vec<PosData>), String> {
+    extract_at(lang, &cache(lang))
+}
+
+/// The whole extract of `lang`'s at `path`, with its header.
+fn extract_at(
+    lang: &Language,
+    path: &std::path::Path,
+) -> Result<(extract::Header, Vec<PosData>), String> {
     lang.validate()?;
-    let path = cache(lang);
-    let data = extract::load(lang, &config_source(), &path)?;
+    let (header, data) = extract::load(lang, &config_source(), path)?;
     if data.len() != lang.parts.len() {
         return Err(format!(
             "{}: cache has {} parts, expected {}",
@@ -569,7 +664,52 @@ fn load(lang: &Language) -> Result<Vec<PosData>, String> {
             lang.parts.len()
         ));
     }
-    Ok(data)
+    Ok((header, data))
+}
+
+/// The language's extract split into the entries `sealed` (its list, if it
+/// has one) keeps and those it seals (see `families::Sealed::split`).
+fn load_with(
+    lang: &Language,
+    sealed: Option<&flexion_train::families::Sealed>,
+) -> Result<(Vec<PosData>, Vec<PosData>), String> {
+    split_at(lang, &cache(lang), sealed)
+}
+
+/// The extract at `path`, split as [`load_with`] splits it.
+fn split_at(
+    lang: &Language,
+    path: &std::path::Path,
+    sealed: Option<&flexion_train::families::Sealed>,
+) -> Result<(Vec<PosData>, Vec<PosData>), String> {
+    let (header, data) = extract_at(lang, path)?;
+    match sealed {
+        None => Ok((data, Vec::new())),
+        Some(s) => {
+            (s.split(&header, data)).map_err(|e| format!("{}: {e}; {}", lang.name, sealed::HOW))
+        }
+    }
+}
+
+/// The sealed lists' directory `--sealed` names, if it does (see
+/// [`sealed::dir`]).
+static SEALED: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// The language's sealed list, read once and checked against its pin; none
+/// where it has no pin (a language not shipped).
+fn sealed_list(lang: &Language) -> Result<Option<flexion_train::families::Sealed>, String> {
+    sealed::of(lang.name, sealed::PINS, &sealed_dir())
+}
+
+/// The sealed lists' directory (see [`sealed::dir`]).
+fn sealed_dir() -> PathBuf {
+    sealed::dir(SEALED.get().map(String::as_str))
+}
+
+/// `--sealed=<dir>` again, for a worker, where it was given (`dir`): one
+/// argument, whatever the directory's name starts with.
+fn sealed_args(dir: Option<&str>) -> Option<String> {
+    dir.map(|d| format!("--sealed={d}"))
 }
 
 /// Each file's name, with its text, from the configs' source.
@@ -1571,7 +1711,7 @@ struct Sweep {
 
 /// Build child worker arguments for `sweep`, prefixing dash-leading paths with
 /// `./` so the child parser does not treat them as flags.
-fn sweep_worker_args(run: &Sweep, lang: &str) -> Vec<String> {
+fn sweep_worker_args(run: &Sweep, lang: &str, sealed: Option<&str>) -> Vec<String> {
     let raw = run.dir.to_string_lossy();
     let safe_dir = if raw.starts_with('-') {
         format!("./{raw}")
@@ -1587,6 +1727,7 @@ fn sweep_worker_args(run: &Sweep, lang: &str) -> Vec<String> {
         .into_iter()
         .chain(flags.iter().filter(|f| f.1).map(|f| f.0))
         .map(str::to_string)
+        .chain(sealed_args(sealed))
         .collect()
 }
 
@@ -1627,7 +1768,7 @@ fn sweep(
         .iter()
         .map(|&lang| lanes::Job {
             lang,
-            args: sweep_worker_args(run, lang),
+            args: sweep_worker_args(run, lang, SEALED.get().map(String::as_str)),
             log: dir.join(format!("{lang}.log")),
         })
         .collect();
@@ -2441,7 +2582,10 @@ fn measured_build<'s>(
 ) -> Result<(Vec<learn::Learned<'s>>, String), String> {
     lang.validate()?;
     let saved = build_cache()?;
-    let key = flexion_train::saved::key(lang, &config_source(), settings, &cache(lang))?;
+    // The sealed list is part of what a build learns from (without it): it
+    // must be there for a kept build too, and its pin is in the key.
+    let sealed = sealed_list(lang)?;
+    let key = build_key(lang, settings, &cache(lang), sealed.as_ref())?;
     let kept = if relearn {
         None
     } else {
@@ -2459,7 +2603,7 @@ fn measured_build<'s>(
             kept
         }
         None => {
-            let data = load(lang)?;
+            let (data, _) = load_with(lang, sealed.as_ref())?;
             let (grammars, measured) =
                 flexion_train::pipeline::build(lang, script, &data, settings)?;
             match flexion_train::saved::save(&saved, lang.name, key, script, &grammars, &measured) {
@@ -2471,6 +2615,19 @@ fn measured_build<'s>(
     };
     let report = flexion_train::report::report(lang, &grammars, &measured);
     Ok((grammars, report))
+}
+
+/// The key a build of `lang` from the extract at `extract`, without what
+/// `sealed` seals, is kept under: its pin's whole line in it (see
+/// [`flexion_train::saved::key`]).
+fn build_key(
+    lang: &Language,
+    settings: choose::Settings,
+    extract: &std::path::Path,
+    sealed: Option<&flexion_train::families::Sealed>,
+) -> Result<u64, String> {
+    let pin = sealed.map(|s| s.pin.as_str());
+    flexion_train::saved::key(lang, &config_source(), settings, extract, pin)
 }
 
 /// `cargo xtask build <language>`: learn the language's grammar and measure
@@ -2557,7 +2714,8 @@ fn build_all(
     lanes: usize,
     wrap: Option<&str>,
 ) -> Result<(), String> {
-    let jobs = build_jobs(langs, relearn, ship_only, &workspace()?)?;
+    let sealed = SEALED.get().map(String::as_str);
+    let jobs = build_jobs(langs, relearn, ship_only, &workspace()?, sealed)?;
     lanes::run(jobs, lanes::Kind::Build, lanes, wrap, |_, _| {})
 }
 
@@ -2569,6 +2727,7 @@ fn build_jobs(
     relearn: bool,
     ship_only: bool,
     workspace: &std::path::Path,
+    sealed: Option<&str>,
 ) -> Result<Vec<lanes::Job>, String> {
     let logs = workspace.join("target").join("build-cache").join("logs");
     let at = workspace
@@ -2584,6 +2743,7 @@ fn build_jobs(
                 .chain([at.to_string()])
                 .chain(relearn.then(|| "--relearn".to_string()))
                 .chain(ship_only.then(|| "--ship-only".to_string()))
+                .chain(sealed_args(sealed))
                 .collect(),
             log: logs.join(format!("{}.log", l.name)),
         })
@@ -2701,14 +2861,21 @@ mod tests {
                 pool: false,
             },
             "english",
+            Some("-lists"),
         );
         assert_eq!(worker_args[0], "sweep");
         assert_eq!(worker_args[1], "./-results");
         assert!(!worker_args[1].starts_with('-'));
-        assert!(
-            Flags::parse(&worker_args[2..])
-                .and_then(|f| f.validate_for("sweep").map(|()| f))
-                .is_ok_and(|f| f.values.get("--one").map(String::as_str) == Some("english"))
+        let child = Flags::parse(&worker_args[2..])
+            .and_then(|f| f.validate_for("sweep").map(|()| f))
+            .unwrap();
+        assert_eq!(
+            child.values.get("--one").map(String::as_str),
+            Some("english")
+        );
+        assert_eq!(
+            child.values.get("--sealed").map(String::as_str),
+            Some("-lists")
         );
         assert!(
             parse("--word=-ebilmek --word foo")
@@ -2807,7 +2974,7 @@ mod tests {
         assert!(repeated.switches.contains("--quick"));
         // Every known flag accepts its documented commands (catches typos in `flag_spec`).
         for (cmd, sample) in [
-            ("extract", "--to out.json"),
+            ("extract", "--to out.json --examples --custodian"),
             ("build", "--relearn --ship-only --lanes 2 --wrap echo"),
             ("readme", ""),
             ("nonce", "file.tsv"),
@@ -2897,6 +3064,7 @@ mod tests {
                 vulgar: false,
                 of: super::extract::Of::Own,
                 editors: Default::default(),
+                links: Vec::new(),
             }
         };
         let data = |changed: Option<u64>| -> Vec<super::PosData> {
@@ -2907,7 +3075,7 @@ mod tests {
                         "adjective" => (0..60).map(|i| word("adjective", i, changed)).collect(),
                         _ => Vec::new(),
                     },
-                    audit: Default::default(),
+                    ..Default::default()
                 })
                 .collect()
         };
@@ -2946,7 +3114,7 @@ mod tests {
                 .take(super::POOLED - 1)
                 .map(|k| word(&k))
                 .collect(),
-            audit: Default::default(),
+            ..Default::default()
         };
         let split = super::Split::new(2);
         assert!(super::pools(split, &d));
@@ -2974,7 +3142,7 @@ mod tests {
         let (zero, five) = (tenth(super::eval::TEST), tenth(5));
         let d = super::PosData {
             lexemes: vec![word(&zero), word(&five)],
-            audit: Default::default(),
+            ..Default::default()
         };
         let found = |key: &str, holdout| super::dictionary(&d, key, holdout).len();
         let develop = Some(super::Split::new(super::eval::DEVELOP));
@@ -3016,6 +3184,7 @@ mod tests {
                 vulgar: false,
                 of,
                 editors: Default::default(),
+                links: Vec::new(),
             }
         };
         // The first of `names` in tenth 0, or in one trained on.
@@ -3067,7 +3236,7 @@ mod tests {
                     } else {
                         Vec::new()
                     },
-                    audit: Default::default(),
+                    ..Default::default()
                 })
                 .collect()
         };
@@ -3105,6 +3274,7 @@ mod tests {
             vulgar: false,
             of: super::extract::Of::Own,
             editors: Default::default(),
+            links: Vec::new(),
         };
         let data: Vec<super::PosData> = lang
             .parts
@@ -3115,7 +3285,7 @@ mod tests {
                 } else {
                     Vec::new()
                 },
-                audit: Default::default(),
+                ..Default::default()
             })
             .collect();
         let adjective = lang.parts.iter().find(|p| p.name == "adjective").unwrap();
@@ -3141,7 +3311,14 @@ mod tests {
     #[test]
     fn build_workers_leave_the_root_readme_to_their_parent() {
         let langs = [flexion_configs::french::language()];
-        let jobs = super::build_jobs(&langs, true, false, std::path::Path::new("/w")).unwrap();
+        let jobs = super::build_jobs(
+            &langs,
+            true,
+            false,
+            std::path::Path::new("/w"),
+            Some("-lists"),
+        )
+        .unwrap();
         let args = jobs.first().map(|j| j.args.clone()).unwrap_or_default();
         assert_eq!(args.get(..2), Some(&["build".into(), "french".into()][..]));
         let flags = Flags::parse(args.get(2..).unwrap_or_default()).unwrap();
@@ -3158,8 +3335,122 @@ mod tests {
         // And write where their parent does.
         let at = flags.values.get("--workspace").map(String::as_str);
         assert_eq!(at, Some("/w"));
+        // And learn without the lists their parent was given.
+        let lists = flags.values.get("--sealed").map(String::as_str);
+        assert_eq!(lists, Some("-lists"));
     }
 
+    /// A scratch directory of the test's own.
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("xtask-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// An extract of `lang`'s of the nouns `words` and a link-only page,
+    /// written in `dir` as `extract` writes one.
+    fn extract_of(
+        lang: &super::Language,
+        words: &[&str],
+        dir: &std::path::Path,
+    ) -> (super::extract::Header, std::path::PathBuf) {
+        let header = super::extract::Header {
+            made_by: super::extract::made_by(lang, &super::config_source()).unwrap(),
+            dumps: vec![("Dump.jsonl".into(), 3, "0123456789abcdef".into())],
+        };
+        let noun = |k: &&str| -> super::Lexeme {
+            serde_json::from_value(serde_json::json!({
+                "lemma": k, "full": k, "key": k, "cells": [[k]], "inherent": [], "order": 0,
+            }))
+            .unwrap()
+        };
+        let mut data = vec![super::PosData::default(); lang.parts.len()];
+        data[0].lexemes = words.iter().map(noun).collect();
+        data[0].pages = vec![super::extract::Page {
+            key: "evv".into(),
+            links: vec!["ev".into()],
+        }];
+        let path = dir.join(format!("{}.json", lang.name));
+        super::extract::write(&path, header.clone(), &data).unwrap();
+        (header, path)
+    }
+
+    #[test]
+    fn a_build_is_kept_under_its_list_s_whole_pin() {
+        use flexion_train::families;
+        let dir = scratch("key");
+        let turkish = flexion_configs::by_name("turkish").unwrap();
+        let (header, path) = extract_of(&turkish, &["kedi", "ev"], &dir);
+        let list = families::list(&["ev".to_string()]);
+        std::fs::write(dir.join("turkish.txt"), &list).unwrap();
+        let pins = families::pin_line("turkish", &list, &header);
+        let sealed = super::sealed::of("turkish", &pins, &dir).unwrap();
+        // The same list pinned to another extract: kept under another key.
+        let other = format!("{} 0123456789abcdef turkish.txt", families::digest(&list));
+        let repinned = super::sealed::of("turkish", &other, &dir).unwrap();
+        let settings = super::choose::Settings::default();
+        let key =
+            |s: Option<&families::Sealed>| super::build_key(&turkish, settings, &path, s).unwrap();
+        assert_ne!(key(sealed.as_ref()), key(repinned.as_ref()));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn every_shipped_language_has_a_pin() {
+        for lang in flexion_configs::all() {
+            let pin = flexion_train::families::pin(super::sealed::PINS, lang.name);
+            assert!(matches!(pin, Ok(Some(_))), "{}", lang.name);
+        }
+    }
+
+    #[test]
+    fn a_shipped_language_s_examples_need_its_custodian() {
+        for lang in flexion_configs::all() {
+            assert!(super::sealed::examples(lang.name, super::sealed::PINS, false).is_err());
+            assert!(super::sealed::examples(lang.name, super::sealed::PINS, true).is_ok());
+        }
+        assert!(super::sealed::examples("czech", super::sealed::PINS, false).is_ok());
+        // The command itself refuses, before it reads a dump, for a
+        // language not shipped that has a pin too.
+        let dir = scratch("custodian");
+        let to = dir.join("out.json").display().to_string();
+        let args = ["--examples", "--to", to.as_str()].map(String::from);
+        let flags = super::Flags::parse(&args).unwrap();
+        let czech = flexion_configs::by_name("czech").unwrap();
+        let pins = "0123456789abcdef 0123456789abcdef czech.txt";
+        let e = super::extract_command(&czech, &flags, pins).unwrap_err();
+        assert!(e.contains("--custodian"), "{e}");
+        assert!(!dir.join("out.json").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn loading_gives_only_the_kept_entries() {
+        use flexion_train::families;
+        let dir = scratch("loading");
+        let keys = |d: &[super::PosData]| -> Vec<String> {
+            (d.iter().flat_map(|d| &d.lexemes))
+                .map(|l| l.key.clone())
+                .collect()
+        };
+        let turkish = flexion_configs::by_name("turkish").unwrap();
+        let (header, path) = extract_of(&turkish, &["kedi", "ev", "göz", "el", "kedi"], &dir);
+        let list = families::list(&["ev".to_string(), "kedi".to_string()]);
+        std::fs::write(dir.join("turkish.txt"), &list).unwrap();
+        let pins = families::pin_line("turkish", &list, &header);
+        // Through what every command loads with: its pin found, its list
+        // read and checked, the extract split.
+        let kept = super::load_at(&turkish, &path, &pins, &dir).unwrap();
+        assert_eq!(keys(&kept), ["göz", "el"]);
+        assert!(kept.iter().all(|d| d.pages.is_empty()));
+        // A language not shipped, without a pin: loaded whole.
+        let czech = flexion_configs::by_name("czech").unwrap();
+        let (_, path) = extract_of(&czech, &["kedi", "ev", "göz"], &dir);
+        let whole = super::load_at(&czech, &path, &pins, &dir).unwrap();
+        assert_eq!(keys(&whole), ["kedi", "ev", "göz"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
     #[test]
     fn xtask_writes_only_into_the_checkout_it_was_built_from() {
         let root = std::env::temp_dir().join(format!("xtask-workspace-{}", std::process::id()));

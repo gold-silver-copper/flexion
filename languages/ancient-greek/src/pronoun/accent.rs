@@ -99,8 +99,8 @@ macro_rules! like {
 
 /// The accent patterns, commonest first.
 pub static PATTERNS: [AccentPattern<'static>; 4] = [
-    // 0, `ὁδε`: 42 words.
-    pattern!("ὁδε", 42;
+    // 0, `ὁδε`: 40 words.
+    pattern!("ὁδε", 40;
     nom_m: Stem, Stem, Stem;
     nom_f: Stem, Stem, Stem;
     nom_n: Stem, Stem, Stem;
@@ -144,7 +144,7 @@ pub static PATTERNS: [AccentPattern<'static>; 4] = [
 /// Every accent class: a pattern and the stem's accented syllable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AccentClass {
-    /// Pattern `ὁδε`, the stem accented on its next-to-last: 22 words.
+    /// Pattern `ὁδε`, the stem accented on its next-to-last: 20 words.
     Ὁδε,
     /// Pattern `ὁδε`, the stem accented on its syllable 3 from the end: 9 words.
     Ὁποτερος,
@@ -191,7 +191,7 @@ pub static CLASSES: [StressClass<'static>; 8] = [
         name: Cow::Borrowed("ὁδε"),
         pattern: 0, // ὁδε
         vowel: Some(1),
-        words: 22,
+        words: 20,
     },
     StressClass {
         name: Cow::Borrowed("ὁποτερος"),
@@ -239,19 +239,19 @@ pub static CLASSES: [StressClass<'static>; 8] = [
 
 use AccentClass::*;
 
-/// Which class a word is of: 5 rules and 40 listed words.
+/// Which class a word is of: 5 rules and 39 listed words.
 pub const CLASS: Choice<'static, AccentClass> = flexion::choice! {
     rules {
-        "" => [Ὁδε 22, Ὁποτερος 9, Ἑαυτου 9, Μηδεις 6, Σφεις 5, Αὐτος 4, Σαυτου 3, Πᾱς 1],
+        "" => [Ὁδε 20, Ὁποτερος 9, Ἑαυτου 9, Μηδεις 6, Σφεις 5, Αὐτος 4, Σαυτου 3, Πᾱς 1],
         "ισ" => [Σφεις 3, Μηδεις 2, Ὁδε 1],
-        "οσ" => [Ὁδε 14, Ὁποτερος 9, Αὐτος 4, Μηδεις 1],
+        "οσ" => [Ὁδε 13, Ὁποτερος 9, Αὐτος 4, Μηδεις 1],
         "ροσ" => [Ὁποτερος 6],
         "υ" => [Ἑαυτου 7, Σαυτου 3, Μηδεις 1],
     }
     listed {
         Ὁδε => [
-            "αλληλων", "απασ", "εκεινοσ", "οδε", "οσαπλασιων", "οσπερ", "οστισ", "ουτοσ", "ποιοσ",
-            "τοιουτοσ", "τοσουτοσ",
+            "απασ", "εκεινοσ", "οδε", "οσαπλασιων", "οσπερ", "οστισ", "ουτοσ", "ποιοσ", "τοιουτοσ",
+            "τοσουτοσ",
         ],
         Ὁποτερος => [
             "αυτοτατοσ", "εκαστοσ", "οσαπλασιοσ",
@@ -279,7 +279,7 @@ pub const CLASS: Choice<'static, AccentClass> = flexion::choice! {
 
 /// Per declension, the cells whose ending takes the circumflex when accented on
 /// its last syllable (`θεοῦ`).
-pub static CIRCUMFLEX: [Cow<'static, [u16]>; 19] = [
+pub static CIRCUMFLEX: [Cow<'static, [u16]>; 18] = [
     Cow::Borrowed(&[
         GEN_M_SG, GEN_M_DU, GEN_M_PL, GEN_F_SG, GEN_F_DU, GEN_F_PL, GEN_N_SG, GEN_N_DU, GEN_N_PL,
         DAT_M_SG, DAT_M_DU, DAT_M_PL, DAT_F_SG, DAT_F_DU, DAT_F_PL, DAT_N_SG, DAT_N_DU, DAT_N_PL,
@@ -287,7 +287,7 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 19] = [
     Cow::Borrowed(&[
         GEN_M_SG, GEN_M_DU, GEN_M_PL, GEN_F_SG, GEN_F_DU, GEN_F_PL, GEN_N_SG, GEN_N_DU, GEN_N_PL,
         DAT_M_SG, DAT_M_DU, DAT_M_PL, DAT_F_SG, DAT_F_DU, DAT_F_PL, DAT_N_SG, DAT_N_DU, DAT_N_PL,
-    ]), // Ὁσος
+    ]), // Τοσος
     Cow::Borrowed(&[GEN_M_SG, GEN_F_SG, GEN_N_SG, DAT_M_SG, DAT_F_SG, DAT_N_SG]), // Ἐμαυτου
     Cow::Borrowed(&[
         GEN_M_SG, GEN_M_DU, GEN_M_PL, GEN_F_SG, GEN_F_DU, GEN_F_PL, GEN_N_SG, GEN_N_DU, GEN_N_PL,
@@ -320,7 +320,6 @@ pub static CIRCUMFLEX: [Cow<'static, [u16]>; 19] = [
         GEN_M_SG, GEN_M_DU, GEN_M_PL, GEN_F_SG, GEN_F_DU, GEN_F_PL, GEN_N_SG, GEN_N_DU, GEN_N_PL,
         DAT_M_SG, DAT_M_DU, DAT_M_PL, DAT_F_SG, DAT_F_DU, DAT_F_PL, DAT_N_SG, DAT_N_DU, DAT_N_PL,
     ]), // Ἑαυτου
-    Cow::Borrowed(&[]),                                                           // Ἀλληλων
     Cow::Borrowed(&[]),                                                           // Ἐνῐοι
     Cow::Borrowed(&[]),                                                           // Ὁσᾰπλᾰσῐων
 ];

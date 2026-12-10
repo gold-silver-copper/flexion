@@ -16,7 +16,7 @@ use flexion::sound_law::Program;
 pub(super) const LAWS: Program<'static> = flexion::laws! {
     classes {}
     rules {
-        // o+j → +iej: 55 words (rano, bardzo, parno, zimno), 0 forms wrong.
+        // o+j → +iej: 52 words (rano, bardzo, parno, zimno), 0 forms wrong.
         law0: "o+j" => "+iej";
         // [i|ż]+i → +: 8 words (bezpośrednio, tanio, głupio, chyżo), 0 forms wrong.
         law1: "{x:[i|ż]}+i" => "{x}+";
@@ -24,11 +24,11 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
         law2: "ł+e" => "+le";
         // r+i → r+z: 6 words (skoro, ostro, staro, modro), 0 forms wrong.
         law3: "r+i" => "r+z";
-        // g+e → +że: 5 words (drogo, długo, ubogo, srogo), 0 forms wrong.
-        law4: "g+e" => "+że";
         // ch+e → +sze: 4 words (sucho, cicho, krucho, głucho), 0 forms wrong.
-        law5: "ch+e" => "+sze";
+        law4: "ch+e" => "+sze";
         // d+i → d+zi: 4 words (twardo, blado, hardo, młodo), 0 forms wrong.
-        law6: "d+i" => "d+zi";
+        law5: "d+i" => "d+zi";
+        // g+e → +że: 4 words (długo, ubogo, srogo, tęgo), 0 forms wrong.
+        law6: "g+e" => "+że";
     }
 };
