@@ -139,12 +139,13 @@ impl Split {
 /// `abditus`, a participle of `abdō`) votes on the roots with the word
 /// whose table first lists its headword, if both teach: else a held-out
 /// word's forms would teach the roots it is scored with. Without such a
-/// word it doesn't vote (its lemma still teaches the rules). A word teaches
-/// if `keep` keeps it and its table (a form-of page's too) lists no headword
-/// of a form-of page `keep` doesn't keep (any tenth not trained on, dev
-/// too): its forms spell that page's headword, which may be scored. A page
-/// whose word doesn't teach teaches nothing. With every word kept, every
-/// word teaches.
+/// word it doesn't vote, and its lemma teaches the rules only with every
+/// word kept (else its word may be a held-out one whose table doesn't list
+/// it). A word teaches if `keep` keeps it and its table (a form-of page's
+/// too) lists no headword of a form-of page `keep` doesn't keep (any tenth
+/// not trained on, dev too): its forms spell that page's headword, which
+/// may be scored. A page whose word doesn't teach teaches nothing. With
+/// every word kept, every word teaches.
 pub fn marks(
     lang: &Language,
     orthography: &flexion::Orthography<'_>,
@@ -199,6 +200,7 @@ pub fn marks(
         }
     }
     let teaches = |i: usize| teaches.get(i).copied().unwrap_or(false);
+    let all_kept = words.iter().all(|w| keep(w.3));
     let mut seen = HashSet::default();
     let mut spelled: Vec<(String, String, &str)> = Vec::new();
     let mut voters: Vec<marks::Voter<'_>> = Vec::new();
@@ -207,7 +209,7 @@ pub fn marks(
             Of::Form => owners.get(&page(l)).copied().flatten(),
             _ => Some(i),
         };
-        if !teaches(i) || owner.is_some_and(|o| !teaches(o)) {
+        if !teaches(i) || owner.map_or(!all_kept, |o| !teaches(o)) {
             continue;
         }
         let letters = learn::spelled(orthography, cell, &l.full, &l.cells);
@@ -535,10 +537,21 @@ mod tests {
             word("nor", Own, &["nor", "nas"]),
             word("nās", Form, &["nās"]),
         ]);
-        let data = [extract::PosData {
+        let mut data = [extract::PosData {
             lexemes,
             ..extract::PosData::default()
         }];
+        let model = |keep: &dyn Fn(&extract::Lexeme) -> bool| {
+            marks(&lang, &o, &data, keep, choose::Settings::default()).unwrap()
+        };
+        assert!(model(&|_| true).is_some());
+        assert!(model(&|l| l.full != "nor").is_none());
+        // `nor`'s table not listing `nās`, the page has no word: with every
+        // word kept its lemma still teaches the rules, as before pages were
+        // filtered, but not with any word held out.
+        if let Some(nor) = data[0].lexemes.iter_mut().find(|l| l.full == "nor") {
+            nor.cells = vec![vec!["nor".into(), "nus".into()]];
+        }
         let model = |keep: &dyn Fn(&extract::Lexeme) -> bool| {
             marks(&lang, &o, &data, keep, choose::Settings::default()).unwrap()
         };
