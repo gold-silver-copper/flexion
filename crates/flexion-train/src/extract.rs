@@ -175,7 +175,8 @@ pub struct File<T> {
 pub struct Header {
     /// [`made_by`] of the extraction.
     pub made_by: u64,
-    /// Each dump read, in order: its file name, size and SHA-256 (in hex).
+    /// Each dump read, in order, the main one first: its file name, size
+    /// and hash (see [`kaikki::digest`]).
     pub dumps: Vec<(String, u64, String)>,
 }
 
@@ -241,12 +242,12 @@ pub fn header(lang: &Language, config: &str, dumps: &[&Path]) -> Result<Header, 
     let dumps = dumps
         .iter()
         .map(|path| {
-            let (bytes, sha256) = kaikki::digest(path)?;
+            let (bytes, hash) = kaikki::digest(path)?;
             let name = path.file_name().map_or_else(
                 || path.display().to_string(),
                 |n| n.to_string_lossy().into_owned(),
             );
-            Ok((name, bytes, sha256))
+            Ok((name, bytes, hash))
         })
         .collect::<Result<_, String>>()?;
     Ok(Header {
@@ -279,6 +280,12 @@ fn read_file<T: serde::de::DeserializeOwned>(
             format!("{}: {e}", path.display())
         }
     })?;
+    if file.header.dumps.is_empty() {
+        return Err(format!(
+            "{}: its header names no dump it was extracted from: {again}",
+            path.display()
+        ));
+    }
     if file.header.made_by != made_by(lang, config)? {
         return Err(format!(
             "{}: made by other extraction code or another config of {}'s: {again}",
@@ -958,8 +965,11 @@ mod tests {
         let dump = dir.join("Plain.jsonl");
         std::fs::write(&dump, "abc").unwrap();
         let header = header(&lang, "hooks", &[&dump]).unwrap();
-        let sha = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
-        assert_eq!(header.dumps, vec![("Plain.jsonl".into(), 3, sha.into())]);
+        let [(name, bytes, hash)] = &header.dumps[..] else {
+            panic!("one dump: {:?}", header.dumps)
+        };
+        assert_eq!((name.as_str(), *bytes, hash.len()), ("Plain.jsonl", 3, 16));
+        assert_eq!(kaikki::digest(&dump).unwrap().1, *hash);
         let (cache, sidecar) = (dir.join("plain.json"), dir.join("plain.editors.json"));
         write(&cache, &header, &format!("[{{\"lexemes\":[{LEXEME}]}}]"));
         // Loading needs no dump.
@@ -979,8 +989,15 @@ mod tests {
         refused(&lang, "other hooks");
         lang.tags.exclude.push("obsolete");
         refused(&lang, "hooks");
-        // An extract from before headers: refused too.
+        // A header naming no dump: refused.
         let lang = plain();
+        let headless = Header {
+            dumps: vec![],
+            ..header
+        };
+        write(&cache, &headless, &format!("[{{\"lexemes\":[{LEXEME}]}}]"));
+        refused(&lang, "hooks");
+        // An extract from before headers: refused too.
         std::fs::write(&cache, format!("[{{\"lexemes\":[{LEXEME}]}}]")).unwrap();
         refused(&lang, "hooks");
         std::fs::remove_file(&cache).unwrap();
