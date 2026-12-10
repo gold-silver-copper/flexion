@@ -34,6 +34,9 @@ use unicode_normalization::UnicodeNormalization;
 
 pub(crate) use manifest::all;
 
+/// The first columns of a `--out` file, which the manifest reads.
+const ANSWER_COLUMNS: &str = "row\tbundle\tgold\tsuffix rules (ours)\tB";
+
 /// The configured language whose spelling a task code's is.
 fn config(code: &str) -> Option<&'static str> {
     Some(match code {
@@ -943,7 +946,7 @@ pub fn run(
         let extra: String = (named.iter().filter(|(_, x)| x.is_some()))
             .map(|(n, _)| format!("\t{n}"))
             .collect();
-        let mut tsv = format!("row\tbundle\tgold\tsuffix rules (ours)\tB{extra}\n");
+        let mut tsv = format!("{ANSWER_COLUMNS}{extra}\n");
         let rows = inputs.iter().zip(&golds).zip(&a).zip(&b);
         for (i, ((((_, _, raw), gold), a), b)) in rows.enumerate() {
             let (a, b) = (column(a), column(b));

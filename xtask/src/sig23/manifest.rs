@@ -6,7 +6,7 @@
 //! has a spelling configuration: with it, and without (`--generic`, as every
 //! other language is).
 
-use super::right;
+use super::{ANSWER_COLUMNS, right};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Instant;
@@ -93,14 +93,17 @@ fn commit(dir: &Path, dirty: bool) -> Result<(String, bool), String> {
 }
 
 /// How many rows a `sig23 --out` file has, and how many of them our suffix
-/// rules and B got right (an empty answer is none).
+/// rules and B got right (an empty answer is none). A header without their
+/// columns, in their place, is refused.
 fn tally(tsv: &str) -> Result<(usize, usize, usize), String> {
     let mut lines = tsv.lines();
     if !lines
         .next()
-        .is_some_and(|h| h.starts_with("row\tbundle\tgold\t"))
+        .is_some_and(|h| h.split('\t').take(5).eq(ANSWER_COLUMNS.split('\t')))
     {
-        return Err("not a sig23 --out file".into());
+        return Err(format!(
+            "not a sig23 --out file: its header is not {ANSWER_COLUMNS:?}"
+        ));
     }
     fn answer(s: &str) -> Option<&str> {
         (!s.is_empty()).then_some(s)
@@ -360,9 +363,21 @@ mod tests {
 
     #[test]
     fn tally_counts_right_answers_and_no_answer_as_wrong() {
-        let tsv = "row\tbundle\tgold\tsuffix rules (ours)\tB\n0\tN;PL\thunde\thunde\thunden\n1\tN;SG\thund\t\thund\n";
-        assert_eq!(tally(tsv), Ok((2, 1, 1)));
+        // B right on both rows, ours on one and silent on the other.
+        let rows = "0\tN;PL\thunde\thunde\thunde\n1\tN;SG\thund\t\thund\n";
+        let tsv = format!("{ANSWER_COLUMNS}\n{rows}");
+        assert_eq!(tally(&tsv), Ok((2, 1, 2)));
         assert!(tally("lemma\tform\n").is_err());
+        // The header `--out` writes names the systems the manifest counts.
+        let names: Vec<&str> = ANSWER_COLUMNS.split('\t').collect();
+        assert_eq!(names.get(3..), Some(&["suffix rules (ours)", "B"][..]));
+        assert!(tally(&format!("{ANSWER_COLUMNS}\tW\n{rows}")).is_ok());
+        for header in [
+            "row\tbundle\tgold\tA\tB",
+            "row\tbundle\tgold\tB\tsuffix rules (ours)",
+        ] {
+            assert!(tally(&format!("{header}\n{rows}")).is_err(), "{header}");
+        }
     }
 
     #[test]
