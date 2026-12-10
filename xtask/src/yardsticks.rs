@@ -3,7 +3,7 @@
 //! `sig23`.
 
 use flexion_train::cells::Cells;
-use flexion_train::extract::PosData;
+use flexion_train::corpus::Corpus;
 use flexion_train::spec::Language;
 use flexion_train::{choose, script};
 use std::path::Path;
@@ -15,7 +15,7 @@ use std::path::Path;
 /// them. The file: `stem, past, regular (1/0), production probability, mean
 /// rating`, tab-separated, `#` lines aside. The grammar learns from every
 /// dictionary verb.
-pub fn nonce(lang: &Language, data: &[PosData], file: &Path) -> Result<(), String> {
+pub fn nonce(lang: &Language, corpus: &Corpus, file: &Path) -> Result<(), String> {
     let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
     let part = (lang.parts.iter())
         .find(|p| p.name == "verb")
@@ -28,14 +28,14 @@ pub fn nonce(lang: &Language, data: &[PosData], file: &Path) -> Result<(), Strin
         .ok_or("no past cell")?;
     let script = script::Script::new(&lang.spelling);
     let settings = choose::Settings::default();
-    let marks = flexion_train::marks(lang, &script.orthography(), data, |_| true, settings)?;
+    let all = corpus.all(flexion_train::eval::TEST);
+    let marks = flexion_train::marks(lang, &script.orthography(), &all, settings)?;
     let learned = flexion_train::learn_part(
         lang,
         part,
-        data,
+        &all,
         script.orthography(),
         marks.as_ref(),
-        |_| true,
         settings,
     )?;
     let g = &learned.grammar;

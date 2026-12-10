@@ -3,6 +3,8 @@
 
 use super::{Query, Row, nfc};
 use flexion::Orthography;
+use flexion_train::corpus::Corpus;
+use flexion_train::eval::TEST;
 use flexion_train::extract::{Lexeme, PosData};
 use flexion_train::spec::{Language, PartOfSpeech};
 use flexion_train::{choose, marks::LanguageMarks, script};
@@ -164,7 +166,7 @@ fn prepare<'l, 'a>(
         }
     }
     let marks = (!mapped.is_empty())
-        .then(|| flexion_train::marks(lang, o, &data, |_| true, st))
+        .then(|| flexion_train::marks(lang, o, &Corpus::new(lang, &data)?.all(TEST), st))
         .transpose()?
         .flatten();
     Ok((data, mapped, marks))
@@ -187,6 +189,7 @@ pub(super) fn run<'a>(
         .iter()
         .map(|r| (&*r.bundle.part, &*r.lemma, &*r.bundle.canonical, &*r.form));
     let (data, mapped_parts, marks) = prepare(lang, &o, data, tr, drop, st, log)?;
+    let all = Corpus::new(lang, &data)?.all(TEST);
     let (known, mref) = (flexion::Known::default(), marks.as_ref());
     let mut answers: Vec<Option<Option<String>>> = vec![None; inputs.len()];
     for (up, part, ch) in mapped_parts {
@@ -199,7 +202,7 @@ pub(super) fn run<'a>(
             })
             .collect();
         if !rows.is_empty() {
-            let g = flexion_train::learn_part(lang, part, &data, o, mref, |_| true, st)?.grammar;
+            let g = flexion_train::learn_part(lang, part, &all, o, mref, st)?.grammar;
             let mut cache: BTreeMap<&str, Vec<Vec<flexion::Candidate<'_>>>> = BTreeMap::new();
             for (l, cell, slot) in &mut rows {
                 let t = cache.entry(*l).or_insert_with(|| g.table(l, &known));

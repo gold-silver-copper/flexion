@@ -5,11 +5,12 @@
 //! loads an extract; [`run`] is `cargo xtask sealed <language>`: the scored
 //! grammar asked for the sealed entries, totals only.
 
+use flexion_train::corpus::Corpus;
 use flexion_train::eval::{self, Input};
-use flexion_train::extract::{self, Header, Lexeme, PosData};
+use flexion_train::extract::{self, Header, PosData};
 use flexion_train::families::{self, Sealed};
 use flexion_train::spec::Language;
-use flexion_train::{Entry, HashSet, Split, choose, script};
+use flexion_train::{Entry, HashSet, choose, script};
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
@@ -225,7 +226,7 @@ fn percent(n: usize, of: usize) -> f64 {
 /// `<out_dir>/<language>.tsv`.
 pub fn run(
     lang: &Language,
-    kept: &[PosData],
+    kept: &Corpus,
     sealed: &[PosData],
     out_dir: &Path,
 ) -> Result<(), String> {
@@ -233,22 +234,19 @@ pub fn run(
     let orthography = script.orthography();
     let stated = script.stated_length.as_str();
     let settings = choose::Settings::default();
-    let split = Split::FINAL;
-    let training = |l: &Lexeme| split.trains(l);
-    let marks = flexion_train::marks(lang, &orthography, kept, training, settings)?;
+    let views = kept.split(eval::TEST);
+    let marks = flexion_train::marks(lang, &orthography, &views.train, settings)?;
     let mut rows = Vec::new();
-    for ((part, d), s) in lang.parts.iter().zip(kept).zip(sealed) {
+    for (part, s) in lang.parts.iter().zip(sealed) {
         if s.lexemes.is_empty() {
             rows.push((part.name, Totals::default()));
             continue;
         }
-        let taught = flexion_train::teachers(lang, part, kept, |_| true);
-        let every: Vec<&Lexeme> = d.lexemes.iter().chain(taught).collect();
-        let dev: Vec<&Lexeme> = every.iter().copied().filter(|l| split.dev(l)).collect();
+        let dev = views.dev.part(lang, part);
         let (learned, _) = flexion_train::pipeline::scored(
             lang,
             part,
-            kept,
+            &views.train,
             orthography,
             marks.as_ref(),
             &dev,
@@ -266,7 +264,7 @@ pub fn run(
             |_| true,
         );
         // The floor learns from the same words as the grammar.
-        let train = extract::to_entries(every.iter().copied().filter(|l| training(l)));
+        let train = extract::to_entries(views.train.part(lang, part));
         let train_refs: Vec<&Entry> = train.iter().collect();
         let floored = eval::floor(
             &orthography,
@@ -307,6 +305,7 @@ pub fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use flexion_train::extract::Lexeme;
     use flexion_train::extract::Of;
     use std::collections::{BTreeMap, BTreeSet};
 
@@ -544,10 +543,12 @@ mod tests {
         assert!(sealed.split(&header("Other.jsonl"), data.clone()).is_err());
         let (kept, out) = sealed.split(&header("Turkish.jsonl"), data).unwrap();
         let is_sealed = |l: &Lexeme| sealed.keys.contains(&l.key);
+        let corpus = Corpus::new(&lang, &kept).unwrap();
+        let all = corpus.all(eval::TEST);
         for (part, (k, s)) in lang.parts.iter().zip(kept.iter().zip(&out)) {
             assert!(!k.lexemes.iter().any(is_sealed), "{}", part.name);
             assert!(s.lexemes.iter().all(is_sealed), "{}", part.name);
-            let taught = flexion_train::teachers(&lang, part, &kept, |_| true);
+            let taught = all.host(&lang, part);
             assert!(!taught.into_iter().any(is_sealed), "{}", part.name);
         }
         assert_eq!(out[host].lexemes.len(), 3, "both kedi entries and ev");

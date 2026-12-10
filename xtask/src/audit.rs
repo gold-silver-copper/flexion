@@ -2,10 +2,11 @@
 //! sample of wrong answers on the held-out tenth (from the headword), one
 //! per line, tab-separated, with what kind of error each is.
 
-use flexion_train::extract::{Lexeme, PosData};
+use flexion_train::corpus::Corpus;
+use flexion_train::extract::Lexeme;
 use flexion_train::measure::{self, Kind};
 use flexion_train::spec::Language;
-use flexion_train::{Split, choose, eval, script};
+use flexion_train::{choose, eval, script};
 use std::collections::BTreeMap;
 
 /// Cells scored by at least this many forms count for `weak`.
@@ -19,7 +20,8 @@ pub struct Options<'a> {
     /// none: every cell.
     pub cells: Option<&'a str>,
     pub n: usize,
-    pub split: Split,
+    /// The tenth scored.
+    pub test: u64,
 }
 
 struct Wrong {
@@ -35,28 +37,25 @@ struct Wrong {
     direction: &'static str,
 }
 
-pub fn run(lang: &Language, data: &[PosData], o: &Options<'_>) -> Result<(), String> {
-    let seen = o.split.seen(data);
-    let data: &[PosData] = &seen;
-    let (part, d) = lang
+pub fn run(lang: &Language, corpus: &Corpus, o: &Options<'_>) -> Result<(), String> {
+    let views = corpus.split(o.test);
+    let (i, part) = lang
         .parts
         .iter()
-        .zip(data)
-        .find(|(p, _)| p.name == o.pos)
+        .enumerate()
+        .find(|(_, p)| p.name == o.pos)
         .ok_or("no such part of speech")?;
     let names = crate::cell_names(lang, part)?;
     let script = script::Script::new(&lang.spelling);
     let settings = choose::Settings::default();
-    let trained = |l: &Lexeme| o.split.trains(l);
-    let marks = flexion_train::marks(lang, &script.orthography(), data, trained, settings)?;
-    let test: Vec<&Lexeme> = d.lexemes.iter().filter(|l| o.split.test(l)).collect();
+    let marks = flexion_train::marks(lang, &script.orthography(), &views.train, settings)?;
+    let test: Vec<&Lexeme> = views.test.own(i).to_vec();
     let learned = flexion_train::learn_part(
         lang,
         part,
-        data,
+        &views.train,
         script.orthography(),
         marks.as_ref(),
-        trained,
         settings,
     )?;
     let g = &learned.grammar;
@@ -139,12 +138,8 @@ pub fn run(lang: &Language, data: &[PosData], o: &Options<'_>) -> Result<(), Str
             cells.into_iter().take(WEAK_CELLS).map(|(_, c)| c).collect()
         }
         Some(spec) => {
-            let train: Vec<flexion_learn::Entry> = d
-                .lexemes
-                .iter()
-                .filter(|l| trained(l))
-                .map(Lexeme::to_entry)
-                .collect();
+            let train: Vec<flexion_learn::Entry> =
+                views.train.own(i).iter().map(|l| l.to_entry()).collect();
             crate::held_cells(spec, &names, &train, g.lemma_cell)?
         }
     };
