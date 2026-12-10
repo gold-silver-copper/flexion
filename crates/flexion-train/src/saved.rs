@@ -3,8 +3,9 @@
 //! ([`Measured`]), everything the printer and the report read. Kept under a
 //! key that hashes:
 //!
-//! - the data the build learns from, the extracted files (see
-//!   [`crate::extract::load`]);
+//! - the data the build learns from, the extract (see
+//!   [`crate::extract::load`]), which must be fresh: made by this code from
+//!   this config, hooks included (see [`crate::extract::made_by`]);
 //! - the language's config, what learning reads of it: all but the crate's
 //!   own text (its display name, version, description, `extra.rs`, README
 //!   intro), the nonce words and the hooks (they run when the dumps are
@@ -93,22 +94,25 @@ const SOURCE: &[(&str, &str)] = sources![
 /// measured of it.
 pub type Kept<'s> = (Vec<Learned<'s>>, Vec<Measured>);
 
-/// The key of `lang`'s build with `settings`, from the extracted `data`
-/// files it learns from (a missing one counts as missing).
-pub fn key(lang: &Language, settings: Settings, data: &[&Path]) -> Result<u64, String> {
+/// The key of `lang`'s build with `settings`, from the `extract` it learns
+/// from, which `config` (the config's source) must have made: a missing,
+/// headless or stale extract is refused (see [`crate::extract::check`]), kept
+/// build or not.
+pub fn key(
+    lang: &Language,
+    config: &str,
+    settings: Settings,
+    extract: &Path,
+) -> Result<u64, String> {
+    crate::extract::check(lang, config, extract)?;
     let mut hash = Hashing::new();
     for (path, text) in SOURCE {
         write!(hash, "{path}\u{1f}{text}\u{1f}").map_err(|e| e.to_string())?;
     }
-    for path in data {
-        let bytes = match std::fs::File::open(path) {
-            Ok(file) => std::io::copy(&mut BufReader::new(file), &mut hash)
-                .map_err(|e| format!("{}: {e}", path.display()))?,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => u64::MAX,
-            Err(e) => return Err(format!("{}: {e}", path.display())),
-        };
-        write!(hash, "\u{1f}{bytes}\u{1f}").map_err(|e| e.to_string())?;
-    }
+    let file = std::fs::File::open(extract).map_err(|e| format!("{}: {e}", extract.display()))?;
+    let bytes = std::io::copy(&mut BufReader::new(file), &mut hash)
+        .map_err(|e| format!("{}: {e}", extract.display()))?;
+    write!(hash, "\u{1f}{bytes}\u{1f}").map_err(|e| e.to_string())?;
     // Named one by one, so that a new field is placed in the key or out of it.
     let Language {
         name,

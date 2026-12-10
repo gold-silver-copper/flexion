@@ -162,9 +162,9 @@ pub struct PosData {
 /// An extract as written: what made it, then per part of speech its lexemes
 /// (`Vec<PosData>`).
 #[derive(serde::Serialize, serde::Deserialize)]
-pub struct File<T> {
-    pub header: Header,
-    pub parts: T,
+struct File<T> {
+    header: Header,
+    parts: T,
 }
 
 /// What an extract was made from. Loading checks what it can recompute
@@ -253,6 +253,20 @@ pub fn header(lang: &Language, config: &str, dumps: &[&Path]) -> Result<Header, 
         made_by: made_by(lang, config)?,
         dumps,
     })
+}
+
+/// Write `data`, headed `header`, to `path` as an extract: beside it, then
+/// renamed, so a run reading it meanwhile reads the old one or the new one,
+/// whole.
+pub fn write(path: &Path, header: Header, data: &[PosData]) -> Result<(), String> {
+    let json = serde_json::to_vec(&File {
+        header,
+        parts: data,
+    })
+    .map_err(|e| e.to_string())?;
+    let fresh = path.with_extension("json.new");
+    std::fs::write(&fresh, json).map_err(|e| format!("{}: {e}", fresh.display()))?;
+    std::fs::rename(&fresh, path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Read `path` as an extract file of `lang`'s, refusing a missing one, one
@@ -942,6 +956,23 @@ mod tests {
         refused(&lang, "hooks");
         std::fs::remove_file(&cache).unwrap();
         refused(&lang, "hooks");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_build_key_refuses_a_stale_extract() {
+        let dir = scratch("key");
+        let lang = plain();
+        let cache = dir.join("plain.json");
+        let settings = crate::choose::Settings::default();
+        let key = |config: &str| crate::saved::key(&lang, config, settings, &cache);
+        let dumps = vec![("Plain.jsonl".into(), 3, "0123456789abcdef".into())];
+        let made_by = made_by(&lang, "hooks").unwrap();
+        write(&cache, &Header { made_by, dumps }, "[]");
+        assert!(key("hooks").is_ok());
+        // Another hook's source made it: refused, though the key hashes no hook.
+        let e = key("other hooks").unwrap_err();
+        assert!(e.contains("run `cargo xtask extract plain`"), "{e}");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

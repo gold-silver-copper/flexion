@@ -41,6 +41,18 @@ fn data(lang: &Language, script: &Script) -> Vec<PosData> {
     data
 }
 
+/// The fixture's extract, written in `dir` as `cargo xtask extract` writes
+/// it, made from the config source [`CONFIG`].
+fn extract_file(lang: &Language, script: &Script, dir: &Path) -> PathBuf {
+    let path = dir.join(format!("{}.json", lang.name));
+    let header = extract::header(lang, CONFIG, &[&fixture(lang.name)]).expect("header");
+    extract::write(&path, header, &data(lang, script)).expect("written");
+    path
+}
+
+/// The config source the fixtures' extracts are made from.
+const CONFIG: &str = "fixture";
+
 /// Every part of speech's grammar, learned from all its words (with the
 /// language's marks model, learned once).
 fn grammars<'s>(lang: &Language, script: &'s Script, data: &[PosData]) -> Vec<Learned<'s>> {
@@ -672,14 +684,15 @@ fn a_saved_build_prints_the_crate_its_learning_printed_and_rewrites_nothing() {
     // Other data, a letter apart, is another key.
     let english = flexion_configs::english::language();
     let key = |path: &Path| {
-        flexion_train::saved::key(&english, Settings::default(), &[path]).expect("key")
+        flexion_train::saved::key(&english, CONFIG, Settings::default(), path).expect("key")
     };
-    let text = std::fs::read_to_string(fixture("english")).expect("fixture");
-    let other = dir.join("english.jsonl");
+    let extract = extract_file(&english, &Script::new(&english.spelling), &dir);
+    let text = std::fs::read_to_string(&extract).expect("extract");
+    let other = dir.join("english-other.json");
     let changed = text.replacen("walk", "wolk", 1);
     assert_ne!(changed, text, "the fixture has `walk`");
     std::fs::write(&other, changed).expect("written");
-    assert_ne!(key(&fixture("english")), key(&other));
+    assert_ne!(key(&extract), key(&other));
     for lang in flexion_configs::all() {
         let script = Script::new(&lang.spelling);
         let data = data(&lang, &script);
@@ -706,7 +719,8 @@ fn saved_and_printed(
     dir: &Path,
 ) {
     use flexion_train::saved;
-    let key = saved::key(lang, Settings::default(), &[&fixture(lang.name)]).expect("key");
+    let extract = extract_file(lang, script, dir);
+    let key = saved::key(lang, CONFIG, Settings::default(), &extract).expect("key");
     saved::save(dir, lang.name, key, script, learned, measured).expect("saved");
     let (kept, kept_measured) = saved::load(dir, lang.name, key, script)
         .expect("readable")

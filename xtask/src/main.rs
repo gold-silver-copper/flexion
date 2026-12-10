@@ -496,16 +496,7 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>) -> Result<(), String> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    let json = serde_json::to_vec(&extract::File {
-        header,
-        parts: &data,
-    })
-    .map_err(|e| e.to_string())?;
-    // Written beside it and renamed, so a run reading the cache meanwhile
-    // reads the old one or the new one, whole.
-    let fresh = path.with_extension("json.new");
-    std::fs::write(&fresh, json).map_err(|e| format!("{}: {e}", fresh.display()))?;
-    std::fs::rename(&fresh, &path).map_err(|e| format!("{}: {e}", path.display()))?;
+    extract::write(&path, header, &data)?;
     eprintln!(
         "wrote {} in {:.0}s",
         path.display(),
@@ -2387,10 +2378,7 @@ fn measured_build<'s>(
 ) -> Result<(Vec<learn::Learned<'s>>, String), String> {
     lang.validate()?;
     let saved = build_cache()?;
-    // The key hashes the extract, not the code and config that made it: a
-    // stale one is refused here, kept build or not.
-    extract::check(lang, &config_source(lang)?, &cache(lang))?;
-    let key = flexion_train::saved::key(lang, settings, &[&cache(lang)])?;
+    let key = flexion_train::saved::key(lang, &config_source(lang)?, settings, &cache(lang))?;
     let kept = if relearn {
         None
     } else {
