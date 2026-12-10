@@ -121,7 +121,7 @@ pub fn seal(
     let entries = (data.iter().flat_map(|d| &d.lexemes))
         .filter(|l| sealed.contains(l.key.as_str()))
         .count();
-    publish(&fresh, &path, &list)?;
+    publish(&fresh, &path, &list, |f| std::fs::remove_file(f))?;
     let c = found.counts;
     let mut out = std::io::stdout().lock();
     writeln!(
@@ -145,8 +145,14 @@ pub fn seal(
 
 /// Write `bytes` to `path` whole: to `fresh`, a file this run makes new
 /// (never one already there, nor through a link), then renamed over it;
-/// `fresh` is removed when that fails.
-fn publish(fresh: &Path, path: &Path, bytes: &[u8]) -> Result<(), String> {
+/// `fresh` is removed (by `remove`) when that fails, and where it can't be,
+/// the error says so and where it was left.
+fn publish(
+    fresh: &Path,
+    path: &Path,
+    bytes: &[u8],
+    remove: impl FnOnce(&Path) -> std::io::Result<()>,
+) -> Result<(), String> {
     let mut file = (std::fs::OpenOptions::new().write(true).create_new(true))
         .open(fresh)
         .map_err(|e| format!("{}: {e}", fresh.display()))?;
@@ -155,10 +161,13 @@ fn publish(fresh: &Path, path: &Path, bytes: &[u8]) -> Result<(), String> {
         .and_then(|()| {
             std::fs::rename(fresh, path).map_err(|e| format!("{}: {e}", path.display()))
         });
-    if written.is_err() {
-        let _ = std::fs::remove_file(fresh);
-    }
-    written
+    written.map_err(|e| match remove(fresh) {
+        Ok(()) => e,
+        Err(left) => format!(
+            "{e}; and the temporary list {} could not be removed ({left}): remove it",
+            fresh.display()
+        ),
+    })
 }
 
 /// One part of speech's totals on its sealed entries.
@@ -570,6 +579,19 @@ mod tests {
             .filter(|n| n != "latin.txt")
             .collect();
         assert!(left.is_empty(), "{left:?}");
+        // And one whose temporary file can't be removed either: both
+        // failures named, and where the file was left.
+        let denied = |_: &Path| -> std::io::Result<()> {
+            Err(std::io::ErrorKind::PermissionDenied.into())
+        };
+        let e = publish(&fresh, &to.join("latin.txt"), b"x\n", denied).unwrap_err();
+        let rename = to.join("latin.txt").display().to_string();
+        assert!(e.starts_with(&rename), "{e}");
+        assert!(
+            e.contains(&format!("{} could not be removed", fresh.display())),
+            "{e}"
+        );
+        assert!(e.contains("permission denied"), "{e}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
