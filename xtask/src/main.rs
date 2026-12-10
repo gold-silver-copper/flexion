@@ -803,7 +803,7 @@ fn try_language(lang: &Language, only: Option<&str>, o: &TryOptions) -> Result<(
     // (compare pools them).
     if o.pool {
         for (part, d) in lang.parts.iter().zip(&data) {
-            if only.is_some_and(|o| o != part.name) || d.lexemes.len() >= POOLED {
+            if only.is_some_and(|o| o != part.name) || !pools(o.split, d) {
                 continue;
             }
             for fold in POOL.into_iter().filter(|&f| f != o.split.test) {
@@ -830,6 +830,12 @@ fn try_language(lang: &Language, only: Option<&str>, o: &TryOptions) -> Result<(
         eprintln!("wrote {}", path.display());
     }
     Ok(())
+}
+
+/// Whether `try --pool` scores the part of speech of `d` on more tenths:
+/// whether it has fewer than [`POOLED`] entries `split` may see.
+fn pools(split: Split, d: &PosData) -> bool {
+    d.lexemes.iter().filter(|l| split.visible(l)).count() < POOLED
 }
 
 /// The language's marks models per tenth scored: learned on its split's
@@ -2922,6 +2928,32 @@ mod tests {
         let unchanged = run(None);
         assert_eq!(run(Some(super::eval::TEST)), unchanged);
         assert_ne!(run(Some(5)), unchanged);
+    }
+
+    #[test]
+    fn only_the_entries_a_split_may_see_decide_whether_it_pools() {
+        let word = |key: &str| -> super::Lexeme {
+            serde_json::from_value(serde_json::json!({
+                "lemma": key, "full": key, "key": key, "cells": [[key]],
+                "inherent": [], "order": 0,
+            }))
+            .unwrap()
+        };
+        let mut keys = (0..).map(|i| format!("w{i}"));
+        let mut d = super::PosData {
+            lexemes: (keys.by_ref())
+                .filter(|k| super::eval::bucket(k) != super::eval::TEST)
+                .take(super::POOLED - 1)
+                .map(|k| word(&k))
+                .collect(),
+            audit: Default::default(),
+        };
+        let split = super::Split::new(2);
+        assert!(super::pools(split, &d));
+        let zero = keys.find(|k| super::eval::bucket(k) == super::eval::TEST);
+        d.lexemes.push(word(&zero.unwrap()));
+        assert!(super::pools(split, &d), "a tenth-0 entry counted");
+        assert!(!super::pools(super::Split::FINAL, &d));
     }
 
     #[test]
