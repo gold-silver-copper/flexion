@@ -54,8 +54,7 @@ pub fn left_out(
         .collect();
     let run = |(rest, words): &(Vec<&Lexeme>, &Vec<(usize, &Lexeme)>)| -> Result<_, String> {
         let rest = crate::extract::to_entries(rest.iter().copied());
-        let learned =
-            learn::learn(orthography, shape, &rest, settings).map_err(|e| e.to_string())?;
+        let learned = learn::learn(orthography, shape, &rest, settings)?;
         let left: Vec<crate::Entry> = words.iter().map(|(_, l)| l.to_entry()).collect();
         let left_refs: Vec<&crate::Entry> = left.iter().collect();
         let outcomes = eval::outcomes(

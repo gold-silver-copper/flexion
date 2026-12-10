@@ -1095,8 +1095,7 @@ fn try_tenth(
         let t = Instant::now();
         shape.marks = train_marks.as_ref().map(|m| m.of(part.name));
         #[allow(clippy::disallowed_methods)] // `teach`'s words, thinned and held
-        let mut learned = learn::learn(script.orthography(), &shape, &train_entries, settings)
-            .map_err(|e| e.to_string())?;
+        let mut learned = learn::learn(script.orthography(), &shape, &train_entries, settings)?;
         let secs = t.elapsed().as_secs_f64();
         // The sharpness, fitted on the dev tenth with the same grammar,
         // which hasn't seen it (as `build` fits it).
@@ -1399,8 +1398,7 @@ fn try_tenth(
             let own_entries: Vec<flexion_learn::Entry> = own.iter().map(|l| l.to_entry()).collect();
             let own_refs: Vec<&flexion_learn::Entry> = own_entries.iter().collect();
             #[allow(clippy::disallowed_methods)] // a `Teach`'s words
-            let all = learn::learn(script.orthography(), &shape, &every_entries, settings)
-                .map_err(|e| e.to_string())?;
+            let all = learn::learn(script.orthography(), &shape, &every_entries, settings)?;
             let reproduced = eval::score(
                 &all.grammar,
                 &all.grammar.orthography,

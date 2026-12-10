@@ -150,7 +150,7 @@ pub fn learn<'s>(
     shape: &Shape,
     lexemes: &[Entry],
     settings: Settings,
-) -> Result<Learned<'s>, flexion::Invalid> {
+) -> Result<Learned<'s>, String> {
     learn_with_harmony(orthography, shape, lexemes, settings, &[])
 }
 
@@ -160,7 +160,7 @@ pub fn learn_with_harmony<'s>(
     lexemes: &[Entry],
     settings: Settings,
     seed_harmony: &[crate::laws::Law],
-) -> Result<Learned<'s>, flexion::Invalid> {
+) -> Result<Learned<'s>, String> {
     let mut trace = crate::trace::Trace::default();
     // One entry per word: the first the dictionaries give (the main
     // dictionary's, in its order).
@@ -1882,8 +1882,8 @@ type Prefixed<'a> = (Option<flexion::Prefixes<'a>>, Vec<(String, Word)>);
 /// rest of its forms (`verhindern`, `hindern`); the cells' drops are learned
 /// from such pairs. A word's base has its forms without the prefix (and with
 /// what was taken off put back). Counts a prefix can't hold (see
-/// [`flexion::PrefixCounts::new`]) are an error.
-fn prefixes<'a>(words: &[Word]) -> Result<Prefixed<'a>, flexion::Invalid> {
+/// [`prefix_counts`]) are an error.
+fn prefixes<'a>(words: &[Word]) -> Result<Prefixed<'a>, String> {
     use flexion::Separation;
     let cells = words.first().map_or(0, |w| w.cells.len());
     let form = first_form;
@@ -2025,7 +2025,7 @@ fn prefixes<'a>(words: &[Word]) -> Result<Prefixed<'a>, flexion::Invalid> {
                 kept == seen
             }
     };
-    let mut proven: BTreeMap<&str, u32> = BTreeMap::new();
+    let mut proven: BTreeMap<&str, usize> = BTreeMap::new();
     for w in unseparated() {
         let first = PREFIX_LETTERS
             .map_while(|n| split(w, n))
@@ -2039,17 +2039,17 @@ fn prefixes<'a>(words: &[Word]) -> Result<Prefixed<'a>, flexion::Invalid> {
     // particle that two words separate and none keeps counts too (`aus`):
     // one word may be an idiom's (`Bindfäden`), and few words ever show a
     // separated form, while every form of a word shows a kept prefix.
-    let mut separated: BTreeMap<&str, u32> = BTreeMap::new();
+    let mut separated: BTreeMap<&str, usize> = BTreeMap::new();
     for p in separable.values() {
         *separated.entry(p).or_default() += 1;
     }
-    let separates = separated.values().any(|&n| n >= MIN_WORDS);
+    let separates = separated.values().any(|&n| n >= MIN_WORDS as usize);
     let bare = |p: &str| separated.get(p).is_some_and(|&n| n >= 2) && !proven.contains_key(p);
     let counted: std::collections::BTreeSet<&str> = separated
         .iter()
         .chain(&proven)
         .filter(|&(p, &n)| {
-            (n >= MIN_WORDS && (separates || augmenting(p))) || (separates && bare(p))
+            (n >= MIN_WORDS as usize && (separates || augmenting(p))) || (separates && bare(p))
         })
         .map(|(p, _)| *p)
         .collect();
@@ -2112,7 +2112,7 @@ fn prefixes<'a>(words: &[Word]) -> Result<Prefixed<'a>, flexion::Invalid> {
     // Where a separable prefix goes, cell by cell.
     let placement = (0..cells)
         .map(|c| {
-            let (mut before, mut after) = (0u32, 0u32);
+            let (mut before, mut after) = (0usize, 0usize);
             for w in words {
                 let (Some(p), Some(f)) = (separable.get(w.key.as_str()), form(w, c)) else {
                     continue;
@@ -2140,19 +2140,25 @@ fn prefixes<'a>(words: &[Word]) -> Result<Prefixed<'a>, flexion::Invalid> {
     let mut listed: Vec<(Cow<'a, str>, Separation)> = Vec::new();
     for p in counted {
         let mine = what.iter().filter(|e| e.0 == p);
-        let count = |s: Separation| mine.clone().filter(|e| e.2 == s).count();
-        let n = KINDS.map(|s| u32::try_from(count(s)).unwrap_or(u32::MAX));
-        let words = u32::try_from(mine.clone().count()).unwrap_or(u32::MAX);
+        // In `usize`, in one pass: no more than there are words.
+        let (mut separable, mut inseparable, mut neither) = (0usize, 0usize, 0usize);
+        for e in mine.clone() {
+            *match e.2 {
+                Separation::Separable => &mut separable,
+                Separation::Inseparable => &mut inseparable,
+                Separation::Neither => &mut neither,
+            } += 1;
+        }
+        let n = [separable, inseparable, neither];
         let most = KINDS.into_iter().zip(n).max_by_key(|e| e.1);
         let most = most.map_or(Separation::Neither, |e| e.0);
         listed.extend(
             mine.filter(|e| e.2 != most)
                 .map(|e| (Cow::Owned(e.1.to_string()), e.2)),
         );
-        let [separable, inseparable, _] = n;
         prefixes.push(flexion::Prefix {
             letters: Cow::Owned(p.to_string()),
-            counts: flexion::PrefixCounts::new(separable, inseparable, words)?,
+            counts: prefix_counts(p, n)?,
         });
     }
     listed.sort();
@@ -2164,6 +2170,22 @@ fn prefixes<'a>(words: &[Word]) -> Result<Prefixed<'a>, flexion::Invalid> {
         junctions: Cow::Owned(junctions),
     };
     Ok((Some(prefixes), bases))
+}
+
+/// Prefix `p`'s counts from how many of its words separate it, keep it and
+/// do neither, as a grammar keeps them (`u32`s): more words than that is an
+/// error naming the prefix, as are counts [`flexion::PrefixCounts::new`]
+/// refuses.
+fn prefix_counts(
+    p: &str,
+    [separable, inseparable, neither]: [usize; 3],
+) -> Result<flexion::PrefixCounts, String> {
+    let too_many = || format!("prefix {p}: more words than a grammar counts");
+    let words = (separable.checked_add(inseparable)).and_then(|n| n.checked_add(neither));
+    let count = |n: usize| u32::try_from(n).map_err(|_| too_many());
+    let words = count(words.ok_or_else(too_many)?)?;
+    flexion::PrefixCounts::new(count(separable)?, count(inseparable)?, words)
+        .map_err(|e| format!("prefix {p}: {e}"))
 }
 
 /// Word `w` split after its first `n` letters: the prefix's letters and
@@ -5087,6 +5109,20 @@ mod tests {
             })
             .collect();
         assert!(prefixes(&latin).unwrap().0.is_none());
+    }
+
+    #[test]
+    fn a_prefix_with_more_words_than_a_grammar_counts_is_an_error() {
+        let most = u32::MAX as usize;
+        let counts = prefix_counts("aus", [3, 0, most - 3]).unwrap();
+        assert_eq!(
+            (counts.separable(), counts.inseparable(), counts.words()),
+            (3, 0, u32::MAX)
+        );
+        for n in [[0, 0, most + 1], [3, 0, most - 2], [most + 1, 0, 0], [usize::MAX, 1, 0]] {
+            let error = prefix_counts("aus", n).unwrap_err();
+            assert!(error.starts_with("prefix aus:"), "{n:?}: {error}");
+        }
     }
 
     #[test]
