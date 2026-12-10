@@ -103,10 +103,10 @@ pub static GRAMMAR: Grammar<'static, Declension, accent::AccentClass> = Grammar 
     tables: Cow::Borrowed(&stems::TABLES),
     irregular: irregular::IRREGULAR,
     smoothing: 2.0,
-    sharpness: 0.5,
+    sharpness: 0.75,
     trust: flexion::Trust {
-        regular: 0.6271109,
-        unsettled: 1.0,
+        regular: 1.0,
+        unsettled: 0.7163899,
         unattested: 1.0,
     },
 };

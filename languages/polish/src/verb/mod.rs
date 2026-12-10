@@ -96,10 +96,10 @@ pub static GRAMMAR: Grammar<'static, Conjugation> = Grammar {
     tables: Cow::Borrowed(&stems::TABLES),
     irregular: irregular::IRREGULAR,
     smoothing: 2.0,
-    sharpness: 0.75,
+    sharpness: 1.25,
     trust: flexion::Trust {
-        regular: 1.0,
-        unsettled: 0.97407967,
+        regular: 0.9967462,
+        unsettled: 0.9969824,
         unattested: 1.0,
     },
 };
