@@ -169,12 +169,10 @@ fn run() -> Result<(), String> {
             }
             _ => build_all(&langs, relearn, ship_only, lanes, wrap.as_deref())?,
         }
-        // The root README's tables, once every crate is written: by the
-        // build that was asked for, never by one of its workers.
-        return if switch("--worker") {
-            Ok(())
-        } else {
+        return if writes_root_readme(&parsed) {
             summary::write(&workspace()?)
+        } else {
+            Ok(())
         };
     }
     if command == "sig23" {
@@ -273,6 +271,13 @@ fn run() -> Result<(), String> {
         ),
         _ => Err(USAGE.into()),
     }
+}
+
+/// Whether a `build` with these flags writes the root README's tables, once
+/// every crate is written: the build that was asked for does, never one of
+/// its workers.
+fn writes_root_readme(flags: &Flags) -> bool {
+    !flags.switches.contains("--worker")
 }
 
 /// The flags after a command and its first argument: those taking a value
@@ -2827,6 +2832,14 @@ mod tests {
         let flags = Flags::parse(args.get(2..).unwrap_or_default()).unwrap();
         assert!(flags.validate_for("build").is_ok());
         assert!(flags.switches.contains("--worker") && flags.switches.contains("--relearn"));
+        assert!(!super::writes_root_readme(&flags));
+        // Any build not started as a worker writes it.
+        for asked in [
+            &[][..],
+            &["--relearn".to_string(), "--lanes".into(), "2".into()],
+        ] {
+            assert!(super::writes_root_readme(&Flags::parse(asked).unwrap()));
+        }
         // And write where their parent does.
         let at = flags.values.get("--workspace").map(String::as_str);
         assert_eq!(at, Some("/w"));
