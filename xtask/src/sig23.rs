@@ -767,10 +767,9 @@ pub fn run(
     {
         let mut protected = vec![ti, di];
         if let Some(lang) = wiki_lang {
-            for p in [super::cache(lang), super::editors_file(lang)] {
-                if (p.try_exists()).map_err(|e| format!("{}: {e}", p.display()))? {
-                    protected.push(identity(&p)?);
-                }
+            let p = super::cache(lang);
+            if (p.try_exists()).map_err(|e| format!("{}: {e}", p.display()))? {
+                protected.push(identity(&p)?);
             }
         }
         if protected.contains(&identity(out)?) {
