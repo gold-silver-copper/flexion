@@ -131,15 +131,14 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
             );
             continue;
         }
-        let given = if m.given.iter().all(|s| s.forms == 0) {
-            String::new()
-        } else {
-            m.given
-                .iter()
-                .map(|s| format!("{:.2} ({})", 100.0 * s.accuracy(), s.words))
-                .collect::<Vec<_>>()
-                .join(" / ")
-        };
+        // Each k on its own: one with nothing scored is no accuracy.
+        let given = (m.given.iter())
+            .map(|s| match s.forms {
+                0 => format!("– ({})", s.words),
+                _ => format!("{:.2} ({})", 100.0 * s.accuracy(), s.words),
+            })
+            .collect::<Vec<_>>()
+            .join(" / ");
         let f = &m.against_floor;
         let _ = writeln!(
             s,
@@ -447,7 +446,19 @@ mod tests {
             nonce: vec![],
             editions: vec![],
         };
-        let text = report(&lang, &[], &[measured]);
+        // A k with no form scored is no accuracy, beside one with some or
+        // in a row of none.
+        let some = Measured {
+            name: "verb".into(),
+            given: vec![score(2, 1, 1), score(0, 0, 0), score(0, 0, 0)],
+            ..measured.clone()
+        };
+        let none = Measured {
+            name: "adjective".into(),
+            given: vec![score(0, 0, 0); 3],
+            ..measured.clone()
+        };
+        let text = report(&lang, &[], &[measured, some, none]);
         let header = text.lines().find(|l| l.contains("| held-out words |"));
         let header = header.unwrap_or_default();
         for column in [
@@ -459,6 +470,9 @@ mod tests {
         }
         assert!(!text.contains("log loss") && !text.contains("homograph ceiling"));
         assert!(text.contains("| 50.00 (40) / 50.00 (30) / 50.00 (10) |"));
+        let row = |part: &str| text.lines().find(|l| l.starts_with(part)).unwrap_or("");
+        assert!(row("| verb |").contains("| 50.00 (1) / – (0) / – (0) |"));
+        assert!(row("| adjective |").contains("| – (0) / – (0) / – (0) |"));
         assert!(text.contains("*Ceiling among held-out words*"));
     }
 }
