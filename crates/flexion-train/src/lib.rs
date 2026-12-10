@@ -140,11 +140,11 @@ impl Split {
 /// whose table first lists its headword, if both teach: else a held-out
 /// word's forms would teach the roots it is scored with. Without such a
 /// word it doesn't vote (its lemma still teaches the rules). A word teaches
-/// if `keep` keeps it and, of its own, no table of it lists the headword of
-/// a form-of page `keep` doesn't keep (any tenth not trained on, dev too):
-/// its forms spell that page's headword, which may be scored. A page whose
-/// word doesn't teach teaches nothing. With every word kept, every word
-/// teaches.
+/// if `keep` keeps it and its table (a form-of page's too) lists no headword
+/// of a form-of page `keep` doesn't keep (any tenth not trained on, dev
+/// too): its forms spell that page's headword, which may be scored. A page
+/// whose word doesn't teach teaches nothing. With every word kept, every
+/// word teaches.
 pub fn marks(
     lang: &Language,
     orthography: &flexion::Orthography<'_>,
@@ -182,11 +182,13 @@ pub fn marks(
         .map(|w| (page(w.3), None))
         .collect();
     let mut teaches: Vec<bool> = words.iter().map(|w| keep(w.3)).collect();
-    for &(i, _, cell, l) in words.iter().filter(|w| w.3.of != Of::Form) {
+    for &(i, _, cell, l) in &words {
         let forms = (l.cells.iter().enumerate()).filter(|&(c, _)| Some(c) != cell);
         for f in forms.flat_map(|(_, fs)| fs) {
             let key = orthography.key(&read(f));
-            if let Some(owner @ None) = owners.get_mut(&key) {
+            if l.of != Of::Form
+                && let Some(owner @ None) = owners.get_mut(&key)
+            {
                 *owner = Some(i);
             }
             if unkept.contains(&key)
@@ -450,8 +452,9 @@ mod tests {
         // of `kor`, listed by `zor` too, `nos` of `nor`, listed by `tor`
         // too. `kor`'s and `zor`'s form `kor` and `wor`'s write the root
         // `stala`, the page `nos`'s form `nos` and `vor`'s `glapo`: two
-        // words writing it long list it.
-        let data = |kor: &str, nos: &str| {
+        // words writing it long list it. The page `pas`, a form of `mor`,
+        // lists `kos` too, and with `yor` the root `drami`.
+        let data = |kor: &str, nos: &str, pas: &str| {
             let mut lexemes: Vec<extract::Lexeme> =
                 ["bara", "dama", "gana", "stara", "stana", "stapa", "māre"]
                     .map(|w| word(w, Own, &[w]))
@@ -465,17 +468,20 @@ mod tests {
                 word("tor", Own, &["tor", "nos"]),
                 word("nos", Form, &["nos", nos]),
                 word("vor", Own, &["vor", "glāpon"]),
+                word("mor", Own, &["mor", "pas"]),
+                word("pas", Form, &["pas", "kos", pas]),
+                word("yor", Own, &["yor", "drāmin"]),
             ]);
             [extract::PosData {
                 lexemes,
                 ..extract::PosData::default()
             }]
         };
-        let model = |kor: &str, nos: &str, keep: &dyn Fn(&extract::Lexeme) -> bool| {
+        let model = |kor: &str, nos: &str, pas: &str, keep: &dyn Fn(&extract::Lexeme) -> bool| {
             let m = marks(
                 &lang,
                 &o,
-                &data(kor, nos),
+                &data(kor, nos, pas),
                 keep,
                 choose::Settings::default(),
             );
@@ -484,16 +490,31 @@ mod tests {
         // Every word kept (as `build` ships): `kor`'s forms and the page
         // `nos`'s teach the roots, as before held-out pages were filtered.
         let all = |_: &extract::Lexeme| true;
-        let base = model("stālas", "glāpos", &all);
-        assert_ne!(base, model("stalas", "glāpos", &all));
-        assert_ne!(base, model("stālas", "glapos", &all));
+        let base = model("stālas", "glāpos", "drāmis", &all);
+        assert_ne!(base, model("stalas", "glāpos", "drāmis", &all));
+        assert_ne!(base, model("stālas", "glapos", "drāmis", &all));
+        assert_ne!(base, model("stālas", "glāpos", "dramis", &all));
         // The page `kos` and the word `nor` held out: `kor`'s and `zor`'s
-        // forms spell the scored `kos` and teach nothing, and `nos`, whose
-        // word is `nor` (not `tor`, listing it later), doesn't vote.
+        // forms spell the scored `kos` and teach nothing, nor do the page
+        // `pas`'s, though its word `mor` teaches, and `nos`, whose word is
+        // `nor` (not `tor`, listing it later), doesn't vote.
         let held = |l: &extract::Lexeme| l.full != "kos" && l.full != "nor";
-        let base = model("stālas", "glāpos", &held);
-        assert_eq!(base, model("stalas", "glāpos", &held), "kor taught");
-        assert_eq!(base, model("stālas", "glapos", &held), "nos voted");
+        let base = model("stālas", "glāpos", "drāmis", &held);
+        assert_eq!(
+            base,
+            model("stalas", "glāpos", "drāmis", &held),
+            "kor taught"
+        );
+        assert_eq!(
+            base,
+            model("stālas", "glapos", "drāmis", &held),
+            "nos voted"
+        );
+        assert_eq!(
+            base,
+            model("stālas", "glāpos", "dramis", &held),
+            "pas taught"
+        );
     }
 
     #[test]
