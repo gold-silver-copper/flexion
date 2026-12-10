@@ -653,7 +653,7 @@ fn load_with(
 static SEALED: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
 /// The language's sealed list, read once and checked against its pin; none
-/// where it has no pin.
+/// where it has no pin (a language not shipped).
 fn sealed_list(lang: &Language) -> Result<Option<flexion_train::families::Sealed>, String> {
     let dir = sealed::dir(SEALED.get().map(String::as_str));
     sealed::of(lang.name, sealed::PINS, &dir)
@@ -3328,6 +3328,14 @@ mod tests {
             |s: Option<&families::Sealed>| super::build_key(&turkish, settings, &path, s).unwrap();
         assert_ne!(key(sealed.as_ref()), key(repinned.as_ref()));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn every_shipped_language_has_a_pin() {
+        for lang in flexion_configs::all() {
+            let pin = flexion_train::families::pin(super::sealed::PINS, lang.name);
+            assert!(matches!(pin, Ok(Some(_))), "{}", lang.name);
+        }
     }
 
     #[test]

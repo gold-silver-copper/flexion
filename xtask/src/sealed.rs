@@ -32,10 +32,22 @@ pub fn dir(given: Option<&str>) -> PathBuf {
         .unwrap_or_else(|| super::home().join(".cache/flexion/sealed/families"))
 }
 
+/// Whether `name` is a shipped language (one of `flexion_configs::all`):
+/// one that must have a sealed list.
+fn shipped(name: &str) -> bool {
+    flexion_configs::all().iter().any(|l| l.name == name)
+}
+
 /// The language `name`'s sealed list in `dir`, read once and checked against
-/// its pin in `pins`; none where it has no pin.
+/// its pin in `pins`; none where it has no pin, which only a language not
+/// shipped may lack.
 pub fn of(name: &str, pins: &str, dir: &Path) -> Result<Option<Sealed>, String> {
     let Some(pin) = families::pin(pins, name)? else {
+        if shipped(name) {
+            return Err(format!(
+                "{name} is shipped, yet rewrite/sealed-families.pins has no pin of its list; {HOW}"
+            ));
+        }
         return Ok(None);
     };
     let path = dir.join(format!("{name}.txt"));
@@ -421,8 +433,11 @@ mod tests {
         std::fs::remove_file(dir.join("turkish.txt")).unwrap();
         let refused = of("turkish", &pins, &dir).unwrap_err();
         assert!(refused.contains("xtask seal"), "{refused}");
-        // A language with no pin: no list, the extract loaded whole.
+        // A language not shipped, with no pin: no list; a shipped one
+        // without a pin: refused.
         assert!(of("czech", &pins, &dir).unwrap().is_none());
+        let refused = of("english", &pins, &dir).unwrap_err();
+        assert!(refused.contains("no pin"), "{refused}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
