@@ -1478,10 +1478,15 @@ mod tests {
         use super::super::{Overlay, TableCache, edges, fold_of, predict_factored};
         let sc = script::Script::with_inferred_vowels(&Default::default(), "aeiou");
         let orth = sc.orthography();
+        // No root ends in a letter of the endings (`a`, `isy`, `ev`, `ak`,
+        // `mi`, `si`, `ti`, `nti`): reversed for the Prefix edge, `pat` against
+        // `patati` would align its `t` and `a` with the ending's (the 2017
+        // baseline takes the earliest of equal-cost alignments) and teach rules
+        // that misinflect other roots.
         let mut roots = vec![
-            "bhar", "gam", "pat", "vad", "car", "nam", "pac", "yaj", "han", "man", "tan", "jan",
-            "kram", "bhav", "nay", "jay", "srav", "drav", "smar", "tar", "har", "kar", "dar",
-            "par", "sar", "var", "mar", "gar", "cal", "gal", "kal", "kam", "kap", "kan",
+            "bhar", "gad", "bad", "vad", "car", "nal", "pac", "yaj", "hal", "mal", "tal", "jal",
+            "krad", "bhaj", "nag", "jag", "srap", "drag", "smar", "tar", "har", "kar", "dar",
+            "par", "sar", "var", "mar", "gar", "cal", "gal", "kal", "kab", "kap", "kad",
         ];
         for f in 0..5u64 {
             if !roots
@@ -1489,7 +1494,7 @@ mod tests {
                 .any(|r| r.starts_with('k') && fold_of(orth, r, 5) == f)
             {
                 let extra = [
-                    "kat", "kas", "kad", "kab", "kag", "kaf", "kaz", "kac", "kav",
+                    "kag", "kaf", "kaz", "kac", "kaj", "kah", "kaw", "kax", "kaq",
                 ]
                 .into_iter()
                 .find(|r| fold_of(orth, r, 5) == f)
@@ -1620,7 +1625,15 @@ mod tests {
         // where `learn_pre_transducer` strictly selects
         // `Mode::Factored { primary, aligned: None, .. }`, `primary` explicitly
         // abstains on `V;COND;NOM(1;SG)` under deployment's
-        // `Known { full: true, .. }`, and `flat` supplies `bhareta`.
+        // `Known { full: true, .. }`, and `flat` supplies `bhareta`. Its roots
+        // are the ones this test had before the floor port: the factored gate
+        // never consults the floor, and on the roots above it isn't met.
+        let uniform_roots = [
+            "bhar", "gam", "pat", "vad", "car", "nam", "pac", "yaj", "han", "man", "tan", "jan",
+            "kram", "bhav", "nay", "jay", "srav", "drav", "smar", "tar", "har", "kar", "dar",
+            "par", "sar", "var", "mar", "gar", "cal", "gal", "kal", "kam", "kap", "kan", "kaf",
+            "kac",
+        ];
         let mut uniform_owned = Vec::new();
         for (ti, tense) in ["PRS", "FUT", "PST", "IMP"].into_iter().enumerate() {
             for (ni, (nom, end)) in [
@@ -1635,7 +1648,7 @@ mod tests {
                 if tense == "FUT" && nom == "NOM(3;PL)" {
                     continue;
                 }
-                for (ri, &r) in roots.iter().enumerate() {
+                for (ri, &r) in uniform_roots.iter().enumerate() {
                     if (ri + ti + ni) % 2 != 0 {
                         continue;
                     }
