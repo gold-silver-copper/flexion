@@ -550,8 +550,8 @@ pub static GRAMMAR: Grammar<'static, Conjugation, accent::AccentClass> = Grammar
     smoothing: 2.0,
     sharpness: 1.0,
     trust: flexion::Trust {
-        regular: 0.88170904,
-        unsettled: 0.9755481,
+        regular: 0.8898996,
+        unsettled: 0.97146183,
         unattested: 1.0,
     },
 };

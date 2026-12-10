@@ -90,10 +90,10 @@ pub static GRAMMAR: Grammar<'static, Declension> = Grammar {
     tables: Cow::Borrowed(&stems::TABLES),
     irregular: irregular::IRREGULAR,
     smoothing: 2.0,
-    sharpness: 1.5,
+    sharpness: 1.25,
     trust: flexion::Trust {
-        regular: 0.99710214,
-        unsettled: 0.79381967,
+        regular: 1.0,
+        unsettled: 0.86420006,
         unattested: 1.0,
     },
 };
