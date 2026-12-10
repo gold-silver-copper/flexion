@@ -4,7 +4,7 @@
 //! [`crate::report`]).
 
 use crate::choose::Settings;
-use crate::corpus::{Corpus, Teach};
+use crate::corpus::{Corpus, Views};
 use crate::eval::{self, Input, Score};
 use crate::extract::{Lexeme, Of, PosData};
 use crate::learn::{self, Learned};
@@ -126,27 +126,23 @@ pub fn small(part: &crate::spec::PartOfSpeech, held_out: usize) -> bool {
 
 /// How a new word of a small part of speech does: each fold (see
 /// [`Corpus::folds`]) learned on and asked for its words' forms from the
-/// headword. The outcomes, by place in `own`. No sharpness is fitted: it
-/// doesn't move top-1.
+/// headword. The outcomes, by place in the asked words. No sharpness is
+/// fitted: it doesn't move top-1.
 pub fn left_out(
     orthography: flexion::Orthography<'_>,
     stated: &str,
     shape: &learn::Shape,
     (lang, part): (&Language, &crate::spec::PartOfSpeech),
     folds: &[crate::corpus::Fold<'_>],
-    own: &[&Lexeme],
     settings: Settings,
 ) -> Vec<eval::Outcome> {
     let folds: Vec<_> = (folds.iter())
-        .map(|(teach, asked)| (teach.part(lang, part), asked))
+        .map(|f| (f.teach.part(lang, part), &f.asked))
         .collect();
-    let run = |(rest, words): &(Vec<&Lexeme>, &Vec<usize>)| {
+    let run = |(rest, words): &(Vec<&Lexeme>, &Vec<(usize, &Lexeme)>)| {
         let rest = crate::extract::to_entries(rest.iter().copied());
         let learned = learn::learn(orthography, shape, &rest, settings);
-        let left: Vec<crate::Entry> = words
-            .iter()
-            .filter_map(|&i| own.get(i).map(|l| l.to_entry()))
-            .collect();
+        let left: Vec<crate::Entry> = words.iter().map(|(_, l)| l.to_entry()).collect();
         let left_refs: Vec<&crate::Entry> = left.iter().collect();
         let outcomes = eval::outcomes(
             &learned.grammar,
@@ -160,7 +156,7 @@ pub fn left_out(
         outcomes
             .into_iter()
             .filter_map(|mut o| {
-                o.word = *words.get(o.word)?;
+                o.word = words.get(o.word)?.0;
                 Some(o)
             })
             .collect::<Vec<_>>()
@@ -207,20 +203,19 @@ pub fn ship<'s>(
         .collect()
 }
 
-/// `part`'s scored grammar (see [`build`]): learned from `train` with
-/// `marks`, the marks model learned from the same words, its sharpness and
-/// trust fitted on `dev` (the dev tenth's entries of the part and of those
-/// it learns from); with the seconds the fit took.
+/// `part`'s scored grammar (see [`build`]): learned from `views`' training
+/// words with their marks model, its sharpness and trust fitted on its
+/// [`Views::calibration`]; with the seconds the fit took.
 pub fn scored<'s>(
     lang: &Language,
     part: &crate::spec::PartOfSpeech,
-    train: &Teach<'_>,
+    views: &Views<'_>,
     orthography: flexion::Orthography<'s>,
-    marks: Option<&crate::marks::LanguageMarks>,
-    dev: &[&Lexeme],
     settings: Settings,
 ) -> Result<(Learned<'s>, f64), String> {
-    let mut learned = crate::learn_part(lang, part, train, orthography, marks, settings)?;
+    let marks = views.marks(lang, &orthography, settings)?;
+    let mut learned = crate::learn_part(lang, part, &views.train, orthography, marks, settings)?;
+    let dev = views.calibration(lang, part);
     // The sharpness, fitted on the dev tenth with a grammar that hasn't
     // seen it.
     let at = std::time::Instant::now();
@@ -245,23 +240,13 @@ pub fn build<'s>(
     let orthography = script.orthography();
     let mut grammars = Vec::new();
     let mut measured = Vec::new();
-    let views = corpus.split(eval::TEST);
+    let views = corpus.split(eval::TEST)?;
     let all = corpus.all(eval::TEST);
     let all_marks = crate::marks(lang, &orthography, &all, settings)?;
-    let eval_marks = crate::marks(lang, &orthography, &views.train, settings)?;
     for (i, (part, d)) in lang.parts.iter().zip(data).enumerate() {
         let shape = crate::shape(lang, part)?;
         let train = views.train.part(lang, part);
-        let dev = views.dev.part(lang, part);
-        let (evaluation, sharpening) = scored(
-            lang,
-            part,
-            &views.train,
-            orthography,
-            eval_marks.as_ref(),
-            &dev,
-            settings,
-        )?;
+        let (evaluation, sharpening) = scored(lang, part, &views, orthography, settings)?;
         let (sharpness, trust) = (evaluation.grammar.sharpness, evaluation.grammar.trust);
         let took = |l: &Learned<'_>| {
             let (secs, peak) = l.trace.total();
@@ -348,15 +333,7 @@ pub fn build<'s>(
                 ..shape.clone()
             };
             let (folds, by_tenth) = corpus.folds(&all, &own);
-            let outcomes = left_out(
-                orthography,
-                stated,
-                &shape,
-                (lang, part),
-                &folds,
-                &own,
-                settings,
-            );
+            let outcomes = left_out(orthography, stated, &shape, (lang, part), &folds, settings);
             Some(Small {
                 closed: part.closed(),
                 left_out: Score::of(&outcomes),
@@ -553,7 +530,6 @@ mod tests {
                 &shape,
                 (&lang, part),
                 &folds,
-                own,
                 Settings::default(),
             );
             (out, by_tenth)

@@ -38,7 +38,7 @@ struct Wrong {
 }
 
 pub fn run(lang: &Language, corpus: &Corpus, o: &Options<'_>) -> Result<(), String> {
-    let views = corpus.split(o.test);
+    let views = corpus.split(o.test)?;
     let (i, part) = lang
         .parts
         .iter()

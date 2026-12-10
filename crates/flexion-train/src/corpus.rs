@@ -42,14 +42,22 @@ pub struct Shown<'c> {
     pub tenth: u64,
 }
 
-/// A small part's fold: the words it learns from, and those it asks.
-pub type Fold<'c> = (Teach<'c>, Vec<usize>);
+/// A small part's fold: the words it learns from, and those it asks with
+/// their places in the part's asked words.
+pub struct Fold<'c> {
+    pub(crate) teach: Teach<'c>,
+    pub(crate) asked: Vec<(usize, &'c Lexeme)>,
+}
 
-/// What a run scoring one tenth sees.
+/// What a run scoring one tenth sees: everything it may (`all`), what it
+/// learns from, its dev tenth's words (every edition's), and its own.
 pub struct Views<'c> {
+    pub all: Teach<'c>,
     pub train: Teach<'c>,
-    pub dev: Held<'c>,
+    dev: Held<'c>,
     pub test: Held<'c>,
+    tenth: u64,
+    marks: std::sync::OnceLock<Option<crate::marks::LanguageMarks>>,
 }
 
 /// The tenth a run scoring `test` fits its sharpness on: the next (the one
@@ -73,7 +81,8 @@ impl<'d> Corpus<'d> {
 
     /// The `i`th part's own words a run scoring `test` may see, for showing
     /// and counting (`inspect`, `bench`): no learner takes a [`Shown`].
-    pub fn shown(&self, i: usize, test: u64) -> impl Iterator<Item = Shown<'d>> {
+    pub fn shown(&self, i: usize, views: &Views<'_>) -> impl Iterator<Item = Shown<'d>> {
+        let test = views.tenth;
         (self.data.get(i).into_iter().flat_map(|d| &d.lexemes))
             .filter(move |l| self.visible(test, l))
             .map(|l| Shown {
@@ -89,7 +98,7 @@ impl<'d> Corpus<'d> {
     /// A small part's folds: each family of `own` (each family tenth, where
     /// `own` has more than ten families) left out of `every`, with the places
     /// in `own` of its words; and whether a tenth was left out at a time.
-    pub fn folds<'c>(&'c self, every: &Teach<'c>, own: &[&'c Lexeme]) -> (Vec<Fold<'c>>, bool) {
+    pub fn folds<'c>(&self, every: &Teach<'c>, own: &[&'c Lexeme]) -> (Vec<Fold<'c>>, bool) {
         let families: HashSet<&str> = own.iter().map(|l| self.family(l)).collect();
         let by_tenth = families.len() > 10;
         let fold = |l: &'c Lexeme| {
@@ -98,12 +107,15 @@ impl<'d> Corpus<'d> {
                 (!by_tenth).then(|| self.family(l)),
             )
         };
-        let mut folds: std::collections::BTreeMap<_, Vec<usize>> = Default::default();
-        for (i, l) in own.iter().enumerate() {
-            folds.entry(fold(l)).or_default().push(i);
+        let mut folds: std::collections::BTreeMap<_, Vec<_>> = Default::default();
+        for (i, &l) in own.iter().enumerate() {
+            folds.entry(fold(l)).or_default().push((i, l));
         }
         let folds = (folds.into_iter())
-            .map(|(f, asked)| (every.only(|l| fold(l) != f), asked))
+            .map(|(f, asked)| Fold {
+                teach: every.only(|l| fold(l) != f),
+                asked,
+            })
             .collect();
         (folds, by_tenth)
     }
@@ -137,15 +149,45 @@ impl<'d> Corpus<'d> {
         self.pick(|l| self.visible(test, l))
     }
 
-    /// The views of a run scoring tenth `test`.
-    pub fn split(&self, test: u64) -> Views<'d> {
-        let dev = dev_of(test);
-        let main = |l: &Lexeme, t| self.tenth(l) == t && l.source == 0;
-        Views {
-            train: self.pick(|l| ![test, dev].contains(&self.tenth(l)) && self.visible(test, l)),
-            dev: self.pick(|l| main(l, dev)),
-            test: self.pick(|l| main(l, test)),
+    /// The views of a run scoring tenth `test` (0 to 9).
+    pub fn split(&self, test: u64) -> Result<Views<'d>, String> {
+        if test >= 10 {
+            return Err(format!("no tenth {test}"));
         }
+        let dev = dev_of(test);
+        let seen = |l: &Lexeme, t| self.tenth(l) == t && self.visible(test, l);
+        Ok(Views {
+            all: self.all(test),
+            train: self.pick(|l| ![test, dev].contains(&self.tenth(l)) && self.visible(test, l)),
+            dev: self.pick(|l| seen(l, dev)),
+            test: self.pick(|l| seen(l, test) && l.source == 0),
+            tenth: test,
+            marks: std::sync::OnceLock::new(),
+        })
+    }
+}
+
+impl<'c> Views<'c> {
+    /// `part`'s dev words its sharpness is fitted on: the main dump's, with
+    /// the host words whose key `part` has no word of in any edition.
+    pub fn calibration(&self, lang: &Language, part: &PartOfSpeech) -> Vec<&'c Lexeme> {
+        (self.dev.part(lang, part).into_iter())
+            .filter(|l| l.source == 0)
+            .collect()
+    }
+
+    /// The marks model of the training words (learned once).
+    pub fn marks(
+        &self,
+        lang: &Language,
+        orthography: &flexion::Orthography<'_>,
+        settings: crate::choose::Settings,
+    ) -> Result<Option<&crate::marks::LanguageMarks>, String> {
+        if self.marks.get().is_none() {
+            let marks = crate::marks(lang, orthography, &self.train, settings)?;
+            let _ = self.marks.set(marks);
+        }
+        Ok(self.marks.get().and_then(Option::as_ref))
     }
 }
 
@@ -249,10 +291,15 @@ pub(crate) mod tests {
                     format!("q{i}"),
                     format!("x{i}"),
                 );
+                // Every third `qN` is another edition's.
+                let other = |mut l: Lexeme| {
+                    l.source = u8::from(i % 3 == 0);
+                    l
+                };
                 [
                     word(w.clone(), Own, vec![w, p.clone()], vec![]),
                     word(p.clone(), Form, vec![p], vec![q.clone()]),
-                    word(q.clone(), Own, vec![q], vec![]),
+                    other(word(q.clone(), Own, vec![q], vec![])),
                     word(x.clone(), Own, vec![x], vec![]),
                 ]
             })
@@ -269,8 +316,31 @@ pub(crate) mod tests {
             ..PosData::default()
         }];
         let corpus = Corpus::new(&lang, &data).unwrap();
-        for test in [eval::TEST, eval::DEVELOP] {
-            let v = corpus.split(test);
+        let ptrs = |w: &[&Lexeme]| -> HashSet<*const Lexeme> {
+            w.iter().map(|l| std::ptr::from_ref(*l)).collect()
+        };
+        for test in 0..10 {
+            let v = corpus.split(test).unwrap();
+            // The next tenth, but the READMEs' when another is scored.
+            let dev = if test == 9 { 1 } else { test + 1 };
+            assert!(dev != test && (test == eval::TEST || dev != eval::TEST));
+            let tenth = |l: &Lexeme| corpus.tenth(l);
+            let expect = |keep: &dyn Fn(&Lexeme) -> bool| -> HashSet<*const Lexeme> {
+                (data[0].lexemes.iter())
+                    .filter(|l| (test == eval::TEST || tenth(l) != eval::TEST) && keep(l))
+                    .map(std::ptr::from_ref)
+                    .collect()
+            };
+            assert_eq!(
+                ptrs(v.train.own(0)),
+                expect(&|l| ![test, dev].contains(&tenth(l)))
+            );
+            assert_eq!(ptrs(v.dev.own(0)), expect(&|l| tenth(l) == dev));
+            assert_eq!(
+                ptrs(v.test.own(0)),
+                expect(&|l| tenth(l) == test && l.source == 0)
+            );
+            assert!((v.dev.own(0).iter()).any(|l| l.source == 1) && !v.test.own(0).is_empty());
             let families = |w: &[&Lexeme]| -> HashSet<String> {
                 w.iter().map(|l| corpus.family(l).to_string()).collect()
             };
@@ -279,14 +349,63 @@ pub(crate) mod tests {
                 families(v.dev.own(0)),
                 families(v.test.own(0)),
             ];
-            assert!(views.iter().all(|f| !f.is_empty()));
             for (a, b) in [(0, 1), (0, 2), (1, 2)] {
                 assert!(views[a].is_disjoint(&views[b]), "{test}: {a} {b}");
             }
-            let words: usize = views.iter().map(HashSet::len).sum();
-            // Every family in one view, but the READMEs' tenth when developing.
-            assert_eq!(words == 300, test == eval::TEST, "{test}");
         }
+        assert!(corpus.split(10).is_err());
+    }
+
+    #[test]
+    fn a_host_word_calibrates_where_its_key_has_no_word_in_any_edition() {
+        // Turkish-like: adjectives learn from nouns. In the dev tenth, `kN`
+        // is a noun of the main dump and an adjective of another edition
+        // only: the noun is no adjective's dev word; `nN`, a noun alone, is.
+        let mut lang = plain();
+        let noun = PartOfSpeech {
+            name: "noun",
+            ..PartOfSpeech::default()
+        };
+        let adjective = PartOfSpeech {
+            name: "adjective",
+            learns_from: Some("noun"),
+            ..PartOfSpeech::default()
+        };
+        lang.parts = vec![noun, adjective.clone()];
+        let word = |key: &str, source| Lexeme {
+            lemma: key.into(),
+            full: key.into(),
+            cells: vec![vec![key.into()]],
+            key: key.into(),
+            inherent: vec![],
+            order: 0,
+            senses: 1,
+            source,
+            vulgar: false,
+            of: crate::extract::Of::Own,
+            editors: Default::default(),
+            links: vec![],
+        };
+        let keys: Vec<String> = (0..100).map(|i| format!("k{i}")).collect();
+        let nouns = keys.iter().map(|k| word(k, 0));
+        let lone: Vec<String> = (0..100).map(|i| format!("n{i}")).collect();
+        let data = [
+            PosData {
+                lexemes: nouns.chain(lone.iter().map(|k| word(k, 0))).collect(),
+                ..PosData::default()
+            },
+            PosData {
+                lexemes: keys.iter().map(|k| word(k, 1)).collect(),
+                ..PosData::default()
+            },
+        ];
+        let corpus = Corpus::new(&lang, &data).unwrap();
+        let v = corpus.split(eval::TEST).unwrap();
+        let dev: Vec<&str> = (v.calibration(&lang, &adjective).iter())
+            .map(|l| l.key.as_str())
+            .collect();
+        assert!(dev.iter().all(|k| k.starts_with('n')) && !dev.is_empty());
+        assert!(keys.iter().any(|k| eval::bucket(k) == eval::DEV));
     }
 
     #[test]
@@ -307,7 +426,7 @@ pub(crate) mod tests {
             let form = format!("{stem}{}ras", if long { "ā" } else { "a" });
             Lexeme {
                 lemma: key.clone(),
-                full: key.clone(),
+                full: format!("{stem}{}r", if long { "ā" } else { "a" }),
                 cells: vec![vec![key.clone(), form]],
                 key,
                 inherent: vec![],
@@ -342,7 +461,7 @@ pub(crate) mod tests {
         let script = crate::script::Script::new(&lang.spelling);
         let marks = |t: &Teach<'_>| {
             let m = crate::marks(&lang, &script.orthography(), t, Default::default());
-            format!("{:?}", m.unwrap())
+            format!("{:?}", m.unwrap().unwrap())
         };
         assert_eq!(marks(&all), marks(&every));
     }

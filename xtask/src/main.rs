@@ -95,7 +95,7 @@ mod sig23;
 mod summary;
 mod yardsticks;
 
-use flexion_train::corpus::{Corpus, Teach};
+use flexion_train::corpus::{Corpus, Teach, Views};
 use flexion_train::extract::{self, Lexeme, PosData};
 use flexion_train::spec::Language;
 use flexion_train::{choose, eval, learn, measure, script};
@@ -827,10 +827,14 @@ fn training(own: &[&Lexeme], o: &TryOptions, lemma_cell: Option<usize>) -> Vec<L
         .collect()
 }
 
-/// Whether a `try` keeps `l` of the words its split teaches: in the `share`
-/// kept, of the main dump where `main_only`.
-fn kept(o: &TryOptions, l: &Lexeme) -> bool {
-    measure::kept(&l.key, o.share) && (!o.main_only || l.source == 0)
+/// What a `try` sees: its split, learning from the training words in the
+/// `share` kept, of the main dump where `main_only` (its own, its host
+/// words and its marks alike).
+fn scope<'c>(corpus: &Corpus<'c>, o: &TryOptions) -> Result<Views<'c>, String> {
+    let mut views = corpus.split(o.test)?;
+    views.train =
+        (views.train).only(|l| measure::kept(&l.key, o.share) && (!o.main_only || l.source == 0));
+    Ok(views)
 }
 
 /// The cells `spec` names: `auto` (every other cell of the default probe's
@@ -935,7 +939,7 @@ fn try_language(lang: &Language, only: Option<&str>, o: &TryOptions) -> Result<(
     // (compare pools them).
     if o.pool {
         for (i, part) in lang.parts.iter().enumerate() {
-            let pools = corpus.all(o.test).own(i).len() < POOLED;
+            let pools = corpus.shown(i, &corpus.split(o.test)?).count() < POOLED;
             if only.is_some_and(|o| o != part.name) || !pools {
                 continue;
             }
@@ -979,8 +983,8 @@ fn try_tenth(
     saved: &mut outcomes::Saved,
     models: &mut Marks,
 ) -> Result<(), String> {
-    let views = corpus.split(o.test);
-    let teach = views.train.only(|l| kept(o, l));
+    let views = scope(corpus, o)?;
+    let teach = &views.train;
     let settings = o.settings;
     let script = script::Script::new(&lang.spelling);
     let stated = script.stated_length.as_str();
@@ -990,7 +994,7 @@ fn try_tenth(
     let train_marks = match models.get(&o.test) {
         Some(m) => m.clone(),
         None => {
-            let train_marks = marks(&teach)?;
+            let train_marks = marks(teach)?;
             if let Some(m) = &train_marks {
                 let checked: Vec<String> = (m.checked.iter())
                     .map(|(part, fixed, broken)| format!("{part} +{fixed} −{broken}"))
@@ -1015,7 +1019,7 @@ fn try_tenth(
     if o.diagnose && train_marks.is_some() {
         length(
             lang,
-            &teach,
+            teach,
             &views.test,
             &script.orthography(),
             only,
@@ -1086,7 +1090,7 @@ fn try_tenth(
         let (sharpness, trust) = if o.quick {
             (1.0, flexion::Trust::FULL)
         } else {
-            let dev = views.dev.part(lang, part);
+            let dev = views.calibration(lang, part);
             let dev: Vec<flexion_learn::Entry> = dev.into_iter().map(Lexeme::to_entry).collect();
             let dev: Vec<&flexion_learn::Entry> = dev.iter().collect();
             eval::fit_sharpness(&learned.grammar, &learned.grammar.orthography, &dev)
@@ -1473,10 +1477,10 @@ fn try_tenth(
             // A small part of speech is judged on its own words, learned from
             // every word (the split may look at), with a new word's score
             // beside: each left out in turn.
-            let visible = corpus.all(o.test);
             let edition = |l: &Lexeme| !o.main_only || l.source == 0;
-            let every = visible.only(edition).part(lang, part);
-            let own = visible.only(|l| l.source == 0).own(i).to_vec();
+            let (visible, own) = (views.all.only(edition), views.all.only(|l| l.source == 0));
+            let every = visible.part(lang, part);
+            let own = own.own(i).to_vec();
             let every_entries = extract::to_entries(every.iter().copied());
             let own_entries: Vec<flexion_learn::Entry> = own.iter().map(|l| l.to_entry()).collect();
             let own_refs: Vec<&flexion_learn::Entry> = own_entries.iter().collect();
@@ -1495,18 +1499,17 @@ fn try_tenth(
             let asked: std::collections::HashSet<&str> =
                 own.iter().map(|l| corpus.family(l)).collect();
             let unasked = learn::Shape {
-                marks: marks(&visible.only(|l| edition(l) && !asked.contains(corpus.family(l))))?
+                marks: marks(&visible.only(|l| !asked.contains(corpus.family(l))))?
                     .map(|m| m.of(part.name)),
                 ..shape.clone()
             };
-            let (folds, by_tenth) = corpus.folds(&visible.only(edition), &own);
+            let (folds, by_tenth) = corpus.folds(&visible, &own);
             let left = flexion_train::pipeline::left_out(
                 script.orthography(),
                 stated,
                 &unasked,
                 (lang, part),
                 &folds,
-                &own,
                 settings,
             );
             let new = eval::Score::of(&left);
@@ -2218,12 +2221,13 @@ fn inspect(
     let part = lang.parts.get(pi).ok_or("part")?;
     let settings = choose::Settings::default();
     // Learned from only the words the split teaches.
-    let teach = holdout.map_or_else(|| corpus.all(eval::TEST), |t| corpus.split(t).train);
-    let marks = flexion_train::marks(lang, &script.orthography(), &teach, settings)?;
+    let views = corpus.split(holdout.unwrap_or(eval::TEST))?;
+    let teach = holdout.map_or(&views.all, |_| &views.train);
+    let marks = flexion_train::marks(lang, &script.orthography(), teach, settings)?;
     let learned = flexion_train::learn_part(
         lang,
         part,
-        &teach,
+        teach,
         script.orthography(),
         marks.as_ref(),
         settings,
@@ -2237,7 +2241,7 @@ fn inspect(
                 .key(&script.orthography().read(word).letters);
             // None a `--holdout` split may not see, so that a word of it is
             // predicted from the text typed alone.
-            let entries: Vec<_> = (corpus.shown(pi, holdout.unwrap_or(eval::TEST)))
+            let entries: Vec<_> = (corpus.shown(pi, &views))
                 .filter(|l| l.key == key)
                 .collect();
             let listed: Vec<String> = entries.iter().map(|l| format!("{:?}", l.cells)).collect();
@@ -3080,9 +3084,12 @@ mod tests {
             share: 50,
             ..super::TryOptions::default()
         };
-        let all = corpus.all(super::eval::TEST);
-        let every = all.part(&lang, adjective);
-        let half = all.only(|l| super::kept(&o, l)).part(&lang, adjective);
+        // What `try` learns from: its own words, its host words, its marks.
+        let every = corpus.split(o.test).unwrap().train.part(&lang, adjective);
+        let half = super::scope(&corpus, &o)
+            .unwrap()
+            .train
+            .part(&lang, adjective);
         let expected: Vec<_> = (every.iter().copied())
             .filter(|l| super::measure::kept(&l.key, 50))
             .collect();

@@ -234,24 +234,15 @@ pub fn run(
     let orthography = script.orthography();
     let stated = script.stated_length.as_str();
     let settings = choose::Settings::default();
-    let views = kept.split(eval::TEST);
-    let marks = flexion_train::marks(lang, &orthography, &views.train, settings)?;
+    let views = kept.split(eval::TEST)?;
     let mut rows = Vec::new();
     for (part, s) in lang.parts.iter().zip(sealed) {
         if s.lexemes.is_empty() {
             rows.push((part.name, Totals::default()));
             continue;
         }
-        let dev = views.dev.part(lang, part);
-        let (learned, _) = flexion_train::pipeline::scored(
-            lang,
-            part,
-            &views.train,
-            orthography,
-            marks.as_ref(),
-            &dev,
-            settings,
-        )?;
+        let (learned, _) =
+            flexion_train::pipeline::scored(lang, part, &views, orthography, settings)?;
         let asked = extract::to_entries(&s.lexemes);
         let asked_refs: Vec<&Entry> = asked.iter().collect();
         let outcomes = eval::outcomes(
