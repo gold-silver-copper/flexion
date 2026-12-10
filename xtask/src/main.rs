@@ -213,7 +213,7 @@ fn run() -> Result<(), String> {
         return Err("tenth 0 is the READMEs' test tenth: score it with --final".into());
     }
     match command.as_str() {
-        "extract" => extract_dumps(&lang, flag("--to").map(PathBuf::from), switch("--editors")),
+        "extract" => extract_dumps(&lang, flag("--to").map(PathBuf::from)),
         "readme" => readme(&lang).and_then(|()| summary::write(&workspace()?)),
         "try" => {
             let mut settings = choose::Settings::default();
@@ -325,7 +325,6 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         // Switches.
         "--combine"          => (false, &["sig23"]),
         "--diagnose"         => (false, &["sweep", "sig23", "try"]),
-        "--editors"          => (false, &["extract"]),
         "--final"            => (false, &["sweep", "try", "audit", "inspect"]),
         "--given"            => (false, &["try"]),
         "--holdout"          => (false, &["inspect"]),
@@ -474,10 +473,8 @@ fn cache(lang: &Language) -> PathBuf {
     home().join(".cache/flexion/grammar/v2").join(file)
 }
 
-/// Extract the language's dumps into its cache (or `to`); with `editors`,
-/// only the editors' analyses, into the cache's sidecar (see
-/// [`editors_file`]), leaving the cache itself alone.
-fn extract_dumps(lang: &Language, to: Option<PathBuf>, editors: bool) -> Result<(), String> {
+/// Extract the language's dumps into its cache (or `to`).
+fn extract_dumps(lang: &Language, to: Option<PathBuf>) -> Result<(), String> {
     let t = Instant::now();
     let script = script::Script::new(&lang.spelling);
     let orthography = script.orthography();
@@ -495,38 +492,14 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>, editors: bool) -> Result<
     }
     let dumps: Vec<&std::path::Path> = dumps.iter().map(PathBuf::as_path).collect();
     let header = extract::header(lang, &config_source(lang)?, &dumps)?;
-    let fresh_cache = !editors && to.is_none();
-    let path = to.unwrap_or_else(|| {
-        if editors {
-            editors_file(lang)
-        } else {
-            cache(lang)
-        }
-    });
+    let path = to.unwrap_or_else(|| cache(lang));
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    let json = if editors {
-        let sidecar: Vec<Vec<(u8, usize, &extract::Editors)>> = data
-            .iter()
-            .map(|d| {
-                d.lexemes
-                    .iter()
-                    .filter(|l| !l.editors.is_empty())
-                    .map(|l| (l.source, l.order, &l.editors))
-                    .collect()
-            })
-            .collect();
-        serde_json::to_vec(&extract::File {
-            header,
-            parts: sidecar,
-        })
-    } else {
-        serde_json::to_vec(&extract::File {
-            header,
-            parts: &data,
-        })
-    }
+    let json = serde_json::to_vec(&extract::File {
+        header,
+        parts: &data,
+    })
     .map_err(|e| e.to_string())?;
     // Written beside it and renamed, so a run reading the cache meanwhile
     // reads the old one or the new one, whole.
@@ -538,23 +511,13 @@ fn extract_dumps(lang: &Language, to: Option<PathBuf>, editors: bool) -> Result<
         path.display(),
         t.elapsed().as_secs_f64()
     );
-    // A fresh cache carries the editors' analyses itself: a sidecar from
-    // before would belong to another extract.
-    if fresh_cache {
-        let sidecar = editors_file(lang);
-        match std::fs::remove_file(&sidecar) {
-            Ok(()) => eprintln!("removed {}", sidecar.display()),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(format!("{}: {e}", sidecar.display())),
-        }
-    }
     Ok(())
 }
 
 fn load(lang: &Language) -> Result<Vec<PosData>, String> {
     lang.validate()?;
     let path = cache(lang);
-    let data = extract::load(lang, &config_source(lang)?, &path, &editors_file(lang))?;
+    let data = extract::load(lang, &config_source(lang)?, &path)?;
     if data.len() != lang.parts.len() {
         return Err(format!(
             "{}: cache has {} parts, expected {}",
@@ -564,15 +527,6 @@ fn load(lang: &Language) -> Result<Vec<PosData>, String> {
         ));
     }
     Ok(data)
-}
-
-/// The cache's sidecar of the editors' analyses
-/// (`~/.cache/flexion/grammar/v2/<cache-stem>.editors.json`): per part of
-/// speech, `(source, order, editors)` of each lexeme, matched to the cache's
-/// by source and order. Written by `extract --editors`, so the analyses come
-/// to a cache without rewriting it.
-fn editors_file(lang: &Language) -> PathBuf {
-    cache(lang).with_extension("editors.json")
 }
 
 /// Each file's name, with its text, from the configs' source.
@@ -2435,13 +2389,8 @@ fn measured_build<'s>(
     let saved = build_cache()?;
     // The key hashes the extract, not the code and config that made it: a
     // stale one is refused here, kept build or not.
-    extract::check(
-        lang,
-        &config_source(lang)?,
-        &cache(lang),
-        &editors_file(lang),
-    )?;
-    let key = flexion_train::saved::key(lang, settings, &[&cache(lang), &editors_file(lang)])?;
+    extract::check(lang, &config_source(lang)?, &cache(lang))?;
+    let key = flexion_train::saved::key(lang, settings, &[&cache(lang)])?;
     let kept = if relearn {
         None
     } else {
@@ -2784,12 +2733,18 @@ mod tests {
                 .expect_err("switch with value")
                 .contains("unknown flag --final=1")
         );
+        // The editors' sidecar is gone: an extract carries their analyses.
+        assert!(
+            parse("--editors")
+                .expect_err("no sidecar")
+                .contains("unknown flag --editors")
+        );
         let repeated = parse("--quick --quick").unwrap();
         assert!(repeated.validate_for("try").is_ok());
         assert!(repeated.switches.contains("--quick"));
         // Every known flag accepts its documented commands (catches typos in `flag_spec`).
         for (cmd, sample) in [
-            ("extract", "--to out.json --editors"),
+            ("extract", "--to out.json"),
             ("build", "--relearn --ship-only --lanes 2 --wrap echo"),
             ("readme", ""),
             ("nonce", "file.tsv"),
@@ -2939,27 +2894,10 @@ mod tests {
         assert!(en.ends_with(".cache/flexion/grammar/v2/english.json"));
         assert!(grc.ends_with(".cache/flexion/grammar/v2/ancient-greek.json"));
         assert!(tr.ends_with(".cache/flexion/grammar/v2/turkish-130_69-49_131.json"));
-        // Sidecars inherit both `v2/` and the case-pair tag.
-        assert!(
-            super::editors_file(&en_lang)
-                .ends_with(".cache/flexion/grammar/v2/english.editors.json")
-        );
-        assert!(
-            super::editors_file(&tr_lang)
-                .ends_with(".cache/flexion/grammar/v2/turkish-130_69-49_131.editors.json")
-        );
-        // Changing a case pair changes both cache and sidecar paths.
+        // Changing a case pair changes the cache's path.
         tr_lang.spelling.case = Some(&[('İ', 'i')]);
         let tr_alt = super::cache(&tr_lang);
         assert!(tr_alt.ends_with(".cache/flexion/grammar/v2/turkish-130_69.json"));
-        assert!(
-            super::editors_file(&tr_lang)
-                .ends_with(".cache/flexion/grammar/v2/turkish-130_69.editors.json")
-        );
         assert_ne!(tr, tr_alt);
-        assert_ne!(
-            super::editors_file(&flexion_configs::turkish::language()),
-            super::editors_file(&tr_lang)
-        );
     }
 }

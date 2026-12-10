@@ -94,8 +94,7 @@ const SOURCE: &[(&str, &str)] = sources![
 pub type Kept<'s> = (Vec<Learned<'s>>, Vec<Measured>);
 
 /// The key of `lang`'s build with `settings`, from the extracted `data`
-/// files it learns from (a missing one, the editors' sidecar, counts as
-/// missing).
+/// files it learns from (a missing one counts as missing).
 pub fn key(lang: &Language, settings: Settings, data: &[&Path]) -> Result<u64, String> {
     let mut hash = Hashing::new();
     for (path, text) in SOURCE {

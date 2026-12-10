@@ -160,8 +160,7 @@ pub struct PosData {
 }
 
 /// An extract as written: what made it, then per part of speech its lexemes
-/// (`Vec<PosData>`), or, in the editors' sidecar, `(source, order, editors)`
-/// of each lexeme.
+/// (`Vec<PosData>`).
 #[derive(serde::Serialize, serde::Deserialize)]
 pub struct File<T> {
     pub header: Header,
@@ -296,77 +295,18 @@ fn read_file<T: serde::de::DeserializeOwned>(
     Ok(file)
 }
 
-/// Check `lang`'s extract at `cache` and its editors' `sidecar` as [`load`]
-/// does, without keeping their lexemes.
-pub fn check(lang: &Language, config: &str, cache: &Path, sidecar: &Path) -> Result<(), String> {
-    let file: File<serde::de::IgnoredAny> = read_file(lang, config, cache)?;
-    side::<serde::de::IgnoredAny>(lang, &file.header, sidecar).map(|_| ())
-}
-
-/// The editors' sidecar of the extract headed `header`: `None` if there is
-/// none; an error if it can't be read or belongs to another extract.
-fn side<T: serde::de::DeserializeOwned>(
-    lang: &Language,
-    header: &Header,
-    sidecar: &Path,
-) -> Result<Option<T>, String> {
-    let bytes = match std::fs::read(sidecar) {
-        Ok(bytes) => bytes,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(format!("{}: {e}", sidecar.display())),
-    };
-    let again = format!(
-        "run `cargo xtask extract {} --editors`, or delete it",
-        lang.name
-    );
-    let file: File<T> = serde_json::from_slice(&bytes).map_err(|e| {
-        if bytes.trim_ascii_start().starts_with(b"[") {
-            format!("{}: has no header: {again}", sidecar.display())
-        } else {
-            format!("{}: {e}", sidecar.display())
-        }
-    })?;
-    if file.header != *header {
-        return Err(format!(
-            "{}: belongs to another extract than {}'s: {again}",
-            sidecar.display(),
-            lang.name
-        ));
-    }
-    Ok(Some(file.parts))
+/// Check `lang`'s extract at `cache` as [`load`] does, without keeping its
+/// lexemes.
+pub fn check(lang: &Language, config: &str, cache: &Path) -> Result<(), String> {
+    read_file::<serde::de::IgnoredAny>(lang, config, cache).map(|_| ())
 }
 
 /// The lexemes an extraction of `lang` (whose config's source is `config`)
-/// wrote to `cache`, with the editors' analyses, where the cache lacks them,
-/// from its `sidecar` if there is one: per part of speech, `(source, order,
-/// editors)` of each lexeme, matched to the cache's by source and order.
-/// An extract without a header or made by other code or config is refused,
-/// and so is a sidecar that can't be read or carries another header. What a
-/// build learns from (see [`crate::saved::key`], which hashes the two files).
-pub fn load(
-    lang: &Language,
-    config: &str,
-    cache: &Path,
-    sidecar: &Path,
-) -> Result<Vec<PosData>, String> {
-    let File {
-        header,
-        parts: mut data,
-    } = read_file::<Vec<PosData>>(lang, config, cache)?;
-    if let Some(sidecar) = side::<Vec<Vec<(u8, usize, Editors)>>>(lang, &header, sidecar)? {
-        for (d, side) in data.iter_mut().zip(sidecar) {
-            let mut by: std::collections::HashMap<(u8, usize), Editors> = side
-                .into_iter()
-                .map(|(source, order, e)| ((source, order), e))
-                .collect();
-            for l in d.lexemes.iter_mut().filter(|l| l.editors.is_empty()) {
-                if let Some(e) = by.remove(&(l.source, l.order)) {
-                    l.editors = e;
-                }
-            }
-        }
-    }
-    Ok(data)
+/// wrote to `cache`, per part of speech. An extract without a header or made
+/// by other code or config is refused. What a build learns from (see
+/// [`crate::saved::key`], which hashes the file).
+pub fn load(lang: &Language, config: &str, cache: &Path) -> Result<Vec<PosData>, String> {
+    Ok(read_file::<Vec<PosData>>(lang, config, cache)?.parts)
 }
 
 /// The data gate on a part's repaired tables: forms that map to no cell
@@ -970,18 +910,18 @@ mod tests {
         };
         assert_eq!((name.as_str(), *bytes, hash.len()), ("Plain.jsonl", 3, 16));
         assert_eq!(kaikki::digest(&dump).unwrap().1, *hash);
-        let (cache, sidecar) = (dir.join("plain.json"), dir.join("plain.editors.json"));
+        let cache = dir.join("plain.json");
         write(&cache, &header, &format!("[{{\"lexemes\":[{LEXEME}]}}]"));
         // Loading needs no dump.
         std::fs::remove_file(&dump).unwrap();
-        let data = load(&lang, "hooks", &cache, &sidecar).unwrap();
+        let data = load(&lang, "hooks", &cache).unwrap();
         assert_eq!(data.first().map(|d| d.lexemes.len()), Some(1));
-        assert!(check(&lang, "hooks", &cache, &sidecar).is_ok());
+        assert!(check(&lang, "hooks", &cache).is_ok());
         // Another hook's source, or another tag policy: refused, by both.
         let refused = |lang: &Language, config: &str| {
             for e in [
-                load(lang, config, &cache, &sidecar).unwrap_err(),
-                check(lang, config, &cache, &sidecar).unwrap_err(),
+                load(lang, config, &cache).unwrap_err(),
+                check(lang, config, &cache).unwrap_err(),
             ] {
                 assert!(e.contains("run `cargo xtask extract plain`"), "{e}");
             }
@@ -1002,48 +942,6 @@ mod tests {
         refused(&lang, "hooks");
         std::fs::remove_file(&cache).unwrap();
         refused(&lang, "hooks");
-        std::fs::remove_dir_all(&dir).unwrap();
-    }
-
-    #[test]
-    fn the_editors_sidecar_is_its_own_extracts_or_an_error() {
-        let dir = scratch("sidecar");
-        let lang = plain();
-        let made_by = made_by(&lang, "hooks").unwrap();
-        let header = Header {
-            made_by,
-            dumps: vec![("Plain.jsonl".into(), 3, "ab".into())],
-        };
-        let (cache, sidecar) = (dir.join("plain.json"), dir.join("plain.editors.json"));
-        write(&cache, &header, &format!("[{{\"lexemes\":[{LEXEME}]}}]"));
-        let editors = r#"[[[0,7,{"tags":["deponent"]}]]]"#;
-        let tags = || {
-            let data = load(&lang, "hooks", &cache, &sidecar)?;
-            let lexeme = data.first().and_then(|d| d.lexemes.first()).cloned();
-            Ok::<_, String>(lexeme.map(|l| l.editors.tags))
-        };
-        // Missing: no analyses.
-        assert_eq!(tags(), Ok(Some(vec![])));
-        // Its extract's: they attach.
-        write(&sidecar, &header, editors);
-        assert_eq!(tags(), Ok(Some(vec!["deponent".to_string()])));
-        // Another extract's, of other dumps by the same code: refused.
-        let other = Header {
-            dumps: vec![("Plain.jsonl".into(), 3, "cd".into())],
-            ..header.clone()
-        };
-        write(&sidecar, &other, editors);
-        for e in [
-            tags().unwrap_err(),
-            check(&lang, "hooks", &cache, &sidecar).unwrap_err(),
-        ] {
-            assert!(e.contains("another extract"), "{e}");
-        }
-        // Unreadable (here a directory): an error, not missing.
-        std::fs::remove_file(&sidecar).unwrap();
-        std::fs::create_dir(&sidecar).unwrap();
-        assert!(tags().is_err());
-        assert!(check(&lang, "hooks", &cache, &sidecar).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
