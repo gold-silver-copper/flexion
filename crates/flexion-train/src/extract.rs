@@ -926,6 +926,12 @@ mod tests {
         };
         assert_eq!((name.as_str(), *bytes, hash.len()), ("Plain.jsonl", 3, 16));
         assert_eq!(kaikki::digest(&dump).unwrap().1, *hash);
+        // As long, other bytes: another hash.
+        let other = dir.join("Other.jsonl");
+        std::fs::write(&other, "abd").unwrap();
+        let other = kaikki::digest(&other).unwrap();
+        assert_eq!(other.0, 3);
+        assert_ne!(other.1, *hash);
         let cache = dir.join("plain.json");
         write(&cache, &header, &format!("[{{\"lexemes\":[{LEXEME}]}}]"));
         // Loading needs no dump.
