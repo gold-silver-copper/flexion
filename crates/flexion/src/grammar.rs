@@ -2780,24 +2780,35 @@ impl std::fmt::Display for Invalid {
 impl std::error::Error for Invalid {}
 
 /// Raise probabilities to `power` and make them sum to what they summed to
-/// before.
+/// before, or to one where they summed to more by rounding alone (a
+/// millionth at most): worked in `f64`, each rounded to `f32` once, so that
+/// none is above one.
 pub fn sharpen<'p>(probabilities: impl Iterator<Item = &'p mut f32>, power: Sharpness) {
-    let power = power.get();
-    if (power - 1.0).abs() < f32::EPSILON {
+    let power = f64::from(power.get());
+    let mut all: Vec<&mut f32> = probabilities.collect();
+    let before: f64 = all.iter().map(|p| f64::from(**p)).sum();
+    let rounded = before > 1.0 && before <= 1.0 + ROUNDING;
+    if (power - 1.0).abs() < f64::from(f32::EPSILON) && !rounded {
         return;
     }
-    let mut all: Vec<&mut f32> = probabilities.collect();
-    let before: f32 = all.iter().map(|p| **p).sum();
-    for p in &mut all {
-        **p = p.powf(power);
-    }
-    let after: f32 = all.iter().map(|p| **p).sum();
+    let total = if rounded { 1.0 } else { before };
+    let raised: Vec<f64> = all.iter().map(|p| f64::from(**p).powf(power)).collect();
+    let after: f64 = raised.iter().sum();
     if after > 0.0 {
-        for p in &mut all {
-            **p *= before / after;
+        for (p, raised) in all.iter_mut().zip(raised) {
+            // An `f32` is plenty for a probability; rounded once, here.
+            #[allow(clippy::cast_possible_truncation)]
+            let sharpened = (raised * total / after) as f32;
+            **p = sharpened;
         }
     }
 }
+
+/// How far above one a list of probabilities may sum by `f32` rounding
+/// alone: each share rounded, then multiplied and added along the way, adds
+/// a few parts in ten million. A list summing to more holds a real excess,
+/// which [`sharpen`] leaves for a test to find.
+const ROUNDING: f64 = 1e-6;
 
 /// A grammar of `cells` cells with nothing in it, for tests to fill in.
 #[cfg(test)]
@@ -4721,6 +4732,57 @@ mod tests {
         assert_eq!(g.best("fox", 1, &known), "foxen");
         assert_eq!(g.best("reddog", 1, &known), "reddogen");
         assert_eq!(g.best("redfox", 1, &known), "redfoxs");
+    }
+
+    #[test]
+    fn no_candidate_is_above_one() {
+        // Shapes whose lists summed above one by `f32` rounding: readings
+        // that agree on a form, their shares added (the lemma cell; the
+        // probe's Russian adjectives), and a word a prefix splits, its
+        // shares beside the whole word's (German `regulieren`); under each
+        // power the sharpness is fitted from.
+        let mut g: Grammar<'_, u8, u8, u8> = Grammar {
+            paradigms: Cow::Owned(vec![
+                plain("cat", 10, "~", "~\t~s\t", &[]),
+                plain("ox", 10, "~", "~\t~en\t", &[]),
+                plain("bus", 10, "~", "~\t~s\t", &[]),
+            ]),
+            paradigm: crate::choice! {
+                rules { "" => [0 10] regular, }
+                listed {}
+            },
+            ..Grammar::bare(2)
+        };
+        let most = 1.0 + 4.0 * f64::from(f32::EPSILON);
+        let known = Known::default();
+        for (a, b, c) in
+            (1..12).flat_map(|a| (1..12).flat_map(move |b| (1..12).map(move |c| (a, b, c))))
+        {
+            let mut counts = vec![(0, a), (1, b), (2, c)];
+            counts.sort_by_key(|&(_, n)| std::cmp::Reverse(n));
+            g.paradigm.rules.to_mut()[0].counts = Cow::Owned(counts);
+            for split in [false, true] {
+                g.prefixes = split.then(|| Prefixes {
+                    prefixes: Cow::Owned(vec![Prefix {
+                        letters: Cow::Borrowed("re"),
+                        counts: PrefixCounts::new(a % 4, b % 4, a % 4 + b % 4 + c).unwrap(),
+                    }]),
+                    listed: Cow::Borrowed(&[]),
+                    placement: Cow::Borrowed(&[Placement::Before, Placement::After]),
+                    drops: Cow::Borrowed(&[]),
+                    junctions: Cow::Borrowed(&[]),
+                });
+                for power in [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0] {
+                    g.sharpness = Sharpness::new(power).unwrap();
+                    for list in g.table_cells("recat", &[0, 1], &known) {
+                        let sum: f64 = list.iter().map(|c| f64::from(c.probability)).sum();
+                        let at = format!("{a} {b} {c}, split {split}, power {power}: {list:?}");
+                        assert!(list.iter().all(|c| c.probability <= 1.0), "{at}");
+                        assert!(sum <= most, "{at}");
+                    }
+                }
+            }
+        }
     }
 
     #[test]
