@@ -2,11 +2,10 @@
 //! sample of wrong answers on the held-out tenth (from the headword), one
 //! per line, tab-separated, with what kind of error each is.
 
-use flexion_train::eval;
 use flexion_train::extract::{Lexeme, PosData};
 use flexion_train::measure::{self, Kind};
 use flexion_train::spec::Language;
-use flexion_train::{choose, script};
+use flexion_train::{Split, choose, eval, script};
 use std::collections::BTreeMap;
 
 /// Cells scored by at least this many forms count for `weak`.
@@ -20,7 +19,7 @@ pub struct Options<'a> {
     /// none: every cell.
     pub cells: Option<&'a str>,
     pub n: usize,
-    pub fold: u64,
+    pub split: Split,
 }
 
 struct Wrong {
@@ -37,6 +36,8 @@ struct Wrong {
 }
 
 pub fn run(lang: &Language, data: &[PosData], o: &Options<'_>) -> Result<(), String> {
+    let seen = o.split.seen(data);
+    let data: &[PosData] = &seen;
     let (part, d) = lang
         .parts
         .iter()
@@ -46,13 +47,9 @@ pub fn run(lang: &Language, data: &[PosData], o: &Options<'_>) -> Result<(), Str
     let names = crate::cell_names(lang, part)?;
     let script = script::Script::new(&lang.spelling);
     let settings = choose::Settings::default();
-    let trained = |l: &Lexeme| eval::bucket(&l.key) != o.fold;
+    let trained = |l: &Lexeme| o.split.trains(l);
     let marks = flexion_train::marks(lang, &script.orthography(), data, trained, settings)?;
-    let test: Vec<&Lexeme> = d
-        .lexemes
-        .iter()
-        .filter(|l| eval::bucket(&l.key) == o.fold && l.source == 0)
-        .collect();
+    let test: Vec<&Lexeme> = d.lexemes.iter().filter(|l| o.split.test(l)).collect();
     let learned = flexion_train::learn_part(
         lang,
         part,

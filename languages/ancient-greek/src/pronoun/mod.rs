@@ -105,7 +105,7 @@ pub static GRAMMAR: Grammar<'static, Declension, accent::AccentClass> = Grammar 
     smoothing: 2.0,
     sharpness: 1.25,
     trust: flexion::Trust {
-        regular: 0.5726463,
+        regular: 0.57198036,
         unsettled: 1.0,
         unattested: 1.0,
     },
