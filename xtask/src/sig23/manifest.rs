@@ -186,6 +186,20 @@ fn score(
     tally(&text).map_err(|e| format!("{}: {e}", tsv.display()))
 }
 
+/// Make `out` and remove a manifest there from an earlier run, before any
+/// child replaces that run's answers: a run that fails leaves no manifest
+/// describing other answers. The path the new manifest goes to.
+fn begin(out: &Path) -> Result<PathBuf, String> {
+    std::fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
+    let path = out.join("manifest.tsv");
+    match std::fs::remove_file(&path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            Err(format!("{}: {e}", path.display()))
+        }
+        _ => Ok(path),
+    }
+}
+
 /// How many workers `lanes` asks for: at least one, and at most one per
 /// language.
 fn workers(lanes: usize) -> usize {
@@ -201,7 +215,7 @@ pub(crate) fn all(out_dir: Option<PathBuf>, dirty: bool, lanes: usize) -> Result
     let checkout = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
     let (sha, changed) = commit(&checkout, dirty)?;
     let out = out_dir.unwrap_or_else(|| checkout.join("target/sig23"));
-    std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
+    let path = begin(&out)?;
     let exe = std::env::current_exe().map_err(|e| format!("this program: {e}"))?;
     let data = crate::home().join(".cache/flexion/sigmorphon2023");
     let hash = |file: String| {
@@ -254,7 +268,6 @@ pub(crate) fn all(out_dir: Option<PathBuf>, dirty: bool, lanes: usize) -> Result
     .collect::<Result<Vec<Line>, String>>()?;
     lines.sort_by(|x, y| x.code.cmp(&y.code));
     let manifest = render(&sha, changed, &lines);
-    let path = out.join("manifest.tsv");
     std::fs::write(&path, &manifest).map_err(|e| format!("{}: {e}", path.display()))?;
     print!("{manifest}");
     println!(
@@ -322,6 +335,20 @@ mod tests {
             flags(false).values.get("--out").map(String::as_str),
             Some("d/deu.tsv")
         );
+    }
+
+    #[test]
+    fn an_earlier_manifest_is_gone_before_scoring() {
+        let dir = std::env::temp_dir().join(format!("sig23-begin-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let out = dir.join("out");
+        assert_eq!(begin(&out), Ok(out.join("manifest.tsv")));
+        std::fs::write(out.join("manifest.tsv"), "commit\told\n").unwrap();
+        std::fs::write(out.join("deu.tsv"), "answers").unwrap();
+        assert_eq!(begin(&out), Ok(out.join("manifest.tsv")));
+        assert!(!out.join("manifest.tsv").exists());
+        assert!(out.join("deu.tsv").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
