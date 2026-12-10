@@ -2819,8 +2819,17 @@ mod tests {
         };
         let all = super::taught(&lang, adjective, &data, &super::TryOptions::default());
         let half = super::taught(&lang, adjective, &data, &o);
-        assert!(!half.is_empty() && half.len() < all.len());
-        assert!(half.iter().all(|l| super::measure::kept(&l.key, 50)));
+        let keys = |ls: Vec<&super::Lexeme>| {
+            let mut keys: Vec<String> = ls.into_iter().map(|l| l.key.clone()).collect();
+            keys.sort();
+            keys
+        };
+        let total = all.len();
+        let expected: Vec<_> = (all.into_iter())
+            .filter(|l| super::measure::kept(&l.key, 50))
+            .collect();
+        assert!(!expected.is_empty() && expected.len() < total);
+        assert_eq!(keys(half), keys(expected));
     }
 
     #[test]

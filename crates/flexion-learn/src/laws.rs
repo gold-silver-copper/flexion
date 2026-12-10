@@ -4866,8 +4866,12 @@ mod tests {
         // The laws stated are the laws run: merged only where the merged
         // laws compile.
         let laws = vec![edge("к", "ы", "и"), edge("г", "ы", "и")];
-        let (kept, program) = merged_program(laws.clone(), None, |_| None);
-        assert_eq!((kept.len(), program.is_none()), (2, true));
+        let changes: Vec<Change> = laws.iter().map(|l| l.change.clone()).collect();
+        let original = compile(&changes);
+        assert_eq!(original.as_ref().map(|p| p.rules().len()), Some(2));
+        let (kept, program) = merged_program(laws.clone(), original.clone(), |_| None);
+        assert_eq!(kept.len(), 2);
+        assert_eq!(program, original);
         let (merged, program) = merged_program(laws, None, compile);
         assert_eq!((merged.len(), program.is_some()), (1, true));
     }
