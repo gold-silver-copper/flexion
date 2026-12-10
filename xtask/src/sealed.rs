@@ -592,12 +592,11 @@ mod tests {
         std::fs::write(&salt, "pepper\n").unwrap();
         seal(&lang, &header, &data, &ask(&salt, 0.05, &to)).unwrap();
         assert!(to.join("latin.txt").is_file());
-        // A file at the run's own temporary name, even a link to the salt:
-        // never written through.
+        // A file at the run's own temporary name: never written to.
         let fresh = to.join(format!(".latin.txt.{}.new", std::process::id()));
-        std::os::unix::fs::symlink(&salt, &fresh).unwrap();
+        std::fs::write(&fresh, "theirs\n").unwrap();
         assert!(seal(&lang, &header, &data, &ask(&salt, 0.05, &to)).is_err());
-        assert_eq!(std::fs::read(&salt).unwrap(), b"pepper\n");
+        assert_eq!(std::fs::read(&fresh).unwrap(), b"theirs\n");
         std::fs::remove_file(&fresh).unwrap();
         // A list that can't be renamed into place: its temporary file goes.
         std::fs::remove_file(to.join("latin.txt")).unwrap();
@@ -620,6 +619,32 @@ mod tests {
             "{e}"
         );
         assert!(e.contains("permission denied"), "{e}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_list_is_never_written_through_a_link_at_its_temporary_name() {
+        let dir = scratch("link");
+        let lang = flexion_configs::by_name("latin").unwrap();
+        let data = vec![PosData::default(); lang.parts.len()];
+        let header = Header {
+            made_by: 1,
+            dumps: vec![("Latin.jsonl".to_string(), 3, "0123456789abcdef".to_string())],
+        };
+        let (salt, to) = (dir.join("salt"), dir.join("lists"));
+        std::fs::write(&salt, "pepper\n").unwrap();
+        std::fs::create_dir_all(&to).unwrap();
+        // A link to the salt at the run's own temporary name.
+        let fresh = to.join(format!(".latin.txt.{}.new", std::process::id()));
+        std::os::unix::fs::symlink(&salt, &fresh).unwrap();
+        let ask = Seal {
+            salt_file: &salt,
+            share: 0.05,
+            to: &to,
+        };
+        assert!(seal(&lang, &header, &data, &ask).is_err());
+        assert_eq!(std::fs::read(&salt).unwrap(), b"pepper\n");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
