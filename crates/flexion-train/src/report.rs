@@ -48,10 +48,11 @@ pub fn report(lang: &Language, learned: &[Learned<'_>], measured: &[Measured]) -
          (its gender, as `.gender(…)` tells it). *Among the candidates*: the right answer is\n\
          among its answers at all. *Every cell right*: the share of words with every form right.\n\
          *Coding cost*: bits per form, −log₂ of the probability it gives the right answer, at\n\
-         most what listing the form costs (5 bits a letter), which is also what a form it\n\
-         doesn't give costs. *1 / 2 / 3 forms given*: top-1 of the other forms, typed in full,\n\
-         given that many of the word's forms chosen at random, with the number of words scored:\n\
-         a word with no more forms than that (the lemma's aside) has none left and isn't.\n\
+         most what listing the form costs (5 bits per letter plus 5 for the form's end), which\n\
+         is also what a form it doesn't give costs. *1 / 2 / 3 forms given*: top-1 of the other\n\
+         forms, typed in full, given that many of the word's forms chosen at random, with the\n\
+         number of words scored: a word with no more forms than that (the lemma's aside) has\n\
+         none left and isn't.\n\
          *Seen* and *unseen cells*: top-1 on the cells some training word of the word's\n\
          paradigm has a form in, and on the others, derived\n\
          from other cells (with the number of forms). *Floor*: the CoNLL–SIGMORPHON 2017\n\
@@ -474,5 +475,9 @@ mod tests {
         assert!(row("| verb |").contains("| 50.00 (1) / – (0) / – (0) |"));
         assert!(row("| adjective |").contains("| – (0) / – (0) / – (0) |"));
         assert!(text.contains("*Ceiling among held-out words*"));
+        // Listing a form costs its letters and its end (`eval::listing_bits`).
+        let legend = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(legend.contains("(5 bits per letter plus 5 for the form's end)"));
+        assert_eq!(flexion_learn::eval::listing_bits("a"), 10.0);
     }
 }
