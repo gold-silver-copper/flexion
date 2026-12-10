@@ -2082,6 +2082,7 @@ fn learn_flat_with_harmony<'s>(
         closed: false,
         stated_length: "",
     };
+    #[allow(clippy::disallowed_methods)] // SIGMORPHON's own train file, not Wiktionary
     let out = learn::learn_with_harmony(
         orthography,
         &shape,
