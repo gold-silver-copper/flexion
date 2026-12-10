@@ -50,6 +50,7 @@ macro_rules! sources {
 /// the runtime and `sound-law` is here but the printer's (see the test below).
 const SOURCE: &[(&str, &str)] = sources![
     "cells.rs",
+    "corpus.rs",
     "extract.rs",
     "families.rs",
     "kaikki.rs",
