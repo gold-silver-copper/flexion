@@ -219,8 +219,8 @@ pub static GRAMMAR: Grammar<'static, Conjugation> = Grammar {
     smoothing: 2.0,
     sharpness: 0.5,
     trust: flexion::Trust {
-        regular: 0.9713529,
-        unsettled: 1.0,
+        regular: 0.97563726,
+        unsettled: 0.99980986,
         unattested: 1.0,
     },
 };

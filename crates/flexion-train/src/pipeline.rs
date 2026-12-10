@@ -4,6 +4,7 @@
 //! [`crate::report`]).
 
 use crate::choose::Settings;
+use crate::corpus::{Corpus, Fit};
 use crate::eval::{self, Input, Score};
 use crate::extract::{Lexeme, Of, PosData};
 use crate::learn::{self, Learned};
@@ -123,50 +124,25 @@ pub fn small(part: &crate::spec::PartOfSpeech, held_out: usize) -> bool {
     part.closed() || held_out < SMALL
 }
 
-/// How a new word of a small part of speech does: each of its own words
-/// (`own`) left out of `every` in turn (each tenth, where `own` has more
-/// than ten words, homographs counted once), the grammar learned on the rest and asked for
-/// the word's forms from the headword. Its outcomes, by place in `own`, and
-/// whether a tenth was left out at a time. No sharpness is fitted: it
-/// doesn't move top-1.
+/// How a new word of a small part of speech does: each fold (see
+/// [`Corpus::folds`]) learned on and asked for its words' forms from the
+/// headword. The outcomes, by place in the asked words. No sharpness is
+/// fitted: it doesn't move top-1.
 pub fn left_out(
     orthography: flexion::Orthography<'_>,
     stated: &str,
     shape: &learn::Shape,
-    every: &[Lexeme],
-    own: &[&Lexeme],
+    (lang, part): (&Language, &crate::spec::PartOfSpeech),
+    folds: &[crate::corpus::Fold<'_>],
     settings: Settings,
-) -> (Vec<eval::Outcome>, bool) {
-    #[derive(PartialEq, Eq, PartialOrd, Ord)]
-    enum Fold<'a> {
-        Tenth(u64),
-        Word(&'a str),
-    }
-    fn fold(key: &str, by_tenth: bool) -> Fold<'_> {
-        if by_tenth {
-            Fold::Tenth(eval::bucket(key))
-        } else {
-            Fold::Word(key)
-        }
-    }
-    let words: crate::HashSet<&str> = own.iter().map(|l| l.key.as_str()).collect();
-    let by_tenth = words.len() > 10;
-    let mut folds: std::collections::BTreeMap<_, Vec<usize>> = Default::default();
-    for (i, l) in own.iter().enumerate() {
-        folds.entry(fold(&l.key, by_tenth)).or_default().push(i);
-    }
-    let folds: Vec<_> = folds.into_iter().collect();
-    let run = |(key, words): &(Fold<'_>, Vec<usize>)| {
-        let rest: Vec<crate::Entry> = every
-            .iter()
-            .filter(|l| fold(&l.key, by_tenth) != *key)
-            .map(Lexeme::to_entry)
-            .collect();
+) -> Vec<eval::Outcome> {
+    let folds: Vec<_> = (folds.iter())
+        .map(|f| (f.teach.part(lang, part), &f.asked))
+        .collect();
+    let run = |(rest, words): &(Vec<&Lexeme>, &Vec<(usize, &Lexeme)>)| {
+        let rest = crate::extract::to_entries(rest.iter().copied());
         let learned = learn::learn(orthography, shape, &rest, settings);
-        let left: Vec<crate::Entry> = words
-            .iter()
-            .filter_map(|&i| own.get(i).map(|l| l.to_entry()))
-            .collect();
+        let left: Vec<crate::Entry> = words.iter().map(|(_, l)| l.to_entry()).collect();
         let left_refs: Vec<&crate::Entry> = left.iter().collect();
         let outcomes = eval::outcomes(
             &learned.grammar,
@@ -180,20 +156,20 @@ pub fn left_out(
         outcomes
             .into_iter()
             .filter_map(|mut o| {
-                o.word = *words.get(o.word)?;
+                o.word = words.get(o.word)?.0;
                 Some(o)
             })
             .collect::<Vec<_>>()
     };
     // Count teacher words too: each concurrent fold needs its own training set and grammar.
-    let batches = if every.len() <= 2_000 {
+    let batches = if folds.iter().all(|f| f.0.len() <= 2_000) {
         crate::par::map(&folds, run)
     } else {
         folds.iter().map(run).collect()
     };
     let mut out: Vec<_> = batches.into_iter().flatten().collect();
     out.sort_by_key(|o| o.word);
-    (out, by_tenth)
+    out
 }
 
 /// `lang` valid, with one part of data for each of its parts of speech.
@@ -218,40 +194,26 @@ pub fn ship<'s>(
     settings: Settings,
 ) -> Result<Vec<Learned<'s>>, String> {
     check(lang, data)?;
+    let corpus = Corpus::new(lang, data)?;
     let orthography = script.orthography();
-    let marks = crate::marks(lang, &orthography, data, |_| true, settings)?;
-    lang.parts
-        .iter()
-        .map(|part| {
-            crate::learn_part(
-                lang,
-                part,
-                data,
-                orthography,
-                marks.as_ref(),
-                |_| true,
-                settings,
-            )
-        })
+    let all = corpus.all(eval::TEST);
+    let marks = crate::marks(lang, &orthography, &all, settings)?;
+    (lang.parts.iter())
+        .map(|part| crate::learn_part(lang, part, &all, orthography, marks.as_ref(), settings))
         .collect()
 }
 
-/// `part`'s scored grammar (see [`build`]): learned from the training words
-/// of the READMEs' split with `marks`, the marks model learned from the same
-/// words, its sharpness and trust fitted on `dev` (the dev tenth's entries
-/// of the part and of those it learns from); with the seconds the fit took.
+/// `part`'s scored grammar (see [`build`]): learned from the fit's training
+/// words with its marks model, its sharpness and trust fitted on its
+/// [`crate::corpus::Views::calibration`]; with the seconds the fit took.
 pub fn scored<'s>(
-    lang: &Language,
     part: &crate::spec::PartOfSpeech,
-    data: &[PosData],
-    orthography: flexion::Orthography<'s>,
-    marks: Option<&crate::marks::LanguageMarks>,
-    dev: &[&Lexeme],
-    settings: Settings,
+    fit: &Fit<'_, '_, 's>,
 ) -> Result<(Learned<'s>, f64), String> {
-    let split = crate::Split::FINAL;
-    let training = |l: &Lexeme| split.trains(l);
-    let mut learned = crate::learn_part(lang, part, data, orthography, marks, training, settings)?;
+    let (lang, views, orthography) = (fit.lang, fit.views, fit.orthography);
+    let (teach, marks) = (views.train(), fit.marks.as_ref());
+    let mut learned = crate::learn_part(lang, part, teach, orthography, marks, fit.settings)?;
+    let dev = views.calibration(lang, part);
     // The sharpness, fitted on the dev tenth with a grammar that hasn't
     // seen it.
     let at = std::time::Instant::now();
@@ -272,40 +234,18 @@ pub fn build<'s>(
     settings: Settings,
 ) -> Result<(Vec<Learned<'s>>, Vec<Measured>), String> {
     check(lang, data)?;
+    let corpus = Corpus::new(lang, data)?;
     let orthography = script.orthography();
     let mut grammars = Vec::new();
     let mut measured = Vec::new();
-    let split = crate::Split::FINAL;
-    let training = |l: &Lexeme| split.trains(l);
-    let all_marks = crate::marks(lang, &orthography, data, |_| true, settings)?;
-    let eval_marks = crate::marks(lang, &orthography, data, training, settings)?;
-    for (part, d) in lang.parts.iter().zip(data) {
+    let views = corpus.split(eval::TEST)?;
+    let fit = views.fit(lang, orthography, settings)?;
+    let all = views.all();
+    let all_marks = crate::marks(lang, &orthography, all, settings)?;
+    for (i, (part, d)) in lang.parts.iter().zip(data).enumerate() {
         let shape = crate::shape(lang, part)?;
-        let taught = crate::teachers(lang, part, data, |_| true);
-        let every: Vec<Lexeme> = d.lexemes.iter().chain(taught).cloned().collect();
-        let train: Vec<Lexeme> = every.iter().filter(|l| training(l)).cloned().collect();
-        let dev: Vec<&Lexeme> = every.iter().filter(|l| split.dev(l)).collect();
-        let learned = |marks: &Option<crate::marks::LanguageMarks>,
-                       keep: &dyn Fn(&Lexeme) -> bool| {
-            crate::learn_part(
-                lang,
-                part,
-                data,
-                orthography,
-                marks.as_ref(),
-                keep,
-                settings,
-            )
-        };
-        let (evaluation, sharpening) = scored(
-            lang,
-            part,
-            data,
-            orthography,
-            eval_marks.as_ref(),
-            &dev,
-            settings,
-        )?;
+        let train = views.train().part(lang, part);
+        let (evaluation, sharpening) = scored(part, &fit)?;
         let (sharpness, trust) = (evaluation.grammar.sharpness, evaluation.grammar.trust);
         let took = |l: &Learned<'_>| {
             let (secs, peak) = l.trace.total();
@@ -313,7 +253,7 @@ pub fn build<'s>(
         };
         let at = std::time::Instant::now();
         let g = &evaluation.grammar;
-        let test: Vec<&Lexeme> = d.lexemes.iter().filter(|l| split.test(l)).collect();
+        let test: Vec<&Lexeme> = views.test().own(i).to_vec();
         let test_entries: Vec<crate::Entry> = test.iter().map(|l| l.to_entry()).collect();
         let test_refs: Vec<&crate::Entry> = test_entries.iter().collect();
         let stated = script.stated_length.as_str();
@@ -336,7 +276,7 @@ pub fn build<'s>(
         let given = (1..=3).map(|k| score(Input::Given(k))).collect();
         // The floor learns from the same words as the grammar, every edition's.
         let floored = {
-            let train_entries = crate::extract::to_entries(&train);
+            let train_entries = crate::extract::to_entries(train.iter().copied());
             let main: Vec<&crate::Entry> = train_entries.iter().collect();
             eval::floor(&orthography, stated, &main, &test_refs, g.lemma_cell)
         };
@@ -361,7 +301,8 @@ pub fn build<'s>(
         let scored_laws: Vec<String> = evaluation.laws.iter().map(ToString::to_string).collect();
         let scored_irregular = evaluation.stats.irregular_forms;
         drop(evaluation);
-        let mut shipped = learned(&all_marks, &|_| true)?;
+        let mut shipped =
+            crate::learn_part(lang, part, all, orthography, all_marks.as_ref(), settings)?;
         shipped.grammar.sharpness = sharpness;
         shipped.grammar.trust = trust;
         let by_entry = [Of::Own, Of::Form, Of::Spelling].map(|of| {
@@ -382,21 +323,16 @@ pub fn build<'s>(
         );
         let small = if small(part, test.len()) {
             // Like the grammar, the marks model must not have seen a word it
-            // is asked: none of them teaches it.
-            let asked: crate::HashSet<&str> = own.iter().map(|l| l.key.as_str()).collect();
-            let unasked = crate::marks(
-                lang,
-                &orthography,
-                data,
-                |l| !asked.contains(l.key.as_str()),
-                settings,
-            )?;
+            // is asked: none of their families teaches it.
+            let asked: crate::HashSet<&str> = own.iter().map(|l| corpus.family(l)).collect();
+            let rest = all.only(|l| !asked.contains(corpus.family(l)));
+            let unasked = crate::marks(lang, &orthography, &rest, settings)?;
             let shape = learn::Shape {
                 marks: unasked.as_ref().map(|m| m.of(part.name)),
                 ..shape.clone()
             };
-            let (outcomes, by_tenth) =
-                left_out(orthography, stated, &shape, &every, &own, settings);
+            let (folds, by_tenth) = corpus.folds(all, &own);
+            let outcomes = left_out(orthography, stated, &shape, (lang, part), &folds, settings);
             Some(Small {
                 closed: part.closed(),
                 left_out: Score::of(&outcomes),
@@ -484,7 +420,7 @@ pub fn law_sides<'a>(shipped: &'a [String], scored: &'a [String]) -> Vec<(char, 
 /// `outcomes` of the held-out `test` words split into those built on a
 /// training word (see [`crate::measure::prefixed`]) and the rest.
 pub fn strata<P: flexion::Label, A: flexion::Label, F: flexion::Label>(
-    train: &[Lexeme],
+    train: &[&Lexeme],
     grammar: &flexion::Grammar<'_, P, A, F>,
     test: &[&Lexeme],
     outcomes: &[eval::Outcome],
@@ -500,7 +436,7 @@ pub fn strata<P: flexion::Label, A: flexion::Label, F: flexion::Label>(
 /// Per held-out word, whether it is a training word's root (behind a
 /// prefix or not; see [`crate::measure::prefixed`]).
 pub fn on_training<P: flexion::Label, A: flexion::Label, F: flexion::Label>(
-    train: &[Lexeme],
+    train: &[&Lexeme],
     grammar: &flexion::Grammar<'_, P, A, F>,
     test: &[&Lexeme],
 ) -> Vec<bool> {
@@ -576,39 +512,40 @@ mod tests {
             closed: false,
             stated_length: "",
         };
-        let every = eleven();
-        let own: Vec<_> = every.iter().rev().collect();
-        let run = |n| {
-            left_out(
+        let data = [PosData {
+            lexemes: eleven(),
+            ..PosData::default()
+        }];
+        let lang = crate::corpus::tests::plain();
+        let corpus = Corpus::new(&lang, &data).unwrap();
+        let every = corpus.all(eval::TEST);
+        let own: Vec<_> = every.own(0).iter().rev().copied().collect();
+        let part = lang.parts.first().unwrap();
+        let run = |own: &[&Lexeme]| {
+            let (folds, by_tenth) = corpus.folds(&every, own);
+            let out = left_out(
                 Default::default(),
                 "",
                 &shape,
-                &every,
-                &own[..n],
+                (&lang, part),
+                &folds,
                 Settings::default(),
-            )
+            );
+            (out, by_tenth)
         };
-        assert!(!run(10).1);
+        assert!(!run(&own[..10]).1);
         // Eleven entries, ten words: a homograph is one word left out.
         let mut homographs = own[..10].to_vec();
         homographs.push(own[0]);
-        let asked = left_out(
-            Default::default(),
-            "",
-            &shape,
-            &every,
-            &homographs,
-            Settings::default(),
-        );
-        assert!(!asked.1);
-        let (out, by_tenth) = run(11);
+        assert!(!run(&homographs).1);
+        let (out, by_tenth) = run(&own);
         assert!(by_tenth);
         assert_eq!(
             out.iter().map(|o| o.word).collect::<Vec<_>>(),
             (0..11).collect::<Vec<_>>()
         );
         // Nested maps run inline: compare the parallel folds to a serial run.
-        for serial in crate::par::map(&[(), ()], |_| run(11).0) {
+        for serial in crate::par::map(&[(), ()], |_| run(&own).0) {
             assert_eq!(out, serial);
         }
     }

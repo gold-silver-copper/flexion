@@ -95,9 +95,10 @@ mod sig23;
 mod summary;
 mod yardsticks;
 
+use flexion_train::corpus::{Corpus, Teach, Views};
 use flexion_train::extract::{self, Lexeme, PosData};
 use flexion_train::spec::Language;
-use flexion_train::{Split, choose, eval, learn, measure, script};
+use flexion_train::{choose, eval, learn, measure, script};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::Instant;
@@ -266,7 +267,7 @@ fn run() -> Result<(), String> {
                 errors: flag("--errors")
                     .map_or(Ok(0), |e| e.parse::<usize>().map_err(|_| "bad --errors"))?,
                 quick: switch("--quick"),
-                split: Split::new(fold),
+                test: fold,
                 given: switch("--given"),
                 save: flag("--save").map(PathBuf::from),
                 hold: flag("--hold-cells"),
@@ -286,14 +287,14 @@ fn run() -> Result<(), String> {
                 pos: &pos,
                 cells: cells.as_deref(),
                 n: flag("--n").map_or(Ok(200), |n| n.parse().map_err(|_| "bad --n"))?,
-                split: Split::new(fold),
+                test: fold,
             };
-            audit::run(&lang, &data, &options)
+            audit::run(&lang, &Corpus::new(&lang, &data)?, &options)
         }
         "nonce" => {
             let file = parsed.rest.first().ok_or(USAGE)?;
             let data = load(&lang)?;
-            yardsticks::nonce(&lang, &data, file.as_ref())
+            yardsticks::nonce(&lang, &Corpus::new(&lang, &data)?, file.as_ref())
         }
         "seal" => {
             let salt = flag("--salt-file").ok_or("seal needs --salt-file <file>")?;
@@ -315,18 +316,18 @@ fn run() -> Result<(), String> {
                     lang.name
                 )
             })?;
-            let (kept, held) = load_with(&lang, Some(&list))?;
+            let (kept, held) = split_at(&lang, &cache(&lang), Some(&list))?;
             let out = flag("--out-dir").map_or_else(
                 || workspace().map(|w| w.join("target").join("sealed")),
                 |d| Ok(PathBuf::from(d)),
             )?;
-            sealed::run(&lang, &kept, &held, &out)
+            sealed::run(&lang, &Corpus::new(&lang, &kept)?, &held, &out)
         }
         "bench" => {
             let data = load(&lang)?;
             bench::run(
                 &lang,
-                &data,
+                &Corpus::new(&lang, &data)?,
                 flag("--pos").as_deref(),
                 flag("--dump").as_deref(),
             )
@@ -335,7 +336,7 @@ fn run() -> Result<(), String> {
             &lang,
             flag("--pos").as_deref().unwrap_or("noun"),
             flag("--word").as_deref().map(|w| (w, switch("--parts"))),
-            switch("--holdout").then(|| Split::new(fold)),
+            switch("--holdout").then_some(fold),
         ),
         _ => Err(USAGE.into()),
     }
@@ -667,28 +668,31 @@ fn extract_at(
     Ok((header, data))
 }
 
-/// The language's extract split into the entries `sealed` (its list, if it
-/// has one) keeps and those it seals (see `families::Sealed::split`).
-fn load_with(
-    lang: &Language,
-    sealed: Option<&flexion_train::families::Sealed>,
-) -> Result<(Vec<PosData>, Vec<PosData>), String> {
-    split_at(lang, &cache(lang), sealed)
-}
-
-/// The extract at `path`, split as [`load_with`] splits it.
+/// The extract at `path` split into the entries `sealed` (its list, if it
+/// has one) keeps, with the link-only pages that name no sealed key (a
+/// sealed family's: the others keep the families whole), and those it seals
+/// (see `families::Sealed::split`).
 fn split_at(
     lang: &Language,
     path: &std::path::Path,
     sealed: Option<&flexion_train::families::Sealed>,
 ) -> Result<(Vec<PosData>, Vec<PosData>), String> {
-    let (header, data) = extract_at(lang, path)?;
-    match sealed {
-        None => Ok((data, Vec::new())),
-        Some(s) => {
-            (s.split(&header, data)).map_err(|e| format!("{}: {e}; {}", lang.name, sealed::HOW))
-        }
+    let (header, mut data) = extract_at(lang, path)?;
+    let Some(sealed) = sealed else {
+        return Ok((data, Vec::new()));
+    };
+    let mut pages = Vec::new();
+    for d in &mut data {
+        pages.push(std::mem::take(&mut d.pages));
     }
+    let (mut kept, held) = (sealed.split(&header, data))
+        .map_err(|e| format!("{}: {e}; {}", lang.name, sealed::HOW))?;
+    let named = |k: &String| sealed.keys.contains(k);
+    for (d, mut pages) in kept.iter_mut().zip(pages) {
+        pages.retain(|p| !named(&p.key) && !p.links.iter().any(named));
+        d.pages = pages;
+    }
+    Ok((kept, held))
 }
 
 /// The sealed lists' directory `--sealed` names, if it does (see
@@ -758,7 +762,8 @@ struct TryOptions {
     settings: choose::Settings,
     errors: usize,
     quick: bool,
-    split: Split,
+    /// The tenth scored.
+    test: u64,
     /// Score k = 1, 2, 3 random forms given even when quick.
     given: bool,
     /// Write every scored form's outcome here (see `outcomes`).
@@ -785,7 +790,7 @@ impl Default for TryOptions {
             settings: choose::Settings::default(),
             errors: 0,
             quick: false,
-            split: Split::new(eval::DEVELOP),
+            test: eval::DEVELOP,
             given: false,
             save: None,
             hold: None,
@@ -806,15 +811,12 @@ const POOLED: usize = 50_000;
 /// (none the READMEs', none another's sharpness tenth).
 const POOL: [u64; 4] = [2, 4, 6, 8];
 
-/// The training words of a part of speech for a `try`: its split's,
-/// `share` percent of them, with `thin` percent of each
-/// table's cells taken out.
-fn training(d: &PosData, o: &TryOptions, lemma_cell: Option<usize>) -> Vec<Lexeme> {
-    d.lexemes
-        .iter()
-        .filter(|l| trains(o, l))
-        .cloned()
-        .map(|mut l| {
+/// The training words of a part of speech for a `try` (`own`), with
+/// `thin` percent of each table's cells taken out.
+fn training(own: &[&Lexeme], o: &TryOptions, lemma_cell: Option<usize>) -> Vec<Lexeme> {
+    own.iter()
+        .map(|&l| {
+            let mut l = l.clone();
             if o.thin > 0 {
                 let mut e = l.to_entry();
                 measure::thin(&mut e, o.thin, lemma_cell);
@@ -825,21 +827,17 @@ fn training(d: &PosData, o: &TryOptions, lemma_cell: Option<usize>) -> Vec<Lexem
         .collect()
 }
 
-/// Whether a `try` learns from `l` (its own words, the words it learns
-/// from, the marks model): its split's (see [`Split::trains`]), in the
-/// `share` kept, of the main dump where `main_only`.
-fn trains(o: &TryOptions, l: &Lexeme) -> bool {
-    o.split.trains(l) && measure::kept(&l.key, o.share) && (!o.main_only || l.source == 0)
+/// What a `try` sees: its split, learning from the training words in the
+/// `share` kept, of the main dump where `main_only` (its own, its host
+/// words and its marks alike).
+fn scope<'c>(corpus: &Corpus<'c>, o: &TryOptions) -> Result<Views<'c>, String> {
+    let kept = |l: &Lexeme| measure::kept(&l.key, o.share) && (!o.main_only || l.source == 0);
+    Ok(corpus.split(o.test)?.narrow(kept))
 }
 
-/// The words of the part `part` learns from that a `try` learns from too.
-fn taught<'d>(
-    lang: &Language,
-    part: &flexion_train::spec::PartOfSpeech,
-    data: &'d [PosData],
-    o: &TryOptions,
-) -> Vec<&'d Lexeme> {
-    flexion_train::teachers(lang, part, data, |l| trains(o, l))
+/// Whether `try --pool` scores the `i`th part on more tenths (see [`POOLED`]).
+fn pools(views: &Views<'_>, i: usize) -> bool {
+    views.all().own(i).len() < POOLED
 }
 
 /// The cells `spec` names: `auto` (every other cell of the default probe's
@@ -936,26 +934,28 @@ fn score_line(label: &str, words: usize, s: &eval::Score) -> String {
 
 fn try_language(lang: &Language, only: Option<&str>, o: &TryOptions) -> Result<(), String> {
     let data = load(lang)?;
+    let corpus = Corpus::new(lang, &data)?;
     let mut saved = outcomes::Saved::default();
     let mut marks = Marks::new();
-    try_tenth(lang, &data, only, o, true, &mut saved, &mut marks)?;
+    let run = scope(&corpus, o)?;
+    try_tenth(lang, (&corpus, &run), only, o, true, &mut saved, &mut marks)?;
     // A small part of speech, on more tenths: their outcomes saved together
     // (compare pools them).
     if o.pool {
-        for (part, d) in lang.parts.iter().zip(&data) {
-            if only.is_some_and(|o| o != part.name) || !pools(o.split, d) {
+        for (i, part) in lang.parts.iter().enumerate() {
+            if only.is_some_and(|o| o != part.name) || !pools(&run, i) {
                 continue;
             }
-            for fold in POOL.into_iter().filter(|&f| f != o.split.test) {
+            for fold in POOL.into_iter().filter(|&f| f != o.test) {
                 println!("{} {}: also tenth {fold}", lang.name, part.name);
                 let tenth = TryOptions {
-                    split: Split::new(fold),
+                    test: fold,
                     save: None,
                     ..o.clone()
                 };
                 try_tenth(
                     lang,
-                    &data,
+                    (&corpus, &scope(&corpus, &tenth)?),
                     Some(part.name),
                     &tenth,
                     false,
@@ -972,43 +972,31 @@ fn try_language(lang: &Language, only: Option<&str>, o: &TryOptions) -> Result<(
     Ok(())
 }
 
-/// Whether `try --pool` scores the part of speech of `d` on more tenths:
-/// whether it has fewer than [`POOLED`] entries `split` may see.
-fn pools(split: Split, d: &PosData) -> bool {
-    d.lexemes.iter().filter(|l| split.visible(l)).count() < POOLED
-}
-
 /// The language's marks models per tenth scored: learned on its split's
 /// training words, once per tenth, for every part of speech scored on it.
 type Marks = std::collections::BTreeMap<u64, Option<flexion_train::marks::LanguageMarks>>;
 
-/// `try` on one tenth (`o.split`), its outcomes added to `saved`.
+/// `try` on one tenth (`o.test`), its outcomes added to `saved`.
 fn try_tenth(
     lang: &Language,
-    data: &[PosData],
+    (corpus, views): (&Corpus, &Views<'_>),
     only: Option<&str>,
     o: &TryOptions,
     first_pass: bool,
     saved: &mut outcomes::Saved,
     models: &mut Marks,
 ) -> Result<(), String> {
-    let split = o.split;
-    // Only the words the split may see, from here on.
-    let seen = split.seen(data);
-    let data: &[PosData] = &seen;
+    let (teach, seen) = (views.train(), views.all());
     let settings = o.settings;
     let script = script::Script::new(&lang.spelling);
     let stated = script.stated_length.as_str();
     // The language's marks model, from every part of speech's training
     // words.
-    let trained = |l: &Lexeme| trains(o, l);
-    let marks = |keep: &dyn Fn(&Lexeme) -> bool| {
-        flexion_train::marks(lang, &script.orthography(), data, keep, settings)
-    };
-    let train_marks = match models.get(&split.test) {
+    let marks = |t: &Teach<'_>| flexion_train::marks(lang, &script.orthography(), t, settings);
+    let train_marks = match models.get(&o.test) {
         Some(m) => m.clone(),
         None => {
-            let train_marks = marks(&trained)?;
+            let train_marks = marks(teach)?;
             if let Some(m) = &train_marks {
                 let checked: Vec<String> = (m.checked.iter())
                     .map(|(part, fixed, broken)| format!("{part} +{fixed} −{broken}"))
@@ -1026,30 +1014,29 @@ fn try_tenth(
                     }
                 );
             }
-            models.insert(split.test, train_marks.clone());
+            models.insert(o.test, train_marks.clone());
             train_marks
         }
     };
     if o.diagnose && train_marks.is_some() {
         length(
             lang,
-            data,
+            teach,
+            views.test(),
             &script.orthography(),
             only,
-            &trained,
-            split,
             &train_marks.as_ref().map(|m| m.marks.clone()),
             settings,
         );
     }
-    for (part, d) in lang.parts.iter().zip(data) {
+    for (i, part) in lang.parts.iter().enumerate() {
         if only.is_some_and(|o| o != part.name) {
             continue;
         }
         let mut shape = flexion_train::shape(lang, part)?;
         let names = cell_names(lang, part)?;
-        let mut train = training(d, o, shape.lemma_cell);
-        let taught = taught(lang, part, data, o);
+        let mut train = training(teach.own(i), o, shape.lemma_cell);
+        let taught = teach.host(lang, part);
         if !taught.is_empty() {
             println!(
                 "  learning from {} words of {} too",
@@ -1091,11 +1078,13 @@ fn try_tenth(
         }
         let is_held = |c: usize| held.contains(&c);
         let train_entries = extract::to_entries(&train);
-        let test: Vec<&Lexeme> = d.lexemes.iter().filter(|l| split.test(l)).collect();
+        let test: Vec<&Lexeme> = views.test().own(i).to_vec();
+        let train_refs: Vec<&Lexeme> = train.iter().collect();
         let test_entries: Vec<flexion_learn::Entry> = test.iter().map(|l| l.to_entry()).collect();
         let test_refs: Vec<&flexion_learn::Entry> = test_entries.iter().collect();
         let t = Instant::now();
         shape.marks = train_marks.as_ref().map(|m| m.of(part.name));
+        #[allow(clippy::disallowed_methods)] // `teach`'s words, thinned and held
         let mut learned = learn::learn(script.orthography(), &shape, &train_entries, settings);
         let secs = t.elapsed().as_secs_f64();
         // The sharpness, fitted on the dev tenth with the same grammar,
@@ -1103,9 +1092,8 @@ fn try_tenth(
         let (sharpness, trust) = if o.quick {
             (1.0, flexion::Trust::FULL)
         } else {
-            let dev = d.lexemes.iter().filter(|l| split.dev(l));
-            let dev = dev.chain(flexion_train::teachers(lang, part, data, |l| split.dev(l)));
-            let dev: Vec<flexion_learn::Entry> = dev.map(Lexeme::to_entry).collect();
+            let dev = views.calibration(lang, part);
+            let dev: Vec<flexion_learn::Entry> = dev.into_iter().map(Lexeme::to_entry).collect();
             let dev: Vec<&flexion_learn::Entry> = dev.iter().collect();
             eval::fit_sharpness(&learned.grammar, &learned.grammar.orthography, &dev)
         };
@@ -1313,7 +1301,7 @@ fn try_tenth(
             )
         };
         let headword = scored(eval::Input::Headword);
-        let on_training = flexion_train::pipeline::on_training(&train, g, &test);
+        let on_training = flexion_train::pipeline::on_training(&train_refs, g, &test);
         if test.is_empty() {
             println!("  no held-out words: no score (–)");
         } else {
@@ -1383,7 +1371,7 @@ fn try_tenth(
                 floor_cells(out, &floored, &names);
             }
             let (lo, hi) = measure::interval(&eval::by_word(out));
-            let (on, rest) = flexion_train::pipeline::strata(&train, g, &test, out);
+            let (on, rest) = flexion_train::pipeline::strata(&train_refs, g, &test, out);
             let phrases = eval::Score::of(&eval::phrases(out, &test_refs));
             if phrases.forms > 0 {
                 println!(
@@ -1491,17 +1479,14 @@ fn try_tenth(
             // A small part of speech is judged on its own words, learned from
             // every word (the split may look at), with a new word's score
             // beside: each left out in turn.
-            let kept = |l: &Lexeme| !o.main_only || l.source == 0;
-            let mut every: Vec<Lexeme> = d.lexemes.iter().filter(|l| kept(l)).cloned().collect();
-            every.extend(
-                flexion_train::teachers(lang, part, data, kept)
-                    .into_iter()
-                    .cloned(),
-            );
-            let own: Vec<&Lexeme> = d.lexemes.iter().filter(|l| l.source == 0).collect();
-            let every_entries = extract::to_entries(&every);
+            let edition = |l: &Lexeme| !o.main_only || l.source == 0;
+            let (visible, own) = (seen.only(edition), seen.only(|l| l.source == 0));
+            let every = visible.part(lang, part);
+            let own = own.own(i).to_vec();
+            let every_entries = extract::to_entries(every.iter().copied());
             let own_entries: Vec<flexion_learn::Entry> = own.iter().map(|l| l.to_entry()).collect();
             let own_refs: Vec<&flexion_learn::Entry> = own_entries.iter().collect();
+            #[allow(clippy::disallowed_methods)] // a `Teach`'s words
             let all = learn::learn(script.orthography(), &shape, &every_entries, settings);
             let reproduced = eval::score(
                 &all.grammar,
@@ -1512,20 +1497,21 @@ fn try_tenth(
                 &all.seen,
             );
             // Like the grammar, the marks model must not have seen a word it
-            // is asked: none of them teaches it (the rest do, as in `build`).
+            // is asked: none of their families teaches it (the rest do, as in `build`).
             let asked: std::collections::HashSet<&str> =
-                own.iter().map(|l| l.key.as_str()).collect();
+                own.iter().map(|l| corpus.family(l)).collect();
             let unasked = learn::Shape {
-                marks: marks(&|l| kept(l) && !asked.contains(l.key.as_str()))?
+                marks: marks(&visible.only(|l| !asked.contains(corpus.family(l))))?
                     .map(|m| m.of(part.name)),
                 ..shape.clone()
             };
-            let (left, by_tenth) = flexion_train::pipeline::left_out(
+            let (folds, by_tenth) = corpus.folds(&visible, &own);
+            let left = flexion_train::pipeline::left_out(
                 script.orthography(),
                 stated,
                 &unasked,
-                &every,
-                &own,
+                (lang, part),
+                &folds,
                 settings,
             );
             let new = eval::Score::of(&left);
@@ -1802,7 +1788,7 @@ fn sweep(
 fn sweep_one(run: &Sweep, lang: &Language) -> Result<(), String> {
     let options = TryOptions {
         quick: true,
-        split: Split::new(if run.last { eval::TEST } else { eval::DEVELOP }),
+        test: if run.last { eval::TEST } else { eval::DEVELOP },
         save: Some(run.dir.join(format!("{}.tsv", lang.name))),
         diagnose: run.diagnose,
         pool: run.pool,
@@ -2074,27 +2060,25 @@ fn per_slot(
 #[allow(clippy::too_many_arguments)]
 fn length(
     lang: &Language,
-    data: &[PosData],
+    teach: &Teach<'_>,
+    held: &flexion_train::corpus::Held<'_>,
     o: &flexion::Orthography<'_>,
     only: Option<&str>,
-    trained: &dyn Fn(&Lexeme) -> bool,
-    split: Split,
     marks: &Option<flexion::Marks<'static>>,
     settings: flexion_train::choose::Settings,
 ) {
     use flexion_train::length::{CUES, Model, Spelled};
     let Some(marks) = marks else { return };
     let mut all: Vec<(String, String, &str, bool)> = Vec::new();
-    for (part, d) in lang.parts.iter().zip(data) {
+    for (i, part) in lang.parts.iter().enumerate() {
         let Ok(shape) = flexion_train::shape(lang, part) else {
             continue;
         };
-        for l in &d.lexemes {
+        let words = (teach.own(i).iter().map(|&l| (l, false)))
+            .chain(held.own(i).iter().map(|&l| (l, true)));
+        for (l, test) in words {
             let letters = learn::spelled(o, shape.lemma_cell, &l.full, &l.cells);
-            let test = split.test(l);
-            if test || trained(l) {
-                all.push((o.key(&letters), letters, part.name, test));
-            }
+            all.push((o.key(&letters), letters, part.name, test));
         }
     }
     all.sort();
@@ -2220,46 +2204,34 @@ fn cell_names(
     Ok(names)
 }
 
-/// The entries of `d` spelled `key` that `inspect` shows and takes the
-/// principal parts from: none a `--holdout` split may not see, so that a
-/// word of it is predicted from the text typed alone.
-fn dictionary<'d>(d: &'d PosData, key: &str, holdout: Option<Split>) -> Vec<&'d Lexeme> {
-    (d.lexemes.iter())
-        .filter(|l| l.key == key && holdout.is_none_or(|s| s.visible(l)))
-        .collect()
-}
-
 /// Show what was learned for one part of speech: the commonest paradigms and
 /// stress patterns, and a sample of the irregular forms.
 fn inspect(
     lang: &Language,
     pos: &str,
     word: Option<(&str, bool)>,
-    holdout: Option<Split>,
+    holdout: Option<u64>,
 ) -> Result<(), String> {
     let data = load(lang)?;
+    let corpus = Corpus::new(lang, &data)?;
     let script = script::Script::new(&lang.spelling);
     let pi = lang
         .parts
         .iter()
         .position(|p| p.name == pos)
         .ok_or("no such part of speech")?;
-    let (part, d) = (
-        lang.parts.get(pi).ok_or("part")?,
-        data.get(pi).ok_or("data")?,
-    );
-    let kept = |l: &Lexeme| holdout.is_none_or(|split| split.trains(l));
+    let part = lang.parts.get(pi).ok_or("part")?;
     let settings = choose::Settings::default();
-    // Learned from only the words the split may see.
-    let seen = holdout.map_or(std::borrow::Cow::Borrowed(&data[..]), |s| s.seen(&data));
-    let marks = flexion_train::marks(lang, &script.orthography(), &seen, kept, settings)?;
+    // Learned from only the words the split teaches.
+    let views = corpus.split(holdout.unwrap_or(eval::TEST))?;
+    let teach = holdout.map_or(views.all(), |_| views.train());
+    let marks = flexion_train::marks(lang, &script.orthography(), teach, settings)?;
     let learned = flexion_train::learn_part(
         lang,
         part,
-        &seen,
+        teach,
         script.orthography(),
         marks.as_ref(),
-        kept,
         settings,
     )?;
     let g = &learned.grammar;
@@ -2269,12 +2241,16 @@ fn inspect(
             let key = script
                 .orthography()
                 .key(&script.orthography().read(word).letters);
-            let entries = dictionary(d, &key, holdout);
+            // None a `--holdout` split may not see, so that a word of it is
+            // predicted from the text typed alone.
+            let entries: Vec<_> = (corpus.shown(pi, &views))
+                .filter(|l| l.key == key)
+                .collect();
             let listed: Vec<String> = entries.iter().map(|l| format!("{:?}", l.cells)).collect();
             println!("dictionary: {listed:?}");
             // The first entry spelled so is the one scored; with `--parts`,
             // its principal parts are given too.
-            let entry = entries.first().copied();
+            let entry = entries.first();
             let parts = if given {
                 flexion_train::parts(lang, part)?
             } else {
@@ -2285,11 +2261,12 @@ fn inspect(
                 .filter_map(|&c| Some((c, entry?.cells.get(c)?.first()?.as_str())))
                 .collect();
             let names = cell_names(lang, part)?;
-            let headword = entry.map_or(word, |l| l.lemma.as_str());
-            let full = entry.map_or(word, |l| l.full.as_str());
+            let headword = entry.map_or(word, |l| l.lemma);
+            let full = entry.map_or(word, |l| l.full);
             println!(
                 "entry: headword {headword}, in full {full}, held out {}; given: {}",
-                entry.is_some_and(|l| !kept(l)),
+                entry.is_some_and(|l| holdout
+                    .is_some_and(|t| { [t, flexion_train::corpus::dev_of(t)].contains(&l.tenth) })),
                 forms
                     .iter()
                     .map(|(c, f)| format!("{} {f}", names.get(*c).map_or("?", String::as_str)))
@@ -2603,7 +2580,7 @@ fn measured_build<'s>(
             kept
         }
         None => {
-            let (data, _) = load_with(lang, sealed.as_ref())?;
+            let (data, _) = split_at(lang, &cache(lang), sealed.as_ref())?;
             let (grammars, measured) =
                 flexion_train::pipeline::build(lang, script, &data, settings)?;
             match flexion_train::saved::save(&saved, lang.name, key, script, &grammars, &measured) {
@@ -3003,31 +2980,7 @@ mod tests {
             assert!(parsed.validate_for(cmd).is_ok(), "{cmd}: {sample}");
         }
         let defaults = super::TryOptions::default();
-        assert_eq!(
-            (defaults.share, defaults.split),
-            (100, super::Split::new(super::eval::DEVELOP))
-        );
-    }
-
-    #[test]
-    fn try_final_learns_from_build_s_eight_tenths() {
-        let o = super::TryOptions {
-            split: super::Split::new(super::eval::TEST),
-            ..super::TryOptions::default()
-        };
-        let mut tenths = Vec::new();
-        for key in (0..200).map(|i| format!("w{i}")) {
-            let l: super::Lexeme = serde_json::from_value(serde_json::json!({
-                "lemma": key, "full": key, "key": key, "cells": [[key]],
-                "inherent": [], "order": 0,
-            }))
-            .unwrap();
-            let tenth = super::eval::bucket(&key);
-            assert_eq!(super::trains(&o, &l), tenth > 1, "{key}");
-            assert_eq!(super::Split::FINAL.trains(&l), tenth > 1);
-            tenths.push(tenth);
-        }
-        assert!(tenths.contains(&super::eval::DEV));
+        assert_eq!((defaults.share, defaults.test), (100, super::eval::DEVELOP));
     }
 
     #[test]
@@ -3088,173 +3041,24 @@ mod tests {
             let mut marks = super::Marks::new();
             for part in ["noun", "adjective"] {
                 let data = data(changed);
-                super::try_tenth(&lang, &data, Some(part), &o, true, &mut saved, &mut marks)
-                    .unwrap();
+                let corpus = super::Corpus::new(&lang, &data).unwrap();
+                let views = super::scope(&corpus, &o).unwrap();
+                super::try_tenth(
+                    &lang,
+                    (&corpus, &views),
+                    Some(part),
+                    &o,
+                    true,
+                    &mut saved,
+                    &mut marks,
+                )
+                .unwrap();
             }
             saved
         };
         let unchanged = run(None);
         assert_eq!(run(Some(super::eval::TEST)), unchanged);
         assert_ne!(run(Some(5)), unchanged);
-    }
-
-    #[test]
-    fn only_the_entries_a_split_may_see_decide_whether_it_pools() {
-        let word = |key: &str| -> super::Lexeme {
-            serde_json::from_value(serde_json::json!({
-                "lemma": key, "full": key, "key": key, "cells": [[key]],
-                "inherent": [], "order": 0,
-            }))
-            .unwrap()
-        };
-        let mut keys = (0..).map(|i| format!("w{i}"));
-        let mut d = super::PosData {
-            lexemes: (keys.by_ref())
-                .filter(|k| super::eval::bucket(k) != super::eval::TEST)
-                .take(super::POOLED - 1)
-                .map(|k| word(&k))
-                .collect(),
-            ..Default::default()
-        };
-        let split = super::Split::new(2);
-        assert!(super::pools(split, &d));
-        let zero = keys.find(|k| super::eval::bucket(k) == super::eval::TEST);
-        d.lexemes.push(word(&zero.unwrap()));
-        assert!(super::pools(split, &d), "a tenth-0 entry counted");
-        assert!(!super::pools(super::Split::FINAL, &d));
-    }
-
-    #[test]
-    fn inspect_finds_no_word_its_holdout_may_not_see() {
-        let word = |key: &str| -> super::Lexeme {
-            serde_json::from_value(serde_json::json!({
-                "lemma": key, "full": key, "key": key, "cells": [[key]],
-                "inherent": [], "order": 0,
-            }))
-            .unwrap()
-        };
-        let tenth = |t: u64| {
-            let key = (0..)
-                .map(|i| format!("w{i}"))
-                .find(|k| super::eval::bucket(k) == t);
-            key.unwrap()
-        };
-        let (zero, five) = (tenth(super::eval::TEST), tenth(5));
-        let d = super::PosData {
-            lexemes: vec![word(&zero), word(&five)],
-            ..Default::default()
-        };
-        let found = |key: &str, holdout| super::dictionary(&d, key, holdout).len();
-        let develop = Some(super::Split::new(super::eval::DEVELOP));
-        assert_eq!(found(&zero, develop), 0);
-        assert_eq!(found(&five, develop), 1);
-        assert_eq!(found(&zero, Some(super::Split::FINAL)), 1);
-        assert_eq!(found(&zero, None), 1);
-    }
-
-    #[test]
-    fn a_non_final_try_s_marks_never_look_at_the_test_tenth() {
-        use super::extract::Of::{Form, Own};
-        // Latin marks long vowels: the lemmas teach the rules a short `a`,
-        // and three words writing `stāla` (the page `kos`, a form of `kor`;
-        // `zor`; `wor`) list the root. A tenth-0 `nor` listing `kos` before
-        // `kor` does, or a tenth-0 page `vos` that `wor` lists, would
-        // silence a voter: changing or deleting either changes nothing.
-        let lang = flexion_configs::latin::language();
-        let noun = lang.parts.iter().find(|p| p.name == "noun").unwrap();
-        let shape = flexion_train::shape(&lang, noun).unwrap();
-        let script = super::script::Script::new(&lang.spelling);
-        let o = script.orthography();
-        let key = |w: &str| o.key(&o.read(w).letters);
-        let lemma = shape.lemma_cell.unwrap_or(0);
-        let other = (0..shape.cells).find(|&c| c != lemma).unwrap();
-        let word = |full: &str, of, forms: &[&str]| {
-            let mut cells = vec![Vec::new(); shape.cells];
-            cells[lemma] = vec![full.to_string()];
-            cells[other] = forms.iter().map(|f| f.to_string()).collect();
-            super::Lexeme {
-                cells,
-                lemma: full.to_string(),
-                full: full.to_string(),
-                key: key(full),
-                inherent: vec![0; shape.inherent.len()],
-                order: 0,
-                senses: 1,
-                source: 0,
-                vulgar: false,
-                of,
-                editors: Default::default(),
-                links: Vec::new(),
-            }
-        };
-        // The first of `names` in tenth 0, or in one trained on.
-        let named = |names: &[&'static str], zero: bool| {
-            let trained = |w: &str| ![0, 2, 3].contains(&super::eval::bucket(&key(w)));
-            let found = names.iter().find(|w| {
-                let b = super::eval::bucket(&key(w));
-                if zero {
-                    b == super::eval::TEST
-                } else {
-                    trained(w)
-                }
-            });
-            *found.unwrap()
-        };
-        let names = |stem: &str| -> Vec<&'static str> {
-            let letters = "bcdfglmnprstvz";
-            (letters.chars())
-                .flat_map(|c| letters.chars().map(move |d| format!("{c}{stem}{d}")))
-                .map(|w| &*w.leak())
-                .collect()
-        };
-        let (nor, vos) = (named(&names("or"), true), named(&names("os"), true));
-        let (kor, kos) = (named(&names("ur"), false), named(&names("es"), false));
-        let (zor, wor) = (named(&names("ir"), false), named(&names("ax"), false));
-        let data = |listed: bool, page: bool| -> Vec<super::PosData> {
-            let rules = [
-                "bara", "dama", "gana", "stara", "stana", "stapa", "māre", "māter", "rāmus",
-                "nāsus", "fāgus", "lacus", "amor", "tabula", "rosa", "porta", "terra", "silva",
-                "via", "aqua", "casa", "mensa", "patria", "puella", "fama", "cura", "hora",
-                "lingua", "vita", "poena",
-            ];
-            let mut lexemes: Vec<super::Lexeme> =
-                rules.iter().map(|w| word(w, Own, &[w])).collect();
-            lexemes.push(word(nor, Own, &[if listed { kos } else { "nox" }]));
-            lexemes.extend([
-                word(kor, Own, &[kos]),
-                word(kos, Form, &[kos, "stālas"]),
-                word(zor, Own, &["stālae"]),
-                word(wor, Own, &[vos, "stālam"]),
-            ]);
-            if page {
-                lexemes.push(word(vos, Form, &[vos]));
-            }
-            (lang.parts.iter())
-                .map(|p| super::PosData {
-                    lexemes: if p.name == "noun" {
-                        lexemes.clone()
-                    } else {
-                        Vec::new()
-                    },
-                    ..Default::default()
-                })
-                .collect()
-        };
-        let run = |listed: bool, page: bool| {
-            let o = super::TryOptions {
-                quick: true,
-                ..super::TryOptions::default()
-            };
-            let mut saved = super::outcomes::Saved::default();
-            let mut marks = super::Marks::new();
-            let data = data(listed, page);
-            super::try_tenth(&lang, &data, Some("noun"), &o, true, &mut saved, &mut marks).unwrap();
-            (format!("{marks:?}"), saved)
-        };
-        let base = run(true, true);
-        assert!(run(false, true) == base, "a tenth-0 lister decided");
-        assert!(run(true, false) == base, "a tenth-0 page decided");
-        assert!(base.0.contains("\"stala\""), "{}", base.0);
     }
 
     #[test]
@@ -3276,36 +3080,78 @@ mod tests {
             editors: Default::default(),
             links: Vec::new(),
         };
-        let data: Vec<super::PosData> = lang
-            .parts
-            .iter()
+        let data: Vec<_> = (lang.parts.iter())
             .map(|p| super::PosData {
-                lexemes: if p.name == "noun" {
-                    (0..200).map(|i| noun(format!("ev{i}"))).collect()
-                } else {
-                    Vec::new()
+                lexemes: match p.name {
+                    "noun" => (0..200).map(|i| noun(format!("ev{i}"))).collect(),
+                    _ => Vec::new(),
                 },
                 ..Default::default()
             })
             .collect();
+        let corpus = super::Corpus::new(&lang, &data).unwrap();
         let adjective = lang.parts.iter().find(|p| p.name == "adjective").unwrap();
         let o = super::TryOptions {
             share: 50,
             ..super::TryOptions::default()
         };
-        let all = super::taught(&lang, adjective, &data, &super::TryOptions::default());
-        let half = super::taught(&lang, adjective, &data, &o);
-        let keys = |ls: Vec<&super::Lexeme>| {
-            let mut keys: Vec<String> = ls.into_iter().map(|l| l.key.clone()).collect();
-            keys.sort();
-            keys
-        };
-        let total = all.len();
-        let expected: Vec<_> = (all.into_iter())
+        // What `try` learns from: its own words, its host words, its marks.
+        let every = corpus.split(o.test).unwrap().train().part(&lang, adjective);
+        let half = super::scope(&corpus, &o)
+            .unwrap()
+            .train()
+            .part(&lang, adjective);
+        let expected: Vec<_> = (every.iter().copied())
             .filter(|l| super::measure::kept(&l.key, 50))
             .collect();
-        assert!(!expected.is_empty() && expected.len() < total);
+        assert!(!expected.is_empty() && expected.len() < every.len());
+        let keys =
+            |ls: Vec<&super::Lexeme>| ls.into_iter().map(|l| l.key.clone()).collect::<Vec<_>>();
         assert_eq!(keys(half), keys(expected));
+    }
+
+    #[test]
+    fn try_pools_a_part_by_what_its_own_scope_sees() {
+        // 49,999 nouns a non-final run sees, and one of the READMEs' tenth
+        // it doesn't: the part pools on tenth 2, not on the final run.
+        let lang = flexion_configs::turkish::language();
+        let mut keys = (0..).map(|i| format!("ev{i}"));
+        let mut nouns: Vec<String> = (keys.by_ref())
+            .filter(|k| super::eval::bucket(k) != super::eval::TEST)
+            .take(super::POOLED - 1)
+            .collect();
+        nouns.extend(keys.find(|k| super::eval::bucket(k) == super::eval::TEST));
+        let i = lang.parts.iter().position(|p| p.name == "noun").unwrap();
+        let data: Vec<_> = (0..lang.parts.len())
+            .map(|p| super::PosData {
+                lexemes: (nouns.iter().filter(|_| p == i))
+                    .map(|k| super::Lexeme {
+                        cells: vec![vec![k.clone()]],
+                        lemma: k.clone(),
+                        full: k.clone(),
+                        key: k.clone(),
+                        inherent: Vec::new(),
+                        order: 0,
+                        senses: 1,
+                        source: 0,
+                        vulgar: false,
+                        of: super::extract::Of::Own,
+                        editors: Default::default(),
+                        links: Vec::new(),
+                    })
+                    .collect(),
+                ..Default::default()
+            })
+            .collect();
+        let corpus = super::Corpus::new(&lang, &data).unwrap();
+        let pools = |test| {
+            let o = super::TryOptions {
+                test,
+                ..super::TryOptions::default()
+            };
+            super::pools(&super::scope(&corpus, &o).unwrap(), i)
+        };
+        assert!(pools(2) && !pools(super::eval::TEST));
     }
 
     #[test]
@@ -3367,10 +3213,11 @@ mod tests {
         };
         let mut data = vec![super::PosData::default(); lang.parts.len()];
         data[0].lexemes = words.iter().map(noun).collect();
-        data[0].pages = vec![super::extract::Page {
-            key: "evv".into(),
-            links: vec!["ev".into()],
-        }];
+        let page = |key: &str, link: &str| super::extract::Page {
+            key: key.into(),
+            links: vec![link.into()],
+        };
+        data[0].pages = vec![page("evv", "ev"), page("gözz", "göz")];
         let path = dir.join(format!("{}.json", lang.name));
         super::extract::write(&path, header.clone(), &data).unwrap();
         (header, path)
@@ -3443,7 +3290,13 @@ mod tests {
         // read and checked, the extract split.
         let kept = super::load_at(&turkish, &path, &pins, &dir).unwrap();
         assert_eq!(keys(&kept), ["göz", "el"]);
-        assert!(kept.iter().all(|d| d.pages.is_empty()));
+        // The link-only pages that name a sealed key go; the others stay.
+        let pages: Vec<&str> = kept
+            .iter()
+            .flat_map(|d| &d.pages)
+            .map(|p| p.key.as_str())
+            .collect();
+        assert_eq!(pages, ["gözz"]);
         // A language not shipped, without a pin: loaded whole.
         let czech = flexion_configs::by_name("czech").unwrap();
         let (_, path) = extract_of(&czech, &["kedi", "ev", "göz"], &dir);

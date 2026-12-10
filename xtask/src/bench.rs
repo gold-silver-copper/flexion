@@ -4,7 +4,7 @@
 //! `--dump`, every candidate (form, probability bits, status) is written, so
 //! that a change meant only to be faster can be checked to answer the same.
 
-use flexion_train::extract::{Lexeme, PosData};
+use flexion_train::corpus::Corpus;
 use flexion_train::spec::Language;
 use flexion_train::{choose, eval, script};
 use std::fmt::Write as _;
@@ -17,35 +17,34 @@ const ROUNDS: usize = 5;
 
 pub fn run(
     lang: &Language,
-    data: &[PosData],
+    corpus: &Corpus,
     pos: Option<&str>,
     dump: Option<&str>,
 ) -> Result<(), String> {
     let script = script::Script::new(&lang.spelling);
     let settings = choose::Settings::default();
-    let trained = |l: &Lexeme| eval::bucket(&l.key) != eval::TEST;
-    let marks = flexion_train::marks(lang, &script.orthography(), data, trained, settings)?;
+    let views = corpus.split(eval::TEST)?;
+    let trained = views.all().only(|l| corpus.tenth(l) != eval::TEST);
+    let marks = flexion_train::marks(lang, &script.orthography(), &trained, settings)?;
     let mut out = String::new();
-    for (part, d) in lang.parts.iter().zip(data) {
+    for (i, part) in lang.parts.iter().enumerate() {
         if pos.is_some_and(|p| p != part.name) {
             continue;
         }
         let learned = flexion_train::learn_part(
             lang,
             part,
-            data,
+            &trained,
             script.orthography(),
             marks.as_ref(),
-            trained,
             settings,
         )?;
         let g = &learned.grammar;
         let group = |held: bool| -> Vec<&str> {
-            d.lexemes
-                .iter()
-                .filter(|l| (eval::bucket(&l.key) == eval::TEST) == held && l.source == 0)
+            (corpus.shown(i, &views))
+                .filter(|l| (l.tenth == eval::TEST) == held && l.main)
                 .take(WORDS)
-                .map(|l| l.lemma.as_str())
+                .map(|l| l.lemma)
                 .collect()
         };
         let cells: Vec<usize> = (0..g.cells.min(CELLS)).collect();

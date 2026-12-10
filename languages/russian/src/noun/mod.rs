@@ -65,8 +65,8 @@ pub static GRAMMAR: Grammar<'static, Declension, u8, crate::Animacy> = Grammar {
     smoothing: 2.0,
     sharpness: 1.0,
     trust: flexion::Trust {
-        regular: 1.0,
-        unsettled: 0.9879909,
+        regular: 0.99851006,
+        unsettled: 0.9668425,
         unattested: 1.0,
     },
 };

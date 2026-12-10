@@ -70,7 +70,7 @@ pub static GRAMMAR: Grammar<'static, Conjugation> = Grammar {
     sharpness: 1.0,
     trust: flexion::Trust {
         regular: 1.0,
-        unsettled: 0.9562884,
+        unsettled: 0.9834795,
         unattested: 1.0,
     },
 };
