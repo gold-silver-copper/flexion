@@ -107,7 +107,8 @@ impl<'w> Noun<'w> {
         self
     }
 
-    /// Its noun gender: only declensions of words of that noun gender are read. Calling this again replaces the previous value.
+    /// Its noun gender: a declension of words of another noun gender keeps a twentieth of its
+    /// weight. Calling this again replaces the previous value.
     #[must_use]
     pub fn noun_gender(mut self, noun_gender: crate::NounGender) -> Self {
         self.noun_gender = Some(noun_gender);

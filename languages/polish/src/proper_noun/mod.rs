@@ -120,7 +120,8 @@ impl<'w> ProperNoun<'w> {
         self
     }
 
-    /// Its gender: only declensions of words of that gender are read. Calling this again replaces the previous value.
+    /// Its gender: a declension of words of another gender keeps a twentieth of its
+    /// weight. Calling this again replaces the previous value.
     #[must_use]
     pub fn gender(mut self, gender: crate::Gender) -> Self {
         self.gender = Some(gender);

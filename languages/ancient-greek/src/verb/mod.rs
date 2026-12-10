@@ -548,10 +548,10 @@ pub static GRAMMAR: Grammar<'static, Conjugation, accent::AccentClass> = Grammar
     tables: Cow::Borrowed(&stems::TABLES),
     irregular: irregular::IRREGULAR,
     smoothing: 2.0,
-    sharpness: 0.75,
+    sharpness: 1.0,
     trust: flexion::Trust {
-        regular: 0.91532457,
-        unsettled: 1.0,
+        regular: 0.88170904,
+        unsettled: 0.9755481,
         unattested: 1.0,
     },
 };

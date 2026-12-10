@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 418 stems, 4,353 forms.
+/// 418 stems, 4,303 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abandonnieren	0	abandonniere	1	abandonnieren	2	abandonnierst	3	abandonniert	4	abandonniert	5	abandonnieren	6	abandonnierte	7	abandonnierten	8	abandonniertest	9	abandonniertet	10	abandonnierte	11	abandonnierten	12	abandonniere	13	abandonnieren	14	abandonnierest	15	abandonnieret	16	abandonniere	17	abandonnieren	18	abandonnierte	19	abandonnierten	20	abandonniertest	21	abandonniertet	22	abandonnierte	23	abandonnierten	48	abandonnier	49	abandonniert
@@ -149,7 +149,7 @@ durcharbeiten	53	durchgearbeitet
 durchdrehen	53	durchgedreht
 durchkomponieren	51	durchzukomponieren
 dünken	participle_past	deucht- like machen	verb_pret_3_sg	deuchte- like machen
-e-mailen	0	e-maile	1	e-mailen	2	e-mailst	3	e-mailt	4	e-mailt	5	e-mailen	6	e-mailte	7	e-mailten	8	e-mailtest	9	e-mailtet	10	e-mailte	11	e-mailten	12	e-maile	13	e-mailen	14	e-mailest	15	e-mailet	16	e-maile	17	e-mailen	18	e-mailte	19	e-mailten	20	e-mailtest	21	e-mailtet	22	e-mailte	23	e-mailten	24	e-maile	25	e-mailen	26	e-mailst	27	e-mailt	28	e-mailt	29	e-mailen	30	e-mailte	31	e-mailten	32	e-mailtest	33	e-mailtet	34	e-mailte	35	e-mailten	36	e-maile	37	e-mailen	38	e-mailest	39	e-mailet	40	e-maile	41	e-mailen	42	e-mailte	43	e-mailten	44	e-mailtest	45	e-mailtet	46	e-mailte	47	e-mailten	49	e-mailt	52	e-mailend	53	geemailt
+e-mailen	53	geemailt
 ehebrechen	53	ehegebrochen
 einbegreifen	51	einzubegreifen
 einbehalten	51	einzubehalten
