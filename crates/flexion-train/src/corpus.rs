@@ -339,7 +339,10 @@ pub(crate) mod tests {
             // The next tenth, but the READMEs' when another is scored.
             let dev = if test == 9 { 1 } else { test + 1 };
             assert!(dev != test && (test == eval::TEST || dev != eval::TEST));
-            let tenth = |l: &Lexeme| corpus.tenth(l);
+            // A group's tenth is its smallest key's, `jN`: never the
+            // production family map's.
+            let group = |l: &Lexeme| l.key.get(1..).unwrap_or_default().to_string();
+            let tenth = |l: &Lexeme| eval::bucket(&format!("j{}", group(l)));
             let expect = |keep: &dyn Fn(&Lexeme) -> bool| -> HashSet<*const Lexeme> {
                 (data[0].lexemes.iter())
                     .filter(|l| (test == eval::TEST || tenth(l) != eval::TEST) && keep(l))
@@ -356,9 +359,8 @@ pub(crate) mod tests {
                 expect(&|l| tenth(l) == test && l.source == 0)
             );
             assert!((v.dev.own(0).iter()).any(|l| l.source == 1) && !v.test.own(0).is_empty());
-            let families = |w: &[&Lexeme]| -> HashSet<String> {
-                w.iter().map(|l| corpus.family(l).to_string()).collect()
-            };
+            let families =
+                |w: &[&Lexeme]| -> HashSet<String> { w.iter().map(|l| group(l)).collect() };
             let views = [
                 families(v.train.own(0)),
                 families(v.dev.own(0)),
