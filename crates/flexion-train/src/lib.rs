@@ -52,6 +52,7 @@ pub mod saved;
 pub mod spec;
 
 use spec::{Language, PartOfSpeech};
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 /// How a measurement divides the words, by their tenth (see
@@ -59,8 +60,8 @@ use std::collections::BTreeSet;
 /// (its own, those it learns from, the marks model), its sharpness is
 /// fitted on the dev words with that same grammar, and it is scored on the
 /// test words. A split scoring another tenth than the READMEs'
-/// ([`eval::TEST`]) never looks at that tenth: its words are in none of
-/// them.
+/// ([`eval::TEST`]) never looks at that tenth: a run of it takes its data
+/// through [`Split::seen`] first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Split {
     pub test: u64,
@@ -93,11 +94,31 @@ impl Split {
         self.test == eval::TEST || eval::bucket(&l.key) != eval::TEST
     }
 
+    /// The words of `data` the split may look at (see [`Split::visible`]):
+    /// what a run of it learns, scores and looks anything up in, so that no
+    /// word it may not see decides anything.
+    pub fn seen<'d>(&self, data: &'d [extract::PosData]) -> Cow<'d, [extract::PosData]> {
+        if self.test == eval::TEST {
+            return Cow::Borrowed(data);
+        }
+        (data.iter())
+            .map(|d| extract::PosData {
+                lexemes: d
+                    .lexemes
+                    .iter()
+                    .filter(|l| self.visible(l))
+                    .cloned()
+                    .collect(),
+                audit: d.audit.clone(),
+            })
+            .collect()
+    }
+
     /// Whether the scored grammar learns from `l` (the grammar the sharpness
-    /// is fitted with too).
+    /// is fitted with too), of the words it sees.
     pub fn trains(&self, l: &extract::Lexeme) -> bool {
         let b = eval::bucket(&l.key);
-        b != self.test && b != self.dev && self.visible(l)
+        b != self.test && b != self.dev
     }
 
     /// Whether the sharpness is fitted on `l`: the dictionary's own entries
@@ -342,7 +363,7 @@ mod tests {
         let split = Split::new(eval::DEVELOP);
         for tenth in 0..10 {
             let (main, other) = (in_tenth(tenth, 0), in_tenth(tenth, 1));
-            let trains = tenth != split.test && tenth != split.dev && tenth != eval::TEST;
+            let trains = tenth != split.test && tenth != split.dev;
             assert_eq!(split.trains(&main), trains, "tenth {tenth}");
             assert_eq!(split.trains(&other), trains, "tenth {tenth}");
             assert_eq!(split.test(&main), tenth == split.test);
@@ -355,10 +376,23 @@ mod tests {
     #[test]
     fn only_the_final_split_looks_at_the_test_tenth() {
         let zero = in_tenth(eval::TEST, 0);
+        let data = [extract::PosData {
+            lexemes: (0..10).map(|t| in_tenth(t, 0)).collect(),
+            ..extract::PosData::default()
+        }];
+        let keys = |data: &[extract::PosData]| -> Vec<String> {
+            (data.iter().flat_map(|d| &d.lexemes))
+                .map(|l| l.key.clone())
+                .collect()
+        };
         assert!(Split::FINAL.visible(&zero) && Split::FINAL.test(&zero));
+        assert_eq!(keys(&Split::FINAL.seen(&data)), keys(&data));
         for test in 1..10 {
             let split = Split::new(test);
-            assert!(!split.visible(&zero) && !split.trains(&zero), "{test}");
+            assert!(!split.visible(&zero), "{test}");
+            let seen = keys(&split.seen(&data));
+            assert_eq!(seen.len(), 9, "{test}");
+            assert!(!seen.contains(&zero.key), "{test}");
             assert!(split.dev != eval::TEST && split.dev != test, "{test}");
         }
     }

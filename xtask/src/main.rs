@@ -847,6 +847,9 @@ fn try_tenth(
     models: &mut Marks,
 ) -> Result<(), String> {
     let split = o.split;
+    // Only the words the split may see, from here on.
+    let seen = split.seen(data);
+    let data: &[PosData] = &seen;
     let settings = o.settings;
     let script = script::Script::new(&lang.spelling);
     let stated = script.stated_length.as_str();
@@ -1342,16 +1345,14 @@ fn try_tenth(
             // A small part of speech is judged on its own words, learned from
             // every word (the split may look at), with a new word's score
             // beside: each left out in turn.
-            let kept = |l: &Lexeme| split.visible(l) && (!o.main_only || l.source == 0);
+            let kept = |l: &Lexeme| !o.main_only || l.source == 0;
             let mut every: Vec<Lexeme> = d.lexemes.iter().filter(|l| kept(l)).cloned().collect();
             every.extend(
                 flexion_train::teachers(lang, part, data, kept)
                     .into_iter()
                     .cloned(),
             );
-            let own: Vec<&Lexeme> = (d.lexemes.iter())
-                .filter(|l| l.source == 0 && split.visible(l))
-                .collect();
+            let own: Vec<&Lexeme> = d.lexemes.iter().filter(|l| l.source == 0).collect();
             let every_entries = extract::to_entries(&every);
             let own_entries: Vec<flexion_learn::Entry> = own.iter().map(|l| l.to_entry()).collect();
             let own_refs: Vec<&flexion_learn::Entry> = own_entries.iter().collect();
@@ -2093,11 +2094,13 @@ fn inspect(
     );
     let kept = |l: &Lexeme| holdout.is_none_or(|split| split.trains(l));
     let settings = choose::Settings::default();
-    let marks = flexion_train::marks(lang, &script.orthography(), &data, kept, settings)?;
+    // Learned from only the words the split may see.
+    let seen = holdout.map_or(std::borrow::Cow::Borrowed(&data[..]), |s| s.seen(&data));
+    let marks = flexion_train::marks(lang, &script.orthography(), &seen, kept, settings)?;
     let learned = flexion_train::learn_part(
         lang,
         part,
-        &data,
+        &seen,
         script.orthography(),
         marks.as_ref(),
         kept,
@@ -2914,6 +2917,110 @@ mod tests {
         let unchanged = run(None);
         assert_eq!(run(Some(super::eval::TEST)), unchanged);
         assert_ne!(run(Some(5)), unchanged);
+    }
+
+    #[test]
+    fn a_non_final_try_s_marks_never_look_at_the_test_tenth() {
+        use super::extract::Of::{Form, Own};
+        // Latin marks long vowels: the lemmas teach the rules a short `a`,
+        // and three words writing `stāla` (the page `kos`, a form of `kor`;
+        // `zor`; `wor`) list the root. A tenth-0 `nor` listing `kos` before
+        // `kor` does, or a tenth-0 page `vos` that `wor` lists, would
+        // silence a voter: changing or deleting either changes nothing.
+        let lang = flexion_configs::latin::language();
+        let noun = lang.parts.iter().find(|p| p.name == "noun").unwrap();
+        let shape = flexion_train::shape(&lang, noun).unwrap();
+        let script = super::script::Script::new(&lang.spelling);
+        let o = script.orthography();
+        let key = |w: &str| o.key(&o.read(w).letters);
+        let lemma = shape.lemma_cell.unwrap_or(0);
+        let other = (0..shape.cells).find(|&c| c != lemma).unwrap();
+        let word = |full: &str, of, forms: &[&str]| {
+            let mut cells = vec![Vec::new(); shape.cells];
+            cells[lemma] = vec![full.to_string()];
+            cells[other] = forms.iter().map(|f| f.to_string()).collect();
+            super::Lexeme {
+                cells,
+                lemma: full.to_string(),
+                full: full.to_string(),
+                key: key(full),
+                inherent: vec![0; shape.inherent.len()],
+                order: 0,
+                senses: 1,
+                source: 0,
+                vulgar: false,
+                of,
+                editors: Default::default(),
+            }
+        };
+        // The first of `names` in tenth 0, or in one trained on.
+        let named = |names: &[&'static str], zero: bool| {
+            let trained = |w: &str| ![0, 2, 3].contains(&super::eval::bucket(&key(w)));
+            let found = names.iter().find(|w| {
+                let b = super::eval::bucket(&key(w));
+                if zero {
+                    b == super::eval::TEST
+                } else {
+                    trained(w)
+                }
+            });
+            *found.unwrap()
+        };
+        let names = |stem: &str| -> Vec<&'static str> {
+            let letters = "bcdfglmnprstvz";
+            (letters.chars())
+                .flat_map(|c| letters.chars().map(move |d| format!("{c}{stem}{d}")))
+                .map(|w| &*w.leak())
+                .collect()
+        };
+        let (nor, vos) = (named(&names("or"), true), named(&names("os"), true));
+        let (kor, kos) = (named(&names("ur"), false), named(&names("es"), false));
+        let (zor, wor) = (named(&names("ir"), false), named(&names("ax"), false));
+        let data = |listed: bool, page: bool| -> Vec<super::PosData> {
+            let rules = [
+                "bara", "dama", "gana", "stara", "stana", "stapa", "māre", "māter", "rāmus",
+                "nāsus", "fāgus", "lacus", "amor", "tabula", "rosa", "porta", "terra", "silva",
+                "via", "aqua", "casa", "mensa", "patria", "puella", "fama", "cura", "hora",
+                "lingua", "vita", "poena",
+            ];
+            let mut lexemes: Vec<super::Lexeme> =
+                rules.iter().map(|w| word(w, Own, &[w])).collect();
+            lexemes.push(word(nor, Own, &[if listed { kos } else { "nox" }]));
+            lexemes.extend([
+                word(kor, Own, &[kos]),
+                word(kos, Form, &[kos, "stālas"]),
+                word(zor, Own, &["stālae"]),
+                word(wor, Own, &[vos, "stālam"]),
+            ]);
+            if page {
+                lexemes.push(word(vos, Form, &[vos]));
+            }
+            (lang.parts.iter())
+                .map(|p| super::PosData {
+                    lexemes: if p.name == "noun" {
+                        lexemes.clone()
+                    } else {
+                        Vec::new()
+                    },
+                    audit: Default::default(),
+                })
+                .collect()
+        };
+        let run = |listed: bool, page: bool| {
+            let o = super::TryOptions {
+                quick: true,
+                ..super::TryOptions::default()
+            };
+            let mut saved = super::outcomes::Saved::default();
+            let mut marks = super::Marks::new();
+            let data = data(listed, page);
+            super::try_tenth(&lang, &data, Some("noun"), &o, true, &mut saved, &mut marks).unwrap();
+            (format!("{marks:?}"), saved)
+        };
+        let base = run(true, true);
+        assert!(run(false, true) == base, "a tenth-0 lister decided");
+        assert!(run(true, false) == base, "a tenth-0 page decided");
+        assert!(base.0.contains("\"stala\""), "{}", base.0);
     }
 
     #[test]

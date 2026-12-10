@@ -36,6 +36,8 @@ struct Wrong {
 }
 
 pub fn run(lang: &Language, data: &[PosData], o: &Options<'_>) -> Result<(), String> {
+    let seen = o.split.seen(data);
+    let data: &[PosData] = &seen;
     let (part, d) = lang
         .parts
         .iter()
