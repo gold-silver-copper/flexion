@@ -62,6 +62,14 @@ macro_rules! laws {
 /// // 9 + 9 of 10 words.
 /// const AUS: flexion::PrefixCounts = flexion::valid!(flexion::PrefixCounts::new(9, 9, 10));
 /// ```
+///
+/// A value known only at run time is no constant, so it is refused too:
+///
+/// ```compile_fail
+/// fn sharpness(power: f32) -> flexion::Sharpness {
+///     flexion::valid!(flexion::Sharpness::new(power))
+/// }
+/// ```
 #[macro_export]
 macro_rules! valid {
     ($value:expr) => {

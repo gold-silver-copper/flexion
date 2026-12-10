@@ -335,7 +335,14 @@ fn print_and_compare(lang: Language) {
     let crate_name = lang.name.replace('-', "_");
     let script = Script::new(&lang.spelling);
     let data = data(&lang, &script);
-    let learned = grammars(&lang, &script, &data);
+    let mut learned = grammars(&lang, &script, &data);
+    // Latin's grammars take a power and a trust of each status (the
+    // fixtures are too few to fit them): the compiled grammar holds them.
+    let calibrated = lang.name == "latin";
+    for l in learned.iter_mut().filter(|_| calibrated) {
+        l.grammar.sharpness = flexion::Sharpness::new(1.5).expect("a power");
+        l.grammar.trust = flexion::Trust::new(0.75, 0.5, 0.375).expect("shares");
+    }
     let parts: Vec<flexion_train::print::Part<'_, '_>> = lang
         .parts
         .iter()
@@ -459,6 +466,14 @@ fn print_and_compare(lang: Language) {
             g.paradigms.len(),
             p = part.name
         );
+        if calibrated {
+            let _ = writeln!(
+                checks,
+                "    assert_eq!({crate_name}::{p}::GRAMMAR.sharpness.get(), 1.5);\n    \
+                 assert_eq!({crate_name}::{p}::GRAMMAR.trust, flexion::Trust::new(0.75, 0.5, 0.375).unwrap());",
+                p = part.name
+            );
+        }
         // Each typed cell's place, as the grammar numbers its cells: every
         // group's values in order, the last fastest.
         let cells = flexion_train::cells::Cells::new(&lang, part).expect("cells");

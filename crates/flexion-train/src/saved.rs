@@ -294,7 +294,10 @@ mod tests {
         let prefix = |json: &str| serde_json::from_str::<flexion::Prefix<'_>>(json);
         let bad = r#"{"letters":"aus","counts":{"separable":9,"inseparable":9,"words":10}}"#;
         assert!(prefix(bad).is_err());
-        let good = r#"{"letters":"aus","counts":{"separable":5,"inseparable":5,"words":10}}"#;
-        assert_eq!(prefix(good).unwrap().counts.words(), 10);
+        let good = r#"{"letters":"aus","counts":{"separable":2,"inseparable":3,"words":7}}"#;
+        let read = prefix(good).unwrap();
+        let counts = read.counts;
+        assert_eq!((counts.separable(), counts.inseparable(), counts.words()), (2, 3, 7));
+        assert_eq!(serde_json::to_string(&read).unwrap(), good);
     }
 }

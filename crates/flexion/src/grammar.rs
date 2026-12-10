@@ -4793,7 +4793,7 @@ mod tests {
             PrefixCounts::new(u32::MAX, u32::MAX, u32::MAX),
             Err(Invalid::Prefix)
         );
-        let p = PrefixCounts::new(5, 5, 10).unwrap();
-        assert_eq!((p.separable(), p.inseparable(), p.words()), (5, 5, 10));
+        let p = PrefixCounts::new(2, 3, 7).unwrap();
+        assert_eq!((p.separable(), p.inseparable(), p.words()), (2, 3, 7));
     }
 }
