@@ -124,7 +124,7 @@ pub struct Stats {
     pub failures: usize,
 }
 
-/// A file's size in bytes and hash (the crate's [`crate::Hashing`], in
+/// A file's size in bytes and hash (the crate's `Hashing`, in
 /// hex), as an extract records the dumps it read (see
 /// [`crate::extract::Header`]).
 pub fn digest(path: &Path) -> Result<(u64, String), String> {

@@ -200,7 +200,7 @@ const SOURCE: &[(&str, &str)] = &[
     ),
 ];
 
-/// The hash of the extraction's [`SOURCE`], of what it reads of `lang`'s
+/// The hash of the extraction's `SOURCE`, of what it reads of `lang`'s
 /// config (its cells, features, spelling, tag policies, editions), and of
 /// `config`, the source of the configs: their hooks are code, and only their
 /// text says they changed. What chooses the dumps to read (`xtask`'s) is not
