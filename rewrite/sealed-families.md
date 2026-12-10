@@ -20,8 +20,10 @@ cargo xtask seal <language> --salt-file <file> [--share 0.05] [--to <dir>]
 
 1. **Links.** Extraction records, for each entry, the keys of the words its `form_of` and `alt_of`
    links name, at the top level and in each sense (`Lexeme::links`; the learner's `Entry` doesn't
-   carry them). A page extraction reads no entry from (no table, its parent's table, another
-   word's) is kept as a link-only page (`extract::Page`: its key and its links), never an entry.
+   carry them). A page of the language's extraction reads no entry from (of a part of speech no
+   part reads, no table, its parent's table, another word's) is kept as a link-only page
+   (`extract::Page`: its key and its links), never an entry, when it has links or is a form-of or
+   alt-of page (one naming no word still gives its key, for the table join).
    Two kinds of link are not followed:
    - links in senses tagged `abbreviation`, `acronym`, `initialism`, `clipping`, `contraction`,
      `ellipsis`, `short-form`, `misspelling`, `pronunciation-spelling`, `eye-dialect` or
@@ -45,9 +47,11 @@ cargo xtask seal <language> --salt-file <file> [--share 0.05] [--to <dir>]
    renamed. `seal` prints only counts (entries, keys, families, families of
    more than one key, the largest, sealed families, keys and entries) and the pin line
    `<list hash> <extract hash> <language>.txt`, where the extract hash is of the extract header's
-   `made_by` (the extraction code and config) and its dumps (name, size, hash each). The pins go in
-   `rewrite/sealed-families.pins`. Any change to the extraction code, a config or a dump makes
-   every list it touches stale: re-extract, then `seal` again with the same salt.
+   `made_by` (the extraction code, the family rules in `families.rs`, and the config) and its dumps
+   (name, size, hash each). The pins go in `rewrite/sealed-families.pins`. Any change to the
+   extraction code, the family rules, a config or a dump makes every list it touches stale:
+   re-extract, then `seal` again with the same salt. Where writing the list fails and its
+   temporary file cannot be removed either, the error says so and names the temporary file.
 
 ## Using them (everyone)
 
