@@ -4750,7 +4750,10 @@ mod tests {
         for (r, u, a) in [(1.5, 1.0, 1.0), (1.0, -0.5, 1.0), (1.0, 1.0, f32::NAN)] {
             assert_eq!(Trust::new(r, u, a), Err(Invalid::Trust));
         }
-        assert_eq!(Trust::new(0.0, 0.3, 1.0).map(|t| t.of(Status::Unsettled)), Ok(0.3));
+        assert_eq!(
+            Trust::new(0.0, 0.3, 1.0).map(|t| t.of(Status::Unsettled)),
+            Ok(0.3)
+        );
         for power in [f32::NAN, f32::INFINITY, 0.0, -1.0] {
             assert_eq!(Sharpness::new(power), Err(Invalid::Sharpness));
         }

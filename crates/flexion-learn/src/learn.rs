@@ -5119,7 +5119,12 @@ mod tests {
             (counts.separable(), counts.inseparable(), counts.words()),
             (3, 0, u32::MAX)
         );
-        for n in [[0, 0, most + 1], [3, 0, most - 2], [most + 1, 0, 0], [usize::MAX, 1, 0]] {
+        for n in [
+            [0, 0, most + 1],
+            [3, 0, most - 2],
+            [most + 1, 0, 0],
+            [usize::MAX, 1, 0],
+        ] {
             let error = prefix_counts("aus", n).unwrap_err();
             assert!(error.starts_with("prefix aus:"), "{n:?}: {error}");
         }

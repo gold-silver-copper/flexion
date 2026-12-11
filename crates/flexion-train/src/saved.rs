@@ -297,7 +297,10 @@ mod tests {
         let good = r#"{"letters":"aus","counts":{"separable":2,"inseparable":3,"words":7}}"#;
         let read = prefix(good).unwrap();
         let counts = read.counts;
-        assert_eq!((counts.separable(), counts.inseparable(), counts.words()), (2, 3, 7));
+        assert_eq!(
+            (counts.separable(), counts.inseparable(), counts.words()),
+            (2, 3, 7)
+        );
         assert_eq!(serde_json::to_string(&read).unwrap(), good);
     }
 }
