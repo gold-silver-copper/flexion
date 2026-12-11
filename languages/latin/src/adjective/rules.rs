@@ -7,7 +7,7 @@
 use super::paradigms::Declension::{self, *};
 use flexion::Choice;
 
-/// 289 rules and 508 listed words.
+/// 289 rules and 509 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
         "" => [Iacitūrus 17081, Dēmittēns 2324, Iactāns 2169, Pinguis 2071, Obnoxius 904, Posterior 523, Sōns 200, Miser 199, Fugāx 94, Quadrupēs 64, Dulcissimus 61, Hȳoīdēs 37, Iners 37, Simplex 34, Āter 34, Subiēns 26, Beneficus 26, Anceps 25, Discolor 24, Terrigena 16, Celeber 15, Adespotos 15, Facilis 15, Altrīx 14, Dīcticos 13, Socors 12, Memor 11, Sospes 9, Plērusque 8, Pār 7, Comparticeps 7, Cicur 6, Ūnus 5, Ācer 5, Noerus 5, Ītalis 4, Monoīdēs 4, Locuplēs 3, Būcolicos 3, Professus 3, Ligus 3, Praepes 3, Vīgēnus 3, Cȳanos 3, Quālisnam 3, Hecateius 2, Profitens 2, Marauensis 2, Propinandus 2, Proficiscens 1, Coiens 1, Coemens 1, Hawaiensis 1, Iambeus 1, Iambicinus 1, Profusurus 1, Propinans 1, Propinaturus 1, Propinatus 1, Professurus 1, Phaethonteus 1, Commissorius 1, Syllogisticus 1, Splenicus 1],
@@ -317,7 +317,7 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
             "#superus", "#supinus", "#tectus", "#tenuissimus", "#verissimus", "#viarius",
         ],
         Dēmittēns => [
-            "#deses",
+            "#deses", "#fiens",
         ],
         Iactāns => [
             "#praeligans",

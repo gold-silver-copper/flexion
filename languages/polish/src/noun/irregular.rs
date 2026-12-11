@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 102 stems, 833 forms.
+/// 102 stems, 820 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abuna	4	abunowi
@@ -21,16 +21,15 @@ agonista	3	agonistów
 agresor	7	agresorów
 alkalifil	3	alkafili
 alonż	3	alożny
-ambasador	7	ambasadorów
 amerykaniec	7	amerykańców	12	amerykańcze
 amfimacer	gen_sg	amfimakr- like obraz	7	amfimakry
+angol	7	angoli
 ansa	1	anse	7	anse
 antecesor	7	antecesorów
 antypapież	7	antypapieżów
 aprowizator	1	aprowizatorze
 archanioł	gen_sg	archaniele- like hardcore	3	archanioły
 asan	4	acanu
-asesor	7	asesorów
 atmosferyki	1	amtmosferyki	3	amtmosferyków	5	amtmosferykom	7	amtmosferyki
 auriga	1	aurogiwie
 baba-chłop	4	babie-chłopowi	12	babie-chłopie
@@ -45,12 +44,10 @@ bałt	7	bałtów
 beksa-lala	1	beksy-lale	3	beks-lal	7	beksy-lale	13	beksy-lale
 bezbek	7	bezbeków
 bezdeń	gen_sg	bezdni- like przestrzeń
-biczownik	7	biczowników
 bidaczysko	7	bidaczysków
 bidak	7	bidaków
 biedaczysko	7	biedaczysków
 biedak	7	biedaków
-bimbrownik	7	bimbrowników
 bit	2	bit
 bniec	gen_sg	bieńc- like bykowiec
 bociek	gen_sg	boćk- like robak	6	boćka
@@ -66,7 +63,6 @@ brosma	3	brosm
 brązownik	7	brązowników
 budowlaniec	7	budowlańców
 budyń	2	budyniu
-buntownik	7	buntowników
 burczymucha	3	burczymuchów	7	burczymuchów
 bóg	4	bogu	7	bogów	8	bogiem	12	boże
 bękart	7	bękartów
@@ -74,7 +70,6 @@ błazen	gen_sg	błaźnie- like hardcore
 cannolo	1	cannoli	3	cannoli	5	cannoli	7	cannoli
 casanova	1	casanovie
 cebularz	7	cebularzy
-cenzor	7	cenzorów
 chrzest	gen_sg	chrzt- like obraz	7	chrzty
 chłopek-roztropek	6	chłopka-roztropka	7	chłopków-roztropków
 chłopiec	4	chłopcu
@@ -82,7 +77,6 @@ chłoptyś	7	chłoptysiów
 ciamcia	2	ciamciciamci	3	ciamciów	7	ciamciów
 ciapcia	3	ciapciów	7	ciapciów
 ciapeć	2	ciapeciu
-ciepłownik	7	ciepłowników
 ciura	1	ciurowie
 ciućma	3	ciuciem
 co	2	czego	4	czemu	8	czym	10	czym
@@ -90,7 +84,6 @@ cokolwiek	2	czegokolwiek	4	czemukolwiek	8	czymkolwiek	10	czymkolwiek
 cokół	2	cokoła
 cośkolwiek	2	czegośkolwiek	4	czemuśkolwiek	8	czymśkolwiek	10	czymśkolwiek
 cud	gen_sg	cud- like preliminaria
-cudak	7	cudaków
 cykor	7	cykorów
 czarnuch	7	czarnuchów
 czarodziej	3	czarodziei	7	czarodziei
@@ -140,7 +133,6 @@ fąfel	1	fąfele
 gagatek	7	gagatków
 gamrat	7	gamratów
 garncarnia	3	grancarni
-gazownik	7	gazowników
 gałąź	gen_sg	gałęzi- like przestrzeń	lemma	gałąź- like obraz
 geologia	8	geologia
 giezło	10	gieźle
@@ -178,7 +170,6 @@ jeniec	7	jeńców
 jeździec	1	jeźdźcy	12	jeźdźcze
 junkier	1	junkrowie
 jurodiwyj	gen_sg	jurodiw- like radny	6	jurodiwego	7	jurodiwych	12	jurodiwyj
-juror	7	jurorów
 kalander	7	kalandrów
 kameduła	1	kameduli
 kamrat	7	kamratów
@@ -188,7 +179,6 @@ karaś	7	karasie
 karo	12	karze
 katol	1	katola
 katownik	7	katowników
-kierownik	7	kierowników
 kieł	6	kieł
 kiełzno	10	kiełźnie
 kizia	3	kiź
@@ -260,6 +250,7 @@ mosiek	1	mośkowie
 mowa-trawa	7	mów-traw
 mrówkolew	4	mrówkolwu	6	mrówkolwa
 mufti	1	muftiowie
+mugol	7	mugoli
 mularz	7	mularzy
 mućka	3	muciek
 mułła	4	mulle	10	mulle
@@ -377,10 +368,8 @@ posłaniec	7	posłańców
 powieść-rzeka	12	powieść-rzeko
 powstaniec	7	powstańców
 połownik	7	połowników
-pracownik	7	pracowników
 praojciec	gen_sg	praojc- like patron	4	praojcu	6	praojca	7	praojców	10	praojcu
 praprzodek	7	praprzodków
-prawnik	7	prawników
 prawnuczek	7	prawnuczków
 praworęki	7	praworękich
 prequel	2	prequela
@@ -422,7 +411,6 @@ rok	1	lata	3	lat	5	latom	7	lata
 romeo	10	romeo
 rozczochraniec	7	rozczochrańców
 rozmownik	7	rozmowników
-rozmównik	7	rozmówników
 roztrzepaniec	7	roztrzepańców
 rybałt	7	rybałtów
 rysownik	7	rysowników
@@ -564,7 +552,6 @@ wykolejeniec	7	wykolejeńców
 wykształciuch	7	wykształciuchów
 wół	6	wołu
 wąż	gen_sg	węż- like gospodarz
-wędrownik	7	wędrowników
 węgier	1	węgrzy
 węgieł	6	węgieł
 włosień	lemma	włoś- like uczeń

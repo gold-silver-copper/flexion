@@ -61,7 +61,7 @@ pub static GRAMMAR: Grammar<'static, Declension> = Grammar {
         rules: crate::marks::MARKS,
         roots: Cow::Borrowed(crate::marks::ROOTS),
         prefixed: Cow::Borrowed(&[]),
-        short: Cow::Borrowed(&[]),
+        short: Cow::Borrowed(crate::marks::SHORT_ROOTS),
         inner: Cow::Borrowed(&[]),
         prefixes: Cow::Borrowed(&[]),
     }),
@@ -70,7 +70,7 @@ pub static GRAMMAR: Grammar<'static, Declension> = Grammar {
     irregular: irregular::IRREGULAR,
     smoothing: 2.0,
     sharpness: flexion::valid!(flexion::Sharpness::new(0.75)),
-    trust: flexion::valid!(flexion::Trust::new(0.93983656, 1.0, 1.0)),
+    trust: flexion::valid!(flexion::Trust::new(0.93281984, 1.0, 1.0)),
 };
 
 /// A proper_noun form: which cell of its declension.

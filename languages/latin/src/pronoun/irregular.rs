@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 0 stems, 756 forms.
+/// 0 stems, 759 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"aliqui	0	aliquī|aliquis	5	aliqua	7	aliquōrum	13	aliquīs|aliquibus	15	aliquīs|aliquibus	17	aliquīs|aliquibus	21	aliquās	22	aliquod	25	aliquīs|aliquibus	27	aliquīs|aliquibus	29	aliquīs|aliquibus
@@ -24,7 +24,7 @@ conplures	5	conplūra|conplūria	7	conplūrium|conplūrum	9	conplūrium|conplūr
 cuiusvis	5	cuiavīs	6	cuiīvīs	7	cuiōrumvīs	9	cuiārumvīs	12	cuiōvīs	13	cuiīsvīs	14	cuiaevīs	22	cuiumvīs	24	cuiōvīs	30	cuievīs
 ecqui	0	ecquī|ecquei|ecquis	1	ecquī|ecquei	2	ecqua|ecquae	5	ecqua|ecquae	12	eccui|ecquoi|ecquoī|quoei|ecquoiī|quoiei	14	eccui|ecquoi|ecquoī|quoei|ecquoiī|quoiei	16	eccui|ecquoi|ecquoī|quoei|ecquoiī|quoiei	21	ecquās	23	ecqua|ecquae	24	ecquō|ecquī	26	ecquā|ecquī	28	ecquō|ecquī
 ecquinam	0	ecquīnam|ecqueinam|ecquisnam	1	ecquīnam|ecqueinam	5	ecquaenam	12	eccuinam|ecquoinam|ecquoī|quoeinam|ecquoiī|quoieinam	14	eccuinam|ecquoinam|ecquoī|quoeinam|ecquoiī|quoieinam	16	eccuinam|ecquoinam|ecquoī|quoeinam|ecquoiī|quoieinam	22	ecquodnam	24	ecquōnam|ecquīnam	26	ecquānam|ecquīnam	28	ecquōnam|ecquīnam
-ecquisnam	0	ecquisnam|ecquīnam|ecqueinam	1	ecquīnam|ecqueinam|ecquēsnam	3	ecquaenam|ecquēsnam	5	ecquaenam	12	eccuinam|ecquoinam|ecquoī|quoeinam|ecquoiī|quoieinam	14	eccuinam|ecquoinam|ecquoī|quoeinam|ecquoiī|quoieinam	16	eccuinam|ecquoinam|ecquoī|quoeinam|ecquoiī|quoieinam	19	ecquōsnam|ecquēsnam	21	ecquāsnam|ecquēsnam	24	ecquōnam|ecquīnam	26	ecquānam|ecquīnam	28	ecquōnam|ecquīnam
+ecquisnam	0	ecquisnam|ecquīnam|ecqueinam	1	ecquīnam|ecqueinam|ecquēsnam	3	ecquaenam|ecquēsnam	5	ecquaenam	12	eccuinam|ecquoinam|ecquoī|quoeinam|ecquoiī|quoieinam	14	eccuinam|ecquoinam|ecquoī|quoeinam|ecquoiī|quoieinam	16	eccuinam|ecquoinam|ecquoī|quoeinam|ecquoiī|quoieinam	18	ecquemnam	19	ecquōsnam|ecquēsnam	20	ecquamnam	21	ecquāsnam|ecquēsnam	22	ecquidnam	24	ecquōnam|ecquīnam	26	ecquānam|ecquīnam	28	ecquōnam|ecquīnam
 egomet	2	egomet	4	egomet	6	meīmet	8	meīmet	12	mihimet	22	mēmet	24	mēmet
 hic	6	huius	7	hōrum	8	huius	12	huic	13	hīs|hibus	15	hīs|hibus	17	hīs|hibus	21	hās	22	hoc
 hice	1	hīce	3	haece	6	huiusce	7	hōrunce|hōrumce	8	huiusce	9	hārunce|hārumce	11	hōrunce|hōrumce	12	huīce	13	hīsce	21	hāsce	22	hoce

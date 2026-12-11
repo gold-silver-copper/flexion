@@ -9,26 +9,13 @@ use flexion::Placement::*;
 use flexion::{Prefix, PrefixCounts, Prefixes, Separation};
 use std::borrow::Cow;
 
-/// 3 prefixes and 2 words that go against most with theirs.
+/// 1 prefix and 1 word that go against most with theirs.
 pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
-    prefixes: Cow::Borrowed(&[
-        Prefix {
-            letters: Cow::Borrowed("प्र"),
-            counts: flexion::valid!(PrefixCounts::new(0, 14, 15)),
-        },
-        Prefix {
-            letters: Cow::Borrowed("वि"),
-            counts: flexion::valid!(PrefixCounts::new(0, 17, 18)),
-        },
-        Prefix {
-            letters: Cow::Borrowed("स्"),
-            counts: flexion::valid!(PrefixCounts::new(0, 33, 33)),
-        },
-    ]),
-    listed: Cow::Borrowed(&[
-        (Cow::Borrowed("प्रचष्टे"), Separation::Neither),
-        (Cow::Borrowed("विवेद"), Separation::Neither),
-    ]),
+    prefixes: Cow::Borrowed(&[Prefix {
+        letters: Cow::Borrowed("प्र"),
+        counts: flexion::valid!(PrefixCounts::new(0, 14, 15)),
+    }]),
+    listed: Cow::Borrowed(&[(Cow::Borrowed("प्रचष्टे"), Separation::Neither)]),
     placement: Cow::Borrowed(&[
         Before, // IND_ACT_1_SG
         Before, // IND_ACT_1_DU
@@ -381,11 +368,5 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
             Cow::Borrowed("अ"),
             Cow::Borrowed("प्रा"),
         ), // प्र + अ → प्रा
-        (
-            Cow::Borrowed("वि"),
-            Cow::Borrowed("अ"),
-            Cow::Borrowed("अवि"),
-        ), // वि + अ → अवि
-        (Cow::Borrowed("स्"), Cow::Borrowed("अ"), Cow::Borrowed("अस्")), // स् + अ → अस्
     ]),
 };

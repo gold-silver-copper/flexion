@@ -7,7 +7,7 @@
 use super::paradigms::Declension::{self, *};
 use flexion::Choice;
 
-/// 371 rules and 946 listed words.
+/// 371 rules and 950 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
         "" => [Fūsus 2412, Flāndria 1923, Limburgum 714, Lūcifer 458, Hērōdēs 350, Sīnae 330, Arsinoē 253, Petra 245, Hippō 207, Alcō 174, Celticī 166, Hylās 149, Hispalis 116, Maeandros 100, Petropolis 94, Acoetēs 71, Bacēnis 62, Moeris 53, Asa 53, Ptolemāis 37, Alpēs 32, Phoenīx 26, Mārs 24, Maeander 20, Anthemūs 20, Ānser 15, Memor 14, Iāsōn 14, Cingetorīx 13, Phȳcūs 13, Eurymedōn 12, Nepe 12, Agōnālia 11, Rēgion 11, Nephelēis 11, Clīō 10, Tȳdeus 10, Aegilōps 10, Pān 8, Virgō 8, Denter 7, Andrēās 7, Iosūe 7, Prās 7, Casius 7, Crētes 6, Leptis 6, Ācis 6, Āsōpis 5, Perseus 4, Arīōn 4, Suēl 4, Capys 4, Caudex 4, Octōber 3, Mōsēs 3, Erindēs 3, Chalcis 3, Leōn 3, Salamīs 3, Portus 3, Typhōeus 3, Phaethon 2, Proerna 2, Vercingetorix 1, Cepheus 1, Quīnquātrūs 1, Semeias 1, Iadera 1, Aeneis 1, Aveia 1, Poeaessa 1],
@@ -438,7 +438,7 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
             "#tyana", "#vulcanalia",
         ],
         Hippō => [
-            "#colophon", "#deo", "#ebronanto", "#lasion", "#mago",
+            "#absalon", "#colophon", "#deo", "#ebronanto", "#lasion", "#mago",
         ],
         Alcō => [
             "#acco", "#agron", "#alco", "#ammon", "#amphitryo", "#arrabo", "#atho", "#athon",
@@ -518,7 +518,8 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
             "#clio", "#daniel", "#david", "#elagabal", "#emmaus", "#esther", "#fagutal", "#gabriel",
             "#gelboe", "#gethsemani", "#heber", "#hebron", "#iabes", "#iaphet", "#iectan",
             "#iehova", "#iericho", "#io", "#israel", "#israhel", "#lupercal", "#michael", "#nathan",
-            "#portucale", "#saba", "#samuel", "#saul", "#schianghai", "#semei", "#siloe", "#thoth",
+            "#portucale", "#saba", "#sabaoth", "#samuel", "#saul", "#schianghai", "#semei",
+            "#siloe", "#thoth",
         ],
         Ptolemāis => [
             "#amastris", "#arcas", "#aulis", "#bulis", "#capitolias", "#curias", "#duris", "#elis",
@@ -561,8 +562,8 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
             "#eurymedon", "#helisson", "#laocoon", "#medon", "#thermodon", "#timoleon",
         ],
         Nepe => [
-            "#ateste", "#condate", "#nepe", "#nepete", "#praeneste", "#reate", "#soracte", "#teate",
-            "#tergeste", "#zeugma",
+            "#ateste", "#bibracte", "#carpentoracte", "#condate", "#nepe", "#nepete", "#praeneste",
+            "#reate", "#soracte", "#teate", "#tergeste", "#zeugma",
         ],
         Agōnālia => [
             "#floralia", "#fornacalia", "#larentalia", "#lupercalia", "#minervalia",

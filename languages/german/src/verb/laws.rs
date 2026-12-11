@@ -18,37 +18,35 @@ pub(super) const LAWS: Program<'static> = flexion::laws! {
     rules {
         // copy of l → e: 446 words (nebeln, pinkeln, tafeln, handeln), 0 forms wrong.
         law0: "°l" => "e";
-        // copy of r → e: 368 words (modern, steuern, scheren, stochern), 0 forms wrong.
+        // copy of r → e: 366 words (modern, steuern, scheren, stochern), 0 forms wrong.
         law1: "°r" => "e";
-        // [s|z|ß|x]+s → +: 318 words (pflanzen, aasen, scheissen, pissen), 0 forms wrong.
+        // [s|z|ß|x]+s → +: 321 words (pflanzen, aasen, scheissen, heißen), 0 forms wrong.
         law2: "{x:[s|z|ß|x]}+s" => "{x}+";
-        // t+t → t+et: 257 words (listen, bitten, rotten, arbeiten), 136 forms wrong.
+        // t+t → t+et: 251 words (listen, bitten, rotten, arbeiten), 128 forms wrong.
         law3: "t+t" => "t+et";
-        // [t|d]+s → +es: 347 words (listen, bitten, rotten, arbeiten), 23 forms wrong.
+        // [t|d]+s → +es: 346 words (listen, bitten, rotten, arbeiten), 27 forms wrong.
         law4: "{x:[t|d]}+s" => "{x}+es";
         // d+t → d+et: 96 words (landen, baden, laden, reden), 52 forms wrong.
         law5: "d+t" => "d+et";
-        // copy of i → e: 55 words (scheissen, heißen, leiden, schneiden), 0 forms wrong.
+        // copy of i → e: 52 words (scheissen, heißen, leiden, schneiden), 0 forms wrong.
         law6: "°i" => "e";
-        // copy of n → a: 38 words (rennen, fangen, trinken, nennen), 0 forms wrong.
+        // copy of n → a: 37 words (rennen, fangen, trinken, nennen), 0 forms wrong.
         law7: "°n" => "a";
-        // copy of b → e: 15 words (geben, schreiben, heben, bleiben), 0 forms wrong.
-        law8: "°b" => "e";
         // [s|h|i]+fe → +e: 11 words (scheissen, reissen, weichen, schleichen), 0 forms wrong.
-        law9: "{x:[s|h|i]}+fe" => "{x}+e";
+        law8: "{x:[s|h|i]}+fe" => "{x}+e";
+        // copy of b → e: 7 words (geben, heben, ergeben, vergeben), 0 forms wrong.
+        law9: "°b" => "e";
         // [s|h]+ft → +t: 11 words (scheissen, reissen, weichen, schleichen), 0 forms wrong.
         law10: "{x:[s|h]}+ft" => "{x}+t";
         // [s|i]+fs → +es: 6 words (scheissen, reissen, beissen, schmeissen), 0 forms wrong.
         law11: "{x:[s|i]}+fs" => "{x}+es";
-        // ss+f → ss+: 6 words (scheissen, reissen, beissen, schmeissen), 0 forms wrong.
-        law12: "ss+f" => "ss+";
-        // copy of m → o: 6 words (kommen, glimmen, verschwimmen, klimmen), 0 forms wrong.
-        law13: "°m" => "o";
-        // ch+f → ch+: 5 words (weichen, schleichen, streichen, gleichen), 0 forms wrong.
-        law14: "ch+f" => "ch+";
-        // copy of g → e: 5 words (gehen, steigen, schweigen, weigen), 0 forms wrong.
-        law15: "°g" => "e";
+        // copy of c → o: 8 words (sprechen, brechen, fechten, stechen), 0 forms wrong.
+        law12: "°c" => "o";
+        // [ss|ch]+f → +: 11 words (scheissen, reissen, beissen, schmeissen), 0 forms wrong.
+        law13: "{x:[ss|ch]}+f" => "{x}+";
+        // copy of m → o: 5 words (kommen, glimmen, klimmen, bekommen), 0 forms wrong.
+        law14: "°m" => "o";
         // it+f → it+t: 4 words (gleiten, reiten, streiten, schreiten), 0 forms wrong.
-        law16: "it+f" => "it+t";
+        law15: "it+f" => "it+t";
     }
 };

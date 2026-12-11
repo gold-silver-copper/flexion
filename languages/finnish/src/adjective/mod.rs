@@ -79,7 +79,7 @@ pub static GRAMMAR: Grammar<'static, Declension> = Grammar {
     irregular: irregular::IRREGULAR,
     smoothing: 2.0,
     sharpness: flexion::valid!(flexion::Sharpness::new(1.25)),
-    trust: flexion::valid!(flexion::Trust::new(1.0, 0.97919816, 1.0)),
+    trust: flexion::valid!(flexion::Trust::new(1.0, 0.9893407, 1.0)),
 };
 
 /// A adjective form: which cell of its declension.
