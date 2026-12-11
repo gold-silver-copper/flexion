@@ -117,13 +117,18 @@ struct Letter<'w> {
 /// the rules kept before it tell of that letter, saves more bits than the
 /// rule costs. A rule is so judged on the very letters it would tell,
 /// against what tells each of them now, whichever rules those are: a
-/// context that reads more than another is no better for it.
+/// context that reads more than another is no better for it. A word with
+/// [`flexion::MARK_AT`] among its letters teaches nothing: its contexts
+/// would be written as others reading other letters are.
 fn rules(
     orthography: &Orthography<'_>,
     words: &[(&str, &str, &str)],
     settings: Settings,
 ) -> (flexion::Choice<'static, char>, bool) {
     let markable = |c: char| orthography.folded.iter().any(|e| e.1 == c);
+    let words: Vec<&(&str, &str, &str)> = (words.iter())
+        .filter(|w| !w.0.contains(flexion::MARK_AT))
+        .collect();
     let ended: Vec<Vec<char>> = (words.iter())
         .map(|w| {
             std::iter::once(flexion::WORD_END)
@@ -134,7 +139,7 @@ fn rules(
         .collect();
     let mut letters: Vec<Letter<'_>> = Vec::new();
     let mut marked = false;
-    for (&(key, spelled, _), word) in words.iter().zip(&ended) {
+    for (&&(key, spelled, _), word) in words.iter().zip(&ended) {
         for (i, (k, written)) in key.chars().zip(spelled.chars()).enumerate() {
             if markable(k) {
                 marked |= written != k;
@@ -193,9 +198,10 @@ fn rules(
                         }
                     })
                     .sum();
+                // The letters it reads: its own and those around it.
                 #[allow(clippy::cast_precision_loss)]
                 let cost =
-                    settings.rule_bits + settings.letter_bits * context.chars().count() as f64;
+                    settings.rule_bits + settings.letter_bits * (shape.0 + shape.1 + 1) as f64;
                 if saved < cost {
                     continue;
                 }
@@ -602,6 +608,113 @@ mod tests {
             kept.iter().all(|r| r.starts_with(flexion::MARK_AT)),
             "{kept:?}"
         );
+        // A rule reading more letters after it is judged against what
+        // tells its letters now, not against the letter alone: `|inu` makes
+        // the eight surer than `|in` left them by 1.4 bits, more than a
+        // rule costs; after it `|inus` and `|inus#` would by 0.3 bits and
+        // less (by 8 bits and more, each judged against `|i`).
+        assert_eq!(kept, ["|e", "|i", "|in", "|inu"]);
+    }
+
+    #[test]
+    fn a_rule_is_judged_on_each_letter_by_the_others_it_has() {
+        // `i` is long in 8 words of 20, two of them before `l` (`pīla`,
+        // `fīlum`) and no short one. Counting both, `|il` would save 1.29
+        // bits, more than a rule costs; telling each by the other alone, as
+        // it would a letter it hasn't seen, 0.64 bits: not kept.
+        let mut spelled = vec![
+            "pīla", "fīlum", "vīta", "rīpa", "dīco", "mīrus", "nīdus", "sīgnum", "bibo", "cibus",
+            "ginna", "hinc", "lis", "tiso", "xixa", "zixo", "qimo", "kimu", "jivo", "wiva",
+        ];
+        let kept = |spelled: &[&str]| -> Vec<String> {
+            let keys = keys(spelled);
+            let (rules, _) = rules(&LATIN, &taught(spelled, &keys), Settings::default());
+            (rules.rules.iter().map(|r| r.ending.to_string())).collect()
+        };
+        assert_eq!(kept(&spelled), ["|i"]);
+        // A third word tells each of the three by two others: 1.75 bits.
+        spelled.push("yīlo");
+        assert_eq!(kept(&spelled), ["|i", "|il"]);
+    }
+
+    #[test]
+    fn a_word_with_the_mark_s_place_among_its_letters_teaches_no_rule() {
+        // `|e|i` is what a rule reading two letters after the `e` of
+        // `|ē|ī` is written, and one reading two letters before its `i`:
+        // both would be kept (the `e` is short in `|e|a`, the `i` in
+        // `|a|i`), one rule twice.
+        let mut words = vec![("video", "video", "noun"), ("deleo", "dēleo", "noun")];
+        let rules_of = |words: &[(&str, &str, &str)]| rules(&LATIN, words, Settings::default());
+        let plain = rules_of(&words);
+        for _ in 0..8 {
+            words.extend([
+                ("|e|i", "|ē|ī", "noun"),
+                ("|e|a", "|e|a", "noun"),
+                ("|a|i", "|a|i", "noun"),
+            ]);
+        }
+        let (rules, marked) = rules_of(&words);
+        assert_eq!((&rules, marked), (&plain.0, plain.1));
+        let kept: Vec<&str> = rules.rules.iter().map(|r| r.ending.as_ref()).collect();
+        assert_eq!(kept, ["|e", "|i"]);
+        assert_eq!(marks(&rules, [&[], &[], &[]]).check(), Ok(()));
+        // Nor do such words alone: no word writes a mark.
+        let (rules, marked) = rules_of(&[("|e|i", "|ē|ī", "noun")]);
+        assert!(rules.rules.is_empty() && !marked);
+    }
+
+    #[test]
+    fn a_language_s_marks_are_its_rules_its_roots_and_how_the_roots_did() {
+        // The lemmas teach the rules (`i` is short: three long of seven,
+        // no two alike enough for a rule), every form the roots: `vīvo`,
+        // `vīvis` and `vīvī` begin as their headwords or as two words do.
+        let spelled = ["video", "vinco", "dico", "libet", "vīvo", "vīvus", "stīlla"];
+        let keys = keys(&spelled);
+        let words: Vec<(&str, &str, &str)> = (keys.iter().zip(spelled))
+            .map(|(k, s)| (k.as_str(), s, "verb"))
+            .collect();
+        let voters = [
+            voter(0, "verb", &["vīvo", "vīvis", "vīvit"]),
+            voter(1, "verb", &["vīvus", "vīvī"]),
+            voter(2, "verb", &["video", "vides"]),
+        ];
+        let learned = learn(&LATIN, &words, &voters, Settings::default()).expect("marks");
+        assert_eq!(learned.marks.check(), Ok(()));
+        let kept: Vec<&str> = (learned.marks.rules.rules.iter())
+            .map(|r| r.ending.as_ref())
+            .collect();
+        assert_eq!(kept, ["|e", "|i"]);
+        assert_eq!(
+            learned.marks.rules,
+            rules(&LATIN, &words, Settings::default()).0
+        );
+        let start: Vec<&str> = learned.marks.roots.iter().map(|r| r.0.as_ref()).collect();
+        assert_eq!(start, ["vivi", "vivo", "vivu"]);
+        assert!(learned.marks.roots.iter().all(|r| r.1 == 'ī'));
+        assert!(learned.marks.short.is_empty() && learned.marks.inner.is_empty());
+        // The roots, checked on each half of the words from the other's:
+        // once for the part of speech and each kind. No root begins a word
+        // the rules spell right, so none spells one wrong, whichever half
+        // a word is in.
+        let checked: Vec<(&str, Root)> = (learned.checked.iter())
+            .map(|c| (c.0.as_str(), c.1))
+            .collect();
+        assert_eq!(checked, Root::ALL.map(|kind| ("verb", kind)));
+        assert!(learned.checked.iter().all(|c| c.3 == 0), "{learned:?}");
+        assert_eq!(
+            learned.checked,
+            check(&LATIN, &words, &voters, Settings::default())
+        );
+        assert_eq!(learned.rootless().count(), 0);
+        // So a verb reads them all: the roots first, the rules after.
+        let verb = learned.of("verb");
+        assert_eq!(verb, learned.marks);
+        let spell = |word: &str| flexion::restore(&LATIN, &verb, 2.0, word, word).0;
+        assert_eq!(spell("vivit"), "vīvit");
+        assert_eq!(spell("vides"), "vides");
+        // Words that write no mark teach none.
+        let bare: Vec<(&str, &str, &str)> = words.iter().map(|w| (w.0, w.0, w.2)).collect();
+        assert!(learn(&LATIN, &bare, &voters, Settings::default()).is_none());
     }
 
     #[test]

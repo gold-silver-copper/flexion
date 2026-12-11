@@ -302,5 +302,35 @@ mod tests {
             (2, 3, 7)
         );
         assert_eq!(serde_json::to_string(&read).unwrap(), good);
+        // Marks whose rules or roots aren't sorted, each once, as they are
+        // looked up.
+        let marks = |rules: &[&'static str], roots: &[&'static str]| {
+            let rule = |ending: &&'static str| flexion::Rule {
+                ending: (*ending).into(),
+                counts: vec![('ā', 3)].into(),
+                regular: false,
+            };
+            let kept = serde_json::to_string(&flexion::Marks {
+                rules: flexion::Choice {
+                    side: flexion::Side::Start,
+                    rules: rules.iter().map(rule).collect(),
+                    exceptions: Vec::new().into(),
+                    cues: Vec::new().into(),
+                },
+                roots: roots.iter().map(|r| ((*r).into(), 'ā')).collect(),
+                short: Vec::new().into(),
+                inner: Vec::new().into(),
+            })
+            .unwrap();
+            serde_json::from_str::<flexion::Marks<'_>>(&kept).map(|read| {
+                assert_eq!(serde_json::to_string(&read).unwrap(), kept);
+                read.rules.rules.len()
+            })
+        };
+        assert_eq!(marks(&["c|a", "|a", "|ab"], &["ca", "cab"]).unwrap(), 3);
+        assert!(marks(&["|ab", "|a"], &[]).is_err());
+        assert!(marks(&["|a", "|a"], &[]).is_err());
+        assert!(marks(&["|a"], &["cab", "ca"]).is_err());
+        assert!(marks(&["|a"], &["ca", "ca"]).is_err());
     }
 }

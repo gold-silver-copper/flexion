@@ -99,12 +99,14 @@ fn marks_of<'s>(parts: &[Part<'_, 's>]) -> Result<Option<flexion::Marks<'s>>, St
             .map(|(r, v)| (std::borrow::Cow::Owned(r.to_string()), *v))
             .collect()
     };
-    Ok(Some(flexion::Marks {
+    let marks = flexion::Marks {
         rules: first.rules.clone(),
         roots: owned(flexion::Root::Start),
         short: owned(flexion::Root::Short),
         inner: owned(flexion::Root::Inner),
-    }))
+    };
+    marks.check().map_err(|e| e.to_string())?;
+    Ok(Some(marks))
 }
 
 /// `src/marks.rs`: how a letter typed without its mark is written, with
