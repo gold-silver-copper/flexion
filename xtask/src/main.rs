@@ -2173,10 +2173,7 @@ fn length(
                 2
             }
         };
-        let rooted = flexion::Marks {
-            part: part.name.into(),
-            ..marks.clone()
-        };
+        let rooted = marks.clone();
         let rules = flexion::Marks {
             roots: Vec::new().into(),
             short: Vec::new().into(),

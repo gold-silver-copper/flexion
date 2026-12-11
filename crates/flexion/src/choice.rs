@@ -388,8 +388,7 @@ pub enum Side {
     /// Its ending (the paradigm of `книга` is told by `-а`).
     #[default]
     End,
-    /// Its beginning (the length of a vowel is told by the vowel and what
-    /// follows it: `āti`).
+    /// Its beginning (a cue on how a word begins: `ge-`).
     Start,
 }
 

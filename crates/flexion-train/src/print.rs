@@ -104,7 +104,6 @@ fn marks_of<'s>(parts: &[Part<'_, 's>]) -> Result<Option<flexion::Marks<'s>>, St
         roots: owned(flexion::Root::Start),
         short: owned(flexion::Root::Short),
         inner: owned(flexion::Root::Inner),
-        part: std::borrow::Cow::Borrowed(""),
     }))
 }
 
@@ -180,7 +179,7 @@ fn marks_file(marks: &flexion::Marks<'_>) -> String {
         )
     };
     format!(
-        "//! How a letter typed without its mark is written, for every part of speech.\n//! Each rule reads the letter before it, the letter, the letters after it and,\n//! after the word's end, the part of speech (`#` is the word's start or end):\n//! the longest one that matches decides{}, giving each way of writing the\n//! letter with how many of the dictionary's letters in that place are written\n//! so.{roots_doc}\n\nuse flexion::Choice;{cow}\n\n/// {}.\npub(crate) const MARKS: Choice<'static, char> = {}}};\n{roots}",
+        "//! How a letter typed without its mark is written, for every part of speech.\n//! Each rule reads letters before the letter, the letter (after `|`) and\n//! letters after it (`#` is the word's start or end){}, giving each way of\n//! writing the letter with how many of the dictionary's letters in that place\n//! are written so. Every rule that matches tells, from the one reading the\n//! fewest letters after the letter (of those, the fewest before it), each\n//! leaning on those before it.{roots_doc}\n\nuse flexion::Choice;{cow}\n\n/// {}.\npub(crate) const MARKS: Choice<'static, char> = {}}};\n{roots}",
         examples,
         count(marks.rules.len(), "rule", "rules"),
         choice_macro("starts", marks, |c| format!("{c:?}")),
@@ -1182,11 +1181,10 @@ fn grammar_files(
         laws = some(g.laws.is_some(), "laws::LAWS"),
         spellings = cow_slice(g.spellings.is_empty(), "spellings::SPELLINGS"),
         marks = g.marks.as_ref().map_or("None".to_string(), |m| format!(
-            "Some(flexion::Marks {{ rules: crate::marks::MARKS, roots: {}, short: {}, inner: {}, part: Cow::Borrowed({:?}) }})",
+            "Some(flexion::Marks {{ rules: crate::marks::MARKS, roots: {}, short: {}, inner: {} }})",
             cow_slice(m.roots.is_empty(), "crate::marks::ROOTS"),
             cow_slice(m.short.is_empty(), "crate::marks::SHORT_ROOTS"),
             cow_slice(m.inner.is_empty(), "crate::marks::INNER_ROOTS"),
-            m.part
         )),
     );
     m.push_str(&api_code(

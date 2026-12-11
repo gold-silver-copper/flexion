@@ -61,7 +61,6 @@ pub static GRAMMAR: Grammar<'static, Declension> = Grammar {
         roots: Cow::Borrowed(crate::marks::ROOTS),
         short: Cow::Borrowed(&[]),
         inner: Cow::Borrowed(&[]),
-        part: Cow::Borrowed("noun"),
     }),
     slots: Cow::Borrowed(&stems::SLOTS),
     tables: Cow::Borrowed(&stems::TABLES),

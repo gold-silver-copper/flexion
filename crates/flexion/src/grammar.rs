@@ -507,14 +507,16 @@ fn has(words: &[Cow<'_, str>], word: &str) -> bool {
     words.binary_search_by(|w| w.as_ref().cmp(word)).is_ok()
 }
 
-/// How a letter typed without its mark is written: rules on the letter
-/// before it, it, the letters after it and, after the word's end, the part
-/// of speech's name (rules on the beginning of that, the word's ends written
-/// [`WORD_END`]: Latin `tatio#` → `ā`, as in `-ātiō`; `#de` → `ē`, as in
-/// `dē-`; `ae` → `e`, a diphthong; `eni#numeral` → `ē`, as in `quīngēnī`,
-/// where adjectives in `-genus` have `e`). One language's rules serve every
-/// part of speech, each read with its `part`. A root the rules don't tell
-/// comes first (see [`Root`]).
+/// How a letter typed without its mark is written: rules on the letter, up
+/// to [`MARK_BEFORE`] letters before it and up to [`MARK_AFTER`] after it,
+/// the letter set off by [`MARK_AT`] and the word's ends written
+/// [`WORD_END`] (Latin `|atio` → `ā`, as in `-ātiō`, whatever comes before;
+/// `#d|e` → `ē`, as in `dē-`; `a|e` → `e`, a diphthong). Every rule that
+/// matches a letter tells of it, from the one that reads least (see
+/// [`Marks::shapes`]), each leaning on those before it (see
+/// [`blend`](crate::blend)). The rules are sorted and found whole, not read
+/// as a [`Choice`] reads its own. One language's rules serve every part of
+/// speech. A root the rules don't tell comes first (see [`Root`]).
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Marks<'a> {
@@ -535,7 +537,6 @@ pub struct Marks<'a> {
     /// Sorted.
     #[cfg_attr(feature = "serde", serde(default))]
     pub inner: Roots<'a>,
-    pub part: Cow<'a, str>,
 }
 
 /// Roots of one kind, sorted, each with how it writes its letter.
@@ -572,12 +573,76 @@ impl Root {
     }
 }
 
+/// The most letters a marks rule reads before its letter.
+pub const MARK_BEFORE: usize = 4;
+
+/// The most letters a marks rule reads after its letter.
+pub const MARK_AFTER: usize = 6;
+
+/// What a marks rule writes before its letter.
+pub const MARK_AT: char = '|';
+
+/// How much a letter written bare counts against one written with a mark,
+/// where a bare one leaves its length unstated (see [`Marks::unstated`]):
+/// the dictionary's words that leave a length off often only didn't say, so
+/// the rules write a letter bare where most words like it are bare, not
+/// where as many are (of Ancient Greek lemmas typed with every mark but
+/// length, a quarter of the training words told by the rules of the rest:
+/// 77.4% spelled right at 0.35, 77.2% at 0.5, 76.4% at 1).
+const UNSTATED: f64 = 0.35;
+
 /// How likely a letter is as its root writes it: the share of the letters
 /// roots decide on held-out Latin and Greek lemmas that they get right
 /// (1266 of 1485, on tenth 2: each kind of root between 83% and 87%).
 const ROOT_TRUST: f32 = 0.85;
 
 impl Marks<'_> {
+    /// What a rule may read: how many letters after its letter and how
+    /// many before it. From the one that reads least: the fewest letters
+    /// after, of those the fewest before.
+    pub fn shapes() -> impl Iterator<Item = (usize, usize)> {
+        (0..=MARK_AFTER).flat_map(|after| (0..=MARK_BEFORE).map(move |before| (after, before)))
+    }
+
+    /// What a rule of `shape` (see [`Marks::shapes`]) reads of the letter at
+    /// `i` of a word's letters `ended` (the word's ends written, see
+    /// [`WORD_END`]): none where the word hasn't the letters.
+    pub fn context(ended: &[char], i: usize, (after, before): (usize, usize)) -> Option<String> {
+        let before = ended.get(i.checked_sub(before)?..i)?;
+        let after = ended.get(i..=i.checked_add(after)?)?;
+        Some(
+            (before.iter().copied())
+                .chain(std::iter::once(MARK_AT))
+                .chain(after.iter().copied())
+                .collect(),
+        )
+    }
+
+    /// Whether `c` written bare leaves its length unstated: the
+    /// orthography's prosody counts it long written with a mark (Greek `ᾱ`)
+    /// but not bare (`α`), so where the dictionary tells its length it marks
+    /// the short one too (`ᾰ`), and a bare one tells nothing.
+    pub fn unstated(orthography: &Orthography<'_>, c: char) -> bool {
+        orthography.prosody.as_ref().is_some_and(|p| {
+            !p.long.contains(c) && p.long.chars().any(|l| l != c && orthography.fold(l) == c)
+        })
+    }
+
+    /// The ways the rules write the letter at `i` of a word's letters
+    /// `ended` (see [`Marks::context`]), each with how likely it is.
+    fn told(&self, ended: &[char], i: usize, smoothing: f32) -> Vec<(char, f64)> {
+        let rules = &self.rules.rules;
+        Marks::shapes()
+            .filter_map(|shape| Marks::context(ended, i, shape))
+            .filter_map(|c| {
+                let found = rules.binary_search_by(|r| r.ending.as_ref().cmp(c.as_str()));
+                rules.get(found.ok()?)
+            })
+            .fold(Vec::new(), |told, r| {
+                crate::blend(&r.counts, &told, smoothing)
+            })
+    }
+
     /// The roots of `kind`.
     pub fn table(&self, kind: Root) -> &[(Cow<'_, str>, char)] {
         match kind {
@@ -2638,17 +2703,32 @@ fn restorations(
     key: &str,
 ) -> ((String, f32), Vec<(String, f32)>) {
     let mut beam: Vec<(String, f32)> = vec![(String::with_capacity(letters.len()), 1.0)];
-    let mut before = WORD_END;
-    for (n, ((i, k), c)) in key.char_indices().zip(letters.chars()).enumerate() {
+    let ended: Vec<char> = std::iter::once(WORD_END)
+        .chain(key.chars())
+        .chain([WORD_END])
+        .collect();
+    for (n, (k, c)) in key.chars().zip(letters.chars()).enumerate() {
         let mut readings: Vec<(char, f32)> = if c == k && o.folded.iter().any(|e| e.1 == c) {
-            let rest = key.get(i..).unwrap_or("");
-            let around = format!("{before}{rest}{WORD_END}{}", marks.part);
-            (marks
-                .rules
-                .read(&around, smoothing, |m| o.fold(m) == c)
-                .iter())
-            .map(|r| (r.value, r.probability))
-            .collect()
+            // The ways of writing this letter, the likeliest first.
+            let mut told = marks.told(&ended, n + 1, smoothing);
+            told.retain(|&(m, p)| p > 0.0 && o.fold(m) == c);
+            // A bare letter whose length that leaves unstated counts for
+            // less; not a diphthong's, which has no length of its own.
+            let paired = |from: usize| {
+                let pair: Option<String> = ended.get(from..from + 2).map(|l| l.iter().collect());
+                (o.prosody.as_ref().zip(pair)).is_some_and(|(p, l)| p.diphthongs.contains(&&*l))
+            };
+            if Marks::unstated(o, c) && !paired(n) && !paired(n + 1) {
+                for t in told.iter_mut().filter(|t| t.0 == c) {
+                    t.1 *= UNSTATED;
+                }
+            }
+            told.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+            let mass: f64 = told.iter().map(|t| t.1).sum();
+            #[allow(clippy::cast_possible_truncation)]
+            told.into_iter()
+                .map(|(m, p)| (m, (p / mass) as f32))
+                .collect()
         } else {
             Vec::new()
         };
@@ -2666,7 +2746,6 @@ fn restorations(
             let trust = if readings.is_empty() { 1.0 } else { ROOT_TRUST };
             readings.insert(0, (v, trust));
         }
-        before = k;
         if readings.is_empty() {
             for (s, _) in &mut beam {
                 s.push(c);
@@ -3224,7 +3303,7 @@ mod tests {
             rules: Choice {
                 side: Side::End,
                 rules: Cow::Owned(vec![crate::choice::Rule {
-                    ending: "".into(),
+                    ending: "|a".into(),
                     counts: Cow::Owned(vec![('a', 999), ('ā', 1)]),
                     regular: true,
                 }]),
@@ -3234,7 +3313,6 @@ mod tests {
             roots: Cow::Borrowed(&[]),
             short: Cow::Borrowed(&[]),
             inner: Cow::Borrowed(&[]),
-            part: "".into(),
         });
         assert_eq!(g.projected("cat", &[2], &known, true)[0].len(), 2);
         assert_eq!(
@@ -3784,12 +3862,12 @@ mod tests {
                 side: Side::Start,
                 rules: Cow::Owned(vec![
                     crate::choice::Rule {
-                        ending: "".into(),
+                        ending: "|ι".into(),
                         counts: Cow::Owned(vec![('ι', 10)]),
                         regular: true,
                     },
                     crate::choice::Rule {
-                        ending: "αι".into(),
+                        ending: "α|ι".into(),
                         counts: Cow::Owned(vec![('ϊ', 20)]),
                         regular: true,
                     },
@@ -3800,7 +3878,6 @@ mod tests {
             roots: Cow::Borrowed(&[]),
             short: Cow::Borrowed(&[]),
             inner: Cow::Borrowed(&[]),
-            part: Cow::Borrowed(""),
         };
         let g: Grammar<'_, u8, u8, u8> = Grammar {
             orthography,
@@ -3988,13 +4065,12 @@ mod tests {
             }),
             marks: Some(Marks {
                 rules: crate::choice! {
-                    starts { "lo" => ['o' 20, 'ō' 10] }
+                    starts { "l|o" => ['o' 20, 'ō' 10] }
                     listed {}
                 },
                 roots: Cow::Borrowed(&[]),
                 short: Cow::Borrowed(&[]),
                 inner: Cow::Borrowed(&[]),
-                part: Cow::Borrowed(""),
             }),
             ..Grammar::bare(2)
         };
@@ -4268,7 +4344,6 @@ mod tests {
                 roots: Cow::Borrowed(&[(Cow::Borrowed("iudi"), 'ū')]),
                 short: Cow::Borrowed(&[(Cow::Borrowed("spi"), 'ī')]),
                 inner: Cow::Borrowed(&[(Cow::Borrowed("cript"), 'ī')]),
-                part: Cow::Borrowed("n"),
             }),
             prefixes: Some(Prefixes {
                 prefixes: Cow::Borrowed(&[]),
@@ -4758,11 +4833,10 @@ mod tests {
             spellings: Cow::Borrowed(&[(Cow::Borrowed("fox"), Cow::Borrowed("fōx"))]),
             // The rules write `a` short; the root `cana` long.
             marks: Some(Marks {
-                rules: crate::choice! { starts { "" => ['a' 10] regular, } listed {} },
+                rules: crate::choice! { starts { "|a" => ['a' 10] regular, } listed {} },
                 roots: Cow::Borrowed(&[(Cow::Borrowed("cana"), 'ā')]),
                 short: Cow::Borrowed(&[]),
                 inner: Cow::Borrowed(&[]),
-                part: Cow::Borrowed(""),
             }),
             ..Grammar::bare(2)
         };
@@ -4797,6 +4871,97 @@ mod tests {
     }
 
     #[test]
+    fn every_marks_rule_that_matches_tells_from_the_one_that_reads_least() {
+        let o = Orthography {
+            case: Some(&[]),
+            vowels: "aeiouā",
+            folded: &[('ā', 'a')],
+            ..Orthography::default()
+        };
+        // What a rule reads: letters before its letter, the letter and
+        // letters after it, the word's ends too; none past them.
+        let ended: Vec<char> = "#cab#".chars().collect();
+        let context = |shape| Marks::context(&ended, 2, shape);
+        assert_eq!(context((0, 0)).as_deref(), Some("|a"));
+        assert_eq!(context((1, 2)).as_deref(), Some("#c|ab"));
+        assert_eq!(context((2, 0)).as_deref(), Some("|ab#"));
+        assert_eq!((context((3, 0)), context((0, 3))), (None, None));
+        // From the fewest letters after the letter, of those the fewest
+        // before it.
+        let shapes: Vec<(usize, usize)> = Marks::shapes().collect();
+        assert_eq!(shapes.len(), (MARK_AFTER + 1) * (MARK_BEFORE + 1));
+        assert_eq!(shapes.get(..3), Some(&[(0, 0), (0, 1), (0, 2)][..]));
+        assert!(shapes.is_sorted());
+        // `a` is short, long before `b`, short after `c` whatever follows
+        // (the more words say so the surer): the rule reading more after
+        // the letter tells last, leaning on the others.
+        let marks = Marks {
+            rules: crate::choice! {
+                starts { "c|a" => ['a' 40], "|a" => ['a' 30, 'ā' 10], "|ab" => ['ā' 10] }
+                listed {}
+            },
+            roots: Cow::Borrowed(&[]),
+            short: Cow::Borrowed(&[]),
+            inner: Cow::Borrowed(&[]),
+        };
+        let spell = |word: &str| restorations(&o, &marks, 2.0, word, word);
+        assert_eq!(spell("tat").0.0, "tat");
+        assert_eq!(spell("tab").0.0, "tāb");
+        let ((first, sure), others) = spell("cab");
+        assert_eq!(first, "cāb");
+        // Less sure than after `t`, where no rule says otherwise.
+        assert!(sure < spell("tab").0.1 && others.iter().any(|s| s.0 == "cab"));
+        // A letter no rule has is left as typed, as is one typed with its
+        // mark.
+        assert_eq!(spell("tob").0, ("tob".to_string(), 1.0));
+        assert_eq!(restorations(&o, &marks, 2.0, "tāt", "tat").0.0, "tāt");
+    }
+
+    #[test]
+    fn a_bare_letter_of_unstated_length_counts_for_less_outside_a_diphthong() {
+        // Greek writes a short `α` `ᾰ` where it tells its length: most
+        // words leave it bare, but they only don't say, so it is written
+        // short. A diphthong's `α` has no length to state: bare.
+        let greek = Orthography {
+            case: Some(&[]),
+            vowels: "αιᾰᾱ",
+            folded: &[('ᾰ', 'α'), ('ᾱ', 'α')],
+            prosody: Some(crate::Prosody {
+                diphthongs: &["αι"],
+                hiatus: "",
+                long: "ᾱ",
+                short_finals: &[],
+                short_endings: &[],
+                acute: 0,
+                circumflex: 1,
+            }),
+            ..Orthography::default()
+        };
+        let marks = Marks {
+            rules: crate::choice! { starts { "|α" => ['α' 12, 'ᾰ' 8] } listed {} },
+            roots: Cow::Borrowed(&[]),
+            short: Cow::Borrowed(&[]),
+            inner: Cow::Borrowed(&[]),
+        };
+        assert!(Marks::unstated(&greek, 'α') && !Marks::unstated(&greek, 'ᾱ'));
+        assert_eq!(restore(&greek, &marks, 2.0, "κακ", "κακ").0, "κᾰκ");
+        assert_eq!(restore(&greek, &marks, 2.0, "και", "και").0, "και");
+        // Where every word like it is bare, so is it.
+        let bare = Marks {
+            rules: crate::choice! { starts { "|α" => ['α' 19, 'ᾰ' 1] } listed {} },
+            ..marks.clone()
+        };
+        assert_eq!(restore(&greek, &bare, 2.0, "κακ", "κακ").0, "κακ");
+        // Without a prosody a bare letter states its length: the likeliest.
+        let latin = Orthography {
+            prosody: None,
+            ..greek
+        };
+        assert!(!Marks::unstated(&latin, 'α'));
+        assert_eq!(restore(&latin, &marks, 2.0, "κακ", "κακ").0, "κακ");
+    }
+
+    #[test]
     fn a_letter_is_written_as_the_first_kind_of_root_listed_for_it() {
         let o = Orthography {
             case: Some(&[]),
@@ -4806,7 +4971,7 @@ mod tests {
         };
         // The rules write `a` and `o` short.
         let marks = Marks {
-            rules: crate::choice! { starts { "" => ['a' 10, 'o' 10] regular, } listed {} },
+            rules: crate::choice! { starts { "|a" => ['a' 10], "|o" => ['o' 10] } listed {} },
             roots: Cow::Borrowed(&[(Cow::Borrowed("cana"), 'ā')]),
             short: Cow::Borrowed(&[
                 (Cow::Borrowed("can"), 'a'),
@@ -4814,7 +4979,6 @@ mod tests {
                 (Cow::Borrowed("scan"), 'ā'),
             ]),
             inner: Cow::Borrowed(&[(Cow::Borrowed("ctori"), 'ō'), (Cow::Borrowed("scana"), 'a')]),
-            part: Cow::Borrowed(""),
         };
         let spell = |word: &str| restore(&o, &marks, 1.0, word, word).0;
         // A word's beginning through two letters past the letter comes

@@ -4,7 +4,7 @@
 //! a language, from every part of speech's words: a root's length shown in
 //! one part of speech's word (`iūdicō`) tells it in another's (`iūdex`).
 
-use crate::choose::{self, Settings};
+use crate::choose::Settings;
 use crate::{HashMap, HashSet};
 use flexion::{Orthography, Root};
 use std::borrow::Cow;
@@ -17,7 +17,7 @@ pub struct Voter<'p> {
     /// a form-of page is a form of (Latin `abditus` votes with `abdō`), so
     /// that each word votes once.
     pub owner: usize,
-    /// Its part of speech, as the marks read it.
+    /// Its part of speech.
     pub part: &'p str,
     /// Its lemma's key and spelling.
     pub key: String,
@@ -61,26 +61,24 @@ impl LanguageMarks {
             roots: kept(Root::Start, &self.marks.roots),
             short: kept(Root::Short, &self.marks.short),
             inner: kept(Root::Inner, &self.marks.inner),
-            part: Cow::Owned(part.to_string()),
         }
     }
 }
 
 /// The marks model of `words` (key, lemma letters, part of speech) and
 /// `voters`: the rules from every letter of the lemmas that a mark could
-/// stand on, by the letter before it and the letters from it on; the roots
-/// from every spelling of the voters. `None` where no lemma writes a mark.
+/// stand on, by the letters around it; the roots from every spelling of the
+/// voters. `None` where no lemma writes a mark.
 pub fn learn(
     orthography: &Orthography<'_>,
     words: &[(&str, &str, &str)],
     voters: &[Voter<'_>],
     settings: Settings,
 ) -> Option<LanguageMarks> {
-    let (examples, marked) = examples(orthography, words);
+    let (rules, marked) = rules(orthography, words, settings);
     if !marked {
         return None;
     }
-    let rules = choose::learn_starts(&examples, settings);
     let Listed([roots, short, inner]) =
         roots(orthography, voters.iter(), &rules, settings.smoothing);
     Some(LanguageMarks {
@@ -89,34 +87,139 @@ pub fn learn(
             roots: Cow::Owned(roots),
             short: Cow::Owned(short),
             inner: Cow::Owned(inner),
-            part: Cow::Borrowed(""),
         },
         checked: check(orthography, words, voters, settings),
     })
 }
 
-/// Every letter of `words` a mark could stand on, read as the rules read
-/// it, with how the word writes it; and whether any writes a mark.
-fn examples(
+/// A letter of a word a mark could stand on.
+struct Letter<'w> {
+    /// Its word's letters, the word's ends written, and where it is in
+    /// them.
+    word: &'w [char],
+    at: usize,
+    /// How the word writes it.
+    written: char,
+    /// The ways the rules kept so far write it, each with how likely.
+    told: Vec<(char, f64)>,
+    /// Too few words share the letters after it for a rule reading more of
+    /// them.
+    alone: bool,
+}
+
+/// The marks rules of `words` (see [`flexion::Marks`]), and whether any
+/// word writes a mark. Every context of a letter a mark could stand on is a
+/// rule to keep or not, from the contexts that read least (see
+/// [`flexion::Marks::shapes`]). One that `settings.min_gain` letters or
+/// more have is kept if it pays for itself (minimum description length):
+/// telling each of its letters by its own counts (without that letter, so a
+/// rule keeps only what it says of letters it hasn't seen), leaning on what
+/// the rules kept before it tell of that letter, saves more bits than the
+/// rule costs. A rule is so judged on the very letters it would tell,
+/// against what tells each of them now, whichever rules those are: a
+/// context that reads more than another is no better for it.
+fn rules(
     orthography: &Orthography<'_>,
     words: &[(&str, &str, &str)],
-) -> (Vec<(String, char)>, bool) {
+    settings: Settings,
+) -> (flexion::Choice<'static, char>, bool) {
     let markable = |c: char| orthography.folded.iter().any(|e| e.1 == c);
-    let mut examples: Vec<(String, char)> = Vec::new();
+    let ended: Vec<Vec<char>> = (words.iter())
+        .map(|w| {
+            std::iter::once(flexion::WORD_END)
+                .chain(w.0.chars())
+                .chain([flexion::WORD_END])
+                .collect()
+        })
+        .collect();
+    let mut letters: Vec<Letter<'_>> = Vec::new();
     let mut marked = false;
-    for &(key, letters, part) in words {
-        let mut before = flexion::WORD_END;
-        for ((i, k), l) in key.char_indices().zip(letters.chars()) {
-            if markable(k)
-                && let Some(rest) = key.get(i..)
-            {
-                marked |= l != k;
-                examples.push((format!("{before}{rest}{}{part}", flexion::WORD_END), l));
+    for (&(key, spelled, _), word) in words.iter().zip(&ended) {
+        for (i, (k, written)) in key.chars().zip(spelled.chars()).enumerate() {
+            if markable(k) {
+                marked |= written != k;
+                letters.push(Letter {
+                    word,
+                    at: i + 1,
+                    written,
+                    told: Vec::new(),
+                    alone: false,
+                });
             }
-            before = k;
         }
     }
-    (examples, marked)
+    let of = |dist: &[(char, f64)], l: char| dist.iter().find(|e| e.0 == l).map_or(0.0, |e| e.1);
+    let mut rules: Vec<flexion::Rule<'static, char>> = Vec::new();
+    for shape in flexion::Marks::shapes() {
+        // The letters each context of this shape has.
+        let mut sharing: HashMap<String, Vec<usize>> = HashMap::default();
+        for (n, l) in letters.iter().enumerate().filter(|(_, l)| !l.alone) {
+            if let Some(context) = flexion::Marks::context(l.word, l.at, shape) {
+                sharing.entry(context).or_default().push(n);
+            }
+        }
+        for (context, having) in sharing {
+            let mut counts: BTreeMap<char, u32> = BTreeMap::new();
+            for l in having.iter().filter_map(|&n| letters.get(n)) {
+                *counts.entry(l.written).or_default() += 1;
+            }
+            let mut counts: Vec<(char, u32)> = counts.into_iter().collect();
+            counts.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+            // The letter alone, however written: the broadest rule, always
+            // kept.
+            if shape != (0, 0) {
+                if having.len() < settings.min_gain as usize {
+                    // Nor has any context holding this one more letters.
+                    if shape.1 == 0 {
+                        for &n in &having {
+                            if let Some(l) = letters.get_mut(n) {
+                                l.alone = true;
+                            }
+                        }
+                    }
+                    continue;
+                }
+                let saved: f64 = (having.iter().filter_map(|&n| letters.get(n)))
+                    .map(|l| {
+                        let without: Vec<(char, u32)> = (counts.iter())
+                            .map(|&(m, n)| (m, n.saturating_sub(u32::from(m == l.written))))
+                            .collect();
+                        let now = flexion::blend(&without, &l.told, settings.smoothing);
+                        let (now, was) = (of(&now, l.written), of(&l.told, l.written));
+                        if now > 0.0 && was > 0.0 {
+                            (now / was).log2()
+                        } else {
+                            0.0
+                        }
+                    })
+                    .sum();
+                #[allow(clippy::cast_precision_loss)]
+                let cost =
+                    settings.rule_bits + settings.letter_bits * context.chars().count() as f64;
+                if saved < cost {
+                    continue;
+                }
+            }
+            for &n in &having {
+                if let Some(l) = letters.get_mut(n) {
+                    l.told = flexion::blend(&counts, &l.told, settings.smoothing);
+                }
+            }
+            rules.push(flexion::Rule {
+                ending: Cow::Owned(context),
+                counts: Cow::Owned(counts),
+                regular: false,
+            });
+        }
+    }
+    rules.sort_by(|a, b| a.ending.cmp(&b.ending));
+    let rules = flexion::Choice {
+        side: flexion::Side::Start,
+        rules: Cow::Owned(rules),
+        exceptions: Cow::Owned(Vec::new()),
+        cues: Cow::Borrowed(&[]),
+    };
+    (rules, marked)
 }
 
 /// The fewest words that write a root's letter for a root of `kind` to be
@@ -134,16 +237,6 @@ fn bar(kind: Root) -> (u32, f64) {
 /// The fewest headwords beginning with a root that tell it where the words
 /// write its letter both ways (see [`roots`]).
 const ROOT_LEMMAS: u32 = 2;
-
-/// Whether `c` written bare leaves its length unstated: the orthography's
-/// prosody counts it long written with a mark (Greek `ᾱ`) but not bare
-/// (`α`), so where the dictionary tells its length it marks the short one
-/// too (`ᾰ`), and a bare one tells nothing.
-fn unstated(orthography: &Orthography<'_>, c: char) -> bool {
-    orthography.prosody.as_ref().is_some_and(|p| {
-        !p.long.contains(c) && p.long.chars().any(|l| l != c && orthography.fold(l) == c)
-    })
-}
 
 /// The roots of each kind (as [`Root::ALL`] has them), each sorted.
 #[derive(Debug, Default, PartialEq)]
@@ -195,7 +288,7 @@ fn places(orthography: &Orthography<'_>, letters: &str) -> (String, Vec<Place>) 
                 at: n,
                 through: k.get(..=n)?.iter().collect(),
                 roots: Root::ALL.map(|kind| root(kind, n)),
-                letter: (l != c || !unstated(orthography, c)).then_some(l),
+                letter: (l != c || !flexion::Marks::unstated(orthography, c)).then_some(l),
             })
         })
         .collect();
@@ -205,7 +298,7 @@ fn places(orthography: &Orthography<'_>, letters: &str) -> (String, Vec<Place>) 
 /// The roots the marks `rules` don't tell (see [`flexion::Root`]): the
 /// letters of the voters' spellings around a letter that may take a mark,
 /// as each kind of root reads them, whose words (each once, as many as the
-/// kind's `bar` asks; a bare letter whose length is `unstated` none, nor a
+/// kind's `bar` asks; a bare letter whose length is unstated none, nor a
 /// word whose forms write the letter both ways) write that letter one way,
 /// the share of them the bar asks. Where they don't decide a word's
 /// beginning through two letters past the letter, the voters' lemmas
@@ -302,8 +395,8 @@ pub fn roots<'v, 'p: 'v>(
             _ => None,
         }
     }));
-    // The spellings a decided root reads (with the part of speech they are
-    // read as, and where), as the rules alone write them.
+    // The spellings a decided root reads (and where), as the rules alone
+    // write them.
     let mut read: BTreeMap<_, Vec<_>> = BTreeMap::new();
     for v in &voters {
         for s in v.spellings.iter().chain(std::iter::once(&v.lemma)) {
@@ -316,13 +409,13 @@ pub fn roots<'v, 'p: 'v>(
                 })
                 .collect();
             if !mine.is_empty() {
-                read.entry((key, v.part)).or_default().extend(mine);
+                read.entry(key).or_default().extend(mine);
             }
         }
     }
     let read: Vec<Read<'_>> = read.into_iter().collect();
-    let ruled = |((key, part), _): &Read<'_>| {
-        let rules = marks(rules, [&[], &[], &[]], part);
+    let ruled = |(key, _): &Read<'_>| {
+        let rules = marks(rules, [&[], &[], &[]]);
         flexion::restore(orthography, &rules, smoothing, key, key).0
     };
     let told: Vec<String> = crate::par::map(&read, ruled);
@@ -350,16 +443,13 @@ struct Place {
     letter: Option<char>,
 }
 
-/// A spelling's key and part of speech, and where it holds a decided
-/// root's letter.
-type Read<'r> = ((String, &'r str), Vec<(usize, &'r (Root, String), char)>);
+/// A spelling's key, and where it holds a decided root's letter.
+type Read<'r> = (String, Vec<(usize, &'r (Root, String), char)>);
 
-/// The marks of `rules` and the `roots` of each kind, read as part of
-/// speech `part`.
+/// The marks of `rules` and the `roots` of each kind.
 fn marks<'m>(
     rules: &'m flexion::Choice<'_, char>,
     roots: [&'m [(Cow<'_, str>, char)]; 3],
-    part: &'m str,
 ) -> flexion::Marks<'m> {
     let [start, short, inner] = roots;
     flexion::Marks {
@@ -372,7 +462,6 @@ fn marks<'m>(
         roots: Cow::Borrowed(start),
         short: Cow::Borrowed(short),
         inner: Cow::Borrowed(inner),
-        part: Cow::Borrowed(part),
     }
 }
 
@@ -422,14 +511,13 @@ fn check(
     for h in 0..2 {
         let taught: Vec<(&str, &str, &str)> =
             words.iter().filter(|w| of_word(w) != h).copied().collect();
-        let (examples, _) = examples(orthography, &taught);
-        let rules = choose::learn_starts(&examples, settings);
+        let (rules, _) = rules(orthography, &taught, settings);
         let teachers = voters.iter().filter(|v| owner_half(v.owner, &v.key) != h);
         let roots = roots(orthography, teachers, &rules, settings.smoothing);
         let tested: Vec<&(&str, &str, &str)> = words.iter().filter(|w| of_word(w) == h).collect();
-        let spelled = crate::par::map(&tested, |&&(key, letters, part)| {
+        let spelled = crate::par::map(&tested, |&&(key, letters, _)| {
             let right = |roots: [&[(Cow<'_, str>, char)]; 3]| {
-                let marks = marks(&rules, roots, part);
+                let marks = marks(&rules, roots);
                 flexion::restore(orthography, &marks, settings.smoothing, key, key).0 == letters
             };
             let rooted = Root::ALL.map(|kind| right(roots.tables(Some(kind))));
@@ -476,32 +564,83 @@ mod tests {
         }
     }
 
+    /// The words spelled so, as the rules are taught them.
+    fn taught<'w>(
+        spelled: &[&'w str],
+        keys: &'w [String],
+    ) -> Vec<(&'w str, &'w str, &'static str)> {
+        (keys.iter().zip(spelled))
+            .map(|(k, s)| (k.as_str(), *s, "noun"))
+            .collect()
+    }
+
+    /// The keys of the words spelled so.
+    fn keys(spelled: &[&str]) -> Vec<String> {
+        spelled.iter().map(|s| LATIN.key(s)).collect()
+    }
+
     #[test]
-    fn a_mark_the_letters_leave_open_is_told_by_the_part_of_speech() {
-        // Latin adjectives in `-genus` ("born") have a short `e`, the
-        // distributive numerals in `-gēnus` a long one: the same letters,
-        // told apart by the part of speech alone.
-        let mut words: Vec<(String, String, &str)> = Vec::new();
-        for front in [
-            "indi", "terri", "capri", "nubi", "ali", "primi", "uni", "multi",
-        ] {
-            let key = format!("{front}genus");
-            words.push((key.clone(), key, "adjective"));
-        }
-        for front in [
-            "quin", "septin", "non", "octin", "quadrin", "tre", "du", "ses",
-        ] {
-            words.push((format!("{front}genus"), format!("{front}gēnus"), "numeral"));
-        }
-        let words: Vec<(&str, &str, &str)> = words
-            .iter()
-            .map(|(k, l, p)| (k.as_str(), l.as_str(), *p))
-            .collect();
-        let marks = learn(&LATIN, &words, &[], Settings::default()).expect("marks");
-        let spell =
-            |word: &str, part: &str| flexion::restore(&LATIN, &marks.of(part), 1.0, word, word).0;
-        assert_eq!(spell("sescentigenus", "numeral"), "sescentigēnus");
-        assert_eq!(spell("sescentigenus", "adjective"), "sescentigenus");
+    fn a_rule_reads_the_letters_after_a_letter_whatever_comes_before_it() {
+        // `-īnus` after eight different letters, each once, among words
+        // that write `i` short: one rule, which a word with yet another
+        // letter before it reads (`equīnus`).
+        let spelled = [
+            "marīnus", "latīnus", "canīnus", "rosīnus", "salīnus", "bovīnus", "fagīnus", "lupīnus",
+            "video", "ligo", "dico", "mitto", "bibo", "fides", "piger", "nitor", "cibus", "hilum",
+            "rima", "gilvus",
+        ];
+        let keys = keys(&spelled);
+        let (rules, marked) = rules(&LATIN, &taught(&spelled, &keys), Settings::default());
+        assert!(marked);
+        assert_eq!(spell(&rules, &Listed::default(), "equinus"), "equīnus");
+        assert_eq!(spell(&rules, &Listed::default(), "equitat"), "equitat");
+        // No rule reads a letter before its own: none would say more than
+        // the rule without it.
+        let kept: Vec<&str> = rules.rules.iter().map(|r| r.ending.as_ref()).collect();
+        assert!(kept.contains(&"|in"), "{kept:?}");
+        assert!(
+            kept.iter().all(|r| r.starts_with(flexion::MARK_AT)),
+            "{kept:?}"
+        );
+    }
+
+    #[test]
+    fn a_rule_reads_the_letters_before_a_letter_back_to_the_word_s_start() {
+        // `dē-` at a word's start is long, `-de-` inside a word short: the
+        // letters after the `e` don't tell them apart, the word's start
+        // two letters before it does.
+        let spelled = [
+            "dēduco", "dēfero", "dēmitto", "dēpono", "dēsero", "dēleo", "ardeo", "audeo", "rideo",
+            "mordeo", "pendeo", "prandeo",
+        ];
+        let keys = keys(&spelled);
+        let (rules, _) = rules(&LATIN, &taught(&spelled, &keys), Settings::default());
+        let kept: Vec<&str> = rules.rules.iter().map(|r| r.ending.as_ref()).collect();
+        assert!(kept.contains(&"#d|e") && !kept.contains(&"d|e"), "{kept:?}");
+        assert_eq!(spell(&rules, &Listed::default(), "decurro"), "dēcurro");
+        assert_eq!(spell(&rules, &Listed::default(), "splendeo"), "splendeo");
+    }
+
+    #[test]
+    fn a_rule_is_kept_only_where_it_tells_its_letters_better_than_those_before_it() {
+        // Words that write every letter bare teach one rule a letter, the
+        // letter alone: a longer context says nothing more, however many
+        // words share it. Nor does a context one word alone has
+        // (`stīlla`).
+        let mut spelled = vec!["video", "vigeo", "libet", "dico", "vinco", "vincit"];
+        let bare = keys(&spelled);
+        let (rules, marked) = super::rules(&LATIN, &taught(&spelled, &bare), Settings::default());
+        assert!(!marked);
+        let kept: Vec<&str> = rules.rules.iter().map(|r| r.ending.as_ref()).collect();
+        assert_eq!(kept, ["|e", "|i"]);
+        spelled.push("stīlla");
+        let keys = keys(&spelled);
+        let words = taught(&spelled, &keys);
+        let (rules, marked) = super::rules(&LATIN, &words, Settings::default());
+        assert!(marked);
+        assert_eq!(rules.rules.len(), 2, "{rules:?}");
+        // Learned again, the rules are the same, in the same order.
+        assert_eq!(rules, super::rules(&LATIN, &words, Settings::default()).0);
     }
 
     #[test]
@@ -516,7 +655,7 @@ mod tests {
             .into_iter()
             .map(|w| (w, w, "verb"))
             .collect();
-        let rules = choose::learn_starts(&examples(&LATIN, &words).0, Settings::default());
+        let rules = rules(&LATIN, &words, Settings::default()).0;
         let voters = [
             voter(0, "verb", &["vīvo", "vīvis", "vīvit"]),
             voter(1, "adjective", &["vīvus", "vīvī"]),
@@ -544,12 +683,12 @@ mod tests {
         .into_iter()
         .map(|w| (w, w, "verb"))
         .collect();
-        choose::learn_starts(&examples(&LATIN, &words).0, Settings::default())
+        rules(&LATIN, &words, Settings::default()).0
     }
 
     /// `word` as marks of `rules` and `roots` spell it.
     fn spell(rules: &flexion::Choice<'_, char>, roots: &Listed, word: &str) -> String {
-        let marks = marks(rules, roots.tables(None), "noun");
+        let marks = marks(rules, roots.tables(None));
         flexion::restore(&LATIN, &marks, 1.0, word, word).0
     }
 
@@ -670,7 +809,6 @@ mod tests {
                 roots: root("vicu"),
                 short: root("spin"),
                 inner: root("cript"),
-                part: Cow::Borrowed(""),
             },
             checked: vec![
                 ("noun".to_string(), Root::Start, 0, 0),
@@ -714,7 +852,7 @@ mod tests {
             }),
             ..LATIN
         };
-        let rules = choose::learn_starts(&[("#καλ".to_string(), 'α')], Settings::default());
+        let rules = rules(&greek, &[("καλ", "καλ", "noun")], Settings::default()).0;
         let voters: Vec<Voter<'_>> = ["κᾰλος", "κᾰλον", "καλη", "καλα", "καλου"]
             .into_iter()
             .enumerate()

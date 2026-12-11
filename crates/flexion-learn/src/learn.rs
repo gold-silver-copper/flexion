@@ -693,7 +693,7 @@ pub fn learn_with_harmony<'s>(
         }
     };
     // Rebind `'static` -> `'s` by moving owned vectors out of the invariant
-    // `Cow<'static, [...]>` layers (dropping any cues and binding `shape.part`).
+    // `Cow<'static, [...]>` layers (dropping any cues).
     let marks = marks.map(|m| flexion::Marks {
         rules: flexion::Choice {
             side: m.rules.side,
@@ -704,7 +704,6 @@ pub fn learn_with_harmony<'s>(
         roots: Cow::Owned(m.roots.into_owned()),
         short: Cow::Owned(m.short.into_owned()),
         inner: Cow::Owned(m.inner.into_owned()),
-        part: Cow::Owned(shape.part.clone()),
     });
     // Spellings a key doesn't show, listed: those the marks don't give (of
     // every word, those inflecting behind a prefix too, and those whose
@@ -6175,7 +6174,7 @@ mod tests {
             rules: flexion::Choice {
                 side: flexion::Side::Start,
                 rules: Cow::Owned(vec![flexion::Rule {
-                    ending: "".into(),
+                    ending: "|a".into(),
                     counts: Cow::Owned(vec![('ā', 10)]),
                     regular: true,
                 }]),
@@ -6185,7 +6184,6 @@ mod tests {
             roots: Cow::Borrowed(&[]),
             short: Cow::Borrowed(&[]),
             inner: Cow::Borrowed(&[]),
-            part: "".into(),
         });
         assert_eq!(check(&g, &l, ""), [("bar".into(), 1, "bars".into(), true)]);
         let length = "\u{304}\u{306}";
@@ -6272,7 +6270,6 @@ mod tests {
             roots: Cow::Borrowed(&[]),
             short: Cow::Borrowed(&[]),
             inner: Cow::Borrowed(&[]),
-            part: "".into(),
         });
         assert!(looks_up(&g, &ls[2], &ws[2], &listed));
     }

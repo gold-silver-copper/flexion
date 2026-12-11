@@ -1099,28 +1099,6 @@ fn select_cues<'a, L: Label + Hash + Ord>(
     accepted
 }
 
-/// [`learn`]'s rules, for a choice that reads beginnings (see
-/// [`flexion::Side`]): learned on the words read backwards. No words are
-/// listed.
-pub fn learn_starts<'a, L: Label + Hash + Ord>(
-    examples: &[(String, L)],
-    settings: Settings,
-) -> Choice<'a, L> {
-    let back = |s: &str| -> String { s.chars().rev().collect() };
-    let reversed: Vec<(String, L)> = examples.iter().map(|(w, l)| (back(w), *l)).collect();
-    let mut rules = learn_rules(&reversed, settings);
-    for r in &mut rules {
-        r.ending = Cow::Owned(back(&r.ending));
-    }
-    rules.sort_by(|a, b| a.ending.cmp(&b.ending));
-    Choice {
-        side: flexion::Side::Start,
-        rules: Cow::Owned(rules),
-        exceptions: Cow::Owned(Vec::new()),
-        cues: Cow::Borrowed(&[]),
-    }
-}
-
 /// The bits saved telling the values of the words counted `own` by a rule of
 /// their own rather than by the broader rule's distribution `broader`, each
 /// word told as the runtime would without it (leave one out), so a rule
