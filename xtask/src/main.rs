@@ -1095,23 +1095,27 @@ fn try_tenth(
         let t = Instant::now();
         shape.marks = train_marks.as_ref().map(|m| m.of(part.name));
         #[allow(clippy::disallowed_methods)] // `teach`'s words, thinned and held
-        let mut learned = learn::learn(script.orthography(), &shape, &train_entries, settings);
+        let mut learned = learn::learn(script.orthography(), &shape, &train_entries, settings)?;
         let secs = t.elapsed().as_secs_f64();
         // The sharpness, fitted on the dev tenth with the same grammar,
         // which hasn't seen it (as `build` fits it).
         let (sharpness, trust) = if o.quick {
-            (1.0, flexion::Trust::FULL)
+            (flexion::Sharpness::ONE, flexion::Trust::FULL)
         } else {
             let dev = views.calibration(lang, part);
             let dev: Vec<flexion_learn::Entry> = dev.into_iter().map(Lexeme::to_entry).collect();
             let dev: Vec<&flexion_learn::Entry> = dev.iter().collect();
             eval::fit_sharpness(&learned.grammar, &learned.grammar.orthography, &dev)
+                .map_err(|e| e.to_string())?
         };
         learned.grammar.sharpness = sharpness;
         learned.grammar.trust = trust;
         println!(
-            "  sharpness fitted on the dev tenth: {sharpness}; trust: regular {}, unsettled {}, unattested {}",
-            trust.regular, trust.unsettled, trust.unattested
+            "  sharpness fitted on the dev tenth: {}; trust: regular {}, unsettled {}, unattested {}",
+            sharpness.get(),
+            trust.of(flexion::Status::Regular),
+            trust.of(flexion::Status::Unsettled),
+            trust.of(flexion::Status::Unattested)
         );
         let g = &learned.grammar;
         let st = &learned.stats;
@@ -1207,7 +1211,10 @@ fn try_tenth(
                 .map(|p| {
                     format!(
                         "{} {}+{}/{}",
-                        p.letters, p.separable, p.inseparable, p.words
+                        p.letters,
+                        p.counts.separable(),
+                        p.counts.inseparable(),
+                        p.counts.words()
                     )
                 })
                 .collect();
@@ -1391,7 +1398,7 @@ fn try_tenth(
             let own_entries: Vec<flexion_learn::Entry> = own.iter().map(|l| l.to_entry()).collect();
             let own_refs: Vec<&flexion_learn::Entry> = own_entries.iter().collect();
             #[allow(clippy::disallowed_methods)] // a `Teach`'s words
-            let all = learn::learn(script.orthography(), &shape, &every_entries, settings);
+            let all = learn::learn(script.orthography(), &shape, &every_entries, settings)?;
             let reproduced = eval::score(
                 &all.grammar,
                 &all.grammar.orthography,
@@ -1418,7 +1425,7 @@ fn try_tenth(
                 (lang, part),
                 &folds,
                 settings,
-            );
+            )?;
             let new = eval::Score::of(&left);
             println!(
                 "  {}: reproduced {} of {} forms of its {} words; a new word, each {} left out in turn: top-1 {:.2}% of {} forms ({} words)",

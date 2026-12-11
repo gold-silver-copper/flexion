@@ -18,8 +18,9 @@ pub use choice::{
 #[doc(hidden)]
 pub use flexion_macros::listed as __listed;
 pub use grammar::{
-    Compound, FRONT_LETTERS, Grammar, Heads, Irregular, Known, ListedStem, Marks, Placement,
-    Prefix, Prefixes, READINGS, ROOT_LETTERS, Separation, Trust, WORD_END, restore, sharpen,
+    Compound, FRONT_LETTERS, Grammar, Heads, Invalid, Irregular, Known, ListedStem, Marks,
+    Placement, Prefix, PrefixCounts, Prefixes, READINGS, ROOT_LETTERS, Separation, Sharpness,
+    Trust, WORD_END, restore, sharpen,
 };
 pub use orthography::{Casing, Orthography, Recension, Stress, Written};
 pub use paradigm::{Affix, DERIVED, Form, Paradigm, Relation, Space};
@@ -47,6 +48,38 @@ macro_rules! laws {
         $crate::__compiled_laws!($crate::sound_law; $($body)*)
     };
 }
+
+/// The value a checked constructor ([`Trust::new`], [`Sharpness::new`],
+/// [`PrefixCounts::new`]) gives, worked out when the crate is built: a value it
+/// refuses is a compile error, never a panic at run time (the constructors
+/// show it in use):
+///
+/// ```compile_fail
+/// // 9 + 9 of 10 words.
+/// const AUS: flexion::PrefixCounts = flexion::valid!(flexion::PrefixCounts::new(9, 9, 10));
+/// ```
+///
+/// A value known only at run time is no constant, so it is refused too:
+///
+/// ```compile_fail
+/// fn sharpness(power: f32) -> flexion::Sharpness {
+///     flexion::valid!(flexion::Sharpness::new(power))
+/// }
+/// ```
+#[macro_export]
+macro_rules! valid {
+    ($value:expr) => {
+        const {
+            #[allow(clippy::panic)]
+            let value = match $value {
+                ::core::result::Result::Ok(value) => value,
+                ::core::result::Result::Err(invalid) => ::core::panic!("{}", invalid.message()),
+            };
+            value
+        }
+    };
+}
+
 pub use stems::{EndingTable, LIKE, Slot, compose, factor, join as join_stem_ending};
 pub use stress::{
     Accent, AccentPattern, Finals, Place, Prosody, StressClass, Syllable, place as stress_place,
@@ -161,7 +194,8 @@ pub struct Candidate<'g> {
     /// Other forms the same reading allows in the cell (`ня́нею` beside
     /// `ня́ней`).
     pub also: Vec<String>,
-    /// How likely this form is, from 0 to 1.
+    /// How likely this form is, from 0 to 1. An `f32`: by rounding, a list's
+    /// may sum to more than one, at most 4 ulps, and so may one of them.
     pub probability: f32,
     /// Whether the dictionary lists the word, a productive rule gives it, or
     /// the words like it disagree.

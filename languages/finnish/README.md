@@ -185,14 +185,14 @@ side by side; a law one has and the other doesn't is listed below the table.
 
 | | lines of grammar | bytes |
 |---|---:|---:|
-| noun | 13178 | 931225 |
-| pronoun | 1042 | 39744 |
-| numeral | 1327 | 50979 |
-| proper_noun | 8500 | 416280 |
-| adjective | 4385 | 183754 |
-| verb | 9968 | 555707 |
-| adverb | 629 | 23878 |
-| postposition | 417 | 15620 |
+| noun | 13178 | 931254 |
+| pronoun | 1042 | 39773 |
+| numeral | 1327 | 51008 |
+| proper_noun | 8500 | 416309 |
+| adjective | 4385 | 183783 |
+| verb | 9968 | 555736 |
+| adverb | 629 | 23907 |
+| postposition | 417 | 15649 |
 
 ## Data and license
 

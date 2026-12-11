@@ -6,16 +6,14 @@
 //! dictionary's words with its prefix do.
 
 use flexion::Placement::*;
-use flexion::{Prefix, Prefixes, Separation};
+use flexion::{Prefix, PrefixCounts, Prefixes, Separation};
 use std::borrow::Cow;
 
 /// 1 prefix and 2 words that go against most with theirs.
 pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
     prefixes: Cow::Borrowed(&[Prefix {
         letters: Cow::Borrowed("ri"),
-        separable: 0,
-        inseparable: 1737,
-        words: 1739,
+        counts: flexion::valid!(PrefixCounts::new(0, 1737, 1739)),
     }]),
     listed: Cow::Borrowed(&[
         (Cow::Borrowed("riabbonare"), Separation::Neither),

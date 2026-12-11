@@ -164,11 +164,11 @@ side by side; a law one has and the other doesn't is listed below the table.
 
 | | lines of grammar | bytes |
 |---|---:|---:|
-| noun | 966 | 39716 |
-| adjective | 1334 | 54830 |
-| verb | 6862 | 318048 |
-| determiner | 407 | 13973 |
-| adverb | 313 | 10510 |
+| noun | 966 | 39745 |
+| adjective | 1334 | 54859 |
+| verb | 6862 | 318077 |
+| determiner | 407 | 14002 |
+| adverb | 313 | 10539 |
 
 ## Data and license
 

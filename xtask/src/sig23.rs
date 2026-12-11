@@ -2089,7 +2089,7 @@ fn learn_flat_with_harmony<'s>(
         &entries,
         choose::Settings::default(),
         seed_harmony,
-    );
+    )?;
     Ok(FlatModel {
         cells,
         grammar: out.grammar,

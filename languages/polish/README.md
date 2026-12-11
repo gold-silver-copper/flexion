@@ -189,13 +189,13 @@ side by side; a law one has and the other doesn't is listed below the table.
 
 | | lines of grammar | bytes |
 |---|---:|---:|
-| noun | 12235 | 577716 |
-| proper_noun | 4438 | 176799 |
-| adjective | 1786 | 70776 |
-| verb | 4841 | 231559 |
-| pronoun | 818 | 30921 |
-| numeral | 920 | 34830 |
-| adverb | 471 | 16239 |
+| noun | 12235 | 577745 |
+| proper_noun | 4438 | 176828 |
+| adjective | 1786 | 70805 |
+| verb | 4841 | 231588 |
+| pronoun | 818 | 30950 |
+| numeral | 920 | 34859 |
+| adverb | 471 | 16268 |
 
 ## Data and license
 

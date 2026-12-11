@@ -67,12 +67,8 @@ pub static GRAMMAR: Grammar<'static, Conjugation> = Grammar {
     tables: Cow::Borrowed(&stems::TABLES),
     irregular: irregular::IRREGULAR,
     smoothing: 2.0,
-    sharpness: 1.0,
-    trust: flexion::Trust {
-        regular: 1.0,
-        unsettled: 0.9834795,
-        unattested: 1.0,
-    },
+    sharpness: flexion::valid!(flexion::Sharpness::new(1.0)),
+    trust: flexion::valid!(flexion::Trust::new(1.0, 0.9834795, 1.0)),
 };
 
 /// A verb form: which cell of its conjugation.

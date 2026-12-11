@@ -109,12 +109,8 @@ pub static GRAMMAR: Grammar<'static, Declension> = Grammar {
     tables: Cow::Borrowed(&stems::TABLES),
     irregular: irregular::IRREGULAR,
     smoothing: 2.0,
-    sharpness: 3.0,
-    trust: flexion::Trust {
-        regular: 0.99992067,
-        unsettled: 0.9996213,
-        unattested: 1.0,
-    },
+    sharpness: flexion::valid!(flexion::Sharpness::new(3.0)),
+    trust: flexion::valid!(flexion::Trust::new(0.99992067, 0.9996213, 1.0)),
 };
 
 /// A adjective form: which cell of its declension.

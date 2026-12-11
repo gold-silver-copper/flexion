@@ -85,7 +85,7 @@ pub fn roster(words: &[&Lexeme], entries: &[crate::Entry], on: &[bool]) -> Vec<E
 /// of cells.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PartFacts {
-    pub sharpness: f32,
+    pub sharpness: flexion::Sharpness,
     pub trust: flexion::Trust,
     pub stats: Stats,
     pub laws: Vec<String>,

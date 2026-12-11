@@ -1101,17 +1101,17 @@ fn grammar_files(
     );
     let _ = writeln!(
         m,
-        "/// The grammar: paradigms, the rules choosing one, irregular forms.\npub static GRAMMAR: Grammar<'static, {ty}{generics}> = Grammar {{\n    orthography: crate::orthography::ORTHOGRAPHY,\n    cells: {},\n    lemma_cell: {:?},\n    capitalized: {},\n    paradigms: Cow::Borrowed(&paradigms::{}),\n    paradigm: rules::{},\n    relations: {relations},\n    feature: {feature},\n    compound: {compound},\n    kept: {kept},\n    prefixes: {prefixes},\n    heads: {heads},\n    accent: {accent},\n    laws: {laws},\n    spellings: {spellings},\n    marks: {marks},\n    slots: {slots},\n    tables: {tables},\n    irregular: irregular::IRREGULAR,\n    smoothing: {:?},\n    sharpness: {:?},\n    trust: flexion::Trust {{ regular: {:?}, unsettled: {:?}, unattested: {:?} }},\n}};\n",
+        "/// The grammar: paradigms, the rules choosing one, irregular forms.\npub static GRAMMAR: Grammar<'static, {ty}{generics}> = Grammar {{\n    orthography: crate::orthography::ORTHOGRAPHY,\n    cells: {},\n    lemma_cell: {:?},\n    capitalized: {},\n    paradigms: Cow::Borrowed(&paradigms::{}),\n    paradigm: rules::{},\n    relations: {relations},\n    feature: {feature},\n    compound: {compound},\n    kept: {kept},\n    prefixes: {prefixes},\n    heads: {heads},\n    accent: {accent},\n    laws: {laws},\n    spellings: {spellings},\n    marks: {marks},\n    slots: {slots},\n    tables: {tables},\n    irregular: irregular::IRREGULAR,\n    smoothing: {:?},\n    sharpness: flexion::valid!(flexion::Sharpness::new({:?})),\n    trust: flexion::valid!(flexion::Trust::new({:?}, {:?}, {:?})),\n}};\n",
         g.cells,
         g.lemma_cell,
         g.capitalized,
         many.to_uppercase(),
         one.to_uppercase(),
         g.smoothing,
-        g.sharpness,
-        g.trust.regular,
-        g.trust.unsettled,
-        g.trust.unattested,
+        g.sharpness.get(),
+        g.trust.of(flexion::Status::Regular),
+        g.trust.of(flexion::Status::Unsettled),
+        g.trust.of(flexion::Status::Unattested),
         slots = cow_slice(g.slots.is_empty(), "&stems::SLOTS"),
         tables = cow_slice(g.slots.is_empty(), "&stems::TABLES"),
         generics = match (g.accent.is_some(), feature_name) {
@@ -1726,7 +1726,7 @@ fn prefixes_file(p: &flexion::Prefixes<'_>, layout: &Layout) -> String {
          //! what the cell says, and meets it as `junctions` says. How likely a word is to do either is how many of the\n\
          //! dictionary's words with its prefix do.\n\n\
          use flexion::Placement::*;\n\
-         use flexion::{Prefix, Prefixes, Separation};\n\
+         use flexion::{Prefix, PrefixCounts, Prefixes, Separation};\n\
          use std::borrow::Cow;\n\n",
     );
     let _ = writeln!(
@@ -1738,11 +1738,11 @@ fn prefixes_file(p: &flexion::Prefixes<'_>, layout: &Layout) -> String {
     for x in p.prefixes.iter() {
         let _ = writeln!(
             s,
-            "        Prefix {{ letters: Cow::Borrowed({}), separable: {}, inseparable: {}, words: {} }},",
+            "        Prefix {{ letters: Cow::Borrowed({}), counts: flexion::valid!(PrefixCounts::new({}, {}, {})) }},",
             Lit(&x.letters),
-            x.separable,
-            x.inseparable,
-            x.words
+            x.counts.separable(),
+            x.counts.inseparable(),
+            x.counts.words()
         );
     }
     s.push_str("    ]),\n    listed: Cow::Borrowed(&[\n");
