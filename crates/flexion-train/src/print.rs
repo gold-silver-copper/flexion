@@ -41,7 +41,7 @@ pub fn files(
     if let Some(extra) = lang.extra {
         out.push(("src/extra.rs".to_string(), extra.to_string()));
     }
-    if let Some(marks) = marks {
+    if let Some(marks) = &marks {
         out.push(("src/marks.rs".to_string(), marks_file(marks)));
     }
     for part in parts {
@@ -71,28 +71,47 @@ pub fn grammar_names(files: &[(String, String)]) -> Vec<String> {
 }
 
 /// The language's marks model: one for every part of speech (see
-/// [`crate::marks`]), or none. A part of speech the roots mislead reads
-/// none of them.
-fn marks_of<'a, 's>(parts: &[Part<'a, 's>]) -> Result<Option<&'a flexion::Marks<'s>>, String> {
+/// [`crate::marks`]), or none. A part of speech a kind of root misleads
+/// reads none of that kind.
+fn marks_of<'s>(parts: &[Part<'_, 's>]) -> Result<Option<flexion::Marks<'s>>, String> {
     let all = parts
         .iter()
         .filter_map(|p| p.learned.grammar.marks.as_ref());
-    let Some(first) = all.clone().max_by_key(|m| m.roots.len()) else {
+    let Some(first) = all.clone().next() else {
         return Ok(None);
     };
+    // Each kind's roots: those of a part of speech that reads them.
+    let roots = |kind: flexion::Root| {
+        let most = all.clone().max_by_key(|m| m.table(kind).len());
+        most.map_or(&[][..], |m| m.table(kind))
+    };
     let same = |m: &flexion::Marks<'s>| {
-        m.rules == first.rules && (m.roots == first.roots || m.roots.is_empty())
+        m.rules == first.rules
+            && flexion::Root::ALL
+                .into_iter()
+                .all(|kind| m.table(kind) == roots(kind) || m.table(kind).is_empty())
     };
     if !all.clone().all(same) || parts.iter().any(|p| p.learned.grammar.marks.is_none()) {
         return Err("the parts of speech have different marks: learn them once for the language (`flexion_train::marks`)".into());
     }
-    Ok(Some(first))
+    let owned = |kind| -> flexion::Roots<'s> {
+        (roots(kind).iter())
+            .map(|(r, v)| (std::borrow::Cow::Owned(r.to_string()), *v))
+            .collect()
+    };
+    Ok(Some(flexion::Marks {
+        rules: first.rules.clone(),
+        roots: owned(flexion::Root::Start),
+        short: owned(flexion::Root::Short),
+        inner: owned(flexion::Root::Inner),
+        part: std::borrow::Cow::Borrowed(""),
+    }))
 }
 
 /// `src/marks.rs`: how a letter typed without its mark is written, with
 /// examples of its own rules.
 fn marks_file(marks: &flexion::Marks<'_>) -> String {
-    let (roots, marks) = (&marks.roots, &marks.rules);
+    let (tables, marks) = (marks, &marks.rules);
     // Its three best-supported rules that decide alone.
     let mut decisive: Vec<&flexion::Rule<'_, char>> = marks
         .rules
@@ -110,30 +129,54 @@ fn marks_file(marks: &flexion::Marks<'_>) -> String {
     } else {
         format!(" ({})", examples.join("; "))
     };
-    // A root whose letter is marked, else the first.
-    let root = (roots.iter())
-        .find(|(r, v)| !r.contains(*v))
-        .or(roots.first())
-        .map_or(String::new(), |(r, v)| {
-            let letter = r.chars().rev().nth(2).unwrap_or(*v);
-            format!(" (`{r}` → `{v}`: a word typed `{r}…` writes its `{letter}` `{v}`)")
-        });
-    let lines: String = (roots.iter())
-        .map(|(r, v)| format!("    {} => {v:?},\n", Lit(r)))
-        .collect();
+    // Each kind of root: its table's name, what it reads, and where in it
+    // its letter is, from its end.
+    let kinds = [
+        (
+            flexion::Root::Start,
+            "ROOTS",
+            "the beginning of a word through a letter and two\n/// past it",
+            2,
+        ),
+        (
+            flexion::Root::Short,
+            "SHORT_ROOTS",
+            "the beginning of a word through a letter and one\n/// past it, where no longer root is listed",
+            1,
+        ),
+        (
+            flexion::Root::Inner,
+            "INNER_ROOTS",
+            "two letters before a letter through two past it,\n/// anywhere in a word, where no root from its beginning is listed",
+            2,
+        ),
+    ];
+    let mut roots = String::new();
+    for (kind, name, reads, back) in kinds {
+        let table = tables.table(kind);
+        // A root whose letter is marked, else the first.
+        let Some((r, v)) = (table.iter())
+            .find(|(r, v)| !r.contains(*v))
+            .or(table.first())
+        else {
+            continue;
+        };
+        let letter = r.chars().rev().nth(back).unwrap_or(*v);
+        let lines: String = (table.iter())
+            .map(|(r, v)| format!("    {} => {v:?},\n", Lit(r)))
+            .collect();
+        roots.push_str(&format!(
+            "\n/// {} roots: {reads} (`{r}` → `{v}`: its `{letter}` is written `{v}`).\npub(crate) static {name}: &[(Cow<'static, str>, char)] = flexion::roots! {{\n{lines}}};\n",
+            thousands(table.len())
+        ));
+    }
     // No roots, where no part of speech reads them.
-    let (roots_doc, cow, roots) = if roots.is_empty() {
-        (String::new(), "", String::new())
+    let (roots_doc, cow) = if roots.is_empty() {
+        ("", "")
     } else {
         (
-            format!(
-                " A root comes first: the beginning of a word through a letter and two\n//! past it, where nine in ten of the dictionary's words with a form beginning\n//! so (two or more) write the letter one way the rules don't{root}."
-            ),
+            " A root comes first: letters around a letter that the dictionary's words\n//! having them write one way the rules don't.",
             "\nuse std::borrow::Cow;",
-            format!(
-                "\n/// {} roots.\npub(crate) static ROOTS: &[(Cow<'static, str>, char)] = flexion::roots! {{\n{lines}}};\n",
-                thousands(roots.len())
-            ),
         )
     };
     format!(
@@ -1139,8 +1182,10 @@ fn grammar_files(
         laws = some(g.laws.is_some(), "laws::LAWS"),
         spellings = cow_slice(g.spellings.is_empty(), "spellings::SPELLINGS"),
         marks = g.marks.as_ref().map_or("None".to_string(), |m| format!(
-            "Some(flexion::Marks {{ rules: crate::marks::MARKS, roots: {}, part: Cow::Borrowed({:?}) }})",
+            "Some(flexion::Marks {{ rules: crate::marks::MARKS, roots: {}, short: {}, inner: {}, part: Cow::Borrowed({:?}) }})",
             cow_slice(m.roots.is_empty(), "crate::marks::ROOTS"),
+            cow_slice(m.short.is_empty(), "crate::marks::SHORT_ROOTS"),
+            cow_slice(m.inner.is_empty(), "crate::marks::INNER_ROOTS"),
             m.part
         )),
     );

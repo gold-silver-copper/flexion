@@ -68,6 +68,8 @@ pub static GRAMMAR: Grammar<'static, Declension, accent::AccentClass> = Grammar 
     marks: Some(flexion::Marks {
         rules: crate::marks::MARKS,
         roots: Cow::Borrowed(crate::marks::ROOTS),
+        short: Cow::Borrowed(&[]),
+        inner: Cow::Borrowed(&[]),
         part: Cow::Borrowed("noun"),
     }),
     slots: Cow::Borrowed(&stems::SLOTS),

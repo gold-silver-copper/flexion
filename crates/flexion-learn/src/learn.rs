@@ -702,6 +702,8 @@ pub fn learn_with_harmony<'s>(
             cues: Cow::Borrowed(&[]),
         },
         roots: Cow::Owned(m.roots.into_owned()),
+        short: Cow::Owned(m.short.into_owned()),
+        inner: Cow::Owned(m.inner.into_owned()),
         part: Cow::Owned(shape.part.clone()),
     });
     // Spellings a key doesn't show, listed: those the marks don't give (of
@@ -5877,6 +5879,8 @@ mod tests {
                 cues: Cow::Borrowed(&[]),
             },
             roots: Cow::Borrowed(&[]),
+            short: Cow::Borrowed(&[]),
+            inner: Cow::Borrowed(&[]),
             part: "".into(),
         });
         assert_eq!(check(&g, &l, ""), [("bar".into(), 1, "bars".into(), true)]);
@@ -5962,6 +5966,8 @@ mod tests {
                 cues: Cow::Borrowed(&[]),
             },
             roots: Cow::Borrowed(&[]),
+            short: Cow::Borrowed(&[]),
+            inner: Cow::Borrowed(&[]),
             part: "".into(),
         });
         assert!(looks_up(&g, &ls[2], &ws[2], &listed));
