@@ -61,6 +61,7 @@ version = "0.2.0"
 dependencies = [
  "flexion-macros",
  "serde",
+ "serde_json",
  "sound-law",
  "sound-law-macros",
  "unicode-normalization",

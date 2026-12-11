@@ -375,7 +375,7 @@ mod tests {
 
     #[test]
     fn relatives_are_fold_disjoint_and_exclude_own_pos_and_form_of() {
-        use extract::Of::{Form, Own};
+        use extract::Of::{Form, Own, Spelling};
         let mut lang = one_part(spec::Spelling::default());
         lang.parts[0].name = "verb";
         lang.parts.push(PartOfSpeech {
@@ -390,6 +390,13 @@ mod tests {
             .collect();
         // A form-of noun entry must never appear in `relatives`.
         nouns.push(word("formofatio", Form, &["formofatio"]));
+        // Nor an alternative spelling's, here one in a teaching tenth.
+        let taught = |t: u64| t != 2 && t != corpus::dev_of(2) && t != eval::TEST;
+        let respelt = (0..100)
+            .map(|i| format!("alt{i}atio"))
+            .find(|key| taught(eval::bucket(key)))
+            .unwrap();
+        nouns.push(word(&respelt, Spelling, &[&respelt]));
         let data = [
             extract::PosData {
                 lexemes: verbs,
@@ -407,6 +414,9 @@ mod tests {
             .collect();
         assert!(!rels.is_empty());
         assert!(!rels.contains("formofatio"));
+        let train = views.train().own(1);
+        assert!(train.iter().any(|l| l.key == respelt && l.of == Spelling));
+        assert!(!rels.contains(&respelt));
         // Own-POS keys never enter `relatives`.
         for l in &data[0].lexemes {
             assert!(!rels.contains(&l.key), "own-POS leak: {}", l.key);

@@ -48,7 +48,7 @@ pub fn relative_hash(word: &str) -> u32 {
 
 /// Deterministic 32-bit hash (XOR-folded 64-bit FNV-1a) of `stem` concatenated
 /// with `suffix` without allocating.
-pub fn relative_hash_pair(stem: &str, suffix: &str) -> u32 {
+fn relative_hash_pair(stem: &str, suffix: &str) -> u32 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in stem.as_bytes().iter().chain(suffix.as_bytes()) {
         h ^= u64::from(*b);
@@ -143,6 +143,8 @@ pub struct Cue<'a, L: Label> {
     pub rules: Cow<'a, [Rule<'a, L>]>,
     /// For [`CueKind::Relatives`]: sorted 32-bit hashes of the relevant
     /// training keys from other parts of speech; empty for other cue kinds.
+    /// A prefilter that trades exactness for size: two keys may share a hash
+    /// (FNV-1a folded to 32 bits), so a probe can match a relative that isn't there.
     #[cfg_attr(
         feature = "serde",
         serde(default = "empty_hashes", skip_serializing_if = "is_empty_hashes")
@@ -1314,5 +1316,76 @@ mod tests {
         };
         assert_eq!(rel_macro.read("#agito", 2.0, |_| true)[0].value, 0);
         assert_eq!(rel_macro.read("#duco", 2.0, |_| true)[0].value, 1);
+
+        // And a literal array, as the printer writes them.
+        let rel_literal: Choice<'static, u8> = crate::choice! {
+            rules {
+                "" => [0 50, 1 50] regular,
+            }
+            listed {}
+            cues {
+                Relatives 0.75 {
+                    "" => [0 50, 1 50],
+                    "o+atio" => [0 48, 1 2],
+                } hashes &[
+                    0x0000_0001, 0x0000_0002,
+                ],
+            }
+        };
+        assert_eq!(rel_literal.cues[0].kind, CueKind::Relatives);
+        assert_eq!(rel_literal.cues[0].hashes.as_ref(), &[1, 2]);
+
+        // A stem shorter than `min_relative_stem` matches no probe, though
+        // its relative is there: `ag` + `atio` for `ago`, `agit` + `atio`
+        // for `agito`.
+        let mut short = rel_choice.cues[0].clone();
+        short.hashes.to_mut().push(relative_hash("agatio"));
+        short.hashes.to_mut().sort_unstable();
+        assert_eq!(min_relative_stem("o"), 3);
+        assert!(
+            short
+                .log_ratios("#agito", "", "", "o", 2.0, &[0, 1])
+                .is_some()
+        );
+        assert_eq!(short.log_ratios("#ago", "", "", "o", 2.0, &[0, 1]), None);
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn a_relatives_cue_s_hashes_survive_json_and_may_be_missing() {
+        let rules = vec![
+            Rule {
+                ending: "".into(),
+                counts: Cow::Owned(vec![(0u8, 50), (1, 50)]),
+                regular: false,
+            },
+            Rule {
+                ending: "o+atio".into(),
+                counts: Cow::Owned(vec![(0, 48), (1, 2)]),
+                regular: false,
+            },
+        ];
+        let cue: Cue<'static, u8> = Cue {
+            kind: CueKind::Relatives,
+            weight: 0.75,
+            rules: Cow::Owned(rules.clone()),
+            hashes: Cow::Owned(vec![7, 0x8000_0001, u32::MAX]),
+        };
+        let json = serde_json::to_string(&cue).unwrap();
+        let back: Cue<'static, u8> = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, cue);
+        // A cue with no hashes writes none, as cues were written before
+        // there were any, and reads back with none.
+        let legacy: Cue<'static, u8> = Cue {
+            kind: CueKind::Cv,
+            weight: 0.5,
+            rules: Cow::Owned(rules),
+            hashes: Cow::Borrowed(&[]),
+        };
+        let json = serde_json::to_string(&legacy).unwrap();
+        assert!(!json.contains("hashes"), "{json}");
+        let back: Cue<'static, u8> = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, legacy);
+        assert!(back.hashes.is_empty());
     }
 }

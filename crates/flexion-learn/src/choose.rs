@@ -326,7 +326,6 @@ fn learn_relatives_cue<'a, L: Label + Hash + Ord>(
     rel_sorted: &[&str],
     settings: Settings,
 ) -> (Vec<Rule<'a, L>>, Vec<u32>) {
-    const INNER_WEIGHT: f64 = 1.0;
     let cue_s = cue_settings_for(CueKind::Relatives, settings);
     let min_support = settings.min_gain.max(MIN_REL_SUPPORT) as usize;
     let mut root_counts: BTreeMap<L, u32> = BTreeMap::new();
@@ -390,8 +389,10 @@ fn learn_relatives_cue<'a, L: Label + Hash + Ord>(
     }
     candidates.sort_by(|a, b| a.0.cmp(&b.0));
 
-    // Dense index sizing for fast O(1) log-ratio lookups without HashMap churn.
-    let max_idx = root_counts
+    // The labels present, sorted by index: a label's place among them is its
+    // slot in the dense log-ratio vectors, whatever its `Label::index` (which
+    // may be sparse).
+    let mut label_slots: Vec<usize> = root_counts
         .keys()
         .map(|l| l.index())
         .chain(
@@ -399,14 +400,16 @@ fn learn_relatives_cue<'a, L: Label + Hash + Ord>(
                 .iter()
                 .flat_map(|sc| sc.iter().map(|(l, _)| l.index())),
         )
-        .max()
-        .unwrap_or(0);
-    let dense_len = max_idx.saturating_add(1);
+        .collect();
+    label_slots.sort_unstable();
+    label_slots.dedup();
+    let slot_of = |l: L| label_slots.binary_search(&l.index()).ok();
+    let dense_len = label_slots.len();
     const LOG_FLOOR: f64 = -27.631_021_115_928_547; // (1e-12_f64).ln()
     let build_log_vec = |dist: &[(L, f64)]| -> Vec<f64> {
         let mut v = vec![LOG_FLOOR; dense_len];
         for &(l, p) in dist {
-            if let Some(slot) = v.get_mut(l.index()) {
+            if let Some(slot) = slot_of(l).and_then(|li| v.get_mut(li)) {
                 *slot = p.max(1e-12).ln();
             }
         }
@@ -504,7 +507,9 @@ fn learn_relatives_cue<'a, L: Label + Hash + Ord>(
                     let dist = flexion::blend(&without, base_dist, settings.smoothing);
                     loo_ratios_buf.fill(0.0);
                     for (l, p) in dist {
-                        let li = l.index();
+                        let Some(li) = slot_of(l) else {
+                            continue;
+                        };
                         if let (Some(slot), Some(&den)) =
                             (loo_ratios_buf.get_mut(li), denom_log.get(li))
                         {
@@ -531,8 +536,11 @@ fn learn_relatives_cue<'a, L: Label + Hash + Ord>(
                     };
                     scratch.clear();
                     scratch.extend(sc.iter().map(|&(l, s)| {
-                        let bf = rvec.get(l.index()).copied().unwrap_or(0.0);
-                        (l, s + INNER_WEIGHT * bf)
+                        let bf = slot_of(l)
+                            .and_then(|li| rvec.get(li))
+                            .copied()
+                            .unwrap_or(0.0);
+                        (l, s + bf)
                     }));
                     net_gain += b_nll - nll_bits(&scratch, *gold);
                 }
@@ -1474,5 +1482,138 @@ mod tests {
             |_, _| true,
         );
         assert!(!noisy.cues.iter().any(|q| q.kind == CueKind::Relatives));
+    }
+
+    /// A label whose table places are far apart.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    struct Sparse(bool);
+
+    impl Label for Sparse {
+        fn index(self) -> usize {
+            if self.0 { usize::MAX - 1 } else { 0 }
+        }
+        fn from_index(index: usize) -> Option<Self> {
+            match index {
+                0 => Some(Sparse(false)),
+                i if i == usize::MAX - 1 => Some(Sparse(true)),
+                _ => None,
+            }
+        }
+    }
+
+    #[test]
+    fn relatives_cue_takes_sparse_label_indices() {
+        let mut examples: Vec<(String, Sparse)> = Vec::new();
+        let mut lexicon: Vec<String> = Vec::new();
+        for s in [
+            "agit", "cant", "port", "mut", "rog", "voc", "don", "san", "cur", "not", "vit", "cel",
+            "par", "lab", "dam", "mir",
+        ] {
+            examples.push((format!("#{s}o"), Sparse(false)));
+            lexicon.push(format!("{s}atio"));
+        }
+        for s in [
+            "duc", "dic", "fac", "leg", "reg", "teg", "pet", "met", "ver", "fer", "ger", "ser",
+            "ter", "cap", "rap", "sap",
+        ] {
+            examples.push((format!("#{s}o"), Sparse(true)));
+            lexicon.push(format!("{s}tio"));
+        }
+        let mut rel_sorted: Vec<&str> = lexicon.iter().map(String::as_str).collect();
+        rel_sorted.sort_unstable();
+        let hits: Vec<Vec<(String, String)>> = examples
+            .iter()
+            .map(|(w, _)| relative_hits_for(w, &rel_sorted))
+            .collect();
+        let even = vec![(Sparse(false), 0.5_f64.ln()), (Sparse(true), 0.5_f64.ln())];
+        let base = vec![even; examples.len()];
+        // Sized by the largest index, the log-ratio vectors would overflow.
+        let (rules, hashes) =
+            learn_relatives_cue(&examples, &hits, &base, &rel_sorted, Settings::default());
+        let endings: Vec<&str> = rules.iter().map(|r| r.ending.as_ref()).collect();
+        assert!(endings.contains(&"o+atio"), "{endings:?}");
+        assert!(endings.contains(&"o+tio"), "{endings:?}");
+        assert_eq!(hashes.len(), lexicon.len());
+    }
+
+    #[test]
+    fn relatives_cue_is_judged_on_words_its_fold_did_not_teach() {
+        const HELD: usize = 0;
+        let letters = [
+            'b', 'd', 'f', 'g', 'k', 'l', 'm', 'n', 'p', 'r', 's', 't', 'v', 'z',
+        ];
+        let mut stems: Vec<String> = Vec::new();
+        for a in letters {
+            for v in ['a', 'e', 'i', 'u'] {
+                for b in letters {
+                    stems.push(format!("{a}{v}{b}"));
+                }
+            }
+        }
+        // Scattered, so a word's class says nothing of its letters.
+        let scattered: Vec<&String> = (0..stems.len())
+            .filter_map(|i| stems.get(i * 37 % stems.len()))
+            .collect();
+        let word = |s: &str| format!("#{s}o");
+        let (held, taught): (Vec<&String>, Vec<&String>) = scattered
+            .into_iter()
+            .partition(|s| fold_of(&word(s)) == HELD);
+        // Every word with a relative is in one inner fold: the first half's
+        // relatives end in `-atio` (class 0), the second's in `-tio` (class 1).
+        let mut examples: Vec<(String, u8)> = Vec::new();
+        let mut lexicon: Vec<String> = Vec::new();
+        for (i, s) in held.iter().take(32).enumerate() {
+            let class = u8::from(i >= 16);
+            examples.push((word(s), class));
+            lexicon.push(format!("{s}{}", if class == 0 { "atio" } else { "tio" }));
+        }
+        assert_eq!(examples.len(), 32);
+        // Filler words with no relative, in every fold. The other folds' come
+        // in the related words' order of classes: were a fold's cue learned
+        // with the hits of words it does not teach, they would take them.
+        let fillers = (taught.iter().take(60).enumerate())
+            .map(|(i, s)| (s, u8::from(if i < 32 { i >= 16 } else { i % 2 == 1 })))
+            .chain(
+                (held.iter().skip(32).take(8).enumerate()).map(|(i, s)| (s, u8::from(i % 2 == 1))),
+            );
+        for (s, class) in fillers {
+            examples.push((word(s), class));
+        }
+        assert_eq!(examples.len(), 100);
+        let mut rel_sorted: Vec<&str> = lexicon.iter().map(String::as_str).collect();
+        rel_sorted.sort_unstable();
+        let mut in_fold = [0usize; 5];
+        for (i, (w, _)) in examples.iter().enumerate() {
+            let related = !relative_hits_for(w, &rel_sorted).is_empty();
+            assert_eq!(related, i < 32, "{w}");
+            assert!(!related || fold_of(w) == HELD, "{w}");
+            in_fold[fold_of(w)] += 1;
+        }
+        assert!(in_fold.iter().all(|&n| n > 0), "{in_fold:?}");
+        // On every word the cue is worth learning: only its folds refuse it.
+        let even = vec![(0u8, 0.5_f64.ln()), (1u8, 0.5_f64.ln())];
+        let hits: Vec<Vec<(String, String)>> = examples
+            .iter()
+            .map(|(w, _)| relative_hits_for(w, &rel_sorted))
+            .collect();
+        let base = vec![even; examples.len()];
+        let (rules, _) =
+            learn_relatives_cue(&examples, &hits, &base, &rel_sorted, Settings::default());
+        assert!(rules.iter().any(|r| r.ending == "o+atio"), "{rules:?}");
+        // The fold that holds the related words out learns no probe, and the
+        // others' probes meet no related word: nothing is gained.
+        let c = learn_cued_with_relatives(
+            &examples,
+            "aeiou",
+            &[],
+            &lexicon,
+            Settings::default(),
+            |_, _| true,
+        );
+        assert!(
+            !c.cues.iter().any(|q| q.kind == CueKind::Relatives),
+            "cues={:?}",
+            c.cues
+        );
     }
 }

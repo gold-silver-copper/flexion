@@ -13,7 +13,7 @@ mod stress;
 pub use analysis::{Analyses, Analysis, Index};
 pub use choice::{
     Choice, Cue, CueKind, DISCOUNT, RELATIVE_SEP, Reading, Rule, Side, Status, blend, by_ending,
-    min_relative_stem, project_cue, relative_hash, relative_hash_pair, tolerates,
+    min_relative_stem, project_cue, relative_hash, tolerates,
 };
 #[doc(hidden)]
 pub use flexion_macros::listed as __listed;
