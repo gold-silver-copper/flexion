@@ -169,7 +169,7 @@ pub(super) fn select<'r>(
 
 #[cfg(test)]
 mod tests {
-    use super::super::{FoldOrthographies, learn_flat};
+    use super::super::{FoldOrthographies, by_part, learn_flat};
     use super::*;
     use std::borrow::Cow;
 
@@ -178,12 +178,9 @@ mod tests {
         rows: &[&'r Row],
         learned: &mut BTreeMap<&'r str, PartModel<'_>>,
     ) {
-        let mut parts: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
-        for &r in rows {
-            parts.entry(&r.bundle.part).or_default().push(r);
-        }
+        let parts = by_part(rows);
         let fold_orths = FoldOrthographies::new(orth, None, rows, 1);
-        let mut cache = FoldFlatCache::new(&fold_orths, &parts, 1);
+        let mut cache = FoldFlatCache::new(&fold_orths, rows, &parts, 1);
         let pre_heads: Vec<_> = (0..5u64)
             .map(|f| {
                 cache
@@ -400,12 +397,9 @@ mod tests {
         let flat = learn_flat(orth, "N", &refs).expect("learn flat");
         let before = flat.grammar.heads.words.clone();
         let mut learned = BTreeMap::from([("N", PartModel::from_flat(flat, FlatOrigin::Plain))]);
-        let mut parts: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
-        for &r in &refs {
-            parts.entry(&r.bundle.part).or_default().push(r);
-        }
+        let parts = by_part(&refs);
         let fold_orths = FoldOrthographies::new(orth, None, &refs, 1);
-        let mut cache = FoldFlatCache::new(&fold_orths, &parts, 1);
+        let mut cache = FoldFlatCache::new(&fold_orths, &refs, &parts, 1);
         let mut log = Vec::new();
         select(orth, &refs, &mut cache, &mut learned, &mut log).expect("select");
         assert!(
