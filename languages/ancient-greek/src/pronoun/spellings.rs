@@ -4,11 +4,12 @@
 
 use std::borrow::Cow;
 
-/// 18 words.
+/// 17 words.
 pub(super) static SPELLINGS: &[(Cow<'static, str>, Cow<'static, str>)] = flexion::spellings! {
     "απασ" => "ἁπᾱς",
     "αυτου" => "αὑτου",
     "εαυτου" => "ἑαυτου",
+    "εμαυτου" => "ἐμαυτου",
     "εοσ" => "ἑος",
     "ι" => "ἱ",
     "ο" => "ὁ",
@@ -22,6 +23,4 @@ pub(super) static SPELLINGS: &[(Cow<'static, str>, Cow<'static, str>)] = flexion
     "οσπερ" => "ὁσπερ",
     "οστισ" => "ὁστῐς",
     "ου" => "οὑ",
-    "ουτοσ" => "οὑτος",
-    "ταυτοσ" => "ταυτος",
 };

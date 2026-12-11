@@ -5,6 +5,7 @@
 
 mod compounds;
 mod gender;
+mod heads;
 mod irregular;
 mod laws;
 mod paradigms;
@@ -52,7 +53,7 @@ pub static GRAMMAR: Grammar<'static, Declension, u8, crate::Gender> = Grammar {
     heads: flexion::Heads {
         least: None,
         not: Cow::Borrowed(&[]),
-        words: Cow::Borrowed(&[]),
+        words: Cow::Borrowed(heads::HEADS),
     },
     accent: None,
     laws: Some(laws::LAWS),
@@ -63,7 +64,7 @@ pub static GRAMMAR: Grammar<'static, Declension, u8, crate::Gender> = Grammar {
     irregular: irregular::IRREGULAR,
     smoothing: 2.0,
     sharpness: flexion::valid!(flexion::Sharpness::new(1.0)),
-    trust: flexion::valid!(flexion::Trust::new(1.0, 1.0, 1.0)),
+    trust: flexion::valid!(flexion::Trust::new(0.9990412, 1.0, 1.0)),
 };
 
 /// A noun form: which cell of its declension.

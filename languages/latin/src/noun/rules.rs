@@ -7,7 +7,7 @@
 use super::paradigms::Declension::{self, *};
 use flexion::Choice;
 
-/// 475 rules and 1,262 listed words.
+/// 475 rules and 1,261 listed words.
 pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
     rules {
         "" => [Lingua 3252, Iugum 2508, Ratiō 2205, Bannus 2124, Amor 855, Cōs 592, Manus 491, Lūx 326, Fīnis 213, Servitūdō 211, Lapis 193, Metōpion 169, Carmen 156, Lēmma 141, Logos 140, Arma 106, Commūne 106, Arrhenocoetēs 101, Aloē 84, Dēliciae 83, Aciēs 77, Prāxis 70, Puer 69, Apex 67, Mōlēs 59, Ambāgēs 43, Ager 43, Hospitālia 42, Trēsvirī 39, Marmor 38, Tribūnal 33, Ōs 31, Līmes 30, Boreās 25, Pars 23, Corpus 22, Lēx 21, Lēns 21, Elephāns 20, Auctōritās 19, Canōn 19, Genius 18, Pecten 16, Ops 16, Familiāris 15, Māter 15, Aegis 14, Tripūs 13, Pēs 12, Arx 11, Mōs 8, Cornū 8, Manna 8, Tenōn 8, Eusebes 7, Onyx 7, Imāgō 6, Frōns 6, Specus 6, Prīnceps 6, Vulgus 6, Basis 5, Sāl 5, Ellīpsis 5, Adamās 5, Venter 5, Plērumque 5, Līchēn 5, Cachrys 5, Aes 5, Fāta 4, Cucumis 4, Caput 4, Sȳringes 4, Bes 3, Magnēs 3, Glīs 3, Cherūb 3, Acoetis 3, Canis 3, Ariēs 3, Aethēr 3, Rēte 3, Pepō 3, Epulum 3, Coitio 1, Coefficiens 1, Coercitio 1, Tetraedrum 1, Coniurati 1, Iambicus 1, Ianthis 1, Proneptis 1, Deipara 1],
@@ -502,9 +502,9 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
         ],
         Ratiō => [
             "#abaddir", "#achor", "#agger", "#agon", "#anas", "#ancon", "#andron", "#antenor",
-            "#apodix", "#apsis", "#arbor", "#arbos", "#attagen", "#auceps", "#augur", "#autochthon",
-            "#biber", "#bos", "#brado", "#brando", "#burdo", "#campter", "#carcer", "#caro",
-            "#castor", "#cerdo", "#chamaeleon", "#chelidon", "#chlorion", "#codon", "#comedo",
+            "#apodix", "#apsis", "#arbor", "#arbos", "#attagen", "#auceps", "#augur", "#biber",
+            "#bos", "#brado", "#brando", "#burdo", "#campter", "#carcer", "#caro", "#castor",
+            "#cerdo", "#chamaeleon", "#character", "#chelidon", "#chlorion", "#codon", "#comedo",
             "#comprecatio", "#coniunx", "#consedo", "#cudo", "#dromo", "#emir", "#er", "#evenor",
             "#frigedo", "#fruns", "#fur", "#furfur", "#gibber", "#glans", "#glechon", "#grus",
             "#hapsis", "#harpago", "#hiber", "#hiemps", "#histon", "#iber", "#lampado", "#later",
@@ -716,9 +716,9 @@ pub(super) const DECLENSION: Choice<'static, Declension> = flexion::choice! {
             "#pompholyx", "#rex", "#sphex", "#strix", "#tryx", "#vicerex",
         ],
         Lēns => [
-            "#accusans", "#amans", "#bidens", "#dens", "#dextans", "#dimetiens", "#dodrans",
-            "#gens", "#legens", "#lens", "#mens", "#nans", "#octans", "#quaerens", "#serpens",
-            "#sextans", "#tangens", "#torrens", "#tridens", "#triens",
+            "#accusans", "#amans", "#bidens", "#dens", "#dextans", "#dimetiens", "#gens", "#legens",
+            "#lens", "#mens", "#nans", "#octans", "#quaerens", "#serpens", "#sextans", "#tangens",
+            "#torrens", "#tridens", "#triens",
         ],
         Elephāns => [
             "#aedituens", "#benevolens", "#confluens", "#continens", "#discumbens", "#elephans",

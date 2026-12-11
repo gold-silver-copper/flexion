@@ -69,7 +69,7 @@ pub static GRAMMAR: Grammar<'static, Declension, accent::AccentClass> = Grammar 
         rules: crate::marks::MARKS,
         roots: Cow::Borrowed(crate::marks::ROOTS),
         prefixed: Cow::Borrowed(&[]),
-        short: Cow::Borrowed(&[]),
+        short: Cow::Borrowed(crate::marks::SHORT_ROOTS),
         inner: Cow::Borrowed(&[]),
         prefixes: Cow::Borrowed(&[]),
     }),
@@ -77,8 +77,8 @@ pub static GRAMMAR: Grammar<'static, Declension, accent::AccentClass> = Grammar 
     tables: Cow::Borrowed(&stems::TABLES),
     irregular: irregular::IRREGULAR,
     smoothing: 2.0,
-    sharpness: flexion::valid!(flexion::Sharpness::new(1.0)),
-    trust: flexion::valid!(flexion::Trust::new(1.0, 0.93464303, 1.0)),
+    sharpness: flexion::valid!(flexion::Sharpness::new(0.75)),
+    trust: flexion::valid!(flexion::Trust::new(1.0, 0.95670617, 1.0)),
 };
 
 /// A noun form: which cell of its declension.

@@ -199,18 +199,18 @@ pub static GRAMMAR: Grammar<'static, Conjugation> = Grammar {
     spellings: Cow::Borrowed(spellings::SPELLINGS),
     marks: Some(flexion::Marks {
         rules: crate::marks::MARKS,
-        roots: Cow::Borrowed(crate::marks::ROOTS),
-        prefixed: Cow::Borrowed(&[]),
+        roots: Cow::Borrowed(&[]),
+        prefixed: Cow::Borrowed(crate::marks::PREFIXED_ROOTS),
         short: Cow::Borrowed(&[]),
         inner: Cow::Borrowed(&[]),
-        prefixes: Cow::Borrowed(&[]),
+        prefixes: Cow::Borrowed(crate::marks::PREFIXES),
     }),
     slots: Cow::Borrowed(&stems::SLOTS),
     tables: Cow::Borrowed(&stems::TABLES),
     irregular: irregular::IRREGULAR,
     smoothing: 2.0,
-    sharpness: flexion::valid!(flexion::Sharpness::new(1.0)),
-    trust: flexion::valid!(flexion::Trust::new(1.0, 0.8864248, 1.0)),
+    sharpness: flexion::valid!(flexion::Sharpness::new(0.75)),
+    trust: flexion::valid!(flexion::Trust::new(1.0, 0.8962863, 1.0)),
 };
 
 /// A verb form: which cell of its conjugation.

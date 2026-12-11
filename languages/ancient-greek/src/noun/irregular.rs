@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 32 stems, 1,490 forms.
+/// 32 stems, 1,484 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"αββασ	0	ἀββᾶς	2	ἀββᾶδες	3	ἀββᾶ	5	ἀββάδων	6	ἀββᾷ	11	ἀββάδας	12	ἀββᾶ	14	ἀββᾶδες
@@ -104,7 +104,6 @@ pub(super) const IRREGULAR: Irregular<'static> = Irregular {
 αροτριασισ	3	ἀροτριάσεως
 αρπαγη	0	ἁρπᾰ́γη
 αρσισ	3	ἄρσεως
-αρχαισμοσ	0	ἀρχαϊσμός	4	ἀρχαϊσμοῖν	7	ἀρχαϊσμοῖν
 αρχιπρυτανισ	3	ἀρχῐπρῠτᾰ́νεως
 ασθμα	0	ἆσθμᾰ	9	ἆσθμᾰ	12	ἆσθμᾰ
 ασκησισ	3	ἀσκήσεως
@@ -399,7 +398,6 @@ pub(super) const IRREGULAR: Irregular<'static> = Irregular {
 μαδαρωσισ	3	μᾰδᾰρώσεως
 μαθησισ	3	μᾰθήσεως
 μαμμη	12	μᾰ́μμᾰ
-μανιχαισμοσ	0	μανιχαϊσμός	4	μανιχαϊσμοῖν	7	μανιχαϊσμοῖν
 μαντισ	3	μᾰ́ντεως
 μαρανσισ	3	μᾰρᾰ́νσεως
 μαρισ	3	μᾰ́ρεως

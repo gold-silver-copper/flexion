@@ -211,7 +211,7 @@ pub static GRAMMAR: Grammar<'static, Conjugation> = Grammar {
     irregular: irregular::IRREGULAR,
     smoothing: 2.0,
     sharpness: flexion::valid!(flexion::Sharpness::new(0.75)),
-    trust: flexion::valid!(flexion::Trust::new(1.0, 0.99968946, 0.9986159)),
+    trust: flexion::valid!(flexion::Trust::new(1.0, 1.0, 0.9984322)),
 };
 
 /// A verb form: which cell of its conjugation.

@@ -6,7 +6,7 @@
 
 use std::borrow::Cow;
 
-/// 70 words.
+/// 62 words.
 pub(super) static NOT: &[Cow<'static, str>] = flexion::words![
     "ahtaus",
     "aldehydi",
@@ -28,7 +28,6 @@ pub(super) static NOT: &[Cow<'static, str>] = flexion::words![
     "kalle",
     "kanahka",
     "karonkka",
-    "kasauma",
     "kasteleminen",
     "laksi",
     "laktoni",
@@ -40,25 +39,19 @@ pub(super) static NOT: &[Cow<'static, str>] = flexion::words![
     "missi",
     "nelma",
     "niini",
-    "niisi",
     "nomini",
     "oliivi",
     "paasi",
-    "paija",
     "permi",
     "pioni",
     "pipari",
     "punta",
     "puola",
-    "raaja",
     "raati",
     "rakka",
     "riisi",
-    "ripari",
     "ripsi",
     "risti",
-    "ruuna",
-    "saari",
     "saksi",
     "satiini",
     "silava",
@@ -71,7 +64,6 @@ pub(super) static NOT: &[Cow<'static, str>] = flexion::words![
     "steroli",
     "stola",
     "teeri",
-    "tilli",
     "tissi",
     "trioli",
     "tyyni",
@@ -80,7 +72,7 @@ pub(super) static NOT: &[Cow<'static, str>] = flexion::words![
     "versaali",
 ];
 
-/// 78 words.
+/// 80 words.
 pub(super) static HEADS: &[Cow<'static, str>] = flexion::words![
     "bileet",
     "desimi",
@@ -95,6 +87,7 @@ pub(super) static HEADS: &[Cow<'static, str>] = flexion::words![
     "hammas",
     "helmikkä",
     "helpi",
+    "henki",
     "herpes",
     "hiki",
     "hilleri",
@@ -133,6 +126,7 @@ pub(super) static HEADS: &[Cow<'static, str>] = flexion::words![
     "pinseri",
     "printteri",
     "reki",
+    "rekisteri",
     "rinkeli",
     "selleri",
     "seteli",

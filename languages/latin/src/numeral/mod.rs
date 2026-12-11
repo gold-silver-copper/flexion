@@ -80,17 +80,17 @@ pub static GRAMMAR: Grammar<'static, Declension> = Grammar {
     marks: Some(flexion::Marks {
         rules: crate::marks::MARKS,
         roots: Cow::Borrowed(crate::marks::ROOTS),
-        prefixed: Cow::Borrowed(&[]),
+        prefixed: Cow::Borrowed(crate::marks::PREFIXED_ROOTS),
         short: Cow::Borrowed(&[]),
-        inner: Cow::Borrowed(&[]),
-        prefixes: Cow::Borrowed(&[]),
+        inner: Cow::Borrowed(crate::marks::INNER_ROOTS),
+        prefixes: Cow::Borrowed(crate::marks::PREFIXES),
     }),
     slots: Cow::Borrowed(&stems::SLOTS),
     tables: Cow::Borrowed(&stems::TABLES),
     irregular: irregular::IRREGULAR,
     smoothing: 2.0,
-    sharpness: flexion::valid!(flexion::Sharpness::new(4.0)),
-    trust: flexion::valid!(flexion::Trust::new(0.9693484, 0.8265949, 1.0)),
+    sharpness: flexion::valid!(flexion::Sharpness::new(2.0)),
+    trust: flexion::valid!(flexion::Trust::new(0.90485466, 0.4420663, 1.0)),
 };
 
 /// A numeral form: which cell of its declension.

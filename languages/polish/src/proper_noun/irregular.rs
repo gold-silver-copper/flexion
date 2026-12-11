@@ -7,7 +7,7 @@
 use flexion::Irregular;
 use std::borrow::Cow;
 
-/// 52 stems, 296 forms.
+/// 52 stems, 300 forms.
 pub(super) const IRREGULAR: Irregular<'static> = Irregular {
     table: Cow::Borrowed(
         r#"abel	1	able
@@ -91,6 +91,7 @@ klewań	gen_sg	klewani- like prypeć
 kluż-napoka	2	klużu-napoki	6	kluż-napokę
 komory	2	komorów	4	komorom	8	komorami	10	komorach
 kongres	2	kongresu
+konstancin-jeziorna	2	konstancina-jeziorny	4	konstancinowi-jeziornie	10	konstancinie-jeziornie	12	konstancinie-jeziorno
 korab	6	korabia
 korfanty	1	korfanty
 koziołeczek	6	koziołeczka

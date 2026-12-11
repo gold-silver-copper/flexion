@@ -9,7 +9,7 @@ use flexion::Placement::*;
 use flexion::{Prefix, PrefixCounts, Prefixes, Separation};
 use std::borrow::Cow;
 
-/// 185 prefixes and 410 words that go against most with theirs.
+/// 185 prefixes and 402 words that go against most with theirs.
 pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
     prefixes: Cow::Borrowed(&[
         Prefix {
@@ -142,11 +142,11 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         },
         Prefix {
             letters: Cow::Borrowed("de"),
-            counts: flexion::valid!(PrefixCounts::new(0, 62, 74)),
+            counts: flexion::valid!(PrefixCounts::new(0, 65, 77)),
         },
         Prefix {
             letters: Cow::Borrowed("des"),
-            counts: flexion::valid!(PrefixCounts::new(0, 12, 12)),
+            counts: flexion::valid!(PrefixCounts::new(0, 9, 9)),
         },
         Prefix {
             letters: Cow::Borrowed("dicht"),
@@ -338,7 +338,7 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         },
         Prefix {
             letters: Cow::Borrowed("hin"),
-            counts: flexion::valid!(PrefixCounts::new(41, 0, 45)),
+            counts: flexion::valid!(PrefixCounts::new(42, 0, 46)),
         },
         Prefix {
             letters: Cow::Borrowed("hinab"),
@@ -358,7 +358,7 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         },
         Prefix {
             letters: Cow::Borrowed("hint"),
-            counts: flexion::valid!(PrefixCounts::new(0, 4, 5)),
+            counts: flexion::valid!(PrefixCounts::new(0, 4, 4)),
         },
         Prefix {
             letters: Cow::Borrowed("hintan"),
@@ -506,11 +506,11 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         },
         Prefix {
             letters: Cow::Borrowed("re"),
-            counts: flexion::valid!(PrefixCounts::new(0, 70, 101)),
+            counts: flexion::valid!(PrefixCounts::new(0, 72, 103)),
         },
         Prefix {
             letters: Cow::Borrowed("rein"),
-            counts: flexion::valid!(PrefixCounts::new(19, 2, 22)),
+            counts: flexion::valid!(PrefixCounts::new(19, 0, 20)),
         },
         Prefix {
             letters: Cow::Borrowed("richtig"),
@@ -602,15 +602,15 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         },
         Prefix {
             letters: Cow::Borrowed("unt"),
-            counts: flexion::valid!(PrefixCounts::new(0, 0, 0)),
+            counts: flexion::valid!(PrefixCounts::new(0, 1, 1)),
         },
         Prefix {
             letters: Cow::Borrowed("unter"),
-            counts: flexion::valid!(PrefixCounts::new(17, 43, 60)),
+            counts: flexion::valid!(PrefixCounts::new(17, 42, 59)),
         },
         Prefix {
             letters: Cow::Borrowed("ver"),
-            counts: flexion::valid!(PrefixCounts::new(0, 595, 613)),
+            counts: flexion::valid!(PrefixCounts::new(0, 649, 667)),
         },
         Prefix {
             letters: Cow::Borrowed("verab"),
@@ -618,11 +618,11 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         },
         Prefix {
             letters: Cow::Borrowed("versch"),
-            counts: flexion::valid!(PrefixCounts::new(0, 68, 69)),
+            counts: flexion::valid!(PrefixCounts::new(0, 26, 26)),
         },
         Prefix {
             letters: Cow::Borrowed("vert"),
-            counts: flexion::valid!(PrefixCounts::new(0, 25, 26)),
+            counts: flexion::valid!(PrefixCounts::new(0, 15, 15)),
         },
         Prefix {
             letters: Cow::Borrowed("verun"),
@@ -634,11 +634,11 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         },
         Prefix {
             letters: Cow::Borrowed("vor"),
-            counts: flexion::valid!(PrefixCounts::new(81, 1, 87)),
+            counts: flexion::valid!(PrefixCounts::new(82, 2, 89)),
         },
         Prefix {
             letters: Cow::Borrowed("voran"),
-            counts: flexion::valid!(PrefixCounts::new(8, 0, 9)),
+            counts: flexion::valid!(PrefixCounts::new(8, 0, 8)),
         },
         Prefix {
             letters: Cow::Borrowed("voraus"),
@@ -650,7 +650,7 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         },
         Prefix {
             letters: Cow::Borrowed("vorher"),
-            counts: flexion::valid!(PrefixCounts::new(4, 0, 5)),
+            counts: flexion::valid!(PrefixCounts::new(4, 0, 4)),
         },
         Prefix {
             letters: Cow::Borrowed("wach"),
@@ -674,11 +674,11 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         },
         Prefix {
             letters: Cow::Borrowed("wid"),
-            counts: flexion::valid!(PrefixCounts::new(0, 0, 2)),
+            counts: flexion::valid!(PrefixCounts::new(0, 1, 3)),
         },
         Prefix {
             letters: Cow::Borrowed("wider"),
-            counts: flexion::valid!(PrefixCounts::new(2, 9, 11)),
+            counts: flexion::valid!(PrefixCounts::new(2, 8, 10)),
         },
         Prefix {
             letters: Cow::Borrowed("wieder"),
@@ -730,7 +730,7 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         },
         Prefix {
             letters: Cow::Borrowed("üb"),
-            counts: flexion::valid!(PrefixCounts::new(0, 0, 0)),
+            counts: flexion::valid!(PrefixCounts::new(0, 11, 11)),
         },
         Prefix {
             letters: Cow::Borrowed("übel"),
@@ -738,7 +738,7 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         },
         Prefix {
             letters: Cow::Borrowed("über"),
-            counts: flexion::valid!(PrefixCounts::new(19, 113, 138)),
+            counts: flexion::valid!(PrefixCounts::new(19, 105, 127)),
         },
         Prefix {
             letters: Cow::Borrowed("überein"),
@@ -942,7 +942,6 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         (Cow::Borrowed("hindern"), Separation::Neither),
         (Cow::Borrowed("hindurchgehen"), Separation::Neither),
         (Cow::Borrowed("hinken"), Separation::Neither),
-        (Cow::Borrowed("hintragen"), Separation::Neither),
         (Cow::Borrowed("hinüberkönnen"), Separation::Neither),
         (Cow::Borrowed("inlinern"), Separation::Neither),
         (Cow::Borrowed("irregularisieren"), Separation::Inseparable),
@@ -1000,12 +999,7 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         (Cow::Borrowed("reihen"), Separation::Neither),
         (Cow::Borrowed("reihern"), Separation::Neither),
         (Cow::Borrowed("reimen"), Separation::Neither),
-        (Cow::Borrowed("reinfizieren"), Separation::Inseparable),
         (Cow::Borrowed("reinigen"), Separation::Neither),
-        (
-            Cow::Borrowed("reinstitutionalisieren"),
-            Separation::Inseparable,
-        ),
         (Cow::Borrowed("reissen"), Separation::Neither),
         (Cow::Borrowed("reiten"), Separation::Neither),
         (Cow::Borrowed("reizen"), Separation::Neither),
@@ -1097,25 +1091,23 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         (Cow::Borrowed("verhängen"), Separation::Neither),
         (Cow::Borrowed("verleiden"), Separation::Neither),
         (Cow::Borrowed("verlorengehen"), Separation::Neither),
-        (Cow::Borrowed("verschwimmen"), Separation::Neither),
         (Cow::Borrowed("versenden"), Separation::Neither),
         (Cow::Borrowed("verstoßen"), Separation::Neither),
-        (Cow::Borrowed("vertragen"), Separation::Neither),
         (Cow::Borrowed("vollbringen"), Separation::Inseparable),
         (Cow::Borrowed("vollenden"), Separation::Inseparable),
         (Cow::Borrowed("vollführen"), Separation::Inseparable),
         (Cow::Borrowed("vollstrecken"), Separation::Inseparable),
         (Cow::Borrowed("vollziehen"), Separation::Inseparable),
-        (Cow::Borrowed("vorankündigen"), Separation::Neither),
+        (Cow::Borrowed("vorankündigen"), Separation::Inseparable),
         (Cow::Borrowed("voreinstellen"), Separation::Inseparable),
         (Cow::Borrowed("vorfallen"), Separation::Neither),
-        (Cow::Borrowed("vorherrschen"), Separation::Neither),
         (Cow::Borrowed("vorliebnehmen"), Separation::Neither),
         (Cow::Borrowed("vornüberbeugen"), Separation::Neither),
         (Cow::Borrowed("vorwegnehmen"), Separation::Neither),
         (Cow::Borrowed("vorübergehen"), Separation::Neither),
         (Cow::Borrowed("wachsen"), Separation::Neither),
         (Cow::Borrowed("wegelagern"), Separation::Neither),
+        (Cow::Borrowed("widerfahren"), Separation::Inseparable),
         (Cow::Borrowed("widerhallen"), Separation::Separable),
         (Cow::Borrowed("widerspiegeln"), Separation::Separable),
         (Cow::Borrowed("wiederaufbauen"), Separation::Neither),
@@ -1145,13 +1137,10 @@ pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
         (Cow::Borrowed("zutreffen"), Separation::Neither),
         (Cow::Borrowed("zuwiderhandeln"), Separation::Neither),
         (Cow::Borrowed("zuzeln"), Separation::Neither),
-        (Cow::Borrowed("überanstrengen"), Separation::Neither),
         (Cow::Borrowed("überbacken"), Separation::Separable),
         (Cow::Borrowed("überbeugen"), Separation::Separable),
         (Cow::Borrowed("überbleiben"), Separation::Separable),
         (Cow::Borrowed("überdecken"), Separation::Separable),
-        (Cow::Borrowed("überessen"), Separation::Neither),
-        (Cow::Borrowed("übergeben"), Separation::Neither),
         (Cow::Borrowed("übergießen"), Separation::Separable),
         (Cow::Borrowed("übergreifen"), Separation::Separable),
         (Cow::Borrowed("überhandnehmen"), Separation::Neither),

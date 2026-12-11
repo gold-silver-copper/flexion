@@ -97,17 +97,17 @@ pub static GRAMMAR: Grammar<'static, Declension, accent::AccentClass> = Grammar 
     marks: Some(flexion::Marks {
         rules: crate::marks::MARKS,
         roots: Cow::Borrowed(crate::marks::ROOTS),
-        prefixed: Cow::Borrowed(&[]),
-        short: Cow::Borrowed(&[]),
-        inner: Cow::Borrowed(&[]),
-        prefixes: Cow::Borrowed(&[]),
+        prefixed: Cow::Borrowed(crate::marks::PREFIXED_ROOTS),
+        short: Cow::Borrowed(crate::marks::SHORT_ROOTS),
+        inner: Cow::Borrowed(crate::marks::INNER_ROOTS),
+        prefixes: Cow::Borrowed(crate::marks::PREFIXES),
     }),
     slots: Cow::Borrowed(&stems::SLOTS),
     tables: Cow::Borrowed(&stems::TABLES),
     irregular: irregular::IRREGULAR,
     smoothing: 2.0,
     sharpness: flexion::valid!(flexion::Sharpness::new(0.75)),
-    trust: flexion::valid!(flexion::Trust::new(1.0, 0.7163899, 1.0)),
+    trust: flexion::valid!(flexion::Trust::new(1.0, 0.59221035, 1.0)),
 };
 
 /// A pronoun form: which cell of its declension.
