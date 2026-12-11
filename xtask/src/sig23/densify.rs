@@ -180,16 +180,17 @@ fn eligible(cur: &PartModel<'_>, part_rows: &[&Row]) -> bool {
 }
 
 /// Each imputer's `(base, dense, rows)` per fold of `part` in `flat_cache`'s
-/// CV, until it loses a fold.
+/// CV, until it loses a fold. The split, the fold grammars and the inferred
+/// spelling are all the cache's own.
 fn cv<'r>(
-    orthography: flexion::Orthography<'_>,
-    infer: Option<&script::Spelling>,
     codec: Codec,
     part: &'r str,
     part_rows: &[&Row],
     flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
 ) -> Result<Folds, String> {
     let div = flat_cache.div();
+    let orths = flat_cache.orths;
+    let infer = orths.infer.as_ref();
     let mut folds = Folds::new();
     // A fold lost rules an imputer out, so it is not tried again.
     let mut active = BTreeSet::from(IMPUTERS);
@@ -197,11 +198,11 @@ fn cv<'r>(
         if active.is_empty() {
             break;
         }
-        let (held, fit) = partition_fold(orthography, part_rows, fold, div);
+        let (held, fit) = partition_fold(orths.base, part_rows, fold, div);
         if held.len() < 20 || fit.len() < 100 {
             break;
         }
-        let orth = flat_cache.orth(fold);
+        let orth = orths.of(fold);
         let Some(flat) = flat_cache.get(fold, part)? else {
             break;
         };
@@ -229,8 +230,8 @@ fn cv<'r>(
 
 /// Densify each plain flat part (at most `MAX_CELLS` cells) with the imputer
 /// that gains most in CV, if any passes [`CvEvidence::folds_pass`]. A part's
-/// CV is run once per cache: a fold incumbent and the transducer's fold
-/// pipeline that share the cache read the same evidence.
+/// CV is run once per cache and codec: a fold incumbent and the transducer's
+/// fold pipeline that share the cache read the same evidence.
 pub(super) fn select<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer: Option<&script::Spelling>,
@@ -249,10 +250,10 @@ pub(super) fn select<'r, 's>(
             continue;
         }
         let folds = match flat_cache.densified.get(part) {
-            Some(folds) => folds.clone(),
-            None => {
-                let folds = cv(orthography, infer, codec, part, part_rows, flat_cache)?;
-                flat_cache.densified.insert(part, folds.clone());
+            Some((c, folds)) if *c == codec => folds.clone(),
+            _ => {
+                let folds = cv(codec, part, part_rows, flat_cache)?;
+                flat_cache.densified.insert(part, (codec, folds.clone()));
                 folds
             }
         };

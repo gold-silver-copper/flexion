@@ -965,6 +965,8 @@ fn promote_seeded_cv(fold_scores: &[(usize, usize)], expected_folds: usize) -> b
 /// `Orthography<'c>` cleanly for the full duration of [`learn_all`].
 struct FoldOrthographies<'s> {
     base: flexion::Orthography<'s>,
+    /// The spelling each fold's script is inferred with, if any.
+    infer: Option<script::Spelling>,
     scripts: Vec<Option<script::Script>>,
 }
 
@@ -981,7 +983,11 @@ impl<'s> FoldOrthographies<'s> {
                 infer_spelling.map(|s| infer_script(s, &partition_fold(base, rows, fold, div).1))
             })
             .collect();
-        Self { base, scripts }
+        Self {
+            base,
+            infer: infer_spelling.cloned(),
+            scripts,
+        }
     }
 
     fn of(&self, fold: u64) -> flexion::Orthography<'_> {
@@ -1003,9 +1009,10 @@ struct FoldFlatCache<'c, 's, 'r> {
     parts: &'c BTreeMap<&'r str, Vec<&'r Row>>,
     div: u64,
     models: BTreeMap<(u64, &'r str), Option<FlatModel<'c>>>,
-    /// Each part's densify CV ([`densify::select`]): a function of the part,
-    /// as a cache serves one corpus at one orthography.
-    densified: BTreeMap<&'r str, densify::Folds>,
+    /// Each part's densify CV ([`densify::select`]) under a codec: a function
+    /// of the part and the codec, as the CV reads the corpus, orthography and
+    /// inferred spelling from the cache itself.
+    densified: BTreeMap<&'r str, (codec::Codec, densify::Folds)>,
     #[cfg(test)]
     misses: usize,
 }
