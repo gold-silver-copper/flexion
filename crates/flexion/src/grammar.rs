@@ -451,44 +451,97 @@ fn has(words: &[Cow<'_, str>], word: &str) -> bool {
 /// `dē-`; `ae` → `e`, a diphthong; `eni#numeral` → `ē`, as in `quīngēnī`,
 /// where adjectives in `-genus` have `e`). One language's rules serve every
 /// part of speech, each read with its `part`. A root the rules don't tell
-/// comes first (see [`Marks::roots`]).
+/// comes first (see [`Root`]).
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Marks<'a> {
     pub rules: Choice<'a, char>,
-    /// Word beginnings whose letter third from their end nine in ten of the
-    /// dictionary's words with a form beginning so (two or more) write one
-    /// way the rules don't: `("iudi", 'ū')`, a word typed `iudicium` writes
+    /// Word beginnings whose letter third from their end the dictionary's
+    /// words with a form beginning so write one way the rules don't
+    /// ([`Root::Start`]): `("iudi", 'ū')`, a word typed `iudicium` writes
     /// `ū`, as `iūdicō` and `iūdicātiō` do. Sorted. A part of speech they
     /// would mislead reads none.
-    pub roots: Cow<'a, [(Cow<'a, str>, char)]>,
+    pub roots: Roots<'a>,
+    /// Word beginnings whose letter second from their end is so written
+    /// ([`Root::Short`]): `("spin", 'ī')`, a word typed `spinosus` writes
+    /// `ī`, as `spīna` and `spīnifer` do. Sorted.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub short: Roots<'a>,
+    /// Five letters anywhere in a word whose middle one is so written
+    /// ([`Root::Inner`]): `("ducti", 'u')`, `conductiō` as `inductiō`.
+    /// Sorted.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub inner: Roots<'a>,
     pub part: Cow<'a, str>,
 }
 
-/// The fewest letters of a root (see [`Marks::roots`]).
-pub const ROOT_LETTERS: usize = 4;
+/// Roots of one kind, sorted, each with how it writes its letter.
+pub type Roots<'a> = Cow<'a, [(Cow<'a, str>, char)]>;
+
+/// A kind of root: the letters around a letter that decide how it is
+/// written, where the dictionary's words that have them agree. Listed from
+/// the kind read first: the more of the word a root holds, the surer it is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Root {
+    /// The word's beginning through the letter and two letters past it.
+    Start,
+    /// The word's beginning through the letter and one letter past it.
+    Short,
+    /// Two letters before the letter through two past it, anywhere in the
+    /// word: the root of a word with something before it (`conductiō`).
+    Inner,
+}
+
+impl Root {
+    /// Every kind, the one read first first.
+    pub const ALL: [Root; 3] = [Root::Start, Root::Short, Root::Inner];
+
+    /// The letters of a word of `len` letters this kind of root reads for
+    /// the letter at `i`, from one through before another: none for a
+    /// word's first letter, nor where the word hasn't the letters.
+    pub fn span(self, i: usize, len: usize) -> Option<(usize, usize)> {
+        let (from, to) = match self {
+            Root::Start => (0, i.checked_add(3)?),
+            Root::Short => (0, i.checked_add(2)?),
+            Root::Inner => (i.checked_sub(2)?, i.checked_add(3)?),
+        };
+        (i >= 1 && to <= len).then_some((from, to))
+    }
+}
 
 /// How likely a letter is as its root writes it: the share of the letters
-/// roots decide on held-out Latin and Greek lemmas that they get right (244
-/// of 250, on tenth 2, the development tenth `try` scored by default when
-/// this was measured).
-const ROOT_TRUST: f32 = 0.97;
+/// roots decide on held-out Latin and Greek lemmas that they get right
+/// (1266 of 1485, on tenth 2: each kind of root between 83% and 87%).
+const ROOT_TRUST: f32 = 0.85;
 
 impl Marks<'_> {
-    /// How the root of `key` through the letter at char `i` and two past it
-    /// writes that letter, if it is listed.
-    pub fn root(&self, key: &str, i: usize) -> Option<char> {
-        let end = i.checked_add(3)?;
-        if end < ROOT_LETTERS {
+    /// The roots of `kind`.
+    pub fn table(&self, kind: Root) -> &[(Cow<'_, str>, char)] {
+        match kind {
+            Root::Start => &self.roots,
+            Root::Short => &self.short,
+            Root::Inner => &self.inner,
+        }
+    }
+
+    /// How a root of `key` writes the letter at char `i`, if one is
+    /// listed: the first kind's that is (see [`Root::ALL`]), with its kind.
+    pub fn root(&self, key: &str, i: usize) -> Option<(Root, char)> {
+        if self.roots.is_empty() && self.short.is_empty() && self.inner.is_empty() {
             return None;
         }
-        let root = match key.char_indices().nth(end) {
-            Some((at, _)) => key.get(..at)?,
-            None if key.chars().count() == end => key,
-            None => return None,
-        };
-        let at = self.roots.binary_search_by(|(r, _)| r.as_ref().cmp(root));
-        at.ok().and_then(|at| self.roots.get(at)).map(|(_, v)| *v)
+        // Where each letter begins, and the word's end.
+        let at: Vec<usize> = (key.char_indices().map(|c| c.0))
+            .chain(std::iter::once(key.len()))
+            .collect();
+        let len = at.len().checked_sub(1)?;
+        Root::ALL.into_iter().find_map(|kind| {
+            let (from, to) = kind.span(i, len)?;
+            let root = key.get(*at.get(from)?..*at.get(to)?)?;
+            let roots = self.table(kind);
+            let found = roots.binary_search_by(|(r, _)| r.as_ref().cmp(root));
+            Some((kind, found.ok().and_then(|n| roots.get(n))?.1))
+        })
     }
 }
 
@@ -2523,7 +2576,7 @@ fn restorations(
             Vec::new()
         };
         // Its root's letter first, the rules' others after.
-        if let Some(v) = marks.root(key, n).filter(|_| !readings.is_empty()) {
+        if let Some((_, v)) = marks.root(key, n).filter(|_| !readings.is_empty()) {
             let others: f32 = readings.iter().filter(|r| r.0 != v).map(|r| r.1).sum();
             readings.retain(|r| r.0 != v);
             for r in &mut readings {
@@ -3102,6 +3155,8 @@ mod tests {
                 cues: Cow::Borrowed(&[]),
             },
             roots: Cow::Borrowed(&[]),
+            short: Cow::Borrowed(&[]),
+            inner: Cow::Borrowed(&[]),
             part: "".into(),
         });
         assert_eq!(g.projected("cat", &[2], &known, true)[0].len(), 2);
@@ -3666,6 +3721,8 @@ mod tests {
                 cues: Cow::Borrowed(&[]),
             },
             roots: Cow::Borrowed(&[]),
+            short: Cow::Borrowed(&[]),
+            inner: Cow::Borrowed(&[]),
             part: Cow::Borrowed(""),
         };
         let g: Grammar<'_, u8, u8, u8> = Grammar {
@@ -3858,6 +3915,8 @@ mod tests {
                     listed {}
                 },
                 roots: Cow::Borrowed(&[]),
+                short: Cow::Borrowed(&[]),
+                inner: Cow::Borrowed(&[]),
                 part: Cow::Borrowed(""),
             }),
             ..Grammar::bare(2)
@@ -4130,6 +4189,8 @@ mod tests {
                     listed { 'ā' => ["a#n"] }
                 },
                 roots: Cow::Borrowed(&[(Cow::Borrowed("iudi"), 'ū')]),
+                short: Cow::Borrowed(&[]),
+                inner: Cow::Borrowed(&[]),
                 part: Cow::Borrowed("n"),
             }),
             prefixes: Some(Prefixes {
@@ -4620,6 +4681,8 @@ mod tests {
             marks: Some(Marks {
                 rules: crate::choice! { starts { "" => ['a' 10] regular, } listed {} },
                 roots: Cow::Borrowed(&[(Cow::Borrowed("cana"), 'ā')]),
+                short: Cow::Borrowed(&[]),
+                inner: Cow::Borrowed(&[]),
                 part: Cow::Borrowed(""),
             }),
             ..Grammar::bare(2)
@@ -4645,11 +4708,62 @@ mod tests {
         let rootless = Grammar {
             marks: g.marks.clone().map(|m| Marks {
                 roots: Cow::Borrowed(&[]),
+                short: Cow::Borrowed(&[]),
+                inner: Cow::Borrowed(&[]),
                 ..m
             }),
             ..g.clone()
         };
         assert_eq!(best(&rootless, "canat", false), "canatis");
+    }
+
+    #[test]
+    fn a_letter_is_written_as_the_first_kind_of_root_listed_for_it() {
+        let o = Orthography {
+            case: Some(&[]),
+            vowels: "aeiouāō",
+            folded: &[('ā', 'a'), ('ō', 'o')],
+            ..Orthography::default()
+        };
+        // The rules write `a` and `o` short.
+        let marks = Marks {
+            rules: crate::choice! { starts { "" => ['a' 10, 'o' 10] regular, } listed {} },
+            roots: Cow::Borrowed(&[(Cow::Borrowed("cana"), 'ā')]),
+            short: Cow::Borrowed(&[(Cow::Borrowed("can"), 'a'), (Cow::Borrowed("fal"), 'ā')]),
+            inner: Cow::Borrowed(&[(Cow::Borrowed("ctori"), 'ō'), (Cow::Borrowed("scana"), 'a')]),
+            part: Cow::Borrowed(""),
+        };
+        let spell = |word: &str| restore(&o, &marks, 1.0, word, word).0;
+        // A word's beginning through two letters past the letter comes
+        // before its beginning through one past it.
+        assert_eq!(marks.root("canat", 1), Some((Root::Start, 'ā')));
+        assert_eq!(marks.root("canit", 1), Some((Root::Short, 'a')));
+        assert_eq!(spell("canat"), "cānat");
+        assert_eq!(spell("falco"), "fālco");
+        // Five letters anywhere in the word, where it has no root from its
+        // beginning: `conductōris` as other words' `ctōri`.
+        assert_eq!(marks.root("conductoris", 7), Some((Root::Inner, 'ō')));
+        assert_eq!(spell("conductoris"), "conductōris");
+        assert_eq!(spell("pastoris"), "pastoris");
+        // Neither a word's first letter nor one the word hasn't the
+        // letters after has a root.
+        assert_eq!(marks.root("anat", 0), None);
+        assert_eq!(marks.root("ca", 1), None);
+        assert_eq!(marks.root("conductor", 7), None);
+        assert_eq!(Root::Start.span(1, 4), Some((0, 4)));
+        assert_eq!(Root::Start.span(1, 3), None);
+        assert_eq!(Root::Short.span(1, 3), Some((0, 3)));
+        assert_eq!(Root::Inner.span(1, 9), None);
+        assert_eq!(Root::Inner.span(2, 5), Some((0, 5)));
+        // Without the two new kinds, the rules write those letters.
+        let rooted = Marks {
+            short: Cow::Borrowed(&[]),
+            inner: Cow::Borrowed(&[]),
+            ..marks.clone()
+        };
+        let spell = |word: &str| restore(&o, &rooted, 1.0, word, word).0;
+        assert_eq!(spell("falco"), "falco");
+        assert_eq!(spell("conductoris"), "conductoris");
     }
 
     #[test]

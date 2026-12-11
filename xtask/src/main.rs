@@ -1004,13 +1004,18 @@ fn try_tenth(
             let train_marks = marks(teach)?;
             if let Some(m) = &train_marks {
                 let checked: Vec<String> = (m.checked.iter())
-                    .map(|(part, fixed, broken)| format!("{part} +{fixed} −{broken}"))
+                    .map(|(part, kind, fixed, broken)| {
+                        format!("{part} {kind:?} +{fixed} −{broken}")
+                    })
                     .collect();
-                let rootless: Vec<&str> = m.rootless().collect();
+                let rootless: Vec<String> =
+                    m.rootless().map(|(p, k)| format!("{p} {k:?}")).collect();
                 println!(
-                    "  marks: {} rules, {} roots; lemmas the roots spell right and wrong on half the words: {}; no roots for: {}",
+                    "  marks: {} rules, {} roots ({} short, {} inner); lemmas the roots spell right and wrong on half the words: {}; no roots for: {}",
                     m.marks.rules.rules.len(),
                     m.marks.roots.len(),
+                    m.marks.short.len(),
+                    m.marks.inner.len(),
                     checked.join(", "),
                     if rootless.is_empty() {
                         "none".to_string()
@@ -2173,6 +2178,8 @@ fn length(
         };
         let rules = flexion::Marks {
             roots: Vec::new().into(),
+            short: Vec::new().into(),
+            inner: Vec::new().into(),
             ..rooted.clone()
         };
         // Words right, and errors by group.
@@ -2193,26 +2200,38 @@ fn length(
         let with_roots =
             score(&|w| flexion::restore(o, &rooted, settings.smoothing, w.key, w.key).0);
         let (roots, bytes) = (
-            marks.roots.len(),
-            marks.roots.iter().map(|r| r.0.len() + 13).sum::<usize>(),
+            marks.roots.len() + marks.short.len() + marks.inner.len(),
+            flexion::Root::ALL
+                .into_iter()
+                .flat_map(|kind| marks.table(kind))
+                .map(|r| r.0.len() + 13)
+                .sum::<usize>(),
         );
         // The letters a root writes, and those right.
         let mut decided = (0, 0);
+        let mut kinds = flexion::Root::ALL.map(|kind| (kind, 0, 0));
         for w in &test {
             for (n, v) in w.letters.chars().enumerate() {
-                if let Some(r) = rooted.root(w.key, n) {
+                if let Some((kind, r)) = rooted.root(w.key, n) {
                     decided.0 += 1;
                     decided.1 += usize::from(r == v);
+                    for k in kinds.iter_mut().filter(|k| k.0 == kind) {
+                        k.1 += 1;
+                        k.2 += usize::from(r == v);
+                    }
                 }
             }
         }
+        let kinds: Vec<String> = (kinds.iter())
+            .map(|(kind, n, right)| format!("{kind:?} {right} of {n}"))
+            .collect();
         let without: Vec<String> = CUES
             .iter()
             .map(|&cue| format!("{cue:?} {:.2}%", score(&|w| model.spell(o, w, Some(cue))).0))
             .collect();
         let groups = [0, 1, 2].map(|g| test.iter().filter(|w| group(w) == g).count());
         println!(
-            "  {} lemma spelling ({} held-out words; {} spelled two ways, {} with no mark): the marks rules {:.2}%, a classifier with every cue {:.2}%; without each: {}; errors (two ways / no mark / the rest): rules {:?}, classifier {:?}; the rules with roots {:.2}% ({:?}; {roots} roots listed, {bytes} bytes; {} of {} letters roots write right)",
+            "  {} lemma spelling ({} held-out words; {} spelled two ways, {} with no mark): the marks rules {:.2}%, a classifier with every cue {:.2}%; without each: {}; errors (two ways / no mark / the rest): rules {:?}, classifier {:?}; the rules with roots {:.2}% ({:?}; {roots} roots listed, {bytes} bytes; {} of {} letters roots write right: {})",
             part.name,
             test.len(),
             groups[0],
@@ -2226,6 +2245,7 @@ fn length(
             with_roots.1,
             decided.1,
             decided.0,
+            kinds.join(", "),
         );
     }
 }
