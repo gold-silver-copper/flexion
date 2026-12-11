@@ -1209,15 +1209,16 @@ impl Transducer {
         lemma: &str,
         incumbent: Option<&str>,
     ) -> Option<String> {
-        let prediction = self
-            .bidir
-            .as_ref()
-            .and_then(|td| td.predict(b, lemma, incumbent));
-        let base = prediction.as_deref().or(incumbent)?;
-        self.repair
-            .as_ref()
-            .and_then(|r| r.repair(b, lemma, base))
-            .or_else(|| Some(base.to_owned()))
+        let base = match &self.bidir {
+            Some(td) => td.predict(b, lemma, incumbent)?,
+            None => incumbent?.to_owned(),
+        };
+        Some(
+            self.repair
+                .as_ref()
+                .and_then(|r| r.repair(b, lemma, &base))
+                .unwrap_or(base),
+        )
     }
 
     pub(super) fn summary(&self) -> String {
@@ -1228,10 +1229,11 @@ impl Transducer {
             }
             .label()
         });
-        if self.repair.is_some() {
-            format!("CarrierRepair({})", bidir.as_deref().unwrap_or("incumbent"))
-        } else {
-            format!("BiDir({})", bidir.as_deref().unwrap_or("none"))
+        match (bidir, self.repair.is_some()) {
+            (Some(label), true) => format!("CarrierRepair({label})"),
+            (None, true) => "CarrierRepair(incumbent)".into(),
+            (Some(label), false) => format!("BiDir({label})"),
+            (None, false) => "BiDir(incumbent)".into(),
         }
     }
 }
@@ -1240,8 +1242,6 @@ struct HeldFold<'r, 's> {
     fit: Vec<&'r Row>,
     held: Vec<&'r Row>,
     orth: flexion::Orthography<'s>,
-    base_ok: Vec<bool>,
-    base_count: usize,
     answers: BTreeMap<Option<Plan>, Vec<Option<String>>>,
 }
 
@@ -1254,23 +1254,12 @@ fn repair_evidence(codec: Codec, folds: &[HeldFold<'_, '_>], plan: Option<Plan>)
             break;
         };
         let wins = fold
-            .base_ok
+            .held
             .iter()
-            .zip(&fold.held)
             .zip(answers)
-            .map(|((&base_ok, row), ans)| {
-                if plan.is_some() {
-                    super::row_right(ans.as_deref(), row)
-                } else {
-                    base_ok
-                }
-            })
+            .map(|(row, ans)| super::row_right(ans.as_deref(), row))
             .collect::<Vec<_>>();
-        let count = if plan.is_some() {
-            wins.iter().filter(|&&w| w).count()
-        } else {
-            fold.base_count
-        };
+        let count = wins.iter().filter(|&&w| w).count();
         if !evidence.record_fold(fold.orth, &wins, count, &fold.held, |i, row| {
             let base = answers.get(i)?.as_deref()?;
             carrier
@@ -1495,8 +1484,6 @@ pub(super) fn select<'r, 's>(
                     fit,
                     held,
                     orth: fold_orth,
-                    base_ok,
-                    base_count,
                     answers,
                 });
             }
@@ -1509,22 +1496,21 @@ pub(super) fn select<'r, 's>(
             continue;
         };
         for (plan, e) in part_ev {
-            log.push(format!(
-                "  {part}: transducer CV ({}) gain={:+} winL={} loseL={} {:?}",
-                plan.label(),
-                e.gain(),
-                e.winning_lemmas,
-                e.losing_lemmas,
-                e.folds
-            ));
+            if e.folds.len() == 5 {
+                log.push(format!(
+                    "  {part}: transducer CV ({}) gain={:+} winL={} loseL={} {:?}",
+                    plan.label(),
+                    e.gain(),
+                    e.winning_lemmas,
+                    e.losing_lemmas,
+                    e.folds
+                ));
+            }
         }
+        // In a tie, prefer the cheaper Raw encoding.
         let best = part_ev
             .iter()
-            .filter(|&(p, e)| {
-                is_eligible(model)
-                    && e.passes(2, 3)
-                    && (p.encoding == Encoding::Raw || fit_has_marks(codec, part_rows))
-            })
+            .filter(|&(_, e)| is_eligible(model) && e.passes(2, 3))
             .max_by_key(|&(p, e)| (e.gain(), p.encoding == Encoding::Raw, p.policy));
         let plan = best.map(|(&p, _)| p);
         let mut gain = best.map_or(0, |(_, e)| e.gain());
@@ -1533,19 +1519,21 @@ pub(super) fn select<'r, 's>(
                 return None;
             }
             let e = repair_evidence(codec, &folds, plan);
-            log.push(format!(
-                "  {part}: repair CV over {} gain={:+} winL={} loseL={} {:?}",
-                plan.map_or_else(|| "incumbent".into(), Plan::label),
-                e.gain(),
-                e.winning_lemmas,
-                e.losing_lemmas,
-                e.folds
-            ));
+            if e.folds.len() == 5 {
+                log.push(format!(
+                    "  {part}: repair CV over {} gain={:+} winL={} loseL={} {:?}",
+                    plan.map_or_else(|| "incumbent".into(), Plan::label),
+                    e.gain(),
+                    e.winning_lemmas,
+                    e.losing_lemmas,
+                    e.folds
+                ));
+            }
             if !e.passes(2, 3) {
                 return None;
             }
             let carrier = Carrier::fit(codec, part_rows)?;
-            gain += e.gain();
+            gain = gain.saturating_add(e.gain());
             Some(carrier)
         });
         if plan.is_some() || repair.is_some() {
@@ -1600,14 +1588,40 @@ mod tests {
             .map(|c| mk_row(&format!("{c}at"), "V;PL", &format!("{c}át")))
             .collect();
         let fit: Vec<_> = rows.iter().collect();
-        let plan = Plan {
+        let nfd_plan = Plan {
             policy: Policy::Replace,
             encoding: Encoding::Nfd,
         };
-        let td = BidirTransducer::train(orth, Codec::Identity, &fit, plan);
+        let raw_plan = Plan {
+            policy: Policy::Replace,
+            encoding: Encoding::Raw,
+        };
+        let nfd_td = BidirTransducer::train(orth, Codec::Identity, &fit, nfd_plan);
+        let raw_td = BidirTransducer::train(orth, Codec::Identity, &fit, raw_plan);
+        assert_eq!(nfd_td.fwd.encoding, Encoding::Nfd);
+        assert!(
+            nfd_td
+                .fwd
+                .ops_at
+                .iter()
+                .any(|(_, ops)| ops.contains(&Op::Ins('\u{301}')))
+        );
+        assert!(
+            !nfd_td
+                .fwd
+                .ops_at
+                .iter()
+                .any(|(_, ops)| ops.contains(&Op::Sub('á')))
+        );
+        // Unseen vowel `'i'` copies its carrier while NFD inserts the acute mark;
+        // Raw only learned `a -> Sub('á')` and cannot produce `"bít"`.
         assert_eq!(
-            td.predict(&rows[0].bundle, "bat", None).as_deref(),
-            Some("bát")
+            nfd_td.predict(&rows[0].bundle, "bit", None).as_deref(),
+            Some("bít")
+        );
+        assert_ne!(
+            raw_td.predict(&rows[0].bundle, "bit", None).as_deref(),
+            Some("bít")
         );
     }
 
@@ -1619,6 +1633,8 @@ mod tests {
             .into_iter()
             .find(|lemma| super::super::fold_of(orth, lemma, 1) != fold)
             .expect("other fold");
+        let mut unenc = mk_row(plain, "V;PL", "márked");
+        unenc.unencodable = true;
         let rows = [
             mk_row(plain, "V;PL", plain),
             mk_row("marked", "V;PL", "márked"),
@@ -1628,7 +1644,64 @@ mod tests {
         assert_eq!(held.len(), 1);
         assert!(fit_has_marks(Codec::Identity, &all));
         assert!(!fit_has_marks(Codec::Identity, &fit));
+        assert!(!fit_has_marks(Codec::Identity, &[&unenc]));
         assert!(!fit_has_marks(Codec::Devanagari, &all));
+        assert!(!fit_has_marks(Codec::Ethiopic, &all));
+    }
+
+    #[test]
+    fn repair_evidence_uses_only_fit_rows_and_predict_preserves_abstention() {
+        let orth = flexion::Orthography::default();
+        // Fit rows only mark `a` -> `á`; held rows carry an unseen circumflex pattern on `o`.
+        let fit_rows: Vec<_> = ["ba", "da", "fa", "ga", "ha"]
+            .into_iter()
+            .map(|l| mk_row(l, "V;PL", &format!("{l}\u{301}")))
+            .collect();
+        let held_rows: Vec<_> = ["bo", "do", "fo", "go"]
+            .into_iter()
+            .map(|l| mk_row(l, "V;PL", &format!("{l}\u{302}")))
+            .collect();
+        let fit: Vec<&Row> = fit_rows.iter().collect();
+        let held: Vec<&Row> = held_rows.iter().collect();
+        let mut answers = BTreeMap::new();
+        answers.insert(
+            None,
+            held_rows.iter().map(|r| Some(r.lemma.clone())).collect(),
+        );
+        let fold = HeldFold {
+            fit: fit.clone(),
+            held,
+            orth,
+            answers,
+        };
+        let ev = repair_evidence(Codec::Identity, &[fold], None);
+        assert_eq!(ev.folds.len(), 1);
+        assert_eq!(
+            ev.gain(),
+            0,
+            "held-only mark pattern must not gain in repair CV"
+        );
+
+        // When `bidir` returns `None` (empty lemma yields no beam candidates and an
+        // invalid Ethiopic incumbent is rejected by `combine_candidates`),
+        // `Transducer::predict` must abstain rather than resurrecting `incumbent`.
+        let empty_td = BidirTransducer::train(
+            orth,
+            Codec::Ethiopic,
+            &[],
+            Plan {
+                policy: Policy::Replace,
+                encoding: Encoding::Raw,
+            },
+        );
+        let td = Transducer {
+            bidir: Some(empty_td),
+            repair: None,
+        };
+        assert_eq!(
+            td.predict(&fit_rows[0].bundle, "", Some("\u{1248}\u{10601}")),
+            None
+        );
     }
 
     #[test]

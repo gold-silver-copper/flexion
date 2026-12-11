@@ -52,9 +52,9 @@ fn decode(units: &[Unit]) -> String {
 fn align(source: &[Unit], output: &[Unit]) -> Option<Vec<Op>> {
     let mut leading = '\0';
     if source.iter().chain(output).any(|u| u.base.is_none()) {
-        leading = (0..=0x10ffff)
-            .filter_map(char::from_u32)
-            .find(|&c| !source.iter().chain(output).any(|u| u.base == Some(c)))?;
+        leading = (0..=0x10ffff).filter_map(char::from_u32).find(|&c| {
+            !is_combining_mark(c) && !source.iter().chain(output).any(|u| u.base == Some(c))
+        })?;
     }
     let bases = |units: &[Unit]| {
         units
@@ -244,18 +244,10 @@ impl Carrier {
     }
 
     pub(super) fn repair(&self, b: &Bundle, lemma: &str, incumbent: &str) -> Option<String> {
-        self.restore(b, &encode(lemma), &encode(incumbent), 85)
-    }
-
-    fn restore(
-        &self,
-        b: &Bundle,
-        source: &[Unit],
-        target: &[Unit],
-        percent: u64,
-    ) -> Option<String> {
-        let ops = align(source, target)?;
-        let (s, t) = (Context::new(source), Context::new(target));
+        const REPAIR_PERCENT: u64 = 85;
+        let (source, target) = (encode(lemma), encode(incumbent));
+        let ops = align(&source, &target)?;
+        let (s, t) = (Context::new(&source), Context::new(&target));
         let (mut i, mut j) = (0, 0);
         let mut output = Vec::with_capacity(target.len());
         for op in ops {
@@ -264,7 +256,10 @@ impl Carrier {
             }
             if !matches!(op, Op::Del) {
                 let mut u = target.get(j)?.clone();
-                if let Some(edit) = self.marks.predict(&mark_keys(b, &s, i, &t, j, op), percent) {
+                if let Some(edit) = self
+                    .marks
+                    .predict(&mark_keys(b, &s, i, &t, j, op), REPAIR_PERCENT)
+                {
                     match edit {
                         MarkEdit::Keep => {
                             if let Some(old) = source.get(i).filter(|_| !matches!(op, Op::Ins(_))) {
