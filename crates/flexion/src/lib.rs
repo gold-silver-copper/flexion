@@ -18,9 +18,9 @@ pub use choice::{
 #[doc(hidden)]
 pub use flexion_macros::listed as __listed;
 pub use grammar::{
-    Compound, FRONT_LETTERS, Grammar, Heads, Invalid, Irregular, Known, ListedStem, Marks,
-    Placement, Prefix, PrefixCounts, Prefixes, READINGS, Root, Roots, Separation, Sharpness, Trust,
-    WORD_END, restore, sharpen,
+    Compound, FRONT_LETTERS, Grammar, Heads, Invalid, Irregular, Known, ListedStem, MARK_AFTER,
+    MARK_AT, MARK_BEFORE, Marks, Placement, Prefix, PrefixCounts, Prefixes, READINGS, Root, Roots,
+    Separation, Sharpness, Trust, WORD_END, restore, sharpen,
 };
 pub use orthography::{Casing, Orthography, Recension, Stress, Written};
 pub use paradigm::{Affix, DERIVED, Form, Paradigm, Relation, Space};

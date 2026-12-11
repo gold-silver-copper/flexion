@@ -2173,15 +2173,11 @@ fn length(
                 2
             }
         };
-        let rooted = flexion::Marks {
-            part: part.name.into(),
-            ..marks.clone()
-        };
         let rules = flexion::Marks {
             roots: Vec::new().into(),
             short: Vec::new().into(),
             inner: Vec::new().into(),
-            ..rooted.clone()
+            ..marks.clone()
         };
         // Words right, and errors by group.
         let score = |spell: &dyn Fn(&Spelled<'_>) -> String| {
@@ -2198,8 +2194,7 @@ fn length(
         };
         let by_rules = score(&|w| flexion::restore(o, &rules, settings.smoothing, w.key, w.key).0);
         let every = score(&|w| model.spell(o, w, None));
-        let with_roots =
-            score(&|w| flexion::restore(o, &rooted, settings.smoothing, w.key, w.key).0);
+        let with_roots = score(&|w| flexion::restore(o, marks, settings.smoothing, w.key, w.key).0);
         let (roots, bytes) = (
             marks.roots.len() + marks.short.len() + marks.inner.len(),
             flexion::Root::ALL
@@ -2213,7 +2208,7 @@ fn length(
         let mut kinds = flexion::Root::ALL.map(|kind| (kind, 0, 0));
         for w in &test {
             for (n, v) in w.letters.chars().enumerate() {
-                if let Some((kind, r)) = rooted.root(w.key, n) {
+                if let Some((kind, r)) = marks.root(w.key, n) {
                     decided.0 += 1;
                     decided.1 += usize::from(r == v);
                     for k in kinds.iter_mut().filter(|k| k.0 == kind) {
