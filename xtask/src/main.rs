@@ -1094,6 +1094,7 @@ fn try_tenth(
         let test_refs: Vec<&flexion_learn::Entry> = test_entries.iter().collect();
         let t = Instant::now();
         shape.marks = train_marks.as_ref().map(|m| m.of(part.name));
+        shape.relatives = flexion_train::relatives(lang, part, teach);
         #[allow(clippy::disallowed_methods)] // `teach`'s words, thinned and held
         let mut learned = learn::learn(script.orthography(), &shape, &train_entries, settings)?;
         let secs = t.elapsed().as_secs_f64();
@@ -1397,8 +1398,12 @@ fn try_tenth(
             let every_entries = extract::to_entries(every.iter().copied());
             let own_entries: Vec<flexion_learn::Entry> = own.iter().map(|l| l.to_entry()).collect();
             let own_refs: Vec<&flexion_learn::Entry> = own_entries.iter().collect();
+            let all_shape = learn::Shape {
+                relatives: flexion_train::relatives(lang, part, &visible),
+                ..shape.clone()
+            };
             #[allow(clippy::disallowed_methods)] // a `Teach`'s words
-            let all = learn::learn(script.orthography(), &shape, &every_entries, settings)?;
+            let all = learn::learn(script.orthography(), &all_shape, &every_entries, settings)?;
             let reproduced = eval::score(
                 &all.grammar,
                 &all.grammar.orthography,

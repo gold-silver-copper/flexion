@@ -419,6 +419,7 @@ mod tests {
             parts: vec![],
             closed: false,
             stated_length: "",
+            relatives: Vec::new(),
         }
     }
 

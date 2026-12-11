@@ -49,6 +49,9 @@ pub struct Shape {
     /// grammar gives but for such a mark, compatible with the length its
     /// table states, isn't listed (see [`crate::eval::TableLength`]).
     pub stated_length: &'static str,
+    /// Training keys from other parts of speech (strictly from the same
+    /// training split), for [`flexion::CueKind::Relatives`]; empty when none.
+    pub relatives: Vec<String>,
 }
 
 /// A learned part of speech, ready to be printed.
@@ -588,10 +591,11 @@ pub fn learn_with_harmony<'s>(
                 .and_then(|v| v.get(grp).copied().flatten())
                 == Some(span)
         };
-        choose::learn_cued(
+        choose::learn_cued_with_relatives(
             &paradigm_examples,
             orthography.vowels,
             &paradigm_stresses,
+            &shape.relatives,
             settings,
             fits,
         )
@@ -5438,6 +5442,7 @@ mod tests {
             part: "verb".to_string(),
             stated_length: "",
             closed: false,
+            relatives: Vec::new(),
         };
         assert!(referrals(&words, &shape).is_none());
     }
@@ -5733,6 +5738,7 @@ mod tests {
             part: "noun".to_string(),
             stated_length: "",
             closed: false,
+            relatives: Vec::new(),
         }
     }
 

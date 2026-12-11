@@ -23,6 +23,41 @@ pub enum CueKind {
     /// (`'m'`), paired with its final consonant/vowel class (`'C'`/`'V'`) when
     /// vowels are known (`"sV"`, `"mV"`, `"sC"`, `"mC"`), read from the end.
     Phrase,
+    /// Cross-POS derivational relatives: probe rules `"{dropped}+{suffix}"`
+    /// match a word whose stem (after stripping `dropped`) plus `suffix`
+    /// hashes into [`Cue::hashes`].
+    Relatives,
+}
+
+/// Separator between a dropped lemma ending and an appended relative suffix
+/// in [`CueKind::Relatives`] probe rules (`"{dropped}+{suffix}"`).
+pub const RELATIVE_SEP: char = '+';
+
+/// Minimum stem length (in Unicode scalar values) required for a
+/// [`CueKind::Relatives`] probe with `dropped` ending: 3 characters for
+/// 0–1 stripped characters, 4 characters for 2+ stripped characters.
+pub fn min_relative_stem(dropped: &str) -> usize {
+    if dropped.chars().count() <= 1 { 3 } else { 4 }
+}
+
+/// Deterministic 32-bit hash (XOR-folded 64-bit FNV-1a) of a key for
+/// [`CueKind::Relatives`].
+pub fn relative_hash(word: &str) -> u32 {
+    relative_hash_pair(word, "")
+}
+
+/// Deterministic 32-bit hash (XOR-folded 64-bit FNV-1a) of `stem` concatenated
+/// with `suffix` without allocating.
+pub fn relative_hash_pair(stem: &str, suffix: &str) -> u32 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in stem.as_bytes().iter().chain(suffix.as_bytes()) {
+        h ^= u64::from(*b);
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    #[allow(clippy::cast_possible_truncation)]
+    {
+        (h ^ (h >> 32)) as u32
+    }
 }
 
 impl CueKind {
@@ -30,7 +65,11 @@ impl CueKind {
     pub const fn side(self) -> Side {
         match self {
             CueKind::Start => Side::Start,
-            CueKind::Cv | CueKind::Vowels | CueKind::Stress | CueKind::Phrase => Side::End,
+            CueKind::Cv
+            | CueKind::Vowels
+            | CueKind::Stress
+            | CueKind::Phrase
+            | CueKind::Relatives => Side::End,
         }
     }
 }
@@ -81,7 +120,7 @@ pub fn project_cue(kind: CueKind, word: &str, vowels: &str) -> String {
             .chars()
             .filter(|&c| c == crate::WORD_END || vowels.contains(c))
             .collect(),
-        CueKind::Stress => String::new(),
+        CueKind::Stress | CueKind::Relatives => String::new(),
         CueKind::Phrase => phrase_tag(word, vowels).to_string(),
     }
 }
@@ -97,14 +136,33 @@ pub struct Cue<'a, L: Label> {
     /// to take effect).
     pub weight: f32,
     /// Rules over projected strings: sorted lexicographically for
-    /// [`CueKind::Start`] and by [`by_ending`] for [`CueKind::Cv`],
-    /// [`CueKind::Vowels`], [`CueKind::Stress`], and [`CueKind::Phrase`].
+    /// [`CueKind::Start`], by [`by_ending`] for [`CueKind::Cv`],
+    /// [`CueKind::Vowels`], [`CueKind::Stress`], and [`CueKind::Phrase`], and
+    /// base ending rules followed by priority-ordered `"{dropped}+{suffix}"`
+    /// probes for [`CueKind::Relatives`].
     pub rules: Cow<'a, [Rule<'a, L>]>,
+    /// For [`CueKind::Relatives`]: sorted 32-bit hashes of the relevant
+    /// training keys from other parts of speech; empty for other cue kinds.
+    #[cfg_attr(
+        feature = "serde",
+        serde(default = "empty_hashes", skip_serializing_if = "is_empty_hashes")
+    )]
+    pub hashes: Cow<'a, [u32]>,
 }
 
 #[cfg(feature = "serde")]
 fn empty_cues<'a, L: Label>() -> Cow<'a, [Cue<'a, L>]> {
     Cow::Borrowed(&[])
+}
+
+#[cfg(feature = "serde")]
+fn empty_hashes<'a>() -> Cow<'a, [u32]> {
+    Cow::Borrowed(&[])
+}
+
+#[cfg(feature = "serde")]
+fn is_empty_hashes(hashes: &[u32]) -> bool {
+    hashes.is_empty()
 }
 
 impl<'a, L: Label> Cue<'a, L> {
@@ -129,84 +187,117 @@ impl<'a, L: Label> Cue<'a, L> {
         if self.kind == CueKind::Stress && stress.is_empty() {
             return None;
         }
-        let projected: Cow<'_, str> = match self.kind {
-            CueKind::Stress => Cow::Borrowed(stress),
-            CueKind::Phrase => Cow::Borrowed(phrase_tag(word, vowels)),
-            _ => Cow::Owned(project_cue(self.kind, word, vowels)),
-        };
-        let chain = Choice::chain_in(self.kind.side(), &self.rules, &projected);
-        let &cue_decisive = chain.last()?;
-        if cue_decisive.ending.is_empty() {
-            return None;
-        }
-        // Conditional denominator: what `decisive_ending` (or the final C/V
-        // class for vowel-conditioned `Phrase`) already implies in this cue
-        // (empty root `""` for prefixes, stress, and vowel-free `Phrase`; `"V"`
-        // or `"C"` for vowel-conditioned `Phrase`; the projected suffix chain
-        // for `Cv`/`Vowels`, preventing full/partial double-counting).
-        let denom_chain: Vec<&Rule<'a, L>> = match self.kind {
-            CueKind::Start => {
-                let dec_chars = decisive_ending
-                    .strip_prefix(crate::WORD_END)
-                    .unwrap_or(decisive_ending)
-                    .chars()
-                    .count();
-                if dec_chars >= projected.chars().count() {
+        let (chain, denom_chain): (Vec<&Rule<'a, L>>, Vec<&Rule<'a, L>>) =
+            if self.kind == CueKind::Relatives {
+                if self.hashes.is_empty() || decisive_ending.starts_with(crate::WORD_END) {
                     return None;
                 }
-                let root = self.rules.iter().find(|r| r.ending.is_empty())?;
-                vec![root]
-            }
-            CueKind::Stress => {
-                if decisive_ending.starts_with(crate::WORD_END) {
+                let plain = word.strip_prefix(crate::WORD_END).unwrap_or(word);
+                if plain.is_empty() || plain.contains(RELATIVE_SEP) {
                     return None;
                 }
-                let root = self.rules.iter().find(|r| r.ending.is_empty())?;
-                vec![root]
-            }
-            CueKind::Phrase => {
-                if decisive_ending.starts_with(crate::WORD_END)
-                    || decisive_ending.chars().any(char::is_whitespace)
-                {
-                    return None;
-                }
-                // Vowel-conditioned `Phrase` always conditions on the word's
-                // final C/V class (`P(l | m/s, V/C) / P(l | V/C)`), so bare
-                // `"V"`/`"C"` never fires as a phrase cue or double-counts with
-                // `CueKind::Cv`, and a missing `"V"`/`"C"` denominator abstains.
-                let base_proj = match projected.as_ref() {
-                    "mV" | "sV" => "V",
-                    "mC" | "sC" => "C",
-                    _ => "",
-                };
-                if cue_decisive.ending.len() <= base_proj.len() {
-                    return None;
-                }
-                if base_proj.is_empty() {
-                    let root = self.rules.iter().find(|r| r.ending.is_empty())?;
-                    vec![root]
-                } else {
-                    let bc = Choice::chain_in(self.kind.side(), &self.rules, base_proj);
-                    if bc.last().map(|r| r.ending.as_ref()) != Some(base_proj) {
+                let matched = self.rules.iter().find_map(|r| {
+                    let (dropped, suffix) = r.ending.split_once(RELATIVE_SEP)?;
+                    let stem = plain.strip_suffix(dropped)?;
+                    if stem.chars().count() < min_relative_stem(dropped) {
                         return None;
                     }
-                    bc
-                }
-            }
-            CueKind::Cv | CueKind::Vowels => {
-                let base_proj = project_cue(self.kind, decisive_ending, vowels);
-                if cue_decisive.ending.chars().count() <= base_proj.chars().count() {
-                    return None;
-                }
-                let bc = Choice::chain_in(self.kind.side(), &self.rules, &base_proj);
-                if bc.is_empty() {
-                    let root = self.rules.iter().find(|r| r.ending.is_empty())?;
+                    let h = relative_hash_pair(stem, suffix);
+                    self.hashes.binary_search(&h).ok().map(|_| (r, dropped))
+                });
+                let (probe_rule, dropped) = matched?;
+                let root = self.rules.iter().find(|r| r.ending.is_empty())?;
+                let denom = if dropped.is_empty() {
                     vec![root]
                 } else {
-                    bc
+                    let base = self.rules.iter().find(|r| r.ending.as_ref() == dropped)?;
+                    vec![root, base]
+                };
+                let mut num = denom.clone();
+                num.push(probe_rule);
+                (num, denom)
+            } else {
+                let projected: Cow<'_, str> = match self.kind {
+                    CueKind::Stress => Cow::Borrowed(stress),
+                    CueKind::Phrase => Cow::Borrowed(phrase_tag(word, vowels)),
+                    _ => Cow::Owned(project_cue(self.kind, word, vowels)),
+                };
+                let chain = Choice::chain_in(self.kind.side(), &self.rules, &projected);
+                let &cue_decisive = chain.last()?;
+                if cue_decisive.ending.is_empty() {
+                    return None;
                 }
-            }
-        };
+                // Conditional denominator: what `decisive_ending` (or the final C/V
+                // class for vowel-conditioned `Phrase`) already implies in this cue
+                // (empty root `""` for prefixes, stress, and vowel-free `Phrase`; `"V"`
+                // or `"C"` for vowel-conditioned `Phrase`; the projected suffix chain
+                // for `Cv`/`Vowels`, preventing full/partial double-counting).
+                let denom_chain: Vec<&Rule<'a, L>> = match self.kind {
+                    CueKind::Start => {
+                        let dec_chars = decisive_ending
+                            .strip_prefix(crate::WORD_END)
+                            .unwrap_or(decisive_ending)
+                            .chars()
+                            .count();
+                        if dec_chars >= projected.chars().count() {
+                            return None;
+                        }
+                        let root = self.rules.iter().find(|r| r.ending.is_empty())?;
+                        vec![root]
+                    }
+                    CueKind::Stress => {
+                        if decisive_ending.starts_with(crate::WORD_END) {
+                            return None;
+                        }
+                        let root = self.rules.iter().find(|r| r.ending.is_empty())?;
+                        vec![root]
+                    }
+                    CueKind::Phrase => {
+                        if decisive_ending.starts_with(crate::WORD_END)
+                            || decisive_ending.chars().any(char::is_whitespace)
+                        {
+                            return None;
+                        }
+                        // Vowel-conditioned `Phrase` always conditions on the word's
+                        // final C/V class (`P(l | m/s, V/C) / P(l | V/C)`), so bare
+                        // `"V"`/`"C"` never fires as a phrase cue or double-counts with
+                        // `CueKind::Cv`, and a missing `"V"`/`"C"` denominator abstains.
+                        let base_proj = match projected.as_ref() {
+                            "mV" | "sV" => "V",
+                            "mC" | "sC" => "C",
+                            _ => "",
+                        };
+                        if cue_decisive.ending.len() <= base_proj.len() {
+                            return None;
+                        }
+                        if base_proj.is_empty() {
+                            let root = self.rules.iter().find(|r| r.ending.is_empty())?;
+                            vec![root]
+                        } else {
+                            let bc = Choice::chain_in(self.kind.side(), &self.rules, base_proj);
+                            if bc.last().map(|r| r.ending.as_ref()) != Some(base_proj) {
+                                return None;
+                            }
+                            bc
+                        }
+                    }
+                    CueKind::Cv | CueKind::Vowels => {
+                        let base_proj = project_cue(self.kind, decisive_ending, vowels);
+                        if cue_decisive.ending.chars().count() <= base_proj.chars().count() {
+                            return None;
+                        }
+                        let bc = Choice::chain_in(self.kind.side(), &self.rules, &base_proj);
+                        if bc.is_empty() {
+                            let root = self.rules.iter().find(|r| r.ending.is_empty())?;
+                            vec![root]
+                        } else {
+                            bc
+                        }
+                    }
+                    CueKind::Relatives => return None,
+                };
+                (chain, denom_chain)
+            };
         let denom = denom_chain
             .iter()
             .fold(Vec::new(), |acc, r| blend(&r.counts, &acc, smoothing));
@@ -868,11 +959,13 @@ mod tests {
                     kind: CueKind::Start,
                     weight: f32::NAN,
                     rules: c.cues[0].rules.clone(),
+                    hashes: Cow::Borrowed(&[]),
                 },
                 Cue {
                     kind: CueKind::Start,
                     weight: f32::INFINITY,
                     rules: c.cues[0].rules.clone(),
+                    hashes: Cow::Borrowed(&[]),
                 },
             ]),
             ..c.clone()
@@ -909,6 +1002,7 @@ mod tests {
                         regular: false,
                     },
                 ]),
+                hashes: Cow::Borrowed(&[]),
             }]),
         };
         let z_blends = zero_base.precompute_blends(2.0);
@@ -967,6 +1061,7 @@ mod tests {
                     regular: false,
                 },
             ]),
+            hashes: Cow::Borrowed(&[]),
         };
         let ratios = cond_cue
             .log_ratios("#ba", vowels, "", "a", 2.0, &[0, 1])
@@ -1097,6 +1192,7 @@ mod tests {
                     regular: false,
                 },
             ]),
+            hashes: Cow::Borrowed(&[]),
         };
         assert_eq!(
             bare_v.log_ratios("#disleksi", vowels, "", "", 2.0, &[0, 1, 2]),
@@ -1119,6 +1215,7 @@ mod tests {
                     regular: false,
                 },
             ]),
+            hashes: Cow::Borrowed(&[]),
         };
         assert_eq!(
             missing_v.log_ratios("#belirtme hali", vowels, "", "i", 2.0, &[0, 1, 2]),
@@ -1140,5 +1237,82 @@ mod tests {
         };
         assert_eq!(vowel_free.read("#cat", 2.0, |_| true)[0].value, 0);
         assert_eq!(vowel_free.read("#big cat", 2.0, |_| true)[0].value, 1);
+
+        // Relatives cue distinguishes words sharing `-o` via cross-POS
+        // derivational relatives (`agitatio` -> 0, `ductio` -> 1) and abstains
+        // when no relative matches, when stem is too short, or on full-word literals.
+        let mut rel_hashes = vec![relative_hash("agitatio"), relative_hash("ductio")];
+        rel_hashes.sort_unstable();
+        let rel_choice: Choice<'static, u8> = Choice {
+            side: Side::End,
+            rules: Cow::Owned(vec![
+                Rule {
+                    ending: "".into(),
+                    counts: Cow::Owned(vec![(0, 50), (1, 50)]),
+                    regular: true,
+                },
+                Rule {
+                    ending: "o".into(),
+                    counts: Cow::Owned(vec![(0, 50), (1, 50)]),
+                    regular: false,
+                },
+            ]),
+            exceptions: Cow::Borrowed(&[]),
+            cues: Cow::Owned(vec![Cue {
+                kind: CueKind::Relatives,
+                weight: 1.0,
+                rules: Cow::Owned(vec![
+                    Rule {
+                        ending: "".into(),
+                        counts: Cow::Owned(vec![(0, 50), (1, 50)]),
+                        regular: false,
+                    },
+                    Rule {
+                        ending: "o".into(),
+                        counts: Cow::Owned(vec![(0, 50), (1, 50)]),
+                        regular: false,
+                    },
+                    Rule {
+                        ending: "o+atio".into(),
+                        counts: Cow::Owned(vec![(0, 48), (1, 2)]),
+                        regular: false,
+                    },
+                    Rule {
+                        ending: "o+tio".into(),
+                        counts: Cow::Owned(vec![(1, 48), (0, 2)]),
+                        regular: false,
+                    },
+                ]),
+                hashes: Cow::Owned(rel_hashes),
+            }]),
+        };
+        assert_eq!(rel_choice.read("#agito", 2.0, |_| true)[0].value, 0);
+        assert_eq!(rel_choice.read("#duco", 2.0, |_| true)[0].value, 1);
+        assert!((rel_choice.read("#othero", 2.0, |_| true)[0].probability - 0.5).abs() < 1e-6);
+        assert_eq!(
+            rel_choice.cues[0].log_ratios("#agito", "", "", "#agito", 2.0, &[0, 1]),
+            None
+        );
+
+        // `choice!` macro accepts `hashes &[...]` for `Relatives` cues.
+        let mut h_pair = [relative_hash("agitatio"), relative_hash("ductio")];
+        h_pair.sort_unstable();
+        let rel_macro: Choice<'_, u8> = crate::choice! {
+            rules {
+                "" => [0 50, 1 50] regular,
+                "o" => [0 50, 1 50],
+            }
+            listed {}
+            cues {
+                Relatives 1.0 {
+                    "" => [0 50, 1 50],
+                    "o" => [0 50, 1 50],
+                    "o+atio" => [0 48, 1 2],
+                    "o+tio" => [1 48, 0 2],
+                } hashes &h_pair,
+            }
+        };
+        assert_eq!(rel_macro.read("#agito", 2.0, |_| true)[0].value, 0);
+        assert_eq!(rel_macro.read("#duco", 2.0, |_| true)[0].value, 1);
     }
 }

@@ -50,11 +50,21 @@ pub fn left_out(
     settings: Settings,
 ) -> Result<Vec<eval::Outcome>, String> {
     let folds: Vec<_> = (folds.iter())
-        .map(|f| (f.teach.part(lang, part), &f.asked))
+        .map(|f| {
+            (
+                f.teach.part(lang, part),
+                crate::relatives(lang, part, &f.teach),
+                &f.asked,
+            )
+        })
         .collect();
-    let run = |(rest, words): &(Vec<&Lexeme>, &Vec<(usize, &Lexeme)>)| -> Result<_, String> {
+    let run = |(rest, rels, words): &(Vec<&Lexeme>, Vec<String>, &Vec<(usize, &Lexeme)>)| -> Result<_, String> {
         let rest = crate::extract::to_entries(rest.iter().copied());
-        let learned = learn::learn(orthography, shape, &rest, settings)?;
+        let fold_shape = learn::Shape {
+            relatives: rels.clone(),
+            ..shape.clone()
+        };
+        let learned = learn::learn(orthography, &fold_shape, &rest, settings)?;
         let left: Vec<crate::Entry> = words.iter().map(|(_, l)| l.to_entry()).collect();
         let left_refs: Vec<&crate::Entry> = left.iter().collect();
         let outcomes = eval::outcomes(
@@ -401,6 +411,7 @@ mod tests {
             parts: Vec::new(),
             closed: false,
             stated_length: "",
+            relatives: Vec::new(),
         };
         let data = [PosData {
             lexemes: eleven(),

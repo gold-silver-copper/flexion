@@ -138,6 +138,24 @@ pub fn marks(
     Ok(marks::learn(orthography, &spelled, &voters, settings))
 }
 
+/// Sorted, deduplicated training keys of other parts of speech (`Of::Own`
+/// entries only, excluding `part` and `part.learns_from`) from `teach`, for
+/// [`flexion::CueKind::Relatives`].
+pub fn relatives(lang: &Language, part: &PartOfSpeech, teach: &corpus::Teach<'_>) -> Vec<String> {
+    let mut keys: Vec<String> = lang
+        .parts
+        .iter()
+        .zip(teach.parts())
+        .filter(|(other, _)| other.name != part.name && Some(other.name) != part.learns_from)
+        .flat_map(|(_, lexemes)| lexemes.iter())
+        .filter(|l| l.of == extract::Of::Own && !l.key.is_empty())
+        .map(|l| l.key.clone())
+        .collect();
+    keys.sort_unstable();
+    keys.dedup();
+    keys
+}
+
 /// `part`'s grammar learned from the words `teach` gives, its own and those
 /// of the part it learns from, with `marks`, the language's marks model
 /// (see [`fn@marks`]) learned from the same words. With every word, the
@@ -155,6 +173,7 @@ pub fn learn_part<'s>(
         .collect();
     let shape = learn::Shape {
         marks: marks.map(|m| m.of(part.name)),
+        relatives: relatives(lang, part, teach),
         ..shape(lang, part)?
     };
     learn::learn(orthography, &shape, &words, settings)
@@ -204,6 +223,7 @@ pub fn shape(lang: &Language, part: &PartOfSpeech) -> Result<learn::Shape, Strin
         parts: resolved.citation,
         closed: part.closed(),
         stated_length: lang.spelling.stated_length,
+        relatives: Vec::new(),
         inherent: part
             .inherent
             .iter()
@@ -351,5 +371,52 @@ mod tests {
             choose::Settings::default(),
         );
         assert!(invalid.unwrap_err().contains("no lemma cell"));
+    }
+
+    #[test]
+    fn relatives_are_fold_disjoint_and_exclude_own_pos_and_form_of() {
+        use extract::Of::{Form, Own};
+        let mut lang = one_part(spec::Spelling::default());
+        lang.parts[0].name = "verb";
+        lang.parts.push(PartOfSpeech {
+            name: "noun",
+            ..PartOfSpeech::default()
+        });
+        let verbs: Vec<extract::Lexeme> = (0..100)
+            .map(|i| word(&format!("v{i}o"), Own, &[&format!("v{i}o")]))
+            .collect();
+        let mut nouns: Vec<extract::Lexeme> = (0..100)
+            .map(|i| word(&format!("n{i}atio"), Own, &[&format!("n{i}atio")]))
+            .collect();
+        // A form-of noun entry must never appear in `relatives`.
+        nouns.push(word("formofatio", Form, &["formofatio"]));
+        let data = [
+            extract::PosData {
+                lexemes: verbs,
+                ..extract::PosData::default()
+            },
+            extract::PosData {
+                lexemes: nouns,
+                ..extract::PosData::default()
+            },
+        ];
+        let corpus = corpus::Corpus::new(&lang, &data).unwrap();
+        let views = corpus.split(2).unwrap();
+        let rels: HashSet<String> = relatives(&lang, &lang.parts[0], views.train())
+            .into_iter()
+            .collect();
+        assert!(!rels.is_empty());
+        assert!(!rels.contains("formofatio"));
+        // Own-POS keys never enter `relatives`.
+        for l in &data[0].lexemes {
+            assert!(!rels.contains(&l.key), "own-POS leak: {}", l.key);
+        }
+        // Held-out fold-2, dev, and tenth-0 keys never enter `relatives`.
+        for l in &data[1].lexemes {
+            let t = corpus.tenth(l);
+            if t == 2 || t == corpus::dev_of(2) || t == eval::TEST {
+                assert!(!rels.contains(&l.key), "fold leak (tenth {t}): {}", l.key);
+            }
+        }
     }
 }

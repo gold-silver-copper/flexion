@@ -1621,7 +1621,19 @@ fn choice_macro<L: flexion::Label>(
                     rule_counts(&r.counts, &name)
                 );
             }
-            s.push_str("        },\n");
+            if cue.hashes.is_empty() {
+                s.push_str("        },\n");
+            } else {
+                s.push_str("        } hashes &[\n");
+                for chunk in cue.hashes.chunks(10) {
+                    s.push_str("            ");
+                    for h in chunk {
+                        let _ = write!(s, "{h:#010x}, ");
+                    }
+                    s.push('\n');
+                }
+                s.push_str("        ],\n");
+            }
         }
         s.push_str("    }\n");
     }
