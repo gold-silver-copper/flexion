@@ -982,7 +982,10 @@ mod tests {
             full_origin(&changed)?,
             FlatOrigin::Densified(densify::Imputer::CrossFit)
         );
-        let probes: Vec<&Row> = x.iter().filter(|r| fold_of(orth, &r.lemma, 1) == k).collect();
+        let probes: Vec<&Row> = x
+            .iter()
+            .filter(|r| fold_of(orth, &r.lemma, 1) == k)
+            .collect();
         assert_fold_local(&x, &changed, k, &probes)
     }
 
