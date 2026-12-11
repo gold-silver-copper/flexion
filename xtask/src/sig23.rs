@@ -477,7 +477,6 @@ struct PartModel<'s> {
 }
 
 impl<'s> PartModel<'s> {
-    #[cfg(test)]
     fn from_flat(flat: FlatModel<'s>, origin: FlatOrigin) -> Self {
         Self {
             flat,
@@ -595,32 +594,6 @@ impl CvEvidence {
             && self.winning_lemmas >= 2
             && self.winning_lemmas.saturating_mul(win_mul)
                 >= self.losing_lemmas.saturating_mul(loss_mul)
-    }
-}
-
-/// Reconstruct the fold-local effective flat grammar matching `origin`.
-#[allow(clippy::too_many_arguments)]
-fn effective_fold_flat<'a, 'b>(
-    orth: flexion::Orthography<'a>,
-    infer: Option<&script::Spelling>,
-    codec: codec::Codec,
-    part: &str,
-    fold_flat: &'b FlatModel<'a>,
-    corpus_fit: &[&Row],
-    fit: &[&Row],
-    div: u64,
-    origin: FlatOrigin,
-) -> Result<std::borrow::Cow<'b, FlatModel<'a>>, String> {
-    match origin {
-        FlatOrigin::Plain | FlatOrigin::CopySeeded => Ok(std::borrow::Cow::Borrowed(fold_flat)),
-        FlatOrigin::Heads(policy, _) => {
-            let mut g = fold_flat.clone();
-            heads::apply_for_rows(orth, corpus_fit, policy, &mut g.grammar);
-            Ok(std::borrow::Cow::Owned(g))
-        }
-        FlatOrigin::Densified(imp) => Ok(std::borrow::Cow::Owned(densify::relearn(
-            orth, infer, codec, part, fit, fold_flat, imp, div,
-        )?)),
     }
 }
 
@@ -992,6 +965,8 @@ fn promote_seeded_cv(fold_scores: &[(usize, usize)], expected_folds: usize) -> b
 /// `Orthography<'c>` cleanly for the full duration of [`learn_all`].
 struct FoldOrthographies<'s> {
     base: flexion::Orthography<'s>,
+    /// The spelling each fold's script is inferred with, if any.
+    infer: Option<script::Spelling>,
     scripts: Vec<Option<script::Script>>,
 }
 
@@ -1008,7 +983,11 @@ impl<'s> FoldOrthographies<'s> {
                 infer_spelling.map(|s| infer_script(s, &partition_fold(base, rows, fold, div).1))
             })
             .collect();
-        Self { base, scripts }
+        Self {
+            base,
+            infer: infer_spelling.cloned(),
+            scripts,
+        }
     }
 
     fn of(&self, fold: u64) -> flexion::Orthography<'_> {
@@ -1025,9 +1004,15 @@ impl<'s> FoldOrthographies<'s> {
 /// and residual-analogy CV.
 struct FoldFlatCache<'c, 's, 'r> {
     orths: &'c FoldOrthographies<'s>,
+    /// The corpus, and the same rows by part.
+    rows: &'c [&'r Row],
     parts: &'c BTreeMap<&'r str, Vec<&'r Row>>,
     div: u64,
     models: BTreeMap<(u64, &'r str), Option<FlatModel<'c>>>,
+    /// Each part's densify CV ([`densify::select`]) under a codec: a function
+    /// of the part and the codec, as the CV reads the corpus, orthography and
+    /// inferred spelling from the cache itself.
+    densified: BTreeMap<&'r str, (codec::Codec, densify::Folds)>,
     #[cfg(test)]
     misses: usize,
 }
@@ -1035,14 +1020,17 @@ struct FoldFlatCache<'c, 's, 'r> {
 impl<'c, 's, 'r> FoldFlatCache<'c, 's, 'r> {
     fn new(
         orths: &'c FoldOrthographies<'s>,
+        rows: &'c [&'r Row],
         parts: &'c BTreeMap<&'r str, Vec<&'r Row>>,
         div: u64,
     ) -> Self {
         Self {
             orths,
+            rows,
             parts,
             div: div.max(1),
             models: BTreeMap::new(),
+            densified: BTreeMap::new(),
             #[cfg(test)]
             misses: 0,
         }
@@ -1093,6 +1081,67 @@ impl<'c, 's, 'r> FoldFlatCache<'c, 's, 'r> {
     }
 }
 
+/// The rows of each part of speech.
+fn by_part<'r>(rows: &[&'r Row]) -> BTreeMap<&'r str, Vec<&'r Row>> {
+    let mut parts: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
+    for &r in rows {
+        parts.entry(r.bundle.part.as_str()).or_default().push(r);
+    }
+    parts
+}
+
+/// The CV inside each fold of a [`FoldFlatCache`]: the fold's fit rows, with
+/// fold-local orthographies, split again at five times its divisor. A fold's
+/// analogy incumbent and the transducer gate's pipeline for that fold learn
+/// on these same rows, so they share one cache per fold ([`Self::caches`]).
+struct FoldFits<'r, 'o> {
+    rows: Vec<Vec<&'r Row>>,
+    parts: Vec<BTreeMap<&'r str, Vec<&'r Row>>>,
+    orths: Vec<FoldOrthographies<'o>>,
+    div: u64,
+}
+
+impl<'r, 'o> FoldFits<'r, 'o> {
+    fn of(cache: &FoldFlatCache<'o, '_, 'r>, infer: Option<&script::Spelling>) -> Self {
+        let outer = cache.orths;
+        let div = cache.div.saturating_mul(5);
+        let rows: Vec<Vec<&'r Row>> = (0..5)
+            .map(|fold| partition_fold(outer.base, cache.rows, fold, cache.div).1)
+            .collect();
+        let orths = (0..5)
+            .zip(&rows)
+            .map(|(fold, fit)| FoldOrthographies::new(outer.of(fold), infer, fit, div))
+            .collect();
+        Self {
+            parts: rows.iter().map(|fit| by_part(fit)).collect(),
+            rows,
+            orths,
+            div,
+        }
+    }
+
+    fn caches(&self) -> Vec<FoldFlatCache<'_, 'o, 'r>> {
+        (self.orths.iter().zip(&self.rows).zip(&self.parts))
+            .map(|((orths, rows), parts)| FoldFlatCache::new(orths, rows, parts, self.div))
+            .collect()
+    }
+}
+
+/// Run `f` on a fresh cache of `rows` at `div` and the caches inside its folds.
+fn with_caches<'r, T>(
+    orthography: flexion::Orthography<'_>,
+    infer: Option<&script::Spelling>,
+    rows: &[&'r Row],
+    div: u64,
+    f: impl FnOnce(&mut FoldFlatCache<'_, '_, 'r>, &mut [FoldFlatCache<'_, '_, 'r>]) -> T,
+) -> T {
+    let parts = by_part(rows);
+    let orths = FoldOrthographies::new(orthography, infer, rows, div);
+    let mut cache = FoldFlatCache::new(&orths, rows, &parts, div);
+    let fits = FoldFits::of(&cache, infer);
+    f(&mut cache, &mut fits.caches())
+}
+
 /// Predict top-1 forms for `rows` from a flat grammar, querying only each
 /// lemma's observed cell indices via `Grammar::table_cells_top1`.
 fn predict_flat_rows(
@@ -1140,22 +1189,22 @@ fn is_shared_law(law: &flexion_learn::laws::Law) -> bool {
 /// Pre-transducer stages of System B: learn one grammar per part of speech and
 /// run copy-harmony, stem CV, compound-head CV, aligned-edge trials (including
 /// `beats_head`), self-densification, and residual analogy via strict 5-fold
-/// canonical-key-disjoint `.trn` cross-validation. Pass `fold_div = 1` at top
-/// level and `fold_div = 5` inside `--combine` or outer transducer CV folds,
-/// where reusing `fold_div = 1` would leave inner fold 0 empty.
+/// canonical-key-disjoint `.trn` cross-validation over `flat_cache`'s corpus.
+/// Its divisor is 1 at top level and 5 inside `--combine` or outer transducer
+/// CV folds, where reusing 1 would leave inner fold 0 empty. `inner` holds the
+/// caches inside its folds ([`FoldFits`]); `analogy_parts` limits the analogy
+/// gate, the last stage, to the parts whose models will be read.
 fn learn_pre_transducer<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer_spelling: Option<&script::Spelling>,
     codec: codec::Codec,
-    rows: &[&'r Row],
-    fold_div: u64,
+    flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
+    inner: &mut [FoldFlatCache<'_, '_, 'r>],
+    analogy_parts: Option<&[&str]>,
     log: &mut Vec<String>,
 ) -> Result<BTreeMap<&'r str, PartModel<'s>>, String> {
-    let div = fold_div.max(1);
-    let mut parts: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
-    for r in rows {
-        parts.entry(&r.bundle.part).or_default().push(r);
-    }
+    let div = flat_cache.div();
+    let (rows, parts) = (flat_cache.rows, flat_cache.parts);
     let mut learned: BTreeMap<&str, PartModel<'s>> = parts
         .iter()
         .map(|(&part, part_rows)| {
@@ -1188,15 +1237,10 @@ fn learn_pre_transducer<'r, 's>(
             .collect()
     };
     let harmony_by_part = collect_laws(is_copy_harmony);
-    // Fold-local orthographies and lazily cached flat grammars, partitioned
-    // strictly by canonical key across ALL parts of speech so no held-out
-    // lexeme leaks through a homographic sibling part or Sukhotin inference.
-    let fold_orths = FoldOrthographies::new(orthography, infer_spelling, rows, div);
-    let mut flat_cache = FoldFlatCache::new(&fold_orths, &parts, div);
     let donors = collect_laws(is_shared_law);
     let mut edge_trials = edges::Trials::default();
     if learned.len() >= 2 {
-        for (&part, part_rows) in &parts {
+        for (&part, part_rows) in parts {
             let Some(cur) = learned.get(part) else {
                 continue;
             };
@@ -1222,8 +1266,7 @@ fn learn_pre_transducer<'r, 's>(
                     break;
                 }
                 let fold_orth = flat_cache.orth(fold);
-                let fold_seeds =
-                    fold_donor_laws(&mut flat_cache, fold, part, &parts, is_copy_harmony)?;
+                let fold_seeds = fold_donor_laws(flat_cache, fold, part, parts, is_copy_harmony)?;
                 let b_ans = match flat_cache.get(fold, part)? {
                     Some(base) => predict_flat_rows(&base.grammar, &base.cells, &held),
                     None => vec![None; held.len()],
@@ -1251,7 +1294,7 @@ fn learn_pre_transducer<'r, 's>(
             }
         }
     }
-    for (&part, part_rows) in &parts {
+    for (&part, part_rows) in parts {
         // Retain the existing copy-harmony policy on parts where it won.
         let copy_seeded = matches!(
             learned.get(part).map(|m| &m.mode),
@@ -1293,7 +1336,7 @@ fn learn_pre_transducer<'r, 's>(
             let fold_seeds: BTreeSet<_> = if active_modes.contains(&StemMode::Shared)
                 && matches!(fold_base.factored(), Some(FactoredRealizer::StemGrammar(_)))
             {
-                fold_donor_laws(&mut flat_cache, fold, part, &parts, is_shared_law)?
+                fold_donor_laws(flat_cache, fold, part, parts, is_shared_law)?
                     .into_iter()
                     .map(|l| l.change)
                     .collect()
@@ -1316,16 +1359,9 @@ fn learn_pre_transducer<'r, 's>(
                 }
             ))
             .then(|| predict_flat_rows(&fold_base.flat.grammar, &fold_base.flat.cells, &held));
-            let full_is_flat = !matches!(
-                learned.get(part).map(|m| &m.mode),
-                Some(Mode::Factored { .. })
-            );
-            let full_flat_only = if full_is_flat {
-                fold_flat_answers(&mut flat_cache, fold, part, &held, &fold_base)?
-            } else {
-                None
-            };
-            let edge_flat_answers = full_flat_only
+            // The fold's own flat grammar, as `heads::select` scores against.
+            let fold_flat_only = fold_flat_answers(flat_cache, fold, part, &held, &fold_base)?;
+            let edge_flat_answers = fold_flat_only
                 .as_deref()
                 .or(base_flat_answers.as_deref())
                 .unwrap_or(&base_answers);
@@ -1417,7 +1453,7 @@ fn learn_pre_transducer<'r, 's>(
             }
         }
     }
-    heads::select(orthography, rows, &mut flat_cache, &mut learned, log)?;
+    heads::select(orthography, rows, flat_cache, &mut learned, log)?;
     if let Some(edge) = edge_trials.winner() {
         for (&part, model) in &mut learned {
             let head_gain = match model.mode {
@@ -1443,8 +1479,7 @@ fn learn_pre_transducer<'r, 's>(
         orthography,
         infer_spelling,
         codec,
-        &parts,
-        &mut flat_cache,
+        flat_cache,
         &mut learned,
         log,
     )?;
@@ -1452,13 +1487,28 @@ fn learn_pre_transducer<'r, 's>(
         orthography,
         infer_spelling,
         codec,
-        rows,
-        &parts,
-        &mut flat_cache,
+        flat_cache,
+        inner,
         &mut learned,
+        analogy_parts,
         log,
     )?;
     Ok(learned)
+}
+
+/// [`learn_pre_transducer`] on fresh caches of `rows` at `div`.
+#[cfg(test)]
+fn learn_pre_transducer_on<'r, 's>(
+    orthography: flexion::Orthography<'s>,
+    infer: Option<&script::Spelling>,
+    codec: codec::Codec,
+    rows: &[&'r Row],
+    div: u64,
+    log: &mut Vec<String>,
+) -> Result<BTreeMap<&'r str, PartModel<'s>>, String> {
+    with_caches(orthography, infer, rows, div, |cache, inner| {
+        learn_pre_transducer(orthography, infer, codec, cache, inner, None, log)
+    })
 }
 
 /// System B: run [`learn_pre_transducer`] followed by outer-CV-gated
@@ -1471,18 +1521,26 @@ fn learn_all<'r, 's>(
     fold_div: u64,
     log: &mut Vec<String>,
 ) -> Result<BTreeMap<&'r str, PartModel<'s>>, String> {
-    let mut learned =
-        learn_pre_transducer(orthography, infer_spelling, codec, rows, fold_div, log)?;
-    transducer::select(
+    with_caches(
         orthography,
         infer_spelling,
-        codec,
         rows,
-        fold_div.max(1),
-        &mut learned,
-        log,
-    )?;
-    Ok(learned)
+        fold_div,
+        |cache, inner| {
+            let mut learned =
+                learn_pre_transducer(orthography, infer_spelling, codec, cache, inner, None, log)?;
+            transducer::select(
+                orthography,
+                infer_spelling,
+                codec,
+                cache,
+                inner,
+                &mut learned,
+                log,
+            )?;
+            Ok(learned)
+        },
+    )
 }
 
 fn fold_donor_laws<'r>(
@@ -2547,7 +2605,7 @@ mod tests {
         let rows: Vec<&Row> = rows_owned.iter().collect();
         let parts = BTreeMap::from([("N", rows.clone())]);
         let fold_orths = FoldOrthographies::new(orth, None, &rows, 1);
-        let mut cache = FoldFlatCache::new(&fold_orths, &parts, 1);
+        let mut cache = FoldFlatCache::new(&fold_orths, &rows, &parts, 1);
         // Holding out fold `f` must exclude BOTH `plain` and `stressed` while
         // keeping `fit_lemma`'s cell (`DAT(SG);N`).
         let flat = cache.get(f, "N")?.ok_or("expected fold model")?;
@@ -2894,7 +2952,7 @@ mod tests {
             .ok_or("no empty fold for 3 lemmas")?;
         let parts = BTreeMap::from([("V", full.clone())]);
         let fold_orths = FoldOrthographies::new(o, None, &full, 1);
-        let mut cache = FoldFlatCache::new(&fold_orths, &parts, 1);
+        let mut cache = FoldFlatCache::new(&fold_orths, &full, &parts, 1);
         // Partial flat grammar lacks V;FUT, so `answer_iter` abstains.
         assert_eq!(
             answer_iter(held.iter().map(|r| (
@@ -2928,7 +2986,7 @@ mod tests {
         with_held.push(&held_only);
         let parts_held = BTreeMap::from([("V", with_held.clone())]);
         let fold_orths_held = FoldOrthographies::new(o, None, &with_held, 1);
-        let mut cache_held = FoldFlatCache::new(&fold_orths_held, &parts_held, 1);
+        let mut cache_held = FoldFlatCache::new(&fold_orths_held, &with_held, &parts_held, 1);
         let cached = cache_held
             .get(held_fold, "V")?
             .ok_or("expected cached fold model")?;

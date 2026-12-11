@@ -7,8 +7,8 @@
 //! accent `exceptions`, `prefixes.listed`, and `spellings`) so training lemmas
 //! are judged by rules rather than lexical lookups; candidate rules are then
 //! validated out-of-sample against the fold-fitted incumbent (plain flat,
-//! head-extended, or densified, conditioned on the earlier stage's CV-selected
-//! policy/imputer). For each cell
+//! head-extended, or densified, by the head policy and imputer the earlier
+//! stages pick inside the fold's fit rows: see [`fold_incumbent`]). For each cell
 //! and oriented edge slice `s` (suffix, or prefix via char reversal as in
 //! [`super::edges`]), every training row matching `s` in that cell is evaluated
 //! for correctness and edit agreement (order-independently), while support
@@ -23,8 +23,8 @@
 //! with 2:1 lexeme precision (`winning_lemmas >= 2 * losing_lemmas`).
 use super::{
     Bundle, CvEvidence, FlatModel, FlatOrigin, FoldFlatCache, Mode, Overlay, PartModel, Row,
-    codec::Codec, edges::Edge, effective_fold_flat, lemma_key, nfc, partition_fold,
-    predict_flat_rows, right, script,
+    codec::Codec, densify, edges::Edge, heads, lemma_key, nfc, partition_fold, predict_flat_rows,
+    right, script,
 };
 use flexion_learn::factor::Edit;
 use std::cmp::Reverse;
@@ -264,20 +264,55 @@ fn score_fold(
     }
 }
 
+/// `part`'s incumbent on outer fold `fold` of `flat_cache`, its recipe chosen
+/// from the fold's fit rows alone, as the transducer gate learns its
+/// incumbents: the fold's flat grammar, then the head policy and the densify
+/// imputer that [`heads::select`] and [`densify::select`] pick by their own CV
+/// inside those rows (the fold's cache in `inner`, from [`super::FoldFits`]).
+/// The recipe chosen on the full data, whose evidence includes this fold's
+/// held rows, is never replayed here. `None` where the fold has no flat
+/// grammar or no cache.
+fn fold_incumbent<'c, 'r>(
+    infer: Option<&script::Spelling>,
+    codec: Codec,
+    part: &'r str,
+    flat_cache: &mut FoldFlatCache<'c, '_, 'r>,
+    inner: &mut [FoldFlatCache<'_, '_, 'r>],
+    fold: u64,
+) -> Result<Option<FlatModel<'c>>, String> {
+    let Some(inner) = usize::try_from(fold).ok().and_then(|i| inner.get_mut(i)) else {
+        return Ok(None);
+    };
+    let orth = flat_cache.orth(fold);
+    let Some(flat) = flat_cache.get(fold, part)? else {
+        return Ok(None);
+    };
+    let mut learned =
+        BTreeMap::from([(part, PartModel::from_flat(flat.clone(), FlatOrigin::Plain))]);
+    let mut log = Vec::new();
+    heads::select(orth, inner.rows, inner, &mut learned, &mut log)?;
+    densify::select(orth, infer, codec, inner, &mut learned, &mut log)?;
+    Ok(learned.remove(part).map(|m| m.flat))
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(super) fn select<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer: Option<&script::Spelling>,
     codec: Codec,
-    rows: &[&Row],
-    parts: &BTreeMap<&'r str, Vec<&Row>>,
     flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
+    inner: &mut [FoldFlatCache<'_, '_, 'r>],
     learned: &mut BTreeMap<&'r str, PartModel<'s>>,
+    only: Option<&[&str]>,
     log: &mut Vec<String>,
 ) -> Result<(), String> {
     let div = flat_cache.div();
     let all_policies = policies();
+    let parts = flat_cache.parts;
     for (&part, part_rows) in parts {
+        if only.is_some_and(|o| !o.contains(&part)) {
+            continue;
+        }
         let Some(PartModel {
             mode:
                 Mode::Flat {
@@ -304,29 +339,20 @@ pub(super) fn select<'r, 's>(
             if held.len() < 20 || fit.len() < 100 {
                 break;
             }
-            let corpus_fit = if matches!(origin, FlatOrigin::Heads(..)) {
-                partition_fold(orthography, rows, fold, div).1
-            } else {
-                Vec::new()
-            };
-            let orth = flat_cache.orth(fold);
-            let Some(flat) = flat_cache.get(fold, part)? else {
+            let Some(incumbent) = fold_incumbent(infer, codec, part, flat_cache, inner, fold)?
+            else {
                 break;
             };
             // `fit` contains strictly observed rows (never imputed rows), so
             // `EdgeStats` only collects edits and support from attested lemmas.
-            let effective = effective_fold_flat(
-                orth,
-                infer,
-                codec,
-                part,
-                flat,
-                &corpus_fit,
+            score_fold(
+                flat_cache.orth(fold),
+                &incumbent,
                 &fit,
-                div,
-                origin,
-            )?;
-            score_fold(orth, &effective, &fit, &held, &mut active, &mut ev);
+                &held,
+                &mut active,
+                &mut ev,
+            );
         }
         for (policy, e) in &ev {
             if e.folds.len() == 5 {
@@ -381,7 +407,7 @@ pub(super) fn select<'r, 's>(
 
 #[cfg(test)]
 mod tests {
-    use super::super::{fold_of, learn_flat};
+    use super::super::{FoldOrthographies, fold_of, learn_flat, with_caches};
     use super::*;
     use crate::sig23::bundle;
 
@@ -750,38 +776,15 @@ mod tests {
         // Plain flat baseline misses `vinterland` (0/1), whereas the head-extended
         // incumbent (`Policy::Listed`) already builds `vinterlond` (1/1) without
         // mutating `flat.grammar.heads`.
-        use super::super::{densify, heads};
         let mut active_f = BTreeSet::from([policy]);
         let mut ev_f = BTreeMap::new();
-        let eff_f = effective_fold_flat(
-            orth,
-            None,
-            Codec::Identity,
-            "N",
-            &flat,
-            &[],
-            &fit,
-            1,
-            FlatOrigin::Plain,
-        )
-        .expect("flat incumbent fold");
-        score_fold(orth, &eff_f, &fit, &held, &mut active_f, &mut ev_f);
+        score_fold(orth, &flat, &fit, &held, &mut active_f, &mut ev_f);
         assert_eq!(ev_f.get(&policy).expect("ev_f").folds[0].0, 0);
 
         let mut active_h = BTreeSet::from([policy]);
         let mut ev_h = BTreeMap::new();
-        let eff_h = effective_fold_flat(
-            orth,
-            None,
-            Codec::Identity,
-            "N",
-            &flat,
-            &fit,
-            &fit,
-            1,
-            FlatOrigin::Heads(heads::Policy::Listed, 1),
-        )
-        .expect("heads incumbent fold");
+        let mut eff_h = flat.clone();
+        heads::apply_for_rows(orth, &fit, heads::Policy::Listed, &mut eff_h.grammar);
         score_fold(orth, &eff_h, &fit, &held, &mut active_h, &mut ev_h);
         assert_eq!(flat.grammar.heads, before_heads);
         assert_eq!(ev_h.get(&policy).expect("ev_h").folds, vec![(1, 1, 1)]);
@@ -825,7 +828,8 @@ mod tests {
         for imp in [densify::Imputer::InSample, densify::Imputer::CrossFit] {
             let d_flat =
                 densify::relearn(orth, None, Codec::Identity, "N", &d_fit, &f_flat, imp, 1)
-                    .expect("direct relearn");
+                    .expect("direct relearn")
+                    .expect("the partial nouns are filled");
             let dense_base = predict_flat_rows(&d_flat.grammar, &d_flat.cells, &d_held)
                 .iter()
                 .zip(&d_held)
@@ -837,22 +841,184 @@ mod tests {
             );
             let mut active_d = BTreeSet::from([policy]);
             let mut ev_d = BTreeMap::new();
-            let eff_d = effective_fold_flat(
-                orth,
-                None,
-                Codec::Identity,
-                "N",
-                &f_flat,
-                &[],
-                &d_fit,
-                1,
-                FlatOrigin::Densified(imp),
-            )
-            .expect("densify incumbent fold");
-            score_fold(orth, &eff_d, &d_fit, &d_held, &mut active_d, &mut ev_d);
+            score_fold(orth, &d_flat, &d_fit, &d_held, &mut active_d, &mut ev_d);
             let recorded = &ev_d.get(&policy).expect("ev_d").folds;
             assert_eq!(recorded.len(), 1);
             assert_eq!(recorded[0].0, dense_base);
         }
+    }
+
+    #[test]
+    fn a_folds_incumbent_is_chosen_from_its_fit_rows_alone() -> Result<(), String> {
+        let orth = flexion::Orthography::default();
+        let fold = |w: &str| fold_of(orth, w, 1);
+        // Regular `-en` plurals, the irregular `land -> lond`, and compounds
+        // of it, which only the head policy builds.
+        let mut x = Vec::new();
+        for c in "bdfgkmnprstvz".chars() {
+            for v in "aeiou".chars() {
+                let stem = format!("{c}{v}nd");
+                x.push(mk_row(&stem, "N;NOM(SG)", &stem));
+                x.push(mk_row(&stem, "N;NOM(PL)", &format!("{stem}en")));
+            }
+        }
+        // Short `-land` words are regular, so no suffix rule builds `-lond`.
+        for c in "bdfghkmpstvz".chars() {
+            let stem = format!("{c}land");
+            x.push(mk_row(&stem, "N;NOM(SG)", &stem));
+            x.push(mk_row(&stem, "N;NOM(PL)", &format!("{stem}en")));
+        }
+        x.push(mk_row("land", "N;NOM(SG)", "land"));
+        x.push(mk_row("land", "N;NOM(PL)", "lond"));
+        let firsts = [
+            "sommer", "herbst", "morgen", "abend", "heimat", "mittel", "neben", "insel",
+        ];
+        let compounds: Vec<String> = firsts.iter().map(|f| format!("{f}land")).collect();
+        for c in &compounds {
+            x.push(mk_row(c, "N;NOM(SG)", c));
+            x.push(mk_row(c, "N;NOM(PL)", &c.replace("land", "lond")));
+        }
+        // A compound held apart from `land` at this divisor and the next.
+        let apart = |w: &&String| {
+            [1, 5]
+                .iter()
+                .all(|&d| fold_of(orth, w, d) != fold_of(orth, "land", d))
+        };
+        let c3 = compounds
+            .iter()
+            .find(apart)
+            .ok_or("no compound apart from land")?;
+        // The same rows but for one held row of `c3`'s fold, which now loses
+        // with the head policy.
+        let k = fold(c3);
+        let mut changed = x
+            .iter()
+            .map(|r| mk_row(&r.lemma, &r.raw, &r.form))
+            .collect::<Vec<_>>();
+        for r in changed
+            .iter_mut()
+            .filter(|r| r.lemma == *c3 && r.raw == "N;NOM(PL)")
+        {
+            r.form = format!("{c3}en");
+        }
+        let full_origin = |rows: &[Row]| -> Result<FlatOrigin, String> {
+            let refs: Vec<&Row> = rows.iter().collect();
+            let parts = BTreeMap::from([("N", refs.clone())]);
+            let orths = FoldOrthographies::new(orth, None, &refs, 1);
+            let mut cache = FoldFlatCache::new(&orths, &refs, &parts, 1);
+            let flat = learn_flat(orth, "N", &refs)?;
+            let mut learned =
+                BTreeMap::from([("N", PartModel::from_flat(flat, FlatOrigin::Plain))]);
+            heads::select(orth, &refs, &mut cache, &mut learned, &mut Vec::new())?;
+            match learned.get("N").map(|m| &m.mode) {
+                Some(Mode::Flat { origin, .. }) => Ok(*origin),
+                _ => Err("no flat N".into()),
+            }
+        };
+        // On the full data, the changed held row flips the head policy.
+        assert!(matches!(full_origin(&x)?, FlatOrigin::Heads(..)));
+        assert_eq!(full_origin(&changed)?, FlatOrigin::Plain);
+        let probes: Vec<&Row> = x.iter().filter(|r| fold(&r.lemma) == k).collect();
+        assert_fold_local(&x, &changed, k, &probes)
+    }
+
+    #[test]
+    fn a_folds_densify_choice_is_made_from_its_fit_rows_alone() -> Result<(), String> {
+        let orth = flexion::Orthography::default();
+        // `-er` nouns of two classes the lemma does not tell apart: 30 with
+        // `-es` and `-en`, 5 with `-s` and a bare plural, and 100 with `-s`
+        // and no plural, the gaps densify fills.
+        let mut stems = Vec::new();
+        for c1 in "bdfgklmnprstvwz".chars() {
+            for v in "aeiou".chars() {
+                for c2 in "lmnrst".chars() {
+                    stems.push(format!("{c1}{v}{c2}ter"));
+                }
+            }
+        }
+        let mut x = Vec::new();
+        for i in 0..135 {
+            let l = stems.get(i * 13 % stems.len()).ok_or("no stem")?;
+            let (genitive, plural) = match i {
+                0..30 => (format!("{l}es"), Some(format!("{l}en"))),
+                30..35 => (format!("{l}s"), Some(l.clone())),
+                _ => (format!("{l}s"), None),
+            };
+            x.push(mk_row(l, "N;NOM(SG)", l));
+            x.push(mk_row(l, "N;GEN(SG)", &genitive));
+            if let Some(p) = plural {
+                x.push(mk_row(l, "N;NOM(PL)", &p));
+            }
+        }
+        // The same rows but for one held plural of `wunter`'s fold.
+        let k = fold_of(orth, "wunter", 1);
+        let mut changed = x
+            .iter()
+            .map(|r| mk_row(&r.lemma, &r.raw, &r.form))
+            .collect::<Vec<_>>();
+        let row = changed
+            .iter_mut()
+            .find(|r| r.lemma == "wunter" && r.raw == "N;NOM(PL)")
+            .ok_or("no plural of wunter")?;
+        row.form = "wunteren".into();
+        let full_origin = |rows: &[Row]| -> Result<FlatOrigin, String> {
+            let refs: Vec<&Row> = rows.iter().collect();
+            let parts = BTreeMap::from([("N", refs.clone())]);
+            let orths = FoldOrthographies::new(orth, None, &refs, 1);
+            let mut cache = FoldFlatCache::new(&orths, &refs, &parts, 1);
+            let flat = learn_flat(orth, "N", &refs)?;
+            let mut learned =
+                BTreeMap::from([("N", PartModel::from_flat(flat, FlatOrigin::Plain))]);
+            let log = &mut Vec::new();
+            densify::select(orth, None, Codec::Identity, &mut cache, &mut learned, log)?;
+            match learned.get("N").map(|m| &m.mode) {
+                Some(Mode::Flat { origin, .. }) => Ok(*origin),
+                _ => Err("no flat N".into()),
+            }
+        };
+        // On the full data, the changed held row flips the densify choice.
+        assert_eq!(full_origin(&x)?, FlatOrigin::Plain);
+        assert_eq!(
+            full_origin(&changed)?,
+            FlatOrigin::Densified(densify::Imputer::CrossFit)
+        );
+        let probes: Vec<&Row> = x
+            .iter()
+            .filter(|r| fold_of(orth, &r.lemma, 1) == k)
+            .collect();
+        assert_fold_local(&x, &changed, k, &probes)
+    }
+
+    type Answers = Vec<Option<String>>;
+
+    /// Fold `k`'s plain flat grammar's and its incumbent's answers to `probes`
+    /// when trained on `rows`, through the lookup of fold `k`'s cache that
+    /// [`select`] uses.
+    fn fold_answers(rows: &[Row], k: u64, probes: &[&Row]) -> Result<(Answers, Answers), String> {
+        let orth = flexion::Orthography::default();
+        let refs: Vec<&Row> = rows.iter().collect();
+        with_caches(orth, None, &refs, 1, |cache, inner| {
+            let plain = cache.get(k, "N")?.ok_or("no fold flat")?;
+            let plain = predict_flat_rows(&plain.grammar, &plain.cells, probes);
+            let incumbent = fold_incumbent(None, Codec::Identity, "N", cache, inner, k)?
+                .ok_or("no fold flat")?;
+            let chosen = predict_flat_rows(&incumbent.grammar, &incumbent.cells, probes);
+            Ok((plain, chosen))
+        })
+    }
+
+    /// Fold `k`'s incumbent answers `probes` unlike the plain fold grammar (its
+    /// recipe was chosen), and alike on `x` and `changed`, which differ only in
+    /// held rows of fold `k` (it was chosen from the fold's fit rows alone).
+    fn assert_fold_local(
+        x: &[Row],
+        changed: &[Row],
+        k: u64,
+        probes: &[&Row],
+    ) -> Result<(), String> {
+        let (plain, chosen) = fold_answers(x, k, probes)?;
+        assert_eq!(chosen, fold_answers(changed, k, probes)?.1);
+        assert_ne!(plain, chosen, "fold {k}'s recipe changes no probe");
+        Ok(())
     }
 }

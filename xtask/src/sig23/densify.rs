@@ -29,6 +29,9 @@ pub(super) enum Imputer {
 
 const IMPUTERS: [Imputer; 2] = [Imputer::InSample, Imputer::CrossFit];
 
+/// Each imputer's `(base, dense, rows)` per CV fold.
+pub(super) type Folds = BTreeMap<Imputer, Vec<(usize, usize, usize)>>;
+
 /// The rows `grammar` adds to `rows`: per lemma whose bare table gives every
 /// form it has first (and whose every attested cell is present in `cells`),
 /// each cell of `cells` it has no form in, filled with the likeliest form
@@ -107,8 +110,23 @@ fn crossfit_half(orthography: flexion::Orthography<'_>, lemma: &str, half_div: u
     (flexion_learn::eval::hash(&lemma_key(orthography, lemma)) / half_div.max(1)).is_multiple_of(2)
 }
 
+/// Whether some lemma of `rows` lacks a cell of `cells`: else no imputer has
+/// anything to fill.
+fn has_gaps(cells: &BTreeMap<String, usize>, rows: &[&Row]) -> bool {
+    let mut have: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for r in rows {
+        have.entry(&r.lemma)
+            .or_default()
+            .insert(&r.bundle.canonical);
+    }
+    have.values()
+        .any(|got| cells.keys().any(|c| !got.contains(c.as_str())))
+}
+
 /// The flat grammar of `rows` learned again with their missing cells filled
-/// by `imputer`; `flat` is the flat grammar of `rows`.
+/// by `imputer`; `flat` is the flat grammar of `rows` (learned with
+/// `orthography`). `None` where `imputer` fills nothing: the grammar learned
+/// again would be `flat`.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn relearn<'s>(
     orthography: flexion::Orthography<'s>,
@@ -119,7 +137,10 @@ pub(super) fn relearn<'s>(
     flat: &FlatModel<'_>,
     imputer: Imputer,
     fold_div: u64,
-) -> Result<FlatModel<'s>, String> {
+) -> Result<Option<FlatModel<'s>>, String> {
+    if !has_gaps(&flat.cells, rows) {
+        return Ok(None);
+    }
     let extra = match imputer {
         Imputer::InSample => impute(&flat.grammar, &flat.cells, rows, codec),
         Imputer::CrossFit => {
@@ -146,28 +167,81 @@ pub(super) fn relearn<'s>(
             extra
         }
     };
+    if extra.is_empty() {
+        return Ok(None);
+    }
     let mut dense = rows.to_vec();
     dense.extend(extra.iter());
-    learn_flat(orthography, part, &dense)
+    learn_flat(orthography, part, &dense).map(Some)
 }
 
 fn eligible(cur: &PartModel<'_>, part_rows: &[&Row]) -> bool {
     cur.is_plain_flat() && part_rows.len() >= 200 && cur.flat.cells.len() <= MAX_CELLS
 }
 
+/// Each imputer's `(base, dense, rows)` per fold of `part` in `flat_cache`'s
+/// CV, until it loses a fold. The split, the fold grammars and the inferred
+/// spelling are all the cache's own.
+fn cv<'r>(
+    codec: Codec,
+    part: &'r str,
+    part_rows: &[&Row],
+    flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
+) -> Result<Folds, String> {
+    let div = flat_cache.div();
+    let orths = flat_cache.orths;
+    let infer = orths.infer.as_ref();
+    let mut folds = Folds::new();
+    // A fold lost rules an imputer out, so it is not tried again.
+    let mut active = BTreeSet::from(IMPUTERS);
+    for fold in 0..5u64 {
+        if active.is_empty() {
+            break;
+        }
+        let (held, fit) = partition_fold(orths.base, part_rows, fold, div);
+        if held.len() < 20 || fit.len() < 100 {
+            break;
+        }
+        let orth = orths.of(fold);
+        let Some(flat) = flat_cache.get(fold, part)? else {
+            break;
+        };
+        let base = flat_right(flat, &held);
+        let mut dense = Vec::new();
+        for &imputer in &active {
+            let d = match relearn(orth, infer, codec, part, &fit, flat, imputer, div)? {
+                Some(d_flat) => flat_right(&d_flat, &held),
+                None => base,
+            };
+            dense.push((imputer, d));
+        }
+        for (imputer, d) in dense {
+            folds
+                .entry(imputer)
+                .or_default()
+                .push((base, d, held.len()));
+            if d < base {
+                active.remove(&imputer);
+            }
+        }
+    }
+    Ok(folds)
+}
+
 /// Densify each plain flat part (at most `MAX_CELLS` cells) with the imputer
-/// that gains most in CV, if any passes [`CvEvidence::folds_pass`].
-#[allow(clippy::too_many_arguments)]
+/// that gains most in CV, if any passes [`CvEvidence::folds_pass`]. A part's
+/// CV is run once per cache and codec: a fold incumbent and the transducer's
+/// fold pipeline that share the cache read the same evidence.
 pub(super) fn select<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer: Option<&script::Spelling>,
     codec: Codec,
-    parts: &BTreeMap<&'r str, Vec<&Row>>,
     flat_cache: &mut FoldFlatCache<'_, '_, 'r>,
     learned: &mut BTreeMap<&'r str, PartModel<'s>>,
     log: &mut Vec<String>,
 ) -> Result<(), String> {
     let div = flat_cache.div();
+    let parts = flat_cache.parts;
     for (&part, part_rows) in parts {
         let Some(cur) = learned.get(part) else {
             continue;
@@ -175,37 +249,14 @@ pub(super) fn select<'r, 's>(
         if !eligible(cur, part_rows) {
             continue;
         }
-        let mut folds = BTreeMap::<Imputer, Vec<(usize, usize, usize)>>::new();
-        // A fold lost rules an imputer out, so it is not tried again.
-        let mut active = BTreeSet::from(IMPUTERS);
-        for fold in 0..5u64 {
-            if active.is_empty() {
-                break;
-            }
-            let (held, fit) = partition_fold(orthography, part_rows, fold, div);
-            if held.len() < 20 || fit.len() < 100 {
-                break;
-            }
-            let orth = flat_cache.orth(fold);
-            let Some(flat) = flat_cache.get(fold, part)? else {
-                break;
-            };
-            let mut dense = Vec::new();
-            for &imputer in &active {
-                let d_flat = relearn(orth, infer, codec, part, &fit, flat, imputer, div)?;
-                dense.push((imputer, flat_right(&d_flat, &held)));
-            }
-            let base = flat_right(flat, &held);
-            for (imputer, d) in dense {
+        let folds = match flat_cache.densified.get(part) {
+            Some((c, folds)) if *c == codec => folds.clone(),
+            _ => {
+                let folds = cv(codec, part, part_rows, flat_cache)?;
+                flat_cache.densified.insert(part, (codec, folds.clone()));
                 folds
-                    .entry(imputer)
-                    .or_default()
-                    .push((base, d, held.len()));
-                if d < base {
-                    active.remove(&imputer);
-                }
             }
-        }
+        };
         let mut best: Option<(usize, Imputer)> = None;
         for (&imputer, f) in &folds {
             log.push(format!(
@@ -220,7 +271,7 @@ pub(super) fn select<'r, 's>(
             && let Some(model) = learned.get_mut(part)
             && let Mode::Flat { origin, .. } = &mut model.mode
         {
-            model.flat = relearn(
+            if let Some(dense) = relearn(
                 orthography,
                 infer,
                 codec,
@@ -229,7 +280,9 @@ pub(super) fn select<'r, 's>(
                 &model.flat,
                 imputer,
                 div,
-            )?;
+            )? {
+                model.flat = dense;
+            }
             log.push(format!(
                 "  {part}: densify CV accepted {imputer:?} (+{gain} rows)"
             ));
