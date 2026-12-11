@@ -261,22 +261,11 @@ impl std::fmt::Display for Law {
                 map,
                 plain,
             } => {
-                let mut copy = false;
-                for c in literal.chars() {
-                    match (c, copy) {
-                        (COPIED, _) => copy = true,
-                        (_, true) => {
-                            copy = false;
-                            write!(f, "{}", pattern::COPY)?;
-                        }
-                        _ => write!(f, "{c}")?,
-                    }
-                }
                 let said = |m: &[(String, String)]| -> String {
                     let each: Vec<String> = m.iter().map(|(a, b)| format!("{a} → {b}")).collect();
                     each.join(", ")
                 };
-                write!(f, "{FRONT}{}", said(map))?;
+                write!(f, "{literal}{FRONT}{}", said(map))?;
                 if !plain.is_empty() {
                     write!(f, " ({})", said(plain))?;
                 }
@@ -2521,7 +2510,10 @@ impl Found<'_> {
                     .filter(|((before, after), _)| change.meets((before, after)));
                 Some(lists.map(|(_, v)| v).collect())
             }
-            Change::Front { literal, .. } => Some(index.fronted.get(literal).into_iter().collect()),
+            Change::Front { literal, .. } => {
+                let key = front_key(literal);
+                Some(index.fronted.get(&key).into_iter().collect())
+            }
             _ => None,
         }
     }
@@ -3472,10 +3464,12 @@ fn fronts(built: &str, want: &str) -> Vec<Change> {
 /// The changes where a literal meets the stem (see [`Change::Front`]),
 /// taken out of `support`, as one law per literal: its letters, each
 /// becoming what most of the words whose stems begin with them have, with
-/// the words of all. Two-letter entries require at least two words so a
-/// single irregular stem cannot override a general one-letter rule. Entries
-/// implied by a shorter prefix (`ἀγ → ἠγ` beside `ἀ → ἠ`) are excluded from
-/// the word count and pruned in [`sifted`] once surviving prefixes are known.
+/// the words of all. Two-letter entries require at least two words when a
+/// general (two-or-more-word) one-letter entry for the same initial character
+/// also exists, so a single irregular stem cannot override a general
+/// one-letter rule. Entries implied by a shorter prefix (`ἀγ → ἠγ` beside
+/// `ἀ → ἠ`) are excluded from the word count and pruned in [`sifted`] once
+/// surviving prefixes are known.
 fn pooled(support: &mut HashMap<Change, u32>) -> Vec<(Change, u32)> {
     type Tos = BTreeMap<String, u32>;
     use std::collections::BTreeMap;
@@ -3496,16 +3490,32 @@ fn pooled(support: &mut HashMap<Change, u32>) -> Vec<(Change, u32)> {
     by.into_iter()
         .map(|(literal, froms)| {
             // Of equally many words, the first in order.
-            let best: BTreeMap<String, (String, u32)> = froms
+            let raw: BTreeMap<String, (String, u32)> = froms
                 .into_iter()
                 .filter_map(|(from, tos)| {
                     let best = tos
                         .into_iter()
                         .max_by(|a, b| a.1.cmp(&b.1).then(b.0.cmp(&a.0)))?;
-                    if from.chars().count() > 1 && best.1 < 2 {
-                        return None;
-                    }
                     Some((from, best))
+                })
+                .collect();
+            let general_singles: crate::HashSet<char> = raw
+                .iter()
+                .filter_map(|(f, &(_, n))| {
+                    let mut chars = f.chars();
+                    let first = chars.next()?;
+                    (chars.next().is_none() && n >= 2).then_some(first)
+                })
+                .collect();
+            let best: BTreeMap<String, (String, u32)> = raw
+                .into_iter()
+                .filter(|(from, (_, n))| {
+                    !(from.chars().count() > 1
+                        && *n < 2
+                        && from
+                            .chars()
+                            .next()
+                            .is_some_and(|c| general_singles.contains(&c)))
                 })
                 .collect();
             let map: Vec<(String, String)> = best
@@ -5525,5 +5535,101 @@ mod tests {
         assert_eq!(program.apply("°ὁε‹ὁρι+κα"), "ὡρι+κα");
         // Pluperfect has a different literal (`ἐ%ε`) and must not match.
         assert_eq!(program.apply("ἐ°ἀε‹ἀρ+χειν"), "ἐ°ἀε‹ἀρ+χειν");
+    }
+
+    #[test]
+    fn front_matches_checks_copy_marker_and_literal_shape() {
+        assert!(front_matches("°ἀε", "%ε"));
+        assert!(front_matches("°σε", "%ε"));
+        assert!(front_matches("ἐ°ἀε", "ἐ%ε"));
+        assert!(front_matches("ἐ", "ἐ"));
+        assert!(!front_matches("°", "%"));
+        assert!(!front_matches("αε", "%ε"));
+        assert!(!front_matches("ἐ°ἀε", "%ε"));
+        assert!(!front_matches("°ἀε", "ἐ%ε"));
+    }
+
+    #[test]
+    fn pooled_keeps_two_word_overrides_and_unshadowed_one_word_digraphs() {
+        let mut support = HashMap::default();
+        for (built, want, words) in [
+            ("°ὁε‹ὁμο+κα", "ὡμοκα", 4u32),
+            // 1-word override of existing 1-char `ὁ → ὡ`: dropped.
+            ("°ὁε‹ὁρα+κα", "ἑωρακα", 1),
+            // 2-word override of existing 1-char `ὁ → ὡ`: kept (`< 2`, not `<= 2`).
+            ("°ὁε‹ὁπλ+κα", "ἑωπλκα", 2),
+            // 1-word `α → η` (from `αὐλ`) is not a general rule, so 1-word `αἰ → ᾐ`
+            // survives alongside it (as in `the_augment_is_one_law_whatever_vowel_it_meets`).
+            ("°αε‹αὐλ+ηκα", "ηὐληκα", 1),
+            ("°αε‹αἰτ+ηκα", "ᾐτηκα", 1),
+        ] {
+            for change in fronts(built, want) {
+                *support.entry(change).or_default() += words;
+            }
+        }
+        let laws = pooled(&mut support);
+        assert_eq!(laws.len(), 1);
+        let Change::Front { map, .. } = &laws[0].0 else {
+            panic!("expected Front law");
+        };
+        assert!(!map.iter().any(|(f, _)| f == "ὁρ"), "{map:?}");
+        assert!(map.contains(&("ὁπ".into(), "ἑωπ".into())), "{map:?}");
+        assert!(map.contains(&("αἰ".into(), "ᾐ".into())), "{map:?}");
+    }
+
+    #[test]
+    fn sifted_defers_implied_pruning_so_cluster_survives_when_single_letter_drops() {
+        // An unpruned pooled Front map where `στ → ἐστ` is initially implied by
+        // `σ → ἐσ`. When `σ → ἐσ` breaks σ+vowel stems and is dropped by
+        // `sifted`, `στ → ἐστ` must activate and survive alongside `ἀ → ἠ`.
+        let entries = [
+            ("°σε‹στενω+κα", "ἐστενωκα", false),
+            ("°σε‹στελλ+κα", "ἐστελλκα", true),
+            ("°σε‹στρεφ+κα", "ἐστρεφκα", false),
+            ("°σε‹στιζ+κα", "ἐστιζκα", true),
+            ("°σε‹σωζ+κα", "σεσωζκα", false),
+            ("°σε‹σημ+κα", "σεσημκα", true),
+            ("°σε‹σαλ+κα", "σεσαλκα", false),
+            ("°σε‹σιγ+κα", "σεσιγκα", true),
+            ("°ἀε‹ἀρχ+κα", "ἠρχκα", false),
+            ("°ἀε‹ἀγ+κα", "ἠγκα", true),
+        ];
+        let builds: Vec<Vec<String>> = entries.iter().map(|(b, _, _)| vec![(*b).into()]).collect();
+        let forms: Vec<Vec<&str>> = entries.iter().map(|(_, f, _)| vec![*f]).collect();
+        let held: Vec<bool> = entries.iter().map(|(_, _, h)| *h).collect();
+        let assignment = vec![0u16; entries.len()];
+        let readings = rows(&builds, &forms);
+        let mut index = Index::default();
+        for (id, (b, _, _)) in entries.iter().enumerate() {
+            index.add(id as u32, b);
+        }
+        let numbered = Numbered::new(&readings);
+        let found = Found {
+            numbered: &numbered,
+            index: &index,
+        };
+        let change = Change::Front {
+            literal: "%ε".into(),
+            map: vec![
+                ("ἀ".into(), "ἠ".into()),
+                ("σ".into(), "ἐσ".into()),
+                ("στ".into(), "ἐστ".into()),
+            ],
+            plain: Vec::new(),
+        };
+        let kept = sifted(change, &found, &readings, &forms, &assignment, &held, false)
+            .expect("sifted law must survive");
+        let Change::Front { map, .. } = kept else {
+            panic!("expected Front law");
+        };
+        assert!(
+            !map.iter().any(|(f, _)| f == "σ"),
+            "breaking `σ → ἐσ` must be dropped: {map:?}"
+        );
+        assert!(
+            map.contains(&("στ".into(), "ἐστ".into())),
+            "cluster `στ → ἐστ` must survive after `σ → ἐσ` drops: {map:?}"
+        );
+        assert!(map.contains(&("ἀ".into(), "ἠ".into())), "{map:?}");
     }
 }

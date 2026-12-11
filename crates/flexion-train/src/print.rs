@@ -2495,3 +2495,42 @@ mod tests {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod prefix_tests {
+    use std::borrow::Cow;
+
+    #[test]
+    fn prefixes_file_emits_before_vowel_only_when_set() {
+        let prefixes = flexion::Prefixes {
+            prefixes: Cow::Owned(vec![
+                flexion::Prefix {
+                    letters: Cow::Borrowed("απ"),
+                    counts: flexion::PrefixCounts::new(0, 6, 6).unwrap().before_vowel(),
+                },
+                flexion::Prefix {
+                    letters: Cow::Borrowed("απο"),
+                    counts: flexion::PrefixCounts::new(0, 8, 8).unwrap(),
+                },
+            ]),
+            listed: Cow::Borrowed(&[]),
+            placement: Cow::Borrowed(&[]),
+            drops: Cow::Borrowed(&[]),
+            junctions: Cow::Borrowed(&[]),
+        };
+        let layout = super::Layout {
+            rows: Vec::new(),
+            names: Vec::new(),
+            public: 0,
+        };
+        let printed = super::prefixes_file(&prefixes, &layout);
+        assert!(
+            printed.contains(r#"Prefix { letters: Cow::Borrowed("απ"), counts: flexion::valid!(PrefixCounts::new(0, 6, 6)).before_vowel() }"#),
+            "expected .before_vowel() for απ:\n{printed}"
+        );
+        assert!(
+            printed.contains(r#"Prefix { letters: Cow::Borrowed("απο"), counts: flexion::valid!(PrefixCounts::new(0, 8, 8)) }"#),
+            "expected no .before_vowel() for απο:\n{printed}"
+        );
+    }
+}

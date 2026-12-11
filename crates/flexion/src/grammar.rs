@@ -244,42 +244,53 @@ impl Prefixes<'_> {
     }
 
     /// The prefix the word looked up as `key` begins with (the longest, with
-    /// at least three letters after it), its length in letters, and how
-    /// likely the word is to separate it and to keep it in front.
-    pub fn split(&self, key: &str) -> Option<(usize, f32, f32)> {
-        self.split_with(key, None)
-    }
-
-    /// Like [`Prefixes::split`], honoring vowel-only prefixes against
-    /// `orthography`.
+    /// at least three letters after it, honoring vowel-only prefixes against
+    /// `orthography`), its length in letters, and how likely the word is to
+    /// separate it and to keep it in front.
     pub fn split_in(&self, orthography: &Orthography<'_>, key: &str) -> Option<(usize, f32, f32)> {
-        self.split_with(key, Some(orthography))
+        self.split_for(orthography, key, |_| false)
     }
 
-    fn split_with(
+    /// Like [`Prefixes::split_in`], preferring a prefix whose rest is a known
+    /// base according to `known_base` (so an elided prevocalic prefix like
+    /// `απ + ολλυω` is not shadowed by a longer `απο + λλυω`).
+    pub fn split_for(
         &self,
+        orthography: &Orthography<'_>,
         key: &str,
-        orthography: Option<&Orthography<'_>>,
+        known_base: impl Fn(&str) -> bool,
     ) -> Option<(usize, f32, f32)> {
-        let prefix = self
+        let matches: Vec<(&Prefix<'_>, &str)> = self
             .prefixes
             .iter()
-            .filter(|p| {
-                let Some(rest) = key.strip_prefix(p.letters.as_ref()) else {
-                    return false;
-                };
+            .filter_map(|p| {
+                let rest = key.strip_prefix(p.letters.as_ref())?;
                 if rest.chars().count() < 3 {
-                    return false;
+                    return None;
                 }
                 if p.counts.is_before_vowel()
-                    && let Some(o) = orthography
-                    && !rest.chars().next().is_some_and(|c| o.is_vowel(c))
+                    && !rest.chars().next().is_some_and(|c| orthography.is_vowel(c))
                 {
-                    return false;
+                    return None;
                 }
-                true
+                Some((p, rest))
             })
-            .max_by_key(|p| p.letters.len())?;
+            .collect();
+        // Prefer a split whose rest is a known base; among ties, defer a
+        // longer non-prevocalic prefix followed by a vowel when a shorter
+        // `before_vowel` sibling matches (`απ + οικεω`, not `απο + ικεω`),
+        // then take the longest prefix.
+        let &(prefix, _) = matches.iter().max_by_key(|&&(p, rest)| {
+            let base = known_base(rest);
+            let hiatus = !p.counts.is_before_vowel()
+                && rest.chars().next().is_some_and(|c| orthography.is_vowel(c))
+                && matches.iter().any(|&(shorter, _)| {
+                    shorter.counts.is_before_vowel()
+                        && shorter.letters.len() < p.letters.len()
+                        && p.letters.starts_with(shorter.letters.as_ref())
+                });
+            (base, !hiatus, p.letters.len())
+        })?;
         let listed = self
             .listed
             .binary_search_by(|(w, _)| w.as_ref().cmp(key))
@@ -1331,7 +1342,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // A word that begins with a prefix: the rest of it, the prefix where
         // the cell puts it; or a word of its own.
         let behind = self.prefixes.as_ref().and_then(|prefixes| {
-            let (letters, separable, inseparable) = prefixes.split_in(&self.orthography, &key)?;
+            let (letters, separable, inseparable) =
+                prefixes.split_for(&self.orthography, &key, |rest| self.lists(rest))?;
             if separable + inseparable <= 0.0 {
                 return None;
             }
@@ -1661,6 +1673,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 // (ignoring word-initial-only marks like Greek breathings,
                 // which `rest` lacks inside a compound).
                 let same_start = match (written.letters.chars().next(), rest.chars().next()) {
+                    (None, None) => true,
                     (Some(a), Some(b)) if a == b => true,
                     (Some(a), Some(b)) if !o.initial.is_empty() => {
                         use unicode_normalization::UnicodeNormalization;
@@ -2181,7 +2194,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             || self
                 .prefixes
                 .as_ref()
-                .and_then(|p| p.split_in(&self.orthography, key))
+                .and_then(|p| p.split_for(&self.orthography, key, |rest| self.lists(rest)))
                 .is_some_and(|(_, separable, inseparable)| separable + inseparable > 0.0)
         {
             return None;
@@ -4980,5 +4993,118 @@ mod tests {
         };
         assert!(prefixes.split_in(&o, "anago").is_some());
         assert!(prefixes.split_in(&o, "anthizo").is_none());
+    }
+
+    #[test]
+    fn split_for_prefers_known_base_and_avoids_elided_hiatus() {
+        let greek = Orthography {
+            vowels: "αεηιουω",
+            ..Orthography::default()
+        };
+        let prefixes = Prefixes {
+            prefixes: Cow::Owned(vec![
+                Prefix {
+                    letters: Cow::Borrowed("απ"),
+                    counts: PrefixCounts::new(0, 8, 10).unwrap().before_vowel(),
+                },
+                Prefix {
+                    letters: Cow::Borrowed("απο"),
+                    counts: PrefixCounts::new(0, 8, 10).unwrap(),
+                },
+            ]),
+            listed: Cow::Borrowed(&[]),
+            placement: Cow::Borrowed(&[]),
+            drops: Cow::Borrowed(&[]),
+            junctions: Cow::Borrowed(&[]),
+        };
+        let known = |rest: &str| matches!(rest, "λυω" | "ολλυω");
+        let (len_lyo, _, insep_lyo) = prefixes
+            .split_for(&greek, "απολυω", known)
+            .expect("απολυω split");
+        assert_eq!(len_lyo, 3);
+        assert!(insep_lyo > 0.0);
+        let (len_ollyo, _, insep_ollyo) = prefixes
+            .split_for(&greek, "απολλυω", known)
+            .expect("απολλυω split");
+        assert_eq!(len_ollyo, 2);
+        assert!(insep_ollyo > 0.0);
+        // Even without a listed base, `απο + ικεω` defers to elided `απ + οικεω`.
+        let (len_oikeo, _, insep_oikeo) =
+            prefixes.split_in(&greek, "αποικεω").expect("αποικεω split");
+        assert_eq!(len_oikeo, 2);
+        assert!(insep_oikeo > 0.0);
+        assert_eq!(prefixes.split_in(&greek, "απολυω").map(|s| s.0), Some(3));
+        assert!(prefixes.split_in(&greek, "απλοω").is_none());
+    }
+
+    #[test]
+    fn kept_ignores_initial_only_breathing_when_checking_augment() {
+        let greek = Orthography {
+            vowels: "αεηιουωἀἐἠἰὀὐὠ",
+            stress_marks: "\u{301}\u{342}",
+            stressed: &[
+                ('ά', 'α', 0),
+                ('ἄ', 'ἀ', 0),
+                ('ή', 'η', 0),
+                ('ῆ', 'η', 1),
+                ('ἦ', 'ἠ', 1),
+            ],
+            prosody: Some(crate::Prosody {
+                diphthongs: &[],
+                hiatus: "",
+                long: "ηω",
+                short_finals: &[],
+                short_endings: &[],
+                acute: 0,
+                circumflex: 1,
+            }),
+            initial: "\u{313}\u{314}",
+            ..Orthography::default()
+        };
+        let g: Grammar<'static, u8> = Grammar {
+            orthography: greek,
+            ..Grammar::bare(1)
+        };
+        let prefixes = Prefixes {
+            prefixes: Cow::Borrowed(&[]),
+            listed: Cow::Borrowed(&[]),
+            placement: Cow::Borrowed(&[]),
+            drops: Cow::Borrowed(&[]),
+            junctions: Cow::Borrowed(&[]),
+        };
+        // Unaugmented `ἀπ + ἄγε` drops the stem's initial breathing inside the
+        // compound (`rest` starts with `α`, `form` starts with `ἀ`): NOT
+        // augmented, so recessive accent recedes onto the prefix (`ἄπαγε`).
+        assert_eq!(g.kept(&prefixes, "ἀπ", "αγω", "ἄγε", 0, false), "ἄπαγε");
+        // Truly augmented `ἀπ + ἦγε` (`η != α`) blocks recession onto the prefix.
+        assert_eq!(g.kept(&prefixes, "ἀπ", "αγω", "ἦγε", 0, false), "ἀπῆγε");
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn prefix_counts_before_vowel_serde_round_trip() {
+        let plain = PrefixCounts::new(1, 4, 10).unwrap();
+        let plain_json = serde_json::to_string(&plain).unwrap();
+        assert!(
+            !plain_json.contains("before_vowel"),
+            "false before_vowel must be omitted: {plain_json}"
+        );
+        let decoded_plain: PrefixCounts = serde_json::from_str(&plain_json).unwrap();
+        assert_eq!(decoded_plain, plain);
+        assert!(!decoded_plain.is_before_vowel());
+        // Legacy JSON without the `before_vowel` field defaults to `false`.
+        let legacy: PrefixCounts =
+            serde_json::from_str(r#"{"separable":0,"inseparable":5,"words":7}"#).unwrap();
+        assert!(!legacy.is_before_vowel());
+
+        let prevoc = plain.before_vowel();
+        let prevoc_json = serde_json::to_string(&prevoc).unwrap();
+        assert!(
+            prevoc_json.contains(r#""before_vowel":true"#),
+            "true before_vowel must serialize: {prevoc_json}"
+        );
+        let decoded_prevoc: PrefixCounts = serde_json::from_str(&prevoc_json).unwrap();
+        assert_eq!(decoded_prevoc, prevoc);
+        assert!(decoded_prevoc.is_before_vowel());
     }
 }

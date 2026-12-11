@@ -789,7 +789,12 @@ pub fn learn_with_harmony<'s>(
         grammar
             .prefixes
             .as_ref()
-            .and_then(|p| p.split_in(&grammar.orthography, key))
+            .and_then(|p| {
+                p.split_for(&grammar.orthography, key, |rest| {
+                    grammar.irregular.has(rest)
+                        || grammar.paradigm.listed(&anchored(rest)).next().is_some()
+                })
+            })
             .is_some_and(|(_, separable, inseparable)| separable + inseparable > 0.0)
     };
     // The words made of two, validated on the words alone.
@@ -981,12 +986,11 @@ pub fn learn_with_harmony<'s>(
         &mut unsure,
         stated,
     );
-    let prefixes = grammar.prefixes.clone();
-    let ortho = grammar.orthography;
     let base_of = |key: &str| -> String {
-        let rest = prefixes
+        let rest = grammar
+            .prefixes
             .as_ref()
-            .and_then(|p| p.split_in(&ortho, key))
+            .and_then(|p| p.split_for(&grammar.orthography, key, |rest| grammar.lists(rest)))
             .and_then(|(letters, ..)| key.char_indices().nth(letters))
             .and_then(|(at, _)| key.get(at..));
         rest.unwrap_or(key).to_string()
@@ -1893,13 +1897,22 @@ type Prefixed<'a> = (Option<flexion::Prefixes<'a>>, Vec<(String, Word)>);
 fn prefixes<'a>(orthography: &Orthography<'_>, words: &[Word]) -> Result<Prefixed<'a>, String> {
     use flexion::Separation;
     use unicode_normalization::UnicodeNormalization;
+    // Strip word-initial-only marks only from the leading word so later words
+    // in a multi-word form (`ἠγμενος ἦν`) keep their legal initial marks.
     let strip_initial = |s: &str| -> String {
         if orthography.initial.is_empty() {
             return s.to_string();
         }
-        s.nfd()
+        let end = s
+            .find(|c: char| {
+                !c.is_alphabetic() && !unicode_normalization::char::is_combining_mark(c)
+            })
+            .unwrap_or(s.len());
+        let (lead, rest) = s.split_at(end);
+        lead.nfd()
             .filter(|m| !orthography.initial.contains(*m))
             .nfc()
+            .chain(rest.chars())
             .collect()
     };
     let cells = words.first().map_or(0, |w| w.cells.len());
@@ -2127,35 +2140,62 @@ fn prefixes<'a>(orthography: &Orthography<'_>, words: &[Word]) -> Result<Prefixe
     let before_vowel = |pk: &str| -> bool {
         has_syllabic
             && !separated.contains_key(pk)
-            && proven
-                .get(pk)
-                .is_some_and(|&n| n > 0 && proven_vowel.get(pk) == Some(&n))
+            && proven.get(pk).is_some_and(|&n| {
+                n > 0
+                    && proven_vowel.get(pk) == Some(&n)
+                    && (n >= 5
+                        || counted
+                            .iter()
+                            .any(|&other| other.len() > pk.len() && other.starts_with(pk)))
+            })
     };
-    // Every word that begins with a prefix: what it does with it.
+    // Every word that begins with a prefix: what it does with it. Prefer a
+    // matching prefix that separates or keeps (and has a known base) over a
+    // longer prefix that fails (`απ + ολλυω` over `απο + λλυω`).
     let mut bases: Vec<(String, Word)> = Vec::new();
     let mut what: Vec<(&str, &str, Separation)> = Vec::new();
     for w in words {
-        let longest = counted
+        let best = counted
             .iter()
-            .filter(|p| {
-                let Some(rest) = w.key.strip_prefix(*p) else {
-                    return false;
+            .filter_map(|&pk| {
+                let rest_key = w.key.strip_prefix(pk)?;
+                if rest_key.chars().count() < 3
+                    || (before_vowel(pk)
+                        && !rest_key
+                            .chars()
+                            .next()
+                            .is_some_and(|c| orthography.is_vowel(c)))
+                {
+                    return None;
+                }
+                let n = pk.chars().count();
+                let prefix: String = w.letters.chars().take(n).collect();
+                let separation = if separable.get(w.key.as_str()) == Some(&prefix.as_str()) {
+                    Separation::Separable
+                } else if keeps(w, &prefix, pk, rest_key) {
+                    Separation::Inseparable
+                } else {
+                    Separation::Neither
                 };
-                rest.chars().count() >= 3
-                    && (!before_vowel(p)
-                        || rest.chars().next().is_some_and(|c| orthography.is_vowel(c)))
+                let rank: u8 = match separation {
+                    Separation::Separable => 3,
+                    Separation::Inseparable if by_key.contains_key(rest_key) => 2,
+                    Separation::Inseparable => 1,
+                    Separation::Neither => 0,
+                };
+                Some((
+                    rank,
+                    pk.len(),
+                    pk,
+                    n,
+                    prefix,
+                    rest_key.to_string(),
+                    separation,
+                ))
             })
-            .max_by_key(|p| p.len());
-        let Some(&pk) = longest else { continue };
-        let n = pk.chars().count();
-        let prefix: String = w.letters.chars().take(n).collect();
-        let rest_key: String = w.key.chars().skip(n).collect();
-        let separation = if separable.get(w.key.as_str()) == Some(&prefix.as_str()) {
-            Separation::Separable
-        } else if keeps(w, &prefix, pk, &rest_key) {
-            Separation::Inseparable
-        } else {
-            Separation::Neither
+            .max_by_key(|e| (e.0, e.1));
+        let Some((_, _, pk, n, prefix, rest_key, separation)) = best else {
+            continue;
         };
         what.push((pk, &w.key, separation));
         if separation == Separation::Neither {
@@ -2220,7 +2260,7 @@ fn prefixes<'a>(orthography: &Orthography<'_>, words: &[Word]) -> Result<Prefixe
     ];
     let mut prefixes: Vec<flexion::Prefix<'a>> = Vec::new();
     let mut listed: Vec<(Cow<'a, str>, Separation)> = Vec::new();
-    for p in counted {
+    for &p in &counted {
         let mine = what.iter().filter(|e| e.0 == p);
         // In `usize`, in one pass: no more than there are words.
         let (mut separable, mut inseparable, mut neither) = (0usize, 0usize, 0usize);
@@ -5304,6 +5344,83 @@ mod tests {
         // system; temporal augment (monophthong and diphthong) then unlocks
         // elided prevocalic `απ-` and marks it `before_vowel`.
         let words = vec![
+            mk("λυω", &["λυω", "ἐλυον", "λελυμενος ἦν"]),
+            mk("ἀπολυω", &["ἀπολυω", "ἀπελυον", "ἀπολελυμενος ἦν"]),
+            mk("πεμπω", &["πεμπω", "ἐπεμπον", "πεπεμμενος ἦν"]),
+            mk("ἀποπεμπω", &["ἀποπεμπω", "ἀπεπεμπον", "ἀποπεπεμμενος ἦν"]),
+            mk("γραφω", &["γραφω", "ἐγραφον", "γεγραμμενος ἦν"]),
+            mk("ἀπογραφω", &["ἀπογραφω", "ἀπεγραφον", "ἀπογεγραμμενος ἦν"]),
+            mk("ἀγω", &["ἀγω", "ἠγον", "ἠγμενος ἦν"]),
+            mk("ἀπαγω", &["ἀπαγω", "ἀπηγον", "ἀπηγμενος ἦν"]),
+            mk("ὀλλυω", &["ὀλλυω", "ὠλλυον", "ὠλλυμενος ἦν"]),
+            mk("ἀπολλυω", &["ἀπολλυω", "ἀπωλλυον", "ἀπωλλυμενος ἦν"]),
+            mk("αἰρω", &["αἰρω", "ᾐρον", "ᾐρμενος ἦν"]),
+            mk("ἀπαιρω", &["ἀπαιρω", "ἀπῃρον", "ἀπῃρμενος ἦν"]),
+            mk("ἐχω", &["ἐχω", "ἠχον", "ἠγμενος ἦν"]),
+            mk("ἀπεχω", &["ἀπεχω", "ἀπηχον", "ἀπηγμενος ἦν"]),
+            // A 3-word prefix with no longer sibling (`συν`) must NOT be marked
+            // `before_vowel` just because its 3 training bases start with vowels.
+            mk("συναγω", &["συναγω", "συνηγον", "συνηγμενος ἦν"]),
+            mk("συναιρω", &["συναιρω", "συνῃρον", "συνῃρμενος ἦν"]),
+            mk("συνεχω", &["συνεχω", "συνηχον", "συνηγμενος ἦν"]),
+            mk("ἀπλοω", &["ἀπλοω", "ἠπλοον", "ἠπλωμενος ἦν"]),
+        ];
+        let (learned, bases) = prefixes(&greek, &words).expect("prefixes");
+        let learned = learned.expect("learned prefixes");
+        let apo = learned
+            .prefixes
+            .iter()
+            .find(|p| p.letters == "απο")
+            .expect("full prefix απο");
+        assert!(!apo.counts.is_before_vowel());
+        let ap = learned
+            .prefixes
+            .iter()
+            .find(|p| p.letters == "απ")
+            .expect("elided prevocalic prefix απ");
+        assert!(ap.counts.is_before_vowel());
+        let syn = learned
+            .prefixes
+            .iter()
+            .find(|p| p.letters == "συν")
+            .expect("prefix συν");
+        assert!(!syn.counts.is_before_vowel());
+        // `απολυω` keeps `απο` (len 3) while `απολλυω` takes `απ` (len 2)
+        // instead of being shadowed and marked `Neither` under `απο`.
+        let base_of = |k: &str| {
+            bases
+                .iter()
+                .find(|(w, _)| w == k)
+                .map(|(_, b)| b.key.as_str())
+        };
+        assert_eq!(base_of("απολυω"), Some("λυω"));
+        assert_eq!(base_of("απολλυω"), Some("ολλυω"));
+        assert!(
+            !learned
+                .listed
+                .iter()
+                .any(|(w, s)| w == "απολλυω" && *s == flexion::Separation::Neither),
+            "απολλυω must not be listed as Neither: {:?}",
+            learned.listed
+        );
+        let word_keys: crate::HashSet<&str> = words.iter().map(|w| w.key.as_str()).collect();
+        let (len_lyo, _, insep_lyo) = learned
+            .split_for(&greek, "απολυω", |r| word_keys.contains(r))
+            .expect("απολυω split");
+        assert_eq!(len_lyo, 3);
+        assert!(insep_lyo > 0.0);
+        let (len_ollyo, _, insep_ollyo) = learned
+            .split_for(&greek, "απολλυω", |r| word_keys.contains(r))
+            .expect("απολλυω split");
+        assert_eq!(len_ollyo, 2);
+        assert!(insep_ollyo > 0.0);
+        assert!(learned.split_in(&greek, "απαγω").is_some());
+        // Consonant-initial `απλοω` must not be split by vowel-only `απ`.
+        assert!(learned.split_in(&greek, "απλοω").is_none());
+
+        // `diphthong_mut` is strictly necessary when only 2 monophthong words
+        // plus 1 diphthong-contracting word (`αἰρω → ᾐρον`) reach MIN_WORDS.
+        let diphthong_needed = vec![
             mk("λυω", &["λυω", "ἐλυον"]),
             mk("ἀπολυω", &["ἀπολυω", "ἀπελυον"]),
             mk("πεμπω", &["πεμπω", "ἐπεμπον"]),
@@ -5312,27 +5429,22 @@ mod tests {
             mk("ἀπογραφω", &["ἀπογραφω", "ἀπεγραφον"]),
             mk("ἀγω", &["ἀγω", "ἠγον"]),
             mk("ἀπαγω", &["ἀπαγω", "ἀπηγον"]),
-            mk("ὀλλυω", &["ὀλλυω", "ὠλλυον"]),
-            mk("ἀπολλυω", &["ἀπολλυω", "ἀπωλλυον"]),
-            mk("αἰρω", &["αἰρω", "ᾐρον"]),
-            mk("ἀπαιρω", &["ἀπαιρω", "ἀπῃρον"]),
             mk("ἐχω", &["ἐχω", "ἠχον"]),
             mk("ἀπεχω", &["ἀπεχω", "ἀπηχον"]),
-            mk("ἀπλοω", &["ἀπλοω", "ἠπλοον"]),
+            mk("αἰρω", &["αἰρω", "ᾐρον"]),
+            mk("ἀπαιρω", &["ἀπαιρω", "ἀπῃρον"]),
         ];
-        let learned = prefixes(&greek, &words)
+        let learned_diph = prefixes(&greek, &diphthong_needed)
             .expect("prefixes")
             .0
             .expect("learned prefixes");
-        let ap = learned
-            .prefixes
-            .iter()
-            .find(|p| p.letters == "απ")
-            .expect("elided prevocalic prefix απ");
-        assert!(ap.counts.is_before_vowel());
-        assert!(learned.split_in(&greek, "απαγω").is_some());
-        // Consonant-initial `απλοω` must not be split by vowel-only `απ`.
-        assert!(learned.split_in(&greek, "απλοω").is_none());
+        assert!(
+            learned_diph
+                .prefixes
+                .iter()
+                .any(|p| p.letters == "απ" && p.counts.is_before_vowel()),
+            "diphthong temporal augment must supply the 3rd word for απ"
+        );
 
         // Without syllabic augment in the POS, initial-vowel mutation (such as
         // noun umlaut `Apfel → Äpfel`) must not invent prefixes.
