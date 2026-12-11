@@ -15,4 +15,36 @@ fresh-holdout transfer, and PR links.
 | A3 | A | Joint spelling × paradigm scoring + `Prosody::accent` ablation (`grammar.rs`) | ≥ +1.0 pp on any of `{Latin noun, Latin verb, Greek noun, Greek verb}` fold 2, confirmed fold 3, 0 regression | Best f2: Latin verb +0.43 pp (p=0.34), Latin noun +0.12, Greek noun −0.22, Greek verb −0.53; f3 did not confirm (−0.21 / +0.19 / −0.18 / +0.13). V2 Prosody also below bar. | **KILLED** | worktree deleted |
 | A6-probe | A | Deep D8 Greek verb realization & Latin/Greek residual error anatomy (read-only) | Diagnostic only — guide next Track A spikes | Found (1) `COPY` shattering in `laws::fronts()` (1,871 Full err = 2.58 pp) + `prefixes()` rejecting 100% of elided preverbs before vowel stems (4,658 Full err = 6.42 pp); (2) 16 data-driven Latin verb prefixes (32.3% cov, 20:1 sibling marks precision); (3) 74% of Latin noun / 89% of Latin verb `length::Model` wins lost to `#part`-anchoring + MDL pruning in `marks::rules`, plus `n >= 1` excluding `n == 0` vowels. Killed M6 & Greek bareness predictor. | **DONE** | `reports/a6-probe.md` |
 | A7 | A | `COPY`-pooled `Front` laws + temporal-augment prevocalic prefixes (`laws.rs`, `learn.rs`, `grammar.rs`, `print.rs`) | ≥ +2.0 pp Greek verb fold 2, confirmed fold 3, 0 regression across Greek/Latin/German/Sanskrit | Ancient Greek verb: fold 2 Headword **62.00→65.34% (+3.35 pp, p=7.30e-4)**, Full **72.67→75.98% (+3.31 pp, p=1.09e-3)**, Given(1) **+2.27 pp**; fold 3 Headword **63.63→65.15% (+1.52 pp, p=1.27e-2)**, Full **71.82→74.22% (+2.39 pp, p=5.35e-4)**, crate size **−136 KB**; Sanskrit verb +0.19 pp / −28 KB; all other Greek/Latin/German POS +0.00% / +0 bytes | **KEPT & MERGED** | PR #129 (`a9d37079`) |
-| A9 | A | Contextual decision-list `marks::rules` (`before\|letter+after`) + unstated bare weighting (`marks.rs`, `grammar.rs`) | ≥ +1.5 pp Latin noun or verb fold 2, confirmed fold 3, 0 regression | Latin noun **69.58→71.69% (+2.11 pp, p=0.029)** f2, **70.42→71.73% (+1.31 pp)** f3 (pooled +1.71 pp); Latin adj **+3.30 / +1.01 pp**; Latin proper_noun **+2.20 / +1.64 pp**; Greek noun −0.36 f2 / **+2.38 pp (compat 85.72%, p=9.0e-5)** f3 (pooled +0.99 pp); French & German byte-identical; 8/8 review mutants verified & CI green (merge staged with milestone crate rebuild) | **KEPT (PR #130 ready)** | PR #130 (`24c8de9f`) |
+| A9 | A | Contextual decision-list `marks::rules` (`before\|letter+after`) + unstated bare weighting (`marks.rs`, `grammar.rs`) | ≥ +1.5 pp Latin noun or verb fold 2, confirmed fold 3, 0 regression | Latin noun **69.58→71.69% (+2.11 pp, p=0.029)** f2, **70.42→71.73% (+1.31 pp)** f3 (pooled +1.71 pp); Latin adj **+3.30 / +1.01 pp**; Latin proper_noun **+2.20 / +1.64 pp**; Greek noun −0.36 f2 / **+2.38 pp (compat 85.72%, p=9.0e-5)** f3 (pooled +0.99 pp); French & German byte-identical; 8/8 review mutants verified & CI green | **KEPT & MERGED** | PR #130 (`326a8556`) |
+| A8 | A | Data-driven prefix-stripped `marks::roots` (`Root::Prefixed`) + soft base/sibling paradigm cue (`CueKind::Base`, `BaseTable`) | ≥ +1.5 pp Latin verb fold 2, confirmed fold 3, 0 regressions > 0.2 pp | Latin verb **74.50→77.40% (+2.90 pp, 22W/1L, p=5.72e-6)** f2, **71.83→74.99% (+3.16 pp, 23W/2L, p=1.94e-5)** f3 (Full +1.95 / +1.64 pp); Latin adj **+0.74 pp (21W/1L, p=1.10e-5)** f3; Latin noun +0.26 / +0.17 pp; Russian verb **95.49→96.24% (+0.75 pp, p=2.10e-3)** (−970 listed); Greek/French/German +0.00 pp | **KEPT & MERGED** | PR #131 (`0339b465`) |
+| Rebuild | A | Milestone full rebuild (`cargo xtask build all --relearn`) + `xtask gate` + blinded 12-language `xtask sealed` | 0 regressions, all gates green | All 12 crates & READMEs regenerated; **Sealed families (77,881 words / 2,224,201 forms): 96.08% → 96.52% (+0.44 pp, +9,863 forms)** — Latin **78.30% → 83.74% (+5.44 pp)** (verb **83.90%**, noun **75.38%**, adj **86.83%**, proper_noun **58.53%**); Ancient Greek **69.88% → 74.25% (+4.37 pp)** (verb **71.36%**, noun **76.11%**, adj **83.28%**, proper_noun **62.41%**) | **SHIPPED & MERGED** | PR #132 (`0aa8103f`) |
+
+---
+
+## Final Blinded Sealed Families Summary (`rewrite/baseline.md` at `817549d` → `main` at `0aa8103f`)
+
+77,881 never-seen word families (2,224,201 forms) across all 12 languages:
+
+| Language / POS | Sealed Words | Forms | Baseline (`817549d`) | Final (`0aa8103f`) | Δ (pp) |
+|---|---:|---:|---:|---:|---:|
+| **Latin (all)** | 2,959 | 99,213 | 78.30% | **83.74%** | **+5.44** |
+| ↳ Latin noun | 784 | 8,904 | 68.44% | **75.38%** | **+6.94** |
+| ↳ Latin verb | 313 | 37,812 | 78.00% | **83.90%** | **+5.90** |
+| ↳ Latin adjective | 1,375 | 49,205 | 81.94% | **86.83%** | **+4.89** |
+| ↳ Latin proper_noun | 441 | 2,732 | 54.17% | **58.53%** | **+4.36** |
+| **Ancient Greek (all)** | 956 | 51,363 | 69.88% | **74.25%** | **+4.37** |
+| ↳ Greek verb | 122 | 33,635 | 65.96% | **71.36%** | **+5.40** |
+| ↳ Greek proper_noun | 181 | 923 | 58.61% | **62.41%** | **+3.80** |
+| ↳ Greek adjective | 230 | 10,789 | 80.80% | **83.28%** | **+2.48** |
+| ↳ Greek noun | 420 | 5,939 | 74.05% | **76.11%** | **+2.06** |
+| Russian (all / verb) | 14,323 | 336,762 | 98.28% / 96.31% | **98.35% / 96.82%** | +0.07 / **+0.51** |
+| Polish | 4,433 | 103,305 | 96.27% | **96.89%** | **+0.62** |
+| Spanish | 5,869 | 107,743 | 97.95% | **98.20%** | +0.25 |
+| Finnish | 8,519 | 1,131,872 | 97.55% | **97.69%** | +0.14 |
+| Sanskrit | 482 | 19,178 | 91.16% | **91.30%** | +0.14 |
+| German | 10,680 | 150,823 | 96.21% | **96.30%** | +0.09 |
+| English | 19,812 | 29,770 | 97.25% | **97.27%** | +0.02 |
+| Italian | 5,312 | 39,996 | 98.95% | 98.84% | −0.11 |
+| French | 3,841 | 22,753 | 98.66% | 98.39% | −0.27 |
+| Turkish | 695 | 131,423 | 98.72% | 98.29% | −0.43 |
+| **All 12 languages** | **77,881** | **2,224,201** | **96.08%** | **96.52%** | **+0.44 (+9,863 forms)** |
