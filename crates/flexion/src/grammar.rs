@@ -507,6 +507,20 @@ fn has(words: &[Cow<'_, str>], word: &str) -> bool {
     words.binary_search_by(|w| w.as_ref().cmp(word)).is_ok()
 }
 
+#[cfg(feature = "serde")]
+fn is_empty_roots(roots: &[(Cow<'_, str>, char)]) -> bool {
+    roots.is_empty()
+}
+
+#[cfg(feature = "serde")]
+fn is_empty_prefixes(prefixes: &[Cow<'_, str>]) -> bool {
+    prefixes.is_empty()
+}
+
+/// Minimum length (in Unicode scalar values) of the stem remaining after
+/// stripping a prefix for [`Root::Prefixed`] lookup.
+pub const MIN_PREFIXED_STEM: usize = 4;
+
 /// How a letter typed without its mark is written: rules on the letter, up
 /// to [`MARK_BEFORE`] letters before it and up to [`MARK_AFTER`] after it,
 /// the letter set off by [`MARK_AT`] and the word's ends written
@@ -530,6 +544,12 @@ pub struct Marks<'a> {
     /// `ū`, as `iūdicō` and `iūdicātiō` do. Sorted. A part of speech they
     /// would mislead reads none.
     pub roots: Roots<'a>,
+    /// Prefix-stripped stem beginnings whose letter third from their end is
+    /// written one way the rules don't ([`Root::Prefixed`]): with `prefixes`
+    /// containing `"ex"` and `"re"`, `("cuso", 'ū')` tells `recūsō` from
+    /// `excūsō`. Sorted. A part of speech they would mislead reads none.
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "is_empty_roots"))]
+    pub prefixed: Roots<'a>,
     /// Word beginnings whose letter second from their end is so written
     /// ([`Root::Short`]): `("spin", 'ī')`, a word typed `spinosus` writes
     /// `ī`, as `spīna` and `spīnifer` do. Sorted.
@@ -538,6 +558,12 @@ pub struct Marks<'a> {
     /// ([`Root::Inner`]): `("ducti", 'u')`, `conductiō` as `inductiō`.
     /// Sorted.
     pub inner: Roots<'a>,
+    /// Data-driven prefixes stripped when querying [`Marks::prefixed`],
+    /// sorted longest-first (ties lexicographically). Empty when no prefixes
+    /// were mined or when [`Root::Prefixed`] is disabled for this part of
+    /// speech.
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "is_empty_prefixes"))]
+    pub prefixes: Cow<'a, [Cow<'a, str>]>,
 }
 
 #[cfg(feature = "serde")]
@@ -548,16 +574,22 @@ impl<'de, 'a> serde::Deserialize<'de> for Marks<'a> {
             rules: Choice<'a, char>,
             roots: Roots<'a>,
             #[serde(default)]
+            prefixed: Roots<'a>,
+            #[serde(default)]
             short: Roots<'a>,
             #[serde(default)]
             inner: Roots<'a>,
+            #[serde(default)]
+            prefixes: Cow<'a, [Cow<'a, str>]>,
         }
         let f = Fields::deserialize(d)?;
         let marks = Marks {
             rules: f.rules,
             roots: f.roots,
+            prefixed: f.prefixed,
             short: f.short,
             inner: f.inner,
+            prefixes: f.prefixes,
         };
         marks.check().map_err(serde::de::Error::custom)?;
         Ok(marks)
@@ -574,6 +606,9 @@ pub type Roots<'a> = Cow<'a, [(Cow<'a, str>, char)]>;
 pub enum Root {
     /// The word's beginning through the letter and two letters past it.
     Start,
+    /// After stripping a mined prefix (leaving at least [`MIN_PREFIXED_STEM`]
+    /// letters), the stem's beginning through the letter and two letters past it.
+    Prefixed,
     /// The word's beginning through the letter and one letter past it.
     Short,
     /// Two letters before the letter through two past it, anywhere in the
@@ -583,14 +618,14 @@ pub enum Root {
 
 impl Root {
     /// Every kind, the one read first first.
-    pub const ALL: [Root; 3] = [Root::Start, Root::Short, Root::Inner];
+    pub const ALL: [Root; 4] = [Root::Start, Root::Prefixed, Root::Short, Root::Inner];
 
     /// The letters of a word of `len` letters this kind of root reads for
     /// the letter at `i`, from one through before another: none for a
     /// word's first letter, nor where the word hasn't the letters.
     pub fn span(self, i: usize, len: usize) -> Option<(usize, usize)> {
         let (from, to) = match self {
-            Root::Start => (0, i.checked_add(3)?),
+            Root::Start | Root::Prefixed => (0, i.checked_add(3)?),
             Root::Short => (0, i.checked_add(2)?),
             Root::Inner => (i.checked_sub(2)?, i.checked_add(3)?),
         };
@@ -624,12 +659,19 @@ const UNSTATED: f64 = 0.35;
 const ROOT_TRUST: f32 = 0.85;
 
 impl Marks<'_> {
-    /// Whether its rules and its roots of each kind are sorted, each once,
-    /// as they are looked up: [`Invalid::Marks`] where they aren't.
+    /// Whether its rules, roots of each kind, and prefixes are sorted, each
+    /// once, as they are looked up: [`Invalid::Marks`] where they aren't.
     pub fn check(&self) -> Result<(), Invalid> {
         let rules = (self.rules.rules).is_sorted_by(|a, b| a.ending < b.ending);
         let roots = |kind| self.table(kind).is_sorted_by(|a, b| a.0 < b.0);
-        if rules && Root::ALL.into_iter().all(roots) {
+        let prefixes = self.prefixes.iter().all(|p| !p.is_empty())
+            && self.prefixes.is_sorted_by(|a, b| {
+                b.len()
+                    .cmp(&a.len())
+                    .then_with(|| a.as_ref().cmp(b.as_ref()))
+                    .is_lt()
+            });
+        if rules && prefixes && Root::ALL.into_iter().all(roots) {
             Ok(())
         } else {
             Err(Invalid::Marks)
@@ -716,6 +758,7 @@ impl Marks<'_> {
     pub fn table(&self, kind: Root) -> &[(Cow<'_, str>, char)] {
         match kind {
             Root::Start => &self.roots,
+            Root::Prefixed => &self.prefixed,
             Root::Short => &self.short,
             Root::Inner => &self.inner,
         }
@@ -724,7 +767,11 @@ impl Marks<'_> {
     /// How a root of `key` writes the letter at char `i`, if one is
     /// listed: the first kind's that is (see [`Root::ALL`]), with its kind.
     pub fn root(&self, key: &str, i: usize) -> Option<(Root, char)> {
-        if self.roots.is_empty() && self.short.is_empty() && self.inner.is_empty() {
+        if self.roots.is_empty()
+            && self.prefixed.is_empty()
+            && self.short.is_empty()
+            && self.inner.is_empty()
+        {
             return None;
         }
         // Where each letter begins, and the word's end.
@@ -733,6 +780,29 @@ impl Marks<'_> {
             .collect();
         let len = at.len().checked_sub(1)?;
         Root::ALL.into_iter().find_map(|kind| {
+            if kind == Root::Prefixed {
+                if self.prefixed.is_empty() || self.prefixes.is_empty() {
+                    return None;
+                }
+                return self.prefixes.iter().find_map(|p| {
+                    key.strip_prefix(p.as_ref())?;
+                    let p_chars = p.chars().count();
+                    let rel_i = i.checked_sub(p_chars)?;
+                    let rest_len = len.checked_sub(p_chars)?;
+                    if rest_len < MIN_PREFIXED_STEM {
+                        return None;
+                    }
+                    let (from, to) = Root::Prefixed.span(rel_i, rest_len)?;
+                    let root = key.get(*at.get(p_chars + from)?..*at.get(p_chars + to)?)?;
+                    let found = self
+                        .prefixed
+                        .binary_search_by(|(r, _)| r.as_ref().cmp(root));
+                    Some((
+                        Root::Prefixed,
+                        found.ok().and_then(|n| self.prefixed.get(n))?.1,
+                    ))
+                });
+            }
             let (from, to) = kind.span(i, len)?;
             let root = key.get(*at.get(from)?..*at.get(to)?)?;
             let roots = self.table(kind);
@@ -3384,8 +3454,10 @@ mod tests {
                 cues: Cow::Borrowed(&[]),
             },
             roots: Cow::Borrowed(&[]),
+            prefixed: Cow::Borrowed(&[]),
             short: Cow::Borrowed(&[]),
             inner: Cow::Borrowed(&[]),
+            prefixes: Cow::Borrowed(&[]),
         });
         assert_eq!(g.projected("cat", &[2], &known, true)[0].len(), 2);
         assert_eq!(
@@ -3949,8 +4021,10 @@ mod tests {
                 cues: Cow::Borrowed(&[]),
             },
             roots: Cow::Borrowed(&[]),
+            prefixed: Cow::Borrowed(&[]),
             short: Cow::Borrowed(&[]),
             inner: Cow::Borrowed(&[]),
+            prefixes: Cow::Borrowed(&[]),
         };
         let g: Grammar<'_, u8, u8, u8> = Grammar {
             orthography,
@@ -4142,8 +4216,10 @@ mod tests {
                     listed {}
                 },
                 roots: Cow::Borrowed(&[]),
+                prefixed: Cow::Borrowed(&[]),
                 short: Cow::Borrowed(&[]),
                 inner: Cow::Borrowed(&[]),
+                prefixes: Cow::Borrowed(&[]),
             }),
             ..Grammar::bare(2)
         };
@@ -4415,8 +4491,10 @@ mod tests {
                     listed { 'a' => ["a#n"] }
                 },
                 roots: Cow::Borrowed(&[(Cow::Borrowed("iudi"), 'ū')]),
+                prefixed: Cow::Borrowed(&[]),
                 short: Cow::Borrowed(&[(Cow::Borrowed("spi"), 'ī')]),
                 inner: Cow::Borrowed(&[(Cow::Borrowed("cript"), 'ī')]),
+                prefixes: Cow::Borrowed(&[]),
             }),
             prefixes: Some(Prefixes {
                 prefixes: Cow::Borrowed(&[]),
@@ -4912,8 +4990,10 @@ mod tests {
             marks: Some(Marks {
                 rules: crate::choice! { starts { "|a" => ['a' 10] regular, } listed {} },
                 roots: Cow::Borrowed(&[(Cow::Borrowed("cana"), 'ā')]),
+                prefixed: Cow::Borrowed(&[]),
                 short: Cow::Borrowed(&[]),
                 inner: Cow::Borrowed(&[]),
+                prefixes: Cow::Borrowed(&[]),
             }),
             ..Grammar::bare(2)
         };
@@ -4938,8 +5018,10 @@ mod tests {
         let rootless = Grammar {
             marks: g.marks.clone().map(|m| Marks {
                 roots: Cow::Borrowed(&[]),
+                prefixed: Cow::Borrowed(&[]),
                 short: Cow::Borrowed(&[]),
                 inner: Cow::Borrowed(&[]),
+                prefixes: Cow::Borrowed(&[]),
                 ..m
             }),
             ..g.clone()
@@ -4978,8 +5060,10 @@ mod tests {
                 listed {}
             },
             roots: Cow::Borrowed(&[]),
+            prefixed: Cow::Borrowed(&[]),
             short: Cow::Borrowed(&[]),
             inner: Cow::Borrowed(&[]),
+            prefixes: Cow::Borrowed(&[]),
         };
         let spell = |word: &str| restorations(&o, &marks, 2.0, word, word);
         assert_eq!(spell("tat").0.0, "tat");
@@ -5017,8 +5101,10 @@ mod tests {
         let marks = Marks {
             rules: crate::choice! { starts { "|α" => ['α' 12, 'ᾰ' 8] } listed {} },
             roots: Cow::Borrowed(&[]),
+            prefixed: Cow::Borrowed(&[]),
             short: Cow::Borrowed(&[]),
             inner: Cow::Borrowed(&[]),
+            prefixes: Cow::Borrowed(&[]),
         };
         assert!(Marks::unstated(&greek, 'α') && !Marks::unstated(&greek, 'ᾱ'));
         assert_eq!(restore(&greek, &marks, 2.0, "κακ", "κακ").0, "κᾰκ");
@@ -5078,8 +5164,10 @@ mod tests {
                 listed {}
             },
             roots: Cow::Borrowed(&[]),
+            prefixed: Cow::Borrowed(&[]),
             short: Cow::Borrowed(&[]),
             inner: Cow::Borrowed(&[]),
+            prefixes: Cow::Borrowed(&[]),
         };
         assert_eq!(marks.check(), Ok(()));
         let (bare, short) = (0.6_f32, 0.4 / (0.4 + 0.35 * 0.6));
@@ -5119,12 +5207,14 @@ mod tests {
         let marks = Marks {
             rules: crate::choice! { starts { "|a" => ['a' 10], "|o" => ['o' 10] } listed {} },
             roots: Cow::Borrowed(&[(Cow::Borrowed("cana"), 'ā')]),
+            prefixed: Cow::Borrowed(&[]),
             short: Cow::Borrowed(&[
                 (Cow::Borrowed("can"), 'a'),
                 (Cow::Borrowed("fal"), 'ā'),
                 (Cow::Borrowed("scan"), 'ā'),
             ]),
             inner: Cow::Borrowed(&[(Cow::Borrowed("ctori"), 'ō'), (Cow::Borrowed("scana"), 'a')]),
+            prefixes: Cow::Borrowed(&[]),
         };
         let spell = |word: &str| restore(&o, &marks, 1.0, word, word).0;
         // A word's beginning through two letters past the letter comes
@@ -5292,8 +5382,10 @@ mod tests {
                     cues: Cow::Borrowed(&[]),
                 },
                 roots: Cow::Borrowed(&[]),
+                prefixed: Cow::Borrowed(&[]),
                 short: roots,
                 inner: Cow::Borrowed(&[]),
+                prefixes: Cow::Borrowed(&[]),
             }
         };
         assert_eq!(marks(&[], &[]).check(), Ok(()));
@@ -5443,5 +5535,68 @@ mod tests {
         let decoded_prevoc: PrefixCounts = serde_json::from_str(&prevoc_json).unwrap();
         assert_eq!(decoded_prevoc, prevoc);
         assert!(decoded_prevoc.is_before_vowel());
+    }
+
+    #[test]
+    fn prefixed_root_strips_longest_prefix_and_respects_order_and_min_stem() {
+        let marks = Marks {
+            rules: crate::choice! { starts { "|u" => ['u' 10] } listed {} },
+            roots: Cow::Borrowed(&[(Cow::Borrowed("excuso"), 'u')]),
+            prefixed: Cow::Borrowed(&[(Cow::Borrowed("cuso"), 'ū'), (Cow::Borrowed("duro"), 'ū')]),
+            short: Cow::Borrowed(&[]),
+            inner: Cow::Borrowed(&[]),
+            prefixes: Cow::Borrowed(&[
+                Cow::Borrowed("sub"),
+                Cow::Borrowed("ex"),
+                Cow::Borrowed("re"),
+                Cow::Borrowed("su"),
+            ]),
+        };
+        assert_eq!(marks.check(), Ok(()));
+        // `Root::Start` takes precedence over `Root::Prefixed` when both match.
+        assert_eq!(marks.root("excuso", 3), Some((Root::Start, 'u')));
+        // `recuso` has no `Start` match, so `Root::Prefixed` strips `"re"` -> `"cuso"`.
+        assert_eq!(marks.root("recuso", 3), Some((Root::Prefixed, 'ū')));
+        // `subduro` strips `"sub"` (leaving `"duro"`, len 4 >= MIN_PREFIXED_STEM).
+        assert_eq!(marks.root("subduro", 4), Some((Root::Prefixed, 'ū')));
+        // Too-short remaining stem (`"re" + "duo"` has len 3 < 4) does not fire.
+        assert_eq!(marks.root("reduo", 3), None);
+        // Validation rejects unsorted, duplicate, or empty `prefixes`, and unsorted `prefixed`.
+        let mut bad = marks.clone();
+        bad.prefixes = Cow::Borrowed(&[Cow::Borrowed("ex"), Cow::Borrowed("sub")]);
+        assert_eq!(bad.check(), Err(Invalid::Marks));
+        bad.prefixes = Cow::Borrowed(&[Cow::Borrowed("re"), Cow::Borrowed("re")]);
+        assert_eq!(bad.check(), Err(Invalid::Marks));
+        bad.prefixes = Cow::Borrowed(&[Cow::Borrowed("")]);
+        assert_eq!(bad.check(), Err(Invalid::Marks));
+        bad.prefixes = marks.prefixes.clone();
+        bad.prefixed = Cow::Borrowed(&[(Cow::Borrowed("duro"), 'ū'), (Cow::Borrowed("cuso"), 'ū')]);
+        assert_eq!(bad.check(), Err(Invalid::Marks));
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn marks_prefixed_and_prefixes_serde_round_trip() {
+        let marks = Marks {
+            rules: crate::choice! { starts { "|u" => ['u' 10] } listed {} },
+            roots: Cow::Borrowed(&[]),
+            prefixed: Cow::Borrowed(&[(Cow::Borrowed("cuso"), 'ū')]),
+            short: Cow::Borrowed(&[]),
+            inner: Cow::Borrowed(&[]),
+            prefixes: Cow::Borrowed(&[Cow::Borrowed("sub"), Cow::Borrowed("re")]),
+        };
+        let json = serde_json::to_string(&marks).unwrap();
+        let back: Marks<'static> = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, marks);
+        // Legacy JSON lacking `prefixed`/`prefixes` deserializes cleanly.
+        let bare = Marks {
+            prefixed: Cow::Borrowed(&[]),
+            prefixes: Cow::Borrowed(&[]),
+            ..marks
+        };
+        let bare_json = serde_json::to_string(&bare).unwrap();
+        assert!(!bare_json.contains("prefixed") && !bare_json.contains("prefixes"));
+        let decoded: Marks<'static> = serde_json::from_str(&bare_json).unwrap();
+        assert_eq!(decoded, bare);
     }
 }

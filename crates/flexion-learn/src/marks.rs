@@ -56,11 +56,19 @@ impl LanguageMarks {
                 roots.clone()
             }
         };
+        let prefixed = kept(Root::Prefixed, &self.marks.prefixed);
+        let prefixes = if prefixed.is_empty() {
+            Cow::Borrowed(&[][..])
+        } else {
+            self.marks.prefixes.clone()
+        };
         flexion::Marks {
             rules: self.marks.rules.clone(),
             roots: kept(Root::Start, &self.marks.roots),
+            prefixed,
             short: kept(Root::Short, &self.marks.short),
             inner: kept(Root::Inner, &self.marks.inner),
+            prefixes,
         }
     }
 }
@@ -79,14 +87,28 @@ pub fn learn(
     if !marked {
         return None;
     }
-    let Listed([roots, short, inner]) =
-        roots(orthography, voters.iter(), &rules, settings.smoothing);
+    let voter_refs: Vec<&Voter<'_>> = voters.iter().collect();
+    let prefixes = mine_prefixes(orthography, &voter_refs);
+    let Listed([roots, prefixed, short, inner]) = roots_with_prefixes(
+        orthography,
+        voters.iter(),
+        &rules,
+        &prefixes,
+        settings.smoothing,
+    );
+    let prefixes = if prefixed.is_empty() {
+        Cow::Borrowed(&[][..])
+    } else {
+        Cow::Owned(prefixes)
+    };
     Some(LanguageMarks {
         marks: flexion::Marks {
             rules,
             roots: Cow::Owned(roots),
+            prefixed: Cow::Owned(prefixed),
             short: Cow::Owned(short),
             inner: Cow::Owned(inner),
+            prefixes,
         },
         checked: check(orthography, words, voters, settings),
     })
@@ -228,13 +250,160 @@ fn rules(
     (rules, marked)
 }
 
+/// Minimum prefix length (in chars) for data-driven prefix mining.
+const MIN_PREFIX_LEN: usize = 2;
+/// Maximum prefix length (in chars) for data-driven prefix mining.
+const MAX_PREFIX_LEN: usize = 6;
+/// Minimum `(p + rest, rest)` training pairs in a part of speech to keep a prefix.
+const MIN_PREFIX_PAIRS: u32 = 10;
+/// Minimum productivity ratio (`pairs / words_starting_with_p >= 1 / 10 = 10%`)
+/// in a part of speech: filters out high-frequency non-prefix clusters (`cl-`, `tr-`).
+const MIN_PREFIX_RATE_DEN: u32 = 10;
+/// Minimum stem-spelling agreement ratio (`17 / 20 = 85%`) for a mined prefix.
+const MIN_PREFIX_AGREE_NUM: u32 = 17;
+const MIN_PREFIX_AGREE_DEN: u32 = 20;
+
+/// Discover length-preserving inseparable prefixes purely from `voters`:
+/// prefixes of length `2..=6` chars where in some part of speech at least 10
+/// `(p + rest, rest)` training pairs (`rest` >= [`flexion::MIN_PREFIXED_STEM`]
+/// chars) exist, representing at least 10% of words starting with `p` in that
+/// part of speech, and agreeing on stated markable stem vowels at `>= 85%`.
+/// Returns prefixes sorted longest-first (ties lexicographically).
+pub fn mine_prefixes(
+    orthography: &Orthography<'_>,
+    voters: &[&Voter<'_>],
+) -> Vec<Cow<'static, str>> {
+    let markable = |c: char| orthography.folded.iter().any(|e| e.1 == c);
+    // Map unique `(part, key)` -> `Some(lemma)`, or `None` when homographs in
+    // the same part of speech disagree on spelling.
+    let mut by_part_key: BTreeMap<(&str, &str), Option<&str>> = BTreeMap::new();
+    for v in voters {
+        if v.key.contains(char::is_whitespace)
+            || v.lemma.contains(char::is_whitespace)
+            || v.key.chars().count() != v.lemma.chars().count()
+        {
+            continue;
+        }
+        by_part_key
+            .entry((v.part, v.key.as_str()))
+            .and_modify(|cur| {
+                if *cur != Some(v.lemma.as_str()) {
+                    *cur = None;
+                }
+            })
+            .or_insert(Some(v.lemma.as_str()));
+    }
+    // Per `(part, prefix)`: `(starts, pairs, agree)`.
+    let mut stats: BTreeMap<(&str, &str), (u32, u32, u32)> = BTreeMap::new();
+    for (&(part, key), &lemma) in &by_part_key {
+        let Some(lemma) = lemma else { continue };
+        let k_idx: Vec<(usize, char)> = key.char_indices().collect();
+        let n = k_idx.len();
+        if n < MIN_PREFIX_LEN + flexion::MIN_PREFIXED_STEM {
+            continue;
+        }
+        let l_chars: Vec<char> = lemma.chars().collect();
+        for plen in MIN_PREFIX_LEN..=MAX_PREFIX_LEN {
+            if n < plen + flexion::MIN_PREFIXED_STEM {
+                break;
+            }
+            let Some(&(split_byte, _)) = k_idx.get(plen) else {
+                break;
+            };
+            let (p, rest) = key.split_at(split_byte);
+            let entry = stats.entry((part, p)).or_default();
+            entry.0 += 1;
+            let Some(Some(base_lemma)) = by_part_key.get(&(part, rest)).copied() else {
+                continue;
+            };
+            let base_chars: Vec<char> = base_lemma.chars().collect();
+            if base_chars.len() != n - plen {
+                continue;
+            }
+            let mut compared = 0u32;
+            let mut all_match = true;
+            for j in 1..base_chars.len() {
+                let Some(&(_, k)) = k_idx.get(plen + j) else {
+                    continue;
+                };
+                if !markable(k) {
+                    continue;
+                }
+                let (Some(&wl), Some(&bl)) = (l_chars.get(plen + j), base_chars.get(j)) else {
+                    continue;
+                };
+                let unstated = flexion::Marks::unstated(orthography, k);
+                if (wl == k && unstated) || (bl == k && unstated) {
+                    continue;
+                }
+                compared += 1;
+                if wl != bl {
+                    all_match = false;
+                    break;
+                }
+            }
+            if compared > 0 {
+                entry.1 += 1;
+                entry.2 += u32::from(all_match);
+            }
+        }
+    }
+    let kept: BTreeSet<&str> = stats
+        .into_iter()
+        .filter(|&(_, (starts, pairs, agree))| {
+            pairs >= MIN_PREFIX_PAIRS
+                && pairs.saturating_mul(MIN_PREFIX_RATE_DEN) >= starts
+                && agree.saturating_mul(MIN_PREFIX_AGREE_DEN)
+                    >= pairs.saturating_mul(MIN_PREFIX_AGREE_NUM)
+        })
+        .map(|((_, p), _)| p)
+        .collect();
+    let mut prefixes: Vec<Cow<'static, str>> = kept
+        .into_iter()
+        .map(|p| Cow::Owned(p.to_string()))
+        .collect();
+    prefixes.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+    prefixes
+}
+
+/// Strip the longest matching prefix from `prefixes` off `letters` (whose
+/// folded key is `key`), returning `(prefix_chars, rest_letters)` when `rest`
+/// has at least [`flexion::MIN_PREFIXED_STEM`] characters.
+fn strip_longest_prefix<'s>(
+    key: &str,
+    letters: &'s str,
+    prefixes: &[Cow<'_, str>],
+) -> Option<(usize, &'s str)> {
+    if prefixes.is_empty()
+        || letters.contains(char::is_whitespace)
+        || key.contains(char::is_whitespace)
+    {
+        return None;
+    }
+    let key_chars = key.chars().count();
+    if key_chars != letters.chars().count() {
+        return None;
+    }
+    for p in prefixes {
+        if key.strip_prefix(p.as_ref()).is_some() {
+            let p_chars = p.chars().count();
+            if key_chars.saturating_sub(p_chars) < flexion::MIN_PREFIXED_STEM {
+                continue;
+            }
+            let split_byte = letters.char_indices().nth(p_chars).map(|(b, _)| b)?;
+            return Some((p_chars, letters.get(split_byte..)?));
+        }
+    }
+    None
+}
+
 /// The fewest words that write a root's letter for a root of `kind` to be
 /// listed, and the share of those words that must write it one way: the
 /// fewer letters a root holds, or the less it says where in the word they
 /// are, the more it takes.
 fn bar(kind: Root) -> (u32, f64) {
     match kind {
-        Root::Start => (2, 0.9),
+        Root::Start | Root::Prefixed => (2, 0.9),
         Root::Short => (3, 0.9),
         Root::Inner => (3, 1.0),
     }
@@ -246,12 +415,12 @@ const ROOT_LEMMAS: u32 = 2;
 
 /// The roots of each kind (as [`Root::ALL`] has them), each sorted.
 #[derive(Debug, Default, PartialEq)]
-pub struct Listed(pub [Vec<(Cow<'static, str>, char)>; 3]);
+pub struct Listed(pub [Vec<(Cow<'static, str>, char)>; 4]);
 
 impl Listed {
     /// The roots of each kind, as a marks model borrows them: all of them,
     /// or those of `only` one kind.
-    fn tables(&self, only: Option<Root>) -> [&[(Cow<'static, str>, char)]; 3] {
+    fn tables(&self, only: Option<Root>) -> [&[(Cow<'static, str>, char)]; 4] {
         Root::ALL.map(|kind| {
             if only.is_none_or(|k| k == kind) {
                 self.of(kind)
@@ -263,9 +432,10 @@ impl Listed {
 
     /// The roots of `kind`.
     pub fn of(&self, kind: Root) -> &[(Cow<'static, str>, char)] {
-        let [start, short, inner] = &self.0;
+        let [start, prefixed, short, inner] = &self.0;
         match kind {
             Root::Start => start,
+            Root::Prefixed => prefixed,
             Root::Short => short,
             Root::Inner => inner,
         }
@@ -293,7 +463,11 @@ fn places(orthography: &Orthography<'_>, letters: &str) -> (String, Vec<Place>) 
             Some(Place {
                 at: n,
                 through: k.get(..=n)?.iter().collect(),
-                roots: Root::ALL.map(|kind| root(kind, n)),
+                roots: [
+                    root(Root::Start, n),
+                    root(Root::Short, n),
+                    root(Root::Inner, n),
+                ],
                 letter: (l != c || !flexion::Marks::unstated(orthography, c)).then_some(l),
             })
         })
@@ -321,8 +495,22 @@ pub fn roots<'v, 'p: 'v>(
     rules: &flexion::Choice<'_, char>,
     smoothing: f32,
 ) -> Listed {
+    roots_with_prefixes(orthography, voters, rules, &[], smoothing)
+}
+
+/// Like [`roots`], additionally voting on prefix-stripped stems
+/// ([`Root::Prefixed`]) using mined `prefixes`.
+pub fn roots_with_prefixes<'v, 'p: 'v>(
+    orthography: &Orthography<'_>,
+    voters: impl Iterator<Item = &'v Voter<'p>>,
+    rules: &flexion::Choice<'_, char>,
+    prefixes: &[Cow<'_, str>],
+    smoothing: f32,
+) -> Listed {
     let mut voters: Vec<&Voter<'_>> = voters.collect();
     voters.sort_by_key(|v| v.owner);
+    let has_prefixes = !prefixes.is_empty();
+    let base_kinds = [Root::Start, Root::Short, Root::Inner];
     // How many words write each root's letter each way. A word whose forms
     // beginning with the same letters write the letter both ways casts no
     // vote on it: its length goes with the ending, not the root (`saliō`,
@@ -331,27 +519,56 @@ pub fn roots<'v, 'p: 'v>(
     // The roots whose letter the words write both ways.
     let mut split: HashSet<(Root, String)> = HashSet::default();
     for word in voters.chunk_by(|a, b| a.owner == b.owner) {
-        let mut ways: HashMap<String, BTreeSet<char>> = HashMap::default();
-        let mut mine: BTreeSet<(Root, String, String, char)> = BTreeSet::new();
-        for place in word
-            .iter()
-            .flat_map(|v| &v.spellings)
-            .flat_map(|s| places(orthography, s).1)
-        {
-            let Some(letter) = place.letter else { continue };
-            ways.entry(place.through.clone())
-                .or_default()
-                .insert(letter);
-            for (kind, root) in Root::ALL.into_iter().zip(place.roots) {
-                if let Some(root) = root {
-                    mine.insert((kind, root, place.through.clone(), letter));
+        let mut ways: HashMap<(bool, String), BTreeSet<char>> = HashMap::default();
+        let mut mine: BTreeSet<(Root, String, bool, String, char)> = BTreeSet::new();
+        for s in word.iter().flat_map(|v| &v.spellings) {
+            let (key, ps) = places(orthography, s);
+            let long_enough = key.chars().count() >= flexion::MIN_PREFIXED_STEM;
+            for place in ps {
+                let Some(letter) = place.letter else { continue };
+                ways.entry((false, place.through.clone()))
+                    .or_default()
+                    .insert(letter);
+                if has_prefixes
+                    && long_enough
+                    && let Some(ref start_root) = place.roots[0]
+                {
+                    mine.insert((
+                        Root::Prefixed,
+                        start_root.clone(),
+                        false,
+                        place.through.clone(),
+                        letter,
+                    ));
+                }
+                for (kind, root) in base_kinds.into_iter().zip(place.roots) {
+                    if let Some(root) = root {
+                        mine.insert((kind, root, false, place.through.clone(), letter));
+                    }
+                }
+            }
+            if let Some((_, rest)) = strip_longest_prefix(&key, s, prefixes) {
+                for place in places(orthography, rest).1 {
+                    let Some(letter) = place.letter else { continue };
+                    ways.entry((true, place.through.clone()))
+                        .or_default()
+                        .insert(letter);
+                    if let Some(start_root) = place.roots[0].as_ref() {
+                        mine.insert((
+                            Root::Prefixed,
+                            start_root.clone(),
+                            true,
+                            place.through.clone(),
+                            letter,
+                        ));
+                    }
                 }
             }
         }
         let mut by_root: HashMap<(Root, String), (BTreeSet<char>, bool)> = HashMap::default();
-        for (kind, root, through, l) in mine {
+        for (kind, root, stripped, through, l) in mine {
             let (ls, conflict) = by_root.entry((kind, root)).or_default();
-            if ways.get(&through).is_some_and(|w| w.len() == 1) {
+            if ways.get(&(stripped, through)).is_some_and(|w| w.len() == 1) {
                 ls.insert(l);
             } else {
                 *conflict = true;
@@ -383,12 +600,33 @@ pub fn roots<'v, 'p: 'v>(
     }
     let spelled: BTreeSet<&str> = voters.iter().map(|v| v.lemma.as_str()).collect();
     let mut seen: HashMap<(Root, String), BTreeMap<char, u32>> = HashMap::default();
-    for place in spelled.into_iter().flat_map(|s| places(orthography, s).1) {
-        let [start, ..] = place.roots;
-        if let (Some(root), Some(l)) = (start, place.letter) {
-            let root = (Root::Start, root);
-            if !decided.contains_key(&root) {
-                *seen.entry(root).or_default().entry(l).or_default() += 1;
+    for s in spelled {
+        let (key, ps) = places(orthography, s);
+        let long_enough = key.chars().count() >= flexion::MIN_PREFIXED_STEM;
+        for place in ps {
+            let [start, ..] = place.roots;
+            if let (Some(root), Some(l)) = (start, place.letter) {
+                if has_prefixes && long_enough {
+                    let pre = (Root::Prefixed, root.clone());
+                    if !decided.contains_key(&pre) {
+                        *seen.entry(pre).or_default().entry(l).or_default() += 1;
+                    }
+                }
+                let root = (Root::Start, root);
+                if !decided.contains_key(&root) {
+                    *seen.entry(root).or_default().entry(l).or_default() += 1;
+                }
+            }
+        }
+        if let Some((_, rest)) = strip_longest_prefix(&key, s, prefixes) {
+            for place in places(orthography, rest).1 {
+                let [start, ..] = place.roots;
+                if let (Some(root), Some(l)) = (start, place.letter) {
+                    let root = (Root::Prefixed, root);
+                    if !decided.contains_key(&root) {
+                        *seen.entry(root).or_default().entry(l).or_default() += 1;
+                    }
+                }
             }
         }
     }
@@ -406,14 +644,45 @@ pub fn roots<'v, 'p: 'v>(
     let mut read: BTreeMap<_, Vec<_>> = BTreeMap::new();
     for v in &voters {
         for s in v.spellings.iter().chain(std::iter::once(&v.lemma)) {
-            let (key, places) = places(orthography, s);
-            let mine: Vec<_> = (places.into_iter())
-                .flat_map(|p| Root::ALL.into_iter().zip(p.roots).map(move |r| (p.at, r)))
-                .filter_map(|(at, (kind, root))| {
-                    let (root, &letter) = decided.get_key_value(&(kind, root?))?;
-                    Some((at, root, letter))
-                })
-                .collect();
+            let (key, ps) = places(orthography, s);
+            let long_enough = key.chars().count() >= flexion::MIN_PREFIXED_STEM;
+            let mut mine: Vec<_> = Vec::new();
+            let mut simplex_prefixed: Vec<_> = Vec::new();
+            for p in ps {
+                if has_prefixes
+                    && long_enough
+                    && let Some(ref start_root) = p.roots[0]
+                    && let Some((root, &letter)) =
+                        decided.get_key_value(&(Root::Prefixed, start_root.clone()))
+                {
+                    // Test simplex stems without word-initial `#`, as they
+                    // appear behind a prefix at lookup time.
+                    simplex_prefixed.push((p.at + 1, root, letter));
+                }
+                for (kind, root) in base_kinds.into_iter().zip(p.roots) {
+                    if let Some(root) = root
+                        && let Some((root, &letter)) = decided.get_key_value(&(kind, root))
+                    {
+                        mine.push((p.at, root, letter));
+                    }
+                }
+            }
+            if let Some((p_chars, rest)) = strip_longest_prefix(&key, s, prefixes) {
+                for p in places(orthography, rest).1 {
+                    let [start, ..] = p.roots;
+                    if let Some(start_root) = start
+                        && let Some((root, &letter)) =
+                            decided.get_key_value(&(Root::Prefixed, start_root))
+                    {
+                        mine.push((p_chars + p.at, root, letter));
+                    }
+                }
+            }
+            if !simplex_prefixed.is_empty() {
+                read.entry(format!("-{key}"))
+                    .or_default()
+                    .extend(simplex_prefixed);
+            }
             if !mine.is_empty() {
                 read.entry(key).or_default().extend(mine);
             }
@@ -421,7 +690,7 @@ pub fn roots<'v, 'p: 'v>(
     }
     let read: Vec<Read<'_>> = read.into_iter().collect();
     let ruled = |(key, _): &Read<'_>| {
-        let rules = marks(rules, [&[], &[], &[]]);
+        let rules = marks(rules, [&[], &[], &[], &[]], &[]);
         flexion::restore(orthography, &rules, smoothing, key, key).0
     };
     let told: Vec<String> = crate::par::map(&read, ruled);
@@ -455,9 +724,10 @@ type Read<'r> = (String, Vec<(usize, &'r (Root, String), char)>);
 /// The marks of `rules` and the `roots` of each kind.
 fn marks<'m>(
     rules: &'m flexion::Choice<'_, char>,
-    roots: [&'m [(Cow<'_, str>, char)]; 3],
+    roots: [&'m [(Cow<'_, str>, char)]; 4],
+    prefixes: &'m [Cow<'_, str>],
 ) -> flexion::Marks<'m> {
-    let [start, short, inner] = roots;
+    let [start, prefixed, short, inner] = roots;
     flexion::Marks {
         rules: flexion::Choice {
             side: rules.side,
@@ -466,8 +736,10 @@ fn marks<'m>(
             cues: Cow::Borrowed(&[]),
         },
         roots: Cow::Borrowed(start),
+        prefixed: Cow::Borrowed(prefixed),
         short: Cow::Borrowed(short),
         inner: Cow::Borrowed(inner),
+        prefixes: Cow::Borrowed(prefixes),
     }
 }
 
@@ -514,27 +786,77 @@ fn check(
             .unwrap_or_else(|| half(w.0))
     };
     let mut counts: BTreeMap<(&str, Root), (u32, u32)> = BTreeMap::new();
+    // Incremental `Root::Prefixed` on top of `Root::Start`, used for parts of
+    // speech where `Root::Start` itself passes the 2:1 bar.
+    let mut over_start: BTreeMap<&str, (u32, u32)> = BTreeMap::new();
     for h in 0..2 {
         let taught: Vec<(&str, &str, &str)> =
             words.iter().filter(|w| of_word(w) != h).copied().collect();
         let (rules, _) = rules(orthography, &taught, settings);
-        let teachers = voters.iter().filter(|v| owner_half(v.owner, &v.key) != h);
-        let roots = roots(orthography, teachers, &rules, settings.smoothing);
+        let teachers: Vec<&Voter<'_>> = voters
+            .iter()
+            .filter(|v| owner_half(v.owner, &v.key) != h)
+            .collect();
+        let half_prefixes = mine_prefixes(orthography, &teachers);
+        let roots = roots_with_prefixes(
+            orthography,
+            teachers.into_iter(),
+            &rules,
+            &half_prefixes,
+            settings.smoothing,
+        );
         let tested: Vec<&(&str, &str, &str)> = words.iter().filter(|w| of_word(w) == h).collect();
         let spelled = crate::par::map(&tested, |&&(key, letters, _)| {
-            let right = |roots: [&[(Cow<'_, str>, char)]; 3]| {
-                let marks = marks(&rules, roots);
+            let right = |roots: [&[(Cow<'_, str>, char)]; 4], pre: &[Cow<'_, str>]| {
+                let marks = marks(&rules, roots, pre);
                 flexion::restore(orthography, &marks, settings.smoothing, key, key).0 == letters
             };
-            let rooted = Root::ALL.map(|kind| right(roots.tables(Some(kind))));
-            (rooted, right([&[], &[], &[]]))
+            let rooted = Root::ALL.map(|kind| {
+                let pre: &[Cow<'_, str>] = if kind == Root::Prefixed {
+                    &half_prefixes
+                } else {
+                    &[]
+                };
+                right(roots.tables(Some(kind)), pre)
+            });
+            let start_plus_prefixed = right(
+                [roots.of(Root::Start), roots.of(Root::Prefixed), &[], &[]],
+                &half_prefixes,
+            );
+            (
+                rooted,
+                right([&[], &[], &[], &[]], &[]),
+                start_plus_prefixed,
+            )
         });
-        for (w, (rooted, bare)) in tested.iter().zip(spelled) {
+        for (w, (rooted, bare, start_plus_prefixed)) in tested.iter().zip(spelled) {
+            let start_ok = rooted[0];
+            let (inc_fixed, inc_broken) = over_start.entry(w.2).or_default();
+            *inc_fixed += u32::from(start_plus_prefixed && !start_ok);
+            *inc_broken += u32::from(start_ok && !start_plus_prefixed);
             for (kind, rooted) in Root::ALL.into_iter().zip(rooted) {
                 let (fixed, broken) = counts.entry((w.2, kind)).or_default();
                 *fixed += u32::from(rooted && !bare);
                 *broken += u32::from(bare && !rooted);
             }
+        }
+    }
+    // Where `Root::Start` is kept for a part of speech, judge `Root::Prefixed`
+    // by its incremental effect on top of `Root::Start` so it cannot ride on
+    // lemmas `Root::Start` already spells right.
+    let start_kept: HashSet<&str> = counts
+        .iter()
+        .filter(|&(&(_, kind), &(fixed, broken))| {
+            kind == Root::Start && !(broken > 0 && fixed <= 2 * broken)
+        })
+        .map(|(&(part, _), _)| part)
+        .collect();
+    for (&(part, kind), entry) in &mut counts {
+        if kind == Root::Prefixed
+            && start_kept.contains(part)
+            && let Some(&inc) = over_start.get(part)
+        {
+            *entry = inc;
         }
     }
     counts
@@ -657,7 +979,7 @@ mod tests {
         assert_eq!((&rules, marked), (&plain.0, plain.1));
         let kept: Vec<&str> = rules.rules.iter().map(|r| r.ending.as_ref()).collect();
         assert_eq!(kept, ["|e", "|i"]);
-        assert_eq!(marks(&rules, [&[], &[], &[]]).check(), Ok(()));
+        assert_eq!(marks(&rules, [&[], &[], &[], &[]], &[]).check(), Ok(()));
         // Nor do such words alone: no word writes a mark.
         let (rules, marked) = rules_of(&[("|e|i", "|ē|ī", "noun")]);
         assert!(rules.rules.is_empty() && !marked);
@@ -801,7 +1123,7 @@ mod tests {
 
     /// `word` as marks of `rules` and `roots` spell it.
     fn spell(rules: &flexion::Choice<'_, char>, roots: &Listed, word: &str) -> String {
-        let marks = marks(rules, roots.tables(None));
+        let marks = marks(rules, roots.tables(None), &[]);
         flexion::restore(&LATIN, &marks, 1.0, word, word).0
     }
 
@@ -920,8 +1242,10 @@ mod tests {
             marks: flexion::Marks {
                 rules: short_i(),
                 roots: root("vicu"),
+                prefixed: Cow::Borrowed(&[]),
                 short: root("spin"),
                 inner: root("cript"),
+                prefixes: Cow::Borrowed(&[]),
             },
             checked: vec![
                 ("noun".to_string(), Root::Start, 0, 0),
@@ -979,5 +1303,115 @@ mod tests {
             .collect();
         let roots = roots(&greek, voters.iter(), &rules, 1.0);
         assert_eq!(roots.of(Root::Start), [(Cow::Borrowed("καλο"), 'ᾰ')]);
+    }
+
+    #[test]
+    fn mine_prefixes_requires_support_rate_and_agreement_deterministically() {
+        let stems = [
+            "vīvo", "vīco", "vīno", "vīso", "vīto", "vīdo", "fīgo", "fīdo", "fīno", "fīlo",
+        ];
+        let mut voters: Vec<Voter<'static>> = Vec::new();
+        let mut id = 0usize;
+        for &s in &stems {
+            voters.push(voter(id, "verb", &[s]));
+            id += 1;
+            // Clean prefix `"con"`: 10/10 agreeing pairs, 100% rate.
+            let con = format!("con{s}");
+            voters.push(voter(id, "verb", &[&con]));
+            id += 1;
+            // Low-agreement prefix `"dis"`: 10 pairs, only 2/10 agree (flips `ī` -> `i`).
+            let dis = if id.is_multiple_of(5) {
+                format!("dis{s}")
+            } else {
+                format!("dis{}", s.replace('ī', "i"))
+            };
+            voters.push(voter(id, "verb", &[&dis]));
+            id += 1;
+        }
+        // Low-support prefix `"sub"`: only 6 agreeing pairs (< 10).
+        for &s in stems.iter().take(6) {
+            let sub = format!("sub{s}");
+            voters.push(voter(id, "verb", &[&sub]));
+            id += 1;
+        }
+        // Low-rate prefix `"tr"`: 10 agreeing pairs, but 100 unrelated `tr...` words (< 10% rate).
+        for &s in &stems {
+            let tr = format!("tr{s}");
+            voters.push(voter(id, "verb", &[&tr]));
+            id += 1;
+        }
+        for i in 0..100 {
+            let noise = format!("trxyz{:03}", i);
+            voters.push(voter(id, "verb", &[&noise]));
+            id += 1;
+        }
+        let refs: Vec<&Voter<'_>> = voters.iter().collect();
+        let first = mine_prefixes(&LATIN, &refs);
+        let second = mine_prefixes(&LATIN, &refs);
+        assert_eq!(first, second);
+        assert_eq!(first, vec![Cow::Borrowed("con")]);
+    }
+
+    #[test]
+    fn prefixed_roots_vote_siblings_and_simplex_respect_owner_cap_and_gate_per_pos() {
+        // Rules spell `#h|ilo` long via word-start `#`, but medial `h|ilo` short.
+        let spelled = [
+            "hīlo", "hīlo2", "hīlo3", "hīlo4", "hīlo5", "hīlo6", "video", "vinco", "vigeo",
+            "libet", "dico", "spiro", "scribo", "adhilo", "conhilo", "dehilo", "inhilo", "obhilo",
+            "rehilo",
+        ];
+        let ks = keys(&spelled);
+        let (rules, _) = super::rules(&LATIN, &taught(&spelled, &ks), Settings::default());
+        let prefixes = [
+            Cow::Borrowed("con"),
+            Cow::Borrowed("ad"),
+            Cow::Borrowed("re"),
+        ];
+        let voters = [
+            // Sibling pair on `cīso` (two distinct owners -> decided!).
+            voter(0, "verb", &["concīso", "concīsat"]),
+            voter(1, "verb", &["adcīso", "adcīsat"]),
+            // Single owner with 3 prefixed forms on `mīno` casts only 1 vote (< 2),
+            // and its non-lemma form `mīnis` does NOT enter `seen`.
+            voter(2, "verb", &["conmīno", "admīnis", "remīnis"]),
+            // Self-conflicting owner on `pīlo` abstains.
+            voter(3, "verb", &["conpīlo", "adpilo"]),
+            // Simplex lemma `hīlo` (must survive pruning even though `#h|ilo` is long!).
+            voter(4, "verb", &["hīlo"]),
+        ];
+        let listed = roots_with_prefixes(&LATIN, voters.iter(), &rules, &prefixes, 1.0);
+        let pre_marks = marks(&rules, listed.tables(Some(Root::Prefixed)), &prefixes);
+        let spell_pre = |w: &str| flexion::restore(&LATIN, &pre_marks, 1.0, w, w).0;
+        // Held-out sibling `reciso` gets `ī` from `concīso` + `adcīso`.
+        assert_eq!(spell_pre("reciso"), "recīso");
+        // Held-out compound `adhilo` gets `ī` from simplex `hīlo` despite `#h|ilo` rule.
+        assert_eq!(spell_pre("adhilo"), "adhīlo");
+        // Owner-capped non-lemma `mīnis` was not decided by 1 owner.
+        assert_eq!(spell_pre("reminis"), "reminis");
+        // Conflicting owner `pīlo`/`pilo` was not decided.
+        assert_eq!(spell_pre("repilo"), "repilo");
+
+        // `LanguageMarks::of` drops BOTH `prefixed` and `prefixes` for a POS
+        // where `Root::Prefixed` fails 2:1, while keeping them for a passing POS.
+        let lm = LanguageMarks {
+            marks: flexion::Marks {
+                rules: short_i(),
+                roots: Cow::Borrowed(&[]),
+                prefixed: Cow::Owned(vec![(Cow::Borrowed("ciso"), 'ī')]),
+                short: Cow::Borrowed(&[]),
+                inner: Cow::Borrowed(&[]),
+                prefixes: Cow::Owned(prefixes.to_vec()),
+            },
+            checked: vec![
+                ("verb".to_string(), Root::Prefixed, 20, 4),
+                ("proper_noun".to_string(), Root::Prefixed, 2, 2),
+            ],
+        };
+        let verb = lm.of("verb");
+        assert_eq!(verb.prefixed.len(), 1);
+        assert_eq!(verb.prefixes.len(), 3);
+        let pn = lm.of("proper_noun");
+        assert!(pn.prefixed.is_empty());
+        assert!(pn.prefixes.is_empty());
     }
 }

@@ -27,6 +27,11 @@ pub enum CueKind {
     /// match a word whose stem (after stripping `dropped`) plus `suffix`
     /// hashes into [`Cue::hashes`].
     Relatives,
+    /// Same-POS prefix-stripped base/sibling stem consensus: strips a mined
+    /// prefix from [`BaseTable::prefixes`] and looks up the remaining stem
+    /// hash in [`BaseTable::stems`] (preferring prefixed sibling consensus
+    /// over simplex fallback).
+    Base,
 }
 
 /// Separator between a dropped lemma ending and an appended relative suffix
@@ -69,7 +74,8 @@ impl CueKind {
             | CueKind::Vowels
             | CueKind::Stress
             | CueKind::Phrase
-            | CueKind::Relatives => Side::End,
+            | CueKind::Relatives
+            | CueKind::Base => Side::End,
         }
     }
 }
@@ -120,8 +126,102 @@ pub fn project_cue(kind: CueKind, word: &str, vowels: &str) -> String {
             .chars()
             .filter(|&c| c == crate::WORD_END || vowels.contains(c))
             .collect(),
-        CueKind::Stress | CueKind::Relatives => String::new(),
+        CueKind::Stress | CueKind::Relatives | CueKind::Base => String::new(),
         CueKind::Phrase => phrase_tag(word, vowels).to_string(),
+    }
+}
+
+/// Compact lookup table for [`CueKind::Base`]: data-driven inseparable
+/// prefixes, sorted unique packed `(stem_hash, label_index, is_sibling)`
+/// entries, and out-of-fold `(hits, misses)` counts for sibling and simplex
+/// matches.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct BaseTable<'a> {
+    /// Mined prefixes, sorted longest-first (ties lexicographically).
+    pub prefixes: Cow<'a, [Cow<'a, str>]>,
+    /// Sorted unique packed entries:
+    /// `(u64::from(relative_hash(stem)) << 32) | ((label_index as u64) << 1) | u64::from(is_sibling)`.
+    pub stems: Cow<'a, [u64]>,
+    /// Leave-one-out `(hits, misses)` for prefixed sibling stem matches.
+    pub sibling: (u32, u32),
+    /// Leave-one-out `(hits, misses)` for simplex-only stem matches.
+    pub simplex: (u32, u32),
+}
+
+impl BaseTable<'_> {
+    /// Maximum label index that fits in a packed [`BaseTable::stems`] entry.
+    pub const MAX_LABEL_INDEX: usize = 0x7fff_ffff;
+
+    /// Pack `(hash, label_index, is_sibling)` into one sorted-table entry, or
+    /// `None` if `label_index` exceeds [`BaseTable::MAX_LABEL_INDEX`].
+    pub fn pack(hash: u32, label_index: usize, is_sibling: bool) -> Option<u64> {
+        let idx = u32::try_from(label_index).ok()?;
+        if idx > 0x7fff_ffff {
+            return None;
+        }
+        Some((u64::from(hash) << 32) | (u64::from(idx) << 1) | u64::from(is_sibling))
+    }
+
+    /// Unpack a [`BaseTable::stems`] entry into `(hash, label_index, is_sibling)`.
+    pub const fn unpack(entry: u64) -> (u32, usize, bool) {
+        #[allow(clippy::cast_possible_truncation)]
+        let hash = (entry >> 32) as u32;
+        #[allow(clippy::cast_possible_truncation)]
+        let idx = ((entry >> 1) & 0x7fff_ffff) as usize;
+        let is_sibling = (entry & 1) != 0;
+        (hash, idx, is_sibling)
+    }
+
+    /// Look up `stem` by its 32-bit [`relative_hash`], returning
+    /// `(label_index, is_sibling)` if present.
+    pub fn lookup(&self, stem: &str) -> Option<(usize, bool)> {
+        let h = relative_hash(stem);
+        let pos = self.stems.partition_point(|&e| (e >> 32) < u64::from(h));
+        let &entry = self.stems.get(pos)?;
+        let (eh, idx, is_sibling) = Self::unpack(entry);
+        (eh == h).then_some((idx, is_sibling))
+    }
+
+    /// Whether `prefixes` are non-empty, unique, and sorted longest-first
+    /// (ties lexicographically), and `stems` have strictly increasing 32-bit
+    /// hashes.
+    pub fn is_valid(&self) -> bool {
+        let prefixes_ok = self.prefixes.iter().all(|p| !p.is_empty())
+            && self.prefixes.is_sorted_by(|a, b| {
+                b.len()
+                    .cmp(&a.len())
+                    .then_with(|| a.as_ref().cmp(b.as_ref()))
+                    .is_lt()
+            });
+        let stems_ok = self.stems.is_sorted_by(|a, b| (a >> 32) < (b >> 32));
+        prefixes_ok && stems_ok
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de, 'a> serde::Deserialize<'de> for BaseTable<'a> {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        #[derive(serde::Deserialize)]
+        struct Fields<'a> {
+            prefixes: Cow<'a, [Cow<'a, str>]>,
+            stems: Cow<'a, [u64]>,
+            sibling: (u32, u32),
+            simplex: (u32, u32),
+        }
+        let f = Fields::deserialize(d)?;
+        let table = BaseTable {
+            prefixes: f.prefixes,
+            stems: f.stems,
+            sibling: f.sibling,
+            simplex: f.simplex,
+        };
+        if !table.is_valid() {
+            return Err(serde::de::Error::custom(
+                "invalid BaseTable: prefixes or stems are unsorted or duplicate",
+            ));
+        }
+        Ok(table)
     }
 }
 
@@ -150,6 +250,13 @@ pub struct Cue<'a, L: Label> {
         serde(default = "empty_hashes", skip_serializing_if = "is_empty_hashes")
     )]
     pub hashes: Cow<'a, [u32]>,
+    /// For [`CueKind::Base`]: mined prefixes and compact stem-to-label lookup
+    /// table; `None` for other cue kinds.
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
+    pub base: Option<BaseTable<'a>>,
 }
 
 #[cfg(feature = "serde")]
@@ -180,6 +287,64 @@ impl<'a, L: Label> Cue<'a, L> {
         smoothing: f32,
         labels: &[L],
     ) -> Option<Vec<f64>> {
+        if self.kind == CueKind::Base {
+            let base = self.base.as_ref()?;
+            if base.prefixes.is_empty()
+                || base.stems.is_empty()
+                || labels.len() < 2
+                || decisive_ending.starts_with(crate::WORD_END)
+            {
+                return None;
+            }
+            let plain = word.strip_prefix(crate::WORD_END).unwrap_or(word);
+            if plain.is_empty() || plain.contains(char::is_whitespace) {
+                return None;
+            }
+            // Try every matching prefix (longest-first); prefer sibling
+            // consensus over simplex fallback, and longer prefix within a tier.
+            let mut best: Option<(bool, usize, L)> = None;
+            for p in base.prefixes.iter() {
+                let Some(rest) = plain.strip_prefix(p.as_ref()) else {
+                    continue;
+                };
+                if rest.chars().count() < crate::MIN_PREFIXED_STEM {
+                    continue;
+                }
+                let Some((idx, is_sibling)) = base.lookup(rest) else {
+                    continue;
+                };
+                let Some(pred) = L::from_index(idx) else {
+                    continue;
+                };
+                if !labels.contains(&pred) {
+                    continue;
+                }
+                let key = (is_sibling, p.len());
+                if best.is_none_or(|(b_sib, b_len, _)| key > (b_sib, b_len)) {
+                    best = Some((is_sibling, p.len(), pred));
+                }
+            }
+            let (is_sibling, _, pred) = best?;
+            let (hits, misses) = if is_sibling {
+                base.sibling
+            } else {
+                base.simplex
+            };
+            let s = f64::from(smoothing).max(0.5);
+            let p_hit = (f64::from(hits) + s) / (f64::from(hits.saturating_add(misses)) + 2.0 * s);
+            if p_hit <= 0.5 {
+                return None;
+            }
+            #[allow(clippy::cast_precision_loss)]
+            let k_minus_1 = (labels.len() - 1) as f64;
+            let boost = (p_hit / (1.0 - p_hit)).ln() + k_minus_1.ln();
+            return Some(
+                labels
+                    .iter()
+                    .map(|&l| if l == pred { boost } else { 0.0 })
+                    .collect(),
+            );
+        }
         if self.rules.is_empty() {
             return None;
         }
@@ -296,7 +461,7 @@ impl<'a, L: Label> Cue<'a, L> {
                             bc
                         }
                     }
-                    CueKind::Relatives => return None,
+                    CueKind::Relatives | CueKind::Base => return None,
                 };
                 (chain, denom_chain)
             };
@@ -961,12 +1126,14 @@ mod tests {
                     weight: f32::NAN,
                     rules: c.cues[0].rules.clone(),
                     hashes: Cow::Borrowed(&[]),
+                    base: None,
                 },
                 Cue {
                     kind: CueKind::Start,
                     weight: f32::INFINITY,
                     rules: c.cues[0].rules.clone(),
                     hashes: Cow::Borrowed(&[]),
+                    base: None,
                 },
             ]),
             ..c.clone()
@@ -1004,6 +1171,7 @@ mod tests {
                     },
                 ]),
                 hashes: Cow::Borrowed(&[]),
+                base: None,
             }]),
         };
         let z_blends = zero_base.precompute_blends(2.0);
@@ -1063,6 +1231,7 @@ mod tests {
                 },
             ]),
             hashes: Cow::Borrowed(&[]),
+            base: None,
         };
         let ratios = cond_cue
             .log_ratios("#ba", vowels, "", "a", 2.0, &[0, 1])
@@ -1194,6 +1363,7 @@ mod tests {
                 },
             ]),
             hashes: Cow::Borrowed(&[]),
+            base: None,
         };
         assert_eq!(
             bare_v.log_ratios("#disleksi", vowels, "", "", 2.0, &[0, 1, 2]),
@@ -1217,6 +1387,7 @@ mod tests {
                 },
             ]),
             hashes: Cow::Borrowed(&[]),
+            base: None,
         };
         assert_eq!(
             missing_v.log_ratios("#belirtme hali", vowels, "", "i", 2.0, &[0, 1, 2]),
@@ -1285,6 +1456,7 @@ mod tests {
                     },
                 ]),
                 hashes: Cow::Owned(rel_hashes),
+                base: None,
             }]),
         };
         assert_eq!(rel_choice.read("#agito", 2.0, |_| true)[0].value, 0);
@@ -1369,6 +1541,7 @@ mod tests {
             weight: 0.75,
             rules: Cow::Owned(rules.clone()),
             hashes: Cow::Owned(vec![7, 0x8000_0001, u32::MAX]),
+            base: None,
         };
         let json = serde_json::to_string(&cue).unwrap();
         let back: Cue<'static, u8> = serde_json::from_str(&json).unwrap();
@@ -1380,11 +1553,153 @@ mod tests {
             weight: 0.5,
             rules: Cow::Owned(rules),
             hashes: Cow::Borrowed(&[]),
+            base: None,
         };
         let json = serde_json::to_string(&legacy).unwrap();
         assert!(!json.contains("hashes"), "{json}");
         let back: Cue<'static, u8> = serde_json::from_str(&json).unwrap();
         assert_eq!(back, legacy);
         assert!(back.hashes.is_empty());
+        assert!(back.base.is_none());
+    }
+
+    #[test]
+    fn base_cue_table_lookup_validation_macro_and_bayes_factor() {
+        let mut entries = vec![
+            BaseTable::pack(relative_hash("icio"), 1, true).unwrap(),
+            BaseTable::pack(relative_hash("laboro"), 0, false).unwrap(),
+        ];
+        entries.sort_unstable();
+        let table = BaseTable {
+            prefixes: Cow::Borrowed(&[Cow::Borrowed("col"), Cow::Borrowed("sub")]),
+            stems: Cow::Owned(entries.clone()),
+            sibling: (40, 2),
+            simplex: (30, 6),
+        };
+        assert!(table.is_valid());
+        assert_eq!(table.lookup("icio"), Some((1, true)));
+        assert_eq!(table.lookup("laboro"), Some((0, false)));
+        assert_eq!(table.lookup("missing"), None);
+
+        // Validation rejects unsorted/duplicate prefixes, empty prefix, and
+        // unsorted or duplicate-hash stem entries.
+        let mut bad = table.clone();
+        bad.prefixes = Cow::Borrowed(&[Cow::Borrowed("sub"), Cow::Borrowed("col")]);
+        assert!(!bad.is_valid());
+        bad.prefixes = Cow::Borrowed(&[Cow::Borrowed("sub"), Cow::Borrowed("sub")]);
+        assert!(!bad.is_valid());
+        bad.prefixes = Cow::Borrowed(&[Cow::Borrowed("")]);
+        assert!(!bad.is_valid());
+        let mut dup_stems = BaseTable {
+            prefixes: Cow::Borrowed(&[Cow::Borrowed("sub")]),
+            stems: Cow::Owned(vec![
+                BaseTable::pack(42, 0, false).unwrap(),
+                BaseTable::pack(42, 1, true).unwrap(),
+            ]),
+            sibling: (10, 1),
+            simplex: (10, 1),
+        };
+        assert!(!dup_stems.is_valid());
+        dup_stems.stems = Cow::Owned(vec![
+            BaseTable::pack(100, 0, false).unwrap(),
+            BaseTable::pack(50, 1, true).unwrap(),
+        ]);
+        assert!(!dup_stems.is_valid());
+
+        // `choice!` macro accepts `base { prefixes [...], sibling (...), simplex (...), stems &[...] }`.
+        let choice: Choice<'_, u8> = crate::choice! {
+            rules {
+                "" => [0 50, 1 50] regular,
+                "o" => [0 50, 1 50],
+            }
+            listed {}
+            cues {
+                Base 0.75 {} base {
+                    prefixes ["col", "sub"],
+                    sibling (40, 2),
+                    simplex (30, 6),
+                    stems &entries,
+                },
+            }
+        };
+        assert_eq!(choice.read("#subicio", 2.0, |_| true)[0].value, 1);
+        assert_eq!(choice.read("#collaboro", 2.0, |_| true)[0].value, 0);
+        // Abstains on full-word literal, ineligible predicted label, short stem, or <= 50% tier.
+        assert_eq!(
+            choice.cues[0].log_ratios("#subicio", "", "", "#subicio", 2.0, &[0, 1]),
+            None
+        );
+        assert_eq!(
+            choice.cues[0].log_ratios("#subicio", "", "", "o", 2.0, &[0, 2]),
+            None
+        );
+        assert_eq!(
+            choice.cues[0].log_ratios("#subio", "", "", "o", 2.0, &[0, 1]),
+            None
+        );
+        let weak = Cue::<u8> {
+            kind: CueKind::Base,
+            weight: 1.0,
+            rules: Cow::Borrowed(&[]),
+            hashes: Cow::Borrowed(&[]),
+            base: Some(BaseTable {
+                sibling: (2, 10),
+                simplex: (2, 10),
+                ..table.clone()
+            }),
+        };
+        assert_eq!(weak.log_ratios("#subicio", "", "", "o", 2.0, &[0, 1]), None);
+
+        // When two prefixes match the same word, sibling consensus beats simplex.
+        let mut tier_entries = vec![
+            BaseTable::pack(relative_hash("spiro"), 1, true).unwrap(),
+            BaseTable::pack(relative_hash("uspiro"), 0, false).unwrap(),
+        ];
+        tier_entries.sort_unstable();
+        let tier_cue = Cue::<u8> {
+            kind: CueKind::Base,
+            weight: 1.0,
+            rules: Cow::Borrowed(&[]),
+            hashes: Cow::Borrowed(&[]),
+            base: Some(BaseTable {
+                prefixes: Cow::Borrowed(&[Cow::Borrowed("sub"), Cow::Borrowed("su")]),
+                stems: Cow::Owned(tier_entries),
+                sibling: (20, 1),
+                simplex: (20, 1),
+            }),
+        };
+        // `"subspiro"` matches `"sub"` -> `"spiro"` (sibling=1); `"su"` -> `"bspiro"` (none).
+        let r = tier_cue
+            .log_ratios("#subspiro", "", "", "o", 2.0, &[0, 1])
+            .expect("ratio");
+        assert!(r[1] > r[0], "r={r:?}");
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn base_cue_serde_round_trip_and_invalid_rejected() {
+        let mut entries = vec![
+            BaseTable::pack(relative_hash("icio"), 1, true).unwrap(),
+            BaseTable::pack(relative_hash("laboro"), 0, false).unwrap(),
+        ];
+        entries.sort_unstable();
+        let cue: Cue<'static, u8> = Cue {
+            kind: CueKind::Base,
+            weight: 0.5,
+            rules: Cow::Borrowed(&[]),
+            hashes: Cow::Borrowed(&[]),
+            base: Some(BaseTable {
+                prefixes: Cow::Borrowed(&[Cow::Borrowed("sub"), Cow::Borrowed("re")]),
+                stems: Cow::Owned(entries),
+                sibling: (15, 2),
+                simplex: (12, 3),
+            }),
+        };
+        let json = serde_json::to_string(&cue).unwrap();
+        let back: Cue<'static, u8> = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, cue);
+        // Unsorted prefixes in JSON are rejected during deserialization.
+        let bad_json = json.replace(r#"["sub","re"]"#, r#"["re","sub"]"#);
+        assert!(serde_json::from_str::<Cue<'static, u8>>(&bad_json).is_err());
     }
 }

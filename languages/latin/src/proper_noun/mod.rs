@@ -60,8 +60,10 @@ pub static GRAMMAR: Grammar<'static, Declension> = Grammar {
     marks: Some(flexion::Marks {
         rules: crate::marks::MARKS,
         roots: Cow::Borrowed(crate::marks::ROOTS),
+        prefixed: Cow::Borrowed(&[]),
         short: Cow::Borrowed(&[]),
         inner: Cow::Borrowed(&[]),
+        prefixes: Cow::Borrowed(&[]),
     }),
     slots: Cow::Borrowed(&stems::SLOTS),
     tables: Cow::Borrowed(&stems::TABLES),

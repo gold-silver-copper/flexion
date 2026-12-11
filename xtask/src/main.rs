@@ -1010,11 +1010,18 @@ fn try_tenth(
                     .collect();
                 let rootless: Vec<String> =
                     m.rootless().map(|(p, k)| format!("{p} {k:?}")).collect();
+                let prefixes: Vec<&str> = m.marks.prefixes.iter().map(AsRef::as_ref).collect();
                 println!(
-                    "  marks: {} rules, {} roots ({} start, {} short, {} inner); lemmas the roots spell right and wrong on half the words: {}; no roots for: {}",
+                    "  marks: {} rules, {} roots ({} start, {} prefixed [{} prefixes: {}], {} short, {} inner); lemmas the roots spell right and wrong on half the words: {}; no roots for: {}",
                     m.marks.rules.rules.len(),
-                    m.marks.roots.len() + m.marks.short.len() + m.marks.inner.len(),
+                    m.marks.roots.len()
+                        + m.marks.prefixed.len()
+                        + m.marks.short.len()
+                        + m.marks.inner.len(),
                     m.marks.roots.len(),
+                    m.marks.prefixed.len(),
+                    prefixes.len(),
+                    prefixes.join(", "),
                     m.marks.short.len(),
                     m.marks.inner.len(),
                     checked.join(", "),
@@ -2175,8 +2182,10 @@ fn length(
         };
         let rules = flexion::Marks {
             roots: Vec::new().into(),
+            prefixed: Vec::new().into(),
             short: Vec::new().into(),
             inner: Vec::new().into(),
+            prefixes: Vec::new().into(),
             ..marks.clone()
         };
         // Words right, and errors by group.
@@ -2196,7 +2205,7 @@ fn length(
         let every = score(&|w| model.spell(o, w, None));
         let with_roots = score(&|w| flexion::restore(o, marks, settings.smoothing, w.key, w.key).0);
         let (roots, bytes) = (
-            marks.roots.len() + marks.short.len() + marks.inner.len(),
+            marks.roots.len() + marks.prefixed.len() + marks.short.len() + marks.inner.len(),
             flexion::Root::ALL
                 .into_iter()
                 .flat_map(|kind| marks.table(kind))

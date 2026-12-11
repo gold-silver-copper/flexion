@@ -85,8 +85,13 @@ fn marks_of<'s>(parts: &[Part<'_, 's>]) -> Result<Option<flexion::Marks<'s>>, St
         let most = all.clone().max_by_key(|m| m.table(kind).len());
         most.map_or(&[][..], |m| m.table(kind))
     };
+    let prefixes = all
+        .clone()
+        .max_by_key(|m| m.prefixes.len())
+        .map_or(&[][..], |m| m.prefixes.as_ref());
     let same = |m: &flexion::Marks<'s>| {
         m.rules == first.rules
+            && (m.prefixes.as_ref() == prefixes || m.prefixes.is_empty())
             && flexion::Root::ALL
                 .into_iter()
                 .all(|kind| m.table(kind) == roots(kind) || m.table(kind).is_empty())
@@ -99,11 +104,17 @@ fn marks_of<'s>(parts: &[Part<'_, 's>]) -> Result<Option<flexion::Marks<'s>>, St
             .map(|(r, v)| (std::borrow::Cow::Owned(r.to_string()), *v))
             .collect()
     };
+    let owned_prefixes: std::borrow::Cow<'s, [std::borrow::Cow<'s, str>]> = prefixes
+        .iter()
+        .map(|p| std::borrow::Cow::Owned(p.to_string()))
+        .collect();
     let marks = flexion::Marks {
         rules: first.rules.clone(),
         roots: owned(flexion::Root::Start),
+        prefixed: owned(flexion::Root::Prefixed),
         short: owned(flexion::Root::Short),
         inner: owned(flexion::Root::Inner),
+        prefixes: owned_prefixes,
     };
     marks.check().map_err(|e| e.to_string())?;
     Ok(Some(marks))
@@ -140,6 +151,12 @@ fn marks_file(marks: &flexion::Marks<'_>) -> String {
             2,
         ),
         (
+            flexion::Root::Prefixed,
+            "PREFIXED_ROOTS",
+            "the beginning of a prefix-stripped stem through a letter and two\n/// past it",
+            2,
+        ),
+        (
             flexion::Root::Short,
             "SHORT_ROOTS",
             "the beginning of a word through a letter and one\n/// past it, where no longer root is listed",
@@ -169,6 +186,17 @@ fn marks_file(marks: &flexion::Marks<'_>) -> String {
         roots.push_str(&format!(
             "\n/// {} roots: {reads} (`{r}` → `{v}`: its `{letter}` is written `{v}`).\npub(crate) static {name}: &[(Cow<'static, str>, char)] = flexion::roots! {{\n{lines}}};\n",
             thousands(table.len())
+        ));
+    }
+    if !tables.prefixes.is_empty() {
+        let items: String = tables
+            .prefixes
+            .iter()
+            .map(|p| format!("    Cow::Borrowed({}),\n", Lit(p)))
+            .collect();
+        roots.push_str(&format!(
+            "\n/// {} mined prefixes stripped when querying `PREFIXED_ROOTS`.\npub(crate) static PREFIXES: &[Cow<'static, str>] = &[\n{items}];\n",
+            thousands(tables.prefixes.len())
         ));
     }
     // No roots, where no part of speech reads them.
@@ -1183,10 +1211,12 @@ fn grammar_files(
         laws = some(g.laws.is_some(), "laws::LAWS"),
         spellings = cow_slice(g.spellings.is_empty(), "spellings::SPELLINGS"),
         marks = g.marks.as_ref().map_or("None".to_string(), |m| format!(
-            "Some(flexion::Marks {{ rules: crate::marks::MARKS, roots: {}, short: {}, inner: {} }})",
+            "Some(flexion::Marks {{ rules: crate::marks::MARKS, roots: {}, prefixed: {}, short: {}, inner: {}, prefixes: {} }})",
             cow_slice(m.roots.is_empty(), "crate::marks::ROOTS"),
+            cow_slice(m.prefixed.is_empty(), "crate::marks::PREFIXED_ROOTS"),
             cow_slice(m.short.is_empty(), "crate::marks::SHORT_ROOTS"),
             cow_slice(m.inner.is_empty(), "crate::marks::INNER_ROOTS"),
+            cow_slice(m.prefixes.is_empty(), "crate::marks::PREFIXES"),
         )),
     );
     m.push_str(&api_code(
@@ -1666,10 +1696,9 @@ fn choice_macro<L: flexion::Label>(
                     rule_counts(&r.counts, &name)
                 );
             }
-            if cue.hashes.is_empty() {
-                s.push_str("        },\n");
-            } else {
-                s.push_str("        } hashes &[\n");
+            s.push_str("        }");
+            if !cue.hashes.is_empty() {
+                s.push_str(" hashes &[\n");
                 for chunk in cue.hashes.chunks(10) {
                     s.push_str("            ");
                     for h in chunk {
@@ -1677,8 +1706,38 @@ fn choice_macro<L: flexion::Label>(
                     }
                     s.push('\n');
                 }
-                s.push_str("        ],\n");
+                s.push_str("        ]");
             }
+            if let Some(base) = &cue.base {
+                let prefixes: String = base
+                    .prefixes
+                    .iter()
+                    .map(|p| format!("{}", Lit(p)))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let _ = writeln!(s, " base {{");
+                let _ = writeln!(s, "            prefixes [{prefixes}],");
+                let _ = writeln!(
+                    s,
+                    "            sibling ({}, {}),",
+                    base.sibling.0, base.sibling.1
+                );
+                let _ = writeln!(
+                    s,
+                    "            simplex ({}, {}),",
+                    base.simplex.0, base.simplex.1
+                );
+                s.push_str("            stems &[\n");
+                for chunk in base.stems.chunks(8) {
+                    s.push_str("                ");
+                    for st in chunk {
+                        let _ = write!(s, "{st:#x}, ");
+                    }
+                    s.push('\n');
+                }
+                s.push_str("            ],\n        }");
+            }
+            s.push_str(",\n");
         }
         s.push_str("    }\n");
     }
@@ -2531,6 +2590,77 @@ mod prefix_tests {
         assert!(
             printed.contains(r#"Prefix { letters: Cow::Borrowed("απο"), counts: flexion::valid!(PrefixCounts::new(0, 8, 8)) }"#),
             "expected no .before_vowel() for απο:\n{printed}"
+        );
+    }
+
+    #[test]
+    fn choice_macro_and_marks_file_print_base_cue_and_prefixed_roots() {
+        let mut stems = vec![
+            flexion::BaseTable::pack(flexion::relative_hash("icio"), 1, true).unwrap(),
+            flexion::BaseTable::pack(flexion::relative_hash("laboro"), 0, false).unwrap(),
+        ];
+        stems.sort_unstable();
+        let choice = flexion::Choice {
+            side: flexion::Side::End,
+            rules: Cow::Owned(vec![flexion::Rule {
+                ending: "".into(),
+                counts: Cow::Owned(vec![(0u8, 10), (1, 10)]),
+                regular: true,
+            }]),
+            exceptions: Cow::Borrowed(&[]),
+            cues: Cow::Owned(vec![flexion::Cue {
+                kind: flexion::CueKind::Base,
+                weight: 0.75,
+                rules: Cow::Borrowed(&[]),
+                hashes: Cow::Borrowed(&[]),
+                base: Some(flexion::BaseTable {
+                    prefixes: Cow::Borrowed(&[Cow::Borrowed("sub"), Cow::Borrowed("re")]),
+                    stems: Cow::Owned(stems),
+                    sibling: (25, 2),
+                    simplex: (18, 4),
+                }),
+            }]),
+        };
+        let printed_choice = super::choice_macro("rules", &choice, |l| format!("P{l}"));
+        assert!(
+            printed_choice.contains(r#"prefixes ["sub", "re"],"#),
+            "{printed_choice}"
+        );
+        assert!(
+            printed_choice.contains("sibling (25, 2),"),
+            "{printed_choice}"
+        );
+        assert!(
+            printed_choice.contains("simplex (18, 4),"),
+            "{printed_choice}"
+        );
+        assert!(printed_choice.contains("stems &["), "{printed_choice}");
+
+        let marks = flexion::Marks {
+            rules: flexion::Choice {
+                side: flexion::Side::Start,
+                rules: Cow::Owned(vec![flexion::Rule {
+                    ending: "|u".into(),
+                    counts: Cow::Owned(vec![('u', 10)]),
+                    regular: false,
+                }]),
+                exceptions: Cow::Borrowed(&[]),
+                cues: Cow::Borrowed(&[]),
+            },
+            roots: Cow::Borrowed(&[]),
+            prefixed: Cow::Borrowed(&[(Cow::Borrowed("cuso"), 'ū')]),
+            short: Cow::Borrowed(&[]),
+            inner: Cow::Borrowed(&[]),
+            prefixes: Cow::Borrowed(&[Cow::Borrowed("sub"), Cow::Borrowed("re")]),
+        };
+        let printed_marks = super::marks_file(&marks);
+        assert!(
+            printed_marks.contains("pub(crate) static PREFIXED_ROOTS:"),
+            "{printed_marks}"
+        );
+        assert!(
+            printed_marks.contains("pub(crate) static PREFIXES: &[Cow<'static, str>]"),
+            "{printed_marks}"
         );
     }
 }

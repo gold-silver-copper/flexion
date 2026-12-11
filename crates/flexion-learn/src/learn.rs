@@ -702,8 +702,10 @@ pub fn learn_with_harmony<'s>(
             cues: Cow::Borrowed(&[]),
         },
         roots: Cow::Owned(m.roots.into_owned()),
+        prefixed: Cow::Owned(m.prefixed.into_owned()),
         short: Cow::Owned(m.short.into_owned()),
         inner: Cow::Owned(m.inner.into_owned()),
+        prefixes: Cow::Owned(m.prefixes.into_owned()),
     });
     // Spellings a key doesn't show, listed: those the marks don't give (of
     // every word, those inflecting behind a prefix too, and those whose
@@ -6182,8 +6184,10 @@ mod tests {
                 cues: Cow::Borrowed(&[]),
             },
             roots: Cow::Borrowed(&[]),
+            prefixed: Cow::Borrowed(&[]),
             short: Cow::Borrowed(&[]),
             inner: Cow::Borrowed(&[]),
+            prefixes: Cow::Borrowed(&[]),
         });
         assert_eq!(check(&g, &l, ""), [("bar".into(), 1, "bars".into(), true)]);
         let length = "\u{304}\u{306}";
@@ -6268,8 +6272,10 @@ mod tests {
                 cues: Cow::Borrowed(&[]),
             },
             roots: Cow::Borrowed(&[]),
+            prefixed: Cow::Borrowed(&[]),
             short: Cow::Borrowed(&[]),
             inner: Cow::Borrowed(&[]),
+            prefixes: Cow::Borrowed(&[]),
         });
         assert!(looks_up(&g, &ls[2], &ws[2], &listed));
     }
