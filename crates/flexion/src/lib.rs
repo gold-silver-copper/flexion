@@ -409,8 +409,9 @@ macro_rules! spellings {
     };
 }
 
-/// Roots and how they write their letter third from the end, as
-/// `Marks::roots` keeps them.
+/// Roots and how they write their letter, as `Marks::roots`,
+/// `Marks::short`, and `Marks::inner` keep them (third from the end,
+/// second from the end, and in the middle, respectively).
 #[macro_export]
 macro_rules! roots {
     ( $( $root:literal => $letter:literal ),* $(,)? ) => {

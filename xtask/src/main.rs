@@ -1011,8 +1011,9 @@ fn try_tenth(
                 let rootless: Vec<String> =
                     m.rootless().map(|(p, k)| format!("{p} {k:?}")).collect();
                 println!(
-                    "  marks: {} rules, {} roots ({} short, {} inner); lemmas the roots spell right and wrong on half the words: {}; no roots for: {}",
+                    "  marks: {} rules, {} roots ({} start, {} short, {} inner); lemmas the roots spell right and wrong on half the words: {}; no roots for: {}",
                     m.marks.rules.rules.len(),
+                    m.marks.roots.len() + m.marks.short.len() + m.marks.inner.len(),
                     m.marks.roots.len(),
                     m.marks.short.len(),
                     m.marks.inner.len(),

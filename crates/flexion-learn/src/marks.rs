@@ -249,8 +249,20 @@ pub fn roots<'v, 'p: 'v>(
                 }
             }
         }
+        let mut by_root: HashMap<(Root, String), (BTreeSet<char>, bool)> = HashMap::default();
         for (kind, root, through, l) in mine {
+            let (ls, conflict) = by_root.entry((kind, root)).or_default();
             if ways.get(&through).is_some_and(|w| w.len() == 1) {
+                ls.insert(l);
+            } else {
+                *conflict = true;
+            }
+        }
+        for ((kind, root), (ls, conflict)) in by_root {
+            if !conflict
+                && ls.len() == 1
+                && let Some(&l) = ls.first()
+            {
                 *votes.entry((kind, root)).or_default().entry(l).or_default() += 1;
             } else {
                 split.insert((kind, root));
@@ -376,17 +388,45 @@ fn check(
     voters: &[Voter<'_>],
     settings: Settings,
 ) -> Vec<(String, Root, u32, u32)> {
-    // Halves apart from the tenths a word is held out by (`hash % 10`).
+    // Halves apart from the tenths a word is held out by (`hash % 10`),
+    // keeping every owner (a word and its form-of pages) in one half.
     let half = |key: &str| crate::eval::hash(key) / 10 % 2;
+    let mut owner_key: HashMap<usize, &str> = HashMap::default();
+    for v in voters {
+        owner_key
+            .entry(v.owner)
+            .and_modify(|k| {
+                if v.key.as_str() < *k {
+                    *k = v.key.as_str();
+                }
+            })
+            .or_insert(v.key.as_str());
+    }
+    let owner_half =
+        |owner: usize, fallback: &str| half(owner_key.get(&owner).copied().unwrap_or(fallback));
+    let mut word_half: HashMap<(&str, &str), u64> = HashMap::default();
+    for v in voters {
+        let h = owner_half(v.owner, &v.key);
+        word_half
+            .entry((v.key.as_str(), v.part))
+            .and_modify(|cur| *cur = (*cur).min(h))
+            .or_insert(h);
+    }
+    let of_word = |w: &(&str, &str, &str)| {
+        word_half
+            .get(&(w.0, w.2))
+            .copied()
+            .unwrap_or_else(|| half(w.0))
+    };
     let mut counts: BTreeMap<(&str, Root), (u32, u32)> = BTreeMap::new();
     for h in 0..2 {
         let taught: Vec<(&str, &str, &str)> =
-            words.iter().filter(|w| half(w.0) != h).copied().collect();
+            words.iter().filter(|w| of_word(w) != h).copied().collect();
         let (examples, _) = examples(orthography, &taught);
         let rules = choose::learn_starts(&examples, settings);
-        let teachers = voters.iter().filter(|v| half(&v.key) != h);
+        let teachers = voters.iter().filter(|v| owner_half(v.owner, &v.key) != h);
         let roots = roots(orthography, teachers, &rules, settings.smoothing);
-        let tested: Vec<&(&str, &str, &str)> = words.iter().filter(|w| half(w.0) == h).collect();
+        let tested: Vec<&(&str, &str, &str)> = words.iter().filter(|w| of_word(w) == h).collect();
         let spelled = crate::par::map(&tested, |&&(key, letters, part)| {
             let right = |roots: [&[(Cow<'_, str>, char)]; 3]| {
                 let marks = marks(&rules, roots, part);
@@ -567,7 +607,56 @@ mod tests {
         let roots = roots(&LATIN, voters.iter(), &rules, 1.0);
         assert_eq!(roots.of(Root::Inner), [(Cow::Borrowed("cript"), 'ī')]);
         assert_eq!(spell(&rules, &roots, "proscriptio"), "proscrīptio");
+        assert_eq!(spell(&rules, &roots, "redictio"), "redictio");
         assert_eq!(spell(&rules, &roots, "interdictio"), "interdictio");
+    }
+
+    #[test]
+    fn one_word_casts_at_most_one_vote_for_an_inner_root_and_abstains_on_conflict() {
+        let rules = short_i();
+        // One word with three prefixes around `crīpt` casts one vote, not three.
+        let one_owner = [voter(0, "verb", &["crīptum", "scrīptum", "ascrīptum"])];
+        assert!(
+            roots(&LATIN, one_owner.iter(), &rules, 1.0)
+                .of(Root::Inner)
+                .is_empty()
+        );
+
+        // Two words with three total hits (one repeated inside the same spelling)
+        // cast only two votes, still below the bar of three.
+        let two_owners = [
+            voter(0, "noun", &["crīxycrīxy"]),
+            voter(1, "noun", &["abcrīxy"]),
+        ];
+        assert!(
+            roots(&LATIN, two_owners.iter(), &rules, 1.0)
+                .of(Root::Inner)
+                .is_empty()
+        );
+
+        // A third owner whose forms disagree across prefixes abstains rather than
+        // casting a vote.
+        let self_conflict = [
+            voter(0, "noun", &["crīxycrīxy"]),
+            voter(1, "noun", &["abcrīxy"]),
+            voter(2, "verb", &["crīxy", "decrixy"]),
+        ];
+        assert!(
+            roots(&LATIN, self_conflict.iter(), &rules, 1.0)
+                .of(Root::Inner)
+                .is_empty()
+        );
+
+        // Three distinct agreeing owners do reach the bar and learn the inner root.
+        let three_owners = [
+            voter(0, "noun", &["crīxycrīxy"]),
+            voter(1, "noun", &["abcrīxy"]),
+            voter(2, "noun", &["decrīxy"]),
+        ];
+        assert_eq!(
+            roots(&LATIN, three_owners.iter(), &rules, 1.0).of(Root::Inner),
+            [(Cow::Borrowed("crixy"), 'ī')]
+        );
     }
 
     #[test]

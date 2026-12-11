@@ -758,8 +758,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// cleared (`irregular`, `paradigm.exceptions`, relation/feature/compound/
     /// accent `exceptions`, `marks.rules.exceptions`, `prefixes.listed`, and
     /// `spellings`), exposing what its generalizing rules predict without
-    /// per-lemma lookup. Multi-word generalizations (`heads.not`, `marks.roots`)
-    /// are preserved.
+    /// per-lemma lookup. Generalized tables (`heads.not`, `marks.roots`,
+    /// `marks.short`, `marks.inner`) are preserved.
     pub fn without_exceptions(&self) -> Self {
         let mut bare = self.clone();
         bare.irregular = Irregular::default();
@@ -4189,8 +4189,8 @@ mod tests {
                     listed { 'ā' => ["a#n"] }
                 },
                 roots: Cow::Borrowed(&[(Cow::Borrowed("iudi"), 'ū')]),
-                short: Cow::Borrowed(&[]),
-                inner: Cow::Borrowed(&[]),
+                short: Cow::Borrowed(&[(Cow::Borrowed("spi"), 'ī')]),
+                inner: Cow::Borrowed(&[(Cow::Borrowed("cript"), 'ī')]),
                 part: Cow::Borrowed("n"),
             }),
             prefixes: Some(Prefixes {
@@ -4243,6 +4243,8 @@ mod tests {
         let bare_marks = bare.marks.as_ref().expect("marks");
         assert!(bare_marks.rules.exceptions.is_empty());
         assert_eq!(bare_marks.roots.len(), 1);
+        assert_eq!(bare_marks.short.len(), 1);
+        assert_eq!(bare_marks.inner.len(), 1);
         // Mark rule (`'a'`) is restored once the listed exception (`'ā'`) is stripped.
         assert_eq!(
             g.marks
@@ -4729,17 +4731,24 @@ mod tests {
         let marks = Marks {
             rules: crate::choice! { starts { "" => ['a' 10, 'o' 10] regular, } listed {} },
             roots: Cow::Borrowed(&[(Cow::Borrowed("cana"), 'ā')]),
-            short: Cow::Borrowed(&[(Cow::Borrowed("can"), 'a'), (Cow::Borrowed("fal"), 'ā')]),
+            short: Cow::Borrowed(&[
+                (Cow::Borrowed("can"), 'a'),
+                (Cow::Borrowed("fal"), 'ā'),
+                (Cow::Borrowed("scan"), 'ā'),
+            ]),
             inner: Cow::Borrowed(&[(Cow::Borrowed("ctori"), 'ō'), (Cow::Borrowed("scana"), 'a')]),
             part: Cow::Borrowed(""),
         };
         let spell = |word: &str| restore(&o, &marks, 1.0, word, word).0;
         // A word's beginning through two letters past the letter comes
-        // before its beginning through one past it.
+        // before its beginning through one past it, which comes before an
+        // inner root.
         assert_eq!(marks.root("canat", 1), Some((Root::Start, 'ā')));
         assert_eq!(marks.root("canit", 1), Some((Root::Short, 'a')));
+        assert_eq!(marks.root("scanat", 2), Some((Root::Short, 'ā')));
         assert_eq!(spell("canat"), "cānat");
         assert_eq!(spell("falco"), "fālco");
+        assert_eq!(spell("scanat"), "scānat");
         // Five letters anywhere in the word, where it has no root from its
         // beginning: `conductōris` as other words' `ctōri`.
         assert_eq!(marks.root("conductoris", 7), Some((Root::Inner, 'ō')));
