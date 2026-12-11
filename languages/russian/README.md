@@ -193,13 +193,13 @@ side by side; a law one has and the other doesn't is listed below the table.
 
 | | lines of grammar | bytes |
 |---|---:|---:|
-| noun | 14294 | 949966 |
-| proper_noun | 1667 | 80274 |
-| adjective | 2547 | 147716 |
-| verb | 10434 | 732314 |
-| pronoun | 798 | 37945 |
-| numeral | 837 | 34444 |
-| adverb | 364 | 12778 |
+| noun | 14294 | 949995 |
+| proper_noun | 1667 | 80303 |
+| adjective | 2547 | 147745 |
+| verb | 10434 | 732343 |
+| pronoun | 798 | 37974 |
+| numeral | 837 | 34473 |
+| adverb | 364 | 12807 |
 
 ## Data and license
 

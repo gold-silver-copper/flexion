@@ -182,12 +182,12 @@ side by side; a law one has and the other doesn't is listed below the table.
 
 | | lines of grammar | bytes |
 |---|---:|---:|
-| noun | 15014 | 776831 |
-| numeral | 366 | 12757 |
-| proper_noun | 818 | 34843 |
-| adjective | 2244 | 103423 |
-| verb | 4417 | 267771 |
-| determiner | 425 | 15089 |
+| noun | 15014 | 776860 |
+| numeral | 366 | 12786 |
+| proper_noun | 818 | 34872 |
+| adjective | 2244 | 103452 |
+| verb | 4417 | 270219 |
+| determiner | 425 | 15118 |
 
 ## Data and license
 

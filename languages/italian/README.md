@@ -174,12 +174,12 @@ side by side; a law one has and the other doesn't is listed below the table.
 
 | | lines of grammar | bytes |
 |---|---:|---:|
-| noun | 2045 | 106831 |
-| adjective | 1006 | 42697 |
-| verb | 4794 | 192876 |
-| participle | 341 | 11708 |
-| determiner | 370 | 12336 |
-| adverb | 305 | 10273 |
+| noun | 2045 | 106860 |
+| adjective | 1006 | 42726 |
+| verb | 4794 | 192932 |
+| participle | 341 | 11737 |
+| determiner | 370 | 12365 |
+| adverb | 305 | 10302 |
 
 ## Data and license
 

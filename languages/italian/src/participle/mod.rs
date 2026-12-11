@@ -49,12 +49,8 @@ pub static GRAMMAR: Grammar<'static, Declension> = Grammar {
     tables: Cow::Borrowed(&stems::TABLES),
     irregular: irregular::IRREGULAR,
     smoothing: 2.0,
-    sharpness: 1.5,
-    trust: flexion::Trust {
-        regular: 1.0,
-        unsettled: 1.0,
-        unattested: 1.0,
-    },
+    sharpness: flexion::valid!(flexion::Sharpness::new(1.5)),
+    trust: flexion::valid!(flexion::Trust::new(1.0, 1.0, 1.0)),
 };
 
 /// A participle form: which cell of its declension.
