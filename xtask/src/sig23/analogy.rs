@@ -268,17 +268,21 @@ fn score_fold(
 /// from the fold's fit rows alone, as the transducer gate learns its
 /// incumbents: the fold's flat grammar, then the head policy and the densify
 /// imputer that [`heads::select`] and [`densify::select`] pick by their own CV
-/// inside those rows (`inner`, the fold's cache from [`super::FoldFits`]). The
-/// recipe chosen on the full data, whose evidence includes this fold's held
-/// rows, is never replayed here. `None` where the fold has no flat grammar.
+/// inside those rows (the fold's cache in `inner`, from [`super::FoldFits`]).
+/// The recipe chosen on the full data, whose evidence includes this fold's
+/// held rows, is never replayed here. `None` where the fold has no flat
+/// grammar or no cache.
 fn fold_incumbent<'c, 'r>(
     infer: Option<&script::Spelling>,
     codec: Codec,
     part: &'r str,
     flat_cache: &mut FoldFlatCache<'c, '_, 'r>,
-    inner: &mut FoldFlatCache<'_, '_, 'r>,
+    inner: &mut [FoldFlatCache<'_, '_, 'r>],
     fold: u64,
 ) -> Result<Option<FlatModel<'c>>, String> {
+    let Some(inner) = usize::try_from(fold).ok().and_then(|i| inner.get_mut(i)) else {
+        return Ok(None);
+    };
     let orth = flat_cache.orth(fold);
     let Some(flat) = flat_cache.get(fold, part)? else {
         return Ok(None);
@@ -335,10 +339,7 @@ pub(super) fn select<'r, 's>(
             if held.len() < 20 || fit.len() < 100 {
                 break;
             }
-            let Some(cache) = usize::try_from(fold).ok().and_then(|i| inner.get_mut(i)) else {
-                break;
-            };
-            let Some(incumbent) = fold_incumbent(infer, codec, part, flat_cache, cache, fold)?
+            let Some(incumbent) = fold_incumbent(infer, codec, part, flat_cache, inner, fold)?
             else {
                 break;
             };
@@ -918,22 +919,103 @@ mod tests {
         assert!(matches!(full_origin(&x)?, FlatOrigin::Heads(..)));
         assert_eq!(full_origin(&changed)?, FlatOrigin::Plain);
         let probes: Vec<&Row> = x.iter().filter(|r| fold(&r.lemma) == k).collect();
-        let answers = |rows: &[Row]| -> Result<Vec<Option<String>>, String> {
+        assert_fold_local(&x, &changed, k, &probes)
+    }
+
+    #[test]
+    fn a_folds_densify_choice_is_made_from_its_fit_rows_alone() -> Result<(), String> {
+        let orth = flexion::Orthography::default();
+        // `-er` nouns of two classes the lemma does not tell apart: 30 with
+        // `-es` and `-en`, 5 with `-s` and a bare plural, and 100 with `-s`
+        // and no plural, the gaps densify fills.
+        let mut stems = Vec::new();
+        for c1 in "bdfgklmnprstvwz".chars() {
+            for v in "aeiou".chars() {
+                for c2 in "lmnrst".chars() {
+                    stems.push(format!("{c1}{v}{c2}ter"));
+                }
+            }
+        }
+        let mut x = Vec::new();
+        for i in 0..135 {
+            let l = stems.get(i * 13 % stems.len()).ok_or("no stem")?;
+            let (genitive, plural) = match i {
+                0..30 => (format!("{l}es"), Some(format!("{l}en"))),
+                30..35 => (format!("{l}s"), Some(l.clone())),
+                _ => (format!("{l}s"), None),
+            };
+            x.push(mk_row(l, "N;NOM(SG)", l));
+            x.push(mk_row(l, "N;GEN(SG)", &genitive));
+            if let Some(p) = plural {
+                x.push(mk_row(l, "N;NOM(PL)", &p));
+            }
+        }
+        // The same rows but for one held plural of `wunter`'s fold.
+        let k = fold_of(orth, "wunter", 1);
+        let mut changed = x
+            .iter()
+            .map(|r| mk_row(&r.lemma, &r.raw, &r.form))
+            .collect::<Vec<_>>();
+        let row = changed
+            .iter_mut()
+            .find(|r| r.lemma == "wunter" && r.raw == "N;NOM(PL)")
+            .ok_or("no plural of wunter")?;
+        row.form = "wunteren".into();
+        let full_origin = |rows: &[Row]| -> Result<FlatOrigin, String> {
             let refs: Vec<&Row> = rows.iter().collect();
-            with_caches(orth, None, &refs, 1, |cache, inner| {
-                let at = usize::try_from(k).map_err(|e| e.to_string())?;
-                let fit = inner.get_mut(at).ok_or("no fold k")?;
-                let incumbent = fold_incumbent(None, Codec::Identity, "N", cache, fit, k)?
-                    .ok_or("no fold flat")?;
-                Ok(predict_flat_rows(
-                    &incumbent.grammar,
-                    &incumbent.cells,
-                    &probes,
-                ))
-            })
+            let parts = BTreeMap::from([("N", refs.clone())]);
+            let orths = FoldOrthographies::new(orth, None, &refs, 1);
+            let mut cache = FoldFlatCache::new(&orths, &refs, &parts, 1);
+            let flat = learn_flat(orth, "N", &refs)?;
+            let mut learned =
+                BTreeMap::from([("N", PartModel::from_flat(flat, FlatOrigin::Plain))]);
+            let log = &mut Vec::new();
+            densify::select(orth, None, Codec::Identity, &mut cache, &mut learned, log)?;
+            match learned.get("N").map(|m| &m.mode) {
+                Some(Mode::Flat { origin, .. }) => Ok(*origin),
+                _ => Err("no flat N".into()),
+            }
         };
-        // Fold `k`'s incumbent answers alike: its recipe saw only its fit rows.
-        assert_eq!(answers(&x)?, answers(&changed)?);
+        // On the full data, the changed held row flips the densify choice.
+        assert_eq!(full_origin(&x)?, FlatOrigin::Plain);
+        assert_eq!(
+            full_origin(&changed)?,
+            FlatOrigin::Densified(densify::Imputer::CrossFit)
+        );
+        let probes: Vec<&Row> = x.iter().filter(|r| fold_of(orth, &r.lemma, 1) == k).collect();
+        assert_fold_local(&x, &changed, k, &probes)
+    }
+
+    type Answers = Vec<Option<String>>;
+
+    /// Fold `k`'s plain flat grammar's and its incumbent's answers to `probes`
+    /// when trained on `rows`, through the lookup of fold `k`'s cache that
+    /// [`select`] uses.
+    fn fold_answers(rows: &[Row], k: u64, probes: &[&Row]) -> Result<(Answers, Answers), String> {
+        let orth = flexion::Orthography::default();
+        let refs: Vec<&Row> = rows.iter().collect();
+        with_caches(orth, None, &refs, 1, |cache, inner| {
+            let plain = cache.get(k, "N")?.ok_or("no fold flat")?;
+            let plain = predict_flat_rows(&plain.grammar, &plain.cells, probes);
+            let incumbent = fold_incumbent(None, Codec::Identity, "N", cache, inner, k)?
+                .ok_or("no fold flat")?;
+            let chosen = predict_flat_rows(&incumbent.grammar, &incumbent.cells, probes);
+            Ok((plain, chosen))
+        })
+    }
+
+    /// Fold `k`'s incumbent answers `probes` unlike the plain fold grammar (its
+    /// recipe was chosen), and alike on `x` and `changed`, which differ only in
+    /// held rows of fold `k` (it was chosen from the fold's fit rows alone).
+    fn assert_fold_local(
+        x: &[Row],
+        changed: &[Row],
+        k: u64,
+        probes: &[&Row],
+    ) -> Result<(), String> {
+        let (plain, chosen) = fold_answers(x, k, probes)?;
+        assert_eq!(chosen, fold_answers(changed, k, probes)?.1);
+        assert_ne!(plain, chosen, "fold {k}'s recipe changes no probe");
         Ok(())
     }
 }
