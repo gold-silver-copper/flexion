@@ -1793,9 +1793,14 @@ fn prefixes_file(p: &flexion::Prefixes<'_>, layout: &Layout) -> String {
         count(p.listed.len(), "word", "words"),
     );
     for x in p.prefixes.iter() {
+        let suffix = if x.counts.is_before_vowel() {
+            ".before_vowel()"
+        } else {
+            ""
+        };
         let _ = writeln!(
             s,
-            "        Prefix {{ letters: Cow::Borrowed({}), counts: flexion::valid!(PrefixCounts::new({}, {}, {})) }},",
+            "        Prefix {{ letters: Cow::Borrowed({}), counts: flexion::valid!(PrefixCounts::new({}, {}, {})){suffix} }},",
             Lit(&x.letters),
             x.counts.separable(),
             x.counts.inseparable(),

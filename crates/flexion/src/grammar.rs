@@ -110,6 +110,11 @@ pub struct PrefixCounts {
     separable: u32,
     inseparable: u32,
     words: u32,
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "std::ops::Not::not")
+    )]
+    before_vowel: bool,
 }
 
 impl PrefixCounts {
@@ -128,10 +133,24 @@ impl PrefixCounts {
                 separable,
                 inseparable,
                 words,
+                before_vowel: false,
             })
         } else {
             Err(Invalid::Prefix)
         }
+    }
+
+    /// Mark this prefix as applying only before a vowel-initial stem (e.g.
+    /// elided preverbs like Greek `ἀπ-`, `ἐπ-`, `ἀν-` whose training bases
+    /// all begin with a vowel).
+    pub const fn before_vowel(mut self) -> Self {
+        self.before_vowel = true;
+        self
+    }
+
+    /// Whether this prefix applies only before a vowel-initial stem.
+    pub const fn is_before_vowel(self) -> bool {
+        self.before_vowel
     }
 
     /// How many of its words separate it.
@@ -158,9 +177,17 @@ impl<'de> serde::Deserialize<'de> for PrefixCounts {
             separable: u32,
             inseparable: u32,
             words: u32,
+            #[serde(default)]
+            before_vowel: bool,
         }
         let f = Fields::deserialize(d)?;
-        PrefixCounts::new(f.separable, f.inseparable, f.words).map_err(serde::de::Error::custom)
+        let counts = PrefixCounts::new(f.separable, f.inseparable, f.words)
+            .map_err(serde::de::Error::custom)?;
+        Ok(if f.before_vowel {
+            counts.before_vowel()
+        } else {
+            counts
+        })
     }
 }
 
@@ -220,12 +247,37 @@ impl Prefixes<'_> {
     /// at least three letters after it), its length in letters, and how
     /// likely the word is to separate it and to keep it in front.
     pub fn split(&self, key: &str) -> Option<(usize, f32, f32)> {
+        self.split_with(key, None)
+    }
+
+    /// Like [`Prefixes::split`], honoring vowel-only prefixes against
+    /// `orthography`.
+    pub fn split_in(&self, orthography: &Orthography<'_>, key: &str) -> Option<(usize, f32, f32)> {
+        self.split_with(key, Some(orthography))
+    }
+
+    fn split_with(
+        &self,
+        key: &str,
+        orthography: Option<&Orthography<'_>>,
+    ) -> Option<(usize, f32, f32)> {
         let prefix = self
             .prefixes
             .iter()
             .filter(|p| {
-                key.starts_with(p.letters.as_ref())
-                    && key.chars().count() >= p.letters.chars().count() + 3
+                let Some(rest) = key.strip_prefix(p.letters.as_ref()) else {
+                    return false;
+                };
+                if rest.chars().count() < 3 {
+                    return false;
+                }
+                if p.counts.is_before_vowel()
+                    && let Some(o) = orthography
+                    && !rest.chars().next().is_some_and(|c| o.is_vowel(c))
+                {
+                    return false;
+                }
+                true
             })
             .max_by_key(|p| p.letters.len())?;
         let listed = self
@@ -1279,7 +1331,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // A word that begins with a prefix: the rest of it, the prefix where
         // the cell puts it; or a word of its own.
         let behind = self.prefixes.as_ref().and_then(|prefixes| {
-            let (letters, separable, inseparable) = prefixes.split(&key)?;
+            let (letters, separable, inseparable) = prefixes.split_in(&self.orthography, &key)?;
             if separable + inseparable <= 0.0 {
                 return None;
             }
@@ -1605,8 +1657,20 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 p.accent(&syllables, wall, p.acute)
             };
             if recessive(&written.letters, long, 0) == Some(s) {
-                // The augment: the form begins otherwise than the word.
-                let augmented = written.letters.chars().next() != rest.chars().next();
+                // The augment: the form begins otherwise than the word
+                // (ignoring word-initial-only marks like Greek breathings,
+                // which `rest` lacks inside a compound).
+                let same_start = match (written.letters.chars().next(), rest.chars().next()) {
+                    (Some(a), Some(b)) if a == b => true,
+                    (Some(a), Some(b)) if !o.initial.is_empty() => {
+                        use unicode_normalization::UnicodeNormalization;
+                        a.nfd()
+                            .filter(|m| !o.initial.contains(*m))
+                            .eq(b.nfd().filter(|m| !o.initial.contains(*m)))
+                    }
+                    _ => false,
+                };
+                let augmented = !same_start;
                 let syllables = p.syllables(o, &letters, long);
                 let boundary = if augmented {
                     rest_at
@@ -2117,7 +2181,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             || self
                 .prefixes
                 .as_ref()
-                .and_then(|p| p.split(key))
+                .and_then(|p| p.split_in(&self.orthography, key))
                 .is_some_and(|(_, separable, inseparable)| separable + inseparable > 0.0)
         {
             return None;
@@ -4888,5 +4952,33 @@ mod tests {
         );
         let p = PrefixCounts::new(2, 3, 7).unwrap();
         assert_eq!((p.separable(), p.inseparable(), p.words()), (2, 3, 7));
+    }
+
+    #[test]
+    fn before_vowel_prefix_skips_consonant_stems() {
+        let o = Orthography {
+            case: Some(&[]),
+            vowels: "aeiou",
+            stress_marks: "",
+            stressed: &[],
+            implicit: "",
+            dropped: "",
+            mark_monosyllables: false,
+            folded: &[],
+            prosody: None,
+            initial: "",
+        };
+        let prefixes = Prefixes {
+            prefixes: Cow::Owned(vec![Prefix {
+                letters: Cow::Borrowed("an"),
+                counts: PrefixCounts::new(0, 8, 10).unwrap().before_vowel(),
+            }]),
+            listed: Cow::Borrowed(&[]),
+            placement: Cow::Borrowed(&[]),
+            drops: Cow::Borrowed(&[]),
+            junctions: Cow::Borrowed(&[]),
+        };
+        assert!(prefixes.split_in(&o, "anago").is_some());
+        assert!(prefixes.split_in(&o, "anthizo").is_none());
     }
 }

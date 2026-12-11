@@ -286,7 +286,7 @@ pub fn learn_with_harmony<'s>(
     let all_words = words;
     // Words that separate a particle are the grammar of the rest of them:
     // their bases are learned with the other words.
-    let (prefixes, bases) = prefixes(all_words)?;
+    let (prefixes, bases) = prefixes(&orthography, all_words)?;
     let separated: crate::HashSet<&str> = bases.iter().map(|(k, _)| k.as_str()).collect();
     let mut words: Vec<Word> = all_words
         .iter()
@@ -789,7 +789,7 @@ pub fn learn_with_harmony<'s>(
         grammar
             .prefixes
             .as_ref()
-            .and_then(|p| p.split(key))
+            .and_then(|p| p.split_in(&grammar.orthography, key))
             .is_some_and(|(_, separable, inseparable)| separable + inseparable > 0.0)
     };
     // The words made of two, validated on the words alone.
@@ -982,10 +982,11 @@ pub fn learn_with_harmony<'s>(
         stated,
     );
     let prefixes = grammar.prefixes.clone();
+    let ortho = grammar.orthography;
     let base_of = |key: &str| -> String {
         let rest = prefixes
             .as_ref()
-            .and_then(|p| p.split(key))
+            .and_then(|p| p.split_in(&ortho, key))
             .and_then(|(letters, ..)| key.char_indices().nth(letters))
             .and_then(|(at, _)| key.get(at..));
         rest.unwrap_or(key).to_string()
@@ -1889,8 +1890,18 @@ type Prefixed<'a> = (Option<flexion::Prefixes<'a>>, Vec<(String, Word)>);
 /// from such pairs. A word's base has its forms without the prefix (and with
 /// what was taken off put back). Counts a prefix can't hold (see
 /// [`prefix_counts`]) are an error.
-fn prefixes<'a>(words: &[Word]) -> Result<Prefixed<'a>, String> {
+fn prefixes<'a>(orthography: &Orthography<'_>, words: &[Word]) -> Result<Prefixed<'a>, String> {
     use flexion::Separation;
+    use unicode_normalization::UnicodeNormalization;
+    let strip_initial = |s: &str| -> String {
+        if orthography.initial.is_empty() {
+            return s.to_string();
+        }
+        s.nfd()
+            .filter(|m| !orthography.initial.contains(*m))
+            .nfc()
+            .collect()
+    };
     let cells = words.first().map_or(0, |w| w.cells.len());
     let form = first_form;
     let by_key: HashMap<&str, &Word> = words.iter().map(|w| (w.key.as_str(), w)).collect();
@@ -1951,9 +1962,12 @@ fn prefixes<'a>(words: &[Word]) -> Result<Prefixed<'a>, String> {
     // the form, and MIN_WORDS words have it.
     let mut met: BTreeMap<(&str, char), BTreeMap<&str, crate::HashSet<&str>>> = BTreeMap::new();
     // Per prefix, the words that keep it in front of a form beginning
-    // otherwise than their rest does (the augment of `ἀπ-έ-λυον`, `λύω`):
-    // what a rule on a word's ending can't see.
-    let mut augmented: BTreeMap<&str, crate::HashSet<&str>> = BTreeMap::new();
+    // otherwise than their rest does — either inserting a syllabic augment
+    // (`ἀπ-έ-λυον`, `λύω`) or, in a POS that has syllabic augment, mutating
+    // the initial letter via temporal augment (`ἀπ-ῆγον`, `ἄγω`): what a rule
+    // on a word's ending can't see.
+    let mut syllabic_aug: BTreeMap<&str, crate::HashSet<&str>> = BTreeMap::new();
+    let mut temporal_aug: BTreeMap<&str, crate::HashSet<&str>> = BTreeMap::new();
     for &(w, p, pk, base) in &pairs {
         for c in 0..cells {
             let (Some(mine), Some(theirs)) = (form(w, c), form(base, c)) else {
@@ -1964,19 +1978,63 @@ fn prefixes<'a>(words: &[Word]) -> Result<Prefixed<'a>, String> {
                 continue;
             };
             let tail = theirs.get(head.len_utf8()..).unwrap_or("");
-            let Some(joined) = mine.strip_suffix(tail) else {
+            let tail_inner = strip_initial(tail);
+            let Some(joined) = mine.strip_suffix(tail_inner.as_str()) else {
                 continue;
             };
-            // Something put before the rest's form: it begins otherwise
-            // than the rest, and goes on as the rest begins.
-            let first = base.letters.chars().next();
-            if first != Some(head) && tail.chars().next() == first {
-                augmented.entry(pk).or_default().insert(&w.key);
+            // Something put before the rest's form (syllabic augment: `tail`
+            // starts with `base`'s first letter) or changing its initial
+            // letter (temporal augment: `tail` starts with `base`'s second
+            // letter, or third when a vowel diphthong contracts to one vowel,
+            // with at least two letters left so short tails don't match by
+            // accident).
+            let mut base_chars = base.letters.chars();
+            let first_ch = base_chars.next();
+            let second_ch = base_chars.next();
+            let third_ch = base_chars.next();
+            let first = first_ch.map(|ch| strip_initial(&ch.to_string()));
+            let second = second_ch.map(|ch| strip_initial(&ch.to_string()));
+            let third = third_ch.map(|ch| strip_initial(&ch.to_string()));
+            let plain_head = strip_initial(&head.to_string());
+            let tail_first = tail_inner.chars().next().map(|ch| ch.to_string());
+            let diphthong_mut = first_ch.is_some_and(|c| orthography.is_vowel(c))
+                && second_ch.is_some_and(|c| orthography.is_vowel(c))
+                && orthography.is_vowel(head)
+                && third.is_some()
+                && tail_first == third
+                && tail_inner.chars().count() >= 2;
+            let syllabic = first.as_deref() != Some(plain_head.as_str()) && tail_first == first;
+            let temporal = first.as_deref() != Some(plain_head.as_str())
+                && ((second.is_some() && tail_first == second && tail_inner.chars().count() >= 2)
+                    || diphthong_mut);
+            if joined.chars().next() == p.chars().next() {
+                if syllabic {
+                    syllabic_aug.entry(pk).or_default().insert(&w.key);
+                } else if temporal {
+                    temporal_aug.entry(pk).or_default().insert(&w.key);
+                }
             }
-            if joined != format!("{p}{head}") {
+            // Keep breathing-restoring junctions (like `ἐν + ἐ → ἐνε`) for
+            // syllabic augments so stripped consonant-initial bases keep the
+            // augment's breathing (`ἐλυον`); for vowel-initial stems and
+            // temporal augments, `initial_only` strips internal breathings
+            // directly, so only real segmental junctions are recorded.
+            let plain_join = if syllabic {
+                format!("{p}{head}")
+            } else {
+                orthography.initial_only(&format!("{p}{head}"))
+            };
+            if joined != plain_join {
                 let by = met.entry((pk, head)).or_default();
                 by.entry(joined).or_default().insert(&w.key);
             }
+        }
+    }
+    let has_syllabic = syllabic_aug.values().any(|w| w.len() >= MIN_WORDS as usize);
+    let mut augmented = syllabic_aug;
+    if has_syllabic {
+        for (pk, ws) in temporal_aug {
+            augmented.entry(pk).or_default().extend(ws);
         }
     }
     let augmenting = |pk: &str| {
@@ -2020,7 +2078,7 @@ fn prefixes<'a>(words: &[Word]) -> Result<Prefixed<'a>, String> {
             };
             base.and_then(|b| form(b, c)).is_none_or(|theirs| {
                 let t = theirs.strip_prefix(drop(c)).unwrap_or(theirs);
-                joining.join(pk, p, t).0 == mine || theirs == unjoined
+                orthography.initial_only(&joining.join(pk, p, t).0) == mine || theirs == unjoined
             })
         });
         let (kept, seen) = (kept.count(), mine.len());
@@ -2032,12 +2090,16 @@ fn prefixes<'a>(words: &[Word]) -> Result<Prefixed<'a>, String> {
             }
     };
     let mut proven: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut proven_vowel: BTreeMap<&str, usize> = BTreeMap::new();
     for w in unseparated() {
         let first = PREFIX_LETTERS
             .map_while(|n| split(w, n))
             .find(|&(p, pk, rest)| by_key.contains_key(rest) && keeps(w, p, pk, rest));
-        if let Some((_, pk, _)) = first {
+        if let Some((_, pk, rest)) = first {
             *proven.entry(pk).or_default() += 1;
+            if rest.chars().next().is_some_and(|c| orthography.is_vowel(c)) {
+                *proven_vowel.entry(pk).or_default() += 1;
+            }
         }
     }
     // A prefix needs MIN_WORDS words that separate it or that keep it, with a
@@ -2062,13 +2124,27 @@ fn prefixes<'a>(words: &[Word]) -> Result<Prefixed<'a>, String> {
     if counted.is_empty() {
         return Ok((None, Vec::new()));
     }
+    let before_vowel = |pk: &str| -> bool {
+        has_syllabic
+            && !separated.contains_key(pk)
+            && proven
+                .get(pk)
+                .is_some_and(|&n| n > 0 && proven_vowel.get(pk) == Some(&n))
+    };
     // Every word that begins with a prefix: what it does with it.
     let mut bases: Vec<(String, Word)> = Vec::new();
     let mut what: Vec<(&str, &str, Separation)> = Vec::new();
     for w in words {
         let longest = counted
             .iter()
-            .filter(|p| w.key.starts_with(*p) && w.key.chars().count() >= p.chars().count() + 3)
+            .filter(|p| {
+                let Some(rest) = w.key.strip_prefix(*p) else {
+                    return false;
+                };
+                rest.chars().count() >= 3
+                    && (!before_vowel(p)
+                        || rest.chars().next().is_some_and(|c| orthography.is_vowel(c)))
+            })
             .max_by_key(|p| p.len());
         let Some(&pk) = longest else { continue };
         let n = pk.chars().count();
@@ -2162,9 +2238,13 @@ fn prefixes<'a>(words: &[Word]) -> Result<Prefixed<'a>, String> {
             mine.filter(|e| e.2 != most)
                 .map(|e| (Cow::Owned(e.1.to_string()), e.2)),
         );
+        let mut counts = prefix_counts(p, n)?;
+        if before_vowel(p) {
+            counts = counts.before_vowel();
+        }
         prefixes.push(flexion::Prefix {
             letters: Cow::Owned(p.to_string()),
-            counts: prefix_counts(p, n)?,
+            counts,
         });
     }
     listed.sort();
@@ -5104,7 +5184,19 @@ mod tests {
                 ]
             })
             .collect();
-        assert!(prefixes(&german).unwrap().0.is_some());
+        let plain = Orthography {
+            case: Some(&[]),
+            vowels: "aeiouäöü",
+            stress_marks: "",
+            stressed: &[],
+            implicit: "",
+            dropped: "",
+            mark_monosyllables: false,
+            folded: &[],
+            prosody: None,
+            initial: "",
+        };
+        assert!(prefixes(&plain, &german).unwrap().0.is_some());
         let latin: Vec<Word> = ["moveo", "muto", "murmuro", "mitto", "mergo", "mano"]
             .iter()
             .map(|r| {
@@ -5114,7 +5206,7 @@ mod tests {
                 )
             })
             .collect();
-        assert!(prefixes(&latin).unwrap().0.is_none());
+        assert!(prefixes(&plain, &latin).unwrap().0.is_none());
     }
 
     #[test]
@@ -5151,7 +5243,19 @@ mod tests {
             word("sagen", &["sagen", "esagte"]),
             word("umsagen", &["umsagen", "umcsagte"]),
         ];
-        assert!(prefixes(&words).unwrap().0.is_none());
+        let plain = Orthography {
+            case: Some(&[]),
+            vowels: "aeiouäöü",
+            stress_marks: "",
+            stressed: &[],
+            implicit: "",
+            dropped: "",
+            mark_monosyllables: false,
+            folded: &[],
+            prosody: None,
+            initial: "",
+        };
+        assert!(prefixes(&plain, &words).unwrap().0.is_none());
         // Beside `ab`, which three words separate, `um` counts; `weg`, which
         // one word separates, stays part of the word.
         words.extend([
@@ -5160,11 +5264,99 @@ mod tests {
             word("abzeigen", &["abzeigen", "zeigte ab"]),
             word("weglaufen", &["weglaufen", "lief weg"]),
         ]);
-        let counted = prefixes(&words).unwrap().0.map(|p| {
+        let counted = prefixes(&plain, &words).unwrap().0.map(|p| {
             let p = p.prefixes.iter().map(|p| p.letters.to_string());
             p.collect::<Vec<_>>()
         });
         assert_eq!(counted, Some(vec!["ab".to_string(), "um".to_string()]));
+    }
+
+    #[test]
+    fn temporal_augment_prefixes_learn_prevocalic_elided_preverbs() {
+        // An orthography with word-initial-only breathings (like Ancient Greek).
+        let greek = Orthography {
+            case: Some(&[]),
+            vowels: "αεηιουωἀἐἠἰὀὐὠἁἑἡἱὁὑὡᾐᾠῃῳ",
+            stress_marks: "",
+            stressed: &[],
+            implicit: "",
+            dropped: "",
+            mark_monosyllables: false,
+            folded: &[
+                ('ἀ', 'α'),
+                ('ἐ', 'ε'),
+                ('ἠ', 'η'),
+                ('ἰ', 'ι'),
+                ('ὀ', 'ο'),
+                ('ὐ', 'υ'),
+                ('ὠ', 'ω'),
+                ('ᾐ', 'η'),
+                ('ᾠ', 'ω'),
+            ],
+            prosody: None,
+            initial: "\u{313}\u{314}",
+        };
+        let mk = |lemma: &str, forms: &[&str]| Word {
+            key: greek.key(lemma),
+            ..word(lemma, forms)
+        };
+        // Syllabic augment on consonant stems proves the POS has an augment
+        // system; temporal augment (monophthong and diphthong) then unlocks
+        // elided prevocalic `απ-` and marks it `before_vowel`.
+        let words = vec![
+            mk("λυω", &["λυω", "ἐλυον"]),
+            mk("ἀπολυω", &["ἀπολυω", "ἀπελυον"]),
+            mk("πεμπω", &["πεμπω", "ἐπεμπον"]),
+            mk("ἀποπεμπω", &["ἀποπεμπω", "ἀπεπεμπον"]),
+            mk("γραφω", &["γραφω", "ἐγραφον"]),
+            mk("ἀπογραφω", &["ἀπογραφω", "ἀπεγραφον"]),
+            mk("ἀγω", &["ἀγω", "ἠγον"]),
+            mk("ἀπαγω", &["ἀπαγω", "ἀπηγον"]),
+            mk("ὀλλυω", &["ὀλλυω", "ὠλλυον"]),
+            mk("ἀπολλυω", &["ἀπολλυω", "ἀπωλλυον"]),
+            mk("αἰρω", &["αἰρω", "ᾐρον"]),
+            mk("ἀπαιρω", &["ἀπαιρω", "ἀπῃρον"]),
+            mk("ἐχω", &["ἐχω", "ἠχον"]),
+            mk("ἀπεχω", &["ἀπεχω", "ἀπηχον"]),
+            mk("ἀπλοω", &["ἀπλοω", "ἠπλοον"]),
+        ];
+        let learned = prefixes(&greek, &words)
+            .expect("prefixes")
+            .0
+            .expect("learned prefixes");
+        let ap = learned
+            .prefixes
+            .iter()
+            .find(|p| p.letters == "απ")
+            .expect("elided prevocalic prefix απ");
+        assert!(ap.counts.is_before_vowel());
+        assert!(learned.split_in(&greek, "απαγω").is_some());
+        // Consonant-initial `απλοω` must not be split by vowel-only `απ`.
+        assert!(learned.split_in(&greek, "απλοω").is_none());
+
+        // Without syllabic augment in the POS, initial-vowel mutation (such as
+        // noun umlaut `Apfel → Äpfel`) must not invent prefixes.
+        let german = Orthography {
+            case: Some(&[]),
+            vowels: "aeiouäöü",
+            stress_marks: "",
+            stressed: &[],
+            implicit: "",
+            dropped: "",
+            mark_monosyllables: false,
+            folded: &[],
+            prosody: None,
+            initial: "",
+        };
+        let umlaut = vec![
+            word("apfel", &["apfel", "äpfel"]),
+            word("holzapfel", &["holzapfel", "holzäpfel"]),
+            word("ofen", &["ofen", "öfen"]),
+            word("holzofen", &["holzofen", "holzöfen"]),
+            word("axt", &["axt", "äxte"]),
+            word("holzaxt", &["holzaxt", "holzäxte"]),
+        ];
+        assert!(prefixes(&german, &umlaut).unwrap().0.is_none());
     }
 
     #[test]
