@@ -10,10 +10,12 @@
 
 use super::{
     Bundle, CvEvidence, FactoredOrigin, FlatOrigin, FoldFits, FoldFlatCache, Mode, PartModel, Row,
-    answer_iter, bundle_atoms, codec::Codec, learn_pre_transducer, nfc, partition_fold, script,
+    answer_iter, bundle_atoms, carrier::Carrier, codec::Codec, learn_pre_transducer, nfc,
+    partition_fold, script,
 };
 use flexion_learn::eval::hash;
 use std::collections::{BTreeMap, BTreeSet};
+use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 const HASH_BITS: usize = 21;
 const TRAIN_EPOCHS: usize = 8;
@@ -64,7 +66,7 @@ fn is_decodable_gold(lemma_len: usize, ops: &[Op]) -> bool {
 }
 
 #[inline]
-fn mix(a: u64, b: u64) -> u64 {
+pub(super) fn mix(a: u64, b: u64) -> u64 {
     let mut x = a ^ b.wrapping_mul(0x9e37_79b9_7f4a_7c15);
     x ^= x >> 30;
     x = x.wrapping_mul(0xbf58_476d_1ce4_e5b9);
@@ -74,7 +76,7 @@ fn mix(a: u64, b: u64) -> u64 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Op {
+pub(super) enum Op {
     Copy,
     Del,
     Sub(char),
@@ -100,10 +102,11 @@ impl Op {
     }
 }
 
-fn align_ops(
+pub(super) fn align_ops(
     lemma: &[char],
     form: &[char],
     costs: Option<&BTreeMap<(char, Op), f64>>,
+    carrier_aware: bool,
 ) -> Option<Vec<Op>> {
     let n = lemma.len();
     let m = form.len();
@@ -112,6 +115,18 @@ fn align_ops(
     if cells > MAX_DP_CELLS {
         return None;
     }
+    let mark_flags = |cs: &[char]| {
+        if carrier_aware {
+            cs.iter()
+                .copied()
+                .map(is_combining_mark)
+                .collect::<Vec<_>>()
+        } else {
+            Vec::new()
+        }
+    };
+    let source_marks = mark_flags(lemma);
+    let target_marks = mark_flags(form);
     let mut dp = vec![f64::INFINITY; cells];
     let mut bt = vec![0u8; cells];
     if let Some(slot) = dp.get_mut(0) {
@@ -123,7 +138,12 @@ fn align_ops(
             if !cur.is_finite() {
                 continue;
             }
-            if let (Some(&c), Some(&y)) = (lemma.get(i), form.get(j)) {
+            if let (Some(&c), Some(&y)) = (lemma.get(i), form.get(j))
+                && source_marks.get(i) == target_marks.get(j)
+            {
+                // A base/mark substitution is never a legal NFD alignment,
+                // including during EM re-estimation.
+
                 let op = if c == y { Op::Copy } else { Op::Sub(y) };
                 let step = match costs {
                     Some(cm) => cm
@@ -246,6 +266,8 @@ struct State {
     y_m3: u64,
     y_m2: u64,
     y_m1: u64,
+    out_base_m2: u64,
+    out_base_m1: u64,
     done: bool,
     /// Index into the beam backpointer arena (`0` = empty root).
     node: usize,
@@ -262,48 +284,41 @@ impl State {
             y_m3: 1,
             y_m2: 1,
             y_m1: 1,
+            out_base_m2: 1,
+            out_base_m1: 1,
             done: false,
             node: 0,
         }
     }
 
-    fn step_in_place(&mut self, lemma: &[char], op: Op) {
+    fn step_in_place(&mut self, lemma: &Input, op: Op) {
         self.prev2_op = self.prev_op;
         self.prev_op = op.tag();
-        match op {
-            Op::Copy => {
-                if let Some(&c) = lemma.get(self.i) {
-                    self.y_m3 = self.y_m2;
-                    self.y_m2 = self.y_m1;
-                    self.y_m1 = u64::from(c) + 16;
-                }
-                self.i += 1;
-                self.ins_run = 0;
+        let emitted = match op {
+            Op::Copy => lemma.scalars.get(self.i).copied(),
+            Op::Sub(c) | Op::Ins(c) => Some(c),
+            Op::Del | Op::End => None,
+        };
+        if let Some(c) = emitted {
+            self.y_m3 = self.y_m2;
+            self.y_m2 = self.y_m1;
+            self.y_m1 = u64::from(c) + 16;
+            if lemma.carriers.is_some() && !is_combining_mark(c) {
+                self.out_base_m2 = self.out_base_m1;
+                self.out_base_m1 = self.y_m1;
             }
-            Op::Del => {
-                self.i += 1;
-                self.ins_run = 0;
-            }
-            Op::Sub(y) => {
-                self.y_m3 = self.y_m2;
-                self.y_m2 = self.y_m1;
-                self.y_m1 = u64::from(y) + 16;
-                self.i += 1;
-                self.ins_run = 0;
-            }
-            Op::Ins(y) => {
-                self.y_m3 = self.y_m2;
-                self.y_m2 = self.y_m1;
-                self.y_m1 = u64::from(y) + 16;
-                self.ins_run = self.ins_run.saturating_add(1);
-            }
-            Op::End => {
-                self.done = true;
-            }
+        }
+        if op.consumes() {
+            self.i += 1;
+            self.ins_run = 0;
+        } else if matches!(op, Op::Ins(_)) {
+            self.ins_run = self.ins_run.saturating_add(1);
+        } else {
+            self.done = true;
         }
     }
 
-    fn advance(&self, lemma: &[char], op: Op, score: i64, node: usize) -> Self {
+    fn advance(&self, lemma: &Input, op: Op, score: i64, node: usize) -> Self {
         let mut nst = *self;
         nst.score = score;
         nst.node = node;
@@ -318,7 +333,174 @@ struct UniTransducer {
     vowels: Vec<char>,
     mask: usize,
     avg: Vec<i64>,
+    encoding: Encoding,
     reverse: bool,
+    decodable: (usize, usize),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Encoding {
+    Raw,
+    Nfd,
+}
+
+// Reversing base-plus-mark units preserves base/mark locality. Leave any
+// leading unattached marks in place so reversing twice is an involution.
+fn reverse_units(cs: &[char]) -> Vec<char> {
+    let lead = cs
+        .iter()
+        .position(|&c| !is_combining_mark(c))
+        .unwrap_or(cs.len());
+    let (leading, body) = cs.split_at(lead);
+    let mut out = leading.to_vec();
+    let mut end = body.len();
+    for (i, &c) in body.iter().enumerate().rev() {
+        if !is_combining_mark(c) {
+            out.extend(body.get(i..end).unwrap_or_default());
+            end = i;
+        }
+    }
+    out
+}
+
+impl Encoding {
+    fn orient(self, s: &str, reverse: bool) -> Vec<char> {
+        match (self, reverse) {
+            (Self::Raw, false) => s.chars().collect(),
+            (Self::Raw, true) => s.chars().rev().collect(),
+            (Self::Nfd, false) => s.nfd().collect(),
+            (Self::Nfd, true) => reverse_units(&s.nfd().collect::<Vec<_>>()),
+        }
+    }
+
+    fn decode(self, s: &str, reverse: bool) -> String {
+        if reverse {
+            nfc(&self.orient(s, true).into_iter().collect::<String>())
+        } else {
+            nfc(s)
+        }
+    }
+}
+
+struct Input {
+    scalars: Vec<char>,
+    vowels: Vec<bool>,
+    carriers: Option<CarrierContext>,
+}
+
+impl Input {
+    fn new(scalars: Vec<char>, vowels: &[char], encoding: Encoding) -> Self {
+        Self {
+            vowels: lemma_vowel_flags(&scalars, vowels),
+            carriers: (encoding == Encoding::Nfd).then(|| CarrierContext::new(&scalars)),
+            scalars,
+        }
+    }
+}
+
+struct CarrierContext {
+    is_mark: Vec<bool>,
+    host_idx: Vec<Option<usize>>,
+    bases: Vec<char>,
+    host_marks: Vec<u64>,
+    edges: [u64; 3],
+}
+
+impl CarrierContext {
+    fn new(scalars: &[char]) -> Self {
+        let mut bases = Vec::new();
+        let mut host_marks = Vec::new();
+        let mut host_idx = Vec::with_capacity(scalars.len());
+        let mut is_mark = Vec::with_capacity(scalars.len());
+        for &c in scalars {
+            let mark = is_combining_mark(c);
+            if mark {
+                if let Some(h) = host_marks.last_mut() {
+                    *h = mix(*h, u64::from(c));
+                }
+            } else {
+                bases.push(c);
+                host_marks.push(1);
+            }
+            is_mark.push(mark);
+            host_idx.push(bases.len().checked_sub(1));
+        }
+        let tag = |c: Option<&char>| c.map_or(2, |&c| u64::from(c) + 16);
+        let mut tail = bases.iter().rev();
+        let (last, prev, third) = (tag(tail.next()), tag(tail.next()), tag(tail.next()));
+        let suf2 = mix(prev, last);
+        let edges = [
+            mix(tag(bases.first()), tag(bases.get(1))),
+            suf2,
+            mix(third, suf2),
+        ];
+        Self {
+            is_mark,
+            host_idx,
+            bases,
+            host_marks,
+            edges,
+        }
+    }
+
+    fn features(&self, st: &State) -> [u64; 13] {
+        let n = self.bases.len();
+        let i = self.host_idx.get(st.i).copied().flatten().map_or_else(
+            || {
+                if st.i >= self.host_idx.len() {
+                    n as isize
+                } else {
+                    -1
+                }
+            },
+            |i| i as isize,
+        );
+        let lookup = |d: isize| usize::try_from(i.saturating_add(d)).ok();
+        let base = |d| {
+            lookup(d)
+                .and_then(|k| self.bases.get(k))
+                .map_or(2, |&c| u64::from(c) + 16)
+        };
+        let marks = |d| {
+            lookup(d)
+                .and_then(|k| self.host_marks.get(k))
+                .copied()
+                .unwrap_or(0)
+        };
+        let (m2, m1, b, p1, p2) = (base(-2), base(-1), base(0), base(1), base(2));
+        let k = usize::try_from(i).unwrap_or(0);
+        let slot = mix(k.min(5) as u64, n.saturating_sub(k).min(5) as u64);
+        let class = if st.i >= self.is_mark.len() {
+            2
+        } else {
+            u64::from(self.is_mark.get(st.i).copied().unwrap_or(false))
+        };
+        let at = mix(class, slot);
+        let [pref2, suf2, suf3] = self.edges;
+        [
+            mix(500, mix(class, mix(mix(m2, m1), b))),
+            mix(501, mix(class, mix(b, mix(p1, p2)))),
+            mix(502, mix(class, mix(m1, mix(b, p1)))),
+            mix(503, at),
+            mix(504, mix(at, b)),
+            mix(505, mix(class, marks(-1))),
+            mix(506, mix(at, marks(0))),
+            mix(507, mix(class, marks(1))),
+            mix(508, mix(at, pref2)),
+            mix(509, mix(at, suf2)),
+            mix(510, mix(at, suf3)),
+            mix(511, mix(at, st.out_base_m1)),
+            mix(512, mix(b, mix(st.out_base_m2, st.out_base_m1))),
+        ]
+    }
+}
+
+pub(super) fn fit_has_marks(codec: Codec, fit: &[&Row]) -> bool {
+    codec == Codec::Identity
+        && fit.iter().any(|r| {
+            !r.unencodable
+                && (r.lemma.nfd().any(is_combining_mark) || r.form.nfd().any(is_combining_mark))
+        })
 }
 
 /// Sorted vowel inventory derived from `orth`: declared vowels plus any
@@ -349,15 +531,9 @@ fn lemma_vowel_flags(lemma: &[char], vowels: &[char]) -> Vec<bool> {
         .collect()
 }
 
-fn extract_ctx(
-    lemma: &[char],
-    lemma_vowels: &[bool],
-    st: &State,
-    bundle_h: u64,
-    atom_hs: &[u64],
-    out: &mut Vec<u64>,
-) {
+fn extract_ctx(input: &Input, st: &State, bundle_h: u64, atom_hs: &[u64], out: &mut Vec<u64>) {
     out.clear();
+    let lemma = &input.scalars;
     let n = lemma.len();
     let i = st.i;
     let ch = |idx: isize| -> u64 {
@@ -373,7 +549,7 @@ fn extract_ctx(
     let is_v = |idx: isize| -> u64 {
         usize::try_from(idx)
             .ok()
-            .and_then(|u| lemma_vowels.get(u))
+            .and_then(|u| input.vowels.get(u))
             .map_or(0, |&v| u64::from(v))
     };
     let ii = isize::try_from(i).unwrap_or(0);
@@ -468,6 +644,14 @@ fn extract_ctx(
             }
         }
     }
+    if let Some(carriers) = &input.carriers {
+        let fs = carriers.features(st);
+        out.extend(fs);
+        out.extend(fs.map(|f| mix(bundle_h, f)));
+        for &ah in atom_hs {
+            out.extend(fs.map(|f| mix(ah, f)));
+        }
+    }
 }
 
 fn allowed_ops<'a>(
@@ -519,8 +703,7 @@ fn update_ops_live(
     acc: &mut [i64],
     mask: usize,
     step: i64,
-    lemma: &[char],
-    lemma_vowels: &[bool],
+    input: &Input,
     bh: u64,
     ahs: &[u64],
     ops: &[Op],
@@ -530,7 +713,7 @@ fn update_ops_live(
     let mut ctx = Vec::with_capacity(320);
     let d64 = i64::from(delta).saturating_mul(step);
     for &op in ops {
-        extract_ctx(lemma, lemma_vowels, &st, bh, ahs, &mut ctx);
+        extract_ctx(input, &st, bh, ahs, &mut ctx);
         let oh = mix(0x517c_c1b7_2722_0a95, op.tag());
         for &f in &ctx {
             let idx = (usize::try_from(mix(f, oh) & (mask as u64)).unwrap_or(0)) & mask;
@@ -544,7 +727,7 @@ fn update_ops_live(
         if op == Op::End {
             break;
         }
-        st.step_in_place(lemma, op);
+        st.step_in_place(input, op);
     }
 }
 
@@ -581,13 +764,13 @@ fn push_top_k(
 fn beam_search(
     ops_at: &[(char, Vec<Op>)],
     ops_end: &[Op],
-    lemma_vowels: &[bool],
-    lemma: &[char],
+    input: &Input,
     bh: u64,
     ahs: &[u64],
     beam_k: usize,
     score_fn: impl Fn(&[u64], Op) -> i64,
 ) -> Vec<BeamResult> {
+    let lemma = &input.scalars;
     let max_steps = max_beam_steps(lemma.len());
     let max_nodes = beam_k.saturating_mul(max_steps).saturating_add(1);
     let mut beam = vec![State::init()];
@@ -609,7 +792,7 @@ fn beam_search(
                 continue;
             }
             let cands = allowed_ops(ops_at, ops_end, lemma, st.i, st.ins_run);
-            extract_ctx(lemma, lemma_vowels, st, bh, ahs, &mut ctx);
+            extract_ctx(input, st, bh, ahs, &mut ctx);
             for &op in cands {
                 if matches!(op, Op::Ins(_)) && st.ins_run >= MAX_INS_RUN {
                     continue;
@@ -641,7 +824,7 @@ fn beam_search(
                         }
                     }
                     nodes.push((parent.node, op));
-                    next_beam.push(parent.advance(lemma, op, sc, node_id));
+                    next_beam.push(parent.advance(input, op, sc, node_id));
                 }
             }
         }
@@ -669,27 +852,28 @@ fn beam_search(
 }
 
 impl UniTransducer {
-    fn train(orth: flexion::Orthography<'_>, rows: &[&Row], reverse: bool) -> Self {
+    fn train(
+        orth: flexion::Orthography<'_>,
+        rows: &[&Row],
+        encoding: Encoding,
+        reverse: bool,
+    ) -> Self {
         let rows: Vec<&Row> = rows.iter().copied().filter(|r| !r.unencodable).collect();
-        let orient = |s: &str| -> Vec<char> {
-            if reverse {
-                s.chars().rev().collect()
-            } else {
-                s.chars().collect()
-            }
-        };
+        let orient = |s: &str| encoding.orient(s, reverse);
         let vowels = orthography_vowels(orth);
-        let lems: Vec<Vec<char>> = rows.iter().map(|r| orient(&r.lemma)).collect();
-        let lem_vowels: Vec<Vec<bool>> =
-            lems.iter().map(|l| lemma_vowel_flags(l, &vowels)).collect();
+        let lems: Vec<_> = rows
+            .iter()
+            .map(|r| Input::new(orient(&r.lemma), &vowels, encoding))
+            .collect();
         let forms: Vec<Vec<char>> = rows.iter().map(|r| orient(&r.form)).collect();
+        let carrier_aware = encoding == Encoding::Nfd;
 
         // 3 EM iterations of character-action alignment; oversized pairs return
         // `None` and are skipped rather than emitting unreachable paths.
         let mut alignments: Vec<Option<Vec<Op>>> = lems
             .iter()
             .zip(&forms)
-            .map(|(l, f)| align_ops(l, f, None))
+            .map(|(l, f)| align_ops(&l.scalars, f, None, carrier_aware))
             .collect();
         for _ in 0..2 {
             let mut counts: BTreeMap<(char, Op), f64> = BTreeMap::new();
@@ -703,7 +887,7 @@ impl UniTransducer {
                     if op == Op::End {
                         break;
                     }
-                    let c = l.get(i).copied().unwrap_or('\0');
+                    let c = l.scalars.get(i).copied().unwrap_or('\0');
                     *counts.entry((c, op)).or_default() += 1.0;
                     *totals.entry(c).or_default() += 1.0;
                     if op.consumes() {
@@ -721,7 +905,7 @@ impl UniTransducer {
             alignments = lems
                 .iter()
                 .zip(&forms)
-                .map(|(l, f)| align_ops(l, f, Some(&costs)))
+                .map(|(l, f)| align_ops(&l.scalars, f, Some(&costs), carrier_aware))
                 .collect();
         }
         // Only alignments reachable by `beam_search` (within `MAX_INS_RUN` and
@@ -729,12 +913,13 @@ impl UniTransducer {
         for (l, slot) in lems.iter().zip(&mut alignments) {
             if slot
                 .as_deref()
-                .is_some_and(|ops| !is_decodable_gold(l.len(), ops))
+                .is_some_and(|ops| !is_decodable_gold(l.scalars.len(), ops))
             {
                 *slot = None;
             }
         }
 
+        let decodable = (alignments.iter().flatten().count(), rows.len());
         let mut ops_map: BTreeMap<char, BTreeSet<Op>> = BTreeMap::new();
         let mut ops_end_set: BTreeSet<Op> = BTreeSet::from([Op::End]);
         for (l, maybe_ops) in lems.iter().zip(&alignments) {
@@ -746,7 +931,7 @@ impl UniTransducer {
                 if op == Op::End {
                     break;
                 }
-                if let Some(&c) = l.get(i) {
+                if let Some(&c) = l.scalars.get(i) {
                     ops_map
                         .entry(c)
                         .or_insert_with(|| BTreeSet::from([Op::Copy, Op::Del]))
@@ -799,28 +984,19 @@ impl UniTransducer {
                     order.swap(j, k);
                 }
                 for &idx in &order {
-                    let (Some(lem), Some(lv), Some(Some(gold)), Some((bh, ahs))) = (
-                        lems.get(idx),
-                        lem_vowels.get(idx),
-                        alignments.get(idx),
-                        meta.get(idx),
-                    ) else {
+                    let (Some(lem), Some(Some(gold)), Some((bh, ahs))) =
+                        (lems.get(idx), alignments.get(idx), meta.get(idx))
+                    else {
                         continue;
                     };
-                    let beam = beam_search(
-                        &ops_at,
-                        &ops_end,
-                        lv,
-                        lem,
-                        *bh,
-                        ahs,
-                        TRAIN_BEAM,
-                        |ctx, op| score_live(&w, mask, ctx, op),
-                    );
+                    let beam =
+                        beam_search(&ops_at, &ops_end, lem, *bh, ahs, TRAIN_BEAM, |ctx, op| {
+                            score_live(&w, mask, ctx, op)
+                        });
                     let pred = beam.into_iter().next().map(|s| s.ops).unwrap_or_default();
                     if pred != *gold {
-                        update_ops_live(&mut w, &mut acc, mask, step, lem, lv, *bh, ahs, gold, 1);
-                        update_ops_live(&mut w, &mut acc, mask, step, lem, lv, *bh, ahs, &pred, -1);
+                        update_ops_live(&mut w, &mut acc, mask, step, lem, *bh, ahs, gold, 1);
+                        update_ops_live(&mut w, &mut acc, mask, step, lem, *bh, ahs, &pred, -1);
                     }
                     step = step.saturating_add(1);
                 }
@@ -835,24 +1011,24 @@ impl UniTransducer {
             vowels,
             mask,
             avg: acc,
+            encoding,
             reverse,
+            decodable,
         }
     }
 
     fn beam_candidates(&self, codec: Codec, bundle: &Bundle, lemma: &str) -> Vec<(String, i64)> {
-        let lem: Vec<char> = if self.reverse {
-            lemma.chars().rev().collect()
-        } else {
-            lemma.chars().collect()
-        };
-        let lv = lemma_vowel_flags(&lem, &self.vowels);
+        let input = Input::new(
+            self.encoding.orient(lemma, self.reverse),
+            &self.vowels,
+            self.encoding,
+        );
         let bh = hash(&bundle.canonical);
         let ahs: Vec<u64> = bundle_atoms(bundle).into_iter().map(|a| hash(&a)).collect();
         let beam = beam_search(
             &self.ops_at,
             &self.ops_end,
-            &lv,
-            &lem,
+            &input,
             bh,
             &ahs,
             INFER_BEAM,
@@ -860,12 +1036,8 @@ impl UniTransducer {
         );
         let mut out: Vec<(String, i64)> = Vec::new();
         for st in beam {
-            let raw = apply_ops(&lem, &st.ops);
-            let form = if self.reverse {
-                nfc(&raw.chars().rev().collect::<String>())
-            } else {
-                nfc(&raw)
-            };
+            let raw = apply_ops(&input.scalars, &st.ops);
+            let form = self.encoding.decode(&raw, self.reverse);
             if !form.is_empty()
                 && codec.is_valid_encoded(&form)
                 && !out.iter().any(|(f, _)| *f == form)
@@ -960,7 +1132,7 @@ fn combine_candidates(
         .or(valid_inc)
 }
 
-pub(super) struct BidirTransducer {
+struct BidirTransducer {
     policy: Policy,
     codec: Codec,
     fwd: UniTransducer,
@@ -968,12 +1140,12 @@ pub(super) struct BidirTransducer {
 }
 
 impl BidirTransducer {
-    fn train(orth: flexion::Orthography<'_>, codec: Codec, rows: &[&Row], policy: Policy) -> Self {
+    fn train(orth: flexion::Orthography<'_>, codec: Codec, rows: &[&Row], plan: Plan) -> Self {
         Self {
-            policy,
+            policy: plan.policy,
             codec,
-            fwd: UniTransducer::train(orth, rows, false),
-            bwd: UniTransducer::train(orth, rows, true),
+            fwd: UniTransducer::train(orth, rows, plan.encoding, false),
+            bwd: UniTransducer::train(orth, rows, plan.encoding, true),
         }
     }
 
@@ -986,10 +1158,6 @@ impl BidirTransducer {
         let f = self.fwd.beam_candidates(self.codec, bundle, lemma);
         let b = self.bwd.beam_candidates(self.codec, bundle, lemma);
         combine_candidates(self.policy, self.codec, &f, &b, incumbent)
-    }
-
-    pub(super) fn summary(&self) -> String {
-        format!("BiDir({:?})", self.policy)
     }
 }
 
@@ -1011,11 +1179,117 @@ fn is_eligible(model: &PartModel<'_>) -> bool {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Plan {
+    // In a tie prefer the cheaper incumbent encoding.
+    policy: Policy,
+    encoding: Encoding,
+}
+
+impl Plan {
+    fn label(self) -> String {
+        let prefix = if self.encoding == Encoding::Nfd {
+            "Nfd"
+        } else {
+            ""
+        };
+        format!("{prefix}{:?}", self.policy)
+    }
+}
+
+pub(super) struct Transducer {
+    bidir: Option<BidirTransducer>,
+    repair: Option<Carrier>,
+}
+
+impl Transducer {
+    pub(super) fn predict(
+        &self,
+        b: &Bundle,
+        lemma: &str,
+        incumbent: Option<&str>,
+    ) -> Option<String> {
+        let prediction = self
+            .bidir
+            .as_ref()
+            .and_then(|td| td.predict(b, lemma, incumbent));
+        let base = prediction.as_deref().or(incumbent)?;
+        self.repair
+            .as_ref()
+            .and_then(|r| r.repair(b, lemma, base))
+            .or_else(|| Some(base.to_owned()))
+    }
+
+    pub(super) fn summary(&self) -> String {
+        let bidir = self.bidir.as_ref().map(|td| {
+            Plan {
+                encoding: td.fwd.encoding,
+                policy: td.policy,
+            }
+            .label()
+        });
+        if self.repair.is_some() {
+            format!("CarrierRepair({})", bidir.as_deref().unwrap_or("incumbent"))
+        } else {
+            format!("BiDir({})", bidir.as_deref().unwrap_or("none"))
+        }
+    }
+}
+
+struct HeldFold<'r, 's> {
+    fit: Vec<&'r Row>,
+    held: Vec<&'r Row>,
+    orth: flexion::Orthography<'s>,
+    base_ok: Vec<bool>,
+    base_count: usize,
+    answers: BTreeMap<Option<Plan>, Vec<Option<String>>>,
+}
+
+fn repair_evidence(codec: Codec, folds: &[HeldFold<'_, '_>], plan: Option<Plan>) -> CvEvidence {
+    let mut evidence = CvEvidence::default();
+    for fold in folds {
+        let (Some(carrier), Some(answers)) =
+            (Carrier::fit(codec, &fold.fit), fold.answers.get(&plan))
+        else {
+            break;
+        };
+        let wins = fold
+            .base_ok
+            .iter()
+            .zip(&fold.held)
+            .zip(answers)
+            .map(|((&base_ok, row), ans)| {
+                if plan.is_some() {
+                    super::row_right(ans.as_deref(), row)
+                } else {
+                    base_ok
+                }
+            })
+            .collect::<Vec<_>>();
+        let count = if plan.is_some() {
+            wins.iter().filter(|&&w| w).count()
+        } else {
+            fold.base_count
+        };
+        if !evidence.record_fold(fold.orth, &wins, count, &fold.held, |i, row| {
+            let base = answers.get(i)?.as_deref()?;
+            carrier
+                .repair(&row.bundle, &row.lemma, base)
+                .or_else(|| Some(base.to_owned()))
+        }) {
+            break;
+        }
+    }
+    evidence
+}
+
+type FoldAnswers<'r> = BTreeMap<&'r str, (bool, Vec<Option<String>>)>;
+
 /// Train the exact pre-transducer deployment pipeline on an outer fold's fit
 /// rows across the whole corpus (`cache`: with fold-local inferred orthography
 /// and inner holdout divisor `div * 5`) and return each requested part's
-/// incumbent predictions on its outer-fold `held` rows, gated by fold-local
-/// [`is_eligible`]. The analogy gate runs for the requested parts only: no
+/// incumbent predictions on its outer-fold `held` rows, together with the
+/// fold-local raw-transducer eligibility flag. The analogy gate runs for the requested parts only: no
 /// other part's model is read.
 ///
 /// Because this runs [`learn_pre_transducer`] directly on outer-fold training
@@ -1029,7 +1303,7 @@ fn fold_incumbent_answers<'r>(
     codec: Codec,
     cache: &mut FoldFlatCache<'_, '_, 'r>,
     held_by_part: &[(&'r str, &[&'r Row])],
-) -> Result<BTreeMap<&'r str, Vec<Option<String>>>, String> {
+) -> Result<FoldAnswers<'r>, String> {
     let fits = FoldFits::of(cache, infer);
     let wanted: Vec<&str> = held_by_part.iter().map(|&(part, _)| part).collect();
     let fold_models = learn_pre_transducer(
@@ -1044,12 +1318,12 @@ fn fold_incumbent_answers<'r>(
     Ok(held_by_part
         .iter()
         .filter_map(|&(part, held)| {
-            let model = fold_models.get(part).filter(|m| is_eligible(m))?;
+            let model = fold_models.get(part)?;
             let ans = answer_iter(
                 held.iter()
                     .map(|r| (part, Some(model), r.lemma.as_str(), &r.bundle)),
             );
-            Some((part, ans))
+            Some((part, (is_eligible(model), ans)))
         })
         .collect())
 }
@@ -1080,27 +1354,42 @@ pub(super) fn select<'r, 's>(
     if candidate_parts.is_empty() {
         return Ok(());
     }
-    let mut ev: BTreeMap<&'r str, BTreeMap<Policy, CvEvidence>> = BTreeMap::new();
-    let mut active: BTreeMap<&'r str, BTreeSet<Policy>> = candidate_parts
+    let mut ev: BTreeMap<&'r str, BTreeMap<Plan, CvEvidence>> = BTreeMap::new();
+    let mut repair_folds = BTreeMap::<&str, Vec<HeldFold<'_, '_>>>::new();
+    let mut active: BTreeMap<_, BTreeSet<_>> = candidate_parts
         .iter()
-        .map(|&p| (p, BTreeSet::from(POLICIES)))
+        .map(|&part| {
+            let plans = [Encoding::Raw, Encoding::Nfd]
+                .into_iter()
+                .filter(|&encoding| encoding == Encoding::Raw || codec == Codec::Identity)
+                .flat_map(|encoding| POLICIES.map(|policy| Plan { encoding, policy }))
+                .collect();
+            (part, plans)
+        })
         .collect();
+    let mut can_repair = if codec == Codec::Identity {
+        candidate_parts.iter().copied().collect::<BTreeSet<_>>()
+    } else {
+        BTreeSet::new()
+    };
     for fold in 0..5u64 {
         let mut round_parts: Vec<(&'r str, Vec<&'r Row>, Vec<&'r Row>)> = Vec::new();
         for &part in &candidate_parts {
             let Some(act) = active.get_mut(part) else {
                 continue;
             };
-            if act.is_empty() {
+            if act.is_empty() && !can_repair.contains(part) {
                 continue;
             }
             let Some(part_rows) = parts.get(part) else {
                 act.clear();
+                can_repair.remove(part);
                 continue;
             };
             let (held, fit) = partition_fold(orthography, part_rows, fold, div);
             if held.len() < 20 || fit.len() < 100 {
                 act.clear();
+                can_repair.remove(part);
                 continue;
             }
             round_parts.push((part, held, fit));
@@ -1118,10 +1407,11 @@ pub(super) fn select<'r, 's>(
             .collect();
         let fold_base_ans = fold_incumbent_answers(infer, codec, cache, &held_refs)?;
         for (part, held, fit) in round_parts {
-            let Some(base_ans) = fold_base_ans.get(part) else {
+            let Some((raw_ok, base_ans)) = fold_base_ans.get(part) else {
                 if let Some(act) = active.get_mut(part) {
                     act.clear();
                 }
+                can_repair.remove(part);
                 continue;
             };
             let base_ok: Vec<bool> = base_ans
@@ -1130,75 +1420,144 @@ pub(super) fn select<'r, 's>(
                 .map(|(a, r)| super::row_right(a.as_deref(), r))
                 .collect();
             let base_count = base_ok.iter().filter(|&&x| x).count();
-            let fwd = UniTransducer::train(fold_orth, &fit, false);
-            let bwd = UniTransducer::train(fold_orth, &fit, true);
-            let fb_cands: Vec<_> = held
-                .iter()
-                .map(|r| {
-                    (
-                        fwd.beam_candidates(codec, &r.bundle, &r.lemma),
-                        bwd.beam_candidates(codec, &r.bundle, &r.lemma),
-                    )
-                })
-                .collect();
             let Some(part_active) = active.get_mut(part) else {
                 continue;
             };
-            let part_ev = ev.entry(part).or_default();
-            for policy in part_active.iter().copied().collect::<Vec<_>>() {
-                let kept = part_ev.entry(policy).or_default().record_fold(
-                    fold_orth,
-                    &base_ok,
-                    base_count,
-                    &held,
-                    |i, _| {
-                        let (f_c, b_c) = fb_cands.get(i)?;
-                        let b_ans = base_ans.get(i).and_then(Option::as_deref);
-                        combine_candidates(policy, codec, f_c, b_c, b_ans)
-                    },
-                );
-                if !kept {
-                    part_active.remove(&policy);
+            let marked = (can_repair.contains(part)
+                || part_active.iter().any(|p| p.encoding == Encoding::Nfd))
+                && fit_has_marks(codec, &fit);
+            if !marked {
+                part_active.retain(|p| p.encoding == Encoding::Raw);
+                can_repair.remove(part);
+                repair_folds.remove(part);
+            }
+            if !raw_ok {
+                if !part_active.is_empty() {
+                    log.push(format!(
+                        "  {part}: BiDir ineligible on fold {fold} (fold incumbent mode)"
+                    ));
                 }
+                part_active.clear();
+            }
+            let save = can_repair.contains(part);
+            let mut answers = BTreeMap::new();
+            if save {
+                answers.insert(None, base_ans.clone());
+            }
+            let part_ev = ev.entry(part).or_default();
+            for encoding in [Encoding::Raw, Encoding::Nfd] {
+                if !part_active.iter().any(|p| p.encoding == encoding) {
+                    continue;
+                }
+                let fwd = UniTransducer::train(fold_orth, &fit, encoding, false);
+                let bwd = UniTransducer::train(fold_orth, &fit, encoding, true);
+                log.push(format!(
+                    "  {part}: {encoding:?} fold {fold} decodable F={}/{} B={}/{}",
+                    fwd.decodable.0, fwd.decodable.1, bwd.decodable.0, bwd.decodable.1
+                ));
+                let candidates: Vec<_> = held
+                    .iter()
+                    .map(|r| {
+                        (
+                            fwd.beam_candidates(codec, &r.bundle, &r.lemma),
+                            bwd.beam_candidates(codec, &r.bundle, &r.lemma),
+                        )
+                    })
+                    .collect();
+                for policy in POLICIES {
+                    let plan = Plan { encoding, policy };
+                    if !part_active.contains(&plan) {
+                        continue;
+                    }
+                    let predicted: Vec<_> = candidates
+                        .iter()
+                        .zip(base_ans)
+                        .map(|((f, b), base)| {
+                            combine_candidates(policy, codec, f, b, base.as_deref())
+                        })
+                        .collect();
+                    let kept = part_ev.entry(plan).or_default().record_fold(
+                        fold_orth,
+                        &base_ok,
+                        base_count,
+                        &held,
+                        |i, _| predicted.get(i).cloned().flatten(),
+                    );
+                    if !kept {
+                        part_active.remove(&plan);
+                    } else if save {
+                        answers.insert(Some(plan), predicted);
+                    }
+                }
+            }
+            if save {
+                repair_folds.entry(part).or_default().push(HeldFold {
+                    fit,
+                    held,
+                    orth: fold_orth,
+                    base_ok,
+                    base_count,
+                    answers,
+                });
             }
         }
     }
     for &part in &candidate_parts {
-        let Some(part_rows) = parts.get(part) else {
+        let (Some(part_rows), Some(part_ev), Some(model)) =
+            (parts.get(part), ev.get(part), learned.get_mut(part))
+        else {
             continue;
         };
-        let Some(part_ev) = ev.get(part) else {
-            continue;
-        };
-        for (policy, e) in part_ev {
-            if e.folds.len() == 5 {
-                log.push(format!(
-                    "  {part}: transducer CV ({policy:?}) gain={:+} winL={} loseL={} {:?}",
-                    e.gain(),
-                    e.winning_lemmas,
-                    e.losing_lemmas,
-                    e.folds
-                ));
-            }
+        for (plan, e) in part_ev {
+            log.push(format!(
+                "  {part}: transducer CV ({}) gain={:+} winL={} loseL={} {:?}",
+                plan.label(),
+                e.gain(),
+                e.winning_lemmas,
+                e.losing_lemmas,
+                e.folds
+            ));
         }
         let best = part_ev
             .iter()
-            .filter(|(_, e)| e.passes(2, 3))
-            .max_by_key(|(policy, e)| (e.gain(), *policy))
-            .map(|(&policy, e)| (e.gain(), policy));
-        if let Some((gain, policy)) = best
-            && let Some(model) = learned.get_mut(part)
-            && is_eligible(model)
-        {
+            .filter(|&(p, e)| {
+                is_eligible(model)
+                    && e.passes(2, 3)
+                    && (p.encoding == Encoding::Raw || fit_has_marks(codec, part_rows))
+            })
+            .max_by_key(|&(p, e)| (e.gain(), p.encoding == Encoding::Raw, p.policy));
+        let plan = best.map(|(&p, _)| p);
+        let mut gain = best.map_or(0, |(_, e)| e.gain());
+        let repair = repair_folds.remove(part).and_then(|folds| {
+            if folds.len() != 5 {
+                return None;
+            }
+            let e = repair_evidence(codec, &folds, plan);
             log.push(format!(
-                "  {part}: transducer CV accepted ({policy:?}, +{gain} rows)"
+                "  {part}: repair CV over {} gain={:+} winL={} loseL={} {:?}",
+                plan.map_or_else(|| "incumbent".into(), Plan::label),
+                e.gain(),
+                e.winning_lemmas,
+                e.losing_lemmas,
+                e.folds
             ));
-            model.transducer = Some(Box::new(BidirTransducer::train(
-                orthography,
-                codec,
-                part_rows,
-                policy,
-            )));
+            if !e.passes(2, 3) {
+                return None;
+            }
+            let carrier = Carrier::fit(codec, part_rows)?;
+            gain += e.gain();
+            Some(carrier)
+        });
+        if plan.is_some() || repair.is_some() {
+            let td = Transducer {
+                bidir: plan.map(|p| BidirTransducer::train(orthography, codec, part_rows, p)),
+                repair,
+            };
+            log.push(format!(
+                "  {part}: transducer CV accepted ({}, +{gain} rows)",
+                td.summary()
+            ));
+            model.transducer = Some(Box::new(td));
         }
     }
     Ok(())
@@ -1217,6 +1576,59 @@ mod tests {
             form: form.into(),
             unencodable: false,
         }
+    }
+
+    #[test]
+    fn reversed_nfd_units_stay_attached_and_round_trip() {
+        let word = "\u{301}báç";
+        let reversed: String = Encoding::Nfd.orient(word, true).into_iter().collect();
+        assert_eq!(reversed, "\u{301}c\u{327}a\u{301}b");
+        assert_eq!(Encoding::Nfd.decode(&reversed, true), nfc(word));
+    }
+
+    #[test]
+    fn nfd_alignment_and_beam_handle_marks_as_separate_edits() {
+        let source = ['a', '\u{301}', 'b'];
+        let target = ['a', 'c', 'b'];
+        let ops = align_ops(&source, &target, None, true).expect("alignment");
+        assert!(ops.contains(&Op::Del));
+        assert!(!ops.contains(&Op::Sub('c')));
+        assert_eq!(apply_ops(&source, &ops), "acb");
+        let orth = flexion::Orthography::default();
+        let rows: Vec<_> = ['b', 'd', 'f', 'g', 'h', 'j', 'k', 'l']
+            .into_iter()
+            .map(|c| mk_row(&format!("{c}at"), "V;PL", &format!("{c}át")))
+            .collect();
+        let fit: Vec<_> = rows.iter().collect();
+        let plan = Plan {
+            policy: Policy::Replace,
+            encoding: Encoding::Nfd,
+        };
+        let td = BidirTransducer::train(orth, Codec::Identity, &fit, plan);
+        assert_eq!(
+            td.predict(&rows[0].bundle, "bat", None).as_deref(),
+            Some("bát")
+        );
+    }
+
+    #[test]
+    fn nfd_activation_uses_only_encodable_fit_rows() {
+        let orth = flexion::Orthography::default();
+        let fold = super::super::fold_of(orth, "marked", 1);
+        let plain = ["cat", "dog", "rat", "bat", "owl"]
+            .into_iter()
+            .find(|lemma| super::super::fold_of(orth, lemma, 1) != fold)
+            .expect("other fold");
+        let rows = [
+            mk_row(plain, "V;PL", plain),
+            mk_row("marked", "V;PL", "márked"),
+        ];
+        let all: Vec<_> = rows.iter().collect();
+        let (held, fit) = partition_fold(orth, &all, fold, 1);
+        assert_eq!(held.len(), 1);
+        assert!(fit_has_marks(Codec::Identity, &all));
+        assert!(!fit_has_marks(Codec::Identity, &fit));
+        assert!(!fit_has_marks(Codec::Devanagari, &all));
     }
 
     #[test]
@@ -1239,7 +1651,15 @@ mod tests {
             }
         }
         let rows: Vec<&Row> = owned.iter().collect();
-        let td = BidirTransducer::train(orth, Codec::Identity, &rows, Policy::Replace);
+        let td = BidirTransducer::train(
+            orth,
+            Codec::Identity,
+            &rows,
+            Plan {
+                policy: Policy::Replace,
+                encoding: Encoding::Raw,
+            },
+        );
         let b_neg_pl = bundle("V;NEG;PL").expect("bundle");
         // Held-out cell (`ran`, excluded from `V;NEG;PL` during training) and
         // genuinely unseen lemma (`zan`, initial `'z'` never seen in training)
@@ -1260,7 +1680,7 @@ mod tests {
         assert!(!is_decodable_gold(0, &long_ins));
         assert!(!is_decodable_gold(1, &[Op::Del, Op::End]));
         let huge = vec!['a'; 2_500];
-        assert!(align_ops(&huge, &huge, None).is_none());
+        assert!(align_ops(&huge, &huge, None, false).is_none());
     }
 
     #[test]
@@ -1588,7 +2008,9 @@ mod tests {
             with_caches(orth, None, rows, 1, |_, inner| {
                 let cache = inner.first_mut().ok_or("no fold 0")?;
                 let held = [("V", held_refs.as_slice())];
-                Ok(fold_incumbent_answers(None, Codec::Identity, cache, &held)?.remove("V"))
+                Ok(fold_incumbent_answers(None, Codec::Identity, cache, &held)?
+                    .remove("V")
+                    .map(|(_, ans)| ans))
             })
         };
         let fold_clean = fold0_answers(&fit_refs)?;

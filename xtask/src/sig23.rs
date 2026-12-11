@@ -16,6 +16,7 @@
 //! [`combine`]).
 
 mod analogy;
+mod carrier;
 mod codec;
 mod combine;
 mod densify;
@@ -472,7 +473,7 @@ enum Mode<'s> {
 struct PartModel<'s> {
     flat: FlatModel<'s>,
     mode: Mode<'s>,
-    transducer: Option<Box<transducer::BidirTransducer>>,
+    transducer: Option<Box<transducer::Transducer>>,
     factored_gate: Option<String>,
 }
 
