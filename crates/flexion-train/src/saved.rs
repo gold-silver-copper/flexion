@@ -318,8 +318,10 @@ mod tests {
                     cues: Vec::new().into(),
                 },
                 roots: roots.iter().map(|r| ((*r).into(), 'ā')).collect(),
+                prefixed: Vec::new().into(),
                 short: Vec::new().into(),
                 inner: Vec::new().into(),
+                prefixes: Vec::new().into(),
             })
             .unwrap();
             serde_json::from_str::<flexion::Marks<'_>>(&kept).map(|read| {

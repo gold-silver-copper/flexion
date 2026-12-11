@@ -9,7 +9,8 @@
 
 use crate::HashMap;
 use flexion::{
-    Choice, Cue, CueKind, Label, RELATIVE_SEP, Rule, min_relative_stem, project_cue, relative_hash,
+    BaseTable, Choice, Cue, CueKind, Label, MIN_PREFIXED_STEM, RELATIVE_SEP, Rule,
+    min_relative_stem, project_cue, relative_hash,
 };
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -252,7 +253,7 @@ fn fold_of(word: &str) -> usize {
 
 fn cue_settings_for(kind: CueKind, settings: Settings) -> Settings {
     match kind {
-        CueKind::Start | CueKind::Stress | CueKind::Phrase | CueKind::Relatives => {
+        CueKind::Start | CueKind::Stress | CueKind::Phrase | CueKind::Relatives | CueKind::Base => {
             settings.detail()
         }
         CueKind::Cv | CueKind::Vowels => Settings {
@@ -260,6 +261,262 @@ fn cue_settings_for(kind: CueKind, settings: Settings) -> Settings {
             ..settings
         },
     }
+}
+
+/// Minimum prefix length (in chars) for [`CueKind::Base`] prefix mining.
+const BASE_MIN_PREFIX_LEN: usize = 2;
+/// Maximum prefix length (in chars) for [`CueKind::Base`] prefix mining.
+const BASE_MAX_PREFIX_LEN: usize = 6;
+/// Minimum `(p + rest, rest)` training pairs to keep a prefix for [`CueKind::Base`].
+const BASE_MIN_PREFIX_PAIRS: u32 = 8;
+/// Minimum productivity ratio (`pairs / words_starting_with_p >= 1 / 10 = 10%`).
+const BASE_MIN_PREFIX_RATE_DEN: u32 = 10;
+/// Minimum exact-label agreement (`17 / 20 = 85%`) on `(p + rest, rest)` pairs.
+const BASE_MIN_PREFIX_AGREE_NUM: u32 = 17;
+const BASE_MIN_PREFIX_AGREE_DEN: u32 = 20;
+
+/// Discover paradigm-preserving inseparable prefixes purely from `examples`,
+/// returning them sorted longest-first (ties lexicographically).
+pub fn mine_choice_prefixes<'a, L: Label + Ord>(examples: &[(String, L)]) -> Vec<Cow<'a, str>> {
+    let mut by_key: BTreeMap<&str, Option<L>> = BTreeMap::new();
+    for (w, l) in examples {
+        let plain = w.strip_prefix(flexion::WORD_END).unwrap_or(w);
+        if plain.is_empty() || plain.contains(char::is_whitespace) {
+            continue;
+        }
+        by_key
+            .entry(plain)
+            .and_modify(|cur| {
+                if *cur != Some(*l) {
+                    *cur = None;
+                }
+            })
+            .or_insert(Some(*l));
+    }
+    // Per prefix: `(starts, pairs, agree)`.
+    let mut stats: BTreeMap<&str, (u32, u32, u32)> = BTreeMap::new();
+    for (&key, &label) in &by_key {
+        let Some(label) = label else { continue };
+        let k_idx: Vec<(usize, char)> = key.char_indices().collect();
+        let n = k_idx.len();
+        if n < BASE_MIN_PREFIX_LEN + MIN_PREFIXED_STEM {
+            continue;
+        }
+        for plen in BASE_MIN_PREFIX_LEN..=BASE_MAX_PREFIX_LEN {
+            if n < plen + MIN_PREFIXED_STEM {
+                break;
+            }
+            let Some(&(split_byte, _)) = k_idx.get(plen) else {
+                break;
+            };
+            let (p, rest) = key.split_at(split_byte);
+            let entry = stats.entry(p).or_default();
+            entry.0 += 1;
+            if let Some(Some(base_label)) = by_key.get(rest).copied() {
+                entry.1 += 1;
+                entry.2 += u32::from(label == base_label);
+            }
+        }
+    }
+    let mut prefixes: Vec<Cow<'a, str>> = stats
+        .into_iter()
+        .filter(|&(_, (starts, pairs, agree))| {
+            pairs >= BASE_MIN_PREFIX_PAIRS
+                && pairs.saturating_mul(BASE_MIN_PREFIX_RATE_DEN) >= starts
+                && agree.saturating_mul(BASE_MIN_PREFIX_AGREE_DEN)
+                    >= pairs.saturating_mul(BASE_MIN_PREFIX_AGREE_NUM)
+        })
+        .map(|(p, _)| Cow::Owned(p.to_string()))
+        .collect();
+    prefixes.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+    prefixes
+}
+
+/// Consensus label of `counts`: requires a strict unique winner holding at
+/// least 80% of votes (`best * 5 >= total * 4`).
+fn stem_consensus<L: Label + Ord>(counts: &BTreeMap<L, u32>) -> Option<L> {
+    let total: u32 = counts.values().sum();
+    if total == 0 {
+        return None;
+    }
+    let mut best: Option<(L, u32)> = None;
+    let mut tied = false;
+    for (&l, &n) in counts {
+        if n == 0 {
+            continue;
+        }
+        match best {
+            None => best = Some((l, n)),
+            Some((_, bn)) if n > bn => {
+                best = Some((l, n));
+                tied = false;
+            }
+            Some((_, bn)) if n == bn => tied = true,
+            _ => {}
+        }
+    }
+    let (winner, count) = best?;
+    (!tied && count.saturating_mul(5) >= total.saturating_mul(4)).then_some(winner)
+}
+
+fn longest_base_rest<'s>(key: &'s str, prefixes: &[Cow<'_, str>]) -> Option<&'s str> {
+    for p in prefixes {
+        if let Some(rest) = key.strip_prefix(p.as_ref())
+            && rest.chars().count() >= MIN_PREFIXED_STEM
+        {
+            return Some(rest);
+        }
+    }
+    None
+}
+
+/// Learn a fold-disjoint [`BaseTable`] for [`CueKind::Base`] strictly from
+/// `examples`: mines prefixes, aggregates sibling vs simplex stem consensus
+/// (conflicting siblings abstain rather than falling back to simplex), and
+/// measures leave-one-out `(hits, misses)` per tier.
+fn learn_base_cue<'a, L: Label + Ord>(examples: &[(String, L)]) -> Option<BaseTable<'a>> {
+    let prefixes = mine_choice_prefixes(examples);
+    if prefixes.is_empty() {
+        return None;
+    }
+    let mut by_key: BTreeMap<&str, Option<L>> = BTreeMap::new();
+    for (w, l) in examples {
+        let plain = w.strip_prefix(flexion::WORD_END).unwrap_or(w);
+        if plain.is_empty() || plain.contains(char::is_whitespace) {
+            continue;
+        }
+        by_key
+            .entry(plain)
+            .and_modify(|cur| {
+                if *cur != Some(*l) {
+                    *cur = None;
+                }
+            })
+            .or_insert(Some(*l));
+    }
+    let mut sib_votes: BTreeMap<&str, BTreeMap<L, u32>> = BTreeMap::new();
+    let mut sim_votes: BTreeMap<&str, L> = BTreeMap::new();
+    for (&key, &label) in &by_key {
+        let Some(label) = label else { continue };
+        if let Some(rest) = longest_base_rest(key, &prefixes) {
+            *sib_votes.entry(rest).or_default().entry(label).or_default() += 1;
+        } else if key.chars().count() >= MIN_PREFIXED_STEM {
+            sim_votes.insert(key, label);
+        }
+    }
+    // Leave-one-out hit/miss counts for sibling vs simplex tiers.
+    let (mut sib_hits, mut sib_misses) = (0u32, 0u32);
+    let (mut sim_hits, mut sim_misses) = (0u32, 0u32);
+    for (&key, &gold) in &by_key {
+        let Some(gold) = gold else { continue };
+        let own_rest = longest_base_rest(key, &prefixes);
+        // Mirror runtime lookup: try all matching prefixes, preferring
+        // sibling consensus over simplex fallback and longer prefix within tier.
+        let mut best: Option<(bool, usize, L)> = None;
+        for p in &prefixes {
+            let Some(rest) = key.strip_prefix(p.as_ref()) else {
+                continue;
+            };
+            if rest.chars().count() < MIN_PREFIXED_STEM {
+                continue;
+            }
+            let found: Option<(L, bool)> = if let Some(cnts) = sib_votes.get(rest) {
+                let mut total: u32 = cnts.values().sum();
+                let subtract = own_rest == Some(rest);
+                if subtract {
+                    total = total.saturating_sub(1);
+                }
+                if total > 0 {
+                    let mut adj = cnts.clone();
+                    if subtract && let Some(c) = adj.get_mut(&gold) {
+                        *c = c.saturating_sub(1);
+                    }
+                    stem_consensus(&adj).map(|l| (l, true))
+                } else {
+                    sim_votes.get(rest).copied().map(|l| (l, false))
+                }
+            } else {
+                sim_votes.get(rest).copied().map(|l| (l, false))
+            };
+            if let Some((pred, is_sibling)) = found {
+                let rank = (is_sibling, p.len());
+                if best.is_none_or(|(b_sib, b_len, _)| rank > (b_sib, b_len)) {
+                    best = Some((is_sibling, p.len(), pred));
+                }
+            }
+        }
+        if let Some((is_sibling, _, pred)) = best {
+            if is_sibling {
+                if pred == gold {
+                    sib_hits += 1;
+                } else {
+                    sib_misses += 1;
+                }
+            } else if pred == gold {
+                sim_hits += 1;
+            } else {
+                sim_misses += 1;
+            }
+        }
+    }
+    let use_sib = sib_hits > sib_misses;
+    let use_sim = sim_hits > sim_misses;
+    if !use_sib && !use_sim {
+        return None;
+    }
+    // Collect unique hash -> `(label_index, is_sibling)`; drop any hash where
+    // two distinct stems collide with conflicting predictions.
+    let mut by_hash: BTreeMap<u32, Option<(usize, bool)>> = BTreeMap::new();
+    let mut insert_stem = |rest: &str, pred: L, is_sibling: bool| {
+        let idx = pred.index();
+        if idx > BaseTable::MAX_LABEL_INDEX {
+            return;
+        }
+        let h = relative_hash(rest);
+        by_hash
+            .entry(h)
+            .and_modify(|cur| {
+                if *cur != Some((idx, is_sibling)) {
+                    *cur = None;
+                }
+            })
+            .or_insert(Some((idx, is_sibling)));
+    };
+    let all_stems: BTreeSet<&str> = sib_votes
+        .keys()
+        .copied()
+        .chain(sim_votes.keys().copied())
+        .collect();
+    for rest in all_stems {
+        if use_sib
+            && let Some(cnts) = sib_votes.get(rest)
+            && !cnts.is_empty()
+        {
+            // Conflicting siblings abstain rather than falling back to simplex.
+            if let Some(pred) = stem_consensus(cnts) {
+                insert_stem(rest, pred, true);
+            }
+        } else if use_sim && let Some(&pred) = sim_votes.get(rest) {
+            insert_stem(rest, pred, false);
+        }
+    }
+    let stems: Vec<u64> = by_hash
+        .into_iter()
+        .filter_map(|(h, v)| {
+            let (idx, is_sibling) = v?;
+            BaseTable::pack(h, idx, is_sibling)
+        })
+        .collect();
+    if stems.is_empty() {
+        return None;
+    }
+    let table = BaseTable {
+        prefixes: Cow::Owned(prefixes),
+        stems: Cow::Owned(stems),
+        sibling: (sib_hits, sib_misses),
+        simplex: (sim_hits, sim_misses),
+    };
+    table.is_valid().then_some(table)
 }
 
 /// Extract canonical `(dropped_ending, relative_suffix)` probes matching `word`
@@ -731,7 +988,7 @@ fn learn_cue_rules<'a, L: Label + Hash + Ord>(
             rules.sort_by(|a, b| flexion::by_ending(&a.ending, &b.ending));
             rules
         }
-        CueKind::Relatives => Vec::new(),
+        CueKind::Relatives | CueKind::Base => Vec::new(),
     }
 }
 
@@ -948,23 +1205,44 @@ fn select_cues<'a, L: Label + Hash + Ord>(
     if !rel_sorted.is_empty() && example_rel_hits.iter().any(|h| !h.is_empty()) {
         kinds.push(CueKind::Relatives);
     }
+    kinds.push(CueKind::Base);
     for kind in kinds {
-        let (full_rules, full_hashes) = if kind == CueKind::Relatives {
-            learn_relatives_cue(examples, &example_rel_hits, &scores, &rel_sorted, settings)
+        let (full_rules, full_hashes, full_base) = if kind == CueKind::Base {
+            (Vec::new(), Vec::new(), learn_base_cue(examples))
+        } else if kind == CueKind::Relatives {
+            let (r, h) =
+                learn_relatives_cue(examples, &example_rel_hits, &scores, &rel_sorted, settings);
+            (r, h, None)
         } else {
             (
                 learn_cue_rules(kind, examples, vowels, stresses, settings),
                 Vec::new(),
+                None,
             )
         };
-        if full_rules.len() <= 1
+        if kind == CueKind::Base {
+            if full_base.is_none() {
+                continue;
+            }
+        } else if full_rules.len() <= 1
             || (kind == CueKind::Phrase
                 && !full_rules.iter().any(|r| r.ending.starts_with(['m', 's'])))
             || (kind == CueKind::Relatives && full_hashes.is_empty())
         {
             continue;
         }
-        let fold_cues: Vec<Cue<'static, L>> = if kind == CueKind::Relatives {
+        let fold_cues: Vec<Cue<'static, L>> = if kind == CueKind::Base {
+            fold_train
+                .iter()
+                .map(|train| Cue {
+                    kind,
+                    weight: 1.0,
+                    rules: Cow::Borrowed(&[]),
+                    hashes: Cow::Borrowed(&[]),
+                    base: learn_base_cue(train),
+                })
+                .collect()
+        } else if kind == CueKind::Relatives {
             (0..FOLDS)
                 .map(|k| {
                     let train: &[(String, L)] = fold_train.get(k).map_or(&[], Vec::as_slice);
@@ -997,6 +1275,7 @@ fn select_cues<'a, L: Label + Hash + Ord>(
                         weight: 1.0,
                         rules: Cow::Owned(rules),
                         hashes: Cow::Owned(hashes),
+                        base: None,
                     }
                 })
                 .collect()
@@ -1009,6 +1288,7 @@ fn select_cues<'a, L: Label + Hash + Ord>(
                     weight: 1.0,
                     rules: Cow::Owned(learn_cue_rules(kind, train, vowels, f_stresses, settings)),
                     hashes: Cow::Borrowed(&[]),
+                    base: None,
                 })
                 .collect()
         };
@@ -1068,13 +1348,24 @@ fn select_cues<'a, L: Label + Hash + Ord>(
             }
         }
         let cue_s = cue_settings_for(kind, settings);
+        // Like `CueKind::Relatives` (whose hash table is not charged per entry),
+        // `CueKind::Base` charges MDL cost for its mined prefixes plus the two
+        // tier parameters; 5-fold CV and McNemar p <= 0.05 gate acceptance.
         #[allow(clippy::cast_precision_loss)]
-        let cost: f64 = full_rules
-            .iter()
-            .filter(|r| !r.ending.is_empty())
-            .map(|r| cue_s.rule_bits + cue_s.letter_bits * r.ending.chars().count() as f64)
-            .sum::<f64>()
-            + 2.0;
+        let cost: f64 = if let Some(base) = &full_base {
+            base.prefixes
+                .iter()
+                .map(|p| cue_s.rule_bits + cue_s.letter_bits * p.chars().count() as f64)
+                .sum::<f64>()
+                + 4.0
+        } else {
+            full_rules
+                .iter()
+                .filter(|r| !r.ending.is_empty())
+                .map(|r| cue_s.rule_bits + cue_s.letter_bits * r.ending.chars().count() as f64)
+                .sum::<f64>()
+                + 2.0
+        };
         if let Some((weight, cand_bits, now_ok)) = best_for_kind
             && best_bits - cand_bits >= cost
         {
@@ -1093,6 +1384,7 @@ fn select_cues<'a, L: Label + Hash + Ord>(
                 weight,
                 rules: Cow::Owned(full_rules),
                 hashes: Cow::Owned(full_hashes),
+                base: full_base,
             });
         }
     }
@@ -1593,5 +1885,143 @@ mod tests {
             "cues={:?}",
             c.cues
         );
+    }
+
+    #[test]
+    fn mine_choice_prefixes_rejects_low_support_rate_and_agreement() {
+        let mut examples: Vec<(String, u8)> = Vec::new();
+        let stems = [
+            "bako", "dako", "fako", "gako", "hako", "kako", "lako", "mako", "nako", "pako",
+        ];
+        for (i, s) in stems.iter().enumerate() {
+            let class = u8::from(i % 2 == 1);
+            examples.push((format!("#{s}"), class));
+            // Clean prefix `"con"`: 10/10 agreeing pairs, 100% rate.
+            examples.push((format!("#con{s}"), class));
+            // Low-agreement prefix `"dis"`: disagrees on every stem.
+            examples.push((format!("#dis{s}"), 1 - class));
+        }
+        // Low-support prefix `"sub"`: only 5 pairs (< 8).
+        for (i, s) in stems.iter().take(5).enumerate() {
+            examples.push((format!("#sub{s}"), u8::from(i % 2 == 1)));
+        }
+        // Low-rate prefix `"tr"`: 10 agreeing pairs, plus 100 unrelated `tr...` words (< 10%).
+        for (i, s) in stems.iter().enumerate() {
+            examples.push((format!("#tr{s}"), u8::from(i % 2 == 1)));
+        }
+        for i in 0..100 {
+            examples.push((format!("#trqrst{:03}o", i), u8::from(i % 2 == 1)));
+        }
+        let first = mine_choice_prefixes(&examples);
+        let second = mine_choice_prefixes(&examples);
+        assert_eq!(first, second);
+        assert_eq!(first, vec![Cow::Borrowed("con")]);
+    }
+
+    #[test]
+    fn base_cue_learns_sibling_over_simplex_abstains_on_conflict_and_rejects_noise() {
+        // Every verb ends in `-o`; endings give 50/50 between classes 0 and 1.
+        // Prefixes `con-`, `re-`, `de-`, `ad-` preserve class across 24 stems.
+        let mut examples: Vec<(String, u8)> = Vec::new();
+        let prefixes = ["con", "re", "de", "ad"];
+        let stems: Vec<String> = (0..24)
+            .map(|i| {
+                let c1 = (b'b' + (i / 6) as u8) as char;
+                let c2 = (b'g' + (i % 6) as u8) as char;
+                format!("{c1}a{c2}ro")
+            })
+            .collect();
+        for (i, stem) in stems.iter().enumerate() {
+            // Class depends on stem-initial `c1` (invisible to short ending rules
+            // on `-c2ro`, which split 50/50 across every `c2`).
+            let class = u8::from((i / 6) % 2 == 1);
+            examples.push((format!("#{stem}"), class));
+            for p in &prefixes {
+                examples.push((format!("#{p}{stem}"), class));
+            }
+        }
+        // Vowel-weakened homograph trap: simplex `"icio"` is class 0, while
+        // prefixed siblings `"conicio"`, `"deicio"`, `"adicio"` are class 1.
+        examples.push(("#icio".to_string(), 0));
+        examples.push(("#conicio".to_string(), 1));
+        examples.push(("#deicio".to_string(), 1));
+        examples.push(("#adicio".to_string(), 1));
+        // Conflicting siblings: `"coligo"` (not mined) / `"conligo"` = 1 vs `"adligo"` = 0,
+        // with simplex `"ligo"` = 0 -> MUST abstain rather than falling back to simplex!
+        examples.push(("#ligo".to_string(), 0));
+        examples.push(("#conligo".to_string(), 1));
+        examples.push(("#adligo".to_string(), 0));
+        // Simplex-only stem `"laboro"` = 1 (no prefixed forms in train), plus
+        // two `(prefix+stem, stem)` pairs with no second sibling so leave-one-out
+        // measures simplex accuracy too.
+        examples.push(("#laboro".to_string(), 1));
+        examples.push(("#turpo".to_string(), 0));
+        examples.push(("#deturpo".to_string(), 0));
+        examples.push(("#iurgo".to_string(), 1));
+        examples.push(("#adiurgo".to_string(), 1));
+
+        let table = learn_base_cue(&examples).expect("base table");
+        assert!(table.is_valid());
+        // Sibling consensus (1) beats homograph simplex (0) on `"icio"`.
+        assert_eq!(table.lookup("icio"), Some((1, true)));
+        // Conflicting siblings abstain on `"ligo"` instead of returning simplex 0.
+        assert_eq!(table.lookup("ligo"), None);
+        // Simplex-only stem `"laboro"` is recorded with `is_sibling = false`.
+        assert_eq!(table.lookup("laboro"), Some((1, false)));
+
+        // End-to-end 5-fold CV accepts `CueKind::Base` and predicts held-out
+        // `"reicio"` -> 1 (sibling beats simplex) and `"relaboro"` -> 1 (simplex).
+        let learned =
+            learn_cued_with_relatives(&examples, "aeiou", &[], &[], Settings::default(), |_, _| {
+                true
+            });
+        assert!(
+            learned.cues.iter().any(|q| q.kind == CueKind::Base),
+            "expected CueKind::Base in {:?}",
+            learned.cues
+        );
+        assert_eq!(learned.read("#reicio", 2.0, |_| true)[0].value, 1);
+        assert_eq!(learned.read("#relaboro", 2.0, |_| true)[0].value, 1);
+
+        // Noisy pseudorandom labels behind the same words must NOT accept
+        // `CueKind::Base` in 5-fold CV (verifies fold-disjointness and gating).
+        let noisy: Vec<(String, u8)> = examples
+            .iter()
+            .map(|(w, _)| (w.clone(), u8::from(relative_hash(w).is_multiple_of(2))))
+            .collect();
+        let noisy_choice =
+            learn_cued_with_relatives(&noisy, "aeiou", &[], &[], Settings::default(), |_, _| true);
+        assert!(
+            !noisy_choice.cues.iter().any(|q| q.kind == CueKind::Base),
+            "noisy data must not accept CueKind::Base"
+        );
+    }
+
+    #[test]
+    fn base_cue_emits_simplex_stems_when_only_one_compound_per_stem_exists() {
+        let stems = [
+            "bako", "dako", "fako", "gako", "hako", "kako", "lako", "mako",
+        ];
+        let mut examples: Vec<(String, u8)> = Vec::new();
+        for (i, stem) in stems.iter().enumerate() {
+            let class = u8::from(i % 2 == 1);
+            examples.push((format!("#{stem}"), class));
+            examples.push((format!("#con{stem}"), class));
+        }
+        // Only one compound per stem: leave-one-out has zero sibling trials
+        // (`use_sib == false`) and 8/8 simplex hits (`use_sim == true`).
+        let table = learn_base_cue(&examples).expect("simplex-only base table");
+        assert!(table.is_valid());
+        assert_eq!(table.prefixes.as_ref(), &[Cow::Borrowed("con")]);
+        assert_eq!(table.sibling, (0, 0));
+        assert_eq!(table.simplex, (8, 0));
+        assert_eq!(table.stems.len(), stems.len());
+        for (i, stem) in stems.iter().enumerate() {
+            assert_eq!(
+                table.lookup(stem),
+                Some((usize::from(i % 2 == 1), false)),
+                "stem={stem}"
+            );
+        }
     }
 }

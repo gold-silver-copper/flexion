@@ -12,15 +12,16 @@ mod stress;
 
 pub use analysis::{Analyses, Analysis, Index};
 pub use choice::{
-    Choice, Cue, CueKind, DISCOUNT, RELATIVE_SEP, Reading, Rule, Side, Status, blend, by_ending,
-    min_relative_stem, project_cue, relative_hash, tolerates,
+    BaseTable, Choice, Cue, CueKind, DISCOUNT, RELATIVE_SEP, Reading, Rule, Side, Status, blend,
+    by_ending, min_relative_stem, project_cue, relative_hash, tolerates,
 };
 #[doc(hidden)]
 pub use flexion_macros::listed as __listed;
 pub use grammar::{
     Compound, FRONT_LETTERS, Grammar, Heads, Invalid, Irregular, Known, ListedStem, MARK_AFTER,
-    MARK_AT, MARK_BEFORE, Marks, Placement, Prefix, PrefixCounts, Prefixes, READINGS, Root, Roots,
-    Separation, Sharpness, Trust, WORD_END, restore, sharpen,
+    MARK_AT, MARK_BEFORE, MIN_PREFIXED_STEM, Marks, Placement, Prefix, PrefixCounts, Prefixes,
+    READINGS, Root, Roots, Separation, Sharpness, Trust, WORD_END, restore, restore_without_start,
+    sharpen,
 };
 pub use orthography::{Casing, Orthography, Recension, Stress, Written};
 pub use paradigm::{Affix, DERIVED, Form, Paradigm, Relation, Space};
@@ -303,9 +304,9 @@ macro_rules! choice {
     (
         rules { $( $ending:literal => [ $( $value:tt $count:literal ),* $(,)? ] $($regular:ident)? ),* $(,)? }
         listed { $( $listed:tt => [ $( $word:literal ),* $(,)? ] ),* $(,)? }
-        cues { $( $kind:ident $weight:literal { $( $c_ending:literal => [ $( $c_value:tt $c_count:literal ),* $(,)? ] ),* $(,)? } $( hashes $c_hashes:expr )? ),* $(,)? }
+        cues { $( $kind:ident $weight:literal { $( $c_ending:literal => [ $( $c_value:tt $c_count:literal ),* $(,)? ] ),* $(,)? } $( base { prefixes [ $( $b_pre:literal ),* $(,)? ], sibling ( $b_sib_h:literal, $b_sib_m:literal ), simplex ( $b_sim_h:literal, $b_sim_m:literal ), stems $b_stems:expr $(,)? } )? $( hashes $c_hashes:expr )? ),* $(,)? }
     ) => {
-        $crate::choice!(@ $crate::Side::End; { $( $ending => [ $( $value $count ),* ] ($($regular)?) ),* } { $( $listed => [ $( $word ),* ] ),* } { $( $kind $weight { $( $c_ending => [ $( $c_value $c_count ),* ] ),* } ($($c_hashes)?) ),* })
+        $crate::choice!(@ $crate::Side::End; { $( $ending => [ $( $value $count ),* ] ($($regular)?) ),* } { $( $listed => [ $( $word ),* ] ),* } { $( $kind $weight { $( $c_ending => [ $( $c_value $c_count ),* ] ),* } ($($c_hashes)?) ($([ $($b_pre),* ], $b_sib_h, $b_sib_m, $b_sim_h, $b_sim_m, $b_stems)?) ),* })
     };
     (
         starts { $( $ending:literal => [ $( $value:tt $count:literal ),* $(,)? ] $($regular:ident)? ),* $(,)? }
@@ -316,15 +317,24 @@ macro_rules! choice {
     (
         starts { $( $ending:literal => [ $( $value:tt $count:literal ),* $(,)? ] $($regular:ident)? ),* $(,)? }
         listed { $( $listed:tt => [ $( $word:literal ),* $(,)? ] ),* $(,)? }
-        cues { $( $kind:ident $weight:literal { $( $c_ending:literal => [ $( $c_value:tt $c_count:literal ),* $(,)? ] ),* $(,)? } $( hashes $c_hashes:expr )? ),* $(,)? }
+        cues { $( $kind:ident $weight:literal { $( $c_ending:literal => [ $( $c_value:tt $c_count:literal ),* $(,)? ] ),* $(,)? } $( base { prefixes [ $( $b_pre:literal ),* $(,)? ], sibling ( $b_sib_h:literal, $b_sib_m:literal ), simplex ( $b_sim_h:literal, $b_sim_m:literal ), stems $b_stems:expr $(,)? } )? $( hashes $c_hashes:expr )? ),* $(,)? }
     ) => {
-        $crate::choice!(@ $crate::Side::Start; { $( $ending => [ $( $value $count ),* ] ($($regular)?) ),* } { $( $listed => [ $( $word ),* ] ),* } { $( $kind $weight { $( $c_ending => [ $( $c_value $c_count ),* ] ),* } ($($c_hashes)?) ),* })
+        $crate::choice!(@ $crate::Side::Start; { $( $ending => [ $( $value $count ),* ] ($($regular)?) ),* } { $( $listed => [ $( $word ),* ] ),* } { $( $kind $weight { $( $c_ending => [ $( $c_value $c_count ),* ] ),* } ($($c_hashes)?) ($([ $($b_pre),* ], $b_sib_h, $b_sib_m, $b_sim_h, $b_sim_m, $b_stems)?) ),* })
     };
     (@regular regular) => { true };
     (@regular) => { false };
     (@hashes $h:expr) => { $h };
     (@hashes) => { &[] };
-    (@ $side:expr; { $( $ending:literal => [ $( $value:tt $count:literal ),* ] ($($regular:ident)?) ),* } { $( $listed:tt => [ $( $word:literal ),* ] ),* } { $( $kind:ident $weight:literal { $( $c_ending:literal => [ $( $c_value:tt $c_count:literal ),* ] ),* } ($($c_hashes:expr)?) ),* }) => {
+    (@base [ $( $pre:literal ),* ], $sib_h:literal, $sib_m:literal, $sim_h:literal, $sim_m:literal, $stems:expr) => {
+        ::core::option::Option::Some($crate::BaseTable {
+            prefixes: ::std::borrow::Cow::Borrowed(&[ $( ::std::borrow::Cow::Borrowed($pre) ),* ]),
+            stems: ::std::borrow::Cow::Borrowed($stems),
+            sibling: ($sib_h, $sib_m),
+            simplex: ($sim_h, $sim_m),
+        })
+    };
+    (@base) => { ::core::option::Option::None };
+    (@ $side:expr; { $( $ending:literal => [ $( $value:tt $count:literal ),* ] ($($regular:ident)?) ),* } { $( $listed:tt => [ $( $word:literal ),* ] ),* } { $( $kind:ident $weight:literal { $( $c_ending:literal => [ $( $c_value:tt $c_count:literal ),* ] ),* } ($($c_hashes:expr)?) ($([ $($b_pre:literal),* ], $b_sib_h:literal, $b_sib_m:literal, $b_sim_h:literal, $b_sim_m:literal, $b_stems:expr)?) ),* }) => {
         $crate::Choice {
             side: $side,
             rules: ::std::borrow::Cow::Borrowed(&[ $(
@@ -347,6 +357,7 @@ macro_rules! choice {
                         }
                     ),* ]),
                     hashes: ::std::borrow::Cow::Borrowed($crate::choice!(@hashes $($c_hashes)?)),
+                    base: $crate::choice!(@base $([ $($b_pre),* ], $b_sib_h, $b_sib_m, $b_sim_h, $b_sim_m, $b_stems)?),
                 }
             ),* ]),
         }
