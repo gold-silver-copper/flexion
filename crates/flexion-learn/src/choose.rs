@@ -488,11 +488,12 @@ fn learn_base_cue<'a, L: Label + Ord>(examples: &[(String, L)]) -> Option<BaseTa
         .chain(sim_votes.keys().copied())
         .collect();
     for rest in all_stems {
-        if let Some(cnts) = sib_votes.get(rest)
+        if use_sib
+            && let Some(cnts) = sib_votes.get(rest)
             && !cnts.is_empty()
         {
             // Conflicting siblings abstain rather than falling back to simplex.
-            if use_sib && let Some(pred) = stem_consensus(cnts) {
+            if let Some(pred) = stem_consensus(cnts) {
                 insert_stem(rest, pred, true);
             }
         } else if use_sim && let Some(&pred) = sim_votes.get(rest) {
@@ -1347,6 +1348,9 @@ fn select_cues<'a, L: Label + Hash + Ord>(
             }
         }
         let cue_s = cue_settings_for(kind, settings);
+        // Like `CueKind::Relatives` (whose hash table is not charged per entry),
+        // `CueKind::Base` charges MDL cost for its mined prefixes plus the two
+        // tier parameters; 5-fold CV and McNemar p <= 0.05 gate acceptance.
         #[allow(clippy::cast_precision_loss)]
         let cost: f64 = if let Some(base) = &full_base {
             base.prefixes
@@ -1991,5 +1995,33 @@ mod tests {
             !noisy_choice.cues.iter().any(|q| q.kind == CueKind::Base),
             "noisy data must not accept CueKind::Base"
         );
+    }
+
+    #[test]
+    fn base_cue_emits_simplex_stems_when_only_one_compound_per_stem_exists() {
+        let stems = [
+            "bako", "dako", "fako", "gako", "hako", "kako", "lako", "mako",
+        ];
+        let mut examples: Vec<(String, u8)> = Vec::new();
+        for (i, stem) in stems.iter().enumerate() {
+            let class = u8::from(i % 2 == 1);
+            examples.push((format!("#{stem}"), class));
+            examples.push((format!("#con{stem}"), class));
+        }
+        // Only one compound per stem: leave-one-out has zero sibling trials
+        // (`use_sib == false`) and 8/8 simplex hits (`use_sim == true`).
+        let table = learn_base_cue(&examples).expect("simplex-only base table");
+        assert!(table.is_valid());
+        assert_eq!(table.prefixes.as_ref(), &[Cow::Borrowed("con")]);
+        assert_eq!(table.sibling, (0, 0));
+        assert_eq!(table.simplex, (8, 0));
+        assert_eq!(table.stems.len(), stems.len());
+        for (i, stem) in stems.iter().enumerate() {
+            assert_eq!(
+                table.lookup(stem),
+                Some((usize::from(i % 2 == 1), false)),
+                "stem={stem}"
+            );
+        }
     }
 }

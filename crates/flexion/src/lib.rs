@@ -20,7 +20,8 @@ pub use flexion_macros::listed as __listed;
 pub use grammar::{
     Compound, FRONT_LETTERS, Grammar, Heads, Invalid, Irregular, Known, ListedStem, MARK_AFTER,
     MARK_AT, MARK_BEFORE, MIN_PREFIXED_STEM, Marks, Placement, Prefix, PrefixCounts, Prefixes,
-    READINGS, Root, Roots, Separation, Sharpness, Trust, WORD_END, restore, sharpen,
+    READINGS, Root, Roots, Separation, Sharpness, Trust, WORD_END, restore, restore_without_start,
+    sharpen,
 };
 pub use orthography::{Casing, Orthography, Recension, Stress, Written};
 pub use paradigm::{Affix, DERIVED, Form, Paradigm, Relation, Space};

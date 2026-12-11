@@ -322,6 +322,8 @@ pub fn mine_prefixes(
             }
             let mut compared = 0u32;
             let mut all_match = true;
+            // Skip `j == 0`: `Root::Prefixed::span` never queries a stem's
+            // first letter (`i >= 1`), and prefix-stem junctions alter index 0.
             for j in 1..base_chars.len() {
                 let Some(&(_, k)) = k_idx.get(plen + j) else {
                     continue;
@@ -488,7 +490,8 @@ fn places(orthography: &Orthography<'_>, letters: &str) -> (String, Vec<Place>) 
 /// participles the dictionary lists as headwords of their own tell its
 /// root, `perstīllō`, `perstīllāns`).
 /// Listed where the rules write the letter otherwise in one of those
-/// spellings.
+/// spellings. Passes no mined prefixes, leaving [`Root::Prefixed`] empty (see
+/// [`roots_with_prefixes`]).
 pub fn roots<'v, 'p: 'v>(
     orthography: &Orthography<'_>,
     voters: impl Iterator<Item = &'v Voter<'p>>,
@@ -523,16 +526,20 @@ pub fn roots_with_prefixes<'v, 'p: 'v>(
         let mut mine: BTreeSet<(Root, String, bool, String, char)> = BTreeSet::new();
         for s in word.iter().flat_map(|v| &v.spellings) {
             let (key, ps) = places(orthography, s);
-            let long_enough = key.chars().count() >= flexion::MIN_PREFIXED_STEM;
+            let stripped = strip_longest_prefix(&key, s, prefixes);
+            // Already-prefixed words cast their stripped-stem vote below;
+            // skip their unstripped simplex vote so `PREFIXED_ROOTS` does not
+            // duplicate `ROOTS` with prefixed beginnings.
+            let simplex_ok = has_prefixes
+                && stripped.is_none()
+                && key.chars().count() >= flexion::MIN_PREFIXED_STEM
+                && !key.contains(char::is_whitespace);
             for place in ps {
                 let Some(letter) = place.letter else { continue };
                 ways.entry((false, place.through.clone()))
                     .or_default()
                     .insert(letter);
-                if has_prefixes
-                    && long_enough
-                    && let Some(ref start_root) = place.roots[0]
-                {
+                if simplex_ok && let Some(ref start_root) = place.roots[0] {
                     mine.insert((
                         Root::Prefixed,
                         start_root.clone(),
@@ -547,7 +554,7 @@ pub fn roots_with_prefixes<'v, 'p: 'v>(
                     }
                 }
             }
-            if let Some((_, rest)) = strip_longest_prefix(&key, s, prefixes) {
+            if let Some((_, rest)) = stripped {
                 for place in places(orthography, rest).1 {
                     let Some(letter) = place.letter else { continue };
                     ways.entry((true, place.through.clone()))
@@ -602,11 +609,15 @@ pub fn roots_with_prefixes<'v, 'p: 'v>(
     let mut seen: HashMap<(Root, String), BTreeMap<char, u32>> = HashMap::default();
     for s in spelled {
         let (key, ps) = places(orthography, s);
-        let long_enough = key.chars().count() >= flexion::MIN_PREFIXED_STEM;
+        let stripped = strip_longest_prefix(&key, s, prefixes);
+        let simplex_ok = has_prefixes
+            && stripped.is_none()
+            && key.chars().count() >= flexion::MIN_PREFIXED_STEM
+            && !key.contains(char::is_whitespace);
         for place in ps {
             let [start, ..] = place.roots;
             if let (Some(root), Some(l)) = (start, place.letter) {
-                if has_prefixes && long_enough {
+                if simplex_ok {
                     let pre = (Root::Prefixed, root.clone());
                     if !decided.contains_key(&pre) {
                         *seen.entry(pre).or_default().entry(l).or_default() += 1;
@@ -618,7 +629,7 @@ pub fn roots_with_prefixes<'v, 'p: 'v>(
                 }
             }
         }
-        if let Some((_, rest)) = strip_longest_prefix(&key, s, prefixes) {
+        if let Some((_, rest)) = stripped {
             for place in places(orthography, rest).1 {
                 let [start, ..] = place.roots;
                 if let (Some(root), Some(l)) = (start, place.letter) {
@@ -640,24 +651,27 @@ pub fn roots_with_prefixes<'v, 'p: 'v>(
         }
     }));
     // The spellings a decided root reads (and where), as the rules alone
-    // write them.
+    // write them; simplex `Root::Prefixed` stems are tested with
+    // `word_start = false` (skipping `#`-anchored rules) to match lookup
+    // behind a prefix.
     let mut read: BTreeMap<_, Vec<_>> = BTreeMap::new();
     for v in &voters {
         for s in v.spellings.iter().chain(std::iter::once(&v.lemma)) {
             let (key, ps) = places(orthography, s);
-            let long_enough = key.chars().count() >= flexion::MIN_PREFIXED_STEM;
+            let stripped = strip_longest_prefix(&key, s, prefixes);
+            let simplex_ok = has_prefixes
+                && stripped.is_none()
+                && key.chars().count() >= flexion::MIN_PREFIXED_STEM
+                && !key.contains(char::is_whitespace);
             let mut mine: Vec<_> = Vec::new();
             let mut simplex_prefixed: Vec<_> = Vec::new();
             for p in ps {
-                if has_prefixes
-                    && long_enough
+                if simplex_ok
                     && let Some(ref start_root) = p.roots[0]
                     && let Some((root, &letter)) =
                         decided.get_key_value(&(Root::Prefixed, start_root.clone()))
                 {
-                    // Test simplex stems without word-initial `#`, as they
-                    // appear behind a prefix at lookup time.
-                    simplex_prefixed.push((p.at + 1, root, letter));
+                    simplex_prefixed.push((p.at, root, letter));
                 }
                 for (kind, root) in base_kinds.into_iter().zip(p.roots) {
                     if let Some(root) = root
@@ -667,7 +681,7 @@ pub fn roots_with_prefixes<'v, 'p: 'v>(
                     }
                 }
             }
-            if let Some((p_chars, rest)) = strip_longest_prefix(&key, s, prefixes) {
+            if let Some((p_chars, rest)) = stripped {
                 for p in places(orthography, rest).1 {
                     let [start, ..] = p.roots;
                     if let Some(start_root) = start
@@ -679,19 +693,23 @@ pub fn roots_with_prefixes<'v, 'p: 'v>(
                 }
             }
             if !simplex_prefixed.is_empty() {
-                read.entry(format!("-{key}"))
+                read.entry((key.clone(), false))
                     .or_default()
                     .extend(simplex_prefixed);
             }
             if !mine.is_empty() {
-                read.entry(key).or_default().extend(mine);
+                read.entry((key, true)).or_default().extend(mine);
             }
         }
     }
     let read: Vec<Read<'_>> = read.into_iter().collect();
-    let ruled = |(key, _): &Read<'_>| {
+    let ruled = |((key, word_start), _): &Read<'_>| {
         let rules = marks(rules, [&[], &[], &[], &[]], &[]);
-        flexion::restore(orthography, &rules, smoothing, key, key).0
+        if *word_start {
+            flexion::restore(orthography, &rules, smoothing, key, key).0
+        } else {
+            flexion::restore_without_start(orthography, &rules, smoothing, key, key).0
+        }
     };
     let told: Vec<String> = crate::par::map(&read, ruled);
     let mut out: BTreeSet<(Root, &str, char)> = BTreeSet::new();
@@ -718,8 +736,8 @@ struct Place {
     letter: Option<char>,
 }
 
-/// A spelling's key, and where it holds a decided root's letter.
-type Read<'r> = (String, Vec<(usize, &'r (Root, String), char)>);
+/// A spelling's `(key, word_start)`, and where it holds a decided root's letter.
+type Read<'r> = ((String, bool), Vec<(usize, &'r (Root, String), char)>);
 
 /// The marks of `rules` and the `roots` of each kind.
 fn marks<'m>(
@@ -1380,6 +1398,16 @@ mod tests {
             voter(4, "verb", &["hīlo"]),
         ];
         let listed = roots_with_prefixes(&LATIN, voters.iter(), &rules, &prefixes, 1.0);
+        // Already-prefixed `concīso` votes on stripped `"ciso"` only, not on
+        // unstripped `"conciso"` (avoiding duplicating `Root::Start`).
+        assert!(
+            !listed
+                .of(Root::Prefixed)
+                .iter()
+                .any(|(r, _)| r.starts_with("con")),
+            "prefixed={:?}",
+            listed.of(Root::Prefixed)
+        );
         let pre_marks = marks(&rules, listed.tables(Some(Root::Prefixed)), &prefixes);
         let spell_pre = |w: &str| flexion::restore(&LATIN, &pre_marks, 1.0, w, w).0;
         // Held-out sibling `reciso` gets `ī` from `concīso` + `adcīso`.
@@ -1413,5 +1441,92 @@ mod tests {
         let pn = lm.of("proper_noun");
         assert!(pn.prefixed.is_empty());
         assert!(pn.prefixes.is_empty());
+    }
+
+    #[test]
+    fn mine_and_strip_prefixes_use_char_counts_for_multibyte_utf8() {
+        // Greek `"ἀπο"` is 3 chars / 7 bytes (> MAX_PREFIX_LEN = 6 bytes!) and
+        // Cyrillic `"пере"` is 4 chars / 8 bytes (> MAX_PREFIX_LEN = 6 bytes!).
+        let greek = Orthography {
+            vowels: "αεηιουωᾱἀ",
+            folded: &[('ᾱ', 'α')],
+            ..LATIN
+        };
+        let stems = [
+            "βᾱλω",
+            "γᾱλω",
+            "δᾱλω",
+            "ζᾱλω",
+            "θᾱλω",
+            "κᾱλω",
+            "λᾱλω",
+            "μᾱλω",
+            "νᾱλω",
+            "πᾱλω",
+        ];
+        let mut voters: Vec<Voter<'static>> = Vec::new();
+        let mut id = 0usize;
+        for &s in &stems {
+            voters.push(Voter {
+                owner: id,
+                part: "verb",
+                key: greek.key(s),
+                lemma: s.to_string(),
+                spellings: vec![s.to_string()],
+            });
+            id += 1;
+            let comp = format!("ἀπο{s}");
+            voters.push(Voter {
+                owner: id,
+                part: "verb",
+                key: greek.key(&comp),
+                lemma: comp.clone(),
+                spellings: vec![comp],
+            });
+            id += 1;
+        }
+        let refs: Vec<&Voter<'_>> = voters.iter().collect();
+        let mined = mine_prefixes(&greek, &refs);
+        assert_eq!(mined, vec![Cow::Borrowed("ἀπο")]);
+        assert_eq!(
+            strip_longest_prefix("ἀποβαλω", "ἀποβᾱλω", &mined),
+            Some((3, "βᾱλω"))
+        );
+        // 3-char stem `"βαλ"` (6 bytes) is shorter than `MIN_PREFIXED_STEM = 4` chars.
+        assert_eq!(strip_longest_prefix("ἀποβαλ", "ἀποβᾱλ", &mined), None);
+
+        let cyrillic = Orthography {
+            vowels: "аеёиоуыэюя",
+            folded: &[('ё', 'е')],
+            ..LATIN
+        };
+        let cyr_stems = [
+            "бёру", "вёру", "гёру", "дёру", "жёру", "зёру", "кёру", "лёру", "мёру", "нёру",
+        ];
+        let mut cyr_voters: Vec<Voter<'static>> = Vec::new();
+        for (i, &s) in cyr_stems.iter().enumerate() {
+            cyr_voters.push(Voter {
+                owner: 2 * i,
+                part: "verb",
+                key: cyrillic.key(s),
+                lemma: s.to_string(),
+                spellings: vec![s.to_string()],
+            });
+            let comp = format!("пере{s}");
+            cyr_voters.push(Voter {
+                owner: 2 * i + 1,
+                part: "verb",
+                key: cyrillic.key(&comp),
+                lemma: comp.clone(),
+                spellings: vec![comp],
+            });
+        }
+        let cyr_refs: Vec<&Voter<'_>> = cyr_voters.iter().collect();
+        let cyr_mined = mine_prefixes(&cyrillic, &cyr_refs);
+        assert_eq!(cyr_mined, vec![Cow::Borrowed("пере")]);
+        assert_eq!(
+            strip_longest_prefix("переберу", "перебёру", &cyr_mined),
+            Some((4, "бёру"))
+        );
     }
 }

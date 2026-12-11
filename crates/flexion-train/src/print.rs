@@ -1697,17 +1697,6 @@ fn choice_macro<L: flexion::Label>(
                 );
             }
             s.push_str("        }");
-            if !cue.hashes.is_empty() {
-                s.push_str(" hashes &[\n");
-                for chunk in cue.hashes.chunks(10) {
-                    s.push_str("            ");
-                    for h in chunk {
-                        let _ = write!(s, "{h:#010x}, ");
-                    }
-                    s.push('\n');
-                }
-                s.push_str("        ]");
-            }
             if let Some(base) = &cue.base {
                 let prefixes: String = base
                     .prefixes
@@ -1736,6 +1725,17 @@ fn choice_macro<L: flexion::Label>(
                     s.push('\n');
                 }
                 s.push_str("            ],\n        }");
+            }
+            if !cue.hashes.is_empty() {
+                s.push_str(" hashes &[\n");
+                for chunk in cue.hashes.chunks(10) {
+                    s.push_str("            ");
+                    for h in chunk {
+                        let _ = write!(s, "{h:#010x}, ");
+                    }
+                    s.push('\n');
+                }
+                s.push_str("        ]");
             }
             s.push_str(",\n");
         }
@@ -2608,20 +2608,37 @@ mod prefix_tests {
                 regular: true,
             }]),
             exceptions: Cow::Borrowed(&[]),
-            cues: Cow::Owned(vec![flexion::Cue {
-                kind: flexion::CueKind::Base,
-                weight: 0.75,
-                rules: Cow::Borrowed(&[]),
-                hashes: Cow::Borrowed(&[]),
-                base: Some(flexion::BaseTable {
-                    prefixes: Cow::Borrowed(&[Cow::Borrowed("sub"), Cow::Borrowed("re")]),
-                    stems: Cow::Owned(stems),
-                    sibling: (25, 2),
-                    simplex: (18, 4),
-                }),
-            }]),
+            cues: Cow::Owned(vec![
+                flexion::Cue {
+                    kind: flexion::CueKind::Relatives,
+                    weight: 0.5,
+                    rules: Cow::Owned(vec![flexion::Rule {
+                        ending: "".into(),
+                        counts: Cow::Owned(vec![(0u8, 10), (1, 10)]),
+                        regular: false,
+                    }]),
+                    hashes: Cow::Owned(vec![0x1234_5678]),
+                    base: None,
+                },
+                flexion::Cue {
+                    kind: flexion::CueKind::Base,
+                    weight: 0.75,
+                    rules: Cow::Borrowed(&[]),
+                    hashes: Cow::Borrowed(&[]),
+                    base: Some(flexion::BaseTable {
+                        prefixes: Cow::Borrowed(&[Cow::Borrowed("sub"), Cow::Borrowed("re")]),
+                        stems: Cow::Owned(stems.clone()),
+                        sibling: (25, 2),
+                        simplex: (18, 4),
+                    }),
+                },
+            ]),
         };
         let printed_choice = super::choice_macro("rules", &choice, |l| format!("P{l}"));
+        assert!(
+            printed_choice.contains("hashes &[\n            0x12345678, \n        ],"),
+            "{printed_choice}"
+        );
         assert!(
             printed_choice.contains(r#"prefixes ["sub", "re"],"#),
             "{printed_choice}"
@@ -2635,6 +2652,32 @@ mod prefix_tests {
             "{printed_choice}"
         );
         assert!(printed_choice.contains("stems &["), "{printed_choice}");
+        for st in &stems {
+            assert!(
+                printed_choice.contains(&format!("{st:#x},")),
+                "missing stem {st:#x} in:\n{printed_choice}"
+            );
+        }
+        // Verify the `choice!` macro accepts the exact cue syntax `choice_macro` emits
+        // (matching `base` before `hashes` order).
+        let macro_choice: flexion::Choice<'_, u8> = flexion::choice! {
+            rules {
+                "" => [0 10, 1 10] regular,
+            }
+            listed {}
+            cues {
+                Relatives 0.5 {
+                    "" => [0 10, 1 10],
+                } hashes &[0x1234_5678],
+                Base 0.75 {} base {
+                    prefixes ["sub", "re"],
+                    sibling (25, 2),
+                    simplex (18, 4),
+                    stems &stems,
+                },
+            }
+        };
+        assert_eq!(macro_choice, choice);
 
         let marks = flexion::Marks {
             rules: flexion::Choice {
