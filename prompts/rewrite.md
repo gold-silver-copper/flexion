@@ -201,3 +201,17 @@ Per cut: kept or killed, the spike's numbers against its gates, what was deleted
 line counts, every behaviour that differs and why, which states can no longer be built, what
 replaces any safety net removed, what was not verified; the sealed sets' paired before/after; the VM
 deleted and the leak audit clean.
+
+---
+
+## Status (main at the merge of #124)
+
+- **Step 0: done.** Baseline frozen (`rewrite/baseline.md`), capability ledger (#118), 24 sealed consumer tasks, a
+  sealed 5% of word families per language (#120).
+- **Cut 1: KEPT, merged.** Family tenths and typed training views (#122: no family spans two views; +16 lines);
+  one run bundle that every published number is a query over (#123: byte-identical crates; +183 lines, merged on the
+  owner's decision although it failed the size gate).
+- **Cut 2: KILLED.** A probe over 93.7 million table cells found no list summing above one beyond f32 rounding, and
+  the design panel measured that the type would miss its size gate. What remained was merged as #124: trust,
+  sharpness and prefix counts cannot be built wrong.
+- **Cuts 3-6: not started.**
