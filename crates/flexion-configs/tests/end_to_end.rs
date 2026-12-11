@@ -911,7 +911,10 @@ fn a_form_reads_back_as_the_words_that_give_it() {
             // in parts, nor behind a prefix, nor inflected as a word they end
             // in (`analyze` splits none).
             let whole = |l: &&Lexeme| {
-                let prefixed = g.prefixes.as_ref().and_then(|p| p.split(&l.key));
+                let prefixed = g
+                    .prefixes
+                    .as_ref()
+                    .and_then(|p| p.split_for(o, &l.key, |rest| g.lists(rest)));
                 let headed = g.head(&l.key, &o.read(&l.full).letters).is_some();
                 !l.full.contains([' ', '-']) && prefixed.is_none() && !headed
             };
