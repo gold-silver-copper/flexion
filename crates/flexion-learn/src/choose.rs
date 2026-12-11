@@ -8,13 +8,27 @@
 //! as the runtime reads them, are listed.
 
 use crate::HashMap;
-use flexion::{Choice, Cue, CueKind, Label, Rule, project_cue};
+use flexion::{
+    Choice, Cue, CueKind, Label, RELATIVE_SEP, Rule, min_relative_stem, project_cue, relative_hash,
+};
 use std::borrow::Cow;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{Hash, Hasher};
 
 /// The longest ending a rule looks at, in letters.
 pub const MAX_ENDING: usize = 8;
+
+/// Longest lemma ending stripped when probing cross-POS relatives, in letters.
+const MAX_REL_STRIP: usize = 2;
+
+/// Longest appended relative suffix considered, in letters.
+const MAX_REL_SUFFIX: usize = 8;
+
+/// Minimum training support for a cross-POS relative probe.
+const MIN_REL_SUPPORT: u32 = 5;
+
+/// Maximum kept cross-POS relative probes per choice.
+const MAX_REL_PROBES: usize = 48;
 
 /// How a choice is learned.
 #[derive(Debug, Clone, Copy)]
@@ -145,6 +159,19 @@ pub fn learn_cued<'a, L: Label + Hash + Ord>(
     settings: Settings,
     fits: impl Fn(&str, L) -> bool,
 ) -> Choice<'a, L> {
+    learn_cued_with_relatives(examples, vowels, stresses, &[], settings, fits)
+}
+
+/// Like [`learn_cued`], also supplying training keys from other parts of speech
+/// (`relatives`) for [`CueKind::Relatives`].
+pub fn learn_cued_with_relatives<'a, L: Label + Hash + Ord>(
+    examples: &[(String, L)],
+    vowels: &str,
+    stresses: &[String],
+    relatives: &[String],
+    settings: Settings,
+    fits: impl Fn(&str, L) -> bool,
+) -> Choice<'a, L> {
     let mut choice = ruled(examples, settings);
     let n_classes = choice
         .rules
@@ -152,7 +179,7 @@ pub fn learn_cued<'a, L: Label + Hash + Ord>(
         .find(|r| r.ending.is_empty())
         .map_or(0, |r| r.counts.len());
     if examples.len() >= 12 && n_classes >= 2 {
-        let cues = select_cues(examples, vowels, stresses, settings, &fits);
+        let cues = select_cues(examples, vowels, stresses, relatives, settings, &fits);
         choice.cues = Cow::Owned(cues);
     }
     collect_exceptions(
@@ -225,12 +252,397 @@ fn fold_of(word: &str) -> usize {
 
 fn cue_settings_for(kind: CueKind, settings: Settings) -> Settings {
     match kind {
-        CueKind::Start | CueKind::Stress | CueKind::Phrase => settings.detail(),
+        CueKind::Start | CueKind::Stress | CueKind::Phrase | CueKind::Relatives => {
+            settings.detail()
+        }
         CueKind::Cv | CueKind::Vowels => Settings {
             letter_bits: settings.letter_bits.max(0.5),
             ..settings
         },
     }
+}
+
+/// Extract canonical `(dropped_ending, relative_suffix)` probes matching `word`
+/// against sorted cross-POS training keys `rel_sorted`.
+fn relative_hits_for(word: &str, rel_sorted: &[&str]) -> Vec<(String, String)> {
+    let plain = word.strip_prefix(flexion::WORD_END).unwrap_or(word);
+    if plain.is_empty() || plain.contains(RELATIVE_SEP) {
+        return Vec::new();
+    }
+    let chars: Vec<(usize, char)> = plain.char_indices().collect();
+    let n = chars.len();
+    let mut hits: Vec<(String, String)> = Vec::new();
+    let mut seen: crate::HashSet<(String, String)> = crate::HashSet::default();
+    for strip in 0..=MAX_REL_STRIP {
+        if n < strip {
+            continue;
+        }
+        let stem_chars = n - strip;
+        let split_byte = if stem_chars == n {
+            plain.len()
+        } else {
+            chars.get(stem_chars).map_or(plain.len(), |&(b, _)| b)
+        };
+        let (stem, dropped) = plain.split_at(split_byte);
+        if stem_chars < min_relative_stem(dropped) {
+            continue;
+        }
+        let start = rel_sorted.partition_point(|&k| k < stem);
+        for &cand in rel_sorted.get(start..).unwrap_or(&[]) {
+            let Some(suffix) = cand.strip_prefix(stem) else {
+                break;
+            };
+            if suffix.chars().count() > MAX_REL_SUFFIX || suffix.contains(RELATIVE_SEP) {
+                continue;
+            }
+            // Exclude exact same-key matches (same Wiktionary family).
+            if dropped == suffix {
+                continue;
+            }
+            // Canonicalize: if `dropped` and `suffix` share a leading letter,
+            // a shorter strip covers the exact same relative with a longer stem.
+            if !dropped.is_empty()
+                && !suffix.is_empty()
+                && dropped.chars().next() == suffix.chars().next()
+            {
+                continue;
+            }
+            let pair = (dropped.to_string(), suffix.to_string());
+            if seen.insert(pair.clone()) {
+                hits.push(pair);
+            }
+        }
+    }
+    hits
+}
+
+/// Learn base ending rules, greedy non-redundant `"{dropped}+{suffix}"` probes
+/// judged by leave-one-out bit savings over `base_scores`, and the compact
+/// sorted 32-bit hash set for [`CueKind::Relatives`].
+fn learn_relatives_cue<'a, L: Label + Hash + Ord>(
+    examples: &[(String, L)],
+    hits: &[Vec<(String, String)>],
+    base_scores: &[Vec<(L, f64)>],
+    rel_sorted: &[&str],
+    settings: Settings,
+) -> (Vec<Rule<'a, L>>, Vec<u32>) {
+    let cue_s = cue_settings_for(CueKind::Relatives, settings);
+    let min_support = settings.min_gain.max(MIN_REL_SUPPORT) as usize;
+    let mut root_counts: BTreeMap<L, u32> = BTreeMap::new();
+    let mut dropped_counts: HashMap<String, BTreeMap<L, u32>> = HashMap::default();
+    let mut probe_examples: HashMap<(String, String), Vec<usize>> = HashMap::default();
+
+    for (idx, ((w, value), word_hits)) in examples.iter().zip(hits).enumerate() {
+        let plain = w.strip_prefix(flexion::WORD_END).unwrap_or(w);
+        if plain.is_empty() || plain.contains(RELATIVE_SEP) {
+            continue;
+        }
+        *root_counts.entry(*value).or_default() += 1;
+        let chars: Vec<(usize, char)> = plain.char_indices().collect();
+        let n = chars.len();
+        for strip in 1..=MAX_REL_STRIP {
+            if n < strip {
+                continue;
+            }
+            let stem_chars = n - strip;
+            let split_byte = chars.get(stem_chars).map_or(plain.len(), |&(b, _)| b);
+            let dropped = plain.get(split_byte..).unwrap_or("");
+            if stem_chars >= min_relative_stem(dropped) {
+                *dropped_counts
+                    .entry(dropped.to_string())
+                    .or_default()
+                    .entry(*value)
+                    .or_default() += 1;
+            }
+        }
+        for (dropped, suffix) in word_hits {
+            probe_examples
+                .entry((dropped.clone(), suffix.clone()))
+                .or_default()
+                .push(idx);
+        }
+    }
+
+    if root_counts.len() < 2 {
+        return (Vec::new(), Vec::new());
+    }
+    let to_sorted = |m: &BTreeMap<L, u32>| -> Vec<(L, u32)> {
+        let mut list: Vec<(L, u32)> = m.iter().map(|(&l, &n)| (l, n)).collect();
+        list.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        list
+    };
+    let root_list = to_sorted(&root_counts);
+    let root_dist = flexion::blend(&root_list, &[], settings.smoothing);
+    let mut dropped_dists: HashMap<&str, Vec<(L, f64)>> = HashMap::default();
+    for (dropped, cnts) in &dropped_counts {
+        let list = to_sorted(cnts);
+        let dist = flexion::blend(&list, &root_dist, settings.smoothing);
+        dropped_dists.insert(dropped.as_str(), dist);
+    }
+
+    let mut candidates: Vec<((String, String), Vec<usize>)> = probe_examples
+        .into_iter()
+        .filter(|(_, idxs)| idxs.len() >= min_support)
+        .collect();
+    if candidates.is_empty() {
+        return (Vec::new(), Vec::new());
+    }
+    candidates.sort_by(|a, b| a.0.cmp(&b.0));
+
+    // The labels present, sorted by index: a label's place among them is its
+    // slot in the dense log-ratio vectors, whatever its `Label::index` (which
+    // may be sparse).
+    let mut label_slots: Vec<usize> = root_counts
+        .keys()
+        .map(|l| l.index())
+        .chain(
+            base_scores
+                .iter()
+                .flat_map(|sc| sc.iter().map(|(l, _)| l.index())),
+        )
+        .collect();
+    label_slots.sort_unstable();
+    label_slots.dedup();
+    let slot_of = |l: L| label_slots.binary_search(&l.index()).ok();
+    let dense_len = label_slots.len();
+    const LOG_FLOOR: f64 = -27.631_021_115_928_547; // (1e-12_f64).ln()
+    let build_log_vec = |dist: &[(L, f64)]| -> Vec<f64> {
+        let mut v = vec![LOG_FLOOR; dense_len];
+        for &(l, p) in dist {
+            if let Some(slot) = slot_of(l).and_then(|li| v.get_mut(li)) {
+                *slot = p.max(1e-12).ln();
+            }
+        }
+        v
+    };
+    let root_log = build_log_vec(&root_dist);
+    let dropped_logs: HashMap<&str, Vec<f64>> = dropped_dists
+        .iter()
+        .map(|(&d, dist)| (d, build_log_vec(dist)))
+        .collect();
+
+    let base_nlls: Vec<f64> = base_scores
+        .iter()
+        .zip(examples)
+        .map(|(sc, &(_, gold))| nll_bits(sc, gold))
+        .collect();
+    // Reverse map from example index -> candidate indices for CELF lazy invalidation.
+    let mut example_to_cands: Vec<Vec<usize>> = vec![Vec::new(); examples.len()];
+    for (ci, (_, idxs)) in candidates.iter().enumerate() {
+        for &i in idxs {
+            if let Some(slot) = example_to_cands.get_mut(i) {
+                slot.push(ci);
+            }
+        }
+    }
+    type Counts<T> = Vec<(T, u32)>;
+    let mut covered = vec![false; examples.len()];
+    let mut kept_probes: Vec<(String, String, Counts<L>)> = Vec::new();
+    let mut used_candidates = vec![false; candidates.len()];
+    let mut dirty = vec![true; candidates.len()];
+    // Cached `(net_gain, rule_cost, list)` per candidate; `None` if pruned/below support.
+    let mut cache: Vec<Option<(f64, f64, Counts<L>)>> = vec![None; candidates.len()];
+    let mut scratch: Vec<(L, f64)> = Vec::new();
+    let mut loo_ratios_buf: Vec<f64> = vec![0.0; dense_len];
+    let mut loo_by_gold: Vec<(L, Vec<f64>)> = Vec::new();
+
+    for _ in 0..MAX_REL_PROBES {
+        let mut best: Option<(usize, f64, f64)> = None;
+        for (ci, ((dropped, suffix), idxs)) in candidates.iter().enumerate() {
+            if used_candidates.get(ci).copied().unwrap_or(true) {
+                continue;
+            }
+            if dirty.get(ci).copied().unwrap_or(true) {
+                if let Some(d) = dirty.get_mut(ci) {
+                    *d = false;
+                }
+                let (base_dist, denom_log) = if dropped.is_empty() {
+                    (&root_dist, &root_log)
+                } else if let (Some(d), Some(dl)) = (
+                    dropped_dists.get(dropped.as_str()),
+                    dropped_logs.get(dropped.as_str()),
+                ) {
+                    (d, dl)
+                } else {
+                    if let Some(slot) = cache.get_mut(ci) {
+                        *slot = None;
+                    }
+                    continue;
+                };
+                let mut cnts: BTreeMap<L, u32> = BTreeMap::new();
+                let mut n_uncov = 0usize;
+                for &i in idxs {
+                    if !covered.get(i).copied().unwrap_or(true)
+                        && let Some((_, gold)) = examples.get(i)
+                    {
+                        *cnts.entry(*gold).or_default() += 1;
+                        n_uncov += 1;
+                    }
+                }
+                if n_uncov < min_support {
+                    if let Some(slot) = cache.get_mut(ci) {
+                        *slot = None;
+                    }
+                    continue;
+                }
+                let list = to_sorted(&cnts);
+                #[allow(clippy::cast_precision_loss)]
+                let len_chars = (dropped.chars().count() + 1 + suffix.chars().count()) as f64;
+                let rule_cost = cue_s.rule_bits + cue_s.letter_bits * len_chars;
+                if saved_bits(&list, base_dist, settings.smoothing) < rule_cost {
+                    if let Some(slot) = cache.get_mut(ci) {
+                        *slot = None;
+                    }
+                    continue;
+                }
+                loo_by_gold.clear();
+                for &(g, n_g) in &list {
+                    if n_g == 0 {
+                        continue;
+                    }
+                    let without: Vec<(L, u32)> = list
+                        .iter()
+                        .map(|&(l, c)| (l, if l == g { c - 1 } else { c }))
+                        .collect();
+                    let dist = flexion::blend(&without, base_dist, settings.smoothing);
+                    loo_ratios_buf.fill(0.0);
+                    for (l, p) in dist {
+                        let Some(li) = slot_of(l) else {
+                            continue;
+                        };
+                        if let (Some(slot), Some(&den)) =
+                            (loo_ratios_buf.get_mut(li), denom_log.get(li))
+                        {
+                            *slot = p.max(1e-12).ln() - den;
+                        }
+                    }
+                    loo_by_gold.push((g, loo_ratios_buf.clone()));
+                }
+                let mut net_gain = 0.0;
+                for &i in idxs {
+                    if covered.get(i).copied().unwrap_or(true) {
+                        continue;
+                    }
+                    let (Some((_, gold)), Some(sc), Some(&b_nll)) =
+                        (examples.get(i), base_scores.get(i), base_nlls.get(i))
+                    else {
+                        continue;
+                    };
+                    if sc.is_empty() {
+                        continue;
+                    }
+                    let Some((_, rvec)) = loo_by_gold.iter().find(|&&(g, _)| g == *gold) else {
+                        continue;
+                    };
+                    scratch.clear();
+                    scratch.extend(sc.iter().map(|&(l, s)| {
+                        let bf = slot_of(l)
+                            .and_then(|li| rvec.get(li))
+                            .copied()
+                            .unwrap_or(0.0);
+                        (l, s + bf)
+                    }));
+                    net_gain += b_nll - nll_bits(&scratch, *gold);
+                }
+                if let Some(slot) = cache.get_mut(ci) {
+                    *slot = (net_gain >= rule_cost).then_some((net_gain, rule_cost, list));
+                }
+            }
+            let Some((net_gain, rule_cost, _)) = cache.get(ci).and_then(Option::as_ref) else {
+                continue;
+            };
+            let margin = *net_gain - *rule_cost;
+            if margin >= 0.0
+                && best.as_ref().is_none_or(|&(_, bm, bg)| {
+                    margin > bm || ((margin - bm).abs() < 1e-12 && *net_gain > bg)
+                })
+            {
+                best = Some((ci, margin, *net_gain));
+            }
+        }
+        let Some((win_ci, _, _)) = best else {
+            break;
+        };
+        if let Some(flag) = used_candidates.get_mut(win_ci) {
+            *flag = true;
+        }
+        let list = cache
+            .get_mut(win_ci)
+            .and_then(Option::take)
+            .map(|(_, _, l)| l)
+            .unwrap_or_default();
+        if let Some(((dropped, suffix), idxs)) = candidates.get(win_ci) {
+            for &i in idxs {
+                if !covered.get(i).copied().unwrap_or(true) {
+                    if let Some(c) = covered.get_mut(i) {
+                        *c = true;
+                    }
+                    for &other_ci in example_to_cands.get(i).map_or(&[][..], Vec::as_slice) {
+                        if let Some(d) = dirty.get_mut(other_ci) {
+                            *d = true;
+                        }
+                    }
+                }
+            }
+            kept_probes.push((dropped.clone(), suffix.clone(), list));
+        }
+    }
+    if kept_probes.is_empty() {
+        return (Vec::new(), Vec::new());
+    }
+
+    // Emit root `""`, then every non-empty `dropped` denominator referenced by
+    // a kept probe, then the kept probes in greedy priority order.
+    let used_dropped: BTreeSet<&str> = kept_probes
+        .iter()
+        .filter(|(d, _, _)| !d.is_empty())
+        .map(|(d, _, _)| d.as_str())
+        .collect();
+    let mut rules: Vec<Rule<'a, L>> =
+        Vec::with_capacity(1 + used_dropped.len() + kept_probes.len());
+    rules.push(Rule {
+        ending: Cow::Borrowed(""),
+        counts: Cow::Owned(root_list),
+        regular: false,
+    });
+    for dropped in used_dropped {
+        if let Some(cnts) = dropped_counts.get(dropped) {
+            rules.push(Rule {
+                ending: Cow::Owned(dropped.to_string()),
+                counts: Cow::Owned(to_sorted(cnts)),
+                regular: false,
+            });
+        }
+    }
+    let mut suffix_min_stem: HashMap<&str, usize> = HashMap::default();
+    for (dropped, suffix, list) in &kept_probes {
+        let min_stem = min_relative_stem(dropped);
+        suffix_min_stem
+            .entry(suffix.as_str())
+            .and_modify(|m| *m = (*m).min(min_stem))
+            .or_insert(min_stem);
+        rules.push(Rule {
+            ending: Cow::Owned(format!("{dropped}{RELATIVE_SEP}{suffix}")),
+            counts: Cow::Owned(list.clone()),
+            regular: false,
+        });
+    }
+
+    // Compact hash table: only keys in `rel_sorted` that end with a kept
+    // probe's suffix and leave at least `min_stem` characters.
+    let needed_suffixes: Vec<(&str, usize)> = suffix_min_stem.into_iter().collect();
+    let mut hashes: Vec<u32> = Vec::new();
+    for &key in rel_sorted {
+        if needed_suffixes.iter().any(|&(suf, min_stem)| {
+            key.strip_suffix(suf)
+                .is_some_and(|stem| stem.chars().count() >= min_stem)
+        }) {
+            hashes.push(relative_hash(key));
+        }
+    }
+    hashes.sort_unstable();
+    hashes.dedup();
+    (rules, hashes)
 }
 
 fn learn_cue_rules<'a, L: Label + Hash + Ord>(
@@ -319,6 +731,7 @@ fn learn_cue_rules<'a, L: Label + Hash + Ord>(
             rules.sort_by(|a, b| flexion::by_ending(&a.ending, &b.ending));
             rules
         }
+        CueKind::Relatives => Vec::new(),
     }
 }
 
@@ -393,6 +806,7 @@ fn select_cues<'a, L: Label + Hash + Ord>(
     examples: &[(String, L)],
     vowels: &str,
     stresses: &[String],
+    relatives: &[String],
     settings: Settings,
     fits: &impl Fn(&str, L) -> bool,
 ) -> Vec<Cue<'a, L>> {
@@ -507,8 +921,19 @@ fn select_cues<'a, L: Label + Hash + Ord>(
         }
         single && multi
     };
+    let mut rel_sorted: Vec<&str> = relatives.iter().map(String::as_str).collect();
+    rel_sorted.sort_unstable();
+    rel_sorted.dedup();
+    let example_rel_hits: Vec<Vec<(String, String)>> = if rel_sorted.is_empty() {
+        Vec::new()
+    } else {
+        examples
+            .iter()
+            .map(|(w, _)| relative_hits_for(w, &rel_sorted))
+            .collect()
+    };
     let mut accepted: Vec<Cue<'a, L>> = Vec::new();
-    let mut kinds: Vec<CueKind> = Vec::with_capacity(5);
+    let mut kinds: Vec<CueKind> = Vec::with_capacity(6);
     if has_stress {
         kinds.push(CueKind::Stress);
     }
@@ -520,23 +945,73 @@ fn select_cues<'a, L: Label + Hash + Ord>(
     if has_phrase {
         kinds.push(CueKind::Phrase);
     }
+    if !rel_sorted.is_empty() && example_rel_hits.iter().any(|h| !h.is_empty()) {
+        kinds.push(CueKind::Relatives);
+    }
     for kind in kinds {
-        let full_rules = learn_cue_rules(kind, examples, vowels, stresses, settings);
+        let (full_rules, full_hashes) = if kind == CueKind::Relatives {
+            learn_relatives_cue(examples, &example_rel_hits, &scores, &rel_sorted, settings)
+        } else {
+            (
+                learn_cue_rules(kind, examples, vowels, stresses, settings),
+                Vec::new(),
+            )
+        };
         if full_rules.len() <= 1
             || (kind == CueKind::Phrase
                 && !full_rules.iter().any(|r| r.ending.starts_with(['m', 's'])))
+            || (kind == CueKind::Relatives && full_hashes.is_empty())
         {
             continue;
         }
-        let fold_cues: Vec<Cue<'static, L>> = fold_train
-            .iter()
-            .zip(&fold_stresses)
-            .map(|(train, f_stresses)| Cue {
-                kind,
-                weight: 1.0,
-                rules: Cow::Owned(learn_cue_rules(kind, train, vowels, f_stresses, settings)),
-            })
-            .collect();
+        let fold_cues: Vec<Cue<'static, L>> = if kind == CueKind::Relatives {
+            (0..FOLDS)
+                .map(|k| {
+                    let train: &[(String, L)] = fold_train.get(k).map_or(&[], Vec::as_slice);
+                    let f_hits: Vec<Vec<(String, String)>> = example_rel_hits
+                        .iter()
+                        .zip(&folds)
+                        .filter(|&(_, &f)| f != k)
+                        .map(|(h, _)| h.clone())
+                        .collect();
+                    let f_base: Vec<Vec<(L, f64)>> = base_choices
+                        .get(k)
+                        .map(|ch| {
+                            train
+                                .iter()
+                                .map(|(w, _)| {
+                                    ch.read(w, settings.smoothing, |l| fits(w, l))
+                                        .into_iter()
+                                        .map(|r| {
+                                            (r.value, f64::from(r.probability).max(1e-12).ln())
+                                        })
+                                        .collect()
+                                })
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    let (rules, hashes) =
+                        learn_relatives_cue(train, &f_hits, &f_base, &rel_sorted, settings);
+                    Cue {
+                        kind,
+                        weight: 1.0,
+                        rules: Cow::Owned(rules),
+                        hashes: Cow::Owned(hashes),
+                    }
+                })
+                .collect()
+        } else {
+            fold_train
+                .iter()
+                .zip(&fold_stresses)
+                .map(|(train, f_stresses)| Cue {
+                    kind,
+                    weight: 1.0,
+                    rules: Cow::Owned(learn_cue_rules(kind, train, vowels, f_stresses, settings)),
+                    hashes: Cow::Borrowed(&[]),
+                })
+                .collect()
+        };
         let deltas: Vec<Option<Vec<f64>>> = examples
             .iter()
             .zip(&folds)
@@ -617,6 +1092,7 @@ fn select_cues<'a, L: Label + Hash + Ord>(
                 kind,
                 weight,
                 rules: Cow::Owned(full_rules),
+                hashes: Cow::Owned(full_hashes),
             });
         }
     }
@@ -945,5 +1421,199 @@ mod tests {
         assert!(mcnemar_one_sided_p05(40, 24));
         assert!(mcnemar_one_sided_p05(5500, 4500));
         assert!(!mcnemar_one_sided_p05(5050, 4950));
+
+        // Cross-POS relatives cue: two classes share `-o` with varied stems so
+        // no phonological cue separates them, while class 0 has `+atio`
+        // relatives and class 1 has `+tio` relatives in another POS ->
+        // `learn_cued_with_relatives` discovers `CueKind::Relatives` and
+        // classifies unseen words using their cross-POS relatives.
+        let stems_0 = [
+            "agit", "cant", "port", "mut", "rog", "voc", "don", "san", "cur", "not", "vit", "cel",
+            "par", "lab", "dam", "mir",
+        ];
+        let stems_1 = [
+            "duc", "dic", "fac", "leg", "reg", "teg", "pet", "met", "ver", "fer", "ger", "ser",
+            "ter", "cap", "rap", "sap",
+        ];
+        let mut rel_examples: Vec<(String, u8)> = Vec::new();
+        let mut rel_lexicon: Vec<String> = Vec::new();
+        for s in stems_0 {
+            rel_examples.push((format!("#{s}o"), 0));
+            rel_lexicon.push(format!("{s}atio"));
+        }
+        for s in stems_1 {
+            rel_examples.push((format!("#{s}o"), 1));
+            rel_lexicon.push(format!("{s}tio"));
+        }
+        // Unseen test relatives also present in the other-POS lexicon.
+        rel_lexicon.push("xamatio".to_string());
+        rel_lexicon.push("xemtio".to_string());
+        let rel = learn_cued_with_relatives(
+            &rel_examples,
+            vowels,
+            &[],
+            &rel_lexicon,
+            Settings::default(),
+            |_, _| true,
+        );
+        let rel_cue = rel
+            .cues
+            .iter()
+            .find(|q| q.kind == CueKind::Relatives)
+            .expect("expected Relatives cue");
+        assert!(!rel_cue.hashes.is_empty());
+        assert_eq!(rel.read("#xamo", 2.0, |_| true)[0].value, 0);
+        assert_eq!(rel.read("#xemo", 2.0, |_| true)[0].value, 1);
+        // Unrelated word without matching relative stays at 50/50.
+        assert!((rel.read("#zubo", 2.0, |_| true)[0].probability - 0.5).abs() < 1e-6);
+
+        // Uninformative relatives (both classes share `+atio`) must be rejected.
+        let noise_lexicon: Vec<String> = stems_0
+            .iter()
+            .chain(&stems_1)
+            .map(|s| format!("{s}atio"))
+            .collect();
+        let noisy = learn_cued_with_relatives(
+            &rel_examples,
+            vowels,
+            &[],
+            &noise_lexicon,
+            Settings::default(),
+            |_, _| true,
+        );
+        assert!(!noisy.cues.iter().any(|q| q.kind == CueKind::Relatives));
+    }
+
+    /// A label whose table places are far apart.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    struct Sparse(bool);
+
+    impl Label for Sparse {
+        fn index(self) -> usize {
+            if self.0 { usize::MAX - 1 } else { 0 }
+        }
+        fn from_index(index: usize) -> Option<Self> {
+            match index {
+                0 => Some(Sparse(false)),
+                i if i == usize::MAX - 1 => Some(Sparse(true)),
+                _ => None,
+            }
+        }
+    }
+
+    #[test]
+    fn relatives_cue_takes_sparse_label_indices() {
+        let mut examples: Vec<(String, Sparse)> = Vec::new();
+        let mut lexicon: Vec<String> = Vec::new();
+        for s in [
+            "agit", "cant", "port", "mut", "rog", "voc", "don", "san", "cur", "not", "vit", "cel",
+            "par", "lab", "dam", "mir",
+        ] {
+            examples.push((format!("#{s}o"), Sparse(false)));
+            lexicon.push(format!("{s}atio"));
+        }
+        for s in [
+            "duc", "dic", "fac", "leg", "reg", "teg", "pet", "met", "ver", "fer", "ger", "ser",
+            "ter", "cap", "rap", "sap",
+        ] {
+            examples.push((format!("#{s}o"), Sparse(true)));
+            lexicon.push(format!("{s}tio"));
+        }
+        let mut rel_sorted: Vec<&str> = lexicon.iter().map(String::as_str).collect();
+        rel_sorted.sort_unstable();
+        let hits: Vec<Vec<(String, String)>> = examples
+            .iter()
+            .map(|(w, _)| relative_hits_for(w, &rel_sorted))
+            .collect();
+        let even = vec![(Sparse(false), 0.5_f64.ln()), (Sparse(true), 0.5_f64.ln())];
+        let base = vec![even; examples.len()];
+        // Sized by the largest index, the log-ratio vectors would overflow.
+        let (rules, hashes) =
+            learn_relatives_cue(&examples, &hits, &base, &rel_sorted, Settings::default());
+        let endings: Vec<&str> = rules.iter().map(|r| r.ending.as_ref()).collect();
+        assert!(endings.contains(&"o+atio"), "{endings:?}");
+        assert!(endings.contains(&"o+tio"), "{endings:?}");
+        assert_eq!(hashes.len(), lexicon.len());
+    }
+
+    #[test]
+    fn relatives_cue_is_judged_on_words_its_fold_did_not_teach() {
+        const HELD: usize = 0;
+        let letters = [
+            'b', 'd', 'f', 'g', 'k', 'l', 'm', 'n', 'p', 'r', 's', 't', 'v', 'z',
+        ];
+        let mut stems: Vec<String> = Vec::new();
+        for a in letters {
+            for v in ['a', 'e', 'i', 'u'] {
+                for b in letters {
+                    stems.push(format!("{a}{v}{b}"));
+                }
+            }
+        }
+        // Scattered, so a word's class says nothing of its letters.
+        let scattered: Vec<&String> = (0..stems.len())
+            .filter_map(|i| stems.get(i * 37 % stems.len()))
+            .collect();
+        let word = |s: &str| format!("#{s}o");
+        let (held, taught): (Vec<&String>, Vec<&String>) = scattered
+            .into_iter()
+            .partition(|s| fold_of(&word(s)) == HELD);
+        // Every word with a relative is in one inner fold: the first half's
+        // relatives end in `-atio` (class 0), the second's in `-tio` (class 1).
+        let mut examples: Vec<(String, u8)> = Vec::new();
+        let mut lexicon: Vec<String> = Vec::new();
+        for (i, s) in held.iter().take(32).enumerate() {
+            let class = u8::from(i >= 16);
+            examples.push((word(s), class));
+            lexicon.push(format!("{s}{}", if class == 0 { "atio" } else { "tio" }));
+        }
+        assert_eq!(examples.len(), 32);
+        // Filler words with no relative, in every fold. The other folds' come
+        // in the related words' order of classes: were a fold's cue learned
+        // with the hits of words it does not teach, they would take them.
+        let fillers = (taught.iter().take(60).enumerate())
+            .map(|(i, s)| (s, u8::from(if i < 32 { i >= 16 } else { i % 2 == 1 })))
+            .chain(
+                (held.iter().skip(32).take(8).enumerate()).map(|(i, s)| (s, u8::from(i % 2 == 1))),
+            );
+        for (s, class) in fillers {
+            examples.push((word(s), class));
+        }
+        assert_eq!(examples.len(), 100);
+        let mut rel_sorted: Vec<&str> = lexicon.iter().map(String::as_str).collect();
+        rel_sorted.sort_unstable();
+        let mut in_fold = [0usize; 5];
+        for (i, (w, _)) in examples.iter().enumerate() {
+            let related = !relative_hits_for(w, &rel_sorted).is_empty();
+            assert_eq!(related, i < 32, "{w}");
+            assert!(!related || fold_of(w) == HELD, "{w}");
+            in_fold[fold_of(w)] += 1;
+        }
+        assert!(in_fold.iter().all(|&n| n > 0), "{in_fold:?}");
+        // On every word the cue is worth learning: only its folds refuse it.
+        let even = vec![(0u8, 0.5_f64.ln()), (1u8, 0.5_f64.ln())];
+        let hits: Vec<Vec<(String, String)>> = examples
+            .iter()
+            .map(|(w, _)| relative_hits_for(w, &rel_sorted))
+            .collect();
+        let base = vec![even; examples.len()];
+        let (rules, _) =
+            learn_relatives_cue(&examples, &hits, &base, &rel_sorted, Settings::default());
+        assert!(rules.iter().any(|r| r.ending == "o+atio"), "{rules:?}");
+        // The fold that holds the related words out learns no probe, and the
+        // others' probes meet no related word: nothing is gained.
+        let c = learn_cued_with_relatives(
+            &examples,
+            "aeiou",
+            &[],
+            &lexicon,
+            Settings::default(),
+            |_, _| true,
+        );
+        assert!(
+            !c.cues.iter().any(|q| q.kind == CueKind::Relatives),
+            "cues={:?}",
+            c.cues
+        );
     }
 }

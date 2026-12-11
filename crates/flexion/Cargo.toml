@@ -16,6 +16,9 @@ flexion-macros = { workspace = true }
 unicode-normalization = { workspace = true }
 serde = { workspace = true, optional = true }
 
+[dev-dependencies]
+serde_json = { workspace = true }
+
 [features]
 # Serialize a learned grammar (for a trainer that keeps what it learned);
 # generated crates don't need it.

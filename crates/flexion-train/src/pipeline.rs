@@ -49,12 +49,38 @@ pub fn left_out(
     folds: &[crate::corpus::Fold<'_>],
     settings: Settings,
 ) -> Result<Vec<eval::Outcome>, String> {
+    let learn = |shape: &learn::Shape, rest: &[crate::Entry]| {
+        learn::learn(orthography, shape, rest, settings)
+    };
+    left_out_by(orthography, stated, shape, (lang, part), folds, learn)
+}
+
+/// [`left_out`], each fold's grammar learned by `learn` from the fold's
+/// shape (`shape` with the relatives its own teaching words give) and words.
+fn left_out_by<'s>(
+    orthography: flexion::Orthography<'s>,
+    stated: &str,
+    shape: &learn::Shape,
+    (lang, part): (&Language, &crate::spec::PartOfSpeech),
+    folds: &[crate::corpus::Fold<'_>],
+    learn: impl Fn(&learn::Shape, &[crate::Entry]) -> Result<Learned<'s>, String> + Sync,
+) -> Result<Vec<eval::Outcome>, String> {
     let folds: Vec<_> = (folds.iter())
-        .map(|f| (f.teach.part(lang, part), &f.asked))
+        .map(|f| {
+            (
+                f.teach.part(lang, part),
+                crate::relatives(lang, part, &f.teach),
+                &f.asked,
+            )
+        })
         .collect();
-    let run = |(rest, words): &(Vec<&Lexeme>, &Vec<(usize, &Lexeme)>)| -> Result<_, String> {
+    let run = |(rest, rels, words): &(Vec<&Lexeme>, Vec<String>, &Vec<(usize, &Lexeme)>)| -> Result<_, String> {
         let rest = crate::extract::to_entries(rest.iter().copied());
-        let learned = learn::learn(orthography, shape, &rest, settings)?;
+        let fold_shape = learn::Shape {
+            relatives: rels.clone(),
+            ..shape.clone()
+        };
+        let learned = learn(&fold_shape, &rest)?;
         let left: Vec<crate::Entry> = words.iter().map(|(_, l)| l.to_entry()).collect();
         let left_refs: Vec<&crate::Entry> = left.iter().collect();
         let outcomes = eval::outcomes(
@@ -401,6 +427,7 @@ mod tests {
             parts: Vec::new(),
             closed: false,
             stated_length: "",
+            relatives: Vec::new(),
         };
         let data = [PosData {
             lexemes: eleven(),
@@ -439,5 +466,103 @@ mod tests {
         for serial in crate::par::map(&[(), ()], |_| run(&own).0) {
             assert_eq!(out, serial);
         }
+    }
+
+    #[test]
+    fn left_out_gives_each_fold_its_own_teaching_words_relatives() {
+        let named = |name: &'static str| crate::spec::PartOfSpeech {
+            name,
+            ..Default::default()
+        };
+        let mut lang = crate::corpus::tests::plain();
+        lang.parts = vec![named("verb"), named("noun")];
+        // Twenty-six verbs `vaa` to `vaz` and as many nouns `naa` to `naz`.
+        let words = |first: char| -> Vec<Lexeme> {
+            let model = eleven().swap_remove(0);
+            ('a'..='z')
+                .enumerate()
+                .map(|(order, ch)| {
+                    let key = format!("{first}a{ch}");
+                    Lexeme {
+                        cells: vec![vec![key.clone()], vec![format!("{key}s")]],
+                        lemma: key.clone(),
+                        full: key.clone(),
+                        key,
+                        order,
+                        ..model.clone()
+                    }
+                })
+                .collect()
+        };
+        let data = ['v', 'n'].map(|first| PosData {
+            lexemes: words(first),
+            ..PosData::default()
+        });
+        let [verbs, nouns] = &data;
+        let noun_keys = || nouns.lexemes.iter().map(|l| l.key.clone());
+        // The asked part's shape comes with relatives no fold may keep: a
+        // word of no part, and every noun, a fold's left-out ones too.
+        let shape = learn::Shape {
+            cells: 2,
+            lemma_cell: Some(0),
+            capitalized: false,
+            inherent: Vec::new(),
+            coordinates: vec![Vec::new(); 2],
+            max_words: None,
+            names: vec![String::new(); 2],
+            marks: None,
+            part: "verb".into(),
+            parts: Vec::new(),
+            closed: false,
+            stated_length: "",
+            relatives: std::iter::once("LEAK".to_string())
+                .chain(noun_keys())
+                .collect(),
+        };
+        let corpus = Corpus::new(&lang, &data).unwrap();
+        let every = corpus.all(eval::TEST);
+        let own = every.own(0).to_vec();
+        let (folds, by_tenth) = corpus.folds(&every, &own);
+        assert!(by_tenth);
+        // Per fold learned: the keys it was taught and the relatives it was given.
+        let seen = std::sync::Mutex::new(Vec::new());
+        let orthography = flexion::Orthography::default();
+        let out = left_out_by(
+            orthography,
+            "",
+            &shape,
+            (&lang, &lang.parts[0]),
+            &folds,
+            |shape, rest| {
+                let taught: Vec<String> = rest.iter().map(|e| e.key.clone()).collect();
+                seen.lock().unwrap().push((taught, shape.relatives.clone()));
+                learn::learn(orthography, shape, rest, Settings::default())
+            },
+        )
+        .unwrap();
+        assert_eq!(out.len(), verbs.lexemes.len());
+        let seen = seen.into_inner().unwrap();
+        assert_eq!(seen.len(), folds.len());
+        let mut held_back = 0;
+        for (taught, relatives) in &seen {
+            // The tenths of the verbs the fold asks: those it was not taught.
+            let asked: Vec<u64> = (verbs.lexemes.iter())
+                .filter(|l| !taught.contains(&l.key))
+                .map(|l| corpus.tenth(l))
+                .collect();
+            assert!(!asked.is_empty());
+            let (left, kept): (Vec<&Lexeme>, Vec<&Lexeme>) =
+                (nouns.lexemes.iter()).partition(|l| asked.contains(&corpus.tenth(l)));
+            held_back += left.len();
+            assert!(!relatives.iter().any(|r| r == "LEAK"), "{relatives:?}");
+            for l in left {
+                assert!(!relatives.contains(&l.key), "asked family's {}", l.key);
+            }
+            let mut kept: Vec<&str> = kept.iter().map(|l| l.key.as_str()).collect();
+            kept.sort_unstable();
+            assert_eq!(relatives, &kept);
+        }
+        // Some fold had a noun of its asked verbs' tenth to leave out.
+        assert!(held_back > 0);
     }
 }
