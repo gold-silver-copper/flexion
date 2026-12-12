@@ -266,11 +266,14 @@ impl Prefixes<'_> {
             .iter()
             .filter(|(k, _, _)| k == key)
             .filter_map(|(_, head, joined)| {
-                let tail = strip_folded(orthography, form, joined.as_ref())?;
-                Some((joined.chars().count(), head, tail))
+                let (exact, tail) = match form.strip_prefix(joined.as_ref()) {
+                    Some(tail) => (true, tail),
+                    None => (false, strip_folded(orthography, form, joined.as_ref())?),
+                };
+                Some((joined.chars().count(), exact, head, tail))
             })
-            .max_by_key(|(len, _, _)| *len)
-            .map(|(_, head, tail)| format!("{head}{tail}"))
+            .max_by_key(|&(len, exact, _, _)| (len, exact))
+            .map(|(_, _, head, tail)| format!("{head}{tail}"))
             .or_else(|| strip_folded(orthography, form, prefix).map(str::to_string))
     }
 
@@ -343,10 +346,10 @@ impl Prefixes<'_> {
 
     /// Like [`Prefixes::split_in`], preferring a prefix whose rest is a known
     /// base according to `known_base` (so an elided prevocalic prefix like
-    /// `απ + ολλυω` is not shadowed by a longer `απο + λλυω`). Also checks
-    /// geminate consonant assimilation (`συσ + σωζω` via `συν`/`συμ` sharing a
-    /// junction) when `known_base` holds, returning the junction key to use
-    /// when different from the surface prefix key.
+    /// `απ + ολλυω` is not shadowed by a longer `απο + λλυω`), and checking
+    /// geminate consonant assimilation when `known_base` holds. See
+    /// [`Prefixes::split_with_junction`] to also receive the junction-lookup
+    /// key when it differs from the surface prefix key.
     pub fn split_for(
         &self,
         orthography: &Orthography<'_>,
@@ -384,86 +387,88 @@ impl Prefixes<'_> {
             .collect();
         let has_separable = self.prefixes.iter().any(|p| p.counts.separable() > 0);
         // Check geminate consonant assimilation (`parent_stem + c` before
-        // `c + tail`) when the grammar already exhibits productive consonant
-        // assimilation (>= 2 same-length prefixes sharing `parent_stem` and a
-        // junction) and `c + tail` is a known base.
-        if !has_separable {
-            for p in self.prefixes.iter() {
-                let p_chars: Vec<char> = p.letters.chars().collect();
-                let plen = p_chars.len();
-                if plen < 2 || p_chars.last().is_none_or(|&c| orthography.is_vowel(c)) {
-                    continue;
-                }
-                let stem_bytes: usize = p_chars.iter().take(plen - 1).map(|c| c.len_utf8()).sum();
-                let Some(stem) = p.letters.get(..stem_bytes) else {
-                    continue;
-                };
-                let Some(after_stem) = key.strip_prefix(stem) else {
-                    continue;
-                };
-                let mut ac = after_stem.chars();
-                let (Some(c1), Some(c2)) = (ac.next(), ac.next()) else {
-                    continue;
-                };
-                if c1 != c2 || orthography.is_vowel(c1) {
-                    continue;
-                }
-                let Some(rest) = after_stem.get(c1.len_utf8()..) else {
-                    continue;
-                };
-                if rest.chars().count() < 3 || !known_base(rest) {
-                    continue;
-                }
-                // If an exact prefix of length `plen` already matches `key`
-                // with `rest`, let normal matching handle it.
-                if matches
-                    .iter()
-                    .any(|&(m, r)| m.letters.chars().count() == plen && r == rest)
-                {
-                    continue;
-                }
-                // Confirm `p` belongs to a productive assimilation family:
-                // another prefix of length `plen` shares `stem` AND shares a
-                // junction target with `p`.
-                let p_juncs: Vec<&str> = self
-                    .junctions
-                    .iter()
-                    .filter(|(k, _, _)| k.as_ref() == p.letters.as_ref())
-                    .map(|(_, _, j)| j.as_ref())
-                    .collect();
-                if p_juncs.is_empty() {
-                    continue;
-                }
-                let productive = self.prefixes.iter().any(|sib| {
-                    sib.letters.as_ref() != p.letters.as_ref()
-                        && sib.letters.chars().count() == plen
-                        && sib.letters.starts_with(stem)
-                        && self.junctions.iter().any(|(k, _, j)| {
-                            k.as_ref() == sib.letters.as_ref() && p_juncs.contains(&j.as_ref())
-                        })
-                });
-                if productive {
-                    #[allow(clippy::cast_precision_loss)]
-                    let insep = (p.counts.inseparable as f32 + 1.0) / (p.counts.words as f32 + 2.0);
-                    return Some((plen, 0.0, insep, Some(p.letters.as_ref())));
-                }
-            }
-        }
-        // Prefer a split whose rest is a known base; among ties, defer a
-        // longer non-prevocalic prefix followed by a vowel when a shorter
-        // `before_vowel` sibling matches (`απ + οικεω`, not `απο + ικεω`),
-        // then take the longest prefix.
-        let &(prefix, _) = matches.iter().max_by_key(|&&(p, rest)| {
-            let base = known_base(rest);
-            let hiatus = !p.counts.is_before_vowel()
-                && rest.chars().next().is_some_and(|c| orthography.is_vowel(c))
-                && matches.iter().any(|&(shorter, _)| {
-                    shorter.counts.is_before_vowel()
-                        && shorter.letters.len() < p.letters.len()
-                        && p.letters.starts_with(shorter.letters.as_ref())
-                });
-            (base, !hiatus, p.letters.len())
-        })?;
+        // `c + tail`) only when no ordinary prefix already matches a known
+        // base, the grammar exhibits productive consonant assimilation
+        // (>= 2 same-length non-prevocalic prefixes sharing `parent_stem` and
+        // a junction), and `c + tail` is a known base. Pick the parent
+        // deterministically by highest inseparable count, then lexicographically.
+        let geminate: Option<(usize, &Prefix<'_>)> = if !has_separable
+            && !matches.iter().any(|&(_, r)| known_base(r))
+        {
+            self.prefixes
+                .iter()
+                .filter_map(|p| {
+                    if p.counts.is_before_vowel() {
+                        return None;
+                    }
+                    let p_chars: Vec<char> = p.letters.chars().collect();
+                    let plen = p_chars.len();
+                    if plen < 2 || p_chars.last().is_none_or(|&c| orthography.is_vowel(c)) {
+                        return None;
+                    }
+                    let stem_bytes: usize =
+                        p_chars.iter().take(plen - 1).map(|c| c.len_utf8()).sum();
+                    let stem = p.letters.get(..stem_bytes)?;
+                    let after_stem = key.strip_prefix(stem)?;
+                    let mut ac = after_stem.chars();
+                    let (c1, c2) = (ac.next()?, ac.next()?);
+                    if c1 != c2 || orthography.is_vowel(c1) {
+                        return None;
+                    }
+                    let rest = after_stem.get(c1.len_utf8()..)?;
+                    if rest.chars().count() < 3 || !known_base(rest) {
+                        return None;
+                    }
+                    let p_juncs: Vec<&str> = self
+                        .junctions
+                        .iter()
+                        .filter(|(k, _, _)| k.as_ref() == p.letters.as_ref())
+                        .map(|(_, _, j)| j.as_ref())
+                        .collect();
+                    if p_juncs.is_empty() {
+                        return None;
+                    }
+                    let productive = self.prefixes.iter().any(|sib| {
+                        !sib.counts.is_before_vowel()
+                            && sib.letters.as_ref() != p.letters.as_ref()
+                            && sib.letters.chars().count() == plen
+                            && sib.letters.starts_with(stem)
+                            && self.junctions.iter().any(|(k, _, j)| {
+                                k.as_ref() == sib.letters.as_ref() && p_juncs.contains(&j.as_ref())
+                            })
+                    });
+                    productive.then_some((plen, p))
+                })
+                .max_by_key(|&(plen, p)| {
+                    (
+                        plen,
+                        p.counts.inseparable,
+                        std::cmp::Reverse(p.letters.as_ref()),
+                    )
+                })
+        } else {
+            None
+        };
+        let (plen, prefix, junc_key) = if let Some((plen, parent)) = geminate {
+            (plen, parent, Some(parent.letters.as_ref()))
+        } else {
+            // Prefer a split whose rest is a known base; among ties, defer a
+            // longer non-prevocalic prefix followed by a vowel when a shorter
+            // `before_vowel` sibling matches (`απ + οικεω`, not `απο + ικεω`),
+            // then take the longest prefix.
+            let &(prefix, _) = matches.iter().max_by_key(|&&(p, rest)| {
+                let base = known_base(rest);
+                let hiatus = !p.counts.is_before_vowel()
+                    && rest.chars().next().is_some_and(|c| orthography.is_vowel(c))
+                    && matches.iter().any(|&(shorter, _)| {
+                        shorter.counts.is_before_vowel()
+                            && shorter.letters.len() < p.letters.len()
+                            && p.letters.starts_with(shorter.letters.as_ref())
+                    });
+                (base, !hiatus, p.letters.len())
+            })?;
+            (prefix.letters.chars().count(), prefix, None)
+        };
         let listed = self
             .listed
             .binary_search_by(|(w, _)| w.as_ref().cmp(key))
@@ -489,7 +494,7 @@ impl Prefixes<'_> {
                 (0.0, (counts.inseparable as f32 + 1.0) / words)
             }
         };
-        Some((prefix.letters.chars().count(), separable, inseparable, None))
+        Some((plen, separable, inseparable, junc_key))
     }
 }
 
@@ -2060,11 +2065,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             && rc != o.fold(rc)
             && {
                 use unicode_normalization::UnicodeNormalization;
-                fc.to_string()
-                    .nfd()
-                    .filter(|m| !o.initial.contains(*m))
-                    .nfc()
-                    .eq(std::iter::once(o.fold(fc)))
+                fc.nfd().any(|m| o.initial.contains(m))
+                    && fc
+                        .nfd()
+                        .filter(|m| !o.initial.contains(*m))
+                        .nfc()
+                        .eq(std::iter::once(o.fold(fc)))
             } {
             let mut s = String::with_capacity(written.letters.len() + 2);
             s.push(rc);
@@ -2107,7 +2113,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 // The augment: the form begins otherwise than the word
                 // (ignoring word-initial-only marks like Greek breathings,
                 // which `rest` lacks inside a compound).
-                let same_start = match (written.letters.chars().next(), rest.chars().next()) {
+                let same_start = match (base_letters.chars().next(), rest.chars().next()) {
                     (None, None) => true,
                     (Some(a), Some(b)) if a == b => true,
                     (Some(a), Some(b)) if !o.initial.is_empty() => {
@@ -6005,28 +6011,49 @@ mod tests {
             None
         );
 
-        // `join_in` preserves bare vs breve prefix letters while taking altered junction letters.
-        assert_eq!(
-            prefixes.join_in(&greek, "κατα", "κατα", "ἐλεγον").0,
-            "κατελεγον"
-        );
-        assert_eq!(
-            prefixes.join_in(&greek, "κατα", "κᾰτᾰ", "ἐλεγον").0,
-            "κᾰτελεγον"
-        );
+        // `join_in` preserves bare vs breve prefix letters while taking altered junction letters,
+        // and returns the exact byte offset of `tail` (`front.len()`) even when UTF-8 lengths differ.
+        let (joined, rest_at) = prefixes.join_in(&greek, "κατα", "κατα", "ἐλεγον");
+        assert_eq!(joined, "κατελεγον");
+        assert_eq!(rest_at, "κατε".len());
+        assert_eq!(&joined[rest_at..], "λεγον");
+        let (joined, rest_at) = prefixes.join_in(&greek, "κατα", "κᾰτᾰ", "ἐλεγον");
+        assert_eq!(joined, "κᾰτελεγον");
+        assert_eq!(rest_at, "κᾰτε".len());
+        assert_eq!(&joined[rest_at..], "λεγον");
         // Assimilated prefix `σῠσ`/`συσ` using `συν`'s junction preserves `ῠ`/`υ` and restores `ν`.
-        assert_eq!(
-            prefixes.join_in(&greek, "συν", "σῠσ", "ἐσῳζον").0,
-            "σῠνεσῳζον"
-        );
-        assert_eq!(
-            prefixes.join_in(&greek, "συν", "συσ", "ἐσῳζον").0,
-            "συνεσῳζον"
-        );
+        let (joined, rest_at) = prefixes.join_in(&greek, "συν", "σῠσ", "ἐσῳζον");
+        assert_eq!(joined, "σῠνεσῳζον");
+        assert_eq!(rest_at, "σῠνε".len());
+        assert_eq!(&joined[rest_at..], "σῳζον");
+        let (joined, rest_at) = prefixes.join_in(&greek, "συν", "συσ", "ἐσῳζον");
+        assert_eq!(joined, "συνεσῳζον");
+        assert_eq!(rest_at, "συνε".len());
+        assert_eq!(&joined[rest_at..], "σῳζον");
         // Junction longer than `prefix` (`ἐπ` + `ἀ` -> `ἐπᾰ`) keeps the junction's added breve.
+        let (joined, rest_at) = prefixes.join_in(&greek, "επ", "ἐπ", "ἀνελυον");
+        assert_eq!(joined, "ἐπᾰνελυον");
+        assert_eq!(rest_at, "ἐπᾰ".len());
+        assert_eq!(&joined[rest_at..], "νελυον");
+
+        // `unjoin_in` prefers an exact junction match over a same-length folded match.
+        let tie_prefixes = Prefixes {
+            prefixes: Cow::Borrowed(&[]),
+            listed: Cow::Borrowed(&[]),
+            placement: Cow::Borrowed(&[]),
+            drops: Cow::Borrowed(&[]),
+            junctions: Cow::Borrowed(&[
+                (Cow::Borrowed("π"), Cow::Borrowed("ᾰ"), Cow::Borrowed("πᾰ")),
+                (Cow::Borrowed("π"), Cow::Borrowed("ᾱ"), Cow::Borrowed("πᾱ")),
+            ]),
+        };
         assert_eq!(
-            prefixes.join_in(&greek, "επ", "ἐπ", "ἀνελυον").0,
-            "ἐπᾰνελυον"
+            tie_prefixes.unjoin_in(&greek, "π", "π", "πᾰγω"),
+            Some("ᾰγω".to_string())
+        );
+        assert_eq!(
+            tie_prefixes.unjoin_in(&greek, "π", "π", "πᾱγω"),
+            Some("ᾱγω".to_string())
         );
     }
 
@@ -6044,6 +6071,18 @@ mod tests {
             prosody: None,
             initial: "\u{313}\u{314}",
         };
+        let junctions = &[
+            (
+                Cow::Borrowed("συμ"),
+                Cow::Borrowed("ἐ"),
+                Cow::Borrowed("σῠνε"),
+            ),
+            (
+                Cow::Borrowed("συν"),
+                Cow::Borrowed("ἐ"),
+                Cow::Borrowed("σῠνε"),
+            ),
+        ];
         let prefixes = Prefixes {
             prefixes: Cow::Borrowed(&[
                 Prefix {
@@ -6058,27 +6097,70 @@ mod tests {
             listed: Cow::Borrowed(&[]),
             placement: Cow::Borrowed(&[]),
             drops: Cow::Borrowed(&[]),
-            junctions: Cow::Borrowed(&[
-                (
-                    Cow::Borrowed("συμ"),
-                    Cow::Borrowed("ἐ"),
-                    Cow::Borrowed("σῠνε"),
-                ),
-                (
-                    Cow::Borrowed("συν"),
-                    Cow::Borrowed("ἐ"),
-                    Cow::Borrowed("σῠνε"),
-                ),
-            ]),
+            junctions: Cow::Borrowed(junctions),
         };
-        // Geminate `συσ+σωζω` matches productive `συ-` family when `σωζω` is a known base.
+        // Geminate `συσ+σωζω` matches productive `συ-` family when `σωζω` is a known base,
+        // picking the parent with highest inseparable count (`συν` over `συμ`) deterministically.
         let split = prefixes
             .split_with_junction(&greek, "συσσωζω", |r| r == "σωζω")
             .expect("geminate assimilation must split συσ+σωζω");
         assert_eq!(split.0, 3);
         assert_eq!(split.1, 0.0);
         assert!(split.2 > 0.8);
-        assert!(matches!(split.3, Some("συμ" | "συν")));
+        assert_eq!(split.3, Some("συν"));
+        // Ties in inseparable count break lexicographically regardless of slice order.
+        let tied = Prefixes {
+            prefixes: Cow::Borrowed(&[
+                Prefix {
+                    letters: Cow::Borrowed("συν"),
+                    counts: PrefixCounts::new(0, 14, 14).unwrap(),
+                },
+                Prefix {
+                    letters: Cow::Borrowed("συμ"),
+                    counts: PrefixCounts::new(0, 14, 14).unwrap(),
+                },
+            ]),
+            listed: Cow::Borrowed(&[]),
+            placement: Cow::Borrowed(&[]),
+            drops: Cow::Borrowed(&[]),
+            junctions: Cow::Borrowed(junctions),
+        };
+        let tied_split = tied
+            .split_with_junction(&greek, "συσσωζω", |r| r == "σωζω")
+            .expect("tied geminate split");
+        assert_eq!(tied_split.3, Some("συμ"));
+        // Explicit `Separation::Neither` in `listed` ALWAYS overrides geminate splitting.
+        let excepted = Prefixes {
+            listed: Cow::Borrowed(&[(Cow::Borrowed("συσσωζω"), Separation::Neither)]),
+            ..prefixes.clone()
+        };
+        let exc_split = excepted
+            .split_with_junction(&greek, "συσσωζω", |r| r == "σωζω")
+            .expect("listed exception still returns split tuple");
+        assert_eq!(exc_split.1, 0.0);
+        assert_eq!(exc_split.2, 0.0);
+        // `before_vowel` parents must NEVER license consonant-initial geminate splitting.
+        let bv_parents = Prefixes {
+            prefixes: Cow::Borrowed(&[
+                Prefix {
+                    letters: Cow::Borrowed("συμ"),
+                    counts: PrefixCounts::new(0, 14, 14).unwrap().before_vowel(),
+                },
+                Prefix {
+                    letters: Cow::Borrowed("συν"),
+                    counts: PrefixCounts::new(0, 23, 27).unwrap().before_vowel(),
+                },
+            ]),
+            listed: Cow::Borrowed(&[]),
+            placement: Cow::Borrowed(&[]),
+            drops: Cow::Borrowed(&[]),
+            junctions: Cow::Borrowed(junctions),
+        };
+        assert!(
+            bv_parents
+                .split_with_junction(&greek, "συσσωζω", |r| r == "σωζω")
+                .is_none()
+        );
         // Without a known base, geminate assimilation does not fire.
         assert!(
             prefixes
@@ -6109,13 +6191,27 @@ mod tests {
         let greek = Orthography {
             case: Some(&[]),
             vowels: "αεηιουωἀἐἠἱᾰᾱῐῑ",
-            stress_marks: "",
-            stressed: &[],
+            stress_marks: "\u{301}\u{342}",
+            stressed: &[
+                ('ά', 'α', 0),
+                ('ἄ', 'ἀ', 0),
+                ('ή', 'η', 0),
+                ('ῆ', 'η', 1),
+                ('ἦ', 'ἠ', 1),
+            ],
             implicit: "",
             dropped: "",
             mark_monosyllables: false,
             folded: &folded,
-            prosody: None,
+            prosody: Some(crate::Prosody {
+                diphthongs: &[],
+                hiatus: "",
+                long: "ηωᾱῑ",
+                short_finals: &[],
+                short_endings: &[],
+                acute: 0,
+                circumflex: 1,
+            }),
             initial: "\u{313}\u{314}",
         };
         let prefixes = Prefixes {
@@ -6139,10 +6235,25 @@ mod tests {
             g.kept(&prefixes, "αφ", "ἀφ", "ῑημι", "ἱεμεν", 0, false),
             "ἀφῑεμεν"
         );
-        // Augmented base form `ἠγον` (`fold('ἠ') != fold('ᾰ')`): leaves `η` untouched.
+        // Accented `ᾰ̓́γε` behind `ἀπ` + `ᾰγω`: restores `ᾰ` AND allows recessive
+        // accent onto the prefix (`ἄπᾰγε`, NOT blocked as augmented).
         assert_eq!(
-            g.kept(&prefixes, "απ", "ἀπ", "ᾰγω", "ἠγον", 0, false),
-            "ἀπηγον"
+            g.kept(&prefixes, "απ", "ἀπ", "ᾰγω", "ᾰ̓́γε", 0, false),
+            "ἄπᾰγε"
+        );
+        // Truly augmented `ἦγε` behind `ἀπ` + `ᾰγω`: leaves `η` untouched and blocks recession.
+        assert_eq!(
+            g.kept(&prefixes, "απ", "ἀπ", "ᾰγω", "ἦγε", 0, false),
+            "ἀπῆγε"
+        );
+        // Bare vowel (no breathing mark) must NOT be overwritten by `rest`'s length mark.
+        assert_eq!(
+            g.kept(&prefixes, "απ", "ἀπ", "ᾰγω", "αγε", 0, false),
+            "ἀπαγε"
+        );
+        assert!(
+            !g.kept(&prefixes, "απ", "ἀπ", "ᾰγω", "άγε", 0, false)
+                .contains('ᾰ')
         );
     }
 }

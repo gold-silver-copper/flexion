@@ -1994,7 +1994,8 @@ fn prefixes<'a>(orthography: &Orthography<'_>, words: &[Word]) -> Result<Prefixe
     // match sibling stems and restore known prefix junctions.
     struct Discovered<'a> {
         has_syllabic: bool,
-        augmented: BTreeMap<String, crate::HashSet<String>>,
+        augmenting: std::collections::BTreeSet<String>,
+        assim_counted: std::collections::BTreeSet<String>,
         junctions: Vec<(Cow<'a, str>, Cow<'a, str>, Cow<'a, str>)>,
         counted: std::collections::BTreeSet<String>,
         before_vowel: std::collections::BTreeSet<String>,
@@ -2079,6 +2080,7 @@ fn prefixes<'a>(orthography: &Orthography<'_>, words: &[Word]) -> Result<Prefixe
         );
         let mut met: BTreeMap<(String, char), BTreeMap<String, MetEntry<'_>>> = BTreeMap::new();
         let mut syllabic_aug: BTreeMap<String, crate::HashSet<String>> = BTreeMap::new();
+        let mut syllabic_heads: BTreeMap<char, crate::HashSet<String>> = BTreeMap::new();
         let mut temporal_aug: BTreeMap<String, crate::HashSet<String>> = BTreeMap::new();
         for w in unseparated() {
             for (p, pk, rest) in PREFIX_LETTERS.filter_map(|n| split(w, n)) {
@@ -2134,6 +2136,12 @@ fn prefixes<'a>(orthography: &Orthography<'_>, words: &[Word]) -> Result<Prefixe
                                 .entry(pk.to_string())
                                 .or_default()
                                 .insert(w.key.clone());
+                            if orthography.is_vowel(head) {
+                                syllabic_heads
+                                    .entry(head)
+                                    .or_default()
+                                    .insert(w.key.clone());
+                            }
                         } else if temporal {
                             temporal_aug
                                 .entry(pk.to_string())
@@ -2186,8 +2194,12 @@ fn prefixes<'a>(orthography: &Orthography<'_>, words: &[Word]) -> Result<Prefixe
                     ))
                 })
                 .collect();
-            // Per `(pk, head, joined)`: `(total_words, known_base_words)`.
-            let mut votes: BTreeMap<(String, String, String), (usize, usize)> = BTreeMap::new();
+            // Per `(pk, head, joined)`: `(distinct_words, distinct_known_base_words)`.
+            type VoteSets<'b> = (
+                std::collections::BTreeSet<&'b str>,
+                std::collections::BTreeSet<&'b str>,
+            );
+            let mut votes: BTreeMap<(String, String, String), VoteSets<'_>> = BTreeMap::new();
             for w in unseparated() {
                 // Skip words already covered by a known Pass-1 prefix with a
                 // consonant-initial rest.
@@ -2256,9 +2268,9 @@ fn prefixes<'a>(orthography: &Orthography<'_>, words: &[Word]) -> Result<Prefixe
                             let entry = votes
                                 .entry((pk.to_string(), head.to_string(), joined.to_string()))
                                 .or_default();
-                            entry.0 += 1;
+                            entry.0.insert(w.key.as_str());
                             if known.contains_key(rest_key) {
-                                entry.1 += 1;
+                                entry.1.insert(w.key.as_str());
                             }
                             augmented
                                 .entry(pk.to_string())
@@ -2271,7 +2283,8 @@ fn prefixes<'a>(orthography: &Orthography<'_>, words: &[Word]) -> Result<Prefixe
             // Group winning `(head, joined)` per assimilated `pk`.
             let mut best_by_pk: BTreeMap<(String, String), (String, usize, usize)> =
                 BTreeMap::new();
-            for ((pk, head, joined), (tot, kb)) in votes {
+            for ((pk, head, joined), (tot_ws, kb_ws)) in votes {
+                let (tot, kb) = (tot_ws.len(), kb_ws.len());
                 let keep = if extra_junctions.iter().any(|(ppk, _, j)| {
                     j.as_ref() == joined && pk.chars().count() == ppk.chars().count()
                 }) {
@@ -2299,100 +2312,86 @@ fn prefixes<'a>(orthography: &Orthography<'_>, words: &[Word]) -> Result<Prefixe
         }
         // Pass 2: also detect unseen-base internal syllabic augment for
         // prefixes (e.g. `υπερ` before consonant stems) using the POS's
-        // dominant syllabic augment vowel inferred from Pass-1 junctions.
+        // dominant syllabic augment vowel inferred strictly from syllabic pairs.
         let mut unseen_aug_counted: std::collections::BTreeSet<String> =
             std::collections::BTreeSet::new();
-        if allow_allomorphs && has_syllabic {
-            let mut head_votes: BTreeMap<char, usize> = BTreeMap::new();
-            for (_, head, _) in extra_junctions {
-                if let Some(h) = head.chars().next()
-                    && orthography.is_vowel(h)
-                {
-                    *head_votes.entry(h).or_default() += 1;
+        if allow_allomorphs
+            && has_syllabic
+            && let Some((&aug_head, _)) = syllabic_heads
+                .iter()
+                .max_by_key(|&(&c, ws)| (ws.len(), std::cmp::Reverse(c)))
+        {
+            let aug_plain = orthography.fold(aug_head);
+            // Per candidate `pk` (len 3..=6, not already counted):
+            // `(restoring_words, known_base_words)`.
+            let mut internal: BTreeMap<String, (usize, usize)> = BTreeMap::new();
+            for w in unseparated() {
+                let mine: Vec<&str> = (0..cells).filter_map(|c| form(w, c)).collect();
+                if mine.is_empty() {
+                    continue;
                 }
-            }
-            if let Some((&aug_head, _)) = head_votes.iter().max_by_key(|e| *e.1) {
-                let aug_plain = orthography.fold(aug_head);
-                // Per candidate `pk` (len 3..=6, not already counted):
-                // `(restoring_words, known_base_words)`.
-                let mut internal: BTreeMap<String, (usize, usize)> = BTreeMap::new();
-                for w in unseparated() {
-                    let mine: Vec<&str> = (0..cells).filter_map(|c| form(w, c)).collect();
-                    if mine.is_empty() {
+                for n in 3..=6usize {
+                    let Some((p, pk, rest_key)) = split(w, n) else {
+                        break;
+                    };
+                    if extra_counted.contains(pk) || assim_counted.contains(pk) {
                         continue;
                     }
-                    for n in 3..=6usize {
-                        let Some((p, pk, rest_key)) = split(w, n) else {
-                            break;
-                        };
-                        if extra_counted.contains(pk) || assim_counted.contains(pk) {
-                            continue;
-                        }
-                        let Some(c_init) = rest_key.chars().next() else {
-                            continue;
-                        };
-                        if orthography.is_vowel(c_init) {
-                            continue;
-                        }
-                        // Check internal augment `p + aug_plain + c_init...`
-                        let mut has_int_aug = false;
-                        let mut covered = 0usize;
-                        for &f in &mine {
-                            if let Some(at) = strip_folded(f, p)
-                                && let Some(tail) = f.get(at..)
+                    let Some(c_init) = rest_key.chars().next() else {
+                        continue;
+                    };
+                    if orthography.is_vowel(c_init) {
+                        continue;
+                    }
+                    // Check internal augment `p + aug_plain + c_init...`
+                    let mut has_int_aug = false;
+                    let mut covered = 0usize;
+                    for &f in &mine {
+                        if let Some(at) = strip_folded(f, p)
+                            && let Some(tail) = f.get(at..)
+                        {
+                            covered += 1;
+                            let mut tc = tail.chars();
+                            if tc.next().is_some_and(|c| orthography.fold(c) == aug_plain)
+                                && tc.next().is_some_and(|c| orthography.fold(c) == c_init)
                             {
-                                covered += 1;
-                                let mut tc = tail.chars();
-                                if tc.next().is_some_and(|c| orthography.fold(c) == aug_plain)
-                                    && tc.next().is_some_and(|c| orthography.fold(c) == c_init)
-                                {
-                                    has_int_aug = true;
-                                }
+                                has_int_aug = true;
                             }
-                        }
-                        if has_int_aug && 5 * covered >= 4 * mine.len() {
-                            let e = internal.entry(pk.to_string()).or_default();
-                            e.0 += 1;
-                            if known.contains_key(rest_key) {
-                                e.1 += 1;
-                            }
-                            augmented
-                                .entry(pk.to_string())
-                                .or_default()
-                                .insert(w.key.clone());
-                            // Also record breathing-restoring junction
-                            // `(pk, aug_head) -> p + aug_plain` so unjoin
-                            // restores `aug_head` cleanly.
-                            let joined_plain = format!("{p}{aug_plain}");
-                            let by = met.entry((pk.to_string(), aug_head)).or_default();
-                            let m = by.entry(orthography.key(&joined_plain)).or_default();
-                            m.0.insert(&w.key);
                         }
                     }
+                    if has_int_aug && 5 * covered >= 4 * mine.len() {
+                        let e = internal.entry(pk.to_string()).or_default();
+                        e.0 += 1;
+                        if known.contains_key(rest_key) {
+                            e.1 += 1;
+                        }
+                        augmented
+                            .entry(pk.to_string())
+                            .or_default()
+                            .insert(w.key.clone());
+                    }
                 }
-                for (pk, (tot, kb)) in internal {
-                    if tot >= MIN_WORDS as usize && kb >= 1 {
-                        unseen_aug_counted.insert(pk.clone());
-                        // Ensure the breathing-restoring junction exists.
-                        if !assim_junctions.contains_key(&(pk.clone(), aug_head.to_string())) {
-                            // Prefer the most common surface prefix spelling from words starting with `pk`.
-                            let mut surf: BTreeMap<String, usize> = BTreeMap::new();
-                            let n = pk.chars().count();
-                            for w in unseparated() {
-                                if w.key.starts_with(pk.as_str()) {
-                                    let ps: String = w.letters.chars().take(n).collect();
-                                    *surf.entry(ps).or_default() += 1;
-                                }
+            }
+            for (pk, (tot, kb)) in internal {
+                if tot >= MIN_WORDS as usize && kb >= 1 {
+                    unseen_aug_counted.insert(pk.clone());
+                    // Ensure the breathing-restoring junction exists.
+                    if !assim_junctions.contains_key(&(pk.clone(), aug_head.to_string())) {
+                        // Prefer the most common surface prefix spelling from words starting with `pk`.
+                        let mut surf: BTreeMap<String, usize> = BTreeMap::new();
+                        let n = pk.chars().count();
+                        for w in unseparated() {
+                            if w.key.starts_with(pk.as_str()) {
+                                let ps: String = w.letters.chars().take(n).collect();
+                                *surf.entry(ps).or_default() += 1;
                             }
-                            if let Some((best_p, _)) = surf
-                                .into_iter()
-                                .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.0.cmp(&a.0)))
-                            {
-                                assim_junctions.insert(
-                                    (pk, aug_head.to_string()),
-                                    format!("{best_p}{aug_plain}"),
-                                );
-                            }
+                        }
+                        if let Some((best_p, _)) = surf
+                            .into_iter()
+                            .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.0.cmp(&a.0)))
+                        {
+                            assim_junctions
+                                .insert((pk, aug_head.to_string()), format!("{best_p}{aug_plain}"));
                         }
                     }
                 }
@@ -2551,9 +2550,18 @@ fn prefixes<'a>(orthography: &Orthography<'_>, words: &[Word]) -> Result<Prefixe
             })
             .cloned()
             .collect();
+        let mut augmenting_set: std::collections::BTreeSet<String> = augmented
+            .iter()
+            .filter(|(_, ws)| ws.len() >= MIN_WORDS as usize)
+            .map(|(pk, _)| pk.clone())
+            .collect();
+        augmenting_set.extend(assim_counted.iter().cloned());
+        augmenting_set.extend(unseen_aug_counted.iter().cloned());
+        augmenting_set.extend(forced_before_vowel.iter().cloned());
         Discovered {
             has_syllabic,
-            augmented,
+            augmenting: augmenting_set,
+            assim_counted,
             junctions,
             counted,
             before_vowel,
@@ -2588,9 +2596,18 @@ fn prefixes<'a>(orthography: &Orthography<'_>, words: &[Word]) -> Result<Prefixe
             (drop(c).is_empty() || !rest.starts_with(drop(c))).then(|| format!("{}{rest}", drop(c)))
         };
         let is_bv = |pk: &str| disc.before_vowel.contains(pk);
-        let is_aug = |pk: &str| disc.augmented.get(pk).is_some_and(|ws| !ws.is_empty());
+        let is_aug = |pk: &str| disc.augmenting.contains(pk);
         let keeps = |p: &str, pk: &str, rest: &str| {
-            word_keeps(w, p, pk, rest, known, &joining, is_aug(pk), true)
+            word_keeps(
+                w,
+                p,
+                pk,
+                rest,
+                known,
+                &joining,
+                is_aug(pk),
+                disc.assim_counted.contains(pk),
+            )
         };
         let best = disc
             .counted
@@ -2611,7 +2628,8 @@ fn prefixes<'a>(orthography: &Orthography<'_>, words: &[Word]) -> Result<Prefixe
                 // steal a word that begins with a longer non-prevocalic prefix
                 // followed by a consonant (`κατα+λεγω`, `συγ+γραφω`, `συν+τιθημι`)
                 // unless its rest is itself a known base.
-                if !known.contains_key(rest_key)
+                if disc.has_syllabic
+                    && !known.contains_key(rest_key)
                     && disc.counted.iter().any(|other| {
                         other.len() > pk.len()
                             && other.starts_with(pk)
@@ -2774,6 +2792,8 @@ fn prefixes<'a>(orthography: &Orthography<'_>, words: &[Word]) -> Result<Prefixe
         if !drop_p2.is_empty() {
             disc.counted.retain(|pk| !drop_p2.contains(pk));
             disc.before_vowel.retain(|pk| !drop_p2.contains(pk));
+            disc.augmenting.retain(|pk| !drop_p2.contains(pk));
+            disc.assim_counted.retain(|pk| !drop_p2.contains(pk));
             disc.junctions
                 .retain(|(pk, _, _)| !drop_p2.contains(pk.as_ref()));
         }
@@ -6286,6 +6306,334 @@ mod tests {
             .find(|(k, _)| k == "ανταναλυω")
             .expect("stacked compound must be peeled");
         assert_eq!(stacked_base.1.key, "λυω");
+
+        // Learner-to-runtime parity: `Prefixes::split_with_junction` + `join_in`
+        // must match the learner's splits and reproduce every augmented form.
+        let known_keys: crate::HashSet<&str> = words.iter().map(|w| w.key.as_str()).collect();
+        let is_known = |r: &str| known_keys.contains(r);
+        // 1. Assimilated consonant-drop `σῠζητεω` -> `συ` (len 2) + `σῠνεζητουν`.
+        let (len, sep, insep, jkey) = learned
+            .split_with_junction(&greek, "συζητεω", is_known)
+            .expect("runtime split for συζητεω");
+        assert_eq!((len, sep, jkey), (2, 0.0, None));
+        assert!(insep > 0.0);
+        assert_eq!(
+            learned.join_in(&greek, "συ", "σῠ", "ἐζητουν").0,
+            "σῠνεζητουν"
+        );
+        // 2. Elided prevocalic `ἀντᾰγω` -> `αντ` (len 3) + `ἀντηγον` (after `initial_only` strips interior breathing).
+        let (len, sep, insep, jkey) = learned
+            .split_with_junction(&greek, "ανταγω", is_known)
+            .expect("runtime split for ανταγω");
+        assert_eq!((len, sep, jkey), (3, 0.0, None));
+        assert!(insep > 0.0);
+        assert_eq!(
+            greek.initial_only(&learned.join_in(&greek, "αντ", "ἀντ", "ἠγον").0),
+            "ἀντηγον"
+        );
+        // 3. Stacked `ἀντᾰνᾰλυω` -> outer `αντ` (len 3), inner `ανα` (len 3) -> `ἀντᾰνελυον`.
+        let (outer_len, _, outer_insep, _) = learned
+            .split_with_junction(&greek, "ανταναλυω", is_known)
+            .expect("runtime outer split for ανταναλυω");
+        assert_eq!(outer_len, 3);
+        assert!(outer_insep > 0.0);
+        let (inner_len, _, inner_insep, _) = learned
+            .split_with_junction(&greek, "αναλυω", is_known)
+            .expect("runtime inner split for αναλυω");
+        assert_eq!(inner_len, 3);
+        assert!(inner_insep > 0.0);
+        let inner_aug = learned.join_in(&greek, "ανα", "ᾰνᾰ", "ἐλυον").0;
+        assert_eq!(inner_aug, "ᾰνελυον");
+        assert_eq!(
+            learned.join_in(&greek, "αντ", "ἀντ", &inner_aug).0,
+            "ἀντᾰνελυον"
+        );
+        // 4. Internal-augment `ὑπερλυω` -> `υπερ` (len 4) + `ὑπερελυον`.
+        let (len, _, insep, _) = learned
+            .split_with_junction(&greek, "υπερλυω", is_known)
+            .expect("runtime split for υπερλυω");
+        assert_eq!(len, 4);
+        assert!(insep > 0.0);
+        assert_eq!(
+            learned.join_in(&greek, "υπερ", "ὑπερ", "ἐλυον").0,
+            "ὑπερελυον"
+        );
+        // 5. External-augment exception `συλαω` -> zero weight (listed as Neither).
+        if let Some((_, sep, insep, _)) = learned.split_with_junction(&greek, "συλαω", is_known)
+        {
+            assert_eq!((sep, insep), (0.0, 0.0));
+        }
+    }
+
+    #[test]
+    fn prefixes_syllabic_only_aug_head_and_no_double_vote_assimilation() {
+        let mut folded = vec![
+            ('ἀ', 'α'),
+            ('ἁ', 'α'),
+            ('ἐ', 'ε'),
+            ('ἑ', 'ε'),
+            ('ἠ', 'η'),
+            ('ἡ', 'η'),
+            ('ἰ', 'ι'),
+            ('ἱ', 'ι'),
+            ('ὀ', 'ο'),
+            ('ὁ', 'ο'),
+            ('ὐ', 'υ'),
+            ('ὑ', 'υ'),
+            ('ὠ', 'ω'),
+            ('ὡ', 'ω'),
+            ('ᾰ', 'α'),
+            ('ᾱ', 'α'),
+            ('ῐ', 'ι'),
+            ('ῑ', 'ι'),
+            ('ῠ', 'υ'),
+            ('ῡ', 'υ'),
+        ];
+        folded.sort_by_key(|e| e.0);
+        let greek = Orthography {
+            case: Some(&[]),
+            vowels: "αεηιουωἀἁἐἑἠἡἰἱὀὁὐὑὠὡᾰᾱῐῑῠῡ",
+            stress_marks: "",
+            stressed: &[],
+            implicit: "",
+            dropped: "",
+            mark_monosyllables: false,
+            folded: &folded,
+            prosody: None,
+            initial: "\u{313}\u{314}",
+        };
+        let mk = |lemma: &str, forms: &[&str]| Word {
+            key: greek.key(lemma),
+            ..word(lemma, forms)
+        };
+
+        // Part 1: Temporal `ἠ` appears in MORE Pass-1 junctions (`απο`, `κατα`, `παρα`)
+        // than syllabic `ἐ` (only `κατα`), yet `aug_head` must still elect syllabic `ἐ`
+        // and learn `υπερ` with internal augment `ὑπερε-`.
+        let temporal_heavy = vec![
+            mk("λυω", &["λυω", "λυεις", "λυει", "λυομεν", "ἐλυον"]),
+            mk("λεγω", &["λεγω", "λεγεις", "λεγει", "λεγομεν", "ἐλεγον"]),
+            mk(
+                "γραφω",
+                &["γραφω", "γραφεις", "γραφει", "γραφομεν", "ἐγραφον"],
+            ),
+            mk("ἀγω", &["ἀγω", "ἀγεις", "ἀγει", "ἀγομεν", "ἠγον"]),
+            mk("ἐχω", &["ἐχω", "ἐχεις", "ἐχει", "ἐχομεν", "ἠχον"]),
+            mk("ἀρχω", &["ἀρχω", "ἀρχεις", "ἀρχει", "ἀρχομεν", "ἠρχον"]),
+            // 1 syllabic prefix (`κατα` -> `(κατα, ἐ) -> κᾰτε`)
+            mk(
+                "κᾰτᾰλυω",
+                &["κᾰτᾰλυω", "κᾰτᾰλυεις", "κᾰτᾰλυει", "κᾰτᾰλυομεν", "κατελυον"],
+            ),
+            mk(
+                "κᾰτᾰλεγω",
+                &[
+                    "κᾰτᾰλεγω",
+                    "κᾰτᾰλεγεις",
+                    "κᾰτᾰλεγει",
+                    "κᾰτᾰλεγομεν",
+                    "κατελεγον",
+                ],
+            ),
+            mk(
+                "κᾰτᾰγραφω",
+                &[
+                    "κᾰτᾰγραφω",
+                    "κᾰτᾰγραφεις",
+                    "κᾰτᾰγραφει",
+                    "κᾰτᾰγραφομεν",
+                    "κατεγραφον",
+                ],
+            ),
+            // 3 prefixes producing temporal `ἠ` junctions (`απο`, `κατα`, `παρα`)
+            mk(
+                "ἀπαγω",
+                &["ἀπαγω", "ἀπαγεις", "ἀπαγει", "ἀπαγομεν", "ἀπηγον"],
+            ),
+            mk(
+                "ἀπεχω",
+                &["ἀπεχω", "ἀπεχεις", "ἀπεχει", "ἀπεχομεν", "ἀπηχον"],
+            ),
+            mk(
+                "ἀπαρχω",
+                &["ἀπαρχω", "ἀπαρχεις", "ἀπαρχει", "ἀπαρχομεν", "ἀπηρχον"],
+            ),
+            mk(
+                "κᾰτᾰγω",
+                &["κᾰτᾰγω", "κᾰτᾰγεις", "κᾰτᾰγει", "κᾰτᾰγομεν", "κατηγον"],
+            ),
+            mk(
+                "κᾰτεχω",
+                &["κᾰτεχω", "κᾰτεχεις", "κᾰτεχει", "κᾰτεχομεν", "κατηχον"],
+            ),
+            mk(
+                "κᾰτᾰρχω",
+                &["κᾰτᾰρχω", "κᾰτᾰρχεις", "κᾰτᾰρχει", "κᾰτᾰρχομεν", "κατηρχον"],
+            ),
+            mk(
+                "πᾰρᾰγω",
+                &["πᾰρᾰγω", "πᾰρᾰγεις", "πᾰρᾰγει", "πᾰρᾰγομεν", "παρηγον"],
+            ),
+            mk(
+                "πᾰρεχω",
+                &["πᾰρεχω", "πᾰρεχεις", "πᾰρεχει", "πᾰρεχομεν", "παρηχον"],
+            ),
+            mk(
+                "πᾰρᾰρχω",
+                &["πᾰρᾰρχω", "πᾰρᾰρχεις", "πᾰρᾰρχει", "πᾰρᾰρχομεν", "παρηρχον"],
+            ),
+            // `υπερ` with internal syllabic augment `ὑπερε-` (3 words, 1 known base `λυω`)
+            mk(
+                "ὑπερλυω",
+                &[
+                    "ὑπερλυω",
+                    "ὑπερλυεις",
+                    "ὑπερλυει",
+                    "ὑπερλυομεν",
+                    "ὑπερελυον",
+                ],
+            ),
+            mk(
+                "ὑπερπηδαω",
+                &[
+                    "ὑπερπηδαω",
+                    "ὑπερπηδας",
+                    "ὑπερπηδα",
+                    "ὑπερπηδαμεν",
+                    "ὑπερεπηδων",
+                ],
+            ),
+            mk(
+                "ὑπερνικαω",
+                &[
+                    "ὑπερνικαω",
+                    "ὑπερνικας",
+                    "ὑπερνικα",
+                    "ὑπερνικαμεν",
+                    "ὑπερενικων",
+                ],
+            ),
+        ];
+        let learned_temp = prefixes(&greek, &temporal_heavy)
+            .expect("prefixes")
+            .0
+            .expect("learned prefixes");
+        assert!(
+            learned_temp.prefixes.iter().any(|p| p.letters == "υπερ"),
+            "syllabic `ἐ` must beat temporal `ἠ` so `υπερ` is learned: {:?}",
+            learned_temp.prefixes
+        );
+        assert!(
+            learned_temp
+                .junctions
+                .iter()
+                .any(|(k, h, j)| k == "υπερ" && h == "ἐ" && j == "ὑπερε"),
+            "expected `(υπερ, ἐ) -> ὑπερε` junction: {:?}",
+            learned_temp.junctions
+        );
+
+        // Part 2: Two consonant-final parents (`συν` AND `συμ`) both supply
+        // `(ἐ, σῠνε)`. A SINGLE consonant-drop word (`σῠζητεω`) must vote ONCE,
+        // NOT twice, so `συ` must NOT pass `tot >= 2` alone.
+        let mut two_parents = vec![
+            mk("λυω", &["λυω", "λυεις", "λυει", "λυομεν", "ἐλυον"]),
+            mk("λεγω", &["λεγω", "λεγεις", "λεγει", "λεγομεν", "ἐλεγον"]),
+            mk(
+                "γραφω",
+                &["γραφω", "γραφεις", "γραφει", "γραφομεν", "ἐγραφον"],
+            ),
+            mk(
+                "βαλλω",
+                &["βαλλω", "βαλλεις", "βαλλει", "βαλλομεν", "ἐβαλλον"],
+            ),
+            mk(
+                "πιπτω",
+                &["πιπτω", "πιπτεις", "πιπτει", "πιπτομεν", "ἐπιπτον"],
+            ),
+            mk("πλεω", &["πλεω", "πλεις", "πλει", "πλεομεν", "ἐπλεον"]),
+            mk(
+                "σῠνλυω",
+                &["σῠνλυω", "σῠνλυεις", "σῠνλυει", "σῠνλυομεν", "σῠνελυον"],
+            ),
+            mk(
+                "σῠνλεγω",
+                &[
+                    "σῠνλεγω",
+                    "σῠνλεγεις",
+                    "σῠνλεγει",
+                    "σῠνλεγομεν",
+                    "σῠνελεγον",
+                ],
+            ),
+            mk(
+                "σῠνγραφω",
+                &[
+                    "σῠνγραφω",
+                    "σῠνγραφεις",
+                    "σῠνγραφει",
+                    "σῠνγραφομεν",
+                    "σῠνεγραφον",
+                ],
+            ),
+            mk(
+                "σῠμβαλλω",
+                &[
+                    "σῠμβαλλω",
+                    "σῠμβαλλεις",
+                    "σῠμβαλλει",
+                    "σῠμβαλλομεν",
+                    "σῠνεβαλλον",
+                ],
+            ),
+            mk(
+                "σῠμπιπτω",
+                &[
+                    "σῠμπιπτω",
+                    "σῠμπιπτεις",
+                    "σῠμπιπτει",
+                    "σῠμπιπτομεν",
+                    "σῠνεπιπτον",
+                ],
+            ),
+            mk(
+                "σῠμπλεω",
+                &["σῠμπλεω", "σῠμπλεις", "σῠμπλει", "σῠμπλεομεν", "σῠνεπλεον"],
+            ),
+            // Only ONE consonant-drop word (base `ζητεω` is NOT in dictionary).
+            mk(
+                "σῠζητεω",
+                &["σῠζητεω", "σῠζητεις", "σῠζητει", "σῠζητουμεν", "σῠνεζητουν"],
+            ),
+        ];
+        let learned_one = prefixes(&greek, &two_parents)
+            .expect("prefixes")
+            .0
+            .expect("learned prefixes");
+        assert!(
+            !learned_one.prefixes.iter().any(|p| p.letters == "συ"),
+            "single word matching both `συν` and `συμ` must NOT double-vote `συ`: {:?}",
+            learned_one.prefixes
+        );
+        // Adding a SECOND distinct word lets `συ` legitimately reach `tot == 2`.
+        two_parents.push(mk(
+            "σῠστρεφω",
+            &[
+                "σῠστρεφω",
+                "σῠστρεφεις",
+                "σῠστρεφει",
+                "σῠστρεφομεν",
+                "σῠνεστρεφον",
+            ],
+        ));
+        let learned_two = prefixes(&greek, &two_parents)
+            .expect("prefixes")
+            .0
+            .expect("learned prefixes");
+        assert!(
+            learned_two.prefixes.iter().any(|p| p.letters == "συ"),
+            "two distinct words must learn consonant-drop `συ`: {:?}",
+            learned_two.prefixes
+        );
     }
 
     #[test]

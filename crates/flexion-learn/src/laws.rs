@@ -1008,18 +1008,17 @@ fn learn_with_limit_and_harmony<'s>(
         let Some(own) = rs.first() else {
             return Vec::new();
         };
-        let initial = orthography.initial;
         let mut mine: Vec<Change> = own
             .builds
             .iter()
             .zip(fs)
             .filter(|(b, f)| !same(b, f))
-            .flat_map(|(b, f)| explain_with(b, f, initial))
+            .flat_map(|(b, f)| explain_with(b, f, orthography))
             .collect();
         mine.extend(
             rs.iter()
                 .skip(1)
-                .filter_map(|r| options(own, r, fs, initial))
+                .filter_map(|r| options(own, r, fs, orthography))
                 .flatten(),
         );
         mine.sort();
@@ -3261,13 +3260,18 @@ fn near(p: &str, q: &str) -> bool {
 /// The changes at the stem's edge that would let reading `r` build the forms
 /// the word's `own` reading builds: every way of explaining each (see
 /// [`edits`]). `None` when one can't be explained so, or none differs.
-fn options(own: &Reading, r: &Reading, forms: &[&str], initial: &str) -> Option<Vec<Change>> {
+fn options(
+    own: &Reading,
+    r: &Reading,
+    forms: &[&str],
+    orthography: &Orthography<'_>,
+) -> Option<Vec<Change>> {
     let mut out: Vec<Change> = Vec::new();
     for ((built, mine), want) in r.builds.iter().zip(&own.builds).zip(forms) {
         if same(built, want) || !same(mine, want) {
             continue;
         }
-        let ways = explain_with(built, want, initial);
+        let ways = explain_with(built, want, orthography);
         if ways.is_empty() {
             return None;
         }
@@ -3279,11 +3283,11 @@ fn options(own: &Reading, r: &Reading, forms: &[&str], initial: &str) -> Option<
 /// The changes that turn `built` into `want`: at the stem's edge (see
 /// [`edits`]), of a copy (see [`copies`]), or where a literal before the
 /// stem meets it (see [`fronts_with`]).
-fn explain_with(built: &str, want: &str, initial: &str) -> Vec<Change> {
+fn explain_with(built: &str, want: &str, orthography: &Orthography<'_>) -> Vec<Change> {
     edits(built, want)
         .into_iter()
         .chain(copies(built, want))
-        .chain(fronts_with(built, want, initial))
+        .chain(fronts_with(built, want, orthography))
         .chain(inners(built, want))
         .collect()
 }
@@ -3420,24 +3424,30 @@ fn copies(built: &str, want: &str) -> Vec<Change> {
 /// to [`pattern::COPY`] so reduplicated forms pool across initial letters.
 #[cfg(test)]
 fn fronts(built: &str, want: &str) -> Vec<Change> {
-    fronts_with(built, want, "")
+    fronts_with(built, want, &Orthography::default())
 }
 
-fn fronts_with(built: &str, want: &str, initial: &str) -> Vec<Change> {
+fn fronts_with(built: &str, want: &str, orthography: &Orthography<'_>) -> Vec<Change> {
     use unicode_normalization::UnicodeNormalization;
     let Some((literal, stem)) = built.split_once(FRONT) else {
         return Vec::new();
     };
     let key = front_key(literal);
     let (stem, want): (Vec<char>, Vec<char>) = (stem.chars().collect(), want.chars().collect());
-    let has_initial =
-        |c: char| !initial.is_empty() && c.to_string().nfd().skip(1).any(|m| initial.contains(m));
-    // When a word-initial mark sits on the second letter of an initial
-    // digraph/diphthong (Greek `εἰ-`, `εὐ-`, `οἰ-`, `αἰ-`), the bare first
-    // letter alone is only half of the diphthong, not a standalone bare vowel;
+    let initial = orthography.initial;
+    let has_initial = |c: char| !initial.is_empty() && c.nfd().skip(1).any(|m| initial.contains(m));
+    // When a word-initial mark sits on the second vowel of an initial
+    // diphthong (Greek `εἰ-`, `εὐ-`, `οἰ-`, `αἰ-`), the bare first vowel
+    // alone is only half of the diphthong, not a standalone bare vowel;
     // skip `m == 1` so diphthong stems don't pollute 1-char bare-vowel rules.
-    let diphthong_second = stem.first().copied().is_some_and(|c| !has_initial(c))
-        && stem.get(1).copied().is_some_and(has_initial);
+    let diphthong_second = stem
+        .first()
+        .copied()
+        .is_some_and(|c| orthography.is_vowel(c) && !has_initial(c))
+        && stem
+            .get(1)
+            .copied()
+            .is_some_and(|c| orthography.is_vowel(c) && has_initial(c));
     let mut out = Vec::new();
     for m in 1..=2usize {
         if m == 1 && diphthong_second {
@@ -3540,19 +3550,28 @@ fn pooled(support: &mut HashMap<Change, u32>) -> Vec<(Change, u32)> {
                     // A 1-word identity entry on a bare letter (`ο → ο`) must
                     // not shadow a general (>= 2 words) non-identity rule on
                     // the same base letter with marks (`ὀ → ὠ`, `ὁ → ὡ`) when
-                    // `plain()` later derives bare-vowel rules.
-                    if *n < 2 && *from == to && from.chars().count() == 1 {
+                    // `plain()` later derives bare-vowel rules. Keep marked
+                    // 1-word identities (`ὁ → ὁ`, `ἀ → ἀ`).
+                    if *n < 2
+                        && *from == to
+                        && let Some(c) = from.chars().next()
+                        && from.len() == c.len_utf8()
+                    {
                         use unicode_normalization::UnicodeNormalization;
-                        let base = from.nfd().next();
-                        let shadowed = raw.iter().any(|(of, (ot, on))| {
-                            *on >= 2
-                                && of != ot
-                                && of != *from
-                                && of.chars().count() == 1
-                                && of.nfd().next() == base
-                        });
-                        if shadowed {
-                            return false;
+                        let mut nfd = c.nfd();
+                        if let Some(base) = nfd.next()
+                            && nfd.next().is_none()
+                        {
+                            let shadowed = raw.iter().any(|(of, (ot, on))| {
+                                *on >= 2
+                                    && of != ot
+                                    && of != *from
+                                    && of.chars().count() == 1
+                                    && of.nfd().next() == Some(base)
+                            });
+                            if shadowed {
+                                return false;
+                            }
                         }
                     }
                     true
@@ -5676,10 +5695,14 @@ mod tests {
 
     #[test]
     fn fronts_with_skips_diphthong_half_and_pooled_drops_shadowed_bare_identity() {
-        let initial = "\u{313}\u{314}";
-        // `εὐχ+ον` has its breathing on the 2nd char (`ὐ`): `m == 1` must be
+        let greek = Orthography {
+            vowels: "αεηιουωἀἁἐἑἠἡἰἱὀὁὐὑὠὡ",
+            initial: "\u{313}\u{314}",
+            ..Orthography::default()
+        };
+        // `εὐχ+ον` has its breathing on the 2nd vowel (`ὐ`): `m == 1` must be
         // skipped so `εὐ → εὐ` does not pollute 1-char bare `ε → ε`.
-        let changes = fronts_with("ἐ‹εὐχ+ον", "εὐχον", initial);
+        let changes = fronts_with("ἐ‹εὐχ+ον", "εὐχον", &greek);
         assert!(
             changes.iter().any(|c| matches!(
                 c,
@@ -5694,12 +5717,26 @@ mod tests {
             )),
             "diphthong-half `ε` must not be emitted: {changes:?}"
         );
+        // A non-vowel followed by a marked vowel (`κἀλ+ον`) is NOT a diphthong:
+        // `m == 1` must NOT be skipped.
+        let consonant_marked = fronts_with("ἐ‹κἀλ+ον", "κἀλον", &greek);
+        assert!(
+            consonant_marked.iter().any(|c| matches!(
+                c,
+                Change::Front { map, .. } if map == &[("κ".into(), "κ".into())]
+            )),
+            "non-vowel followed by marked char must still emit 1-char rule: {consonant_marked:?}"
+        );
         // A 1-word bare identity `ο → ο` must be dropped when general `ὀ → ὠ`
-        // (>= 2 words) exists, allowing `plain()` to derive `ο → ω`.
+        // (>= 2 words) exists, allowing `plain()` to derive `ο → ω`, while a
+        // marked 1-word identity `ὁ → ὁ` MUST be kept.
         let mut support = HashMap::default();
-        for (built, want, words) in [("°ὀε‹ὀρ+χα", "ὠρχα", 5u32), ("°οε‹οικ+ηκα", "οικηκα", 1)]
-        {
-            for c in fronts_with(built, want, initial) {
+        for (built, want, words) in [
+            ("°ὀε‹ὀρ+χα", "ὠρχα", 5u32),
+            ("°οε‹οικ+ηκα", "οικηκα", 1),
+            ("°ὁε‹ὁρ+χα", "ὁρχα", 1),
+        ] {
+            for c in fronts_with(built, want, &greek) {
                 *support.entry(c).or_default() += words;
             }
         }
@@ -5708,6 +5745,10 @@ mod tests {
             panic!("expected Front law");
         };
         assert!(map.contains(&("ὀ".into(), "ὠ".into())), "{map:?}");
+        assert!(
+            map.contains(&("ὁ".into(), "ὁ".into())),
+            "marked 1-word identity `ὁ → ὁ` must be kept: {map:?}"
+        );
         assert!(
             !map.iter().any(|(f, t)| f == "ο" && t == "ο"),
             "1-word bare identity `ο → ο` must not shadow `ὀ → ὠ`: {map:?}"
