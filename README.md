@@ -725,6 +725,11 @@ adiuvo	18	adiūvī	20	adiūvistī	22	adiūvit
 
 ## What it costs
 
+`cargo xtask bench <language> --pos <part>` now uses the same training families as
+`try --quick` and times held-out words on development fold 2. It reports the median
+and range of five round means for the first answer, the candidate list and the whole
+table. Compare runs on the same machine and split, not against the historical table.
+
 A clean debug build of each crate, one at a time (one machine, `-j 4`; CI's numbers
 are in its compile-cost job; every build's compiler peaked under 0.92 GB), and one call
 (release: a word's candidates for one cell, over 30 words and their first 40 cells;
@@ -899,9 +904,12 @@ as the grammars they were printed from.
 
 ## Building a language
 
-Using the generated crates does not require dumps or evaluation data. To reproduce a
-measured build of a shipped language, you need the matching dumps and the custodian's
-pinned family lists. Set `FLEXION_SEALED` to their directory if it isn't the default
+Using the generated crates does not require dumps or evaluation data. See the
+[consumer and training guide](docs/training.md) to call a grammar from another crate
+or train a small grammar on your own data with `cargo run -p flexion-learn --example independent`.
+
+To reproduce a measured build of a shipped language, you need the matching dumps
+and the custodian's pinned family lists. Set `FLEXION_SEALED` to their directory if it isn't the default
 (see [sealed families](rewrite/sealed-families.md)). A fresh checkout alone cannot
 reproduce these scores.
 

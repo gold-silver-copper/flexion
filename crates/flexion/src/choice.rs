@@ -1515,7 +1515,12 @@ mod tests {
         // `choice!` macro accepts `hashes &[...]` for `Relatives` cues.
         let mut h_pair = [relative_hash("agitatio"), relative_hash("ductio")];
         h_pair.sort_unstable();
-        let rel_macro: Choice<'_, u8> = crate::choice! {
+        // The macro borrows a temporary cue array when hashes are local.
+        let check_relatives = |rel_macro: Choice<'_, u8>| {
+            assert_eq!(rel_macro.read("#agito", 2.0, |_| true)[0].value, 0);
+            assert_eq!(rel_macro.read("#duco", 2.0, |_| true)[0].value, 1);
+        };
+        check_relatives(crate::choice! {
             rules {
                 "" => [0 50, 1 50] regular,
                 "o" => [0 50, 1 50],
@@ -1529,9 +1534,7 @@ mod tests {
                     "o+tio" => [1 48, 0 2],
                 } hashes &h_pair,
             }
-        };
-        assert_eq!(rel_macro.read("#agito", 2.0, |_| true)[0].value, 0);
-        assert_eq!(rel_macro.read("#duco", 2.0, |_| true)[0].value, 1);
+        });
 
         // And a literal array, as the printer writes them.
         let rel_literal: Choice<'static, u8> = crate::choice! {
@@ -1654,7 +1657,24 @@ mod tests {
         assert!(!dup_stems.is_valid());
 
         // `choice!` macro accepts `base { prefixes [...], sibling (...), simplex (...), stems &[...] }`.
-        let choice: Choice<'_, u8> = crate::choice! {
+        let check_base = |choice: Choice<'_, u8>| {
+            assert_eq!(choice.read("#subicio", 2.0, |_| true)[0].value, 1);
+            assert_eq!(choice.read("#collaboro", 2.0, |_| true)[0].value, 0);
+            // Abstains on full-word literal, ineligible predicted label, short stem, or <= 50% tier.
+            assert_eq!(
+                choice.cues[0].log_ratios("#subicio", "", "", "#subicio", 2.0, &[0, 1]),
+                None
+            );
+            assert_eq!(
+                choice.cues[0].log_ratios("#subicio", "", "", "o", 2.0, &[0, 2]),
+                None
+            );
+            assert_eq!(
+                choice.cues[0].log_ratios("#subio", "", "", "o", 2.0, &[0, 1]),
+                None
+            );
+        };
+        check_base(crate::choice! {
             rules {
                 "" => [0 50, 1 50] regular,
                 "o" => [0 50, 1 50],
@@ -1668,22 +1688,7 @@ mod tests {
                     stems &entries,
                 },
             }
-        };
-        assert_eq!(choice.read("#subicio", 2.0, |_| true)[0].value, 1);
-        assert_eq!(choice.read("#collaboro", 2.0, |_| true)[0].value, 0);
-        // Abstains on full-word literal, ineligible predicted label, short stem, or <= 50% tier.
-        assert_eq!(
-            choice.cues[0].log_ratios("#subicio", "", "", "#subicio", 2.0, &[0, 1]),
-            None
-        );
-        assert_eq!(
-            choice.cues[0].log_ratios("#subicio", "", "", "o", 2.0, &[0, 2]),
-            None
-        );
-        assert_eq!(
-            choice.cues[0].log_ratios("#subio", "", "", "o", 2.0, &[0, 1]),
-            None
-        );
+        });
         let weak = Cue::<u8> {
             kind: CueKind::Base,
             weight: 1.0,

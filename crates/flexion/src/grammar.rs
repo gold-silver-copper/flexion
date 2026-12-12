@@ -3497,7 +3497,7 @@ mod tests {
         };
         let mut g: Grammar<'_, u8, u8, u8> = Grammar {
             orthography: o,
-            paradigms: Cow::Borrowed(&[p]),
+            paradigms: Cow::Owned(vec![p]),
             paradigm: Choice {
                 side: Side::End,
                 rules: Cow::Borrowed(&[]),
@@ -6084,7 +6084,7 @@ mod tests {
             ),
         ];
         let prefixes = Prefixes {
-            prefixes: Cow::Borrowed(&[
+            prefixes: Cow::Owned(vec![
                 Prefix {
                     letters: Cow::Borrowed("συμ"),
                     counts: PrefixCounts::new(0, 14, 14).unwrap(),
@@ -6110,7 +6110,7 @@ mod tests {
         assert_eq!(split.3, Some("συν"));
         // Ties in inseparable count break lexicographically regardless of slice order.
         let tied = Prefixes {
-            prefixes: Cow::Borrowed(&[
+            prefixes: Cow::Owned(vec![
                 Prefix {
                     letters: Cow::Borrowed("συν"),
                     counts: PrefixCounts::new(0, 14, 14).unwrap(),
@@ -6141,7 +6141,7 @@ mod tests {
         assert_eq!(exc_split.2, 0.0);
         // `before_vowel` parents must NEVER license consonant-initial geminate splitting.
         let bv_parents = Prefixes {
-            prefixes: Cow::Borrowed(&[
+            prefixes: Cow::Owned(vec![
                 Prefix {
                     letters: Cow::Borrowed("συμ"),
                     counts: PrefixCounts::new(0, 14, 14).unwrap().before_vowel(),

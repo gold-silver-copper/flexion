@@ -2476,8 +2476,19 @@ fn internal_head_uses_qualified_path_without_colliding_with_public_head_0() {
         .into();
     let layout = Layout::new(&Cells { groups, total: 2 }, 3).unwrap_or_else(|e| panic!("{e}"));
     let (a, b) = (1, 2);
-    let rel = flexion::relation!(a, [b], [("~", "no ~")], none, false, None);
-    let rels = relations_file(&[rel], &layout, None, "conjugation");
+    let rels = relations_file(
+        &[flexion::relation!(
+            a,
+            [b],
+            [("~", "no ~")],
+            none,
+            false,
+            None
+        )],
+        &layout,
+        None,
+        "conjugation",
+    );
     assert!(!rels.contains("use super::head::*;"));
     assert!(rels.contains("relation!(HEAD_0, [super::head::HEAD_0],"));
 }
@@ -2660,24 +2671,26 @@ mod prefix_tests {
         }
         // Verify the `choice!` macro accepts the exact cue syntax `choice_macro` emits
         // (matching `base` before `hashes` order).
-        let macro_choice: flexion::Choice<'_, u8> = flexion::choice! {
-            rules {
-                "" => [0 10, 1 10] regular,
+        assert_eq!(
+            choice,
+            flexion::choice! {
+                rules {
+                    "" => [0 10, 1 10] regular,
+                }
+                listed {}
+                cues {
+                    Relatives 0.5 {
+                        "" => [0 10, 1 10],
+                    } hashes &[0x1234_5678],
+                    Base 0.75 {} base {
+                        prefixes ["sub", "re"],
+                        sibling (25, 2),
+                        simplex (18, 4),
+                        stems &stems,
+                    },
+                }
             }
-            listed {}
-            cues {
-                Relatives 0.5 {
-                    "" => [0 10, 1 10],
-                } hashes &[0x1234_5678],
-                Base 0.75 {} base {
-                    prefixes ["sub", "re"],
-                    sibling (25, 2),
-                    simplex (18, 4),
-                    stems &stems,
-                },
-            }
-        };
-        assert_eq!(macro_choice, choice);
+        );
 
         let marks = flexion::Marks {
             rules: flexion::Choice {

@@ -1129,12 +1129,15 @@ impl<'r, 'o> FoldFits<'r, 'o> {
 }
 
 /// Run `f` on a fresh cache of `rows` at `div` and the caches inside its folds.
-fn with_caches<'r, T>(
-    orthography: flexion::Orthography<'_>,
+fn with_caches<'r, 's, T>(
+    orthography: flexion::Orthography<'s>,
     infer: Option<&script::Spelling>,
     rows: &[&'r Row],
     div: u64,
-    f: impl FnOnce(&mut FoldFlatCache<'_, '_, 'r>, &mut [FoldFlatCache<'_, '_, 'r>]) -> T,
+    f: impl for<'outer> FnOnce(
+        &mut FoldFlatCache<'outer, 's, 'r>,
+        &mut [FoldFlatCache<'_, 'outer, 'r>],
+    ) -> T,
 ) -> T {
     let parts = by_part(rows);
     let orths = FoldOrthographies::new(orthography, infer, rows, div);

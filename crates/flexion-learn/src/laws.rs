@@ -1518,25 +1518,17 @@ fn joined(a: &Change, b: &Change, between: &[Law]) -> Option<Change> {
 /// `change` with the stem letter it writes again kept instead (`к+ы → к+и`
 /// is `[к]+ы → +и`): the same law, which joins others kept so.
 fn kept(change: &Change) -> Change {
-    match change {
-        Change::Edge {
-            stem,
-            to,
-            keep: false,
-            ..
-        } if let [one] = stem.as_slice()
-            && let Some(rest) = to.strip_prefix(one.as_str())
-            && rest.starts_with(BOUNDARY) =>
-        {
-            let mut change = change.clone();
-            if let Change::Edge { to, keep, .. } = &mut change {
-                *to = rest.to_string();
-                *keep = true;
-            }
-            change
-        }
-        _ => change.clone(),
+    let mut change = change.clone();
+    if let Change::Edge { stem, to, keep, .. } = &mut change
+        && !*keep
+        && let [one] = stem.as_slice()
+        && let Some(rest) = to.strip_prefix(one.as_str())
+        && rest.starts_with(BOUNDARY)
+    {
+        *to = rest.to_string();
+        *keep = true;
     }
+    change
 }
 
 /// Whether law `other` can't meet what `law` reads or writes: an edge law
