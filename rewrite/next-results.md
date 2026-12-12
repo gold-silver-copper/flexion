@@ -6,6 +6,14 @@ Reference: `2a57deee` (regeneration after #133). The production change is an **e
 
 The old evaluator sorted raw FNV-1a hashes of the word and decimal cell number. Adjacent numbers often went together. `mixed-fnv1a-v2` mixes those bits before sorting; neither the split hash nor the grammar changes. On 500 synthetic words, neighboring pairs went from 487 to 6 on dense tables and from 411 to 21 on sparse tables. The checked-in test rejects gross clustering without prescribing a sequence.
 
+After regenerating all 12 languages, I compared 75 part-of-speech records against the #134 artifacts. All non-`given` fields and all supplied-form denominators matched, and all 645 files outside the READMEs and measurement files were unchanged. The supplied-form statistics changed for 58 records. The differences below are changes in the questions, not improvements to the runtime.
+
+| Clues | All scored forms | Correct before | Correct after |
+|---|---:|---:|---:|
+| 1 | 3,507,479 | 3,448,642 | 3,448,968 |
+| 2 | 3,435,935 | 3,381,931 | 3,388,545 |
+| 3 | 3,371,846 | 3,323,116 | 3,330,344 |
+
 ### Same grammar, different clues
 
 For Latin nouns I replayed both orders against one fitted grammar, giving the fully spelled lemma in both cases. I excluded the lemma cell and each policy's supplied cells. The last columns further restrict both policies to the same target cells, excluding the union of their clues. This deliberate intersection is a diagnostic, **not** an acceptance comparison. Standard reports may also score a lemma cell when its target differs from the input.

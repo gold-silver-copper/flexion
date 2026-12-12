@@ -87,9 +87,10 @@ relations' rules get wrong, listed with the change they take.
 
 ## How well it does
 
-A tenth of the words (by a hash of the word) was held out: the grammar scored here was
-learned from eight tenths, calibrated on the remaining tenth, and asked for every form
-the dictionary lists of each held-out word, typed as the dictionary's headword.
+Word families were assigned to tenths by hashing each family's smallest key. The
+grammar scored here learned from eight tenths, was calibrated on one, and was asked
+for every listed form of the remaining tenth's words, typed as dictionary headwords.
+The shipped grammar learned from all ten tenths; sealed families are in none of them.
 *Top-1*: its first answer is
 right; *top-3*: the right answer is among its first three. *Calibration error*: how far
 its stated probabilities are, on average, from how often it is right (0 is perfect).
@@ -104,9 +105,9 @@ among its answers at all. *Every cell right*: the share of words with every form
 *Coding cost*: bits per form, −log₂ of the probability it gives the right answer, at
 most what listing the form costs (5 bits per letter plus 5 for the form's end), which
 is also what a form it doesn't give costs. *1 / 2 / 3 forms given*: top-1 of the other
-forms, typed in full, given that many of the word's forms chosen at random, with the
-number of words scored: a word with no more forms than that (the lemma's aside) has
-none left and isn't.
+forms, given the fully marked lemma and the first 1, 2 or 3 attested non-lemma cells
+in a deterministic shuffle for that word. Each count includes only words with at
+least one further non-lemma cell to score.
 *Seen* and *unseen cells*: top-1 on the cells some training word of the word's
 paradigm has a form in, and on the others, derived
 from other cells (with the number of forms). *Floor*: the CoNLL–SIGMORPHON 2017
@@ -131,12 +132,12 @@ with no held-out words has no other score (–).
 
 | | held-out words | forms | top-1 | top-3 | among the candidates | every cell right | calibration error | coding cost (bits per form, at most the form's listing) | lemma in full | principal parts given | 1 / 2 / 3 forms given (words) | features given | seen cells | unseen cells | floor (unseen) | against the floor | any listed form | ceiling among held-out words | on a training word / new root | lemma spelling | own / form-of / alt-of | phrases | irregular lines |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| noun | 2460 | 26101 | **94.76%** (94.1–95.4) | 99.30% | 99.41% | 78.29% | 0.007 | 0.447 | 94.76% | 95.87% | 96.04 (2460) / 96.14 (2460) / 96.24 (2460) | 97.41% | 94.76% (26100) | 100.00% (1) | 94.32% (0.00%) | +0.44 (+0.00…+0.91) | 95.03% | 99.87% | 97.20% / 94.01% |  | 94.76% (2288) / 96.45% (139) / 87.35% (33) |  | 0.55% |
-| proper_noun | 322 | 2304 | **91.19%** (88.8–93.2) | 99.00% | 99.22% | 70.19% | 0.020 | 0.665 | 91.19% | 92.60% | 92.89 (322) / 92.47 (322) / 92.68 (322) | 97.31% | 91.19% (2304) |  | 94.10% (0.00%) | -2.91 (-4.47…-1.43) | 91.32% | 99.87% | 95.35% / 91.11% |  | 91.64% (316) / 100.00% (1) / 54.84% (5) |  | 1.94% |
-| adjective | 3259 | 157581 | **99.84%** (99.7–99.9) | 100.00% | 100.00% | 98.71% | 0.002 | 0.008 | 99.84% |  | 99.91 (3259) / 99.94 (3259) / 99.94 (3259) |  | 99.84% (157581) |  | 99.86% (0.00%) | -0.02 (-0.11…+0.04) | 99.85% | 99.97% | 99.89% / 99.83% |  | 99.46% (898) / 99.99% (2357) / 98.47% (4) |  | 0.07% |
-| verb | 1242 | 19381 | **96.26%** (95.5–97.0) | 99.40% | 99.46% | 87.36% | 0.009 | 0.401 | 96.26% | 98.82% | 96.94 (1242) / 97.38 (1238) / 98.58 (1238) | 96.16% | 96.27% (19368) | 76.92% (13) | 96.48% (30.77%) | -0.22 (-0.70…+0.22) | 96.67% | 99.26% | 97.47% / 95.68% |  | 96.21% (1199) / 96.83% (33) / 100.00% (10) |  | 0.92% |
-| pronoun | 1 | 47 | **reproduced 1833 of 1833**; a new word 37.59% (39 words, by tenth) | 4.26% | 4.26% | 0.00% | 0.388 | 38.298 | 4.26% |  | 2.17 (1) / 2.22 (1) / 2.27 (1) |  | 4.26% (47) |  | 4.26% (0.00%) | +0.00 (+0.00…+0.00) | 4.26% | 100.00% | 0.00% / 4.26% |  | 4.26% (1) / – / – |  | 38.46% |
-| numeral | 6 | 212 | **reproduced 2986 of 2986**; a new word 82.35% (77 words, by tenth) | 95.75% | 95.75% | 83.33% | 0.008 | 1.606 | 95.75% |  | 95.63 (6) / 95.50 (6) / 95.36 (6) |  | 95.75% (212) |  | 100.00% (0.00%) | -4.25 (-19.01…+0.00) | 95.75% | 100.00% | 100.00% / 94.55% |  | 95.75% (6) / – / – |  | 24.68% |
+| noun | 2460 | 26101 | **94.76%** (94.1–95.4) | 99.30% | 99.41% | 78.29% | 0.007 | 0.447 | 94.76% | 95.87% | 96.24 (2460) / 96.39 (2460) / 96.62 (2460) | 97.41% | 94.76% (26100) | 100.00% (1) | 94.32% (0.00%) | +0.44 (+0.00…+0.91) | 95.03% | 99.87% | 97.20% / 94.01% |  | 94.76% (2288) / 96.45% (139) / 87.35% (33) |  | 0.55% |
+| proper_noun | 322 | 2304 | **91.19%** (88.8–93.2) | 99.00% | 99.22% | 70.19% | 0.020 | 0.665 | 91.19% | 92.60% | 93.84 (322) / 93.86 (322) / 93.50 (322) | 97.31% | 91.19% (2304) |  | 94.10% (0.00%) | -2.91 (-4.47…-1.43) | 91.32% | 99.87% | 95.35% / 91.11% |  | 91.64% (316) / 100.00% (1) / 54.84% (5) |  | 1.94% |
+| adjective | 3259 | 157581 | **99.84%** (99.7–99.9) | 100.00% | 100.00% | 98.71% | 0.002 | 0.008 | 99.84% |  | 99.93 (3259) / 99.93 (3259) / 99.94 (3259) |  | 99.84% (157581) |  | 99.86% (0.00%) | -0.02 (-0.11…+0.04) | 99.85% | 99.97% | 99.89% / 99.83% |  | 99.46% (898) / 99.99% (2357) / 98.47% (4) |  | 0.07% |
+| verb | 1242 | 19381 | **96.26%** (95.5–97.0) | 99.40% | 99.46% | 87.36% | 0.009 | 0.401 | 96.26% | 98.82% | 97.65 (1242) / 98.25 (1238) / 98.71 (1238) | 96.16% | 96.27% (19368) | 76.92% (13) | 96.48% (30.77%) | -0.22 (-0.70…+0.22) | 96.67% | 99.26% | 97.47% / 95.68% |  | 96.21% (1199) / 96.83% (33) / 100.00% (10) |  | 0.92% |
+| pronoun | 1 | 47 | **reproduced 1833 of 1833**; a new word 37.59% (39 words, by tenth) | 4.26% | 4.26% | 0.00% | 0.388 | 38.298 | 4.26% |  | 4.35 (1) / 4.44 (1) / 4.55 (1) |  | 4.26% (47) |  | 4.26% (0.00%) | +0.00 (+0.00…+0.00) | 4.26% | 100.00% | 0.00% / 4.26% |  | 4.26% (1) / – / – |  | 38.46% |
+| numeral | 6 | 212 | **reproduced 2986 of 2986**; a new word 82.35% (77 words, by tenth) | 95.75% | 95.75% | 83.33% | 0.008 | 1.606 | 95.75% |  | 96.12 (6) / 96.50 (6) / 96.91 (6) |  | 95.75% (212) |  | 100.00% (0.00%) | -4.25 (-19.01…+0.00) | 95.75% | 100.00% | 100.00% / 94.55% |  | 95.75% (6) / – / – |  | 24.68% |
 | adverb | 13 | 13 | **reproduced 179 of 179**; a new word 77.65% (179 words, by tenth) | 84.62% | 84.62% | 84.62% | 0.154 | 5.000 | 84.62% |  | – (0) / – (0) / – (0) |  | 84.62% (13) |  | 84.62% (0.00%) | +0.00 (+0.00…+0.00) | 84.62% | 100.00% | 0.00% / 84.62% |  | 84.62% (13) / – / – |  | 11.17% |
 
 ## Where the errors are
