@@ -57,6 +57,9 @@
 //!   marked right or wrong (`--word a,b`; `--parts`: also typed in full with the
 //!   dictionary's principal parts given; `--holdout`: learned on the words
 //!   `try` learns from), and a sample of irregular forms;
+//! - `reverse`: forms read back to their word and cell (`--pos <part>`,
+//!   `--fold 2|3`, `--n 100` surfaces a set), by a grammar learned from the
+//!   tenth's training words alone (see `reverse` and `docs/reverse.md`);
 //! - `seal`: the custodian's command: the language's word families over its
 //!   whole extract, a share of them sealed (`--salt-file <file>`, `--share`
 //!   0.05), their keys written to `<dir>/<language>.txt` (`--to <dir>`,
@@ -94,6 +97,7 @@ mod editors;
 mod gate;
 mod lanes;
 mod outcomes;
+mod reverse;
 mod sealed;
 mod sig23;
 mod summary;
@@ -110,6 +114,7 @@ use std::time::Instant;
 const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|bench|inspect|sealed> <language> [flags]; \
 cargo xtask seal <language> --salt-file <file> [--share 0.05] [--to <dir>]; \
 cargo xtask nonce <language> <file>; \
+cargo xtask reverse <language> --pos <part> [--fold 2|3] [--n 100]; \
 cargo xtask sweep <dir> [--only a,b | --one <lang>] [--lanes N] [--wrap <cmd>] [--final] [--diagnose] [--pool]; \
 cargo xtask compare <a> <b> [--strict] [--apart <text>]; \
 cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] [--diagnose] [--generic]; \
@@ -251,6 +256,9 @@ fn run() -> Result<(), String> {
             .filter(|&f| f < 10)
             .ok_or("bad --fold (a tenth: 0 to 9)")
     })?;
+    if command == "reverse" && !matches!(fold, 2 | 3) {
+        return Err("reverse requires fold 2 or 3".into());
+    }
     if fold == eval::TEST && !last {
         return Err("tenth 0 is the READMEs' test tenth: score it with --final".into());
     }
@@ -341,6 +349,12 @@ fn run() -> Result<(), String> {
                 flag("--dump").as_deref(),
             )
         }
+        "reverse" => {
+            let pos = flag("--pos").ok_or("reverse needs --pos")?;
+            let n = flag("--n").map_or(Ok(100), |n| n.parse().map_err(|_| "bad --n"))?;
+            let data = load(&lang)?;
+            reverse::run(&lang, &Corpus::new(&lang, &data)?, &pos, fold, n)
+        }
         "inspect" => inspect(
             &lang,
             flag("--pos").as_deref().unwrap_or("noun"),
@@ -407,21 +421,21 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         "--drop-cells"  => (true,  &["try"]),
         "--dump"        => (true,  &["bench"]),
         "--errors"      => (true,  &["try"]),
-        "--fold"        => (true,  &["try", "audit", "inspect"]),
+        "--fold"        => (true,  &["try", "audit", "inspect", "reverse"]),
         "--hold-cells"  => (true,  &["try"]),
         "--lanes"       => (true,  &["build", "sweep", "sig23"]),
         "--letter-bits" => (true,  &["try"]),
         "--min-gain"    => (true,  &["try"]),
-        "--n"           => (true,  &["audit"]),
+        "--n"           => (true,  &["audit", "reverse"]),
         "--one"         => (true,  &["sweep"]),
         "--only"        => (true,  &["sweep"]),
         "--out"         => (true,  &["sig23"]),
         "--out-dir"     => (true,  &["sig23", "sealed"]),
-        "--pos"         => (true,  &["try", "audit", "bench", "inspect"]),
+        "--pos"         => (true,  &["try", "audit", "bench", "inspect", "reverse"]),
         "--rule-bits"   => (true,  &["try"]),
         "--salt-file"   => (true,  &["seal"]),
         "--save"        => (true,  &["try"]),
-        "--sealed"      => (true,  &["build", "try", "sweep", "audit", "nonce", "bench", "inspect", "sig23", "sealed"]),
+        "--sealed"      => (true,  &["build", "try", "sweep", "audit", "nonce", "bench", "inspect", "reverse", "sig23", "sealed"]),
         "--share"       => (true,  &["seal"]),
         "--smoothing"   => (true,  &["try"]),
         "--to"          => (true,  &["extract", "seal"]),
@@ -505,7 +519,7 @@ impl Flags {
         let extra_args = match command {
             "compare" | "nonce" => 1,
             "extract" | "build" | "readme" | "sweep" | "sig23" | "try" | "audit" | "bench"
-            | "inspect" | "seal" | "sealed" => 0,
+            | "inspect" | "reverse" | "seal" | "sealed" => 0,
             _ => return Err(USAGE.into()),
         };
         for f in self.values.keys().chain(&self.switches) {
