@@ -9,13 +9,21 @@ use flexion::Placement::*;
 use flexion::{Prefix, PrefixCounts, Prefixes, Separation};
 use std::borrow::Cow;
 
-/// 1 prefix and 1 word that go against most with theirs.
+/// 1 prefix and 7 words that go against most with theirs.
 pub(super) const PREFIXES: Prefixes<'static> = Prefixes {
     prefixes: Cow::Borrowed(&[Prefix {
         letters: Cow::Borrowed("प्र"),
-        counts: flexion::valid!(PrefixCounts::new(0, 14, 15)),
+        counts: flexion::valid!(PrefixCounts::new(0, 8, 15)),
     }]),
-    listed: Cow::Borrowed(&[(Cow::Borrowed("प्रचष्टे"), Separation::Neither)]),
+    listed: Cow::Borrowed(&[
+        (Cow::Borrowed("प्रचष्टे"), Separation::Neither),
+        (Cow::Borrowed("प्रवते"), Separation::Neither),
+        (Cow::Borrowed("प्रियते"), Separation::Neither),
+        (Cow::Borrowed("प्रीणाति"), Separation::Neither),
+        (Cow::Borrowed("प्रीयते"), Separation::Neither),
+        (Cow::Borrowed("प्रुष्णोति"), Separation::Neither),
+        (Cow::Borrowed("प्रोञ्छति"), Separation::Neither),
+    ]),
     placement: Cow::Borrowed(&[
         Before, // IND_ACT_1_SG
         Before, // IND_ACT_1_DU
