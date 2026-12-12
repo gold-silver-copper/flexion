@@ -904,9 +904,12 @@ as the grammars they were printed from.
 
 ## Building a language
 
-Using the generated crates does not require dumps or evaluation data. To reproduce a
-measured build of a shipped language, you need the matching dumps and the custodian's
-pinned family lists. Set `FLEXION_SEALED` to their directory if it isn't the default
+Using the generated crates does not require dumps or evaluation data. See the
+[consumer and training guide](docs/training.md) to call a grammar from another crate
+or train a small grammar on your own data with `cargo run -p flexion-learn --example independent`.
+
+To reproduce a measured build of a shipped language, you need the matching dumps
+and the custodian's pinned family lists. Set `FLEXION_SEALED` to their directory if it isn't the default
 (see [sealed families](rewrite/sealed-families.md)). A fresh checkout alone cannot
 reproduce these scores.
 
