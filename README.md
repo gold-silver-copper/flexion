@@ -725,6 +725,11 @@ adiuvo	18	adiūvī	20	adiūvistī	22	adiūvit
 
 ## What it costs
 
+`cargo xtask bench <language> --pos <part>` now uses the same training families as
+`try --quick` and times held-out words on development fold 2. It reports the median
+and range of five round means for the first answer, the candidate list and the whole
+table. Compare runs on the same machine and split, not against the historical table.
+
 A clean debug build of each crate, one at a time (one machine, `-j 4`; CI's numbers
 are in its compile-cost job; every build's compiler peaked under 0.92 GB), and one call
 (release: a word's candidates for one cell, over 30 words and their first 40 cells;
