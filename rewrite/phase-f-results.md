@@ -15,6 +15,9 @@
 - 19:32–19:40: reference and stem trace, calibration, first consumer builds. Greek quick reference elapsed 279.11 s / 835,324 KiB peak; trace run 320.42 s / 883,212 KiB peak. The printed fit had 126 paradigms. Strict paired comparison checked 360,516 observations, no exclusions, identical first-answer results and generated sizes. The calibration experiment ran concurrently, not on a different machine.
 - 19:40–19:53: sequential reverse and forward timing; earlier smoke tests were excluded. 19:53–20:05: one frozen linear stem-class scorer and one reverse ranking replay, both rejected on development. 19:53–19:57: merged the four independent reviewed changes after green CI. Began integrated verification at 19:58 on `8f00df18`. Activity times overlap; there is no claim that adding those intervals measures compute cost.
 
+- 20:10–20:15 UTC: frozen no-adjustment confirmation after review, plus the partition audit. 20:12–20:14: integrated gate and compile-cost checks finished. 20:14–21:03: all 12 measured builds regenerated with `target/release/xtask build all --relearn --lanes 3`. Four reviewed implementation PRs changed 21 files (+1,039 / −98 lines, including tests and guides), with no new runtime scoring weights. The rejected experiments are archived separately, not included in that count.
+- 21:03 UTC: verified the 670-file manifest against the checked-out release tree, deleted the VM and ran `gcp-box.sh audit-leaks`. No running VM, detached disk or reserved static address remained. The VM was provisioned for about 93 minutes; credit consumption was not independently visible. No new production model or changed generated outputs qualified for a blinded milestone. **No sealed accuracy rerun and no official test run.**
+
 ## Reproduction
 
 With authorized pinned inputs on a remote worker, use the `ac1676fb` checkout for the reference `try`, and `8f00df18` for the integrated workspace checks. The measured checkout for `bench` is `ddde6a09` (merged in #136), and for `reverse` it is `87774784` (merged in #138), with additional capacity accounting in the timing-only copy. The independent example and archive verification were performed on the #139 worktree; the example was also run in the integrated checkout. `bench` in the earlier checkout is not a permitted development command.
@@ -22,6 +25,7 @@ With authorized pinned inputs on a remote worker, use the `ac1676fb` checkout fo
 ```sh
 # Reference checkout (save results outside the tree)
 export FLEXION_THREADS=6 CARGO_BUILD_JOBS=4
+mkdir -p "$HOME/out"
 cargo xtask try ancient-greek --pos verb --fold 2 --quick --given --save "$HOME/out/reference.gz"
 # Integrated checkout
 cargo xtask bench finnish --pos noun
@@ -204,6 +208,8 @@ At revision `8f00df18610d63c7e623c0829d3c5745d27eb223` the workspace gate comple
 | sanskrit | 4.17 | 701 | 95 |
 | spanish | 3.89 | 623 | 81 |
 | turkish | 5.17 | 790 | 95 |
+
+The complete measurement and regeneration took 48 min 23 s. Finnish was the slowest lane at 1,948 s. Its first part took 277 s to fit the scored grammar, 8 s to fit sharpness, 308 s to score including the comparison baseline, and 315 s to fit the shipping grammar. The largest stage peak reported in the Finnish build log was 14,506 MB. These measurements include code paths not exercised by the noun-only quick benchmark. All 669 files under `languages/` plus the root README (670 total) had the same paths and SHA-256 hashes before and after. There was no newly generated code to commit or retune. The check establishes reproducibility on this worker, not identical floats across architectures.
 
 ## Distribution preflight
 
