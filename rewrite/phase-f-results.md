@@ -1,5 +1,7 @@
 # Phase F — evidence and decisions
 
+**Shipped:** a development-safe benchmark [#136](https://github.com/gold-silver-copper/flexion/pull/136), Rust 1.88 compatibility and CI [#137](https://github.com/gold-silver-copper/flexion/pull/137), dictionary-based reverse evaluation [#138](https://github.com/gold-silver-copper/flexion/pull/138), and an independent training example plus package notices [#139](https://github.com/gold-silver-copper/flexion/pull/139). No new ranking mechanism met the keep criteria. The most promising next experiment is cross-fitted reverse ranking: the largest observed gain also broke English. Registry publication remains blocked.
+
 ## Campaign ledger
 
 - Start 2026-12-12 18:59:33 UTC. Hard deadline 2026-12-14 20:59:33 UTC. Reserve final verification from 16:59:33 UTC on the 14th at latest. Caps (elapsed hours, not targets): 20 stems, 6 calibration, 10 reverse, 10 performance/release, 4 final checks. Overlapping work counts once against the wall clock.
@@ -9,6 +11,30 @@
 - 19:03–19:13 UTC: parallel preparation of isolated stem and calibration replay harnesses, a development-only timing command, reverse benchmark, original training fixture and archive-backed external consumer. Read-only review of development tools started. No build, fit, benchmark or launch claimed at this checkpoint.
 
 - 19:30–19:34 UTC: following owner confirmation, started one `c3-standard-22` Spot VM (22 vCPUs, Intel Xeon Platinum 8481C as reported by `lscpu`), us-west1-a, three-hour automatic deletion limit, private training inputs, separate Cargo target trees. Rust stable 1.100.1 and 1.88.0. First stable training example succeeded. The declared minimum compiler exposed E0658 in `laws.rs::kept`: an `if let` match guard was not yet stable. Replaced it with a single clone and an equivalent let-chain in the body. The original example then ran on both toolchains. An independent lifetime problem in the scratch-only replay was corrected separately.
+
+- 19:32–19:40: reference and stem trace, calibration, first consumer builds. Greek quick reference elapsed 279.11 s / 835,324 KiB peak; trace run 320.42 s / 883,212 KiB peak. The printed fit had 126 paradigms. Strict paired comparison checked 360,516 observations, no exclusions, identical first-answer results and generated sizes. The calibration experiment ran concurrently, not on a different machine.
+- 19:40–19:53: sequential reverse and forward timing; earlier smoke tests were excluded. 19:53–20:05: one frozen linear stem-class scorer and one reverse ranking replay, both rejected on development. 19:53–19:57: merged the four independent reviewed changes after green CI. Began integrated verification at 19:58 on `8f00df18`. Activity times overlap; there is no claim that adding those intervals measures compute cost.
+
+## Reproduction
+
+With authorized pinned inputs on a remote worker, use the `ac1676fb` checkout for the reference `try`, and `8f00df18` for the integrated workspace checks. The measured checkout for `bench` is `ddde6a09` (merged in #136), and for `reverse` it is `87774784` (merged in #138), with additional capacity accounting in the timing-only copy. The independent example and archive verification were performed on the #139 worktree; the example was also run in the integrated checkout. `bench` in the earlier checkout is not a permitted development command.
+
+```sh
+# Reference checkout (save results outside the tree)
+export FLEXION_THREADS=6 CARGO_BUILD_JOBS=4
+cargo xtask try ancient-greek --pos verb --fold 2 --quick --given --save "$HOME/out/reference.gz"
+# Integrated checkout
+cargo xtask bench finnish --pos noun
+cargo xtask reverse ancient-greek --pos verb --fold 2 --n 250
+cargo run --locked -p flexion-learn --example independent
+cargo +1.88.0 check --locked --workspace --all-targets
+cargo xtask gate
+cargo xtask gate --cost all --max-rss-mb 1536
+```
+
+The diagnostic variants were kept out of production. The owner's campaign archive `flexion-phase-f/round.PlqEal` holds patches, logs, launch commands and aggregate scripts. With separate checkouts of `ac1676fb`, apply `stem.patch` for the same `try` with `FLEXION_TRACE_DIR` pointing to a new directory, `pilot.patch` for paired `try` runs without and with `FLEXION_STEM_PILOT=1`, and `calibrate.patch` for `FLEXION_CAL_DIR=<new-dir> cargo xtask try ancient-greek --pos verb --fold 2` (no quick mode). Use `cargo xtask compare <a> <b> --strict` for each pair. Apply `replay.patch` to `87774784` with `PHASE_F_REVERSE=<new-dir>` for the paired inverse command. Unmodified checkouts do not implement these scratch switches. Do not distribute the bundles: they contain entry text. Only aggregate statistics are checked in.
+
+Input SHA-256 for the 12-line `sha256sum *.json` manifest: `66c1c9a9f9de949b90aa9cba9aa3cd42c0ca759f308d68b89e7d8a3e0025becc`. Greek extract `36abfed6c86895a26672e847e661a9f51252864abbf7216dfc92ef237bc3eac7`. Default settings (`rule_bits=1`, `letter_bits=0`, `min_gain=2`, `smoothing=2`), `mixed-fnv1a-v2`, reference trainer `d8a7271c71314c0c`, trace `6c5446fafab25f0a`, linear trial `c73891a228b08d42`. Archive scripts identify the exact diagnostic methods and patch hashes.
 
 ## Decisions fixed before measurements
 
@@ -58,9 +84,39 @@ The source arm had 71,858 eligible targets, all others 72,689. The internal sour
 
 Direct patterns improved nine entries and hurt none, +0.021 pp [0.005, 0.045], equal-entry +0.030. Extra readings improved one and hurt one, +0.006 [−0.033, 0.050], equal-entry +0.008. Attested source: 108/41 entries better/worse, +11.786 [8.530, 15.676], equal-entry +13.804. Normal slot clue: 118/3, +18.772 [14.899, 22.947], equal-entry +18.332. Intervals resample whole families 2,000 times. Forced replay is not a model; it sees the correct answer. Collectively the seven headword replays (including forced) newly reached only 2,317 of 13,700 absences. Of the 9,253 source rescues, only 31 had an already first-ranked correct source, seven had it lower, and six lacked a baseline rank. The central bottleneck is upstream of mapping an available source to the target.
 
+### One class-selection pilot — reject
+
+I fitted a six-pass multiclass linear scorer on **training assignments**, with a fixed ordering, learning rate `0.3 / (epoch + 1)` (zero-based epoch), L2 coefficient `1e-6`, bias, capped length and deduplicated boundary-marked bigrams/trigrams. It multiplies the existing reading distribution by the exponentiated scores, takes the square root and normalizes before the reading cutoff. Lexical listings and singleton decisions are left alone. Nothing reads extra held-out information. This is not the earlier spelling × paradigm pilot. `compare --strict` paired all 360,516 Greek, 363,042 Latin, 26,168 Sanskrit and 46,043 English observations over the recorded scopes without exclusions.
+
+| Verb Headword | First before → after | Fix / break | Form change, 95% family interval (pp) | Equal entry (pp); entries better/worse | Any-rank coverage |
+|---|---:|---:|---:|---:|---:|
+| Ancient Greek | 49,254 → 49,452 / 72,689 | 538 / 340 | +0.27 [−0.67, +1.17] | +0.52; 9/4 | 81.15 → 81.63% |
+| Latin | 57,372 → 57,586 / 74,122 | 1,466 / 1,252 | +0.29 [−1.23, +1.84] | +0.09; 18/18 | 94.63 → 94.51% |
+| Sanskrit | 4,535 → 4,532 / 5,334 | 0 / 3 | −0.06 [−0.18, 0.00] | −0.03; 0/1 | 88.26 → 87.96% |
+| English | 14,971 → 15,008 / 15,349 | 85 / 48 | +0.24 [+0.01, +0.47] | +0.24; 38/23 | 99.79 → 99.80% |
+
+**None of the fixes promoted a previously absent answer to first.** The +198 Greek net gain is below +727 required. Greek strict top-1 rose from 67.76% to 68.03%; length-compatible from 73.98% to 74.22%. Principal parts fell from 83.86% to 83.78%, and full spelling plus three supplied forms from 82.94% to 82.80%. Do not pool these scores. Full-only and shipped dictionary reproduction were not measured in this quick pilot. The research code was not promoted, so there is no new model to replicate on fold 3 or install in other languages.
+
+| Verb fit | Wall s base → pilot | Peak KiB base → pilot | Printed grammar bytes (unchanged) | Extra weight bytes, excluding keys | Listed choices / relations / irregular forms |
+|---|---:|---:|---:|---:|---:|
+| Ancient Greek | 201.64 → 197.46 | 864,456 → 832,548 | 2,027,874 | 1,204,560 | 731 / 463 / 38,144 |
+| Latin | 78.62 → 79.47 | 1,386,260 → 1,426,148 | 576,007 | 1,804,992 | 533 / 28 / 354 |
+| Sanskrit | 2.77 → 2.45 | 172,084 → 173,560 | 203,602 | 410,760 | 222 / 277 / 674 |
+| English | 17.34 → 19.03 | 1,263,020 → 1,253,416 | 93,749 | 2,034,408 | 861 / 0 / 96 |
+
+These are single process measurements with other work on the VM, not a speed claim. Exception counts were unchanged by construction: the 100-line trial fitted only after the grammar was learned, and the trial weights were intentionally never printed. Unchanged printed source size does not mean zero deployment cost. A paired quick Greek fit, toggling the scoring overlay on the same grammar, took 420.91 [420.87–421.39] → 459.64 [458.61–459.87] µs for the best unseen single-cell answer, and 420.79 [420.20–421.26] → 458.60 [458.47–458.70] µs for candidates. Full tables took 52.00 [51.97–52.03] → 51.83 [51.81–51.88] ms. These are five-round medians [ranges], 1,200 one-cell queries per round, control first, with a concurrent test job. They do not justify shipping the extra model.
+
 ### Calibration
 
-`eval::fit_sharpness` adjusts a grid of powers using the first answer, then discounts by status. The runtime merges forms, sharpens probabilities, applies the discounts and sorts. Replay checked each returned probability, score and cell against `eval::outcomes`. I refit the **absolute** status discount on winners after actual sorting, undoing their first discount before estimating the new one. No held-out answers were used for fitting. `--strict` paired all cells with no gaps, losses, fixes or winner flips in the three sets. The calibration split is not the seven-tenth quick stem baseline.
+`eval::fit_sharpness` adjusts a grid of powers using the first answer, then discounts by status. The runtime merges forms, sharpens probabilities, applies the discounts and sorts. Replay checked each returned probability, score and cell against `eval::outcomes`. I refit the **absolute** status discount on winners after actual sorting, undoing their first discount before estimating the new one. No held-out answers were used for fitting. `--strict` paired all cells with no gaps, losses, fixes or winner flips in the three sets. The calibration split is not the seven-tenth quick stem baseline. In the isolated calibration harness, start with `corpus.all(fold)` and explicitly filter with `only` on the family's tenth. Never use the ordinary `split(2)` calibration view, which would expose fold 3. Apply the same teaching filter to marks, grammar, host inputs and cross-part relatives. Use main entries only for calibration and scoring. A second metadata-only traversal verified the following distinct family counts, including roster entries that contribute no scored targets. Fold 0 was absent throughout.
+
+| Part | Teaching families in 1, 5, 6, 7, 8, 9 respectively | Calibration 4 | Scoring 2 | Scoring 3 | Training fingerprint, both runs |
+|---|---|---:|---:|---:|---|
+| Greek verb | 228, 192, 218, 194, 195, 214 | 210 | 239 | 233 | `1463236229326197286` |
+| Latin noun | 1,157, 1,146, 1,120, 1,162, 1,152, 1,180 | 1,145 | 1,201 | 1,200 | `11044101521326213304` |
+| Latin verb | 464, 461, 473, 440, 433, 476 | 408 | 426 | 449 | `11044101521326213304` |
+
+The teaching fingerprint covers every part of the language, not just the named category. Within each comparison the strict checker also requires the actual POS training and calibration fingerprints. Fold 2:
 
 | Part | Correct / scored, all arms | Existing ECE / Brier | No adjustment ECE / Brier | Refit ECE / Brier |
 |---|---:|---:|---:|---:|
@@ -68,7 +124,15 @@ Direct patterns improved nine entries and hurt none, +0.021 pp [0.005, 0.045], e
 | Latin noun | 13,145 / 18,624 | .03979 / .17945 | .05226 / .18170 | .03979 / .17945 |
 | Latin verb | 56,078 / 74,122 | .06912 / .16119 | .05352 / .15480 | .06912 / .16119 |
 
-ECE is the count-weighted absolute confidence error in ten width-0.1 bins. See [status and band counts](phase-f-calibration.tsv). Every fitted power was 0.75. Greek regular answers kept 0.9323 of their probability and Latin unsettled verbs 0.8986; other discounts were 1. The refit changed **zero** probabilities on 165,435 cells. No-adjustment improved both verb sets but worsened both metrics on Latin nouns. The proposed winner correction therefore stops at development and there is no evidence for removing calibration globally. No confirmation fold used for a rejected change.
+ECE is the count-weighted absolute confidence error in ten width-0.1 bins. See [status and band counts](phase-f-calibration.tsv). Every fitted power was 0.75. Greek regular answers kept 0.9323 of their probability and Latin unsettled verbs 0.8986; other discounts were 1. The refit changed **zero** probabilities on 165,435 cells. No-adjustment improved both verb sets but worsened both metrics on Latin nouns. No gaps occurred in any of the three development sets (there are no empty-prediction bands in the TSV). The proposed winner correction stops at development. No-adjustment passed the Greek primary screen. Review caught that the Latin noun result did not constitute a preregistered veto. I therefore froze no-adjustment versus existing across all three categories for one replication, without modifying the executable. No other arm was selected.
+
+| Fold 3 | Correct / scored (both) | Existing ECE / Brier | No adjustment ECE / Brier | ECE change, family 95% interval | Brier change, family 95% interval |
+|---|---:|---:|---:|---:|---:|
+| Greek verb | 47,328 / 71,418 | .08183 / .21283 | .05705 / .21084 | −.02478 [−.05771, +.04253] | −.00199 [−.01283, +.00851] |
+| Latin noun | 13,473 / 18,672 | .05199 / .17518 | .04188 / .17362 | −.01012 [−.03232, +.02308] | −.00157 [−.00470, +.00163] |
+| Latin verb | 56,558 / 77,459 | .04560 / .15153 | .05333 / .15076 | +.00773 [−.03072, +.04098] | −.00077 [−.00635, +.00514] |
+
+No gaps, flips, fixes or breaks on replication. Each confidence interval recomputes the metric on 2,000 paired resamples of whole families; negative favors no adjustment. **The no-adjustment control met the Greek point-estimate criterion on both folds.** However the Greek intervals include zero on both (development ECE [−.06445, +.03258], Brier [−.01168, +.00560]). Latin noun ECE and Brier deteriorated on development, and Latin verb ECE deteriorated on replication. These are not a retroactive veto on the Greek observation. They make the case for globally removing calibration uncertain. A Greek-only switch would violate the generality rule. Retain the production estimator, not the redundant refit or a global removal.
 
 ## Reverse analysis: fixed decision before a ranking pilot (19:46 UTC)
 
@@ -76,7 +140,7 @@ The first measurement revealed only 14/250 unseen Greek verb surfaces have a cor
 
 ### Reverse benchmark at the reference fit
 
-`cargo xtask reverse <language> --pos <part> --fold 2 --n 250` uses the main dictionary, deduplicating sampled first forms by exact surface text. The training-only index never sees the scored lexemes. Surface gold allows any attested lemma-key and cell pair, including homographs and syncretic readings; the separate owner score requires that entry's own lemma and cell. Means cover the owners of sampled surfaces, not every word in the dictionary. Only one of the 750 unseen surfaces (Greek) also occurred in training. See [the benchmark definitions](../docs/reverse.md).
+`cargo xtask reverse <language> --pos <part> --fold 2 --n 250` uses the main dictionary, deduplicating sampled first forms by exact surface text. The index uses training entries, including the listed arm, and never sees the unseen arm’s entry families. Surface gold allows any attested lemma-key and cell pair, including homographs and syncretic readings; the separate owner score requires that entry's own lemma and cell. Means cover the owners of sampled surfaces, not every word in the dictionary. Only one of the 750 unseen surfaces (Greek) also occurred in training. See [the benchmark definitions](../docs/reverse.md).
 
 | Sample of 250 | Ambiguous | Lemma first / top 3 / any | Joint first / top 3 / any | Joint first, sampled owner mean |
 |---|---:|---:|---:|---:|
@@ -88,6 +152,18 @@ The first measurement revealed only 14/250 unseen Greek verb surfaces have a cor
 | English verb, unseen | 61 | 198 / 243 / 248 | 198 / 243 / 248 | 78.7% |
 
 There were zero empty responses and zero repeat discrepancies in 1,500 queries. Returning something is not the same as recovering the intended word. Joint recovery at limits 1 / 3 / 10 was 111 / 204 / 239 (Latin unseen), 14 / 39 / 104 (Greek unseen) and 198 / 243 / 248 (English unseen). A limit counts unlisted readings only; for listed Latin words the limit of one returned 2.01 readings per surface on average.
+
+### Reverse ranking pilot — reject despite the Greek gain
+
+The two arms shared one grammar, one index, one surface roster and identical candidate sets in memory. Only the scores of unlisted keys changed. The baseline counts reproduced exactly. Each row below is 250 unseen surfaces. The 95% interval resamples connected groups of sampled surfaces that share an owner family (2,000 draws), so an ambiguous surface is never counted twice.
+
+| Part | Joint top-1 | Fix / break | Change (pp), interval | Joint top-3 | Mean owner change (pp); better/worse |
+|---|---:|---:|---:|---:|---:|
+| Greek verb | 14 → 65 | 52 / 1 | +20.4 [14.46, 26.78] | 39 → 108 | +20.25; 40/1 |
+| Latin noun | 111 → 124 | 27 / 14 | +5.2 [0.00, 10.42] | 204 → 213 | +4.35; 25/14 |
+| English verb | 198 → 184 | 7 / 21 | −5.6 [−9.72, −1.59] | 243 → 243 | −5.32; 7/21 |
+
+Listed firsts and top-three counts were unchanged. Any-rank recovery was unchanged by construction and checked explicitly. English lost 14 correct first answers net, breaching the one-point guard. Do not deploy this rule or create an English exception. No confirmation fold was opened. The next discriminating experiment is to estimate whether class prevalence helps from **training-only family-held-out reverse queries**. Compare the incumbent against a cross-fitted score that uses the number of competing analyses and the amount of suffix evidence, with no language identifiers. Freeze it before another external comparison. The 26.0% Greek result is experimental, not shipped.
 
 ## Performance
 
@@ -109,6 +185,25 @@ Release profile, one VM, six learner threads, sequential language runs. The diag
 | Finnish noun | 36.80 [36.76–36.82] | 36.78 [36.76–36.85] | 1,537 [1,535–1,560] | 9,507,804 | 241.49 |
 
 `Grammar::best` currently calls `candidates`, so near-equal timings are expected. Reuse the reverse index rather than repeatedly constructing it; use a table call rather than hundreds of independent Greek calls. No runtime optimization is justified by an unpaired timing alone.
+
+### Integrated checks and compilation
+
+At revision `8f00df18610d63c7e623c0829d3c5745d27eb223` the workspace gate completed at 20:12 UTC (445 tests passed, 0 failed, 2 ignored). Documentation with warnings denied and the Rust 1.88 all-target check passed. The clean debug compilation guard finished at 20:14 UTC. Its per-crate measurements below are individual builds, not comparisons of speed. Every peak was below the 1,536 MiB limit. `cargo package --list` for each generated language included its manifest, README, both code license texts, data notice and crate root.
+
+| Crate | Seconds | Peak MiB | rlib MiB |
+|---|---:|---:|---:|
+| ancient-greek | 8.19 | 1,010 | 139 |
+| english | 5.25 | 759 | 92 |
+| finnish | 10.37 | 1,251 | 142 |
+| french | 3.70 | 650 | 93 |
+| german | 9.43 | 968 | 110 |
+| italian | 4.15 | 690 | 96 |
+| latin | 15.49 | 1,274 | 173 |
+| polish | 8.40 | 1,014 | 126 |
+| russian | 11.37 | 1,186 | 140 |
+| sanskrit | 4.17 | 701 | 95 |
+| spanish | 3.89 | 623 | 81 |
+| turkish | 5.17 | 790 | 95 |
 
 ## Distribution preflight
 
