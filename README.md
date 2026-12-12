@@ -29,17 +29,17 @@ trainer or the runtime: [English](languages/english), [Russian](languages/russia
 
 ## How well it does
 
-Held-out words: a tenth of each part of speech (by a hash of the word) that the grammar
-was not learned from, asked for every form the dictionary lists; the lemma's own form only
+The trainer assigns whole word families to tenths by hashing each family's smallest key.
+It learns the scored grammar from eight tenths, calibrates on one and holds out the last
+for evaluation. The shipped grammar learns from all ten; sealed families are excluded
+from both fits. Each held-out word is asked for every listed form; the lemma's own form only
 where it isn't what was typed (Latin `rex` asks for `rēx`). A form is right when it reads
 as the dictionary's does: its letters with their marks and its stress, but not its capitals
 (the dictionary is read in lower case; a grammar writes a German noun's capital itself) nor
 the spellings a language's reading folds (Latin `j` for `i`: compared letter for letter,
-Latin top-1 is 0.2 to 0.3 points lower). Words are held out by their spelling, not by
-their lexeme: a participle's page can be held out while its verb is trained on (*form-of*
-below: most of the Latin adjectives' held-out words, which score well above the words with
-an entry of their own), and about 3% of the held-out English nouns have a spelling variant
-that is trained on. The tables below are written by `cargo xtask build` from each crate's
+Latin top-1 is 0.2 to 0.3 points lower). Families group spellings connected by the
+[extraction rules](rewrite/sealed-families.md); unrecorded relationships can still cross
+partitions. The tables below are written by `cargo xtask build` from each crate's
 README, which explains the columns not explained here. *Top-1 from the headword*: the
 word typed as the dictionary's headword (Latin `rosa`, Greek `λύω`, no vowel length), with
 its 95% interval (resampling words). *Lemma in full*: typed with every mark the tables
@@ -899,6 +899,12 @@ as the grammars they were printed from.
 
 ## Building a language
 
+Using the generated crates does not require dumps or evaluation data. To reproduce a
+measured build of a shipped language, you need the matching dumps and the custodian's
+pinned family lists. Set `FLEXION_SEALED` to their directory if it isn't the default
+(see [sealed families](rewrite/sealed-families.md)). A fresh checkout alone cannot
+reproduce these scores.
+
 ```sh
 cd flexion
 cargo xtask extract russian   # read ~/.cache/flexion/dumps/Russian.jsonl
@@ -908,6 +914,27 @@ cargo xtask build all --lanes 2   # every language, two at a time
 
 A build saves what it learned and measured in `target/build-cache/`: built again with only
 the printer changed, it reprints from there without learning again.
+
+## Comparing experiments
+
+With the same input data, save each revision's run to a different file:
+
+```sh
+cargo xtask try latin --pos noun --fold 2 --quick --given --save before.gz
+# Run the same command on the candidate, changing before.gz to after.gz.
+cargo xtask compare before.gz after.gz --strict
+```
+
+Strict comparison checks the split, training and visible data fingerprints, supplied
+cells, family and entry identities, cell names, gold answers and scored pairs. It also
+checks sweep completeness when given two sweep directories. It reports the change per
+entry and a confidence interval resampling whole families. Without `--strict`, comparison
+is exploratory: it reports how many cells only one run scored and compares the overlap.
+
+`Given(k)` supplies the fully marked lemma and the first *k* attested non-lemma cells
+in a deterministic shuffle. The `mixed-fnv1a-v2` order avoids clustering neighboring
+cell numbers. Older, unversioned scores answer different questions; do not interpret
+the change in `Given` accuracy as a change in the model. Headword folds are unchanged.
 
 ## License
 

@@ -94,6 +94,19 @@ const SOURCE: &[(&str, &str)] = sources![
     "../../../Cargo.lock",
 ];
 
+/// Identify the code compiled into the trainer, even outside a Git checkout.
+pub fn revision() -> Result<u64, String> {
+    Ok(source_hash()?.finish())
+}
+
+fn source_hash() -> Result<Hashing, String> {
+    let mut hash = Hashing::new();
+    for (path, text) in SOURCE {
+        write!(hash, "{path}\u{1f}{text}\u{1f}").map_err(|e| e.to_string())?;
+    }
+    Ok(hash)
+}
+
 /// What a build keeps: per part of speech, its shipped grammar; and its
 /// bundle, gzipped.
 pub type Kept<'s> = (Vec<Learned<'s>>, Vec<u8>);
@@ -112,10 +125,7 @@ pub fn key(
     sealed: Option<&str>,
 ) -> Result<u64, String> {
     crate::extract::check(lang, config, extract)?;
-    let mut hash = Hashing::new();
-    for (path, text) in SOURCE {
-        write!(hash, "{path}\u{1f}{text}\u{1f}").map_err(|e| e.to_string())?;
-    }
+    let mut hash = source_hash()?;
     let file = std::fs::File::open(extract).map_err(|e| format!("{}: {e}", extract.display()))?;
     let bytes = std::io::copy(&mut BufReader::new(file), &mut hash)
         .map_err(|e| format!("{}: {e}", extract.display()))?;

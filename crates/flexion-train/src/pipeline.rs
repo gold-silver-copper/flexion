@@ -152,15 +152,31 @@ pub fn scored<'s>(
     part: &crate::spec::PartOfSpeech,
     fit: &Fit<'_, '_, 's>,
 ) -> Result<(Learned<'s>, f64), String> {
-    let (lang, views, orthography) = (fit.lang, fit.views, fit.orthography);
-    let (teach, marks) = (views.train(), fit.marks.as_ref());
-    let mut learned = crate::learn_part(lang, part, teach, orthography, marks, fit.settings)?;
-    let dev = views.calibration(lang, part);
+    let train = crate::extract::to_entries(fit.views.train().part(fit.lang, part));
+    let dev = crate::extract::to_entries(fit.views.calibration(fit.lang, part));
+    scored_entries(part, fit, &train, &dev)
+}
+
+fn scored_entries<'s>(
+    part: &crate::spec::PartOfSpeech,
+    fit: &Fit<'_, '_, 's>,
+    train: &[crate::Entry],
+    dev: &[crate::Entry],
+) -> Result<(Learned<'s>, f64), String> {
+    let orthography = fit.orthography;
+    let mut learned = crate::learn_entries(
+        fit.lang,
+        part,
+        fit.views.train(),
+        orthography,
+        fit.marks.as_ref(),
+        fit.settings,
+        train,
+    )?;
     // The sharpness, fitted on the dev tenth with a grammar that hasn't
     // seen it.
     let at = std::time::Instant::now();
-    let dev_entries: Vec<crate::Entry> = dev.iter().map(|l| l.to_entry()).collect();
-    let dev_refs: Vec<&crate::Entry> = dev_entries.iter().collect();
+    let dev_refs: Vec<&crate::Entry> = dev.iter().collect();
     let (sharpness, trust) = eval::fit_sharpness(&learned.grammar, &orthography, &dev_refs)
         .map_err(|e| format!("{} {}: {e}", fit.lang.name, part.name))?;
     learned.grammar.sharpness = sharpness;
@@ -182,22 +198,26 @@ pub fn build<'s>(
     let orthography = script.orthography();
     let mut grammars = Vec::new();
     let mut bundle = Writer::new(Vec::new());
-    bundle.line(&Line::Run {
-        language: lang.name.to_string(),
-        settings: format!("{settings:?}"),
-    })?;
     let views = corpus.split(eval::TEST)?;
+    let context = crate::bundle::Context::new(eval::TEST, &views, "build".into())?;
+    bundle.run(lang.name, settings, &context)?;
     let fit = views.fit(lang, orthography, settings)?;
     let all = views.all();
     let all_marks = crate::marks(lang, &orthography, all, settings)?;
     for (i, (part, d)) in lang.parts.iter().zip(data).enumerate() {
         let shape = crate::shape(lang, part)?;
+        let train = views.train().part(lang, part);
+        let train_entries = crate::extract::to_entries(train.iter().copied());
+        let dev = crate::extract::to_entries(views.calibration(lang, part));
+        let inputs = crate::bundle::Inputs::new(&train_entries, Some(&dev), &[])?;
         bundle.line(&Line::Part {
             name: part.name.to_string(),
             cells: shape.names.clone(),
+            citation: shape.parts.clone(),
+            inputs: Some(inputs),
         })?;
-        let train = views.train().part(lang, part);
-        let (evaluation, sharpening) = scored(part, &fit)?;
+        let (evaluation, sharpening) = scored_entries(part, &fit, &train_entries, &dev)?;
+        drop(dev);
         let (sharpness, trust) = (evaluation.grammar.sharpness, evaluation.grammar.trust);
         let took = |l: &Learned<'_>| {
             let (secs, peak) = l.trace.total();
@@ -212,7 +232,7 @@ pub fn build<'s>(
         let on = on_training(&train, g, &test);
         bundle.line(&Line::Entries {
             own: false,
-            entries: crate::bundle::roster(&test, &test_entries, &on),
+            entries: crate::bundle::roster(&corpus, &test, &test_entries, &on, true, g.lemma_cell)?,
         })?;
         let outcomes = |input| {
             eval::outcomes(
@@ -226,7 +246,7 @@ pub fn build<'s>(
             )
         };
         let full = outcomes(Input::Full);
-        bundle.forms(Scope::Full, &full)?;
+        bundle.forms(Scope::Full, &orthography, &test_refs, &full)?;
         let headword = outcomes(Input::Headword);
         let citation = (!shape.parts.is_empty()).then_some(Input::Citation(&shape.parts));
         let features = (!part.inherent.is_empty()).then_some(Input::Features);
@@ -235,11 +255,10 @@ pub fn build<'s>(
             .chain(features)
             .chain((1..=3).map(Input::Given))
         {
-            bundle.forms(Scope::of(input), &outcomes(input))?;
+            bundle.forms(Scope::of(input), &orthography, &test_refs, &outcomes(input))?;
         }
-        bundle.headword(&orthography, &test_refs, &headword)?;
+        bundle.forms(Scope::Headword, &orthography, &test_refs, &headword)?;
         // The floor learns from the same words as the grammar, every edition's.
-        let train_entries = crate::extract::to_entries(train.iter().copied());
         let main: Vec<&crate::Entry> = train_entries.iter().collect();
         for f in eval::floor(&orthography, stated, &main, &test_refs, g.lemma_cell) {
             bundle.line(&Line::Floor(f))?;
@@ -258,7 +277,7 @@ pub fn build<'s>(
         let own_refs: Vec<&crate::Entry> = own_entries.iter().collect();
         bundle.line(&Line::Entries {
             own: true,
-            entries: crate::bundle::roster(&own, &own_entries, &[]),
+            entries: crate::bundle::roster(&corpus, &own, &own_entries, &[], false, None)?,
         })?;
         let reproduced = eval::outcomes(
             &shipped.grammar,
@@ -269,7 +288,7 @@ pub fn build<'s>(
             &shipped.seen,
             |_| true,
         );
-        bundle.forms(Scope::Reproduced, &reproduced)?;
+        bundle.forms(Scope::Reproduced, &orthography, &own_refs, &reproduced)?;
         let mut by_tenth = false;
         if small(part, test.len()) {
             // Like the grammar, the marks model must not have seen a word it
@@ -283,7 +302,7 @@ pub fn build<'s>(
             };
             let (folds, tenths) = corpus.folds(all, &own);
             let outcomes = left_out(orthography, stated, &shape, (lang, part), &folds, settings)?;
-            bundle.forms(Scope::LeftOut, &outcomes)?;
+            bundle.forms(Scope::LeftOut, &orthography, &own_refs, &outcomes)?;
             by_tenth = tenths;
         }
         let (all, filled, _) = eval::completion(&shipped.grammar, &own_refs);

@@ -491,9 +491,24 @@ pub fn score<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
     ))
 }
 
+/// Version of the order used for [`Input::Given`]. Unversioned runs used raw FNV-1a.
+pub const GIVEN_POLICY: &str = "mixed-fnv1a-v2";
+
+fn given_priority(key: &str, cell: usize) -> u64 {
+    use std::hash::Hasher;
+
+    // Raw FNV-1a values for adjacent decimal indices cluster. Mix before
+    // sorting, without changing the hash that assigns words to folds.
+    let mut h = crate::Fnv::default();
+    h.write(key.as_bytes());
+    h.write(b"\x1f");
+    h.write(cell.to_string().as_bytes());
+    h.finish()
+}
+
 /// The cells given for `k` forms given ([`Input::Given`]): `k` of the
-/// cells `l` has forms in (the lemma's aside), those with the lowest hash
-/// of the word and the cell. None when the word has no more than `k` such
+/// cells `l` has forms in (the lemma's aside), in [`GIVEN_POLICY`] order,
+/// ties by cell index. None when the word has no more than `k` such
 /// cells (nothing would be left to score).
 pub fn given_cells(l: &Entry, k: usize, lemma_cell: Option<usize>) -> Option<Vec<usize>> {
     let mut cells: Vec<(u64, usize)> = l
@@ -501,7 +516,7 @@ pub fn given_cells(l: &Entry, k: usize, lemma_cell: Option<usize>) -> Option<Vec
         .iter()
         .enumerate()
         .filter(|&(c, fs)| !fs.is_empty() && Some(c) != lemma_cell)
-        .map(|(c, _)| (hash(&format!("{}\u{1f}{c}", l.key)), c))
+        .map(|(c, _)| (given_priority(&l.key, c), c))
         .collect();
     if cells.len() <= k {
         return None;
@@ -1145,6 +1160,64 @@ pub fn ties<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn given_forms_are_nested_and_leave_a_target() {
+        let word = Entry {
+            key: "λύω".into(),
+            cells: vec![
+                vec!["a".into()],
+                vec![],
+                vec!["b".into()],
+                vec!["c".into()],
+                vec!["d".into()],
+                vec!["e".into()],
+            ],
+            ..Entry::default()
+        };
+        let pick = |k| given_cells(&word, k, Some(2));
+        let three = pick(3).unwrap();
+        assert_eq!(three.len(), 3);
+        for k in 1..=3 {
+            assert_eq!(pick(k).as_deref(), Some(&three[..k]));
+        }
+        assert!(three.iter().all(|c| [0, 3, 4, 5].contains(c)));
+        assert_eq!(
+            three
+                .iter()
+                .collect::<std::collections::BTreeSet<_>>()
+                .len(),
+            3
+        );
+        assert_eq!(pick(4), None);
+    }
+
+    #[test]
+    fn supplied_forms_do_not_cluster_on_neighboring_cell_numbers() {
+        for stride in [1, 3] {
+            let mut word = Entry {
+                cells: (0..120)
+                    .map(|i| {
+                        if i % stride == 0 {
+                            vec!["form".into()]
+                        } else {
+                            vec![]
+                        }
+                    })
+                    .collect(),
+                ..Entry::default()
+            };
+            let mut neighbors = 0;
+            for i in 0..500 {
+                word.key = format!("word{i}");
+                let pair = given_cells(&word, 2, Some(0)).unwrap();
+                neighbors += usize::from(pair[0].abs_diff(pair[1]) == stride);
+            }
+            // Uniform draws would be neighbors about 2% or 5% of the time.
+            // Catch gross clustering without pinning the particular shuffle.
+            assert!(neighbors < 100, "stride {stride}: {neighbors}/500 adjacent");
+        }
+    }
 
     #[test]
     fn a_form_is_scored_as_the_orthography_reads_it() {
