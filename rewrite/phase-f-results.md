@@ -70,6 +70,54 @@ Direct patterns improved nine entries and hurt none, +0.021 pp [0.005, 0.045], e
 
 ECE is the count-weighted absolute confidence error in ten width-0.1 bins. See [status and band counts](phase-f-calibration.tsv). Every fitted power was 0.75. Greek regular answers kept 0.9323 of their probability and Latin unsettled verbs 0.8986; other discounts were 1. The refit changed **zero** probabilities on 165,435 cells. No-adjustment improved both verb sets but worsened both metrics on Latin nouns. The proposed winner correction therefore stops at development and there is no evidence for removing calibration globally. No confirmation fold used for a rejected change.
 
+## Reverse analysis: fixed decision before a ranking pilot (19:46 UTC)
+
+The first measurement revealed only 14/250 unseen Greek verb surfaces have a correct lemma and cell first, but 169/250 have one somewhere. `analysis.rs::analyze_uncached` multiplies forward confidence by a fixed listed/unlisted weight and averages over verified cells. Confidence within an invented lemma is not the probability of that lemma. Test **one** ranking correction in a scratch replay: for an unlisted key only, multiply by `ln(1 + max(1, paradigm.words)) / ln(1 + largest class count)`. Keep true listings, candidate inventory and forward behavior fixed. Use the same sorted, unbounded readings per surface and recalculate the order before any limit. Primary: at least +3 pp unseen Greek verb joint top-1 on both folds, positive own-entry change, no unseen top-1 or top-3 loss over 1 pp on Latin nouns or English verbs, no listed joint top-1 loss over 0.4 pp anywhere, and no any-rank coverage loss. Require paired identities and report uncertainty; no threshold search. If it misses, retain only the benchmark. No reverse-model selection on fold 3.
+
+### Reverse benchmark at the reference fit
+
+`cargo xtask reverse <language> --pos <part> --fold 2 --n 250` uses the main dictionary, deduplicating sampled first forms by exact surface text. The training-only index never sees the scored lexemes. Surface gold allows any attested lemma-key and cell pair, including homographs and syncretic readings; the separate owner score requires that entry's own lemma and cell. Means cover the owners of sampled surfaces, not every word in the dictionary. Only one of the 750 unseen surfaces (Greek) also occurred in training. See [the benchmark definitions](../docs/reverse.md).
+
+| Sample of 250 | Ambiguous | Lemma first / top 3 / any | Joint first / top 3 / any | Joint first, sampled owner mean |
+|---|---:|---:|---:|---:|
+| Latin noun, listed | 123 | 243 / 245 / 245 | 243 / 245 / 245 | 94.4% |
+| Latin noun, unseen | 116 | 111 / 204 / 244 | 111 / 204 / 244 | 43.5% |
+| Ancient Greek verb, listed | 83 | 219 / 219 / 219 | 219 / 219 / 219 | 86.6% |
+| Ancient Greek verb, unseen | 81 | 14 / 40 / 172 | 14 / 39 / 169 | 6.2% |
+| English verb, listed | 69 | 242 / 244 / 244 | 242 / 244 / 244 | 94.3% |
+| English verb, unseen | 61 | 198 / 243 / 248 | 198 / 243 / 248 | 78.7% |
+
+There were zero empty responses and zero repeat discrepancies in 1,500 queries. Returning something is not the same as recovering the intended word. Joint recovery at limits 1 / 3 / 10 was 111 / 204 / 239 (Latin unseen), 14 / 39 / 104 (Greek unseen) and 198 / 243 / 248 (English unseen). A limit counts unlisted readings only; for listed Latin words the limit of one returned 2.01 readings per surface on average.
+
+## Performance
+
+Release profile, one VM, six learner threads, sequential language runs. The diagnostic index payload estimate sums the empty-cache index structure and owned buffer capacities (including strings, nested patterns and compiled endings); it excludes borrowed data, allocator overhead and subsequent cache growth. It was measured in a separate instrumented copy. The RSS of a training process is **not** retained index memory. Index build times are medians of three builds; latency pairs are median / p95 microseconds over 250 unseen surfaces. The second call is an immediate repeat, not a claim of a guaranteed cache hit.
+
+| Part | Fresh payload, bytes | Build ms | Cold µs | Repeat µs |
+|---|---:|---:|---:|---:|
+| Latin noun | 774,730 | 3.4 | 1,407.9 / 3,058.6 | 3.9 / 5.5 |
+| Ancient Greek verb | 15,803,975 | 4,879.3 | 6,679.5 / 13,048.9 | 6.3 / 12.9 |
+| English verb | 1,084,641 | 1.8 | 292.8 / 380.4 | 1.8 / 3.4 |
+
+`cargo xtask bench <language> --pos <part>` now times only quick-fit training words and development entries. Five round means, median [range], µs per held-out call. Up to 30 entries, first 40 cells for single-cell queries, every cell for tables. Peak resident KiB and elapsed seconds cover the entire command including training; these are single runs, not claims of a speedup.
+
+| Part | Best | Candidates | Table | Peak KiB | s |
+|---|---:|---:|---:|---:|---:|
+| English verb | 22.68 [22.61–22.88] | 22.69 [22.60–22.75] | 47.16 [46.63–52.10] | 1,224,152 | 15.85 |
+| Latin noun | 54.55 [54.37–54.96] | 54.43 [54.34–54.57] | 198.89 [197.79–200.73] | 1,145,392 | 39.78 |
+| Ancient Greek verb | 412.04 [411.79–412.63] | 412.11 [411.84–412.61] | 51,061 [51,015–51,299] | 788,340 | 197.78 |
+| Finnish noun | 36.80 [36.76–36.82] | 36.78 [36.76–36.85] | 1,537 [1,535–1,560] | 9,507,804 | 241.49 |
+
+`Grammar::best` currently calls `candidates`, so near-equal timings are expected. Reuse the reverse index rather than repeatedly constructing it; use a table call rather than hundreds of independent Greek calls. No runtime optimization is justified by an unpaired timing alone.
+
 ## Distribution preflight
 
-On 2026-12-12 the crates.io API and sparse index showed existing, non-yanked `latin 0.1.0` and `polish 0.1.0` releases from unrelated repositories (`TyOverby/latin` and `AlKass/polish`). Those exact package coordinates cannot be published again. `sound-law 0.1.0` was already indexed under a different repository of the same GitHub owner, with no dependencies listed. Do not assume it is this workspace's implementation. `english` was indexed at 0.4.0, not the local 0.5.0. The API returned 404 for `flexion`, `flexion-macros` and `sound-law-macros`; that does not establish name availability. Distinguish a working local package from a resolvable registry release. Freeze the naming/version decision with the owner before publishing. No packages, tags or account changes are authorized.
+On 2026-12-12 the crates.io API and sparse index showed existing, non-yanked `latin 0.1.0` and `polish 0.1.0` releases from unrelated repositories (`TyOverby/latin` and `AlKass/polish`). Those exact package coordinates cannot be published again. `sound-law 0.1.0` was already indexed under a different repository of the same GitHub owner, with no dependencies listed. Do not assume it is this workspace's implementation. `english` was indexed at 0.4.0, not the local 0.5.0. The API returned 404 for `flexion`, `flexion-macros` and `sound-law-macros`; that does not establish name availability. Distinguish a working local package from a resolvable registry release. Freeze the naming/version decision with the owner before publishing. No packages or tags were published and no account settings were changed.
+
+`cargo +1.88.0 check --locked --workspace --all-targets` exposed three distinct problems: the new-language-feature match guard, an over-generalized borrow for nested training caches (`E0521`), and temporary lifetimes in tests (`E0716`). The fix names the real cache lifetimes, keeps macro-built data alive through the assertions and uses the same predicates for the edge law. The minimum check and stable Clippy then passed. No benchmark choices or model semantics were changed.
+
+The original runtime and macro archives lacked both code license texts. After linking the workspace notices, all ten files in the five-package English slice matched their originals with `tar -xO` and `cmp` on Linux. Use a symlink-enabled checkout. From isolated projects with the five dependencies resolved **only** to extracted local `.crate` archives, both stable and Rust 1.88.0 produced `child → children`, `go` plus `went → gone` and `went → go` in the past cell. The independent six-table example gave the withheld `nepaf → nepaful` on both compilers. Package assembly warned about yanked locked serde, serde_core and serde_derive 1.0.229; resolve and retest before publishing.
+
+Separate individual `cargo publish --dry-run --locked` checks distinguished local assembly from real registry dependencies. `flexion-macros` verified. Local `sound-law` compiled but its 0.1.0 coordinate already exists. `sound-law-macros` **failed** against registry `sound-law 0.1.0`, which lacks `Map::keyed`, `Rule::or_before`, `Rule::iterative` and `Program::to_rust`. `flexion` could not resolve `flexion-macros`; `english` could not resolve `flexion`. Do not publish this graph as-is. First choose a new engine version and require it in the workspace, resolve the conflicting language names, then verify dependency order and consumer resolution again. See [the independent training and packaging guide](../docs/training.md).
+
+An additional clean caller exercised irregular English `children`, uppercase `CATS`, `blackbirds`, German `Häusern`/`häusern`, `Hochhäusern`, and accented Greek forms. Nonalphabetic inputs including an isolated combining mark returned no readings, repeated results agreed, and all 34 cell checks among the first three readings reconstructed their lookup keys. Key equality is weaker than exact spelling or accent equality: `λόγων` and `λογῶν` put the target key and cell at ranks 2 and 16 respectively. The runtime's separate accent tests and seven analysis tests passed.
