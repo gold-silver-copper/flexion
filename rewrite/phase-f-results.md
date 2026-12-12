@@ -8,6 +8,8 @@
 
 - 19:03–19:13 UTC: parallel preparation of isolated stem and calibration replay harnesses, a development-only timing command, reverse benchmark, original training fixture and archive-backed external consumer. Read-only review of development tools started. No build, fit, benchmark or launch claimed at this checkpoint.
 
+- 19:30–19:34 UTC: following owner confirmation, started one `c3-standard-22` Spot VM (22 vCPUs, Intel Xeon Platinum 8481C as reported by `lscpu`), us-west1-a, three-hour automatic deletion limit, private training inputs, separate Cargo target trees. Rust stable 1.100.1 and 1.88.0. First stable training example succeeded. The declared minimum compiler exposed E0658 in `laws.rs::kept`: an `if let` match guard was not yet stable. Replaced it with a single clone and an equivalent let-chain in the body. The original example then ran on both toolchains. An independent lifetime problem in the scratch-only replay was corrected separately.
+
 ## Decisions fixed before measurements
 
 - Use only family fold 2 for design. Exclude 0 and 3 entirely from development fits. For the uncalibrated stem audit use `--quick --given`, matching the last headword experiment. Candidate promotion requires at least +1 pp strict headword, positive equal-entry change on 2 and frozen 3, no material loss of coverage, no unexplained loss over 0.2 pp in another principal category, and no reliance on isolated large tables. The 72,689-form reference requires at least 727 net fixes. These folds were used before; replication is not a fresh blind test.
@@ -28,6 +30,45 @@ The key asymmetry: `relations.rs::learn` evaluates transformations on *attested*
 - Cotterell et al. (2019), *On the Complexity and Typology of Inflectional Morphological Systems*, pp. 332–333: distinguish conditional predictability from a globally rooted solution. Compare attested-source ceilings against attainable generated sources before changing an edge.
 - Ahlberg et al. (2015), paradigm classification: the highest-scoring class must still admit the input. `marfors/paradigmextract` at `9a280179`, `src/pextract.py::learnparadigms`, intersects word graphs, explores competing longest-common-subsequence factorizations and prices variables and infixes. Test compatibility and pruning separately. No external implementation is vendored.
 - Earlier A1 and A3 already tested accent filtering and joint spelling/class scoring. A6 motivated A7/A10 construction changes; A8/A9 added learned base and mark cues. The last single-law oracle recovered at most 132 first answers; per-entry prefix switching at most 670. Do not repeat either. Test propagation, pruning and representation loss against the possibility of missing lexical evidence.
+
+## Stem experiment decision (19:42 UTC, before candidate implementation)
+
+The strict replay matched all 360,516 scope-specific observations. Greek Headword: 49,254 first, 9,735 lower, 13,700 absent, 275 entries/239 families. A forced binding paradigm selected with hindsight for an entire entry, retaining the incumbent when better, could add 2,846 firsts on 42 entries in 40 families. The largest five gains were 390, 283, 196, 150 and 120. Four-to-sixteen readings recovered 1,576 absent alternatives but only gained four firsts net (12 fixes in one family; 8 breaks). Replacing a generated source with an attested one recovered 9,253 absent forms; in 9,209 of those the true source itself was absent at baseline. This is an information diagnostic, not a predictor.
+
+One headword-only pilot qualifies: test whether training assignments can distinguish eligible stem classes better before the four-reading cut. Fit a linear class scorer over word-internal two/three-letter sequences, anchored edges and length on the existing training assignments only. No other forms, gender or full spelling at inference. Use one equal geometric blend with existing reading probabilities, no change to listed readings, candidate inventory or downstream transformations. Freeze the learner, weights and selection rule before fold 2; no grid or post-hoc subgroup switches. Report added model cost separately; no printer integration unless the pilot clears the keep bar. A forced oracle is not evidence that the score can recover its gains.
+
+### What the paired replays actually changed
+
+A diagnostic arm changed one construction choice on the **same fitted grammar**. No changes to spellings, scoring or the target roster. Columns: strict absences recovered at any rank, number of families with those recoveries, incremental recoveries in the displayed order, and first-answer fixes/breaks. A form can be rescued by several arms, so do not add the first column. The order diagnoses reachability; it is not a unique causal attribution.
+
+| Replay | Recovered | Families | First rescue | Fix / break |
+|---|---:|---:|---:|---:|
+| Changing relations see all retained sibling spellings | 0 | 0 | 0 | 0 / 6 |
+| Keep 16 rather than four relation derivations | 169 | 4 | 169 | 0 / 0 |
+| Both changes | 169 | 4 | 0 | 0 / 6 |
+| Restore pre-pruning relation choices | 128 | 2 | 0 | 0 / 0 |
+| Restore pre-derivation direct patterns | 0 | 0 | 0 | 15 / 0 |
+| Realize 16 rather than four paradigm readings | 1,576 | 26 | 1,576 | 12 / 8 |
+| Best individually forced binding per cell (oracle) | 2,148 | 32 | 572 | 3,476 / 6 |
+| Attested source at the changing edge (oracle) | 9,253 | 116 | 7,828 | 8,993 / 524 |
+| Different attested form in same slot, stem repair alone | 8,911 | 90 | 2,386 | 11,029 / 41 |
+| Same slot clue via normal `Known.forms` | 9,892 | 100 | 247 | 13,792 / 147 |
+
+The source arm had 71,858 eligible targets, all others 72,689. The internal source probe replaces the source group and weight; a clue's availability does not imply its edge was used. The slot clue was the first available different, non-lemma cell in slot order, never the target. Supplied evidence is not a new headword predictor. The 922 cells (67 families) not rescued by any probe are not proven unpredictable. Of all baseline absences, 243 already had the right letters without the right accent; none was hidden exclusively as an exact `also` alternative.
+
+Direct patterns improved nine entries and hurt none, +0.021 pp [0.005, 0.045], equal-entry +0.030. Extra readings improved one and hurt one, +0.006 [−0.033, 0.050], equal-entry +0.008. Attested source: 108/41 entries better/worse, +11.786 [8.530, 15.676], equal-entry +13.804. Normal slot clue: 118/3, +18.772 [14.899, 22.947], equal-entry +18.332. Intervals resample whole families 2,000 times. Forced replay is not a model; it sees the correct answer. Collectively the seven headword replays (including forced) newly reached only 2,317 of 13,700 absences. Of the 9,253 source rescues, only 31 had an already first-ranked correct source, seven had it lower, and six lacked a baseline rank. The central bottleneck is upstream of mapping an available source to the target.
+
+### Calibration
+
+`eval::fit_sharpness` adjusts a grid of powers using the first answer, then discounts by status. The runtime merges forms, sharpens probabilities, applies the discounts and sorts. Replay checked each returned probability, score and cell against `eval::outcomes`. I refit the **absolute** status discount on winners after actual sorting, undoing their first discount before estimating the new one. No held-out answers were used for fitting. `--strict` paired all cells with no gaps, losses, fixes or winner flips in the three sets. The calibration split is not the seven-tenth quick stem baseline.
+
+| Part | Correct / scored, all arms | Existing ECE / Brier | No adjustment ECE / Brier | Refit ECE / Brier |
+|---|---:|---:|---:|---:|
+| Greek verb | 48,845 / 72,689 | .08860 / .20300 | .06444 / .19993 | .08860 / .20300 |
+| Latin noun | 13,145 / 18,624 | .03979 / .17945 | .05226 / .18170 | .03979 / .17945 |
+| Latin verb | 56,078 / 74,122 | .06912 / .16119 | .05352 / .15480 | .06912 / .16119 |
+
+ECE is the count-weighted absolute confidence error in ten width-0.1 bins. See [status and band counts](phase-f-calibration.tsv). Every fitted power was 0.75. Greek regular answers kept 0.9323 of their probability and Latin unsettled verbs 0.8986; other discounts were 1. The refit changed **zero** probabilities on 165,435 cells. No-adjustment improved both verb sets but worsened both metrics on Latin nouns. The proposed winner correction therefore stops at development and there is no evidence for removing calibration globally. No confirmation fold used for a rejected change.
 
 ## Distribution preflight
 
