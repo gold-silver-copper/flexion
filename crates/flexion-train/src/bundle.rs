@@ -50,16 +50,43 @@ impl Scope {
 /// among the homographs asked; `typed`, its lemma as written (see
 /// [`eval::ceiling_of`]); `on`, a training word's root (see
 /// [`crate::pipeline::on_training`]).
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entry {
     pub id: String,
     pub typed: String,
     pub of: Of,
     pub on: bool,
+    #[serde(default)]
+    pub identity: Option<Identity>,
+}
+
+/// Stable across scoring implementations. A homograph's ordinal alone is not an identity.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Identity {
+    pub family: String,
+    pub entry: u64,
+    /// `Given(k)` supplies the first k of these cells with the fully spelled lemma.
+    pub given: Vec<usize>,
+}
+
+fn fingerprint(value: &impl Serialize) -> Result<u64, String> {
+    let mut h = crate::Hashing::new();
+    serde_json::to_writer(&mut h, value).map_err(|e| e.to_string())?;
+    Ok(h.finish())
 }
 
 /// The entries of `words`, `entries` as learned, `on` as given.
-pub fn roster(words: &[&Lexeme], entries: &[crate::Entry], on: &[bool]) -> Vec<Entry> {
+pub fn roster(
+    corpus: &crate::corpus::Corpus<'_>,
+    words: &[&Lexeme],
+    entries: &[crate::Entry],
+    on: &[bool],
+    given: bool,
+    lemma: Option<usize>,
+) -> Result<Vec<Entry>, String> {
+    if words.len() != entries.len() {
+        return Err("roster and entry counts differ".into());
+    }
     let mut seen: BTreeMap<&str, usize> = BTreeMap::new();
     let ids = words.iter().map(|l| {
         let n = seen.entry(l.key.as_str()).or_default();
@@ -67,11 +94,26 @@ pub fn roster(words: &[&Lexeme], entries: &[crate::Entry], on: &[bool]) -> Vec<E
         format!("{}#{n}", l.key)
     });
     (ids.zip(words).zip(entries).enumerate())
-        .map(|(i, ((id, l), e))| Entry {
-            id,
-            typed: e.lemma.clone(),
-            of: l.of,
-            on: on.get(i).copied().unwrap_or(false),
+        .map(|(i, ((id, l), e))| {
+            let given = if given {
+                (1..=3)
+                    .rev()
+                    .find_map(|k| eval::given_cells(e, k, lemma))
+                    .unwrap_or_default()
+            } else {
+                Vec::new()
+            };
+            Ok(Entry {
+                id,
+                typed: e.lemma.clone(),
+                of: l.of,
+                on: on.get(i).copied().unwrap_or(false),
+                identity: Some(Identity {
+                    family: corpus.family(l).to_owned(),
+                    entry: fingerprint(e)?,
+                    given,
+                }),
+            })
         })
         .collect()
 }
@@ -102,23 +144,77 @@ pub struct PartFacts {
     pub blocks: Vec<(String, std::ops::Range<usize>)>,
 }
 
+/// A run's visible data and fit. Never hash a hidden tenth into a development run.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Context {
+    pub fold: u64,
+    pub revision: u64,
+    pub data: u64,
+    pub training: u64,
+    pub options: String,
+}
+
+impl Context {
+    pub fn new(
+        fold: u64,
+        views: &crate::corpus::Views<'_>,
+        options: String,
+    ) -> Result<Self, String> {
+        Ok(Self {
+            fold,
+            revision: crate::saved::revision()?,
+            data: fingerprint(&views.all().parts())?,
+            training: fingerprint(&views.train().parts())?,
+            options,
+        })
+    }
+}
+
+/// What reached this part's learner, after sampling, host words and masking.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Inputs {
+    pub taught: u64,
+    pub calibrated: Option<u64>,
+    pub masked: Vec<usize>,
+}
+
+impl Inputs {
+    pub fn new(
+        train: &[crate::Entry],
+        calibration: Option<&[crate::Entry]>,
+        masked: &[usize],
+    ) -> Result<Self, String> {
+        Ok(Self {
+            taught: fingerprint(&train)?,
+            calibrated: calibration.map(|c| fingerprint(&c)).transpose()?,
+            masked: masked.to_vec(),
+        })
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Line {
     Run {
         language: String,
         settings: String,
+        /// Absent in bundles made before the supplied-cell order was mixed.
+        #[serde(default)]
+        given_policy: Option<String>,
+        #[serde(default)]
+        context: Option<Context>,
     },
     /// A part of speech begins: its name and its cells'.
     Part {
         name: String,
         cells: Vec<String>,
+        #[serde(default)]
+        citation: Vec<usize>,
+        #[serde(default)]
+        inputs: Option<Inputs>,
     },
     /// The entries the forms after it are of (see [`Scope::own`]).
-    Entries {
-        own: bool,
-        entries: Vec<Entry>,
-    },
-    /// A scored form; from the headword in a build, its right answer as
+    Entries { own: bool, entries: Vec<Entry> },
+    /// A scored form, its right answer as
     /// read (see [`eval::as_read`]) and whether it is a phrase.
     Form {
         scope: Scope,
@@ -143,37 +239,44 @@ impl<W: Write> Writer<W> {
         Writer(GzEncoder::new(out, Compression::default()))
     }
 
+    pub fn run(
+        &mut self,
+        language: &str,
+        settings: crate::choose::Settings,
+        context: &Context,
+    ) -> Result<(), String> {
+        self.line(&Line::Run {
+            language: language.to_string(),
+            settings: format!("{settings:?}"),
+            given_policy: Some(eval::GIVEN_POLICY.to_string()),
+            context: Some(context.clone()),
+        })
+    }
+
     pub fn line(&mut self, line: &Line) -> Result<(), String> {
         let mut text = serde_json::to_vec(line).map_err(|e| e.to_string())?;
         text.push(b'\n');
         self.0.write_all(&text).map_err(|e| e.to_string())
     }
 
-    pub fn forms(&mut self, scope: Scope, outcomes: &[Outcome]) -> Result<(), String> {
-        outcomes.iter().try_for_each(|o| {
-            self.line(&Line::Form {
-                scope,
-                outcome: o.clone(),
-                gold: None,
-                phrase: false,
-            })
-        })
-    }
-
-    /// `outcomes` from the headword, of `words`: with their right answers.
-    pub fn headword(
+    /// `outcomes` of `words`, with their right answers in every scope.
+    pub fn forms(
         &mut self,
+        scope: Scope,
         orthography: &flexion::Orthography<'_>,
         words: &[&crate::Entry],
         outcomes: &[Outcome],
     ) -> Result<(), String> {
         outcomes.iter().try_for_each(|o| {
-            let want = words.get(o.word).and_then(|l| l.cells.get(o.cell)?.first());
+            let want = words
+                .get(o.word)
+                .and_then(|l| l.cells.get(o.cell)?.first())
+                .ok_or_else(|| format!("no gold for {scope:?} word {} cell {}", o.word, o.cell))?;
             self.line(&Line::Form {
-                scope: Scope::Headword,
+                scope,
                 outcome: o.clone(),
-                gold: want.map(|w| eval::as_read(orthography, w)),
-                phrase: want.is_some_and(|w| w.contains(' ')),
+                gold: Some(eval::as_read(orthography, want)),
+                phrase: want.contains(' '),
             })
         })
     }

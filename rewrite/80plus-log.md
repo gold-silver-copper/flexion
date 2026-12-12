@@ -18,12 +18,20 @@ fresh-holdout transfer, and PR links.
 | A9 | A | Contextual decision-list `marks::rules` (`before\|letter+after`) + unstated bare weighting (`marks.rs`, `grammar.rs`) | ≥ +1.5 pp Latin noun or verb fold 2, confirmed fold 3, 0 regression | Latin noun **69.58→71.69% (+2.11 pp, p=0.029)** f2, **70.42→71.73% (+1.31 pp)** f3 (pooled +1.71 pp); Latin adj **+3.30 / +1.01 pp**; Latin proper_noun **+2.20 / +1.64 pp**; Greek noun −0.36 f2 / **+2.38 pp (compat 85.72%, p=9.0e-5)** f3 (pooled +0.99 pp); French & German byte-identical; 8/8 review mutants verified & CI green | **KEPT & MERGED** | PR #130 (`326a8556`) |
 | A8 | A | Data-driven prefix-stripped `marks::roots` (`Root::Prefixed`) + soft base/sibling paradigm cue (`CueKind::Base`, `BaseTable`) | ≥ +1.5 pp Latin verb fold 2, confirmed fold 3, 0 regressions > 0.2 pp | Latin verb **74.50→77.40% (+2.90 pp, 22W/1L, p=5.72e-6)** f2, **71.83→74.99% (+3.16 pp, 23W/2L, p=1.94e-5)** f3 (Full +1.95 / +1.64 pp); Latin adj **+0.74 pp (21W/1L, p=1.10e-5)** f3; Latin noun +0.26 / +0.17 pp; Russian verb **95.49→96.24% (+0.75 pp, p=2.10e-3)** (−970 listed); Greek/French/German +0.00 pp | **KEPT & MERGED** | PR #131 (`0339b465`) |
 | Rebuild | A | Milestone full rebuild (`cargo xtask build all --relearn`) + `xtask gate` + blinded 12-language `xtask sealed` | 0 regressions, all gates green | All 12 crates & READMEs regenerated; **Sealed families (77,881 words / 2,224,201 forms): 96.08% → 96.52% (+0.44 pp, +9,863 forms)** — Latin **78.30% → 83.74% (+5.44 pp)** (verb **83.90%**, noun **75.38%**, adj **86.83%**, proper_noun **58.53%**); Ancient Greek **69.88% → 74.25% (+4.37 pp)** (verb **71.36%**, noun **76.11%**, adj **83.28%**, proper_noun **62.41%**) | **SHIPPED & MERGED** | PR #132 (`0aa8103f`) |
+| B4 | B (R2) | Separate 5-fold CV-gated post-edit NFD `Mn` mark-restoration stage (`xtask/src/sig23/marks.rs`) | ≥ +60 net rows on `{grc,afb,heb,klr,nav}` `.dev`, ≥ 60% `val10` transfer, 0 drops > 3 across 27 `.dev` | 0 net rows on `.dev` (23,047 → 23,047) and 0 on `val10`; proved `grc`'s 227/285 breve/macron errors and `afb`'s 41/92 errors are per-lexeme unlearnable source annotation inconsistency (chance-level 51–58% from lemma) | **KILLED** | worktree deleted |
+| A10 | A (R2) | Assimilated and stacked prefixes, folded junctions and diphthong fronts | Greek verb Headword, confirm on fold 3 | Strict +2.66 pp on fold 2 (37 words better / 11 worse); +1.23 pp on fold 3 (19/24, 95% interval −0.15…+2.81 pp). Full +2.79 / +1.91 pp. | **MERGED**; regenerated all 12 crates. Blinded Greek verbs 24,318/33,635 (72.30%); Ancient Greek 38,453/51,363 (74.87%); overall 2,147,192/2,224,201 (96.54%). | PR #133 (`c596ed87`), rebuild #134 (`2a57deee`) |
+| A13 | A (R2) | Confidence-blended marks roots and noun cues | ≥ +1 pp noun | Partial quick fold 2 only: Latin noun compatible −0.13 pp, verb +0.08 pp. Remaining ablations not run. | **STOPPED** | Recovery patch verified against `6af79245` |
+| B5 | B (R2) | Syllable features and transducer reranking | ≥ +50 dev, ≥60% transfer, no drop >3 | Incomplete v1: +79 dev / +76 validation on five matched languages; Sanskrit −12 dev. Test failure unresolved. | **PARKED** | Recovery patch including `rerank.rs` verified against `6af79245` |
 
 ---
 
-## Final Blinded Sealed Families Summary (`rewrite/baseline.md` at `817549d` → `main` at `0aa8103f`)
+## Evaluation and follow-up after #134
 
-77,881 never-seen word families (2,224,201 forms) across all 12 languages:
+See [the matched comparisons and stop decisions](next-results.md). The new supplied-form order changes the evaluation, not the grammar. Strict comparison matched all 77,677 scored pairs across the Latin noun fold-2 runs. The unmarked headword plus one supplied form scored 92.96% on the common targets (93.32% on fold 3); this is **assisted**, not headword-only accuracy. No runtime change passed the recoverable-error threshold in the Latin spelling or Greek verb tests. B5 remains parked.
+
+## Round 1 blinded results (`rewrite/baseline.md` at `817549d` → `main` at `0aa8103f`)
+
+77,881 entries from held-out word families (2,224,201 forms) across all 12 languages:
 
 | Language / POS | Sealed Words | Forms | Baseline (`817549d`) | Final (`0aa8103f`) | Δ (pp) |
 |---|---:|---:|---:|---:|---:|

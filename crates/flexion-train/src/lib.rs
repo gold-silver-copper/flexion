@@ -168,15 +168,25 @@ pub fn learn_part<'s>(
     marks: Option<&marks::LanguageMarks>,
     settings: choose::Settings,
 ) -> Result<learn::Learned<'s>, String> {
-    let words: Vec<Entry> = (teach.part(lang, part).into_iter())
-        .map(extract::Lexeme::to_entry)
-        .collect();
+    let words = extract::to_entries(teach.part(lang, part));
+    learn_entries(lang, part, teach, orthography, marks, settings, &words)
+}
+
+fn learn_entries<'s>(
+    lang: &Language,
+    part: &PartOfSpeech,
+    teach: &corpus::Teach<'_>,
+    orthography: flexion::Orthography<'s>,
+    marks: Option<&marks::LanguageMarks>,
+    settings: choose::Settings,
+    words: &[Entry],
+) -> Result<learn::Learned<'s>, String> {
     let shape = learn::Shape {
         marks: marks.map(|m| m.of(part.name)),
         relatives: relatives(lang, part, teach),
         ..shape(lang, part)?
     };
-    learn::learn(orthography, &shape, &words, settings)
+    learn::learn(orthography, &shape, words, settings)
         .map_err(|e| format!("{} {}: {e}", lang.name, part.name))
 }
 

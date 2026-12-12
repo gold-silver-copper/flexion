@@ -85,9 +85,10 @@ relations' rules get wrong, listed with the change they take.
 
 ## How well it does
 
-A tenth of the words (by a hash of the word) was held out: the grammar scored here was
-learned from eight tenths, calibrated on the remaining tenth, and asked for every form
-the dictionary lists of each held-out word, typed as the dictionary's headword.
+Word families were assigned to tenths by hashing each family's smallest key. The
+grammar scored here learned from eight tenths, was calibrated on one, and was asked
+for every listed form of the remaining tenth's words, typed as dictionary headwords.
+The shipped grammar learned from all ten tenths; sealed families are in none of them.
 *Top-1*: its first answer is
 right; *top-3*: the right answer is among its first three. *Calibration error*: how far
 its stated probabilities are, on average, from how often it is right (0 is perfect).
@@ -102,9 +103,9 @@ among its answers at all. *Every cell right*: the share of words with every form
 *Coding cost*: bits per form, −log₂ of the probability it gives the right answer, at
 most what listing the form costs (5 bits per letter plus 5 for the form's end), which
 is also what a form it doesn't give costs. *1 / 2 / 3 forms given*: top-1 of the other
-forms, typed in full, given that many of the word's forms chosen at random, with the
-number of words scored: a word with no more forms than that (the lemma's aside) has
-none left and isn't.
+forms, given the fully marked lemma and the first 1, 2 or 3 attested non-lemma cells
+in a deterministic shuffle for that word. Each count includes only words with at
+least one further non-lemma cell to score.
 *Seen* and *unseen cells*: top-1 on the cells some training word of the word's
 paradigm has a form in, and on the others, derived
 from other cells (with the number of forms). *Floor*: the CoNLL–SIGMORPHON 2017
@@ -129,11 +130,11 @@ with no held-out words has no other score (–).
 
 | | held-out words | forms | top-1 | top-3 | among the candidates | every cell right | calibration error | coding cost (bits per form, at most the form's listing) | lemma in full | principal parts given | 1 / 2 / 3 forms given (words) | features given | seen cells | unseen cells | floor (unseen) | against the floor | any listed form | ceiling among held-out words | on a training word / new root | lemma spelling | own / form-of / alt-of | phrases | irregular lines |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| noun | 748 | 10677 | **75.03%** (72.0–77.8) | 91.03% | 93.02% | 64.57% | 0.053 | 4.109 | 90.86% | 96.88% | 95.16 (748) / 95.86 (748) / 96.62 (748) | 75.38% | 75.03% (10677) |  | 50.00% (0.00%) | +26.43 (+22.22…+30.28) | 75.07% | 99.63% | 85.53% / 73.19% | 79.71% (547) | 74.93% (731) / 100.00% (3) / 74.74% (14) |  | 9.25% |
-| proper_noun | 354 | 1851 | **60.40%** (55.2–65.8) | 80.28% | 84.28% | 56.78% | 0.051 | 8.244 | 88.95% | 94.90% | 94.55 (353) / 96.03 (353) / 95.33 (353) | 60.83% | 60.40% (1851) |  | 44.57% (0.00%) | +17.02 (+9.70…+23.77) | 60.72% | 100.00% | 64.67% / 60.02% | 68.54% (213) | 60.48% (351) / 100.00% (1) / 35.71% (2) |  | 5.01% |
-| adjective | 461 | 21604 | **79.79%** (76.2–83.0) | 93.17% | 94.24% | 70.72% | 0.037 | 3.658 | 94.66% | 98.10% | 96.64 (461) / 96.82 (461) / 97.90 (461) |  | 79.81% (21594) | 40.00% (10) | 51.95% (20.00%) | +28.19 (+23.31…+33.13) | 80.01% | 99.54% | 78.92% / 80.08% | 83.97% (287) | 80.47% (316) / 79.77% (136) / 56.13% (9) |  | 2.72% |
-| verb | 265 | 69766 | **68.00%** (63.3–72.8) | 78.89% | 81.71% | 32.83% | 0.077 | 12.136 | 78.22% | 83.52% | 80.68 (265) / 80.71 (265) / 80.89 (265) |  | 68.06% (69710) | 0.00% (56) | 41.95% (0.00%) | +26.74 (+20.72…+32.89) | 68.30% | 99.94% | 74.88% / 63.81% | 79.88% (169) | 68.48% (249) / – / 57.50% (16) | 62.44% (4433) | 43.67% |
-| pronoun | 6 | 151 | **reproduced 1998 of 2159**; a new word 47.38% (68 words, by tenth) | 88.08% | 88.08% | 16.67% | 0.155 | 4.838 | 82.67% |  | 84.03 (6) / 86.96 (6) / 88.64 (6) |  | 82.78% (151) |  | 67.55% (0.00%) | +23.18 (-24.32…+73.68) | 82.78% | 100.00% | 100.00% / 75.47% | 100.00% (1) | 89.93% (4) / – / 0.00% (2) |  | 51.79% |
+| noun | 748 | 10677 | **75.03%** (72.0–77.8) | 91.03% | 93.02% | 64.57% | 0.053 | 4.109 | 90.86% | 96.88% | 96.33 (748) / 96.67 (748) / 96.65 (748) | 75.38% | 75.03% (10677) |  | 50.00% (0.00%) | +26.43 (+22.22…+30.28) | 75.07% | 99.63% | 85.53% / 73.19% | 79.71% (547) | 74.93% (731) / 100.00% (3) / 74.74% (14) |  | 9.25% |
+| proper_noun | 354 | 1851 | **60.40%** (55.2–65.8) | 80.28% | 84.28% | 56.78% | 0.051 | 8.244 | 88.95% | 94.90% | 94.39 (353) / 95.92 (353) / 96.37 (353) | 60.83% | 60.40% (1851) |  | 44.57% (0.00%) | +17.02 (+9.70…+23.77) | 60.72% | 100.00% | 64.67% / 60.02% | 68.54% (213) | 60.48% (351) / 100.00% (1) / 35.71% (2) |  | 5.01% |
+| adjective | 461 | 21604 | **79.79%** (76.2–83.0) | 93.17% | 94.24% | 70.72% | 0.037 | 3.658 | 94.66% | 98.10% | 96.50 (461) / 97.18 (461) / 97.30 (461) |  | 79.81% (21594) | 40.00% (10) | 51.95% (20.00%) | +28.19 (+23.31…+33.13) | 80.01% | 99.54% | 78.92% / 80.08% | 83.97% (287) | 80.47% (316) / 79.77% (136) / 56.13% (9) |  | 2.72% |
+| verb | 265 | 69766 | **68.00%** (63.3–72.8) | 78.89% | 81.71% | 32.83% | 0.077 | 12.136 | 78.22% | 83.52% | 80.17 (265) / 81.24 (265) / 82.12 (265) |  | 68.06% (69710) | 0.00% (56) | 41.95% (0.00%) | +26.74 (+20.72…+32.89) | 68.30% | 99.94% | 74.88% / 63.81% | 79.88% (169) | 68.48% (249) / – / 57.50% (16) | 62.44% (4433) | 43.67% |
+| pronoun | 6 | 151 | **reproduced 1998 of 2159**; a new word 47.38% (68 words, by tenth) | 88.08% | 88.08% | 16.67% | 0.155 | 4.838 | 82.67% |  | 84.03 (6) / 85.51 (6) / 87.12 (6) |  | 82.78% (151) |  | 67.55% (0.00%) | +23.18 (-24.32…+73.68) | 82.78% | 100.00% | 100.00% / 75.47% | 100.00% (1) | 89.93% (4) / – / 0.00% (2) |  | 51.79% |
 | numeral | 0 | 0 | **reproduced 286 of 286**; a new word 52.45% (18 words, by tenth) | – | – | – | – | – | – | – | – | – | – | – | – | – | – | – | – | – | – | – | 22.22% |
 
 *Compatible with stated length*: the dictionary marks a vowel's length both ways,

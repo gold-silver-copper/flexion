@@ -30,7 +30,7 @@
 //!   `build`'s split; it isn't what changes are judged on) (`--quick`: without fitting the
 //!   sharpness, from the headword and the principal parts only; `--fold N`:
 //!   score tenth N;
-//!   `--given`: also with 1, 2, 3 random forms given when quick;
+//!   `--given`: also with 1, 2, 3 deterministically sampled forms given when quick;
 //!   `--save <file>`: every scored form's outcome, a bundle (see
 //!   `flexion_train::bundle`), for `compare`;
 //!   `--hold-cells auto|<cells>`: hold those cells out of training and
@@ -43,7 +43,7 @@
 //! - `compare <a> <b>`: two saved `try` runs, paired word by word, in all
 //!   and by word group (`--apart <text>`: the cells whose name has it
 //!   apart from the rest) (or two sweeps: every language's, with their time
-//!   and memory);
+//!   and memory); `--strict` requires identical input rosters and scored cells;
 //! - `sweep <dir>`: `try --quick` for every language, each in a process of
 //!   its own, its outcomes saved in `<dir>` with its output (`<language>.log`),
 //!   its time and peak memory in `<dir>/summary.tsv` (`--only a,b`: those
@@ -111,7 +111,7 @@ const USAGE: &str = "usage: cargo xtask <extract|build|readme|try|audit|bench|in
 cargo xtask seal <language> --salt-file <file> [--share 0.05] [--to <dir>]; \
 cargo xtask nonce <language> <file>; \
 cargo xtask sweep <dir> [--only a,b | --one <lang>] [--lanes N] [--wrap <cmd>] [--final] [--diagnose] [--pool]; \
-cargo xtask compare <a> <b> [--apart <text>]; \
+cargo xtask compare <a> <b> [--strict] [--apart <text>]; \
 cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] [--diagnose] [--generic]; \
 cargo xtask sig23 all [--out-dir <dir>] [--lanes N] [--dirty]; \
 cargo xtask gate [-p <pkg> | --cost <all|a,b>] [--max-rss-mb N]";
@@ -160,7 +160,12 @@ fn run() -> Result<(), String> {
     let switch = |f: &str| parsed.switches.contains(f);
     if command == "compare" {
         let b = parsed.rest.first().ok_or(USAGE)?;
-        return outcomes::compare(name.as_ref(), b.as_ref(), flag("--apart").as_deref());
+        return outcomes::compare(
+            name.as_ref(),
+            b.as_ref(),
+            flag("--apart").as_deref(),
+            switch("--strict"),
+        );
     }
     let lanes = flag("--lanes")
         .map_or(Ok(1), |n| {
@@ -426,6 +431,7 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         "--workspace"   => (true,  &["build", "readme"]),
         "--wrap"        => (true,  &["build", "sweep"]),
         // Switches.
+        "--strict"           => (false, &["compare"]),
         "--combine"          => (false, &["sig23"]),
         "--custodian"        => (false, &["extract"]),
         "--diagnose"         => (false, &["sweep", "sig23", "try"]),
@@ -768,7 +774,7 @@ struct TryOptions {
     quick: bool,
     /// The tenth scored.
     test: u64,
-    /// Score k = 1, 2, 3 random forms given even when quick.
+    /// Score k = 1, 2, 3 deterministically sampled forms given even when quick.
     given: bool,
     /// Write every scored form's outcome here (see `outcomes`).
     save: Option<PathBuf>,
@@ -993,6 +999,14 @@ fn try_tenth(
 ) -> Result<(), String> {
     let (teach, seen) = (views.train(), views.all());
     let settings = o.settings;
+    let context = bundle::Context::new(
+        o.test,
+        views,
+        format!(
+            "try quick={} given={} share={} thin={} hold={:?} main_only={} pool={}",
+            o.quick, o.given, o.share, o.thin, o.hold, o.main_only, o.pool
+        ),
+    )?;
     let script = script::Script::new(&lang.spelling);
     let stated = script.stated_length.as_str();
     // The language's marks model, from every part of speech's training
@@ -1054,10 +1068,7 @@ fn try_tenth(
         let mut shape = flexion_train::shape(lang, part)?;
         let names = cell_names(lang, part)?;
         let mut w = bundle::Writer::new(Vec::new());
-        w.line(&bundle::Line::Part {
-            name: part.name.to_string(),
-            cells: names.clone(),
-        })?;
+        w.run(lang.name, settings, &context)?;
         let mut train = training(teach.own(i), o, shape.lemma_cell);
         let taught = teach.host(lang, part);
         if !taught.is_empty() {
@@ -1101,6 +1112,13 @@ fn try_tenth(
         }
         let is_held = |c: usize| held.contains(&c);
         let train_entries = extract::to_entries(&train);
+        let dev = (!o.quick).then(|| extract::to_entries(views.calibration(lang, part)));
+        w.line(&bundle::Line::Part {
+            name: part.name.to_string(),
+            cells: names.clone(),
+            citation: shape.parts.clone(),
+            inputs: Some(bundle::Inputs::new(&train_entries, dev.as_deref(), &held)?),
+        })?;
         let test: Vec<&Lexeme> = views.test().own(i).to_vec();
         let train_refs: Vec<&Lexeme> = train.iter().collect();
         let test_entries: Vec<flexion_learn::Entry> = test.iter().map(|l| l.to_entry()).collect();
@@ -1113,14 +1131,12 @@ fn try_tenth(
         let secs = t.elapsed().as_secs_f64();
         // The sharpness, fitted on the dev tenth with the same grammar,
         // which hasn't seen it (as `build` fits it).
-        let (sharpness, trust) = if o.quick {
-            (flexion::Sharpness::ONE, flexion::Trust::FULL)
-        } else {
-            let dev = views.calibration(lang, part);
-            let dev: Vec<flexion_learn::Entry> = dev.into_iter().map(Lexeme::to_entry).collect();
-            let dev: Vec<&flexion_learn::Entry> = dev.iter().collect();
+        let (sharpness, trust) = if let Some(dev) = dev {
+            let dev: Vec<_> = dev.iter().collect();
             eval::fit_sharpness(&learned.grammar, &learned.grammar.orthography, &dev)
                 .map_err(|e| e.to_string())?
+        } else {
+            (flexion::Sharpness::ONE, flexion::Trust::FULL)
         };
         learned.grammar.sharpness = sharpness;
         learned.grammar.trust = trust;
@@ -1350,9 +1366,21 @@ fn try_tenth(
         let cells = flexion_train::cells::Cells::new(lang, part)?;
         w.line(&bundle::Line::Entries {
             own: false,
-            entries: bundle::roster(&test, &test_entries, &on_training),
+            entries: bundle::roster(
+                corpus,
+                &test,
+                &test_entries,
+                &on_training,
+                !o.quick || o.given,
+                g.lemma_cell,
+            )?,
         })?;
-        w.headword(&g.orthography, &test_refs, &headword)?;
+        w.forms(
+            bundle::Scope::Headword,
+            &g.orthography,
+            &test_refs,
+            &headword,
+        )?;
         // The floor learns from the same words as the grammar, every edition's.
         let main: Vec<&flexion_learn::Entry> = train_entries.iter().collect();
         let floored = match heavy_diagnostics && !test.is_empty() {
@@ -1368,7 +1396,7 @@ fn try_tenth(
                 eval::Input::Headword => &headword,
                 _ => {
                     fresh = scored(input);
-                    w.forms(bundle::Scope::of(input), &fresh)?;
+                    w.forms(bundle::Scope::of(input), &g.orthography, &test_refs, &fresh)?;
                     &fresh
                 }
             };
@@ -1398,7 +1426,7 @@ fn try_tenth(
                 "{}",
                 score_line("held-out cells, from the headword", s.words, &s)
             );
-            w.forms(bundle::Scope::HeldCells, &out)?;
+            w.forms(bundle::Scope::HeldCells, &g.orthography, &test_refs, &out)?;
         }
         if first_pass && flexion_train::pipeline::small(part, test.len()) {
             // A small part of speech is judged on its own words, learned from
@@ -1465,9 +1493,9 @@ fn try_tenth(
             );
             w.line(&bundle::Line::Entries {
                 own: true,
-                entries: bundle::roster(&own, &own_entries, &[]),
+                entries: bundle::roster(corpus, &own, &own_entries, &[], false, None)?,
             })?;
-            w.forms(bundle::Scope::LeftOut, &left)?;
+            w.forms(bundle::Scope::LeftOut, &g.orthography, &own_refs, &left)?;
         }
         let laws: Vec<String> = learned.laws.iter().map(ToString::to_string).collect();
         w.line(&bundle::Line::Facts(bundle::PartFacts {
@@ -1815,6 +1843,10 @@ fn sweep(
         langs.len()
     );
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    // A failed or interrupted sweep must not inherit an earlier complete summary.
+    let summary = dir.join("summary.tsv");
+    std::fs::write(&summary, "language\tseconds\tpeak MB\n").map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("languages.txt"), langs.join("\n")).map_err(|e| e.to_string())?;
     let jobs = langs
         .iter()
         .map(|&lang| lanes::Job {
@@ -1837,14 +1869,14 @@ fn sweep(
         let _ = std::fs::remove_file(&path);
         rows.push((langs.iter().position(|l| *l == lang).unwrap_or(0), row));
         rows.sort();
-        let summary: String = std::iter::once("language\tseconds\tpeak MB\n")
-            .chain(rows.iter().map(|r| r.1.as_str()))
-            .collect();
-        let path = dir.join("summary.tsv");
-        if let Err(e) = std::fs::write(&path, summary) {
-            eprintln!("{}: {e}", path.display());
-        }
-    })
+    })?;
+    if rows.len() != langs.len() {
+        return Err("missing sweep results".into());
+    }
+    let text: String = std::iter::once("language\tseconds\tpeak MB\n")
+        .chain(rows.iter().map(|r| r.1.as_str()))
+        .collect();
+    std::fs::write(&summary, text).map_err(|e| format!("{}: {e}", summary.display()))
 }
 
 /// One language of a sweep, in the process the sweep started for it
@@ -3132,7 +3164,126 @@ mod tests {
         };
         let unchanged = run(None);
         assert_eq!(run(Some(super::eval::TEST)), unchanged);
-        assert_ne!(run(Some(5)), unchanged);
+        let answers = |gz: &[u8]| {
+            super::bundle::lines(gz)
+                .filter_map(|line| match line.unwrap() {
+                    super::bundle::Line::Form { outcome, .. } => Some((outcome.rank, outcome.top)),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_ne!(answers(&run(Some(5))), answers(&unchanged));
+        check_comparison_contract(&unchanged);
+    }
+
+    // Exercise real gzip members, including the small part's own-word roster.
+    fn check_comparison_contract(saved: &[u8]) {
+        use super::bundle::{self, Line};
+        let dir = scratch("compare");
+        let (a, b) = (dir.join("a"), dir.join("b"));
+        std::fs::write(&a, saved).unwrap();
+        let check = |change: &dyn Fn(&mut Vec<Line>)| {
+            let mut lines = bundle::lines(saved).collect::<Result<Vec<_>, _>>().unwrap();
+            change(&mut lines);
+            let mut w = bundle::Writer::new(Vec::new());
+            for line in lines {
+                w.line(&line).unwrap();
+            }
+            std::fs::write(&b, w.finish().unwrap()).unwrap();
+            super::outcomes::compare(&a, &b, None, true)
+        };
+        check(&|_| {}).unwrap();
+        // Repeated headers/rosters, a different realized mask, and a changed
+        // subgroup must not pass just because the scored cells still match.
+        assert!(check(&|lines| lines.insert(0, lines[0].clone())).is_err());
+        assert!(
+            check(&|lines| {
+                let i = lines
+                    .iter()
+                    .position(|l| matches!(l, Line::Entries { .. }))
+                    .unwrap();
+                lines.insert(i, lines[i].clone());
+            })
+            .is_err()
+        );
+        assert!(
+            check(&|lines| {
+                for line in lines {
+                    if let Line::Part {
+                        inputs: Some(inputs),
+                        ..
+                    } = line
+                    {
+                        inputs.masked.push(0);
+                    }
+                }
+            })
+            .is_err()
+        );
+        assert!(
+            check(&|lines| {
+                for line in lines {
+                    if let Line::Entries { entries, .. } = line {
+                        for entry in entries {
+                            entry.on = !entry.on;
+                        }
+                    }
+                }
+            })
+            .is_err()
+        );
+        let form = |lines: &[Line]| {
+            lines
+                .iter()
+                .position(|l| matches!(l, Line::Form { .. }))
+                .unwrap()
+        };
+        assert!(
+            check(&|lines| {
+                lines.remove(form(lines));
+            })
+            .is_err()
+        );
+        super::outcomes::compare(&a, &b, None, false).unwrap();
+        assert!(
+            check(&|lines| {
+                let i = form(lines);
+                lines.insert(i, lines[i].clone());
+            })
+            .is_err()
+        );
+        assert!(
+            check(&|lines| {
+                let i = form(lines);
+                if let Line::Form { gold, .. } = &mut lines[i] {
+                    *gold = Some("different".into());
+                }
+            })
+            .is_err()
+        );
+        assert!(
+            check(&|lines| {
+                for line in lines {
+                    if let Line::Part { cells, .. } = line {
+                        cells[0].push_str(" renamed");
+                    }
+                }
+            })
+            .is_err()
+        );
+        std::fs::write(dir.join("languages.txt"), "turkish\nlatin\n").unwrap();
+        std::fs::write(
+            dir.join("summary.tsv"),
+            "language\tseconds\tpeak MB\nturkish\t2\t5\n",
+        )
+        .unwrap();
+        std::fs::write(dir.join("turkish.jsonl.gz"), saved).unwrap();
+        assert!(
+            super::outcomes::compare(&dir, &dir, None, true)
+                .unwrap_err()
+                .contains("incomplete sweep")
+        );
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

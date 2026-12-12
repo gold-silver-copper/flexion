@@ -68,9 +68,10 @@ pub fn report(measured: &[Facts]) -> (String, Vec<Table>) {
          choose a paradigm. *Listed words*: words no rule gets right, listed with their paradigm.\n\
          *Irregular forms*: forms no paradigm gives, listed. *Listed by relations*: the words the\n\
          relations' rules get wrong, listed with the change they take.\n\n## How well it does\n\n\
-         A tenth of the words (by a hash of the word) was held out: the grammar scored here was\n\
-         learned from eight tenths, calibrated on the remaining tenth, and asked for every form\n\
-         the dictionary lists of each held-out word, typed as the dictionary's headword.\n\
+         Word families were assigned to tenths by hashing each family's smallest key. The\n\
+         grammar scored here learned from eight tenths, was calibrated on one, and was asked\n\
+         for every listed form of the remaining tenth's words, typed as dictionary headwords.\n\
+         The shipped grammar learned from all ten tenths; sealed families are in none of them.\n\
          *Top-1*: its first answer is\n\
          right; *top-3*: the right answer is among its first three. *Calibration error*: how far\n\
          its stated probabilities are, on average, from how often it is right (0 is perfect).\n\
@@ -85,9 +86,9 @@ pub fn report(measured: &[Facts]) -> (String, Vec<Table>) {
          *Coding cost*: bits per form, −log₂ of the probability it gives the right answer, at\n\
          most what listing the form costs (5 bits per letter plus 5 for the form's end), which\n\
          is also what a form it doesn't give costs. *1 / 2 / 3 forms given*: top-1 of the other\n\
-         forms, typed in full, given that many of the word's forms chosen at random, with the\n\
-         number of words scored: a word with no more forms than that (the lemma's aside) has\n\
-         none left and isn't.\n\
+         forms, given the fully marked lemma and the first 1, 2 or 3 attested non-lemma cells\n\
+         in a deterministic shuffle for that word. Each count includes only words with at\n\
+         least one further non-lemma cell to score.\n\
          *Seen* and *unseen cells*: top-1 on the cells some training word of the word's\n\
          paradigm has a form in, and on the others, derived\n\
          from other cells (with the number of forms). *Floor*: the CoNLL–SIGMORPHON 2017\n\

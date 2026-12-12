@@ -1,11 +1,11 @@
 //! The paired comparison of two saved `try` runs (`compare`): bundles of
 //! every scored form (see [`flexion_train::bundle`]).
 
-use flexion_train::bundle::Line;
+use flexion_train::bundle::{Context, Inputs, Line, Scope};
 use flexion_train::eval::Outcome;
 use flexion_train::extract::Of;
 use flexion_train::measure::{self, Paired};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// What a saved run's file is named after its language, in a sweep.
@@ -17,7 +17,8 @@ pub const RUN: &str = "jsonl.gz";
 #[derive(Default)]
 struct Scored {
     group: String,
-    cells: BTreeMap<usize, (Outcome, String)>,
+    family: String,
+    cells: BTreeMap<usize, (Outcome, String, Option<String>)>,
 }
 
 /// A cell both runs scored: its outcome in the first and in the second, and
@@ -30,28 +31,154 @@ type Run = BTreeMap<(String, String), BTreeMap<String, Scored>>;
 /// `(pos, file)` → bytes of a run's generated files.
 type Bytes = BTreeMap<(String, String), usize>;
 
-fn read(path: &Path) -> Result<(Run, Bytes), String> {
+#[derive(PartialEq)]
+struct PartContract {
+    context: Context,
+    policy: String,
+    inputs: Inputs,
+    cells: Vec<String>,
+    citation: Vec<usize>,
+    rosters: BTreeMap<bool, Vec<flexion_train::bundle::Entry>>,
+}
+
+#[derive(Default, PartialEq)]
+struct Contract {
+    language: String,
+    parts: BTreeMap<(String, u64), PartContract>,
+}
+
+#[derive(Default)]
+struct Saved {
+    run: Run,
+    bytes: Bytes,
+    contract: Contract,
+    policies: BTreeSet<Option<String>>,
+}
+
+fn read(path: &Path, strict: bool) -> Result<Saved, String> {
     let file = std::fs::File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let (mut run, mut bytes) = (Run::new(), Bytes::new());
+    let mut saved = Saved::default();
+    let contract = &mut saved.contract;
+    let mut open = false;
+    let mut header = None;
+    let mut current = None;
+    let mut pending = false;
     let (mut part, mut cells) = (String::new(), Vec::new());
     let (mut held, mut own) = (Vec::new(), Vec::new());
     for line in flexion_train::bundle::lines(file) {
         match line.map_err(|e| format!("{}: {e}", path.display()))? {
-            Line::Part { name, cells: c } => (part, cells) = (name, c),
-            Line::Entries { own: true, entries } => own = entries,
+            Line::Run {
+                language,
+                settings,
+                given_policy,
+                context,
+            } => {
+                if !contract.language.is_empty() && language != contract.language {
+                    return Err("multiple languages in one bundle".into());
+                }
+                contract.language = language;
+                saved.policies.insert(given_policy.clone());
+                if strict {
+                    let mut ctx = context.ok_or("missing run context; regenerate this bundle")?;
+                    let policy = given_policy.ok_or("missing Given policy")?;
+                    if open
+                        || pending
+                        || ctx.fold > 9
+                        || contract.language.is_empty()
+                        || policy.is_empty()
+                        || settings.is_empty()
+                    {
+                        return Err("invalid run header".into());
+                    }
+                    eprintln!(
+                        "{}: fold {} trainer {:016x}, {settings}",
+                        path.display(),
+                        ctx.fold,
+                        ctx.revision
+                    );
+                    // Compare different trainers on the same realized inputs.
+                    ctx.revision = 0;
+                    header = Some((ctx, policy));
+                    pending = true;
+                }
+            }
+            Line::Part {
+                name,
+                cells: c,
+                citation,
+                inputs,
+            } => {
+                if strict {
+                    let (context, policy) = header.clone().ok_or("missing run header")?;
+                    if open || name.is_empty() {
+                        return Err("unnamed or unfinished part".into());
+                    }
+                    current = Some(PartContract {
+                        context,
+                        policy,
+                        cells: c.clone(),
+                        citation,
+                        inputs: inputs.ok_or("missing learner inputs")?,
+                        rosters: BTreeMap::new(),
+                    });
+                    pending = false;
+                }
+                open = true;
+                held.clear();
+                own.clear();
+                (part, cells) = (name, c);
+            }
             Line::Entries {
-                own: false,
+                own: is_own,
                 entries,
-            } => held = entries,
+            } => {
+                if strict {
+                    let part_info = current.as_mut().ok_or("roster outside part")?;
+                    let mut ids = BTreeSet::new();
+                    for e in &entries {
+                        if !ids.insert(&e.id) || e.identity.is_none() {
+                            return Err(format!("{part}: duplicate or missing entry identity"));
+                        }
+                    }
+                    if part_info.rosters.insert(is_own, entries.clone()).is_some() {
+                        return Err(format!("{part}: repeated roster"));
+                    }
+                }
+                if is_own {
+                    own = entries;
+                } else {
+                    held = entries;
+                }
+            }
             Line::Bytes(files) => {
-                bytes.extend(files.into_iter().map(|(f, n)| ((part.clone(), f), n)));
+                saved
+                    .bytes
+                    .extend(files.into_iter().map(|(f, n)| ((part.clone(), f), n)));
             }
             Line::Form {
-                scope, outcome: o, ..
+                scope,
+                outcome: o,
+                gold,
+                ..
             } => {
-                let Some(entry) = (if scope.own() { &own } else { &held }).get(o.word) else {
-                    continue;
-                };
+                let entry = (if scope.own() { &own } else { &held })
+                    .get(o.word)
+                    .ok_or_else(|| format!("{part}: word {} outside roster", o.word))?;
+                if strict {
+                    if !open || gold.is_none() {
+                        return Err(format!("{part}: form outside part or missing gold"));
+                    }
+                    if let Scope::Given(k) = scope {
+                        let selected = entry
+                            .identity
+                            .as_ref()
+                            .and_then(|id| id.given.get(..k))
+                            .ok_or("missing supplied cells")?;
+                        if selected.contains(&o.cell) {
+                            return Err("scored a supplied cell".into());
+                        }
+                    }
+                }
                 let of = match entry.of {
                     Of::Own => "own",
                     Of::Form => "form-of",
@@ -62,28 +189,124 @@ fn read(path: &Path) -> Result<(Run, Bytes), String> {
                 } else {
                     format!("{of}/{}", if entry.on { "on" } else { "new" })
                 };
-                let scored = (run.entry((part.clone(), format!("{scope:?}"))).or_default())
-                    .entry(entry.id.clone())
-                    .or_default();
+                let scored = (saved
+                    .run
+                    .entry((part.clone(), format!("{scope:?}")))
+                    .or_default())
+                .entry(match &current {
+                    Some(info) => format!("{}:{}", info.context.fold, entry.id),
+                    None => entry.id.clone(),
+                })
+                .or_default();
                 scored.group = group;
-                let name = cells.get(o.cell).cloned().unwrap_or_default();
-                scored.cells.insert(o.cell, (o, name));
+                if scored.cells.is_empty() {
+                    scored.family = entry
+                        .identity
+                        .as_ref()
+                        .map_or_else(|| entry.id.clone(), |id| id.family.clone());
+                }
+                let name = cells.get(o.cell).cloned().ok_or("cell outside schema")?;
+                if scored.cells.insert(o.cell, (o, name, gold)).is_some() {
+                    return Err(format!("{part} {scope:?}: duplicate entry/cell"));
+                }
             }
-            Line::Run { .. } | Line::Floor(_) | Line::Facts(_) => {}
+            Line::Floor(_) => {}
+            Line::Facts(_) => {
+                if strict {
+                    let info = current.take().ok_or("facts outside part")?;
+                    if !info.rosters.contains_key(&false)
+                        || contract
+                            .parts
+                            .insert((part.clone(), info.context.fold), info)
+                            .is_some()
+                    {
+                        return Err(format!(
+                            "{part}: missing held roster or duplicate part in fold"
+                        ));
+                    }
+                }
+                open = false;
+            }
         }
     }
-    Ok((run, bytes))
+    if saved.run.is_empty() || (strict && (open || pending)) {
+        return Err(format!("{}: empty or unfinished run", path.display()));
+    }
+    Ok(saved)
 }
 
 /// `cargo xtask compare <a> <b>`: per part of speech and mode, top-1 of
 /// each run on the forms both scored, the paired bootstrap 95% interval of
 /// b − a (resampling words), and the sign test over words.
-pub fn compare(a: &Path, b: &Path, apart: Option<&str>) -> Result<(), String> {
+pub fn compare(a: &Path, b: &Path, apart: Option<&str>, strict: bool) -> Result<(), String> {
     if a.is_dir() && b.is_dir() {
-        return sweeps(a, b, apart);
+        return sweeps(a, b, apart, strict);
     }
-    let ((ra, ba), (rb, bb)) = (read(a)?, read(b)?);
-    compare_bytes(&ba, &bb);
+    compare_files(a, b, apart, strict, None)
+}
+
+fn compare_files(
+    a: &Path,
+    b: &Path,
+    apart: Option<&str>,
+    strict: bool,
+    lang: Option<&str>,
+) -> Result<(), String> {
+    let (left, right) = (read(a, strict)?, read(b, strict)?);
+    if strict
+        && (left.contract != right.contract || lang.is_some_and(|l| l != left.contract.language))
+    {
+        return Err(
+            "different language, run context, sampler, cell schema or entry identities".into(),
+        );
+    }
+    let (mut ra, mut rb) = (left.run, right.run);
+    if left.policies != right.policies || left.policies.len() > 1 {
+        if strict {
+            return Err("mixed or different sampling policies".into());
+        }
+        for run in [&mut ra, &mut rb] {
+            run.retain(|(part, mode), words| {
+                if mode.starts_with("Given(") {
+                    eprintln!(
+                        "skipping {part} {mode}: different sampling policies ({} entries)",
+                        words.len()
+                    );
+                    false
+                } else {
+                    true
+                }
+            });
+        }
+    }
+    let size = |run: &Run| {
+        run.values()
+            .flat_map(|ws| ws.values())
+            .map(|w| w.cells.len())
+            .sum::<usize>()
+    };
+    let mut common = 0;
+    for (key, words) in &ra {
+        for (id, word) in words {
+            let Some(other) = rb.get(key).and_then(|ws| ws.get(id)) else {
+                continue;
+            };
+            for (cell, (_, name, gold)) in &word.cells {
+                if let Some((_, n, g)) = other.cells.get(cell) {
+                    if name != n || (gold.is_some() && g.is_some() && gold != g) {
+                        return Err(format!("{key:?}: changed name or gold at cell {cell}"));
+                    }
+                    common += 1;
+                }
+            }
+        }
+    }
+    let (only_a, only_b) = (size(&ra) - common, size(&rb) - common);
+    eprintln!("scored cells: {common} shared, {only_a} only in A, {only_b} only in B");
+    if common == 0 || (strict && (only_a != 0 || only_b != 0)) {
+        return Err("empty intersection or unequal strict scope".into());
+    }
+    compare_bytes(&left.bytes, &right.bytes);
     println!(
         "{:<10} {:<16} {:<14} {:>6} {:>7} {:>8} {:>8} {:>8} {:>18} {:>11} {:>9}",
         "pos",
@@ -129,6 +352,30 @@ pub fn compare(a: &Path, b: &Path, apart: Option<&str>) -> Result<(), String> {
         let all = |_: &str, _: bool| true;
         let right: &Pick = &|m| Some(m.right());
         row("all", &all, right);
+        if strict {
+            let mut families = BTreeMap::<&str, Paired>::new();
+            let entries = paired(&words, &all, right);
+            if entries.len() != wa.len() {
+                return Err("lost entries during strict pairing".into());
+            }
+            let mut delta = 0.0;
+            for (word, pair) in wa.values().zip(&entries) {
+                let family = families.entry(&word.family).or_default();
+                family.a += pair.a;
+                family.b += pair.b;
+                family.forms += pair.forms;
+                delta += (pair.b as f64 - pair.a as f64) / pair.forms as f64;
+            }
+            let c = measure::compare(&families.into_values().collect::<Vec<_>>());
+            println!(
+                "  equal-entry change {:+.2} pp; form-weighted change {:+.2} pp (95% interval over {} families {:+.2} … {:+.2} pp)",
+                100.0 * delta / entries.len() as f64,
+                100.0 * (c.b - c.a),
+                c.words,
+                100.0 * c.low,
+                100.0 * c.high
+            );
+        }
         let marks = || {
             words
                 .iter()
@@ -173,8 +420,8 @@ fn both(
             continue;
         };
         let cells: Vec<Both> = (ca.cells.iter())
-            .filter_map(|(cell, (x, name))| {
-                let (y, _) = cb.cells.get(cell)?;
+            .filter_map(|(cell, (x, name, _))| {
+                let (y, _, _) = cb.cells.get(cell)?;
                 Some((
                     x.clone(),
                     y.clone(),
@@ -213,28 +460,73 @@ fn paired(
         .collect()
 }
 
+fn summary(dir: &Path, strict: bool) -> Result<BTreeMap<String, (f64, f64)>, String> {
+    let read = |name: &str| {
+        let path = dir.join(name);
+        std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
+    };
+    let text = read("summary.tsv")?;
+    let mut lines = text.lines();
+    if lines.next() != Some("language\tseconds\tpeak MB") {
+        return Err("invalid sweep header".into());
+    }
+    let mut result = BTreeMap::new();
+    for line in lines {
+        let fields: Vec<_> = line.split('\t').collect();
+        let &[lang, secs, peak] = fields.as_slice() else {
+            return Err("invalid sweep row".into());
+        };
+        let parse = |s: &str| {
+            s.parse::<f64>()
+                .ok()
+                .filter(|x| x.is_finite() && *x >= 0.0)
+                .ok_or("invalid sweep timing or memory")
+        };
+        if lang.is_empty()
+            || lang.contains('/')
+            || result
+                .insert(lang.to_string(), (parse(secs)?, parse(peak)?))
+                .is_some()
+        {
+            return Err(format!("invalid or duplicate sweep language {lang}"));
+        }
+    }
+    if result.is_empty() {
+        return Err("empty sweep".into());
+    }
+    if strict {
+        let expected = read("languages.txt")?;
+        if result.len() != expected.lines().count()
+            || expected.lines().collect::<BTreeSet<_>>()
+                != result.keys().map(String::as_str).collect()
+        {
+            return Err(format!("{}: incomplete sweep", dir.display()));
+        }
+        for lang in result.keys() {
+            if !dir.join(format!("{lang}.{RUN}")).is_file() {
+                return Err(format!("missing {lang} results"));
+            }
+        }
+    }
+    Ok(result)
+}
+
 /// Two sweeps (`cargo xtask sweep`): every language both have, compared as
 /// two runs are, then each language's time and peak memory in b against a.
-fn sweeps(a: &Path, b: &Path, apart: Option<&str>) -> Result<(), String> {
-    let summary = |dir: &Path| -> BTreeMap<String, (f64, f64)> {
-        std::fs::read_to_string(dir.join("summary.tsv"))
-            .unwrap_or_default()
-            .lines()
-            .skip(1)
-            .filter_map(|l| {
-                let f: Vec<&str> = l.split('\t').collect();
-                Some((
-                    (*f.first()?).to_string(),
-                    (f.get(1)?.parse().ok()?, f.get(2)?.parse().ok()?),
-                ))
-            })
-            .collect()
-    };
-    let (sa, sb) = (summary(a), summary(b));
+fn sweeps(a: &Path, b: &Path, apart: Option<&str>, strict: bool) -> Result<(), String> {
+    let (sa, sb) = (summary(a, strict)?, summary(b, strict)?);
+    if strict && sa.keys().ne(sb.keys()) {
+        return Err("different sweep languages".into());
+    }
+    let mut compared = 0;
+    for lang in sb.keys().filter(|l| !sa.contains_key(*l)) {
+        eprintln!("only in B: {lang}");
+    }
     for (lang, &(secs_a, peak_a)) in &sa {
         let file = format!("{lang}.{RUN}");
         let (fa, fb) = (a.join(&file), b.join(&file));
         let Some(&(secs_b, peak_b)) = sb.get(lang) else {
+            eprintln!("only in A: {lang}");
             continue;
         };
         println!(
@@ -242,9 +534,11 @@ fn sweeps(a: &Path, b: &Path, apart: Option<&str>) -> Result<(), String> {
             secs_b / secs_a.max(1.0),
             peak_b / peak_a.max(1.0)
         );
-        if fa.exists() && fb.exists() {
-            compare(&fa, &fb, apart)?;
-        }
+        compare_files(&fa, &fb, apart, strict, Some(lang))?;
+        compared += 1;
+    }
+    if compared == 0 {
+        return Err("no common languages".into());
     }
     Ok(())
 }
