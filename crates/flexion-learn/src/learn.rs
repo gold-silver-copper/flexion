@@ -5595,6 +5595,29 @@ mod tests {
         (g, lexemes)
     }
 
+    #[test]
+    fn delegation_requires_evidence_and_strict_savings() {
+        const BASE: u16 = 0;
+        const OTHER: u16 = 1;
+        let (mut g, _) = nouns(&regulars());
+        g.laws = None;
+        let p = &mut g.paradigms.to_mut()[0];
+        p.lemma = "~".into();
+        p.table = "~\t~s\t".into();
+        g.relations = Cow::Borrowed(&[flexion::relation!(OTHER, [BASE], [("~", "~z")], rules {
+            "" => [0 10],
+        } listed {}, false, None)]);
+        // One extra exception costs exactly as much as stating `~s` here.
+        let prices = crate::bits::Prices::new(1, 1);
+        let table = |forms: &[&str]| {
+            let w = word("x", forms);
+            derive(&g, &[(&w, 0)], &prices, g.smoothing, &[None, None])[0].clone()
+        };
+        assert_eq!(table(&["x"]), "~\t~s\t");
+        assert_eq!(table(&["x", "xs"]), "~\t~s\t");
+        assert_eq!(table(&["x", "xz"]), "~\t=\t");
+    }
+
     fn stressed(form: &str) -> String {
         form.replace('\'', "\u{301}")
     }
