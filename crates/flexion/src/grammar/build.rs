@@ -52,8 +52,49 @@ pub(super) struct FixedStem {
 /// An unambiguous whole-word source, not a predicted variant or a component.
 #[derive(Debug)]
 pub(super) struct Supplied {
-    pub(super) cell: usize,
-    pub(super) letters: String,
+    cell: usize,
+    letters: String,
+}
+
+impl Supplied {
+    pub(super) fn unambiguous(
+        orthography: &crate::Orthography<'_>,
+        all: &[(usize, &str)],
+        informative: &[(usize, &str)],
+    ) -> Vec<Self> {
+        // A redundant form is still evidence of ambiguity. Check against
+        // *all* caller clues before using an informative one as a source.
+        let mut sources = Vec::new();
+        let mut unique = std::collections::BTreeMap::new();
+        for &(cell, form) in all {
+            let word = orthography.read(form);
+            let spelling = (word.letters, word.stress);
+            unique
+                .entry(cell)
+                .and_modify(|entry: &mut Option<_>| {
+                    if entry.as_ref() != Some(&spelling) {
+                        *entry = None;
+                    }
+                })
+                .or_insert(Some(spelling));
+        }
+        for &(cell, _) in informative {
+            use unicode_normalization::char::is_combining_mark;
+            let Some(Some((letters, _))) = unique.remove(&cell) else {
+                continue;
+            };
+            if letters
+                .chars()
+                .any(|c| c.is_alphabetic() && !is_combining_mark(c))
+                && letters
+                    .chars()
+                    .all(|c| c.is_alphabetic() || is_combining_mark(c))
+            {
+                sources.push(Self { cell, letters });
+            }
+        }
+        sources
+    }
 }
 
 #[derive(Default)]
@@ -92,10 +133,7 @@ impl BuildMemo {
     }
 }
 
-/// A reading's paradigm and its forms of the cells built so far: its line's
-/// tables, each read once; per cell, its forms with where their endings
-/// start, by how likely; and the stems the forms the caller gives fix, per
-/// slot: `(slot, ending table, stem)`.
+/// A single reading's decoded tables, memoized predictions and supplied evidence.
 pub(crate) struct Built<'g, 'a> {
     tables: crate::paradigm::Tables<'g, 'a>,
     patterns: Option<&'g [Option<String>]>,
@@ -161,8 +199,6 @@ impl Sources {
     }
 }
 
-pub(super) const PROJECTION_BUILD_DEPTH: usize = 256;
-
 impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// A reading of `paradigm`, nothing built yet.
     pub(crate) fn built<'g>(&'g self, paradigm: &'g Paradigm<'a>) -> Built<'g, 'a> {
@@ -188,8 +224,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     }
 
     /// The stems the forms the caller gives (`given`, as letters) fix, per
-    /// slot, for a word `lemma` (letters) read as `paradigm`: `(slot, ending
-    /// table, stem)`. A given form's stem is what the paradigm's own table
+    /// slot, for a word `lemma` (letters) read as `paradigm`.
+    /// A given form's stem is what the paradigm's own table
     /// for the slot (see [`crate::factor`]) leaves of it, where the table
     /// builds it; the stem's first letter may be the lemma's, where a
     /// template before the stem changed it (an augment). Another paradigm's

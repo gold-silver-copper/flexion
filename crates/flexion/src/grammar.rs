@@ -12,7 +12,9 @@ use crate::{Candidate, Label};
 use std::borrow::Cow;
 
 mod build;
-use build::{Built, PROJECTION_BUILD_DEPTH, Supplied};
+use build::{Built, Supplied};
+
+const PROJECTION_BUILD_DEPTH: usize = 256;
 
 /// How [`Grammar::marks`] writes a word's ends.
 pub const WORD_END: char = '#';
@@ -1084,8 +1086,18 @@ type StressReading = (Option<crate::Stress>, f32);
 const UNSTRESSED: &[StressReading] = &[(None, 1.0)];
 /// An accent class a word may be of: how likely, its accent's place in
 /// each cell, and the position (see [`stress::position`]) its stem accents.
-pub(crate) type Class = (f32, Vec<Option<Place>>, usize);
-type ReadingBuild<'g, 'a, 'w, P> = (Inflection<'g, 'a, 'w, P>, Vec<Class>, Built<'g, 'a>);
+pub(crate) struct AccentReading {
+    probability: f32,
+    places: Vec<Option<Place>>,
+    stem_position: usize,
+}
+
+struct ReadingBuild<'g, 'a, 'w, P: Label> {
+    inf: Inflection<'g, 'a, 'w, P>,
+    classes: Vec<AccentReading>,
+    // The memo borrows query evidence, never the returned candidates.
+    built: Built<'w, 'a>,
+}
 
 /// What a word's irregular line gives a cell: listed spellings as written,
 /// or forms built on a listed stem or told from another listed cell.
@@ -1330,37 +1342,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     ) -> Vec<Vec<Candidate<'_>>> {
         observe!("query {lemma:?} cells={cells:?} known={known:?}");
         let forms = self.informative(lemma, known);
-        // A redundant form is still evidence of ambiguity. Check against
-        // *all* caller clues before using an informative one as a source.
-        let mut sources = Vec::new();
-        let mut unique = std::collections::BTreeMap::new();
-        for &(cell, form) in known.forms {
-            let word = self.orthography.read(form);
-            let spelling = (word.letters, word.stress);
-            unique
-                .entry(cell)
-                .and_modify(|entry: &mut Option<_>| {
-                    if entry.as_ref() != Some(&spelling) {
-                        *entry = None;
-                    }
-                })
-                .or_insert(Some(spelling));
-        }
-        for &(cell, _) in &forms {
-            use unicode_normalization::char::is_combining_mark;
-            let Some(Some((letters, _))) = unique.remove(&cell) else {
-                continue;
-            };
-            if letters
-                .chars()
-                .any(|c| c.is_alphabetic() && !is_combining_mark(c))
-                && letters
-                    .chars()
-                    .all(|c| c.is_alphabetic() || is_combining_mark(c))
-            {
-                sources.push(Supplied { cell, letters });
-            }
-        }
+        let sources = Supplied::unambiguous(&self.orthography, known.forms, &forms);
         let known = Known {
             forms: &forms,
             ..*known
@@ -1689,7 +1671,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 built.cold_budget = projection.map(|_| PROJECTION_BUILD_DEPTH);
                 built.fixed = self.fixed(inf.paradigm, &inf.stems, &given, &word.letters);
                 built.given = subject.sources;
-                (inf, classes, built)
+                ReadingBuild {
+                    inf,
+                    classes,
+                    built,
+                }
             })
             .collect();
         // A word written in parts: as one word, part by part, or its first
@@ -1846,8 +1832,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // stresses as the classes, or one.
         let others: f32 = if dominant {
             (readings.iter().skip(1))
-                .map(|(inf, classes, _)| {
-                    let stressed: f32 = classes.iter().map(|c| c.0).sum();
+                .map(|ReadingBuild { inf, classes, .. }| {
+                    let stressed: f32 = classes.iter().map(|c| c.probability).sum();
                     inf.reading.probability * stressed.max(1.0)
                 })
                 .sum::<f32>()
@@ -1859,8 +1845,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // build cold, deeper than full-table order would: bounded, as in a
         // projection, and on running out recomputed in full.
         if dominant {
-            for (_, _, built) in &mut readings {
-                built.cold_budget = Some(PROJECTION_BUILD_DEPTH);
+            for reading in &mut readings {
+                reading.built.cold_budget = Some(PROJECTION_BUILD_DEPTH);
             }
         }
         let line = self.irregular.line(&key);
@@ -1868,11 +1854,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // The stress of a listed word's letters `letters` of `cell` (its
         // ending starting at `ending`), by its likeliest reading.
         let stressed = |readings: &[ReadingBuild<'_, 'a, '_, P>], cell, letters: &str, ending| {
-            readings
-                .first()
-                .map_or(Cow::Borrowed(UNSTRESSED), |(inf, classes, _)| {
+            readings.first().map_or(
+                Cow::Borrowed(UNSTRESSED),
+                |ReadingBuild { inf, classes, .. }| {
                     self.stresses(inf.reading.value, classes, cell, letters, ending)
-                })
+                },
+            )
         };
         for (i, &cell) in cells.iter().enumerate() {
             if let Some(found) = line.and_then(|l| self.line_cell(l, cell)) {
@@ -1988,7 +1975,15 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             }
             // A cell few or no words of the dictionary have is told by analogy.
             let unattested = self.relation(cell).is_some_and(|r| r.analogy.is_some());
-            for (n, (inf, classes, built)) in readings.iter_mut().enumerate() {
+            for (
+                n,
+                ReadingBuild {
+                    inf,
+                    classes,
+                    built,
+                },
+            ) in readings.iter_mut().enumerate()
+            {
                 if n == 1 && dominant && dominates(&out, others) {
                     observe!("dominated cell {cell}");
                     break;
@@ -2044,7 +2039,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             out.retain(|c| c.probability > 0.0);
             lists.push(out);
         }
-        let gaps = readings.iter().any(|(_, _, built)| built.needs_full_table);
+        let gaps = readings
+            .iter()
+            .any(|reading| reading.built.needs_full_table);
         if let Some(needs_full_table) = projection
             && gaps
         {
@@ -2712,7 +2709,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         word: &Written,
         inf: &Inflection<'_, 'a, '_, P>,
         cells: &[usize],
-    ) -> Vec<Class> {
+    ) -> Vec<AccentReading> {
         self.classes_for(word, inf, cells, cells.len() > self.cells / 4)
     }
 
@@ -2722,7 +2719,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         inf: &Inflection<'_, 'a, '_, P>,
         cells: &[usize],
         full: bool,
-    ) -> Vec<Class> {
+    ) -> Vec<AccentReading> {
         let Some(accent) = &self.accent else {
             return Vec::new();
         };
@@ -2830,7 +2827,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     }
                     _ => stored,
                 };
-                Some((r.probability, places, stem.unwrap_or(0)))
+                Some(AccentReading {
+                    probability: r.probability,
+                    places,
+                    stem_position: stem.unwrap_or(0),
+                })
             })
             .collect()
     }
@@ -2842,7 +2843,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     pub(crate) fn stresses(
         &self,
         paradigm: P,
-        classes: &[Class],
+        classes: &[AccentReading],
         cell: usize,
         form: &str,
         ending: usize,
@@ -2852,7 +2853,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         };
         let finals = accent.finals(paradigm.index(), cell);
         let mut out: Vec<(Option<crate::Stress>, f32)> = Vec::new();
-        for (p, places, stem) in classes {
+        for AccentReading {
+            probability: p,
+            places,
+            stem_position: stem,
+        } in classes
+        {
             let Some(place) = places.get(cell).copied().flatten() else {
                 continue;
             };
@@ -2867,7 +2873,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // never goes without one (Greek `ὀστοῦν`, not `ὀστουν`).
         if out.is_empty() {
             let place = accent.usual(cell).unwrap_or(crate::Place::Recessive);
-            let stem = classes.first().map_or(0, |c| c.2);
+            let stem = classes.first().map_or(0, |c| c.stem_position);
             let s = stress::place(&self.orthography, form, ending, finals, place, stem);
             out.push((s, 1.0));
         }
@@ -4912,12 +4918,12 @@ mod tests {
                 let classes = homograph.classes_for(&w, &inf[0], &[0, 1], false);
                 assert_eq!(classes.len(), 1, "{probe} should narrow to one class");
                 assert_eq!(
-                    classes[0].1,
+                    classes[0].places,
                     vec![Some(crate::stress::Place::Stem), Some(want_place1)],
                     "{probe} selected wrong accent pattern"
                 );
                 assert_eq!(
-                    classes[0].2, want_pos,
+                    classes[0].stem_position, want_pos,
                     "{probe} selected wrong stem position"
                 );
             };

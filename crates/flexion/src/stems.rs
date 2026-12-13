@@ -151,12 +151,12 @@ pub fn stem_of(
 pub fn factor(patterns: &[Option<&str>]) -> Option<(String, String)> {
     // First pass: all variants need the same core. Grow it by the common
     // prefix of their endings, stopping only at a character boundary.
-    let mut common: Option<(&str, &str)> = None;
+    let mut common: Option<(Option<&str>, &str)> = None;
     for variant in patterns.iter().flatten().flat_map(|p| pattern::variants(p)) {
         let frame = pattern::Frame::parse(variant)?;
         common = Some(match common {
-            None => (frame.core, frame.ending),
-            Some((core, ending)) if core == frame.core => {
+            None => (frame.interior, frame.ending),
+            Some((core, ending)) if core == frame.interior => {
                 let bytes = ending
                     .chars()
                     .zip(frame.ending.chars())
@@ -185,7 +185,11 @@ pub fn factor(patterns: &[Option<&str>]) -> Option<(String, String)> {
         }
         table.push('\t');
     }
-    Some((format!("{core}{shared}"), table))
+    let stem = match core {
+        Some(mid) => format!("~{mid}~{shared}"),
+        None => format!("~{shared}"),
+    };
+    Some((stem, table))
 }
 
 /// What a listed word's line says of a slot: `(slot name, stem, table
@@ -211,6 +215,23 @@ mod tests {
         assert_eq!(join("at", "d~", Some(&program)), "ad~");
         assert_eq!(join("at", "d~", None), "atd~");
         assert_eq!(join("a+t", "d", Some(&program)), "a+td");
+    }
+
+    #[test]
+    fn factoring_and_composing_preserve_captures_variants_and_delegation() {
+        for cells in [
+            [Some("~о~а|~о~б"), None, Some("по~о~")],
+            [Some("~а"), Some("~б"), None],
+            [Some("%ε~~κα"), Some("~~κας"), None],
+        ] {
+            let (stem, table) = factor(&cells).expect("shared capture layout");
+            let rebuilt: Vec<_> = table
+                .split_terminator('\t')
+                .map(|p| (!p.is_empty()).then(|| compose(&stem, p)))
+                .collect();
+            assert_eq!(rebuilt, cells.map(|c| c.map(str::to_owned)));
+        }
+        assert!(factor(&[Some("~"), Some("~~")]).is_none());
     }
 
     #[test]

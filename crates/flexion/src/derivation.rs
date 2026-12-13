@@ -15,7 +15,7 @@ pub(crate) fn record(line: Arguments<'_>) {
     });
 }
 
-/// Restore the previous observer even on an unwind or a nested query.
+/// A nested capture owns its own lines. Restore its parent even on unwind.
 pub(crate) fn capture<T>(query: impl FnOnce() -> T) -> (T, String) {
     struct Restore(Option<String>);
     impl Drop for Restore {

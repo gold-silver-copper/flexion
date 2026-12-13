@@ -27,27 +27,26 @@ pub fn pieces(pattern: &str) -> usize {
     pattern.matches('~').count()
 }
 
-/// Borrowed view of one alternative with captures. The core includes the
-/// outer `~`s, so a single piece (`~`) differs from adjacent pieces (`~~`).
+/// Borrowed view of a single alternative. `None` between the outer
+/// captures denotes one piece (`~`); `Some("")` denotes two adjacent pieces.
 pub(crate) struct Frame<'a> {
     pub front: &'a str,
-    pub core: &'a str,
+    pub interior: Option<&'a str>,
     pub ending: &'a str,
 }
 
 impl<'a> Frame<'a> {
+    #[inline]
     pub fn parse(pattern: &'a str) -> Option<Self> {
-        let first = pattern.find('~')?;
-        let last = pattern.rfind('~')?;
+        let (front, rest) = pattern.split_once('~')?;
+        let (interior, ending) = rest
+            .rsplit_once('~')
+            .map_or((None, rest), |(mid, end)| (Some(mid), end));
         Some(Self {
-            front: pattern.get(..first)?,
-            core: pattern.get(first..=last)?,
-            ending: pattern.get(last + 1..)?,
+            front,
+            interior,
+            ending,
         })
-    }
-
-    pub fn interior(&self) -> Option<&'a str> {
-        self.core.strip_prefix('~')?.strip_suffix('~')
     }
 }
 
@@ -80,7 +79,7 @@ pub fn bind_by<'w>(
     let inner = word.get(prefix(word, frame.front, same)?..)?;
     let inner = inner.get(..suffix(inner, frame.ending, same)?)?;
     let middle: Vec<&str> = frame
-        .interior()
+        .interior
         .map_or_else(Vec::new, |m| m.split('~').collect());
     let mut stems = Vec::with_capacity(middle.len() + 1);
     place(inner, &middle, same, &mut stems)?;

@@ -370,7 +370,7 @@ impl<'a> Paradigm<'a> {
     pub(crate) fn two_piece_outer(pat: &str) -> Option<(&str, &str)> {
         let clean = pat.strip_suffix(pattern::ALTERNATES).unwrap_or(pat);
         let frame = pattern::Frame::parse(clean)?;
-        let mid = frame.interior()?;
+        let mid = frame.interior?;
         (!mid.is_empty() && !mid.contains('~') && !mid.chars().any(char::is_whitespace))
             .then_some((frame.front, frame.ending))
     }
