@@ -1,5 +1,8 @@
 //! Merge compatible partial paradigms before and after learning sound laws.
-use super::*;
+use super::{Analyzed, Shape, Word, builds, usual};
+use crate::HashMap;
+use flexion::{DERIVED, Orthography, Paradigm, pattern};
+use std::{borrow::Cow, collections::BTreeMap};
 
 /// A lemma pattern and the usual pattern of each observed cell.
 pub(super) type Signature = (String, Vec<Option<String>>);
@@ -11,7 +14,33 @@ const MERGE_HALF: usize = 2;
 
 /// A cluster in [`merge_partial_clusters`]: cell patterns (`None` for missing),
 /// fullness count, and member word indices (empty once absorbed into another).
-type PartialCluster<'a> = (Vec<Option<&'a str>>, usize, Vec<usize>);
+struct PartialCluster<'a> {
+    cells: Vec<Option<&'a str>>,
+    full: usize,
+    members: Vec<usize>,
+}
+
+impl<'a> PartialCluster<'a> {
+    fn new(patterns: &'a [Option<String>], members: Vec<usize>) -> Self {
+        let cells: Vec<_> = patterns.iter().map(Option::as_deref).collect();
+        let full = cells.iter().flatten().count();
+        Self {
+            cells,
+            full,
+            members,
+        }
+    }
+
+    fn absorb(&mut self, other: &mut Self) {
+        for (slot, pattern) in self.cells.iter_mut().zip(&other.cells) {
+            if slot.is_none() && pattern.is_some() {
+                *slot = *pattern;
+                self.full += 1;
+            }
+        }
+        self.members.append(&mut other.members);
+    }
+}
 
 /// Core greedy union-merge of compatible partial clusters grouped by lemma
 /// pattern (`{A,B} + {B,C} → {A,B,C}`), using the [`MERGE_HALF`] minority-import
@@ -30,7 +59,7 @@ fn merge_partial_clusters<'a>(
 ) -> bool {
     use std::{cmp::Reverse, collections::BinaryHeap};
 
-    let weights: Vec<usize> = clusters.iter().map(|cl| cl.2.len()).collect();
+    let weights: Vec<usize> = clusters.iter().map(|cl| cl.members.len()).collect();
     let mut groups: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (s, &(lp, _)) in orig.iter().enumerate() {
         groups.entry(lp).or_default().push(s);
@@ -45,14 +74,21 @@ fn merge_partial_clusters<'a>(
             .iter()
             .copied()
             .filter(|&s| {
-                clusters.get(s).is_some_and(|(cs, full, ms)| {
-                    *full < shape.cells
-                        && !ms.is_empty()
-                        && !group.iter().filter_map(|&c| clusters.get(c)).any(|o| {
-                            o.1 > *full && cs.iter().zip(&o.0).all(|(a, b)| a.is_none() || a == b)
-                        })
-                        && eligible(lp, s, ms)
-                })
+                clusters.get(s).is_some_and(
+                    |PartialCluster {
+                         cells: cs,
+                         full,
+                         members: ms,
+                     }| {
+                        *full < shape.cells
+                            && !ms.is_empty()
+                            && !group.iter().filter_map(|&c| clusters.get(c)).any(|o| {
+                                o.full > *full
+                                    && cs.iter().zip(&o.cells).all(|(a, b)| a.is_none() || a == b)
+                            })
+                            && eligible(lp, s, ms)
+                    },
+                )
             })
             .collect();
         if active.len() < 2 {
@@ -76,12 +112,14 @@ fn merge_partial_clusters<'a>(
         let mut entry = |a: usize, b: usize, cls: &[PartialCluster<'a>]| {
             let (lo, hi) = (a.min(b), a.max(b));
             let (clo, chi) = (cls.get(lo)?, cls.get(hi)?);
-            if clo.2.is_empty() || chi.2.is_empty() {
+            if clo.members.is_empty() || chi.members.is_empty() {
                 return None;
             }
             shared.clear();
             let (mut lo_only, mut hi_only, mut minority) = (false, false, false);
-            for (c, ((pa, pb), (tot, map))) in clo.0.iter().zip(&chi.0).zip(&stats).enumerate() {
+            for (c, ((pa, pb), (tot, map))) in
+                clo.cells.iter().zip(&chi.cells).zip(&stats).enumerate()
+            {
                 let real = |p: &str| shape.lemma_cell != Some(c) && p != DERIVED;
                 match (*pa, *pb) {
                     (Some(a), Some(b)) if a != b => return None,
@@ -122,8 +160,12 @@ fn merge_partial_clusters<'a>(
                 return None;
             }
             let share = (compat as u128 * 1_000_000) / obs.max(1) as u128;
-            let sc = (shared.len(), Reverse(share), clo.2.len() + chi.2.len());
-            Some((sc, Reverse(lo), Reverse(hi), clo.1, chi.1))
+            let sc = (
+                shared.len(),
+                Reverse(share),
+                clo.members.len() + chi.members.len(),
+            );
+            Some((sc, Reverse(lo), Reverse(hi), clo.full, chi.full))
         };
 
         let mut edges = Vec::new();
@@ -136,21 +178,15 @@ fn merge_partial_clusters<'a>(
         while let Some((_, Reverse(a), Reverse(b), fa, fb)) = heap.pop() {
             if let Some((l, r)) = clusters.split_at_mut_checked(b)
                 && let (Some(ca), Some(cb)) = (l.get_mut(a), r.first_mut())
-                && ca.1 == fa
-                && cb.1 == fb
-                && !ca.2.is_empty()
-                && !cb.2.is_empty()
+                && ca.full == fa
+                && cb.full == fb
+                && !ca.members.is_empty()
+                && !cb.members.is_empty()
                 && accept(a, b, ca, cb)
             {
-                for (slot, pb) in ca.0.iter_mut().zip(&cb.0) {
-                    if slot.is_none() && pb.is_some() {
-                        *slot = *pb;
-                        ca.1 += 1;
-                    }
-                }
-                ca.2.append(&mut cb.2);
+                ca.absorb(cb);
                 any_merged = true;
-                if ca.1 < shape.cells {
+                if ca.full < shape.cells {
                     for &other in active.iter().filter(|&&o| o != a) {
                         heap.extend(entry(a, other, clusters));
                     }
@@ -182,15 +218,11 @@ pub(super) fn merge_partial(
     let orig = std::mem::take(signatures);
     let mut clusters: Vec<PartialCluster<'_>> = orig
         .iter()
-        .map(|(_, cs)| {
-            let cells: Vec<_> = cs.iter().map(Option::as_deref).collect();
-            let full = cells.iter().flatten().count();
-            (cells, full, Vec::new())
-        })
+        .map(|(_, cs)| PartialCluster::new(cs, Vec::new()))
         .collect();
     for (i, &s) in own.iter().enumerate() {
         if let Some(cl) = clusters.get_mut(s) {
-            cl.2.push(i);
+            cl.members.push(i);
         }
     }
     let builds_sig = |lp: &str, i: usize| -> bool {
@@ -228,7 +260,15 @@ pub(super) fn merge_partial(
         return;
     }
     let mut seen: HashMap<Signature, usize> = HashMap::default();
-    for ((cs, _, ms), (lp, _)) in clusters.into_iter().zip(&orig) {
+    for (
+        PartialCluster {
+            cells: cs,
+            members: ms,
+            ..
+        },
+        (lp, _),
+    ) in clusters.into_iter().zip(&orig)
+    {
         if !ms.is_empty() {
             let cells = cs.into_iter().map(|p| p.map(str::to_string)).collect();
             let sig = (lp.clone(), cells);
@@ -308,11 +348,7 @@ pub(super) fn merge_partial_paradigms<'s>(
     let mut clusters: Vec<PartialCluster<'_>> = raw_cells
         .iter()
         .zip(members_by_par)
-        .map(|(cs, ms)| {
-            let cells: Vec<Option<&str>> = cs.iter().map(Option::as_deref).collect();
-            let full = cells.iter().flatten().count();
-            (cells, full, ms)
-        })
+        .map(|(cs, ms)| PartialCluster::new(cs, ms))
         .collect();
     let orig_refs: Vec<(&str, &[Option<String>])> = paradigms
         .iter()
@@ -337,14 +373,15 @@ pub(super) fn merge_partial_paradigms<'s>(
             let (Some(cur_a), Some(cur_b)) = (current.get(a), current.get(b)) else {
                 return false;
             };
-            let table: String =
-                ca.0.iter()
-                    .zip(&cb.0)
-                    .map(|(pa, pb)| format!("{}\t", pa.or(*pb).unwrap_or(DERIVED)))
-                    .collect();
+            let table: String = ca
+                .cells
+                .iter()
+                .zip(&cb.cells)
+                .map(|(pa, pb)| format!("{}\t", pa.or(*pb).unwrap_or(DERIVED)))
+                .collect();
             let trial = Paradigm {
                 name: cur_a.name.clone(),
-                words: u32::try_from(ca.2.len() + cb.2.len()).unwrap_or(u32::MAX),
+                words: u32::try_from(ca.members.len() + cb.members.len()).unwrap_or(u32::MAX),
                 lemma: cur_a.lemma.clone(),
                 parent: None,
                 inherent: Cow::Borrowed(&[]),
@@ -360,8 +397,8 @@ pub(super) fn merge_partial_paradigms<'s>(
                     };
                     let added_attested = old
                         .iter()
-                        .zip(&ca.0)
-                        .zip(&cb.0)
+                        .zip(&ca.cells)
+                        .zip(&cb.cells)
                         .enumerate()
                         .filter(|&(c, ((was, pa), pb))| {
                             was.is_none()
@@ -373,7 +410,9 @@ pub(super) fn merge_partial_paradigms<'s>(
                         >= builds(orthography, &current, program, base, lw) + added_attested
                 })
             };
-            if !compatible(&ca.2, cur_a, &ca.0) || !compatible(&cb.2, cur_b, &cb.0) {
+            if !compatible(&ca.members, cur_a, &ca.cells)
+                || !compatible(&cb.members, cur_b, &cb.cells)
+            {
                 return false;
             }
             if let Some(slot) = current.get_mut(a) {
@@ -389,7 +428,8 @@ pub(super) fn merge_partial_paradigms<'s>(
     // converged to the same `(lemma, table)`, then write each surviving
     // cluster's destination directly into `assignment`.
     let mut seen: HashMap<(&str, &str), usize> = HashMap::default();
-    for (p, (_, _, ms)) in clusters.iter().enumerate() {
+    for (p, cluster) in clusters.iter().enumerate() {
+        let ms = &cluster.members;
         if ms.is_empty() {
             continue;
         }

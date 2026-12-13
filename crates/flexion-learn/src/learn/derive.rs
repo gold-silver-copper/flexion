@@ -1,5 +1,6 @@
 //! Decide which explicit cells to replace with relations.
-use super::*;
+use super::{Word, first_form};
+use flexion::{DERIVED, Grammar, pattern};
 
 /// Each paradigm's table, with the cells its relation tells from the
 /// paradigm's own form of a cell of the same stem slot (`slot_of`) with its

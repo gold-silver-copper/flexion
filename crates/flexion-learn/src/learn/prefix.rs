@@ -1,5 +1,8 @@
 //! Infer prefix behavior and recover the unprefixed training words.
-use super::*;
+use super::{MIN_WORDS, Word, first_form};
+use crate::HashMap;
+use flexion::Orthography;
+use std::{borrow::Cow, collections::BTreeMap};
 
 /// The shortest and longest prefix, in letters.
 const PREFIX_LETTERS: std::ops::RangeInclusive<usize> = 2..=12;
@@ -23,7 +26,10 @@ type Prefixed<'a> = (Option<flexion::Prefixes<'a>>, Vec<(String, Word)>);
 /// from such pairs. A word's base has its forms without the prefix (and with
 /// what was taken off put back). Counts a prefix can't hold (see
 /// [`prefix_counts`]) are an error.
-pub(super) fn prefixes<'a>(orthography: &Orthography<'_>, words: &[Word]) -> Result<Prefixed<'a>, String> {
+pub(super) fn prefixes<'a>(
+    orthography: &Orthography<'_>,
+    words: &[Word],
+) -> Result<Prefixed<'a>, String> {
     use flexion::Separation;
     use unicode_normalization::UnicodeNormalization;
     // Strip word-initial-only marks only from the leading word so later words

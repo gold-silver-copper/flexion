@@ -15,10 +15,12 @@ use flexion::{
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
+mod classify;
 mod derive;
 mod merge;
 mod prefix;
 
+use classify::{Classification, classify};
 use derive::derive;
 use merge::{Signature, merge_partial, merge_partial_paradigms};
 #[cfg(test)]
@@ -333,130 +335,29 @@ pub fn learn_with_harmony<'s>(
     if base.is_none() {
         phrase_relations = crate::phrase::factor(&orthography, &mut words, &mut shape, None);
     }
-    let (
-        (found, analyses, feature_choice, evidence),
-        (laws, program, paradigms, assignment, classes),
-    ) = loop {
-        let found = referrals(&words, &shape);
-        let mut analyses: Vec<Analyzed> = words.iter().map(analyze).collect();
-        reduplicate(&mut analyses, shape.cells);
-        let mut feature_examples: Vec<(String, u8)> = Vec::new();
-        if let Some((f, referrals)) = &found {
-            for (w, a) in words.iter().zip(analyses.iter_mut()) {
-                let value = w.inherent.get(*f).copied().filter(|&v| v != u8::MAX);
-                let value = value.or_else(|| infer(w, referrals));
-                // Learned from the words whose forms it decides: those whose
-                // cells it chooses between differ.
-                let decides = referrals.iter().any(|r| {
-                    let forms: Option<Vec<&str>> = r
-                        .from
-                        .iter()
-                        .map(|&c| first_form(w, usize::from(c)))
-                        .collect();
-                    forms.is_some_and(|f| f.windows(2).any(|p| p.first() != p.get(1)))
-                });
-                if let Some(v) = value {
-                    if decides {
-                        feature_examples.push((w.key.clone(), v));
-                    }
-                    refer(w, a, referrals, v);
-                }
-            }
-        }
-        let feature_choice = found
-            .as_ref()
-            .map(|_| choose::learn(&feature_examples, settings, |_, _| true));
-        let usual: Vec<Vec<Option<&str>>> = words
-            .iter()
-            .map(|w| (0..shape.cells).map(|c| first_form(w, c)).collect())
-            .collect();
-        trace.mark("analyses");
-        let (paradigms, assignment) = paradigms(&words, &analyses, &shape);
-        trace.mark("paradigms");
-        // Paradigms that differ only by a change where stem meets ending are
-        // one paradigm and a sound law.
-        let law_words: Vec<crate::laws::Word<'_>> = words
-            .iter()
-            .zip(&usual)
-            .zip(&analyses)
-            .map(|((w, forms), a)| crate::laws::Word {
-                letters: &w.letters,
-                forms: forms
-                    .iter()
-                    .zip(&a.cells)
-                    .map(|(f, p)| f.filter(|_| p.as_deref() != Some(DERIVED)))
-                    .collect(),
-            })
-            .collect();
-        let (laws, program, paradigms, assignment) = crate::laws::learn_with_harmony(
+    let Classification {
+        found,
+        analyses,
+        feature_choice,
+        evidence,
+        laws,
+        program,
+        paradigms,
+        assignment,
+        classes,
+    } = loop {
+        let pass = classify(
             &orthography,
-            &law_words,
-            paradigms,
-            assignment,
-            &mut trace,
-            seed_harmony,
-        );
-        let (mut paradigms, assignment) = rehome(
-            &orthography,
-            &law_words,
-            paradigms,
-            assignment,
-            program.as_ref(),
-        );
-        inherent(&words, &assignment, &mut paradigms);
-        let (paradigms, assignment) = merge_partial_paradigms(
-            &orthography,
-            &law_words,
-            &analyses,
+            &words,
             &shape,
-            program.as_ref(),
-            paradigms,
-            assignment,
+            settings,
+            seed_harmony,
+            &mut trace,
         );
-        trace.mark("rehome and inherent");
-        // A word several paradigms fit votes by what the words ending as it
-        // does have (see [`Evidence::vote`]).
-        let evidence = Evidence::new(&words, &assignment);
-        let (mut paradigms, assignment) = {
-            let now: Vec<((&Word, &crate::laws::Word<'_>), u16)> = words
-                .iter()
-                .zip(&law_words)
-                .zip(assignment.iter().copied())
-                .collect();
-            let voted = crate::par::map(&now, |&((w, forms), p)| {
-                let has = forms.forms.iter().flatten().count();
-                evidence.vote(w, p, |id| {
-                    has > 0
-                        && paradigms.get(usize::from(id)).is_some_and(|par| {
-                            builds(&orthography, &paradigms, program.as_ref(), par, forms) == has
-                        })
-                })
-            });
-            crate::laws::drop_empty(paradigms, voted)
-        };
-        inherent(&words, &assignment, &mut paradigms);
-        // Each cell's relation to the cell its form is best told from, said
-        // through the laws; the referrals (by the word's feature) take their
-        // cells' place.
-        let classes: Vec<(char, Vec<char>)> = laws
-            .iter()
-            .filter_map(|l| match &l.change {
-                crate::laws::Change::Harmony { map, .. } => Some(map),
-                _ => None,
-            })
-            .flatten()
-            .fold(Vec::new(), |mut classes, &(class, _, value)| {
-                match classes.iter_mut().find(|(c, _)| *c == class) {
-                    Some((_, values)) if !values.contains(&value) => values.push(value),
-                    Some(_) => {}
-                    None => classes.push((class, vec![value])),
-                }
-                classes
-            });
-        let done = base.is_none() || (step > 0 && (laws == used || step == 3));
+        let done = base.is_none() || (step > 0 && (pass.laws == used || step == 3));
         if !done && let Some((bw, bs, bt)) = &base {
             (words, shape, step) = (bw.clone(), bs.clone(), step + 1);
-            let th = program.as_ref().map(|p| (p, classes.as_slice()));
+            let th = pass.program.as_ref().map(|p| (p, pass.classes.as_slice()));
             phrase_relations = if step < 3 {
                 crate::phrase::factor(&orthography, &mut words, &mut shape, th)
             } else {
@@ -464,14 +365,11 @@ pub fn learn_with_harmony<'s>(
             };
             if step > 1 || !phrase_relations.is_empty() {
                 step = if phrase_relations.is_empty() { 3 } else { step };
-                (trace, used) = (bt.clone(), laws);
+                (trace, used) = (bt.clone(), pass.laws);
                 continue;
             }
         }
-        break (
-            (found, analyses, feature_choice, evidence),
-            (laws, program, paradigms, assignment, classes),
-        );
+        break pass;
     };
     let shape = &shape;
     let usual: Vec<Vec<Option<&str>>> = words
