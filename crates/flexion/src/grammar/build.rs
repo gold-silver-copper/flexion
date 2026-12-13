@@ -64,7 +64,7 @@ enum BuildState {
 }
 
 #[derive(Default)]
-pub(crate) struct BuildMemo {
+struct BuildMemo {
     dense: Vec<BuildState>,
     // Known.forms can name arbitrary usize cells. Do not size the vector
     // from such indices; the grammar's relation and slot IDs are u16.
@@ -89,11 +89,6 @@ impl BuildMemo {
         }
         self.dense.get_mut(cell)
     }
-
-    pub(crate) fn clear(&mut self) {
-        self.dense.clear();
-        self.distant.clear();
-    }
 }
 
 /// A reading's paradigm and its forms of the cells built so far: its line's
@@ -103,11 +98,65 @@ impl BuildMemo {
 pub(crate) struct Built<'g, 'a> {
     tables: crate::paradigm::Tables<'g, 'a>,
     patterns: Option<&'g [Option<String>]>,
-    pub(crate) cells: BuildMemo,
+    cells: BuildMemo,
     pub(super) cold_budget: Option<usize>,
     pub(super) needs_full_table: bool,
     pub(super) fixed: Vec<FixedStem>,
     pub(super) given: &'g [Supplied],
+}
+
+impl Built<'_, '_> {
+    /// Reverse verification can reuse this paradigm's decoded tables, but
+    /// never the cells computed for a different lemma.
+    pub(crate) fn clear_cells(&mut self) {
+        self.cells.dense.clear();
+        self.cells.distant.clear();
+    }
+
+    fn direct(
+        &mut self,
+        cell: usize,
+        stems: &[&str],
+        laws: Option<&sound_law::Program<'_>>,
+    ) -> Forms {
+        if !self.fixed.is_empty()
+            && let Some((slot, position)) = self.tables.slot(cell)
+            && let Some(fixed) = self.fixed.iter().find(|f| f.slot == slot)
+            && let Some(p) = fixed.endings.get(position).filter(|p| !p.is_empty())
+        {
+            return crate::paradigm::filled(p, laws, &[&fixed.stem]);
+        }
+        // A cached absence means delegate; a cache miss means read the tables.
+        match self.patterns.and_then(|ps| ps.get(cell)) {
+            Some(Some(p)) => crate::paradigm::filled(p, laws, stems),
+            Some(None) => Vec::new(),
+            None => self.tables.built(laws, cell, stems),
+        }
+    }
+}
+
+struct Source {
+    cell: u16,
+    weight: f32,
+}
+
+/// Most relations have one unambiguous source. No allocation for that edge.
+enum Sources {
+    One(Source),
+    Many(Vec<Source>),
+}
+
+impl Sources {
+    fn one(cell: u16) -> Self {
+        Self::One(Source { cell, weight: 1.0 })
+    }
+
+    fn as_slice(&self) -> &[Source] {
+        match self {
+            Self::One(source) => std::slice::from_ref(source),
+            Self::Many(sources) => sources,
+        }
+    }
 }
 
 pub(super) const PROJECTION_BUILD_DEPTH: usize = 256;
@@ -263,6 +312,41 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         }
     }
 
+    /// Choose possible parents before resolving an analogy's transformation:
+    /// an analogy borrows the change, not the other relation's inputs.
+    fn dependencies(&self, edge: &Relation<'_>, key: &str, inherent: &[(u8, u8)]) -> Sources {
+        let from = edge.from.as_ref();
+        if let [cell] = from {
+            return Sources::one(*cell);
+        }
+        let Some((feature, choice)) = &self.feature else {
+            return Sources::Many(Vec::new());
+        };
+        if let Some(&(_, value)) = inherent.iter().find(|(f, _)| f == feature) {
+            return from
+                .get(usize::from(value))
+                .copied()
+                .map_or_else(|| Sources::Many(Vec::new()), Sources::one);
+        }
+        let mut sources: Vec<_> = choice
+            .read(key, self.smoothing, |_| true)
+            .into_iter()
+            .filter_map(|r| {
+                Some(Source {
+                    cell: *from.get(r.value.index())?,
+                    weight: r.probability,
+                })
+            })
+            .collect();
+        // Without evidence for the feature, give each possible source equal mass.
+        if sources.is_empty() {
+            #[allow(clippy::cast_precision_loss)]
+            let weight = 1.0 / from.len().max(1) as f32;
+            sources.extend(from.iter().map(|&cell| Source { cell, weight }));
+        }
+        Sources::Many(sources)
+    }
+
     fn build_uncached(
         &self,
         stems: &[&str],
@@ -271,108 +355,72 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         cell: usize,
         built: &mut Built<'_, 'a>,
     ) -> Builds {
-        let mut out = Vec::new();
-        // A cell of a slot a given form fixes the stem of: built on that
-        // stem; else as the paradigm builds it.
-        let on_given = (!built.fixed.is_empty())
-            .then(|| built.tables.slot(cell))
-            .flatten()
-            .and_then(|(s, position)| {
-                let fixed = built.fixed.iter().find(|f| f.slot == s)?;
-                let p = fixed.endings.get(position).filter(|p| !p.is_empty())?;
-                Some(crate::paradigm::filled(p, self.laws.as_ref(), &[&fixed.stem]))
-            });
-        let forms = on_given.unwrap_or_else(|| match built.patterns.and_then(|ps| ps.get(cell)) {
-            Some(Some(p)) => crate::paradigm::filled(p, self.laws.as_ref(), stems),
-            Some(None) => Vec::new(),
-            None => built.tables.built(self.laws.as_ref(), cell, stems),
-        });
+        let forms = built.direct(cell, stems, self.laws.as_ref());
         if !forms.is_empty() {
-            out.push((forms, 1.0));
-        } else if let Some(relation) = self.relation(cell) {
-            let sources: Vec<(u16, f32)> = match (relation.from.as_ref(), &self.feature) {
-                ([from], _) => vec![(*from, 1.0)],
-                (_, None) => Vec::new(),
-                (from, Some((f, choice))) => match inherent.iter().find(|(g, _)| g == f) {
-                    Some(&(_, v)) => from
-                        .get(usize::from(v))
-                        .map(|&c| (c, 1.0))
-                        .into_iter()
-                        .collect(),
-                    None => {
-                        let read: Vec<(u16, f32)> = choice
-                            .read(key, self.smoothing, |_| true)
-                            .into_iter()
-                            .filter_map(|r| Some((*from.get(r.value.index())?, r.probability)))
-                            .collect();
-                        // A choice that knows nothing of the word: every
-                        // cell alike, never no form.
-                        if read.is_empty() {
-                            #[allow(clippy::cast_precision_loss)]
-                            let each = 1.0 / from.len().max(1) as f32;
-                            from.iter().map(|&c| (c, each)).collect()
-                        } else {
-                            read
-                        }
-                    }
-                },
-            };
-            let relation = self.changing(relation);
-            for (from, p) in sources {
-                let from = usize::from(from);
-                let given = built.given.iter().find(|s| s.cell == from);
-                let predicted = self.build_ref(stems, key, inherent, from, built);
-                // Correct a predicted source, never a gap (including a cycle
-                // in progress). Preserve generated variants and boundaries.
-                // An unchanged guess when no change fits is not evidence that
-                // the relation can use this principal part.
-                if let Some((form, weight)) = given.map(|s| {
-                    (
-                        &s.letters,
-                        correction_weight(predicted, &s.letters, relation.change.is_none()),
-                    )
-                }) && weight > 0.0
-                {
-                    let boundary = supplied_boundary(predicted, form);
-                    if relation.change.is_none() {
-                        let at = boundary.unwrap_or(form.len());
-                        out.push((vec![(form.clone(), at)], p * weight));
-                        continue;
-                    }
-                    let changes = relation.matching_changes(
-                        form,
-                        self.smoothing,
-                        self.laws.as_ref(),
-                        boundary,
-                    );
-                    if !changes.is_empty() {
-                        for (changed, at, r) in changes {
-                            out.push((vec![(changed, at)], p * weight * r));
-                        }
-                        continue;
-                    }
+            return vec![(forms, 1.0)];
+        }
+        let Some(edge) = self.relation(cell) else {
+            return Vec::new();
+        };
+        let change = self.changing(edge);
+        let mut out = Vec::new();
+        for source in self.dependencies(edge, key, inherent).as_slice() {
+            let from = usize::from(source.cell);
+            let given = built.given.iter().find(|s| s.cell == from);
+            let predicted = self.build_ref(stems, key, inherent, from, built);
+            self.derive(change, source.weight, predicted, given, &mut out);
+        }
+        // Along a chain alternatives would multiply. Ties keep source order.
+        out.sort_by(|a, b| b.1.total_cmp(&a.1));
+        out.truncate(KEEP);
+        out
+    }
+
+    /// Apply one dependency, without consulting the memo or recursing. A
+    /// principal part can correct a prediction, never supply mass to a gap.
+    fn derive(
+        &self,
+        relation: &Relation<'_>,
+        p: f32,
+        predicted: &[(Forms, f32)],
+        given: Option<&Supplied>,
+        out: &mut Builds,
+    ) {
+        let copy = relation.change.is_none();
+        if let Some(Supplied { letters, .. }) = given {
+            let weight = correction_weight(predicted, letters, copy);
+            if weight > 0.0 {
+                let boundary = supplied_boundary(predicted, letters);
+                if copy {
+                    let at = boundary.unwrap_or(letters.len());
+                    out.push((vec![(letters.clone(), at)], p * weight));
+                    return;
                 }
-                for (forms, q) in predicted {
-                    if relation.change.is_none() {
-                        out.push((forms.clone(), p * q));
-                        continue;
+                // The unchanged fallback of `apply` is not evidence that
+                // the change accepts this spelling.
+                let changes = relation.matching_changes(
+                    letters,
+                    self.smoothing,
+                    self.laws.as_ref(),
+                    boundary,
+                );
+                if !changes.is_empty() {
+                    for (changed, at, r) in changes {
+                        out.push((vec![(changed, at)], p * weight * r));
                     }
-                    let Some((usual, ending)) = forms.first() else {
-                        continue;
-                    };
-                    for (changed, at, r) in
-                        relation.apply(usual, self.smoothing, self.laws.as_ref())
-                    {
-                        out.push((vec![(changed, (*ending).min(at))], p * q * r));
-                    }
+                    return;
                 }
             }
-            // The likeliest few: along a line of cells each told from the
-            // last, alternatives would multiply.
-            out.sort_by(|a, b| b.1.total_cmp(&a.1));
-            out.truncate(KEEP);
         }
-        out
+        for (forms, q) in predicted {
+            if copy {
+                out.push((forms.clone(), p * q));
+            } else if let Some((usual, ending)) = forms.first() {
+                for (changed, at, r) in relation.apply(usual, self.smoothing, self.laws.as_ref()) {
+                    out.push((vec![(changed, (*ending).min(at))], p * q * r));
+                }
+            }
+        }
     }
 }
 

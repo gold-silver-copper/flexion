@@ -490,7 +490,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         .map(Vec::as_slice);
                     self.built_with_patterns(inf.paradigm, pre)
                 });
-                built.cells.clear();
+                built.clear_cells();
                 let (mut mass, mut verified) = (0.0, Vec::new());
                 // Each cell built forward: how likely it gives the form.
                 for c in cells {
