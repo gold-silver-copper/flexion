@@ -5,6 +5,7 @@
 
 use crate::HashMap;
 use crate::choose::{self, Settings};
+use crate::genealogy::{self, Decision, Stage};
 use flexion::Relation;
 use std::borrow::Cow;
 
@@ -53,7 +54,7 @@ pub fn learn<'s>(
     // from: the changes after each source's last two letters read off one
     // half of the words, the commonest of them tried on the other half; of
     // equal counts, the source telling more words' forms as they are.
-    let score = |s: usize, c: usize| -> (usize, usize) {
+    let score = |s: usize, c: usize| -> ((usize, usize), usize) {
         let pairs: Vec<(&[char], Change<'_>)> = letters
             .iter()
             .filter_map(|w| Some((w.get(s)?.as_deref()?, w.get(c)?.as_deref()?)))
@@ -87,7 +88,7 @@ pub fn learn<'s>(
             right += usize::from(told == Some(ch));
             same += usize::from(ch.is_same());
         }
-        (right, same)
+        ((right, same), pairs.len() / 2)
     };
     // A cell whose form is an earlier one's for nearly every word is that
     // cell's form, stated once (with all its forms); the tree is grown on
@@ -106,23 +107,45 @@ pub fn learn<'s>(
             c != root && has.get(c) == Some(&true) && same.get(c).copied().flatten().is_none()
         })
         .collect();
-    let mut waiting: Vec<(usize, (usize, usize), usize)> = others
+    let edge_score = |source, cell, (right, copies), tested, selected| {
+        genealogy::record(Stage::Relations, || Decision::RelationEdge {
+            source,
+            cell,
+            right,
+            copies,
+            tested,
+            selected,
+        });
+    };
+    let observing = genealogy::active();
+    let mut waiting: Vec<_> = others
         .iter()
         .zip(crate::par::map(&others, |&c| score(root, c)))
-        .map(|(&c, n)| (c, n, root))
+        .map(|(&c, (n, tested))| {
+            if observing {
+                edge_score(root, c, n, tested, false);
+            }
+            (c, n, root, tested)
+        })
         .collect();
-    while let Some(&(c, _, s)) = waiting
+    while let Some(&(c, n, s, tested)) = waiting
         .iter()
-        .max_by_key(|&&(c, n, _)| (n, std::cmp::Reverse(c)))
+        .max_by_key(|&&(c, n, _, _)| (n, std::cmp::Reverse(c)))
     {
+        if observing {
+            edge_score(s, c, n, tested, true);
+        }
         waiting.retain(|w| w.0 != c);
         if let Some(slot) = parent.get_mut(c) {
             *slot = Some(s);
         }
-        let scores = crate::par::map(&waiting, |&(d, _, _)| score(c, d));
-        for ((_, best, source), n) in waiting.iter_mut().zip(scores) {
+        let scores = crate::par::map(&waiting, |&(d, _, _, _)| score(c, d));
+        for ((d, best, source, old_tested), (n, tested)) in waiting.iter_mut().zip(scores) {
+            if observing {
+                edge_score(c, *d, n, tested, false);
+            }
             if n > *best {
-                (*best, *source) = (n, c);
+                (*best, *source, *old_tested) = (n, c, tested);
             }
         }
     }

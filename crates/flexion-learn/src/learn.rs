@@ -5,6 +5,7 @@
 use crate::Entry;
 use crate::HashMap;
 use crate::choose::{self, Settings};
+use crate::genealogy::{self, Decision, Stage};
 use crate::skeleton;
 use flexion::Finals;
 use flexion::pattern;
@@ -176,6 +177,7 @@ pub fn learn_with_harmony<'s>(
     settings: Settings,
     seed_harmony: &[crate::laws::Law],
 ) -> Result<Learned<'s>, String> {
+    let genealogy_fit = genealogy::Fit::start();
     let mut trace = crate::trace::Trace::default();
     // One entry per word: the first the dictionaries give (the main
     // dictionary's, in its order).
@@ -300,6 +302,7 @@ pub fn learn_with_harmony<'s>(
     // their bases are learned with the other words.
     let (prefixes, bases) = prefixes(&orthography, all_words)?;
     let separated: crate::HashSet<&str> = bases.iter().map(|(k, _)| k.as_str()).collect();
+    let separated_count = separated.len();
     let mut words: Vec<Word> = all_words
         .iter()
         .filter(|w| !parted.contains(w.key.as_str()) && !separated.contains(w.key.as_str()))
@@ -327,6 +330,12 @@ pub fn learn_with_harmony<'s>(
             }
         }
     }
+    genealogy::record(Stage::Segmentation, || Decision::Segmentation {
+        input_words: all_words.len(),
+        compounds: parted.len(),
+        separated: separated_count,
+        structure_words: words.len(),
+    });
     let public_cells = shape.cells;
     let base = crate::phrase::needs_laws(&orthography, &words, shape)
         .then(|| (words.clone(), shape.clone(), trace.clone()));
@@ -334,6 +343,10 @@ pub fn learn_with_harmony<'s>(
     let (mut step, mut used, mut phrase_relations) = (0u8, Vec::new(), Vec::new());
     if base.is_none() {
         phrase_relations = crate::phrase::factor(&orthography, &mut words, &mut shape, None);
+        genealogy::record(Stage::Phrase, || Decision::Phrase {
+            candidate_relations: phrase_relations.len(),
+            rerun: false,
+        });
     }
     let Classification {
         found,
@@ -346,6 +359,7 @@ pub fn learn_with_harmony<'s>(
         assignment,
         classes,
     } = loop {
+        genealogy::pass(step);
         let pass = classify(
             &orthography,
             &words,
@@ -363,7 +377,12 @@ pub fn learn_with_harmony<'s>(
             } else {
                 Vec::new()
             };
-            if step > 1 || !phrase_relations.is_empty() {
+            let rerun = step > 1 || !phrase_relations.is_empty();
+            genealogy::record(Stage::Phrase, || Decision::Phrase {
+                candidate_relations: phrase_relations.len(),
+                rerun,
+            });
+            if rerun {
                 step = if phrase_relations.is_empty() { 3 } else { step };
                 (trace, used) = (bt.clone(), pass.laws);
                 continue;
@@ -398,6 +417,22 @@ pub fn learn_with_harmony<'s>(
     );
     relations.extend(told);
     relations.sort_by_key(|r| r.cell);
+    for r in &relations {
+        genealogy::record(Stage::Relations, || Decision::Relation {
+            cell: r.cell,
+            from: r.from.to_vec(),
+            changes: r.changes.len(),
+            analogy: r.analogy,
+        });
+        for (index, (old, new)) in r.changes.iter().enumerate() {
+            genealogy::record(Stage::Relations, || Decision::RelationChange {
+                cell: r.cell,
+                index,
+                old: old.to_string(),
+                new: new.to_string(),
+            });
+        }
+    }
     trace.mark("relations");
     // The words the structure wasn't learned from: each takes the paradigm
     // that builds the most of its forms (none, written in parts that each
@@ -820,6 +855,9 @@ pub fn learn_with_harmony<'s>(
         })
         .collect();
     let slot_of = crate::stems::slots(&evidence, shape.cells, grammar.laws.as_ref(), &prices);
+    for (cell, &slot) in slot_of.iter().enumerate() {
+        genealogy::record(Stage::Slots, || Decision::Slot { cell, slot });
+    }
     trace.mark("stem slots");
     // Cells a one-change relation tells from a cell of their stem slot,
     // derived; the words then checked again. A word's listed forms are its
@@ -933,6 +971,11 @@ pub fn learn_with_harmony<'s>(
             stated,
         );
     }
+    genealogy::record(Stage::Exceptions, || Decision::Exceptions {
+        forms: irregular.len(),
+        stems: stems.len(),
+        paradigm_exceptions: grammar.paradigm.exceptions.len(),
+    });
     trace.mark("listing");
     // The ending tables listed stems are built with; paradigms stated
     // through stem slots where that pays; the tables either uses are the
@@ -945,6 +988,7 @@ pub fn learn_with_harmony<'s>(
         })
         .collect();
     let all_tables = grammar.tables.to_vec();
+    let tables_before = all_tables.len();
     let views = views(shape);
     // The cells a relation tells as a copy of another cell's form.
     let copies: HashMap<u16, u16> = grammar
@@ -983,6 +1027,10 @@ pub fn learn_with_harmony<'s>(
     layers(paradigms, space);
     rooted(paradigms, space, shape);
     unrepeated(paradigms, space);
+    genealogy::record(Stage::Compression, || Decision::Compression {
+        tables_before,
+        tables_after: grammar.tables.len(),
+    });
     trace.mark("stated");
     // What the runtime can't read of the relations goes.
     let unpruned = grammar.relations.to_vec();
@@ -993,8 +1041,36 @@ pub fn learn_with_harmony<'s>(
         .collect();
     let read = unread(&grammar, &assigned, &listed);
     rename(grammar.paradigms.to_mut(), &assigned, &listed);
+    let exceptions = |r: &Relation<'_>| r.change.as_ref().map_or(0, |c| c.exceptions.len());
+    let observe_pruning = genealogy::active();
     for r in grammar.relations.to_mut().iter_mut() {
+        let before = observe_pruning.then(|| (r.changes.len(), exceptions(r)));
         read.prune(r);
+        if let Some((changes, listed)) = before {
+            let changes_removed = changes - r.changes.len();
+            let exceptions_removed = listed - exceptions(r);
+            if changes_removed > 0 || exceptions_removed > 0 {
+                genealogy::record(Stage::Compression, || Decision::RelationPruned {
+                    cell: r.cell,
+                    changes_removed,
+                    exceptions_removed,
+                });
+            }
+        }
+    }
+    for (paradigm, p) in grammar.paradigms.iter().enumerate() {
+        genealogy::record(Stage::Final, || Decision::Paradigm {
+            paradigm,
+            lemma_pattern: p.lemma.to_string(),
+            parent: p.parent,
+            words: p.words,
+        });
+    }
+    for table in grammar.tables.iter() {
+        genealogy::record(Stage::Final, || Decision::Table {
+            slot: table.slot,
+            name: table.name.to_string(),
+        });
     }
     let stats = Stats {
         irregular_words: listed.len(),
@@ -1010,6 +1086,7 @@ pub fn learn_with_harmony<'s>(
         irregular_forms: irregular.len(),
         listed_stems: stems.len(),
     };
+    genealogy_fit.finish();
     Ok(Learned {
         grammar,
         feature: found.map(|f| f.0),
@@ -2718,7 +2795,15 @@ fn cheaper(
             .map(|(t, (s, groups))| (s - cost(t.0, t.1), t, groups))
             .filter(|(net, ..)| *net <= 0.0)
             .min_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(b.1)));
-        let Some((_, _, groups)) = worst else { break };
+        let Some((net_bits, &(slot, table), groups)) = worst else {
+            break;
+        };
+        genealogy::record(Stage::Exceptions, || Decision::ListingTableRejected {
+            slot: slot.to_string(),
+            table: table.to_string(),
+            net_bits,
+            groups: groups.len(),
+        });
         for g in groups.clone() {
             on.remove(&g);
         }
@@ -5616,6 +5701,107 @@ mod tests {
         assert_eq!(table(&["x"]), "~\t~s\t");
         assert_eq!(table(&["x", "xs"]), "~\t~s\t");
         assert_eq!(table(&["x", "xz"]), "~\t=\t");
+    }
+
+    #[test]
+    fn genealogy_refits_without_delegation_and_preserves_ordinary_predictions() {
+        use crate::genealogy::{DelegationVerdict, capture};
+
+        let (_, lexemes) = nouns(&regulars());
+        let fit = || {
+            learn(
+                noun_orthography(),
+                &noun_shape(None),
+                &lexemes,
+                Settings::default(),
+            )
+            .unwrap()
+        };
+        let ordinary = fit();
+        let (captured, report) = capture(false, 1_000, fit);
+        let (aggregate, empty) = capture(false, 0, fit);
+        let (ablated, arm) = capture(true, 1_000, fit);
+        let (bare_arm, bare) = capture(true, 0, fit);
+        assert_eq!((report.fits_started, report.fits_finished), (1, 1));
+        assert_eq!(report.omitted, 0);
+        assert_eq!(empty.omitted, report.records.len());
+        assert!(empty.records.is_empty());
+        assert_eq!(capture(false, 1_000, fit).1, report);
+        assert_eq!(arm.substitutions_prevented, bare.substitutions_prevented);
+        assert!(arm.substitutions_prevented > 0);
+        assert_ne!(ordinary.grammar.paradigms, ablated.grammar.paradigms);
+        assert_eq!(ablated.grammar.paradigms, bare_arm.grammar.paradigms);
+        assert_eq!(ordinary.grammar.paradigms, captured.grammar.paradigms);
+        assert_eq!(ordinary.irregular, captured.irregular);
+        assert_eq!(ordinary.laws, captured.laws);
+        assert_eq!(
+            arm.substitutions_prevented,
+            arm.records
+                .iter()
+                .filter(|r| {
+                    matches!(
+                        r.decision,
+                        Decision::Delegation {
+                            verdict: DelegationVerdict::KeptByAblation,
+                            ..
+                        }
+                    )
+                })
+                .count()
+        );
+        for record in &report.records {
+            if let Decision::Delegation {
+                verdict: DelegationVerdict::Delegated,
+                paired,
+                direct_matches,
+                relation_matches,
+                direct_bits,
+                listing_delta_bits,
+                ref witnesses,
+                ..
+            } = record.decision
+            {
+                assert!(paired > 0 && direct_matches <= paired && relation_matches <= paired);
+                assert!(listing_delta_bits.unwrap() < direct_bits.unwrap());
+                assert!(witnesses.len() <= paired.min(8));
+            }
+        }
+        // Fixed roster includes a word never seen in fitting. Compare full ordered
+        // candidates off/on and measure first-answer fixes and breaks separately.
+        let known = flexion::Known::default();
+        let unseen = ["са́рот", "са́рота", "са́роты", "са́ротами"];
+        let mut fixes = 0;
+        let mut breaks = 0;
+        for (head, cell, want) in lexemes
+            .iter()
+            .flat_map(|e| {
+                e.cells
+                    .iter()
+                    .enumerate()
+                    .map(|(c, f)| (e.full.as_str(), c, f[0].as_str()))
+            })
+            .chain(
+                unseen
+                    .into_iter()
+                    .enumerate()
+                    .map(|(c, f)| (unseen[0], c, f)),
+            )
+        {
+            let baseline = ordinary.grammar.candidates(head, cell, &known);
+            assert_eq!(baseline, captured.grammar.candidates(head, cell, &known));
+            assert_eq!(baseline, aggregate.grammar.candidates(head, cell, &known));
+            let changed = ablated.grammar.candidates(head, cell, &known);
+            assert_eq!(changed, bare_arm.grammar.candidates(head, cell, &known));
+            let correct = |answers: &[flexion::Candidate<'_>]| {
+                answers
+                    .first()
+                    .is_some_and(|a| crate::eval::same_form(&noun_orthography(), &a.form, want))
+            };
+            let (was, now) = (correct(&baseline), correct(&changed));
+            fixes += usize::from(!was && now);
+            breaks += usize::from(was && !now);
+        }
+        assert_eq!((fixes, breaks), (0, 0));
     }
 
     fn stressed(form: &str) -> String {

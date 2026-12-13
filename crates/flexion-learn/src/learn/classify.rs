@@ -5,6 +5,7 @@ use super::{
     merge_partial_paradigms, paradigms, reduplicate, refer, referrals, rehome,
 };
 use crate::choose::{self, Settings};
+use crate::genealogy::{self, Decision, Stage};
 use flexion::{Choice, DERIVED, Orthography, Paradigm, Relation};
 
 pub(super) struct Classification<'s> {
@@ -59,6 +60,10 @@ pub(super) fn classify<'s>(
     trace.mark("analyses");
     let (paradigms, assignment) = paradigms(words, &analyses, shape);
     trace.mark("paradigms");
+    genealogy::record(Stage::InitialClasses, || Decision::Classes {
+        words: words.len(),
+        paradigms: paradigms.len(),
+    });
     // Paradigms that differ only by a change where stem meets ending are
     // one paradigm and a sound law.
     let law_words: Vec<crate::laws::Word<'_>> = words
@@ -83,6 +88,13 @@ pub(super) fn classify<'s>(
         trace,
         seed_harmony,
     );
+    genealogy::record(Stage::Laws, || Decision::Classes {
+        words: words.len(),
+        paradigms: paradigms.len(),
+    });
+    for law in &laws {
+        genealogy::record(Stage::Laws, || Decision::Law { law: law.clone() });
+    }
     let (mut paradigms, assignment) = rehome(
         orthography,
         &law_words,
@@ -101,6 +113,10 @@ pub(super) fn classify<'s>(
         assignment,
     );
     trace.mark("rehome and inherent");
+    genealogy::record(Stage::Rehome, || Decision::Classes {
+        words: words.len(),
+        paradigms: paradigms.len(),
+    });
     // A word several paradigms fit votes by what the words ending as it
     // does have (see [`Evidence::vote`]).
     let evidence = Evidence::new(words, &assignment);
@@ -122,6 +138,10 @@ pub(super) fn classify<'s>(
         crate::laws::drop_empty(paradigms, voted)
     };
     inherent(words, &assignment, &mut paradigms);
+    genealogy::record(Stage::Reassignment, || Decision::Classes {
+        words: words.len(),
+        paradigms: paradigms.len(),
+    });
     let classes: Vec<(char, Vec<char>)> = laws
         .iter()
         .filter_map(|l| match &l.change {

@@ -20,6 +20,7 @@ serde = { workspace = true, optional = true }
 serde_json = { workspace = true }
 
 [features]
+research = ["dep:serde"]
 # Serialize a learned grammar (for a trainer that keeps what it learned);
 # generated crates don't need it.
 serde = ["dep:serde", "sound-law/serde"]

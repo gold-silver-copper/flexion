@@ -1,0 +1,34 @@
+[package]
+name = "flexion-observability-consumer"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[workspace]
+
+[dependencies]
+flexion = { path = "../../crates/flexion", default-features = false }
+ancient-greek = { path = "../../languages/ancient-greek" }
+english = { path = "../../languages/english" }
+finnish = { path = "../../languages/finnish" }
+french = { path = "../../languages/french" }
+german = { path = "../../languages/german" }
+italian = { path = "../../languages/italian" }
+latin = { path = "../../languages/latin" }
+polish = { path = "../../languages/polish" }
+russian = { path = "../../languages/russian" }
+sanskrit = { path = "../../languages/sanskrit" }
+spanish = { path = "../../languages/spanish" }
+turkish = { path = "../../languages/turkish" }
+
+[features]
+research = ["flexion/research"]
+
+[[test]]
+name = "equivalence"
+path = "tests/equivalence/main.rs"
+harness = false
+
+[profile.dev]
+debug = 0

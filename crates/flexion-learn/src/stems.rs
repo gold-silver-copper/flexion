@@ -16,6 +16,7 @@
 //! split: free sets of cells, not defined by features (Bonami & Boyé 2003
 //! p. 109).
 
+use crate::genealogy::{self, Decision, Stage};
 use crate::{HashMap, HashSet};
 use std::collections::BTreeMap;
 
@@ -853,11 +854,20 @@ pub fn state(
         let free = listed.contains(&(table.slot, table.name.to_string()));
         let cost = prices.ending_table(table);
         let saved: f64 = list.iter().map(|e| e.3).sum();
-        if !free && saved <= cost {
+        let rejected = !free && saved <= cost;
+        genealogy::record(Stage::Compression, || Decision::CompressionCandidate {
+            slot: table.slot,
+            table: table.name.to_string(),
+            gross_bits: saved,
+            table_bits: cost,
+            already_listed: free,
+            accepted: !rejected,
+        });
+        if rejected {
             continue;
         }
         used.push(t);
-        for (p, s, stem, _) in list {
+        for (p, s, stem, gross_bits) in list {
             let parent = frozen.get(p).and_then(|par| par.parent).map(usize::from);
             let Some(slot) = slots.get(s) else { continue };
             let mine = resolved(p, &slot.cells);
@@ -898,6 +908,12 @@ pub fn state(
             entries.truncate(slots.len());
             let joined: String = entries.iter().map(|e| format!("{e}\t")).collect();
             par.stems = std::borrow::Cow::Owned(joined);
+            genealogy::record(Stage::Compression, || Decision::CompressionUse {
+                paradigm: p,
+                slot: table.slot,
+                table: table.name.to_string(),
+                gross_bits,
+            });
         }
     }
     used

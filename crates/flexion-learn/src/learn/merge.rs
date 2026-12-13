@@ -1,6 +1,7 @@
 //! Merge compatible partial paradigms before and after learning sound laws.
 use super::{Analyzed, Shape, Word, builds, usual};
 use crate::HashMap;
+use crate::genealogy::{self, Decision, MergeOutcome, Stage};
 use flexion::{DERIVED, Orthography, Paradigm, pattern};
 use std::{borrow::Cow, collections::BTreeMap};
 
@@ -54,11 +55,24 @@ fn merge_partial_clusters<'a>(
     shape: &Shape,
     orig: &[(&'a str, &[Option<String>])],
     clusters: &mut [PartialCluster<'a>],
+    stage: Stage,
     eligible: impl Fn(&str, usize, &[usize]) -> bool,
     mut accept: impl FnMut(usize, usize, &PartialCluster<'a>, &PartialCluster<'a>) -> bool,
 ) -> bool {
     use std::{cmp::Reverse, collections::BinaryHeap};
 
+    let observing = genealogy::active();
+    let outcome = |left, right, ca: &PartialCluster<'_>, cb: &PartialCluster<'_>, outcome| {
+        if observing {
+            genealogy::record(stage, || Decision::Merge {
+                left,
+                right,
+                left_words: ca.members.len(),
+                right_words: cb.members.len(),
+                outcome,
+            });
+        }
+    };
     let weights: Vec<usize> = clusters.iter().map(|cl| cl.members.len()).collect();
     let mut groups: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (s, &(lp, _)) in orig.iter().enumerate() {
@@ -122,7 +136,10 @@ fn merge_partial_clusters<'a>(
             {
                 let real = |p: &str| shape.lemma_cell != Some(c) && p != DERIVED;
                 match (*pa, *pb) {
-                    (Some(a), Some(b)) if a != b => return None,
+                    (Some(a), Some(b)) if a != b => {
+                        outcome(lo, hi, clo, chi, MergeOutcome::ConflictingCells);
+                        return None;
+                    }
                     (Some(a), Some(_)) if real(a) => shared.push((c, a)),
                     (Some(p), None) | (None, Some(p)) if real(p) => {
                         lo_only |= pa.is_some();
@@ -135,6 +152,13 @@ fn merge_partial_clusters<'a>(
                 }
             }
             if shared.is_empty() || !lo_only || !hi_only {
+                outcome(
+                    lo,
+                    hi,
+                    clo,
+                    chi,
+                    MergeOutcome::NoComplementarySharedEvidence,
+                );
                 return None;
             }
             let (compat, obs) = joint.get(shared.as_slice()).copied().unwrap_or_else(|| {
@@ -157,6 +181,7 @@ fn merge_partial_clusters<'a>(
                 res
             });
             if minority && MERGE_HALF * compat > obs {
+                outcome(lo, hi, clo, chi, MergeOutcome::MinorityImport);
                 return None;
             }
             let share = (compat as u128 * 1_000_000) / obs.max(1) as u128;
@@ -182,8 +207,12 @@ fn merge_partial_clusters<'a>(
                 && cb.full == fb
                 && !ca.members.is_empty()
                 && !cb.members.is_empty()
-                && accept(a, b, ca, cb)
             {
+                if !accept(a, b, ca, cb) {
+                    outcome(a, b, ca, cb, MergeOutcome::IncompatibleBuild);
+                    continue;
+                }
+                outcome(a, b, ca, cb, MergeOutcome::Accepted);
                 ca.absorb(cb);
                 any_merged = true;
                 if ca.full < shape.cells {
@@ -252,6 +281,7 @@ pub(super) fn merge_partial(
         shape,
         &orig_refs,
         &mut clusters,
+        Stage::InitialClasses,
         |lp, _, ms| ms.iter().all(|&i| builds_sig(lp, i)),
         |_, _, _, _| true,
     );
@@ -368,6 +398,7 @@ pub(super) fn merge_partial_paradigms<'s>(
         shape,
         &orig_refs,
         &mut clusters,
+        Stage::Rehome,
         |_, s, _| eligible(s),
         |a, b, ca, cb| {
             let (Some(cur_a), Some(cur_b)) = (current.get(a), current.get(b)) else {

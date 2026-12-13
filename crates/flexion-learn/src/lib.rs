@@ -161,6 +161,7 @@ pub mod ceiling;
 pub mod choose;
 pub mod eval;
 pub mod factor;
+pub mod genealogy;
 pub mod laws;
 pub mod learn;
 pub mod length;

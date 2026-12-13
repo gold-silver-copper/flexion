@@ -235,13 +235,24 @@ pub(crate) fn realize(
     stems: &[&str],
     laws: Option<&sound_law::Program<'_>>,
 ) -> (String, usize) {
-    let Some(laws) = laws else {
-        return build(pattern, stems, false);
+    let result = if let Some(laws) = laws {
+        let marked = fill_marked(pattern, stems);
+        let changed = laws.apply(&marked);
+        observe!("laws {marked:?} -> {changed:?}");
+        trace!(Event::Laws {
+            input: marked.clone(),
+            output: changed.clone()
+        });
+        unmarked(&changed)
+    } else {
+        build(pattern, stems, false)
     };
-    let marked = fill_marked(pattern, stems);
-    let changed = laws.apply(&marked);
-    observe!("laws {marked:?} -> {changed:?}");
-    unmarked(&changed)
+    trace!(Event::Pattern {
+        recipe: pattern.into(),
+        form: result.0.clone(),
+        boundary: result.1
+    });
+    result
 }
 
 /// [`fill`], with [`COPIED`] before each copied letter and [`FRONT`] after
@@ -371,3 +382,5 @@ mod tests {
         assert_eq!(bind_by("~x", "fōx", plain), Some(vec!["fō"]));
     }
 }
+#[cfg(feature = "research")]
+use crate::derivation::Event;

@@ -6,6 +6,9 @@ publish = false
 edition.workspace = true
 rust-version.workspace = true
 
+[features]
+research = ["flexion/research"]
+
 [dependencies]
 flexion = { workspace = true }
 flexion-learn = { workspace = true }

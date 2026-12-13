@@ -35,6 +35,8 @@ jobs:
       # printed, compiled and compared), and the generated crates' doctests
       # (their README examples).
       - run: cargo test --workspace
+      - run: cargo test -p flexion --features research --lib derivation
+      - run: cargo test -p xtask --features research research
 
   lint:
     name: fmt + clippy + doc
