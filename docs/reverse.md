@@ -125,10 +125,11 @@ Things to know when using it:
   of training words in the paradigm (on a log scale) and the share of
   examples supporting the deciding rule, when available. It never discounts
   listed words or forms.
-- If the leading non-listed reading and another word both explain the same
-  cell with regular rules, class size can favor the wrong base spelling.
-  For that surface, regular readings keep their forward scores and other
-  guesses get only the class discount.
+- Class size can favor the wrong base spelling. If the leading non-listed
+  reading follows a regular rule, check whether all its examples agree or
+  another word explains the same cell with a regular rule. In either case,
+  regular readings keep their forward scores and other guesses get only
+  the class discount.
 - For a nonempty answer, probabilities and `rest` sum to one within rounding.
   They rank readings; they are not calibrated chances of being the dictionary's word.
 - Compare lemmas by `grammar.key(word)`, which folds the marks and case a
