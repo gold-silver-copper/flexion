@@ -85,6 +85,8 @@ pub struct Index<'g> {
     cell_ranges: Vec<(usize, usize)>,
     /// Precomputed unfiltered blends for `self.paradigm.rules`.
     paradigm_blends: Vec<Vec<(usize, f64)>>,
+    /// Relative log support of each paradigm among the training words.
+    support: Vec<f32>,
     /// Per paradigm, per cell, its resolved own pattern (precomputed once
     /// during [`Grammar::index`] so [`Grammar::analyze`] never re-splits tables).
     patterns: Vec<Vec<Option<String>>>,
@@ -107,6 +109,7 @@ impl Clone for Index<'_> {
             endings: self.endings.clone(),
             cell_ranges: self.cell_ranges.clone(),
             paradigm_blends: self.paradigm_blends.clone(),
+            support: self.support.clone(),
             patterns: self.patterns.clone(),
             lemma_group: self.lemma_group.clone(),
             lemma_groups: self.lemma_groups,
@@ -197,12 +200,22 @@ impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Grammar<'_, P, A, F> {
                 lemma_group.push(id);
             }
             let lemma_groups = group_ids.len();
+            // Compress large class counts and keep singleton and empty classes
+            // positive. No unlisted analysis gains weight over a listing.
+            let log_count = |n: u32| f64::from(n.max(1)).ln_1p();
+            let largest = log_count(self.paradigms.iter().map(|p| p.words).max().unwrap_or(1));
+            let support = self
+                .paradigms
+                .iter()
+                .map(|p| (log_count(p.words) / largest) as f32)
+                .collect();
             let reverse = thread.ok().and_then(|t| t.join().ok());
             Index {
                 reverse: reverse.unwrap_or_else(listed),
                 endings,
                 cell_ranges,
                 paradigm_blends,
+                support,
                 patterns,
                 lemma_group,
                 lemma_groups,
@@ -523,6 +536,15 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 });
             }
         }
+        // Forward probabilities compare paradigms *of one lemma*. After
+        // verification we also need to compare the proposed lemmas themselves.
+        weigh_proposals(&mut found, |reading| {
+            let p = usize::from(reading.paradigm?);
+            if self.lists(&o.key(&reading.lemma)) {
+                return None;
+            }
+            index.support.get(p).copied()
+        });
         ranked(found, limit)
     }
 
@@ -718,6 +740,56 @@ fn matching<'i>(endings: &'i [Ending], word: &[char], depth: usize, out: &mut Ve
     }
 }
 
+fn by_probability(a: &Analysis<'_>, b: &Analysis<'_>) -> std::cmp::Ordering {
+    b.probability
+        .total_cmp(&a.probability)
+        .then_with(|| (&a.lemma, a.paradigm).cmp(&(&b.lemma, b.paradigm)))
+}
+
+/// If the leading unlisted reading and a different lemma use productive
+/// rules for a common cell, preserve the forward ordering of all productive
+/// readings of this surface. Discount the others by class support only.
+/// Otherwise use class support and the deciding rule's share of examples:
+/// even a guess with no direct support can be the only paradigm that fits.
+fn weigh_proposals(found: &mut [Analysis<'_>], support: impl Fn(&Analysis<'_>) -> Option<f32>) {
+    if found.len() < 2 {
+        return;
+    }
+    // Listings are always returned, so they do not compete for the first
+    // unlisted place (even if the caller asks for just one reading).
+    let Some(best) = found
+        .iter()
+        .filter(|a| a.status != Status::Listed)
+        .min_by(|a, b| by_probability(a, b))
+    else {
+        return;
+    };
+    let competition = best.status == Status::Regular
+        && found.iter().any(|other| {
+            other.status == Status::Regular
+                && other.lemma != best.lemma
+                && other
+                    .cells
+                    .iter()
+                    .any(|c| best.cells.binary_search(c).is_ok())
+        });
+    for reading in found {
+        if reading.status == Status::Listed || (competition && reading.status == Status::Regular) {
+            continue;
+        }
+        let Some(mut weight) = support(reading) else {
+            continue;
+        };
+        if !competition && let Some(e) = &reading.evidence {
+            weight *= ((1.0 + f64::from(e.count)) / (1.0 + f64::from(e.total))) as f32;
+        }
+        if reading.probability > 0.0 {
+            let floor = reading.probability.min(f32::MIN_POSITIVE);
+            reading.probability = (reading.probability * weight).max(floor);
+        }
+    }
+}
+
 /// `found` made to sum to one, likeliest first: the listed readings and the
 /// `limit` likeliest others.
 fn ranked(mut found: Vec<Analysis<'_>>, limit: usize) -> Analyses<'_> {
@@ -725,11 +797,7 @@ fn ranked(mut found: Vec<Analysis<'_>>, limit: usize) -> Analyses<'_> {
     let total: f32 = found.iter().map(|a| a.probability).sum();
     found.iter_mut().for_each(|a| a.probability /= total);
     found.retain(|a| a.probability > 0.0 && a.probability.is_finite());
-    let order = |a: &Analysis<'_>, b: &Analysis<'_>| {
-        (b.probability.total_cmp(&a.probability))
-            .then_with(|| (&a.lemma, a.paradigm).cmp(&(&b.lemma, b.paradigm)))
-    };
-    found.sort_by(order);
+    found.sort_by(by_probability);
     let (mut kept, mut rest) = (0, 0.0);
     found.retain(|a| {
         let listed = a.status == Status::Listed;
@@ -925,6 +993,48 @@ mod tests {
             );
             assert_eq!(a.rest > 0.0, limit == 0);
         }
+    }
+
+    #[test]
+    fn support_distinguishes_cells_but_preserves_competing_regular_bases() {
+        let reading = |lemma: &str, cell, score| Analysis {
+            lemma: lemma.into(),
+            paradigm: Some(0),
+            name: "",
+            cells: vec![cell],
+            probability: score,
+            status: Status::Regular,
+            evidence: None,
+        };
+        let support = |r: &Analysis<'_>| Some(if r.lemma == "mips" { 0.25 } else { 1.0 });
+        // An apparent base can outrank the productive plural because the
+        // forward probabilities were normalized separately for each word.
+        let mut words = vec![reading("mips", 0, 0.51), reading("mip", 1, 0.49)];
+        weigh_proposals(&mut words, support);
+        let result = ranked(words, 1);
+        assert_eq!(result.readings[0].lemma, "mip");
+        assert!(result.rest > 0.0);
+        assert!((result.readings[0].probability + result.rest - 1.0).abs() < 1e-6);
+
+        // If both productive rules explain the same cell, the larger class
+        // alone should not displace the better supported reading.
+        let mut same = vec![reading("mips", 1, 0.51), reading("mip", 1, 0.49)];
+        same.push(Analysis {
+            status: Status::Listed,
+            ..reading("listed", 0, 1.0)
+        });
+        // A third productive reading in another cell keeps its score too.
+        same.push(reading("mi", 2, 0.40));
+        weigh_proposals(&mut same, |r| {
+            Some(if r.lemma == "mip" { 1.0 } else { 0.25 })
+        });
+        assert_eq!(same[3].probability, 0.40);
+        let one = ranked(same.clone(), 1);
+        assert_eq!(one.readings.len(), 2);
+        assert_eq!(one.readings[0].lemma, "listed");
+        assert_eq!(one.readings[1].lemma, "mips");
+        assert_eq!(ranked(same.clone(), 0).readings.len(), 1);
+        assert_eq!(ranked(same, usize::MAX).readings.len(), 4);
     }
 
     #[test]

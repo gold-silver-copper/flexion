@@ -120,8 +120,17 @@ Things to know when using it:
   than `limit`.
 - One reading carries every cell its word and paradigm give the form in
   (`cells`): a syncretic form is one reading, not one per cell.
-- For a nonempty answer, probabilities and `rest` sum to one within rounding. They rank readings; they are not
-  calibrated chances of being the dictionary's word.
+- Forward scores compare paradigms for **one** word. To compare different
+  proposed words, the analyzer discounts verified guesses using the number
+  of training words in the paradigm (on a log scale) and the share of
+  examples supporting the deciding rule, when available. It never discounts
+  listed words or forms.
+- If the leading non-listed reading and another word both explain the same
+  cell with regular rules, class size can favor the wrong base spelling.
+  For that surface, regular readings keep their forward scores and other
+  guesses get only the class discount.
+- For a nonempty answer, probabilities and `rest` sum to one within rounding.
+  They rank readings; they are not calibrated chances of being the dictionary's word.
 - Compare lemmas by `grammar.key(word)`, which folds the marks and case a
   lookup ignores, not by raw string equality.
 - Cell numbers are places in the part of speech's table; the language crate
