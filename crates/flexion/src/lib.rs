@@ -337,11 +337,45 @@ macro_rules! choice {
     };
     // A const choice can be inlined into several grammars. When the printer
     // supplies the array type, give every use the very same backing storage.
-    (@storage [$ty:ty; $len:literal] $rules:expr) => {{
-        static RULES: [$crate::Rule<'static, $ty>; $len] = $rules;
+    (@storage shared [$ty:ty; $len:literal] $rows:expr) => {{
+        // Expanding thousands of droppable Rule temporaries in one static
+        // exhausts the compiler memory budget. Expand plain borrowed rows
+        // instead, and populate the statically sized array at compile time.
+        static RULES: [$crate::Rule<'static, $ty>; $len] = {
+            let rows: &[(&str, &[($ty, u32)], bool); $len] = &$rows;
+            let mut rules = [const { $crate::Rule {
+                ending: ::std::borrow::Cow::Borrowed(""),
+                counts: ::std::borrow::Cow::Borrowed(&[]),
+                regular: false,
+            } }; $len];
+            let mut src: &[_] = rows;
+            let mut dst: &mut [_] = &mut rules;
+            while let (::core::option::Option::Some((&(text, values, regular), more)),
+                       ::core::option::Option::Some((rule, rest))) =
+                (src.split_first(), dst.split_first_mut())
+            {
+                // Both fields were initialized as borrowed above. Update
+                // the references in place: const evaluation cannot drop Cow.
+                use ::std::borrow::Cow::Borrowed;
+                if let (Borrowed(ending), Borrowed(counts)) = (&mut rule.ending, &mut rule.counts) {
+                    *ending = text;
+                    *counts = values;
+                    rule.regular = regular;
+                }
+                src = more;
+                dst = rest;
+            }
+            rules
+        };
         &RULES
     }};
-    (@storage $rules:expr) => { &$rules };
+    (@storage [ $( ($ending:expr, $counts:expr, $regular:expr) ),* ]) => {
+        &[ $( $crate::Rule {
+            ending: ::std::borrow::Cow::Borrowed($ending),
+            counts: ::std::borrow::Cow::Borrowed($counts),
+            regular: $regular,
+        } ),* ]
+    };
     (@regular regular) => { true };
     (@regular) => { false };
     (@hashes $h:expr) => { $h };
@@ -358,12 +392,8 @@ macro_rules! choice {
     (@ $side:expr; $([$ty:ty; $len:literal])? { $( $ending:literal => [ $( $value:tt $count:literal ),* ] ($($regular:ident)?) ),* } { $( $listed:tt => [ $( $word:literal ),* ] ),* } { $( $kind:ident $weight:literal { $( $c_ending:literal => [ $( $c_value:tt $c_count:literal ),* ] ),* } ($($c_hashes:expr)?) ($([ $($b_pre:literal),* ], $b_sib_h:literal, $b_sib_m:literal, $b_sim_h:literal, $b_sim_m:literal, $b_stems:expr)?) ),* }) => {
         $crate::Choice {
             side: $side,
-            rules: ::std::borrow::Cow::Borrowed($crate::choice!(@storage $([$ty; $len])? [ $(
-                $crate::Rule {
-                    ending: ::std::borrow::Cow::Borrowed($ending),
-                    counts: ::std::borrow::Cow::Borrowed(&[ $( ($value, $count) ),* ]),
-                    regular: $crate::choice!(@regular $($regular)?),
-                }
+            rules: ::std::borrow::Cow::Borrowed($crate::choice!(@storage $(shared [$ty; $len])? [ $(
+                ($ending, &[ $( ($value, $count) ),* ], $crate::choice!(@regular $($regular)?))
             ),* ])),
             exceptions: ::std::borrow::Cow::Borrowed($crate::__listed!( $( $listed => [ $( $word ),* ] ),* )),
             cues: ::std::borrow::Cow::Borrowed(&[ $(

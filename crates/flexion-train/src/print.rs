@@ -1676,7 +1676,7 @@ fn rule_counts<L: flexion::Label>(counts: &[(L, u32)], name: &impl Fn(L) -> Stri
 }
 
 /// `choice` as `flexion::choice!` reads it, opening with `block` (`rules` or
-/// `starts`): its rules and its listed words, each value written by `name`,
+/// `starts` with an optional backing array type): rules and listed words written by `name`,
 /// and the macro left open for the caller to close.
 fn choice_macro<L: flexion::Label>(
     block: &str,
@@ -2714,6 +2714,7 @@ mod prefix_tests {
             prefixes: Cow::Borrowed(&[Cow::Borrowed("sub"), Cow::Borrowed("re")]),
         };
         let printed_marks = super::marks_file(&marks);
+        assert!(printed_marks.contains("starts [char; 1]"));
         assert!(
             printed_marks.contains("pub(crate) static PREFIXED_ROOTS:"),
             "{printed_marks}"
