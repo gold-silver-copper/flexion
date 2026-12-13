@@ -638,6 +638,11 @@ fn spellings_in(line: &str, cell: u16) -> Option<&str> {
 /// full. Readings that disagree are dropped.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Known<'q> {
+    /// A cell can be derived from another cell. A single unambiguous form
+    /// can correct the predicted source spelling, but does not fill a gap.
+    /// This substitution is for the whole word, not a compound component.
+    /// It accepts Unicode alphabetic characters and combining marks, with at
+    /// least one non-mark alphabetic character. It does not validate spelling.
     pub forms: &'q [(usize, &'q str)],
     /// Values of its inherent features, as `(feature, value)` by their
     /// places: the paradigms of other values are dropped, and a relation
@@ -1128,6 +1133,7 @@ pub(crate) struct Built<'g, 'a> {
     cold_budget: Option<usize>,
     needs_full_table: bool,
     fixed: Vec<FixedStem>,
+    given: &'g [(usize, String)],
 }
 
 const PROJECTION_BUILD_DEPTH: usize = 256;
@@ -1154,6 +1160,14 @@ fn as_written(known: Known<'_>) -> Known<'_> {
         full: true,
         ..known
     }
+}
+
+/// A caller's principal part belongs to the whole word, not to a component
+/// being considered during a recursive analysis.
+#[derive(Clone, Copy, Default)]
+struct Subject<'q> {
+    capitalize: bool,
+    sources: &'q [(usize, String)],
 }
 
 fn with_forms<R>(
@@ -1369,11 +1383,38 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         projection: Option<&std::cell::Cell<bool>>,
         top1: bool,
     ) -> Vec<Vec<Candidate<'_>>> {
+        let forms = self.informative(lemma, known);
+        // A redundant form is still evidence of ambiguity. Check against
+        // *all* caller clues before using an informative one as a source.
+        let mut sources = Vec::new();
+        let mut unique = std::collections::BTreeMap::new();
+        for &(cell, form) in known.forms {
+            let source = unique.entry(cell).or_insert(Some(form));
+            if *source != Some(form) {
+                *source = None;
+            }
+        }
+        for &(cell, _) in &forms {
+            use unicode_normalization::char::is_combining_mark;
+            let Some(Some(form)) = unique.remove(&cell) else {
+                continue;
+            };
+            let letters = self.orthography.read(form).letters;
+            if letters
+                .chars()
+                .any(|c| c.is_alphabetic() && !is_combining_mark(c))
+                && letters
+                    .chars()
+                    .all(|c| c.is_alphabetic() || is_combining_mark(c))
+            {
+                sources.push((cell, letters));
+            }
+        }
         let known = Known {
-            forms: &self.informative(lemma, known),
+            forms: &forms,
             ..*known
         };
-        self.sharpened(self.unsharpened(lemma, cells, &known, projection, top1))
+        self.sharpened(self.unsharpened(lemma, cells, &known, projection, top1, &sources))
     }
 
     /// The forms `known` gives that tell the grammar something. Of a word the
@@ -1395,7 +1436,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             forms: &[],
             ..*known
         };
-        let firsts = self.sharpened(self.unsharpened(lemma, &cells, &bare, None, false));
+        let firsts = self.sharpened(self.unsharpened(lemma, &cells, &bare, None, false, &[]));
         let same = |a: &str, b: &str| {
             let (a, b) = (o.read(a), o.read(b));
             a.letters == b.letters && a.stress == b.stress
@@ -1437,9 +1478,19 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         known: &Known<'_>,
         projection: Option<&std::cell::Cell<bool>>,
         top1: bool,
+        sources: &[(usize, String)],
     ) -> Vec<Vec<Candidate<'_>>> {
-        let mut lists =
-            self.unsharpened_cased(lemma, cells, known, projection, top1, self.capitalized);
+        let mut lists = self.unsharpened_cased(
+            lemma,
+            cells,
+            known,
+            projection,
+            top1,
+            Subject {
+                capitalize: self.capitalized,
+                sources,
+            },
+        );
         // A word typed with capitals inside it keeps them (`iPhones`); one
         // typed all in capitals (`HUND`) is cased as the grammar cases it.
         if self.orthography.folds_case()
@@ -1464,8 +1515,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         known: &Known<'_>,
         projection: Option<&std::cell::Cell<bool>>,
         top1: bool,
-        capitalize: bool,
+        subject: Subject<'_>,
     ) -> Vec<Vec<Candidate<'_>>> {
+        let capitalize = subject.capitalize;
         let mut word = self.orthography.read(lemma);
         let key = self.orthography.key(&word.letters);
         // A word typed without some of its marks: as listed (even typed in
@@ -1512,7 +1564,14 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     )
                 },
                 |base| {
-                    let lists = self.unsharpened_cased(&head, cells, base, projection, top1, false);
+                    let lists = self.unsharpened_cased(
+                        &head,
+                        cells,
+                        base,
+                        projection,
+                        top1,
+                        Subject::default(),
+                    );
                     let head_read = |lists: &[Vec<Candidate<'_>>], at: usize| {
                         let first = lists.get(at)?.first()?;
                         Some(self.orthography.read(&first.form))
@@ -1528,7 +1587,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                                         base,
                                         None,
                                         top1,
-                                        false,
+                                        Subject::default(),
                                     ),
                                     0,
                                 ),
@@ -1668,6 +1727,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 let mut built = self.built(inf.paradigm);
                 built.cold_budget = projection.map(|_| PROJECTION_BUILD_DEPTH);
                 built.fixed = self.fixed(inf.paradigm, &inf.stems, &given, &word.letters);
+                built.given = subject.sources;
                 (inf, classes, built)
             })
             .collect();
@@ -1720,11 +1780,31 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 };
                 let firsts = (each + kept > 0.0).then(|| {
                     let known = as_written(if kept > 0.0 { base } else { Known::default() });
-                    top(self.unsharpened_cased(first, cells, &known, projection, false, capitalize))
+                    top(self.unsharpened_cased(
+                        first,
+                        cells,
+                        &known,
+                        projection,
+                        false,
+                        Subject {
+                            capitalize,
+                            ..Subject::default()
+                        },
+                    ))
                 });
                 let rests = (each > 0.0).then(|| {
                     let known = as_written(*known);
-                    top(self.unsharpened_cased(rest, cells, &known, projection, false, capitalize))
+                    top(self.unsharpened_cased(
+                        rest,
+                        cells,
+                        &known,
+                        projection,
+                        false,
+                        Subject {
+                            capitalize,
+                            ..Subject::default()
+                        },
+                    ))
                 });
                 (
                     last,
@@ -1764,7 +1844,16 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         &self.orthography.read(f).letters,
                     )
                 },
-                |base| top(self.unsharpened_cased(rest, cells, base, projection, false, false)),
+                |base| {
+                    top(self.unsharpened_cased(
+                        rest,
+                        cells,
+                        base,
+                        projection,
+                        false,
+                        Subject::default(),
+                    ))
+                },
             );
             Some((
                 prefixes,
@@ -2000,7 +2089,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // A reading left unbuilt in a cell may build the cells of a cycle in
         // another order than the whole table does, or run out of depth.
         if dominant && gaps && projection.is_none() {
-            return self.unsharpened_cased(lemma, cells, known, None, false, capitalize);
+            return self.unsharpened_cased(lemma, cells, known, None, false, subject);
         }
         // The word spelled the next likeliest ways, as likely as each is.
         for (letters, p) in otherwise {
@@ -2011,7 +2100,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             };
             for (out, more) in lists
                 .iter_mut()
-                .zip(self.unsharpened_cased(&typed, cells, &full, projection, false, capitalize))
+                .zip(self.unsharpened_cased(&typed, cells, &full, projection, false, subject))
             {
                 // A listed form, or one built on a stem the word lists, is the
                 // answer however the word is spelled.
@@ -2273,6 +2362,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             cold_budget: None,
             needs_full_table: false,
             fixed: Vec::new(),
+            given: &[],
         }
     }
 
@@ -2485,7 +2575,36 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             let relation = self.changing(relation);
             for (from, p) in sources {
                 let from = usize::from(from);
-                for (forms, q) in self.build_ref(stems, key, inherent, from, built) {
+                let given = built.given.iter().find(|(cell, _)| *cell == from);
+                let predicted = self.build_ref(stems, key, inherent, from, built);
+                // Correct a predicted source, never a gap (including a cycle
+                // in progress). Preserve generated variants and boundaries.
+                // An unchanged guess when no change fits is not evidence that
+                // the relation can use this principal part.
+                if let Some((_, form)) = given
+                    && predicted
+                        .iter()
+                        .any(|(forms, q)| *q > 0.0 && forms.iter().any(|(f, _)| !f.is_empty()))
+                    && !predicted
+                        .iter()
+                        .filter(|(_, q)| *q > 0.0)
+                        .flat_map(|(fs, _)| fs)
+                        .any(|(f, _)| f == form)
+                {
+                    if relation.change.is_none() {
+                        out.push((vec![(form.clone(), form.len())], p));
+                        continue;
+                    }
+                    let changes =
+                        relation.matching_changes(form, self.smoothing, self.laws.as_ref());
+                    if !changes.is_empty() {
+                        for (changed, at, r) in changes {
+                            out.push((vec![(changed, at)], p * r));
+                        }
+                        continue;
+                    }
+                }
+                for (forms, q) in predicted {
                     if relation.change.is_none() {
                         out.push((forms.clone(), p * q));
                         continue;
@@ -3583,6 +3702,63 @@ mod tests {
     }
 
     #[test]
+    fn a_derived_cell_reads_the_supplied_principal_part() {
+        // The regular perfect of a verb in -ō ends in -āvī; ferō instead
+        // has tulī. The second person's change is the same in both cases.
+        const PERFECT: u16 = 1;
+        const SECOND: u16 = 2;
+        let mut g: Grammar<'_, u8, u8, u8> = Grammar::bare(3);
+        g.paradigms = Cow::Owned(vec![Paradigm {
+            name: "regular".into(),
+            words: 1,
+            lemma: "~ō".into(),
+            parent: None,
+            reads: None,
+            affix: None,
+            stems: "".into(),
+            inherent: Cow::Borrowed(&[]),
+            table: "~ō\t~āvī\t=".into(),
+        }]);
+        g.relations = Cow::Borrowed(&[
+            crate::relation!(SECOND, [PERFECT], [("~ī", "~istī")], rules {
+            "" => [0 10],
+        } listed {}, true, None),
+        ]);
+        let known = Known {
+            forms: &[(usize::from(PERFECT), "tulī")],
+            ..Known::default()
+        };
+        assert_eq!(g.best("ferō", usize::from(SECOND), &known), "tulistī");
+        // If no change applies, the unchanged source is not a prediction
+        // of the target. Keep the ordinary derivation instead.
+        let incompatible = Known {
+            forms: &[(usize::from(PERFECT), "tulum")],
+            ..known
+        };
+        assert_eq!(
+            g.best("ferō", usize::from(SECOND), &incompatible),
+            "ferāvistī"
+        );
+
+        // A phrase passed down to a component is not that component’s
+        // principal part. Do not attach the other words to its derived cell.
+        let phrase = Known {
+            forms: &[(usize::from(PERFECT), "portāvī\u{a0}tulī")],
+            ..known
+        };
+        assert_eq!(g.best("ferō", usize::from(SECOND), &phrase), "ferāvistī");
+        g.paradigm.exceptions = Cow::Borrowed(&[(Cow::Borrowed("#ferō"), 0)]);
+        let conflicting = Known {
+            forms: &[(1, "ferāvī"), (1, "tulī")],
+            ..known
+        };
+        assert_eq!(
+            g.best("ferō", usize::from(SECOND), &conflicting),
+            "ferāvistī"
+        );
+    }
+
+    #[test]
     fn projection_preserves_a_cycle_gap_and_internal_sources() {
         let mut g: Grammar<'_, u8, u8, u8> = Grammar::bare(3);
         let relation = |cell, from| Relation {
@@ -3619,6 +3795,19 @@ mod tests {
         assert_eq!(g.table_cells("cat", &[1], &known), [vec![]]);
         assert_eq!(full[2][0].also, ["cates"]);
         assert_eq!(g.table_cells("cat", &[2], &known), [full[2].clone()]);
+
+        // A clue does not make a cycle productive in only one traversal.
+        g.relations = Cow::Owned(vec![
+            relation(0, &[1]),
+            relation(1, &[2]),
+            relation(2, &[0]),
+        ]);
+        let clue = Known {
+            forms: &[(1, "dog")],
+            ..known
+        };
+        assert!(g.table("cat", &clue)[2].is_empty());
+        assert!(g.candidates("cat", 2, &clue).is_empty());
     }
 
     #[test]

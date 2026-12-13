@@ -265,6 +265,21 @@ impl Relation<'_> {
         smoothing: f32,
         laws: Option<&sound_law::Program<'_>>,
     ) -> Vec<(String, usize, f32)> {
+        let out = self.matching_changes(form, smoothing, laws);
+        // No change, or none fits its ending: the form itself (as a guess).
+        if out.is_empty() {
+            return vec![(form.to_string(), form.len(), 1.0)];
+        }
+        out
+    }
+
+    /// Only changes that bind, without the unchanged-form fallback.
+    pub(crate) fn matching_changes(
+        &self,
+        form: &str,
+        smoothing: f32,
+        laws: Option<&sound_law::Program<'_>>,
+    ) -> Vec<(String, usize, f32)> {
         let bindings =
             Self::fit_changes(self.changes.iter().map(|(old, _)| old.as_ref()), form, laws);
         // Attested whole-word exceptions only require structural binding so a
@@ -278,7 +293,7 @@ impl Relation<'_> {
             .change
             .iter()
             .flat_map(|c| c.read(form, smoothing, fits));
-        let out: Vec<(String, usize, f32)> = readings
+        readings
             .filter_map(|r| {
                 let (_, new) = self.changes.get(usize::from(r.value))?;
                 let stems = &bindings.get(usize::from(r.value))?.as_ref()?.stems;
@@ -289,12 +304,7 @@ impl Relation<'_> {
                 };
                 Some((told, at, r.probability))
             })
-            .collect();
-        // No change, or none fits its ending: the form itself (as a guess).
-        if out.is_empty() {
-            return vec![(form.to_string(), form.len(), 1.0)];
-        }
-        out
+            .collect()
     }
 
     /// The forms of the cell it comes from that it makes `form` of: a
