@@ -1119,8 +1119,18 @@ fn supplied_boundary(predicted: &[(Forms, f32)], source: &str) -> Option<usize> 
 
 type StressReading = (Option<crate::Stress>, f32);
 const UNSTRESSED: &[StressReading] = &[(None, 1.0)];
-/// Slot, parsed ending patterns, and stem fixed by a given form.
-type FixedStem = (usize, Vec<String>, String);
+/// One slot constrained by a clue, for this reading only.
+struct FixedStem {
+    slot: usize,
+    endings: Vec<String>,
+    stem: String,
+}
+
+/// An unambiguous whole-word source, not a predicted variant or a component.
+struct Supplied {
+    cell: usize,
+    letters: String,
+}
 
 #[derive(Default)]
 enum BuildState {
@@ -1174,7 +1184,7 @@ pub(crate) struct Built<'g, 'a> {
     cold_budget: Option<usize>,
     needs_full_table: bool,
     fixed: Vec<FixedStem>,
-    given: &'g [(usize, String)],
+    given: &'g [Supplied],
 }
 
 const PROJECTION_BUILD_DEPTH: usize = 256;
@@ -1208,7 +1218,7 @@ fn as_written(known: Known<'_>) -> Known<'_> {
 #[derive(Clone, Copy, Default)]
 struct Subject<'q> {
     capitalize: bool,
-    sources: &'q [(usize, String)],
+    sources: &'q [Supplied],
 }
 
 fn with_forms<R>(
@@ -1453,7 +1463,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     .chars()
                     .all(|c| c.is_alphabetic() || is_combining_mark(c))
             {
-                sources.push((cell, letters));
+                sources.push(Supplied { cell, letters });
             }
         }
         let known = Known {
@@ -1524,7 +1534,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         known: &Known<'_>,
         projection: Option<&std::cell::Cell<bool>>,
         top1: bool,
-        sources: &[(usize, String)],
+        sources: &[Supplied],
     ) -> Vec<Vec<Candidate<'_>>> {
         let mut lists = self.unsharpened_cased(
             lemma,
@@ -2448,7 +2458,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             let Some((s, slot, position)) = self.space().slot_of(*cell) else {
                 continue;
             };
-            if out.iter().any(|f| f.0 == s) {
+            if out.iter().any(|f| f.slot == s) {
                 continue;
             }
             let owned: Vec<Option<Cow<'_, str>>> = slot
@@ -2467,8 +2477,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 let stem = match entry(position) {
                     Some(p) => crate::stems::stem_of(p, form, lemma, self.laws.as_ref())?,
                     None => {
-                        let relation = self.changing(self.relation(*cell)?);
-                        let source = self.relation(*cell)?.source()?;
+                        let edge = self.relation(*cell)?;
+                        let source = edge.source()?;
+                        let relation = self.changing(edge);
                         let p = entry(slot.position(source)?)?;
                         let backs = relation.sources(form, self.smoothing, self.laws.as_ref());
                         let built = paradigm.built_in(
@@ -2489,7 +2500,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 Some((table, stem))
             });
             if let Some((table, stem)) = found {
-                out.push((s, table.split('\t').map(str::to_owned).collect(), stem));
+                out.push(FixedStem {
+                    slot: s,
+                    endings: table.split('\t').map(str::to_owned).collect(),
+                    stem,
+                });
             }
         }
         out
@@ -2579,9 +2594,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             .then(|| built.tables.slot(cell))
             .flatten()
             .and_then(|(s, position)| {
-                let (_, table, stem) = built.fixed.iter().find(|f| f.0 == s)?;
-                let p = table.get(position).filter(|p| !p.is_empty())?;
-                Some(crate::paradigm::filled(p, self.laws.as_ref(), &[stem]))
+                let fixed = built.fixed.iter().find(|f| f.slot == s)?;
+                let p = fixed.endings.get(position).filter(|p| !p.is_empty())?;
+                Some(crate::paradigm::filled(p, self.laws.as_ref(), &[&fixed.stem]))
             });
         let forms = on_given.unwrap_or_else(|| match built.patterns.and_then(|ps| ps.get(cell)) {
             Some(Some(p)) => crate::paradigm::filled(p, self.laws.as_ref(), stems),
@@ -2621,16 +2636,16 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             let relation = self.changing(relation);
             for (from, p) in sources {
                 let from = usize::from(from);
-                let given = built.given.iter().find(|(cell, _)| *cell == from);
+                let given = built.given.iter().find(|s| s.cell == from);
                 let predicted = self.build_ref(stems, key, inherent, from, built);
                 // Correct a predicted source, never a gap (including a cycle
                 // in progress). Preserve generated variants and boundaries.
                 // An unchanged guess when no change fits is not evidence that
                 // the relation can use this principal part.
-                if let Some((form, weight)) = given.map(|(_, form)| {
+                if let Some((form, weight)) = given.map(|s| {
                     (
-                        form,
-                        correction_weight(predicted, form, relation.change.is_none()),
+                        &s.letters,
+                        correction_weight(predicted, &s.letters, relation.change.is_none()),
                     )
                 }) && weight > 0.0
                 {
