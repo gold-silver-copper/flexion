@@ -639,7 +639,9 @@ fn spellings_in(line: &str, cell: u16) -> Option<&str> {
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Known<'q> {
     /// A cell can be derived from another cell. A single unambiguous form
-    /// can correct the predicted source spelling, but does not fill a gap.
+    /// can correct a predicted source if none of its positive-weight forms
+    /// spell it. This does not fill gaps or reorder existing alternatives:
+    /// a change still uses the usual spelling of a matching variant group.
     /// This substitution is for the whole word, not a compound component.
     /// It accepts Unicode alphabetic characters and combining marks, with at
     /// least one non-mark alphabetic character. It does not validate spelling.
@@ -1401,10 +1403,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let mut sources = Vec::new();
         let mut unique = std::collections::BTreeMap::new();
         for &(cell, form) in known.forms {
-            let spelling = self.orthography.read(form);
+            let word = self.orthography.read(form);
+            let spelling = (word.letters, word.stress);
             unique
                 .entry(cell)
-                .and_modify(|entry: &mut Option<Written>| {
+                .and_modify(|entry: &mut Option<_>| {
                     if entry.as_ref() != Some(&spelling) {
                         *entry = None;
                     }
@@ -1413,10 +1416,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         }
         for &(cell, _) in &forms {
             use unicode_normalization::char::is_combining_mark;
-            let Some(Some(form)) = unique.remove(&cell) else {
+            let Some(Some((letters, _))) = unique.remove(&cell) else {
                 continue;
             };
-            let letters = form.letters;
             if letters
                 .chars()
                 .any(|c| c.is_alphabetic() && !is_combining_mark(c))
@@ -3780,8 +3782,9 @@ mod tests {
             ..Known::default()
         };
         assert_eq!(g.best("ferō", usize::from(SECOND), &known), "tulistī");
+        g.orthography.case = Some(&[]);
         let equivalent = Known {
-            forms: &[(1, "tulī"), (1, "tuli\u{304}")],
+            forms: &[(1, "tulī"), (1, "tuli\u{304}"), (1, "TULĪ")],
             ..known
         };
         assert_eq!(g.best("ferō", usize::from(SECOND), &equivalent), "tulistī");
