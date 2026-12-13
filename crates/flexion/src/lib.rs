@@ -341,7 +341,7 @@ macro_rules! choice {
         // Expanding thousands of droppable Rule temporaries in one static
         // exhausts the compiler memory budget. Expand plain borrowed rows
         // instead, and populate the statically sized array at compile time.
-        static RULES: [$crate::Rule<'static, $ty>; $len] = {
+        static __FLEXION_RULES: [$crate::Rule<'static, $ty>; $len] = {
             let rows: &[(&str, &[($ty, u32)], bool); $len] = &$rows;
             let mut rules = [const { $crate::Rule {
                 ending: ::std::borrow::Cow::Borrowed(""),
@@ -367,7 +367,7 @@ macro_rules! choice {
             }
             rules
         };
-        &RULES
+        &__FLEXION_RULES
     }};
     (@storage [ $( ($ending:expr, $counts:expr, $regular:expr) ),* ]) => {
         &[ $( $crate::Rule {
@@ -515,13 +515,19 @@ mod tests {
 
     #[test]
     fn a_shared_choice_keeps_one_rule_array() {
+        // The macro's backing array must not shadow a caller's label.
+        const RULES: char = 'ā';
         const MARKS: Choice<'static, char> = choice! {
-            starts [char; 1] { "|a" => ['ā' 5] }
+            starts [char; 2] { "|a" => [RULES 5, 'a' 2], "|e" => ['ē' 7] regular }
             listed {}
         };
         let (left, right) = (MARKS, MARKS);
         assert!(std::ptr::eq(left.rules.as_ref(), right.rules.as_ref()));
-        assert_eq!(left, choice! { starts { "|a" => ['ā' 5] } listed {} });
+        let ordinary = choice! {
+            starts { "|a" => [RULES 5, 'a' 2], "|e" => ['ē' 7] regular }
+            listed {}
+        };
+        assert_eq!(left, ordinary);
     }
 
     fn grammar(words: &[u32]) -> Grammar<'static, u8> {
