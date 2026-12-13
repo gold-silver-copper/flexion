@@ -212,7 +212,11 @@ fn marks_file(marks: &flexion::Marks<'_>) -> String {
         "//! How a letter typed without its mark is written, for every part of speech.\n//! Each rule reads letters before the letter, the letter (after `|`) and\n//! letters after it (`#` is the word's start or end){}, giving each way of\n//! writing the letter with how many of the dictionary's letters in that place\n//! are written so. Every rule that matches tells, from the one reading the\n//! fewest letters after the letter (of those, the fewest before it), each\n//! leaning on those before it.{roots_doc}\n\nuse flexion::Choice;{cow}\n\n/// {}.\npub(crate) const MARKS: Choice<'static, char> = {}}};\n{roots}",
         examples,
         count(marks.rules.len(), "rule", "rules"),
-        choice_macro("starts", marks, |c| format!("{c:?}")),
+        choice_macro(
+            &format!("starts [char; {}]", marks.rules.len()),
+            marks,
+            |c| format!("{c:?}")
+        ),
     )
 }
 

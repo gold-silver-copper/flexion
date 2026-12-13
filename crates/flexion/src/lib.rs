@@ -288,6 +288,10 @@ impl std::error::Error for UnknownValue {}
 /// and its listed words, grouped by value (`value => [word, …]`; sorted
 /// into one list when the crate is built).
 ///
+/// For a beginning-based choice shared by several grammars, `starts [char; 2]`
+/// instead of `starts` gives the label type and number of rules. The array
+/// then has one static address even if the choice itself is a constant.
+///
 /// ```
 /// use flexion::{Choice, choice};
 /// static GENDER: Choice<'static, u8> = choice! {
@@ -319,18 +323,25 @@ macro_rules! choice {
         $crate::choice!(@ $crate::Side::End; { $( $ending => [ $( $value $count ),* ] ($($regular)?) ),* } { $( $listed => [ $( $word ),* ] ),* } { $( $kind $weight { $( $c_ending => [ $( $c_value $c_count ),* ] ),* } ($($c_hashes)?) ($([ $($b_pre),* ], $b_sib_h, $b_sib_m, $b_sim_h, $b_sim_m, $b_stems)?) ),* })
     };
     (
-        starts { $( $ending:literal => [ $( $value:tt $count:literal ),* $(,)? ] $($regular:ident)? ),* $(,)? }
+        starts $([ $ty:ty; $len:literal ])? { $( $ending:literal => [ $( $value:tt $count:literal ),* $(,)? ] $($regular:ident)? ),* $(,)? }
         listed { $( $listed:tt => [ $( $word:literal ),* $(,)? ] ),* $(,)? }
     ) => {
-        $crate::choice!(@ $crate::Side::Start; { $( $ending => [ $( $value $count ),* ] ($($regular)?) ),* } { $( $listed => [ $( $word ),* ] ),* } {})
+        $crate::choice!(@ $crate::Side::Start; $([$ty; $len])? { $( $ending => [ $( $value $count ),* ] ($($regular)?) ),* } { $( $listed => [ $( $word ),* ] ),* } {})
     };
     (
-        starts { $( $ending:literal => [ $( $value:tt $count:literal ),* $(,)? ] $($regular:ident)? ),* $(,)? }
+        starts $([ $ty:ty; $len:literal ])? { $( $ending:literal => [ $( $value:tt $count:literal ),* $(,)? ] $($regular:ident)? ),* $(,)? }
         listed { $( $listed:tt => [ $( $word:literal ),* $(,)? ] ),* $(,)? }
         cues { $( $kind:ident $weight:literal { $( $c_ending:literal => [ $( $c_value:tt $c_count:literal ),* $(,)? ] ),* $(,)? } $( base { prefixes [ $( $b_pre:literal ),* $(,)? ], sibling ( $b_sib_h:literal, $b_sib_m:literal ), simplex ( $b_sim_h:literal, $b_sim_m:literal ), stems $b_stems:expr $(,)? } )? $( hashes $c_hashes:expr )? ),* $(,)? }
     ) => {
-        $crate::choice!(@ $crate::Side::Start; { $( $ending => [ $( $value $count ),* ] ($($regular)?) ),* } { $( $listed => [ $( $word ),* ] ),* } { $( $kind $weight { $( $c_ending => [ $( $c_value $c_count ),* ] ),* } ($($c_hashes)?) ($([ $($b_pre),* ], $b_sib_h, $b_sib_m, $b_sim_h, $b_sim_m, $b_stems)?) ),* })
+        $crate::choice!(@ $crate::Side::Start; $([$ty; $len])? { $( $ending => [ $( $value $count ),* ] ($($regular)?) ),* } { $( $listed => [ $( $word ),* ] ),* } { $( $kind $weight { $( $c_ending => [ $( $c_value $c_count ),* ] ),* } ($($c_hashes)?) ($([ $($b_pre),* ], $b_sib_h, $b_sib_m, $b_sim_h, $b_sim_m, $b_stems)?) ),* })
     };
+    // A const choice can be inlined into several grammars. When the printer
+    // supplies the array type, give every use the very same backing storage.
+    (@storage [$ty:ty; $len:literal] $rules:expr) => {{
+        static RULES: [$crate::Rule<'static, $ty>; $len] = $rules;
+        &RULES
+    }};
+    (@storage $rules:expr) => { &$rules };
     (@regular regular) => { true };
     (@regular) => { false };
     (@hashes $h:expr) => { $h };
@@ -344,16 +355,16 @@ macro_rules! choice {
         })
     };
     (@base) => { ::core::option::Option::None };
-    (@ $side:expr; { $( $ending:literal => [ $( $value:tt $count:literal ),* ] ($($regular:ident)?) ),* } { $( $listed:tt => [ $( $word:literal ),* ] ),* } { $( $kind:ident $weight:literal { $( $c_ending:literal => [ $( $c_value:tt $c_count:literal ),* ] ),* } ($($c_hashes:expr)?) ($([ $($b_pre:literal),* ], $b_sib_h:literal, $b_sib_m:literal, $b_sim_h:literal, $b_sim_m:literal, $b_stems:expr)?) ),* }) => {
+    (@ $side:expr; $([$ty:ty; $len:literal])? { $( $ending:literal => [ $( $value:tt $count:literal ),* ] ($($regular:ident)?) ),* } { $( $listed:tt => [ $( $word:literal ),* ] ),* } { $( $kind:ident $weight:literal { $( $c_ending:literal => [ $( $c_value:tt $c_count:literal ),* ] ),* } ($($c_hashes:expr)?) ($([ $($b_pre:literal),* ], $b_sib_h:literal, $b_sib_m:literal, $b_sim_h:literal, $b_sim_m:literal, $b_stems:expr)?) ),* }) => {
         $crate::Choice {
             side: $side,
-            rules: ::std::borrow::Cow::Borrowed(&[ $(
+            rules: ::std::borrow::Cow::Borrowed($crate::choice!(@storage $([$ty; $len])? [ $(
                 $crate::Rule {
                     ending: ::std::borrow::Cow::Borrowed($ending),
                     counts: ::std::borrow::Cow::Borrowed(&[ $( ($value, $count) ),* ]),
                     regular: $crate::choice!(@regular $($regular)?),
                 }
-            ),* ]),
+            ),* ])),
             exceptions: ::std::borrow::Cow::Borrowed($crate::__listed!( $( $listed => [ $( $word ),* ] ),* )),
             cues: ::std::borrow::Cow::Borrowed(&[ $(
                 $crate::Cue {
@@ -471,6 +482,17 @@ macro_rules! cell {
 mod tests {
     use super::*;
     use std::borrow::Cow::{Borrowed, Owned};
+
+    #[test]
+    fn a_shared_choice_keeps_one_rule_array() {
+        const MARKS: Choice<'static, char> = choice! {
+            starts [char; 1] { "|a" => ['ā' 5] }
+            listed {}
+        };
+        let (left, right) = (MARKS, MARKS);
+        assert!(std::ptr::eq(left.rules.as_ref(), right.rules.as_ref()));
+        assert_eq!(left, choice! { starts { "|a" => ['ā' 5] } listed {} });
+    }
 
     fn grammar(words: &[u32]) -> Grammar<'static, u8> {
         let paradigm = |(i, &words): (usize, &u32)| Paradigm {
