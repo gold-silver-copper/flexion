@@ -1076,6 +1076,18 @@ pub struct Grammar<'a, P: Label, A: Label = u8, F: Label = u8> {
 /// A cell's forms, the usual first, each with where its ending starts.
 type Forms = Vec<(String, usize)>;
 type Builds = Vec<(Forms, f32)>;
+
+/// Only carry the primary prediction's ending over to a supplied source
+/// that actually has it. A different stem need not have the same length.
+fn supplied_boundary(predicted: &[(Forms, f32)], source: &str) -> Option<usize> {
+    let (usual, start) = predicted
+        .iter()
+        .filter(|(_, q)| *q > 0.0)
+        .find_map(|(forms, _)| forms.first())?;
+    let ending = usual.get(*start..).filter(|s| !s.is_empty())?;
+    source.strip_suffix(ending).map(str::len)
+}
+
 type StressReading = (Option<crate::Stress>, f32);
 const UNSTRESSED: &[StressReading] = &[(None, 1.0)];
 /// Slot, parsed ending patterns, and stem fixed by a given form.
@@ -1389,17 +1401,22 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let mut sources = Vec::new();
         let mut unique = std::collections::BTreeMap::new();
         for &(cell, form) in known.forms {
-            let source = unique.entry(cell).or_insert(Some(form));
-            if *source != Some(form) {
-                *source = None;
-            }
+            let spelling = self.orthography.read(form);
+            unique
+                .entry(cell)
+                .and_modify(|entry: &mut Option<Written>| {
+                    if entry.as_ref() != Some(&spelling) {
+                        *entry = None;
+                    }
+                })
+                .or_insert(Some(spelling));
         }
         for &(cell, _) in &forms {
             use unicode_normalization::char::is_combining_mark;
             let Some(Some(form)) = unique.remove(&cell) else {
                 continue;
             };
-            let letters = self.orthography.read(form).letters;
+            let letters = form.letters;
             if letters
                 .chars()
                 .any(|c| c.is_alphabetic() && !is_combining_mark(c))
@@ -2591,12 +2608,18 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         .flat_map(|(fs, _)| fs)
                         .any(|(f, _)| f == form)
                 {
+                    let boundary = supplied_boundary(predicted, form);
                     if relation.change.is_none() {
-                        out.push((vec![(form.clone(), form.len())], p));
+                        let at = boundary.unwrap_or(form.len());
+                        out.push((vec![(form.clone(), at)], p));
                         continue;
                     }
-                    let changes =
-                        relation.matching_changes(form, self.smoothing, self.laws.as_ref());
+                    let changes = relation.matching_changes(
+                        form,
+                        self.smoothing,
+                        self.laws.as_ref(),
+                        boundary,
+                    );
                     if !changes.is_empty() {
                         for (changed, at, r) in changes {
                             out.push((vec![(changed, at)], p * r));
@@ -3702,6 +3725,34 @@ mod tests {
     }
 
     #[test]
+    fn supplied_stem_moves_the_ending_boundary() {
+        let predicted = [(vec![("catavimus".to_string(), 3)], 1.0)];
+        assert_eq!(
+            supplied_boundary(&predicted, "dōgavimus"),
+            Some("dōg".len())
+        );
+        assert_eq!(supplied_boundary(&predicted, "tulī"), None);
+        for (old, new, source, start, want) in [
+            ("~imus", "~istis", "dōgavimus", 4, 4),
+            ("~", "re~x", "dōgavimus", 4, 6),
+            ("~", "~es", "dogs", 3, 3),
+            ("bon~", "~x", "bonbon", 4, 1),
+            ("~", "~~", "dogs", 3, 8),
+        ] {
+            let change = Relation {
+                cell: 1,
+                from: Cow::Borrowed(&[0]),
+                changes: Cow::Owned(vec![(old.into(), new.into())]),
+                change: Some(crate::choice! { rules { "" => [0 10] } listed {} }),
+                listed: true,
+                analogy: None,
+            };
+            let forms = change.matching_changes(source, 1.0, None, Some(start));
+            assert_eq!(forms.first().map(|(_, at, _)| *at), Some(want));
+        }
+    }
+
+    #[test]
     fn a_derived_cell_reads_the_supplied_principal_part() {
         // The regular perfect of a verb in -ō ends in -āvī; ferō instead
         // has tulī. The second person's change is the same in both cases.
@@ -3729,6 +3780,11 @@ mod tests {
             ..Known::default()
         };
         assert_eq!(g.best("ferō", usize::from(SECOND), &known), "tulistī");
+        let equivalent = Known {
+            forms: &[(1, "tulī"), (1, "tuli\u{304}")],
+            ..known
+        };
+        assert_eq!(g.best("ferō", usize::from(SECOND), &equivalent), "tulistī");
         // If no change applies, the unchanged source is not a prediction
         // of the target. Keep the ordinary derivation instead.
         let incompatible = Known {
