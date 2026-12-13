@@ -1299,6 +1299,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     .collect();
             }
         }
+        observe!("retry in full-table order");
         // A cycle can leave an order-dependent gap. A long chain can also
         // recurse much deeper without the cells full-table order warms first.
         let all: Vec<usize> = (0..self.cells).collect();
@@ -1327,6 +1328,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         projection: Option<&std::cell::Cell<bool>>,
         top1: bool,
     ) -> Vec<Vec<Candidate<'_>>> {
+        observe!("query {lemma:?} cells={cells:?} known={known:?}");
         let forms = self.informative(lemma, known);
         // A redundant form is still evidence of ambiguity. Check against
         // *all* caller clues before using an informative one as a source.
@@ -1363,6 +1365,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             forms: &forms,
             ..*known
         };
+        observe!("eligible sources={sources:?}");
         self.sharpened(self.unsharpened(lemma, cells, &known, projection, top1, &sources))
     }
 
@@ -1407,6 +1410,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 c.probability *= self.trust.of(c.status);
             }
             out.sort_by(|a, b| b.probability.total_cmp(&a.probability));
+            observe!("ranked {out:?}");
         }
         lists
     }
@@ -1473,6 +1477,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // full: the dictionary's headword may leave off marks its forms
         // have), or as its letters say.
         let (letters, spelled, otherwise) = self.resolve_spelling(&word.letters, &key, known.full);
+        observe!("spelling {lemma:?} -> {letters:?} mass={spelled} alternatives={otherwise:?}");
         let respelled = letters != word.letters;
         word.letters = letters;
         let casing = if capitalize {
@@ -1663,10 +1668,17 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         }
         // The likeliest few readings, each with its accent classes and its
         // forms, cell by cell, built once.
+        observe!("readings {} limit={READINGS}", inflections.len());
         let mut readings: Vec<_> = inflections
             .into_iter()
             .take(READINGS)
             .map(|inf| {
+                observe!(
+                    "reading {:?} stems={:?} weight={}",
+                    inf.paradigm.name,
+                    inf.stems,
+                    inf.reading.probability
+                );
                 let classes = self.classes_for(
                     &word,
                     &inf,
@@ -1864,6 +1876,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         };
         for (i, &cell) in cells.iter().enumerate() {
             if let Some(found) = line.and_then(|l| self.line_cell(l, cell)) {
+                observe!("listed cell {cell}");
                 lists.push(match found {
                     LineCell::Spellings(forms) => {
                         let mut spellings =
@@ -1977,6 +1990,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             let unattested = self.relation(cell).is_some_and(|r| r.analogy.is_some());
             for (n, (inf, classes, built)) in readings.iter_mut().enumerate() {
                 if n == 1 && dominant && dominates(&out, others) {
+                    observe!("dominated cell {cell}");
                     break;
                 }
                 let evidence = inf.reading.evidence();
@@ -2022,6 +2036,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                             evidence,
                             stem: None,
                         };
+                        observe!("surface cell={cell} stress={stress:?} {candidate:?}");
                         add(&mut out, candidate);
                     }
                 }
@@ -3030,6 +3045,7 @@ fn add<'g>(out: &mut Vec<Candidate<'g>>, candidate: Candidate<'g>) {
 fn top(mut lists: Vec<Vec<Candidate<'_>>>) -> Vec<Vec<Candidate<'_>>> {
     for list in &mut lists {
         list.sort_by(|a, b| b.probability.total_cmp(&a.probability));
+        observe!("prune competing readings {} -> {}", list.len(), KEEP - 1);
         list.truncate(KEEP - 1);
     }
     lists
@@ -3424,6 +3440,18 @@ mod tests {
             ..Known::default()
         };
         assert_eq!(g.best("ferō", usize::from(SECOND), &known), "tulistī");
+        let query = || g.table_cells("ferō", &[2, 1, 2], &known);
+        let ordinary = query();
+        let (traced, path) = crate::derivation::capture(query);
+        assert_eq!(traced, ordinary);
+        assert!(path.contains("edge 2 <- 1"));
+        assert!(path.contains("supplied change"));
+        // With a direct pattern the very same edge must not be followed.
+        g.paradigms.to_mut()[0].table = "~ō\t~āvī\t~x".into();
+        let (_, direct) = crate::derivation::capture(|| g.table("ferō", &known));
+        assert!(direct.contains("direct cell 2"));
+        assert!(!direct.contains("edge 2 <- 1"));
+        g.paradigms.to_mut()[0].table = "~ō\t~āvī\t=".into();
         g.orthography.case = Some(&[]);
         let equivalent = Known {
             forms: &[(1, "tulī"), (1, "tuli\u{304}"), (1, "TULĪ")],

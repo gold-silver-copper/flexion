@@ -50,6 +50,7 @@ pub(super) struct FixedStem {
 }
 
 /// An unambiguous whole-word source, not a predicted variant or a component.
+#[derive(Debug)]
 pub(super) struct Supplied {
     pub(super) cell: usize,
     pub(super) letters: String,
@@ -124,6 +125,7 @@ impl Built<'_, '_> {
             && let Some(fixed) = self.fixed.iter().find(|f| f.slot == slot)
             && let Some(p) = fixed.endings.get(position).filter(|p| !p.is_empty())
         {
+            observe!("fixed slot {slot} cell {cell} stem={:?}", fixed.stem);
             return crate::paradigm::filled(p, laws, &[&fixed.stem]);
         }
         // A cached absence means delegate; a cache miss means read the tables.
@@ -293,6 +295,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     }
                     built.cold_budget = Some(remaining - 1);
                 }
+                observe!("build cell {cell}");
                 *state = BuildState::InProgress;
                 let out = self.build_uncached(stems, key, inherent, cell, built);
                 built.cold_budget = budget;
@@ -301,6 +304,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 }
             }
             Some(BuildState::InProgress) => {
+                observe!("cycle cell {cell}");
                 built.needs_full_table = true;
                 return &[];
             }
@@ -357,6 +361,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     ) -> Builds {
         let forms = built.direct(cell, stems, self.laws.as_ref());
         if !forms.is_empty() {
+            observe!("direct cell {cell} {forms:?}");
             return vec![(forms, 1.0)];
         }
         let Some(edge) = self.relation(cell) else {
@@ -366,6 +371,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let mut out = Vec::new();
         for source in self.dependencies(edge, key, inherent).as_slice() {
             let from = usize::from(source.cell);
+            observe!(
+                "edge {cell} <- {from} change={} weight={}",
+                change.cell,
+                source.weight
+            );
             let given = built.given.iter().find(|s| s.cell == from);
             let predicted = self.build_ref(stems, key, inherent, from, built);
             self.derive(change, source.weight, predicted, given, &mut out);
@@ -393,6 +403,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 let boundary = supplied_boundary(predicted, letters);
                 if copy {
                     let at = boundary.unwrap_or(letters.len());
+                    observe!("supplied copy {letters:?} at {at}");
                     out.push((vec![(letters.clone(), at)], p * weight));
                     return;
                 }
@@ -405,6 +416,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     boundary,
                 );
                 if !changes.is_empty() {
+                    observe!("supplied change {letters:?} -> {changes:?}");
                     for (changed, at, r) in changes {
                         out.push((vec![(changed, at)], p * weight * r));
                     }
@@ -412,6 +424,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 }
             }
         }
+        observe!("use predicted groups {predicted:?}");
         for (forms, q) in predicted {
             if copy {
                 out.push((forms.clone(), p * q));

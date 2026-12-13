@@ -1,6 +1,16 @@
 #![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 
+#[cfg(test)]
+mod derivation;
+
+macro_rules! observe {
+    ($($args:tt)*) => {
+        #[cfg(test)]
+        crate::derivation::record(format_args!($($args)*));
+    };
+}
+
 mod analysis;
 mod choice;
 mod grammar;
