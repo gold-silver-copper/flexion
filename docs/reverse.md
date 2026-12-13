@@ -115,13 +115,25 @@ fn read_back(grammar: &dyn Analyze, surface: &str) {
 
 Things to know when using it:
 
-- `limit` caps the readings of words the grammar does not list. Readings of
-  listed words and forms are always returned, so a result can be longer
-  than `limit`.
+- `limit` caps readings other than `Status::Listed`. Listed readings are
+  always returned, so a result can be longer than `limit`. A word with a
+  listed irregular form in **another** cell can still have a rule-built
+  reading here. That reading competes for a place under `limit`, but the
+  word keeps its dictionary weight.
 - One reading carries every cell its word and paradigm give the form in
   (`cells`): a syncretic form is one reading, not one per cell.
-- For a nonempty answer, probabilities and `rest` sum to one within rounding. They rank readings; they are not
-  calibrated chances of being the dictionary's word.
+- Forward scores compare paradigms for **one** word. To compare different
+  proposed words, the analyzer discounts verified guesses using the number
+  of training words in the paradigm (on a log scale) and the share of
+  examples supporting the deciding rule, when available. It never discounts
+  listed words or forms.
+- Class size can favor the wrong base spelling. If the leading reading
+  subject to `limit` follows a regular rule, check whether all its examples agree or
+  another word explains the same cell with a regular rule. In either case,
+  regular readings keep their forward scores and other guesses get only
+  the class discount.
+- For a nonempty answer, probabilities and `rest` sum to one within rounding.
+  They rank readings; they are not calibrated chances of being the dictionary's word.
 - Compare lemmas by `grammar.key(word)`, which folds the marks and case a
   lookup ignores, not by raw string equality.
 - Cell numbers are places in the part of speech's table; the language crate
