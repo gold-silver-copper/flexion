@@ -851,7 +851,7 @@ pub fn state(
             continue;
         }
         let free = listed.contains(&(table.slot, table.name.to_string()));
-        let cost = crate::bits::ITEM + table.table.split('\t').map(|x| prices.text(x)).sum::<f64>();
+        let cost = prices.ending_table(table);
         let saved: f64 = list.iter().map(|e| e.3).sum();
         if !free && saved <= cost {
             continue;
@@ -975,11 +975,7 @@ pub fn listed(
                     let Some((first, _)) = built.first() else {
                         continue;
                     };
-                    match (first == f, wrong) {
-                        (true, true) => bits += prices.listed(f),
-                        (false, false) => bits -= prices.listed(f),
-                        _ => {}
-                    }
+                    bits -= prices.listing_delta(f, wrong, first != f);
                 }
                 if bits > 0.0 && best.as_ref().is_none_or(|b| bits > b.0) {
                     best = Some((bits, stem.to_string(), t));

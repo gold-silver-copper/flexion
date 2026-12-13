@@ -12,7 +12,7 @@ use std::borrow::Cow;
 
 /// 4,114 rules.
 pub(crate) const MARKS: Choice<'static, char> = flexion::choice! {
-    starts {
+    starts [char; 4114] {
         "#|α" => ['ἀ' 2479, 'α' 302, 'ἁ' 121, 'ᾰ' 9, 'ᾀ' 2, 'ᾁ' 1, 'ᾱ' 1],
         "#|αβ" => ['ἀ' 37, 'ἁ' 5],
         "#|αβα" => ['ἀ' 11],

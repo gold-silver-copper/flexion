@@ -86,10 +86,20 @@ pub fn join(stem: &str, ending: &str, laws: Option<&sound_law::Program<'_>>) -> 
 /// table's pattern and a paradigm's stem for its slot (`ἐ~ᾰ`, `~σ`) make the
 /// paradigm's pattern (`ἐ~σᾰ`).
 pub fn compose(stem: &str, pattern: &str) -> String {
-    let variants: Vec<String> = pattern::variants(pattern)
-        .map(|v| v.replacen('~', stem, 1))
-        .collect();
-    variants.join("|")
+    let mut out = String::with_capacity(pattern.len().saturating_add(stem.len()));
+    for (i, variant) in pattern::variants(pattern).enumerate() {
+        if i != 0 {
+            out.push('|');
+        }
+        if let Some((front, ending)) = variant.split_once('~') {
+            out.push_str(front);
+            out.push_str(stem);
+            out.push_str(ending);
+        } else {
+            out.push_str(variant);
+        }
+    }
+    out
 }
 
 /// The stem `pattern` (with one stem piece) builds `form` on (letters),
@@ -139,57 +149,47 @@ pub fn stem_of(
 /// cell, its pattern on that stem (`ἐ~ᾰ`, `~ω`), alternatives after `|`, a
 /// tab after each. `None` where no stem serves every cell.
 pub fn factor(patterns: &[Option<&str>]) -> Option<(String, String)> {
-    // Every alternative: its template, the stem's pieces with what lies
-    // between them, and its ending.
-    let mut core: Option<&str> = None;
-    let mut split: Vec<Option<Vec<(&str, &str)>>> = Vec::with_capacity(patterns.len());
-    for p in patterns {
-        let Some(p) = p else {
-            split.push(None);
-            continue;
-        };
-        let mut alternatives = Vec::new();
-        for v in pattern::variants(p) {
-            let (first, last) = (v.find('~')?, v.rfind('~')?);
-            let here = v.get(first..=last)?;
-            if core.is_some_and(|c| c != here) {
-                return None;
+    // First pass: all variants need the same core. Grow it by the common
+    // prefix of their endings, stopping only at a character boundary.
+    let mut common: Option<(Option<&str>, &str)> = None;
+    for variant in patterns.iter().flatten().flat_map(|p| pattern::variants(p)) {
+        let frame = pattern::Frame::parse(variant)?;
+        common = Some(match common {
+            None => (frame.interior, frame.ending),
+            Some((core, ending)) if core == frame.interior => {
+                let bytes = ending
+                    .chars()
+                    .zip(frame.ending.chars())
+                    .take_while(|(a, b)| a == b)
+                    .map(|(a, _)| a.len_utf8())
+                    .sum::<usize>();
+                (core, ending.get(..bytes)?)
             }
-            core = Some(here);
-            alternatives.push((v.get(..first)?, v.get(last + 1..)?));
+            Some(_) => return None,
+        });
+    }
+    let (core, shared) = common?;
+    // Emit directly into the compact table; no owned intermediate cells.
+    let mut table = String::new();
+    for cell in patterns {
+        if let Some(p) = cell {
+            for (i, variant) in pattern::variants(p).enumerate() {
+                let frame = pattern::Frame::parse(variant)?;
+                if i != 0 {
+                    table.push('|');
+                }
+                table.push_str(frame.front);
+                table.push('~');
+                table.push_str(frame.ending.strip_prefix(shared)?);
+            }
         }
-        split.push(Some(alternatives));
+        table.push('\t');
     }
-    let core = core?;
-    // What every ending begins with joins the stem.
-    let endings: Vec<&str> = split.iter().flatten().flatten().map(|e| e.1).collect();
-    let first = endings.first()?;
-    let mut shared = first.len();
-    for e in &endings {
-        shared = shared.min(
-            first
-                .char_indices()
-                .zip(e.chars())
-                .take_while(|((_, a), b)| a == b)
-                .last()
-                .map_or(0, |((i, a), _)| i + a.len_utf8()),
-        );
-    }
-    let begins = first.get(..shared)?;
-    let table: String = split
-        .iter()
-        .map(|cell| {
-            let written = cell.as_ref().map_or(String::new(), |alternatives| {
-                let parts: Vec<String> = alternatives
-                    .iter()
-                    .map(|(t, e)| format!("{t}~{}", e.get(shared..).unwrap_or("")))
-                    .collect();
-                parts.join("|")
-            });
-            format!("{written}\t")
-        })
-        .collect();
-    Some((format!("{core}{begins}"), table))
+    let stem = match core {
+        Some(mid) => format!("~{mid}~{shared}"),
+        None => format!("~{shared}"),
+    };
+    Some((stem, table))
 }
 
 /// What a listed word's line says of a slot: `(slot name, stem, table
@@ -215,6 +215,23 @@ mod tests {
         assert_eq!(join("at", "d~", Some(&program)), "ad~");
         assert_eq!(join("at", "d~", None), "atd~");
         assert_eq!(join("a+t", "d", Some(&program)), "a+td");
+    }
+
+    #[test]
+    fn factoring_and_composing_preserve_captures_variants_and_delegation() {
+        for cells in [
+            [Some("~о~а|~о~б"), None, Some("по~о~")],
+            [Some("~а"), Some("~б"), None],
+            [Some("%ε~~κα"), Some("~~κας"), None],
+        ] {
+            let (stem, table) = factor(&cells).expect("shared capture layout");
+            let rebuilt: Vec<_> = table
+                .split_terminator('\t')
+                .map(|p| (!p.is_empty()).then(|| compose(&stem, p)))
+                .collect();
+            assert_eq!(rebuilt, cells.map(|c| c.map(str::to_owned)));
+        }
+        assert!(factor(&[Some("~"), Some("~~")]).is_none());
     }
 
     #[test]

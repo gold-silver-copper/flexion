@@ -193,7 +193,7 @@ impl Relation<'_> {
         let stems = pattern::bind_by(old, form, class)?;
         if let Some(laws) = laws
             && old.chars().any(char::is_uppercase)
-            && pattern::unmarked(&laws.apply(&pattern::fill_marked(old, &stems))).0 != form
+            && pattern::realize(old, &stems, Some(laws)).0 != form
         {
             return None;
         }
@@ -300,10 +300,8 @@ impl Relation<'_> {
                 let stems = &bindings.get(usize::from(r.value))?.as_ref()?.stems;
                 let lawful = |c: char| c.is_uppercase() || c == pattern::FRONT;
                 let applied = laws.filter(|_| new.chars().any(lawful));
-                let (told, mut at) = match applied {
-                    None => (pattern::fill(new, stems), pattern::ending_start(new, stems)),
-                    Some(laws) => pattern::unmarked(&laws.apply(&pattern::fill_marked(new, stems))),
-                };
+                let (told, mut at) = pattern::realize(new, stems, applied);
+                observe!("edit {old:?} -> {new:?} yields {told:?}");
                 // For a single copied stem, carry an ending boundary inside
                 // that exact capture across a prefix edit. Don't locate the
                 // capture by searching for its text: it can occur twice.
@@ -347,10 +345,8 @@ impl Relation<'_> {
             let Some(pieces) = pattern::bind_by(&new, form, class) else {
                 continue;
             };
-            let source = match laws.filter(|_| old.chars().any(lawful)) {
-                None => pattern::fill(old, &pieces),
-                Some(laws) => pattern::unmarked(&laws.apply(&pattern::fill_marked(old, &pieces))).0,
-            };
+            let applied = laws.filter(|_| old.chars().any(lawful));
+            let source = pattern::realize(old, &pieces, applied).0;
             let again = self.told(&source, smoothing, laws);
             if again.is_some_and(|(again, _)| again == form) && !out.contains(&source) {
                 out.push(source);
@@ -373,13 +369,10 @@ impl<'a> Paradigm<'a> {
     /// where `mid` is non-empty and contains no whitespace.
     pub(crate) fn two_piece_outer(pat: &str) -> Option<(&str, &str)> {
         let clean = pat.strip_suffix(pattern::ALTERNATES).unwrap_or(pat);
-        let mut parts = clean.split('~');
-        let (Some(head), Some(mid), Some(tail), None) =
-            (parts.next(), parts.next(), parts.next(), parts.next())
-        else {
-            return None;
-        };
-        (!mid.is_empty() && !mid.chars().any(char::is_whitespace)).then_some((head, tail))
+        let frame = pattern::Frame::parse(clean)?;
+        let mid = frame.interior?;
+        (!mid.is_empty() && !mid.contains('~') && !mid.chars().any(char::is_whitespace))
+            .then_some((frame.front, frame.ending))
     }
 
     /// Outer `(head, tail)` and distance from the changed stem letter to the
@@ -531,10 +524,7 @@ pub(crate) fn filled(
     stems: &[&str],
 ) -> Vec<(String, usize)> {
     pattern::variants(pattern)
-        .map(|v| match laws {
-            None => (pattern::fill(v, stems), pattern::ending_start(v, stems)),
-            Some(laws) => pattern::unmarked(&laws.apply(&pattern::fill_marked(v, stems))),
-        })
+        .map(|v| pattern::realize(v, stems, laws))
         .collect()
 }
 

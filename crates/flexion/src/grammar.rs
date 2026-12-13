@@ -11,6 +11,11 @@ use crate::stress::{self, Accent, Place};
 use crate::{Candidate, Label};
 use std::borrow::Cow;
 
+mod build;
+use build::{Built, Supplied};
+
+const PROJECTION_BUILD_DEPTH: usize = 256;
+
 /// How [`Grammar::marks`] writes a word's ends.
 pub const WORD_END: char = '#';
 
@@ -1077,112 +1082,22 @@ pub struct Grammar<'a, P: Label, A: Label = u8, F: Label = u8> {
 
 /// A cell's forms, the usual first, each with where its ending starts.
 type Forms = Vec<(String, usize)>;
-type Builds = Vec<(Forms, f32)>;
-
-/// A correction redistributes the source's existing weight. A gap, including
-/// an unfinished cycle, contributes nothing. A copy keeps every variant,
-/// whereas a change would use just the first spelling of each group.
-fn correction_weight(predicted: &[(Forms, f32)], source: &str, copy: bool) -> f32 {
-    let mut mass = 0.0;
-    for (forms, q) in predicted {
-        if *q > 0.0 {
-            let mut present = false;
-            for (form, _) in forms.iter().take(if copy { usize::MAX } else { 1 }) {
-                if form == source {
-                    return 0.0;
-                }
-                present |= !form.is_empty();
-            }
-            if present {
-                mass += q;
-            }
-        }
-    }
-    mass
-}
-
-/// Only carry the primary prediction's ending over to a supplied source
-/// that actually has it. A different stem need not have the same length.
-fn supplied_boundary(predicted: &[(Forms, f32)], source: &str) -> Option<usize> {
-    let mut groups = predicted.iter().filter(|(_, q)| *q > 0.0);
-    if let Some((_, at)) = groups
-        .clone()
-        .flat_map(|(forms, _)| forms)
-        .find(|(f, _)| f == source)
-    {
-        return Some(*at);
-    }
-    let (usual, start) = groups.find_map(|(forms, _)| forms.first())?;
-    let ending = usual.get(*start..).filter(|s| !s.is_empty())?;
-    source.strip_suffix(ending).map(str::len)
-}
-
 type StressReading = (Option<crate::Stress>, f32);
 const UNSTRESSED: &[StressReading] = &[(None, 1.0)];
-/// Slot, parsed ending patterns, and stem fixed by a given form.
-type FixedStem = (usize, Vec<String>, String);
-
-#[derive(Default)]
-enum BuildState {
-    #[default]
-    Unbuilt,
-    InProgress,
-    Done(Builds),
-}
-
-#[derive(Default)]
-pub(crate) struct BuildMemo {
-    dense: Vec<BuildState>,
-    // Known.forms can name arbitrary usize cells. Do not size the vector
-    // from such indices; the grammar's relation and slot IDs are u16.
-    distant: std::collections::HashMap<usize, BuildState>,
-}
-
-impl BuildMemo {
-    fn get(&self, cell: usize) -> Option<&BuildState> {
-        if u16::try_from(cell).is_err() {
-            self.distant.get(&cell)
-        } else {
-            self.dense.get(cell)
-        }
-    }
-
-    fn entry(&mut self, cell: usize) -> Option<&mut BuildState> {
-        if u16::try_from(cell).is_err() {
-            return Some(self.distant.entry(cell).or_default());
-        }
-        if self.dense.len() <= cell {
-            self.dense.resize_with(cell + 1, BuildState::default);
-        }
-        self.dense.get_mut(cell)
-    }
-
-    pub(crate) fn clear(&mut self) {
-        self.dense.clear();
-        self.distant.clear();
-    }
-}
-
-/// A reading's paradigm and its forms of the cells built so far: its line's
-/// tables, each read once; per cell, its forms with where their endings
-/// start, by how likely; and the stems the forms the caller gives fix, per
-/// slot: `(slot, ending table, stem)`.
-pub(crate) struct Built<'g, 'a> {
-    tables: crate::paradigm::Tables<'g, 'a>,
-    patterns: Option<&'g [Option<String>]>,
-    pub(crate) cells: BuildMemo,
-    cold_budget: Option<usize>,
-    needs_full_table: bool,
-    fixed: Vec<FixedStem>,
-    given: &'g [(usize, String)],
-}
-
-const PROJECTION_BUILD_DEPTH: usize = 256;
-
 /// An accent class a word may be of: how likely, its accent's place in
 /// each cell, and the position (see [`stress::position`]) its stem accents.
-pub(crate) type Class = (f32, Vec<Option<Place>>, usize);
-type ReadingBuild<'g, 'a, 'w, P> = (Inflection<'g, 'a, 'w, P>, Vec<Class>, Built<'g, 'a>);
+pub(crate) struct AccentReading {
+    probability: f32,
+    places: Vec<Option<Place>>,
+    stem_position: usize,
+}
+
+struct ReadingBuild<'g, 'a, 'w, P: Label> {
+    inf: Inflection<'g, 'a, 'w, P>,
+    classes: Vec<AccentReading>,
+    // The memo borrows query evidence, never the returned candidates.
+    built: Built<'w, 'a>,
+}
 
 /// What a word's irregular line gives a cell: listed spellings as written,
 /// or forms built on a listed stem or told from another listed cell.
@@ -1208,7 +1123,7 @@ fn as_written(known: Known<'_>) -> Known<'_> {
 #[derive(Clone, Copy, Default)]
 struct Subject<'q> {
     capitalize: bool,
-    sources: &'q [(usize, String)],
+    sources: &'q [Supplied],
 }
 
 fn with_forms<R>(
@@ -1396,6 +1311,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     .collect();
             }
         }
+        observe!("retry in full-table order");
         // A cycle can leave an order-dependent gap. A long chain can also
         // recurse much deeper without the cells full-table order warms first.
         let all: Vec<usize> = (0..self.cells).collect();
@@ -1424,42 +1340,14 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         projection: Option<&std::cell::Cell<bool>>,
         top1: bool,
     ) -> Vec<Vec<Candidate<'_>>> {
+        observe!("query {lemma:?} cells={cells:?} known={known:?}");
         let forms = self.informative(lemma, known);
-        // A redundant form is still evidence of ambiguity. Check against
-        // *all* caller clues before using an informative one as a source.
-        let mut sources = Vec::new();
-        let mut unique = std::collections::BTreeMap::new();
-        for &(cell, form) in known.forms {
-            let word = self.orthography.read(form);
-            let spelling = (word.letters, word.stress);
-            unique
-                .entry(cell)
-                .and_modify(|entry: &mut Option<_>| {
-                    if entry.as_ref() != Some(&spelling) {
-                        *entry = None;
-                    }
-                })
-                .or_insert(Some(spelling));
-        }
-        for &(cell, _) in &forms {
-            use unicode_normalization::char::is_combining_mark;
-            let Some(Some((letters, _))) = unique.remove(&cell) else {
-                continue;
-            };
-            if letters
-                .chars()
-                .any(|c| c.is_alphabetic() && !is_combining_mark(c))
-                && letters
-                    .chars()
-                    .all(|c| c.is_alphabetic() || is_combining_mark(c))
-            {
-                sources.push((cell, letters));
-            }
-        }
+        let sources = Supplied::unambiguous(&self.orthography, known.forms, &forms);
         let known = Known {
             forms: &forms,
             ..*known
         };
+        observe!("eligible sources={sources:?}");
         self.sharpened(self.unsharpened(lemma, cells, &known, projection, top1, &sources))
     }
 
@@ -1504,6 +1392,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 c.probability *= self.trust.of(c.status);
             }
             out.sort_by(|a, b| b.probability.total_cmp(&a.probability));
+            observe!("ranked {out:?}");
         }
         lists
     }
@@ -1524,7 +1413,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         known: &Known<'_>,
         projection: Option<&std::cell::Cell<bool>>,
         top1: bool,
-        sources: &[(usize, String)],
+        sources: &[Supplied],
     ) -> Vec<Vec<Candidate<'_>>> {
         let mut lists = self.unsharpened_cased(
             lemma,
@@ -1570,6 +1459,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // full: the dictionary's headword may leave off marks its forms
         // have), or as its letters say.
         let (letters, spelled, otherwise) = self.resolve_spelling(&word.letters, &key, known.full);
+        observe!("spelling {lemma:?} -> {letters:?} mass={spelled} alternatives={otherwise:?}");
         let respelled = letters != word.letters;
         word.letters = letters;
         let casing = if capitalize {
@@ -1760,10 +1650,17 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         }
         // The likeliest few readings, each with its accent classes and its
         // forms, cell by cell, built once.
+        observe!("readings {} limit={READINGS}", inflections.len());
         let mut readings: Vec<_> = inflections
             .into_iter()
             .take(READINGS)
             .map(|inf| {
+                observe!(
+                    "reading {:?} stems={:?} weight={}",
+                    inf.paradigm.name,
+                    inf.stems,
+                    inf.reading.probability
+                );
                 let classes = self.classes_for(
                     &word,
                     &inf,
@@ -1774,7 +1671,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 built.cold_budget = projection.map(|_| PROJECTION_BUILD_DEPTH);
                 built.fixed = self.fixed(inf.paradigm, &inf.stems, &given, &word.letters);
                 built.given = subject.sources;
-                (inf, classes, built)
+                ReadingBuild {
+                    inf,
+                    classes,
+                    built,
+                }
             })
             .collect();
         // A word written in parts: as one word, part by part, or its first
@@ -1931,8 +1832,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // stresses as the classes, or one.
         let others: f32 = if dominant {
             (readings.iter().skip(1))
-                .map(|(inf, classes, _)| {
-                    let stressed: f32 = classes.iter().map(|c| c.0).sum();
+                .map(|ReadingBuild { inf, classes, .. }| {
+                    let stressed: f32 = classes.iter().map(|c| c.probability).sum();
                     inf.reading.probability * stressed.max(1.0)
                 })
                 .sum::<f32>()
@@ -1944,8 +1845,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // build cold, deeper than full-table order would: bounded, as in a
         // projection, and on running out recomputed in full.
         if dominant {
-            for (_, _, built) in &mut readings {
-                built.cold_budget = Some(PROJECTION_BUILD_DEPTH);
+            for reading in &mut readings {
+                reading.built.cold_budget = Some(PROJECTION_BUILD_DEPTH);
             }
         }
         let line = self.irregular.line(&key);
@@ -1953,14 +1854,16 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // The stress of a listed word's letters `letters` of `cell` (its
         // ending starting at `ending`), by its likeliest reading.
         let stressed = |readings: &[ReadingBuild<'_, 'a, '_, P>], cell, letters: &str, ending| {
-            readings
-                .first()
-                .map_or(Cow::Borrowed(UNSTRESSED), |(inf, classes, _)| {
+            readings.first().map_or(
+                Cow::Borrowed(UNSTRESSED),
+                |ReadingBuild { inf, classes, .. }| {
                     self.stresses(inf.reading.value, classes, cell, letters, ending)
-                })
+                },
+            )
         };
         for (i, &cell) in cells.iter().enumerate() {
             if let Some(found) = line.and_then(|l| self.line_cell(l, cell)) {
+                observe!("listed cell {cell}");
                 lists.push(match found {
                     LineCell::Spellings(forms) => {
                         let mut spellings =
@@ -2072,8 +1975,17 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             }
             // A cell few or no words of the dictionary have is told by analogy.
             let unattested = self.relation(cell).is_some_and(|r| r.analogy.is_some());
-            for (n, (inf, classes, built)) in readings.iter_mut().enumerate() {
+            for (
+                n,
+                ReadingBuild {
+                    inf,
+                    classes,
+                    built,
+                },
+            ) in readings.iter_mut().enumerate()
+            {
                 if n == 1 && dominant && dominates(&out, others) {
+                    observe!("dominated cell {cell}");
                     break;
                 }
                 let evidence = inf.reading.evidence();
@@ -2119,6 +2031,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                             evidence,
                             stem: None,
                         };
+                        observe!("surface cell={cell} stress={stress:?} {candidate:?}");
                         add(&mut out, candidate);
                     }
                 }
@@ -2126,7 +2039,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             out.retain(|c| c.probability > 0.0);
             lists.push(out);
         }
-        let gaps = readings.iter().any(|(_, _, built)| built.needs_full_table);
+        let gaps = readings
+            .iter()
+            .any(|reading| reading.built.needs_full_table);
         if let Some(needs_full_table) = projection
             && gaps
         {
@@ -2389,112 +2304,6 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         }
     }
 
-    /// A reading of `paradigm`, nothing built yet.
-    pub(crate) fn built<'g>(&'g self, paradigm: &'g Paradigm<'a>) -> Built<'g, 'a> {
-        self.built_with_patterns(paradigm, None)
-    }
-
-    /// A reading of `paradigm`, using precomputed per-cell patterns when
-    /// available.
-    pub(crate) fn built_with_patterns<'g>(
-        &'g self,
-        paradigm: &'g Paradigm<'a>,
-        patterns: Option<&'g [Option<String>]>,
-    ) -> Built<'g, 'a> {
-        Built {
-            tables: crate::paradigm::Tables::new(paradigm, &self.paradigms, self.space()),
-            patterns,
-            cells: BuildMemo::default(),
-            cold_budget: None,
-            needs_full_table: false,
-            fixed: Vec::new(),
-            given: &[],
-        }
-    }
-
-    /// The stems the forms the caller gives (`given`, as letters) fix, per
-    /// slot, for a word `lemma` (letters) read as `paradigm`: `(slot, ending
-    /// table, stem)`. A given form's stem is what the paradigm's own table
-    /// for the slot (see [`crate::factor`]) leaves of it, where the table
-    /// builds it; the stem's first letter may be the lemma's, where a
-    /// template before the stem changed it (an augment). Another paradigm's
-    /// table is that paradigm's reading's to use, not this one's; a form
-    /// the paradigm builds itself fixes nothing.
-    fn fixed(
-        &self,
-        paradigm: &Paradigm<'a>,
-        stems: &[&str],
-        given: &[(usize, String)],
-        lemma: &str,
-    ) -> Vec<FixedStem> {
-        let mut out = Vec::<FixedStem>::new();
-        for (cell, form) in given {
-            // A word written in parts has no one stem; nor has a form written
-            // in two words where the paradigm writes one (a separated prefix:
-            // German `richtete zugrunde` fixes no stem `zugrunderichtete` is
-            // built on).
-            let pattern = paradigm.pattern_in(&self.paradigms, self.space(), *cell);
-            let phrase = pattern.as_ref().is_some_and(|p| p.contains(' '));
-            if lemma.contains('-') || form.contains('-') || (form.contains(' ') && !phrase) {
-                continue;
-            }
-            // A form the paradigm builds fixes nothing it doesn't.
-            let built = pattern.map_or_else(Vec::new, |p| {
-                crate::paradigm::filled(&p, self.laws.as_ref(), stems)
-            });
-            if built.iter().any(|(b, _)| b == form) {
-                continue;
-            }
-            let Some((s, slot, position)) = self.space().slot_of(*cell) else {
-                continue;
-            };
-            if out.iter().any(|f| f.0 == s) {
-                continue;
-            }
-            let owned: Vec<Option<Cow<'_, str>>> = slot
-                .cells
-                .iter()
-                .map(|&c| paradigm.pattern_in(&self.paradigms, self.space(), usize::from(c)))
-                .collect();
-            let patterns: Vec<Option<&str>> = owned.iter().map(|p| p.as_deref()).collect();
-            let found = crate::stems::factor(&patterns).and_then(|(_, table)| {
-                let entry = |at: usize| table.split('\t').nth(at).filter(|p| !p.is_empty());
-                // A cell the paradigm derives: its source's entry, the form
-                // taken back through the relation (the Latin supine `iussum`,
-                // from the infinitive `iussum esse`), where the paradigm
-                // doesn't build that source form itself (Finnish `madon`
-                // from `madot`, which `mato` builds: its stem alternates).
-                let stem = match entry(position) {
-                    Some(p) => crate::stems::stem_of(p, form, lemma, self.laws.as_ref())?,
-                    None => {
-                        let relation = self.changing(self.relation(*cell)?);
-                        let source = self.relation(*cell)?.source()?;
-                        let p = entry(slot.position(source)?)?;
-                        let backs = relation.sources(form, self.smoothing, self.laws.as_ref());
-                        let built = paradigm.built_in(
-                            &self.paradigms,
-                            self.space(),
-                            self.laws.as_ref(),
-                            source,
-                            stems,
-                        );
-                        if backs.iter().any(|b| built.iter().any(|(f, _)| f == b)) {
-                            return None;
-                        }
-                        backs.iter().find_map(|back| {
-                            crate::stems::stem_of(p, back, lemma, self.laws.as_ref())
-                        })?
-                    }
-                };
-                Some((table, stem))
-            });
-            if let Some((table, stem)) = found {
-                out.push((s, table.split('\t').map(str::to_owned).collect(), stem));
-            }
-        }
-        out
-    }
-
     /// The letters of `cell` the word looked up as `key` builds on the stem
     /// it lists for the cell's slot, if it lists one (the usual form).
     pub fn stem_form(&self, key: &str, cell: usize) -> Option<String> {
@@ -2523,157 +2332,6 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             .binary_search_by_key(&cell, |r| usize::from(r.cell))
             .ok()?;
         self.relations.get(at)
-    }
-
-    /// Build `cell` into `built.cells` (if not already present) and borrow
-    /// the resulting slice directly without cloning.
-    pub(crate) fn build_ref<'b>(
-        &self,
-        stems: &[&str],
-        key: &str,
-        inherent: &[(u8, u8)],
-        cell: usize,
-        built: &'b mut Built<'_, 'a>,
-    ) -> &'b [(Forms, f32)] {
-        match built.cells.entry(cell) {
-            Some(state @ BuildState::Unbuilt) => {
-                let budget = built.cold_budget;
-                if let Some(remaining) = budget {
-                    if remaining == 0 || built.needs_full_table {
-                        built.needs_full_table = true;
-                        return &[];
-                    }
-                    built.cold_budget = Some(remaining - 1);
-                }
-                *state = BuildState::InProgress;
-                let out = self.build_uncached(stems, key, inherent, cell, built);
-                built.cold_budget = budget;
-                if let Some(state) = built.cells.entry(cell) {
-                    *state = BuildState::Done(out);
-                }
-            }
-            Some(BuildState::InProgress) => {
-                built.needs_full_table = true;
-                return &[];
-            }
-            _ => {}
-        }
-        match built.cells.get(cell) {
-            Some(BuildState::Done(out)) => out,
-            _ => &[],
-        }
-    }
-
-    fn build_uncached(
-        &self,
-        stems: &[&str],
-        key: &str,
-        inherent: &[(u8, u8)],
-        cell: usize,
-        built: &mut Built<'_, 'a>,
-    ) -> Builds {
-        let mut out = Vec::new();
-        // A cell of a slot a given form fixes the stem of: built on that
-        // stem; else as the paradigm builds it.
-        let on_given = (!built.fixed.is_empty())
-            .then(|| built.tables.slot(cell))
-            .flatten()
-            .and_then(|(s, position)| {
-                let (_, table, stem) = built.fixed.iter().find(|f| f.0 == s)?;
-                let p = table.get(position).filter(|p| !p.is_empty())?;
-                Some(crate::paradigm::filled(p, self.laws.as_ref(), &[stem]))
-            });
-        let forms = on_given.unwrap_or_else(|| match built.patterns.and_then(|ps| ps.get(cell)) {
-            Some(Some(p)) => crate::paradigm::filled(p, self.laws.as_ref(), stems),
-            Some(None) => Vec::new(),
-            None => built.tables.built(self.laws.as_ref(), cell, stems),
-        });
-        if !forms.is_empty() {
-            out.push((forms, 1.0));
-        } else if let Some(relation) = self.relation(cell) {
-            let sources: Vec<(u16, f32)> = match (relation.from.as_ref(), &self.feature) {
-                ([from], _) => vec![(*from, 1.0)],
-                (_, None) => Vec::new(),
-                (from, Some((f, choice))) => match inherent.iter().find(|(g, _)| g == f) {
-                    Some(&(_, v)) => from
-                        .get(usize::from(v))
-                        .map(|&c| (c, 1.0))
-                        .into_iter()
-                        .collect(),
-                    None => {
-                        let read: Vec<(u16, f32)> = choice
-                            .read(key, self.smoothing, |_| true)
-                            .into_iter()
-                            .filter_map(|r| Some((*from.get(r.value.index())?, r.probability)))
-                            .collect();
-                        // A choice that knows nothing of the word: every
-                        // cell alike, never no form.
-                        if read.is_empty() {
-                            #[allow(clippy::cast_precision_loss)]
-                            let each = 1.0 / from.len().max(1) as f32;
-                            from.iter().map(|&c| (c, each)).collect()
-                        } else {
-                            read
-                        }
-                    }
-                },
-            };
-            let relation = self.changing(relation);
-            for (from, p) in sources {
-                let from = usize::from(from);
-                let given = built.given.iter().find(|(cell, _)| *cell == from);
-                let predicted = self.build_ref(stems, key, inherent, from, built);
-                // Correct a predicted source, never a gap (including a cycle
-                // in progress). Preserve generated variants and boundaries.
-                // An unchanged guess when no change fits is not evidence that
-                // the relation can use this principal part.
-                if let Some((form, weight)) = given.map(|(_, form)| {
-                    (
-                        form,
-                        correction_weight(predicted, form, relation.change.is_none()),
-                    )
-                }) && weight > 0.0
-                {
-                    let boundary = supplied_boundary(predicted, form);
-                    if relation.change.is_none() {
-                        let at = boundary.unwrap_or(form.len());
-                        out.push((vec![(form.clone(), at)], p * weight));
-                        continue;
-                    }
-                    let changes = relation.matching_changes(
-                        form,
-                        self.smoothing,
-                        self.laws.as_ref(),
-                        boundary,
-                    );
-                    if !changes.is_empty() {
-                        for (changed, at, r) in changes {
-                            out.push((vec![(changed, at)], p * weight * r));
-                        }
-                        continue;
-                    }
-                }
-                for (forms, q) in predicted {
-                    if relation.change.is_none() {
-                        out.push((forms.clone(), p * q));
-                        continue;
-                    }
-                    let Some((usual, ending)) = forms.first() else {
-                        continue;
-                    };
-                    for (changed, at, r) in
-                        relation.apply(usual, self.smoothing, self.laws.as_ref())
-                    {
-                        out.push((vec![(changed, (*ending).min(at))], p * q * r));
-                    }
-                }
-            }
-            // The likeliest few: along a line of cells each told from the
-            // last, alternatives would multiply.
-            out.sort_by(|a, b| b.1.total_cmp(&a.1));
-            out.truncate(KEEP);
-        }
-        out
     }
 
     /// The letters of each cell's forms (the usual first) `lemma` (typed in
@@ -3051,7 +2709,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         word: &Written,
         inf: &Inflection<'_, 'a, '_, P>,
         cells: &[usize],
-    ) -> Vec<Class> {
+    ) -> Vec<AccentReading> {
         self.classes_for(word, inf, cells, cells.len() > self.cells / 4)
     }
 
@@ -3061,7 +2719,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         inf: &Inflection<'_, 'a, '_, P>,
         cells: &[usize],
         full: bool,
-    ) -> Vec<Class> {
+    ) -> Vec<AccentReading> {
         let Some(accent) = &self.accent else {
             return Vec::new();
         };
@@ -3169,7 +2827,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     }
                     _ => stored,
                 };
-                Some((r.probability, places, stem.unwrap_or(0)))
+                Some(AccentReading {
+                    probability: r.probability,
+                    places,
+                    stem_position: stem.unwrap_or(0),
+                })
             })
             .collect()
     }
@@ -3181,7 +2843,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     pub(crate) fn stresses(
         &self,
         paradigm: P,
-        classes: &[Class],
+        classes: &[AccentReading],
         cell: usize,
         form: &str,
         ending: usize,
@@ -3191,7 +2853,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         };
         let finals = accent.finals(paradigm.index(), cell);
         let mut out: Vec<(Option<crate::Stress>, f32)> = Vec::new();
-        for (p, places, stem) in classes {
+        for AccentReading {
+            probability: p,
+            places,
+            stem_position: stem,
+        } in classes
+        {
             let Some(place) = places.get(cell).copied().flatten() else {
                 continue;
             };
@@ -3206,7 +2873,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // never goes without one (Greek `ὀστοῦν`, not `ὀστουν`).
         if out.is_empty() {
             let place = accent.usual(cell).unwrap_or(crate::Place::Recessive);
-            let stem = classes.first().map_or(0, |c| c.2);
+            let stem = classes.first().map_or(0, |c| c.stem_position);
             let s = stress::place(&self.orthography, form, ending, finals, place, stem);
             out.push((s, 1.0));
         }
@@ -3384,6 +3051,7 @@ fn add<'g>(out: &mut Vec<Candidate<'g>>, candidate: Candidate<'g>) {
 fn top(mut lists: Vec<Vec<Candidate<'_>>>) -> Vec<Vec<Candidate<'_>>> {
     for list in &mut lists {
         list.sort_by(|a, b| b.probability.total_cmp(&a.probability));
+        observe!("prune competing readings {} -> {}", list.len(), KEEP - 1);
         list.truncate(KEEP - 1);
     }
     lists
@@ -3751,46 +3419,6 @@ mod tests {
     }
 
     #[test]
-    fn a_corrected_source_keeps_only_the_mass_of_real_answers() {
-        let predicted = [
-            (vec![("cats".into(), 3), ("kats".into(), 3)], 0.5),
-            (Vec::new(), 0.5),
-            (vec![("dogs".into(), 3)], 0.0),
-        ];
-        assert_eq!(correction_weight(&predicted, "dogs", true), 0.5);
-        assert_eq!(correction_weight(&predicted, "kats", true), 0.0);
-        assert_eq!(correction_weight(&predicted, "kats", false), 0.5);
-    }
-
-    #[test]
-    fn supplied_stem_moves_the_ending_boundary() {
-        let predicted = [(vec![("catavimus".to_string(), 3)], 1.0)];
-        assert_eq!(
-            supplied_boundary(&predicted, "dōgavimus"),
-            Some("dōg".len())
-        );
-        assert_eq!(supplied_boundary(&predicted, "tulī"), None);
-        for (old, new, source, start, want) in [
-            ("~imus", "~istis", "dōgavimus", 4, 4),
-            ("~", "re~x", "dōgavimus", 4, 6),
-            ("~", "~es", "dogs", 3, 3),
-            ("bon~", "~x", "bonbon", 4, 1),
-            ("~", "~~", "dogs", 3, 8),
-        ] {
-            let change = Relation {
-                cell: 1,
-                from: Cow::Borrowed(&[0]),
-                changes: Cow::Owned(vec![(old.into(), new.into())]),
-                change: Some(crate::choice! { rules { "" => [0 10] } listed {} }),
-                listed: true,
-                analogy: None,
-            };
-            let forms = change.matching_changes(source, 1.0, None, Some(start));
-            assert_eq!(forms.first().map(|(_, at, _)| *at), Some(want));
-        }
-    }
-
-    #[test]
     fn a_derived_cell_reads_the_supplied_principal_part() {
         // The regular perfect of a verb in -ō ends in -āvī; ferō instead
         // has tulī. The second person's change is the same in both cases.
@@ -3818,6 +3446,18 @@ mod tests {
             ..Known::default()
         };
         assert_eq!(g.best("ferō", usize::from(SECOND), &known), "tulistī");
+        let query = || g.table_cells("ferō", &[2, 1, 2], &known);
+        let ordinary = query();
+        let (traced, path) = crate::derivation::capture(query);
+        assert_eq!(traced, ordinary);
+        assert!(path.contains("edge 2 <- 1"));
+        assert!(path.contains("supplied change"));
+        // With a direct pattern the very same edge must not be followed.
+        g.paradigms.to_mut()[0].table = "~ō\t~āvī\t~x".into();
+        let (_, direct) = crate::derivation::capture(|| g.table("ferō", &known));
+        assert!(direct.contains("direct cell 2"));
+        assert!(!direct.contains("edge 2 <- 1"));
+        g.paradigms.to_mut()[0].table = "~ō\t~āvī\t=".into();
         g.orthography.case = Some(&[]);
         let equivalent = Known {
             forms: &[(1, "tulī"), (1, "tuli\u{304}"), (1, "TULĪ")],
@@ -5278,12 +4918,12 @@ mod tests {
                 let classes = homograph.classes_for(&w, &inf[0], &[0, 1], false);
                 assert_eq!(classes.len(), 1, "{probe} should narrow to one class");
                 assert_eq!(
-                    classes[0].1,
+                    classes[0].places,
                     vec![Some(crate::stress::Place::Stem), Some(want_place1)],
                     "{probe} selected wrong accent pattern"
                 );
                 assert_eq!(
-                    classes[0].2, want_pos,
+                    classes[0].stem_position, want_pos,
                     "{probe} selected wrong stem position"
                 );
             };
