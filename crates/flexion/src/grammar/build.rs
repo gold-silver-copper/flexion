@@ -1,5 +1,7 @@
 //! Realize one reading. Forward generation and reverse verification share this evaluator.
 use super::{Forms, Grammar, KEEP, Label, Paradigm, Relation};
+#[cfg(feature = "research")]
+use crate::derivation::{self as research, Action, Event, Oracle, Site};
 use std::borrow::Cow;
 
 type Builds = Vec<(Forms, f32)>;
@@ -102,7 +104,7 @@ enum BuildState {
     #[default]
     Unbuilt,
     InProgress,
-    Done(Builds),
+    Done(Builds, #[cfg(feature = "research")] Option<usize>),
 }
 
 #[derive(Default)]
@@ -141,6 +143,8 @@ pub(crate) struct Built<'g, 'a> {
     pub(super) cold_budget: Option<usize>,
     pub(super) needs_full_table: bool,
     pub(super) fixed: Vec<FixedStem>,
+    #[cfg(feature = "research")]
+    pub(super) trace_reading: Option<(&'g str, usize, Option<usize>)>,
     pub(super) given: &'g [Supplied],
 }
 
@@ -220,6 +224,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             needs_full_table: false,
             fixed: Vec::new(),
             given: &[],
+            #[cfg(feature = "research")]
+            trace_reading: None,
         }
     }
 
@@ -327,27 +333,44 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 if let Some(remaining) = budget {
                     if remaining == 0 || built.needs_full_table {
                         built.needs_full_table = true;
+                        trace!(Event::Rejected {
+                            reason: "projection_depth"
+                        });
                         return &[];
                     }
                     built.cold_budget = Some(remaining - 1);
                 }
                 observe!("build cell {cell}");
+                #[cfg(feature = "research")]
+                let scope = research::scope(|| Event::Build { cell });
                 *state = BuildState::InProgress;
                 let out = self.build_uncached(stems, key, inherent, cell, built);
                 built.cold_budget = budget;
                 if let Some(state) = built.cells.entry(cell) {
-                    *state = BuildState::Done(out);
+                    *state = BuildState::Done(
+                        out,
+                        #[cfg(feature = "research")]
+                        scope.id,
+                    );
                 }
             }
             Some(BuildState::InProgress) => {
+                trace!(Event::Cycle { cell });
                 observe!("cycle cell {cell}");
                 built.needs_full_table = true;
                 return &[];
             }
+            #[cfg(feature = "research")]
+            Some(BuildState::Done(_, target)) => {
+                trace!(Event::Reuse {
+                    cell,
+                    target: *target
+                });
+            }
             _ => {}
         }
         match built.cells.get(cell) {
-            Some(BuildState::Done(out)) => out,
+            Some(BuildState::Done(out, ..)) => out,
             _ => &[],
         }
     }
@@ -395,8 +418,20 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         cell: usize,
         built: &mut Built<'_, 'a>,
     ) -> Builds {
-        let forms = built.direct(cell, stems, self.laws.as_ref());
-        if !forms.is_empty() {
+        let laws = self.laws.as_ref();
+        #[cfg(feature = "research")]
+        let (forms, laws, delegate) = if let Some((spelling, class, _)) = built.trace_reading {
+            self.edit_direct(built, spelling, class, cell, stems, laws)
+        } else {
+            (built.direct(cell, stems, laws), laws, false)
+        };
+        #[cfg(not(feature = "research"))]
+        let (forms, delegate) = (built.direct(cell, stems, laws), false);
+        if !forms.is_empty() && !delegate {
+            trace!(Event::Direct {
+                cell,
+                masks_relation: self.relation(cell).is_some()
+            });
             observe!("direct cell {cell} {forms:?}");
             return vec![(forms, 1.0)];
         }
@@ -405,31 +440,224 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         };
         let change = self.changing(edge);
         let mut out = Vec::new();
-        for source in self.dependencies(edge, key, inherent).as_slice() {
+        let sources = self.dependencies(edge, key, inherent);
+        #[cfg(feature = "research")]
+        let parent = built.trace_reading.and_then(|(spelling, class, _)| {
+            let mut parent = None;
+            if sources.as_slice().len() > 1 {
+                for s in sources.as_slice() {
+                    research::suggest(|| Action::Parent {
+                        site: Site::new(spelling, class, cell),
+                        from: usize::from(s.cell),
+                    });
+                }
+            }
+            research::edits(|a| match a {
+                Action::Parent { site, from } if site.matches(spelling, class, cell) => Some(
+                    if sources
+                        .as_slice()
+                        .iter()
+                        .any(|s| usize::from(s.cell) == *from)
+                    {
+                        parent = Some(*from);
+                        Ok(())
+                    } else {
+                        Err("parent_not_eligible")
+                    },
+                ),
+                _ => None,
+            });
+            parent
+        });
+        for source in sources.as_slice() {
             let from = usize::from(source.cell);
             observe!(
                 "edge {cell} <- {from} change={} weight={}",
                 change.cell,
                 source.weight
             );
+            #[cfg(feature = "research")]
+            let followed = parent.is_none_or(|p| p == from);
+            #[cfg(feature = "research")]
+            let _edge = research::scope(|| Event::Dependency {
+                cell,
+                from,
+                change: change.cell,
+                weight: source.weight,
+                followed,
+            });
+            #[cfg(feature = "research")]
+            if !followed {
+                continue;
+            }
             let given = built.given.iter().find(|s| s.cell == from);
+            #[cfg(feature = "research")]
+            let oracle = built.trace_reading.and_then(|(spelling, class, _)| {
+                research::oracle(|o| match o {
+                    Oracle::Source {
+                        site,
+                        from: parent,
+                        letters,
+                    } if site.matches(spelling, class, cell) && *parent == from => Some(Supplied {
+                        cell: from,
+                        letters: letters.clone(),
+                    }),
+                    _ => None,
+                })
+            });
+            #[cfg(feature = "research")]
+            let given = oracle.as_ref().or(given);
             let predicted = self.build_ref(stems, key, inherent, from, built);
-            self.derive(change, source.weight, predicted, given, &mut out);
+            self.derive(change, source.weight, predicted, given, laws, &mut out);
         }
         // Along a chain alternatives would multiply. Ties keep source order.
         out.sort_by(|a, b| b.1.total_cmp(&a.1));
+        #[cfg(feature = "research")]
+        if research::active() {
+            for (i, (forms, weight)) in out.iter().enumerate() {
+                trace!(Event::BuildResult {
+                    forms: forms.clone(),
+                    weight: *weight,
+                    retained: i < KEEP
+                });
+            }
+        }
         out.truncate(KEEP);
         out
     }
 
     /// Apply one dependency, without consulting the memo or recursing. A
     /// principal part can correct a prediction, never supply mass to a gap.
+    #[cfg(feature = "research")]
+    fn edit_direct<'s>(
+        &'s self,
+        built: &mut Built<'_, 'a>,
+        spelling: &str,
+        class: usize,
+        cell: usize,
+        stems: &[&str],
+        mut laws: Option<&'s sound_law::Program<'static>>,
+    ) -> (Forms, Option<&'s sound_law::Program<'static>>, bool) {
+        let site = || Site::new(spelling, class, cell);
+        let slot = self.space().slot_of(cell);
+        let fixed = slot.is_some_and(|(s, _, pos)| {
+            built
+                .fixed
+                .iter()
+                .any(|f| f.slot == s && f.endings.get(pos).is_some_and(|p| !p.is_empty()))
+        });
+        let mut replacements = None;
+        let mut ending = None;
+        if laws.is_some() {
+            research::suggest(|| Action::WithoutLaws { site: site() });
+        }
+        research::edits(|a| match a {
+            Action::WithoutLaws { site } if site.matches(spelling, class, cell) => {
+                Some(if laws.take().is_some() {
+                    Ok(())
+                } else {
+                    Err("no_law_program")
+                })
+            }
+            Action::Stem { site, piece, donor } if site.matches(spelling, class, cell) => {
+                Some(if fixed {
+                    Err("caller_fixed_stem")
+                } else if let (Some(_), Some(value)) = (stems.get(*piece), stems.get(*donor)) {
+                    let stems = replacements.get_or_insert_with(|| stems.to_vec());
+                    if let Some(stem) = stems.get_mut(*piece) {
+                        *stem = value;
+                    }
+                    Ok(())
+                } else {
+                    Err("capture_out_of_range")
+                })
+            }
+            Action::Ending { site, table } if site.matches(spelling, class, cell) => {
+                Some(if fixed || stems.len() != 1 {
+                    Err("ending_needs_one_unfixed_stem")
+                } else if let Some(p) = slot
+                    .and_then(|(s, _, pos)| self.space().table(s, table)?.pattern(pos))
+                    .filter(|p| {
+                        *p != crate::DERIVED
+                            && crate::pattern::variants(p).all(|p| crate::pattern::pieces(p) == 1)
+                    })
+                {
+                    ending = Some(p);
+                    Ok(())
+                } else {
+                    Err("no_compatible_slot_ending")
+                })
+            }
+            _ => None,
+        });
+        let stems = replacements.as_deref().unwrap_or(stems);
+        let forms = ending.map_or_else(
+            || built.direct(cell, stems, laws),
+            |p| crate::paradigm::filled(p, laws, stems),
+        );
+        let relation = self.relation(cell).is_some();
+        let has_direct = !forms.is_empty();
+        if has_direct && relation {
+            research::suggest(|| Action::Delegate { site: site() });
+        }
+        if has_direct && !fixed {
+            for (piece, a) in stems.iter().enumerate() {
+                for (donor, b) in stems.iter().enumerate() {
+                    if a != b {
+                        research::suggest(|| Action::Stem {
+                            site: site(),
+                            piece,
+                            donor,
+                        });
+                    }
+                }
+            }
+            if let Some((s, _, pos)) = slot.filter(|_| stems.len() == 1) {
+                for t in self
+                    .space()
+                    .tables
+                    .iter()
+                    .filter(|t| usize::from(t.slot) == s)
+                {
+                    if t.pattern(pos).is_some_and(|p| {
+                        p != crate::DERIVED
+                            && crate::pattern::variants(p).all(|p| crate::pattern::pieces(p) == 1)
+                    }) {
+                        research::suggest(|| Action::Ending {
+                            site: site(),
+                            table: t.name.to_string(),
+                        });
+                    }
+                }
+            }
+        }
+        let mut delegate = false;
+        research::edits(|a| match a {
+            Action::Delegate { site } if site.matches(spelling, class, cell) => {
+                Some(if has_direct && relation {
+                    delegate = true;
+                    Ok(())
+                } else {
+                    Err("needs_direct_and_relation")
+                })
+            }
+            _ => None,
+        });
+        if delegate {
+            trace!(Event::Rejected {
+                reason: "direct_superseded_by_intervention"
+            });
+        }
+        (forms, laws, delegate)
+    }
+
     fn derive(
         &self,
         relation: &Relation<'_>,
         p: f32,
         predicted: &[(Forms, f32)],
         given: Option<&Supplied>,
+        laws: Option<&sound_law::Program<'_>>,
         out: &mut Builds,
     ) {
         let copy = relation.change.is_none();
@@ -440,32 +668,45 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 if copy {
                     let at = boundary.unwrap_or(letters.len());
                     observe!("supplied copy {letters:?} at {at}");
+                    trace!(Event::Correction {
+                        letters: letters.clone(),
+                        boundary,
+                        mass: weight,
+                        used: true
+                    });
                     out.push((vec![(letters.clone(), at)], p * weight));
                     return;
                 }
                 // The unchanged fallback of `apply` is not evidence that
                 // the change accepts this spelling.
-                let changes = relation.matching_changes(
-                    letters,
-                    self.smoothing,
-                    self.laws.as_ref(),
-                    boundary,
-                );
+                let changes = relation.matching_changes(letters, self.smoothing, laws, boundary);
                 if !changes.is_empty() {
                     observe!("supplied change {letters:?} -> {changes:?}");
+                    trace!(Event::Correction {
+                        letters: letters.clone(),
+                        boundary,
+                        mass: weight,
+                        used: true
+                    });
                     for (changed, at, r) in changes {
                         out.push((vec![(changed, at)], p * weight * r));
                     }
                     return;
                 }
             }
+            trace!(Event::Correction {
+                letters: letters.clone(),
+                boundary: None,
+                mass: weight,
+                used: false
+            });
         }
         observe!("use predicted groups {predicted:?}");
         for (forms, q) in predicted {
             if copy {
                 out.push((forms.clone(), p * q));
             } else if let Some((usual, ending)) = forms.first() {
-                for (changed, at, r) in relation.apply(usual, self.smoothing, self.laws.as_ref()) {
+                for (changed, at, r) in relation.apply(usual, self.smoothing, laws) {
                     out.push((vec![(changed, (*ending).min(at))], p * q * r));
                 }
             }

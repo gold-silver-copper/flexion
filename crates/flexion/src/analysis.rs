@@ -3,6 +3,8 @@
 //! paradigm builds it, gives the form (analysis by synthesis).
 
 use crate::choice::Status;
+#[cfg(feature = "research")]
+use crate::derivation::{self as research, Event};
 use crate::grammar::{Grammar, READINGS};
 use crate::orthography::Written;
 use crate::paradigm::Tables;
@@ -318,6 +320,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// the form built forward, with its stress where it is typed with one.
     /// `index` must be this grammar's ([`Grammar::index`]).
     pub fn analyze(&self, index: &Index<'_>, surface: &str, limit: usize) -> Analyses<'_> {
+        #[cfg(feature = "research")]
+        let _scope = research::scope(|| Event::Reverse {
+            surface: surface.into(),
+            limit,
+        });
         // Poisoned mutex falls through to uncached analysis rather than panicking.
         if let Ok(cache) = index.cache.lock()
             && let Some((cached_limit, readings, rest)) = cache.get(surface)
@@ -344,6 +351,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     }),
                 })
                 .collect();
+            trace!(Event::ReverseCache);
             return Analyses {
                 readings,
                 rest: *rest,
@@ -509,6 +517,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         };
                         q += *r * stress.map_or(1.0, placed);
                     }
+                    trace!(Event::Verification {
+                        lemma: word.into(),
+                        class: inf.reading.value.index(),
+                        cell: c,
+                        mass: q
+                    });
                     if let (true, Ok(c)) = (q > 0.0, u16::try_from(c)) {
                         mass += q;
                         verified.push(c);
@@ -553,7 +567,20 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             }
             index.support.get(p).copied()
         });
-        ranked(found, limit)
+        let result = ranked(found, limit);
+        #[cfg(feature = "research")]
+        if research::active() {
+            for (rank, r) in result.readings.iter().enumerate() {
+                trace!(Event::ReverseRank {
+                    lemma: r.lemma.clone(),
+                    class: r.paradigm,
+                    cells: r.cells.clone(),
+                    rank,
+                    weight: r.probability
+                });
+            }
+        }
+        result
     }
 
     /// The words, paradigms and cells the endings of `index` say may give

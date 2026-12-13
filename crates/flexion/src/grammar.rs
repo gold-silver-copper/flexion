@@ -3,6 +3,8 @@
 //! that say how sure they are and why.
 
 use crate::choice::{Choice, Reading, Status};
+#[cfg(feature = "research")]
+use crate::derivation::{self as research, Event, Oracle};
 use crate::orthography::{Casing, Orthography, Written};
 use crate::paradigm::{Paradigm, Relation};
 use crate::pattern;
@@ -1268,6 +1270,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         known: &Known<'_>,
         top1: bool,
     ) -> Vec<Vec<Candidate<'_>>> {
+        #[cfg(feature = "research")]
+        let _projection = research::scope(|| Event::Projection {
+            cells: cells.into(),
+            top1,
+        });
         // A reading left unbuilt leaves its tables' slot lookups unwarmed,
         // and malformed slots answer otherwise cold than warm.
         if cells.iter().copied().eq(0..self.cells) {
@@ -1312,6 +1319,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             }
         }
         observe!("retry in full-table order");
+        trace!(Event::ProjectionRetry);
         // A cycle can leave an order-dependent gap. A long chain can also
         // recurse much deeper without the cells full-table order warms first.
         let all: Vec<usize> = (0..self.cells).collect();
@@ -1340,6 +1348,24 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         projection: Option<&std::cell::Cell<bool>>,
         top1: bool,
     ) -> Vec<Vec<Candidate<'_>>> {
+        #[cfg(feature = "research")]
+        let oracle_known = research::oracle(|o| match o {
+            Oracle::FullyMarked { lemma: marked } if marked == lemma => Some(Known {
+                full: true,
+                ..*known
+            }),
+            _ => None,
+        });
+        #[cfg(feature = "research")]
+        let known = oracle_known.as_ref().unwrap_or(known);
+        #[cfg(feature = "research")]
+        let _query = research::scope(|| Event::Query {
+            lemma: lemma.into(),
+            cells: cells.into(),
+            full: known.full,
+            clues: known.forms.iter().map(|&(c, f)| (c, f.into())).collect(),
+            inherent: known.inherent.into(),
+        });
         observe!("query {lemma:?} cells={cells:?} known={known:?}");
         let forms = self.informative(lemma, known);
         let sources = Supplied::unambiguous(&self.orthography, known.forms, &forms);
@@ -1348,7 +1374,24 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             ..*known
         };
         observe!("eligible sources={sources:?}");
-        self.sharpened(self.unsharpened(lemma, cells, &known, projection, top1, &sources))
+        let lists =
+            self.sharpened(self.unsharpened(lemma, cells, &known, projection, top1, &sources));
+        #[cfg(feature = "research")]
+        if research::active() {
+            for (&cell, list) in cells.iter().zip(&lists) {
+                if list.is_empty() {
+                    trace!(Event::Gap { cell });
+                }
+                for (rank, candidate) in list.iter().enumerate() {
+                    trace!(Event::Ranked {
+                        cell,
+                        rank,
+                        candidate: candidate.into()
+                    });
+                }
+            }
+        }
+        lists
     }
 
     /// The forms `known` gives that tell the grammar something. Of a word the
@@ -1370,7 +1413,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             forms: &[],
             ..*known
         };
-        let firsts = self.sharpened(self.unsharpened(lemma, &cells, &bare, None, false, &[]));
+        let predict = || self.sharpened(self.unsharpened(lemma, &cells, &bare, None, false, &[]));
+        #[cfg(feature = "research")]
+        let firsts = research::probe(predict);
+        #[cfg(not(feature = "research"))]
+        let firsts = predict();
         let same = |a: &str, b: &str| {
             let (a, b) = (o.read(a), o.read(b));
             a.letters == b.letters && a.stress == b.stress
@@ -1458,7 +1505,14 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // A word typed without some of its marks: as listed (even typed in
         // full: the dictionary's headword may leave off marks its forms
         // have), or as its letters say.
-        let (letters, spelled, otherwise) = self.resolve_spelling(&word.letters, &key, known.full);
+        #[cfg(feature = "research")]
+        let _spelling = research::scope(|| Event::SpellingAttempt {
+            lemma: lemma.into(),
+        });
+        let spellings = self.resolve_spelling(&word.letters, &key, known.full);
+        #[cfg(feature = "research")]
+        let spellings = research::spellings(lemma, spellings);
+        let (letters, spelled, otherwise) = spellings;
         observe!("spelling {lemma:?} -> {letters:?} mass={spelled} alternatives={otherwise:?}");
         let respelled = letters != word.letters;
         word.letters = letters;
@@ -1488,6 +1542,13 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             Some((front, typed, Some(stress)))
         });
         if let Some((front, head, typed)) = headed {
+            #[cfg(feature = "research")]
+            let _head = research::scope(|| Event::Segment {
+                method: "head",
+                first: front.into(),
+                rest: head.clone(),
+                weights: Vec::new(),
+            });
             let lists = with_forms(
                 known,
                 |f| {
@@ -1544,6 +1605,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     keeps.then_some(lists)
                 },
             );
+            if lists.is_none() {
+                trace!(Event::Rejected {
+                    reason: "head_evidence"
+                });
+            }
             if let Some(lists) = lists {
                 let preserve_case = !self.orthography.folds_case() && !capitalize;
                 let joined = |form: &str| {
@@ -1651,6 +1717,26 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // The likeliest few readings, each with its accent classes and its
         // forms, cell by cell, built once.
         observe!("readings {} limit={READINGS}", inflections.len());
+        #[cfg(feature = "research")]
+        let inflections = research::choose_class(&word.letters, inflections, READINGS, |inf| {
+            inf.reading.value.index()
+        });
+        #[cfg(feature = "research")]
+        if research::active() {
+            for inf in inflections.iter().skip(READINGS) {
+                trace!(Event::Reading {
+                    class: inf.reading.value.index(),
+                    name: inf.paradigm.name.to_string(),
+                    stems: inf.stems.iter().map(|s| (*s).into()).collect(),
+                    weight: inf.reading.probability,
+                    evidence: inf
+                        .reading
+                        .evidence()
+                        .map(|e| (e.ending.into(), e.count, e.total)),
+                    retained: false
+                });
+            }
+        }
         let mut readings: Vec<_> = inflections
             .into_iter()
             .take(READINGS)
@@ -1661,6 +1747,18 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     inf.stems,
                     inf.reading.probability
                 );
+                #[cfg(feature = "research")]
+                let reading = research::scope(|| Event::Reading {
+                    class: inf.reading.value.index(),
+                    name: inf.paradigm.name.to_string(),
+                    stems: inf.stems.iter().map(|s| (*s).into()).collect(),
+                    weight: inf.reading.probability,
+                    evidence: inf
+                        .reading
+                        .evidence()
+                        .map(|e| (e.ending.into(), e.count, e.total)),
+                    retained: true,
+                });
                 let classes = self.classes_for(
                     &word,
                     &inf,
@@ -1671,6 +1769,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 built.cold_budget = projection.map(|_| PROJECTION_BUILD_DEPTH);
                 built.fixed = self.fixed(inf.paradigm, &inf.stems, &given, &word.letters);
                 built.given = subject.sources;
+                #[cfg(feature = "research")]
+                if research::active() {
+                    built.trace_reading =
+                        Some((word.letters.as_str(), inf.reading.value.index(), reading.id));
+                }
                 ReadingBuild {
                     inf,
                     classes,
@@ -1711,6 +1814,13 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 if each + kept > 0.0 && !self.readable(first) {
                     (last, each, kept) = (last + each + kept, 0.0, 0.0);
                 }
+                #[cfg(feature = "research")]
+                let _segment = research::scope(|| Event::Segment {
+                    method: "compound",
+                    first: first.into(),
+                    rest: rest.into(),
+                    weights: vec![last, each, kept],
+                });
                 let (each, kept) = (spelled * each, spelled * kept);
                 // The forms given, of the first part: without the rest.
                 let (tail, head) = (format!("{joiner}{rest}"), format!("{rest}{joiner}"));
@@ -1778,6 +1888,13 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             if rest.starts_with(JOINERS) {
                 return None;
             }
+            #[cfg(feature = "research")]
+            let _segment = research::scope(|| Event::Segment {
+                method: "prefix",
+                first: prefix.into(),
+                rest: rest.into(),
+                weights: vec![separable, inseparable],
+            });
             // The forms given, kept behind the prefix: the rest's, as the
             // word is spelled.
             let key_of = junc_key.map_or_else(|| self.orthography.key(prefix), str::to_string);
@@ -1864,6 +1981,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         for (i, &cell) in cells.iter().enumerate() {
             if let Some(found) = line.and_then(|l| self.line_cell(l, cell)) {
                 observe!("listed cell {cell}");
+                trace!(Event::Listed { cell });
                 lists.push(match found {
                     LineCell::Spellings(forms) => {
                         let mut spellings =
@@ -1986,6 +2104,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             {
                 if n == 1 && dominant && dominates(&out, others) {
                     observe!("dominated cell {cell}");
+                    trace!(Event::Rejected {
+                        reason: "dominated_top1"
+                    });
                     break;
                 }
                 let evidence = inf.reading.evidence();
@@ -2006,6 +2127,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     );
                     continue;
                 }
+                #[cfg(feature = "research")]
+                let _reading = research::under(built.trace_reading.and_then(|(_, _, id)| id));
+                #[cfg(feature = "research")]
+                let unaccent = built.trace_reading.is_some()
+                    && self.accent.is_some()
+                    && research::without_accent(&word.letters, inf.reading.value.index(), cell);
                 let forms = self.build_ref(&inf.stems, &key, known.inherent, cell, built);
                 for (forms, p_cell) in forms {
                     let Some(((first, ending), also)) = forms.split_first() else {
@@ -2017,6 +2144,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         .iter()
                         .copied()
                     {
+                        #[cfg(feature = "research")]
+                        let stress = if unaccent { None } else { stress };
                         let write = |f: &str| self.orthography.write(f, stress, casing);
                         let candidate = Candidate {
                             form: write(first),
@@ -2032,6 +2161,11 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                             stem: None,
                         };
                         observe!("surface cell={cell} stress={stress:?} {candidate:?}");
+                        trace!(Event::Surface {
+                            cell,
+                            candidate: (&candidate).into(),
+                            stress: stress.map(|s| (s.vowel, s.kind))
+                        });
                         add(&mut out, candidate);
                     }
                 }
@@ -2050,6 +2184,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // A reading left unbuilt in a cell may build the cells of a cycle in
         // another order than the whole table does, or run out of depth.
         if dominant && gaps && projection.is_none() {
+            trace!(Event::ProjectionRetry);
             return self.unsharpened_cased(lemma, cells, known, None, false, subject);
         }
         // The word spelled the next likeliest ways, as likely as each is.
@@ -2641,6 +2776,15 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             });
             min == Some(span)
         };
+        #[cfg(feature = "research")]
+        let fits = |p: P| {
+            let eligible = fits(p);
+            trace!(Event::Eligibility {
+                class: p.index(),
+                eligible
+            });
+            eligible
+        };
         let mut readings = self.paradigm.read_with_cues(
             &end_key,
             self.orthography.vowels,
@@ -3042,7 +3186,14 @@ fn dominates(out: &[Candidate<'_>], others: f32) -> bool {
 /// `candidate` added to `out`: to the one of the same form, if any.
 fn add<'g>(out: &mut Vec<Candidate<'g>>, candidate: Candidate<'g>) {
     match out.iter_mut().find(|c| c.form == candidate.form) {
-        Some(c) => c.probability += candidate.probability,
+        Some(c) => {
+            trace!(Event::Merge {
+                form: c.form.clone(),
+                incumbent: c.probability,
+                added: candidate.probability
+            });
+            c.probability += candidate.probability;
+        }
         None => out.push(candidate),
     }
 }
@@ -3052,6 +3203,14 @@ fn top(mut lists: Vec<Vec<Candidate<'_>>>) -> Vec<Vec<Candidate<'_>>> {
     for list in &mut lists {
         list.sort_by(|a, b| b.probability.total_cmp(&a.probability));
         observe!("prune competing readings {} -> {}", list.len(), KEEP - 1);
+        #[cfg(feature = "research")]
+        if research::active() {
+            for candidate in list.iter().skip(KEEP - 1) {
+                trace!(Event::Pruned {
+                    candidate: candidate.into()
+                });
+            }
+        }
         list.truncate(KEEP - 1);
     }
     lists
@@ -3220,7 +3379,7 @@ pub fn sharpen<'p>(probabilities: impl Iterator<Item = &'p mut f32>, power: Shar
 }
 
 /// A grammar of `cells` cells with nothing in it, for tests to fill in.
-#[cfg(test)]
+#[cfg(any(test, feature = "research"))]
 impl<P: Label, A: Label, F: Label> Grammar<'_, P, A, F> {
     pub(crate) fn bare(cells: usize) -> Self {
         Grammar {
@@ -3448,13 +3607,13 @@ mod tests {
         assert_eq!(g.best("ferō", usize::from(SECOND), &known), "tulistī");
         let query = || g.table_cells("ferō", &[2, 1, 2], &known);
         let ordinary = query();
-        let (traced, path) = crate::derivation::capture(query);
+        let (traced, path) = crate::test_observation::capture(query);
         assert_eq!(traced, ordinary);
         assert!(path.contains("edge 2 <- 1"));
         assert!(path.contains("supplied change"));
         // With a direct pattern the very same edge must not be followed.
         g.paradigms.to_mut()[0].table = "~ō\t~āvī\t~x".into();
-        let (_, direct) = crate::derivation::capture(|| g.table("ferō", &known));
+        let (_, direct) = crate::test_observation::capture(|| g.table("ferō", &known));
         assert!(direct.contains("direct cell 2"));
         assert!(!direct.contains("edge 2 <- 1"));
         g.paradigms.to_mut()[0].table = "~ō\t~āvī\t=".into();

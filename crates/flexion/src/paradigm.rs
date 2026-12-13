@@ -2,6 +2,8 @@
 //! relations, cells whose form comes from another cell's.
 
 use crate::choice::Choice;
+#[cfg(feature = "research")]
+use crate::derivation::Event;
 use crate::orthography::Orthography;
 use crate::pattern::{self, Stems};
 use std::borrow::Cow;
@@ -318,6 +320,13 @@ impl Relation<'_> {
                 {
                     at = head.len() + offset;
                 }
+                trace!(Event::Transformation {
+                    old: old.to_string(),
+                    new: new.to_string(),
+                    input: form.into(),
+                    output: told.clone(),
+                    boundary: at
+                });
                 Some((told, at, r.probability))
             })
             .collect()

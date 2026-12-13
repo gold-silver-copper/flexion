@@ -1,13 +1,25 @@
 #![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 
+#[cfg(feature = "research")]
+pub mod derivation;
+
 #[cfg(test)]
-mod derivation;
+mod test_observation;
 
 macro_rules! observe {
     ($($args:tt)*) => {
         #[cfg(test)]
-        crate::derivation::record(format_args!($($args)*));
+        crate::test_observation::record(format_args!($($args)*));
+    };
+}
+
+macro_rules! trace {
+    ($event:expr) => {
+        #[cfg(feature = "research")]
+        {
+            $crate::derivation::event(|| $event);
+        }
     };
 }
 

@@ -618,6 +618,7 @@ pub struct Rule<'a, L: Label> {
 
 /// How sure a choice is about a word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "research", derive(serde::Serialize))]
 pub enum Status {
     /// The dictionary says so: the word is listed.
     Listed,

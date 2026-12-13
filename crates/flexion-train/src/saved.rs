@@ -64,6 +64,8 @@ const SOURCE: &[(&str, &str)] = sources![
     "../../flexion-learn/src/choose.rs",
     "../../flexion-learn/src/eval.rs",
     "../../flexion-learn/src/factor.rs",
+    "../../flexion-learn/src/genealogy.rs",
+    "../../flexion-learn/src/genealogy/productivity.rs",
     "../../flexion-learn/src/laws.rs",
     "../../flexion-learn/src/laws/harmony.rs",
     "../../flexion-learn/src/learn.rs",
@@ -282,7 +284,10 @@ mod tests {
             &mut all,
         );
         // `sound-law`'s command-line tool computes nothing a build keeps.
-        all.retain(|f| !f.starts_with("../../sound-law/src/bin/"));
+        all.retain(|f| {
+            !f.starts_with("../../sound-law/src/bin/")
+                && f != "../../flexion/src/test_observation.rs"
+        });
         let missing: Vec<&String> = all
             .iter()
             .filter(|f| !SOURCE.iter().any(|(s, _)| s == f) && !PRINTER.contains(&f.as_str()))
