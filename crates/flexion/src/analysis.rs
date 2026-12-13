@@ -294,7 +294,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     };
                     // Where the laws change it: its letters from there.
                     let plain = pattern::fill(v, stems);
-                    let (form, _) = pattern::unmarked(&laws.apply(&pattern::fill_marked(v, stems)));
+                    let (form, _) = pattern::realize(v, stems, Some(laws));
                     let same = plain.chars().zip(form.chars());
                     let common = same.take_while(|(a, b)| o.fold(*a) == o.fold(*b)).count();
                     if common > 0 && plain != form {

@@ -27,6 +27,30 @@ pub fn pieces(pattern: &str) -> usize {
     pattern.matches('~').count()
 }
 
+/// Borrowed view of one alternative with captures. The core includes the
+/// outer `~`s, so a single piece (`~`) differs from adjacent pieces (`~~`).
+pub(crate) struct Frame<'a> {
+    pub front: &'a str,
+    pub core: &'a str,
+    pub ending: &'a str,
+}
+
+impl<'a> Frame<'a> {
+    pub fn parse(pattern: &'a str) -> Option<Self> {
+        let first = pattern.find('~')?;
+        let last = pattern.rfind('~')?;
+        Some(Self {
+            front: pattern.get(..first)?,
+            core: pattern.get(first..=last)?,
+            ending: pattern.get(last + 1..)?,
+        })
+    }
+
+    pub fn interior(&self) -> Option<&'a str> {
+        self.core.strip_prefix('~')?.strip_suffix('~')
+    }
+}
+
 /// Read the stem pieces of `word` off `pattern`: `word` must be the pattern's
 /// literal text with a non-empty piece of stem at every `~`. Where a literal
 /// could match in more than one place, the rightmost reading wins (a word
@@ -44,7 +68,7 @@ pub fn bind_by<'w>(
     same: impl Fn(char, char) -> bool + Copy,
 ) -> Option<Stems<'w>> {
     let pattern = pattern.strip_suffix(ALTERNATES).unwrap_or(pattern);
-    let Some((first, after)) = pattern.split_once('~') else {
+    let Some(frame) = Frame::parse(pattern) else {
         // No stem piece: the pattern is the word itself.
         let n = prefix(word, pattern, same)?;
         return (n == word.len()).then(Vec::new);
@@ -53,12 +77,11 @@ pub fn bind_by<'w>(
     // collected only once the outer literals match: a word failing on its
     // first or last literal (most words, against most paradigms) allocates
     // nothing.
-    let (between, last) = after
-        .rsplit_once('~')
-        .map_or((None, after), |(m, l)| (Some(m), l));
-    let inner = word.get(prefix(word, first, same)?..)?;
-    let inner = inner.get(..suffix(inner, last, same)?)?;
-    let middle: Vec<&str> = between.map_or_else(Vec::new, |m| m.split('~').collect());
+    let inner = word.get(prefix(word, frame.front, same)?..)?;
+    let inner = inner.get(..suffix(inner, frame.ending, same)?)?;
+    let middle: Vec<&str> = frame
+        .interior()
+        .map_or_else(Vec::new, |m| m.split('~').collect());
     let mut stems = Vec::with_capacity(middle.len() + 1);
     place(inner, &middle, same, &mut stems)?;
     // A copied letter must be the one its stem piece begins with.
@@ -189,7 +212,10 @@ pub fn fill_marked(pattern: &str, stems: &[&str]) -> String {
     match pattern.rfind('~') {
         Some(at) => {
             let (head, tail) = pattern.split_at(at + 1);
-            format!("{}{BOUNDARY}{tail}", build(head, stems, true))
+            let (mut out, _) = build(head, stems, true);
+            out.push(BOUNDARY);
+            out.push_str(tail);
+            out
         }
         None => format!("{BOUNDARY}{pattern}"),
     }
@@ -200,13 +226,30 @@ pub fn fill_marked(pattern: &str, stems: &[&str]) -> String {
 /// more `~`s than stem pieces takes them again from the first: a form
 /// written twice (Turkish `gele gele` of `gele`, by `~ ~`).
 pub fn fill(pattern: &str, stems: &[&str]) -> String {
-    build(pattern, stems, false)
+    build(pattern, stems, false).0
+}
+
+/// Interpret a single alternative. A law may move the ending, so in that
+/// case only the boundary in its output is authoritative.
+pub(crate) fn realize(
+    pattern: &str,
+    stems: &[&str],
+    laws: Option<&sound_law::Program<'_>>,
+) -> (String, usize) {
+    let Some(laws) = laws else {
+        return build(pattern, stems, false);
+    };
+    let marked = fill_marked(pattern, stems);
+    let changed = laws.apply(&marked);
+    observe!("laws {marked:?} -> {changed:?}");
+    unmarked(&changed)
 }
 
 /// [`fill`], with [`COPIED`] before each copied letter and [`FRONT`] after
 /// a first literal if `marked` (a pattern may write it: a relation's change
 /// said through the laws where a literal meets the stem).
-fn build(pattern: &str, stems: &[&str], marked: bool) -> String {
+fn build(pattern: &str, stems: &[&str], marked: bool) -> (String, usize) {
+    let mut ending = 0;
     let mut out = String::with_capacity(pattern.len().saturating_add(16));
     let piece = |i: usize| {
         stems
@@ -220,6 +263,8 @@ fn build(pattern: &str, stems: &[&str], marked: bool) -> String {
             }
             out.push_str(s);
         }
+        // The final literal starts here, even with an empty capture list.
+        ending = out.len();
         let next = piece(i).and_then(|s| s.chars().next());
         for c in lit.chars() {
             match (c, next) {
@@ -235,7 +280,7 @@ fn build(pattern: &str, stems: &[&str], marked: bool) -> String {
             }
         }
     }
-    out
+    (out, ending)
 }
 
 /// A form built marked (see [`fill_marked`]) as a word: its marks taken
@@ -265,6 +310,18 @@ pub fn ending_start(pattern: &str, stems: &[&str]) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn realization_carries_the_boundary_of_the_last_capture() {
+        for p in ["", "word", "~", "~%~ः", "ἐ%ε~κη", "~ ~", "~nˇ", "~%"] {
+            for pieces in [&[][..], &["λυ"], &["प्र", "पत"]] {
+                let (form, at) = realize(p, pieces, None);
+                assert_eq!(form, fill(p, pieces));
+                assert!(form.is_char_boundary(at));
+                assert_eq!(at, ending_start(p, pieces));
+            }
+        }
+    }
 
     #[test]
     fn binds_and_fills() {
