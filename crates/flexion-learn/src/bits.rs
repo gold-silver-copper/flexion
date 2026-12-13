@@ -43,6 +43,22 @@ impl Prices {
     pub fn listed(&self, form: &str) -> f64 {
         self.cell + self.text(form)
     }
+
+    /// Additional bits needed for this observation after changing a rule.
+    /// A form wrong both ways is already paid for, not a new exception.
+    pub(crate) fn listing_delta(&self, form: &str, was_wrong: bool, now_wrong: bool) -> f64 {
+        match (was_wrong, now_wrong) {
+            (false, true) => self.listed(form),
+            (true, false) => -self.listed(form),
+            _ => 0.0,
+        }
+    }
+
+    /// One shared definition, including empty cells and the final terminator.
+    /// References to it belong to the individual stems, not the definition.
+    pub(crate) fn ending_table(&self, table: &flexion::EndingTable<'_>) -> f64 {
+        ITEM + table.table.split('\t').map(|p| self.text(p)).sum::<f64>()
+    }
 }
 
 /// log₂ of `n` choices (0 for one or none).
@@ -56,6 +72,29 @@ pub fn log2(n: usize) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn listing_deltas_agree_with_repricing_the_exceptions() {
+        let p = Prices::new(31, 8);
+        let observations = [
+            ("ἔλυσα", true, false),
+            ("λελύκαμεν", false, true),
+            ("λῦσαι", true, true),
+        ];
+        let mut before = 0.0;
+        let mut after = 0.0;
+        let mut delta = 0.0;
+        for (form, old, new) in observations {
+            if old {
+                before += p.listed(form);
+            }
+            if new {
+                after += p.listed(form);
+            }
+            delta += p.listing_delta(form, old, new);
+        }
+        assert_eq!(before + delta, after);
+    }
 
     #[test]
     fn a_listed_form_costs_more_than_its_pattern() {

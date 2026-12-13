@@ -2693,9 +2693,7 @@ fn cheaper(
             .tables
             .iter()
             .find(|t| Some(usize::from(t.slot)) == s && t.name == name);
-        table.map_or(0.0, |t| {
-            crate::bits::ITEM + t.table.split('\t').map(|p| prices.text(p)).sum::<f64>()
-        })
+        table.map_or(0.0, |t| prices.ending_table(t))
     };
     let mut on: crate::HashSet<String> = bits
         .iter()

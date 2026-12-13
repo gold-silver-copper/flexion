@@ -54,34 +54,25 @@ pub(super) fn derive(
             else {
                 continue;
             };
-            // Per word with both forms, whether each way builds it, and
-            // what listing it costs; judged on a word at least.
-            let judged: Vec<(bool, bool, f64)> = words
+            // Require at least one observation. A tie keeps the stated form.
+            let cost = words
                 .iter()
                 .zip(&stems)
                 .filter_map(|(w, stems)| {
                     let (from, form) = (first_form(w, s)?, first_form(w, c)?);
                     let told = r.told(from, smoothing, laws);
-                    let built = stems.as_ref().and_then(|stems| {
-                        let built = paradigm.built(paradigms, laws, c, stems);
-                        built.into_iter().next().map(|b| b.0)
+                    let built = stems.as_ref().and_then(|pieces| {
+                        paradigm
+                            .built(paradigms, laws, c, pieces)
+                            .into_iter()
+                            .next()
                     });
-                    Some((
-                        told.is_some_and(|t| t.0 == form),
-                        built.as_deref() == Some(form),
-                        prices.listed(form),
-                    ))
+                    let wrong =
+                        |answer: Option<(String, usize)>| answer.is_none_or(|(f, _)| f != form);
+                    Some(prices.listing_delta(form, wrong(built), wrong(told)))
                 })
-                .collect();
-            let cost: f64 = judged
-                .iter()
-                .map(|&(told, built, listed)| match (told, built) {
-                    (false, true) => listed,
-                    (true, false) => -listed,
-                    _ => 0.0,
-                })
-                .sum();
-            if !judged.is_empty()
+                .reduce(|a, b| a + b);
+            if let Some(cost) = cost
                 && cost < prices.text(stated)
                 && let Some(slot) = cells.get_mut(c)
             {
