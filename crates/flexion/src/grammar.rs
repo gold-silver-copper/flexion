@@ -639,9 +639,9 @@ fn spellings_in(line: &str, cell: u16) -> Option<&str> {
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Known<'q> {
     /// A cell can be derived from another cell. A single unambiguous form
-    /// can correct a predicted source if none of its positive-weight forms
-    /// spell it. This does not fill gaps or reorder existing alternatives:
-    /// a change still uses the usual spelling of a matching variant group.
+    /// can correct a predicted source when the relation would not use that
+    /// spelling. A copy keeps matching variants; a change normally uses only
+    /// the first variant. This does not fill a gap in the source cell.
     /// This substitution is for the whole word, not a compound component.
     /// It accepts Unicode alphabetic characters and combining marks, with at
     /// least one non-mark alphabetic character. It does not validate spelling.
@@ -1082,10 +1082,15 @@ type Builds = Vec<(Forms, f32)>;
 /// Only carry the primary prediction's ending over to a supplied source
 /// that actually has it. A different stem need not have the same length.
 fn supplied_boundary(predicted: &[(Forms, f32)], source: &str) -> Option<usize> {
-    let (usual, start) = predicted
-        .iter()
-        .filter(|(_, q)| *q > 0.0)
-        .find_map(|(forms, _)| forms.first())?;
+    let mut groups = predicted.iter().filter(|(_, q)| *q > 0.0);
+    if let Some((_, at)) = groups
+        .clone()
+        .flat_map(|(forms, _)| forms)
+        .find(|(f, _)| f == source)
+    {
+        return Some(*at);
+    }
+    let (usual, start) = groups.find_map(|(forms, _)| forms.first())?;
     let ending = usual.get(*start..).filter(|s| !s.is_empty())?;
     source.strip_suffix(ending).map(str::len)
 }
@@ -2604,11 +2609,14 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     && predicted
                         .iter()
                         .any(|(forms, q)| *q > 0.0 && forms.iter().any(|(f, _)| !f.is_empty()))
-                    && !predicted
-                        .iter()
-                        .filter(|(_, q)| *q > 0.0)
-                        .flat_map(|(fs, _)| fs)
-                        .any(|(f, _)| f == form)
+                    && !predicted.iter().any(|(forms, q)| {
+                        *q > 0.0
+                            && if relation.change.is_none() {
+                                forms.iter().any(|(f, _)| f == form)
+                            } else {
+                                forms.first().is_some_and(|(f, _)| f == form)
+                            }
+                    })
                 {
                     let boundary = supplied_boundary(predicted, form);
                     if relation.change.is_none() {
@@ -3788,6 +3796,15 @@ mod tests {
             ..known
         };
         assert_eq!(g.best("ferō", usize::from(SECOND), &equivalent), "tulistī");
+        // A change normally sees only the first spelling. Merely listing
+        // the supplied form as an alternate must not hide it from the rule.
+        g.paradigms.to_mut()[0].table = "~ō\t~āvī|~uī\t=".into();
+        let alternate = Known {
+            forms: &[(1, "feruī")],
+            ..known
+        };
+        assert_eq!(g.best("ferō", usize::from(SECOND), &alternate), "feruistī");
+        g.paradigms.to_mut()[0].table = "~ō\t~āvī\t=".into();
         // If no change applies, the unchanged source is not a prediction
         // of the target. Keep the ordinary derivation instead.
         let incompatible = Known {
