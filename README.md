@@ -925,6 +925,9 @@ the printer changed, it reprints from there without learning again.
 
 ## Comparing experiments
 
+To follow an actual decision, challenge it and count downstream fixes and breaks, see
+[the offline research workflow](docs/research.md). `cargo research demo` needs no dictionary.
+
 With the same input data, save each revision's run to a different file:
 
 ```sh

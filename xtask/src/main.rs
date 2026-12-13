@@ -97,6 +97,8 @@ mod editors;
 mod gate;
 mod lanes;
 mod outcomes;
+#[cfg(feature = "research")]
+mod research;
 mod reverse;
 mod sealed;
 mod sig23;
@@ -116,7 +118,7 @@ cargo xtask seal <language> --salt-file <file> [--share 0.05] [--to <dir>]; \
 cargo xtask nonce <language> <file>; \
 cargo xtask reverse <language> --pos <part> [--fold 2|3] [--n 100]; \
 cargo xtask sweep <dir> [--only a,b | --one <lang>] [--lanes N] [--wrap <cmd>] [--final] [--diagnose] [--pool]; \
-cargo xtask compare <a> <b> [--strict] [--apart <text>]; \
+cargo xtask compare <a> <b> [--strict] [--apart <text>]; cargo research compare <a> <b> --why; \
 cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] [--diagnose] [--generic]; \
 cargo xtask sig23 all [--out-dir <dir>] [--lanes N] [--dirty]; \
 cargo xtask gate [-p <pkg> | --cost <all|a,b>] [--max-rss-mb N]";
@@ -130,6 +132,17 @@ fn main() {
 
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some((command, rest)) = args.split_first()
+        && command == "research"
+    {
+        #[cfg(feature = "research")]
+        return research::run(rest);
+        #[cfg(not(feature = "research"))]
+        return Err(format!(
+            "research is opt-in; use cargo research {}",
+            rest.join(" ")
+        ));
+    }
     if args.first().is_some_and(|c| c == "gate") {
         return gate::run(args.get(1..).unwrap_or_default());
     }
@@ -165,6 +178,12 @@ fn run() -> Result<(), String> {
     let switch = |f: &str| parsed.switches.contains(f);
     if command == "compare" {
         let b = parsed.rest.first().ok_or(USAGE)?;
+        if switch("--why") {
+            #[cfg(feature = "research")]
+            return research::explain(name.as_ref(), b.as_ref(), flag("--apart").as_deref());
+            #[cfg(not(feature = "research"))]
+            return Err("use cargo research compare BEFORE.gz AFTER.gz --why".into());
+        }
         return outcomes::compare(
             name.as_ref(),
             b.as_ref(),
@@ -445,6 +464,7 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         "--workspace"   => (true,  &["build", "readme"]),
         "--wrap"        => (true,  &["build", "sweep"]),
         // Switches.
+        "--why"              => (false, &["compare"]),
         "--strict"           => (false, &["compare"]),
         "--combine"          => (false, &["sig23"]),
         "--custodian"        => (false, &["extract"]),
