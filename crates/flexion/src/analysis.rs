@@ -7,7 +7,7 @@ use crate::grammar::{Grammar, READINGS};
 use crate::orthography::Written;
 use crate::paradigm::Tables;
 use crate::{Evidence, Label, pattern};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Mutex;
 
 /// Maximum cached surface keys held by one [`Index`].
@@ -398,12 +398,20 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         }
         self.propose(index, &typed.letters, &mut words);
         let (mut found, mut tables) = (Vec::new(), BTreeMap::new());
+        let mut listed_words = BTreeSet::new();
         for (k, (word, paradigms)) in &words {
             let word = self
                 .spelling(k, k)
                 .unwrap_or(if word.is_empty() { k } else { word });
             let line = self.irregular.line(k);
-            let weight = if self.lists(k) { 1.0 } else { UNLISTED };
+            let weight = if self.lists(k) {
+                // Keep the original lookup decision: the restored spelling
+                // in an analysis is not necessarily the lookup key.
+                listed_words.insert(word);
+                1.0
+            } else {
+                UNLISTED
+            };
             let need_inflections =
                 stress.and(line).is_some() || paradigms.keys().any(Option::is_some);
             // The readings the grammar builds the word's forms from.
@@ -540,7 +548,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         // verification we also need to compare the proposed lemmas themselves.
         weigh_proposals(&mut found, |reading| {
             let p = usize::from(reading.paradigm?);
-            if self.lists(&o.key(&reading.lemma)) {
+            if listed_words.contains(reading.lemma.as_str()) {
                 return None;
             }
             index.support.get(p).copied()
