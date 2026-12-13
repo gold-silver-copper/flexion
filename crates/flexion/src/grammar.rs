@@ -1079,6 +1079,28 @@ pub struct Grammar<'a, P: Label, A: Label = u8, F: Label = u8> {
 type Forms = Vec<(String, usize)>;
 type Builds = Vec<(Forms, f32)>;
 
+/// A correction redistributes the source's existing weight. A gap, including
+/// an unfinished cycle, contributes nothing. A copy keeps every variant,
+/// whereas a change would use just the first spelling of each group.
+fn correction_weight(predicted: &[(Forms, f32)], source: &str, copy: bool) -> f32 {
+    let mut mass = 0.0;
+    for (forms, q) in predicted {
+        if *q > 0.0 {
+            let mut present = false;
+            for (form, _) in forms.iter().take(if copy { usize::MAX } else { 1 }) {
+                if form == source {
+                    return 0.0;
+                }
+                present |= !form.is_empty();
+            }
+            if present {
+                mass += q;
+            }
+        }
+    }
+    mass
+}
+
 /// Only carry the primary prediction's ending over to a supplied source
 /// that actually has it. A different stem need not have the same length.
 fn supplied_boundary(predicted: &[(Forms, f32)], source: &str) -> Option<usize> {
@@ -2605,23 +2627,17 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                 // in progress). Preserve generated variants and boundaries.
                 // An unchanged guess when no change fits is not evidence that
                 // the relation can use this principal part.
-                if let Some((_, form)) = given
-                    && predicted
-                        .iter()
-                        .any(|(forms, q)| *q > 0.0 && forms.iter().any(|(f, _)| !f.is_empty()))
-                    && !predicted.iter().any(|(forms, q)| {
-                        *q > 0.0
-                            && if relation.change.is_none() {
-                                forms.iter().any(|(f, _)| f == form)
-                            } else {
-                                forms.first().is_some_and(|(f, _)| f == form)
-                            }
-                    })
+                if let Some((form, weight)) = given.map(|(_, form)| {
+                    (
+                        form,
+                        correction_weight(predicted, form, relation.change.is_none()),
+                    )
+                }) && weight > 0.0
                 {
                     let boundary = supplied_boundary(predicted, form);
                     if relation.change.is_none() {
                         let at = boundary.unwrap_or(form.len());
-                        out.push((vec![(form.clone(), at)], p));
+                        out.push((vec![(form.clone(), at)], p * weight));
                         continue;
                     }
                     let changes = relation.matching_changes(
@@ -2632,7 +2648,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     );
                     if !changes.is_empty() {
                         for (changed, at, r) in changes {
-                            out.push((vec![(changed, at)], p * r));
+                            out.push((vec![(changed, at)], p * weight * r));
                         }
                         continue;
                     }
@@ -3732,6 +3748,18 @@ mod tests {
                 assert_eq!(g.table_cells(typed, cells, &known), want);
             }
         }
+    }
+
+    #[test]
+    fn a_corrected_source_keeps_only_the_mass_of_real_answers() {
+        let predicted = [
+            (vec![("cats".into(), 3), ("kats".into(), 3)], 0.5),
+            (Vec::new(), 0.5),
+            (vec![("dogs".into(), 3)], 0.0),
+        ];
+        assert_eq!(correction_weight(&predicted, "dogs", true), 0.5);
+        assert_eq!(correction_weight(&predicted, "kats", true), 0.0);
+        assert_eq!(correction_weight(&predicted, "kats", false), 0.5);
     }
 
     #[test]
