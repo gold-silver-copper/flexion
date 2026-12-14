@@ -83,7 +83,7 @@ fn held_out<'r>(
     // `split` holds out lemmas whose normalized W key has `hash(key) % 5 == 0`,
     // which leaves inner fold 0 empty when lemmas equal their W key; dividing
     // the inner lemma hash by 5 shifts inner CV to a separate quotient digit.
-    let learned = learn_all(kept_orth, infer_spelling, codec, &b_kept, 5, log)?;
+    let learned = learn_all(kept_orth, infer_spelling, codec, &b_kept, 5, false, log)?;
     let b_held = encode_and_answer_b(codec, &learned, &held_in);
     let drop = (scored.iter().chain(&held_in)).map(|q| q.0);
     let w_held = wiktionary::run(lang, data, &kept, &held_in, drop, log)?;
@@ -310,8 +310,8 @@ mod tests {
         // End-to-end: unshifted `learn_all(..., 1, ...)` cannot run all 5 CV
         // folds on `kept` (fold 0 is empty), whereas `learn_all(..., 5, ...)`
         // completes all 5 folds.
-        let flat = learn_all(o, None, Codec::Identity, &kept, 1, &mut Vec::new())?;
-        let nested = learn_all(o, None, Codec::Identity, &kept, 5, &mut Vec::new())?;
+        let flat = learn_all(o, None, Codec::Identity, &kept, 1, false, &mut Vec::new())?;
+        let nested = learn_all(o, None, Codec::Identity, &kept, 5, false, &mut Vec::new())?;
         assert!(flat["V"].aligned_edge().is_none());
         assert_eq!(
             nested["V"].aligned_edge(),

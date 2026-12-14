@@ -17,6 +17,10 @@ use flexion_learn::eval::hash;
 use std::collections::{BTreeMap, BTreeSet};
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
+#[cfg(feature = "research")]
+pub(super) mod probe;
+mod rank;
+
 const HASH_BITS: usize = 21;
 const TRAIN_EPOCHS: usize = 8;
 const TRAIN_BEAM: usize = 2;
@@ -770,6 +774,20 @@ fn beam_search(
     beam_k: usize,
     score_fn: impl Fn(&[u64], Op) -> i64,
 ) -> Vec<BeamResult> {
+    beam_with_trace(ops_at, ops_end, input, bh, ahs, beam_k, score_fn, |_| {})
+}
+
+#[allow(clippy::too_many_arguments)]
+fn beam_with_trace(
+    ops_at: &[(char, Vec<Op>)],
+    ops_end: &[Op],
+    input: &Input,
+    bh: u64,
+    ahs: &[u64],
+    beam_k: usize,
+    score_fn: impl Fn(&[u64], Op) -> i64,
+    mut observe: impl FnMut(&[(i64, usize, Option<Op>)]),
+) -> Vec<BeamResult> {
     let lemma = &input.scalars;
     let max_steps = max_beam_steps(lemma.len());
     let max_nodes = beam_k.saturating_mul(max_steps).saturating_add(1);
@@ -807,6 +825,7 @@ fn beam_search(
                 push_top_k(&mut top, beam_k, (sc, parent_idx, Some(op)));
             }
         }
+        observe(&top);
         next_beam.clear();
         for &(sc, parent_idx, maybe_op) in &top {
             let Some(&parent) = beam.get(parent_idx) else {
@@ -995,6 +1014,8 @@ impl UniTransducer {
                         });
                     let pred = beam.into_iter().next().map(|s| s.ops).unwrap_or_default();
                     if pred != *gold {
+                        #[cfg(feature = "research")]
+                        probe::update(lem, &pred, gold, encoding, reverse);
                         update_ops_live(&mut w, &mut acc, mask, step, lem, *bh, ahs, gold, 1);
                         update_ops_live(&mut w, &mut acc, mask, step, lem, *bh, ahs, &pred, -1);
                     }
@@ -1137,6 +1158,7 @@ struct BidirTransducer {
     codec: Codec,
     fwd: UniTransducer,
     bwd: UniTransducer,
+    ranker: Option<rank::Model>,
 }
 
 impl BidirTransducer {
@@ -1146,6 +1168,7 @@ impl BidirTransducer {
             codec,
             fwd: UniTransducer::train(orth, rows, plan.encoding, false),
             bwd: UniTransducer::train(orth, rows, plan.encoding, true),
+            ranker: None,
         }
     }
 
@@ -1157,7 +1180,13 @@ impl BidirTransducer {
     ) -> Option<String> {
         let f = self.fwd.beam_candidates(self.codec, bundle, lemma);
         let b = self.bwd.beam_candidates(self.codec, bundle, lemma);
-        combine_candidates(self.policy, self.codec, &f, &b, incumbent)
+        #[cfg(feature = "research")]
+        super::study::beams(&f, &b);
+        let vote = combine_candidates(self.policy, self.codec, &f, &b, incumbent)?;
+        if let Some(ranker) = &self.ranker {
+            return Some(ranker.choose(bundle, lemma, incumbent, [&f, &b], &vote, self.codec));
+        }
+        Some(vote)
     }
 }
 
@@ -1203,6 +1232,12 @@ pub(super) struct Transducer {
 }
 
 impl Transducer {
+    pub(super) fn remove_ranker(&mut self) {
+        if let Some(td) = &mut self.bidir {
+            td.ranker = None;
+        }
+    }
+
     pub(super) fn predict(
         &self,
         b: &Bundle,
@@ -1213,6 +1248,8 @@ impl Transducer {
             Some(td) => td.predict(b, lemma, incumbent)?,
             None => incumbent?.to_owned(),
         };
+        #[cfg(feature = "research")]
+        super::study::vote(&base);
         Some(
             self.repair
                 .as_ref()
@@ -1320,6 +1357,7 @@ fn fold_incumbent_answers<'r>(
 /// Gate each part's transducer on `flat_cache`'s folds; `inner` holds the
 /// caches inside them ([`super::FoldFits`]), shared with the analogy gate's
 /// fold incumbents.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn select<'r, 's>(
     orthography: flexion::Orthography<'s>,
     infer: Option<&script::Spelling>,
@@ -1327,8 +1365,10 @@ pub(super) fn select<'r, 's>(
     flat_cache: &FoldFlatCache<'_, '_, 'r>,
     inner: &mut [FoldFlatCache<'_, '_, 'r>],
     learned: &mut BTreeMap<&'r str, PartModel<'s>>,
+    ranked: bool,
     log: &mut Vec<String>,
 ) -> Result<(), String> {
+    let mut proposals = ranked.then(rank::Training::default);
     let div = flat_cache.div();
     let parts = flat_cache.parts;
     // Admit parts to outer CV strictly from unlabeled row count (`>= 200`) so
@@ -1478,6 +1518,9 @@ pub(super) fn select<'r, 's>(
                         answers.insert(Some(plan), predicted);
                     }
                 }
+                if let Some(training) = &mut proposals {
+                    training.record(part, fold, encoding, &held, base_ans, candidates);
+                }
             }
             if save {
                 repair_folds.entry(part).or_default().push(HeldFold {
@@ -1547,6 +1590,9 @@ pub(super) fn select<'r, 's>(
             ));
             model.transducer = Some(Box::new(td));
         }
+    }
+    if let Some(training) = proposals {
+        training.install(orthography, flat_cache.rows, div, learned, log);
     }
     Ok(())
 }

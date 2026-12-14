@@ -23,6 +23,8 @@ mod densify;
 mod edges;
 mod heads;
 mod manifest;
+#[cfg(feature = "research")]
+pub(crate) mod study;
 mod transducer;
 mod wiktionary;
 
@@ -252,6 +254,30 @@ struct Row {
 /// task's training and development files have none over 50, and the
 /// alignment of a row grows with the square of its length.
 const LONGEST: usize = 256;
+
+type Input = (String, Bundle, String);
+
+fn read_queries(path: &Path) -> Result<Vec<Input>, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    text.lines()
+        .enumerate()
+        .map(|(i, line)| {
+            let at = format!("{}:{}", path.display(), i + 1);
+            let (lemma, raw) = line
+                .split_once('\t')
+                .filter(|(_, b)| !b.contains('\t'))
+                .ok_or_else(|| format!("{at}: expected two columns: lemma and bundle"))?;
+            if lemma.is_empty() || lemma.chars().count() > LONGEST {
+                return Err(format!(
+                    "{at}: expected a lemma of 1..={LONGEST} characters"
+                ));
+            }
+            let raw = nfc(raw);
+            let cell = bundle(&raw).map_err(|e| format!("{at}: bundle {raw}: {e}"))?;
+            Ok((nfc(lemma), cell, raw))
+        })
+        .collect()
+}
 
 /// The rows of a task file: three columns, a lemma and a form neither empty
 /// nor over [`LONGEST`] characters; anything else is an error naming its
@@ -700,24 +726,43 @@ fn bundle_atoms(bundle: &Bundle) -> Vec<String> {
         .collect()
 }
 
+#[derive(Default)]
+pub(super) struct Options {
+    pub wiktionary: bool,
+    pub combine: bool,
+    pub diagnose: bool,
+    pub generic: bool,
+    pub ranked: bool,
+    pub queries: Option<PathBuf>,
+}
+
 /// `cargo xtask sig23 <code>`: train on `train` (default
 /// `~/.cache/flexion/sigmorphon2023/<code>.trn`), score on `dev` (default
 /// `<code>.dev` there), the rows' answers written to `out` if given. With
 /// `wiktionary`, also score system W from the Wiktionary cache, and with
 /// `combine` system C. With `diagnose`, print grammar anatomy and a class vs
 /// build error census for System B. With `generic`, the language's spelling
-/// configuration is not read, as for a code that has none.
-#[allow(clippy::too_many_arguments)]
-pub fn run(
+/// configuration is not read, as for a code that has none. `ranked` adds a
+/// separate R column using a selector fitted on out-of-fold B proposals.
+pub(super) fn run(
     code: &str,
     train: Option<PathBuf>,
     dev: Option<PathBuf>,
     out: Option<PathBuf>,
-    wiktionary: bool,
-    combine: bool,
-    diagnose: bool,
-    generic: bool,
+    options: Options,
 ) -> Result<(), String> {
+    let Options {
+        wiktionary,
+        combine,
+        diagnose,
+        generic,
+        ranked,
+        queries,
+    } = options;
+    let predict_only = queries.is_some();
+    if predict_only && (dev.is_some() || wiktionary || combine || diagnose || out.is_none()) {
+        return Err("--queries requires --out and cannot be used with --dev, --wiktionary, --combine or --diagnose".into());
+    }
     if combine && !wiktionary {
         return Err("--combine needs --wiktionary".into());
     }
@@ -742,13 +787,16 @@ pub fn run(
         .transpose()?;
     let data = super::home().join(".cache/flexion/sigmorphon2023");
     let train = train.unwrap_or_else(|| data.join(format!("{code}.trn")));
-    let dev = dev.unwrap_or_else(|| data.join(format!("{code}.dev")));
+    let dev = queries
+        .or(dev)
+        .unwrap_or_else(|| data.join(format!("{code}.dev")));
     // Training on the scored file, or writing over an input, is refused.
     let (ti, di) = (identity(&train)?, identity(&dev)?);
     if ti == di {
         return Err(format!(
-            "--train {} and --dev {} are one file",
+            "--train {} and {} {} are one file",
             train.display(),
+            if predict_only { "--queries" } else { "--dev" },
             dev.display()
         ));
     }
@@ -767,7 +815,15 @@ pub fn run(
         }
     }
     let train = read_rows(&train)?;
-    let dev = read_rows(&dev)?;
+    let (inputs, golds): (Vec<Input>, Option<Vec<String>>) = if predict_only {
+        (read_queries(&dev)?, None)
+    } else {
+        let (inputs, golds) = read_rows(&dev)?
+            .into_iter()
+            .map(|r| ((r.lemma, r.bundle, r.raw), r.form))
+            .unzip();
+        (inputs, Some(golds))
+    };
 
     // The language's spelling, without case folding: the task scores case
     // exactly, and capitals are letters. Unconfigured languages infer their
@@ -780,19 +836,13 @@ pub fn run(
     // A scored lemma is never a training lemma, as the learner tells lemmas
     // apart (its folds' key), whatever the files are called.
     let base = script::Script::new(&spelling);
-    let key = |r: &Row| lemma_key(base.orthography(), &r.lemma);
-    let taught: std::collections::BTreeSet<String> = train.iter().map(key).collect();
-    if let Some(r) = dev.iter().find(|r| taught.contains(&key(r))) {
-        return Err(format!("scored lemma {} is a training lemma", r.lemma));
+    let key = |lemma: &str| lemma_key(base.orthography(), lemma);
+    let taught: BTreeSet<_> = train.iter().map(|r| key(&r.lemma)).collect();
+    if let Some((lemma, _, _)) = inputs.iter().find(|(l, _, _)| taught.contains(&key(l))) {
+        return Err(format!("scored lemma {lemma} is a training lemma"));
     }
-    // The predictors' input and the scorer's gold, apart.
-    let (inputs, golds): (Vec<(String, Bundle, String)>, Vec<String>) = dev
-        .into_iter()
-        .map(|r| ((r.lemma, r.bundle, r.raw), r.form))
-        .unzip();
     let train_refs: Vec<&Row> = train.iter().collect();
 
-    let suffix_rules = edges::CellRules::learn(edges::Edge::Suffix, &train_refs);
     println!("== {code} ({name}): {} training rows", train.len());
 
     // Optional lossless script-evidence codec for System B (and B' inside C).
@@ -822,17 +872,53 @@ pub fn run(
         codec,
         &b_train_refs,
         1,
+        ranked,
         &mut log,
     );
     flush(&mut log);
-    let learned = learned_res?;
+    let mut learned = learned_res?;
 
     // The answers, from (lemma, bundle) alone.
+    let queries: Vec<Query> = (inputs.iter()).map(|(l, b, r)| (&**l, b, &**r)).collect();
+    let Some(golds) = golds else {
+        let out = out.ok_or("--queries requires --out")?;
+        let answers = encode_and_answer_b(codec, &learned, &queries);
+        let mut tsv = String::new();
+        for ((lemma, _, raw), answer) in queries.iter().zip(answers) {
+            tsv.push_str(&format!(
+                "{lemma}\t{raw}\t{}\n",
+                answer.as_deref().unwrap_or_default()
+            ));
+        }
+        return std::fs::write(&out, tsv).map_err(|e| format!("{}: {e}", out.display()));
+    };
+    let suffix_rules = edges::CellRules::learn(edges::Edge::Suffix, &train_refs);
     let a: Vec<_> = (inputs.iter())
         .map(|(lemma, bundle, _)| suffix_rules.predict(bundle, lemma))
         .collect();
-    let queries: Vec<Query> = (inputs.iter()).map(|(l, b, r)| (&**l, b, &**r)).collect();
+    let ranked_answers = ranked.then(|| {
+        let start = Instant::now();
+        let answers = encode_and_answer_b(codec, &learned, &queries);
+        let elapsed = start.elapsed();
+        for model in learned.values_mut() {
+            if let Some(td) = &mut model.transducer {
+                td.remove_ranker();
+            }
+        }
+        (answers, elapsed)
+    });
+    let start = Instant::now();
     let b = encode_and_answer_b(codec, &learned, &queries);
+    let b_time = start.elapsed();
+    let ranked_answers = ranked_answers.map(|(answers, elapsed)| {
+        let score = Tally::of(&answers, &golds);
+        println!(
+            "  R {} ({:.2}%) | prediction R {elapsed:?}, B {b_time:?}",
+            score.right,
+            score.percent()
+        );
+        answers
+    });
 
     // The score, the gold joined by row.
     let (ta, tb) = (Tally::of(&a, &golds), Tally::of(&b, &golds));
@@ -916,7 +1002,7 @@ pub fn run(
     }
     if let Some(out) = out {
         // Row is zero-based.
-        let named = [("W", &w), ("C", &c)];
+        let named = [("W", &w), ("C", &c), ("R", &ranked_answers)];
         let extra: String = (named.iter().filter(|(_, x)| x.is_some()))
             .map(|(n, _)| format!("\t{n}"))
             .collect();
@@ -1523,6 +1609,7 @@ fn learn_all<'r, 's>(
     codec: codec::Codec,
     rows: &[&'r Row],
     fold_div: u64,
+    ranked: bool,
     log: &mut Vec<String>,
 ) -> Result<BTreeMap<&'r str, PartModel<'s>>, String> {
     with_caches(
@@ -1540,6 +1627,7 @@ fn learn_all<'r, 's>(
                 cache,
                 inner,
                 &mut learned,
+                ranked,
                 log,
             )?;
             Ok(learned)
@@ -1688,7 +1776,11 @@ fn table_cell<'a>(
     cache: &mut TableCache<'a>,
 ) -> Option<String> {
     let table = cache.entry((part, lemma)).or_insert_with(|| {
-        (grammar.table(lemma, known).into_iter())
+        let cells = grammar.table(lemma, known);
+        #[cfg(feature = "research")]
+        study::table(cells.get(at));
+        cells
+            .into_iter()
             .map(|c| c.first().map(|c| c.form.clone()))
             .collect()
     });
@@ -1705,6 +1797,8 @@ fn predict_stem<'a>(
 ) -> Option<String> {
     let (ctx, ev) = sg.endings.split(&bundle_atoms(bundle))?;
     let &at = sg.cells.get(&ctx)?;
+    #[cfg(feature = "research")]
+    study::stem();
     let stem = table_cell(&sg.grammar, part, lemma, at, known, stem_tables)?;
     sg.endings.combine(&ctx, &ev, &stem)
 }
@@ -1737,6 +1831,8 @@ fn answer_iter<'a, 's: 'a>(
         .into_iter()
         .map(|(part, model, lemma, bundle)| {
             let model = model?;
+            #[cfg(feature = "research")]
+            study::route(&model.mode);
             let incumbent = match &model.mode {
                 Mode::Flat {
                     fallback, overlay, ..
@@ -1749,6 +1845,8 @@ fn answer_iter<'a, 's: 'a>(
                     } else if let Some(&at) = model.flat.cells.get(&bundle.canonical) {
                         table_cell(&model.flat.grammar, part, lemma, at, &known, &mut tables)
                     } else {
+                        #[cfg(feature = "research")]
+                        study::fallback();
                         fallback.as_ref().and_then(|f| {
                             predict_factored(part, lemma, bundle, f, &known, &mut stem_tables)
                         })
@@ -1764,12 +1862,16 @@ fn answer_iter<'a, 's: 'a>(
                     {
                         Some(ans)
                     } else {
+                        #[cfg(feature = "research")]
+                        study::fallback();
                         model.flat.cells.get(&bundle.canonical).and_then(|&at| {
                             table_cell(&model.flat.grammar, part, lemma, at, &known, &mut tables)
                         })
                     }
                 }
             };
+            #[cfg(feature = "research")]
+            study::incumbent(incumbent.as_deref());
             match &model.transducer {
                 Some(td) => td.predict(bundle, lemma, incumbent.as_deref()),
                 None => incumbent,
@@ -2509,6 +2611,50 @@ mod tests {
     }
 
     #[test]
+    fn queries_need_no_labels_and_preserve_order_and_gaps() -> Result<(), String> {
+        let dir = std::env::temp_dir().join(format!("sig23-query-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let train = dir.join("train.tsv");
+        let queries = dir.join("queries.tsv");
+        let out = dir.join("predictions.tsv");
+        std::fs::write(
+            &train,
+            "cat\tN;PL\tcats\nbat\tN;PL\tbats\nrat\tN;PL\trats\n",
+        )
+        .unwrap();
+        let predict = |dest| {
+            run(
+                "xxx",
+                Some(train.clone()),
+                None,
+                Some(dest),
+                super::Options {
+                    ranked: true,
+                    queries: Some(queries.clone()),
+                    ..Default::default()
+                },
+            )
+        };
+        std::fs::write(&queries, "hat\tN;PL\ttarget\n").unwrap();
+        assert!(predict(out.clone()).unwrap_err().contains("two columns"));
+        std::fs::write(&queries, "hat\tN;PL\ncafe\u{301}\tV;PST\nhat\tN;PL\n").unwrap();
+        assert!(
+            predict(queries.clone())
+                .unwrap_err()
+                .contains("is an input")
+        );
+        predict(out.clone())?;
+        let written = std::fs::read_to_string(&out).unwrap();
+        let lines: Vec<_> = written.lines().collect();
+        assert_eq!(lines.len(), 3);
+        assert_eq!(lines[0], lines[2]);
+        assert!(lines[0].starts_with("hat\tN;PL\t"));
+        assert_eq!(lines[1], "café\tV;PST\t");
+        std::fs::remove_dir_all(&dir).unwrap();
+        Ok(())
+    }
+
+    #[test]
     fn a_scored_lemma_that_is_a_training_lemma_is_refused() {
         let dir = std::env::temp_dir().join(format!("sig23-overlap-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("temp dir");
@@ -2520,10 +2666,7 @@ mod tests {
             Some(train.clone()),
             Some(dev),
             None,
-            false,
-            false,
-            false,
-            false,
+            Default::default(),
         );
         assert_eq!(ran, Err("scored lemma run is a training lemma".into()));
         // As the learner reads lemmas: Russian drops the stress mark.
@@ -2535,10 +2678,7 @@ mod tests {
             Some(train.clone()),
             Some(dev.clone()),
             None,
-            false,
-            false,
-            false,
-            false,
+            Default::default(),
         );
         assert_eq!(ran, Err("scored lemma река is a training lemma".into()));
         // Without the configuration, the stress mark is a letter of its own.
@@ -2548,25 +2688,28 @@ mod tests {
             Some(train.clone()),
             Some(dev.clone()),
             Some(out.clone()),
-            false,
-            false,
-            false,
-            true,
+            super::Options {
+                generic: true,
+                ranked: true,
+                ..Default::default()
+            },
         );
         assert_eq!(generic, Ok(()));
         // The answers written are headed as `sig23 all` reads them.
         let written = std::fs::read_to_string(&out).expect("answers");
         let header: Vec<&str> = written.lines().next().unwrap_or("").split('\t').collect();
-        assert_eq!(header.get(3..5), Some(&["suffix rules (ours)", "B"][..]));
+        assert_eq!(
+            header.get(3..),
+            Some(&["suffix rules (ours)", "B", "R"][..])
+        );
+        let mut outputs = written.lines().nth(1).unwrap().split('\t').skip(4);
+        assert_eq!(outputs.next(), outputs.next());
         let same = run(
             "rus",
             Some(train.clone()),
             Some(train),
             None,
-            false,
-            false,
-            false,
-            false,
+            Default::default(),
         );
         std::fs::remove_dir_all(&dir).expect("clean up");
         assert!(same.is_err_and(|e| e.ends_with("are one file")));

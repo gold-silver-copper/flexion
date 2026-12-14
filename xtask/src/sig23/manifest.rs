@@ -21,7 +21,7 @@ use std::process::{Command, Stdio};
 use std::time::Instant;
 
 /// The 27 languages of SIGMORPHON 2023 Part 1.
-const CODES: [&str; 27] = [
+pub(super) const CODES: [&str; 27] = [
     "afb",
     "amh",
     "arz",

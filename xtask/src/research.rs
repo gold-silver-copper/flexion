@@ -200,6 +200,7 @@ fn demo() -> Result<Value, String> {
 
 pub(super) fn run(args: &[String]) -> Result<(), String> {
     match args {
+        [cmd, rest @ ..] if cmd == "sig23" => return crate::sig23::study::run(rest),
         [cmd, path] if cmd == "open" => return view::open(&load(path)?),
         [cmd, a, b, why] if cmd == "compare" && why == "--why" => {
             return explain(Path::new(a), Path::new(b), None);
