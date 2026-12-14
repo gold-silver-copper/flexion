@@ -245,7 +245,8 @@ pub(super) fn evaluate(
         "answers": out, "correct": correct, "covered": covered,
     });
     if let Some(count) = available {
-        result["available"] = json!(count);
+        let fields = result.as_object_mut().ok_or("invalid ensemble report")?;
+        fields.insert("available".into(), json!(count));
     }
     write_new(path, &result)?;
     println!("{code} {phase}: {correct}/{}", held.len());
