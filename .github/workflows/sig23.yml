@@ -1,0 +1,121 @@
+name: SIG23 stability
+
+on:
+  # Allow an explicit smoke branch before dispatch is available on main.
+  push:
+    branches: [ci/sig23-smoke]
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: 'Pinned training/development data only. Start with the afb smoke run.'
+        type: choice
+        options: [afb, all]
+        default: afb
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sig23-stability
+  cancel-in-progress: false
+
+env:
+  CARGO_BUILD_JOBS: 2
+  FLEXION_THREADS: 1
+  PYTHONDONTWRITEBYTECODE: '1'
+  SCOPE: ${{ inputs.scope || 'afb' }}
+
+jobs:
+  build:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      codes: ${{ steps.plan.outputs.codes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: plan
+        run: |
+          codes=$(python3 tools/observability/sig23_ci.py plan "$SCOPE")
+          echo "codes=$codes" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --release -p xtask --features research --all-targets -- -D warnings
+      - run: cargo test --locked --release -p xtask --features research
+      - run: python3 -m unittest discover -s tools/observability -p 'test_sig23*.py'
+      - name: Build once for all conditions
+        run: |
+          cargo build --locked --release -p xtask --features research
+          mkdir bin
+          cp target/release/xtask bin/
+          rustc -Vv > bin/toolchain.txt
+          (cd bin && sha256sum xtask > xtask.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sig23-bin-${{ github.sha }}
+          path: bin/
+          retention-days: 3
+          overwrite: true
+          if-no-files-found: error
+
+  measure:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      # At most four single-thread fits per shard, sixteen across the run.
+      max-parallel: 4
+      matrix:
+        code: ${{ fromJSON(needs.build.outputs.codes) }}
+    name: Measure ${{ matrix.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: sig23-bin-${{ github.sha }}
+          path: bin
+      - name: Verify executable
+        run: cd bin && sha256sum -c xtask.sha256 && chmod +x xtask
+      - name: Fit, compare and check unlabeled prediction
+        env:
+          CODE: ${{ matrix.code }}
+        run: python3 tools/observability/sig23_ci.py measure "$CODE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sig23-metrics-${{ matrix.code }}
+          path: metrics/${{ matrix.code }}.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  report:
+    needs: [build, measure]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sig23-metrics-*
+          merge-multiple: true
+          path: metrics
+      - name: Publish aggregate results only
+        run: python3 tools/observability/sig23_ci.py report "$SCOPE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sig23-report-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            report.json
+            report.md
+          if-no-files-found: error
+          retention-days: 7

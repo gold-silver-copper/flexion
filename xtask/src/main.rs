@@ -80,7 +80,9 @@
 //! our own suffix rules per cell, which are weaker than the task's baseline
 //! (`--train <file>`, `--dev <file>`: default
 //! `~/.cache/flexion/sigmorphon2023/<code>.trn`, `.dev`; `--out <file.tsv>`:
-//! each row's answers; `--generic`: without the language's configuration;
+//! each row's answers; `--ranked`: compare a learned candidate selector;
+//! `--queries` instead of `--dev`: predict unlabeled lemma/bundle pairs;
+//! `--generic`: without the language's configuration;
 //! see `sig23`); `sig23 all`: every task language, each in a process of its
 //! own (`--lanes N`, default 8), and a manifest of the commit, the files and
 //! the scores, in `--out-dir` (default `target/sig23`), refusing a checkout
@@ -119,7 +121,7 @@ cargo xtask nonce <language> <file>; \
 cargo xtask reverse <language> --pos <part> [--fold 2|3] [--n 100]; \
 cargo xtask sweep <dir> [--only a,b | --one <lang>] [--lanes N] [--wrap <cmd>] [--final] [--diagnose] [--pool]; \
 cargo xtask compare <a> <b> [--strict] [--apart <text>]; cargo research compare <a> <b> --why; \
-cargo xtask sig23 <code> [--train <file>] [--dev <file>] [--out <file.tsv>] [--wiktionary [--combine]] [--diagnose] [--generic]; \
+cargo xtask sig23 <code> [--train <file>] [--dev <file> | --queries <file>] [--out <file.tsv>] [--wiktionary [--combine]] [--diagnose] [--generic] [--ranked]; \
 cargo xtask sig23 all [--out-dir <dir>] [--lanes N] [--dirty]; \
 cargo xtask gate [-p <pkg> | --cost <all|a,b>] [--max-rss-mb N]";
 
@@ -242,22 +244,15 @@ fn run() -> Result<(), String> {
             let lanes = flag("--lanes").map_or(8, |_| lanes);
             return sig23::all(path("--out-dir"), switch("--dirty"), lanes);
         }
-        let (w, c, d) = (
-            switch("--wiktionary"),
-            switch("--combine"),
-            switch("--diagnose"),
-        );
-        let g = switch("--generic");
-        return sig23::run(
-            name,
-            path("--train"),
-            path("--dev"),
-            path("--out"),
-            w,
-            c,
-            d,
-            g,
-        );
+        let options = sig23::Options {
+            wiktionary: switch("--wiktionary"),
+            combine: switch("--combine"),
+            diagnose: switch("--diagnose"),
+            generic: switch("--generic"),
+            ranked: switch("--ranked"),
+            queries: path("--queries"),
+        };
+        return sig23::run(name, path("--train"), path("--dev"), path("--out"), options);
     }
     let lang = flexion_configs::by_name(name).ok_or(format!("no language {name}"))?;
     let percent = |f: &str, default: u8| {
@@ -401,11 +396,13 @@ fn sig23_flags(name: &str, parsed: &Flags) -> Result<(), String> {
     let one = [
         "--train",
         "--dev",
+        "--queries",
         "--out",
         "--wiktionary",
         "--combine",
         "--diagnose",
         "--generic",
+        "--ranked",
         "--sealed",
     ];
     let every = ["--out-dir", "--dirty", "--lanes"];
@@ -437,6 +434,7 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         "--apart"       => (true,  &["compare"]),
         "--cells"       => (true,  &["audit"]),
         "--dev"         => (true,  &["sig23"]),
+        "--queries"     => (true,  &["sig23"]),
         "--drop-cells"  => (true,  &["try"]),
         "--dump"        => (true,  &["bench"]),
         "--errors"      => (true,  &["try"]),
@@ -472,6 +470,7 @@ fn flag_spec(flag: &str) -> Option<(bool, &'static [&'static str])> {
         "--dirty"            => (false, &["sig23"]),
         "--examples"         => (false, &["extract"]),
         "--generic"          => (false, &["sig23"]),
+        "--ranked"           => (false, &["sig23"]),
         "--final"            => (false, &["sweep", "try", "audit", "inspect"]),
         "--given"            => (false, &["try"]),
         "--holdout"          => (false, &["inspect"]),
@@ -2898,12 +2897,17 @@ mod tests {
     }
 
     #[test]
-    fn sig23_generic_is_for_one_language_only() {
-        let generic = Flags::parse(&["--generic".to_string()]).unwrap();
-        assert!(generic.validate_for("sig23").is_ok());
-        assert!(sig23_flags("deu", &generic).is_ok());
-        let err = sig23_flags("all", &generic).unwrap_err();
-        assert!(err.contains("--generic is for one language"), "{err}");
+    fn sig23_model_switches_are_for_one_language_only() {
+        for flag in ["--generic", "--ranked"] {
+            let parsed = Flags::parse(&[flag.to_string()]).unwrap();
+            assert!(parsed.validate_for("sig23").is_ok());
+            assert!(sig23_flags("deu", &parsed).is_ok());
+            let err = sig23_flags("all", &parsed).unwrap_err();
+            assert!(
+                err.contains(&format!("{flag} is for one language")),
+                "{err}"
+            );
+        }
     }
 
     #[test]

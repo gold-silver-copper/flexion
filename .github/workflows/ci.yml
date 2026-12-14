@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -23,6 +27,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.88.0
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --locked --workspace --all-targets
+      - run: cargo check --locked -p xtask --features research --all-targets
 
   test:
     name: test
@@ -36,7 +41,8 @@ jobs:
       # (their README examples).
       - run: cargo test --workspace
       - run: cargo test -p flexion --features research --lib derivation
-      - run: cargo test -p xtask --features research research
+      - run: cargo test --locked --release -p xtask --features research
+      - run: python3 -B -m unittest discover -s tools/observability -p 'test_sig23*.py'
 
   lint:
     name: fmt + clippy + doc
@@ -49,6 +55,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy --locked --release -p xtask --features research --all-targets -- -D warnings
       - run: cargo doc --workspace --no-deps
         env:
           RUSTDOCFLAGS: -D warnings
@@ -71,7 +78,7 @@ jobs:
           {
             echo "| crate | seconds | peak MB | rlib MB |"
             echo "|---|---:|---:|---:|"
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee compile-cost.md >> "$GITHUB_STEP_SUMMARY"
           failed=0
           for dir in languages/*/; do
             l=$(basename "$dir")
@@ -83,10 +90,39 @@ jobs:
               continue
             fi
             rlib=$(stat -c%s "target/debug/lib${l//-/_}.rlib")
-            echo "| $l | $s | $((kb / 1024)) | $((rlib / 1048576)) |" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "| $l | $s | $((kb / 1024)) | $((rlib / 1048576)) |" | tee -a "$GITHUB_STEP_SUMMARY" compile-cost.md
             if [ $((kb / 1024)) -ge 1536 ]; then
               echo "error: $l peaked at $((kb / 1024)) MB, the limit is under 1536 MB" >&2
               failed=1
             fi
           done
           exit "$failed"
+      - name: Save compile measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compile-cost-${{ github.sha }}-${{ github.run_attempt }}
+          path: compile-cost.md
+          retention-days: 7
+          if-no-files-found: warn
+
+  results:
+    name: Check report
+    needs: [msrv, test, lint, compile-cost]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Record outcomes, including failures
+        env:
+          CHECKS: ${{ toJSON(needs) }}
+        run: |
+          jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --argjson checks "$CHECKS" '{sha: $sha, run: $run, checks: ($checks | map_values(.result))}' > checks.json
+          jq -r '"## CI at `\(.sha)`", "", (.checks | to_entries[] | "- \(.key): \(.value)")' checks.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checks-${{ github.sha }}-${{ github.run_attempt }}
+          path: checks.json
+          retention-days: 7
+      - run: jq -e 'all(.checks[]; . == "success")' checks.json
