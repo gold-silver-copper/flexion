@@ -2,6 +2,7 @@
 import json
 import os
 import random
+import subprocess
 from collections import Counter
 from itertools import combinations
 from pathlib import Path
@@ -116,6 +117,51 @@ def evaluate(plans, rows):
     return report
 
 
+def training_effects(rows):
+    """Independent accounting for complete pilot tables, using isolated cell calls."""
+    samples = list(words(rows))
+    choices = fit(rows)('')['lookup-positive']
+    for ts in TASKS:
+        bare = [outcome(word, ts, 0) for _, word in samples]
+        effects = {}
+        for i in OPTIONS[ts]:
+            pairs = [(a, outcome(word, ts, i)) for a, (_, word) in zip(bare, samples, strict=True)]
+            changes = [y-x for a, b in pairs for x, y in zip(a, b, strict=True)]
+            effects[str(i)] = [len(samples), sum(not all(a) and all(b) for a, b in pairs),
+                               sum(all(a) and not all(b) for a, b in pairs),
+                               changes.count(1), changes.count(-1)]
+        yield dict(eligible=len(samples), bare=sum(map(all, bare)), effects=effects, choice=choices[ts] or None)
+
+
+def compare_batch(binary):
+    for language, tracks in TRACKS.items():
+        sources, _, links = load(language)
+        teach, _, _ = split(sources, links)
+        groups = families(sources, links)
+        for name in tracks:
+            print('Comparing', name, flush=True)
+            table, keys, roots = sources[name], teach[name][:N], groups[name]
+            families_in_order = sorted({roots[x] for x in keys}, key=lambda r: order('active-fold', r))
+            ids = {root: i for i, root in enumerate(families_in_order)}
+            tables = [(ids[roots[x]], table[x]) for x in keys]
+            proc = subprocess.run([binary.parent / 'examples/pilot_study'], timeout=1800,
+                                  input=json.dumps([CELLS, tables, TASKS]).encode(),
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                  env=dict(FLEXION_THREADS='1', PATH=os.environ['PATH']))
+            if proc.returncode:
+                raise RuntimeError(f'batched study failed ({proc.returncode})')
+            batch = json.loads(proc.stdout)
+            rows = [row for train, held in folds(keys, roots)
+                    for row in replay(binary, table, [(x, table[x]) for x in train], held)]
+            expected = list(training_effects(rows))
+            if len(batch) != len(expected):
+                raise ValueError('incomplete batch')
+            yield name, dict(requests=len(batch), families=len(ids),
+                             counts_differ=sum(a['bare'] != b['bare'] or a['eligible'] != b['eligible']
+                                               or a['effects'] != b['effects'] for a, b in zip(batch, expected)),
+                             choices_differ=sum(a['choice'] != b['choice'] for a, b in zip(batch, expected)))
+
+
 def measure(binary):
     for language in ('latin', 'polish', 'french'):
         sources, _, links = load(language)
@@ -149,10 +195,16 @@ def render(tracks, out):
 if __name__ == '__main__':
     if os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted':
         raise SystemExit('GitHub-hosted runner required')
-    tracks = dict(measure(Path('target/release/xtask')))
+    batch = os.environ.get('STUDY') == 'batch'
+    tracks = dict((compare_batch if batch else measure)(Path('target/release/xtask')))
     report = dict(sha=os.environ['GITHUB_SHA'], pins=PINS, cells=CELLS, tracks=tracks)
-    Path('one-question.json').write_text(json.dumps(report, indent=2))
+    Path('batch.json' if batch else 'one-question.json').write_text(json.dumps(report, indent=2))
     with Path('report.md').open('w') as out:
-        render(tracks, out)
+        if batch:
+            print('# Batched Rust vs isolated pilot · teaching folds only\n', file=out)
+            for name, stats in tracks.items():
+                print(f'- {name}: {stats}', file=out)
+        else:
+            render(tracks, out)
     with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
         print(Path('report.md').read_text(), file=out)

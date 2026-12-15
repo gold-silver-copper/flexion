@@ -1,6 +1,6 @@
 import unittest
 
-from one_question import OPTIONS, SLOTS, TASKS, evaluate, fit, outcome, words
+from one_question import OPTIONS, SLOTS, TASKS, evaluate, fit, outcome, training_effects, words
 
 
 def sample(x):
@@ -28,6 +28,17 @@ class OneQuestion(unittest.TestCase):
         change = report['lookup-100']['versus']['first-100']
         self.assertEqual(change['ci'], [50, 50])
         self.assertEqual(change['net_without_best'], 0)
+
+    def test_batch_reference_records_complete_rescue_and_abstention(self):
+        stats = list(training_effects(list(sample('train'))))
+        for ts, row in zip(TASKS, stats, strict=True):
+            self.assertEqual(row['eligible'], 1)
+            self.assertEqual(row['bare'], 0)
+            if 6 in ts:
+                self.assertIsNone(row['choice'])
+            else:
+                self.assertEqual(row['choice'], 6)
+                self.assertEqual(row['effects']['6'], [1, 1, 0, 3, 0])
 
     def test_missing_response_falls_back_for_whole_task(self):
         rows = list(sample('held'))

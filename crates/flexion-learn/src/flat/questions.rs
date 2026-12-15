@@ -66,25 +66,36 @@ pub fn study(
     tables: impl IntoIterator<Item = (u64, Vec<Vec<String>>)>,
     targets: &[usize],
 ) -> Result<Study, String> {
+    study_many(orthography, part, names, tables, &[targets])?
+        .pop()
+        .ok_or_else(|| "missing study".into())
+}
+
+/// Run [`study`] for multiple target sets with only three fits in total.
+/// Results are in request order, including repeated requests. Eligibility,
+/// permitted clues and outcomes are computed separately for each set.
+/// An invalid or unscoreable set fails the batch with its one-based position.
+pub fn study_many(
+    orthography: Orthography<'_>,
+    part: &str,
+    names: &[impl AsRef<str>],
+    tables: impl IntoIterator<Item = (u64, Vec<Vec<String>>)>,
+    requests: &[impl AsRef<[usize]>],
+) -> Result<Vec<Study>, String> {
     let shape = shape(part, names)?;
-    let mut selected = BTreeSet::new();
-    for &t in targets {
-        if t == 0 || t >= shape.cells || !selected.insert(t) {
-            return Err(format!("invalid or repeated target cell {t}"));
-        }
+    if requests.is_empty() {
+        return Ok(Vec::new());
     }
-    if selected.is_empty() {
-        return Err("expected at least one target cell".into());
-    }
+    let mut studies = requests
+        .iter()
+        .enumerate()
+        .map(|(i, request)| {
+            prepare(shape.cells, request.as_ref()).map_err(|e| format!("request {}: {e}", i + 1))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     let (ids, rows): (Vec<_>, Vec<_>) = tables.into_iter().unzip();
     let entries = entries(&orthography, shape.cells, rows)?;
     let folds = assign(&ids)?;
-    let mut result = Study::default();
-    for i in 1..shape.cells {
-        if !selected.contains(&i) {
-            result.effects.insert(i, Effect::default());
-        }
-    }
     for held in 0..3 {
         let train: Vec<_> = entries
             .iter()
@@ -95,12 +106,33 @@ pub fn study(
         let learned = crate::learn::learn(orthography, &shape, &train, Settings::default())?;
         for (row, &fold) in entries.iter().zip(&folds) {
             if fold == held {
-                observe(&mut result, &learned.grammar, row, targets);
+                for (study, request) in studies.iter_mut().zip(requests) {
+                    observe(study, &learned.grammar, row, request.as_ref());
+                }
             }
         }
     }
-    if result.eligible == 0 {
-        return Err("no table attests all targets".into());
+    if let Some(i) = studies.iter().position(|s| s.eligible == 0) {
+        return Err(format!("request {}: no table attests all targets", i + 1));
+    }
+    Ok(studies)
+}
+
+fn prepare(width: usize, targets: &[usize]) -> Result<Study, String> {
+    let mut selected = BTreeSet::new();
+    for &t in targets {
+        if t == 0 || t >= width || !selected.insert(t) {
+            return Err(format!("invalid or repeated target cell {t}"));
+        }
+    }
+    if selected.is_empty() {
+        return Err("expected at least one target cell".into());
+    }
+    let mut result = Study::default();
+    for i in 1..width {
+        if !selected.contains(&i) {
+            result.effects.insert(i, Effect::default());
+        }
     }
     Ok(result)
 }
@@ -200,6 +232,33 @@ mod tests {
             let err = study(Orthography::default(), "v", &["x", "y"], [], invalid).unwrap_err();
             assert!(err.contains("target"));
         }
+    }
+
+    #[test]
+    fn batch_preserves_order_repeats_and_per_request_eligibility() {
+        let o = Orthography::default();
+        let names = ["lemma", "a", "b"];
+        let words = ["pax", "lun", "bot", "mir", "dal", "zin"];
+        let tables = || {
+            (0_u64..).zip(words).map(|(id, x)| {
+                let mut b = vec![format!("{x}b")];
+                if id == 0 {
+                    b.clear();
+                }
+                (id, vec![vec![x.into()], vec![format!("{x}a")], b])
+            })
+        };
+        let requests = [[2], [1], [2]];
+        let batch = study_many(o, "v", &names, tables(), &requests).unwrap();
+        assert_eq!(batch.len(), requests.len());
+        assert_eq!(batch[0], batch[2]);
+        assert_eq!((batch[0].eligible, batch[1].eligible), (5, 6));
+        assert_eq!(batch[1].effects[&2].answered, 5);
+        for (result, targets) in batch.iter().zip(requests) {
+            assert_eq!(*result, study(o, "v", &names, tables(), &targets).unwrap());
+        }
+        let error = study_many(o, "v", &names, tables(), &[[1], [0]]).unwrap_err();
+        assert!(error.contains("request 2"));
     }
 
     #[test]
