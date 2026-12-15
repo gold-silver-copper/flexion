@@ -1,6 +1,7 @@
 //! Private, bounded research reports; no changes to ordinary try bundles.
 mod entropy;
 mod evidence;
+pub(crate) mod pilot;
 mod replay;
 mod screen;
 mod view;
@@ -200,6 +201,7 @@ fn demo() -> Result<Value, String> {
 
 pub(super) fn run(args: &[String]) -> Result<(), String> {
     match args {
+        [cmd] if cmd == "pilot" => return pilot::run(),
         [cmd, rest @ ..] if cmd == "sig23" => return crate::sig23::study::run(rest),
         [cmd, path] if cmd == "open" => return view::open(&load(path)?),
         [cmd, a, b, why] if cmd == "compare" && why == "--why" => {

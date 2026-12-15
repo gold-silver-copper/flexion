@@ -13,11 +13,14 @@ mod class;
 mod constituent;
 mod mosaic;
 mod paradigm;
+mod pilot;
 mod program;
 mod select;
 mod span;
 mod stability;
 mod template;
+
+pub(crate) use pilot::pilot_predict;
 
 type Word = Vec<char>;
 struct Row {
@@ -93,7 +96,16 @@ fn lists(
     held: &[&TaskRow],
     report: &Value,
 ) -> Result<Vec<Option<List>>, String> {
-    let base = script::Script::new(&data.spelling);
+    candidate_lists(&data.spelling, fit, held, report)
+}
+
+fn candidate_lists(
+    spelling: &script::Spelling,
+    fit: &[&TaskRow],
+    held: &[&TaskRow],
+    report: &Value,
+) -> Result<Vec<Option<List>>, String> {
+    let base = script::Script::new(spelling);
     let rows = report["rows"].as_array().ok_or("missing report rows")?;
     if report["fit_rows"] != fit.len() || rows.len() != held.len() {
         return Err("wrong fit or prediction roster size".into());

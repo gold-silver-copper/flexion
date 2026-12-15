@@ -9,6 +9,30 @@ concurrency:
   group: morphology-pilot-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  build:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Record formatting corrections
+        run: |
+          cargo fmt --all
+          git diff -- xtask/src > rustfmt.patch
+          git restore -- xtask/src
+      - uses: actions/upload-artifact@v4
+        with:
+          name: formatting-${{ github.sha }}
+          path: rustfmt.patch
+          retention-days: 2
+      - run: cargo clippy --locked --release -p xtask --features research --all-targets -- -D warnings
+      - run: cargo test --locked --release -p xtask --features research pilot
+      - run: cargo build --locked --release -p xtask --features research
   sources:
     if: github.event.repository.private == false
     runs-on: ubuntu-latest

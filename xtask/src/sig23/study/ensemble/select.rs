@@ -464,11 +464,19 @@ fn train(mut order: Vec<&(List, String)>) -> Vec<f32> {
     avg
 }
 
+pub(super) fn predict(rows: &[(List, String)], held: &[&List]) -> Vec<String> {
+    predict_observed(rows, held, |_, _, _| {})
+}
+
 #[allow(
     clippy::indexing_slicing,
     reason = "List::new always puts the original vote first."
 )]
-pub(super) fn predict(rows: &[(List, String)], held: &[&List]) -> Vec<String> {
+pub(super) fn predict_observed(
+    rows: &[(List, String)],
+    held: &[&List],
+    mut observe: impl FnMut(&str, usize, Option<&[f32]>),
+) -> Vec<String> {
     let mut out: Vec<_> = held.iter().map(|r| r.choices[0].answer.clone()).collect();
     let parts: BTreeSet<_> = held
         .iter()
@@ -481,10 +489,13 @@ pub(super) fn predict(rows: &[(List, String)], held: &[&List]) -> Vec<String> {
             .iter()
             .filter(|(r, _)| r.part == part && r.choices.len() > 1)
             .collect();
-        if fit.len() < 100 {
+        let ambiguous = fit.len();
+        if ambiguous < 100 {
+            observe(part, ambiguous, None);
             continue;
         }
         let w = train(fit);
+        observe(part, ambiguous, Some(&w));
         for (r, answer) in held.iter().zip(&mut out) {
             if r.part != part || r.choices.len() < 2 {
                 continue;
