@@ -17,6 +17,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check all three engine sources against the first working slice (54ad7fb3)
+        run: |
+          set -euo pipefail
+          cd xtask/examples/evidence_lab
+          test "$(git hash-object control.rs)" = 8181a98a9689ccd96515994f697cb8d551c95cdc
+          test "$(git hash-object invention.rs)" = c6a8e3a03019a92394659449b29c091185f24102
+          test "$(git hash-object replay.rs)" = 1af26d0a2dbd22f6cf26757bf90989d260fbfa43
       - uses: dtolnay/rust-toolchain@stable
       - name: Compare the same interactions with full-table replay
         run: cargo run --locked --release -p xtask --features research --example evidence_lab > kernels.json
@@ -27,9 +34,9 @@ jobs:
             echo "## Editor kernels at $GITHUB_SHA"
             echo 'Each arm must match full table projection. Text sizes exclude container overhead.'
             echo
-            echo '|Case|Arm|Queries|Cells|Builds|Peak slots|Peak text bytes|Returned text bytes|'
-            echo '|---|---|---:|---:|---:|---:|---:|---:|'
-            jq -r '.work | to_entries[] | .key as $case | .value[] | [$case, .arm, .queries, .cells, .builds, .peak_slots, .peak_text_bytes, .returned_text_bytes] | map(tostring) | join("|") | "|" + . + "|"' kernels.json
+            echo '|Case|Arm|Queries|Cells|Builds|Peak slots|Peak text bytes|Returned text bytes|Adapter clue bytes (peak)|Resets|'
+            echo '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|'
+            jq -r '.work | to_entries[] | .key as $case | .value[] | [$case, .arm, .queries, .cells, .builds, .peak_slots, .peak_text_bytes, .returned_text_bytes, (.peak_adapter_clue_bytes // "–"), (.resets // "–")] | map(tostring) | join("|") | "|" + . + "|"' kernels.json
             echo
             echo 'Source footprint in physical lines / bytes (includes comments and metering):'
             echo '```'

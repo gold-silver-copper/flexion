@@ -1,9 +1,13 @@
 //! Development comparison. Invented inputs; no raw answers in the report.
+mod challenges;
+mod changed;
 mod control;
+mod editor;
 mod fixtures;
 mod invention;
 mod replay;
 
+use changed::{Backend, Edit};
 use flexion::derivation::{Event, capture};
 use flexion::{Candidate, Inflect, Known};
 use serde_json::{Value, json};
@@ -220,6 +224,7 @@ fn main() -> Result<(), String> {
     changes.extend(redraw);
     let answers = compare(&fixtures::ambiguous(), "cat", &changes)?;
     results.insert("ambiguous".into(), answers);
+    changed::run(&mut results)?;
     let sha = std::env::var("GITHUB_SHA").map_err(|e| e.to_string())?;
     let report = json!({"sha": sha, "controls": 3, "work": results});
     serde_json::to_writer_pretty(std::io::stdout().lock(), &report).map_err(|e| e.to_string())

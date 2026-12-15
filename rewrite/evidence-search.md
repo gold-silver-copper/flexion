@@ -47,3 +47,25 @@ An editor starts with an immutable grammar and citation, appends owned evidence 
 - Direct: fresh public projection for every request. Sparse control: unchanged library, batch distinct misses at this revision, retain gaps, upgrade top-only results to lists. Snapshot: materialize all ranked cells on first nonempty demand. No production edits. Working first versions must be frozen before the extension brief.
 - Cold, redraw, every-append, conflict and browsing cases on seven and 256 cells, plus ambiguity and cycle fixtures. Check all fields, score bits, repetitions and out-of-range gaps. Require the observer to catch deliberately lost evidence, wrong traversal and wrong probability. Count `Query` cells including retries and `Build` events, abort on trace truncation. Compare retained result slots and UTF-8 form and variant payload (not heap size), owned returned text, source lines and bytes including metering; journals identical by construction. No timing or corpus-scale claim.
 - One public hosted Linux job capped at 30 minutes plus CI. Expect sparse control to save work on redraws but not on append-only traffic. Snapshot may save traversals on browsing while computing unwanted cells on cold calls. Prefer unchanged unless a candidate removes a recurring caller obligation or saves ≥20% build events on repeated workloads against the strongest unchanged control without increasing cold work or retained payload. Changed-use evidence required before adoption.
+
+### Frozen slice and first result
+
+[First comparison](https://github.com/gold-silver-copper/flexion/actions/runs/49648834962) · [aggregate evidence](https://github.com/gold-silver-copper/flexion/actions/runs/49648834962/artifacts/16928924971). Freeze `control.rs`, `invention.rs` and `replay.rs` from `54ad7fb394fd1ecb37dbaf98448c4c1d99136a71` before the changed application. The hosted job checks the three source blobs, not golden predictions. All three mutation checks and the 12 invented traces passed. Counts below are derivation builds, not API calls or timings.
+
+| Trace | Direct | Sparse | Snapshot |
+|---|---:|---:|---:|
+| Cold 256 | 2 | 2 | 256 |
+| Redraw 256 | 10 | 4 | 256 |
+| Append 256 | 15 | 15 | 777 |
+| Browse 256 | 5 | 5 | 256 |
+| Redraw 7 | 10 | 4 | 7 |
+| Ambiguity | 30 | 12 | 11 |
+| Cycle | 24 | 8 | 4 |
+
+Snapshot won on the small cycle but lost on cold work and retention. For the 256-cell redraw it requested one table against two sparse queries, yet retained 2,048 vs 19 result text bytes. Sparse saved builds on redraws without eliminating any on pure append. Replay retained no result payload. Implementations including metering were 48 / 103 / 70 physical lines respectively. Do not pick a winner by counting calls alone.
+
+### Changed use, specified after freezing
+
+One fresh author received the interface only, another wrote challenges with access to the fixture only. Two parallel subscription-backed assignments, one attempt each, at most eight minutes and five/four reads. A caller must now identify observations by occurrence ID, handle unanswered slots answered later in their original position, replace or withdraw any live occurrence, reject ID reuse and leave rejected edits without effect. No withdrawn payload is to remain in the active journal. Compare the same adapter on all frozen arms. Charge the extra ID/position map, retained tombstones (one per historical ID withdrawn), second owned payload store and backend resets. There is no claim of bounded space in the number of historical IDs: rejecting arbitrary reuse requires distinguishing which IDs have appeared unless another owner supplies that information.
+
+The first challenge draft assigned four verdicts to a five-edit late-answer sequence (two inserts, three replacements). Corrected the fixture before any execution, for every arm. The observer independently reconstructs the expected journal by looking backward through accepted edits in insertion order, checks delivered occurrences and the actual clues at every traced grammar query, compares replies to fresh full-table results, and counts adapter payload separately. One more 30-minute hosted job plus CI. This is development transfer, not independent held-out confirmation.
