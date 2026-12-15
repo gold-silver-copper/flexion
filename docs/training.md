@@ -124,7 +124,9 @@ study below. Do not supply evaluation tables. Calibration uses the first listed
 variant, not the pilot's any-variant criterion. It can reorder candidates and
 need not help on a new distribution or when additional forms are supplied.
 Check accuracy and probability error separately on other families. Plain
-`flat::learn` still performs one fit and no calibration.
+`flat::learn` still performs one fit and no calibration. In the [four-track
+pilot](question-results.md#what-did-not-improve), cross-fitting made the
+average bare probability error slightly worse, without changing correctness.
 
 ### Which form should I ask for?
 
@@ -164,10 +166,11 @@ words improve and one unrelated word regresses, the net is +2 but removing
 the winning family leaves −1. This is a sensitivity check on excluded-word
 predictions, not a refit, significance test or change to the choice rule.
 
-Use the study offline on modest tables, then fit a
-final grammar on the teaching set. Evaluate both on separate families before
-using a choice with callers. This is an experimental utility, not a policy
-installed in the language crates.
+Use the study offline on modest tables, then fit a final grammar on the
+teaching set. Evaluate both on separate families before using a choice with
+callers. This is an experimental utility, not a policy installed in the
+language crates. See [the measured tradeoffs](question-results.md) for
+examples of why a useful clue need not be worth asking for on every word.
 
 ## 3. Reproduce pinned official research
 
