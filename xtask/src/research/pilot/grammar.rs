@@ -3,7 +3,7 @@
 
 use super::{Paradigm, Query};
 use flexion::{Known, Orthography};
-use flexion_learn::{Entry, choose::Settings, learn};
+use flexion_learn::{flat, learn};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -12,41 +12,8 @@ use std::collections::BTreeMap;
     reason = "independent pilot tables only; no Flexion dictionary extract or corpus split"
 )]
 fn fit(train: &[Paradigm], cells: &[String]) -> Result<learn::Learned<'static>, String> {
-    let count =
-        u16::try_from(cells.len()).map_err(|_| format!("too many cells: {}", cells.len()))?;
-    let shape = learn::Shape {
-        cells: cells.len(),
-        lemma_cell: Some(0),
-        capitalized: false,
-        inherent: vec![],
-        coordinates: (0..count).map(|i| vec![0, i]).collect(),
-        max_words: None,
-        names: cells.to_vec(),
-        marks: None,
-        part: "verb".into(),
-        parts: vec![],
-        closed: false,
-        stated_length: "",
-        relatives: vec![],
-    };
-    let entries: Vec<_> = train
-        .iter()
-        .enumerate()
-        .map(|(order, row)| Entry {
-            lemma: row.lemma.clone(),
-            full: row.lemma.clone(),
-            key: row.lemma.clone(),
-            cells: row.cells.clone(),
-            order,
-            ..Entry::default()
-        })
-        .collect();
-    learn::learn(
-        Orthography::default(),
-        &shape,
-        &entries,
-        Settings::default(),
-    )
+    let tables = train.iter().map(|row| row.cells.clone());
+    flat::learn(Orthography::default(), "verb", cells, tables)
 }
 
 /// Fixed lemma-only control across all levels of supplied evidence. Each
