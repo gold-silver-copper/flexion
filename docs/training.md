@@ -109,6 +109,27 @@ language crate. `flexion-learn`, `flexion-train`, and `flexion-configs` have
 `publish = false`; independent training here is a workspace workflow, not a
 registry installation or a way to reproduce official measurements.
 
+### Which form should I ask for?
+
+The optional [one-question example](../crates/flexion-learn/examples/question.rs)
+uses only invented training tables. `flat::questions::study` takes the same
+arguments as `flat::learn`, except that each table is paired with a stable
+`u64` family ID and the final argument lists the desired target indices.
+All related words must have the same ID. Use at least three families and
+assign IDs independently of class. The study makes three fits, excluding
+each family from its own predictions. It tries each other non-citation cell
+once per eligible word, sharing that clue across the requested targets.
+
+`recommendation()` returns a cell index only if it improves the number of
+completely correct target sets on balance. Inspect `effects` too: a gain in
+complete sets can conceal individual regressions. Missing clues keep the
+bare answer; missing targets exclude that word from every arm. An unanswered
+request costs an attempt. The study does not estimate human effort or choose
+a different question per word. Use it offline on modest tables, then fit a
+final grammar on the teaching set. Evaluate both on separate families before
+using a choice with callers. This is an experimental utility, not a policy
+installed in the language crates.
+
 ## 3. Reproduce pinned official research
 
 This is for authorized research operators only. Use the exact source revision,
