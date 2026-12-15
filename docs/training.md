@@ -95,9 +95,13 @@ subsequent cell as another value of one axis. Pass the orthography, part
 name, unique cell names and tables in stable order. For example, a single
 row for three cells with two variants in the second and no observation in
 the last is `vec![vec!["bavek".into()], vec!["bavekul".into(), "bavekol".into()], vec![]]`.
-The citation must have exactly one spelling. Blank forms and embedded tabs,
-line breaks or `|` are errors. Duplicate lookup keys are rejected, including
-spellings that normalize to the same key. No split or calibration is implied.
+The citation must have exactly one spelling. Forms may include apostrophes,
+hyphens, spaces and combining accents. Blank forms, control characters and
+reserved grammar markers (`|`, `~`, `%`, `#`, `=`, `+`, `°`, `‹`, `ˇ`, `¦`)
+are rejected. Supply alternatives as separate strings, not a pattern.
+Diagnostics identify the table, cell and variant by one-based position.
+Duplicate lookup keys are rejected, including spellings that normalize to
+the same key. No split or calibration is implied.
 
 For custom settings, homographs, richer features or distinct full and typed
 headwords, use `flexion_learn::learn::learn` with an explicit `Shape` for

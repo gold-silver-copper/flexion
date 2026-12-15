@@ -6,7 +6,7 @@ pub mod questions;
 
 use crate::learn::{Learned, Shape};
 use crate::{Entry, choose::Settings};
-use flexion::Orthography;
+use flexion::{DERIVED, Orthography, WORD_END, pattern};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Learn an open class from independent tables in stable input order.
@@ -15,7 +15,9 @@ use std::collections::{BTreeMap, BTreeSet};
 /// contains exactly one citation. In other cells, put variants in preference
 /// order; an empty vector means unattested. Two citations that the supplied
 /// orthography looks up alike are rejected rather than silently merged.
-/// Errors identify positions (one-based), not the input words.
+/// Forms are literal: no control characters, `|`, `~`, `%`, `#`, `=` or
+/// internal sound-law markers (see [`pattern::is_mark`]). Input errors
+/// identify positions (one-based), not the input words.
 ///
 /// This does not split or calibrate the data. Pass training families only.
 pub fn learn<'s>(
@@ -126,6 +128,14 @@ fn shape(part: &str, names: &[impl AsRef<str>]) -> Result<Shape, String> {
     })
 }
 
+// The learner emits literal fragments into patterns without escaping them.
+fn literal(form: &str) -> bool {
+    !form.trim().is_empty()
+        && !form.contains(DERIVED)
+        && !form.contains(['|', '~', pattern::COPY, WORD_END])
+        && !form.chars().any(|c| c.is_control() || pattern::is_mark(c))
+}
+
 fn entries(
     orthography: &Orthography<'_>,
     width: usize,
@@ -143,11 +153,11 @@ fn entries(
             return Err(format!("table {row}: expected one citation in cell 1"));
         };
         for (i, variants) in cells.iter().enumerate() {
-            if variants
-                .iter()
-                .any(|s| s.trim().is_empty() || s.contains(['\t', '\n', '\r', '|']))
-            {
-                return Err(format!("table {row}: invalid form in cell {}", i + 1));
+            if let Some(j) = variants.iter().position(|s| !literal(s)) {
+                let (cell, variant) = (i + 1, j + 1);
+                return Err(format!(
+                    "table {row}: invalid literal in cell {cell}, variant {variant}"
+                ));
             }
         }
         let key = orthography.key(&orthography.read(lemma).letters);
@@ -240,9 +250,14 @@ mod tests {
             let row = vec![vec!["x".into()], vec!["ok".into(), format!("word{c}")]];
             let error = entries(&o, 2, [row]).expect_err("reserved character accepted");
             assert!(error.contains("table 1"));
-            assert!(error.contains("cell 2"));
+            assert!(error.contains("cell 2, variant 2"));
             assert!(!error.contains("word"));
         }
+        for form in ["l'ami", "a-b", "amātus sum", "नदी", "e\u{301}"] {
+            assert!(literal(form));
+        }
+        let bad_citation = vec![vec!["a~b".into()], vec![]];
+        assert!(entries(&o, 2, [bad_citation]).is_err());
     }
 
     #[test]
