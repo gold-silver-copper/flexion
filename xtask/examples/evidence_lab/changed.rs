@@ -1,6 +1,6 @@
 //! Application extension after the initial engines were frozen. No engine edits.
 use super::editor::Editor;
-use super::{Reply, Work, borrowed, challenges, control, fixtures, invention, replay};
+use super::{Reply, Work, borrowed, challenges, control, fixtures, invention, replay, shared};
 use flexion::derivation::{Event, capture};
 use flexion::{Candidate, Inflect, Known};
 use serde_json::{Value, json};
@@ -247,6 +247,16 @@ pub fn run(results: &mut serde_json::Map<String, Value>) -> Result<(), String> {
             };
             (reply, app.forms() == facts, cost)
         })?;
+        let mut combined = shared::Editor::new(&grammar, "ferō");
+        let shared = grade("shared", &grammar, case, &ops, move |op, facts| {
+            let reply = apply!(combined, op);
+            let cost = Cost {
+                text: combined.text_bytes(),
+                retained: combined.retained(),
+                ..Cost::default()
+            };
+            (reply, combined.forms() == facts, cost)
+        })?;
         // An implementation that acknowledges but forgets to retire an
         // unanswered slot can still reject duplicate insertion. Replacement
         // must distinguish it from a tombstone even with no live payloads.
@@ -263,6 +273,7 @@ pub fn run(results: &mut serde_json::Map<String, Value>) -> Result<(), String> {
         }
         let rows = vec![
             direct,
+            shared,
             check::<replay::Engine<'_>>("replay", &grammar, case, &ops)?,
             check::<control::Engine<'_>>("control", &grammar, case, &ops)?,
             check::<invention::Engine<'_>>("invention", &grammar, case, &ops)?,

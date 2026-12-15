@@ -7,6 +7,7 @@ mod editor;
 mod fixtures;
 mod invention;
 mod replay;
+mod shared;
 
 use changed::{Backend, Edit};
 use flexion::derivation::{Event, capture};
@@ -147,7 +148,22 @@ fn compare(g: &dyn Inflect, lemma: &str, ops: &[Op]) -> Result<Value, String> {
             })?
         }};
     }
-    let rows = vec![run!(replay), run!(control), run!(invention)];
+    let mut combined = shared::Editor::new(g, lemma);
+    let mut id = 0;
+    let shared = measure("shared", ops, &expected, |op| {
+        let reply = match op {
+            Append(form) => {
+                id += 1;
+                let accepted = combined.insert(id, form.map(|(i, s)| (i, s.to_owned())));
+                assert!(accepted);
+                Reply::Recorded
+            }
+            Ranked(ts) => Reply::Lists(combined.ranked(ts)),
+            Top(ts) => Reply::First(combined.top(ts)),
+        };
+        (reply, combined.retained())
+    })?;
+    let rows = vec![run!(replay), run!(control), run!(invention), shared];
     Ok(Value::Array(rows))
 }
 
@@ -220,6 +236,16 @@ fn main() -> Result<(), String> {
     }
     let cyclic = compare(&fixtures::cycle(), "cat", &redraw)?;
     results.insert("cycle".into(), cyclic);
+    let mixed = [
+        Top(&[1, usize::MAX, 1, usize::MAX]),
+        Ranked(&[usize::MAX, 2, 1, usize::MAX, 1]),
+        Top(&[1, 2, usize::MAX, usize::MAX]),
+    ];
+    let gaps = compare(&fixtures::cycle(), "cat", &mixed)?;
+    results.insert("cycle-gaps".into(), gaps);
+    let top_only = [Top(&[2]), Top(&[2]), Top(&[2])];
+    let dominant = compare(&fixtures::dominant(), "cat", &top_only)?;
+    results.insert("dominant-top".into(), dominant);
     let mut changes = redraw.to_vec();
     changes.push(Append(Some((1, "cati"))));
     changes.extend(redraw);

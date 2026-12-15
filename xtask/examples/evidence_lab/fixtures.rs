@@ -74,6 +74,15 @@ pub fn ambiguous() -> Model {
     g
 }
 
+pub fn dominant() -> Model {
+    let mut g = ambiguous();
+    g.paradigm = flexion::choice! {
+        rules { "" => [0 90, 1 10] regular }
+        listed {}
+    };
+    g
+}
+
 pub fn cycle() -> Model {
     let mut g = model(3, "~", "=\t=\t=\t~s|~es".into());
     let relation = |cell, from| Relation {
