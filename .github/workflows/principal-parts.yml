@@ -1,13 +1,13 @@
 name: Principal parts
 on:
   push:
-    branches: [research/principal-parts, research/repairability]
+    branches: [research/principal-parts, research/repairability, research/suffix-arbitration]
   workflow_dispatch:
     inputs:
       study:
-        description: Compare clues or diagnose candidate coverage and confidence
+        description: Compare clues, diagnose candidate reach or arbitrate suffix disagreements
         type: choice
-        options: [clues, reach]
+        options: [clues, reach, arbitration]
         default: clues
 permissions:
   contents: read
@@ -17,7 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ (inputs.study == 'reach' || (github.event_name == 'push' && github.ref_name == 'research/repairability')) && 90 || 120 }}
     env:
-      STUDY: ${{ (inputs.study == 'reach' || (github.event_name == 'push' && github.ref_name == 'research/repairability')) && 'reach' || 'clues' }}
+      STUDY: >-
+        ${{ inputs.study || (github.ref_name == 'research/repairability' && 'reach') ||
+            (github.ref_name == 'research/suffix-arbitration' && 'arbitration') || 'clues' }}
       FLEXION_THREADS: 1
       CARGO_BUILD_JOBS: 2
     steps:
@@ -27,12 +29,18 @@ jobs:
       - run: python3 -B -m unittest discover -s benchmarks/pilot
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo build --release --locked -p xtask --features research
-      - run: python3 -B "benchmarks/pilot/$STUDY.py"
+      - run: |
+          case "$STUDY" in
+            clues|reach|arbitration) python3 -B "benchmarks/pilot/$STUDY.py" ;;
+            *) exit 1 ;;
+          esac
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.STUDY == 'reach' && 'reach' || 'principal-parts' }}-${{ github.sha }}-${{ github.run_attempt }}
+          name: ${{ env.STUDY == 'clues' && 'principal-parts' || env.STUDY }}-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             ${{ env.STUDY }}.json
+            benchmarks/pilot/arbitration.md
+            benchmarks/pilot/active.md
             benchmarks/pilot/reach.md
             report.md
             benchmarks/pilot/clues.md
