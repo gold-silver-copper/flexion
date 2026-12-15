@@ -97,25 +97,36 @@ def improvement(observations):
         # Common denominator n * (local sample size + 20) cancels.
         return max(legal(target), key=lambda i: local[target, i, x[-2:]] * sizes[target]
                    + 20 * totals[target, i])
-    return choose
+    target_only = {t: max(legal(t), key=lambda i: totals[t, i]) for t in SLOTS}
+    return choose, target_only
 
 
 def compare(before, after):
     # Scores are in fifths of an answer to integrate the uniform policy exactly.
     stats = paired('change', before, after)
-    return dict(points=stats['points']/5, ci=[v/5 for v in stats['ci']])
+    delta = [b-a for a, b in zip(before, after, strict=True)]
+    width = len(SLOTS)
+    strongest = max(0, max(sum(delta[i:i+width]) for i in range(0, len(delta), width)))
+    return dict(points=stats['points']/5, ci=[v/5 for v in stats['ci']],
+                fixes=sum(max(d, 0) for d in delta)/5, losses=sum(max(-d, 0) for d in delta)/5,
+                net_without_best=(sum(delta)-strongest)/5)
 
 
 def evaluate(plan, observations):
     scores = defaultdict(list)
     counts = defaultdict(Counter)
     actions = defaultdict(Counter)
+    requests = defaultdict(set)
+    changed = 0
     for (x, target, choices), (lemma, slot, hits, equal) in zip(plan, observations, strict=True):
         if (x, target) != (lemma, slot):
             raise ValueError('question order drift')
+        changed += choices['improvement'] != choices['target_only']
         options = legal(target)
         oracle = max(options, key=hits.get)
         for name, pick in dict(choices, bare=0, uniform=None, oracle=oracle).items():
+            if pick:
+                requests[name].add((x, pick))
             draws = options if pick is None else [pick] * 5
             scores[name].append(sum(hits[i] for i in draws))
             for i in draws:
@@ -127,10 +138,19 @@ def evaluate(plan, observations):
                 counts[name]['matching_net' if i in equal else 'different_net'] += delta
     report = {}
     for name, values in scores.items():
-        refs = ['bare', 'uniform', 'fixed'] + (['information'] if name == 'improvement' else [])
+        refs = ['bare', 'uniform', 'fixed']
+        if name in ('improvement', 'target_only'):
+            refs.append('information')
+        if name == 'improvement':
+            refs.append('target_only')
         report[name] = dict(correct=sum(values)/5, actions={i: n/5 for i, n in actions[name].items()},
                             changes={k: v/5 for k, v in counts[name].items()},
                             versus={r: compare(scores[r], values) for r in refs if r != name})
+        if name != 'uniform':
+            width = len(SLOTS)
+            report[name]['distinct_requests'] = len(requests[name])
+            report[name]['perfect'] = sum(all(values[i:i+width]) for i in range(0, len(values), width))
+    report['improvement']['versus']['target_only']['changed_requests'] = changed
     return report
 
 
@@ -144,9 +164,11 @@ def measure(binary):
             keys, table, roots = teach[name][:N], sources[name], groups[name]
             train = [(x, table[x]) for x in keys]
             info = information(train, roots)
-            choose = improvement(row for fit, held in folds(keys, roots)
-                                 for row in replay(binary, table, [(x, table[x]) for x in fit], held))
-            plan = [(x, t, dict(fixed=legal(t)[0], information=info[t], improvement=choose(x, t)))
+            choose, target_only = improvement(
+                row for fit, held in folds(keys, roots)
+                for row in replay(binary, table, [(x, table[x]) for x in fit], held))
+            plan = [(x, t, dict(fixed=legal(t)[0], information=info[t], target_only=target_only[t],
+                                improvement=choose(x, t)))
                     for x in dev[name] for t in SLOTS]
             print('Evaluating:', name, flush=True)
             yield name, evaluate(plan, replay(binary, table, train, dev[name], expected))
@@ -159,11 +181,14 @@ def render(tracks, out):
         print(f'\n## {name}\n', file=out)
         print('| Policy | Correct | Fix | Loss | Net matching | Net different |', file=out)
         print('|---|---:|---:|---:|---:|---:|', file=out)
-        for policy in ('bare', 'uniform', 'fixed', 'information', 'improvement', 'oracle'):
+        for policy in ('bare', 'uniform', 'fixed', 'information', 'target_only', 'improvement', 'oracle'):
             row = track[policy]
             values = [row['correct']] + [row['changes'].get(k, 0) for k in
                                          ('fix', 'loss', 'matching_net', 'different_net')]
             print('| ' + policy + ' | ' + ' | '.join(f'{v:g}' for v in values) + ' |', file=out)
+        audit = track['improvement']['versus']['target_only']
+        print(f"\nPersonalization changed {audit['changed_requests']} requests: {audit['fixes']:g} fixes, "
+              f"{audit['losses']:g} losses; net without best family {audit['net_without_best']:g}.", file=out)
         for ref, stats in track['improvement']['versus'].items():
             lo, hi = stats['ci']
             print(f"\nImprovement vs {ref}: {stats['points']:+.2f} pp [{lo:+.2f}, {hi:+.2f}]", file=out)

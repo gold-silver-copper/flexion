@@ -29,7 +29,9 @@ class ActiveClues(unittest.TestCase):
     def test_local_utility_breaks_global_tie_and_penalizes_losses(self):
         def row(x, winner):
             return x, 1, {i: i in (0, winner) for i in [0, *legal(1)]}, set()
-        choose = improvement([row('xaa', 3), row('xbb', 2)])
+        choose, target_only = improvement([row('xaa', 3), row('xbb', 2)])
+        self.assertEqual(target_only[1], 2)
+        self.assertTrue(all(target_only[t] != t for t in SLOTS))
         self.assertEqual(choose('yaa', 1), 3)
         self.assertEqual(choose('ycc', 1), 2)
 
@@ -37,7 +39,7 @@ class ActiveClues(unittest.TestCase):
         plan, observations = [], []
         for t in SLOTS:
             clue = legal(t)[0]
-            plan.append(('x', t, dict(fixed=clue, information=0, improvement=clue)))
+            plan.append(('x', t, dict(fixed=clue, information=0, improvement=clue, target_only=legal(t)[1])))
             hits = {i: i == clue and t != 1 for i in legal(t)}
             hits[0] = t == 1
             observations.append(('x', t, hits, {clue}))
@@ -45,6 +47,12 @@ class ActiveClues(unittest.TestCase):
         self.assertEqual(report['uniform']['correct'], 1)
         self.assertEqual(report['uniform']['changes']['loss'], 1)
         self.assertEqual(report['oracle']['correct'], 5)
+        self.assertEqual(report['fixed']['distinct_requests'], 2)
+        self.assertEqual(report['fixed']['perfect'], 0)
+        contrast = report['improvement']['versus']['target_only']
+        self.assertEqual(contrast['changed_requests'], 6)
+        self.assertEqual(contrast['fixes'], 5)
+        self.assertEqual(contrast['net_without_best'], 0)
         self.assertEqual(report['information']['correct'], 1)
         self.assertAlmostEqual(report['improvement']['versus']['information']['points'], 400/6)
         with self.assertRaises(ValueError):
