@@ -7,7 +7,7 @@ pub mod questions;
 use crate::learn::{Learned, Shape};
 use crate::{Entry, choose::Settings};
 use flexion::Orthography;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Learn an open class from independent tables in stable input order.
 ///
@@ -27,6 +27,73 @@ pub fn learn<'s>(
     let shape = shape(part, names)?;
     let entries = entries(&orthography, shape.cells, tables)?;
     crate::learn::learn(orthography, &shape, &entries, Settings::default())
+}
+
+/// Fit headword confidence on three excluded teaching folds, then learn the
+/// final grammar from all teaching rows. Same tables as [`learn`], paired with
+/// stable family IDs as in [`questions::study`]. Keep evaluation families out.
+///
+/// This costs four fits. The power and status discounts use the first listed
+/// variant and the same objective as [`crate::eval::fit_sharpness`]. Applying
+/// status discounts can reorder candidates. Neither better accuracy nor
+/// calibration after supplying other forms is guaranteed.
+pub fn learn_calibrated<'s>(
+    orthography: Orthography<'s>,
+    part: &str,
+    names: &[impl AsRef<str>],
+    tables: impl IntoIterator<Item = (u64, Vec<Vec<String>>)>,
+) -> Result<Learned<'s>, String> {
+    let shape = shape(part, names)?;
+    let mut scores = Vec::new();
+    let entries = cross_fit(orthography, &shape, tables, |fit, held| {
+        let rows = crate::eval::calibration_rows(&fit.grammar, &orthography, held);
+        scores.extend(rows);
+    })?;
+    if scores.iter().all(Vec::is_empty) {
+        return Err("no predicted forms available for calibration".into());
+    }
+    let (sharpness, trust) = crate::eval::fit_calibration(&scores).map_err(|e| e.to_string())?;
+    drop(scores);
+    let mut fit = crate::learn::learn(orthography, &shape, &entries, Settings::default())?;
+    fit.grammar.sharpness = sharpness;
+    fit.grammar.trust = trust;
+    Ok(fit)
+}
+
+fn assign(ids: &[u64]) -> Result<Vec<usize>, String> {
+    let families: BTreeSet<_> = ids.iter().copied().collect();
+    if families.len() < 3 {
+        return Err("expected at least three teaching families".into());
+    }
+    let folds: BTreeMap<_, _> = families.into_iter().zip((0..3).cycle()).collect();
+    ids.iter()
+        .map(|id| folds.get(id).copied().ok_or_else(|| "missing fold".into()))
+        .collect()
+}
+
+fn cross_fit(
+    orthography: Orthography<'_>,
+    shape: &Shape,
+    tables: impl IntoIterator<Item = (u64, Vec<Vec<String>>)>,
+    mut observe: impl FnMut(&Learned<'_>, &[&Entry]),
+) -> Result<Vec<Entry>, String> {
+    let (ids, rows): (Vec<_>, Vec<_>) = tables.into_iter().unzip();
+    let entries = entries(&orthography, shape.cells, rows)?;
+    let folds = assign(&ids)?;
+    for held in 0..3 {
+        let mut train = Vec::new();
+        let mut excluded = Vec::new();
+        for (row, &fold) in entries.iter().zip(&folds) {
+            if fold == held {
+                excluded.push(row);
+            } else {
+                train.push(row.clone());
+            }
+        }
+        let fit = crate::learn::learn(orthography, shape, &train, Settings::default())?;
+        observe(&fit, &excluded);
+    }
+    Ok(entries)
 }
 
 fn shape(part: &str, names: &[impl AsRef<str>]) -> Result<Shape, String> {
@@ -105,6 +172,39 @@ fn entries(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn families_are_indivisible_and_every_entry_is_excluded_once() {
+        let ids = [9, 2, 9, 7, 7, 4];
+        let folds = assign(&ids).unwrap();
+        assert_eq!(folds[0], folds[2]);
+        assert_eq!(folds[3], folds[4]);
+        assert_eq!(folds.iter().collect::<BTreeSet<_>>().len(), 3);
+        assert!(assign(&[1, 2, 2]).is_err());
+
+        let o = Orthography::default();
+        let names = ["lemma", "marked"];
+        let words = ["pa", "li", "nu", "ra", "me", "do"];
+        let tables = || {
+            let rows = words.map(|s| vec![vec![s.into()], vec![format!("{s}k")]]);
+            ids.into_iter().zip(rows)
+        };
+        let mut held = Vec::new();
+        let s = shape("token", &names).unwrap();
+        cross_fit(o, &s, tables(), |fit, rows| {
+            for row in rows {
+                assert!(!fit.members.iter().flatten().any(|s| s == &row.lemma));
+                held.push(row.order);
+            }
+        })
+        .unwrap();
+        held.sort_unstable();
+        assert_eq!(held, (0..ids.len()).collect::<Vec<_>>());
+        let fit = learn_calibrated(o, "token", &names, tables()).unwrap();
+        let raw = learn(o, "token", &names, tables().map(|(_, r)| r)).unwrap();
+        assert_eq!(fit.members, raw.members);
+        assert_eq!(fit.grammar.trust, flexion::Trust::FULL);
+    }
 
     #[test]
     fn names_define_one_axis_and_row_width() {

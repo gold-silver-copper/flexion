@@ -959,10 +959,20 @@ pub fn fit_sharpness<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
     orthography: &flexion::Orthography<'_>,
     words: &[&Entry],
 ) -> Result<(flexion::Sharpness, flexion::Trust), flexion::Invalid> {
-    // Every scored form's answers: (probability, right, status) each.
+    fit_calibration(&calibration_rows(grammar, orthography, words))
+}
+
+/// One scored form's ranked answers. Retain no lookup keys or spellings.
+pub(crate) type CalibrationRow = Vec<(f32, bool, flexion::Status)>;
+
+pub(crate) fn calibration_rows<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
+    grammar: &flexion::Grammar<'_, P, A, F>,
+    orthography: &flexion::Orthography<'_>,
+    words: &[&Entry],
+) -> Vec<CalibrationRow> {
     // From the headword, excluding typed-back lemma cells as held-out scoring does.
     let each = crate::par::map(words, |l| {
-        let mut forms: Vec<Vec<(f32, bool, flexion::Status)>> = Vec::new();
+        let mut forms: Vec<CalibrationRow> = Vec::new();
         let table = grammar.table(&l.lemma, &flexion::Known::default());
         for (cell, fs) in l.cells.iter().enumerate() {
             let Some(want) = fs.first() else {
@@ -986,7 +996,12 @@ pub fn fit_sharpness<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
         }
         forms
     });
-    let forms: Vec<Vec<(f32, bool, flexion::Status)>> = each.into_iter().flatten().collect();
+    each.into_iter().flatten().collect()
+}
+
+pub(crate) fn fit_calibration(
+    forms: &[CalibrationRow],
+) -> Result<(flexion::Sharpness, flexion::Trust), flexion::Invalid> {
     if forms.iter().all(Vec::is_empty) {
         return Ok((flexion::Sharpness::ONE, flexion::Trust::FULL));
     }
@@ -1160,6 +1175,18 @@ pub fn ties<P: Label + Sync, A: Label + Sync, F: Label + Sync>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn status_discount_requires_enough_joint_calibration_evidence() {
+        let missed = vec![(1.0, false, flexion::Status::Regular)];
+        let mut rows = vec![missed.clone(); TRUSTED - 1];
+        let (_, sparse) = fit_calibration(&rows).unwrap();
+        assert_eq!(sparse, flexion::Trust::FULL);
+        rows.push(missed);
+        let (_, pooled) = fit_calibration(&rows).unwrap();
+        assert!(pooled.of(flexion::Status::Regular) < 1.0);
+        assert_eq!(pooled.of(flexion::Status::Unsettled), 1.0);
+    }
 
     #[test]
     fn given_forms_are_nested_and_leave_a_target() {

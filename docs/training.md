@@ -109,6 +109,19 @@ language crate. `flexion-learn`, `flexion-train`, and `flexion-configs` have
 `publish = false`; independent training here is a workspace workflow, not a
 registry installation or a way to reproduce official measurements.
 
+### Fit confidence on excluded families
+
+`flat::learn_calibrated` takes the same arguments as `flat::learn` but pairs
+each teaching table with a stable `u64` family ID. It fits three grammars on
+complementary training subsets, pools out-of-fold headword predictions, then
+applies the trainer's sharpness and status discounts to a fourth grammar learned
+from all supplied tables. The fold assignment is the same as for the question
+study below. Do not supply evaluation tables. Calibration uses the first listed
+variant, not the pilot's any-variant criterion. It can reorder candidates and
+need not help on a new distribution or when additional forms are supplied.
+Check accuracy and probability error separately on other families. Plain
+`flat::learn` still performs one fit and no calibration.
+
 ### Which form should I ask for?
 
 The optional [one-question example](../crates/flexion-learn/examples/question.rs)

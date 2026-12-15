@@ -1,7 +1,7 @@
 //! Compare one shared clue against the bare headword on excluded families.
 
-use super::{entries, shape};
-use crate::{Entry, choose::Settings};
+use super::{cross_fit, shape};
+use crate::Entry;
 use flexion::{Inflect, Known, Orthography};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -95,23 +95,11 @@ pub fn study_many(
             prepare(shape.cells, request.as_ref()).map_err(|e| format!("request {}: {e}", i + 1))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let (ids, rows): (Vec<_>, Vec<_>) = tables.into_iter().unzip();
-    let entries = entries(&orthography, shape.cells, rows)?;
-    let folds = assign(&ids)?;
-    for held in 0..3 {
-        let train: Vec<_> = entries
-            .iter()
-            .zip(&folds)
-            .filter(|&(_, &fold)| fold != held)
-            .map(|(row, _)| row.clone())
-            .collect();
-        let learned = crate::learn::learn(orthography, &shape, &train, Settings::default())?;
-        for (row, &fold) in entries.iter().zip(&folds) {
-            if fold == held {
-                observe(&mut studies, &learned.grammar, row, requests);
-            }
+    cross_fit(orthography, &shape, tables, |learned, held| {
+        for row in held {
+            observe(&mut studies, &learned.grammar, row, requests);
         }
-    }
+    })?;
     if let Some(i) = studies.iter().position(|s| s.eligible == 0) {
         return Err(format!("request {}: no table attests all targets", i + 1));
     }
@@ -135,17 +123,6 @@ fn prepare(width: usize, targets: &[usize]) -> Result<Study, String> {
         }
     }
     Ok(result)
-}
-
-fn assign(ids: &[u64]) -> Result<Vec<usize>, String> {
-    let families: BTreeSet<_> = ids.iter().copied().collect();
-    if families.len() < 3 {
-        return Err("expected at least three teaching families".into());
-    }
-    let folds: BTreeMap<_, _> = families.into_iter().zip((0..3).cycle()).collect();
-    ids.iter()
-        .map(|id| folds.get(id).copied().ok_or_else(|| "missing fold".into()))
-        .collect()
 }
 
 fn observe(
@@ -294,13 +271,7 @@ mod tests {
     }
 
     #[test]
-    fn groups_are_indivisible_and_targets_are_not_sources() {
-        let ids = [9, 2, 9, 7, 7, 4];
-        let folds = assign(&ids).unwrap();
-        assert_eq!(folds[0], folds[2]);
-        assert_eq!(folds[3], folds[4]);
-        assert_eq!(folds.into_iter().collect::<BTreeSet<_>>().len(), 3);
-        assert!(assign(&[1, 2, 2]).is_err());
+    fn invalid_targets_are_rejected_before_fitting() {
         for invalid in [&[][..], &[0], &[1, 1], &[2]] {
             let err = study(Orthography::default(), "v", &["x", "y"], [], invalid).unwrap_err();
             assert!(err.contains("target"));
