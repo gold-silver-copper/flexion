@@ -84,16 +84,25 @@ cargo run --locked -p flexion-learn --example independent
 ```
 
 The [example](../crates/flexion-learn/examples/independent.rs) uses six
-invented tables. It calls `flexion_learn::learn::learn` and uses the returned
+invented tables. It calls `flexion_learn::flat::learn` and uses the returned
 `learned.grammar` directly in memory. Expected output: `nepaf -> nepaful`.
 Neither that headword nor its marked form is in the training table. This is
 an API example, not an accuracy or calibration measurement.
 
-For data you own or have permission to use, supply an `Orthography` for how
-words are written, a `Shape` for the ordered cells and their feature
-coordinates, and one `Entry` per training table. Keep each entry's cells in
-shape order, put variants in preference order, use an empty inner vector
-for an unattested cell, and give entries a stable input order. For a real
+For data you own or have permission to use, start with one ordered list of
+cell names. `flat::learn` treats the first cell as the citation and each
+subsequent cell as another value of one axis. Pass the orthography, part
+name, unique cell names and tables in stable order. For example, a single
+row for three cells with two variants in the second and no observation in
+the last is `vec![vec!["bavek".into()], vec!["bavekul".into(), "bavekol".into()], vec![]]`.
+The citation must have exactly one spelling. Blank forms and embedded tabs,
+line breaks or `|` are errors. Duplicate lookup keys are rejected, including
+spellings that normalize to the same key. No split or calibration is implied.
+
+For custom settings, homographs, richer features or distinct full and typed
+headwords, use `flexion_learn::learn::learn` with an explicit `Shape` for
+cell coordinates and one `Entry` per table. In both APIs keep variants in
+preference order and use an empty vector for an unattested cell. For a real
 held-out check, partition related words as families before learning anything
 from the data. This path does not use the Wiktionary extractor or write a
 language crate. `flexion-learn`, `flexion-train`, and `flexion-configs` have
