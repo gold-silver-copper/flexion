@@ -56,8 +56,9 @@ impl Study {
 ///
 /// Target indices are distinct, nonzero and in range. Each other nonzero
 /// cell is tried once per eligible word using its first variant. Missing
-/// responses retain the bare result. Compare exact first predictions with
-/// any attested variant; a gap never counts as correct. The caller cannot
+/// responses retain the bare result. Compare the first prediction with any
+/// attested variant up to Unicode canonical equivalence, preserving case
+/// and marks. A gap never counts as correct. The caller cannot
 /// infer human response rates from dictionary completeness.
 pub fn study(
     orthography: Orthography<'_>,
@@ -125,6 +126,15 @@ fn prepare(width: usize, targets: &[usize]) -> Result<Study, String> {
     Ok(result)
 }
 
+// The grammar can compose a spelling that the caller supplied decomposed.
+// Unlike eval::same_form, this must not discard case or language-specific marks.
+fn matches_variant(answer: &str, variants: &[String]) -> bool {
+    use unicode_normalization::UnicodeNormalization;
+    variants
+        .iter()
+        .any(|v| answer == v || answer.nfd().eq(v.nfd()))
+}
+
 fn observe(
     studies: &mut [Study],
     grammar: &dyn Inflect,
@@ -149,7 +159,7 @@ fn observe(
         cells
             .into_iter()
             .zip(answers)
-            .filter_map(|(t, answer)| forms(t).contains(&answer?).then_some(t))
+            .filter_map(|(t, answer)| matches_variant(&answer?, forms(t)).then_some(t))
             .collect::<BTreeSet<_>>()
     };
     let targets = eligible.iter().flat_map(|(_, ts)| ts.iter().copied());
@@ -276,6 +286,38 @@ mod tests {
             let err = study(Orthography::default(), "v", &["x", "y"], [], invalid).unwrap_err();
             assert!(err.contains("target"));
         }
+    }
+
+    #[test]
+    fn equivalent_unicode_spellings_give_the_same_study() {
+        let words = [
+            "bav", "dal", "fom", "gez", "hup", "jex", "kil", "lom", "mun",
+        ];
+        let run = |ending: &str| {
+            let names = ["lemma", "one", "two"];
+            let rows = words.map(|x| {
+                vec![
+                    vec![x.into()],
+                    vec![format!("{x}{ending}")],
+                    vec![format!("{x}u")],
+                ]
+            });
+            let tables = (0_u64..).zip(rows);
+            study(Orthography::default(), "token", &names, tables, &[1]).unwrap()
+        };
+        let composed = run("é");
+        assert!(composed.bare > 0);
+        assert_eq!(run("e\u{301}"), composed);
+    }
+
+    #[test]
+    fn canonical_equivalence_preserves_spelling_distinctions() {
+        let accepted = ["other".into(), "café".into()];
+        assert!(matches_variant("cafe\u{301}", &accepted));
+        for different in ["cafe", "CAFÉ", "cafè", "ｃafé"] {
+            assert!(!matches_variant(different, &accepted));
+        }
+        assert!(!matches_variant("", &[]));
     }
 
     #[test]

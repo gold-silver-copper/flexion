@@ -144,8 +144,10 @@ only words attesting its own targets, so check `eligible` before comparing count
 
 `recommendation()` returns a cell index only if it improves the number of
 completely correct target sets on balance. Inspect `effects` too: a gain in
-complete sets can conceal individual regressions. Missing clues keep the
-bare answer; missing targets exclude that word from every arm. An unanswered
+complete sets can conceal individual regressions. A prediction matches any
+attested variant up to Unicode canonical equivalence (`é` and `e` plus a
+combining acute are equal; `e`, `è` and `É` are distinct). Missing clues keep
+the bare answer; missing targets exclude that word from every arm. An unanswered
 request costs an attempt. The study does not estimate human effort or choose
 a different question per word. Use it offline on modest tables, then fit a
 final grammar on the teaching set. Evaluate both on separate families before
