@@ -3,6 +3,17 @@ use super::Edit::{self, Insert, Ranked, Replace, Top, Withdraw};
 pub fn cases() -> Vec<(&'static str, Vec<Edit>)> {
     vec![
         (
+            "withdraw-unanswered",
+            vec![
+                Insert(90, None),
+                Withdraw(90),
+                Replace(90, Some((1, "tulī"))),
+                Insert(90, Some((1, "tulī"))),
+                Withdraw(90),
+                Ranked(&[2]),
+            ],
+        ),
+        (
             "duplicate-support-under-a-stable-winner",
             vec![
                 Insert(41, Some((3, "ferx"))),
@@ -66,6 +77,7 @@ pub fn cases() -> Vec<(&'static str, Vec<Edit>)> {
 
 pub fn expected(case: &str) -> Vec<bool> {
     match case {
+        "withdraw-unanswered" => vec![true, true, false, false, false],
         "duplicate-support-under-a-stable-winner" => vec![true; 4],
         "late-answer-keeps-its-original-position" => vec![true; 5],
         "redraw-targets-across-a-cross-cell-correction" => vec![true, true],

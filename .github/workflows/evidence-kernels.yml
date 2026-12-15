@@ -38,6 +38,12 @@ jobs:
             echo '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|'
             jq -r '.work | to_entries[] | .key as $case | .value[] | [$case, .arm, .queries, .cells, .builds, .peak_slots, .peak_text_bytes, .returned_text_bytes, (.peak_adapter_clue_bytes // "–"), (.resets // "–")] | map(tostring) | join("|") | "|" + . + "|"' kernels.json
             echo
+            echo 'Changed use: payload delivered to frozen journals (excludes observer copies).'
+            echo
+            echo '|Case|Arm|Backend clue bytes (peak)|Forwarded occurrences|Forwarded bytes|'
+            echo '|---|---|---:|---:|---:|'
+            jq -r '.work | to_entries[] | .key as $case | .value[] | select(has("forwarded")) | [$case, .arm, .peak_backend_clue_bytes, .forwarded, .forwarded_bytes] | map(tostring) | join("|") | "|" + . + "|"' kernels.json
+            echo
             echo 'Source footprint in physical lines / bytes (includes comments and metering):'
             echo '```'
             wc -lc xtask/examples/evidence_lab/*.rs
