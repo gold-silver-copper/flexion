@@ -64,6 +64,9 @@ impl Supplied {
         all: &[(usize, &str)],
         informative: &[(usize, &str)],
     ) -> Vec<Self> {
+        if informative.is_empty() {
+            return Vec::new();
+        }
         // A redundant form is still evidence of ambiguity. Check against
         // *all* caller clues before using an informative one as a source.
         let mut sources = Vec::new();

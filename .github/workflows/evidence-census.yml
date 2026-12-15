@@ -1,8 +1,13 @@
 name: Evidence census
 on:
   push:
-    branches: [research/evidence-census]
+    branches: [research/evidence-census, research/borrow-clues]
   workflow_dispatch:
+    inputs:
+      compare:
+        description: Compare every observation with the pre-borrowing grammar
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -13,6 +18,7 @@ jobs:
     env:
       FLEXION_THREADS: 1
       CARGO_BUILD_JOBS: 2
+      REFERENCE: ${{ (inputs.compare || github.ref_name == 'research/borrow-clues') && '4c185d6e7b8815f1d711733e7503421bc6925101' || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,6 +29,16 @@ jobs:
       - name: Falsify broken state merging and separation shortcuts
         run: python3 -B -m unittest discover -s benchmarks/pilot -p test_evidence.py
       - run: cargo build --locked --release -p xtask --example evidence_census
+      - uses: actions/checkout@v4
+        if: env.REFERENCE != ''
+        with:
+          ref: ${{ env.REFERENCE }}
+          path: reference
+          persist-credentials: false
+      - name: Build the reference separately
+        if: env.REFERENCE != ''
+        working-directory: reference
+        run: cargo build --locked --release -p xtask --example evidence_census
       - name: Compare ordered histories on the four development tracks
         run: python3 -B benchmarks/pilot/evidence.py
       - uses: actions/upload-artifact@v4
