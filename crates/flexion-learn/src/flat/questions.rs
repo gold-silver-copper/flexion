@@ -72,6 +72,8 @@ pub fn study(
 }
 
 /// Run [`study`] for multiple target sets with only three fits in total.
+/// Each held-out word is projected once bare and at most once per available
+/// source cell, no matter how many requests share that observation.
 /// Results are in request order, including repeated requests. Eligibility,
 /// permitted clues and outcomes are computed separately for each set.
 /// An invalid or unscoreable set fails the batch with its one-based position.
@@ -106,9 +108,7 @@ pub fn study_many(
         let learned = crate::learn::learn(orthography, &shape, &train, Settings::default())?;
         for (row, &fold) in entries.iter().zip(&folds) {
             if fold == held {
-                for (study, request) in studies.iter_mut().zip(requests) {
-                    observe(study, &learned.grammar, row, request.as_ref());
-                }
+                observe(&mut studies, &learned.grammar, row, requests);
             }
         }
     }
@@ -148,38 +148,72 @@ fn assign(ids: &[u64]) -> Result<Vec<usize>, String> {
         .collect()
 }
 
-fn observe(study: &mut Study, grammar: &dyn Inflect, row: &Entry, targets: &[usize]) {
+fn observe(
+    studies: &mut [Study],
+    grammar: &dyn Inflect,
+    row: &Entry,
+    requests: &[impl AsRef<[usize]>],
+) {
     let forms = |i: usize| row.cells.get(i).map_or(&[][..], Vec::as_slice);
-    if targets.iter().any(|&t| forms(t).is_empty()) {
+    let mut eligible: Vec<_> = studies
+        .iter_mut()
+        .zip(requests)
+        .map(|(study, request)| (study, request.as_ref()))
+        .filter(|(_, ts)| ts.iter().all(|&t| !forms(t).is_empty()))
+        .collect();
+    if eligible.is_empty() {
         return;
     }
-    let hits = |known: Known<'_>| {
-        let answers = grammar.table_cells_top1(&row.lemma, targets, &known);
-        targets
-            .iter()
+    // Projection preserves full-table order, so the answer to a target is
+    // independent of which other targets are requested with the same clue.
+    let hits = |targets: BTreeSet<usize>, known: Known<'_>| {
+        let cells: Vec<_> = targets.into_iter().collect();
+        let answers = grammar.table_cells_top1(&row.lemma, &cells, &known);
+        cells
+            .into_iter()
             .zip(answers)
-            .map(|(&t, answer)| answer.is_some_and(|s| forms(t).contains(&s)))
-            .collect::<Vec<_>>()
+            .filter_map(|(t, answer)| forms(t).contains(&answer?).then_some(t))
+            .collect::<BTreeSet<_>>()
     };
-    let bare = hits(Known::default());
-    let complete = bare.iter().all(|&hit| hit);
-    study.eligible += 1;
-    study.bare += usize::from(complete);
-    for (&cell, effect) in &mut study.effects {
-        let Some(source) = forms(cell).first() else {
+    let targets = eligible.iter().flat_map(|(_, ts)| ts.iter().copied());
+    let bare = hits(targets.collect(), Known::default());
+    for (study, ts) in &mut eligible {
+        study.eligible += 1;
+        study.bare += usize::from(ts.iter().all(|t| bare.contains(t)));
+    }
+    for (cell, variants) in row.cells.iter().enumerate().skip(1) {
+        let Some(source) = variants.first() else {
             continue;
         };
-        let given = hits(Known {
+        // A cell can be a target in one request and evidence for another.
+        // Only project targets of requests where this source is legal.
+        let targets: BTreeSet<_> = eligible
+            .iter()
+            .filter(|(study, _)| study.effects.contains_key(&cell))
+            .flat_map(|(_, ts)| ts.iter().copied())
+            .collect();
+        if targets.is_empty() {
+            continue;
+        }
+        let known = Known {
             forms: &[(cell, source)],
             ..Known::default()
-        });
-        let correct = given.iter().all(|&hit| hit);
-        effect.answered += 1;
-        effect.rescued += usize::from(!complete && correct);
-        effect.broken += usize::from(complete && !correct);
-        for (&a, b) in bare.iter().zip(given) {
-            effect.fixes += usize::from(!a && b);
-            effect.losses += usize::from(a && !b);
+        };
+        let given = hits(targets, known);
+        for (study, ts) in &mut eligible {
+            let Some(effect) = study.effects.get_mut(&cell) else {
+                continue;
+            };
+            let complete = ts.iter().all(|t| bare.contains(t));
+            let correct = ts.iter().all(|t| given.contains(t));
+            effect.answered += 1;
+            effect.rescued += usize::from(!complete && correct);
+            effect.broken += usize::from(complete && !correct);
+            for t in ts.iter() {
+                let (a, b) = (bare.contains(t), given.contains(t));
+                effect.fixes += usize::from(!a && b);
+                effect.losses += usize::from(a && !b);
+            }
         }
     }
 }
@@ -189,11 +223,14 @@ mod tests {
     use super::*;
     use flexion::Candidate;
 
-    struct Probe;
+    #[derive(Default)]
+    struct Probe {
+        calls: std::sync::Mutex<Vec<usize>>,
+    }
 
     impl Inflect for Probe {
         fn cells(&self) -> usize {
-            5
+            7
         }
         fn words(&self) -> u32 {
             0
@@ -210,13 +247,49 @@ mod tests {
             targets: &[usize],
             known: &Known<'_>,
         ) -> Vec<Option<String>> {
-            assert_eq!(targets, [1, 2]);
-            let second = match known.forms {
-                [] => None,
-                [(3, "hint")] => Some("alt".into()),
-                _ => panic!("unexpected clue"),
+            let source = match known.forms {
+                [] => 0,
+                [(cell, _)] => *cell,
+                _ => panic!("more than one clue"),
             };
-            vec![Some("same".into()), second]
+            assert!(!targets.contains(&source));
+            self.calls.lock().unwrap().push(source);
+            targets
+                .iter()
+                .map(|&t| match t {
+                    1 => Some("same".into()),
+                    2 if known.forms == [(3, "hint")] => Some("alt".into()),
+                    _ => None,
+                })
+                .collect()
+        }
+    }
+
+    #[test]
+    fn twenty_triples_use_only_seven_projections_per_word() {
+        let mut requests = Vec::new();
+        for a in 1..=4 {
+            for b in a + 1..=5 {
+                for c in b + 1..=6 {
+                    requests.push([a, b, c]);
+                }
+            }
+        }
+        let row = Entry {
+            cells: vec![vec!["same".into()]; 7],
+            ..Entry::default()
+        };
+        let grammar = Probe::default();
+        let mut studies: Vec<_> = requests.iter().map(|ts| prepare(7, ts).unwrap()).collect();
+        observe(&mut studies, &grammar, &row, &requests);
+        let mut calls = grammar.calls.into_inner().unwrap();
+        calls.sort_unstable();
+        assert_eq!(calls, [0, 1, 2, 3, 4, 5, 6]);
+        assert_eq!(studies.len(), 20);
+        for (study, request) in studies.iter().zip(requests) {
+            let mut isolated = [prepare(7, &request).unwrap()];
+            observe(&mut isolated, &Probe::default(), &row, &[request]);
+            assert_eq!(study, &isolated[0]);
         }
     }
 
@@ -277,9 +350,12 @@ mod tests {
             ],
             ..Entry::default()
         };
-        observe(&mut result, &Probe, &row, &[1, 2]);
+        let grammar = Probe::default();
+        let studies = std::slice::from_mut(&mut result);
+        observe(studies, &grammar, &row, &[[1, 2]]);
         row.cells[1].clear();
-        observe(&mut result, &Probe, &row, &[1, 2]);
+        observe(studies, &grammar, &row, &[[1, 2]]);
+        assert_eq!(grammar.calls.into_inner().unwrap(), [0, 3]);
         assert_eq!((result.eligible, result.bare), (1, 0));
         assert_eq!(result.effects[&3].rescued, 1);
         assert_eq!(result.effects[&3].fixes, 1);
