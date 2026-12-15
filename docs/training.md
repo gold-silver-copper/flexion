@@ -120,6 +120,12 @@ assign IDs independently of class. The study makes three fits, excluding
 each family from its own predictions. It tries each other non-citation cell
 once per eligible word, sharing that clue across the requested targets.
 
+When comparing several target sets, pass e.g. `&[[1, 2], [2, 3], [1, 3]]`
+as the last argument to `flat::questions::study_many` instead. It returns one
+study per set in input order, sharing the three fits, not the answers. For
+sets of different lengths, use a slice of slices. Each study uses only the
+words attesting its own targets, so check `eligible` before comparing counts.
+
 `recommendation()` returns a cell index only if it improves the number of
 completely correct target sets on balance. Inspect `effects` too: a gain in
 complete sets can conceal individual regressions. Missing clues keep the
