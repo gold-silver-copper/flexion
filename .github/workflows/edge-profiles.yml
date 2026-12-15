@@ -3,6 +3,12 @@ on:
   push:
     branches: [research/edge-profiles]
   workflow_dispatch:
+    inputs:
+      study:
+        description: Original profile comparison or post-result pooled control audit
+        type: choice
+        options: [profiles, replication]
+        default: profiles
 permissions:
   contents: read
 jobs:
@@ -24,10 +30,17 @@ jobs:
         run: cargo test --locked --release -p xtask --example evidence_census
       - run: cargo build --locked --release -p xtask --example evidence_census
       - name: Paired comparison on existing development tracks
+        if: inputs.study == 'profiles'
         run: python3 -B benchmarks/pilot/edge_profiles.py
+      - name: Independent rank reconstruction with one source slot per process
+        if: inputs.study != 'profiles'
+        run: |
+          python3 -B benchmarks/pilot/replicate_pool.py
+          mv replication.md report.md
+          mv replication.json profiles.json
       - uses: actions/upload-artifact@v4
         with:
-          name: profiles-${{ github.sha }}-${{ github.run_attempt }}
+          name: ${{ inputs.study == 'profiles' && 'profiles' || 'replication' }}-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             profiles.json
             report.md

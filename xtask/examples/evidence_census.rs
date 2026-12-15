@@ -97,12 +97,19 @@ fn main() -> Result<(), String> {
     let (names, tables, words): Input =
         serde_json::from_reader(input).map_err(|_| "invalid census input")?;
     let args: Vec<_> = std::env::args().skip(1).collect();
-    let singles = match args.as_slice() {
-        [] => false,
-        [flag] if flag == "--singles" => true,
-        _ => return Err("expected no arguments or --singles".into()),
+    let (singles, isolated) = match args.as_slice() {
+        [] => (false, None),
+        [flag] if flag == "--singles" => (true, None),
+        [flag, slot] if flag == "--source" => {
+            let s = slot.parse::<usize>().map_err(|_| "invalid source")?;
+            if !(1..7).contains(&s) {
+                return Err("source outside finite cells".into());
+            }
+            (true, Some(s))
+        }
+        _ => return Err("expected no arguments, --singles or --source N".into()),
     };
-    let dimensions = if singles {
+    let dimensions = if singles && isolated.is_none() {
         // An excluded teaching fold or the full teaching fit.
         tables.len() + words.len() == 300 || (tables.len() == 300 && words.len() == 80)
     } else {
@@ -117,7 +124,14 @@ fn main() -> Result<(), String> {
         if taught.contains(lemma) || !queried.insert(lemma) {
             return Err("overlapping census".into());
         }
-        if singles {
+        if let Some(slot) = isolated {
+            let [bare, supplied] = histories.as_slice() else {
+                return Err("expected one bare and one supplied query".into());
+            };
+            if !bare.is_empty() || !matches!(supplied.as_slice(), [(c, _)] if *c == slot) {
+                return Err("unexpected observation in isolated replay".into());
+            }
+        } else if singles {
             let valid = |(i, h): (usize, &Clues)| match h.as_slice() {
                 [] => i == 0,
                 [(cell, _)] => i != 0 && i == *cell,

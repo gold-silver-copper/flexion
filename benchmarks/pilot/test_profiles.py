@@ -1,7 +1,9 @@
 import unittest
 
 from edge_profiles import align, compare, trial
+from pool_reference import Reference
 from profiles import Profiles, edges, realize
+from replicate_pool import paired_blocks
 from routes import Pool, Rules
 
 
@@ -99,6 +101,23 @@ class ProfilesTest(unittest.TestCase):
         d = compare([[win, lose], [win, lose]], 'restricted')
         self.assertEqual((d['fix'], d['loss']), (2, 2))
         self.assertEqual(d['ci'], [0, 0])
+
+    def test_source_isolation_and_foil(self):
+        train = [example('bal', ('bak', 'bam', 'ban'), 'baa')]
+        # Only one source key exists. Any other evidence access must fail.
+        ranks = {(s, t): ['bare' if not s else 'given']
+                 for s in (0, 4) for t in range(1, 7) if t != s}
+        ref = Reference()
+        real = ref.predict(train, [('nil', {4: 'nia'}, ranks)], source_only=4)
+        foil = ref.predict(train, [('nil', {4: 'zzz'}, ranks)], source_only=4)
+        self.assertEqual(len(real), 11)
+        self.assertNotIn(('nil', 4, 4), real)
+        self.assertIn('nia', real['nil', 4, 1])
+        self.assertNotIn('nia', foil['nil', 4, 1])
+        for t in range(1, 7):
+            self.assertEqual(real['nil', 0, t], foil['nil', 0, t])
+        block = [dict(real=True, foil=False), dict(real=False, foil=True)]
+        self.assertEqual(paired_blocks([block, block], 'foil')['ci'], [0, 0])
 
     def test_route_control(self):
         rows = [example('bä', ('bé', 'b', 'b'), 'bu'),
