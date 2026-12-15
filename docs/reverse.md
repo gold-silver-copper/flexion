@@ -71,8 +71,12 @@ the dictionary's own pairs count.
 **Cost.** The index is built three times and the median time printed. Each
 set starts with an empty index cache. Each surface is asked twice with no
 limit: `cold` then `repeat`. Medians and 95th percentiles are per call.
-The cache holds 4,096 surfaces of at most 256 bytes, so not every repeat
-is a cache hit. The command checks the full public result outside the timer,
+The cache holds up to 4,096 surfaces of at most 256 bytes each. Once full,
+it replaces the earliest admitted surface on each new insertion. Hits and
+changes of `limit` do not refresh that position. Each surface retains only
+its latest limit, so not every repeat is a hit. This bounds the key count,
+not total bytes: the number and size of readings vary.
+The command checks the full public result outside the timer,
 including scores, evidence and omitted probability, and fails on a mismatch.
 
 **Memory.** Where the system gives a resident-set size (`/proc/self/status`

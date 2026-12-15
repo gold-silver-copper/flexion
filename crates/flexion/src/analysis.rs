@@ -9,8 +9,8 @@ use crate::grammar::{Grammar, READINGS};
 use crate::orthography::Written;
 use crate::paradigm::Tables;
 use crate::{Evidence, Label, pattern};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::sync::Mutex;
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::sync::{Arc, Mutex};
 
 /// Maximum cached surface keys held by one [`Index`].
 const ANALYZE_CACHE_LIMIT: usize = 4096;
@@ -71,8 +71,30 @@ struct CachedReading {
     evidence: Option<(String, u32, u32)>,
 }
 
-/// Cached `(surface -> (limit, readings, rest))` map held by one [`Index`].
-type AnalyzeCache = HashMap<String, (usize, Vec<CachedReading>, f32)>;
+/// One queue entry per resident surface. Share its bytes with the lookup
+/// map; hits and changes of limit do not change admission order.
+#[derive(Debug, Default)]
+struct AnalyzeCache {
+    entries: HashMap<Arc<str>, (usize, Vec<CachedReading>, f32)>,
+    order: VecDeque<Arc<str>>,
+}
+
+impl AnalyzeCache {
+    fn insert(&mut self, surface: &str, value: (usize, Vec<CachedReading>, f32)) {
+        if let Some(previous) = self.entries.get_mut(surface) {
+            *previous = value;
+            return;
+        }
+        if self.order.len() == ANALYZE_CACHE_LIMIT
+            && let Some(oldest) = self.order.pop_front()
+        {
+            self.entries.remove(&oldest);
+        }
+        let key: Arc<str> = surface.into();
+        self.order.push_back(Arc::clone(&key));
+        self.entries.insert(key, value);
+    }
+}
 
 /// A reverse index bound to the grammar that built it. Construct once and
 /// reuse for many surfaces. Unlike [`Grammar::analyze`], a query cannot
@@ -149,7 +171,7 @@ impl Clone for Index<'_> {
             patterns: self.patterns.clone(),
             lemma_group: self.lemma_group.clone(),
             lemma_groups: self.lemma_groups,
-            cache: Mutex::new(HashMap::new()),
+            cache: Mutex::default(),
         }
     }
 }
@@ -261,7 +283,7 @@ impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Grammar<'_, P, A, F> {
                 patterns,
                 lemma_group,
                 lemma_groups,
-                cache: Mutex::new(HashMap::new()),
+                cache: Mutex::default(),
             }
         })
     }
@@ -367,7 +389,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         });
         // Poisoned mutex falls through to uncached analysis rather than panicking.
         if let Ok(cache) = index.cache.lock()
-            && let Some((cached_limit, readings, rest)) = cache.get(surface)
+            && let Some((cached_limit, readings, rest)) = cache.entries.get(surface)
             && *cached_limit == limit
         {
             let readings = readings
@@ -398,10 +420,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             };
         }
         let out = self.analyze_uncached(index, surface, limit);
-        if surface.len() <= ANALYZE_CACHE_MAX_BYTES
-            && let Ok(mut cache) = index.cache.lock()
-            && (cache.contains_key(surface) || cache.len() < ANALYZE_CACHE_LIMIT)
-        {
+        if surface.len() <= ANALYZE_CACHE_MAX_BYTES {
             let cached: Vec<CachedReading> = out
                 .readings
                 .iter()
@@ -417,7 +436,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                         .map(|e| (e.ending.to_string(), e.count, e.total)),
                 })
                 .collect();
-            cache.insert(surface.to_string(), (limit, cached, out.rest));
+            if let Ok(mut cache) = index.cache.lock() {
+                cache.insert(surface, (limit, cached, out.rest));
+            }
         }
         out
     }
@@ -1372,10 +1393,42 @@ mod tests {
                 assert_eq!(reusable.analyze(word, limit), expected);
             }
         }
-        assert_eq!(bound.index.cache.lock().expect("lock").len(), 3);
+        assert_eq!(bound.index.cache.lock().expect("lock").entries.len(), 3);
         let retained = g.analyzer().analyze(&String::from("люди"), 0);
         assert!(!retained.readings.is_empty());
         assert_eq!(retained, bound.analyze("люди", 0));
+    }
+
+    #[test]
+    fn a_full_cache_still_admits_new_surfaces() {
+        let g = grammar();
+        let analyzer = g.analyzer();
+        for i in 0..ANALYZE_CACHE_LIMIT {
+            let _ = analyzer.analyze(&format!("-{i}"), 1);
+        }
+        let cold = analyzer.analyze("реки", 4);
+        assert!(!cold.readings.is_empty());
+        {
+            let cache = analyzer.index.cache.lock().expect("lock");
+            assert_eq!(cache.entries.len(), ANALYZE_CACHE_LIMIT);
+            assert!(
+                cache.entries.contains_key("реки"),
+                "new word was not cached"
+            );
+            assert!(!cache.entries.contains_key("-0"));
+            assert!(cache.entries.contains_key("-1"));
+        }
+        assert_eq!(analyzer.analyze("реки", 4), cold);
+        // Replacing the oldest entry's limit must neither evict a neighbor
+        // nor grant another position in the queue.
+        let _ = analyzer.analyze("-1", 2);
+        let _ = analyzer.analyze("люди", 1);
+        let cache = analyzer.index.cache.lock().expect("lock");
+        assert_eq!(cache.entries.len(), ANALYZE_CACHE_LIMIT);
+        assert_eq!(cache.order.len(), cache.entries.len());
+        assert!(!cache.entries.contains_key("-1"));
+        assert!(cache.entries.contains_key("-2"));
+        assert!(cache.entries.contains_key("люди"));
     }
 
     #[test]
@@ -1391,19 +1444,22 @@ mod tests {
         // Oversized surface is analyzed but never retained in the cache.
         let long = "а".repeat(ANALYZE_CACHE_MAX_BYTES + 1);
         let _ = g.analyze(&idx, &long, 4);
-        assert!(!idx.cache.lock().expect("lock").contains_key(&long));
+        let cached = |key: &str| idx.cache.lock().expect("lock").entries.contains_key(key);
+        assert!(!cached(&long));
 
         // Distinct limits on one surface replace rather than growing the map.
         for limit in 0..=8 {
             let _ = g.analyze(&idx, "-", limit);
         }
-        assert!(idx.cache.lock().expect("lock").contains_key("-"));
+        assert!(cached("-"));
 
         // Distinct surfaces are capped at ANALYZE_CACHE_LIMIT.
         for i in 0..=ANALYZE_CACHE_LIMIT {
             let s = format!("-{i}");
             let _ = g.analyze(&idx, &s, 4);
         }
-        assert_eq!(idx.cache.lock().expect("lock").len(), ANALYZE_CACHE_LIMIT);
+        let cache = idx.cache.lock().expect("lock");
+        assert_eq!(cache.entries.len(), ANALYZE_CACHE_LIMIT);
+        assert_eq!(cache.order.len(), cache.entries.len());
     }
 }
