@@ -234,6 +234,18 @@ mod tests {
     }
 
     #[test]
+    fn teaching_forms_are_literals_not_pattern_programs() {
+        let o = Orthography::default();
+        for c in ['~', '%', '#', '+', '°', '‹', 'ˇ', '¦', '=', '\0'] {
+            let row = vec![vec!["x".into()], vec!["ok".into(), format!("word{c}")]];
+            let error = entries(&o, 2, [row]).expect_err("reserved character accepted");
+            assert!(error.contains("table 1"));
+            assert!(error.contains("cell 2"));
+            assert!(!error.contains("word"));
+        }
+    }
+
+    #[test]
     fn duplicate_detection_uses_the_grammar_lookup_key() {
         let rows = ["café", "cafe\u{301}"].map(|x| vec![vec![x.into()], vec![]]);
         let error = learn(Orthography::default(), "noun", &["one", "many"], rows).unwrap_err();
