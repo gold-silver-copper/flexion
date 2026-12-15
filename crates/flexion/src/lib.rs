@@ -158,6 +158,37 @@ pub trait Inflect: Sync {
     fn candidates(&self, lemma: &str, cell: usize, known: &Known<'_>) -> Vec<Candidate<'_>>;
     /// Candidate forms for `lemma` across all cells.
     fn table(&self, lemma: &str, known: &Known<'_>) -> Vec<Vec<Candidate<'_>>>;
+    /// Project [`Inflect::table`] in request order, including repeats and
+    /// empty lists for out-of-range cells. Do not substitute independent
+    /// [`Inflect::candidates`] calls: cyclic derivations can differ.
+    fn table_cells(
+        &self,
+        lemma: &str,
+        cells: &[usize],
+        known: &Known<'_>,
+    ) -> Vec<Vec<Candidate<'_>>> {
+        if cells.is_empty() {
+            return Vec::new();
+        }
+        let table = self.table(lemma, known);
+        cells
+            .iter()
+            .map(|&i| table.get(i).cloned().unwrap_or_default())
+            .collect()
+    }
+    /// The winning form for each requested cell, or `None` for a gap.
+    /// Concrete grammars use [`Grammar::table_cells_top1`]'s fast path.
+    fn table_cells_top1(
+        &self,
+        lemma: &str,
+        cells: &[usize],
+        known: &Known<'_>,
+    ) -> Vec<Option<String>> {
+        self.table_cells(lemma, cells, known)
+            .into_iter()
+            .map(|list| list.into_iter().next().map(|c| c.form))
+            .collect()
+    }
     /// Total dictionary words the grammar's paradigms were learned from
     /// (saturating at `u32::MAX`).
     fn words(&self) -> u32;
@@ -172,6 +203,22 @@ impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Inflect for Grammar<'_, 
     }
     fn table(&self, lemma: &str, known: &Known<'_>) -> Vec<Vec<Candidate<'_>>> {
         Grammar::table(self, lemma, known)
+    }
+    fn table_cells(
+        &self,
+        lemma: &str,
+        cells: &[usize],
+        known: &Known<'_>,
+    ) -> Vec<Vec<Candidate<'_>>> {
+        Grammar::table_cells(self, lemma, cells, known)
+    }
+    fn table_cells_top1(
+        &self,
+        lemma: &str,
+        cells: &[usize],
+        known: &Known<'_>,
+    ) -> Vec<Option<String>> {
+        Grammar::table_cells_top1(self, lemma, cells, known)
     }
     fn words(&self) -> u32 {
         self.paradigms
@@ -586,6 +633,49 @@ mod tests {
             let k = Known { forms, ..known };
             let candidates = g.candidates("kot", 1, &k);
             assert_eq!(g.best_candidate("kot", 1, &k).as_ref(), candidates.first());
+        }
+    }
+
+    #[test]
+    fn erased_projection_matches_table_even_with_only_the_required_methods() {
+        struct Wrapper(Grammar<'static, u8>);
+        impl Inflect for Wrapper {
+            fn cells(&self) -> usize {
+                self.0.cells
+            }
+            fn words(&self) -> u32 {
+                self.0.words()
+            }
+            fn candidates(&self, _: &str, _: usize, _: &Known<'_>) -> Vec<Candidate<'_>> {
+                // Isolated calls deliberately disagree with the table.
+                Vec::new()
+            }
+            fn table(&self, lemma: &str, known: &Known<'_>) -> Vec<Vec<Candidate<'_>>> {
+                self.0.table(lemma, known)
+            }
+        }
+        let wrapped = Wrapper(grammar(&[7, 3]));
+        let grammars: [&dyn Inflect; 2] = [&wrapped, &wrapped.0];
+        for forms in [&[][..], &[(1, "koti")][..]] {
+            let known = Known {
+                forms,
+                ..Known::default()
+            };
+            let table = wrapped.0.table("kot", &known);
+            for cells in [&[][..], &[1, usize::MAX, 0, 1][..]] {
+                let expected: Vec<_> = cells
+                    .iter()
+                    .map(|&i| table.get(i).cloned().unwrap_or_default())
+                    .collect();
+                let top: Vec<_> = expected
+                    .iter()
+                    .map(|list| list.first().map(|c| c.form.clone()))
+                    .collect();
+                for g in grammars {
+                    assert_eq!(g.table_cells("kot", cells, &known), expected);
+                    assert_eq!(g.table_cells_top1("kot", cells, &known), top);
+                }
+            }
         }
     }
 
