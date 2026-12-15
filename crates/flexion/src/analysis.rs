@@ -1411,7 +1411,10 @@ mod tests {
         {
             let cache = analyzer.index.cache.lock().expect("lock");
             assert_eq!(cache.entries.len(), ANALYZE_CACHE_LIMIT);
-            assert!(cache.entries.contains_key("реки"), "new word was not cached");
+            assert!(
+                cache.entries.contains_key("реки"),
+                "new word was not cached"
+            );
             assert!(!cache.entries.contains_key("-0"));
             assert!(cache.entries.contains_key("-1"));
         }
