@@ -2,6 +2,9 @@
 
 Can a table learner generalize across lexicographic sources? Does an observed form help it predict the rest of an unfamiliar verb? This is **discovery**, not a new sealed test or a SIG23 score. No official extracts, sealed lists, SIG23 rows, trained language crates or external predictions participate. Do not run confirmation or choose a winner from this pilot.
 
+For later studies, see [the follow-up results and workflow guide](../../docs/question-results.md).
+The original sampling, normalization and scoring protocol below remains unchanged.
+
 ## Sources and scope
 
 Use the pins in `datasets.json`. Retrieve each file separately on an ephemeral standard GitHub-hosted Linux runner; verify SHA-256 before parsing. No executable code from a data distribution is loaded. Only summaries may leave the runner. These are distinct resources, not necessarily independent samples of language.

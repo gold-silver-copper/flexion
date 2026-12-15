@@ -3,8 +3,10 @@
 Point a trainer at a language's [Kaikki](https://kaikki.org/) Wiktionary dump and get a
 Rust crate that **is that language's inflectional grammar**: its declensions and
 conjugations as named tables, the rules that choose them with their evidence, its sound
-laws, its accent system, its irregular words' principal parts. The crate inflects **any** word, attested or
-not, and every answer comes with a calibrated probability, how settled it is, and why.
+laws, its accent system, its irregular words' principal parts. The crate predicts forms
+for attested and unfamiliar words. Each candidate includes a probability, how settled
+it is, and why. The trainer fits confidence on headwords; that calibration need not
+carry over when you supply other forms.
 
 ```rust
 use russian::*;
@@ -18,6 +20,10 @@ for c in Noun::new("бокр").candidates((Case::Accusative, Number::Singular)) 
 // бокра (39%, regular): like приём; 5031 of 5179 words in -р
 // (inanimate, or animate: say which with `.animacy(…)`, and the guess is gone)
 ```
+
+[Use a grammar or train on your own tables](docs/training.md) ·
+[Read forms back to lemmas](docs/reverse.md#calling-it-from-your-crate) ·
+[When does asking for one more form help?](docs/question-results.md)
 
 Twelve languages are built from the same trainer, with nothing language-specific in the
 trainer or the runtime: [English](languages/english), [Russian](languages/russian),

@@ -1,5 +1,9 @@
 # Flexion audit after #152
 
+**Follow-up:** [One shared question, evidence costs and calibration](question-results.md)
+reports the experiments proposed here. This document records the original decision
+and hypotheses; the [training guide](training.md) describes the current APIs.
+
 Scope: [main at 0f377547](https://github.com/gold-silver-copper/flexion/commit/0f3775472af054901ac4e23bebb0d795c07dee99). Source and existing public aggregate review plus one development ablation. Historical results below were not rerun. No official test, protected corpus, new confirmation or release. No change to the predictor.
 
 **Recommendation: keep the grammar. Test one question per word before exposing a question API.** The useful product is not a predictor that needs to ask. It is one that works from the headword, knows when another observation would change the answer, and can decline to ask. Keep the zero-question path a separate requirement. For work that cannot ask, prioritize Greek candidate construction, not a global reranker.
