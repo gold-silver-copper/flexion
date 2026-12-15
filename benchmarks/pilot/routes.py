@@ -74,6 +74,9 @@ class Pool:
         self._cell_trials = Counter()
         self._cell_hits = Counter()
 
+    def bin_counts(self):
+        return dict(signature_bins=len(self._trials), conditional_bins=len(self._cell_trials))
+
     def observe(self, target, source, routes, accepted):
         """Count each distinct candidate once on an excluded teaching question."""
         accepted = set(accepted)

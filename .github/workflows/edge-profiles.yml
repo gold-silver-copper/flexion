@@ -1,13 +1,13 @@
 name: Edge profile comparison
 on:
   push:
-    branches: [research/edge-profiles]
+    branches: [research/edge-profiles, research/route-deletion]
   workflow_dispatch:
     inputs:
       study:
         description: Original profile comparison or post-result pooled control audit
         type: choice
-        options: [profiles, replication]
+        options: [profiles, replication, deletion]
         default: profiles
 permissions:
   contents: read
@@ -17,6 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
+      STUDY: ${{ inputs.study || (github.ref_name == 'research/route-deletion' && 'deletion') || 'replication' }}
       CARGO_BUILD_JOBS: 2
       FLEXION_THREADS: 1
     steps:
@@ -24,25 +25,29 @@ jobs:
         with:
           persist-credentials: false
       - name: Invented positive and negative controls
-        run: python3 -B -m unittest discover -s benchmarks/pilot -p test_profiles.py
+        run: python3 -B -m unittest discover -s benchmarks/pilot
       - uses: dtolnay/rust-toolchain@stable
       - name: Exercise projection alignment and the gap contract
         run: cargo test --locked --release -p xtask --example evidence_census
       - run: cargo build --locked --release -p xtask --example evidence_census
       - name: Paired comparison on existing development tracks
-        if: inputs.study == 'profiles'
+        if: env.STUDY == 'profiles'
         run: python3 -B benchmarks/pilot/edge_profiles.py
       - name: Independent rank reconstruction with one source slot per process
-        if: inputs.study != 'profiles'
+        if: env.STUDY == 'replication'
         run: |
           python3 -B benchmarks/pilot/replicate_pool.py
           mv replication.md report.md
           mv replication.json profiles.json
+      - name: Retrain reduced selectors on the same excluded teaching folds
+        if: env.STUDY == 'deletion'
+        run: python3 -B benchmarks/pilot/route_deletion.py
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.study == 'profiles' && 'profiles' || 'replication' }}-${{ github.sha }}-${{ github.run_attempt }}
+          name: ${{ env.STUDY }}-${{ github.sha }}-${{ github.run_attempt }}
           path: |
-            profiles.json
+            ${{ env.STUDY == 'deletion' && 'deletion.json' || 'profiles.json' }}
+            benchmarks/pilot/route_deletion.md
             report.md
             benchmarks/pilot/edge_profiles.md
             benchmarks/pilot/README.md

@@ -91,3 +91,18 @@ Synthesis before measurement: keep that single owner and add a sparse cache of c
 ## Separate inference study
 
 [Edge profiles](../benchmarks/pilot/edge_profiles.md) tests a mechanism that can change which answers are available, not a semantics-preserving reduction. A blind inventor proposed crossing left and right edit profiles; an independent challenger specified the pooled equal-evidence control. Separate implementers wrote the two mechanisms. Pre-score review required an alignment check and a distinction between possible new spellings and newly covered targets.
+
+### Recombination failed; its control changed the question
+
+The first [fixture run](https://github.com/gold-silver-copper/flexion/actions/runs/49664942292) stopped before scoring. After widening the synthetic cell fixture, the [comparison](https://github.com/gold-silver-copper/flexion/actions/runs/49665473883) found **zero one-clue triple fixes, losses or gains in reach** from crossing profiles rather than using attested pairs. Crossing added feasible alternatives on 1,618 French spelling and 1,630 Polish trials. Bare French gained one reachable triple but no winner. Reject the cross product here. Reopen for a language with independently productive edges and missing combinations, not just more combinations of the same hypotheses.
+
+The pooled control instead completed every Polish triple. A fresh reviewer challenged the role of the supplied string, and an independent implementation reconstructed the suffix routes and pooled ranking from their specification. In [source-isolated replication](https://github.com/gold-silver-copper/flexion/actions/runs/49669946694), all 2,880 ordered lists per track agreed, including 480 bare queries. Each supplied process received just one source slot for development words. [Paired results](https://github.com/gold-silver-copper/flexion/pull/176#issuecomment-7752885532):
+
+| Track | Supplied pool /2,400 | Complete triples /4,800 | Bare pool triples | Supplied grammar triples | Wrong-word pool triples |
+|---|---:|---:|---:|---:|---:|
+| French spelling | 2351 | 4649 | 4563 | 4482 | 1189 |
+| French sound | 2317 | 4553 | 4296 | 4347 | 386 |
+| Latin | 2332 | 4576 | 4200 | 4504 | 1784 |
+| Polish | 2400 | 4800 | 4440 | 4566 | 112 |
+
+Neither supplied spelling (real or unrelated teaching donor) matched any accepted Polish target. A string matters beyond the source ID; this does not measure realistic input errors. Scores reuse 80 family proxies per track, the same grammar and the same split. The 4,800 overlapping triples are not independent observations. Do not deploy from these results. [Retrain reduced controls](../benchmarks/pilot/route_deletion.md) to determine which dependencies actually distinguish answers.
