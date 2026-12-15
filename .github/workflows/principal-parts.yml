@@ -1,13 +1,13 @@
 name: Principal parts
 on:
   push:
-    branches: [research/principal-parts, research/repairability, research/suffix-arbitration]
+    branches: [research/principal-parts, research/repairability, research/suffix-arbitration, learn/calibrated-flat]
   workflow_dispatch:
     inputs:
       study:
-        description: Compare clues, diagnose candidate reach or arbitrate suffix disagreements
+        description: Compare clues, candidate reach, suffix arbitration or calibrated confidence
         type: choice
-        options: [clues, reach, arbitration]
+        options: [clues, reach, arbitration, calibration]
         default: clues
 permissions:
   contents: read
@@ -19,7 +19,8 @@ jobs:
     env:
       STUDY: >-
         ${{ inputs.study || (github.ref_name == 'research/repairability' && 'reach') ||
-            (github.ref_name == 'research/suffix-arbitration' && 'arbitration') || 'clues' }}
+            (github.ref_name == 'research/suffix-arbitration' && 'arbitration') ||
+            (github.ref_name == 'learn/calibrated-flat' && 'calibration') || 'clues' }}
       FLEXION_THREADS: 1
       CARGO_BUILD_JOBS: 2
     steps:
@@ -28,10 +29,13 @@ jobs:
           persist-credentials: false
       - run: python3 -B -m unittest discover -s benchmarks/pilot
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo build --release --locked -p xtask --features research
+      - if: env.STUDY == 'calibration'
+        run: cargo build --release --locked -p xtask --example pilot_calibration
+      - if: env.STUDY != 'calibration'
+        run: cargo build --release --locked -p xtask --features research
       - run: |
           case "$STUDY" in
-            clues|reach|arbitration) python3 -B "benchmarks/pilot/$STUDY.py" ;;
+            clues|reach|arbitration|calibration) python3 -B "benchmarks/pilot/$STUDY.py" ;;
             *) exit 1 ;;
           esac
       - uses: actions/upload-artifact@v4
@@ -39,6 +43,7 @@ jobs:
           name: ${{ env.STUDY == 'clues' && 'principal-parts' || env.STUDY }}-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             ${{ env.STUDY }}.json
+            benchmarks/pilot/calibration.md
             benchmarks/pilot/arbitration.md
             benchmarks/pilot/active.md
             benchmarks/pilot/reach.md
