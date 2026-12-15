@@ -3709,6 +3709,9 @@ mod tests {
         assert_eq!(g.candidates("cat", 1, &known)[0].form, "cats");
         assert_eq!(g.best_candidate("cat", 1, &known).unwrap().form, "cats");
         assert_eq!(g.table_cells("cat", &[1], &known), [vec![]]);
+        let erased: &dyn crate::Inflect = &g;
+        assert_eq!(erased.table_cells("cat", &[1], &known), [vec![]]);
+        assert_eq!(erased.table_cells_top1("cat", &[1], &known), [None]);
         assert_eq!(full[2][0].also, ["cates"]);
         assert_eq!(g.table_cells("cat", &[2], &known), [full[2].clone()]);
 

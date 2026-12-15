@@ -52,6 +52,27 @@ For a subset of a complete table, use [`Grammar::table_cells`] or
 return results in request order. With cyclic dependencies an isolated query
 may find a reading where the table has a gap.
 
+The same operations work through [`Inflect`] when an application chooses a
+language or part of speech at run time. Pass one piece of evidence to the
+whole request. Cell numbers belong to the selected grammar.
+
+```rust
+use flexion::{Inflect, Known};
+
+fn complete(
+    grammar: &dyn Inflect,
+    lemma: &str,
+    given: (usize, &str),
+    targets: &[usize],
+) -> Vec<Option<String>> {
+    let known = Known {
+        forms: &[given],
+        ..Known::default()
+    };
+    grammar.table_cells_top1(lemma, targets, &known)
+}
+```
+
 The trainer calibrates probabilities on held-out headwords. That does not
 establish calibration after supplying other forms. A candidate displays as:
 
