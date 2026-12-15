@@ -642,7 +642,9 @@ fn spellings_in(line: &str, cell: u16) -> Option<&str> {
 /// What the caller knows about a word besides its lemma: forms of it, such
 /// as principal parts, as `(cell, form)`; the values of its inherent
 /// features (its gender, its animacy); and whether the lemma is spelled in
-/// full. Readings that disagree are dropped.
+/// full. Candidate generation first tries readings that agree with the
+/// supplied forms. If none fit, it retries selection without the forms;
+/// a supplied principal part can still correct a derived cell below.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Known<'q> {
     /// A cell can be derived from another cell. A single unambiguous form
@@ -1649,20 +1651,16 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                     .collect();
             }
         }
-        // The forms the caller gives, as letters.
-        let given: Vec<(usize, String)> = known
-            .forms
-            .iter()
-            .map(|&(c, f)| (c, self.orthography.read(f).letters))
-            .collect();
+        // Paradigm agreement and stem correction use the same letters. A
+        // component may have different clues, so share only within this pass.
+        let given = self.given_letters(known);
         let stress_tag = crate::stress::tag(&self.orthography, &word.letters, word.stress);
-        let mut inflections = self.inflections(&word.letters, &key, &stress_tag, known);
-        if inflections.is_empty() {
-            let none = Known {
-                forms: &[],
-                ..*known
-            };
-            inflections = self.inflections(&word.letters, &key, &stress_tag, &none);
+        let choose = |forms: &[(usize, String)]| {
+            self.inflections(&word.letters, &key, &stress_tag, known.inherent, forms)
+        };
+        let mut inflections = choose(&given);
+        if inflections.is_empty() && !given.is_empty() {
+            inflections = choose(&[]);
         }
         // Track whether any paradigm matched the lemma's exact letters: when
         // not, the lemma cell always preserves the word as typed.
@@ -2538,7 +2536,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         }
         let (letters, _, _) = self.resolve_spelling(&word.letters, &key, true);
         let tag = crate::stress::tag(&self.orthography, &letters, word.stress);
-        let readings = self.inflections(&letters, &key, &tag, &Known::default());
+        let readings = self.inflections(&letters, &key, &tag, &[], &[]);
         readings.iter().any(|i| i.reading.rule.is_some())
     }
 
@@ -2549,8 +2547,9 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         let key = self.orthography.key(&word.letters);
         let (letters, _, _) = self.resolve_spelling(&word.letters, &key, known.full);
         let stress_tag = crate::stress::tag(&self.orthography, &letters, word.stress);
+        let given = self.given_letters(known);
         let mut readings: Vec<Reading<'_, 'a, P>> = self
-            .inflections(&letters, &key, &stress_tag, known)
+            .inflections(&letters, &key, &stress_tag, known.inherent, &given)
             .into_iter()
             .map(|i| i.reading)
             .collect();
@@ -2673,23 +2672,25 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         )
     }
 
+    fn given_letters(&self, known: &Known<'_>) -> Vec<(usize, String)> {
+        known
+            .forms
+            .iter()
+            .map(|&(c, f)| (c, self.orthography.read(f).letters))
+            .collect()
+    }
+
     /// The paradigms the word `letters` (looked up as `key`) can follow,
-    /// likeliest first, agreeing with the forms `known` gives; a paradigm
-    /// whose words have other inherent feature values than it gives is less
-    /// likely (by [`OTHER_VALUES`]).
-    pub(crate) fn inflections<'g, 'w>(
+    /// likeliest first, agreeing with the given forms. Other inherent
+    /// feature values make a paradigm less likely (by [`OTHER_VALUES`]).
+    fn inflections<'g, 'w>(
         &'g self,
         letters: &'w str,
         key: &str,
         stress: &str,
-        known: &Known<'_>,
+        inherent: &[(u8, u8)],
+        given: &[(usize, String)],
     ) -> Vec<Inflection<'g, 'a, 'w, P>> {
-        let inherent = known.inherent;
-        let given: Vec<(usize, String)> = known
-            .forms
-            .iter()
-            .map(|&(c, f)| (c, self.orthography.read(f).letters))
-            .collect();
         // A form the word's own line gives (listed, or built on a stem it
         // lists) agrees with any paradigm: German `geschehen` lists
         // `geschieh-`, which its paradigm alone doesn't build.
@@ -3635,6 +3636,9 @@ mod tests {
             ..known
         };
         assert_eq!(g.best("ferō", usize::from(SECOND), &equivalent), "tulistī");
+        // All three clues exclude the regular paradigm. The fallback must
+        // still use the caller's normalized source for the derived cell.
+        assert_eq!(g.table("ferō", &equivalent), g.table("ferō", &known));
         // A change normally sees only the first spelling. Merely listing
         // the supplied form as an alternate must not hide it from the rule.
         g.paradigms.to_mut()[0].table = "~ō\t~āvī|~uī\t=".into();
@@ -4485,6 +4489,15 @@ mod tests {
             ..Known::default()
         };
         assert_eq!(g.readings("afrancesar", &with_form)[0].value, 0);
+        let decomposed = Known {
+            forms: &[(1, "afra\u{301}ncesame")],
+            ..with_form
+        };
+        assert_eq!(g.readings("afrancesar", &decomposed)[0].value, 0);
+        assert_eq!(
+            g.candidates("afrancesar", 1, &decomposed),
+            g.candidates("afrancesar", 1, &with_form)
+        );
 
         // When rules do not match the word (empty-readings fallback), rightmost
         // span still selects `~e~ar` over higher-count `~a~ar`.
@@ -5091,7 +5104,7 @@ mod tests {
             |probe: &str, want_place1: crate::stress::Place, want_pos: usize| {
                 let w = homograph.orthography.read(probe);
                 let key = homograph.orthography.key(&w.letters);
-                let inf = homograph.inflections(&w.letters, &key, "", &Known::default());
+                let inf = homograph.inflections(&w.letters, &key, "", &[], &[]);
                 let classes = homograph.classes_for(&w, &inf[0], &[0, 1], false);
                 assert_eq!(classes.len(), 1, "{probe} should narrow to one class");
                 assert_eq!(
