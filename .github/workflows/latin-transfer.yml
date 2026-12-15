@@ -9,18 +9,25 @@ jobs:
   audit:
     if: github.event.repository.private == false
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 120
+    env:
+      FLEXION_THREADS: 1
+      CARGO_BUILD_JOBS: 2
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: python3 -B -m unittest discover -s benchmarks/pilot
       - run: python3 -B benchmarks/pilot/latin.py
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked -p xtask --features research
+      - run: python3 -B benchmarks/pilot/latin_transfer.py
       - uses: actions/upload-artifact@v4
         with:
           name: latin-audit-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             latin.json
+            transfer.json
             benchmarks/pilot/latin.md
           retention-days: 7
           if-no-files-found: error
