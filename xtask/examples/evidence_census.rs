@@ -150,7 +150,8 @@ mod tests {
     #[test]
     fn singles_preserve_cell_identity_gaps_and_main_spellings() {
         let mut g = fixtures::ambiguous();
-        g.cells = 4;
+        // Citation, one supplied cell and three targets, including gaps.
+        g.cells = 5;
         let rows = [vec![], vec![(1, "cati".into())], vec![(1, "cata".into())]];
         let answers = observe(&g, "cat", &rows, true).unwrap();
         assert_eq!(answers[0][1].0, 2);
@@ -164,6 +165,7 @@ mod tests {
         assert!(observe(&fixtures::listed(7), "ferō", &[vec![]], true).is_ok());
         let mut cyclic = fixtures::cycle();
         cyclic.cells = 4;
-        assert!(observe(&cyclic, "cat", &[vec![]], true).is_err());
+        let error = observe(&cyclic, "cat", &[vec![]], true).unwrap_err();
+        assert_eq!(error, "isolated and projected winners differ");
     }
 }
