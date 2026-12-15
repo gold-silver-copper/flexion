@@ -24,6 +24,7 @@ fn observe(
     grammar: &dyn Inflect,
     lemma: &str,
     histories: &[Clues],
+    singles: bool,
 ) -> Result<Vec<Vec<Observation>>, String> {
     // Per-word identities compare the whole returned list, not a digest.
     let mut seen: Vec<Vec<Candidate<'_>>> = Vec::new();
@@ -64,8 +65,18 @@ fn observe(
             }
         }
         let mut row = Vec::new();
-        for list in union {
+        for (cell, list) in cells.into_iter().zip(union) {
             let answers = list.iter().map(|c| c.form.clone()).collect();
+            if singles {
+                // This comparison needs explicit slot IDs, not list identities.
+                // Verify isolated winners before any lemma fallback, including gaps.
+                let isolated = grammar.candidates(lemma, cell, &known);
+                if isolated.first().map(|c| &c.form) != list.first().map(|c| &c.form) {
+                    return Err("isolated and projected winners differ".into());
+                }
+                row.push((cell, answers));
+                continue;
+            }
             let id = seen.iter().position(|old| old == &list).unwrap_or_else(|| {
                 seen.push(list);
                 seen.len() - 1
@@ -85,18 +96,74 @@ fn main() -> Result<(), String> {
     let input = std::io::stdin().lock();
     let (names, tables, words): Input =
         serde_json::from_reader(input).map_err(|_| "invalid census input")?;
-    if names.len() != 7 || tables.len() != 300 || words.len() != 80 {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let singles = match args.as_slice() {
+        [] => false,
+        [flag] if flag == "--singles" => true,
+        _ => return Err("expected no arguments or --singles".into()),
+    };
+    let dimensions = if singles {
+        // An excluded teaching fold or the full teaching fit.
+        tables.len() + words.len() == 300 || (tables.len() == 300 && words.len() == 80)
+    } else {
+        tables.len() == 300 && words.len() == 80
+    };
+    if names.len() != 7 || !dimensions || words.is_empty() {
         return Err("unexpected pilot dimensions".into());
     }
     let taught: BTreeSet<_> = tables.iter().filter_map(|t| t.first()?.first()).collect();
-    let invalid = |(x, hs): &(String, Vec<Clues>)| taught.contains(x) || hs.len() != 157;
-    if words.iter().any(invalid) {
-        return Err("overlapping or incomplete census".into());
+    let mut queried = BTreeSet::new();
+    for (lemma, histories) in &words {
+        if taught.contains(lemma) || !queried.insert(lemma) {
+            return Err("overlapping census".into());
+        }
+        if singles {
+            let valid = |(i, h): (usize, &Clues)| match h.as_slice() {
+                [] => i == 0,
+                [(cell, _)] => i != 0 && i == *cell,
+                _ => false,
+            };
+            let ordered = histories.iter().enumerate().all(valid);
+            if histories.len() != names.len() || !ordered {
+                return Err("expected bare then one clue per cell in order".into());
+            }
+        } else if histories.len() != 157 {
+            return Err("incomplete census".into());
+        }
     }
     let grammar = flat::learn(Orthography::default(), "verb", &names, tables)?.grammar;
     let results = words
         .iter()
-        .map(|(lemma, hs)| observe(&grammar, lemma, hs))
+        .map(|(lemma, hs)| observe(&grammar, lemma, hs, singles))
         .collect::<Result<Vec<_>, _>>()?;
     serde_json::to_writer(std::io::stdout().lock(), &results).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+#[path = "evidence_lab/fixtures.rs"]
+mod fixtures;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn singles_preserve_cell_identity_gaps_and_main_spellings() {
+        let mut g = fixtures::ambiguous();
+        g.cells = 4;
+        let rows = [vec![], vec![(1, "cati".into())], vec![(1, "cata".into())]];
+        let answers = observe(&g, "cat", &rows, true).unwrap();
+        assert_eq!(answers[0][1].0, 2);
+        assert_eq!(answers[0][1].1.len(), 2);
+        assert!(answers[0][1].1.iter().all(|s| s != "catu"));
+        assert_eq!(answers[0][2], (3, vec![]));
+        assert_eq!(answers[1][0].1, ["cato"]);
+        assert_eq!(answers[2][0].1, ["cate"]);
+        let other = observe(&fixtures::dominant(), "cat", &[vec![]], false);
+        assert!(other.is_err()); // fewer than three finite targets
+        assert!(observe(&fixtures::listed(7), "ferō", &[vec![]], true).is_ok());
+        let mut cyclic = fixtures::cycle();
+        cyclic.cells = 4;
+        assert!(observe(&cyclic, "cat", &[vec![]], true).is_err());
+    }
 }
