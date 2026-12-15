@@ -153,7 +153,18 @@ attested variant up to Unicode canonical equivalence (`é` and `e` plus a
 combining acute are equal; `e`, `è` and `É` are distinct). Missing clues keep
 the bare answer; missing targets exclude that word from every arm. An unanswered
 request costs an attempt. The study does not estimate human effort or choose
-a different question per word. Use it offline on modest tables, then fit a
+a different question per word.
+
+Check how broadly a recommendation is supported. For each cell,
+`winning_families` and `losing_families` count families with positive and
+negative net changes in completely correct sets. Ties count toward neither.
+`survives_largest_family()` asks whether the gain remains positive after
+subtracting the largest single family gain. For example, if three related
+words improve and one unrelated word regresses, the net is +2 but removing
+the winning family leaves −1. This is a sensitivity check on excluded-word
+predictions, not a refit, significance test or change to the choice rule.
+
+Use the study offline on modest tables, then fit a
 final grammar on the teaching set. Evaluate both on separate families before
 using a choice with callers. This is an experimental utility, not a policy
 installed in the language crates.

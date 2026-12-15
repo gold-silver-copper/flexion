@@ -30,7 +30,7 @@ class OneQuestion(unittest.TestCase):
         self.assertEqual(change['net_without_best'], 0)
 
     def test_batch_reference_records_complete_rescue_and_abstention(self):
-        stats = list(training_effects(list(sample('train'))))
+        stats = list(training_effects(list(sample('train')), {'train': 1}))
         for ts, row in zip(TASKS, stats, strict=True):
             self.assertEqual(row['eligible'], 1)
             self.assertEqual(row['bare'], 0)
@@ -39,6 +39,12 @@ class OneQuestion(unittest.TestCase):
             else:
                 self.assertEqual(row['choice'], 6)
                 self.assertEqual(row['effects']['6'], [1, 1, 0, 3, 0])
+
+    def test_support_combines_nonadjacent_relatives(self):
+        rows = [row for x in 'abc' for row in sample(x)]
+        stats = list(training_effects(rows, {'a': 1, 'b': 2, 'c': 1}))
+        self.assertEqual(stats[0]['families'], 2)
+        self.assertEqual(stats[0]['support']['6'], [2, 0, 2])
 
     def test_missing_response_falls_back_for_whole_task(self):
         rows = list(sample('held'))

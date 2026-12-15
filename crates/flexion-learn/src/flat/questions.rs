@@ -18,6 +18,32 @@ pub struct Effect {
     pub fixes: usize,
     /// Individual targets lost, including those in already-incomplete sets.
     pub losses: usize,
+    /// Families with more complete sets rescued than broken.
+    pub winning_families: usize,
+    /// Families with more complete sets broken than rescued.
+    pub losing_families: usize,
+    /// Largest positive within-family difference (rescued minus broken).
+    pub largest_gain: usize,
+}
+
+impl Effect {
+    /// Would the net improvement stay positive without the strongest family?
+    /// This removes its evaluation counts, not its influence on other fits.
+    pub fn survives_largest_family(&self) -> bool {
+        self.rescued.saturating_sub(self.broken) > self.largest_gain
+    }
+
+    fn add_family(&mut self, family: Self) {
+        self.answered += family.answered;
+        self.rescued += family.rescued;
+        self.broken += family.broken;
+        self.fixes += family.fixes;
+        self.losses += family.losses;
+        self.winning_families += usize::from(family.rescued > family.broken);
+        self.losing_families += usize::from(family.rescued < family.broken);
+        let gain = family.rescued.saturating_sub(family.broken);
+        self.largest_gain = self.largest_gain.max(gain);
+    }
 }
 
 /// Training evidence for a single set of desired outputs, not a test score.
@@ -25,6 +51,8 @@ pub struct Effect {
 pub struct Study {
     /// Words with at least one attestation for every requested output.
     pub eligible: usize,
+    /// Families represented among eligible words.
+    pub families: usize,
     /// Eligible words correct on all targets without a clue.
     pub bare: usize,
     /// Effect by zero-based source cell; excludes citation and targets.
@@ -32,6 +60,20 @@ pub struct Study {
 }
 
 impl Study {
+    // Fold a single family's counts into this study, reusing the scratch
+    // study's map for the next family. Both come from the same request.
+    fn drain_family(&mut self, family: &mut Self) {
+        self.families += usize::from(family.eligible > 0);
+        self.eligible += std::mem::take(&mut family.eligible);
+        self.bare += std::mem::take(&mut family.bare);
+        for (cell, effect) in &mut family.effects {
+            self.effects
+                .entry(*cell)
+                .or_default()
+                .add_family(std::mem::take(effect));
+        }
+    }
+
     /// The source with the largest positive net gain in complete sets,
     /// breaking ties by cell order. No gain means no request. This prices
     /// each word equally and assumes no extra penalty for asking.
@@ -96,9 +138,18 @@ pub fn study_many(
             prepare(shape.cells, request.as_ref()).map_err(|e| format!("request {}: {e}", i + 1))
         })
         .collect::<Result<Vec<_>, _>>()?;
+    let mut scratch = studies.clone();
     cross_fit(orthography, &shape, tables, |learned, held| {
-        for row in held {
-            observe(&mut studies, &learned.grammar, row, requests);
+        // Only reorder held rows. Every family is wholly in one fold.
+        let mut grouped = held.to_vec();
+        grouped.sort_unstable_by_key(|&(id, _)| id);
+        for family in grouped.chunk_by(|a, b| a.0 == b.0) {
+            for &(_, row) in family {
+                observe(&mut scratch, &learned.grammar, row, requests);
+            }
+            for (study, counts) in studies.iter_mut().zip(&mut scratch) {
+                study.drain_family(counts);
+            }
         }
     })?;
     if let Some(i) = studies.iter().position(|s| s.eligible == 0) {
@@ -374,6 +425,29 @@ mod tests {
         assert_eq!(result.effects[&3].fixes, 1);
         assert_eq!(result.effects[&4], Effect::default());
         assert_eq!(result.recommendation(), Some(3));
+    }
+
+    #[test]
+    fn family_influence_counts_net_gains_and_resets_between_families() {
+        let mut study = prepare(3, &[1]).unwrap();
+        let mut scratch = study.clone();
+        for (rescued, broken) in [(5, 2), (0, 1), (1, 0), (2, 2), (0, 0)] {
+            scratch.eligible = rescued + broken;
+            let effect = scratch.effects.get_mut(&2).unwrap();
+            effect.rescued += rescued;
+            effect.broken += broken;
+            study.drain_family(&mut scratch);
+        }
+        assert_eq!(study.families, 4);
+        let effect = study.effects[&2];
+        assert_eq!((effect.winning_families, effect.losing_families), (2, 1));
+        assert_eq!(effect.largest_gain, 3);
+        assert!(!effect.survives_largest_family());
+        assert_eq!(study.recommendation(), Some(2));
+        scratch.eligible = 1;
+        scratch.effects.get_mut(&2).unwrap().rescued = 1;
+        study.drain_family(&mut scratch);
+        assert!(study.effects[&2].survives_largest_family());
     }
 
     #[test]

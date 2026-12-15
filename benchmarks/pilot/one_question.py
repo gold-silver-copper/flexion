@@ -117,20 +117,26 @@ def evaluate(plans, rows):
     return report
 
 
-def training_effects(rows):
+def training_effects(rows, roots):
     """Independent accounting for complete pilot tables, using isolated cell calls."""
     samples = list(words(rows))
     choices = fit(rows)('')['lookup-positive']
     for ts in TASKS:
         bare = [outcome(word, ts, 0) for _, word in samples]
-        effects = {}
+        effects, support = {}, {}
         for i in OPTIONS[ts]:
             pairs = [(a, outcome(word, ts, i)) for a, (_, word) in zip(bare, samples, strict=True)]
             changes = [y-x for a, b in pairs for x, y in zip(a, b, strict=True)]
             effects[str(i)] = [len(samples), sum(not all(a) and all(b) for a, b in pairs),
                                sum(all(a) and not all(b) for a, b in pairs),
                                changes.count(1), changes.count(-1)]
-        yield dict(eligible=len(samples), bare=sum(map(all, bare)), effects=effects, choice=choices[ts] or None)
+            gains = Counter()
+            for (x, _), (a, b) in zip(samples, pairs, strict=True):
+                gains[roots[x]] += all(b) - all(a)
+            support[str(i)] = [sum(d > 0 for d in gains.values()), sum(d < 0 for d in gains.values()),
+                               max(0, max(gains.values()))]
+        yield dict(eligible=len(samples), bare=sum(map(all, bare)), effects=effects, support=support,
+                   families=len({roots[x] for x, _ in samples}), choice=choices[ts] or None)
 
 
 def compare_batch(binary):
@@ -153,10 +159,19 @@ def compare_batch(binary):
             batch = json.loads(proc.stdout)
             rows = [row for train, held in folds(keys, roots)
                     for row in replay(binary, table, [(x, table[x]) for x in train], held)]
-            expected = list(training_effects(rows))
+            expected = list(training_effects(rows, roots))
             if len(batch) != len(expected):
                 raise ValueError('incomplete batch')
-            yield name, dict(requests=len(batch), families=len(ids),
+            chosen = [r for r in batch if r['choice'] is not None]
+            survives = 0
+            for r in chosen:
+                cell = str(r['choice'])
+                _, rescued, broken, _, _ = r['effects'][cell]
+                survives += rescued - broken > r['support'][cell][2]
+            yield name, dict(requests=len(batch), families=len(ids), recommended=len(chosen),
+                             survives_largest=survives,
+                             support_differ=sum(a['support'] != b['support'] or a['families'] != b['families']
+                                                for a, b in zip(batch, expected)),
                              counts_differ=sum(a['bare'] != b['bare'] or a['eligible'] != b['eligible']
                                                or a['effects'] != b['effects'] for a, b in zip(batch, expected)),
                              choices_differ=sum(a['choice'] != b['choice'] for a, b in zip(batch, expected)))

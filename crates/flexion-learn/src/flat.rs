@@ -48,7 +48,8 @@ pub fn learn_calibrated<'s>(
     let shape = shape(part, names)?;
     let mut scores = Vec::new();
     let entries = cross_fit(orthography, &shape, tables, |fit, held| {
-        let rows = crate::eval::calibration_rows(&fit.grammar, &orthography, held);
+        let words: Vec<_> = held.iter().map(|&(_, row)| row).collect();
+        let rows = crate::eval::calibration_rows(&fit.grammar, &orthography, &words);
         scores.extend(rows);
     })?;
     if scores.iter().all(Vec::is_empty) {
@@ -77,7 +78,7 @@ fn cross_fit(
     orthography: Orthography<'_>,
     shape: &Shape,
     tables: impl IntoIterator<Item = (u64, Vec<Vec<String>>)>,
-    mut observe: impl FnMut(&Learned<'_>, &[&Entry]),
+    mut observe: impl FnMut(&Learned<'_>, &[(u64, &Entry)]),
 ) -> Result<Vec<Entry>, String> {
     let (ids, rows): (Vec<_>, Vec<_>) = tables.into_iter().unzip();
     let entries = entries(&orthography, shape.cells, rows)?;
@@ -85,9 +86,9 @@ fn cross_fit(
     for held in 0..3 {
         let mut train = Vec::new();
         let mut excluded = Vec::new();
-        for (row, &fold) in entries.iter().zip(&folds) {
+        for ((row, &fold), &family) in entries.iter().zip(&folds).zip(&ids) {
             if fold == held {
-                excluded.push(row);
+                excluded.push((family, row));
             } else {
                 train.push(row.clone());
             }
@@ -202,7 +203,8 @@ mod tests {
         let mut held = Vec::new();
         let s = shape("token", &names).unwrap();
         cross_fit(o, &s, tables(), |fit, rows| {
-            for row in rows {
+            for &(family, row) in rows {
+                assert_eq!(family, ids[row.order]);
                 assert!(!fit.members.iter().flatten().any(|s| s == &row.lemma));
                 held.push(row.order);
             }
