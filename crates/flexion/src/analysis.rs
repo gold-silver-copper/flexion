@@ -1379,6 +1379,23 @@ mod tests {
     }
 
     #[test]
+    fn a_full_cache_still_admits_new_surfaces() {
+        let g = grammar();
+        let analyzer = g.analyzer();
+        for i in 0..ANALYZE_CACHE_LIMIT {
+            let _ = analyzer.analyze(&format!("-{i}"), 1);
+        }
+        let cold = analyzer.analyze("реки", 4);
+        assert!(!cold.readings.is_empty());
+        {
+            let cache = analyzer.index.cache.lock().expect("lock");
+            assert_eq!(cache.len(), ANALYZE_CACHE_LIMIT);
+            assert!(cache.contains_key("реки"), "new word was not cached");
+        }
+        assert_eq!(analyzer.analyze("реки", 4), cold);
+    }
+
+    #[test]
     fn index_cache_bounds_entries_and_preserves_evidence() {
         let g = grammar();
         let idx = g.index();
