@@ -24,7 +24,10 @@ fn main() -> Result<(), String> {
     let targets = [1, 2];
     let spelling = Orthography::default();
     let study = flat::questions::study(spelling, "token", &names, tables(), &targets)?;
-    println!("{} complete of {} before asking", study.bare, study.eligible);
+    println!(
+        "{} complete of {} before asking",
+        study.bare, study.eligible
+    );
     for (cell, effect) in &study.effects {
         println!("cell {cell}: {effect:?}");
     }
@@ -34,7 +37,8 @@ fn main() -> Result<(), String> {
     let request = study.recommendation();
     let response = match request {
         Some(3) => Some((3, "nepim")),
-        _ => None,
+        Some(4) | None => None,
+        _ => return Err("requested the citation or a target".into()),
     };
     let learned = flat::learn(spelling, "token", &names, tables().map(|(_, row)| row))?;
     let known = Known {
@@ -43,5 +47,8 @@ fn main() -> Result<(), String> {
     };
     let forms = learned.grammar.table_cells_top1("nep", &targets, &known);
     println!("requested {request:?}, received {response:?}: {forms:?}");
+    if forms.len() != targets.len() || forms.iter().any(Option::is_none) {
+        return Err("missing requested form".into());
+    }
     Ok(())
 }
