@@ -26,8 +26,15 @@ fn main() -> Result<(), String> {
                 .iter()
                 .map(|(i, e)| (i, [e.answered, e.rescued, e.broken, e.fixes, e.losses]))
                 .collect();
+            let support: BTreeMap<_, _> = study
+                .effects
+                .iter()
+                .map(|(i, e)| (i, [e.winning_families, e.losing_families, e.largest_gain]))
+                .collect();
             json!({
                 "eligible": study.eligible,
+                "families": study.families,
+                "support": support,
                 "bare": study.bare,
                 "effects": effects,
                 "choice": study.recommendation(),
