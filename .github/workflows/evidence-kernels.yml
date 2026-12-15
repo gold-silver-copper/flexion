@@ -1,0 +1,47 @@
+name: Evidence kernels
+on:
+  push:
+    branches: [research/evidence-kernels]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: 2
+      FLEXION_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compare the same interactions with full-table replay
+        run: cargo run --locked --release -p xtask --features research --example evidence_lab > kernels.json
+      - name: Report work and retained text separately
+        run: |
+          set -euo pipefail
+          {
+            echo "## Editor kernels at $GITHUB_SHA"
+            echo 'Each arm must match full table projection. Text sizes exclude container overhead.'
+            echo
+            echo '|Case|Arm|Queries|Cells|Builds|Peak slots|Peak text bytes|Returned text bytes|'
+            echo '|---|---|---:|---:|---:|---:|---:|---:|'
+            jq -r '.work | to_entries[] | .key as $case | .value[] | [$case, .arm, .queries, .cells, .builds, .peak_slots, .peak_text_bytes, .returned_text_bytes] | map(tostring) | join("|") | "|" + . + "|"' kernels.json
+            echo
+            echo 'Source footprint in physical lines / bytes (includes comments and metering):'
+            echo '```'
+            wc -lc xtask/examples/evidence_lab/*.rs
+            echo '```'
+          } | tee report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernels-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            kernels.json
+            report.md
+            rewrite/evidence-search.md
+          retention-days: 7
+          if-no-files-found: error
