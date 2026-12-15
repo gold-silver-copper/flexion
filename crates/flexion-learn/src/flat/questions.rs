@@ -279,6 +279,26 @@ mod tests {
     }
 
     #[test]
+    fn equivalent_unicode_spellings_give_the_same_study() {
+        let words = ["bav", "dal", "fom", "gez", "hup", "jex", "kil", "lom", "mun"];
+        let run = |ending: &str| {
+            let names = ["lemma", "one", "two"];
+            let rows = words.map(|x| {
+                vec![
+                    vec![x.into()],
+                    vec![format!("{x}{ending}")],
+                    vec![format!("{x}u")],
+                ]
+            });
+            let tables = (0_u64..).zip(rows);
+            study(Orthography::default(), "token", &names, tables, &[1]).unwrap()
+        };
+        let composed = run("é");
+        assert!(composed.bare > 0);
+        assert_eq!(run("e\u{301}"), composed);
+    }
+
+    #[test]
     fn batch_preserves_order_repeats_and_per_request_eligibility() {
         let o = Orthography::default();
         let names = ["lemma", "a", "b"];
