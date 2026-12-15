@@ -123,6 +123,7 @@ pub(super) fn predict(
     suffix.extend((1..cells.len()).map(|i| rules(train, i)));
     let mut flexion_answers = Vec::with_capacity(queries.len());
     let mut top_mass = Vec::with_capacity(queries.len());
+    let mut bare_alternatives = Vec::new();
     let mut suffix_answers = Vec::with_capacity(queries.len());
     for q in queries {
         let forms: Vec<_> = q.given.iter().map(|(i, s)| (*i, s.as_str())).collect();
@@ -130,7 +131,16 @@ pub(super) fn predict(
             forms: &forms,
             ..Known::default()
         };
-        let first = grammar.best_candidate(&q.lemma, q.target, &known);
+        // Only bare queries need the rest of the ranking. The evaluator
+        // compares spellings in memory; the grammar never sees the labels.
+        let first = if q.given.is_empty() {
+            let mut ranked = grammar.candidates(&q.lemma, q.target, &known).into_iter();
+            let winner = ranked.next();
+            bare_alternatives.push(ranked.map(|c| c.form).collect::<Vec<_>>());
+            winner
+        } else {
+            grammar.best_candidate(&q.lemma, q.target, &known)
+        };
         top_mass.push(first.as_ref().map(|c| c.probability));
         // Preserve Grammar::best's fallback, but distinguish gaps from identity.
         flexion_answers.push(first.map_or_else(|| q.lemma.clone(), |c| c.form));
@@ -151,6 +161,7 @@ pub(super) fn predict(
         "flexion": {
             "answers": flexion_answers,
             "top_mass": top_mass,
+            "bare_alternatives": bare_alternatives,
             "size": {
                 "json_bytes": flexion_bytes,
                 "paradigms": grammar.paradigms.len(),
@@ -209,6 +220,11 @@ mod tests {
             .ok_or("missing confidence")?;
         assert_eq!(mass.len(), queries.len());
         assert!(mass.iter().all(Value::is_number));
+        let alternatives = result
+            .pointer("/flexion/bare_alternatives")
+            .and_then(Value::as_array)
+            .ok_or("missing bare alternatives")?;
+        assert_eq!(alternatives.len(), queries.len());
         for method in ["flexion", "suffix"] {
             let answers = result.get(method).and_then(|m| m.get("answers"));
             assert_eq!(answers, Some(&json!(["nepaful", "kizelul"])));

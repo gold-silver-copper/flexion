@@ -1,0 +1,11 @@
+# Can an uncertain answer be repaired?
+
+Post-#155 diagnosis on the [frozen pilot](README.md), not a new policy. Four within-source full fits, no cross-source training, no selection, no sealed evaluation. One public GitHub-hosted Linux runner, 90 minutes. Reuse the [single-clue expansion](clues.md) and require replay of the original three totals per track. Retain only aggregate counts. Predictions and candidates stay in runner memory.
+
+## Before measurement
+
+The confidence quota missed every complete French spelling rescue at 25%. Two rival explanations: low confidence does not find errors, or it finds errors the requested evidence cannot fix. Separate **wrong**, **reachable without new candidates** and **recoverable with a clue**. Primary diagnostic: compare the bottom quarter of bare confidence to its complement on French spelling, measuring bare errors and the fraction correctable by any single different clue. Use all six targets separately, not triples: a single unfixable cell can preclude a complete rescue. This is a mechanism check, not an exact replay of the triple allocation. Rank within each target across 80 families; break ties by a seeded hash, report tie size. Repeat on Latin, Polish and French sound.
+
+For each target classify its bare candidate list as first, lower, absent or gap using the main spelling of each ranked candidate (not `also`). Keep identity fallback hits separate. Count whether any of the five first-variant clues gives a correct first candidate, whether one unequal to all accepted answers does, and whether a correct bare candidate can be broken. Distinguish a newly available answer from promoting an existing alternative. Compare suffix-only wins with the rest of the misses. Any-clue figures are hindsight bounds only.
+
+Report top-candidate reliability over non-gaps for bare, seeded first clue, all unequal clues and all matching clues: sample size, mean stated mass, accuracy, Brier error for the top-correct event and ten-bin equal-width expected calibration error. Count gaps separately. The last two strata are label-conditioned and not deployable. The learner uses neutral settings, not shipped calibration. The sample is 80 independent family proxies per track, not hundreds of independent cells. Descriptive only; no threshold tuning or release claim.
