@@ -74,8 +74,42 @@ struct CachedReading {
 /// Cached `(surface -> (limit, readings, rest))` map held by one [`Index`].
 type AnalyzeCache = HashMap<String, (usize, Vec<CachedReading>, f32)>;
 
+/// A reverse index bound to the grammar that built it. Construct once and
+/// reuse for many surfaces. Unlike [`Grammar::analyze`], a query cannot
+/// accidentally use another grammar's index or cached results.
+///
+/// ```
+/// use flexion::{Analyses, Analyze, Analyzer};
+///
+/// fn read<'g>(grammar: &'g dyn Analyze, forms: &[&str]) -> Vec<Analyses<'g>> {
+///     let analyzer = Analyzer::new(grammar);
+///     forms.iter().map(|s| analyzer.analyze(s, 3)).collect()
+/// }
+/// ```
+pub struct Analyzer<'g> {
+    grammar: &'g dyn crate::Analyze,
+    index: Index<'g>,
+}
+
+impl<'g> Analyzer<'g> {
+    /// Build the index for a grammar, including one behind `&dyn Analyze`.
+    pub fn new(grammar: &'g dyn crate::Analyze) -> Self {
+        Self {
+            grammar,
+            index: grammar.index(),
+        }
+    }
+
+    /// Read `surface` with this grammar. The limit applies only to unlisted
+    /// readings. Results borrow the grammar, not the cache or input string.
+    pub fn analyze(&self, surface: &str, limit: usize) -> Analyses<'g> {
+        self.grammar.analyze(&self.index, surface, limit)
+    }
+}
+
 /// Caller-held reverse & ending index built once from a `Grammar`, read
-/// only with the `Grammar` that built it.
+/// only with the `Grammar` that built it. Prefer [`Analyzer`] to keep the
+/// grammar and index together.
 #[derive(Debug)]
 pub struct Index<'g> {
     /// The forms words' irregular lines give (listed, built on listed stems,
@@ -146,6 +180,12 @@ struct Ending {
 type Words = BTreeMap<String, (String, BTreeMap<Option<u16>, Vec<u16>>)>;
 
 impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Grammar<'_, P, A, F> {
+    /// Build a reusable reverse analyzer for this grammar. This builds the
+    /// same index as [`Grammar::index`], but keeps it paired with `self`.
+    pub fn analyzer(&self) -> Analyzer<'_> {
+        Analyzer::new(self)
+    }
+
     /// The index [`Grammar::analyze`] reads forms with, built once (the
     /// listed forms on a thread of their own, where one can be had).
     pub fn index(&self) -> Index<'_> {
@@ -1316,6 +1356,26 @@ mod tests {
                 .any(|r| r.lemma == "cat" && r.paradigm == Some(0) && r.cells == vec![1]),
             "unchanged out-of-range relation missed: {got:?}"
         );
+    }
+
+    #[test]
+    fn bound_analyzer_reuses_the_right_index_and_returns_grammar_borrows() {
+        let g = grammar();
+        let direct = g.index();
+        let bound = g.analyzer();
+        let erased: &dyn Analyze = &g;
+        let reusable = Analyzer::new(erased);
+        for word in ["реки", "люди", "-"] {
+            for limit in [0, 1, 4, 4, 0] {
+                let expected = g.analyze(&direct, word, limit);
+                assert_eq!(bound.analyze(word, limit), expected);
+                assert_eq!(reusable.analyze(word, limit), expected);
+            }
+        }
+        assert_eq!(bound.index.cache.lock().expect("lock").len(), 3);
+        let retained = g.analyzer().analyze(&String::from("люди"), 0);
+        assert!(!retained.readings.is_empty());
+        assert_eq!(retained, bound.analyze("люди", 0));
     }
 
     #[test]

@@ -88,17 +88,18 @@ runs only on matched hardware.
 
 ## Calling it from your crate
 
-Every grammar implements `flexion::Analyze`, so this function works for
-any part of speech of any language crate. Build the index once and keep it;
-it borrows the grammar and holds the cache.
+Call `GRAMMAR.analyzer()` once per grammar, or `Analyzer::new(grammar)` if
+you have a `&dyn Analyze`. Pass the analyzer to the code that reads each
+surface. It owns the index and cache and borrows the grammar; you cannot
+accidentally query it with another grammar's index. Results can outlive the
+analyzer but not the grammar. See the [English quickstart](training.md).
 
 ```rust
-use flexion::Analyze;
+use flexion::Analyzer;
 
-/// Prints the readings of `surface`: each word, its cells, and how likely.
-fn read_back(grammar: &dyn Analyze, surface: &str) {
-    let index = grammar.index(); // once, not per form
-    let found = grammar.analyze(&index, surface, 3);
+/// Prints the readings of `surface`: each word, its cells, and its rank score.
+fn read_back(analyzer: &Analyzer<'_>, surface: &str) {
+    let found = analyzer.analyze(surface, 3);
     if found.readings.is_empty() {
         println!("{surface}: no reading");
     }

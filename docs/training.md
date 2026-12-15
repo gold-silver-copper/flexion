@@ -48,9 +48,9 @@ fn main() -> Result<(), &'static str> {
     }
     println!("go -> {past}");
 
-    // Build the index once and reuse it with this same grammar.
-    let index = GRAMMAR.index();
-    let analyses = GRAMMAR.analyze(&index, "went", 16);
+    // Keep the analyzer: it builds the grammar's index once.
+    let analyzer = GRAMMAR.analyzer();
+    let analyses = analyzer.analyze("went", 16);
     if !analyses
         .readings
         .iter()
