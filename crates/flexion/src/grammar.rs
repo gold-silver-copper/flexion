@@ -3667,13 +3667,35 @@ mod tests {
         };
         assert_eq!(g.best("ferō", usize::from(SECOND), &phrase), "ferāvistī");
         g.paradigm.exceptions = Cow::Borrowed(&[(Cow::Borrowed("#ferō"), 0)]);
+        // Same listed grammar throughout. The regular observation is
+        // redundant for selection but cannot be forgotten on later appends.
+        let empty = Known::default();
+        let redundant = Known {
+            forms: &[(1, "ferāvī")],
+            ..empty
+        };
+        let target = |k: &Known<'_>| g.table_cells("ferō", &[2], k);
+        assert!(g.informative("ferō", &redundant).is_empty());
+        assert_eq!(target(&empty), target(&redundant));
         let conflicting = Known {
             forms: &[(1, "ferāvī"), (1, "tulī")],
             ..known
         };
         assert_eq!(
+            g.informative("ferō", &known),
+            g.informative("ferō", &conflicting)
+        );
+        assert_eq!(target(&known)[0][0].form, "tulistī");
+        assert_eq!(target(&conflicting)[0][0].form, "ferāvistī");
+        assert_eq!(target(&equivalent), target(&known));
+        assert_eq!(
             g.best("ferō", usize::from(SECOND), &conflicting),
             "ferāvistī"
+        );
+        g.paradigms.to_mut()[0].table = "~ō\t~āvī\t~x".into();
+        assert_eq!(
+            g.table_cells("ferō", &[2], &known),
+            g.table_cells("ferō", &[2], &conflicting)
         );
     }
 

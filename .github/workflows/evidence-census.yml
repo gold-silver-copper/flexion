@@ -1,0 +1,37 @@
+name: Evidence census
+on:
+  push:
+    branches: [research/evidence-census]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  census:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      FLEXION_THREADS: 1
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Matched listed-grammar witness
+        run: cargo test --locked -p flexion --lib a_derived_cell_reads_the_supplied_principal_part
+      - name: Falsify broken state merging and separation shortcuts
+        run: python3 -B -m unittest discover -s benchmarks/pilot -p test_evidence.py
+      - run: cargo build --locked --release -p xtask --example evidence_census
+      - name: Compare ordered histories on the four development tracks
+        run: python3 -B benchmarks/pilot/evidence.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            evidence.json
+            report.md
+            rewrite/evidence-search.md
+            benchmarks/pilot/README.md
+          retention-days: 7
+          if-no-files-found: error
