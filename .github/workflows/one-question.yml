@@ -1,8 +1,14 @@
 name: One question per word
 on:
   push:
-    branches: [research/one-question]
+    branches: [research/one-question, research/ask-risk]
   workflow_dispatch:
+    inputs:
+      study:
+        description: Choose the shared clue or allocate requests across words
+        type: choice
+        options: [choice, risk]
+        default: choice
 permissions:
   contents: read
 jobs:
@@ -11,6 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
+      STUDY: ${{ (inputs.study == 'risk' || (github.event_name == 'push' && github.ref_name == 'research/ask-risk')) && 'risk' || 'one-question' }}
       FLEXION_THREADS: 1
       CARGO_BUILD_JOBS: 2
     steps:
@@ -20,12 +27,16 @@ jobs:
       - run: python3 -B -m unittest discover -s benchmarks/pilot
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo build --release --locked -p xtask --features research
-      - run: python3 -B benchmarks/pilot/one_question.py
+      - if: env.STUDY == 'one-question'
+        run: python3 -B benchmarks/pilot/one_question.py
+      - if: env.STUDY == 'risk'
+        run: python3 -B benchmarks/pilot/ask_risk.py
       - uses: actions/upload-artifact@v4
         with:
-          name: one-question-${{ github.sha }}-${{ github.run_attempt }}
+          name: ${{ env.STUDY }}-${{ github.sha }}-${{ github.run_attempt }}
           path: |
-            one-question.json
+            ${{ env.STUDY }}.json
+            benchmarks/pilot/ask_risk.md
             report.md
             benchmarks/pilot/one_question.md
             benchmarks/pilot/active.md
