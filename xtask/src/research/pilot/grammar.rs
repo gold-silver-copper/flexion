@@ -7,8 +7,13 @@ use flexion_learn::{Entry, choose::Settings, learn};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
+#[allow(
+    clippy::disallowed_methods,
+    reason = "independent pilot tables only; no Flexion dictionary extract or corpus split"
+)]
 fn fit(train: &[Paradigm], cells: &[String]) -> Result<learn::Learned<'static>, String> {
-    let count = u16::try_from(cells.len()).map_err(|_| format!("too many cells: {}", cells.len()))?;
+    let count =
+        u16::try_from(cells.len()).map_err(|_| format!("too many cells: {}", cells.len()))?;
     let shape = learn::Shape {
         cells: cells.len(),
         lemma_cell: Some(0),
@@ -36,7 +41,12 @@ fn fit(train: &[Paradigm], cells: &[String]) -> Result<learn::Learned<'static>, 
             ..Entry::default()
         })
         .collect();
-    learn::learn(Orthography::default(), &shape, &entries, Settings::default())
+    learn::learn(
+        Orthography::default(),
+        &shape,
+        &entries,
+        Settings::default(),
+    )
 }
 
 /// Fixed lemma-only control across all levels of supplied evidence. Each
@@ -92,12 +102,17 @@ pub(super) fn predict(
     cells: &[String],
 ) -> Result<Value, String> {
     if train.is_empty() || cells.is_empty() || train.iter().any(|p| p.cells.len() != cells.len()) {
-        return Err(format!("expected nonempty training tables of width {}", cells.len()));
+        return Err(format!(
+            "expected nonempty training tables of width {}",
+            cells.len()
+        ));
     }
     for (index, q) in queries.iter().enumerate() {
         if q.target >= cells.len()
             || q.given.len() > 3
-            || q.given.iter().any(|&(i, _)| i >= cells.len() || i == q.target)
+            || q.given
+                .iter()
+                .any(|&(i, _)| i >= cells.len() || i == q.target)
         {
             return Err(format!("invalid pilot query {index} for cell {}", q.target));
         }
@@ -115,13 +130,19 @@ pub(super) fn predict(
             ..Known::default()
         };
         flexion_answers.push(grammar.best(&q.lemma, q.target, &known));
-        let rules = suffix.get(q.target).ok_or_else(|| format!("no cell {}", q.target))?;
+        let rules = suffix
+            .get(q.target)
+            .ok_or_else(|| format!("no cell {}", q.target))?;
         suffix_answers.push(transfer(&q.lemma, rules));
     }
     // Compact JSON of inference data only, not trainer state, evidence or
     // executable code. This measures representation cost, not entropy.
-    let flexion_bytes = serde_json::to_vec(grammar).map_err(|e| e.to_string())?.len();
-    let suffix_bytes = serde_json::to_vec(&suffix).map_err(|e| e.to_string())?.len();
+    let flexion_bytes = serde_json::to_vec(grammar)
+        .map_err(|e| e.to_string())?
+        .len();
+    let suffix_bytes = serde_json::to_vec(&suffix)
+        .map_err(|e| e.to_string())?
+        .len();
     Ok(json!({
         "flexion": {
             "answers": flexion_answers,

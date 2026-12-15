@@ -85,10 +85,12 @@ pub(crate) fn pilot_predict(
         if folds.contains_key(&key(&r)) {
             return Err(format!("pilot query overlaps training: {}", q.lemma));
         }
-        let index = roster.entry((r.lemma.clone(), q.target)).or_insert_with(|| {
-            questions.push(r);
-            questions.len() - 1
-        });
+        let index = roster
+            .entry((r.lemma.clone(), q.target))
+            .or_insert_with(|| {
+                questions.push(r);
+                questions.len() - 1
+            });
         order.push(*index);
     }
 

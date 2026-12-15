@@ -38,12 +38,12 @@ print('digests',report,flush=True)
 with zipfile.ZipFile(io.BytesIO(raw)) as z:
     print('Tables', [n for n in z.namelist() if n.endswith(('.csv','.md'))][:30],flush=True)
     for name in z.namelist():
-        if name.endswith(('forms.csv','cells.csv')):
+        if name.endswith(('paradigms.csv','lexemes.csv')):
             with z.open(name) as f:
                 reader=csv.DictReader(io.TextIOWrapper(f,encoding='utf-8-sig'))
                 print(name,reader.fieldnames,flush=True)
-                if 'cell_id' in reader.fieldnames:
-                    print([r['cell_id'] for r in reader][:60],flush=True)
+                if 'cell' in reader.fieldnames:
+                    print(Counter(r['cell'] for r in reader).most_common(12), flush=True)
         if name.lower().endswith('readme.md'):
             print([s[:400] for s in z.read(name).decode().splitlines() if 'flexique' in s.lower()][:6],flush=True)
 Path('sources.json').write_text(json.dumps(report,indent=2))

@@ -85,7 +85,10 @@ mod tests {
             ("new".into(), 1, vec![(1, "answer".into())]),
         ] {
             let result = predict((cells.clone(), train.clone(), vec![query]));
-            assert_eq!(result.err().as_deref(), Some("invalid or overlapping pilot question"));
+            assert_eq!(
+                result.err().as_deref(),
+                Some("invalid or overlapping pilot question")
+            );
         }
     }
 }
