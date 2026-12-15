@@ -1,13 +1,22 @@
 name: Morphology pilot
+
 on:
   push:
     branches: [research/morphology-pilot]
   workflow_dispatch:
+
 permissions:
   contents: read
+
 concurrency:
   group: morphology-pilot-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  CARGO_BUILD_JOBS: 2
+  FLEXION_THREADS: 1
+
 jobs:
   build:
     if: github.event.repository.private == false
@@ -20,30 +29,72 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - name: Record formatting corrections
-        run: |
-          cargo fmt --all
-          git diff -- xtask/src > rustfmt.patch
-          git restore -- xtask/src
-      - uses: actions/upload-artifact@v4
-        with:
-          name: formatting-${{ github.sha }}
-          path: rustfmt.patch
-          retention-days: 2
+      - run: cargo fmt --all --check
+      - run: python3 -m unittest discover -s benchmarks/pilot
       - run: cargo clippy --locked --release -p xtask --features research --all-targets -- -D warnings
       - run: cargo test --locked --release -p xtask --features research pilot
       - run: cargo build --locked --release -p xtask --features research
-  sources:
-    if: github.event.repository.private == false
+      - name: Record the executable before any data access
+        run: |
+          mkdir bin
+          cp target/release/xtask bin/
+          rustc -Vv > bin/toolchain.txt
+          (cd bin && sha256sum xtask > xtask.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pilot-bin-${{ github.sha }}
+          path: bin/
+          overwrite: true
+          retention-days: 3
+          if-no-files-found: error
+
+  measure:
+    needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [latin, french, polish]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 benchmarks/pilot/sources.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: pilot-bin-${{ github.sha }}
+          path: bin
+      - run: cd bin && sha256sum -c xtask.sha256 && chmod +x xtask
+      - name: Family-disjoint discovery only
+        run: python3 benchmarks/pilot/pilot.py ${{ matrix.language }}
       - uses: actions/upload-artifact@v4
         with:
-          name: source-audit-${{ github.sha }}
-          path: sources.json
+          name: pilot-metrics-${{ matrix.language }}
+          path: metrics/${{ matrix.language }}.json
+          overwrite: true
           retention-days: 7
+          if-no-files-found: error
+
+  report:
+    needs: measure
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pilot-metrics-*
+          merge-multiple: true
+          path: metrics
+      - run: |
+          python3 benchmarks/pilot/report.py
+          cp benchmarks/pilot/{datasets.json,README.md} report/
+          cat report/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pilot-report-${{ github.sha }}-${{ github.run_attempt }}
+          path: report/
+          retention-days: 7
+          if-no-files-found: error
