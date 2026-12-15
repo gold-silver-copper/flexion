@@ -575,6 +575,21 @@ mod tests {
     }
 
     #[test]
+    fn best_candidate_distinguishes_identity_from_fallback() {
+        let g = grammar(&[7, 3]);
+        let known = Known::default();
+        assert_eq!(g.best("kot", 0, &known), g.best("kot", g.cells, &known));
+        let identity = g.best_candidate("kot", 0, &known);
+        assert_eq!(identity.as_ref().map(|c| c.form.as_str()), Some("kot"));
+        assert!(g.best_candidate("kot", g.cells, &known).is_none());
+        for forms in [&[][..], &[(1, "koti")][..]] {
+            let k = Known { forms, ..known };
+            let candidates = g.candidates("kot", 1, &k);
+            assert_eq!(g.best_candidate("kot", 1, &k).as_ref(), candidates.first());
+        }
+    }
+
+    #[test]
     fn inflect_answers_as_the_grammar_does() {
         let g = grammar(&[7, 3, 0]);
         let d: &dyn Inflect = &g;

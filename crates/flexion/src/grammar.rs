@@ -1229,8 +1229,22 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             .unwrap_or_default()
     }
 
-    /// The forms of every cell for `lemma`, as [`Grammar::candidates`]
-    /// gives each, read once.
+    /// The first of [`Grammar::candidates`], including its evidence. Returns
+    /// `None` for a gap or an out-of-range cell. Unlike [`Grammar::best`],
+    /// this distinguishes a missing prediction from a form equal to `lemma`.
+    pub fn best_candidate(
+        &self,
+        lemma: &str,
+        cell: usize,
+        known: &Known<'_>,
+    ) -> Option<Candidate<'_>> {
+        self.candidates(lemma, cell, known).into_iter().next()
+    }
+
+    /// The forms of every cell for `lemma`, read once in table order.
+    /// With cyclic dependencies a cell can have a gap here even when
+    /// [`Grammar::candidates`] finds a form starting at that cell. Use
+    /// [`Grammar::table_cells`] for a subset with the same traversal as here.
     pub fn table(&self, lemma: &str, known: &Known<'_>) -> Vec<Vec<Candidate<'_>>> {
         let cells: Vec<usize> = (0..self.cells).collect();
         self.table_ordered(lemma, &cells, known, None, false)
@@ -2611,12 +2625,10 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         Some(letters.split_at(b))
     }
 
-    /// The likeliest form of `cell` for `lemma` (the lemma itself when the
-    /// grammar has no reading of it).
+    /// The likeliest form of `cell` for `lemma`, or the lemma itself when
+    /// [`Grammar::best_candidate`] returns `None`.
     pub fn best(&self, lemma: &str, cell: usize, known: &Known<'_>) -> String {
-        self.candidates(lemma, cell, known)
-            .into_iter()
-            .next()
+        self.best_candidate(lemma, cell, known)
             .map_or_else(|| lemma.to_string(), |c| c.form)
     }
 
@@ -3695,6 +3707,7 @@ mod tests {
         assert!(full[1].is_empty());
         // Starting at 1 instead of 0 would find the form via 0 -> 3.
         assert_eq!(g.candidates("cat", 1, &known)[0].form, "cats");
+        assert_eq!(g.best_candidate("cat", 1, &known).unwrap().form, "cats");
         assert_eq!(g.table_cells("cat", &[1], &known), [vec![]]);
         assert_eq!(full[2][0].also, ["cates"]);
         assert_eq!(g.table_cells("cat", &[2], &known), [full[2].clone()]);
@@ -3711,6 +3724,8 @@ mod tests {
         };
         assert!(g.table("cat", &clue)[2].is_empty());
         assert!(g.candidates("cat", 2, &clue).is_empty());
+        assert!(g.best_candidate("cat", 2, &clue).is_none());
+        assert_eq!(g.best("cat", 2, &clue), "cat");
     }
 
     #[test]
