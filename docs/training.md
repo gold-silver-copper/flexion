@@ -71,9 +71,66 @@ lemma/cell reading is present, not that it ranks first or is unique.
 `best_candidate` returns `None` on a gap; the convenience method `.form()`
 returns the input lemma instead. A valid answer can also equal the lemma.
 
-[CI](../.github/workflows/ci.yml) runs these two snippets together as a standalone
-Cargo project on Rust 1.88 and stable, offline after workspace dependency fetch.
-This checks the local path dependency, not registry packaging or publication.
+[CI](../.github/workflows/ci.yml) runs this quickstart and the following example
+as separate standalone Cargo projects on Rust 1.88 and stable, offline after
+workspace dependency fetch. This checks local path dependencies, not registry
+packaging or publication.
+
+### Request several forms together
+
+Use `table_cells_top1` for a subset of a word's table, or `table_cells` when
+you also need alternatives and evidence. Both preserve request order, including
+repeats. They project a single table: with cyclic dependencies this can differ
+from starting a separate derivation at each requested cell.
+
+To share the same code across parts of speech, depend on the runtime as well
+as the generated grammar. Point both paths at the same checkout:
+
+```toml
+[dependencies]
+english = { path = "/absolute/path/to/flexion/languages/english" }
+flexion = { path = "/absolute/path/to/flexion/crates/flexion" }
+```
+
+```rust
+use english::{noun, verb, Number, VerbForm};
+use flexion::{Inflect, Known};
+
+fn predict(
+    grammar: &dyn Inflect,
+    lemma: &str,
+    observed: &[(usize, &str)],
+    targets: &[usize],
+) -> Vec<Option<String>> {
+    let known = Known {
+        forms: observed,
+        ..Known::default()
+    };
+    grammar.table_cells_top1(lemma, targets, &known)
+}
+
+fn main() {
+    // Convert the grammar's typed cells at the boundary. An index from a
+    // different part of speech can mean something else entirely.
+    let plural = noun::Cell::from(Number::Plural).index();
+    let nouns = predict(&noun::GRAMMAR, "child", &[], &[plural]);
+    assert_eq!(nouns, [Some(String::from("children"))]);
+
+    let [past, pp, ing] = [
+        VerbForm::Past,
+        VerbForm::PastParticiple,
+        VerbForm::PresentParticiple,
+    ]
+    .map(|form| verb::Cell::from(form).index());
+    let observed = [(past, "went")];
+    let forms = predict(&verb::GRAMMAR, "go", &observed, &[pp, ing, pp]);
+    assert_eq!(forms, ["gone", "going", "gone"].map(|s| Some(s.to_owned())));
+
+    // An invalid index is a gap, not a request to copy the lemma.
+    let missing = predict(&verb::GRAMMAR, "go", &observed, &[verb::GRAMMAR.cells]);
+    assert_eq!(missing, [None]);
+}
+```
 
 ## 2. Train independently in the workspace
 
