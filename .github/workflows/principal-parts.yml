@@ -1,16 +1,23 @@
 name: Principal parts
 on:
   push:
-    branches: [research/principal-parts]
+    branches: [research/principal-parts, research/repairability]
   workflow_dispatch:
+    inputs:
+      study:
+        description: Compare clues or diagnose candidate coverage and confidence
+        type: choice
+        options: [clues, reach]
+        default: clues
 permissions:
   contents: read
 jobs:
   clues:
     if: github.event.repository.private == false
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: ${{ (inputs.study == 'reach' || (github.event_name == 'push' && github.ref_name == 'research/repairability')) && 90 || 120 }}
     env:
+      STUDY: ${{ (inputs.study == 'reach' || (github.event_name == 'push' && github.ref_name == 'research/repairability')) && 'reach' || 'clues' }}
       FLEXION_THREADS: 1
       CARGO_BUILD_JOBS: 2
     steps:
@@ -20,12 +27,13 @@ jobs:
       - run: python3 -B -m unittest discover -s benchmarks/pilot
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo build --release --locked -p xtask --features research
-      - run: python3 -B benchmarks/pilot/clues.py
+      - run: python3 -B "benchmarks/pilot/$STUDY.py"
       - uses: actions/upload-artifact@v4
         with:
-          name: principal-parts-${{ github.sha }}-${{ github.run_attempt }}
+          name: ${{ env.STUDY == 'reach' && 'reach' || 'principal-parts' }}-${{ github.sha }}-${{ github.run_attempt }}
           path: |
-            clues.json
+            ${{ env.STUDY }}.json
+            benchmarks/pilot/reach.md
             report.md
             benchmarks/pilot/clues.md
             benchmarks/pilot/README.md
