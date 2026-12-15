@@ -122,9 +122,12 @@ once per eligible word, sharing that clue across the requested targets.
 
 When comparing several target sets, pass e.g. `&[[1, 2], [2, 3], [1, 3]]`
 as the last argument to `flat::questions::study_many` instead. It returns one
-study per set in input order, sharing the three fits, not the answers. For
-sets of different lengths, use a slice of slices. Each study uses only the
-words attesting its own targets, so check `eligible` before comparing counts.
+study per set in input order. It shares the three fits and, within each word,
+projects the union of requested targets once per distinct clue. A clue is never
+used for a set that requests that cell. For all 20 triples of six finite cells,
+this takes seven projections per complete word instead of 80 (not a timing
+estimate). For sets of different lengths, use a slice of slices. Each study uses
+only words attesting its own targets, so check `eligible` before comparing counts.
 
 `recommendation()` returns a cell index only if it improves the number of
 completely correct target sets on balance. Inspect `effects` too: a gain in
