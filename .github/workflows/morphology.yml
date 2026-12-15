@@ -1,0 +1,25 @@
+name: Morphology pilot
+on:
+  push:
+    branches: [research/morphology-pilot]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: morphology-pilot-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  sources:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 benchmarks/pilot/sources.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-audit-${{ github.sha }}
+          path: sources.json
+          retention-days: 7
