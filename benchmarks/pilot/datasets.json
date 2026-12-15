@@ -1,0 +1,32 @@
+{
+  "latin": {
+    "LatInfLexi": {
+      "url": "https://raw.githubusercontent.com/matteo-pellegrini/LatInfLexi/60c6f115a354abc3ad24456a5bbba7f3b7cae8fc/LatInfLexi-forms.csv",
+      "sha256": "239dfd0f2d9559c5272a187d808c79804f44739e4ef63a6413990a44659fa63c"
+    },
+    "UniMorph": {
+      "url": "https://raw.githubusercontent.com/unimorph/lat/050924c9f013e6aba4d7c87be243a1d79b6c5b10/lat",
+      "sha256": "7aed5a2fd17c29474e85e315d42654d1794a3d3efc956b387714ca601a608a2b"
+    }
+  },
+  "polish": {
+    "PoliMorf": {
+      "url": "https://clarin-pl.eu/dspace/bitstream/handle/11321/577/polimorf-20180722.tab.gz?sequence=1",
+      "sha256": "2b1f07224c434c8710def382d497cf8221d5764e8d683d2ad34242810ab72746"
+    },
+    "UniMorph": {
+      "url": "https://raw.githubusercontent.com/unimorph/pol/021f30fde6529be8433ec2f0e41b062f1c694c4c/pol",
+      "sha256": "97c7f9394d0acbf2bf1471bd8268703cd4e312e2fbcf35cc76775610ec637360"
+    }
+  },
+  "french": {
+    "Vlexique": {
+      "url": "https://zenodo.org/records/22769916/files/vlexique-main-v2.1.1.zip",
+      "sha256": "e89d40176b4e0972c4a36baee911cecbc44964149c38eb5b853d31e5375c932d"
+    },
+    "UniMorph": {
+      "url": "https://raw.githubusercontent.com/unimorph/fra/f672f8cceb2d5f5a1e2241b5622c8845f8274635/fra",
+      "sha256": "4760fc36435a9ffba9b4de6f0787d8eca5b15022e6b141e3b242b129f0d88dcb"
+    }
+  }
+}

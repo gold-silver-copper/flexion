@@ -1,5 +1,6 @@
 //! Private, opt-in System B experiments. Only pinned training and development
-//! files are addressable. No command here scores the transfer block.
+//! files are addressable by the benchmark command. The separate dictionary
+//! pilot accepts in-memory paradigms only. Neither scores the transfer block.
 use super::*;
 use serde_json::{Value, json};
 use std::cell::RefCell;
@@ -7,6 +8,7 @@ use std::io::Write;
 use transducer::probe;
 
 mod ensemble;
+pub(crate) use ensemble::pilot_predict;
 
 const PINS: &str = include_str!("../../../rewrite/baseline-sig23-inputs.sha256");
 const FOLDS: usize = 5;

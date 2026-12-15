@@ -36,6 +36,8 @@ use std::time::Instant;
 use unicode_normalization::UnicodeNormalization;
 
 pub(crate) use manifest::all;
+#[cfg(feature = "research")]
+pub(crate) use study::pilot_predict;
 
 /// The first columns of a `--out` file, which the manifest reads.
 const ANSWER_COLUMNS: &str = "row\tbundle\tgold\tsuffix rules (ours)\tB";
@@ -238,6 +240,7 @@ fn features(tree: &[Node]) -> Vec<(String, String)> {
 }
 
 /// A row of a task file: lemma, bundle read, bundle as written, form.
+#[cfg_attr(feature = "research", derive(Clone))]
 struct Row {
     lemma: String,
     bundle: Bundle,
