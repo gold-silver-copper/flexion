@@ -41,8 +41,19 @@ What a grammar is made of:
   rules on the letters around them, or as the dictionary lists them.
 - **Irregular forms**: the forms no rule gives, listed.
 
-Every answer is a list of [`Candidate`]s, likeliest first, each with a
-calibrated probability, a status and its evidence:
+[`Grammar::candidates`] returns a list of [`Candidate`]s, likeliest first.
+For the winner alone, [`Grammar::best_candidate`] preserves its probability,
+status and evidence, or returns `None` when there is no reading. A predicted
+form can legitimately equal the lemma. [`Grammar::best`] also returns the lemma
+on a gap, so use it only when that fallback is wanted.
+
+For a subset of a complete table, use [`Grammar::table_cells`] or
+[`Grammar::table_cells_top1`]. They preserve table order during derivation and
+return results in request order. With cyclic dependencies an isolated query
+may find a reading where the table has a gap.
+
+The trainer calibrates probabilities on held-out headwords. That does not
+establish calibration after supplying other forms. A candidate displays as:
 
 ```text
 книги (97%, regular): like книга; 1203 of 1210 words in -га

@@ -130,10 +130,7 @@ pub(super) fn predict(
             forms: &forms,
             ..Known::default()
         };
-        let first = grammar
-            .candidates(&q.lemma, q.target, &known)
-            .into_iter()
-            .next();
+        let first = grammar.best_candidate(&q.lemma, q.target, &known);
         top_mass.push(first.as_ref().map(|c| c.probability));
         // Preserve Grammar::best's fallback, but distinguish gaps from identity.
         flexion_answers.push(first.map_or_else(|| q.lemma.clone(), |c| c.form));

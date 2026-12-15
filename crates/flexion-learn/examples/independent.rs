@@ -54,7 +54,11 @@ fn main() -> Result<(), String> {
 
     // Neither the lemma nor its marked form was supplied to the learner.
     let lemma = "nepaf";
-    let marked = learned.grammar.best(lemma, MARKED, &Known::default());
+    let marked = learned
+        .grammar
+        .best_candidate(lemma, MARKED, &Known::default())
+        .ok_or("no reading for the requested form")?
+        .form;
     if marked != "nepaful" {
         return Err(format!("expected nepaful for {lemma}, got {marked:?}"));
     }
