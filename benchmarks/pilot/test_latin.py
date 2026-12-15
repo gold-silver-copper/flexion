@@ -1,7 +1,7 @@
 import unittest
 
 from latin import conjugation, crosswalk, edits
-from latin_transfer import defective, passive_pattern, restore
+from latin_transfer import defective, mapping_pools, passive_pattern, restore
 from pilot import order
 
 
@@ -28,6 +28,18 @@ class LatinTests(unittest.TestCase):
         count, paradigms = defective('\n'.join(lines).encode())
         self.assertEqual(count, 1)
         self.assertTrue(passive_pattern(paradigms['nebari']))
+
+    def test_new_bridge_quarantines_old_teaching_lemma_in_both_arms(self):
+        sources = {'LatInfLexi': {'old': [['old'], ['link']], 'safe': [['safe']]},
+                   'UniMorph': {'held': [['held'], ['joint']]}}
+        teaching = {'LatInfLexi': ['old', 'safe'], 'UniMorph': []}
+        additions = {'bridge': [['bridge'], ['link'], ['joint']], 'new': [['new']]}
+        pools, counts = mapping_pools(sources, teaching, additions, 1)
+        self.assertEqual(counts['quarantined'], 1)
+        self.assertEqual(counts['eligible'], 1)
+        for pool in pools.values():
+            self.assertEqual(len(pool), 1)
+            self.assertIn(pool[0][0], {'safe', 'new'})
 
     def test_shifted_cells_and_multiple_spellings(self):
         left = {'word': [['word'], ['a'], ['b', 'c'], ['d'], ['e'], ['f'], ['g']]}
