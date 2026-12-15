@@ -32,7 +32,7 @@ pub mod pattern;
 mod stems;
 mod stress;
 
-pub use analysis::{Analyses, Analysis, Index};
+pub use analysis::{Analyses, Analysis, Analyzer, Index};
 pub use choice::{
     BaseTable, Choice, Cue, CueKind, DISCOUNT, RELATIVE_SEP, Reading, Rule, Side, Status, blend,
     by_ending, min_relative_stem, project_cue, relative_hash, tolerates,
