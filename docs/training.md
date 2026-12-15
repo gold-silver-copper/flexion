@@ -38,6 +38,16 @@ fn main() -> Result<(), &'static str> {
     }
     println!("go + went -> {participle}");
 
+    // Keep the evidence and distinguish a missing prediction from an
+    // unchanged form. The generated cell constants are u16 indices.
+    let past = GRAMMAR
+        .best_candidate("go", usize::from(VERB_PAST), &Default::default())
+        .ok_or("no past-tense reading")?;
+    if past.form != "went" {
+        return Err("expected go -> went");
+    }
+    println!("go -> {past}");
+
     // Build the index once and reuse it with this same grammar.
     let index = GRAMMAR.index();
     let analyses = GRAMMAR.analyze(&index, "went", 16);
@@ -58,6 +68,12 @@ with a surface form and proposes lemmas and cells. Several readings may be
 valid, and a surface can have no reading. The limit caps non-listed readings,
 not lemmas or all results. This smoke example checks that a specific joint
 lemma/cell reading is present, not that it ranks first or is unique.
+`best_candidate` returns `None` on a gap; the convenience method `.form()`
+returns the input lemma instead. A valid answer can also equal the lemma.
+
+[CI](../.github/workflows/ci.yml) runs these two snippets together as a standalone
+Cargo project on Rust 1.88 and stable, offline after workspace dependency fetch.
+This checks the local path dependency, not registry packaging or publication.
 
 ## 2. Train independently in the workspace
 
