@@ -2,6 +2,8 @@
 //! Use [`crate::learn::learn`] directly for feature axes, homographs,
 //! distinct written and lookup headwords, or custom learner settings.
 
+pub mod questions;
+
 use crate::learn::{Learned, Shape};
 use crate::{Entry, choose::Settings};
 use flexion::Orthography;

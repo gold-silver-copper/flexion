@@ -43,6 +43,7 @@ jobs:
       # (their README examples).
       - run: python3 -B -m unittest discover -s benchmarks/pilot
       - run: cargo run --locked -p flexion-learn --example independent
+      - run: cargo run --locked -p flexion-learn --example question
       - name: Run the standalone English quickstart
         run: python3 -B tools/check_consumer.py
       - run: cargo test --workspace
