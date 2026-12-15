@@ -1,0 +1,50 @@
+name: Edge profile comparison
+on:
+  push:
+    branches: [research/edge-profiles]
+  workflow_dispatch:
+    inputs:
+      study:
+        description: Original profile comparison or post-result pooled control audit
+        type: choice
+        options: [profiles, replication]
+        default: profiles
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CARGO_BUILD_JOBS: 2
+      FLEXION_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Invented positive and negative controls
+        run: python3 -B -m unittest discover -s benchmarks/pilot -p test_profiles.py
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Exercise projection alignment and the gap contract
+        run: cargo test --locked --release -p xtask --example evidence_census
+      - run: cargo build --locked --release -p xtask --example evidence_census
+      - name: Paired comparison on existing development tracks
+        if: inputs.study == 'profiles'
+        run: python3 -B benchmarks/pilot/edge_profiles.py
+      - name: Independent rank reconstruction with one source slot per process
+        if: inputs.study != 'profiles'
+        run: |
+          python3 -B benchmarks/pilot/replicate_pool.py
+          mv replication.md report.md
+          mv replication.json profiles.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.study == 'profiles' && 'profiles' || 'replication' }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            profiles.json
+            report.md
+            benchmarks/pilot/edge_profiles.md
+            benchmarks/pilot/README.md
+          if-no-files-found: error
+          retention-days: 7
