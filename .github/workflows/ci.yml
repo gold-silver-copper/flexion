@@ -39,6 +39,7 @@ jobs:
       # Unit tests, the end-to-end test (grammars learned from real entries,
       # printed, compiled and compared), and the generated crates' doctests
       # (their README examples).
+      - run: python3 -B -m unittest discover -s benchmarks/pilot
       - run: cargo test --workspace
       - run: cargo test -p flexion --features research --lib derivation
       - run: cargo test --locked --release -p xtask --features research
