@@ -17,5 +17,9 @@ flexion-configs = { path = "../crates/flexion-configs" }
 serde_json = { workspace = true }
 unicode-normalization = { workspace = true }
 
+[[example]]
+name = "evidence_lab"
+required-features = ["research"]
+
 [lints]
 workspace = true
