@@ -1,0 +1,11 @@
+# Bare queries: is the suffix prediction new or already available?
+
+Development follow-up to [candidate reach](reach.md). Use the four within-source [pilot](README.md) tracks and original 300 teaching citations. No supplied clues, generated language crates, new data, sealed evaluation or production decisions. One public standard Linux runner, 120 minutes, 16 fits. All strings stay in memory. Original bare Flexion and suffix correct counts must replay.
+
+## Predeclared contrasts
+
+For each bare query where suffix and Flexion's first output differ, check whether the suffix answer is a main spelling of another Flexion candidate. **Rerank** switches only when present; **expand** only when absent. These forced switches partition the suffix baseline's fixes and losses exactly, not the value of a perfect selector. The hindsight union of both first answers measures whether there is room to beat either, not a usable system. Gaps retain the pilot's citation fallback.
+
+Can we learn the switch? Reuse [three excluded-family folds](active.md) inside the teaching sample. For each disagreement use the suffix hit minus Flexion hit. Average this difference across disagreements within a teaching family before comparing families. A family votes only by sign, including abstention on ties. Require at least three winning families and strictly more wins than losses; otherwise keep Flexion. **Global** takes one vote across all disagreements. **Split** takes independent votes for rerank and expansion. Every decision is frozen before reading development realizations. No feature or threshold search.
+
+Primary prediction: on French spelling expansion contributes more fixes than reranking. Report paired wins and losses, any-vs-first headroom, perfect words, and every controlled arm on all tracks. For split to justify more work require ≥1 point above *both* original learners, positive paired 95% family lower bounds (2,000 draws), positive net without the largest winning family and no decline in perfect words. Do not combine per-track successes into a language selector. One teaching draw and reused development families make this a diagnostic, not confirmation. Even a win adds the cost of carrying the suffix model.
