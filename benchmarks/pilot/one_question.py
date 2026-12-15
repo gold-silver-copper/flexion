@@ -1,0 +1,158 @@
+"""One observation shared across three target cells; aggregate outputs only."""
+import json
+import os
+import random
+from collections import Counter
+from itertools import combinations
+from pathlib import Path
+
+from active import folds, replay
+from clues import SLOTS, TRACKS
+from pilot import N, SEED, families, order, split
+from sources import CELLS, PINS, load
+
+TASKS = tuple(combinations(SLOTS, 3))
+OPTIONS = {ts: tuple(i for i in SLOTS if i not in ts) for ts in TASKS}
+RATES = (25, 50, 75, 100, 'positive')
+
+
+def words(rows):
+    rows = iter(rows)
+    for group in zip(*[rows] * len(SLOTS), strict=True):
+        x = group[0][0]
+        if [(name, slot) for name, slot, _, _ in group] != [(x, i) for i in SLOTS]:
+            raise ValueError('inconsistent word block')
+        yield x, {slot: (hits, equal) for _, slot, hits, equal in group}
+
+
+def outcome(word, targets, clue):
+    if clue and clue not in OPTIONS[targets]:
+        raise ValueError('requested a target')
+    if any(clue not in word[t][0] for t in targets):
+        clue = 0
+    return tuple(word[t][0][clue] for t in targets)
+
+
+def fit(rows):
+    total, local, sizes = Counter(), Counter(), Counter()
+    for x, word in words(rows):
+        suffix = x[-2:]
+        sizes[suffix] += 1
+        for ts in TASKS:
+            bare = all(outcome(word, ts, 0))
+            for i in OPTIONS[ts]:
+                change = all(outcome(word, ts, i)) - bare
+                total[ts, i] += change
+                local[suffix, ts, i] += change
+    n = sum(sizes.values())
+    if not n:
+        raise ValueError('empty training sample')
+
+    def plan(x):
+        result = {'bare': dict.fromkeys(TASKS, 0)}
+        for label in ('lookup', 'local'):
+            def gain(ts, i):
+                # Both denominators are constant over tasks for this word.
+                if label == 'lookup':
+                    return total[ts, i]
+                return n * local[x[-2:], ts, i] + 20 * total[ts, i]
+
+            picks = {ts: max(OPTIONS[ts], key=lambda i: gain(ts, i)) for ts in TASKS}
+            ranked = sorted(TASKS, key=lambda ts: (-gain(ts, picks[ts]), order('one-question', ts)))
+            for rate in RATES:
+                if rate == 'positive':
+                    asked = {ts for ts in TASKS if gain(ts, picks[ts]) > 0}
+                else:
+                    asked = set(ranked[:len(TASKS)*rate//100])
+                result[f'{label}-{rate}'] = {ts: picks[ts] if ts in asked else 0 for ts in TASKS}
+                if label == 'lookup':
+                    result[f'first-{rate}'] = {ts: OPTIONS[ts][0] if ts in asked else 0 for ts in TASKS}
+        return result
+    return plan
+
+
+def contrast(before, after):
+    blocks = [sum(b)-sum(a) for a, b in zip(before, after, strict=True)]
+    rng = random.Random(SEED)
+    draws = sorted(sum(rng.choices(blocks, k=len(blocks))) for _ in range(2000))
+    scale = 100 / (len(blocks)*len(TASKS))
+    return dict(points=sum(blocks)*scale, ci=[draws[49]*scale, draws[1949]*scale],
+                net_without_best=sum(blocks)-max(0, max(blocks)))
+
+
+def evaluate(plans, rows):
+    metrics, successes = {}, {}
+    for (x, plan), (name, word) in zip(plans, words(rows), strict=True):
+        if name != x:
+            raise ValueError('roster drift')
+        oracle = {ts: max((0, *OPTIONS[ts]), key=lambda i: all(outcome(word, ts, i))) for ts in TASKS}
+        for label, policy in dict(plan, oracle=oracle).items():
+            counts = metrics.setdefault(label, Counter())
+            block = []
+            for ts in TASKS:
+                clue = policy[ts]
+                bare = outcome(word, ts, 0)
+                given = outcome(word, ts, clue)
+                block.append(all(given))
+                counts['attempts'] += bool(clue)
+                counts['perfect'] += all(given)
+                counts['rescued'] += all(given) and not all(bare)
+                counts['broken'] += all(bare) and not all(given)
+                for t, a, b in zip(ts, bare, given, strict=True):
+                    counts['fix'] += b and not a
+                    counts['loss'] += a and not b
+                    counts['matching_net'] += (b-a) if clue in word[t][1] else 0
+            successes.setdefault(label, []).append(block)
+    report = {}
+    for label, counts in metrics.items():
+        refs = [] if label == 'bare' else ['bare']
+        if label.startswith('lookup-'):
+            refs.append(label.replace('lookup-', 'first-'))
+        if label.startswith('local-') and label != 'local-positive':
+            refs.append(label.replace('local-', 'lookup-'))
+        net = counts['fix'] - counts['loss']
+        report[label] = dict(counts, per_attempt=net/counts['attempts'] if counts['attempts'] else None,
+                             versus={r: contrast(successes[r], successes[label]) for r in refs})
+    return report
+
+
+def measure(binary):
+    for language in ('latin', 'polish', 'french'):
+        sources, _, links = load(language)
+        teach, dev, _ = split(sources, links)
+        groups = families(sources, links)
+        for name, expected in TRACKS[language].items():
+            print('Fitting', name, flush=True)
+            table, keys = sources[name], teach[name][:N]
+            select = fit(row for fit_keys, held in folds(keys, groups[name])
+                         for row in replay(binary, table, [(x, table[x]) for x in fit_keys], held))
+            plans = [(x, select(x)) for x in dev[name]]
+            train = [(x, table[x]) for x in keys]
+            yield name, evaluate(plans, replay(binary, table, train, dev[name], expected))
+
+
+def render(tracks, out):
+    print('# One clue for three targets · 80 families × 20 scenarios', file=out)
+    for name, rows in tracks.items():
+        print(f'\n## {name}\n', file=out)
+        print('| Policy | Asks | Perfect | Rescued | Broken | Cell fixes | Cell losses |', file=out)
+        print('|---|---:|---:|---:|---:|---:|---:|', file=out)
+        for label, row in rows.items():
+            print(f"| {label} | {row['attempts']} | {row['perfect']} | {row['rescued']} "
+                  f"| {row['broken']} | {row['fix']} | {row['loss']} |", file=out)
+        for policy, ref in [('lookup-100', 'first-100'), ('local-100', 'lookup-100')]:
+            change = rows[policy]['versus'][ref]
+            lo, hi = change['ci']
+            print(f"\n{policy} vs {ref}: {change['points']:+.2f} pp [{lo:+.2f}, {hi:+.2f}]", file=out)
+
+
+if __name__ == '__main__':
+    if os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted':
+        raise SystemExit('GitHub-hosted runner required')
+    tracks = dict(measure(Path('target/release/xtask')))
+    report = dict(sha=os.environ['GITHUB_SHA'], pins=PINS, cells=CELLS, tracks=tracks)
+    Path('one-question.json').write_text(json.dumps(report, indent=2))
+    with Path('report.md').open('w') as out:
+        render(tracks, out)
+    with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+        print(Path('report.md').read_text(), file=out)

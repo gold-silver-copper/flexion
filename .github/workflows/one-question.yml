@@ -1,0 +1,35 @@
+name: One question per word
+on:
+  push:
+    branches: [research/one-question]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      FLEXION_THREADS: 1
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s benchmarks/pilot
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked -p xtask --features research
+      - run: python3 -B benchmarks/pilot/one_question.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: one-question-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            one-question.json
+            report.md
+            benchmarks/pilot/one_question.md
+            benchmarks/pilot/active.md
+            benchmarks/pilot/clues.md
+            benchmarks/pilot/README.md
+          retention-days: 7
+          if-no-files-found: error
