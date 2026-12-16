@@ -1415,14 +1415,10 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     /// tells nothing, and changes nothing (Sanskrit `खादति` given its perfect
     /// `चखाद`, which its line lists, keeps its augment: `अखादम्`). Of
     /// another word, every given form tells which readings it can have.
-    fn informative<'k>(&self, lemma: &str, known: &Known<'k>) -> Vec<(usize, &'k str)> {
-        if known.forms.is_empty() {
-            return Vec::new();
-        }
+    fn informative<'k>(&self, lemma: &str, known: &Known<'k>) -> Cow<'k, [(usize, &'k str)]> {
         let o = &self.orthography;
-        let key = o.key(&o.read(lemma).letters);
-        if !self.lists(&key) {
-            return known.forms.to_vec();
+        if known.forms.is_empty() || !self.lists(&o.key(&o.read(lemma).letters)) {
+            return Cow::Borrowed(known.forms);
         }
         let cells: Vec<usize> = known.forms.iter().map(|&(c, _)| c).collect();
         let bare = Known {
@@ -1444,7 +1440,8 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             .zip(&firsts)
             .filter(|((_, form), built)| !built.first().is_some_and(|c| same(&c.form, form)))
             .map(|(&given, _)| given)
-            .collect()
+            .collect::<Vec<_>>()
+            .into()
     }
 
     /// Each list of candidates sharpened and sorted, likeliest first.
@@ -3636,6 +3633,10 @@ mod tests {
             ..known
         };
         assert_eq!(g.best("ferō", usize::from(SECOND), &equivalent), "tulistī");
+        // An unlisted word needs no filtered copy of the caller's evidence.
+        let clues = g.informative("ferō", &equivalent);
+        assert!(matches!(clues, Cow::Borrowed(_)));
+        assert_eq!(clues.as_ref(), equivalent.forms);
         // All three clues exclude the regular paradigm. The fallback must
         // still use the caller's normalized source for the derived cell.
         assert_eq!(g.table("ferō", &equivalent), g.table("ferō", &known));

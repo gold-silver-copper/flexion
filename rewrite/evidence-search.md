@@ -106,3 +106,24 @@ The pooled control instead completed every Polish triple. A fresh reviewer chall
 | Polish | 2400 | 4800 | 4440 | 4566 | 112 |
 
 Neither supplied spelling (real or unrelated teaching donor) matched any accepted Polish target. A string matters beyond the source ID; this does not measure realistic input errors. Scores reuse 80 family proxies per track, the same grammar and the same split. The 4,800 overlapping triples are not independent observations. Do not deploy from these results. [Retrain reduced controls](../benchmarks/pilot/route_deletion.md) to determine which dependencies actually distinguish answers.
+
+### A correct proposal is not a decision
+
+[Deletion run](https://github.com/gold-silver-copper/flexion/actions/runs/49674862986) at `005ca0fa` · [all 20 arms](https://github.com/gold-silver-copper/flexion/actions/runs/49674862986/artifacts/16943785881) · [paired account](https://github.com/gold-silver-copper/flexion/pull/177#issuecomment-7753514217). Retrain without the clue-conditioned grammar, preserving bare grammar, both suffix transfers and explicit copy. The full-selector and grammar aggregate controls replayed. This changes the learned signature statistics as well as the available proposals.
+
+| Track | Changed winners /2,400 | Families /80 | Correct → wrong | Complete triples full → reduced |
+|---|---:|---:|---:|---:|
+| French spelling | 26 | 6 | 3 | 4649 → 4654 |
+| French sound | 12 | 4 | 9 | 4553 → 4532 |
+| Latin | 38 | 5 | 2 | 4576 → 4599 |
+| Polish | 80 | 6 | 44 | 4800 → 4660 |
+
+An independent reviewer pointed out that retaining *some* accepted variant does not imply retaining the original winner. For accepted `{a, c}`, deleting `a` from `[a, b, c]` leaves coverage but breaks the decision. The separate [original-winner counter](https://github.com/gold-silver-copper/flexion/pull/177#issuecomment-7753521111) showed that in this contrast **every lost question still offered its former winner**. On Polish, 36 further winners changed to accepted variants. Exact equivalence fails even though the paired family interval for the triple change reaches zero (−2.92 points, 95% interval −6.67 to 0). Conversely, deleting explicit copy alone preserved Polish winners but changed 2,398 lists; French sound lost two hits. A proposal route can matter as evidence for a decision even when another route can generate the answer.
+
+Resource interpretation: the two halves of each factorial label specify the grammar projections and suffix inventories required, in addition to copy. The no-copy and leaders-only fits still use both projections and both inventories. All 18 fits have separate counts (13 global and 334 conditional bins for the reduced Polish arm above). Plurality uses all five leaders without fitting a selector. Supplied grammar alone uses one projection and no external inventories or selector. The harness shares upstream computation; these are dependencies, not measured speedups. Keep distinct winner and ranked contracts. No arm warrants a universal deletion or a language-specific policy from these development results.
+
+## Returning to the runtime · borrowing without erasing evidence
+
+The application comparison rejected an extra owner of the clue journal. Inside the grammar, ask the same question. For an unlisted lemma the informative sequence is exactly the input slice. Borrow it instead of copying its `(cell, &str)` records. Listed lemmas still need a prediction probe and ordered filter. An empty informative sequence cannot supply a correction, so skip the map of possible sources in that case. This is an implication in one direction only: even one informative form can be vetoed by another, redundant one. Do **not** check uniqueness on the filtered slice. Keep the existing normalized spelling plus stress comparison and the separate component projections. A separate design challenge also rejected collapsing the two views.
+
+Acceptance before execution: preserve the listed conflict witness, test borrowing and exact clue sequence for normalized repeats, and run workspace CI. On a standard hosted runner (60-minute cap), build the incoming and pre-change (`4c185d6e`) census binaries separately. Give each identical training and history inputs. Compare every ranked main spelling and the within-word partition by complete list identity, not just aggregate accuracy. The partition detects splits and mergers, not arbitrary changes to scores or metadata preserving the partition. Within each build, the bridge also compares full candidate projections to the union and checks top-only answers. Distinct-source histories do not subsume the repeated-source fixtures. Reject any discrepancy. The intended gain is deletion of one temporary vector on nonempty unlisted queries and unnecessary conflict processing on wholly redundant evidence, not an accuracy or wall-clock claim.

@@ -126,7 +126,15 @@ def summarize(table, roster, responses, expected):
     return dict(counts=total, affected_families=families, fixed_robust_ceiling=ceiling)
 
 
-def measure(binary):
+def project(binary, payload):
+    proc = subprocess.run([binary], input=payload, timeout=1800, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, env=dict(FLEXION_THREADS='1', PATH=os.environ['PATH']))
+    if proc.returncode:
+        raise RuntimeError(f'census bridge failed ({proc.returncode})')
+    return json.loads(proc.stdout)
+
+
+def measure(binary, reference):
     for language, tracks in TRACKS.items():
         sources, _, links = load(language)
         teach, dev, _ = split(sources, links)
@@ -135,12 +143,11 @@ def measure(binary):
             table = sources[name]
             train = [table[x] for x in teach[name][:N]]
             requests = [(x, [[(i, table[x][i][0]) for i in h] for h in ALL]) for x in dev[name]]
-            proc = subprocess.run([binary], input=json.dumps([CELLS, train, requests]).encode(),
-                                  timeout=1800, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                  env=dict(FLEXION_THREADS='1', PATH=os.environ['PATH']))
-            if proc.returncode:
-                raise RuntimeError(f'census bridge failed ({proc.returncode})')
-            yield name, summarize(table, dev[name], json.loads(proc.stdout), expected)
+            payload = json.dumps([CELLS, train, requests]).encode()
+            responses = project(binary, payload)
+            if reference and responses != project(Path('reference') / binary, payload):
+                raise ValueError(f'{name}: ranked spellings or within-word list identities changed')
+            yield name, summarize(table, dev[name], responses, expected)
 
 
 def render(tracks, out):
@@ -164,10 +171,13 @@ def render(tracks, out):
 if __name__ == '__main__':
     if os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted':
         raise SystemExit('GitHub-hosted runner required')
-    tracks = dict(measure(Path('target/release/examples/evidence_census')))
-    report = dict(sha=os.environ['GITHUB_SHA'], pins=PINS, tracks=tracks)
+    reference = os.environ.get('REFERENCE')
+    tracks = dict(measure(Path('target/release/examples/evidence_census'), reference))
+    report = dict(sha=os.environ['GITHUB_SHA'], reference=reference, pins=PINS, tracks=tracks)
     Path('evidence.json').write_text(json.dumps(report, indent=2))
     with Path('report.md').open('w') as out:
         render(tracks, out)
+        if reference:
+            print(f'\nRanked spellings and within-word list identities matched `{reference}` on every history.', file=out)
     with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
         print(Path('report.md').read_text(), file=out)
