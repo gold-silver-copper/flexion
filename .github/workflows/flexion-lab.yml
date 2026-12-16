@@ -1,0 +1,41 @@
+name: Flexion Lab matrix
+on:
+  push:
+    branches: [research/lab-baseline]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: 2
+      FLEXION_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo fetch --locked
+      - name: Probe every generated part of speech from an external crate
+        run: python3 -B benchmarks/lab/matrix.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: matrix-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            matrix.json
+            matrix.md
+            benchmarks/lab/README.md
+          retention-days: 7
+          if-no-files-found: error
+      - name: Record an incomplete comparison
+        if: failure()
+        run: echo "Matrix incomplete at $GITHUB_SHA; do not interpret partial data." | tee incomplete.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: incomplete-matrix-${{ github.sha }}-${{ github.run_attempt }}
+          path: incomplete.md
+          retention-days: 7
