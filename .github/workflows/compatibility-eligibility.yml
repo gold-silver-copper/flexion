@@ -1,0 +1,36 @@
+name: Compatibility eligibility
+on:
+  push:
+    branches: [research/compatibility-eligibility]
+permissions:
+  contents: read
+jobs:
+  eligibility:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONHASHSEED: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B benchmarks/transfer/freeze.py
+      - name: Reject invented overlaps, reordered families and invalid tags
+        run: python3 -B -m unittest discover -s benchmarks/transfer -p test_roster.py
+      - name: Independently reconstruct admissible families without fitting
+        run: |
+          if ! python3 -B benchmarks/transfer/roster.py 2>/dev/null; then
+            echo 'Eligibility failed; raw diagnostics withheld.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eligibility-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            eligibility.json
+            benchmarks/transfer/eligibility.md
+            benchmarks/compatibility/protocol.md
+            benchmarks/pilot/README.md
+          retention-days: 7
+          if-no-files-found: error
