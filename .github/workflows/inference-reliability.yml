@@ -1,0 +1,45 @@
+name: Morphology evidence reliability
+on:
+  push:
+    branches: [research/inference-reliability]
+permissions:
+  contents: read
+jobs:
+  reliability:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: 2
+      FLEXION_THREADS: 1
+      PYTHONHASHSEED: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check invented worlds, channel likelihoods, copies and pairing
+        run: python3 -B -m unittest discover -s benchmarks/inference
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked -p xtask --example evidence_census
+      - name: Paired intervention on exposed discovery families only
+        run: python3 -B benchmarks/inference/reliability.py 2>/dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reliability-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            report.md
+            reliability.json
+            benchmarks/inference/channel.md
+            benchmarks/inference/competition.md
+            benchmarks/pilot/README.md
+          retention-days: 7
+          if-no-files-found: error
+      - name: Mark incomplete
+        if: failure()
+        run: echo "Incomplete at $GITHUB_SHA; no partial scores." | tee incomplete.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: incomplete-reliability-${{ github.sha }}-${{ github.run_attempt }}
+          path: incomplete.md
+          retention-days: 7
