@@ -1,0 +1,48 @@
+name: Inference changed consumer
+on:
+  push:
+    branches: [research/inference-owner]
+permissions:
+  contents: read
+jobs:
+  application:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: 2
+      FLEXION_THREADS: 1
+      PYTHONHASHSEED: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require the four frozen trees before applying the changed brief
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:benchmarks/inference)" = b9400cee5027558e25dda7e9af14817771a1deff
+          test "$(git rev-parse HEAD:benchmarks/lab)" = bb38f2ffe52c64d0862ae4f55e1de1d276d0ba38
+          test "$(git rev-parse HEAD:benchmarks/compatibility)" = 279638f9ce8dedb6dfe5434ce77670e0a899dd5b
+          test "$(git rev-parse HEAD:benchmarks/pilot)" = e99c5bcaf21cc17bddc4d5b76e80eec4ff7303ff
+      - run: python3 -B -m unittest discover -s benchmarks/observation -p test_owner.py
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked -p xtask --example lab_challenge
+      - name: Match old replies and replay every bounded edit prefix
+        run: python3 -B benchmarks/observation/application.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: application-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            application.json
+            benchmarks/observation/README.md
+          retention-days: 7
+          if-no-files-found: error
+      - name: Mark incomplete
+        if: failure()
+        run: echo "Incomplete at $GITHUB_SHA; no partial claims." | tee incomplete.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: incomplete-application-${{ github.sha }}-${{ github.run_attempt }}
+          path: incomplete.md
+          retention-days: 7
