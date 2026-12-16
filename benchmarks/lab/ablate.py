@@ -126,7 +126,7 @@ def run():
 
 def render(tracks, out):
     print('## Third-tier diagnostic · correct /2,400 on old development questions\n', file=out)
-    print('|Track|Clue|No E|Bare|Original|Delete|Any link|Same witness|Restored / broken by deletion|', file=out)
+    print('|Track|Clue|No E|Bare|Original|Delete|Any link|Same witness|Restored by deletion / bare hits broken by original|', file=out)
     print('|---|---|---:|---:|---:|---:|---:|---:|---:|', file=out)
     for name, pair in tracks.items():
         for tag in ('actual', 'donor'):

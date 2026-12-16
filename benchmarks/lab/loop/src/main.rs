@@ -246,12 +246,13 @@ fn adversarial() {
     send(&mut app, &[Counterexample(1, "T2"), Check(1, "p1", "success", "late")]);
     assert_eq!(received(&mut app), ["first:T:2:T2"]);
     send(&mut app, &[Submit(2, "first", "p2"), Check(1, "p2", "success", "old")]);
-    let correct = state(&app);
-    assert!(correct.pending());
-    // A broken evaluator accepting that stale success must fail the observer.
-    let mut mutant = correct.clone();
-    mutant.receipt = "old".into();
-    assert!(!mutant.pending());
+    // A check for the wrong revision must not close the current candidate,
+    // even when the name matches. Inspect the restored recipient, not a clone.
+    let mut app = resume(app, &store);
+    let current = state(&app);
+    assert_eq!(current.candidate, "p2");
+    assert!(current.pending(), "stale check accepted after restore");
+    assert_eq!(received(&mut app), ["first:T:2:T2"]);
     send(&mut app, &[Check(2, "p2", "success", "ok"), Counterexample(2, "T3")]);
     let app = resume(app, &store);
     let exhausted = state(&app);
