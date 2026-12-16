@@ -6,6 +6,7 @@ mod control;
 mod editor;
 mod fixtures;
 mod invention;
+mod preview;
 mod replay;
 mod shared;
 
@@ -252,7 +253,8 @@ fn main() -> Result<(), String> {
     let answers = compare(&fixtures::ambiguous(), "cat", &changes)?;
     results.insert("ambiguous".into(), answers);
     changed::run(&mut results)?;
+    preview::run(&mut results)?;
     let sha = std::env::var("GITHUB_SHA").map_err(|e| e.to_string())?;
-    let report = json!({"sha": sha, "controls": 4, "work": results});
+    let report = json!({"sha": sha, "controls": 5, "work": results});
     serde_json::to_writer_pretty(std::io::stdout().lock(), &report).map_err(|e| e.to_string())
 }
