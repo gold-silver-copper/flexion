@@ -1,7 +1,7 @@
 name: Flexion Lab matrix
 on:
   push:
-    branches: [research/lab-baseline]
+    branches: [research/lab-baseline, research/lab-findings]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,21 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo fetch --locked
+      - name: Check production dependency isolation
+        run: |
+          set -euo pipefail
+          cargo tree --locked --offline --workspace --prefix none > "$RUNNER_TEMP/dependencies"
+          if grep -Eq '^(bevy(_[^ ]*)?|rig(-[^ ]*)?) ' "$RUNNER_TEMP/dependencies"; then
+            echo 'Unexpected lab dependency in the workspace' >&2
+            exit 1
+          fi
+          if [[ $GITHUB_REF_NAME == research/lab-findings ]]; then
+            test "$(git rev-parse HEAD:crates)" = f584cbe03d7b4456dca4b7a10ce162fa5c9110f1
+            test "$(git rev-parse HEAD:languages)" = d6485b4d06095dbd950d079338a6947fa098ed70
+            test "$(git rev-parse HEAD:Cargo.toml)" = 5a7fbdbd2964af3e32618c17acdbeb2964f57ab2
+            test "$(git rev-parse HEAD:Cargo.lock)" = 380f6970917d7340ec721674798ecac83a6cd39c
+          fi
+          echo 'Rig and Bevy absent from the Flexion dependency tree.' >> "$GITHUB_STEP_SUMMARY"
       - name: Probe every generated part of speech from an external crate
         run: python3 -B benchmarks/lab/matrix.py
       - uses: actions/upload-artifact@v4

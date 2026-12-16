@@ -1,7 +1,7 @@
 name: Flexion Lab coordination
 on:
   push:
-    branches: [research/lab-coordination]
+    branches: [research/lab-coordination, research/lab-findings]
 permissions:
   contents: read
 jobs:
@@ -44,6 +44,18 @@ jobs:
             echo
             echo 'Actual model relays are a separate, bounded host operation.'
           } | tee report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Require rejection of a stale-success mutant after a real restore
+        working-directory: target/lab-loop
+        run: |
+          set -euo pipefail
+          sed -i '/if self.pending() .* !evidence.is_empty()/s/v == self.revision/v <= self.revision/' src/main.rs
+          cargo build --locked --offline
+          if target/debug/flexion-lab-loop > /dev/null 2> mutant.log; then
+            echo 'Observer accepted stale evidence' >&2
+            exit 1
+          fi
+          grep -Fq 'stale check accepted after restore' mutant.log
+          echo 'Negative control: restored stale approval was detected. Test replay only; no new worker relay.' | tee -a "$GITHUB_WORKSPACE/report.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: coordination-${{ github.sha }}-${{ github.run_attempt }}
