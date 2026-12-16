@@ -1,0 +1,41 @@
+name: Morphology coding experiment
+on:
+  push:
+    branches: [research/inference-code]
+permissions:
+  contents: read
+jobs:
+  code:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONHASHSEED: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exhaust small codewords, reconstruction and promotion controls
+        run: python3 -B -m unittest discover -s benchmarks/inference -p test_compression.py
+      - name: Measure actual bits on invented streams and exposed discovery rows
+        run: python3 -B benchmarks/inference/compress.py 2>/dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: code-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            compression.json
+            report.md
+            benchmarks/inference/compression.md
+            benchmarks/inference/competition.md
+            benchmarks/pilot/README.md
+          retention-days: 7
+          if-no-files-found: error
+      - name: Record incomplete evaluation
+        if: failure()
+        run: echo "Incomplete at $GITHUB_SHA; no partial claims." | tee incomplete.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: incomplete-code-${{ github.sha }}-${{ github.run_attempt }}
+          path: incomplete.md
+          retention-days: 7
