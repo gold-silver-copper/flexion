@@ -53,7 +53,7 @@ class Rules:
 _ROUTE_ORDER = ("given", "bare", "citation", "source", "copy")
 
 
-def _candidates(routes):
+def _candidates(routes, proposers):
     signatures = {}
     first = {}
     for route_index, route in enumerate(_ROUTE_ORDER):
@@ -62,13 +62,17 @@ def _candidates(routes):
             signature[route_index] = 2 if route_index < 2 and rank else 1
             first.setdefault(form, (route_index, rank))
     for form, signature in signatures.items():
-        yield form, tuple(signature), first[form]
+        # A judge's ineligible leader still occupies rank zero. Never
+        # truncate its list before recording support for other spellings.
+        if any(signature[i] for i in proposers):
+            yield form, tuple(signature), first[form]
 
 
 class Pool:
     """Count correctness by route signature, without retaining spellings."""
 
-    def __init__(self):
+    def __init__(self, proposers=_ROUTE_ORDER):
+        self._proposers = tuple(_ROUTE_ORDER.index(route) for route in proposers)
         self._trials = Counter()
         self._hits = Counter()
         self._cell_trials = Counter()
@@ -80,7 +84,7 @@ class Pool:
     def observe(self, target, source, routes, accepted):
         """Count each distinct candidate once on an excluded teaching question."""
         accepted = set(accepted)
-        for form, signature, _ in _candidates(routes):
+        for form, signature, _ in _candidates(routes, self._proposers):
             cell = (signature, target, source)
             self._trials[signature] += 1
             self._cell_trials[cell] += 1
@@ -97,4 +101,4 @@ class Pool:
             rate = (self._cell_hits[cell] + 10 * prior) / (self._cell_trials[cell] + 10)
             return -rate, first, form
 
-        return [form for form, _, _ in sorted(_candidates(routes), key=key)]
+        return [form for form, _, _ in sorted(_candidates(routes, self._proposers), key=key)]

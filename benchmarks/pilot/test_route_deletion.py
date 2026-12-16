@@ -1,6 +1,6 @@
 import unittest
 
-from route_deletion import ARMS, FULL, grade, restrict, winners
+from route_deletion import ARMS, FULL, check_restriction, grade, restrict, winners
 from routes import Pool
 
 
@@ -18,6 +18,26 @@ class RouteDeletion(unittest.TestCase):
         self.assertEqual(restrict(FULL, raw), raw)
         self.assertEqual(winners(raw), ['a', 'c', 'd', 'e', 'f'])
         self.assertEqual(winners(dict(raw, copy=['e']))[0], 'e')
+
+    def test_judge_preserves_lower_votes_across_questions(self):
+        def votes(x, y, lower):
+            return dict(given=['discard', x] if lower else [x], bare=[], citation=[x], source=[y], copy=[])
+
+        full, judge = Pool(), Pool(('citation', 'source'))
+        for pool in (full, judge):
+            pool.observe(1, 2, votes('a', 'b', True), {'a'})
+            pool.observe(1, 2, votes('c', 'd', False), {'d'})
+        self.assertEqual(judge.bin_counts()['signature_bins'], 3)
+        self.assertEqual(full.bin_counts()['signature_bins'], 4)
+        for lower, expected in [(True, ['x', 'y']), (False, ['y', 'x'])]:
+            query = votes('x', 'y', lower)
+            ranked = judge.rank(1, 2, query)
+            self.assertEqual(ranked, expected)
+            check_restriction(full.rank(1, 2, query), ranked, ['x', 'y'])
+        with self.assertRaises(ValueError):
+            check_restriction(['a', 'b'], ['b', 'a'], ['a', 'b'])
+        with self.assertRaises(ValueError):
+            check_restriction(['a', 'b'], ['a'], ['a', 'b'])
 
     def test_distinct_equivalences_and_loss_mechanisms(self):
         def compare(after):

@@ -23,9 +23,13 @@ ARMS = {f'{g}/{r}': grammar + rules + ('copy',)
         for g, grammar in GRAMMAR.items() for r, rules in RULES.items()}
 ARMS['no-copy'] = ARMS[FULL][:-1]
 ARMS['first-only'] = ARMS[FULL]
+# Each judge receives full evidence, but may only admit the indicated inventory.
+JUDGES = {'judge-given': 'bare/both', 'judge-both': 'none/both'}
 
 
 def restrict(arm, routes):
+    if arm in JUDGES:
+        return routes
     return {k: (routes[k][:1] if arm == 'first-only' else routes[k]) if k in ARMS[arm] else []
             for k in ARMS[FULL]}
 
@@ -49,6 +53,7 @@ def inputs(binary, table, fit, held):
 
 def train_pools(binary, table, keys, roots):
     pools = {arm: Pool() for arm in ARMS}
+    pools.update({judge: Pool(ARMS[absent]) for judge, absent in JUDGES.items()})
     for fit, held in folds(keys, roots):
         if {roots[x] for x in fit} & {roots[x] for x in held}:
             raise ValueError('overlapping teaching families')
@@ -57,6 +62,12 @@ def train_pools(binary, table, keys, roots):
             for arm, pool in pools.items():
                 pool.observe(t, s, restrict(arm, routes), table[x][t])
     return pools
+
+
+def check_restriction(full, judge, absent):
+    inventory = set(absent)
+    if set(judge) != inventory or judge != [x for x in full if x in inventory]:
+        raise ValueError('judging changed the inventory or the restricted order')
 
 
 def grade(before, after, accepted):
@@ -97,7 +108,12 @@ def evaluate(binary, table, keys, roster, roots, expected):
             continue
         outputs = {k: p.rank(t, s, restrict(k, routes)) for k, p in pools.items()}
         outputs.update(plurality=winners(routes), grammar=routes['given'])
+        for judge, absent in JUDGES.items():
+            check_restriction(outputs[FULL], outputs[judge], outputs[absent])
         predictions[x][s, t] = outputs
+    contrasts = {arm: (FULL, arm) for arm in (*pools, 'plurality', 'grammar')}
+    for judge, absent in JUDGES.items():
+        contrasts[f'{judge} → {absent}'] = (judge, absent)
     counts = defaultdict(list)
     for x in roster:
         if len(predictions[x]) != 30:
@@ -105,29 +121,38 @@ def evaluate(binary, table, keys, roster, roots, expected):
         hits = defaultdict(dict)
         word = defaultdict(Counter)
         for (s, t), answers in predictions[x].items():
-            for arm, ranking in answers.items():
-                row = grade(answers[FULL], ranking, set(table[x][t]))
-                word[arm].update(row)
-                hits[arm][s, t] = row['correct']
+            accepted = set(table[x][t])
+            for label, (before, after) in contrasts.items():
+                row = grade(answers[before], answers[after], accepted)
+                word[label].update(row)
+                hits[after][s, t] = row['correct']
         for ts in TASKS:
             for s in OPTIONS[ts]:
-                full = all(hits[FULL][s, t] for t in ts)
-                for arm, answers in hits.items():
-                    success = all(answers[s, t] for t in ts)
-                    word[arm].update(trials=1, triples=int(success), triple_fixes=int(success and not full),
-                                     triple_losses=int(full and not success))
+                complete = {arm: all(answers[s, t] for t in ts) for arm, answers in hits.items()}
+                for label, (before, after) in contrasts.items():
+                    a, b = complete[before], complete[after]
+                    word[label].update(trials=1, triples=int(b), triple_fixes=int(b and not a),
+                                       triple_losses=int(a and not b))
         for arm, row in word.items():
             counts[arm].append(row)
     report = {arm: summarize(words) for arm, words in counts.items()}
     if (report[FULL]['correct'], report[FULL]['triples'], report['grammar']['triples']) != expected:
         raise ValueError('frozen control replay failed')
+    for judge, absent in JUDGES.items():
+        second = report[f'{judge} → {absent}']
+        for prefix in ('', 'triple_'):
+            def net(row):
+                return row[prefix + 'fixes'] - row[prefix + 'losses']
+            if net(report[judge]) + net(second) != net(report[absent]):
+                raise ValueError('route contrast did not telescope')
     for arm, pool in pools.items():
         report[arm].update(pool.bin_counts())
     return report
 
 
 def render(tracks, out):
-    print('# Retrained deletions · changes relative to both/both', file=out)
+    print('# Retrained deletions · changes relative to both/both unless an arrow names the contrast', file=out)
+    print('Judge rows preserve votes, not proposal rights. Both inventory and restricted order checks passed.', file=out)
     print('Grammar / suffix routes, plus copy unless marked. 2,400 questions and 4,800 triples per track.', file=out)
     for name, arms in tracks.items():
         print(f'\n## {name}\n', file=out)
@@ -150,7 +175,8 @@ if __name__ == '__main__':
         for name in names:
             print('Measuring', name, flush=True)
             tracks[name] = evaluate(binary, sources[name], teach[name][:N], dev[name], groups[name], REPLAY[name])
-    report = dict(sha=os.environ['GITHUB_SHA'], pins=PINS, routes=ARMS, tracks=tracks)
+    report = dict(sha=os.environ['GITHUB_SHA'], pins=PINS, routes=ARMS,
+                  judge_inventories=JUDGES, tracks=tracks)
     Path('deletion.json').write_text(json.dumps(report, indent=2))
     with Path('report.md').open('w') as out:
         render(tracks, out)
