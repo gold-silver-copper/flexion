@@ -1,0 +1,49 @@
+name: Decision value competition
+on:
+  push:
+    branches: [research/decision-competition]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  competition:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONHASHSEED: 0
+      CARGO_BUILD_JOBS: 2
+      FLEXION_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Wave 1 and Wave 2 unit tests and anti-leakage controls
+        run: python3 -B -m unittest discover -s benchmarks/decision -p 'test_*.py' -v
+      - name: Arena I controlled invented families and counterexamples
+        run: python3 -B benchmarks/decision/synthetic.py
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked -p xtask --example evidence_census --example lab_challenge
+      - name: Arena II authorized exposed discovery comparison
+        run: python3 -B benchmarks/decision/competition.py 2>/dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: competition-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            synthetic.json
+            synthetic.md
+            competition.json
+            competition.md
+            benchmarks/decision/competition.md
+          retention-days: 7
+          if-no-files-found: error
+      - name: Record incomplete evaluation
+        if: failure()
+        run: echo "Incomplete at $GITHUB_SHA; do not interpret partial results." | tee incomplete.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: incomplete-competition-${{ github.sha }}-${{ github.run_attempt }}
+          path: incomplete.md
+          retention-days: 7
