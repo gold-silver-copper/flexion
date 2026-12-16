@@ -25,8 +25,9 @@ class Eligibility(unittest.TestCase):
             self.assertIsNone(roster.word(invalid))
 
     def test_homographs_and_mixed_conventions(self):
-        rows = [(x, x + y, {'V', 'IND', 'PRS', str(p), n.upper()})
-                for p, n in roster.SLOTS for x, y in [('a', 'b'), ('A', 'c'), ('d', 'e')]]
+        body = ''.join(f'{x}\t{x + y}\tV;IND;PRS;{p};{n.upper()}\n'
+                       for p, n in roster.SLOTS for x, y in [('a', 'b'), ('A', 'c'), ('d', 'e')])
+        rows = list(roster.intake.rows(body.encode()))
         table, audit = roster.extract('est', rows)
         self.assertEqual(set(table), {'d'})
         self.assertEqual(audit['conflicts'], 1)
