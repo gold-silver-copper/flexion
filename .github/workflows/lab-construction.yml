@@ -1,0 +1,44 @@
+name: Flexion Lab construction
+on:
+  push:
+    branches: [research/lab-construction]
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      FLEXION_THREADS: 1
+      PYTHONHASHSEED: 0
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s benchmarks/lab
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked -p xtask --example evidence_census --example lab_challenge
+      - name: Compare construction and ranking on prior discovery families only
+        run: |
+          python3 -B benchmarks/lab/construct.py 2>/dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: construction-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            construction.json
+            construction.md
+            benchmarks/lab/construction.md
+            benchmarks/pilot/README.md
+          retention-days: 7
+          if-no-files-found: error
+      - name: Record incomplete comparison
+        if: failure()
+        run: echo "Incomplete at $GITHUB_SHA. No partial results." | tee incomplete.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: incomplete-construction-${{ github.sha }}-${{ github.run_attempt }}
+          path: incomplete.md
+          retention-days: 7
