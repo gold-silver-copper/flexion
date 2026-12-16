@@ -1,0 +1,51 @@
+name: Flexion Lab changed application
+on:
+  push:
+    branches: [research/lab-influence]
+permissions:
+  contents: read
+jobs:
+  influence:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      FLEXION_THREADS: 1
+      PYTHONHASHSEED: 0
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require the frozen constructor and challenge revisions
+        run: |
+          set -euo pipefail
+          cd benchmarks/lab
+          test "$(git hash-object joins.py)" = 76cce6ebdcddecd5bffd51c8d3f96d8334ee2c41
+          test "$(git hash-object templates.py)" = 1d6b8866ef01241585a00eecdf21256c7f15de70
+          test "$(git hash-object construct.py)" = eb88c47762158efdeb593bcff5c2175d4876138a
+          test "$(git hash-object challenges.py)" = 02258603bb170d575dab9cdf61da547b07fda073
+      - run: python3 -B -m unittest discover -s benchmarks/lab
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked -p xtask --example evidence_census
+      - name: Apply changed contract on the old discovery rosters only
+        run: python3 -B benchmarks/lab/changed.py 2>/dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: influence-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            changed.json
+            changed.md
+            benchmarks/lab/changed.md
+            benchmarks/pilot/README.md
+          retention-days: 7
+          if-no-files-found: error
+      - name: Record incomplete comparison
+        if: failure()
+        run: echo "Incomplete at $GITHUB_SHA. No partial results." | tee incomplete.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: incomplete-influence-${{ github.sha }}-${{ github.run_attempt }}
+          path: incomplete.md
+          retention-days: 7
