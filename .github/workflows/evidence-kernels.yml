@@ -1,7 +1,7 @@
 name: Evidence kernels
 on:
   push:
-    branches: [research/evidence-kernels]
+    branches: [research/evidence-kernels, research/editor-preview]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,14 @@ jobs:
           test "$(git hash-object control.rs)" = 8181a98a9689ccd96515994f697cb8d551c95cdc
           test "$(git hash-object invention.rs)" = c6a8e3a03019a92394659449b29c091185f24102
           test "$(git hash-object replay.rs)" = 1af26d0a2dbd22f6cf26757bf90989d260fbfa43
+      - name: Check ownership alternatives against the second freeze (34ba5a08)
+        run: |
+          set -euo pipefail
+          cd xtask/examples/evidence_lab
+          test "$(git hash-object borrowed.rs)" = e2cc13973e16bbda856452f807956cd9dd93f52e
+          test "$(git hash-object shared.rs)" = 2070e118c539dd604e9594085fe31b17c9dc3505
+          test "$(git hash-object editor.rs)" = 5f5e2d6a2d75816702658088c2018e203b1476c2
+          test "$(git hash-object changed.rs)" = 774e881fa13a8050498a698bf3eb760745b21ca4
       - uses: dtolnay/rust-toolchain@stable
       - name: Compare the same interactions with full-table replay
         run: cargo run --locked --release -p xtask --features research --example evidence_lab > kernels.json
@@ -43,6 +51,12 @@ jobs:
             echo '|Case|Arm|Backend clue bytes (peak)|Forwarded occurrences|Forwarded bytes|'
             echo '|---|---|---:|---:|---:|'
             jq -r '.work | to_entries[] | .key as $case | .value[] | select(has("forwarded")) | [$case, .arm, .peak_backend_clue_bytes, .forwarded, .forwarded_bytes] | map(tostring) | join("|") | "|" + . + "|"' kernels.json
+            echo
+            echo 'Preview: state sampled after operations, excluding temporary drafts. Sparse also stores a backend copy of committed clues.'
+            echo
+            echo '|Case|Arm|Committed IDs|Used spare tail|Queries on immediate redraw|'
+            echo '|---|---|---:|---|---:|'
+            jq -r '.work | to_entries[] | .key as $case | .value[] | select(has("external_ids")) | [$case, .arm, .external_ids, .extra_tail, .redraw_queries] | map(tostring) | join("|") | "|" + . + "|"' kernels.json
             echo
             echo 'Source footprint in physical lines / bytes (includes comments and metering):'
             echo '```'
