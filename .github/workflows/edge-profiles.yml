@@ -1,7 +1,7 @@
 name: Edge profile comparison
 on:
   push:
-    branches: [research/edge-profiles, research/route-deletion]
+    branches: [research/edge-profiles, research/route-deletion, research/route-roles]
   workflow_dispatch:
     inputs:
       study:
@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      STUDY: ${{ inputs.study || (github.ref_name == 'research/route-deletion' && 'deletion') || 'replication' }}
+      STUDY: ${{ inputs.study || (startsWith(github.ref_name, 'research/route-') && 'deletion') || 'replication' }}
       CARGO_BUILD_JOBS: 2
       FLEXION_THREADS: 1
     steps:
@@ -48,6 +48,7 @@ jobs:
           path: |
             ${{ env.STUDY == 'deletion' && 'deletion.json' || 'profiles.json' }}
             benchmarks/pilot/route_deletion.md
+            benchmarks/pilot/route_roles.md
             report.md
             benchmarks/pilot/edge_profiles.md
             benchmarks/pilot/README.md
