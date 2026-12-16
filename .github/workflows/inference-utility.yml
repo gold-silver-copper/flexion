@@ -1,0 +1,56 @@
+name: Inference decision attribution
+on:
+  push:
+    branches: [research/inference-utility]
+permissions:
+  contents: read
+jobs:
+  diagnosis:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: 2
+      FLEXION_THREADS: 1
+      PYTHONHASHSEED: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Freeze all incoming arms before measuring
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:benchmarks/inference)" = b9400cee5027558e25dda7e9af14817771a1deff
+          test "$(git rev-parse HEAD:benchmarks/lab)" = bb38f2ffe52c64d0862ae4f55e1de1d276d0ba38
+          test "$(git rev-parse HEAD:benchmarks/compatibility)" = 279638f9ce8dedb6dfe5434ce77670e0a899dd5b
+          test "$(git rev-parse HEAD:benchmarks/pilot)" = e99c5bcaf21cc17bddc4d5b76e80eec4ff7303ff
+          test "$(git rev-parse HEAD:benchmarks/observation/owner.py)" = 75f01dbee969459dc723f5e2011cc476cd7334dc
+          test "$(git rev-parse HEAD:benchmarks/observation/application.py)" = 81f5a93b08faa990f12dc63439dccb910bf6d30f
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked -p xtask --example lab_challenge --example evidence_census
+      - name: Exercise ownership boundaries and paired utility controls
+        run: |
+          python3 -B -m unittest discover -s benchmarks/inference
+          python3 -B -m unittest discover -s benchmarks/observation
+      - name: Compare fixed actions on exposed discovery families
+        run: python3 -B benchmarks/observation/utility.py 2>/dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: utility-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            utility.json
+            utility.md
+            benchmarks/observation/README.md
+            benchmarks/inference/channel.md
+            benchmarks/pilot/README.md
+          retention-days: 7
+          if-no-files-found: error
+      - name: Mark incomplete
+        if: failure()
+        run: echo "Incomplete at $GITHUB_SHA; no partial claims." | tee incomplete.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: incomplete-utility-${{ github.sha }}-${{ github.run_attempt }}
+          path: incomplete.md
+          retention-days: 7
