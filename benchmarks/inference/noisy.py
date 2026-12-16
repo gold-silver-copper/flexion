@@ -245,6 +245,11 @@ class Model:
         st["novel_hypotheses"] += sum(1 for k in keys if k[1][0] == "N")
         g_menu = sum(support[m] for m in menu)
         reported = sorted({o for o, _ in obs})
+        # With exclusively shared errors, a single hypothesis must license
+        # every distinct spelling except at most one. No posterior exists
+        # otherwise. This is a support failure, independent of floating point.
+        if self.sigma == 1 and all(len(set(reported).difference(key[0])) > 1 for key in keys):
+            raise ValueError('impossible reports under shared corruption')
         # Per hypothesis: per-lineage valid term a_j, corrupt term b_j, and C_h on reported.
         terms = []
         for key in keys:

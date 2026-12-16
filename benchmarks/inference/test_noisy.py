@@ -180,12 +180,24 @@ class Invariants(Base):
             for sigma in (0.0, 0.5, 1.0):
                 for train, x, menu, reps in calls:
                     for s, t in ((1, 2), (2, 1), (1, 6)):
-                        dist, val, res = Model(train, beta=beta, sigma=sigma).infer(
-                            x, s, t, reps, menu)
+                        model = Model(train, beta=beta, sigma=sigma)
+                        if train is TRAIN_B and sigma == 1:
+                            # All known and novel source classes here are singletons.
+                            with self.assertRaisesRegex(ValueError, 'impossible reports'):
+                                model.infer(x, s, t, reps, menu)
+                            continue
+                        dist, val, res = model.infer(x, s, t, reps, menu)
                         with self.subTest(x=x, beta=beta, sigma=sigma, s=s, t=t):
                             self.close(sum(dist.values()) + res, 1.0)
                             self.assertTrue(all(0.0 <= p <= 1.0 for p in dist.values()))
                             self.assertTrue(all(0.0 <= v <= 1.0 for v in val.values()))
+
+    def test_two_valid_variants_and_one_shared_error_are_possible(self):
+        menu = ['milo', 'milu', 'mily']
+        reports = [(word, 0.5, str(i)) for i, word in enumerate(menu)]
+        dist, validity, residual = Model(TRAIN_V, sigma=1).infer('mila', 1, 2, reports, menu)
+        self.close(sum(dist.values()) + residual, 1.0)
+        self.assertEqual(validity, {'0': 0.0, '1': 1.0, '2': 1.0})
 
     def test_report_order_and_id_renaming(self):
         menu = ['dari', 'daro', 'daru']
