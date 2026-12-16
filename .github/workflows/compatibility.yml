@@ -1,0 +1,25 @@
+name: Compatibility research
+on:
+  push:
+    branches: [research/compatibility-contract]
+permissions:
+  contents: read
+jobs:
+  intake:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check pinned objects and count grammatical conventions only
+        run: python3 -B benchmarks/compatibility/intake.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intake-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            intake.json
+            benchmarks/compatibility/protocol.md
+          retention-days: 7
+          if-no-files-found: error
