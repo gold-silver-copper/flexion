@@ -1,0 +1,64 @@
+name: Flexion Lab coordination
+on:
+  push:
+    branches: [research/lab-coordination]
+permissions:
+  contents: read
+jobs:
+  loop:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: 2
+      RIG_REV: 58a82efa76258529953c89b8b5d39342a3877c10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: 0xPlaygrounds/rig
+          ref: ${{ env.RIG_REV }}
+          path: target/rig-src
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build a disposable consumer outside both workspaces
+        run: |
+          set -euo pipefail
+          cp -r benchmarks/lab/loop target/lab-loop
+          cp target/rig-src/Cargo.lock target/lab-loop/
+          cargo build --manifest-path target/lab-loop/Cargo.toml
+      - name: Inspect the real inbox after restart, duplicates, cancellation and idle frames
+        run: |
+          set -euo pipefail
+          target/lab-loop/target/debug/flexion-lab-loop > receipts.json
+          jq -e --arg sha "$GITHUB_SHA" '.sha == $sha and [.trials[].release] == ["inventor:M:2:M2", "inventor:R:2:R2"]' receipts.json >/dev/null
+          {
+            echo "## Evidence handoff at $GITHUB_SHA"
+            echo "Rig $RIG_REV · in-memory restart, no provider calls or installed service."
+            echo
+            echo '| Topic | Inbox release | Restores | Burst | Invalid checks | Idle frames |'
+            echo '|---|---|---:|---:|---:|---:|'
+            jq -r '.trials[]|[.topic,.release,.restores,.duplicate_burst,.invalid_checks,.quiet_frames]|map(tostring)|join("|")|"|"+.+"|"' receipts.json
+            echo
+            echo 'Actual model relays are a separate, bounded host operation.'
+          } | tee report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coordination-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            receipts.json
+            report.md
+            benchmarks/lab/coordination.md
+          retention-days: 7
+          if-no-files-found: error
+      - name: Record incomplete comparison
+        if: failure()
+        run: echo "Incomplete at $GITHUB_SHA. No relay authorized." | tee incomplete.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: incomplete-coordination-${{ github.sha }}-${{ github.run_attempt }}
+          path: incomplete.md
+          retention-days: 7
