@@ -1,0 +1,133 @@
+name: Core headroom matched evaluation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: core-headroom-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CARGO_BUILD_JOBS: 2
+  FLEXION_THREADS: 1
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  build:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      codes: ${{ steps.plan.outputs.codes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        run: |
+          codes=$(python3 -B tools/observability/core_headroom_ci.py plan)
+          echo "codes=$codes" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked -p flexion-learn --all-targets -- -D warnings
+      - run: cargo test --locked -p flexion-learn
+      - name: Build matched base (origin/main) and candidate (HEAD) xtask binaries
+        run: |
+          set -euo pipefail
+          mkdir -p bin
+          cargo build --locked --release -p xtask --features research
+          cp target/release/xtask bin/xtask-cand
+          BASE_SHA=$(git merge-base origin/main HEAD)
+          echo "$BASE_SHA" > bin/base.sha
+          echo "Matched base SHA: $BASE_SHA" >> "$GITHUB_STEP_SUMMARY"
+          git worktree add --detach "$RUNNER_TEMP/base-wt" "$BASE_SHA"
+          (cd "$RUNNER_TEMP/base-wt" && cargo build --locked --release -p xtask --features research)
+          cp "$RUNNER_TEMP/base-wt/target/release/xtask" bin/xtask-base
+          git worktree remove --force "$RUNNER_TEMP/base-wt"
+          (cd bin && sha256sum xtask-base xtask-cand base.sha > xtask.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-headroom-bins-${{ github.sha }}
+          path: bin/
+          retention-days: 3
+          if-no-files-found: error
+
+  pilot:
+    needs: build
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-headroom-bins-${{ github.sha }}
+          path: bin
+      - run: cd bin && sha256sum -c xtask.sha256 && chmod +x xtask-base xtask-cand
+      - run: python3 -B tools/observability/core_headroom_ci.py pilot
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-headroom-pilot-${{ github.sha }}
+          path: pilot-headroom.json
+          retention-days: 7
+          if-no-files-found: error
+
+  sig23:
+    needs: build
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        code: ${{ fromJSON(needs.build.outputs.codes) }}
+    name: SIG23 ${{ matrix.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-headroom-bins-${{ github.sha }}
+          path: bin
+      - run: cd bin && sha256sum -c xtask.sha256 && chmod +x xtask-base xtask-cand
+      - run: python3 -B tools/observability/core_headroom_ci.py sig23 "${{ matrix.code }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-headroom-sig23-${{ matrix.code }}-${{ github.sha }}
+          path: sig23-metrics/${{ matrix.code }}.json
+          retention-days: 7
+          if-no-files-found: error
+
+  report:
+    needs: [build, pilot, sig23]
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-headroom-pilot-${{ github.sha }}
+          path: .
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: core-headroom-sig23-*-${{ github.sha }}
+          merge-multiple: true
+          path: sig23-metrics
+      - run: python3 -B tools/observability/core_headroom_ci.py report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-headroom-report-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            core-headroom-report.json
+            core-headroom-report.md
+          retention-days: 7
+          if-no-files-found: error
