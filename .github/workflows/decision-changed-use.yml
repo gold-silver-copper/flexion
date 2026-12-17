@@ -1,0 +1,67 @@
+name: Decision value changed use and matrix
+on:
+  push:
+    branches: [research/decision-changed-use]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  changed_use:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONHASHSEED: 0
+      CARGO_BUILD_JOBS: 2
+      FLEXION_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify hard freeze of production crates and Wave 2 kernel
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:crates)" = f584cbe03d7b4456dca4b7a10ce162fa5c9110f1
+          test "$(git rev-parse HEAD:languages)" = d6485b4d06095dbd950d079338a6947fa098ed70
+          test "$(git rev-parse HEAD:benchmarks/observation/owner.py)" = 75f01dbee969459dc723f5e2011cc476cd7334dc
+          test "$(git rev-parse HEAD:benchmarks/decision/contracts.py)" = 10589d4166195f3a69394458bf1d2b11fc136260
+          test "$(git rev-parse HEAD:benchmarks/decision/consequence.py)" = 11de22260e6bf6ccda5caf7a96e284679f1f268e
+          test "$(git rev-parse HEAD:benchmarks/decision/joint_robust.py)" = 83deff931b1ac2f34cf21dfb830a81b8c714dd4d
+          test "$(git rev-parse HEAD:benchmarks/decision/grade.py)" = af93877e66bd47f309fd8bef5d42515ece96ba6e
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fetch --locked
+      - name: Verify production dependency isolation
+        run: |
+          set -euo pipefail
+          cargo tree --locked --offline --workspace --prefix none > "$RUNNER_TEMP/dependencies"
+          if grep -Eq '^(bevy(_[^ ]*)?|rig(-[^ ]*)?) ' "$RUNNER_TEMP/dependencies"; then
+            echo 'Unexpected dependency in workspace' >&2
+            exit 1
+          fi
+      - name: Run all Wave 1, Wave 2 and Wave 3 unit tests
+        run: python3 -B -m unittest discover -s benchmarks/decision -p 'test_*.py' -v
+      - name: Execute Application D (R2) across all 12 shipped languages and 75 POS
+        run: python3 -B benchmarks/decision/desk.py
+      - name: Refresh 12-language x 75-POS outside-consumer matrix
+        run: python3 -B benchmarks/lab/matrix.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: changed-use-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            desk.json
+            desk.md
+            matrix.json
+            matrix.md
+            benchmarks/decision/changed_use.md
+          retention-days: 7
+          if-no-files-found: error
+      - name: Record incomplete evaluation
+        if: failure()
+        run: echo "Incomplete at $GITHUB_SHA; do not interpret partial results." | tee incomplete.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: incomplete-changed-use-${{ github.sha }}-${{ github.run_attempt }}
+          path: incomplete.md
+          retention-days: 7
