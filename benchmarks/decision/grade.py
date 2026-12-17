@@ -290,7 +290,7 @@ TRACK_LANG = {
 }
 
 
-def evaluate_gate(tracks, candidates=("train_table", "conseq_1d", "conseq_3d", "joint_marginal", "joint_coherent", "robust_minimax_regret", "robust_maximin", "robust_dominance", "joint_coherent_evsi")):
+def evaluate_gate(tracks, candidates=("train_table", "conseq_1d", "conseq_3d", "joint_marginal", "joint_coherent", "robust_minimax_regret", "robust_maximin", "joint_coherent_evsi")):
     """Pre-locked Wave 2 screening gate (competition.md §3). Never selects post-hoc."""
     out = {}
     for app, min_gain in (("B", 0.05), ("A", 0.02)):

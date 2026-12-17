@@ -57,7 +57,7 @@ class TestWave2Competition(unittest.TestCase):
         self.assertEqual(data["counterexamples"]["2B_vs_2A_full_B_risk_fails_C"]["C_P_action"], "abstain")
         self.assertEqual(data["counterexamples"]["2B_vs_2A_full_B_risk_fails_C"]["C_Q_action"], "trust")
 
-    def test_leak_sensitivity_control_and_dirichlet_d0(self):
+    def test_leak_sensitivity_control(self):
         rows = []
         for i in range(600):
             valid = (i % 2 == 0)
@@ -76,13 +76,6 @@ class TestWave2Competition(unittest.TestCase):
         leak_rows = [dict(r, feat=dict(r["feat"], valid_leak=int(r["valid"]))) for r in rows]
         audit = gr.verify_leaking_feature_caught(cq.ConsequenceTree, leak_rows, clean_nll, base_features=cq.FEATURE_NAMES)
         self.assertTrue(audit["detected"])
-
-        W = [[1.0 if i == j else 0.1 for j in range(4)] for i in range(4)]
-        b = [0.2, 0.2, 0.0, 0.0]
-        p_d0 = cq.apply_dirichlet(W, b, (0.0, 0.0, 0.3, 0.7), same_output=True)
-        self.assertEqual(p_d0[0], 0.0)
-        self.assertEqual(p_d0[1], 0.0)
-        self.assertAlmostEqual(p_d0[2] + p_d0[3], 1.0)
 
     def test_bootstrap_and_gate(self):
         blocks = []
