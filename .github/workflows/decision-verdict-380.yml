@@ -1,7 +1,5 @@
 name: Decision 380-family cross-fitted verdict
 on:
-  push:
-    branches: [research/decision-380-verdict]
   workflow_dispatch:
 permissions:
   contents: read
