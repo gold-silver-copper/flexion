@@ -4,17 +4,25 @@ Strictly uses ONLY the 380 exposed lexemes per track (300 teaching + 80 dev from
 pilot.split) across Vlexique, Vlexique-phon, LatInfLexi, and PoliMorf.
 Zero new data, zero sealed evaluation, zero reuse of consumed confirmation cohorts.
 
-Primary question (pre-locked Wave 2 gate):
-  Do 8-cell `train_table` or 24-leaf `conseq_3d` pass the locked Wave 2 gate
-  (App B >= 0.05, App A >= 0.02, 95% family-cluster CI < 0, without_strongest < 0,
-  >= 2 distinct languages, zero clean regression, zero no-clue regression) when
-  evaluated out-of-family across all 380 exposed lexemes at full 300-word grammar
-  capacity with 6-fold (250-word) zero-leakage inner OOF?
+Primary question (pre-locked Wave 2 conjunctive gate):
+  Do 8-cell `train_table` or 24-leaf `conseq_3d` pass the locked Wave 2 screening gate
+  (App B >= 0.05 AND App A >= 0.02, 95% family-cluster CI < 0, without_strongest < 0,
+  >= 2 distinct languages, zero clean regression and zero no-clue regression across
+  B, A, C, C_prime) when evaluated strictly out-of-family across all 380 exposed lexemes
+  at full 300-word grammar capacity with 6-fold (250-word) inner OOF?
+
+Note on inner OOF protocol:
+  Outer evaluation is 100% family-disjoint (no eval family ever enters `fit_keys`,
+  `outer_pool`, `outer_rules`, `outer_joins`, `margin_median`, or any fitted arm).
+  Inside `fit_keys` (300 words), inner `pool_j` follows frozen Wave 2 `competition.py`
+  (`fit + held == 300`, as required by frozen `evidence_census --singles`).
 
 Pre-declared secondary test (Application D refinement):
   Tests the minimal sufficient 6-class partition `(R, B, N_gap, N_id, N_other, C)`
-  plus lemma-on-GAP-only event under Application D's Review and Publish contracts,
-  on both the 4 exposed 380-lexeme tracks and a controlled GAP+identity stress suite.
+  plus explicit `p_has_gap` / `p_has_id` rates and lemma-on-GAP-only event under
+  Application D's Review and Publish contracts, matched identically in feature set,
+  smoothing (`kappa=10.0`), and tree regularization (`min_leaf_weight=200.0`) to
+  frozen `TrainTable` and `ConsequenceTree`.
 """
 from collections import defaultdict
 import json
@@ -58,6 +66,7 @@ PUBLISH_TIE_ORDER = (
     "publish_flagged_01", "publish_flagged_10", "trust",
 )
 REVIEW_TIE_ORDER = ("ignore", "kb0", "kb1", "abstain", "trust")
+NO_CLUE_APPS = ("B", "A", "C", "C_prime")
 
 
 def require(cond, msg="verdict_380 invariant failed"):
@@ -136,11 +145,11 @@ def build_inner_folds(fit_keys, groups, k_inner=6):
 
 
 # ---------------------------------------------------------------------------
-# 2. Pre-declared Secondary Application D 6-class refinement + lemma-on-GAP
+# 2. Pre-declared Secondary Application D 6-class refinement + escalation rates
 # ---------------------------------------------------------------------------
 
-def outcome_index_6(o0, o1, is_gap_only=False, is_id_target=False):
-    """Map booleans to 6-class minimal sufficient partition (R, B, N_gap, N_id, N_other, C)."""
+def outcome_index_6(o0, o1, is_gap_only=False, is_id_only=False):
+    """Map booleans to 6-class partition (R, B, N_gap, N_id, N_other, C)."""
     if o1 and not o0:
         return 0  # R
     if o0 and not o1:
@@ -149,7 +158,7 @@ def outcome_index_6(o0, o1, is_gap_only=False, is_id_target=False):
         return 5  # C
     if is_gap_only:
         return 2  # N_gap
-    if is_id_target:
+    if is_id_only:
         return 3  # N_id
     return 4      # N_other
 
@@ -217,18 +226,20 @@ def app_d_realized_loss(
 def app_d_bayes_action_from_6(
     mode, probs6, same_output=False, unresolved=False,
     y0_is_lemma=False, y1_is_lemma=False, y0_is_gap=False, y1_is_gap=False,
-    p_gap_extra0=0.0, p_gap_extra1=0.0, p_id_extra=0.0,
+    p_has_gap=None, p_has_id=None, p_gap_only_r=0.0, p_gap_only_b=0.0, p_id_only_b=0.0,
 ):
-    """Exact Bayes-optimal Application D action from 6-class probs (R, B, N_gap, N_id, N_other, C).
+    """Exact Bayes-optimal Application D action from 6-class probs (R, B, N_gap, N_id, N_other, C)
+    plus explicit escalation rates (`p_has_gap`, `p_has_id`) and mixed-type boundary events.
 
-    When neither y0 nor y1 is GAP/lemma, `p_gap_extra* == 0` and `p_id_extra == 0`, so
-    the 6-tuple is exact. When y0/y1 CAN be GAP or lemma, `p_gap_extra0` adds P(gap_only & o1 & !o0)
-    (relevant if y1 is Gap and y0 is lemma) and `p_id_extra` adds P(id_in_truth & (o0 or o1)).
+    Matches `desk.py:eval_entry_loss_in_world` exactly, including:
+      - lemma-on-GAP-only penalty (15 in Publish, 3 in Review)
+      - GAP-on-identity-only penalty (6 in Publish, overriding break cost 10 on `B`!)
+      - `escalate_gap` / `escalate_identity` even when `P(C) > 0` or `P(R)+P(B) > 0`.
     """
     pR, pB, pNg, pNi, pNo, pC = probs6
     pN = pNg + pNi + pNo
-    p_gap_total = pNg + p_gap_extra0 + p_gap_extra1
-    p_id_total = pNi + p_id_extra
+    pg_tot = pNg if p_has_gap is None else float(p_has_gap)
+    pi_tot = pNi if p_has_id is None else float(p_has_id)
 
     if mode == "Review":
         order_acts = REVIEW_TIE_ORDER
@@ -236,12 +247,10 @@ def app_d_bayes_action_from_6(
         risks = {}
         for a in legal:
             if a == "ignore":
-                # wrong on R, N; lemma-on-gap surcharge (+1) on gap_only where y0 is wrong
-                g0 = (pNg + p_gap_extra0) if y0_is_lemma else 0.0
+                g0 = (pNg + p_gap_only_r) if y0_is_lemma else 0.0
                 risks[a] = 2.0 * (pR + pN) + 1.0 * g0
             elif a == "trust":
-                # On B with gap_only (y0=Gap, y1=lemma), cost is already 3.0 (same as break);
-                # on N_gap with y1=lemma, cost is 3.0 (+1 over plain wrong 2.0).
+                # On B with gap_only, cost is 3.0 (already equals break 3.0); on N_gap it is 3.0 (+1 over 2.0).
                 risks[a] = 3.0 * pB + 2.0 * pN + (1.0 * pNg if y1_is_lemma else 0.0)
             elif a == "kb0":
                 risks[a] = 0.5 * pR + 0.1 * (pB + pC) + 2.1 * pN
@@ -261,24 +270,27 @@ def app_d_bayes_action_from_6(
         risks = {}
         for a in legal:
             if a == "ignore":
-                g0 = (pNg + p_gap_extra0) if y0_is_lemma else 0.0
-                id0 = (pNi + (p_id_extra if not y0_is_lemma else 0.0)) if y0_is_gap else 0.0
+                g0 = (pNg + p_gap_only_r) if y0_is_lemma else 0.0
+                id0 = pNi if y0_is_gap else 0.0
                 risks[a] = 5.0 * (pR + pN) + 10.0 * g0 + 1.0 * id0
             elif a == "trust":
-                # On N_gap, lemma surcharge is +10 (15 vs 5). On B with gap_only (y0=Gap, y1=lemma),
-                # cost is 15 vs 10 (+5 over break 10).
+                # Matches desk.py:267-271:
+                #   if y1_is_lemma and is_gap_only -> 15 (on N_gap: +10 over 5; on B: +5 over 10)
+                #   elif y1_is_gap and is_id_only  -> 6  (on N_id: +1 over 5; on B: -4 vs break 10!)
+                #   else                           -> 10 on B, 5 on N
                 g1_n = pNg if y1_is_lemma else 0.0
-                g1_b = p_gap_extra1 if y1_is_lemma else 0.0
-                id1 = pNi if y1_is_gap else 0.0
-                risks[a] = 10.0 * pB + 5.0 * pN + 10.0 * g1_n + 5.0 * g1_b + 1.0 * id1
+                g1_b = p_gap_only_b if y1_is_lemma else 0.0
+                id1_n = pNi if y1_is_gap else 0.0
+                id1_b = p_id_only_b if y1_is_gap else 0.0
+                risks[a] = 10.0 * pB + 5.0 * pN + 10.0 * g1_n + 5.0 * g1_b + 1.0 * id1_n - 4.0 * id1_b
             elif a == "publish_flagged_01":
                 risks[a] = 2.0 * pR + 1.0 * (pB + pC) + 9.0 * pN
             elif a == "publish_flagged_10":
                 risks[a] = 1.0 * (pR + pC) + 2.0 * pB + 9.0 * pN
             elif a == "escalate_gap":
-                risks[a] = 1.0 * p_gap_total + 3.0 * (1.0 - p_gap_total)
+                risks[a] = 1.0 * pg_tot + 3.0 * (1.0 - pg_tot)
             elif a == "escalate_identity":
-                risks[a] = 1.0 * p_id_total + 3.0 * (1.0 - p_id_total)
+                risks[a] = 1.0 * pi_tot + 3.0 * (1.0 - pi_tot)
             elif a == "abstain":
                 risks[a] = 2.0
     else:
@@ -293,78 +305,102 @@ def app_d_bayes_action_from_6(
 
 
 def app_d_bayes_action_from_4(mode, probs4, same_output=False, unresolved=False):
-    """Baseline frozen 4-class RBNC decision under Application D (cannot see N_gap vs N_id vs N_other)."""
+    """Baseline frozen 4-class RBNC decision under Application D (cannot see N_gap/N_id/has_gap/has_id)."""
     pR, pB, pN, pC = probs4
-    # Frozen 4-class treats all N as plain N_other (pNg=0, pNi=0, pNo=pN)
     return app_d_bayes_action_from_6(
         mode, (pR, pB, 0.0, 0.0, pN, pC),
         same_output=same_output, unresolved=unresolved,
+        p_has_gap=0.0, p_has_id=0.0,
     )
 
 
 class RefinedTrainTable:
-    """8-cell empirical table over the 6-class partition (R, B, N_gap, N_id, N_other, C) (48 numbers)."""
+    """8-cell empirical table matching `cq.TrainTable` EXACTLY in key & smoothing (`kappa=10.0`),
+    extending its 4-class output to 6-class `(R, B, N_gap, N_id, N_other, C)` + `(p_has_gap, p_has_id)`."""
 
-    def __init__(self, kappa=24.0):
+    def __init__(self, kappa=10.0):
         self.kappa = float(kappa)
         self.global_p = (1.0 / 6.0,) * 6
+        self.global_gap = 0.0
+        self.global_id = 0.0
         self.cells = {}
         self.stats = {"stored_numbers": 0}
 
     @staticmethod
     def _key(feat):
-        return (int(feat["d"] > 0), int(feat["high"]), int(feat["zrank"] == "0"))
+        # Exact match to consequence.TrainTable._key!
+        return (int(feat["d"] > 0), int(feat["high"]), int(feat["zrank"] != "unlinked"))
 
     def fit(self, rows):
         g = [0.0] * 6
+        g_gap, g_id, gs = 0.0, 0.0, 0.0
         for r in rows:
-            g[r["outcome6"]] += r["weight"]
-        gs = sum(g)
+            w = r["weight"]
+            g[r["outcome6"]] += w
+            g_gap += w * float(r.get("has_gap", r["outcome6"] == 2))
+            g_id += w * float(r.get("has_id", r["outcome6"] == 3))
+            gs += w
         self.global_p = tuple(x / gs for x in g) if gs > 0 else (1.0 / 6.0,) * 6
-        buckets = defaultdict(lambda: [0.0] * 6)
+        self.global_gap = g_gap / gs if gs > 0 else 0.0
+        self.global_id = g_id / gs if gs > 0 else 0.0
+
+        buckets = defaultdict(lambda: [[0.0] * 6, 0.0, 0.0])
         for r in rows:
-            buckets[self._key(r["feat"])][r["outcome6"]] += r["weight"]
+            w = r["weight"]
+            b = buckets[self._key(r["feat"])]
+            b[0][r["outcome6"]] += w
+            b[1] += w * float(r.get("has_gap", r["outcome6"] == 2))
+            b[2] += w * float(r.get("has_id", r["outcome6"] == 3))
         self.cells = {}
-        for k, cnts in buckets.items():
+        for k, (cnts, bg, bi) in buckets.items():
+            tot_raw = sum(cnts)
+            tot = tot_raw + self.kappa
+            pg = (bg + self.kappa * self.global_gap) / tot
+            pi = (bi + self.kappa * self.global_id) / tot
             if k[0] == 0:
-                # d == 0: R and B are structurally 0; keep N_gap, N_id, N_other, C
                 sub = [cnts[2], cnts[3], cnts[4], cnts[5]]
                 g_sub = [self.global_p[2], self.global_p[3], self.global_p[4], self.global_p[5]]
                 gs_sub = sum(g_sub)
                 g_sub = [v / gs_sub for v in g_sub] if gs_sub > 0 else [0.25] * 4
-                tot = sum(sub) + self.kappa
-                probs = [(sub[i] + self.kappa * g_sub[i]) / tot for i in range(4)]
-                self.cells[k] = (0.0, 0.0, probs[0], probs[1], probs[2], probs[3])
+                sub_tot = sum(sub) + self.kappa
+                probs = [(sub[i] + self.kappa * g_sub[i]) / sub_tot for i in range(4)]
+                p6 = (0.0, 0.0, probs[0], probs[1], probs[2], probs[3])
             else:
-                tot = sum(cnts) + self.kappa
-                self.cells[k] = tuple((cnts[j] + self.kappa * self.global_p[j]) / tot for j in range(6))
-        self.stats["stored_numbers"] = len(self.cells) * 6
+                p6 = tuple((cnts[j] + self.kappa * self.global_p[j]) / tot for j in range(6))
+            self.cells[k] = (p6, pg, pi)
+        self.stats["stored_numbers"] = len(self.cells) * 8
         return self
 
-    def predict_probs6(self, feat):
-        p = self.cells.get(self._key(feat), self.global_p)
+    def predict(self, feat):
+        p6, pg, pi = self.cells.get(self._key(feat), (self.global_p, self.global_gap, self.global_id))
         if feat["d"] == 0:
-            sub = p[2:]
+            sub = p6[2:]
             s = sum(sub)
-            return (0.0, 0.0) + (tuple(v / s for v in sub) if s > 0 else (0.25, 0.25, 0.25, 0.25))
-        return p
+            p6 = (0.0, 0.0) + (tuple(v / s for v in sub) if s > 0 else (0.25, 0.25, 0.25, 0.25))
+        return p6, pg, pi
 
 
 class _Node6:
-    __slots__ = ("depth", "split_feat", "children", "probs6", "rows")
+    __slots__ = ("depth", "split_feat", "children", "probs6", "p_gap", "p_id", "rows")
 
-    def __init__(self, depth, rows, probs6):
+    def __init__(self, depth, rows, probs6, p_gap, p_id):
         self.depth = depth
         self.split_feat = None
         self.children = {}
         self.probs6 = probs6
+        self.p_gap = p_gap
+        self.p_id = p_id
         self.rows = rows
 
 
 class RefinedConsequenceTree:
-    """Shallow <=24-leaf tree predicting 6-class (R, B, N_gap, N_id, N_other, C)."""
+    """Shallow <=24-leaf tree matching `cq.ConsequenceTree` EXACTLY in regularization
+    (`max_leaves=24, max_depth=4, min_leaf_weight=200.0`), predicting 6-class probs + `(p_has_gap, p_has_id)`."""
 
-    def __init__(self, feature_names=cq.FEATURE_NAMES, max_leaves=24, max_depth=4, min_leaf_weight=150.0, min_gain=1e-4):
+    def __init__(
+        self, feature_names=cq.FEATURE_NAMES, max_leaves=cq.MAX_LEAVES,
+        max_depth=4, min_leaf_weight=cq.MIN_LEAF_WEIGHT, min_gain=1e-4,
+    ):
         self.feature_names = tuple(feature_names)
         self.max_leaves = max_leaves
         self.max_depth = max_depth
@@ -375,39 +411,46 @@ class RefinedConsequenceTree:
         self.stats = {"leaves": 0, "kappa": 24.0, "stored_numbers": 0}
 
     @staticmethod
-    def _counts6(rows):
+    def _stats(rows):
         c = [0.0] * 6
+        bg, bi = 0.0, 0.0
         for r in rows:
-            c[r["outcome6"]] += r["weight"]
-        return c
+            w = r["weight"]
+            c[r["outcome6"]] += w
+            bg += w * float(r.get("has_gap", r["outcome6"] == 2))
+            bi += w * float(r.get("has_id", r["outcome6"] == 3))
+        return c, bg, bi
 
     @staticmethod
-    def _smooth6(cnts, prior, kappa):
+    def _smooth(cnts, bg, bi, prior6, prior_g, prior_i, kappa):
         tot = sum(cnts) + kappa
         if tot <= 0.0:
-            return prior
-        return tuple((cnts[j] + kappa * prior[j]) / tot for j in range(6))
+            return prior6, prior_g, prior_i
+        p6 = tuple((cnts[j] + kappa * prior6[j]) / tot for j in range(6))
+        return p6, (bg + kappa * prior_g) / tot, (bi + kappa * prior_i) / tot
 
     @staticmethod
     def _nll6(cnts, probs):
         return -sum(cnts[j] * math.log(max(probs[j], 1e-12)) for j in range(6))
 
     def _fit_structure(self, rows, kappa):
-        gc = self._counts6(rows)
+        gc, gg, gi = self._stats(rows)
         gs = sum(gc)
         g_prior = tuple(x / gs for x in gc) if gs > 0 else (1.0 / 6.0,) * 6
-        root_p = self._smooth6(gc, g_prior, kappa)
-        root = _Node6(0, rows, root_p)
+        g_pg = gg / gs if gs > 0 else 0.0
+        g_pi = gi / gs if gs > 0 else 0.0
+        rp, rpg, rpi = self._smooth(gc, gg, gi, g_prior, g_pg, g_pi, kappa)
+        root = _Node6(0, rows, rp, rpg, rpi)
 
-        # Mandatory structural split on d == 0 vs d > 0
         g0 = [r for r in rows if r["feat"]["d"] == 0]
         g1 = [r for r in rows if r["feat"]["d"] > 0]
         leaves = []
         if g0 and g1:
             root.split_feat = "_d_zero"
             for key, grp in ((0, g0), (1, g1)):
-                p = self._smooth6(self._counts6(grp), root_p, kappa)
-                ch = _Node6(1, grp, p)
+                cc, cg, ci = self._stats(grp)
+                cp, cpg, cpi = self._smooth(cc, cg, ci, rp, rpg, rpi, kappa)
+                ch = _Node6(1, grp, cp, cpg, cpi)
                 root.children[key] = ch
                 leaves.append(ch)
         else:
@@ -419,7 +462,7 @@ class RefinedConsequenceTree:
             for idx, leaf in enumerate(leaves):
                 if leaf.depth >= self.max_depth:
                     continue
-                base_c = self._counts6(leaf.rows)
+                base_c, _, _ = self._stats(leaf.rows)
                 base_loss = self._nll6(base_c, leaf.probs6)
                 for fname in self.feature_names:
                     groups_f = defaultdict(list)
@@ -432,23 +475,24 @@ class RefinedConsequenceTree:
                     if any(sum(r["weight"] for r in g) < self.min_leaf_weight for g in groups_f.values()):
                         continue
                     ch_loss = 0.0
-                    ch_probs = {}
+                    ch_params = {}
                     for v, g in groups_f.items():
-                        cc = self._counts6(g)
-                        cp = self._smooth6(cc, leaf.probs6, kappa)
-                        ch_probs[v] = cp
+                        cc, cg, ci = self._stats(g)
+                        cp, cpg, cpi = self._smooth(cc, cg, ci, leaf.probs6, leaf.p_gap, leaf.p_id, kappa)
+                        ch_params[v] = (cp, cpg, cpi)
                         ch_loss += self._nll6(cc, cp)
                     gain = (base_loss - ch_loss) / max(gs, 1.0)
                     if gain > best_gain:
                         best_gain = gain
-                        best_plan = (idx, leaf, fname, groups_f, ch_probs)
+                        best_plan = (idx, leaf, fname, groups_f, ch_params)
             if best_plan is None:
                 break
-            idx, leaf, fname, groups_f, ch_probs = best_plan
+            idx, leaf, fname, groups_f, ch_params = best_plan
             leaf.split_feat = fname
             new_ch = []
             for v, g in sorted(groups_f.items(), key=lambda kv: str(kv[0])):
-                ch = _Node6(leaf.depth + 1, g, ch_probs[v])
+                cp, cpg, cpi = ch_params[v]
+                ch = _Node6(leaf.depth + 1, g, cp, cpg, cpi)
                 leaf.children[v] = ch
                 new_ch.append(ch)
             leaves[idx:idx + 1] = new_ch
@@ -469,6 +513,15 @@ class RefinedConsequenceTree:
             node = nxt
         return node
 
+    def _predict_from_root(self, root, feat):
+        leaf = self._walk(root, feat)
+        p = leaf.probs6
+        if feat["d"] == 0:
+            sub = p[2:]
+            s = sum(sub)
+            p = (0.0, 0.0) + (tuple(v / s for v in sub) if s > 0 else (0.25, 0.25, 0.25, 0.25))
+        return p, leaf.p_gap, leaf.p_id
+
     def fit_with_lofo(self, rows, kappas=cq.KAPPAS):
         folds = sorted({r["fold"] for r in rows})
         if len(folds) < 2:
@@ -483,8 +536,8 @@ class RefinedConsequenceTree:
                     va = [r for r in rows if r["fold"] == f]
                     rf, _ = self._fit_structure(tr, k)
                     for r in va:
-                        p = self._walk(rf, r["feat"]).probs6[r["outcome6"]]
-                        tot -= r["weight"] * math.log(max(p, 1e-12))
+                        p6, _, _ = self._predict_from_root(rf, r["feat"])
+                        tot -= r["weight"] * math.log(max(p6[r["outcome6"]], 1e-12))
                 if best_score is None or tot < best_score - 1e-12:
                     best_score = tot
                     best_k = k
@@ -492,16 +545,11 @@ class RefinedConsequenceTree:
             self.root, n_leaves = self._fit_structure(rows, self.kappa)
         self.stats["leaves"] = n_leaves
         self.stats["kappa"] = self.kappa
-        self.stats["stored_numbers"] = n_leaves * 6
+        self.stats["stored_numbers"] = n_leaves * 8
         return self
 
-    def predict_probs6(self, feat):
-        p = self._walk(self.root, feat).probs6
-        if feat["d"] == 0:
-            sub = p[2:]
-            s = sum(sub)
-            return (0.0, 0.0) + (tuple(v / s for v in sub) if s > 0 else (0.25, 0.25, 0.25, 0.25))
-        return p
+    def predict(self, feat):
+        return self._predict_from_root(self.root, feat)
 
 
 # ---------------------------------------------------------------------------
@@ -518,7 +566,11 @@ def _singles_projections(train, held_obs):
 
 
 def build_inner_oof_rows(table, fit_keys, groups, k_inner=6):
-    """Zero-leakage K-fold family-excluded teaching OOF on 300 words (250 fit / 50 held)."""
+    """K-fold family-excluded teaching OOF strictly inside `fit_keys` (300 words; 250 fit / 50 held).
+
+    Follows frozen Wave 2 `competition.py:194-206` for `pool_j` inside `fit_keys`;
+    no outer evaluation family ever enters `fit_keys`.
+    """
     import joins
 
     fold_splits = build_inner_folds(fit_keys, groups, k_inner=k_inner)
@@ -593,7 +645,8 @@ def build_inner_oof_rows(table, fit_keys, groups, k_inner=6):
                         y1 = tuple(y1_by_t[t] for t in ts)
                         o0 = all(y0[j] in cells[t] for j, t in enumerate(ts))
                         o1 = all(y1[j] in cells[t] for j, t in enumerate(ts))
-                        is_id = any(x in cells[t] for t in ts)
+                        has_id = any(x in cells[t] for t in ts)
+                        is_id_only = all(set(cells[t]) == {x} for t in ts)
                         d = sum(1 for a, b in zip(y0, y1) if a != b)
                         mval = min(margins[t] for t in ts) if d == 0 else min(
                             margins[t] for a, b, t in zip(y0, y1, ts) if a != b
@@ -608,7 +661,8 @@ def build_inner_oof_rows(table, fit_keys, groups, k_inner=6):
                                 z=z, high=high, possible=poss, menu_size=menu_size,
                                 y0=y0, y1=y1, heads=heads, margins=margins, ts=ts, mval=mval,
                                 outcome=ct.outcome_index(o0, o1),
-                                outcome6=outcome_index_6(o0, o1, is_gap_only=False, is_id_target=is_id),
+                                outcome6=outcome_index_6(o0, o1, is_gap_only=False, is_id_only=has_id),
+                                has_gap=False, has_id=has_id, is_id_only=is_id_only,
                                 weight=w, valid=valid,
                             ))
 
@@ -622,6 +676,7 @@ def build_inner_oof_rows(table, fit_keys, groups, k_inner=6):
         oof_rows.append(dict(
             fold=it["fold"], feat=feat,
             outcome=it["outcome"], outcome6=it["outcome6"],
+            has_gap=it["has_gap"], has_id=it["has_id"],
             weight=it["weight"], valid=it["valid"],
         ))
     stats = dict(
@@ -647,7 +702,7 @@ def run_track_380(name, table, teach_keys, dev_roster, groups, k_inner=6):
     APP_D_ARMS = ("ignore", "abstain", "rbnc_table", "rbnc_3d", "refined6_table", "refined6_3d")
 
     by_family_app = {app: defaultdict(list) for app in APPS}
-    by_family_bare = {app: defaultdict(list) for app in ("B", "A")}
+    by_family_bare = {app: defaultdict(list) for app in NO_CLUE_APPS}
     by_family_app_d = {k: defaultdict(list) for k in ("Publish_res", "Publish_unres", "Review")}
     dev_blocks_app = {app: [] for app in APPS}
 
@@ -663,7 +718,6 @@ def run_track_380(name, table, teach_keys, dev_roster, groups, k_inner=6):
         eval_set = set(eval_keys)
         rem = [x for x in pool_380 if x not in eval_set]
         if fold_idx == 0:
-            # Exact Wave 2 split: T_0 == teach_keys (300), Q_0 == dev_roster (80)
             fit_keys = list(teach_keys)
             pad_keys = []
         else:
@@ -678,7 +732,6 @@ def run_track_380(name, table, teach_keys, dev_roster, groups, k_inner=6):
             f"outer fold {fold_idx}: family leakage between fit and eval!",
         )
 
-        # 1. Zero-leakage inner 6-fold OOF strictly inside fit_keys (300 words)
         oof_rows, margin_median, oof_stats = build_inner_oof_rows(
             table, fit_keys, groups, k_inner=k_inner,
         )
@@ -687,7 +740,6 @@ def run_track_380(name, table, teach_keys, dev_roster, groups, k_inner=6):
         arm1b_6 = RefinedTrainTable().fit(oof_rows)
         arm2b_6 = RefinedConsequenceTree().fit_with_lofo(oof_rows)
 
-        # 2. Full 300-word outer model strictly on fit_keys
         train_k = [(x, table[x]) for x in fit_keys]
         outer_pool = train_pool(experiment.BINARY, table, fit_keys, groups)
         outer_rules = Rules(train_k)
@@ -704,13 +756,13 @@ def run_track_380(name, table, teach_keys, dev_roster, groups, k_inner=6):
         f_tru_ok = 0.0
         f_w_tot = 0.0
 
-        # Score ONLY eval_keys (discarding pad_keys!)
         for x in eval_keys:
             fam_id = groups[x]
             cells = table[x]
             dev_rec = {app: [] for app in APPS}
 
-            # No-clue bare check (no clue supplied -> d == 0, same_output=True)
+            # No-clue bare contract check across ALL of B, A, C, C_prime!
+            # Absent-clue proxy: d == 0, high=False, unlinked; constant channel weight cancels in mean.
             bare_ranks = ranks_true[x]
             bare_y0_by_t = {}
             bare_heads = {}
@@ -725,13 +777,12 @@ def run_track_380(name, table, teach_keys, dev_roster, groups, k_inner=6):
             for ts in TASKS:
                 y0 = tuple(bare_y0_by_t[t] for t in ts)
                 o0 = all(y0[j] in cells[t] for j, t in enumerate(ts))
-                # No clue supplied => feature d=0, same_output=True
                 feat_bare = cq.extract_features(
                     "", False, [], 1, y0, y0, bare_heads, bare_margins, ts, margin_median,
                 )
                 p1_b = arm1b.predict_probs(feat_bare)
                 p2_b = arm2b.predict_probs(feat_bare)
-                for app in ("B", "A"):
+                for app in NO_CLUE_APPS:
                     a1 = ct.bayes_action_from_rbnc(app, p1_b, same_output=True)[0]
                     a2 = ct.bayes_action_from_rbnc(app, p2_b, same_output=True)[0]
                     by_family_bare[app][fam_id].append(dict(
@@ -778,13 +829,12 @@ def run_track_380(name, table, teach_keys, dev_roster, groups, k_inner=6):
                         y0 = tuple(y0_by_t[t] for t in ts)
                         y1 = tuple(y1_by_t[t] for t in ts)
                         same_01 = (y0 == y1)
-                        o0_cells = tuple(y0[j] in cells[t] for j, t in enumerate(ts))
-                        o1_cells = tuple(y1[j] in cells[t] for j, t in enumerate(ts))
-                        o0 = all(o0_cells)
-                        o1 = all(o1_cells)
-                        is_id = any(x in cells[t] for t in ts)
+                        o0 = all(y0[j] in cells[t] for j, t in enumerate(ts))
+                        o1 = all(y1[j] in cells[t] for j, t in enumerate(ts))
+                        has_id = any(x in cells[t] for t in ts)
+                        is_id_only = all(set(cells[t]) == {x} for t in ts)
                         outcome = ct.outcome_index(o0, o1)
-                        outcome6 = outcome_index_6(o0, o1, is_gap_only=False, is_id_target=is_id)
+                        outcome6 = outcome_index_6(o0, o1, is_gap_only=False, is_id_only=has_id)
 
                         for high in (True, False):
                             w_chan = 3.0 if valid == high else 1.0
@@ -802,14 +852,13 @@ def run_track_380(name, table, teach_keys, dev_roster, groups, k_inner=6):
                             )
                             p1 = arm1b.predict_probs(feat)
                             p2 = arm2b.predict_probs(feat)
-                            p1_6 = arm1b_6.predict_probs6(feat)
-                            p2_6 = arm2b_6.predict_probs6(feat)
+                            p1_6, pg1, pi1 = arm1b_6.predict(feat)
+                            p2_6, pg2, pi2 = arm2b_6.predict(feat)
                             calib_records.append(dict(
                                 valid=valid, high=high, outcome=outcome,
                                 probs=dict(train_table=p1, conseq_3d=p2),
                             ))
 
-                            # Primary Wave 2 Apps (B, C, A, C_prime, forced_B)
                             for app in APPS:
                                 acts = {
                                     "ignore": "ignore",
@@ -834,7 +883,6 @@ def run_track_380(name, table, teach_keys, dev_roster, groups, k_inner=6):
                                 if fold_idx == 0:
                                     dev_rec[app].append(rec)
 
-                            # Secondary Application D (Publish resolved, Publish unresolved, Review)
                             for d_key, d_mode, d_unres in (
                                 ("Publish_res", "Publish", False),
                                 ("Publish_unres", "Publish", True),
@@ -845,15 +893,19 @@ def run_track_380(name, table, teach_keys, dev_roster, groups, k_inner=6):
                                     "abstain": "abstain",
                                     "rbnc_table": app_d_bayes_action_from_4(d_mode, p1, same_01, d_unres)[0],
                                     "rbnc_3d": app_d_bayes_action_from_4(d_mode, p2, same_01, d_unres)[0],
-                                    "refined6_table": app_d_bayes_action_from_6(d_mode, p1_6, same_01, d_unres)[0],
-                                    "refined6_3d": app_d_bayes_action_from_6(d_mode, p2_6, same_01, d_unres)[0],
+                                    "refined6_table": app_d_bayes_action_from_6(
+                                        d_mode, p1_6, same_01, d_unres, p_has_gap=pg1, p_has_id=pi1,
+                                    )[0],
+                                    "refined6_3d": app_d_bayes_action_from_6(
+                                        d_mode, p2_6, same_01, d_unres, p_has_gap=pg2, p_has_id=pi2,
+                                    )[0],
                                 }
                                 d_losses = {
                                     aname: app_d_realized_loss(
                                         d_mode, act, o0, o1,
                                         same_output=same_01, unresolved=d_unres,
-                                        is_gap_only=False, is_id_only=is_id,
-                                        has_gap=False, has_id=is_id,
+                                        is_gap_only=False, is_id_only=is_id_only,
+                                        has_gap=False, has_id=has_id,
                                     )
                                     for aname, act in d_acts.items()
                                 }
@@ -878,7 +930,6 @@ def run_track_380(name, table, teach_keys, dev_roster, groups, k_inner=6):
             seconds=round(time.monotonic() - t_f0, 1),
         ))
 
-    # Assemble deterministic whole-family blocks (independent units!)
     fam_order = sorted(by_family_app["B"].keys(), key=lambda f: order("verdict380-fam-order", str(f)))
     graded = {}
     graded_dev0 = {}
@@ -894,7 +945,7 @@ def run_track_380(name, table, teach_keys, dev_roster, groups, k_inner=6):
         graded_dev0[app] = gr.grade_app(dev_blocks_app[app], names, app, ref_arms=refs)
 
     no_clue = {}
-    for app in ("B", "A"):
+    for app in NO_CLUE_APPS:
         b_blocks = [by_family_bare[app][f] for f in fam_order]
         no_clue[app] = gr.grade_app(
             b_blocks, ("ignore", "abstain", "train_table", "conseq_3d"), app, ref_arms=("ignore",),
@@ -928,58 +979,78 @@ def run_track_380(name, table, teach_keys, dev_roster, groups, k_inner=6):
 
 
 # ---------------------------------------------------------------------------
-# 4. Controlled GAP + Identity Stress Test for Application D 6-class refinement
+# 4. World-Consistent Controlled GAP + Identity Stress Suite (Application D)
 # ---------------------------------------------------------------------------
 
-def run_app_d_gap_stress():
-    """Controlled defective-cell stress suite verifying 6-class + lemma-on-GAP vs 4-class RBNC.
+def sample_world_consistent_rows(p_gap, n, seed):
+    """Sample world-consistent (accepted_set, y0, y1) instances for Application D stress testing.
 
-    Sweeps GAP rate in {0.0, 0.15, 0.30} with identity rate 0.25 and lemma-fallback y0
-    probability 0.40 (where mistaking a GAP-only cell for Form(lemma) costs 15 in Publish!).
+    Every instance has a concrete truth set (`{'GAP'}`, `{'lemma'}`, or `{'formA'}`/`{'formB'}`),
+    concrete candidates `y0` and `y1`, and `o0`/`o1` computed directly by set membership.
+    `fold` is decoupled from `defective_prone` via `(i // 3) % 3`.
     """
+    rng = random.Random(seed)
+    rows = []
+    for i in range(n):
+        high = (i % 2 == 0)
+        defective_prone = (i % 3 == 0)
+        zrank = "1" if defective_prone else "0"
+        p_g = min(0.85, p_gap * 2.5) if defective_prone else p_gap * 0.25
+        u = rng.random()
+        if u < p_g:
+            accepted = {"GAP"}
+        elif u < p_g + 0.25:
+            accepted = {"lemma"}
+        else:
+            accepted = {"formA"} if rng.random() < 0.6 else {"formB"}
+
+        # Candidate y0: defective-prone cells frequently emit fallback 'lemma'; others predict 'formA'
+        if defective_prone and rng.random() < 0.55:
+            y0 = "lemma"
+        else:
+            y0 = "formA" if rng.random() < 0.65 else "formB"
+        # Candidate y1: cue-informed prediction (better when high, never identical to y0)
+        if high and rng.random() < 0.60 and accepted != {"GAP"}:
+            truth_form = next(iter(accepted))
+            y1 = truth_form if truth_form != y0 else ("formB" if y0 != "formB" else "formC")
+        else:
+            pool = [c for c in ("formA", "formB", "formC", "lemma") if c != y0]
+            y1 = rng.choice(pool)
+
+        o0 = y0 in accepted
+        o1 = y1 in accepted
+        is_gap_only = (accepted == {"GAP"})
+        is_id_only = (accepted == {"lemma"})
+        has_gap = ("GAP" in accepted)
+        has_id = ("lemma" in accepted)
+        y0_is_lemma = (y0 == "lemma")
+        y1_is_lemma = (y1 == "lemma")
+
+        feat = {
+            "d": 1, "high": int(high), "zrank": zrank,
+            "menu_big": int(y0_is_lemma), "route_sign": int(high), "pmargin_hi": int(not defective_prone),
+        }
+        rows.append(dict(
+            fold=(i // 3) % 3,
+            feat=feat,
+            outcome=ct.outcome_index(o0, o1),
+            outcome6=outcome_index_6(o0, o1, is_gap_only=is_gap_only, is_id_only=is_id_only),
+            weight=1.0,
+            accepted=accepted, y0=y0, y1=y1,
+            o0=o0, o1=o1,
+            is_gap_only=is_gap_only, is_id_only=is_id_only,
+            has_gap=has_gap, has_id=has_id,
+            y0_is_lemma=y0_is_lemma, y1_is_lemma=y1_is_lemma,
+        ))
+    return rows
+
+
+def run_app_d_gap_stress():
+    """Controlled world-consistent defective-cell stress suite verifying 6-class + escalations vs 4-class RBNC."""
     regimes = {}
     for p_gap in (0.0, 0.15, 0.30):
-        rng = random.Random(f"app-d-gap-stress-{p_gap}")
-        n_train, n_eval = 2000, 2000
-
-        def sample_rows(n, fold_mod=3):
-            rows = []
-            for i in range(n):
-                high = (i % 2 == 0)
-                # Two observable cell classes: "defective_prone" (zrank=="1") vs "regular" (zrank=="0")
-                defective_prone = (i % 3 == 0)
-                zrank = "1" if defective_prone else "0"
-                y0_is_lemma = defective_prone and (rng.random() < 0.5)
-                u = rng.random()
-                p_g = min(0.85, p_gap * 2.5) if defective_prone else p_gap * 0.25
-                if u < p_g:
-                    is_gap_only, is_id_only, o0, o1 = True, False, False, False
-                elif u < p_g + 0.25:
-                    is_gap_only, is_id_only = False, True
-                    o0 = y0_is_lemma or (rng.random() < 0.20)
-                    o1 = rng.random() < (0.55 if high else 0.20)
-                else:
-                    is_gap_only, is_id_only = False, False
-                    o0 = rng.random() < 0.45
-                    o1 = rng.random() < (0.75 if high else 0.25)
-                feat = {
-                    "d": 1, "high": int(high), "zrank": zrank,
-                    "menu_big": int(y0_is_lemma), "route_sign": int(high), "pmargin_hi": int(not defective_prone),
-                }
-                rows.append(dict(
-                    fold=i % fold_mod,
-                    feat=feat,
-                    outcome=ct.outcome_index(o0, o1),
-                    outcome6=outcome_index_6(o0, o1, is_gap_only=is_gap_only, is_id_target=is_id_only),
-                    weight=1.0,
-                    o0=o0, o1=o1,
-                    is_gap_only=is_gap_only, is_id_only=is_id_only,
-                    y0_is_lemma=y0_is_lemma, y1_is_lemma=False,
-                ))
-            return rows
-
-        tr = sample_rows(n_train)
-        ev = sample_rows(n_eval)
+        tr = sample_world_consistent_rows(p_gap, 2400, f"app-d-gap-tr-{p_gap}")
+        ev = sample_world_consistent_rows(p_gap, 2400, f"app-d-gap-ev-{p_gap}")
 
         m4 = cq.ConsequenceTree(mode="3d", min_leaf_weight=50.0).fit_with_lofo(tr)
         m6_tbl = RefinedTrainTable().fit(tr)
@@ -994,17 +1065,21 @@ def run_app_d_gap_stress():
             totals = defaultdict(float)
             for r in ev:
                 p4 = m4.predict_probs(r["feat"])
-                p6_t = m6_tbl.predict_probs6(r["feat"])
-                p6_tr = m6_tree.predict_probs6(r["feat"])
+                p6_t, pg_t, pi_t = m6_tbl.predict(r["feat"])
+                p6_tr, pg_tr, pi_tr = m6_tree.predict(r["feat"])
                 acts = {
                     "ignore": "abstain" if d_unres else "ignore",
                     "abstain": "abstain",
                     "rbnc_4": app_d_bayes_action_from_4(d_mode, p4, False, d_unres)[0],
                     "refined6_table": app_d_bayes_action_from_6(
-                        d_mode, p6_t, False, d_unres, y0_is_lemma=r["y0_is_lemma"],
+                        d_mode, p6_t, False, d_unres,
+                        y0_is_lemma=r["y0_is_lemma"], y1_is_lemma=r["y1_is_lemma"],
+                        p_has_gap=pg_t, p_has_id=pi_t,
                     )[0],
                     "refined6_tree": app_d_bayes_action_from_6(
-                        d_mode, p6_tr, False, d_unres, y0_is_lemma=r["y0_is_lemma"],
+                        d_mode, p6_tr, False, d_unres,
+                        y0_is_lemma=r["y0_is_lemma"], y1_is_lemma=r["y1_is_lemma"],
+                        p_has_gap=pg_tr, p_has_id=pi_tr,
                     )[0],
                 }
                 for aname, act in acts.items():
@@ -1012,8 +1087,8 @@ def run_app_d_gap_stress():
                         d_mode, act, r["o0"], r["o1"],
                         same_output=False, unresolved=d_unres,
                         is_gap_only=r["is_gap_only"], is_id_only=r["is_id_only"],
-                        has_gap=r["is_gap_only"], has_id=r["is_id_only"],
-                        y0_is_lemma=r["y0_is_lemma"], y1_is_lemma=False,
+                        has_gap=r["has_gap"], has_id=r["has_id"],
+                        y0_is_lemma=r["y0_is_lemma"], y1_is_lemma=r["y1_is_lemma"],
                     )
             res[d_key] = {k: round(v / len(ev), 4) for k, v in sorted(totals.items())}
         regimes[f"gap_{int(p_gap * 100)}pct"] = res
@@ -1021,32 +1096,54 @@ def run_app_d_gap_stress():
 
 
 # ---------------------------------------------------------------------------
-# 5. Gate evaluation + crisp KILL / PROPOSE_CONFIRMATION verdict
+# 5. Conjunctive Gate Evaluation + Crisp KILL / PROPOSE_CONFIRMATION Verdict
 # ---------------------------------------------------------------------------
 
 def evaluate_verdict(tracks):
-    """Apply the EXACT locked Wave 2 gate + no-clue non-regression check."""
+    """Apply the EXACT pre-locked Wave 2 conjunctive gate + clean & no-clue checks across B, A, C, C_prime."""
     cands = ("train_table", "conseq_3d")
     gate = gr.evaluate_gate(tracks, candidates=cands)
 
-    # Also enforce zero no-clue bare regression (point <= 0 vs ignore)
-    for app in ("B", "A"):
-        for arm in cands:
-            nc_reg = False
-            nc_by_track = {}
+    # Check clean regression and no-clue bare regression across ALL of B, A, C, C_prime!
+    per_arm = {}
+    for arm in cands:
+        no_clue_reg = {}
+        clean_reg_all = {}
+        for app in NO_CLUE_APPS:
+            nc_bad = False
+            cl_bad = False
             for tname, row in tracks.items():
                 p_nc = row["no_clue"][app]["paired_vs"]["ignore"][arm]
-                ok = (p_nc["point"] is None) or (p_nc["point"] <= 0.0 + 1e-9)
-                if not ok:
-                    nc_reg = True
-                nc_by_track[tname] = dict(point=p_nc["point"], ci=p_nc["ci"], ok=ok)
-            gate[app][arm]["no_clue_regression"] = nc_reg
-            gate[app][arm]["no_clue_tracks"] = nc_by_track
-            gate[app][arm]["passed_all"] = bool(gate[app][arm]["passed"] and not nc_reg)
+                if p_nc["point"] is not None and p_nc["point"] > 0.0 + 1e-9:
+                    nc_bad = True
+                sl_c = row["graded"][app]["slices"]["clean"]
+                ref_c = sl_c["strongest_unchanged"]
+                pc = sl_c["paired_vs"][ref_c].get(arm) if arm != ref_c else None
+                if pc is not None and pc["point"] is not None and pc["point"] > 0.0 + 1e-9:
+                    cl_bad = True
+            no_clue_reg[app] = nc_bad
+            clean_reg_all[app] = cl_bad
 
-    any_pass = any(gate[app][arm]["passed_all"] for app in ("B", "A") for arm in cands)
-    verdict = "PROPOSE_CONFIRMATION" if any_pass else "KILL"
-    return dict(verdict=verdict, gate=gate)
+        any_nc_reg = any(no_clue_reg.values())
+        any_cl_reg = any(clean_reg_all.values())
+        pass_B = bool(gate["B"][arm]["passed"] and not any_nc_reg and not any_cl_reg)
+        pass_A = bool(gate["A"][arm]["passed"] and not any_nc_reg and not any_cl_reg)
+        conjunctive_pass = bool(pass_B and pass_A)
+
+        per_arm[arm] = dict(
+            pass_B=pass_B,
+            pass_A=pass_A,
+            conjunctive_pass=conjunctive_pass,
+            clean_regression_by_app=clean_reg_all,
+            no_clue_regression_by_app=no_clue_reg,
+        )
+        for app in ("B", "A"):
+            gate[app][arm]["no_clue_regression_by_app"] = no_clue_reg
+            gate[app][arm]["clean_regression_by_app"] = clean_reg_all
+            gate[app][arm]["passed_with_all_guards"] = pass_B if app == "B" else pass_A
+
+    verdict = "PROPOSE_CONFIRMATION" if any(per_arm[a]["conjunctive_pass"] for a in cands) else "KILL"
+    return dict(verdict=verdict, conjunctive=per_arm, gate=gate)
 
 
 def run_all():
@@ -1067,6 +1164,7 @@ def run_all():
     return dict(
         sha=os.environ.get("GITHUB_SHA", "unknown"),
         verdict=verdict["verdict"],
+        conjunctive=verdict["conjunctive"],
         gate=verdict["gate"],
         dev0_gate=dev0_gate,
         tracks=tracks,
@@ -1076,16 +1174,29 @@ def run_all():
 
 def render(data, out):
     print(f"# Track 2 · 380-Family Cross-Fitted Verdict: **`{data['verdict']}`**\n", file=out)
-    print(f"Revision `{data['sha']}` · Zero new data (300 exposed teach + 80 exposed dev = 380 lexemes/track, family-disjoint outer cross-fit at full 300-word grammar capacity, 6-fold 250-word zero-leakage inner OOF).\n", file=out)
+    print(
+        f"Revision `{data['sha']}` · Zero new data (300 exposed teach + 80 exposed dev = 380 lexemes/track, "
+        "family-disjoint outer cross-fit at full 300-word grammar capacity, 6-fold 250-word inner OOF following "
+        "frozen Wave 2 `competition.py` inside `fit_keys`; zero outer family leakage).\n",
+        file=out,
+    )
 
-    print("## 1. Locked Wave 2 Screening Gate Verdict (380-lexeme family-clustered)\n", file=out)
+    print("## 1. Locked Wave 2 Conjunctive Screening Gate Verdict (380-lexeme family-clustered)\n", file=out)
+    for arm, cj in data["conjunctive"].items():
+        print(
+            f"- **`{arm}`**: `conjunctive_pass={cj['conjunctive_pass']}` "
+            f"(`pass_B={cj['pass_B']}`, `pass_A={cj['pass_A']}`, "
+            f"`clean_reg={cj['clean_regression_by_app']}`, `no_clue_reg={cj['no_clue_regression_by_app']}`)",
+            file=out,
+        )
+    print("", file=out)
     for app in ("B", "A"):
         print(f"### Application `{app}`", file=out)
         for arm, res in data["gate"][app].items():
             print(
-                f"- **`{arm}`**: `passed_all={res['passed_all']}` "
+                f"- **`{arm}`**: `passed_with_all_guards={res['passed_with_all_guards']}` "
                 f"(wave2_gate=`{res['passed']}`, passing_languages=`{res['passing_languages']}`, "
-                f"clean_regression=`{res['clean_regression']}`, no_clue_regression=`{res['no_clue_regression']}`)",
+                f"clean_regression=`{res['clean_regression']}`)",
                 file=out,
             )
             for tname, tr in res["tracks"].items():
@@ -1127,7 +1238,7 @@ def render(data, out):
         )
 
     print("\n## 4. Pre-Declared Secondary Test · Application D Refined 6-Class `(R, B, N_gap, N_id, N_other, C)`\n", file=out)
-    print("### 4a. Exposed 380-lexeme tracks (realized Publish / Review loss)\n", file=out)
+    print("### 4a. Exposed 380-lexeme tracks (realized Publish / Review loss; matched kappa=10 & min_leaf_weight=200)\n", file=out)
     for tname, row in data["tracks"].items():
         print(f"- **{tname}** · outcome6 rates: `{json.dumps(row['outcome6_rates'])}`", file=out)
         for d_key in ("Publish_res", "Publish_unres", "Review"):
@@ -1135,7 +1246,7 @@ def render(data, out):
             s = ", ".join(f"{k}={v['mean_loss']:.4f}" for k, v in arms.items())
             print(f"  - `{d_key}`: {s}", file=out)
 
-    print("\n### 4b. Controlled GAP + Identity Stress Suite (15-cost lemma-on-GAP penalty)\n", file=out)
+    print("\n### 4b. World-Consistent Controlled GAP + Identity Stress Suite (15-cost lemma-on-GAP penalty)\n", file=out)
     for reg, modes in data["app_d_gap_stress"].items():
         print(f"- **`{reg}`**", file=out)
         for m, scores in modes.items():
