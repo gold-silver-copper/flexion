@@ -37,8 +37,11 @@ What a grammar is made of:
   them, marked `+` where its stem meets its ending (Russian `к+ы` → `к+и`,
   Greek `κ+σ` → `ξ`, Sanskrit `न` → `ण` after `र` along a tier).
 - **Spelling**: the [`Orthography`] reads a typed word into letters and
-  stress; marks a caller may leave off (vowel length, `ё`) are restored by
-  rules on the letters around them, or as the dictionary lists them.
+  stress; marks a caller may leave off are restored by rules on the letters
+  around them, or as the dictionary lists them, for whatever pairs the
+  grammar lists in [`Orthography::folded`] (for example Latin vowel length
+  `ā` → `a`; the shipped Russian grammar folds stress marks via `dropped` and
+  treats `ё` as a distinct letter).
 - **Irregular forms**: the forms no rule gives, listed.
 
 [`Grammar::candidates`] returns a list of [`Candidate`]s, likeliest first.
@@ -50,7 +53,12 @@ on a gap, so use it only when that fallback is wanted.
 For a subset of a complete table, use [`Grammar::table_cells`] or
 [`Grammar::table_cells_top1`]. They preserve table order during derivation and
 return results in request order. With cyclic dependencies an isolated query
-may find a reading where the table has a gap.
+may find a reading where the table has a gap. To distinguish an out-of-range
+cell index from a real linguistic gap, use the checked variants
+[`Grammar::try_candidates`], [`Grammar::try_best_candidate`],
+[`Grammar::try_table_cells`], and [`Grammar::try_table_cells_top1`] (and the
+matching `try_*` methods on [`Inflect`]), which return `Err(OutOfRange)`
+before running inference.
 
 The same operations work through [`Inflect`] when an application chooses a
 language or part of speech at run time. Pass one piece of evidence to the
@@ -73,8 +81,11 @@ fn complete(
 }
 ```
 
-The trainer calibrates probabilities on held-out headwords. That does not
-establish calibration after supplying other forms. A candidate displays as:
+The trainer calibrates probabilities on held-out headwords
+([`ScoreKind::Calibrated`]). Supplying any non-empty [`Known`] produces
+[`ScoreKind::Ordinal`] scores for ranking only: [`Candidate::calibrated_probability`]
+returns `None`, and [`Candidate`]'s `Display` prints `(ordinal, ...)` without
+`%`. Under [`Known::default()`], a candidate displays as:
 
 ```text
 книги (97%, regular): like книга; 1203 of 1210 words in -га

@@ -660,8 +660,28 @@ pub struct Known<'q> {
     /// that depends on one takes the cell this value says.
     pub inherent: &'q [(u8, u8)],
     /// The lemma is spelled with every mark the dictionary writes (`fōx`,
-    /// `ёж`, not `fox`, `еж`): none is hidden.
+    /// `δῶρον`, not `fox`, `δωρον`): none is hidden.
     pub full: bool,
+}
+
+impl Known<'_> {
+    /// Whether no caller evidence was supplied (bare headword regime).
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.forms.is_empty() && self.inherent.is_empty() && !self.full
+    }
+
+    /// The [`crate::ScoreKind`] of candidates produced under this `Known`:
+    /// [`crate::ScoreKind::Calibrated`] only when empty, else
+    /// [`crate::ScoreKind::Ordinal`].
+    #[must_use]
+    pub const fn score_kind(&self) -> crate::ScoreKind {
+        if self.is_empty() {
+            crate::ScoreKind::Calibrated
+        } else {
+            crate::ScoreKind::Ordinal
+        }
+    }
 }
 
 /// Which words a word ending in one inflects as (compounds, Finnish
@@ -1157,6 +1177,7 @@ fn scaled<'g>(
         form,
         also,
         probability,
+        score_kind: c.score_kind,
         status: c.status,
         paradigm: c.paradigm,
         evidence: c.evidence,
@@ -1277,6 +1298,57 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
         lists.into_iter().map(first).collect()
     }
 
+    /// Checked [`Grammar::candidates`]: returns `Err(OutOfRange)` when
+    /// `cell >= self.cells` (public cell count), distinguishing an invalid
+    /// index from a linguistic gap (`Ok(vec![])`).
+    pub fn try_candidates(
+        &self,
+        lemma: &str,
+        cell: usize,
+        known: &Known<'_>,
+    ) -> Result<Vec<Candidate<'_>>, crate::OutOfRange> {
+        crate::check_cells(&[cell], self.cells)?;
+        Ok(self.candidates(lemma, cell, known))
+    }
+
+    /// Checked [`Grammar::best_candidate`]: returns `Err(OutOfRange)` when
+    /// `cell >= self.cells`, distinguishing an invalid index from a linguistic
+    /// gap (`Ok(None)`).
+    pub fn try_best_candidate(
+        &self,
+        lemma: &str,
+        cell: usize,
+        known: &Known<'_>,
+    ) -> Result<Option<Candidate<'_>>, crate::OutOfRange> {
+        crate::check_cells(&[cell], self.cells)?;
+        Ok(self.best_candidate(lemma, cell, known))
+    }
+
+    /// Checked [`Grammar::table_cells`]: validates every requested index in
+    /// order against `self.cells` before computing.
+    pub fn try_table_cells(
+        &self,
+        lemma: &str,
+        cells: &[usize],
+        known: &Known<'_>,
+    ) -> Result<Vec<Vec<Candidate<'_>>>, crate::OutOfRange> {
+        crate::check_cells(cells, self.cells)?;
+        Ok(self.table_cells(lemma, cells, known))
+    }
+
+    /// Checked [`Grammar::table_cells_top1`]: validates every requested index
+    /// in order against `self.cells` before computing, preserving table order
+    /// and fast-path top-1 evaluation.
+    pub fn try_table_cells_top1(
+        &self,
+        lemma: &str,
+        cells: &[usize],
+        known: &Known<'_>,
+    ) -> Result<Vec<Option<String>>, crate::OutOfRange> {
+        crate::check_cells(cells, self.cells)?;
+        Ok(self.table_cells_top1(lemma, cells, known))
+    }
+
     /// [`Grammar::table_cells`]; with `top1`, only each list's first form is
     /// as there (see [`Grammar::unsharpened`]).
     fn projected(
@@ -1383,6 +1455,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             inherent: known.inherent.into(),
         });
         observe!("query {lemma:?} cells={cells:?} known={known:?}");
+        let score_kind = known.score_kind();
         let forms = self.informative(lemma, known);
         let sources = Supplied::unambiguous(&self.orthography, known.forms, &forms);
         let known = Known {
@@ -1390,8 +1463,10 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             ..*known
         };
         observe!("eligible sources={sources:?}");
-        let lists =
-            self.sharpened(self.unsharpened(lemma, cells, &known, projection, top1, &sources));
+        let lists = self.sharpened(
+            self.unsharpened(lemma, cells, &known, projection, top1, &sources),
+            score_kind,
+        );
         #[cfg(feature = "research")]
         if research::active() {
             for (&cell, list) in cells.iter().zip(&lists) {
@@ -1425,7 +1500,12 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
             forms: &[],
             ..*known
         };
-        let predict = || self.sharpened(self.unsharpened(lemma, &cells, &bare, None, false, &[]));
+        let predict = || {
+            self.sharpened(
+                self.unsharpened(lemma, &cells, &bare, None, false, &[]),
+                bare.score_kind(),
+            )
+        };
         #[cfg(feature = "research")]
         let firsts = research::probe(predict);
         #[cfg(not(feature = "research"))]
@@ -1445,11 +1525,16 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
     }
 
     /// Each list of candidates sharpened and sorted, likeliest first.
-    fn sharpened<'g>(&self, mut lists: Vec<Vec<Candidate<'g>>>) -> Vec<Vec<Candidate<'g>>> {
+    fn sharpened<'g>(
+        &self,
+        mut lists: Vec<Vec<Candidate<'g>>>,
+        score_kind: crate::ScoreKind,
+    ) -> Vec<Vec<Candidate<'g>>> {
         for out in &mut lists {
             sharpen(out.iter_mut().map(|c| &mut c.probability), self.sharpness);
             for c in out.iter_mut() {
                 c.probability *= self.trust.of(c.status);
+                c.score_kind = score_kind;
             }
             out.sort_by(|a, b| b.probability.total_cmp(&a.probability));
             observe!("ranked {out:?}");
@@ -2128,6 +2213,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                             form: self.orthography.write(&word.letters, word.stress, casing),
                             also: Vec::new(),
                             probability: spelled * whole * inf.reading.probability,
+                            score_kind: crate::ScoreKind::Calibrated,
                             status: inf.reading.status,
                             paradigm: inf.paradigm.name.as_ref(),
                             evidence,
@@ -2160,6 +2246,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                             form: write(first),
                             also: also.iter().map(|(f, _)| write(f)).collect(),
                             probability: p * p_stress,
+                            score_kind: crate::ScoreKind::Calibrated,
                             status: if unattested {
                                 Status::Unattested
                             } else {
@@ -3173,6 +3260,7 @@ fn listed(form: String, probability: f32) -> Candidate<'static> {
         form,
         also: Vec::new(),
         probability,
+        score_kind: crate::ScoreKind::Calibrated,
         status: Status::Listed,
         paradigm: "",
         evidence: None,
@@ -3677,7 +3765,24 @@ mod tests {
         };
         let target = |k: &Known<'_>| g.table_cells("ferō", &[2], k);
         assert!(g.informative("ferō", &redundant).is_empty());
-        assert_eq!(target(&empty), target(&redundant));
+        let bare_list = target(&empty);
+        let mut red_list = target(&redundant);
+        assert!(
+            bare_list
+                .iter()
+                .flatten()
+                .all(|c| c.score_kind == crate::ScoreKind::Calibrated)
+        );
+        assert!(
+            red_list
+                .iter()
+                .flatten()
+                .all(|c| c.score_kind == crate::ScoreKind::Ordinal)
+        );
+        for c in red_list.iter_mut().flatten() {
+            c.score_kind = crate::ScoreKind::Calibrated;
+        }
+        assert_eq!(bare_list, red_list);
         let conflicting = Known {
             forms: &[(1, "ferāvī"), (1, "tulī")],
             ..known
@@ -3756,6 +3861,110 @@ mod tests {
         assert!(g.candidates("cat", 2, &clue).is_empty());
         assert!(g.best_candidate("cat", 2, &clue).is_none());
         assert_eq!(g.best("cat", 2, &clue), "cat");
+        // Checked methods distinguish internal cell 3 (OOB) from cycle gap 2 (Ok).
+        assert_eq!(g.total_cells(), 4);
+        assert_eq!(g.try_candidates("cat", 2, &clue), Ok(vec![]));
+        assert_eq!(g.try_best_candidate("cat", 2, &clue), Ok(None));
+        assert_eq!(g.try_table_cells("cat", &[2], &clue), Ok(vec![vec![]]));
+        assert_eq!(g.try_table_cells_top1("cat", &[2], &clue), Ok(vec![None]));
+        assert_eq!(
+            g.try_candidates("cat", 3, &clue),
+            Err(crate::OutOfRange { cell: 3, cells: 3 })
+        );
+        assert_eq!(
+            g.try_table_cells_top1("cat", &[2, 3], &clue),
+            Err(crate::OutOfRange { cell: 3, cells: 3 })
+        );
+    }
+
+    #[test]
+    fn score_kind_and_display_suppress_percentages_under_non_empty_known() {
+        let g = Grammar {
+            paradigms: Cow::Owned(vec![
+                Paradigm {
+                    name: "cat".into(),
+                    words: 90,
+                    lemma: "~".into(),
+                    parent: None,
+                    reads: None,
+                    affix: None,
+                    stems: "".into(),
+                    inherent: Cow::Borrowed(&[(0, 0)]),
+                    table: "~\t~a".into(),
+                },
+                Paradigm {
+                    name: "hat".into(),
+                    words: 10,
+                    lemma: "~".into(),
+                    parent: None,
+                    reads: None,
+                    affix: None,
+                    stems: "".into(),
+                    inherent: Cow::Borrowed(&[(0, 1)]),
+                    table: "~\t~o".into(),
+                },
+            ]),
+            paradigm: Choice {
+                side: Side::End,
+                rules: Cow::Owned(vec![Rule {
+                    ending: "".into(),
+                    counts: Cow::Borrowed(&[(0u8, 90), (1u8, 10)]),
+                    regular: true,
+                }]),
+                exceptions: Cow::Borrowed(&[]),
+                cues: Cow::Borrowed(&[]),
+            },
+            irregular: Irregular::from_parts(
+                &[("dog".into(), 1, "dogz".into())],
+                &[("ox".into(), "pl".into(), "ox".into(), "oxen".into())],
+            ),
+            ..Grammar::bare(2)
+        };
+        let bare = Known::default();
+        assert!(bare.is_empty());
+        assert_eq!(bare.score_kind(), crate::ScoreKind::Calibrated);
+        let bare_cat = g.best_candidate("cat", 1, &bare);
+        assert!(bare_cat.as_ref().is_some_and(|c| {
+            c.score_kind == crate::ScoreKind::Calibrated
+                && c.calibrated_probability().is_some()
+                && c.to_string().contains('%')
+        }));
+
+        let by_form = Known {
+            forms: &[(1, "cata")],
+            ..bare
+        };
+        let by_conflict = Known {
+            forms: &[(1, "impossible")],
+            ..bare
+        };
+        let by_inherent = Known {
+            inherent: &[(0, 1)],
+            ..bare
+        };
+        let by_full = Known { full: true, ..bare };
+
+        for known in [&by_form, &by_conflict, &by_inherent, &by_full] {
+            assert!(!known.is_empty());
+            assert_eq!(known.score_kind(), crate::ScoreKind::Ordinal);
+            for lemma in ["cat", "dog", "ox"] {
+                let cands = g.candidates(lemma, 1, known);
+                assert!(!cands.is_empty());
+                for c in &cands {
+                    assert_eq!(c.score_kind, crate::ScoreKind::Ordinal);
+                    assert_eq!(c.calibrated_probability(), None);
+                    let rendered = c.to_string();
+                    assert!(!rendered.contains('%'), "unexpected % in {rendered}");
+                    assert!(
+                        rendered.contains("(ordinal, "),
+                        "missing ordinal tag in {rendered}"
+                    );
+                }
+                assert_eq!(g.best_candidate(lemma, 1, known), cands.first().cloned());
+                assert_eq!(g.table(lemma, known).get(1), Some(&cands));
+                assert_eq!(g.table_cells(lemma, &[1], known).first(), Some(&cands));
+            }
+        }
     }
 
     #[test]

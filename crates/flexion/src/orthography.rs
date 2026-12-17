@@ -28,9 +28,11 @@ pub struct Orthography<'a> {
     pub dropped: &'a str,
     /// Whether a word of one syllable is written with its stress mark.
     pub mark_monosyllables: bool,
-    /// Letters a lookup reads as another, sorted: a letter with a length
-    /// mark as the letter without it (Latin `ā` as `a`), Russian `ё` as `е`,
-    /// Greek `ἀ` as `α`. A caller may type either.
+    /// Letters a lookup reads as another, sorted: e.g. a letter with a length
+    /// mark as the letter without it (Latin `ā` as `a`), Greek `ἀ` as `α`, or
+    /// `ё` as `е` when a grammar chooses to fold it. Only pairs listed here are
+    /// folded (the shipped Russian grammar leaves `ё` unfolded as its own
+    /// letter and folds stress marks via `dropped`).
     pub folded: &'a [(char, char)],
     /// The law that limits where the accent falls, where the language has
     /// one (Ancient Greek).

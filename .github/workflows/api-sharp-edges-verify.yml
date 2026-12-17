@@ -1,0 +1,67 @@
+name: API sharp edges 12x75 verification
+on:
+  push:
+    branches: [fix/api-sharp-edges]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify_all_pos:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONHASHSEED: 0
+      CARGO_BUILD_JOBS: 2
+      FLEXION_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fetch --locked
+      - name: Verify production dependency isolation
+        run: |
+          set -euo pipefail
+          cargo tree --locked --offline --workspace --prefix none > "$RUNNER_TEMP/dependencies"
+          if grep -Eq '^(bevy(_[^ ]*)?|rig(-[^ ]*)?) ' "$RUNNER_TEMP/dependencies"; then
+            echo 'Unexpected dependency in workspace' >&2
+            exit 1
+          fi
+      - name: Run 12-language x 75-POS desk probe (verifies conditioned Display suppresses '%')
+        run: |
+          set -euo pipefail
+          python3 -B benchmarks/decision/desk.py
+          python3 -B -c '
+          import json
+          d = json.load(open("desk.json"))
+          rows = d["rust_shipped_pos"]
+          assert len(rows) == 75, f"expected 75 POS, got {len(rows)}"
+          cond_pct = [k for k, v in rows.items() if v["sample_cond_display_has_pct"]]
+          bare_pct = [k for k, v in rows.items() if v["sample_bare_display_has_pct"]]
+          assert not cond_pct, f"conditioned Display still printed % on {cond_pct}"
+          assert len(bare_pct) == 75, f"bare Display missing % on {75 - len(bare_pct)} POS"
+          print(f"Verified 75/75 POS: bare has % = {len(bare_pct)}/75, conditioned has % = {len(cond_pct)}/75")
+          '
+      - name: Run 12-language x 75-POS outside-consumer matrix
+        run: python3 -B benchmarks/lab/matrix.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: api-sharp-edges-12x75-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            desk.json
+            desk.md
+            matrix.json
+            matrix.md
+          retention-days: 7
+          if-no-files-found: error
+      - name: Record incomplete verification
+        if: failure()
+        run: echo "Incomplete at $GITHUB_SHA; do not interpret partial results." | tee incomplete.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: incomplete-api-sharp-edges-${{ github.sha }}-${{ github.run_attempt }}
+          path: incomplete.md
+          retention-days: 7
