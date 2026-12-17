@@ -58,38 +58,6 @@ def require(cond, msg="competition invariant failed"):
         raise ValueError(msg)
 
 
-class OOFCaller:
-    """Lightweight teaching-OOF caller: uses ONLY joins, Rules, Pool and Full grammar.
-
-    Never instantiates noisy.Model, templates, codec, or analogy during OOF supervision.
-    """
-
-    def __init__(self, train, pool):
-        import joins
-        self.rules = Rules(train)
-        self.pool = pool
-        self.constructors = {"joins": joins.Model(train)}
-
-    def choose_with_obs(self, x, s, z, possible, ranks, high):
-        choices = {}
-        supplied_heads = {}
-        margins = {}
-        for t in SLOTS:
-            if t == s:
-                continue
-            clue = (s, z)
-            supplied = routes_for(self.rules, ranks, x, t, clue)
-            plain = routes_for(self.rules, ranks, x, t, None)
-            trust = self.pool.rank(t, s, supplied)
-            ignore = self.pool.rank(t, 0, plain)
-            supplied_heads[t] = {k: (v[0] if v else "") for k, v in supplied.items()}
-            scored = cq.pool_rates(self.pool, t, s, supplied)
-            require([f for f, _, _ in scored] == trust, "OOF Pool rate ranking drift")
-            margins[t] = (scored[0][1] - scored[1][1]) if len(scored) >= 2 else 1.0
-            choices[t] = lab.Choice(dict(trust=trust, ignore=ignore, bare=plain["bare"]), {}, 0.5)
-        return choices, supplied_heads, margins
-
-
 class ObservedCaller(lab.Caller):
     """Wraps frozen lab.Caller unchanged while recording observable route heads & Pool margins."""
 
@@ -350,11 +318,6 @@ def run_track(name, table, teach_keys, dev_roster, groups):
         cq.ConsequenceTree, leak_rows, clean_nll, base_features=cq.FEATURE_NAMES,
     )
 
-    oof_p_2b = [arm2b.predict_probs(r["feat"]) for r in oof_rows]
-    dir_W, dir_b = cq.fit_dirichlet_calibration(
-        oof_p_2b, [r["outcome"] for r in oof_rows], [r["weight"] for r in oof_rows],
-    )
-
     # 2. Fit dev models strictly on teaching keys (never seeing dev!)
     train = [(x, table[x]) for x in teach_keys]
     dev_pool = train_pool(experiment.BINARY, table, teach_keys, groups)
@@ -412,9 +375,9 @@ def run_track(name, table, teach_keys, dev_roster, groups):
     APPS = ("B", "C", "A", "C_prime", "forced_B")
     ARM_NAMES = (
         "ignore", "trust", "badge", "validity_only", "abstain",
-        "train_table", "conseq_1d", "conseq_1d_C", "conseq_3d", "conseq_3d_dirichlet", "conseq_3d_factored",
+        "train_table", "conseq_1d", "conseq_1d_C", "conseq_3d", "conseq_3d_factored",
         "joint_marginal", "joint_coherent",
-        "robust_minimax_regret", "robust_maximin", "robust_dominance",
+        "robust_minimax_regret", "robust_maximin",
         "oracle_validity", "oracle_route_per_report", "oracle_route_per_request", "oracle_answer_hindsight",
     )
     APP_A_EXTRA = (
@@ -505,7 +468,6 @@ def run_track(name, table, teach_keys, dev_roster, groups):
                         )
                         p_1b = arm1b.predict_probs(feat)
                         p_2b = arm2b.predict_probs(feat)
-                        p_2bd = cq.apply_dirichlet(dir_W, dir_b, p_2b, same_output=same_01)
                         p_2bf = arm2bf.predict_probs(feat)
 
                         cands = [y0] if same_01 else [y0, y1]
@@ -516,7 +478,7 @@ def run_track(name, table, teach_keys, dev_roster, groups):
                         calib_records.append(dict(
                             valid=valid, high=high, outcome=outcome,
                             probs=dict(
-                                train_table=p_1b, conseq_3d=p_2b, conseq_3d_dirichlet=p_2bd,
+                                train_table=p_1b, conseq_3d=p_2b,
                                 conseq_3d_factored=p_2bf, joint_marginal=p_3a, joint_coherent=p_3b,
                             ),
                         ))
@@ -573,7 +535,6 @@ def run_track(name, table, teach_keys, dev_roster, groups):
                                 "conseq_1d": arm2a.decide_1d(feat, app),
                                 "conseq_1d_C": arm2a_C.decide_1d(feat, app),
                                 "conseq_3d": ct.bayes_action_from_rbnc(app, p_2b, same_01)[0],
-                                "conseq_3d_dirichlet": ct.bayes_action_from_rbnc(app, p_2bd, same_01)[0],
                                 "conseq_3d_factored": ct.bayes_action_from_rbnc(app, p_2bf, same_01)[0],
                             }
                             if app != "forced_B":
@@ -712,7 +673,7 @@ def run_track(name, table, teach_keys, dev_roster, groups):
 
     calibration = gr.grade_calibration(
         calib_records,
-        ("train_table", "conseq_3d", "conseq_3d_dirichlet", "conseq_3d_factored", "joint_marginal", "joint_coherent"),
+        ("train_table", "conseq_3d", "conseq_3d_factored", "joint_marginal", "joint_coherent"),
     )
     validity_brier = gr.grade_validity_brier(validity_records)
     selective_75 = gr.matched_coverage_risk(
@@ -786,7 +747,7 @@ def render(tracks, gate, out):
 
     for app in ("B", "C", "A", "C_prime", "forced_B"):
         print(f"### Application `{app}` · weighted channel (calibrated badge)\n", file=out)
-        cols = ["ignore", "badge", "train_table", "conseq_1d", "conseq_1d_C", "conseq_3d", "joint_marginal", "joint_coherent", "robust_minimax_regret", "robust_dominance", "oracle_route_per_request"]
+        cols = ["ignore", "badge", "train_table", "conseq_1d", "conseq_1d_C", "conseq_3d", "joint_marginal", "joint_coherent", "robust_minimax_regret", "oracle_route_per_request"]
         if app == "A":
             cols = ["ignore", "badge", "both", "train_table", "conseq_3d", "joint_coherent", "joint_coherent_evsi", "fixed_question_sil0", "robust_minimax_regret", "oracle_route_per_request"]
         print("| Track | " + " | ".join(cols) + " | Descriptive lowest-loss arm vs strongest unchanged [unadjusted 95% CI] (no-strongest) |", file=out)
@@ -794,7 +755,7 @@ def render(tracks, gate, out):
         for name, row in tracks.items():
             sl = row["graded"][app]["slices"]["weighted"]
             ref_best = sl["strongest_unchanged"]
-            deployable = [c for c in ("train_table", "conseq_1d", "conseq_3d", "joint_marginal", "joint_coherent", "robust_minimax_regret", "robust_maximin", "robust_dominance", "joint_coherent_evsi") if c in sl["arms"]]
+            deployable = [c for c in ("train_table", "conseq_1d", "conseq_3d", "joint_marginal", "joint_coherent", "robust_minimax_regret", "robust_maximin", "joint_coherent_evsi") if c in sl["arms"]]
             winner = min(deployable, key=lambda a: sl["arms"][a]["mean_loss"])
             p = sl["paired_vs"][ref_best].get(winner, {})
             delta_s = f"{winner} vs {ref_best}: {p.get('point'):+.4f} [{p['ci'][0]:+.4f}, {p['ci'][1]:+.4f}] ({p.get('without_strongest'):+.4f})" if p else "—"
@@ -803,7 +764,7 @@ def render(tracks, gate, out):
         print("", file=out)
 
     print("### Badge-inversion stress (`reversed` slice, Application B)\n", file=out)
-    rcols = ["ignore", "badge", "conseq_3d", "conseq_3d_factored", "joint_coherent", "robust_minimax_regret", "robust_maximin", "robust_dominance"]
+    rcols = ["ignore", "badge", "conseq_3d", "conseq_3d_factored", "joint_coherent", "robust_minimax_regret", "robust_maximin"]
     print("| Track | " + " | ".join(rcols) + " |", file=out)
     print("|---|" + "---:|" * len(rcols), file=out)
     for name, row in tracks.items():

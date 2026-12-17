@@ -280,12 +280,7 @@ class CoherentModel:
                 else:
                     # Novel atom draws one form per cell: y0[j] and cand[j] both accepted
                     # iff they are the same string (probability cell_ok[0][j][i]), else 0.
-                    if cand == y0:
-                        J0[k][i] = I[0][i]
-                    elif any(y0[j] != cand[j] for j in range(len(ts))):
-                        J0[k][i] = 0.0
-                    else:
-                        J0[k][i] = I[0][i]
+                    J0[k][i] = I[0][i] if cand == y0 else 0.0
         self.stats["candidates_masked"] += k_len
         return dict(I=I, J=J, J0=J0, is_known=is_known, cell_ok=cell_ok, cands=tuple(candidates))
 
@@ -542,59 +537,9 @@ def robust_decisions(model, app, atoms, support, menu, reports, masks, candidate
     }
     act_4b, _ = ct.choose_min_action(app, max_loss)
 
-    # 4c: Dominance-filtered hedge / guaranteed-EVSI ask, fallback to minimax regret
-    if len(grid) == 1:
-        act_4c = act_4a
-    else:
-        eps = 1e-12
-        # Eliminate strictly Pareto-dominated actions (weakly worse everywhere, strictly worse somewhere)
-        undom = []
-        for a in actions:
-            dominated = False
-            for b in actions:
-                if b == a:
-                    continue
-                if all(scen_risks[si][b] <= scen_risks[si][a] + eps for si in range(len(grid))) and \
-                   any(scen_risks[si][b] < scen_risks[si][a] - eps for si in range(len(grid))):
-                    dominated = True
-                    break
-            if not dominated:
-                undom.append(a)
-
-        # Check guaranteed-EVSI ask first if present
-        ask_wins = [
-            a for a in undom if a.startswith("ask:") and
-            min(min(scen_risks[si][t] for t in actions if not t.startswith("ask:")) - scen_risks[si][a]
-                for si in range(len(grid))) > eps
-        ]
-        if ask_wins:
-            act_4c = max(ask_wins, key=lambda a: min(
-                min(scen_risks[si][t] for t in actions if not t.startswith("ask:")) - scen_risks[si][a]
-                for si in range(len(grid))
-            ))
-        else:
-            # Check if any surviving action dominates incumbent 'ignore'
-            dom_inc = [
-                a for a in undom if a != "ignore" and
-                all(scen_risks[si][a] <= scen_risks[si]["ignore"] + eps for si in range(len(grid))) and
-                any(scen_risks[si][a] < scen_risks[si]["ignore"] - eps for si in range(len(grid)))
-            ]
-            if dom_inc:
-                act_4c, _ = ct.choose_min_action(app, {a: max_regret[a] for a in dom_inc})
-            elif "ignore" in undom and "trust" in undom:
-                # Both survive -> prefer undominated hedge (kb0/kb1 in A/C', abstain in B/C)
-                hedges = [a for a in ("kb0", "kb1", "abstain") if a in undom]
-                if hedges:
-                    act_4c, _ = ct.choose_min_action(app, {a: max_regret[a] for a in hedges})
-                else:
-                    act_4c, _ = ct.choose_min_action(app, {a: max_regret[a] for a in undom})
-            else:
-                act_4c, _ = ct.choose_min_action(app, {a: max_regret[a] for a in undom})
-
     result = {
         "robust_minimax_regret": act_4a,
         "robust_maximin": act_4b,
-        "robust_dominance": act_4c,
     }
     if ask_q is not None and app == "A":
         result["ask_reply_map"] = reply_map
