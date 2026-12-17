@@ -185,11 +185,12 @@ pub enum ScoreKind {
     /// Produced under [`Known::default()`] (bare headword regime). Trained
     /// grammars calibrate these scores on held-out headwords; handwritten
     /// grammars carry no calibration guarantee.
-    #[default]
     Calibrated,
     /// Produced under non-empty [`Known`] (supplied forms, inherent features,
-    /// or `full`). Ranks candidates only; do not treat as calibrated
-    /// probabilities or render as percentages.
+    /// or `full`, including redundant or ignored clues). Ranks candidates only;
+    /// do not treat as calibrated probabilities or render as percentages.
+    /// Defaults to `Ordinal` so uncalibrated construction fails safe.
+    #[default]
     Ordinal,
 }
 

@@ -2213,7 +2213,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                             form: self.orthography.write(&word.letters, word.stress, casing),
                             also: Vec::new(),
                             probability: spelled * whole * inf.reading.probability,
-                            score_kind: crate::ScoreKind::Calibrated,
+                            score_kind: crate::ScoreKind::Ordinal,
                             status: inf.reading.status,
                             paradigm: inf.paradigm.name.as_ref(),
                             evidence,
@@ -2246,7 +2246,7 @@ impl<'a, P: Label, A: Label, F: Label> Grammar<'a, P, A, F> {
                             form: write(first),
                             also: also.iter().map(|(f, _)| write(f)).collect(),
                             probability: p * p_stress,
-                            score_kind: crate::ScoreKind::Calibrated,
+                            score_kind: crate::ScoreKind::Ordinal,
                             status: if unattested {
                                 Status::Unattested
                             } else {
@@ -3260,7 +3260,7 @@ fn listed(form: String, probability: f32) -> Candidate<'static> {
         form,
         also: Vec::new(),
         probability,
-        score_kind: crate::ScoreKind::Calibrated,
+        score_kind: crate::ScoreKind::Ordinal,
         status: Status::Listed,
         paradigm: "",
         evidence: None,
@@ -3879,7 +3879,7 @@ mod tests {
 
     #[test]
     fn score_kind_and_display_suppress_percentages_under_non_empty_known() {
-        let g = Grammar {
+        let g: Grammar<'_, u8, u8, u8> = Grammar {
             paradigms: Cow::Owned(vec![
                 Paradigm {
                     name: "cat".into(),
