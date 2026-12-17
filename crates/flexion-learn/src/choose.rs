@@ -2151,9 +2151,7 @@ mod tests {
 
     #[test]
     fn select_smoothing_keeps_default_on_small_or_uninformative_data() {
-        let small: Vec<(String, u8)> = (0..20)
-            .map(|i| (format!("#word{i}a"), u8::from(i % 2)))
-            .collect();
+        let small: Vec<(String, u8)> = (0u8..20).map(|i| (format!("#word{i}a"), i % 2)).collect();
         let def = Settings::default();
         assert_eq!(select_smoothing(&small, def, &|_, _| true), def.smoothing);
 
