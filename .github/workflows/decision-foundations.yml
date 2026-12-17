@@ -1,0 +1,45 @@
+name: Decision value foundations
+on:
+  push:
+    branches: [research/decision-foundations]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  foundations:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONHASHSEED: 0
+      CARGO_BUILD_JOBS: 2
+      FLEXION_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Independent unit tests, exhaustive cross-checks and negative controls
+        run: python3 -B -m unittest discover -s benchmarks/decision -p 'test_foundations.py' -v
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked -p xtask --example lab_challenge
+      - name: Exact finite-world decision bounds and real grammar applications
+        run: python3 -B benchmarks/decision/foundations.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foundations-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            foundations.json
+            foundations.md
+            benchmarks/decision/README.md
+          retention-days: 7
+          if-no-files-found: error
+      - name: Record incomplete evaluation
+        if: failure()
+        run: echo "Incomplete at $GITHUB_SHA; do not interpret partial results." | tee incomplete.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: incomplete-foundations-${{ github.sha }}-${{ github.run_attempt }}
+          path: incomplete.md
+          retention-days: 7
