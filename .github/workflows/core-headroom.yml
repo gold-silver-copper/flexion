@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: core-headroom-${{ github.ref }}
+  cancel-in-progress: false
 env:
   CARGO_BUILD_JOBS: 2
   FLEXION_THREADS: 1
@@ -39,12 +42,13 @@ jobs:
           cargo build --locked --release -p xtask --features research
           cp target/release/xtask bin/xtask-cand
           BASE_SHA=$(git merge-base origin/main HEAD)
+          echo "$BASE_SHA" > bin/base.sha
           echo "Matched base SHA: $BASE_SHA" >> "$GITHUB_STEP_SUMMARY"
           git worktree add --detach "$RUNNER_TEMP/base-wt" "$BASE_SHA"
           (cd "$RUNNER_TEMP/base-wt" && cargo build --locked --release -p xtask --features research)
           cp "$RUNNER_TEMP/base-wt/target/release/xtask" bin/xtask-base
           git worktree remove --force "$RUNNER_TEMP/base-wt"
-          (cd bin && sha256sum xtask-base xtask-cand > xtask.sha256)
+          (cd bin && sha256sum xtask-base xtask-cand base.sha > xtask.sha256)
       - uses: actions/upload-artifact@v4
         with:
           name: core-headroom-bins-${{ github.sha }}

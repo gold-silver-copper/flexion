@@ -26,7 +26,7 @@ for _p in (str(HERE), str(ROOT / "benchmarks/pilot")):
 
 from sig23 import check  # noqa: E402
 from sig23_ci import fetch, plan  # noqa: E402
-from sig23_compare import effects, estimate  # noqa: E402
+from sig23_compare import effects, estimate, question  # noqa: E402
 
 CONTROLS_SIG23 = ("eng", "ita", "fin", "tur")
 TARGETS_SIG23 = ("rus", "deu", "bel", "grc", "san", "fra", "spa")
@@ -64,14 +64,13 @@ def measure_sig23(code):
             check((data["code"], data["phase"]) == (code, "full"), "wrong report")
             reports[tag] = data["report"]
 
+        check(reports["base"]["fit_rows"] == reports["cand"]["fit_rows"], "fit_rows mismatch")
+        check(reports["base"]["fit_keys"] == reports["cand"]["fit_keys"], "fit_keys mismatch")
         b_rows = reports["base"]["rows"]
         c_rows = reports["cand"]["rows"]
         check(len(b_rows) == len(c_rows) == 1000, "expected 1000 dev rows")
         for br, cr in zip(b_rows, c_rows, strict=True):
-            check(
-                (br["key"], br["bundle"], br["gold"]) == (cr["key"], cr["bundle"], cr["gold"]),
-                "row alignment drift between base and cand",
-            )
+            check(question(br) == question(cr), "row alignment drift between base and cand")
 
         out_modes = {}
         for mode_name, getter in (
@@ -93,6 +92,7 @@ def measure_sig23(code):
 
     result = dict(
         sha=os.environ.get("GITHUB_SHA", "unknown"),
+        base_sha=Path("bin/base.sha").read_text().strip() if Path("bin/base.sha").exists() else "unknown",
         code=code,
         base_binary=hashlib.sha256(bin_base.read_bytes()).hexdigest(),
         cand_binary=hashlib.sha256(bin_cand.read_bytes()).hexdigest(),
@@ -133,7 +133,6 @@ def measure_pilot():
             c_ans = res_cand["flexion"]["answers"]
             check(len(b_ans) == len(c_ans) == len(queries), "pilot prediction count mismatch")
 
-            # Score k=0 (bare headword) and all k=0..3 combined, clustered by family (80 families)
             per_k = {}
             for k_label, idxs in (
                 ("k0_bare", [i for i in range(len(queries)) if i % 4 == 0]),
@@ -162,6 +161,7 @@ def measure_pilot():
 
     result = dict(
         sha=os.environ.get("GITHUB_SHA", "unknown"),
+        base_sha=Path("bin/base.sha").read_text().strip() if Path("bin/base.sha").exists() else "unknown",
         base_binary=hashlib.sha256(Path(bin_base).read_bytes()).hexdigest(),
         cand_binary=hashlib.sha256(Path(bin_cand).read_bytes()).hexdigest(),
         tracks=tracks_out,
@@ -189,10 +189,17 @@ def report_all():
         item = json.loads(Path(f"sig23-metrics/{code}.json").read_text())
         check((item["sha"], item["code"]) == (sha, code), f"revision mismatch on {code}")
         sig_records[code] = item
-    check(len({r["base_binary"] for r in sig_records.values()}) == 1, "mixed base binaries")
-    check(len({r["cand_binary"] for r in sig_records.values()}) == 1, "mixed cand binaries")
+    base_bins = {r["base_binary"] for r in sig_records.values()}
+    cand_bins = {r["cand_binary"] for r in sig_records.values()}
+    base_shas = {r.get("base_sha", "unknown") for r in sig_records.values()}
+    check(len(base_bins) == 1 and len(cand_bins) == 1 and len(base_shas) == 1, "mixed SIG23 binaries")
     pilot_data = json.loads(Path("pilot-headroom.json").read_text())
     check(pilot_data["sha"] == sha, "pilot revision mismatch")
+    check(
+        {pilot_data["base_binary"]} == base_bins and {pilot_data["cand_binary"]} == cand_bins,
+        "pilot/SIG23 binary hash mismatch",
+    )
+    base_sha = next(iter(base_shas))
 
     agg = {}
     for mode in ("flat_top1", "system_b"):
@@ -204,6 +211,7 @@ def report_all():
             groups[code] = [(net, n) for net, n, freq in row["histogram"] for _ in range(freq)]
             check(sum(n for _, n in groups[code]) == row["rows"] == 1000, "key mass drift")
             check(sum(net for net, _ in groups[code]) == row["delta"] == row["fix"] - row["break"], "delta drift")
+        # sig23_compare.estimate returns: {macro, keys: [lo, hi], languages: [lo, hi], largest, without}
         est = estimate(groups)
         agg[mode] = dict(
             base=totals["base"], cand=totals["cand"], delta=totals["delta"],
@@ -211,24 +219,44 @@ def report_all():
             estimate=est,
         )
 
-    # Gate verdict
+    # Strict KEEP gate matching rewrite/core-headroom-audit.md:
+    #   1. Positive 95% key-cluster CI on SIG23 flat_top1 (`keys[0] > 0`) AND non-negative `without_strongest` (`without > 0`)
+    #   2. Non-negative aggregate System B delta (`system_b.delta >= 0`)
+    #   3. Strict zero regression (`delta >= 0`) on ALL 5 high-baseline controls:
+    #      - SIG23 eng, ita, fin, tur (both flat_top1 AND system_b)
+    #      - Pilot PoliMorf (both bare k=0 AND all k=0..3)
+    #   4. No single SIG23 language drops by more than 3 rows on flat_top1 or system_b.
     flat_est = agg["flat_top1"]["estimate"]
-    sysb_est = agg["system_b"]["estimate"]
-    flat_ci_pos = flat_est["overall"]["ci"][0] > 0.0
-    worst_sig_drop = min(sig_records[c]["modes"]["flat_top1"]["delta"] for c in codes)
-    ctrl_ok = all(sig_records[c]["modes"]["flat_top1"]["delta"] >= -2 for c in CONTROLS_SIG23)
-    polimorf_ok = pilot_data["tracks"]["PoliMorf"]["k0_bare"]["delta"] >= -1
-    keep = bool(flat_ci_pos and worst_sig_drop >= -3 and ctrl_ok and polimorf_ok)
+    flat_ci_pos = (flat_est["keys"][0] > 0.0) and (flat_est["without"] > 0.0)
+    sysb_nonneg = agg["system_b"]["delta"] >= 0
+    worst_sig_flat = min(sig_records[c]["modes"]["flat_top1"]["delta"] for c in codes)
+    worst_sig_sysb = min(sig_records[c]["modes"]["system_b"]["delta"] for c in codes)
+    ctrl_sig_ok = all(
+        sig_records[c]["modes"]["flat_top1"]["delta"] >= 0
+        and sig_records[c]["modes"]["system_b"]["delta"] >= 0
+        for c in CONTROLS_SIG23
+    )
+    polimorf_ok = (
+        pilot_data["tracks"]["PoliMorf"]["k0_bare"]["delta"] >= 0
+        and pilot_data["tracks"]["PoliMorf"]["all_k0_3"]["delta"] >= 0
+    )
+    keep = bool(
+        flat_ci_pos and sysb_nonneg and worst_sig_flat >= -3 and worst_sig_sysb >= -3
+        and ctrl_sig_ok and polimorf_ok
+    )
     verdict = "KEEP" if keep else "REVERT"
 
     out_json = dict(
         sha=sha,
+        base_sha=base_sha,
         verdict=verdict,
         gate=dict(
             flat_ci_positive=flat_ci_pos,
-            worst_sig23_flat_delta=worst_sig_drop,
-            controls_sig23_ok=ctrl_ok,
-            polimorf_ok=polimorf_ok,
+            system_b_nonnegative=sysb_nonneg,
+            worst_sig23_flat_delta=worst_sig_flat,
+            worst_sig23_sysb_delta=worst_sig_sysb,
+            controls_sig23_zero_regression=ctrl_sig_ok,
+            polimorf_zero_regression=polimorf_ok,
         ),
         sig23_aggregate=agg,
         sig23_by_code={c: sig_records[c]["modes"] for c in codes},
@@ -239,21 +267,20 @@ def report_all():
     lines = [
         f"# Track 3 · Core Headroom Verdict (`select_smoothing`): **`{verdict}`**",
         "",
-        f"Revision `{sha}` · Matched `xtask-base` (`2dd471b5`) vs `xtask-cand` (`HEAD`).",
+        f"Candidate `{sha[:12]}` vs matched base `{base_sha[:12]}`.",
         "",
         "## 1. Aggregate SIG23 (27 Pinned Languages, 27,000 Dev Rows)",
         "",
-        "| Mode | Base | Cand | Delta | Fix | Break | Overall pp [95% key-cluster CI] | Macro pp [95% CI] |",
-        "|---|---:|---:|---:|---:|---:|---|---|",
+        "| Mode | Base | Cand | Delta | Fix | Break | Macro pp | 95% Key CI | 95% Lang CI | Without Largest |",
+        "|---|---:|---:|---:|---:|---:|---:|---|---|---:|",
     ]
     for mode in ("flat_top1", "system_b"):
         a = agg[mode]
-        ov = a["estimate"]["overall"]
-        ma = a["estimate"]["macro"]
+        e = a["estimate"]
         lines.append(
             f"| `{mode}` | {a['base']} | {a['cand']} | {a['delta']:+d} | {a['fix']} | {a['break']} "
-            f"| `{ov['mean']:+.3f}` `[{ov['ci'][0]:+.3f}, {ov['ci'][1]:+.3f}]` "
-            f"| `{ma['mean']:+.3f}` `[{ma['ci'][0]:+.3f}, {ma['ci'][1]:+.3f}]` |"
+            f"| `{e['macro']:+.4f}` | `[{e['keys'][0]:+.4f}, {e['keys'][1]:+.4f}]` "
+            f"| `[{e['languages'][0]:+.4f}, {e['languages'][1]:+.4f}]` | `{e['without']:+.4f}` ({e['largest']}) |"
         )
     lines.extend([
         "",
