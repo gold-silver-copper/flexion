@@ -848,7 +848,12 @@ mod tests {
             fn words(&self) -> u32 {
                 self.0.words()
             }
-            fn candidates(&self, lemma: &str, cell: usize, known: &Known<'_>) -> Vec<Candidate<'_>> {
+            fn candidates(
+                &self,
+                lemma: &str,
+                cell: usize,
+                known: &Known<'_>,
+            ) -> Vec<Candidate<'_>> {
                 self.0.candidates(lemma, cell, known)
             }
             fn table(&self, lemma: &str, known: &Known<'_>) -> Vec<Vec<Candidate<'_>>> {

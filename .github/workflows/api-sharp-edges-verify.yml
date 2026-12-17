@@ -34,10 +34,13 @@ jobs:
           set -euo pipefail
           python3 -B benchmarks/decision/desk.py
           python3 -B -c '
-          import json
+          import json, subprocess
           d = json.load(open("desk.json"))
-          rows = d["rust_shipped_pos"]
-          assert len(rows) == 75, f"expected 75 POS, got {len(rows)}"
+          n_pos = len(d["rust_summary"])
+          assert n_pos == 75, f"expected 75 POS, got {n_pos}"
+          proc = subprocess.run(["target/desk-consumer/target/release/desk-consumer"], stdout=subprocess.PIPE, check=True)
+          rows = {r["grammar_id"]: r for r in (json.loads(line) for line in proc.stdout.splitlines())}
+          assert len(rows) == 75, f"expected 75 POS from binary, got {len(rows)}"
           cond_pct = [k for k, v in rows.items() if v["sample_cond_display_has_pct"]]
           bare_pct = [k for k, v in rows.items() if v["sample_bare_display_has_pct"]]
           assert not cond_pct, f"conditioned Display still printed % on {cond_pct}"

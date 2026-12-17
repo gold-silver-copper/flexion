@@ -3906,7 +3906,7 @@ mod tests {
             ]),
             paradigm: Choice {
                 side: Side::End,
-                rules: Cow::Owned(vec![Rule {
+                rules: Cow::Owned(vec![crate::Rule {
                     ending: "".into(),
                     counts: Cow::Borrowed(&[(0u8, 90), (1u8, 10)]),
                     regular: true,
@@ -3914,7 +3914,17 @@ mod tests {
                 exceptions: Cow::Borrowed(&[]),
                 cues: Cow::Borrowed(&[]),
             },
-            irregular: Irregular::from_parts(
+            slots: Cow::Owned(vec![Slot {
+                name: "pl".into(),
+                cells: Cow::Borrowed(&[1]),
+            }]),
+            tables: Cow::Owned(vec![EndingTable {
+                name: "oxen".into(),
+                words: 1,
+                slot: 0,
+                table: "~en\t".into(),
+            }]),
+            irregular: Irregular::new(
                 &[("dog".into(), 1, "dogz".into())],
                 &[("ox".into(), "pl".into(), "ox".into(), "oxen".into())],
             ),
