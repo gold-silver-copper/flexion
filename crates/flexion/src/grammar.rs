@@ -3846,6 +3846,17 @@ mod tests {
         assert_eq!(erased.table_cells_top1("cat", &[1], &known), [None]);
         assert_eq!(full[2][0].also, ["cates"]);
         assert_eq!(g.table_cells("cat", &[2], &known), [full[2].clone()]);
+        // Checked methods validate against public `cells` (3), rejecting internal cell 3.
+        assert_eq!(g.total_cells(), 4);
+        assert_eq!(
+            g.try_candidates("cat", 3, &known),
+            Err(crate::OutOfRange { cell: 3, cells: 3 })
+        );
+        assert_eq!(
+            g.try_table_cells_top1("cat", &[1, 3], &known),
+            Err(crate::OutOfRange { cell: 3, cells: 3 })
+        );
+        assert_eq!(g.try_table_cells_top1("cat", &[1], &known), Ok(vec![None]));
 
         // A clue does not make a cycle productive in only one traversal.
         g.relations = Cow::Owned(vec![
@@ -3861,20 +3872,10 @@ mod tests {
         assert!(g.candidates("cat", 2, &clue).is_empty());
         assert!(g.best_candidate("cat", 2, &clue).is_none());
         assert_eq!(g.best("cat", 2, &clue), "cat");
-        // Checked methods distinguish internal cell 3 (OOB) from cycle gap 2 (Ok).
-        assert_eq!(g.total_cells(), 4);
         assert_eq!(g.try_candidates("cat", 2, &clue), Ok(vec![]));
         assert_eq!(g.try_best_candidate("cat", 2, &clue), Ok(None));
         assert_eq!(g.try_table_cells("cat", &[2], &clue), Ok(vec![vec![]]));
         assert_eq!(g.try_table_cells_top1("cat", &[2], &clue), Ok(vec![None]));
-        assert_eq!(
-            g.try_candidates("cat", 3, &clue),
-            Err(crate::OutOfRange { cell: 3, cells: 3 })
-        );
-        assert_eq!(
-            g.try_table_cells_top1("cat", &[2, 3], &clue),
-            Err(crate::OutOfRange { cell: 3, cells: 3 })
-        );
     }
 
     #[test]
