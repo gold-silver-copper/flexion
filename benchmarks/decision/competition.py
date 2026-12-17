@@ -139,55 +139,128 @@ def collect_with_obs(table, train, roster, caller):
     return choices
 
 
+def _singles_projections(train, held_obs):
+    """Call frozen evidence_census --singles on an outer 3-fold teaching split (len=300).
+
+    `held_obs`: list of (x, {slot: observed_spelling}) for slots 1..6.
+    """
+    from edge_profiles import align
+    from sources import CELLS
+    inputs = [(x, [[]] + [[(s, z_map[s])] for s in SLOTS]) for x, z_map in held_obs]
+    rows = experiment.process(
+        [experiment.BINARY, "--singles"],
+        [CELLS, [cells for _, cells in train], inputs],
+    )
+    return {x: align(r) for (x, _), r in zip(held_obs, rows, strict=True)}
+
+
 def build_oof_teaching_rows(table, teach_keys, groups):
-    """Generate family-excluded 3-fold teaching counterfactuals strictly from teaching keys."""
+    """Generate family-excluded 3-fold teaching counterfactuals strictly from teaching keys.
+
+    Uses frozen evidence_census --singles on the 3 outer family-disjoint folds
+    (fit + held == 300). Each fold's Pool is fitted strictly on the OTHER two folds' clean
+    OOF projections so neither the grammar, Rules, joins, nor Pool ever sees held families.
+    """
+    import joins
+    from routes import Pool
+
+    fold_splits = list(folds(teach_keys, groups))
+    fold_data = []
+    for fold_idx, (fit_keys, held_keys) in enumerate(fold_splits):
+        require(not ({groups[x] for x in fit_keys} & {groups[x] for x in held_keys}), "family overlap in OOF")
+        train_j = [(x, table[x]) for x in fit_keys]
+        rules_j = Rules(train_j)
+        joins_j = joins.Model(train_j)
+        possible = {(x, s): lab.support(joins_j, x, s) for x in held_keys for s in SLOTS}
+        observed = {(x, s): lab.reports(x, possible[x, s], table[x][s]) for x in held_keys for s in SLOTS}
+        true_obs = [(x, {s: observed[x, s][0] for s in SLOTS}) for x in held_keys]
+        false_obs = [(x, {s: observed[x, s][1] for s in SLOTS}) for x in held_keys]
+        ranks_true = _singles_projections(train_j, true_obs)
+        ranks_false = _singles_projections(train_j, false_obs)
+        fold_data.append(dict(
+            fold=fold_idx, held_keys=held_keys, rules=rules_j,
+            possible=possible, observed=observed,
+            ranks_true=ranks_true, ranks_false=ranks_false,
+        ))
+
     raw_items = []
     oof_ignore_ok = 0.0
     oof_trust_ok = 0.0
     oof_n = 0.0
 
-    for fold_idx, (fit_keys, held_keys) in enumerate(folds(teach_keys, groups)):
-        require(not ({groups[x] for x in fit_keys} & {groups[x] for x in held_keys}), "family overlap in OOF")
-        train_j = [(x, table[x]) for x in fit_keys]
-        pool_j = train_pool(experiment.BINARY, table, fit_keys, groups)
-        caller_j = OOFCaller(train_j, pool_j)
-        collected = collect_with_obs(table, train_j, held_keys, caller_j)
+    for fd in fold_data:
+        fold_idx = fd["fold"]
+        # Fit Pool strictly on the OTHER two folds' clean OOF projections (zero family leakage!)
+        pool_j = Pool()
+        for other in fold_data:
+            if other["fold"] == fold_idx:
+                continue
+            r_other = other["rules"]
+            for x in other["held_keys"]:
+                cells = table[x]
+                ranked = other["ranks_true"][x]
+                for t in SLOTS:
+                    for s in range(7):
+                        if t != s:
+                            clue = (s, cells[s][0]) if s else None
+                            pool_j.observe(t, s, routes_for(r_other, ranked, x, t, clue), cells[t])
 
-        for (x, s, valid, high), info in collected.items():
+        rules_j = fd["rules"]
+        for x in fd["held_keys"]:
             cells = table[x]
-            ch = info["choices"]
-            for ts in TASKS:
-                if s in ts:
-                    continue
-                y0 = tuple(ch[t].rankings["ignore"][0] for t in ts)
-                y1 = tuple(ch[t].rankings["trust"][0] for t in ts)
-                o0 = all(y0[j] in cells[t] for j, t in enumerate(ts))
-                o1 = all(y1[j] in cells[t] for j, t in enumerate(ts))
-                d = sum(1 for a, b in zip(y0, y1) if a != b)
-                if d == 0:
-                    mval = min(info["margins"][t] for t in ts)
-                else:
-                    mval = min(info["margins"][t] for a, b, t in zip(y0, y1, ts) if a != b)
-                w = 3.0 if valid == high else 1.0
-                oof_ignore_ok += int(o0) * w
-                oof_trust_ok += int(o1) * w
-                oof_n += w
-                raw_items.append(dict(
-                    fold=fold_idx,
-                    z=info["z"],
-                    high=high,
-                    possible=info["possible"],
-                    menu_size=len(info["menu"]),
-                    y0=y0,
-                    y1=y1,
-                    heads=info["heads"],
-                    margins=info["margins"],
-                    ts=ts,
-                    mval=mval,
-                    outcome=ct.outcome_index(o0, o1),
-                    weight=w,
-                    valid=valid,
-                ))
+            for s in SLOTS:
+                poss = fd["possible"][x, s]
+                for valid in (True, False):
+                    z = fd["observed"][x, s][int(not valid)]
+                    ranks = fd["ranks_true"][x] if valid else fd["ranks_false"][x]
+                    menu_size = len(lab.menu(x, poss, z))
+                    heads = {}
+                    margins = {}
+                    y0_by_t = {}
+                    y1_by_t = {}
+                    for t in SLOTS:
+                        if t == s:
+                            continue
+                        supplied = routes_for(rules_j, ranks, x, t, (s, z))
+                        plain = routes_for(rules_j, ranks, x, t, None)
+                        trust = pool_j.rank(t, s, supplied)
+                        ignore = pool_j.rank(t, 0, plain)
+                        heads[t] = {k: (v[0] if v else "") for k, v in supplied.items()}
+                        scored = cq.pool_rates(pool_j, t, s, supplied)
+                        require([f for f, _, _ in scored] == trust, "OOF Pool rate ranking drift")
+                        margins[t] = (scored[0][1] - scored[1][1]) if len(scored) >= 2 else 1.0
+                        y0_by_t[t] = ignore[0]
+                        y1_by_t[t] = trust[0]
+                    for ts in TASKS:
+                        if s in ts:
+                            continue
+                        y0 = tuple(y0_by_t[t] for t in ts)
+                        y1 = tuple(y1_by_t[t] for t in ts)
+                        o0 = all(y0[j] in cells[t] for j, t in enumerate(ts))
+                        o1 = all(y1[j] in cells[t] for j, t in enumerate(ts))
+                        d = sum(1 for a, b in zip(y0, y1) if a != b)
+                        mval = min(margins[t] for t in ts) if d == 0 else min(margins[t] for a, b, t in zip(y0, y1, ts) if a != b)
+                        for high in (True, False):
+                            w = 3.0 if valid == high else 1.0
+                            oof_ignore_ok += int(o0) * w
+                            oof_trust_ok += int(o1) * w
+                            oof_n += w
+                            raw_items.append(dict(
+                                fold=fold_idx,
+                                z=z,
+                                high=high,
+                                possible=poss,
+                                menu_size=menu_size,
+                                y0=y0,
+                                y1=y1,
+                                heads=heads,
+                                margins=margins,
+                                ts=ts,
+                                mval=mval,
+                                outcome=ct.outcome_index(o0, o1),
+                                weight=w,
+                                valid=valid,
+                            ))
 
     margin_median = statistics.median(it["mval"] for it in raw_items)
     oof_rows = []
