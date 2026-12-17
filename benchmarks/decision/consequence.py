@@ -166,35 +166,38 @@ class _Node:
         self.depth = 0
 
 
-def _delta_b(outcome):
-    # Delta_B = L_B(ignore) - L_B(trust) over (R, B, N, C): (+5, -10, 0, 0)
+def _delta_val(outcome, target_app="B"):
+    # Delta = L(ignore) - L(trust) over (R, B, N, C)
+    if target_app == "C":
+        return (5.0, -20.0, 0.0, 0.0)[outcome]
     return (5.0, -10.0, 0.0, 0.0)[outcome]
 
 
-def _delta_stats(rows):
+def _delta_stats(rows, target_app="B"):
     w = sum(r["weight"] for r in rows)
     if w <= 0.0:
         return 0.0, 0.0, 0.0
-    s = sum(r["weight"] * _delta_b(r["outcome"]) for r in rows)
+    s = sum(r["weight"] * _delta_val(r["outcome"], target_app) for r in rows)
     mean = s / w
-    sse = sum(r["weight"] * (_delta_b(r["outcome"]) - mean) ** 2 for r in rows)
+    sse = sum(r["weight"] * (_delta_val(r["outcome"], target_app) - mean) ** 2 for r in rows)
     return w, mean, sse
 
 
 class ConsequenceTree:
-    """Greedy multiway discrete tree for Arm 2a (1D Delta_B) or Arm 2b (3D RBNC).
+    """Greedy multiway discrete tree for Arm 2a (1D Delta_B/C) or Arm 2b (3D RBNC).
 
     Both share the exact same candidate features, leaf budget (<=24), min leaf
     weight (200), forced root split on d==0, and empirical-Bayes backoff kappa.
-    They differ ONLY in the split criterion (weighted MSE on Delta_B vs weighted
+    They differ ONLY in the split criterion (weighted MSE on Delta vs weighted
     multinomial NLL on RBNC).
     """
 
     def __init__(self, mode="3d", max_leaves=MAX_LEAVES, min_leaf_weight=MIN_LEAF_WEIGHT,
-                 feature_names=FEATURE_NAMES):
+                 feature_names=FEATURE_NAMES, target_app="B"):
         if mode not in ("1d", "3d"):
             raise ValueError(f"unknown mode {mode!r}")
         self.mode = mode
+        self.target_app = target_app
         self.max_leaves = max_leaves
         self.min_leaf_weight = min_leaf_weight
         self.feature_names = tuple(feature_names)
@@ -206,7 +209,7 @@ class ConsequenceTree:
         glob_c = _weighted_counts(rows)
         tot = sum(glob_c)
         glob_p = tuple((c + 1.0) / (tot + 4.0) for c in glob_c) if tot > 0 else (0.25,) * 4
-        _, glob_delta, _ = _delta_stats(rows)
+        _, glob_delta, _ = _delta_stats(rows, self.target_app)
 
         root = _Node(rows, glob_p)
         root.probs = _probs_from_counts(root.counts, glob_p, kappa)
@@ -222,7 +225,7 @@ class ConsequenceTree:
                 ch = _Node(sub, root.probs)
                 ch.depth = 1
                 ch.probs = _probs_from_counts(ch.counts, root.probs, kappa)
-                w, m, _ = _delta_stats(sub)
+                w, m, _ = _delta_stats(sub, self.target_app)
                 ch.delta_mean = (w * m + kappa * root.delta_mean) / (w + kappa) if (w + kappa) > 0 else root.delta_mean
                 root.children[key_val] = ch
                 leaves.append(ch)
@@ -239,7 +242,7 @@ class ConsequenceTree:
                     parent_p = _probs_from_counts(leaf.counts, leaf.parent_probs, kappa)
                     base_score = _nll(leaf.counts, parent_p)
                 else:
-                    _, _, base_score = _delta_stats(leaf.rows)
+                    _, _, base_score = _delta_stats(leaf.rows, self.target_app)
 
                 for fname in self.feature_names:
                     # Don't re-split d==0 branch on d
@@ -261,7 +264,7 @@ class ConsequenceTree:
                             gp = _probs_from_counts(gc, parent_p, kappa)
                             new_score += _nll(gc, gp)
                     else:
-                        new_score = sum(_delta_stats(g)[2] for g in groups.values())
+                        new_score = sum(_delta_stats(g, self.target_app)[2] for g in groups.values())
                     gain = base_score - new_score
                     if gain > best_gain:
                         best_gain = gain
@@ -276,7 +279,7 @@ class ConsequenceTree:
                 ch = _Node(sub, leaf.probs)
                 ch.depth = leaf.depth + 1
                 ch.probs = _probs_from_counts(ch.counts, leaf.probs, kappa)
-                w, m, _ = _delta_stats(sub)
+                w, m, _ = _delta_stats(sub, self.target_app)
                 ch.delta_mean = (w * m + kappa * leaf.delta_mean) / (w + kappa) if (w + kappa) > 0 else leaf.delta_mean
                 leaf.children[val] = ch
                 leaves.append(ch)
@@ -319,7 +322,7 @@ class ConsequenceTree:
                             p = leaf.probs[r["outcome"]]
                             tot_score -= r["weight"] * math.log(max(p, 1e-12))
                         else:
-                            err = leaf.delta_mean - _delta_b(r["outcome"])
+                            err = leaf.delta_mean - _delta_val(r["outcome"], self.target_app)
                             tot_score += r["weight"] * err * err
                 if best_score is None or tot_score < best_score - 1e-12:
                     best_score = tot_score
@@ -429,10 +432,15 @@ def fit_dirichlet_calibration(oof_probs, oof_outcomes, oof_weights, steps=300, l
     return W, b
 
 
-def apply_dirichlet(W, b, p):
+def apply_dirichlet(W, b, p, same_output=False):
     lp = [math.log(max(x, 1e-9)) for x in p]
     logits = [b[i] + sum(W[i][j] * lp[j] for j in range(4)) for i in range(4)]
     m = max(logits)
     ex = [math.exp(z - m) for z in logits]
     s = sum(ex)
-    return tuple(e / s for e in ex)
+    out = tuple(e / s for e in ex)
+    if same_output:
+        pn, pc = out[2], out[3]
+        sn = pn + pc
+        return (0.0, 0.0, pn / sn if sn > 0 else 0.5, pc / sn if sn > 0 else 0.5)
+    return out

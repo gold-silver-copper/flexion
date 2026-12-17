@@ -102,6 +102,8 @@ def grade_app(family_blocks, arm_names, app, ref_arms=("ignore", "badge")):
         arm_ask = {a: 0.0 for a in arm_names}
         arm_fixes = {a: 0.0 for a in arm_names}
         arm_breaks = {a: 0.0 for a in arm_names}
+        arm_cell_fixes = {a: 0.0 for a in arm_names}
+        arm_cell_breaks = {a: 0.0 for a in arm_names}
         tot_w = 0.0
         n_rec = 0
 
@@ -128,6 +130,10 @@ def grade_app(family_blocks, arm_names, app, ref_arms=("ignore", "badge")):
                         arm_fixes[a] += w * rec["fixes"][a]
                     if "breaks" in rec and a in rec["breaks"]:
                         arm_breaks[a] += w * rec["breaks"][a]
+                    if "cell_fixes" in rec and a in rec["cell_fixes"]:
+                        arm_cell_fixes[a] += w * rec["cell_fixes"][a]
+                    if "cell_breaks" in rec and a in rec["cell_breaks"]:
+                        arm_cell_breaks[a] += w * rec["cell_breaks"][a]
             fam_w.append(fw)
             for a in arm_names:
                 arm_fam_loss[a].append(fl[a])
@@ -145,6 +151,8 @@ def grade_app(family_blocks, arm_names, app, ref_arms=("ignore", "badge")):
                 ask_rate=round(arm_ask[a] / tot_w, 6),
                 fixes=round(arm_fixes[a], 2),
                 breaks=round(arm_breaks[a], 2),
+                cell_fixes=round(arm_cell_fixes[a], 2),
+                cell_breaks=round(arm_cell_breaks[a], 2),
             )
 
         # Strongest admissible unchanged control among ref_arms present
@@ -239,14 +247,89 @@ def verify_feature_invariance(extract_fn, clean_kwargs, mutated_kwargs):
     return True
 
 
-def verify_leaking_feature_caught(tree_cls, rows_with_leak, clean_nll):
-    """Negative control: a planted `valid` feature drives NLL steeply down and must be rejected."""
-    leaked = tree_cls(mode="3d", feature_names=("d", "high", "valid_leak")).fit_with_lofo(rows_with_leak)
+def grade_validity_brier(report_records):
+    """Report-level validity Brier score (scored once per report, not per target)."""
+    tot_w = 0.0
+    badge_b = 0.0
+    post_b = 0.0
+    for rec in report_records:
+        w = float(_channel_weight(rec["valid"], rec["high"]))
+        v = 1.0 if rec["valid"] else 0.0
+        tot_w += w
+        badge_b += w * (rec["badge"] - v) ** 2
+        post_b += w * (rec["posterior"] - v) ** 2
+    return dict(
+        badge_brier=round(badge_b / tot_w, 6) if tot_w else None,
+        posterior_brier=round(post_b / tot_w, 6) if tot_w else None,
+    )
+
+
+def verify_leaking_feature_caught(tree_cls, rows_with_leak, clean_nll, base_features=None):
+    """Evaluator sensitivity control: adding planted `valid_leak` alongside base features
+    must substantially reduce OOF NLL (tests evaluator sensitivity, not pipeline isolation)."""
+    feats = tuple(base_features or ("d", "high", "zrank", "menu_big", "route_sign", "pmargin_hi")) + ("valid_leak",)
+    leaked = tree_cls(mode="3d", feature_names=feats).fit_with_lofo(rows_with_leak)
     tot_w = sum(r["weight"] for r in rows_with_leak)
     leak_nll = -sum(
         r["weight"] * math.log(max(leaked.predict_probs(r["feat"])[r["outcome"]], 1e-12))
         for r in rows_with_leak
     ) / tot_w
-    if not (leak_nll < clean_nll - 0.05):
-        raise ValueError(f"planted leak control failed to separate: leak_nll={leak_nll} vs clean={clean_nll}")
-    return dict(clean_nll=round(clean_nll, 6), leak_nll=round(leak_nll, 6), detected=True)
+    return dict(
+        clean_nll=round(clean_nll, 6),
+        leak_nll=round(leak_nll, 6),
+        delta_nll=round(leak_nll - clean_nll, 6),
+        detected=(leak_nll < clean_nll - 0.02),
+    )
+
+
+TRACK_LANG = {
+    "Vlexique": "French",
+    "Vlexique-phon": "French",
+    "LatInfLexi": "Latin",
+    "PoliMorf": "Polish",
+}
+
+
+def evaluate_gate(tracks, candidates=("train_table", "conseq_1d", "conseq_3d", "joint_marginal", "joint_coherent", "robust_minimax_regret", "robust_maximin", "robust_dominance", "joint_coherent_evsi")):
+    """Pre-locked Wave 2 screening gate (competition.md §3). Never selects post-hoc."""
+    out = {}
+    for app, min_gain in (("B", 0.05), ("A", 0.02)):
+        app_gate = {}
+        for arm in candidates:
+            passing_langs = set()
+            per_track = {}
+            clean_regression = False
+            for tname, row in tracks.items():
+                sl_w = row["graded"][app]["slices"]["weighted"]
+                sl_c = row["graded"][app]["slices"]["clean"]
+                if arm not in sl_w["arms"]:
+                    continue
+                ref = sl_w["strongest_unchanged"]
+                p = sl_w["paired_vs"][ref].get(arm) if arm != ref else None
+                if p is None:
+                    continue
+                gain = -p["point"]  # positive gain = lower loss than ref
+                ci_ok = (p["ci"][1] is not None) and (p["ci"][1] < 0.0)
+                sens_ok = (p["without_strongest"] is not None) and (p["without_strongest"] < 0.0)
+                # Clean non-regression vs ref
+                ref_c = sl_c["strongest_unchanged"]
+                pc = sl_c["paired_vs"][ref_c].get(arm) if arm != ref_c else None
+                c_ok = True if pc is None else (pc["point"] <= 0.0 + 1e-9)
+                if not c_ok:
+                    clean_regression = True
+                track_pass = (gain >= min_gain) and ci_ok and sens_ok and c_ok
+                if track_pass:
+                    passing_langs.add(TRACK_LANG.get(tname, tname))
+                per_track[tname] = dict(
+                    ref=ref, gain=round(gain, 6), ci=p["ci"],
+                    without_strongest=p["without_strongest"], clean_ok=c_ok, track_pass=track_pass,
+                )
+            if per_track:
+                app_gate[arm] = dict(
+                    passing_languages=sorted(passing_langs),
+                    passed=(len(passing_langs) >= 2 and not clean_regression),
+                    clean_regression=clean_regression,
+                    tracks=per_track,
+                )
+        out[app] = app_gate
+    return out

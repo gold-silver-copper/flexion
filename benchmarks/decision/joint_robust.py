@@ -12,7 +12,9 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "inference"))
+_INF_DIR = str(ROOT / "inference")
+if _INF_DIR not in sys.path:
+    sys.path.append(_INF_DIR)
 import noisy  # noqa: E402
 import contracts as ct  # noqa: E402
 
@@ -100,6 +102,16 @@ class CoherentModel:
             self.stats["novel_atoms"] += 1
 
         return atoms, support
+
+    def build_bare_atoms(self, x):
+        """Channel-independent atoms for the no-clue bare contract (known + novel f=None only)."""
+        matched = self.base._match(x)
+        atoms = []
+        for forms, n in matched:
+            rect_forms = tuple(frozenset(c) for c in forms)
+            atoms.append(dict(kind="K", prior=float(n), V=frozenset(), forms=rect_forms, alts=[rect_forms]))
+        atoms.append(dict(kind="N", prior=self.alpha, V=frozenset(), f=None))
+        return atoms, defaultdict(float)
 
     def posterior(self, atoms, support, menu, reports, lam=None, sigma=None):
         """Compute normalized posterior weights over `atoms` ONCE per history.
@@ -216,6 +228,8 @@ class CoherentModel:
         k_len = len(candidates)
         I = [[0.0] * n_a for _ in range(k_len)]
         J = [[0.0] * n_a for _ in range(k_len)]
+        J0 = [[0.0] * n_a for _ in range(k_len)]
+        is_known = [atom["kind"] == "K" for atom in atoms]
         cell_ok = [[[0.0] * n_a for _ in range(len(ts))] for _ in range(k_len)]
 
         # Precompute novel transfer dicts per atom
@@ -257,12 +271,28 @@ class CoherentModel:
                         prod *= p_j
                     I[k][i] = prod
                     J[k][i] = prod
+        # Exact joint acceptance of (y0, y_k) per atom without squaring novel shared cells!
+        y0 = candidates[0]
+        for k, cand in enumerate(candidates):
+            for i in range(n_a):
+                if is_known[i]:
+                    J0[k][i] = I[0][i] * I[k][i]
+                else:
+                    # Novel atom draws one form per cell: y0[j] and cand[j] both accepted
+                    # iff they are the same string (probability cell_ok[0][j][i]), else 0.
+                    if cand == y0:
+                        J0[k][i] = I[0][i]
+                    elif any(y0[j] != cand[j] for j in range(len(ts))):
+                        J0[k][i] = 0.0
+                    else:
+                        J0[k][i] = I[0][i]
         self.stats["candidates_masked"] += k_len
-        return dict(I=I, J=J, cell_ok=cell_ok)
+        return dict(I=I, J=J, J0=J0, is_known=is_known, cell_ok=cell_ok, cands=tuple(candidates))
 
     def moments_from_weights(self, weights, masks, candidates, mode="coherent"):
         """Compute per-candidate (p_y, b_y, m_y, p_0y) under `coherent` (3b) or `marginal` (3a)."""
-        I, J, cell_ok = masks["I"], masks["J"], masks["cell_ok"]
+        I, J, J0, is_known, cell_ok = masks["I"], masks["J"], masks["J0"], masks["is_known"], masks["cell_ok"]
+        orig_cands = masks["cands"]
         k_len = len(candidates)
         n_t = len(cell_ok[0])
         out = []
@@ -270,7 +300,7 @@ class CoherentModel:
         if mode == "coherent":
             p0 = sum(w * I[0][i] for i, w in enumerate(weights) if w)
             for k in range(k_len):
-                ik, jk = I[k], J[k]
+                ik, jk, j0k = I[k], J[k], J0[k]
                 py = 0.0
                 p0y = 0.0
                 my = 0.0
@@ -279,10 +309,10 @@ class CoherentModel:
                         continue
                     v_i = ik[i]
                     py += w * v_i
-                    p0y += w * I[0][i] * v_i
+                    p0y += w * j0k[i]
                     if jk[i] > v_i:
                         my += w * (jk[i] - v_i)
-                by = 0.0 if candidates[k] == candidates[0] else max(0.0, p0 - p0y)
+                by = 0.0 if orig_cands[k] == orig_cands[0] else max(0.0, p0 - p0y)
                 out.append((py, by, my, p0y))
             return out
 
@@ -292,17 +322,22 @@ class CoherentModel:
             p0 = 1.0
             for v in p0_cells:
                 p0 *= v
+            y0 = orig_cands[0]
             for k in range(k_len):
+                yk = orig_cands[k]
                 py = 1.0
                 p0y = 1.0
                 for j in range(n_t):
                     c_k = cell_ok[k][j]
                     c_0 = cell_ok[0][j]
                     pk_j = sum(w * c_k[i] for i, w in enumerate(weights) if w)
-                    p0k_j = sum(w * c_0[i] * c_k[i] for i, w in enumerate(weights) if w)
+                    if y0[j] == yk[j]:
+                        p0k_j = p0_cells[j]
+                    else:
+                        p0k_j = sum(w * c_0[i] * c_k[i] for i, w in enumerate(weights) if w and is_known[i])
                     py *= pk_j
                     p0y *= p0k_j
-                by = 0.0 if candidates[k] == candidates[0] else max(0.0, p0 - p0y)
+                by = 0.0 if yk == y0 else max(0.0, p0 - p0y)
                 out.append((py, by, 0.0, p0y))
             return out
 
