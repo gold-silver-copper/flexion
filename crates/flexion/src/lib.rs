@@ -149,6 +149,51 @@ impl Label for u16 {
     }
 }
 
+/// A requested cell index is outside a grammar's public cells (`0..cells`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OutOfRange {
+    /// The first invalid cell index in the request.
+    pub cell: usize,
+    /// The grammar's public cell count.
+    pub cells: usize,
+}
+
+impl fmt::Display for OutOfRange {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "cell {} is out of range for a grammar with {} cells",
+            self.cell, self.cells
+        )
+    }
+}
+
+impl std::error::Error for OutOfRange {}
+
+pub(crate) fn check_cells(cells: &[usize], count: usize) -> Result<(), OutOfRange> {
+    for &cell in cells {
+        if cell >= count {
+            return Err(OutOfRange { cell, cells: count });
+        }
+    }
+    Ok(())
+}
+
+/// How a [`Candidate`]'s score should be interpreted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ScoreKind {
+    /// Produced under [`Known::default()`] (bare headword regime). Trained
+    /// grammars calibrate these scores on held-out headwords; handwritten
+    /// grammars carry no calibration guarantee.
+    Calibrated,
+    /// Produced under non-empty [`Known`] (supplied forms, inherent features,
+    /// or `full`, including redundant or ignored clues). Ranks candidates only;
+    /// do not treat as calibrated probabilities or render as percentages.
+    /// Defaults to `Ordinal` so uncalibrated construction fails safe.
+    #[default]
+    Ordinal,
+}
+
 /// One part of speech's grammar, with its label types erased (object-safe).
 pub trait Inflect: Sync {
     /// Number of cells in this part of speech.
@@ -189,6 +234,41 @@ pub trait Inflect: Sync {
             .map(|list| list.into_iter().next().map(|c| c.form))
             .collect()
     }
+    /// Checked [`Inflect::candidates`]: returns `Err(OutOfRange)` when
+    /// `cell >= self.cells()`, distinguishing an invalid index from a real
+    /// linguistic gap (`Ok(vec![])`).
+    fn try_candidates(
+        &self,
+        lemma: &str,
+        cell: usize,
+        known: &Known<'_>,
+    ) -> Result<Vec<Candidate<'_>>, OutOfRange> {
+        check_cells(&[cell], self.cells())?;
+        Ok(self.candidates(lemma, cell, known))
+    }
+    /// Checked [`Inflect::table_cells`]: validates every requested index in
+    /// order against `self.cells()` before computing.
+    fn try_table_cells(
+        &self,
+        lemma: &str,
+        cells: &[usize],
+        known: &Known<'_>,
+    ) -> Result<Vec<Vec<Candidate<'_>>>, OutOfRange> {
+        check_cells(cells, self.cells())?;
+        Ok(self.table_cells(lemma, cells, known))
+    }
+    /// Checked [`Inflect::table_cells_top1`]: validates every requested index
+    /// in order against `self.cells()` before computing, distinguishing an
+    /// invalid index (`Err`) from a real linguistic gap (`Ok(vec![None])`).
+    fn try_table_cells_top1(
+        &self,
+        lemma: &str,
+        cells: &[usize],
+        known: &Known<'_>,
+    ) -> Result<Vec<Option<String>>, OutOfRange> {
+        check_cells(cells, self.cells())?;
+        Ok(self.table_cells_top1(lemma, cells, known))
+    }
     /// Total dictionary words the grammar's paradigms were learned from
     /// (saturating at `u32::MAX`).
     fn words(&self) -> u32;
@@ -220,6 +300,30 @@ impl<P: Label + Sync, A: Label + Sync, F: Label + Sync> Inflect for Grammar<'_, 
     ) -> Vec<Option<String>> {
         Grammar::table_cells_top1(self, lemma, cells, known)
     }
+    fn try_candidates(
+        &self,
+        lemma: &str,
+        cell: usize,
+        known: &Known<'_>,
+    ) -> Result<Vec<Candidate<'_>>, OutOfRange> {
+        Grammar::try_candidates(self, lemma, cell, known)
+    }
+    fn try_table_cells(
+        &self,
+        lemma: &str,
+        cells: &[usize],
+        known: &Known<'_>,
+    ) -> Result<Vec<Vec<Candidate<'_>>>, OutOfRange> {
+        Grammar::try_table_cells(self, lemma, cells, known)
+    }
+    fn try_table_cells_top1(
+        &self,
+        lemma: &str,
+        cells: &[usize],
+        known: &Known<'_>,
+    ) -> Result<Vec<Option<String>>, OutOfRange> {
+        Grammar::try_table_cells_top1(self, lemma, cells, known)
+    }
     fn words(&self) -> u32 {
         self.paradigms
             .iter()
@@ -236,9 +340,13 @@ pub trait Analyze: Inflect {
     fn index(&self) -> Index<'_>;
     /// The readings of `surface` (see [`Grammar::analyze`]).
     fn analyze(&self, index: &Index<'_>, surface: &str, limit: usize) -> Analyses<'_>;
-    /// The key `word` is looked up by: its letters with the marks and case
-    /// the orthography folds left out (`вода́` and `вода` alike). By default
-    /// the word lowercased; a grammar gives its orthography's key.
+    /// The key `word` is looked up by: its letters after stripping stress and
+    /// [`Orthography::dropped`] marks and applying only the case and letter
+    /// pairs configured in [`Orthography::case`] and [`Orthography::folded`]
+    /// (for example Russian `вода́` and `вода`, or Latin `ā` and `a`; letters
+    /// not listed in `folded`, such as `ё` in the shipped Russian grammar,
+    /// stay distinct). By default the word lowercased; a grammar gives its
+    /// orthography's key.
     fn key(&self, word: &str) -> String {
         word.to_lowercase()
     }
@@ -264,9 +372,15 @@ pub struct Candidate<'g> {
     /// Other forms the same reading allows in the cell (`ня́нею` beside
     /// `ня́ней`).
     pub also: Vec<String>,
-    /// How likely this form is, from 0 to 1. An `f32`: by rounding, a list's
-    /// may sum to more than one, at most 4 ulps, and so may one of them.
+    /// How likely this form is, from 0 to 1 under [`ScoreKind::Calibrated`],
+    /// or an ordinal ranking score under [`ScoreKind::Ordinal`]. An `f32`: by
+    /// rounding, a list's may sum to more than one, at most 4 ulps, and so may
+    /// one of them.
     pub probability: f32,
+    /// Whether [`Candidate::probability`] belongs to the bare headword
+    /// calibrated regime ([`ScoreKind::Calibrated`]) or is an ordinal ranking
+    /// score produced under non-empty [`Known`] ([`ScoreKind::Ordinal`]).
+    pub score_kind: ScoreKind,
     /// Whether the dictionary lists the word, a productive rule gives it, or
     /// the words like it disagree.
     pub status: Status,
@@ -299,18 +413,35 @@ impl fmt::Display for Evidence<'_> {
     }
 }
 
+impl Candidate<'_> {
+    /// Returns `Some(self.probability)` when `self.score_kind` is
+    /// [`ScoreKind::Calibrated`], or `None` when conditioned evidence makes
+    /// the score [`ScoreKind::Ordinal`] only.
+    #[must_use]
+    pub const fn calibrated_probability(&self) -> Option<f32> {
+        match self.score_kind {
+            ScoreKind::Calibrated => Some(self.probability),
+            ScoreKind::Ordinal => None,
+        }
+    }
+}
+
 impl fmt::Display for Candidate<'_> {
     /// `книги (97%, regular): like книга; 1203 of 1210 words in -га`; a
     /// listed form: `adiūvistī (100%, listed)`; a form built on a listed
-    /// stem: `ἤγγειλᾰ (100%, listed): like λυω; stem ἀγγειλ-`.
+    /// stem: `ἤγγειλᾰ (100%, listed): like λυω; stem ἀγγειλ-`. Under
+    /// [`ScoreKind::Ordinal`], omits `%` and prints `(ordinal, ...)`.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{} ({:.0}%, {})",
-            self.form,
-            self.probability * 100.0,
-            self.status
-        )?;
+        match self.score_kind {
+            ScoreKind::Calibrated => write!(
+                f,
+                "{} ({:.0}%, {})",
+                self.form,
+                self.probability * 100.0,
+                self.status
+            )?,
+            ScoreKind::Ordinal => write!(f, "{} (ordinal, {})", self.form, self.status)?,
+        }
         if !self.paradigm.is_empty() {
             write!(f, ": like {}", self.paradigm)?;
         }
@@ -706,5 +837,96 @@ mod tests {
         let slice: [&dyn Inflect; 2] = [&g, &wide];
         assert_eq!(slice.first().map(|x| x.cells()), Some(2));
         assert_eq!(slice.get(1).map(|x| x.cells()), Some(1));
+    }
+
+    #[test]
+    fn checked_inflect_methods_separate_out_of_range_from_gaps() {
+        struct DefaultOnly(Grammar<'static, u8, u8, u8>);
+        impl Inflect for DefaultOnly {
+            fn cells(&self) -> usize {
+                self.0.cells()
+            }
+            fn words(&self) -> u32 {
+                self.0.words()
+            }
+            fn candidates(
+                &self,
+                lemma: &str,
+                cell: usize,
+                known: &Known<'_>,
+            ) -> Vec<Candidate<'_>> {
+                self.0.candidates(lemma, cell, known)
+            }
+            fn table(&self, lemma: &str, known: &Known<'_>) -> Vec<Vec<Candidate<'_>>> {
+                self.0.table(lemma, known)
+            }
+        }
+
+        let mut g = grammar(&[7, 3]);
+        g.paradigms.to_mut().iter_mut().for_each(|p| {
+            p.table = "~\t".into();
+        });
+        let wrapped = DefaultOnly(g.clone());
+        let grammars: [&dyn Inflect; 2] = [&g, &wrapped];
+        let known = Known::default();
+
+        for inf in grammars {
+            assert_eq!(inf.try_table_cells("kot", &[], &known), Ok(vec![]));
+            assert_eq!(inf.try_table_cells_top1("kot", &[], &known), Ok(vec![]));
+            // Cell 1 is in range and is a genuine gap.
+            assert_eq!(inf.try_candidates("kot", 1, &known), Ok(vec![]));
+            assert_eq!(inf.try_table_cells("kot", &[1], &known), Ok(vec![vec![]]));
+            assert_eq!(
+                inf.try_table_cells_top1("kot", &[1, 0, 1], &known),
+                Ok(vec![None, Some("kot".into()), None])
+            );
+            // Out-of-range cells return the first invalid index in request order.
+            let err_end = OutOfRange { cell: 2, cells: 2 };
+            assert_eq!(inf.try_candidates("kot", 2, &known), Err(err_end));
+            assert_eq!(
+                inf.try_table_cells("kot", &[0, usize::MAX, 2], &known),
+                Err(OutOfRange {
+                    cell: usize::MAX,
+                    cells: 2,
+                })
+            );
+            assert_eq!(
+                inf.try_table_cells_top1("kot", &[1, 2, usize::MAX], &known),
+                Err(err_end)
+            );
+            assert_eq!(
+                err_end.to_string(),
+                "cell 2 is out of range for a grammar with 2 cells"
+            );
+            // Legacy unchecked methods remain unchanged.
+            assert!(inf.candidates("kot", 2, &known).is_empty());
+            assert_eq!(inf.table_cells_top1("kot", &[2], &known), vec![None]);
+        }
+        assert_eq!(g.try_best_candidate("kot", 1, &known), Ok(None));
+        assert_eq!(
+            g.try_best_candidate("kot", 2, &known),
+            Err(OutOfRange { cell: 2, cells: 2 })
+        );
+    }
+
+    #[test]
+    fn analyze_key_respects_configured_folds_and_dropped_marks() {
+        let mut g_ru: Grammar<'static, u8, u8, u8> = Grammar::bare(1);
+        g_ru.orthography = Orthography {
+            case: Some(&[]),
+            vowels: "аеиоуыэюяё",
+            dropped: "\u{301}\u{300}",
+            folded: &[],
+            ..Orthography::default()
+        };
+        let ru: &dyn Analyze = &g_ru;
+        assert_eq!(ru.key("вода\u{301}"), ru.key("вода"));
+        assert_ne!(ru.key("ёлка"), ru.key("елка"));
+
+        let mut g_fold = g_ru.clone();
+        g_fold.orthography.folded = &[('ā', 'a'), ('ё', 'е')];
+        let folded: &dyn Analyze = &g_fold;
+        assert_eq!(folded.key("ёлка"), folded.key("елка"));
+        assert_eq!(folded.key("amāre"), folded.key("amare"));
     }
 }

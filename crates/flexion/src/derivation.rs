@@ -876,8 +876,22 @@ mod tests {
             forms: &[(2, "ferx")],
             ..known
         };
-        let (replay, trace) = capture(512, &actions, || g.table("ferō", &clue));
+        let (mut replay, trace) = capture(512, &actions, || g.table("ferō", &clue));
         let (bare, _) = capture(0, &actions, || g.table("ferō", &known));
+        assert!(
+            replay
+                .iter()
+                .flatten()
+                .all(|c| c.score_kind == crate::ScoreKind::Ordinal)
+        );
+        assert!(
+            bare.iter()
+                .flatten()
+                .all(|c| c.score_kind == crate::ScoreKind::Calibrated)
+        );
+        for c in replay.iter_mut().flatten() {
+            c.score_kind = crate::ScoreKind::Calibrated;
+        }
         assert_eq!(replay, bare);
         assert_ne!(replay[2][0].form, "ferx");
         assert!(
