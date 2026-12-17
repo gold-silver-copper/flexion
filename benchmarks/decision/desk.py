@@ -134,21 +134,21 @@ class LexiconDesk:
         if type(cell_ref.index) is not int or not (0 <= cell_ref.index < self.cell_count):
             raise ValueError(f"out-of-range cell rejected: {cell_ref.index} not in 0..{self.cell_count}")
 
-    def _slot_token_for(self, cell_ref: CellRef, op: str):
+    def _slot_token_for(self, cell_ref: CellRef):
         self._validate_cell(cell_ref)
         if self._active_cell is not None and cell_ref != self._active_cell:
             raise ValueError(f"active cell {self._active_cell} locked until empty; got {cell_ref}")
         return 1
 
     def add(self, surface, cell_ref: CellRef, owner):
-        tok = self._slot_token_for(cell_ref, "add")
+        tok = self._slot_token_for(cell_ref)
         self._session.add(surface, tok, owner)
         self._active_cell = cell_ref
         self._ledger.append((surface, owner))
         self._assert_session_sync()
 
     def retract(self, surface, cell_ref: CellRef, owner):
-        tok = self._slot_token_for(cell_ref, "retract")
+        tok = self._slot_token_for(cell_ref)
         self._session.retract(surface, tok, owner)
         # Remove first matching occurrence deterministically
         idx = self._ledger.index((surface, owner))
@@ -158,7 +158,7 @@ class LexiconDesk:
         self._assert_session_sync()
 
     def resolve(self, surface, cell_ref: CellRef, owner):
-        tok = self._slot_token_for(cell_ref, "resolve")
+        tok = self._slot_token_for(cell_ref)
         self._session.resolve(surface, tok, owner)
         idx = self._ledger.index((surface, UNRESOLVED))
         self._ledger[idx] = (surface, owner)
@@ -604,8 +604,8 @@ def grade_capabilities(py_res, rust_rows):
             "note": f"Raw &dyn Inflect returns None/[] for out-of-range cells across all 75/75 POS (oob_all_none={oob_all_none}), indistinguishable post-hoc from a real gap; caller preflight against g.cells() and grammar_id is mandatory.",
         },
         "K13_optional_mark_raw_plus_folded": {
-            "grade": "workaround",
-            "note": f"Requires &dyn Analyze::key (not on &dyn Inflect) plus caller raw ledger; verified on russian/noun ('ёлка'/'елка': keys_match={ru_extra['keys_match']}).",
+            "grade": "workaround" if ru_extra["keys_match"] else "impossible at this boundary",
+            "note": f"Requires &dyn Analyze::key (not on &dyn Inflect) plus caller raw ledger; live russian/noun check ('ёлка'/'елка': keys_match={ru_extra['keys_match']}) shows Analyze::key folds stress marks but NOT ё->е.",
         },
         "K14_typed_erased_parity_and_order": {
             "grade": "worked",
