@@ -45,3 +45,33 @@ Matched `xtask-base` (`2dd471b5`) vs `xtask-cand` (`HEAD`) on public `ubuntu-lat
 2. **SIG23 (all 27 languages, 54 pinned files in `rewrite/baseline-sig23-inputs.sha256`)**: paired fixes/breaks and whole-key 95% bootstrap CIs on BOTH pure `flexion::Grammar` (`flat[0]`) and full System B (`answer`), with explicit adversarial check on `eng`, `ita`, `fin`, `tur`, and `PoliMorf`.
 
 **Merge rule:** Keep `crates/flexion-learn` code **only if** verified gains clear regressions with positive aggregate CI and zero high-baseline control regression; otherwise revert `crates/flexion-learn` and merge the verified negative result and audit ledger cleanly.
+
+## 5. Verified Hosted Actions Result: **`REVERT`** (Closed Negative Result)
+
+- **Hosted Actions run:** [49997907439](https://github.com/gold-silver-copper/flexion/actions/runs/49997907439) (all 30/30 jobs succeeded: `build`, `pilot`, all 27/27 SIG23 languages, `report`; candidate `0b6fbbc46ca2` vs matched base `2dd471b57df8`)
+- **Artifact:** `core-headroom-report-0b6fbbc46ca2262efdaa8e518ae74b0693ea1f3c-1` (`core-headroom-report.json`, `core-headroom-report.md`)
+- **CI run on prototype:** [49997914228](https://github.com/gold-silver-copper/flexion/actions/runs/49997914228) (6/6 passed)
+
+### Aggregate SIG23 (27 Pinned Languages, 27,000 Dev Rows)
+
+| Mode | Base | Cand | Delta | Fix | Break | Macro pp | 95% Key CI | 95% Lang CI |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| `flat_top1` | 19,528 | 19,528 | `+0` | 2 | 2 | `+0.0000` | `[-0.0222, +0.0223]` | `[+0.0000, +0.0000]` |
+| `system_b` | 23,047 | 23,047 | `+0` | 2 | 2 | `+0.0000` | `[-0.0222, +0.0223]` | `[+0.0000, +0.0000]` |
+
+### Principal-Parts Pilot (4 Pinned Tracks)
+
+| Track | Bare `k=0` (Base → Cand) | All `k=0..3` (Base → Cand) |
+|---|---:|---:|
+| `Vlexique` | 448/480 → 448/480 (`+0`) | 1837/1920 → 1837/1920 (`+0`) |
+| `Vlexique-phon` | 409/480 → 409/480 (`+0`) | 1787/1920 → 1787/1920 (`+0`) |
+| `LatInfLexi` | 432/480 → 432/480 (`+0`) | 1825/1920 → 1825/1920 (`+0`) |
+| `PoliMorf` (control) | 445/480 → 445/480 (`+0`) | 1854/1920 → 1854/1920 (`+0`) |
+
+### Per-Language Disposition
+- **High-baseline controls (`eng`, `ita`, `fin`, `tur`, `PoliMorf`):** `+0 / -0` across all five.
+- **Target languages (`rus`, `deu`, `bel`, `grc`, `san`, `fra`, `spa`, `LatInfLexi`):** `+0 / -0` across all eight.
+- **Only activation across all 31 evaluations:** `dan` (`851 → 851` flat, `878 → 878` System B; `+2` fixes, `-2` breaks, `+0` net).
+
+### Conclusion
+Cross-validated backoff smoothing over `{0.5, 1.0, 2.0, 4.0, 8.0}` under the 4/5-fold NLL + McNemar gate yields **zero net gain** across 27 SIG23 languages (27,000 dev rows) and 4 pilot corpora (7,680 queries). Default `smoothing = 2.0` is already near-optimal for top-1 paradigm ranking. The `crates/flexion-learn` prototype has been **reverted** in full; production crates and grammars remain untouched.

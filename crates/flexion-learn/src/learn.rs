@@ -485,7 +485,7 @@ pub fn learn_with_harmony<'s>(
             .map(|&(w, _)| flexion::stress_tag(&orthography, &w.letters, w.stress))
             .collect()
     };
-    let (mut paradigm_choice, settings) = {
+    let mut paradigm_choice = {
         let (group_of, groups) = competing_two_piece_groups(&paradigms);
         let letters_by_anchored: HashMap<&str, &str> = assigned
             .iter()
@@ -534,20 +534,14 @@ pub fn learn_with_harmony<'s>(
                 .and_then(|v| v.get(grp).copied().flatten())
                 == Some(span)
         };
-        let chosen_smoothing = choose::select_smoothing(&paradigm_examples, settings, &fits);
-        let settings = choose::Settings {
-            smoothing: chosen_smoothing,
-            ..settings
-        };
-        let choice = choose::learn_cued_with_relatives(
+        choose::learn_cued_with_relatives(
             &paradigm_examples,
             orthography.vowels,
             &paradigm_stresses,
             &shape.relatives,
             settings,
             fits,
-        );
-        (choice, settings)
+        )
     };
     // Which rules are productive, judged on the commonest words: in the
     // most dictionaries, with the most senses.

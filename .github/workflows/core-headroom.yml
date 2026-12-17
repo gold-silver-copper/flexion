@@ -1,7 +1,5 @@
 name: Core headroom matched evaluation
 on:
-  push:
-    branches: [research/core-headroom]
   workflow_dispatch:
 permissions:
   contents: read
